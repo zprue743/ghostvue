@@ -2,6 +2,7 @@
 import { ref } from 'vue'
 
 import {
+  GhostButton,
   GhostDropdownMenu,
   GhostDropdownMenuCheckboxItem,
   GhostDropdownMenuContent,
@@ -23,7 +24,13 @@ function exportReport(format: string): void {
 <template>
   <div>
     <GhostDropdownMenu>
-      <GhostDropdownMenuTrigger>Report actions</GhostDropdownMenuTrigger>
+      <GhostDropdownMenuTrigger
+        :as="GhostButton"
+        variant="outline"
+        tone="neutral"
+      >
+        Report actions
+      </GhostDropdownMenuTrigger>
       <GhostDropdownMenuContent aria-label="Report actions">
         <GhostDropdownMenuItem @select="message = 'Report copied.'">
           Copy report
