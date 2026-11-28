@@ -230,6 +230,10 @@ emits synchronously at logical close, never delayed until exit completion.
     `data-state="open" | "closed"` when the child omits `data-state`, and applies
     `inert` plus `pointer-events: none` while `exiting` (preserving any
     consumer-supplied `inert` or inline `pointer-events` once reopened).
+    A component root that does not forward those attributes
+    (`inheritAttrs: false`, or one that declares them as props) has the
+    missing ones applied directly to its resolved DOM root after each patch;
+    on reopen only the attributes `GhostPresence` added are removed.
   - The surface is any DOM `Element`, so a direct `<svg>` root (an
     `SVGElement`) and a component whose single root is an `<svg>` (resolved
     through its `$el`) keep their exit motion exactly like an HTML root. A

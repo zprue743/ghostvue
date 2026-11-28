@@ -75,8 +75,79 @@ function setElement(target: unknown): void {
   manualElement.value = resolvePresenceElement(target)
 }
 
+// A component root receives the decoration as fallthrough attributes, which
+// one with `inheritAttrs: false` (or one that consumes them as props) never
+// puts on its DOM root. Function refs run synchronously during the patch,
+// after the component has re-rendered and before post-flush exit detection,
+// so the resolved root is topped up there with whatever is missing. Only what
+// was added here is undone on reopen; attributes Vue placed stay Vue's.
+let decorateComponentRoot = false
+let injectDataState = false
+let added:
+  | {
+      element: Element
+      inert: boolean
+      pointerEvents: string | undefined
+    }
+  | undefined
+
+function inlineStyle(element: Element): CSSStyleDeclaration | undefined {
+  return element instanceof HTMLElement || element instanceof SVGElement
+    ? element.style
+    : undefined
+}
+
+function undoAdded(): void {
+  if (!added) {
+    return
+  }
+  const { element, inert, pointerEvents } = added
+  if (inert) {
+    element.removeAttribute('inert')
+  }
+  const style = inlineStyle(element)
+  if (pointerEvents !== undefined && style) {
+    style.pointerEvents = pointerEvents
+  }
+  added.inert = false
+  added.pointerEvents = undefined
+}
+
+function syncComponentRoot(element: Element | null): void {
+  if (added && added.element !== element) {
+    undoAdded()
+    added = undefined
+  }
+  if (!element) {
+    return
+  }
+  if (injectDataState) {
+    const state = presence.dataState.value
+    if (element.getAttribute('data-state') !== state) {
+      element.setAttribute('data-state', state)
+    }
+  }
+  if (!presence.isExiting.value) {
+    undoAdded()
+    return
+  }
+  added ??= { element, inert: false, pointerEvents: undefined }
+  if (!element.hasAttribute('inert')) {
+    element.setAttribute('inert', '')
+    added.inert = true
+  }
+  const style = inlineStyle(element)
+  if (style && style.pointerEvents !== 'none') {
+    added.pointerEvents ??= style.pointerEvents
+    style.pointerEvents = 'none'
+  }
+}
+
 function bindChildElement(target: unknown): void {
   childElement.value = resolvePresenceElement(target)
+  if (decorateComponentRoot) {
+    syncComponentRoot(childElement.value)
+  }
 }
 
 if (process.env.NODE_ENV !== 'production') {
@@ -137,17 +208,21 @@ function isDecoratableRoot(vnode: VNode): boolean {
  * ref (the consumer's own `ref` keeps working), a default `data-state`, and
  * `inert` plus `pointer-events: none` while exiting. Clones are rebuilt from
  * the fresh slot vnode on every render, so consumer `inert` and inline
- * `pointer-events` return unchanged after a reopen.
+ * `pointer-events` return unchanged after a reopen. A component root that
+ * drops those attributes is decorated directly by `syncComponentRoot`.
  */
 function renderSlot(): VNode {
   const children = slots.default(slotProps.value)
   const roots = children.filter((vnode) => vnode.type !== Comment)
   const only = roots.length === 1 ? roots[0] : undefined
   if (!only || !isDecoratableRoot(only)) {
+    decorateComponentRoot = false
     return h(Fragment, children)
   }
   const extra: Record<string, unknown> = { ref: bindChildElement }
-  if (only.props?.['data-state'] === undefined) {
+  decorateComponentRoot = typeof only.type !== 'string'
+  injectDataState = only.props?.['data-state'] === undefined
+  if (injectDataState) {
     extra['data-state'] = presence.dataState.value
   }
   if (presence.isExiting.value) {

@@ -9,35 +9,37 @@ import GhostPresence from './GhostPresence.vue'
 
 const pendingExits: (() => void)[] = []
 
+/** One controllable running exit animation targeting `element`. */
+function exitAnimation(element: Element): Animation[] {
+  let finish!: () => void
+  const finished = new Promise<void>((resolve) => {
+    finish = resolve
+  })
+  pendingExits.push(finish)
+  return [
+    {
+      effect: {
+        target: element,
+        pseudoElement: null,
+        getComputedTiming: () => ({
+          endTime: 120,
+          localTime: 0,
+          iterations: 1,
+        }),
+        getTiming: () => ({}),
+      },
+      finished,
+      playState: 'running',
+      playbackRate: 1,
+    } as unknown as Animation,
+  ]
+}
+
 beforeEach(() => {
   // One controllable exit transition on any `.surface` element. Installed on
   // `Element` so SVG surfaces get it too, as they do in browsers.
   Element.prototype.getAnimations = function getAnimations(this: Element) {
-    if (!this.matches('.surface')) {
-      return []
-    }
-    let finish!: () => void
-    const finished = new Promise<void>((resolve) => {
-      finish = resolve
-    })
-    pendingExits.push(finish)
-    return [
-      {
-        effect: {
-          target: this,
-          pseudoElement: null,
-          getComputedTiming: () => ({
-            endTime: 120,
-            localTime: 0,
-            iterations: 1,
-          }),
-          getTiming: () => ({}),
-        },
-        finished,
-        playState: 'running',
-        playbackRate: 1,
-      } as unknown as Animation,
-    ]
+    return this.matches('.surface') ? exitAnimation(this) : []
   }
 })
 
@@ -367,6 +369,86 @@ describe('GhostPresence', () => {
     ).toBe(false)
     wrapper.unmount()
   })
+
+  it.each([
+    [
+      'inheritAttrs: false',
+      defineComponent({
+        inheritAttrs: false,
+        setup() {
+          return () =>
+            h('div', { class: 'surface', style: { pointerEvents: 'auto' } })
+        },
+      }),
+    ],
+    [
+      'consumed as props',
+      defineComponent({
+        props: {
+          dataState: { type: String, default: undefined },
+          inert: Boolean,
+          style: { type: Object, default: undefined },
+        },
+        setup() {
+          return () =>
+            h('div', { class: 'surface', style: { pointerEvents: 'auto' } })
+        },
+      }),
+    ],
+  ])(
+    'decorates a component root that does not forward attributes (%s)',
+    async (_label, Panel) => {
+      // Only a closed surface runs its exit motion, as with real
+      // `[data-state='closed']` CSS, so a missing data-state would unmount it.
+      Element.prototype.getAnimations = function getAnimations(this: Element) {
+        return this.matches('.surface[data-state="closed"]')
+          ? exitAnimation(this)
+          : []
+      }
+      const present = ref(true)
+      const onExitComplete = vi.fn()
+      const wrapper = mount(
+        defineComponent({
+          setup() {
+            return () =>
+              h(
+                GhostPresence,
+                { present: present.value, onExitComplete },
+                { default: () => h(Panel) },
+              )
+          },
+        }),
+        { attachTo: document.body },
+      )
+      await nextTick()
+      const surface = wrapper.get('.surface').element as HTMLElement
+      expect(surface.getAttribute('data-state')).toBe('open')
+      expect(surface.hasAttribute('inert')).toBe(false)
+
+      present.value = false
+      await nextTick()
+      expect(wrapper.get('.surface').element).toBe(surface)
+      expect(surface.getAttribute('data-state')).toBe('closed')
+      expect(surface.hasAttribute('inert')).toBe(true)
+      expect(surface.style.pointerEvents).toBe('none')
+
+      present.value = true
+      await nextTick()
+      expect(wrapper.get('.surface').element).toBe(surface)
+      expect(surface.getAttribute('data-state')).toBe('open')
+      expect(surface.hasAttribute('inert')).toBe(false)
+      expect(surface.style.pointerEvents).toBe('auto')
+
+      present.value = false
+      await nextTick()
+      expect(surface.getAttribute('data-state')).toBe('closed')
+      expect(onExitComplete).not.toHaveBeenCalled()
+      await finishExits()
+      expect(surface.isConnected).toBe(false)
+      expect(onExitComplete).toHaveBeenCalledTimes(1)
+      wrapper.unmount()
+    },
+  )
 
   it('waits on an <svg> root through the computed-style fallback without getAnimations()', async () => {
     Reflect.deleteProperty(Element.prototype, 'getAnimations')

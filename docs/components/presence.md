@@ -37,7 +37,9 @@ When the default slot renders a single element or component, `GhostPresence`
 adds `data-state` (unless the child sets its own), plus `inert` and
 `pointer-events: none` while the exit runs. Your own `ref`, `class`, `style`,
 and `inert` are kept, and come back unchanged if the panel reopens. The
-`exitComplete` event fires once the panel has unmounted.
+`exitComplete` event fires once the panel has unmounted. A component that does
+not pass attributes through to its root (`inheritAttrs: false`) is decorated
+the same way: the attributes go straight onto its root element.
 
 An `<svg>` root, or a component whose root is an `<svg>`, is retained through
 its exit the same way. `inert` has no effect on SVG content, so if the SVG
