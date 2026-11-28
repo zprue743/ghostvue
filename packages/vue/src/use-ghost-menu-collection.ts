@@ -21,12 +21,16 @@ export interface UseGhostMenuCollectionOptions {
   onClose?: (reason?: GhostMenuCollectionCloseReason) => void
 }
 
+interface MenuLevelCollectionOptions extends UseGhostMenuCollectionOptions {
+  onTab?: (event: KeyboardEvent) => void
+  active?: () => boolean
+  onFocusIn?: () => void
+  onNavigate?: (target: HTMLElement) => void
+}
+
 /** Enabled menu items inside `root`, in DOM order. */
 export function getMenuItems(root: ParentNode): HTMLElement[] {
-  const items = [
-    ...root.querySelectorAll<HTMLElement>(MENU_ITEM_SELECTOR),
-  ].filter((item) => !isDisabledElement(item))
-  return items
+  return enabledMenuItems(getAllMenuItems(root))
 }
 
 /** Roving tabindex: focus the first enabled item. */
@@ -57,7 +61,14 @@ export function focusLastMenuItem(root: ParentNode): boolean {
 }
 
 function getAllMenuItems(root: ParentNode): HTMLElement[] {
-  return [...root.querySelectorAll<HTMLElement>(MENU_ITEM_SELECTOR)]
+  return [...root.querySelectorAll<HTMLElement>(MENU_ITEM_SELECTOR)].filter(
+    (item) => belongsToMenu(root, item),
+  )
+}
+
+function belongsToMenu(root: ParentNode, element: HTMLElement): boolean {
+  const closest = element.closest('[data-ghost-menu-level]')
+  return !closest || closest === root || !root.contains(closest)
 }
 
 function enabledMenuItems(items: HTMLElement[]): HTMLElement[] {
@@ -73,14 +84,14 @@ function applyMenuTabStops(
   }
 }
 
-function syncMenuTabStops(root: HTMLElement): void {
+function syncMenuTabStops(root: HTMLElement, active: boolean): void {
   const items = getAllMenuItems(root)
   const enabled = enabledMenuItems(items)
   const current =
     enabled.find((item) => item.tabIndex >= 0) ??
     enabled.find((item) => item === document.activeElement) ??
     enabled[0]
-  applyMenuTabStops(items, current)
+  applyMenuTabStops(items, active ? current : undefined)
 }
 
 /**
@@ -91,21 +102,74 @@ export function useGhostMenuCollection(
   container: MaybeRefOrGetter<HTMLElement | null | undefined>,
   options?: UseGhostMenuCollectionOptions,
 ): void {
+  useGhostMenuLevelCollection(container, options)
+}
+
+/** Connects one registered level of a nested menu to the shared collection. */
+export function useGhostMenuLevelCollection(
+  container: MaybeRefOrGetter<HTMLElement | null | undefined>,
+  options?: MenuLevelCollectionOptions,
+): void {
   let stopWatch: (() => void) | undefined
   let typeahead = ''
   let typeaheadTimer: ReturnType<typeof setTimeout> | undefined
 
   onMounted(() => {
     stopWatch = watch(
-      () => toValue(container),
-      (element, _previous, onCleanup) => {
+      () => [toValue(container), options?.active?.() ?? true] as const,
+      ([element, active], _previous, onCleanup) => {
         if (!element) {
           return
         }
 
-        syncMenuTabStops(element)
+        const owner = element.ownerDocument
+        const initialFocus = owner.activeElement
+        let lastFocused =
+          initialFocus instanceof HTMLElement &&
+          element.contains(initialFocus) &&
+          belongsToMenu(element, initialFocus)
+            ? initialFocus
+            : null
+        syncMenuTabStops(element, active)
+        const observer = options?.active
+          ? new MutationObserver((changes) => {
+              const isActive = options.active?.() ?? true
+              const previous = lastFocused
+              if (
+                isActive &&
+                previous &&
+                owner.activeElement === owner.body &&
+                changes.some((change) =>
+                  [...change.removedNodes].some((node) =>
+                    node.contains(previous),
+                  ),
+                )
+              ) {
+                if (
+                  element.contains(previous) &&
+                  !isDisabledElement(previous)
+                ) {
+                  previous.focus({ preventScroll: true })
+                } else if (!focusFirstMenuItem(element)) {
+                  element.focus({ preventScroll: true })
+                }
+              }
+              syncMenuTabStops(element, isActive)
+            })
+          : undefined
+        observer?.observe(element, {
+          childList: true,
+          subtree: true,
+          attributes: true,
+          attributeFilter: ['aria-disabled', 'disabled'],
+        })
 
         const onKeyDown = (event: KeyboardEvent): void => {
+          if (
+            event.target instanceof HTMLElement &&
+            !belongsToMenu(element, event.target)
+          )
+            return
           handleMenuKeyDown(event, element, options, {
             getTypeahead: () => typeahead,
             setTypeahead: (next) => {
@@ -125,9 +189,15 @@ export function useGhostMenuCollection(
 
         const onFocusIn = (event: FocusEvent): void => {
           const target = event.target
-          if (!(target instanceof HTMLElement) || !element.contains(target)) {
+          if (
+            !(target instanceof HTMLElement) ||
+            !element.contains(target) ||
+            !belongsToMenu(element, target)
+          ) {
             return
           }
+          lastFocused = target
+          options?.onFocusIn?.()
           if (!target.matches(MENU_ITEM_SELECTOR)) {
             return
           }
@@ -140,6 +210,7 @@ export function useGhostMenuCollection(
         element.addEventListener('keydown', onKeyDown)
         element.addEventListener('focusin', onFocusIn)
         onCleanup(() => {
+          observer?.disconnect()
           element.removeEventListener('keydown', onKeyDown)
           element.removeEventListener('focusin', onFocusIn)
           typeahead = ''
@@ -167,7 +238,7 @@ interface TypeaheadState {
 function handleMenuKeyDown(
   event: KeyboardEvent,
   root: HTMLElement,
-  options: UseGhostMenuCollectionOptions | undefined,
+  options: MenuLevelCollectionOptions | undefined,
   typeaheadState: TypeaheadState,
 ): void {
   // Keys owned by an active IME composition (candidate navigation, confirm,
@@ -181,7 +252,8 @@ function handleMenuKeyDown(
   }
 
   if (event.key === 'Tab') {
-    options?.onClose?.('tab')
+    if (options?.onTab) options.onTab(event)
+    else options?.onClose?.('tab')
     return
   }
 
@@ -199,6 +271,7 @@ function handleMenuKeyDown(
     const nextIndex = loopIndex(index + arrowDelta, enabled.length)
     const next = enabled[nextIndex]
     if (next) {
+      options?.onNavigate?.(next)
       applyMenuTabStops(items, next)
       next.focus({ preventScroll: true })
     }
@@ -207,6 +280,7 @@ function handleMenuKeyDown(
 
   if (event.key === 'Home' && enabled[0]) {
     event.preventDefault()
+    options?.onNavigate?.(enabled[0])
     applyMenuTabStops(items, enabled[0])
     enabled[0].focus({ preventScroll: true })
     return
@@ -216,6 +290,7 @@ function handleMenuKeyDown(
     const last = enabled[enabled.length - 1]
     if (last) {
       event.preventDefault()
+      options?.onNavigate?.(last)
       applyMenuTabStops(items, last)
       last.focus({ preventScroll: true })
     }
@@ -232,6 +307,7 @@ function handleMenuKeyDown(
     const match = findTypeaheadMatch(enabled, nextQuery, active, menuItemText)
     if (match) {
       event.preventDefault()
+      options?.onNavigate?.(match)
       applyMenuTabStops(items, match)
       match.focus({ preventScroll: true })
     }

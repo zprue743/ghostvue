@@ -7,6 +7,76 @@ semantics, not dialog, tooltip, or native `<select>`).
 Import the parts from `@ghostvue/vue` for headless use, or from `@ghostvue/themes`
 for the default elevated menu surface and interactive item styling.
 
+## Nested actions
+
+<GhostExample id="dropdown-menu/nested-export" />
+
+Place `GhostSubmenu` inside the menu content and give `GhostSubmenuTrigger`
+a visible label. The child uses ordinary dropdown items, including
+toggleable checkboxes and radio items. Use `portal` on
+`GhostSubmenuContent` when an ancestor would clip the child. The accessible
+name and focus behavior still follow the trigger with a custom `portalTo`.
+
+Enter, Space, or the inline-end arrow opens a child and focuses its first
+enabled item. The inline-start arrow or Escape closes that level and
+returns focus to its trigger. Tab and Shift+Tab close the branch and
+continue from the dropdown button. The arrows reverse in RTL.
+
+Bind `v-model:open` on `GhostSubmenu` to control visibility. If a controlled
+child declines to close, opening a sibling leaves that branch in place.
+
+### GhostSubmenu
+
+<!-- @generated docs-api:vue/ghost-submenu begin -->
+
+<!-- Source: packages/vue/manifests/ghost-submenu.manifest.json. Run pnpm docs:api:write after it changes. -->
+
+| Prop          | Type      | Default | Description                                     |
+| ------------- | --------- | ------- | ----------------------------------------------- |
+| `defaultOpen` | `boolean` | `false` | Initially opens the child in uncontrolled mode. |
+| `open`        | `boolean` | —       | Controlled request for the child to open.       |
+
+| Slot      | Slot props | Description      |
+| --------- | ---------- | ---------------- |
+| `default` | —          | Primary content. |
+
+<!-- @generated docs-api:vue/ghost-submenu end -->
+
+### GhostSubmenuTrigger
+
+<!-- @generated docs-api:vue/ghost-submenu-trigger begin -->
+
+<!-- Source: packages/vue/manifests/ghost-submenu-trigger.manifest.json. Run pnpm docs:api:write after it changes. -->
+
+| Prop       | Type      | Default | Description                                                         |
+| ---------- | --------- | ------- | ------------------------------------------------------------------- |
+| `disabled` | `boolean` | `false` | Excludes this trigger from roving focus, typeahead, and activation. |
+
+| Slot      | Slot props | Description      |
+| --------- | ---------- | ---------------- |
+| `default` | —          | Primary content. |
+
+<!-- @generated docs-api:vue/ghost-submenu-trigger end -->
+
+### GhostSubmenuContent
+
+<!-- @generated docs-api:vue/ghost-submenu-content begin -->
+
+<!-- Source: packages/vue/manifests/ghost-submenu-content.manifest.json. Run pnpm docs:api:write after it changes. -->
+
+| Prop       | Type                | Default  | Description                            |
+| ---------- | ------------------- | -------- | -------------------------------------- |
+| `portal`   | `boolean`           | `false`  | Renders the child via a Vue teleport.  |
+| `portalTo` | `GhostPortalTarget` | `"body"` | Destination for a portaled child menu. |
+
+| Slot      | Slot props | Description      |
+| --------- | ---------- | ---------------- |
+| `default` | —          | Primary content. |
+
+<!-- @generated docs-api:vue/ghost-submenu-content end -->
+
+## Record actions
+
 <GhostExample id="dropdown-menu/record-actions" />
 
 Each brief has an icon-only **Actions** trigger whose accessible name includes
