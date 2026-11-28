@@ -1,5 +1,12 @@
 <script setup lang="ts">
-import { computed, inject, provide, useTemplateRef, watch } from 'vue'
+import {
+  computed,
+  inject,
+  provide,
+  useTemplateRef,
+  watch,
+  watchPostEffect,
+} from 'vue'
 
 import type { GhostPortalTarget } from './ghost-portal'
 import GhostPortal from './GhostPortal.vue'
@@ -36,18 +43,16 @@ const floating = useFloating(branch.trigger, element, {
   flip: true,
   shift: true,
 })
-watch(
-  [element, floating.isPositioned],
-  ([surface, positioned]) => {
-    if (surface && positioned) {
-      submenu.focusOnEntry(surface, (target) => {
-        level.root.active.value = level
-        if (!focusFirstMenuItem(target)) target.focus({ preventScroll: true })
-      })
-    }
-  },
-  { flush: 'post' },
-)
+watchPostEffect(() => {
+  const surface = element.value
+  // Press can request focus after hover has already positioned the submenu.
+  if (surface && floating.isPositioned.value) {
+    submenu.focusOnEntry(surface, (target) => {
+      level.root.active.value = level
+      if (!focusFirstMenuItem(target)) target.focus({ preventScroll: true })
+    })
+  }
+})
 
 useGhostMenuLevelCollection(element, {
   active: () => level.root.active.value === level,

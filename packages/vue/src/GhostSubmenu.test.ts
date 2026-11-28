@@ -183,3 +183,35 @@ it('cancels hover entry when keyboard navigation leaves a closed trigger', async
     wrapper.unmount()
   }
 })
+
+it('moves focus on press when hover has already positioned the child', async () => {
+  const wrapper = mount(
+    dropdown(() => [submenu('First')]),
+    {
+      attachTo: document.body,
+    },
+  )
+  try {
+    await flushPromises()
+    const trigger = wrapper.get<HTMLButtonElement>('[data-testid="First"]')
+    trigger.element.focus()
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+    trigger.element.dispatchEvent(
+      new PointerEvent('pointerenter', { pointerType: 'mouse' }),
+    )
+    await vi.advanceTimersByTimeAsync(100)
+    vi.useRealTimers()
+    const child = wrapper.get('[data-part="sub-content"]')
+    await vi.waitFor(() => {
+      expect(child.attributes('data-placement')).toBeTruthy()
+    })
+    expect(document.activeElement).toBe(trigger.element)
+
+    await trigger.trigger('click')
+    await flushPromises()
+    expect(document.activeElement).toBe(child.get('[role="menuitem"]').element)
+  } finally {
+    vi.useRealTimers()
+    wrapper.unmount()
+  }
+})
