@@ -8,7 +8,7 @@ export interface DocsExampleParsing {
     transform: (chunk: string, start: number) => string,
   ) => string
   EXAMPLE_TAG: RegExp
-  EXAMPLE_SOURCE_BLOCK: RegExp
+  EXAMPLE_HOST_OPEN_TAG: RegExp
   EXAMPLE_ID: RegExp
 }
 

@@ -20,6 +20,14 @@ export const EXAMPLE_SOURCE_BLOCK =
   /<GhostExample\s+id=["']([^"']+)["']\s*>[\s\S]*?<\/GhostExample>/g
 
 /**
+ * Open tag of an expanded host, wherever it sits. The slot may hold a fenced
+ * block instead of a `<<<` snippet, which splits the host across fence chunks,
+ * so `pnpm examples:inventory` counts hosts by their open tag rather than by
+ * {@link EXAMPLE_SOURCE_BLOCK}.
+ */
+export const EXAMPLE_HOST_OPEN_TAG = /<GhostExample\s+id=["']([^"']+)["']\s*>/g
+
+/**
  * `@/` in VitePress snippets is `srcDir` (`docs/`). One `..` reaches the
  * unpublished `examples/` tree next to it.
  */

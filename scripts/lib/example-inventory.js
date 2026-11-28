@@ -51,7 +51,8 @@ function stripFrontMatter(markdown) {
   return match ? normalized.slice(match[0].length) : normalized
 }
 
-const ATX_HEADING = /^(#{1,6})[ \t]+(.+?)[ \t]*$/gm
+// CommonMark allows up to three spaces before the opening `#` run.
+const ATX_HEADING = /^ {0,3}(#{1,6})[ \t]+(.+?)[ \t]*$/gm
 
 // A code span cannot run past the end of its paragraph: a blank line, or a
 // line that opens an HTML comment block (CommonMark HTML block type 2, which
@@ -248,7 +249,10 @@ export function collectGuideEmbeds(markdown, parsing) {
         },
       })
     }
-    for (const pattern of [parsing.EXAMPLE_SOURCE_BLOCK, parsing.EXAMPLE_TAG]) {
+    for (const pattern of [
+      parsing.EXAMPLE_HOST_OPEN_TAG,
+      parsing.EXAMPLE_TAG,
+    ]) {
       for (const match of chunk.matchAll(pattern)) {
         const id = match[1] ?? ''
         events.push({
@@ -470,7 +474,7 @@ export async function loadDocsExampleParsing(repositoryRoot) {
     expandExampleSnippets: snippets.expandExampleSnippets,
     mapOutsideFences: fences.mapOutsideFences,
     EXAMPLE_TAG: snippets.EXAMPLE_TAG,
-    EXAMPLE_SOURCE_BLOCK: snippets.EXAMPLE_SOURCE_BLOCK,
+    EXAMPLE_HOST_OPEN_TAG: snippets.EXAMPLE_HOST_OPEN_TAG,
     EXAMPLE_ID: snippets.EXAMPLE_ID,
   }
 }

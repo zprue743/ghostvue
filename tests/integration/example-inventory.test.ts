@@ -5,8 +5,8 @@ import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
 
 import {
+  EXAMPLE_HOST_OPEN_TAG,
   EXAMPLE_ID,
-  EXAMPLE_SOURCE_BLOCK,
   EXAMPLE_TAG,
   expandExampleSnippets,
 } from '../../apps/docs/.vitepress/expand-example-snippets'
@@ -28,7 +28,7 @@ const parsing: DocsExampleParsing = {
   expandExampleSnippets,
   mapOutsideFences,
   EXAMPLE_TAG,
-  EXAMPLE_SOURCE_BLOCK,
+  EXAMPLE_HOST_OPEN_TAG,
   EXAMPLE_ID,
 }
 
@@ -213,6 +213,53 @@ describe('collectGuideEmbeds', () => {
     expect(embeds.map((embed) => embed.id)).toEqual([
       'widget/basic',
       'widget/themed',
+    ])
+  })
+
+  it('counts an expanded host whose source slot is a fenced block', () => {
+    // The docs build binds a fence between the host tags as the example's
+    // source, so the host is live even though the fence splits it in two.
+    const embeds = collectGuideEmbeds(
+      [
+        '## Fenced source',
+        '',
+        '<GhostExample id="widget/basic">',
+        '',
+        '```vue',
+        '<GhostExample id="widget/themed" />',
+        '```',
+        '',
+        '</GhostExample>',
+        '',
+      ].join('\n'),
+      parsing,
+    )
+
+    expect(embeds.map(({ id, heading }) => ({ id, heading }))).toEqual([
+      { id: 'widget/basic', heading: 'Fenced source' },
+    ])
+  })
+
+  it('reads ATX headings indented by up to three spaces', () => {
+    const embeds = collectGuideEmbeds(
+      [
+        '## Top',
+        '',
+        '   ## Indented',
+        '',
+        '<GhostExample id="widget/basic" />',
+        '',
+        '    ## Four spaces is code, not a heading',
+        '',
+        '<GhostExample id="widget/advanced" />',
+        '',
+      ].join('\n'),
+      parsing,
+    )
+
+    expect(embeds.map(({ id, heading }) => ({ id, heading }))).toEqual([
+      { id: 'widget/basic', heading: 'Indented' },
+      { id: 'widget/advanced', heading: 'Indented' },
     ])
   })
 
