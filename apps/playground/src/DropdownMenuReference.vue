@@ -136,7 +136,7 @@ const selection = ref('')
         After menu
       </button>
       <label>File search <input type="search" /></label>
-      <output aria-label="Selected action">{{ selection }}</output>
+      <p data-testid="nested-dropdown-result">{{ selection }}</p>
     </div>
   </section>
 </template>

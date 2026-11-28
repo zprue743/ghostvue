@@ -255,7 +255,9 @@ test.describe('nested DropdownMenu', () => {
       await trigger.click()
       await exportItem.click()
       await child.getByRole('menuitem', { name: 'PDF' }).click()
-      await expect(fixture.getByRole('status')).toHaveText('PDF')
+      await expect(fixture.getByTestId('nested-dropdown-result')).toHaveText(
+        'PDF',
+      )
       await expect(trigger).toBeFocused()
       await expect(root).toHaveCount(0)
     } finally {
