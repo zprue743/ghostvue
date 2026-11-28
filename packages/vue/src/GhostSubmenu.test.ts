@@ -155,3 +155,31 @@ it('requests a sibling close for a programmatic open without moving focus', asyn
     wrapper.unmount()
   }
 })
+
+it('cancels hover entry when keyboard navigation leaves a closed trigger', async () => {
+  const wrapper = mount(
+    dropdown(() => [submenu('First'), submenu('Second')]),
+    {
+      attachTo: document.body,
+    },
+  )
+  try {
+    await flushPromises()
+    const first = wrapper.get<HTMLButtonElement>('[data-testid="First"]')
+    const second = wrapper.get<HTMLButtonElement>('[data-testid="Second"]')
+    first.element.focus()
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+    first.element.dispatchEvent(
+      new PointerEvent('pointerenter', { pointerType: 'mouse' }),
+    )
+    await first.trigger('keydown', { key: 'ArrowDown' })
+
+    expect(document.activeElement).toBe(second.element)
+    await vi.advanceTimersByTimeAsync(100)
+    expect(first.attributes('aria-expanded')).toBe('false')
+    expect(document.activeElement).toBe(second.element)
+  } finally {
+    vi.useRealTimers()
+    wrapper.unmount()
+  }
+})

@@ -179,9 +179,10 @@ export function useGhostMenuLevel(
     },
     cancelChildRequests,
     dismissOnNavigate(target) {
+      // A closed submenu can still be waiting to open on hover.
+      cancelChildRequests()
       const child = activeChild.value
       if (child && child.trigger() !== target) {
-        cancelChildRequests()
         child.requestClose()
       }
     },
