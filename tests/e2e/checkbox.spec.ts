@@ -14,6 +14,7 @@ test.describe('GhostCheckbox', () => {
 
       const heading = page.getByRole('heading', {
         name: 'GhostCheckbox',
+        exact: true,
         level: 2,
       })
       await expect(heading).toBeVisible()

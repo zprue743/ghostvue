@@ -97,7 +97,7 @@ HTML (usually becomes checked).
 
 <GhostExample id="checkbox/indeterminate" />
 
-Do not fold mixed into `modelValue`. DataTable-specific selection
+Do not fold mixed into `modelValue`. For a visible list of checkboxes bound to a single `string[]` `v-model` (with shared `name`, form reset, and focus restoration), use [`GhostCheckboxGroup`](./checkbox-group.md). DataTable-specific selection
 orchestration is out of scope for this component.
 
 ## Field composition

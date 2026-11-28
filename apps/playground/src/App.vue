@@ -34,6 +34,7 @@ import {
 
 import AmbientReference from './AmbientReference.vue'
 import ButtonStateMatrix from './ButtonStateMatrix.vue'
+import CheckboxGroupReference from './CheckboxGroupReference.vue'
 import DataTableReference from './DataTableReference.vue'
 import DensityReference from './DensityReference.vue'
 import DialogReference from './DialogReference.vue'
@@ -1960,6 +1961,7 @@ function submitPlaygroundComment(event: Event): void {
       </p>
     </section>
     <CommandPaletteReference />
+    <CheckboxGroupReference />
     <DataTableReference />
   </main>
 </template>

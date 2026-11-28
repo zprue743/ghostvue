@@ -127,6 +127,34 @@ export const ghostCodes = {
       'GhostPresence closed without a resolved surface element, so it unmounted immediately without an exit animation. When the default slot renders a fragment, several roots, or a GhostPortal/Teleport wrapper, bind :ref="setElement" (plus data-state and inert) on the animated element.',
     relatedDocs: './components/presence.md',
   },
+  GHOST015: {
+    level: 'warn',
+    title: 'External form attribute ignored in GhostCheckboxGroup',
+    message:
+      'GhostCheckboxGroup does not support an external form attribute on {target}. Place the group inside its ancestor form instead; the form attribute was omitted so submission and reset stay aligned.',
+    relatedDocs: './components/checkbox-group.md',
+  },
+  GHOST016: {
+    level: 'warn',
+    title: 'Checkbox member model prop ignored',
+    message:
+      'GhostCheckbox with value "{value}" inside GhostCheckboxGroup ignores {prop}. Bind v-model or defaultValue on GhostCheckboxGroup instead.',
+    relatedDocs: './components/checkbox-group.md',
+  },
+  GHOST017: {
+    level: 'warn',
+    title: 'Checkbox member name overridden by group',
+    message:
+      'GhostCheckbox with value "{value}" passed name="{itemName}", which differs from GhostCheckboxGroup name="{groupName}". Using the group name.',
+    relatedDocs: './components/checkbox-group.md',
+  },
+  GHOST018: {
+    level: 'warn',
+    title: 'Duplicate checkbox group option value',
+    message:
+      'Two GhostCheckbox members in one GhostCheckboxGroup share the value "{value}". Give every member a unique value.',
+    relatedDocs: './components/checkbox-group.md',
+  },
 } as const satisfies Record<string, GhostCodeEntry>
 
 /**

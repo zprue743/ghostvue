@@ -1,0 +1,30 @@
+/*
+ * Themed GhostCheckboxGroup: fieldset reset and vertical stack gap from
+ * semantic tokens. Targets only the group root and its direct legend child.
+ */
+@layer ghostvue-theme {
+  :where(
+    .ghost-theme .ghost-checkbox-group,
+    .ghost-themed-scope .ghost-checkbox-group
+  ) {
+    border: none;
+    display: flex;
+    flex-direction: column;
+    gap: var(--ghost-space-stack-sm);
+    margin: 0;
+    min-inline-size: 0;
+    padding: 0;
+  }
+
+  :where(
+    .ghost-theme .ghost-checkbox-group > legend,
+    .ghost-themed-scope .ghost-checkbox-group > legend
+  ) {
+    color: var(--ghost-text-default);
+    font-size: var(--ghost-type-size-md);
+    font-weight: var(--ghost-type-weight-semibold);
+    line-height: var(--ghost-type-line-tight);
+    margin-block-end: var(--ghost-space-stack-sm);
+    padding: 0;
+  }
+}

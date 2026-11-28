@@ -129,3 +129,35 @@ GhostPresence closed without a resolved surface element, so it unmounted immedia
 
 Related: [./components/presence.md](./components/presence.md)
 
+## GHOST015
+
+**Warning:** External form attribute ignored in GhostCheckboxGroup
+
+GhostCheckboxGroup does not support an external form attribute on {target}. Place the group inside its ancestor form instead; the form attribute was omitted so submission and reset stay aligned.
+
+Related: [./components/checkbox-group.md](./components/checkbox-group.md)
+
+## GHOST016
+
+**Warning:** Checkbox member model prop ignored
+
+GhostCheckbox with value "{value}" inside GhostCheckboxGroup ignores {prop}. Bind v-model or defaultValue on GhostCheckboxGroup instead.
+
+Related: [./components/checkbox-group.md](./components/checkbox-group.md)
+
+## GHOST017
+
+**Warning:** Checkbox member name overridden by group
+
+GhostCheckbox with value "{value}" passed name="{itemName}", which differs from GhostCheckboxGroup name="{groupName}". Using the group name.
+
+Related: [./components/checkbox-group.md](./components/checkbox-group.md)
+
+## GHOST018
+
+**Warning:** Duplicate checkbox group option value
+
+Two GhostCheckbox members in one GhostCheckboxGroup share the value "{value}". Give every member a unique value.
+
+Related: [./components/checkbox-group.md](./components/checkbox-group.md)
+

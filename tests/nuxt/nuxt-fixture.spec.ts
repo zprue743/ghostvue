@@ -150,6 +150,13 @@ async function exerciseHydratedPage(page: Page): Promise<void> {
   const id = await composableId.getAttribute('id')
   expect(id).toBeTruthy()
   await expect(composableId).toContainText(id ?? '')
+
+  const mentions = page.getByTestId('nuxt-cg-mentions')
+  const digest = page.getByTestId('nuxt-cg-digest')
+  await expect(mentions).toBeChecked()
+  await expect(digest).not.toBeChecked()
+  await digest.click()
+  await expect(digest).toBeChecked()
 }
 
 test.describe('@ghostvue/nuxt fixture', () => {
@@ -200,6 +207,41 @@ test.describe('@ghostvue/nuxt fixture', () => {
       const css = await stylesheetText(page)
       expect(css).toContain('ghostvue-theme')
       expect(css).toContain('[data-ghost-theme="calm"]')
+      expect(problems).toEqual([])
+    } finally {
+      await fixture.close()
+    }
+  })
+
+  test('reconciles pre-hydration GhostCheckboxGroup clicks back to the SSR model', async ({
+    page,
+  }) => {
+    const fixture = await startFixture('headless')
+    try {
+      const problems = collectProblems(page)
+      let releaseScripts!: () => void
+      const scriptsReleased = new Promise<void>((resolve) => {
+        releaseScripts = resolve
+      })
+
+      await page.route('**/_nuxt/*.js', async (route) => {
+        await scriptsReleased
+        await route.continue()
+      })
+
+      await page.goto(fixture.url, { waitUntil: 'commit' })
+      const digest = page.getByTestId('nuxt-cg-digest')
+      await expect(digest).toBeVisible()
+      await expect(digest).not.toBeChecked()
+      // Native click before Vue hydrates mutates DOM checked.
+      await digest.click()
+      await expect(digest).toBeChecked()
+
+      releaseScripts()
+      await waitForHydration(page)
+
+      // Hydration reconciles DOM back to the SSR model where digest is unchecked.
+      await expect(digest).not.toBeChecked()
       expect(problems).toEqual([])
     } finally {
       await fixture.close()
