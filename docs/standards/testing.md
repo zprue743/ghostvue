@@ -287,9 +287,11 @@ reviewed. Skip it for unrelated changes. It does not require new screenshot
 tooling or a full matrix. List the states you actually checked, and leave
 baseline captures to the [Linux baseline process](#visual-regression).
 
-The example below shows the format for a review of the Dialog hero. The
-_Observed_ line records what the author judged by eye, such as design intent.
-The _Asserted_ line names what a test checks on every run:
+The example below shows the format, using the Dialog hero. The _Observed_
+line records what the author judged by eye, such as design intent; here it is
+illustrative, so write your own from the states you actually reviewed. The
+_Asserted_ line names what a test checks on every run, and the _Result_ line
+comes from a real replay of the focused command:
 
 ```md
 - Page: `/components/dialog` (first example on the page)
