@@ -566,8 +566,10 @@ sign-off. It does not switch to a separate root or to an untyped
 | `default`     | `{ values: readonly string[]; labels: readonly string[] }` | At least one value is selected. |
 | `placeholder` | none                                                       | Nothing is selected.            |
 
-`values` is the model in model order; `labels[i]` is the label for
-`values[i]`. Single mode passes one-element arrays, so the props are additive:
+`values` is `selectedValues`: the model in model order with duplicates
+removed, keeping the first occurrence, so a controlled `['bug', 'bug']` gives
+`values: ['bug']` and `labels: ['Bug']`, like the default value text and the
+form mirrors. `labels[i]` is the label for `values[i]`. Single mode passes one-element arrays, so the props are additive:
 an existing `<GhostSelectValue>` default slot that ignores props renders as
 before.
 
@@ -834,8 +836,11 @@ new FormData(filters).getAll('tags') // ['bug']
   `setCustomValidity(messages.required)` and its empty value also fails
   `valueMissing`, so it blocks submit and focuses the trigger. Otherwise the
   required-bearing mirror's custom validity is cleared with
-  `setCustomValidity('')`, so a satisfied collection has no `customError`. No
-  other mirror carries a custom message. The anchor adds no FormData entry.
+  `setCustomValidity('')`, so a satisfied collection has no `customError`.
+  Every other mirror also has its custom validity cleared each time validity
+  syncs, including a mirror that stays mounted while the required-bearing
+  role moves away from it: going from `['']` to `['', 'bug']` clears the
+  stale message on the still-mounted `''` mirror. The anchor adds no FormData entry.
   So `['bug']`, `['', 'bug']`, and `['bug', '']` are all valid, and `[]` and
   `['']` are invalid with `messages.required`.
 - **Reset.** Native form reset restores a copy of the current `defaultValue`
@@ -924,7 +929,9 @@ No new package, dependency, or shared primitive.
   on the `bug` mirror), and `['']` is invalid; a required `['bug']` passes
   `checkValidity()` with `validity.customError` false on every mirror, and
   toggling the last nonempty member off sets `messages.required` on the
-  anchor, while toggling one back on clears it; optional empty select with `name`
+  anchor, while toggling one back on clears it; a required controlled `['']`
+  updated to `['', 'bug']` passes `checkValidity()` with
+  `validity.customError` false on the still-mounted `''` mirror; optional empty select with `name`
   renders exactly one unnamed reset anchor carrying `form`; external-form
   reset: with the root `form` prop pointing at a form the select is not
   inside and a nonempty `defaultValue`, clear every option, assert
@@ -933,7 +940,9 @@ No new package, dependency, or shared primitive.
   (one emit, new array) and `getAll(name)` equals it; a `reset` on the
   ancestor form of the trigger does not reset an externally associated
   select; IME keys ignored for toggles;
-  `GhostSelectValue` slot props and `listSeparator`.
+  `GhostSelectValue` slot props and `listSeparator`; a controlled
+  `['bug', 'bug']` passes slot props `values: ['bug']` and `labels: ['Bug']`
+  and renders the default text `Bug` once, without an emit.
 - **Single-select regressions (must pass unchanged):** every existing
   `GhostSelect.test.ts`, `select-combobox-*.test.ts`, and `ghost-select*.test.ts`
   case; plus explicit assertions that single `Space` / `Enter` still select,
@@ -1072,8 +1081,17 @@ they clarify the signed-off choices and change none of them.
   `messages.required` is set only when no such member exists and is cleared
   otherwise, so a satisfied collection has no `customError` (Codex review
   comment
-  [4728944288](https://github.com/zprue743/ghostvue/pull/512#discussion_r4728944288); see
+  [4728944288](https://github.com/zprue743/ghostvue/pull/512#discussion_r4728944288)).
+  Every mirror other than the required-bearing one has its custom validity
+  cleared, so a mirror that stays mounted when that role moves keeps no stale
+  message (Codex review comment
+  [4728962235](https://github.com/zprue743/ghostvue/pull/512#discussion_r4728962235)); see
   [Native forms](#native-forms-reset-and-disabled)).
+- **Normalized value slot props** (Codex review comment
+  [4728962234](https://github.com/zprue743/ghostvue/pull/512#discussion_r4728962234)).
+  `GhostSelectValue` slot `values` are the duplicate-free `selectedValues`,
+  matching how duplicates count as one member elsewhere (see
+  [`GhostSelectValue` slots](#ghostselectvalue-slots-s4)).
 - **S1 and S6 locked** (Codex review comment
   [4728793134](https://github.com/zprue743/ghostvue/pull/512#discussion_r4728793134)).
   The spec no longer offers the rejected separate-root or separate-field
