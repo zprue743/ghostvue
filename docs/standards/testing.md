@@ -104,6 +104,17 @@ image (`mcr.microsoft.com/playwright:<version>-noble`, matching
 `@playwright/test` in `package.json`) with its bundled browsers and
 `--update-snapshots=none` so missing or drifted baselines always fail.
 
+### Local Vitest runs
+
+Local runs and watch sessions use half the available logical CPUs, rounded down
+to between one and eight workers. Each test file runs in an isolated fork.
+Watch mode skips the workspace's `reports/`, `coverage/`, and `playwright-report/`
+output directories.
+
+Pass `--maxWorkers=2` to `pnpm test` or `pnpm test:watch` to lower the limit for a
+run. Set `VITEST_MAX_WORKERS` to apply a worker limit to commands that invoke
+Vitest indirectly, such as `pnpm verify`.
+
 ### Keyboard evidence in manifests
 
 A manifest that records `accessibility.verification.automatedKeyboard` maps
