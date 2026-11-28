@@ -279,6 +279,44 @@ to record the review decision. A passing screenshot comparison establishes
 repeatability. The reviewer still checks design intent and accessibility in
 the rendered example.
 
+#### Example preview evidence
+
+The pull request template has an optional **Preview evidence** block for
+changes to a docs page, example, or showcase. Use it to name exactly what you
+reviewed. Skip it for unrelated changes. It does not require new screenshot
+tooling or a full matrix. List the states you actually checked, and leave
+baseline captures to the [Linux baseline process](#visual-regression).
+
+The example below shows the format for a review of the Dialog hero. The
+_Observed_ line records what the author judged by eye, such as design intent.
+The _Asserted_ line names what a test checks on every run:
+
+```md
+- Page: `/components/dialog` (first example on the page)
+- Example: `dialog/edit-profile` (`examples/dialog/edit-profile.vue`)
+- Hosts: docs page, and standalone `/examples.html?id=dialog/edit-profile`
+- Appearance and width: light and dark at 390px and 1280px
+- Key interaction: Enter opens the dialog with focus in Full name, Tab
+  wraps inside it, and Escape discards edits and returns focus to Edit profile
+- Observed: in both hosts, the profile card, field labels, and Save and
+  Cancel actions read clearly in light and dark, and the open dialog fits
+  the 390px width without clipped labels.
+- Asserted: `tests/e2e/docs-dialog-showcase.spec.ts` checks the focus trap,
+  Escape discard, focus return, save validation, short-screen scrolling, RTL
+  centering, portaled surface tokens, and axe with the dialog open and closed.
+  `docs-showcase-visual.spec.ts` compares `dialog-hero-*` Linux baselines.
+- Focused command: `pnpm docs:build`, then
+  `pnpm exec playwright test tests/e2e/docs-dialog-showcase.spec.ts --project=chromium-e2e`
+- Result: 7 passed (pinned `mcr.microsoft.com/playwright:v1.65.1-noble` image)
+- Rubric: [showcase criteria](../contributing/examples.md#review-a-showcase);
+  no baselines changed
+```
+
+Record observations only for the states you checked. A test name does not
+count as a manual check, and a manual check does not replace a failing or
+missing test. If the change updates baselines, cite the
+`pnpm test:visual:docker` run or the `update-baselines` workflow commit.
+
 ### Regenerating baselines in CI
 
 Contributors and agents without Docker can ask CI to regenerate baselines
