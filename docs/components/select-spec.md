@@ -534,9 +534,14 @@ Rejected at compile time (type regression fixtures):
 - `<GhostSelect multiple :default-value="[1, 2]">`: members are strings.
 
 A wide `boolean` flag compiles to the union and is documented as discouraged;
-the value shape is still fixed at setup (S7). If `vue-tsc` cannot infer
-`Multiple` from the bare attribute in the consumer fixture, S1 falls back to
-the separate-root alternative rather than to an untyped
+the value shape is still fixed at setup (S7). Inference from the bare
+`multiple` attribute was verified against the repo's `vue-tsc` (3.3.14): a
+prototype root declared with `generic="Multiple extends boolean = false"` and
+these prop and emit types infers `Multiple = true` from `multiple`, every
+accepted row above compiles, and every rejected form fails with `TS2322`.
+S1 is therefore locked. If a later toolchain change breaks this inference,
+implementation stops and the regression goes back to the maintainer for new
+sign-off. It does not switch to a separate root or to an untyped
 `string | string[]` model like `GhostCombobox`'s.
 
 ### Public API additions
@@ -817,10 +822,16 @@ new FormData(filters).getAll('tags') // ['bug']
   unnamed reset anchor, and unnamed controls are not submitted. This differs
   from `GhostCombobox` `multiple`, which submits one empty mirror (`['']`);
   the combobox is not changed by this proposal.
-- **Required.** When `required` and empty, the reset anchor also carries
-  `required` and the custom validity message, so it blocks submit and focuses
-  the trigger without adding a FormData entry. With members, the first mirror
-  carries `required`. `messages.required` applies in both cases.
+- **Required.** Validity is decided by membership, not order: a `required`
+  multiple select is satisfied when the selection has at least one member
+  other than `''`, matching single mode, which treats `''` as no selection.
+  `required` and the custom validity message go on the first mirror whose
+  value is not `''`. When there is none, they go on the first mirror: the
+  reset anchor when the selection is empty, or the first `''` member mirror
+  for a model such as `['']`. That mirror's empty value fails `valueMissing`,
+  so it blocks submit and focuses the trigger. The anchor adds no FormData
+  entry. So `['', 'bug']` and `['bug', '']` are both valid, and `['']` is
+  invalid. `messages.required` applies in every case.
 - **Reset.** Native form reset restores a copy of the current `defaultValue`
   (or `[]`) and emits `update:modelValue` only when membership or order
   differs from the current value, matching single mode's no-op on an equal
@@ -902,7 +913,9 @@ No new package, dependency, or shared primitive.
   options unmounting, reordering, inserting, and remounting keep model, value
   text, and FormData without emits; focused option unmount moves focus (S3);
   disabled selected option stays selected and submits (S5); root `disabled`;
-  `required` with the unnamed empty mirror; optional empty select with `name`
+  `required` with the unnamed empty mirror; `required` with a controlled
+  `['', 'bug']` and with `['bug', '']` is valid in both orders (`required` is
+  on the `bug` mirror), and `['']` is invalid; optional empty select with `name`
   renders exactly one unnamed reset anchor carrying `form`; external-form
   reset: with the root `form` prop pointing at a form the select is not
   inside and a nonempty `defaultValue`, clear every option, assert
@@ -974,7 +987,8 @@ No new package, dependency, or shared primitive.
   same types; the type regression fixture proves it. `GhostSelectMessages`
   gains an optional field. `GhostSelectContext.selectedValue` widening (with
   a readonly array branch) is a type-level change for consumers who read the
-  context directly; S6 decides whether that is acceptable for `0.2.0` or a separate field is used.
+  context directly. S6 approved this widening for `0.2.0` over a separate
+  field.
 - **Themed wrapper.** Gains `multiple` and the generic overload; its emit
   validator widens.
 - **Changesets.** Minor for `@ghostvue/vue` and `@ghostvue/themes` in the
@@ -1007,7 +1021,9 @@ findings to be applied in
 [PR #512](https://github.com/zprue743/ghostvue/pull/512#discussion_r4727892464)
 (follow-ups linked below). They were applied at those requests. They narrow
 the form, SSR, and context-type contracts and do not change any signed-off
-decision. They are not a new approval.
+decision. They are not a new approval. The order-independent required and
+S1/S6 entries apply Codex review findings that had no maintainer handoff;
+they clarify the signed-off choices and change none of them.
 
 - **Closed SSR listbox** (`512-closed-ssr-listbox`, review comments
   [4728404849](https://github.com/zprue743/ghostvue/pull/512#discussion_r4728404849)
@@ -1039,6 +1055,19 @@ decision. They are not a new approval.
   `select(value)` or the setter, which copies, so the parent's array is never
   mutated through the context and emitted arrays stay receiver-owned (see
   [`useGhostSelect`](#useghostselect-s6)). The approved choice is unchanged.
+- **Order-independent required validity** (Codex review comment
+  [4728793138](https://github.com/zprue743/ghostvue/pull/512#discussion_r4728793138)).
+  `required` is satisfied by any member other than `''`, and the required
+  attributes go on the first mirror with a nonempty value, so a controlled
+  `['', 'bug']` and `['bug', '']` validate the same way (see
+  [Native forms](#native-forms-reset-and-disabled)).
+- **S1 and S6 locked** (Codex review comment
+  [4728793134](https://github.com/zprue743/ghostvue/pull/512#discussion_r4728793134)).
+  The spec no longer offers the rejected separate-root or separate-field
+  alternatives as fallbacks. Inference from the bare `multiple` attribute was
+  checked with `vue-tsc` 3.3.14 (see [Type inference](#type-inference)); a
+  later regression goes back for new sign-off. The approved choices are
+  unchanged.
 - **External-form reset** (`512-external-form-reset`). With `name` set, an
   empty multiple select keeps one unnamed mirror (the reset anchor) whether or
   not it is `required`, so the root `form` prop keeps the reset association
