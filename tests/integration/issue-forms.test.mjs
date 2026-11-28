@@ -129,6 +129,19 @@ function readMap(lines, start, indent, file) {
   return { map, next: index }
 }
 
+/**
+ * Splits the inside of a `[...]` flow list into raw items. `[]` is empty and
+ * one trailing comma is allowed, as in YAML. Every other item is kept, even
+ * one that reads as `false`, `null` or `''`, so the schema checks see it and
+ * can reject it.
+ */
+function flowItems(inner) {
+  if (inner.trim() === '') return []
+  const items = inner.split(',').map((item) => item.trim())
+  if (items.length > 1 && items.at(-1) === '') items.pop()
+  return items
+}
+
 /** Parses issue-form text into its top-level keys and body elements. */
 function parseForm(text, file) {
   const lines = text.split('\n').filter((line) => !line.startsWith('#'))
@@ -168,10 +181,7 @@ function parseForm(text, file) {
     const [, key, raw] = top
     const list = /^\[(.*)\]$/.exec(raw)
     form[key] = list
-      ? list[1]
-          .split(',')
-          .map((item) => scalar(item.trim(), `${file}: ${key}`))
-          .filter(Boolean)
+      ? flowItems(list[1]).map((item) => scalar(item, `${file}: ${key}`))
       : scalar(raw, `${file}: ${key}`)
     index += 1
   }
@@ -199,6 +209,8 @@ function expectIssueFormSchema(form) {
   // not a string, such as a plain `title: true` or `title: null`.
   if (Object.hasOwn(form, 'title'))
     expect(typeof form.title, 'title').toBe('string')
+  // `labels` is optional; when present it must name labels (see formLabels).
+  formLabels(form)
   expect(form.body.length).toBeGreaterThan(0)
 
   const fields = form.body.filter((element) => element.type !== 'markdown')
@@ -255,6 +267,12 @@ function formLabels(form) {
       .map((label) => label.trim())
       .filter((label) => label !== '')
   expect(Array.isArray(form.labels), 'labels').toBe(true)
+  // GitHub expects label names, so a list entry such as `false`, `null` or
+  // `''` makes the form invalid rather than adding no label.
+  for (const label of form.labels) {
+    expect(typeof label, `labels: ${String(label)}`).toBe('string')
+    expect(label, 'labels').not.toBe('')
+  }
   return form.labels
 }
 
@@ -524,6 +542,40 @@ describe('issue-form labels', () => {
     expect(() =>
       expectNoTriageLabels(parse({ top: ['labels: true'] })),
     ).toThrow()
+  })
+
+  it('keeps falsy list entries so the label checks reject them', () => {
+    expect(parse({ top: ['labels: [false, null, ~]'] }).labels).toEqual([
+      false,
+      null,
+      null,
+    ])
+    for (const top of [
+      'labels: [false]',
+      'labels: [null]',
+      'labels: [~]',
+      "labels: [bug, '']",
+      'labels: [bug, , enhancement]',
+      'labels: null',
+    ]) {
+      const form = parse({ top: [top] })
+      expect(() => expectIssueFormSchema(form), top).toThrow(/labels/)
+      expect(() => expectNoTriageLabels(form), top).toThrow(/labels/)
+    }
+  })
+
+  it('accepts empty and trailing-comma label lists', () => {
+    for (const [top, expected] of [
+      ['labels: []', []],
+      ['labels: [bug]', ['bug']],
+      ['labels: [bug, enhancement,]', ['bug', 'enhancement']],
+      ["labels: ['false']", ['false']],
+    ]) {
+      const form = parse({ top: [top] })
+      expect(formLabels(form), top).toEqual(expected)
+      expectIssueFormSchema(form)
+      expectNoTriageLabels(form)
+    }
   })
 
   it('rejects a title that YAML reads as a non-string', () => {
