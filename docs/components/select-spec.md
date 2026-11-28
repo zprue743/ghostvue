@@ -295,9 +295,15 @@ its floating position styles, portaled or inline.
 - `useGhostId` for trigger, listbox, and option ids.
 - Closed select: SSR outputs the trigger, the closed content rendered inline
   (`hidden`, `data-state="closed"`) with its listbox (`aria-hidden="true"`,
-  `inert`, options registered), and the submit input when `name` is set, so
-  labels resolve without opening (`overlay-ssr.test.ts` asserts the closed
-  `role="listbox"`).
+  `inert`) and options, and the submit input when `name` is set
+  (`overlay-ssr.test.ts` asserts the closed `role="listbox"`).
+- Trigger text in SSR: `GhostSelectOption` registers its label only in client
+  lifecycle callbacks, and `GhostSelectValue` serializes before the option
+  subtree, so the server-rendered trigger shows the raw value. A default-closed
+  select with value `a` and option label `Apple` renders `a` on the server.
+  After hydration the mounted options register and the trigger text becomes
+  `Apple` without an emit or a model change. Labels resolve without opening
+  once options register on the client.
 - `defaultOpen: true` may render listbox through deferred `GhostPortal` without
   touching `window`/`document` in setup; browser listeners attach in `onMounted`
   (`overlay-ssr.test.ts` pattern).
@@ -355,7 +361,12 @@ of `pnpm verify`).
   and typeahead in DOM order after keyed reorder, insertion, filter + restore;
   IME-owned keys (`isComposing`, `keyCode` 229) skip typeahead, roving,
   selection, and Escape, and typeahead resumes afterwards
-- **SSR:** `overlay-ssr.test.ts` closed/open; `expectSsrHydration` integration
+- **SSR:** `overlay-ssr.test.ts` closed/open; `expectSsrHydration` integration;
+  a distinct trigger-text assertion on the trigger element itself, not
+  anywhere in the HTML: with a default-closed value `a` and option label
+  `Apple`, the server string shows the raw value `a`, and after hydrating that
+  markup and awaiting option registration it shows `Apple`. Hydration and
+  registration emit no `update:modelValue`.
 - **E2E + axe:** open/select/close keyboard paths, form submit, docs example,
   real focus / typeahead / selection in rendered order after list changes,
   WebKit-style `keyCode` 229 keys ignored in the listbox
@@ -559,7 +570,11 @@ before.
 
 `useGhostSelect<Multiple extends boolean = false>(options)` gains
 `multiple?: MaybeRefOrGetter<Multiple>`. Calls without it keep today's
-`selectedValue: Ref<string | undefined>` type. Additions:
+`selectedValue: Ref<string | undefined>` type. In multiple mode the read
+type is readonly: `selectedValue: Ref<readonly string[]>` on
+`useGhostSelect<true>`, and `string | readonly string[] | undefined` on
+`GhostSelectContext` (S6), so code reading the context cannot type-check an
+in-place `push`, `splice`, or `sort` of the parent's array. Additions:
 
 - `multiple: ComputedRef<boolean>`.
 - `selectedValues: ComputedRef<readonly string[]>`: the selection in model
@@ -568,6 +583,14 @@ before.
 - `select(value)`: single mode sets the value and closes (unchanged). Multiple
   mode toggles membership and leaves `open` alone, matching
   `GhostCombobox`'s `select`.
+- **Write path.** Context consumers change the selection only through
+  `select(value)` (toggle) or by assigning a whole new value to
+  `selectedValue.value` (the setter). In multiple mode the setter copies the
+  assigned array into a new, duplicate-free `string[]` before it stores or
+  emits it, so assigning the received array, a frozen array, or any readonly
+  array never aliases it and the emitted array stays receiver-owned (see
+  [Collection ownership](#collection-ownership-empty-values-and-duplicates)).
+  The component never mutates the array it reads.
 - `formInputProps` stays the single-mode object. A new
   `formInputs: ComputedRef<GhostSelectFormInputProps[]>` lists one mirror per
   value in multiple mode, or one unnamed reset anchor when `name` is set and
@@ -582,6 +605,12 @@ before.
   in-place mutation of the seed array is not observed until the next reset.
 - **Emitted arrays** are new, mutable `string[]` instances owned by the
   receiver. The component never emits the array it received.
+- **Context reads are readonly.** `GhostSelectContext.selectedValue` and
+  `selectedValues` expose the current array as `readonly string[]`, which can
+  be the parent's controlled array itself, so the context offers no typed path
+  to mutate it in place. Writes go through `select(value)` or the
+  `selectedValue` setter, which copies (see
+  [`useGhostSelect`](#useghostselect-s6)).
 - **Empty value.** `[]`. Multiple mode never emits `undefined`. A controlled
   parent that passes `undefined` makes the root uncontrolled, as in single
   mode (GHOST001 covers switching).
@@ -866,8 +895,10 @@ No new package, dependency, or shared primitive.
   (append, remove in place, reselect appends); emitted arrays are new and
   duplicate-free; a frozen controlled array is never mutated; controlled
   parent rejecting a toggle keeps `aria-selected` on its value; duplicates in
-  a controlled model read as one member without an emit; `[]` vs `undefined`;
-  `defaultValue` copied at setup and reset; reset emits only when different;
+  a controlled model read as one member without an emit; assigning a frozen
+  or the parent's own array through the context `selectedValue` setter emits
+  a new, duplicate-free array and leaves the assigned array unchanged;
+  `[]` vs `undefined`; `defaultValue` copied at setup and reset; reset emits only when different;
   options unmounting, reordering, inserting, and remounting keep model, value
   text, and FormData without emits; focused option unmount moves focus (S3);
   disabled selected option stays selected and submits (S5); root `disabled`;
@@ -941,9 +972,9 @@ No new package, dependency, or shared primitive.
 - **Exported types (S6).** `GhostSelect` becomes generic with
   `Multiple = false` as the default, so existing single consumers infer the
   same types; the type regression fixture proves it. `GhostSelectMessages`
-  gains an optional field. `GhostSelectContext.selectedValue` widening is a
-  type-level change for consumers who read the context directly; S6 decides
-  whether that is acceptable for `0.2.0` or a separate field is used.
+  gains an optional field. `GhostSelectContext.selectedValue` widening (with
+  a readonly array branch) is a type-level change for consumers who read the
+  context directly; S6 decides whether that is acceptable for `0.2.0` or a separate field is used.
 - **Themed wrapper.** Gains `multiple` and the generic overload; its emit
   validator widens.
 - **Changesets.** Minor for `@ghostvue/vue` and `@ghostvue/themes` in the
@@ -966,7 +997,7 @@ The table keeps each rejected alternative for the record.
 | S3  | Keyboard and focus              | `Enter` and `Space` both toggle the focused option and keep the list open. `Shift+Arrow`, `Shift+Space`, and `Ctrl+A` are not handled. If the focused option unmounts, focus moves to the next enabled option, then the previous, then the listbox. | `Enter` closes the list instead of toggling, or v1 adds the APG range and select-all keys.                                    |
 | S4  | Value rendering                 | `GhostSelectValue` joins option labels in model order with `', '` (`messages.listSeparator` overrides it). New scoped slot props `{ values, labels }` cover custom summaries.                                                                       | A count summary such as "3 selected", with a `messages.selectedCount` callback.                                               |
 | S5  | Disabled selected options       | A selected option that is `disabled` stays selected and keeps submitting. `disabled` blocks user toggling only, as it already does in single mode and in `GhostCombobox`.                                                                           | Exclude it from FormData, like a disabled native `<option>`. The model and the submitted values would then differ.            |
-| S6  | Exported type surface           | Generic `useGhostSelect<Multiple>` and `GhostSelect` props. `GhostSelectContext` widens `selectedValue` to `string \| string[] \| undefined` and adds `multiple` and `selectedValues`. The themed root gets a generic setup overload.               | Keep `GhostSelectContext.selectedValue` single-only and add a separate `selectedValues` field, at the cost of two value refs. |
+| S6  | Exported type surface           | Generic `useGhostSelect<Multiple>` and `GhostSelect` props. `GhostSelectContext` widens `selectedValue` to `string \| readonly string[] \| undefined` and adds `multiple` and `selectedValues`. The themed root gets a generic setup overload.      | Keep `GhostSelectContext.selectedValue` single-only and add a separate `selectedValues` field, at the cost of two value refs. |
 | S7  | Changing `multiple` after mount | Unsupported. The value keeps its original shape, and development builds log a new `GHOST0xx` warning (code assigned at implementation).                                                                                                             | Reactive switching that converts `'a'` to `['a']` and keeps the first member on the way back, with an emit.                   |
 
 ### Post-sign-off amendments
@@ -975,8 +1006,8 @@ After the S1–S7 sign-off, the maintainer `zprue743` asked for review
 findings to be applied in
 [PR #512](https://github.com/zprue743/ghostvue/pull/512#discussion_r4727892464)
 (follow-ups linked below). They were applied at those requests. They narrow
-the form and SSR contracts and do not change any signed-off decision. They are
-not a new approval.
+the form, SSR, and context-type contracts and do not change any signed-off
+decision. They are not a new approval.
 
 - **Closed SSR listbox** (`512-closed-ssr-listbox`, review comments
   [4728404849](https://github.com/zprue743/ghostvue/pull/512#discussion_r4728404849)
@@ -994,6 +1025,20 @@ not a new approval.
   shows the raw value (`bug`) and shows the label (`Bug`) only after client
   registration. The closed SSR case asserts the trigger text separately in
   both phases, with no emit.
+- **Scalar SSR trigger** (`512-scalar-ssr-trigger`, review comment
+  [4728761826](https://github.com/zprue743/ghostvue/pull/512#discussion_r4728761826)).
+  The single-mode [SSR and hydration](#ssr-and-hydration) guarantee now
+  matches current behavior: the server-rendered trigger shows the raw value
+  (`a`) and shows the label (`Apple`) only after client option registration.
+  The single-mode SSR test asserts the trigger text separately in both
+  phases, with no model emit.
+- **Readonly context value** (`512-readonly-context`, review comment
+  [4728761984](https://github.com/zprue743/ghostvue/pull/512#discussion_r4728761984)).
+  S6's widened `GhostSelectContext.selectedValue` keeps the array branch
+  `readonly` (`string | readonly string[] | undefined`). Writes go through
+  `select(value)` or the setter, which copies, so the parent's array is never
+  mutated through the context and emitted arrays stay receiver-owned (see
+  [`useGhostSelect`](#useghostselect-s6)). The approved choice is unchanged.
 - **External-form reset** (`512-external-form-reset`). With `name` set, an
   empty multiple select keeps one unnamed mirror (the reset anchor) whether or
   not it is `required`, so the root `form` prop keeps the reset association
