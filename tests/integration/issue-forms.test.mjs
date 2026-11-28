@@ -195,6 +195,10 @@ function expectIssueFormSchema(form) {
     expect(typeof form[key], key).toBe('string')
     expect(form[key], key).not.toBe('')
   }
+  // `title` is optional, but GitHub rejects a form whose title is present and
+  // not a string, such as a plain `title: true` or `title: null`.
+  if (Object.hasOwn(form, 'title'))
+    expect(typeof form.title, 'title').toBe('string')
   expect(form.body.length).toBeGreaterThan(0)
 
   const fields = form.body.filter((element) => element.type !== 'markdown')
@@ -239,13 +243,29 @@ function renderIssueBody(form, answers) {
 }
 
 /**
+ * Returns a form's labels as an array. GitHub accepts `labels` as either a
+ * list or a comma-delimited string (`labels: bug, triage`), so a string is
+ * split the same way GitHub splits it rather than iterated by character.
+ */
+function formLabels(form) {
+  if (form.labels === undefined) return []
+  if (typeof form.labels === 'string')
+    return form.labels
+      .split(',')
+      .map((label) => label.trim())
+      .filter((label) => label !== '')
+  expect(Array.isArray(form.labels), 'labels').toBe(true)
+  return form.labels
+}
+
+/**
  * Asserts that a form applies none of the triage or readiness labels.
  * GitHub matches label names case-insensitively, so `Agent:Ready` would apply
  * the existing `agent:ready` label; both sides are compared lowercased.
  */
 function expectNoTriageLabels(form) {
   const reserved = triageLabels.map((label) => label.toLowerCase())
-  for (const label of form.labels ?? []) {
+  for (const label of formLabels(form)) {
     expect(typeof label, String(label)).toBe('string')
     expect(reserved, label).not.toContain(label.toLowerCase())
   }
@@ -479,11 +499,52 @@ describe('issue-form labels', () => {
       'human-required',
       'Human-Required',
     ])
-      expect(
-        () => expectNoTriageLabels(parse({ top: [`labels: [bug, ${label}]`] })),
-        label,
-      ).toThrow()
+      for (const top of [`labels: [bug, ${label}]`, `labels: bug, ${label}`])
+        expect(() => expectNoTriageLabels(parse({ top: [top] })), top).toThrow()
     expectNoTriageLabels(parse({ top: ['labels: [bug, Agent-Ready-ish]'] }))
+  })
+
+  it('splits a comma-delimited label string the way GitHub does', () => {
+    for (const top of [
+      'labels: bug',
+      'labels: bug, Agent-Ready-ish',
+      "labels: 'bug, enhancement'",
+    ])
+      expectNoTriageLabels(parse({ top: [top] }))
+    expect(formLabels(parse({ top: ['labels: bug, Agent:Ready'] }))).toEqual([
+      'bug',
+      'Agent:Ready',
+    ])
+    expect(formLabels(parse({ top: ["labels: 'Blocked'"] }))).toEqual([
+      'Blocked',
+    ])
+    expect(() =>
+      expectNoTriageLabels(parse({ top: ["labels: 'enhancement, blocked'"] })),
+    ).toThrow()
+    expect(() =>
+      expectNoTriageLabels(parse({ top: ['labels: true'] })),
+    ).toThrow()
+  })
+
+  it('rejects a title that YAML reads as a non-string', () => {
+    for (const title of ['true', 'False', 'null', '~'])
+      expect(
+        () => expectIssueFormSchema(parse({ top: [`title: ${title}`] })),
+        title,
+      ).toThrow(/title: expected '(boolean|object)' to be 'string'/)
+  })
+
+  it('accepts an omitted title and plain or quoted string titles', () => {
+    expectIssueFormSchema(parse())
+    for (const [title, expected] of [
+      ["'[Task]: '", '[Task]: '],
+      ['Task', 'Task'],
+      ["'true'", 'true'],
+    ]) {
+      const form = parse({ top: [`title: ${title}`] })
+      expect(form.title).toBe(expected)
+      expectIssueFormSchema(form)
+    }
   })
 
   it('reserves every hold label the release-scope sweep honors', () => {
