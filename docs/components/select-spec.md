@@ -825,13 +825,19 @@ new FormData(filters).getAll('tags') // ['bug']
 - **Required.** Validity is decided by membership, not order: a `required`
   multiple select is satisfied when the selection has at least one member
   other than `''`, matching single mode, which treats `''` as no selection.
-  `required` and the custom validity message go on the first mirror whose
-  value is not `''`. When there is none, they go on the first mirror: the
-  reset anchor when the selection is empty, or the first `''` member mirror
-  for a model such as `['']`. That mirror's empty value fails `valueMissing`,
-  so it blocks submit and focuses the trigger. The anchor adds no FormData
-  entry. So `['', 'bug']` and `['bug', '']` are both valid, and `['']` is
-  invalid. `messages.required` applies in every case.
+  `required` goes on one mirror: the first mirror whose value is not `''`,
+  or, when there is none, the first mirror (the reset anchor when the
+  selection is empty, or the first `''` member mirror for a model such as
+  `['']`). Custom validity follows the collection, as
+  `useGhostSelect.syncFormValidity` does in single mode: when no member other
+  than `''` exists, the required-bearing mirror gets
+  `setCustomValidity(messages.required)` and its empty value also fails
+  `valueMissing`, so it blocks submit and focuses the trigger. Otherwise the
+  required-bearing mirror's custom validity is cleared with
+  `setCustomValidity('')`, so a satisfied collection has no `customError`. No
+  other mirror carries a custom message. The anchor adds no FormData entry.
+  So `['bug']`, `['', 'bug']`, and `['bug', '']` are all valid, and `[]` and
+  `['']` are invalid with `messages.required`.
 - **Reset.** Native form reset restores a copy of the current `defaultValue`
   (or `[]`) and emits `update:modelValue` only when membership or order
   differs from the current value, matching single mode's no-op on an equal
@@ -915,7 +921,10 @@ No new package, dependency, or shared primitive.
   disabled selected option stays selected and submits (S5); root `disabled`;
   `required` with the unnamed empty mirror; `required` with a controlled
   `['', 'bug']` and with `['bug', '']` is valid in both orders (`required` is
-  on the `bug` mirror), and `['']` is invalid; optional empty select with `name`
+  on the `bug` mirror), and `['']` is invalid; a required `['bug']` passes
+  `checkValidity()` with `validity.customError` false on every mirror, and
+  toggling the last nonempty member off sets `messages.required` on the
+  anchor, while toggling one back on clears it; optional empty select with `name`
   renders exactly one unnamed reset anchor carrying `form`; external-form
   reset: with the root `form` prop pointing at a form the select is not
   inside and a nonempty `defaultValue`, clear every option, assert
@@ -1059,7 +1068,11 @@ they clarify the signed-off choices and change none of them.
   [4728793138](https://github.com/zprue743/ghostvue/pull/512#discussion_r4728793138)).
   `required` is satisfied by any member other than `''`, and the required
   attributes go on the first mirror with a nonempty value, so a controlled
-  `['', 'bug']` and `['bug', '']` validate the same way (see
+  `['', 'bug']` and `['bug', '']` validate the same way. The custom
+  `messages.required` is set only when no such member exists and is cleared
+  otherwise, so a satisfied collection has no `customError` (Codex review
+  comment
+  [4728944288](https://github.com/zprue743/ghostvue/pull/512#discussion_r4728944288); see
   [Native forms](#native-forms-reset-and-disabled)).
 - **S1 and S6 locked** (Codex review comment
   [4728793134](https://github.com/zprue743/ghostvue/pull/512#discussion_r4728793134)).
