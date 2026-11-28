@@ -54,6 +54,9 @@ onBeforeUnmount(() => {
   isUnmounting = true
 })
 
+// Counts completions so a deferred emit belongs to the exit that queued it.
+let completedExits = 0
+
 const presence = useGhostPresence({
   present: () => props.present,
   element: () => manualElement.value ?? childElement.value,
@@ -61,10 +64,18 @@ const presence = useGhostPresence({
   // The composable reports completion when `phase` flips to `'closed'`,
   // before Vue re-renders this component. The public event promises the slot
   // has already unmounted, so it waits for that render. A reopen or owner
-  // unmount in between still suppresses it, like an interrupted exit.
+  // unmount in between still suppresses it, like an interrupted exit. A
+  // reopen and reclose inside the same flush completes a second exit before
+  // either deferred emit runs; the first node never unmounted, so only the
+  // latest completion may emit.
   onExitComplete: () => {
+    const exit = ++completedExits
     void nextTick(() => {
-      if (!isUnmounting && presence.phase.value === 'closed') {
+      if (
+        exit === completedExits &&
+        !isUnmounting &&
+        presence.phase.value === 'closed'
+      ) {
         emit('exitComplete')
       }
     })

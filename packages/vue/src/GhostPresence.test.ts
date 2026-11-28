@@ -1,5 +1,5 @@
 import { flushPromises, mount } from '@vue/test-utils'
-import { createSSRApp, defineComponent, h, nextTick, ref } from 'vue'
+import { createSSRApp, defineComponent, h, nextTick, onUpdated, ref } from 'vue'
 import { renderToString } from 'vue/server-renderer'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -489,6 +489,44 @@ describe('GhostPresence', () => {
     )
     await flushPromises()
     expect(surface.isConnected).toBe(false)
+    expect(onExitComplete).toHaveBeenCalledTimes(1)
+    wrapper.unmount()
+  })
+
+  it('emits exitComplete once when the slot reopens and recloses before the deferred emit', async () => {
+    // A surface with no exit motion completes in the close flush. The parent
+    // then reopens and recloses inside that same flush, so the first exit's
+    // node never unmounts and only the final exit may be reported.
+    const present = ref(true)
+    const onExitComplete = vi.fn()
+    let toggles = 0
+    const wrapper = mount(
+      defineComponent({
+        setup() {
+          onUpdated(() => {
+            if (toggles < 2) {
+              toggles += 1
+              present.value = !present.value
+            }
+          })
+          return () =>
+            h(
+              GhostPresence,
+              { present: present.value, onExitComplete },
+              { default: () => h('div', { class: 'still' }) },
+            )
+        },
+      }),
+      { attachTo: document.body },
+    )
+    await nextTick()
+    expect(wrapper.find('.still').exists()).toBe(true)
+
+    present.value = false
+    await flushPromises()
+    expect(toggles).toBe(2)
+    expect(present.value).toBe(false)
+    expect(wrapper.find('.still').exists()).toBe(false)
     expect(onExitComplete).toHaveBeenCalledTimes(1)
     wrapper.unmount()
   })
