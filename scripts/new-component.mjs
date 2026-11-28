@@ -16,7 +16,7 @@ try {
   for (const path of result.created) console.log(`  + ${path}`)
   for (const path of result.updated) console.log(`  update ${path}`)
   console.log(
-    'Complete and approve the specification before implementing production behavior. Run pnpm verify and pnpm test:e2e; add a Changeset when publishing the component.',
+    'Complete and approve the specification before implementing production behavior. Follow the local checks and CI policy in docs/agents/TESTING_RULES.md. Add a Changeset when publishing the component.',
   )
 } catch (error) {
   console.error(error.message)

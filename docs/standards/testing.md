@@ -100,9 +100,9 @@ for standalone coverage. Coverage enforces the 80% global and per-package
 heavy integration tests and reuses CI's build-covered exclusions. The packed
 smoke checks run in `verify:build`. Use `pnpm --filter @ghostvue/vue typecheck`
 for Vue consumer type fixtures and `pnpm test:e2e` for browser checks.
-The normal `pnpm verify` gate excludes browser tests to keep routine local and CI
-feedback fast; CI runs the `browser` job inside the pinned Playwright container
-image (`mcr.microsoft.com/playwright:<version>-noble`, matching
+Follow the [local checks policy](../agents/TESTING_RULES.md#local-checks-and-ci)
+when preparing a pull request. CI runs the `browser` job inside the pinned
+Playwright container image (`mcr.microsoft.com/playwright:<version>-noble`, matching
 `@playwright/test` in `package.json`) with its bundled browsers and
 `--update-snapshots=none` so missing or drifted baselines always fail.
 
