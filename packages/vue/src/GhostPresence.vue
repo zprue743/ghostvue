@@ -46,8 +46,8 @@ const slots = defineSlots<{
 // Two binding paths: the automatic ref on a single cloned root, and the
 // manual `setElement` slot prop for fragments and portal wrappers. A manual
 // binding wins because the consumer named the animated surface explicitly.
-const manualElement = shallowRef<HTMLElement | null>(null)
-const childElement = shallowRef<HTMLElement | null>(null)
+const manualElement = shallowRef<Element | null>(null)
+const childElement = shallowRef<Element | null>(null)
 
 let isUnmounting = false
 onBeforeUnmount(() => {

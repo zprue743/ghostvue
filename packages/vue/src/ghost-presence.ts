@@ -17,10 +17,11 @@ export interface UseGhostPresenceOptions {
   /** Logical open state (`true` while open, `false` when logically closed). */
   present: MaybeRefOrGetter<boolean>
   /**
-   * Host element whose own CSS transitions/animations gate DOM removal during
-   * the `exiting` phase. Optional when binding `setElement` as a template ref.
+   * Host element (HTML or SVG) whose own CSS transitions/animations gate DOM
+   * removal during the `exiting` phase. Optional when binding `setElement` as a
+   * template ref.
    */
-  element?: MaybeRefOrGetter<HTMLElement | null | undefined>
+  element?: MaybeRefOrGetter<Element | null | undefined>
   /**
    * Skips exit retention when `true` (for example `disableAnimation` or an
    * anchored overlay closed before initial positioning completed).
@@ -47,7 +48,7 @@ export interface UseGhostPresenceReturn {
   isExiting: ComputedRef<boolean>
   /**
    * Template-ref setter accepting a raw `Element`, a component instance exposing
-   * `{ element: HTMLElement | null }` or `$el`, or `null`. Used when `options.element`
+   * `{ element: Element | null }` or an `Element` `$el`, or `null`. Used when `options.element`
    * is not passed directly.
    */
   setElement: (target: unknown) => void

@@ -39,6 +39,10 @@ adds `data-state` (unless the child sets its own), plus `inert` and
 and `inert` are kept, and come back unchanged if the panel reopens. The
 `exitComplete` event fires once the panel has unmounted.
 
+An `<svg>` root, or a component whose root is an `<svg>`, is retained through
+its exit the same way. `inert` has no effect on SVG content, so if the SVG
+holds focusable links, wrap it in an HTML element and animate the wrapper.
+
 ## Built-in overlays
 
 `GhostDialog`, `GhostDrawer`, `GhostPopover`, `GhostHoverCard`,

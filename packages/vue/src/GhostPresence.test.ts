@@ -10,10 +10,9 @@ import GhostPresence from './GhostPresence.vue'
 const pendingExits: (() => void)[] = []
 
 beforeEach(() => {
-  // One controllable exit transition on any `.surface` element.
-  HTMLElement.prototype.getAnimations = function getAnimations(
-    this: HTMLElement,
-  ) {
+  // One controllable exit transition on any `.surface` element. Installed on
+  // `Element` so SVG surfaces get it too, as they do in browsers.
+  Element.prototype.getAnimations = function getAnimations(this: Element) {
     if (!this.matches('.surface')) {
       return []
     }
@@ -44,7 +43,7 @@ beforeEach(() => {
 
 afterEach(() => {
   pendingExits.length = 0
-  Reflect.deleteProperty(HTMLElement.prototype, 'getAnimations')
+  Reflect.deleteProperty(Element.prototype, 'getAnimations')
   vi.restoreAllMocks()
   document.body.innerHTML = ''
 })
@@ -276,6 +275,139 @@ describe('GhostPresence', () => {
 
     await finishExits()
     expect(observed).toEqual([{ connected: false, inDocument: false }])
+    wrapper.unmount()
+  })
+
+  it('retains a direct <svg> root through its exit and removes it on completion', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+    const present = ref(true)
+    const onExitComplete = vi.fn()
+    const wrapper = mount(
+      defineComponent({
+        setup() {
+          return () =>
+            h(
+              GhostPresence,
+              { present: present.value, onExitComplete },
+              {
+                default: () =>
+                  h('svg', { class: 'surface', viewBox: '0 0 10 10' }, [
+                    h('circle', { cx: 5, cy: 5, r: 4 }),
+                  ]),
+              },
+            )
+        },
+      }),
+      { attachTo: document.body },
+    )
+    await nextTick()
+    const surface = wrapper.get('.surface').element
+    expect(surface).toBeInstanceOf(SVGElement)
+    expect(surface.getAttribute('data-state')).toBe('open')
+
+    present.value = false
+    await nextTick()
+    expect(wrapper.get('.surface').element).toBe(surface)
+    expect(surface.getAttribute('data-state')).toBe('closed')
+    expect((surface as SVGElement).style.pointerEvents).toBe('none')
+    expect(onExitComplete).not.toHaveBeenCalled()
+
+    await finishExits()
+    expect(surface.isConnected).toBe(false)
+    expect(onExitComplete).toHaveBeenCalledTimes(1)
+    // A resolved SVG surface is a bound surface, not a GHOST014 fragment.
+    expect(
+      warn.mock.calls.some((call) => String(call[0]).includes('GHOST014')),
+    ).toBe(false)
+    wrapper.unmount()
+  })
+
+  it('retains a single-root component whose root is an <svg> until its exit completes', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+    // The decorated ref receives the component instance, so the surface
+    // resolves through its `$el`, an `SVGElement`.
+    const AnimatedIcon = defineComponent({
+      setup() {
+        return () =>
+          h('svg', { class: 'surface', viewBox: '0 0 10 10' }, [
+            h('path', { d: 'M1 1h8v8H1z' }),
+          ])
+      },
+    })
+    const present = ref(true)
+    const onExitComplete = vi.fn()
+    const wrapper = mount(
+      defineComponent({
+        setup() {
+          return () =>
+            h(
+              GhostPresence,
+              { present: present.value, onExitComplete },
+              { default: () => h(AnimatedIcon) },
+            )
+        },
+      }),
+      { attachTo: document.body },
+    )
+    await nextTick()
+    const surface = wrapper.get('.surface').element
+    expect(surface).toBeInstanceOf(SVGElement)
+
+    present.value = false
+    await nextTick()
+    expect(wrapper.get('.surface').element).toBe(surface)
+    expect(surface.getAttribute('data-state')).toBe('closed')
+    expect(onExitComplete).not.toHaveBeenCalled()
+
+    await finishExits()
+    expect(surface.isConnected).toBe(false)
+    expect(onExitComplete).toHaveBeenCalledTimes(1)
+    expect(
+      warn.mock.calls.some((call) => String(call[0]).includes('GHOST014')),
+    ).toBe(false)
+    wrapper.unmount()
+  })
+
+  it('waits on an <svg> root through the computed-style fallback without getAnimations()', async () => {
+    Reflect.deleteProperty(Element.prototype, 'getAnimations')
+    // jsdom does not cascade motion longhands; the fallback reads only these.
+    const original = window.getComputedStyle.bind(window)
+    vi.spyOn(window, 'getComputedStyle').mockImplementation((element) => {
+      if (element.matches('.surface')) {
+        return {
+          transitionProperty: 'opacity',
+          transitionDuration: '200ms',
+        } as unknown as CSSStyleDeclaration
+      }
+      return original(element)
+    })
+    const present = ref(true)
+    const onExitComplete = vi.fn()
+    const wrapper = mount(
+      defineComponent({
+        setup() {
+          return () =>
+            h(
+              GhostPresence,
+              { present: present.value, onExitComplete },
+              { default: () => h('svg', { class: 'surface' }) },
+            )
+        },
+      }),
+      { attachTo: document.body },
+    )
+    await nextTick()
+    const surface = wrapper.get('.surface').element
+    present.value = false
+    await nextTick()
+    expect(surface.isConnected).toBe(true)
+
+    surface.dispatchEvent(
+      new TransitionEvent('transitionend', { propertyName: 'opacity' }),
+    )
+    await flushPromises()
+    expect(surface.isConnected).toBe(false)
+    expect(onExitComplete).toHaveBeenCalledTimes(1)
     wrapper.unmount()
   })
 

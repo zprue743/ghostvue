@@ -29,21 +29,24 @@ const EXIT_EVENTS = [
 ] as const
 
 /**
- * Resolves a template-ref target to an `HTMLElement`: a raw element, or a
- * component instance exposing `element` (preferred) or `$el`.
+ * Resolves a template-ref target to a DOM `Element`: a raw element, or a
+ * component instance exposing `element` (preferred) or `$el`. `Element`
+ * rather than `HTMLElement` so an animated `<svg>` root (an `SVGElement`)
+ * keeps its exit motion; a fragment component's `$el` is a text or comment
+ * anchor and still resolves to `null`.
  */
-export function resolvePresenceElement(target: unknown): HTMLElement | null {
-  if (typeof HTMLElement === 'undefined') {
+export function resolvePresenceElement(target: unknown): Element | null {
+  if (typeof Element === 'undefined') {
     return null
   }
-  if (target instanceof HTMLElement) {
+  if (target instanceof Element) {
     return target
   }
   if (typeof target === 'object' && target !== null) {
-    if ('element' in target && target.element instanceof HTMLElement) {
+    if ('element' in target && target.element instanceof Element) {
       return target.element
     }
-    if ('$el' in target && target.$el instanceof HTMLElement) {
+    if ('$el' in target && target.$el instanceof Element) {
       return target.$el
     }
   }
@@ -59,7 +62,7 @@ function toFiniteNumber(value: unknown): number | null {
  * pseudo-element) and still has finite, positive remaining time. Persistent
  * infinite or zero-rate animations are excluded so they never block removal.
  */
-function gatesExit(animation: Animation, element: HTMLElement): boolean {
+function gatesExit(animation: Animation, element: Element): boolean {
   const effect = animation.effect
   if (!effect || !('target' in effect) || effect.target !== element) {
     return false
@@ -245,7 +248,7 @@ export function useGhostPresence(
   const phase = shallowRef<GhostPresencePhase>(
     isPresentInput() ? 'open' : 'closed',
   )
-  const boundElement = shallowRef<HTMLElement | null>(null)
+  const boundElement = shallowRef<Element | null>(null)
 
   // Mount gate: a close before mount (or outside a component on the server)
   // goes straight to `'closed'`; there is no rendered surface to animate.
@@ -265,7 +268,7 @@ export function useGhostPresence(
     isMounted = typeof document !== 'undefined'
   }
 
-  function resolveElement(): HTMLElement | null {
+  function resolveElement(): Element | null {
     const explicit =
       options.element === undefined ? undefined : toValue(options.element)
     return explicit ?? boundElement.value
@@ -291,7 +294,7 @@ export function useGhostPresence(
     options.onExitComplete?.()
   }
 
-  function waitForComputedMotion(element: HTMLElement, id: number): void {
+  function waitForComputedMotion(element: Element, id: number): void {
     const motion = measureComputedExitMotion(getComputedStyle(element))
     if (motion.totalMs <= 0) {
       completeExit(id)

@@ -156,10 +156,11 @@ export interface UseGhostPresenceOptions {
   /** Logical open state (`true` while open, `false` when logically closed). */
   present: MaybeRefOrGetter<boolean>
   /**
-   * Host element whose own CSS transitions/animations gate DOM removal during
-   * the `exiting` phase. Optional when binding `setElement` as a template ref.
+   * Host element (HTML or SVG) whose own CSS transitions/animations gate DOM
+   * removal during the `exiting` phase. Optional when binding `setElement` as a
+   * template ref.
    */
-  element?: MaybeRefOrGetter<HTMLElement | null | undefined>
+  element?: MaybeRefOrGetter<Element | null | undefined>
   /**
    * Skips exit retention when `true` (for example `disableAnimation` or an
    * anchored overlay closed before initial positioning completed).
@@ -185,7 +186,7 @@ export interface UseGhostPresenceReturn {
   isExiting: ComputedRef<boolean>
   /**
    * Template-ref setter accepting a raw `Element`, a component instance exposing
-   * `{ element: HTMLElement | null }` or `$el`, or `null`. Used when `options.element`
+   * `{ element: Element | null }` or an `Element` `$el`, or `null`. Used when `options.element`
    * is not passed directly.
    */
   setElement: (target: unknown) => void
@@ -229,11 +230,18 @@ emits synchronously at logical close, never delayed until exit completion.
     `data-state="open" | "closed"` when the child omits `data-state`, and applies
     `inert` plus `pointer-events: none` while `exiting` (preserving any
     consumer-supplied `inert` or inline `pointer-events` once reopened).
+  - The surface is any DOM `Element`, so a direct `<svg>` root (an
+    `SVGElement`) and a component whose single root is an `<svg>` (resolved
+    through its `$el`) keep their exit motion exactly like an HTML root. A
+    component exposing `element` is resolved through that first. `inert` is an
+    HTML attribute and does not make SVG content inert, so on an SVG root only
+    `pointer-events: none` applies while exiting; wrap an SVG that contains
+    focusable content in an HTML element and animate that instead.
   - When the default slot renders a fragment, multiple root nodes, or a
     `<Teleport>` / `GhostPortal` wrapper, the consumer binds `:ref="setElement"`
     (and `data-state` / `:inert="exiting || undefined"`) on the animated surface
     element. In development builds (`process.env.NODE_ENV !== 'production'`), if
-    `present` flips `true -> false` with no resolved `HTMLElement` because a
+    `present` flips `true -> false` with no resolved `Element` because a
     non-element root did not bind `setElement`, `GhostPresence` logs the next
     unassigned `GHOST0xx` warning in `packages/vue/src/dev-codes.ts` once and
     unmounts immediately rather than hanging.
@@ -409,7 +417,7 @@ Key invariants of Stage 4 (Logical close):
 
 After Vue flushes the close render (`data-state="closed"`, `flush: 'post'`):
 
-1. **Immediate bailouts:** If `disabled` is `true`, no `HTMLElement` is resolved,
+1. **Immediate bailouts:** If `disabled` is `true`, no `Element` is resolved,
    `!element.isConnected`, or (for anchored floating hosts) the overlay closed
    before `isPositioned` ever resolved to `true` during that opening (meaning the
    surface was still `visibility: hidden`), `useGhostPresence` sets
@@ -576,7 +584,7 @@ ancestor `v-if` or route view unmounted):
 
 `GhostPresence` and `useGhostPresence` accept no domain collections, item arrays,
 or value models, and never mutate consumer data objects. On the managed host
-`HTMLElement`, DOM attribute writes during `'exiting'` are strictly scoped: if the
+`Element`, DOM attribute writes during `'exiting'` are strictly scoped: if the
 element already carried a consumer-authored `inert` attribute while `'open'`, that
 attribute is preserved across reopen rather than stripped (matching the ownership
 rule in `useInertOthers`). Consumer `class` and `style` bindings merge cleanly and

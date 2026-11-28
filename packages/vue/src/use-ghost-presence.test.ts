@@ -5,6 +5,7 @@ import { defineComponent, h, nextTick, ref } from 'vue'
 import type { UseGhostPresenceReturn } from './ghost-presence'
 import {
   measureComputedExitMotion,
+  resolvePresenceElement,
   useGhostPresence,
 } from './use-ghost-presence'
 
@@ -700,6 +701,28 @@ describe('useGhostPresence computed-style fallback', () => {
     vi.advanceTimersByTime(500)
     expect(harness.api.phase.value).toBe('open')
     expect(harness.surface()).not.toBeNull()
+  })
+})
+
+describe('resolvePresenceElement', () => {
+  it('accepts HTML and SVG elements, directly or through element / $el', () => {
+    const div = document.createElement('div')
+    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg')
+    expect(resolvePresenceElement(div)).toBe(div)
+    expect(resolvePresenceElement(svg)).toBe(svg)
+    expect(resolvePresenceElement({ element: svg, $el: div })).toBe(svg)
+    expect(resolvePresenceElement({ $el: svg })).toBe(svg)
+  })
+
+  it('rejects non-element targets such as a fragment component anchor', () => {
+    expect(resolvePresenceElement(null)).toBeNull()
+    expect(
+      resolvePresenceElement({ $el: document.createTextNode('') }),
+    ).toBeNull()
+    expect(
+      resolvePresenceElement({ $el: document.createComment('v-if') }),
+    ).toBeNull()
+    expect(resolvePresenceElement({ element: null })).toBeNull()
   })
 })
 
