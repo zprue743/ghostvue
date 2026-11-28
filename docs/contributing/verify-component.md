@@ -181,12 +181,29 @@ pnpm --filter @ghostvue/docs build
 pnpm exec playwright test --project=chromium-e2e docs-demo-preview.spec.ts
 ```
 
-Docker visual update: needed if the frame's rendering changes. The two suites to
-check are `docs-showcase-visual.spec.ts`, which snapshots each hero showcase
-inside its DemoPreview frame, and `docs-visual.spec.ts`, which snapshots the docs
-chrome and previews on `/components/input`. List them with
-`pnpm exec playwright test --list --project=chromium docs-visual.spec.ts docs-showcase-visual.spec.ts`
-(24 tests). Finish with `pnpm docs:build` and `pnpm docs:links`.
+Docker visual update: needed if the frame's rendering changes. Four `@visual`
+suites screenshot docs pages that render DemoPreview (`ghost-example-preview`):
+
+- `docs-showcase-visual.spec.ts`: each hero showcase inside its frame (18 tests).
+- `docs-visual.spec.ts`: docs chrome and previews on `/components/input` (6).
+- `docs-date-picker-examples.spec.ts` › `docs DatePicker open-state visual baselines`:
+  `date-picker/basic`, `range` and `themed` open (3).
+- `docs-headless-overlays.spec.ts` › `docs headless overlay open-state visual baselines`:
+  `select/basic` and `hover-card/basic` open (2).
+
+```bash
+pnpm exec playwright test --list --project=chromium docs-visual.spec.ts \
+  docs-showcase-visual.spec.ts docs-date-picker-examples.spec.ts \
+  docs-headless-overlays.spec.ts
+# Total: 29 tests in 4 files
+```
+
+A docs-host edit can also reach pages outside this list, for example the landing
+page, which reuses the `ghost-example__preview` styles. Before deciding that no
+other baseline applies, list the whole visual project
+(`pnpm exec playwright test --list --project=chromium`, 448 tests in 16 files on
+`5c31a77`) and check every `docs-*` file. Finish with `pnpm docs:build` and
+`pnpm docs:links`.
 
 ### Prove that a filter selects the intended tests
 
