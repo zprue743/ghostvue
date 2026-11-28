@@ -14,7 +14,7 @@ packages:
   - '@ghostvue/themes'
 specStatus: proposed
 approval:
-  evidence: "Design sign-off on the proposed S1–S7 choices of the Multiple selection proposal (#415) at commit 6e84b32 (6e84b3241edb0b4a0e096537950c295c266c8b81), recorded by repo admin zprue743 on 2026-11-28 in PR #512: https://github.com/zprue743/ghostvue/pull/512#issuecomment-7242866297. Design sign-off only; not merge approval or release inclusion. The external-form reset anchor (512-external-form-reset) was applied afterward at the maintainer's request and is not covered by this sign-off. specStatus stays proposed because the sign-off covers the multiple-selection design only, not the whole published GhostSelect contract that approval would stamp into its manifests."
+  evidence: "Design sign-off on the proposed S1–S7 choices of the Multiple selection proposal (#415) at commit 6e84b32 (6e84b3241edb0b4a0e096537950c295c266c8b81), recorded by repo admin zprue743 on 2026-11-28 in PR #512: https://github.com/zprue743/ghostvue/pull/512#issuecomment-7242866297. Design sign-off only; not merge approval or release inclusion. The S6 context revision (a union discriminated by `multiple`, with `replaceSelection` in multiple mode) received separate design sign-off from zprue743 at a24d616: https://github.com/zprue743/ghostvue/pull/512#discussion_r4729125899. That is design sign-off for the S6 revision only, not merge authorization. The external-form reset anchor (512-external-form-reset) was applied afterward at the maintainer's request and is not covered by this sign-off. specStatus stays proposed because the sign-off covers the multiple-selection design only, not the whole published GhostSelect contract that approval would stamp into its manifests."
 manifests:
   - packages/vue/manifests/ghost-select.manifest.json
   - packages/vue/manifests/ghost-select-trigger.manifest.json
@@ -577,25 +577,53 @@ before.
 
 `useGhostSelect<Multiple extends boolean = false>(options)` gains
 `multiple?: MaybeRefOrGetter<Multiple>`. Calls without it keep today's
-`selectedValue: Ref<string | undefined>` type. In multiple mode the read
-type is readonly: `selectedValue: Ref<readonly string[]>` on
-`useGhostSelect<true>`, and `string | readonly string[] | undefined` on
-`GhostSelectContext` (S6), so code reading the context cannot type-check an
-in-place `push`, `splice`, or `sort` of the parent's array. Additions:
+`selectedValue: Ref<string | undefined>` type. In multiple mode
+`useGhostSelect<true>` returns `selectedValue: Readonly<Ref<readonly string[]>>`,
+so code cannot type-check an in-place `push`, `splice`, or `sort` of the
+parent's array, or an assignment to `.value`. Additions:
 
-- `multiple: ComputedRef<boolean>`.
+- `multiple: ComputedRef<boolean>` on the composable result.
+- **Discriminated context (S6 revision).** `GhostSelectContext` is a union
+  keyed by a plain, setup-fixed `multiple` literal (S7), not a ref, so
+  TypeScript can narrow on it:
+
+  ```ts
+  interface GhostSelectSingleContext extends GhostSelectContextBase {
+    readonly multiple: false
+    selectedValue: Ref<string | undefined>
+  }
+  interface GhostSelectMultipleContext extends GhostSelectContextBase {
+    readonly multiple: true
+    selectedValue: Readonly<Ref<readonly string[]>>
+    replaceSelection: (values: readonly string[]) => void
+  }
+  type GhostSelectContext =
+    GhostSelectSingleContext | GhostSelectMultipleContext
+  ```
+
+  `GhostSelectContextBase` holds every other existing field plus
+  `selectedValues`. Reads work without narrowing (`ctx.selectedValue.value`
+  is `string | readonly string[] | undefined`). Writes are mode-safe:
+  under a multiple root `selectedValue.value = 'bug'` (or any assignment)
+  fails with `TS2540` because the ref is readonly, and under a narrowed
+  single root `selectedValue.value = ['bug']` fails with `TS2322`. An
+  unnarrowed assignment also fails, since `value` is readonly in one branch,
+  so a single-mode write has to narrow on `ctx.multiple === false` first.
+
 - `selectedValues: ComputedRef<readonly string[]>`: the selection in model
   order with duplicates removed; `[]` or one value in single mode. Value text,
   `aria-selected`, and the form mirrors read this.
 - `select(value)`: single mode sets the value and closes (unchanged). Multiple
   mode toggles membership and leaves `open` alone, matching
   `GhostCombobox`'s `select`.
-- **Write path.** Context consumers change the selection only through
-  `select(value)` (toggle) or by assigning a whole new value to
-  `selectedValue.value` (the setter). In multiple mode the setter copies the
-  assigned array into a new, duplicate-free `string[]` before it stores or
-  emits it, so assigning the received array, a frozen array, or any readonly
-  array never aliases it and the emitted array stays receiver-owned (see
+- **Write path.** In single mode, context consumers change the selection
+  through `select(value)` or, after narrowing, by assigning
+  `selectedValue.value` (unchanged). In multiple mode they use
+  `select(value)` (toggle) or `replaceSelection(values)`, which replaces the
+  whole selection. `replaceSelection` copies the given array into a new,
+  duplicate-free `string[]` before it stores or emits it, so passing the
+  received array, a frozen array, or any readonly array never aliases it and
+  the emitted array stays receiver-owned (see
   [Collection ownership](#collection-ownership-empty-values-and-duplicates)).
   The component never mutates the array it reads.
 - `formInputProps` stays the single-mode object. A new
@@ -615,8 +643,8 @@ in-place `push`, `splice`, or `sort` of the parent's array. Additions:
 - **Context reads are readonly.** `GhostSelectContext.selectedValue` and
   `selectedValues` expose the current array as `readonly string[]`, which can
   be the parent's controlled array itself, so the context offers no typed path
-  to mutate it in place. Writes go through `select(value)` or the
-  `selectedValue` setter, which copies (see
+  to mutate it in place or assign it. Writes go through `select(value)` or
+  `replaceSelection(values)`, which copies (see
   [`useGhostSelect`](#useghostselect-s6)).
 - **Empty value.** `[]`. Multiple mode never emits `undefined`. A controlled
   parent that passes `undefined` makes the root uncontrolled, as in single
@@ -917,9 +945,9 @@ No new package, dependency, or shared primitive.
   (append, remove in place, reselect appends); emitted arrays are new and
   duplicate-free; a frozen controlled array is never mutated; controlled
   parent rejecting a toggle keeps `aria-selected` on its value; duplicates in
-  a controlled model read as one member without an emit; assigning a frozen
-  or the parent's own array through the context `selectedValue` setter emits
-  a new, duplicate-free array and leaves the assigned array unchanged;
+  a controlled model read as one member without an emit; passing a frozen
+  array, or the parent's own array, to the context's `replaceSelection` emits
+  a new, duplicate-free array and leaves the passed array unchanged;
   `[]` vs `undefined`; `defaultValue` copied at setup and reset; reset emits only when different;
   options unmounting, reordering, inserting, and remounting keep model, value
   text, and FormData without emits; focused option unmount moves focus (S3);
@@ -955,7 +983,16 @@ No new package, dependency, or shared primitive.
   single-mode cases (`v-model` with `Ref<string | undefined>`,
   `default-value="…"`, `update:modelValue` payload `string | undefined`) are
   the regression fixture for existing consumers. Same cases against the
-  `@ghostvue/themes` wrapper.
+  `@ghostvue/themes` wrapper. Context type cases (S6 revision): after
+  narrowing on `ctx.multiple`, a multiple context rejects
+  `selectedValue.value = 'bug'` and any other assignment (`TS2540`) and
+  `selectedValue.value.push(…)` (`TS2339`). A single context rejects
+  `selectedValue.value = ['bug']` (`TS2322`). An unnarrowed assignment is
+  rejected, and `ctx.replaceSelection` is rejected before narrowing to
+  multiple. Accepted: unnarrowed reads as
+  `string | readonly string[] | undefined`, `select(value)`,
+  `replaceSelection(frozenArray)` on a multiple context, and
+  `selectedValue.value = 'a'` or `undefined` on a narrowed single context.
 - **SSR, closed:** a default-closed multiple select with
   `defaultValue: ['bug']` renders the hidden listbox (`role="listbox"` inside
   `hidden` content, `aria-hidden="true"`, `aria-multiselectable="true"`) and
@@ -1003,10 +1040,12 @@ No new package, dependency, or shared primitive.
 - **Exported types (S6).** `GhostSelect` becomes generic with
   `Multiple = false` as the default, so existing single consumers infer the
   same types; the type regression fixture proves it. `GhostSelectMessages`
-  gains an optional field. `GhostSelectContext.selectedValue` widening (with
-  a readonly array branch) is a type-level change for consumers who read the
-  context directly. S6 approved this widening for `0.2.0` over a separate
-  field.
+  gains an optional field. `GhostSelectContext` becomes a union
+  discriminated by `multiple` (S6 revision). This is a type-level change for
+  consumers who use the context directly: reads of `selectedValue.value`
+  widen to `string | readonly string[] | undefined`, and single-mode writes
+  must narrow on `ctx.multiple === false` first. S6 approved changing the
+  context for `0.2.0` over a separate field.
 - **Themed wrapper.** Gains `multiple` and the generic overload; its emit
   validator widens.
 - **Changesets.** Minor for `@ghostvue/vue` and `@ghostvue/themes` in the
@@ -1022,15 +1061,15 @@ maintainer signed off on the proposed choice for each of S1–S7 at commit
 This is design sign-off only. It is not merge approval or release inclusion.
 The table keeps each rejected alternative for the record.
 
-| ID  | Decision                        | Approved choice                                                                                                                                                                                                                                     | Rejected alternative                                                                                                          |
-| --- | ------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
-| S1  | API shape                       | `multiple` boolean on the existing `GhostSelect` root. The root becomes generic over `Multiple extends boolean = false`, so the flag selects the model type.                                                                                        | A separate `GhostMultiSelect` root that shares the parts. Simpler types, but a second root to document and theme.             |
-| S2  | Value order                     | Selection order. Selecting appends; deselecting removes in place. FormData uses the same order. Matches `GhostCombobox` `multiple` and Vue's checkbox array `v-model`.                                                                              | Rendered option order, like native `<select multiple>` and Vue's `vModelSelect`. Order then changes when options reorder.     |
-| S3  | Keyboard and focus              | `Enter` and `Space` both toggle the focused option and keep the list open. `Shift+Arrow`, `Shift+Space`, and `Ctrl+A` are not handled. If the focused option unmounts, focus moves to the next enabled option, then the previous, then the listbox. | `Enter` closes the list instead of toggling, or v1 adds the APG range and select-all keys.                                    |
-| S4  | Value rendering                 | `GhostSelectValue` joins option labels in model order with `', '` (`messages.listSeparator` overrides it). New scoped slot props `{ values, labels }` cover custom summaries.                                                                       | A count summary such as "3 selected", with a `messages.selectedCount` callback.                                               |
-| S5  | Disabled selected options       | A selected option that is `disabled` stays selected and keeps submitting. `disabled` blocks user toggling only, as it already does in single mode and in `GhostCombobox`.                                                                           | Exclude it from FormData, like a disabled native `<option>`. The model and the submitted values would then differ.            |
-| S6  | Exported type surface           | Generic `useGhostSelect<Multiple>` and `GhostSelect` props. `GhostSelectContext` widens `selectedValue` to `string \| readonly string[] \| undefined` and adds `multiple` and `selectedValues`. The themed root gets a generic setup overload.      | Keep `GhostSelectContext.selectedValue` single-only and add a separate `selectedValues` field, at the cost of two value refs. |
-| S7  | Changing `multiple` after mount | Unsupported. The value keeps its original shape, and development builds log a new `GHOST0xx` warning (code assigned at implementation).                                                                                                             | Reactive switching that converts `'a'` to `['a']` and keeps the first member on the way back, with an emit.                   |
+| ID  | Decision                        | Approved choice                                                                                                                                                                                                                                                                                                                                 | Rejected alternative                                                                                                          |
+| --- | ------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| S1  | API shape                       | `multiple` boolean on the existing `GhostSelect` root. The root becomes generic over `Multiple extends boolean = false`, so the flag selects the model type.                                                                                                                                                                                    | A separate `GhostMultiSelect` root that shares the parts. Simpler types, but a second root to document and theme.             |
+| S2  | Value order                     | Selection order. Selecting appends; deselecting removes in place. FormData uses the same order. Matches `GhostCombobox` `multiple` and Vue's checkbox array `v-model`.                                                                                                                                                                          | Rendered option order, like native `<select multiple>` and Vue's `vModelSelect`. Order then changes when options reorder.     |
+| S3  | Keyboard and focus              | `Enter` and `Space` both toggle the focused option and keep the list open. `Shift+Arrow`, `Shift+Space`, and `Ctrl+A` are not handled. If the focused option unmounts, focus moves to the next enabled option, then the previous, then the listbox.                                                                                             | `Enter` closes the list instead of toggling, or v1 adds the APG range and select-all keys.                                    |
+| S4  | Value rendering                 | `GhostSelectValue` joins option labels in model order with `', '` (`messages.listSeparator` overrides it). New scoped slot props `{ values, labels }` cover custom summaries.                                                                                                                                                                   | A count summary such as "3 selected", with a `messages.selectedCount` callback.                                               |
+| S5  | Disabled selected options       | A selected option that is `disabled` stays selected and keeps submitting. `disabled` blocks user toggling only, as it already does in single mode and in `GhostCombobox`.                                                                                                                                                                       | Exclude it from FormData, like a disabled native `<option>`. The model and the submitted values would then differ.            |
+| S6  | Exported type surface           | Generic `useGhostSelect<Multiple>` and `GhostSelect` props. `GhostSelectContext` widens `selectedValue` to `string \| readonly string[] \| undefined` and adds `multiple` and `selectedValues`. The themed root gets a generic setup overload. Revised after sign-off into a union discriminated by `multiple` (see S6 context revision below). | Keep `GhostSelectContext.selectedValue` single-only and add a separate `selectedValues` field, at the cost of two value refs. |
+| S7  | Changing `multiple` after mount | Unsupported. The value keeps its original shape, and development builds log a new `GHOST0xx` warning (code assigned at implementation).                                                                                                                                                                                                         | Reactive switching that converts `'a'` to `['a']` and keeps the first member on the way back, with an emit.                   |
 
 ### Post-sign-off amendments
 
@@ -1041,7 +1080,9 @@ findings to be applied in
 the form, SSR, and context-type contracts and do not change any signed-off
 decision. They are not a new approval. The order-independent required and
 S1/S6 entries apply Codex review findings that had no maintainer handoff;
-they clarify the signed-off choices and change none of them.
+they clarify the signed-off choices and change none of them. The one
+exception is the **S6 context revision**, which changes the S6 context shape.
+It has its own design sign-off from the maintainer, linked in that entry.
 
 - **Closed SSR listbox** (`512-closed-ssr-listbox`, review comments
   [4728404849](https://github.com/zprue743/ghostvue/pull/512#discussion_r4728404849)
@@ -1069,10 +1110,11 @@ they clarify the signed-off choices and change none of them.
 - **Readonly context value** (`512-readonly-context`, review comment
   [4728761984](https://github.com/zprue743/ghostvue/pull/512#discussion_r4728761984)).
   S6's widened `GhostSelectContext.selectedValue` keeps the array branch
-  `readonly` (`string | readonly string[] | undefined`). Writes go through
-  `select(value)` or the setter, which copies, so the parent's array is never
-  mutated through the context and emitted arrays stay receiver-owned (see
-  [`useGhostSelect`](#useghostselect-s6)). The approved choice is unchanged.
+  `readonly` (`string | readonly string[] | undefined`), so the parent's array
+  is never mutated through the context and emitted arrays stay
+  receiver-owned (see [`useGhostSelect`](#useghostselect-s6)). The S6 context
+  revision below replaces this entry's multiple-mode setter with
+  `replaceSelection`.
 - **Order-independent required validity** (Codex review comment
   [4728793138](https://github.com/zprue743/ghostvue/pull/512#discussion_r4728793138)).
   `required` is satisfied by any member other than `''`, and the required
@@ -1087,6 +1129,21 @@ they clarify the signed-off choices and change none of them.
   message (Codex review comment
   [4728962235](https://github.com/zprue743/ghostvue/pull/512#discussion_r4728962235)); see
   [Native forms](#native-forms-reset-and-disabled)).
+- **S6 context revision** (maintainer decision, review comment
+  [4729125899](https://github.com/zprue743/ghostvue/pull/512#discussion_r4729125899),
+  on Codex finding
+  [4728944293](https://github.com/zprue743/ghostvue/pull/512#discussion_r4728944293)).
+  `zprue743` chose option 2 at `a24d616`: `GhostSelectContext` is a union
+  discriminated by `multiple`. The single branch has a scalar `selectedValue`.
+  The multiple branch has a readonly-array `selectedValue` and
+  `replaceSelection`, so TypeScript rejects wrong-shape writes. This is
+  design sign-off for the S6 revision only. It does not authorize merging.
+  The narrowing was checked with `vue-tsc` 3.3.14 on a prototype of these
+  types (not committed). Under a multiple root, assigning `'bug'` (or any
+  value) fails with `TS2540`. Under a narrowed single root, assigning an
+  array fails with `TS2322`. An unnarrowed assignment fails with `TS2540`.
+  Reads, `select`, `replaceSelection`, and narrowed single writes compile.
+  See [`useGhostSelect`](#useghostselect-s6).
 - **Normalized value slot props** (Codex review comment
   [4728962234](https://github.com/zprue743/ghostvue/pull/512#discussion_r4728962234)).
   `GhostSelectValue` slot `values` are the duplicate-free `selectedValues`,
