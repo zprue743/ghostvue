@@ -202,9 +202,10 @@ finish it, and pick up work through the
    [#337](https://github.com/zprue743/ghostvue/issues/337) reconciles those
    issues. Reassess any other blocked issue by hand when a blocker closes.
 4. **Recheck before pickup.** The execution board holds each issue's target
-   release, status, and ownership. Run `node scripts/release-scope.mjs report`
-   to see the queue and the policy mode. Follow
-   [release routing](#release-routing-and-branching) for the mode you find.
+   release, status, and ownership. Read `mode` and `activeRelease` from
+   [the policy on master](https://github.com/zprue743/ghostvue/blob/master/.github/release-scope.json),
+   and run `node scripts/release-scope.mjs report` to preview the queue.
+   Follow [release routing](#release-routing-and-branching) for that mode.
 5. **Split overlapping files and new work.** If two issues would change the
    same shared files, make one issue own them and the other wait for its
    merge. When review finds a problem outside the current acceptance criteria,
