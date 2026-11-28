@@ -164,6 +164,35 @@ describe('collectGuideEmbeds', () => {
     ])
   })
 
+  it('skips quoted tags in fences inside a blockquote', () => {
+    // markdown-it renders a `>`-prefixed fence as code in the blockquote; the
+    // fence closes at its marker or where a line drops the `>` prefix.
+    const embeds = collectGuideEmbeds(
+      [
+        '## Real',
+        '',
+        '> ```md',
+        '> <GhostExample id="widget/themed" />',
+        '> ```',
+        '',
+        '> > ~~~',
+        '> > <GhostExample id="widget/advanced" />',
+        '> > ~~~',
+        '',
+        '> ```md',
+        '> <GhostExample id="helper/basic" />',
+        '',
+        '<GhostExample id="widget/basic" />',
+        '',
+      ].join('\n'),
+      parsing,
+    )
+
+    expect(embeds.map(({ id, heading }) => ({ id, heading }))).toEqual([
+      { id: 'widget/basic', heading: 'Real' },
+    ])
+  })
+
   it('counts a legacy sibling snippet or an expanded host once', () => {
     const embeds = collectGuideEmbeds(
       [
@@ -356,6 +385,36 @@ describe('collectGuideEmbeds', () => {
     )
 
     expect(embeds.map((embed) => embed.id)).toEqual(['widget/basic'])
+  })
+
+  it('does not open a comment from a mid-line <!-- that its paragraph never closes', () => {
+    // markdown-it renders an unclosed inline `<!--`, including one in a link
+    // title, as literal text; only a line-start `<!--` runs to the end.
+    const embeds = collectGuideEmbeds(
+      [
+        '## Syntax',
+        '',
+        'See [syntax](https://example.test "<!--") for comments.',
+        '',
+        '<GhostExample id="widget/basic" />',
+        '',
+        'An opener <!-- left open',
+        '',
+        '<GhostExample id="widget/advanced" />',
+        '',
+        '-->',
+        '',
+        'Closed in its paragraph <!-- <GhostExample id="widget/themed" />',
+        'still hidden -->',
+        '',
+      ].join('\n'),
+      parsing,
+    )
+
+    expect(embeds.map(({ id, heading }) => ({ id, heading }))).toEqual([
+      { id: 'widget/basic', heading: 'Syntax' },
+      { id: 'widget/advanced', heading: 'Syntax' },
+    ])
   })
 
   it('ignores front matter comments and reports malformed ids', () => {
@@ -614,6 +673,49 @@ describe('buildExampleInventory', () => {
       'widget/themed',
       'widget/basic',
     ])
+  })
+
+  it('does not let a blockquoted fence or a link-title <!-- change the count, lead, or classification', () => {
+    const live = [
+      '# GhostWidget',
+      '',
+      '<GhostExample id="widget/basic" />',
+      '',
+      '<GhostExample id="widget/advanced" />',
+      '',
+    ].join('\n')
+    // Counted, the blockquoted themed tag would become the lead and make the
+    // page themed-first; read as a comment, the link title would hide both
+    // live embeds and leave a guide without examples.
+    const quoted = [
+      '# GhostWidget',
+      '',
+      '> ```md',
+      '> <GhostExample id="widget/themed" />',
+      '> ```',
+      '',
+      'Write comments as [HTML comments](https://example.test "<!--").',
+      '',
+      '<GhostExample id="widget/basic" />',
+      '',
+      '<GhostExample id="widget/advanced" />',
+      '',
+    ].join('\n')
+
+    const [withoutQuote] = inventoryOf([
+      { page: 'docs/components/widget.md', markdown: live },
+    ]).pages
+    const [page] = inventoryOf([
+      { page: 'docs/components/widget.md', markdown: quoted },
+    ]).pages
+
+    expect(page).toEqual(withoutQuote)
+    expect(page).toMatchObject({
+      kind: 'headless-only',
+      themedFirst: false,
+      lead: { id: 'widget/basic', layer: 'headless' },
+      counts: { embeds: 2, headless: 2, themed: 0, unresolved: 0 },
+    })
   })
 
   it('counts every duplicate embed and flags the repeated id', () => {

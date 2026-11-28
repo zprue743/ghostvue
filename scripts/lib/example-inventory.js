@@ -68,12 +68,22 @@ const PARAGRAPH_BREAK = /\n[ \t]*\n|\n {0,3}<!--/g
  * (after up to three spaces) begins an HTML block whatever precedes it, which
  * `PARAGRAPH_BREAK` keeps any code span from reaching past.
  *
+ * Anywhere else on a line, `<!--` is only an inline comment when its `-->`
+ * follows before the paragraph ends; markdown-it renders an unclosed one as
+ * literal text. That also keeps a `<!--` inside a link title
+ * (`[a](url "<!--")`) from hiding the rest of the page. A link title holding
+ * both `<!--` and `-->` would still read as a comment; links are not parsed.
+ *
  * @param {string} chunk
  */
 function findCommentOpener(chunk) {
   let index = 0
   while (index < chunk.length) {
-    if (chunk.startsWith('<!--', index)) return index
+    if (chunk.startsWith('<!--', index)) {
+      if (opensComment(chunk, index)) return index
+      index += '<!--'.length
+      continue
+    }
     const char = chunk[index]
     if (char === '\\') {
       index += 2
@@ -92,6 +102,23 @@ function findCommentOpener(chunk) {
     index = closingRunEnd(chunk, runEnd, run, limit) ?? runEnd
   }
   return -1
+}
+
+/**
+ * Whether the `<!--` at `at` opens a comment: always at the start of a line
+ * (an HTML block, which runs to the first `-->` or the end of the page), and
+ * mid-line only when `-->` closes it inside the same paragraph.
+ *
+ * @param {string} chunk
+ * @param {number} at
+ */
+function opensComment(chunk, at) {
+  const lineStart = chunk.lastIndexOf('\n', at - 1) + 1
+  if (/^ {0,3}$/.test(chunk.slice(lineStart, at))) return true
+  PARAGRAPH_BREAK.lastIndex = at
+  const limit = PARAGRAPH_BREAK.exec(chunk)?.index ?? chunk.length
+  const close = chunk.indexOf('-->', at + '<!--'.length)
+  return close !== -1 && close < limit
 }
 
 /**
@@ -186,9 +213,9 @@ function headingText(raw) {
 /**
  * Ordered runnable embeds on one guide.
  *
- * The page is first normalized with the build's own rewrite, so self-closing
- * tags, legacy sibling snippets, and already-expanded hosts all become one
- * expanded host each. A self-closing tag that survives normalization has an id
+ * After HTML comments are blanked, the page is normalized with the build's own
+ * rewrite, so self-closing tags, legacy sibling snippets, and already-expanded
+ * hosts all become one expanded host each. A self-closing tag that survives normalization has an id
  * the rewrite rejected (`EXAMPLE_ID`); the docs host still mounts it with no
  * registry entry, so it is reported as unresolved instead of being dropped.
  *
@@ -197,8 +224,12 @@ function headingText(raw) {
  * @returns {import('./example-inventory.js').GuideEmbed[]}
  */
 export function collectGuideEmbeds(markdown, parsing) {
-  const normalized = parsing.expandExampleSnippets(stripFrontMatter(markdown))
-  const live = blankHtmlComments(normalized, parsing.mapOutsideFences)
+  // Comments are blanked before the rewrite: expanding a self-closing tag
+  // inserts blank lines, which would split an inline `<!-- … -->` around it
+  // into separate paragraphs and leave the tag looking live.
+  const live = parsing.expandExampleSnippets(
+    blankHtmlComments(stripFrontMatter(markdown), parsing.mapOutsideFences),
+  )
   /** @type {import('./example-inventory.js').GuideEmbed[]} */
   const embeds = []
   /** @type {{ text: string; depth: number } | undefined} */

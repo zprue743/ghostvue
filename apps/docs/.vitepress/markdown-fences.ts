@@ -10,6 +10,12 @@
  * backtick. Four spaces would make an indented code block, which is out of
  * scope here; without the 0-3 space allowance a quoted `<GhostExample>` in an
  * indented fence would be treated as live.
+ *
+ * A fence may also sit inside a blockquote (`> ```md`). Its content and closing
+ * lines carry the same `>` markers, and a line with fewer markers ends the
+ * blockquote and the fence with it. Without this, a quoted tag inside the
+ * blockquote would be expanded into unquoted lines that split the code block.
+ * Other containers (list items nested past three spaces) are out of scope.
  */
 export function mapOutsideFences(
   markdown: string,
@@ -33,12 +39,37 @@ export function mapOutsideFences(
       fence.contentStart,
       fence.char,
       fence.length,
+      fence.depth,
     )
     result += markdown.slice(index, closeEnd)
     index = closeEnd
   }
 
   return result
+}
+
+/**
+ * Index after `depth` blockquote markers (each up to three spaces, `>`, and
+ * one optional space) at the start of a line, or undefined when the line has
+ * fewer. With no `depth`, every marker on the line is consumed.
+ */
+function skipQuoteMarkers(
+  markdown: string,
+  lineStart: number,
+  depth = Number.POSITIVE_INFINITY,
+): { end: number; depth: number } | undefined {
+  let cursor = lineStart
+  let count = 0
+  while (count < depth) {
+    const marker = skipFenceIndent(markdown, cursor)
+    if (markdown[marker] !== '>') break
+    cursor = markdown[marker + 1] === ' ' ? marker + 2 : marker + 1
+    count += 1
+  }
+  if (depth !== Number.POSITIVE_INFINITY && count < depth) {
+    return undefined
+  }
+  return { end: cursor, depth: count }
 }
 
 /** Index after the 0-3 spaces CommonMark allows before a fence marker. */
@@ -53,12 +84,15 @@ function skipFenceIndent(markdown: string, lineStart: number): number {
 function fenceAt(
   markdown: string,
   index: number,
-): { char: '`' | '~'; length: number; contentStart: number } | undefined {
+):
+  | { char: '`' | '~'; length: number; contentStart: number; depth: number }
+  | undefined {
   if (index !== 0 && markdown[index - 1] !== '\n') {
     return undefined
   }
 
-  const markerStart = skipFenceIndent(markdown, index)
+  const quote = skipQuoteMarkers(markdown, index)
+  const markerStart = skipFenceIndent(markdown, quote?.end ?? index)
   const char = markdown[markerStart]
   if (char !== '`' && char !== '~') {
     return undefined
@@ -86,6 +120,7 @@ function fenceAt(
     char,
     length,
     contentStart: lineEnd === -1 ? markdown.length : lineEnd + 1,
+    depth: quote?.depth ?? 0,
   }
 }
 
@@ -104,13 +139,19 @@ function closingFenceEnd(
   from: number,
   char: '`' | '~',
   minLength: number,
+  depth: number,
 ): number {
   for (let index = from; index < markdown.length; index += 1) {
     if (index !== 0 && markdown[index - 1] !== '\n') {
       continue
     }
 
-    const markerStart = skipFenceIndent(markdown, index)
+    const quote = skipQuoteMarkers(markdown, index, depth)
+    if (!quote) {
+      // Fewer `>` markers end the blockquote, which closes its fence here.
+      return index
+    }
+    const markerStart = skipFenceIndent(markdown, quote.end)
     let length = 0
     while (markdown[markerStart + length] === char) {
       length += 1
