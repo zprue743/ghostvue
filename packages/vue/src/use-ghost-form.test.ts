@@ -1,0 +1,697 @@
+import { describe, expect, it, vi } from 'vitest'
+import { defineComponent, h, nextTick, reactive, ref } from 'vue'
+import { mount } from '@vue/test-utils'
+
+import type { GhostFormSubmitPayload, StandardSchemaV1 } from './ghost-form'
+import { useGhostForm } from './use-ghost-form'
+
+interface Deferred<T> {
+  promise: Promise<T>
+  resolve(value: T): void
+  reject(error: unknown): void
+}
+
+function createDeferred<T>(): Deferred<T> {
+  let resolve!: (value: T) => void
+  let reject!: (error: unknown) => void
+  const promise = new Promise<T>((res, rej) => {
+    resolve = res
+    reject = rej
+  })
+  return { promise, resolve, reject }
+}
+
+interface ProfileInput {
+  displayName: string
+  supportEmail: string
+  seatLimit: string
+  billing: {
+    postalCode: string
+  }
+  webhooks: { url: string }[]
+}
+
+interface ProfileOutput {
+  displayName: string
+  supportEmail: string
+  seatLimit: number
+  billing: {
+    postalCode: string
+  }
+  webhooks: { url: URL }[]
+}
+
+function createSyncProfileSchema(): StandardSchemaV1<
+  ProfileInput,
+  ProfileOutput
+> {
+  return {
+    '~standard': {
+      version: 1,
+      vendor: 'test',
+      validate(raw) {
+        const data = raw as ProfileInput
+        const issues: StandardSchemaV1.Issue[] = []
+
+        const displayName = data.displayName.trim()
+        if (displayName.length === 0) {
+          issues.push({
+            message: 'Enter a display name.',
+            path: ['displayName'],
+          })
+        }
+
+        const supportEmail = data.supportEmail.trim().toLowerCase()
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(supportEmail)) {
+          issues.push({
+            message: 'Enter an address like team@company.com.',
+            path: [{ key: 'supportEmail' }],
+          })
+        }
+
+        const seatLimit = Number(data.seatLimit.trim())
+        if (!Number.isInteger(seatLimit) || seatLimit < 1) {
+          issues.push({
+            message: 'Seat limit must be a whole number of at least 1.',
+            path: ['seatLimit'],
+          })
+        }
+
+        const postalCode = data.billing.postalCode.trim()
+        if (postalCode.length < 3) {
+          issues.push({
+            message: 'Enter a valid billing postal code.',
+            path: ['billing', 'postalCode'],
+          })
+        }
+
+        const webhooks: { url: URL }[] = []
+        data.webhooks.forEach((entry, index) => {
+          try {
+            webhooks.push({ url: new URL(entry.url.trim()) })
+          } catch {
+            issues.push({
+              message: 'Enter a full https:// webhook URL.',
+              path: ['webhooks', index, 'url'],
+            })
+          }
+        })
+
+        if (seatLimit > 100 && webhooks.length === 0) {
+          issues.push({
+            message:
+              'Plans above 100 seats require at least one audit webhook.',
+          })
+        }
+
+        if (issues.length > 0) {
+          return { issues }
+        }
+
+        return {
+          value: {
+            displayName,
+            supportEmail,
+            seatLimit,
+            billing: { postalCode },
+            webhooks,
+          },
+        }
+      },
+    },
+  }
+}
+
+function mountComposable<TSchema extends StandardSchemaV1, TValues>(
+  factory: () => ReturnType<typeof useGhostForm<TSchema, TValues>>,
+) {
+  let api!: ReturnType<typeof useGhostForm<TSchema, TValues>>
+  const wrapper = mount(
+    defineComponent({
+      setup() {
+        api = factory()
+        return () => h('form')
+      },
+    }),
+  )
+  return { form: api, wrapper }
+}
+
+describe('useGhostForm', () => {
+  it('delivers transformed schema output without mutating consumer values', async () => {
+    const schema = createSyncProfileSchema()
+    const values = reactive<ProfileInput>({
+      displayName: '  Ada Lovelace  ',
+      supportEmail: '  ADA@EXAMPLE.COM ',
+      seatLimit: '25',
+      billing: { postalCode: 'EC1A 1BB' },
+      webhooks: [{ url: 'https://hooks.example.com/audit' }],
+    })
+    const submittedPayloads: GhostFormSubmitPayload<
+      ProfileOutput,
+      ProfileInput
+    >[] = []
+    const onSubmit = vi.fn(
+      (payload: GhostFormSubmitPayload<ProfileOutput, ProfileInput>) => {
+        submittedPayloads.push(payload)
+      },
+    )
+
+    const { form, wrapper } = mountComposable(() =>
+      useGhostForm({ schema, values, onSubmit }),
+    )
+
+    const result = await form.submit()
+
+    expect(result.status).toBe('submitted')
+    if (result.status === 'submitted') {
+      expect(result.output.displayName).toBe('Ada Lovelace')
+      expect(result.output.supportEmail).toBe('ada@example.com')
+      expect(result.output.seatLimit).toBe(25)
+      expect(result.output.webhooks[0]?.url).toBeInstanceOf(URL)
+    }
+    expect(onSubmit).toHaveBeenCalledOnce()
+    expect(submittedPayloads[0]?.output.seatLimit).toBe(25)
+    expect(submittedPayloads[0]?.values).toBe(values)
+    expect(values.displayName).toBe('  Ada Lovelace  ')
+    expect(values.seatLimit).toBe('25')
+    wrapper.unmount()
+  })
+
+  it('partitions dot-path, PathSegment, array-index, missing, empty, and symbol issues in vendor order', async () => {
+    const symbolKey = Symbol('internal')
+    const schema: StandardSchemaV1<{
+      displayName: string
+      billing: { postalCode: string }
+      webhooks: { url: string }[]
+    }> = {
+      '~standard': {
+        version: 1,
+        vendor: 'test',
+        validate() {
+          return {
+            issues: [
+              { message: 'Required', path: ['displayName'] },
+              {
+                message: 'Bad ZIP',
+                path: [{ key: 'billing' }, { key: 'postalCode' }],
+              },
+              { message: 'Bad URL', path: ['webhooks', 0, 'url'] },
+              { message: 'Root conflict' },
+              { message: 'Empty path', path: [] },
+              { message: 'Symbol key', path: [symbolKey] },
+            ],
+          }
+        },
+      },
+    }
+
+    const values = reactive({
+      displayName: '',
+      billing: { postalCode: '' },
+      webhooks: [{ url: '' }],
+    })
+    const onSubmit = vi.fn()
+    const onInvalid = vi.fn()
+
+    const { form, wrapper } = mountComposable(() =>
+      useGhostForm({ schema, values, onSubmit, onInvalid }),
+    )
+
+    const result = await form.submit()
+
+    expect(result.status).toBe('invalid')
+    expect(onSubmit).not.toHaveBeenCalled()
+    expect(onInvalid).toHaveBeenCalledOnce()
+    expect(form.isInvalid.value).toBe(true)
+    expect(form.isValid.value).toBe(false)
+    expect(form.fieldErrors.value).toEqual({
+      displayName: ['Required'],
+      'billing.postalCode': ['Bad ZIP'],
+      'webhooks.0.url': ['Bad URL'],
+    })
+    expect(form.formErrors.value).toEqual([
+      'Root conflict',
+      'Empty path',
+      'Symbol key',
+    ])
+    expect(form.issues.value).toHaveLength(6)
+    wrapper.unmount()
+  })
+
+  it('preserves multiple issues per path in order and returns the first from getFieldError', async () => {
+    const schema: StandardSchemaV1<{ password: string }> = {
+      '~standard': {
+        version: 1,
+        vendor: 'test',
+        validate() {
+          return {
+            issues: [
+              {
+                message: 'Must be at least 12 characters.',
+                path: ['password'],
+              },
+              { message: 'Must include a number.', path: ['password'] },
+            ],
+          }
+        },
+      },
+    }
+    const values = reactive({ password: 'abc' })
+    const { form, wrapper } = mountComposable(() =>
+      useGhostForm({ schema, values }),
+    )
+
+    await form.submit()
+    expect(form.getFieldErrors('password')).toEqual([
+      'Must be at least 12 characters.',
+      'Must include a number.',
+    ])
+    expect(form.getFieldError('password')).toBe(
+      'Must be at least 12 characters.',
+    )
+    expect(form.getFieldIssues('password')).toHaveLength(2)
+    wrapper.unmount()
+  })
+
+  it('enforces progressive visibility for submit/change, blur, and change triggers', async () => {
+    const schema: StandardSchemaV1<{
+      displayName: string
+      supportEmail: string
+      confirmEmail: string
+    }> = {
+      '~standard': {
+        version: 1,
+        vendor: 'test',
+        validate(raw) {
+          const data = raw as {
+            displayName: string
+            supportEmail: string
+            confirmEmail: string
+          }
+          const issues: StandardSchemaV1.Issue[] = []
+          if (!data.displayName.trim()) {
+            issues.push({ message: 'Name required', path: ['displayName'] })
+          }
+          if (!data.supportEmail.includes('@')) {
+            issues.push({ message: 'Email invalid', path: ['supportEmail'] })
+          }
+          if (data.confirmEmail !== data.supportEmail) {
+            issues.push({
+              message: 'Emails must match',
+              path: ['confirmEmail'],
+            })
+          }
+          return issues.length > 0 ? { issues } : { value: data }
+        },
+      },
+    }
+
+    // 1. Default (submit / change): no premature errors before submit; after submit, editing clears and recomputes cross-field issues.
+    const valuesDefault = reactive({
+      displayName: '',
+      supportEmail: 'bad',
+      confirmEmail: 'bad',
+    })
+    const { form: defaultForm, wrapper: w1 } = mountComposable(() =>
+      useGhostForm({ schema, values: valuesDefault }),
+    )
+
+    valuesDefault.supportEmail = 'still-bad'
+    valuesDefault.confirmEmail = 'still-bad'
+    defaultForm.blurField('supportEmail')
+    await nextTick()
+    expect(defaultForm.fieldErrors.value).toEqual({})
+    expect(defaultForm.isFieldDirty('supportEmail')).toBe(true)
+    expect(defaultForm.isFieldTouched('supportEmail')).toBe(true)
+
+    await defaultForm.submit()
+    expect(defaultForm.fieldErrors.value).toEqual({
+      displayName: ['Name required'],
+      supportEmail: ['Email invalid'],
+    })
+
+    valuesDefault.supportEmail = 'ada@example.com'
+    await nextTick()
+    expect(defaultForm.fieldErrors.value).toEqual({
+      displayName: ['Name required'],
+      confirmEmail: ['Emails must match'],
+    })
+    w1.unmount()
+
+    // 2. validateOn: 'blur': blurring one field reveals only that field.
+    const valuesBlur = reactive({
+      displayName: '',
+      supportEmail: 'bad',
+      confirmEmail: 'bad',
+    })
+    const { form: blurForm, wrapper: w2 } = mountComposable(() =>
+      useGhostForm({ schema, values: valuesBlur, validateOn: 'blur' }),
+    )
+    blurForm.blurField('supportEmail')
+    await nextTick()
+    expect(blurForm.fieldErrors.value).toEqual({
+      supportEmail: ['Email invalid'],
+    })
+    expect(blurForm.isFieldInvalid('displayName')).toBe(false)
+    w2.unmount()
+
+    // 3. validateOn: 'change': editing one field reveals only that field.
+    const valuesChange = reactive({
+      displayName: '',
+      supportEmail: 'bad',
+      confirmEmail: 'bad',
+    })
+    const { form: changeForm, wrapper: w3 } = mountComposable(() =>
+      useGhostForm({ schema, values: valuesChange, validateOn: 'change' }),
+    )
+    valuesChange.supportEmail = 'nope'
+    await nextTick()
+    expect(changeForm.fieldErrors.value).toEqual({
+      supportEmail: ['Email invalid'],
+    })
+    expect(changeForm.isFieldInvalid('displayName')).toBe(false)
+    w3.unmount()
+  })
+
+  it('keeps isValidating false for synchronous schemas across microtasks', async () => {
+    const schema: StandardSchemaV1<{ name: string }> = {
+      '~standard': {
+        version: 1,
+        vendor: 'test',
+        validate: (v) => ({ value: v as { name: string } }),
+      },
+    }
+    const values = reactive({ name: 'Ada' })
+    const observedValidating: boolean[] = []
+
+    const { form, wrapper } = mountComposable(() =>
+      useGhostForm({ schema, values }),
+    )
+
+    const p = form.submit()
+    observedValidating.push(form.isValidating.value)
+    await Promise.resolve()
+    observedValidating.push(form.isValidating.value)
+    await p
+
+    expect(observedValidating).toEqual([false, false])
+    wrapper.unmount()
+  })
+
+  it('ignores duplicate submits while submitting, while letting submit supersede background validation', async () => {
+    const validateCalls: Deferred<StandardSchemaV1.Result<{ name: string }>>[] =
+      []
+    const schema: StandardSchemaV1<{ name: string }> = {
+      '~standard': {
+        version: 1,
+        vendor: 'test',
+        validate() {
+          const d = createDeferred<StandardSchemaV1.Result<{ name: string }>>()
+          validateCalls.push(d)
+          return d.promise
+        },
+      },
+    }
+    const values = reactive({ name: 'Ada' })
+    const saveDeferred = createDeferred<undefined>()
+    const onSubmit = vi.fn(() => saveDeferred.promise)
+
+    const { form, wrapper } = mountComposable(() =>
+      useGhostForm({ schema, values, validateOn: 'blur', onSubmit }),
+    )
+
+    // Background blur validation is pending (isValidating=true, isSubmitting=false).
+    form.blurField('name')
+    expect(form.isValidating.value).toBe(true)
+    expect(form.isSubmitting.value).toBe(false)
+    expect(validateCalls).toHaveLength(1)
+
+    // Submit supersedes background validation.
+    const submit1 = form.submit()
+    expect(form.isSubmitting.value).toBe(true)
+    expect(form.submitCount.value).toBe(1)
+    expect(validateCalls).toHaveLength(2)
+
+    // Duplicate submit while isSubmitting=true is ignored.
+    const duplicateResult = await form.submit()
+    expect(duplicateResult).toEqual({ status: 'ignored' })
+    expect(form.submitCount.value).toBe(1)
+    expect(validateCalls).toHaveLength(2)
+
+    // Resolve authoritative submit validation; resolve stale background validation later.
+    validateCalls[1]?.resolve({ value: { name: 'Ada' } })
+    await nextTick()
+    expect(onSubmit).toHaveBeenCalledOnce()
+    expect(form.isSubmitting.value).toBe(true)
+
+    // Still ignored during async onSubmit.
+    expect(await form.submit()).toEqual({ status: 'ignored' })
+
+    validateCalls[0]?.resolve({
+      issues: [{ message: 'Stale blur error', path: ['name'] }],
+    })
+    await nextTick()
+    expect(form.fieldErrors.value).toEqual({})
+
+    saveDeferred.resolve(undefined)
+    const res1 = await submit1
+    expect(res1).toEqual({ status: 'submitted', output: { name: 'Ada' } })
+    expect(form.isSubmitting.value).toBe(false)
+    wrapper.unmount()
+  })
+
+  it('discards out-of-order validation outcomes in both invalid-then-valid and valid-then-invalid races', async () => {
+    const deferreds: Deferred<StandardSchemaV1.Result<{ email: string }>>[] = []
+    const schema: StandardSchemaV1<{ email: string }> = {
+      '~standard': {
+        version: 1,
+        vendor: 'test',
+        validate() {
+          const d = createDeferred<StandardSchemaV1.Result<{ email: string }>>()
+          deferreds.push(d)
+          return d.promise
+        },
+      },
+    }
+    const values = reactive({ email: 'bad' })
+    const onSubmit = vi.fn()
+    const onInvalid = vi.fn()
+
+    const { form, wrapper } = mountComposable(() =>
+      useGhostForm({ schema, values, onSubmit, onInvalid }),
+    )
+
+    // Race 1: validation A (invalid) starts, then validation B (valid) starts and resolves first.
+    const pA = form.validateField('email')
+    const pB = form.validateField('email')
+    expect(deferreds).toHaveLength(2)
+
+    deferreds[1]?.resolve({ value: { email: 'ada@example.com' } })
+    await pB
+    expect(form.isValidating.value).toBe(false)
+    expect(form.fieldErrors.value).toEqual({})
+
+    deferreds[0]?.resolve({
+      issues: [{ message: 'Stale error', path: ['email'] }],
+    })
+    await pA
+    expect(form.isValidating.value).toBe(false)
+    expect(form.fieldErrors.value).toEqual({})
+    expect(onInvalid).not.toHaveBeenCalled()
+
+    // Race 2: submit S1 starts (would succeed), reset() + submit S2 starts (invalid),
+    // S2 finishes invalid first, then S1 resolves with stale output.
+    const s1 = form.submit()
+    form.reset()
+    const s2 = form.submit()
+    expect(deferreds).toHaveLength(4)
+
+    deferreds[3]?.resolve({
+      issues: [{ message: 'Current error', path: ['email'] }],
+    })
+    const res2 = await s2
+    expect(res2.status).toBe('invalid')
+    expect(form.fieldErrors.value).toEqual({ email: ['Current error'] })
+
+    deferreds[2]?.resolve({ value: { email: 'stale@example.com' } })
+    const res1 = await s1
+    expect(res1).toEqual({ status: 'aborted' })
+    expect(onSubmit).not.toHaveBeenCalled()
+    expect(form.fieldErrors.value).toEqual({ email: ['Current error'] })
+    expect(form.isSubmitting.value).toBe(false)
+    expect(form.isValidating.value).toBe(false)
+    wrapper.unmount()
+  })
+
+  it('aborts pending validation and pending async submit on reset without leaking stale outcomes', async () => {
+    const deferreds: Deferred<StandardSchemaV1.Result<{ email: string }>>[] = []
+    const schema: StandardSchemaV1<{ email: string }> = {
+      '~standard': {
+        version: 1,
+        vendor: 'test',
+        validate() {
+          const d = createDeferred<StandardSchemaV1.Result<{ email: string }>>()
+          deferreds.push(d)
+          return d.promise
+        },
+      },
+    }
+    const values = reactive({ email: 'bad' })
+    const onSubmit = vi.fn()
+
+    const { form, wrapper } = mountComposable(() =>
+      useGhostForm({ schema, values, onSubmit }),
+    )
+
+    // Case A: reset while validation is pending, then resolve with issues.
+    const s1 = form.submit()
+    expect(form.isValidating.value).toBe(true)
+    expect(form.isSubmitting.value).toBe(true)
+
+    form.reset()
+    expect(form.isValidating.value).toBe(false)
+    expect(form.isSubmitting.value).toBe(false)
+    expect(form.hasSubmitted.value).toBe(false)
+    expect(form.submitCount.value).toBe(0)
+
+    deferreds[0]?.resolve({
+      issues: [{ message: 'Late error', path: ['email'] }],
+    })
+    expect(await s1).toEqual({ status: 'aborted' })
+    expect(form.fieldErrors.value).toEqual({})
+    expect(form.formErrors.value).toEqual([])
+    expect(form.isValidating.value).toBe(false)
+    expect(onSubmit).not.toHaveBeenCalled()
+
+    // Case B: reset while validation is pending, then resolve with valid value.
+    const s2 = form.submit()
+    form.reset()
+    deferreds[1]?.resolve({ value: { email: 'ada@example.com' } })
+    expect(await s2).toEqual({ status: 'aborted' })
+    expect(onSubmit).not.toHaveBeenCalled()
+
+    // Case C: reset after validation succeeded while async onSubmit is in flight.
+    const saveDeferred = createDeferred<undefined>()
+    onSubmit.mockImplementationOnce(() => saveDeferred.promise)
+    const s3 = form.submit()
+    deferreds[2]?.resolve({ value: { email: 'ada@example.com' } })
+    await nextTick()
+    expect(onSubmit).toHaveBeenCalledOnce()
+    expect(form.isSubmitting.value).toBe(true)
+
+    form.reset()
+    expect(form.isSubmitting.value).toBe(false)
+    saveDeferred.resolve(undefined)
+    expect(await s3).toEqual({ status: 'aborted' })
+    expect(form.isSubmitting.value).toBe(false)
+    wrapper.unmount()
+  })
+
+  it('recovers from validator rejections while preserving the submit lock during background rejections', async () => {
+    let mode: 'reject' | 'resolve' = 'reject'
+    const saveDeferred = createDeferred<undefined>()
+    let backgroundDeferred: Deferred<
+      StandardSchemaV1.Result<{ email: string }>
+    > | null = null
+
+    const schema: StandardSchemaV1<{ email: string }> = {
+      '~standard': {
+        version: 1,
+        vendor: 'test',
+        validate() {
+          if (backgroundDeferred) {
+            return backgroundDeferred.promise
+          }
+          if (mode === 'reject') {
+            return Promise.reject(new Error('RPC timeout'))
+          }
+          return { value: { email: 'ada@example.com' } }
+        },
+      },
+    }
+    const values = reactive({ email: 'ada@example.com' })
+    const onSubmit = vi.fn(() => saveDeferred.promise)
+
+    const { form, wrapper } = mountComposable(() =>
+      useGhostForm({ schema, values, validateOn: 'change', onSubmit }),
+    )
+
+    // 1. Active submit validation rejects -> flags reset and onSubmit skipped.
+    await expect(form.submit()).rejects.toThrow('RPC timeout')
+    expect(form.isValidating.value).toBe(false)
+    expect(form.isSubmitting.value).toBe(false)
+    expect(onSubmit).not.toHaveBeenCalled()
+
+    // 2. Active save + rejecting background change validation preserves submit lock.
+    mode = 'resolve'
+    const submitPromise = form.submit()
+    await nextTick()
+    expect(onSubmit).toHaveBeenCalledOnce()
+    expect(form.isSubmitting.value).toBe(true)
+
+    backgroundDeferred = createDeferred()
+    const bgPromise = form.validateField('email')
+    expect(form.isValidating.value).toBe(true)
+    backgroundDeferred.reject(new Error('Background check failed'))
+    await expect(bgPromise).rejects.toThrow('Background check failed')
+
+    expect(form.isValidating.value).toBe(false)
+    expect(form.isSubmitting.value).toBe(true)
+    expect(await form.submit()).toEqual({ status: 'ignored' })
+    expect(form.submitCount.value).toBe(2)
+    expect(onSubmit).toHaveBeenCalledOnce()
+
+    saveDeferred.resolve(undefined)
+    const res = await submitPromise
+    expect(res).toEqual({
+      status: 'submitted',
+      output: { email: 'ada@example.com' },
+    })
+    expect(form.isSubmitting.value).toBe(false)
+    wrapper.unmount()
+  })
+
+  it('passes schemaOptions verbatim and supports clearErrors, setFieldErrors, and setFormErrors', async () => {
+    const validateSpy = vi.fn(
+      (raw: unknown, opts?: StandardSchemaV1.Options) => {
+        void opts
+        return {
+          value: raw as { name: string },
+        }
+      },
+    )
+    const schema: StandardSchemaV1<{ name: string }> = {
+      '~standard': {
+        version: 1,
+        vendor: 'test',
+        validate: validateSpy,
+      },
+    }
+    const schemaOptions = ref<StandardSchemaV1.Options>({
+      libraryOptions: { abortEarly: false },
+    })
+    const values = reactive({ name: 'Ada' })
+
+    const { form, wrapper } = mountComposable(() =>
+      useGhostForm({ schema, values, schemaOptions }),
+    )
+
+    await form.submit()
+    expect(validateSpy).toHaveBeenCalledWith(values, schemaOptions.value)
+
+    form.setFieldErrors('name', ['Already taken'])
+    form.setFormErrors(['Save failed'])
+    expect(form.isFieldInvalid('name')).toBe(true)
+    expect(form.formErrors.value).toEqual(['Save failed'])
+
+    form.clearErrors('name')
+    expect(form.isFieldInvalid('name')).toBe(false)
+    expect(form.formErrors.value).toEqual(['Save failed'])
+
+    form.clearErrors()
+    expect(form.issues.value).toEqual([])
+    expect(form.isValid.value).toBe(true)
+    wrapper.unmount()
+  })
+})

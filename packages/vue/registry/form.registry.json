@@ -1,0 +1,43 @@
+{
+  "schemaVersion": "1.0.0",
+  "slug": "form",
+  "docs": {
+    "title": "GhostForm",
+    "specStatus": "approved",
+    "link": "/components/form",
+    "specLink": "/specs/form",
+    "category": "forms",
+    "sidebarLabel": "Form"
+  },
+  "vueBarrel": [
+    "export { default as GhostForm } from './GhostForm.vue'",
+    "export { useGhostForm } from './use-ghost-form'",
+    "export {\n  ghostFormContextKey,\n  type GhostFormContext,\n  type GhostFormDataState,\n  type GhostFormEmits,\n  type GhostFormExposed,\n  type GhostFormFieldBindings,\n  type GhostFormFieldPath,\n  type GhostFormInvalidPayload,\n  type GhostFormProps,\n  type GhostFormRootAttributes,\n  type GhostFormSlotProps,\n  type GhostFormSubmitPayload,\n  type GhostFormSubmitResult,\n  type GhostFormValidateResult,\n  type GhostFormValidateTrigger,\n  type StandardSchemaV1,\n  type UseGhostFormOptions,\n  type UseGhostFormReturn,\n} from './ghost-form'"
+  ],
+  "examples": [
+    {
+      "id": "form/profile-schema",
+      "title": "Workspace profile schema",
+      "description": "Typed Standard Schema v1 form with input transformation, nested paths, form-level alert, and standalone field opt-out.",
+      "layer": "themed"
+    },
+    {
+      "id": "form/async-validation",
+      "title": "Async validation and server errors",
+      "description": "Pending submit state via waitUntil, out-of-order validation safety, and imperative setFieldErrors.",
+      "layer": "themed"
+    },
+    {
+      "id": "form/nested-webhooks",
+      "title": "Nested webhook array",
+      "description": "Dynamic nested array paths with blur validation and GhostField scoped error display.",
+      "layer": "themed"
+    },
+    {
+      "id": "form/composable",
+      "title": "Headless composable",
+      "description": "Lower-level useGhostForm binding formProps onto a native form element.",
+      "layer": "headless"
+    }
+  ]
+}

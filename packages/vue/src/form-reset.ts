@@ -1,5 +1,12 @@
 import { onBeforeUnmount, onMounted } from 'vue'
 
+interface ResetBatchState {
+  pending: number
+  listeners: Set<() => void>
+}
+
+const resetBatches = new WeakMap<Event, ResetBatchState>()
+
 /**
  * Schedules reconciliation after the `reset` event has fully dispatched so
  * `defaultPrevented` is final (including listeners on `document` and `window`
@@ -15,13 +22,68 @@ export function afterNativeFormReset(
   event: Event,
   apply: () => void,
 ): () => void {
+  let batch = resetBatches.get(event)
+  if (!batch) {
+    batch = { pending: 0, listeners: new Set() }
+    resetBatches.set(event, batch)
+  }
+  batch.pending += 1
+
+  let finished = false
+  function complete(): void {
+    if (finished || !batch) return
+    finished = true
+    batch.pending -= 1
+    if (batch.pending <= 0) {
+      resetBatches.delete(event)
+      const listeners = [...batch.listeners]
+      batch.listeners.clear()
+      for (const listener of listeners) {
+        listener()
+      }
+    }
+  }
+
   const id = globalThis.setTimeout(() => {
-    if (event.defaultPrevented) return
-    apply()
+    try {
+      if (event.defaultPrevented) return
+      apply()
+    } finally {
+      complete()
+    }
   }, 0)
+
   return () => {
     globalThis.clearTimeout(id)
+    complete()
   }
+}
+
+/**
+ * Registers a callback to run once every {@link afterNativeFormReset} macrotask
+ * scheduled for `event` has finished or been cancelled on unmount. Invokes
+ * `onSettled` immediately when no pending callbacks remain for `event`.
+ */
+export function afterNativeFormResetSettled(
+  event: Event,
+  onSettled: () => void,
+): () => void {
+  const batch = resetBatches.get(event)
+  if (!batch || batch.pending <= 0) {
+    onSettled()
+    return () => undefined
+  }
+  batch.listeners.add(onSettled)
+  return () => {
+    batch.listeners.delete(onSettled)
+  }
+}
+
+/** Resolves once every {@link afterNativeFormReset} callback for `event` settles. */
+export function whenNativeFormResetSettled(event: Event): Promise<void> {
+  return new Promise((resolve) => {
+    afterNativeFormResetSettled(event, resolve)
+  })
 }
 
 /** Awaits the macrotask scheduled by {@link afterNativeFormReset} (for tests). */

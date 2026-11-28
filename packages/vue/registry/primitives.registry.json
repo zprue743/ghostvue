@@ -30,6 +30,7 @@
     "textarea",
     "collapsible",
     "field",
+    "form",
     "tabs",
     "table",
     "accordion",

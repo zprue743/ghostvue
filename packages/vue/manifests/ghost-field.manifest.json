@@ -24,9 +24,15 @@
     {
       "name": "invalid",
       "type": "boolean",
-      "default": false,
       "required": false,
       "description": "Propagates invalid semantics and root data-state.",
+      "deprecated": false
+    },
+    {
+      "name": "name",
+      "type": "string",
+      "required": false,
+      "description": "Canonical dot-path key associating this field with an ancestor `GhostForm`.",
       "deprecated": false
     },
     {
@@ -43,7 +49,33 @@
   "slots": [
     {
       "name": "default",
-      "props": [],
+      "props": [
+        {
+          "name": "dirty",
+          "type": "boolean",
+          "description": "Slot prop `dirty`."
+        },
+        {
+          "name": "error",
+          "type": "string | undefined",
+          "description": "Slot prop `error`."
+        },
+        {
+          "name": "errors",
+          "type": "readonly string[]",
+          "description": "Slot prop `errors`."
+        },
+        {
+          "name": "invalid",
+          "type": "boolean",
+          "description": "Slot prop `invalid`."
+        },
+        {
+          "name": "touched",
+          "type": "boolean",
+          "description": "Slot prop `touched`."
+        }
+      ],
       "description": "Field parts (label, description, control, error) in consumer-chosen order."
     }
   ],
