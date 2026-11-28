@@ -12,7 +12,7 @@ export default tseslint.config(
       '**/.vitepress/dist/**',
       'playwright-report/**',
       'test-results/**',
-      'reports/verify-component/**',
+      'reports/**',
       'packages/themes/src/generated/**',
       '**/.registries/**',
       '**/.publish-index.generated.ts',
