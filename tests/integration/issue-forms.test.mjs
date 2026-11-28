@@ -23,13 +23,19 @@ import { resolve } from 'node:path'
 
 import { describe, expect, it } from 'vitest'
 
-import { bodyBlockers } from '../../scripts/lib/release-scope.mjs'
+import { bodyBlockers, holdLabels } from '../../scripts/lib/release-scope.mjs'
 
 const templatesDir = resolve(process.cwd(), '.github/ISSUE_TEMPLATE')
 
 // Labels that schedule or hold work. Triage and the release-scope workflow
 // own them; a form that applied one would let filing grant or block pickup.
-const triageLabels = ['agent:triaged', 'agent:ready', 'in-progress', 'blocked']
+// The holds come from release-scope.mjs so the two lists cannot drift.
+const triageLabels = [
+  'agent:triaged',
+  'agent:ready',
+  'in-progress',
+  ...holdLabels,
+]
 
 // The element types GitHub issue forms accept.
 const elementTypes = ['markdown', 'textarea', 'input', 'dropdown', 'checkboxes']
@@ -468,12 +474,21 @@ describe('issue-form labels', () => {
       'AGENT:TRIAGED',
       'In-Progress',
       'Blocked',
+      'deferred',
+      'Deferred',
+      'human-required',
+      'Human-Required',
     ])
       expect(
         () => expectNoTriageLabels(parse({ top: [`labels: [bug, ${label}]`] })),
         label,
       ).toThrow()
     expectNoTriageLabels(parse({ top: ['labels: [bug, Agent-Ready-ish]'] }))
+  })
+
+  it('reserves every hold label the release-scope sweep honors', () => {
+    expect(holdLabels).toEqual(['blocked', 'deferred', 'human-required'])
+    for (const hold of holdLabels) expect(triageLabels).toContain(hold)
   })
 
   it('rejects a field label that is not a nonempty string', () => {
