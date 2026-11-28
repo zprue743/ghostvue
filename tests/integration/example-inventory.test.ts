@@ -304,6 +304,60 @@ describe('collectGuideEmbeds', () => {
     ])
   })
 
+  it('does not open a comment from <!-- inside an inline code span', () => {
+    // Each line quotes `<!--` as code with no `-->` anywhere on the page; read
+    // as a real opener, it would blank every embed after it.
+    const embeds = collectGuideEmbeds(
+      [
+        '## Comments',
+        '',
+        'Use `<!--` for comments.',
+        '',
+        '<GhostExample id="widget/basic" />',
+        '',
+        'Double ticks: `` `<!--` `` and a span that wraps',
+        'a line: `see',
+        'the <!--` here.',
+        '',
+        '<GhostExample id="widget/advanced" />',
+        '',
+      ].join('\n'),
+      parsing,
+    )
+
+    expect(embeds.map(({ id, heading }) => ({ id, heading }))).toEqual([
+      { id: 'widget/basic', heading: 'Comments' },
+      { id: 'widget/advanced', heading: 'Comments' },
+    ])
+  })
+
+  it('still opens a comment after an unmatched backtick, an escaped tick, or a closed code span', () => {
+    // None of these leaves `<!--` inside a code span, so each comment hides
+    // its embed: a lone tick is literal, `\`` is escaped, a `` run is not
+    // closed by a single tick, and a span that ends before `<!--` is over.
+    const embeds = collectGuideEmbeds(
+      [
+        'A lone ` tick <!-- <GhostExample id="widget/themed" /> -->',
+        '',
+        'Escaped \\` tick <!-- <GhostExample id="widget/themed" /> --> `',
+        '',
+        'Longer `` run <!-- <GhostExample id="widget/themed" /> --> `',
+        '',
+        'Closed `code` then <!-- <GhostExample id="widget/themed" /> -->',
+        '',
+        'A span cut off by a paragraph break `',
+        '',
+        '<!-- <GhostExample id="widget/themed" /> -->`',
+        '',
+        '<GhostExample id="widget/basic" />',
+        '',
+      ].join('\n'),
+      parsing,
+    )
+
+    expect(embeds.map((embed) => embed.id)).toEqual(['widget/basic'])
+  })
+
   it('ignores front matter comments and reports malformed ids', () => {
     const embeds = collectGuideEmbeds(
       [
@@ -520,6 +574,46 @@ describe('buildExampleInventory', () => {
       lead: { id: 'widget/basic', layer: 'headless' },
       counts: { embeds: 2, headless: 2, themed: 0, unresolved: 0 },
     })
+  })
+
+  it('does not let <!-- quoted in inline code hide later embeds from the count, lead, or classification', () => {
+    const live = [
+      '# GhostWidget',
+      '',
+      'Comments are written as HTML comments.',
+      '',
+      '<GhostExample id="widget/themed" />',
+      '',
+      '<!-- <GhostExample id="widget/advanced" /> -->',
+      '',
+      '<GhostExample id="widget/basic" />',
+      '',
+    ].join('\n')
+    // Read as a real opener, the quoted `<!--` would blank the rest of the
+    // page: no lead, no embeds, and a guide without examples.
+    const quoted = live.replace(
+      'Comments are written as HTML comments.',
+      'Comments open with `<!--` and close later.',
+    )
+
+    const [withoutQuote] = inventoryOf([
+      { page: 'docs/components/widget.md', markdown: live },
+    ]).pages
+    const [page] = inventoryOf([
+      { page: 'docs/components/widget.md', markdown: quoted },
+    ]).pages
+
+    expect(page).toEqual(withoutQuote)
+    expect(page).toMatchObject({
+      themedFirst: true,
+      lead: { id: 'widget/themed', layer: 'themed' },
+      counts: { embeds: 2, headless: 1, themed: 1, unresolved: 0 },
+    })
+    // The real comment after the quote still hides its embed.
+    expect(page?.examples.map((example) => example.id)).toEqual([
+      'widget/themed',
+      'widget/basic',
+    ])
   })
 
   it('counts every duplicate embed and flags the repeated id', () => {

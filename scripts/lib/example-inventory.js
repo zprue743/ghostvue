@@ -53,6 +53,71 @@ function stripFrontMatter(markdown) {
 
 const ATX_HEADING = /^(#{1,6})[ \t]+(.+?)[ \t]*$/gm
 
+// A code span cannot run past the end of its paragraph: a blank line, or a
+// line that opens an HTML comment block (CommonMark HTML block type 2, which
+// may interrupt a paragraph), ends it first.
+const PARAGRAPH_BREAK = /\n[ \t]*\n|\n {0,3}<!--/g
+
+/**
+ * Offset of the first `<!--` in a fence-free chunk that opens a real HTML
+ * comment, or -1. CommonMark inline rules apply left to right: a backslash
+ * escapes the next character (`\<!--` is literal text), and a backtick run
+ * opens a code span only when a run of exactly the same length closes it
+ * before the paragraph ends; an unmatched run is literal backticks, so a
+ * `<!--` after it still opens a comment. A `<!--` at the start of a line
+ * (after up to three spaces) begins an HTML block whatever precedes it, which
+ * `PARAGRAPH_BREAK` keeps any code span from reaching past.
+ *
+ * @param {string} chunk
+ */
+function findCommentOpener(chunk) {
+  let index = 0
+  while (index < chunk.length) {
+    if (chunk.startsWith('<!--', index)) return index
+    const char = chunk[index]
+    if (char === '\\') {
+      index += 2
+      continue
+    }
+    if (char !== '`') {
+      index += 1
+      continue
+    }
+
+    let runEnd = index
+    while (chunk[runEnd] === '`') runEnd += 1
+    const run = runEnd - index
+    PARAGRAPH_BREAK.lastIndex = runEnd
+    const limit = PARAGRAPH_BREAK.exec(chunk)?.index ?? chunk.length
+    index = closingRunEnd(chunk, runEnd, run, limit) ?? runEnd
+  }
+  return -1
+}
+
+/**
+ * End offset of the first backtick run of exactly `run` ticks in
+ * `chunk[from, limit)`, or undefined when the span never closes.
+ *
+ * @param {string} chunk
+ * @param {number} from
+ * @param {number} run
+ * @param {number} limit
+ */
+function closingRunEnd(chunk, from, run, limit) {
+  let index = from
+  while (index < limit) {
+    if (chunk[index] !== '`') {
+      index += 1
+      continue
+    }
+    let end = index
+    while (end < limit && chunk[end] === '`') end += 1
+    if (end - index === run) return end
+    index = end
+  }
+  return undefined
+}
+
 /**
  * Commented-out markup never reaches the rendered page: markdown-it passes a
  * `<!--` block through raw until the first line holding `-->` (or to the end
@@ -75,6 +140,10 @@ const ATX_HEADING = /^(#{1,6})[ \t]+(.+?)[ \t]*$/gm
  * text after `-->` on the same line cannot slide to column 0 and read as an
  * ATX heading; newlines are kept.
  *
+ * Within a chunk, a `<!--` inside an inline code span (`` `<!--` ``) is literal
+ * code on the rendered page, so `findCommentOpener` skips code spans instead of
+ * taking the first raw `<!--`.
+ *
  * @param {string} markdown
  * @param {import('./example-inventory.js').DocsExampleParsing['mapOutsideFences']} mapOutsideFences
  */
@@ -84,7 +153,7 @@ function blankHtmlComments(markdown, mapOutsideFences) {
     let open = -1
     mapOutsideFences(text, (chunk, start) => {
       if (open === -1) {
-        const at = chunk.indexOf('<!--')
+        const at = findCommentOpener(chunk)
         if (at !== -1) open = start + at
       }
       return chunk
