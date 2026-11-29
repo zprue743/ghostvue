@@ -10,7 +10,7 @@ packages:
   - '@ghostvue/themes'
 specStatus: approved
 approval:
-  evidence: 'Zac approved the headless spec in PR #272 and the themed addendum in PR #374 (merge 5fd3fd46).'
+  evidence: 'Zac approved the headless spec in PR #272 and the themed addendum in PR #374 (merge 5fd3fd46). On 2026-11-29 he approved Q1–Q5 for the 0.3.0 multi-sort addendum in chat, recorded in #585.'
 manifests:
   - packages/vue/manifests/ghost-data-table.manifest.json
   - packages/vue/manifests/ghost-data-table-preset.manifest.json
@@ -46,9 +46,6 @@ sections:
   compatibility:
     applicable: true
 unresolvedQuestions:
-  - question: 'GHO-250 (0.3.0 multi-column sort addendum): Zac sign-off required on secondary aria-sort policy, unmodified activation when >1 columns are sorted, maxMultiSortColCount overflow policy, AT/touch no-modifier affordances, and per-column enableMultiSort.'
-    blocking: false
-    reviewer: Zac
   - question: 'Promote informational 10k-row bench thresholds to verify gates after CI variance is known.'
     blocking: false
     reviewer: Zac
@@ -106,7 +103,7 @@ Phase one explicitly excludes:
   roving row focus (deferred grid-navigation spec).
 - **Multi-column sort in phase one and `0.1.0`** (deferred to `0.3.0` in
   [#317](https://github.com/zprue743/ghostvue/issues/317); single primary sort
-  column only. See the proposed
+  column only. See the approved
   [Multi-column sort specification (GHO-250)](#multi-column-sort-specification-gho-250-proposed-for-0-3-0)).
 - **Themed `GhostDataTable` in phase one** (headless examples and docs shipped
   first; `0.1.0` single-sort `@ghostvue/themes` wrapper and preset layout slots
@@ -1991,15 +1988,7 @@ desc → none`) while focus stays on the sort `<button>` and `aria-sort` /
 
 ## Open architectural questions
 
-Non-blocking items (also in frontmatter with `blocking: false`):
-
-1. **Multi-sort (`GHO-250`, proposed for `0.3.0`):** Drafted in
-   [Multi-column sort specification (GHO-250)](#multi-column-sort-specification-gho-250-proposed-for-0-3-0);
-   held for Zac's sign-off on five design decisions (secondary `aria-sort`
-   policy, unmodified activation when `sorting.length > 1`, `maxMultiSortColCount`
-   overflow, no-modifier AT/touch affordance, and per-column `enableMultiSort`)
-   before `0.3.0` implementation begins.
-2. **Benchmark gates:** When to promote informational thresholds to `pnpm verify`.
+The benchmark thresholds remain informational until CI variance supports promoting them to gates in `pnpm verify`.
 
 ## Side-by-side results (PrimeVue prototype)
 
@@ -2023,44 +2012,43 @@ intent, not production bundle performance.
 
 ## Child work decomposition
 
-| Child issue                                                                                                          | Scope                                                                                                                    | Complexity |
-| -------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ | ---------- |
-| **Done:** GhostVue vs PrimeVue prototype ([PR #269](https://github.com/zprue743/ghostvue/pull/269))                  | Evidence folded into spec; prototype PR closed unmerged                                                                  | —          |
-| DataTable core types and local processing pipeline                                                                   | `useGhostDataTable`, manual matrix, row models                                                                           | High       |
-| `defineDataTableColumns` + column type tests                                                                         | Typed `value` / `getValue`, CI type tests                                                                                | Medium     |
-| `GhostDataTableTable` default renderer                                                                               | Basic example (a), `#columnId` slots                                                                                     | Medium     |
-| **`GhostDataTablePreset`** (invoice parity, ≤95 LOC)                                                                 | Example (a′), wired a11y + interaction helpers                                                                           | Medium     |
-| GhostDataTable headless root and GhostTable composition                                                              | Slot bindings, example (b), SSR                                                                                          | Medium     |
-| Interaction prop helpers                                                                                             | Sort / select / expand bindings + focus-on-collapse                                                                      | Medium     |
-| Server router example + Back/Retry tests                                                                             | `server-invoices-router.vue`, race tests                                                                                 | High       |
-| Column sorting UI and header a11y                                                                                    | Single-column sort, `aria-sort`                                                                                          | Medium     |
-| Filtering model and toolbar composition docs                                                                         | Conditional page reset vs `manualFiltering`                                                                              | Low        |
-| Pagination integration                                                                                               | `rowCount`, empty → page 1, `GhostPagination`                                                                            | Low        |
-| Row selection (local + server)                                                                                       | Select-all rules, no server prune, cross-page tests                                                                      | High       |
-| Row expansion rows                                                                                                   | Detail `<tr>`, server no-prune                                                                                           | Medium     |
-| Server mode and async guard                                                                                          | Coalesced `stateChange`, full `query`, stale guard tests                                                                 | Medium     |
-| Performance benchmark harness                                                                                        | Vitest bench, sort/page regression counters                                                                              | Low        |
-| **Deferred:** PrimeVue 10k browser comparison                                                                        | `docs/contributing/data-table-benchmark-comparison.md`                                                                   | Medium     |
-| Headless docs and executable examples                                                                                | `data-table.md`, `examples/data-table/`                                                                                  | Medium     |
-| **Spec (`0.1.0`):** Themed GhostDataTable addendum ([#316](https://github.com/zprue743/ghostvue/issues/316))         | Single-sort themed contract + preset layout slots (gates `#333`)                                                         | Medium     |
-| **Wave 2 (`0.1.0`):** Themed GhostDataTable implementation ([#333](https://github.com/zprue743/ghostvue/issues/333)) | `@ghostvue/vue` preset slots + `@ghostvue/themes` wrappers & CSS                                                         | High       |
-| **Deferred:** Multi-column sort spec ([#317](https://github.com/zprue743/ghostvue/issues/317), GHO-250)              | Proposed `0.3.0` addendum (`enableMultiSort` keyboard, state, and secondary `aria-sort` contract); held for Zac approval | Medium     |
-| **Deferred:** Virtualization spec                                                                                    | Scroll + a11y                                                                                                            | High       |
-| **Deferred:** Treegrid / grid keyboard spec                                                                          | Roving focus                                                                                                             | High       |
+| Child issue                                                                                                          | Scope                                                                                 | Complexity |
+| -------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- | ---------- |
+| **Done:** GhostVue vs PrimeVue prototype ([PR #269](https://github.com/zprue743/ghostvue/pull/269))                  | Evidence folded into spec; prototype PR closed unmerged                               | —          |
+| DataTable core types and local processing pipeline                                                                   | `useGhostDataTable`, manual matrix, row models                                        | High       |
+| `defineDataTableColumns` + column type tests                                                                         | Typed `value` / `getValue`, CI type tests                                             | Medium     |
+| `GhostDataTableTable` default renderer                                                                               | Basic example (a), `#columnId` slots                                                  | Medium     |
+| **`GhostDataTablePreset`** (invoice parity, ≤95 LOC)                                                                 | Example (a′), wired a11y + interaction helpers                                        | Medium     |
+| GhostDataTable headless root and GhostTable composition                                                              | Slot bindings, example (b), SSR                                                       | Medium     |
+| Interaction prop helpers                                                                                             | Sort / select / expand bindings + focus-on-collapse                                   | Medium     |
+| Server router example + Back/Retry tests                                                                             | `server-invoices-router.vue`, race tests                                              | High       |
+| Column sorting UI and header a11y                                                                                    | Single-column sort, `aria-sort`                                                       | Medium     |
+| Filtering model and toolbar composition docs                                                                         | Conditional page reset vs `manualFiltering`                                           | Low        |
+| Pagination integration                                                                                               | `rowCount`, empty → page 1, `GhostPagination`                                         | Low        |
+| Row selection (local + server)                                                                                       | Select-all rules, no server prune, cross-page tests                                   | High       |
+| Row expansion rows                                                                                                   | Detail `<tr>`, server no-prune                                                        | Medium     |
+| Server mode and async guard                                                                                          | Coalesced `stateChange`, full `query`, stale guard tests                              | Medium     |
+| Performance benchmark harness                                                                                        | Vitest bench, sort/page regression counters                                           | Low        |
+| **Deferred:** PrimeVue 10k browser comparison                                                                        | `docs/contributing/data-table-benchmark-comparison.md`                                | Medium     |
+| Headless docs and executable examples                                                                                | `data-table.md`, `examples/data-table/`                                               | Medium     |
+| **Spec (`0.1.0`):** Themed GhostDataTable addendum ([#316](https://github.com/zprue743/ghostvue/issues/316))         | Single-sort themed contract + preset layout slots (gates `#333`)                      | Medium     |
+| **Wave 2 (`0.1.0`):** Themed GhostDataTable implementation ([#333](https://github.com/zprue743/ghostvue/issues/333)) | `@ghostvue/vue` preset slots + `@ghostvue/themes` wrappers & CSS                      | High       |
+| **Approved:** Multi-column sort spec ([#317](https://github.com/zprue743/ghostvue/issues/317), GHO-250)              | Approved `0.3.0` addendum for [#585](https://github.com/zprue743/ghostvue/issues/585) | Medium     |
+| **Deferred:** Virtualization spec                                                                                    | Scroll + a11y                                                                         | High       |
+| **Deferred:** Treegrid / grid keyboard spec                                                                          | Roving focus                                                                          | High       |
 
 Parent **GHO-35** records specification approval at **`specStatus: approved`**
 (Zac approved in chat on 2026-11-23; recorded in
 [PR #272](https://github.com/zprue743/ghostvue/pull/272)).
 
-## Multi-column sort specification (GHO-250, proposed for 0.3.0)
+## Multi-column sort specification (GHO-250, approved for 0.3.0) {#multi-column-sort-specification-gho-250-proposed-for-0-3-0}
 
 > [!IMPORTANT]
-> **Status:** Proposed ([GHO-250](https://linear.app/ghost-vue/issue/GHO-250),
-> [#317](https://github.com/zprue743/ghostvue/issues/317)) — **held for Zac's
-> approval before implementation.** Phase one (`0.1.0`) — including the
-> decoupled themed `GhostDataTable` wrapper ([#316](https://github.com/zprue743/ghostvue/issues/316)) —
-> remains strictly on the approved single-column sort contract above.
-> Multi-column sort implementation is targeted for `0.3.0`.
+> **Approved for 0.3.0.** On 2026-11-29, Zac approved all five decisions below
+> and deferred the per-column override. [PR #367](https://github.com/zprue743/ghostvue/pull/367)
+> introduced the proposal for [#317](https://github.com/zprue743/ghostvue/issues/317).
+> [#585](https://github.com/zprue743/ghostvue/issues/585) tracks implementation.
+> The default remains phase-one single-column sorting.
 
 ### Purpose and scope
 
@@ -2083,7 +2071,7 @@ assistive-technology contract when `enableMultiSort` is `true`, preserving
   `toggleSorting`, and `clearSorting`).
 - Breaking changes to `DataTableColumnSort` or `DataTableQueryState`.
 
-### Public API additions (proposed)
+### Public API additions
 
 All additions to `@ghostvue/vue` are additive and backwards-compatible with the
 phase-one contracts in `packages/vue/src/ghost-data-table.ts`.
@@ -2182,15 +2170,15 @@ pure attribute getters without listeners).
 
 Let `C` be a sortable column (`canSort(C) === true`) and `enableMultiSort === true`:
 
-| Action                         | Current state of `C` in `sorting`  | Next `sorting` state                                                                                                                              |
-| ------------------------------ | ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Multi** (`multi === true`)   | Unsorted (`index === -1`)          | If under `maxMultiSortColCount`: append `{ id: C, desc: false }` at the end (priority `sorting.length + 1`). If at cap: no-op (proposed; see Q3). |
-| **Multi** (`multi === true`)   | Sorted `asc` at `index`            | Replace entry at `index` in place with `{ id: C, desc: true }` (priority rank unchanged).                                                         |
-| **Multi** (`multi === true`)   | Sorted `desc` at `index`           | Remove entry at `index`; all entries with `j > index` shift up by 1 (`priority` decreases by 1).                                                  |
-| **Single** (`multi === false`) | Unsorted (`index === -1`)          | Replace entire `sorting` with `[{ id: C, desc: false }]`.                                                                                         |
-| **Single** (`multi === false`) | Sole sort (`length === 1`)         | Phase-one cycle: `asc` → `desc` → `[]`.                                                                                                           |
-| **Single** (`multi === false`) | Primary (`index === 0`, `len > 1`) | Collapse to single-column sort and advance direction: `asc` → `[{ id: C, desc: true }]`; `desc` → `[]` (proposed; see Q2).                        |
-| **Single** (`multi === false`) | Secondary (`index > 0`, `len > 1`) | Collapse to single-column sort starting ascending: `[{ id: C, desc: false }]` (proposed; see Q2).                                                 |
+| Action                         | Current state of `C` in `sorting`  | Next `sorting` state                                                                                                                             |
+| ------------------------------ | ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Multi** (`multi === true`)   | Unsorted (`index === -1`)          | If under `maxMultiSortColCount`: append `{ id: C, desc: false }` at the end (priority `sorting.length + 1`). At the cap, keep the current sorts. |
+| **Multi** (`multi === true`)   | Sorted `asc` at `index`            | Replace entry at `index` in place with `{ id: C, desc: true }` (priority rank unchanged).                                                        |
+| **Multi** (`multi === true`)   | Sorted `desc` at `index`           | Remove entry at `index`; all entries with `j > index` shift up by 1 (`priority` decreases by 1).                                                 |
+| **Single** (`multi === false`) | Unsorted (`index === -1`)          | Replace entire `sorting` with `[{ id: C, desc: false }]`.                                                                                        |
+| **Single** (`multi === false`) | Sole sort (`length === 1`)         | Phase-one cycle: `asc` → `desc` → `[]`.                                                                                                          |
+| **Single** (`multi === false`) | Primary (`index === 0`, `len > 1`) | Collapse to single-column sort and advance direction: `asc` → `[{ id: C, desc: true }]`; `desc` → `[]`.                                          |
+| **Single** (`multi === false`) | Secondary (`index > 0`, `len > 1`) | Collapse to single-column sort starting ascending: `[{ id: C, desc: false }]`.                                                                   |
 
 #### Local multi-column pipeline (`sortRows`)
 
@@ -2233,6 +2221,9 @@ When `manualSorting` is `false`:
   remains silent (no `stateChange` echo loop).
 
 ### Keyboard and pointer interaction contract
+
+The table below uses the default `isMultiSortEvent` predicate. With
+`:is-multi-sort-event="() => true"`, plain activation uses the multi-sort rules.
 
 | Input                      | Context      | Behavior (`enableMultiSort: false`) | Behavior (`enableMultiSort: true`)                                                         |
 | -------------------------- | ------------ | ----------------------------------- | ------------------------------------------------------------------------------------------ |
@@ -2287,7 +2278,7 @@ and the ARIA Authoring Practices Guide (APG) Sortable Table pattern:
    `"other"` for non-alphanumeric custom algorithms, so announcing `"sorted other"`
    for an ascending secondary column actively misleads screen-reader users.
 
-#### Proposed header and button attribute contract
+#### Header and button attribute contract
 
 When `enableMultiSort` is `true`:
 
@@ -2296,8 +2287,7 @@ When `enableMultiSort` is `true`:
      `aria-sort="ascending" | "descending"`, `data-sort="asc" | "desc"`,
      `data-sort-priority="1"`.
 2. **Secondary+ sorted columns (`sorting[1..k-1]`, `sortPriority >= 2`):**
-   - `<th>` (`getHeaderCellProps`): `scope="col"`, **`aria-sort` omitted**
-     (proposed default; see Open Question Q1), `data-sort="asc" | "desc"`,
+   - `<th>` (`getHeaderCellProps`): `scope="col"`, **`aria-sort` omitted**, `data-sort="asc" | "desc"`,
      `data-sort-priority="2" | "3" | ...`.
 3. **Unsorted columns:**
    - `<th>` (`getHeaderCellProps`): `scope="col"`, `aria-sort` omitted,
@@ -2405,8 +2395,10 @@ When `enableMultiSort` is `true`:
   - `Shift+Click`, `Shift+Enter`, and `Shift+Space` (including releasing `Shift`
     before `Space` `keyup`) add secondary sort, cycle secondary `asc -> desc -> remove`,
     and preserve `toBeFocused()` on the activated sort button.
-  - Unmodified `Enter` / `Space` collapses multi-sort back to single-sort;
-    `Escape` does not clear sorts.
+  - With the default predicate, plain `Enter` / `Space` on an ascending primary
+    leaves it descending alone. On a descending primary it clears all sorts.
+    On a secondary or unsorted column it starts that column alone, ascending.
+    `Escape` keeps the current sorts.
   - `:is-multi-sort-event="() => true"` + `clearSorting()` flow works without
     modifier keys.
   - Zero `@axe-core/playwright` violations across `thead`, `tbody`, and
@@ -2422,39 +2414,23 @@ When `enableMultiSort` is `true`:
   - Add 2-column and 3-column 10k-row `sortRows` cases to verify single-column
     fast path has zero regression and multi-column sort stays well within budget.
 
-### Open architectural decisions for Zac (`0.3.0` sign-off)
+### Approved multi-sort decisions (0.3.0)
 
-Production implementation must not begin until Zac approves this addendum and
-resolves the decisions below:
-
-1. **Secondary `aria-sort` policy (Q1):**
-   - **Recommended (Option A):** Apply `aria-sort="ascending" | "descending"` to
-     the **primary** (`sorting[0]`) `<th>` only; omit `aria-sort` on secondary+
-     `<th>`s and communicate secondary direction + rank via `aria-describedby` on
-     the sort `<button>` (referencing a visually hidden node outside `<table>`)
-     plus `aria-live="polite"` announcements. Keeps `th[aria-sort]` `<= 1` per
-     WAI-ARIA 1.2.
-   - **Alternative (Option B):** Apply `aria-sort="ascending" | "descending"` to
-     **all** sorted `<th>`s alongside `aria-describedby` priority text and live
-     announcements.
-2. **Unmodified activation when `sorting.length > 1` (Q2):**
-   - **Recommended:** If the activated column is currently primary (`index === 0`),
-     collapse to single-sort and advance its direction (`asc -> desc -> none`);
-     if secondary (`index > 0`) or unsorted, collapse to `[{ id, desc: false }]`.
-   - **Alternative:** Always reset to `[{ id, desc: false }]` for any column
-     when `sorting.length > 1`.
-3. **`maxMultiSortColCount` overflow policy (Q3):**
-   - **Recommended:** Ignore adding a new column once `sorting.length >= maxMultiSortColCount`
-     (existing active sorts keep their priorities until toggled off or cleared).
-   - **Alternative:** FIFO-evict the lowest-priority (last) or oldest entry when
-     adding a new column at the cap.
-4. **No-modifier AT / touch affordance scope (Q4):**
-   - **Recommended:** Ship `isMultiSortEvent` (enabling `() => true` additive
-     click mode) and `clearSorting()` in `0.3.0`; defer any built-in sort-pill
-     toolbar or per-header priority menu UI.
-   - **Alternative:** Add a dedicated `alwaysMultiSort?: boolean` prop or
-     built-in clear-sort control to `GhostDataTablePreset`.
-5. **Per-column `enableMultiSort` override (Q5):**
-   - **Recommended:** Keep `enableMultiSort` table-level in `0.3.0`; add
-     `DataTableColumnDef.enableMultiSort?: boolean` only if a concrete use case
-     requires a sortable column to forbid multi-sort participation.
+1. **Q1 — Accessible sort priority.** Only the primary header carries
+   `aria-sort`. In a multi-column sort, describe each active button's direction
+   and rank using `aria-describedby`, and announce user-driven changes through
+   the polite live region.
+2. **Q2 — Plain activation with multiple sorts.** With the default predicate,
+   activating the primary column advances ascending to descending alone, or
+   descending to an empty sort list, clearing all columns. Activating a
+   secondary or unsorted column starts that column alone, ascending.
+3. **Q3 — Adding a column at the cap.** Ignore the addition and preserve every
+   active direction and rank. Active columns can still cycle or be removed.
+4. **Q4 — Modifier-free operation.** Document a working example with
+   `:is-multi-sort-event="() => true"` and a visible app-provided **Clear sorting**
+   button calling `clearSorting()`. This supports ordinary touch and
+   assistive-technology activation. The preset needs no dedicated mode prop or
+   built-in reset control.
+5. **Q5 — Table-level opt-in.** With `enableMultiSort` enabled on the table,
+   every sortable column can participate. Defer the per-column
+   `DataTableColumnDef.enableMultiSort` override beyond 0.3.0.
