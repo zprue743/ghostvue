@@ -5,7 +5,7 @@ description: Choose, run, or interpret GhostVue checks for a scoped change. Pick
 
 # Select GhostVue checks
 
-The rules come from the [local checks and CI policy](../../../docs/agents/TESTING_RULES.md#local-checks-and-ci), the [agent workflow](../../../AGENTS.md#agent-workflow), [component verification](../../../docs/contributing/verify-component.md), and [path-scoped CI](../../../docs/contributing/ci.md#path-scoped-checks-and-caching). This skill applies them to one diff. Name only commands that exist in `package.json` scripts or are direct `pnpm exec vitest`, `pnpm exec playwright`, `pnpm exec eslint`, or `pnpm exec prettier` runs.
+The rules come from the [local checks and CI policy](../../../docs/agents/TESTING_RULES.md#local-checks-and-ci), the [agent workflow](../../../AGENTS.md#agent-workflow), [component verification](../../../docs/contributing/verify-component.md), and [path-scoped CI](../../../docs/contributing/ci.md#path-scoped-checks-and-caching). This skill applies them to one diff. Name only commands that exist in `package.json` scripts or are direct `pnpm exec vitest`, `pnpm exec playwright`, `pnpm exec eslint`, or `pnpm exec prettier` runs, plus the CI classifier preview `node scripts/ci-changed-paths.mjs` below.
 
 ## Read the change
 
@@ -18,6 +18,8 @@ The rules come from the [local checks and CI policy](../../../docs/agents/TESTIN
    printf '{"pull_request":{"base":{"sha":"%s"}}}' "$(git merge-base HEAD origin/master)" > /tmp/ci-event.json
    GITHUB_EVENT_NAME=pull_request GITHUB_EVENT_PATH=/tmp/ci-event.json GITHUB_OUTPUT=/dev/stdout node scripts/ci-changed-paths.mjs
    ```
+
+   In CI, the classifier diffs the PR's current base SHA against the PR merge commit. The merge-base preview matches that only while the branch is current, so run `git fetch origin master` and merge `origin/master` first when the branch is behind. Diffing `origin/master` directly against a branch that is behind would count master's newer changes as part of the PR.
 
 ## Classify each path
 
