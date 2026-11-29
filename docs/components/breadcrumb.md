@@ -1,25 +1,25 @@
 # GhostBreadcrumb
 
 `GhostBreadcrumb` implements the WAI-ARIA APG breadcrumb pattern with compound
-list, item, link, page, separator, and ellipsis parts. Import from `@ghostvue/vue`
-for headless markup, or from `@ghostvue/themes` for default trail styling.
+list, item, link, page, separator, and ellipsis parts. Import the parts from
+`@ghostvue/themes` for the default trail styling. For unstyled markup with your
+own CSS, see [Advanced: headless composition](#advanced-headless-composition).
 
-## Workspace breadcrumb trail
+## Show where a page sits {#workspace-breadcrumb-trail}
 
 <GhostExample id="breadcrumb/workspace-trail" />
 
-A page header pairs a themed `GhostBreadcrumb` trail with a
-`GhostBreadcrumbEllipsis` popover for collapsed middle ancestors and
-`GhostBreadcrumbPage` for the current route.
+A release page header leads with a `GhostBreadcrumb` trail from
+`@ghostvue/themes`. Each ancestor is a `GhostBreadcrumbLink`, an ordinary
+`<a href>` that the browser or your router follows, so readers can Tab to a
+parent and press Enter to go there. The current release is a
+`GhostBreadcrumbPage`, which sets `aria-current="page"` and is not a link.
+`aria-label="Project location"` names the navigation landmark, so screen reader
+users can tell it from the site navigation.
 
-## Basic trail
-
-<GhostExample id="breadcrumb/basic" />
-
-Ancestor segments use `GhostBreadcrumbLink`. The current page uses
-`GhostBreadcrumbPage`, which sets `aria-current="page"`. Place
-`GhostBreadcrumbSeparator` inside the same `GhostBreadcrumbItem` as the preceding
-link so separators never become invalid direct children of the `ol`.
+Three middle folders sit behind a `GhostBreadcrumbEllipsis` labelled "Show
+parent folders". Press Enter or Space on it to open a menu of those links, then
+Tab through them; Escape closes the menu and returns focus to the ellipsis.
 
 ## Collapsed middle segments
 
@@ -27,10 +27,15 @@ link so separators never become invalid direct children of the `ol`.
 
 `GhostBreadcrumbEllipsis` composes `GhostPopover` so middle segments stay
 reachable by keyboard and assistive technologies. Put collapsed links in the
-ellipsis default slot. Attributes such as `class` and `style` land on the
-ellipsis host element. The popover content is portaled to `body`; the themed
-part marks both the trigger and that content with `data-themed`, so the menu
-gets the elevated popover surface without a `.ghost-theme` ancestor.
+ellipsis default slot and give the ellipsis a `label` that says what it hides.
+Attributes such as `class` and `style` land on the ellipsis host element. The
+popover content is portaled to `body`; the themed part marks both the trigger
+and that content with `data-themed`, so the menu gets the elevated popover
+surface without a `.ghost-theme` ancestor.
+
+Place each `GhostBreadcrumbSeparator` inside the same `GhostBreadcrumbItem` as
+the preceding link or ellipsis, so separators never become invalid direct
+children of the `ol`.
 
 ## Custom separators
 
@@ -41,6 +46,28 @@ Use the separator slot for non-default glyphs:
 ```
 
 Decorative separators are always `aria-hidden="true"`.
+
+## Accessibility
+
+Follow the [breadcrumb specification](/specs/breadcrumb#accessibility-contract)
+for landmark naming, current-page semantics, and ellipsis keyboard support.
+
+## Advanced: headless composition {#advanced-headless-composition}
+
+For teams that bring their own design system, the same parts from
+`@ghostvue/vue` render the landmark, ordered list, links, current page and
+separators with no visual styling.
+
+### Basic trail {#basic-trail}
+
+<GhostExample id="breadcrumb/basic" />
+
+Ancestor segments use `GhostBreadcrumbLink`. The current page uses
+`GhostBreadcrumbPage`, which sets `aria-current="page"`. The headless parts add
+no list reset or inline layout. The example's own CSS lays the trail out on one
+wrapping line and styles the parts through their `data-part` hooks (`list`,
+`item`, `link`, `separator`, `page`), with system-color fallbacks so it stays
+readable without a theme.
 
 ## API
 
@@ -79,8 +106,3 @@ See the [specification](/specs/breadcrumb). Generated manifests live under
 | `GhostBreadcrumbPage`      | `span`  | `aria-current="page"`            |
 | `GhostBreadcrumbSeparator` | `span`  | `aria-hidden`                    |
 | `GhostBreadcrumbEllipsis`  | button  | popover with collapsed ancestors |
-
-## Accessibility
-
-Follow the [breadcrumb specification](/specs/breadcrumb#accessibility-contract)
-for landmark naming, current-page semantics, and ellipsis keyboard support.

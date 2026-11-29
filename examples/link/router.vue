@@ -1,9 +1,12 @@
 <script setup lang="ts">
 import { defineComponent, h } from 'vue'
 
-import { GhostLink } from '@ghostvue/vue'
+import { GhostLink } from '@ghostvue/themes'
 
-/** Stand-in for RouterLink — real apps pass `as` without importing vue-router here. */
+/**
+ * Stand-in for RouterLink or NuxtLink, so this file runs without a router.
+ * In an app, pass the router's own link component to `as` instead.
+ */
 const AppRouterLink = defineComponent({
   name: 'AppRouterLink',
   props: {
@@ -16,7 +19,8 @@ const AppRouterLink = defineComponent({
 </script>
 
 <template>
-  <GhostLink :as="AppRouterLink" to="/components/button"
-    >In-app route</GhostLink
-  >
+  <!-- `to` falls through to the router component; the theme styles its anchor. -->
+  <GhostLink :as="AppRouterLink" to="/components/button">
+    In-app route
+  </GhostLink>
 </template>

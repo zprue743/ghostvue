@@ -12,20 +12,27 @@ import { GhostCard, GhostLink, GhostSeparator } from '@ghostvue/themes'
       <div class="link-showcase__grid">
         <div class="link-showcase__group">
           <span class="link-showcase__heading">Guides</span>
-          <GhostLink href="#getting-started">Getting started</GhostLink>
-          <GhostLink href="#theming" variant="subtle">
+          <!-- In-app routes stay in the same tab and keep native link behavior. -->
+          <GhostLink href="/getting-started">Getting started</GhostLink>
+          <GhostLink href="/themes/tokens" variant="subtle">
             Theme token reference
           </GhostLink>
-          <GhostLink href="#migration" disabled>
+          <!-- Disabled drops the href, so the archived page is not reachable. -->
+          <GhostLink href="/migration/v1" disabled>
             Legacy v1 migration (archived)
           </GhostLink>
         </div>
 
         <div class="link-showcase__group">
           <span class="link-showcase__heading">Specifications</span>
+          <!--
+            target="_blank" adds rel="noopener noreferrer", the external icon,
+            and a visually hidden "Opens in new tab" hint.
+          -->
           <GhostLink href="https://www.w3.org/WAI/ARIA/apg/" target="_blank">
             WAI-ARIA Authoring Practices
           </GhostLink>
+          <!-- external marks an outbound link that opens in the same tab. -->
           <GhostLink href="https://vuejs.org/" external>
             Vue.js documentation
           </GhostLink>
@@ -36,7 +43,7 @@ import { GhostCard, GhostLink, GhostSeparator } from '@ghostvue/themes'
 
       <span class="link-showcase__note">
         Read the
-        <GhostLink href="#accessibility-contract">
+        <GhostLink href="/specs/link#accessibility-contract">
           accessibility contract
         </GhostLink>
         before shipping custom wrappers.

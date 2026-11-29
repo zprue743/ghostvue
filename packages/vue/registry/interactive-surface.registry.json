@@ -21,7 +21,7 @@
     {
       "id": "interactive-surface/feature-tiles",
       "title": "Feature tiles",
-      "description": "Responsive grid of themed interactive surfaces with ambient pointer spotlight.",
+      "description": "Responsive grid of themed spotlight tiles, each with a focusable link as its action.",
       "layer": "themed"
     },
     {
