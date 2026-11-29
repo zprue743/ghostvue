@@ -2,36 +2,59 @@
 import { ref } from 'vue'
 
 import {
+  GhostButton,
   GhostCard,
   GhostTree,
   GhostTreeGroup,
   GhostTreeItem,
   GhostTreeTrigger,
+  type GhostTreeDirection,
   type GhostTreeValue,
 } from '@ghostvue/themes'
 
 const selected = ref<GhostTreeValue>('components/tree')
+const direction = ref<GhostTreeDirection>('ltr')
 </script>
 
 <template>
-  <GhostCard class="explorer-card">
+  <GhostCard class="explorer-card" :dir="direction">
     <template #header>
-      <span class="explorer-card__title">Workspace explorer</span>
+      <div class="explorer-card__header">
+        <span class="explorer-card__title">Workspace explorer</span>
+        <GhostButton
+          type="button"
+          variant="ghost"
+          size="sm"
+          :aria-pressed="direction === 'rtl'"
+          @click="direction = direction === 'ltr' ? 'rtl' : 'ltr'"
+        >
+          Right-to-left
+        </GhostButton>
+      </div>
     </template>
 
     <GhostTree
       v-model="selected"
       class="themed-tree"
       aria-label="Library"
+      :dir="direction"
+      :expand-on-click="false"
       :default-expanded="['components']"
     >
       <GhostTreeItem value="components">
         <template #default="{ expanded }">
-          <GhostTreeTrigger>
-            <span class="chevron" aria-hidden="true" :data-open="expanded"
-              >›</span
+          <GhostTreeTrigger action="select">
+            <!-- The inner disclosure stops its click before it reaches the select trigger. -->
+            <GhostTreeTrigger
+              class="folder-toggle"
+              action="toggle"
+              aria-hidden="true"
+              data-testid="components-chevron"
+              @click.stop
             >
-            Components
+              <span class="chevron" :data-open="expanded">›</span>
+            </GhostTreeTrigger>
+            <span>Components</span>
           </GhostTreeTrigger>
           <GhostTreeGroup>
             <GhostTreeItem value="components/button">
@@ -48,14 +71,16 @@ const selected = ref<GhostTreeValue>('components/tree')
             </GhostTreeItem>
             <GhostTreeItem value="components/forms">
               <template #default="{ expanded: formsExpanded }">
-                <GhostTreeTrigger>
-                  <span
-                    class="chevron"
+                <GhostTreeTrigger action="select">
+                  <GhostTreeTrigger
+                    class="folder-toggle"
+                    action="toggle"
                     aria-hidden="true"
-                    :data-open="formsExpanded"
-                    >›</span
+                    @click.stop
                   >
-                  Forms
+                    <span class="chevron" :data-open="formsExpanded">›</span>
+                  </GhostTreeTrigger>
+                  <span>Forms</span>
                 </GhostTreeTrigger>
                 <GhostTreeGroup>
                   <GhostTreeItem value="components/forms/input">
@@ -68,6 +93,16 @@ const selected = ref<GhostTreeValue>('components/tree')
                     <GhostTreeTrigger>
                       <span class="chevron-spacer" aria-hidden="true"></span>
                       Select (beta)
+                    </GhostTreeTrigger>
+                  </GhostTreeItem>
+                  <GhostTreeItem
+                    value="components/forms/accessibility-checklist"
+                  >
+                    <GhostTreeTrigger>
+                      <span class="chevron-spacer" aria-hidden="true"></span>
+                      <span class="filename"
+                        >Design system accessibility review checklist.md</span
+                      >
                     </GhostTreeTrigger>
                   </GhostTreeItem>
                 </GhostTreeGroup>
@@ -98,6 +133,14 @@ const selected = ref<GhostTreeValue>('components/tree')
   max-inline-size: 22rem;
 }
 
+.explorer-card__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--ghost-space-gap-xs);
+}
+
 .explorer-card__title {
   color: var(--ghost-surface-fg);
   font-size: var(--ghost-type-size-md);
@@ -113,18 +156,28 @@ const selected = ref<GhostTreeValue>('components/tree')
   inline-size: 100%;
 }
 
-.chevron,
+.folder-toggle,
 .chevron-spacer {
-  display: inline-block;
-  inline-size: 1em;
-  text-align: center;
+  flex: none;
+  inline-size: 1.5rem;
+}
+
+.folder-toggle {
+  justify-content: center;
+  min-block-size: 1.5rem;
+  padding: 0;
+}
+
+.filename {
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
 }
 
 .chevron[data-open='true'] {
   rotate: 90deg;
 }
 
-[dir='rtl'] .chevron:not([data-open='true']) {
+.themed-tree[data-dir='rtl'] .chevron:not([data-open='true']) {
   scale: -1 1;
 }
 </style>

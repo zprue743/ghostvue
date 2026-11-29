@@ -51,8 +51,8 @@
     },
     {
       "id": "tree/themed",
-      "title": "Themed",
-      "description": "Default theme styles with depth indentation, selection, focus ring, and collapsible height motion.",
+      "title": "Workspace explorer",
+      "description": "Themed file tree with independent selection and expansion, separate chevrons, and a switch for RTL arrow navigation.",
       "layer": "themed"
     }
   ]
