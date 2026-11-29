@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, useTemplateRef } from 'vue'
 
 import {
   GhostButton,
@@ -17,6 +17,7 @@ import {
   GhostCommandPaletteTrigger,
   GhostKbd,
   type GhostCommandPaletteCommandPayload,
+  type GhostCommandPaletteExposed,
 } from '@ghostvue/themes'
 
 interface Command {
@@ -46,8 +47,39 @@ const groups: { id: string; label: string; commands: Command[] }[] = [
   },
 ]
 
+const palette = useTemplateRef<GhostCommandPaletteExposed>('palette')
 const search = ref('')
 const lastCommand = ref('None yet')
+
+/*
+ * The application owns the shortcut that the trigger advertises: the palette
+ * installs no global listener. Mod+K is the usual choice; this app binds
+ * Mod+J because its site search already owns Mod+K. Skip a press another
+ * handler already claimed (`defaultPrevented`) or one that belongs to an IME
+ * composition. Focus returns to whatever was focused when the shortcut fired.
+ */
+function onKeydown(event: KeyboardEvent): void {
+  if (
+    event.defaultPrevented ||
+    event.isComposing ||
+    event.altKey ||
+    event.shiftKey ||
+    !(event.metaKey || event.ctrlKey) ||
+    event.key.toLowerCase() !== 'j'
+  ) {
+    return
+  }
+  event.preventDefault()
+  palette.value?.open()
+}
+
+onMounted(() => {
+  window.addEventListener('keydown', onKeydown)
+})
+
+onBeforeUnmount(() => {
+  window.removeEventListener('keydown', onKeydown)
+})
 
 const visibleGroups = computed(() => {
   const query = search.value.trim().toLowerCase()
@@ -70,10 +102,18 @@ function runCommand({ id }: GhostCommandPaletteCommandPayload): void {
 
 <template>
   <div class="palette-themed">
-    <GhostCommandPalette v-model:search="search" @command="runCommand">
-      <GhostCommandPaletteTrigger :as="GhostButton" variant="outline">
+    <GhostCommandPalette
+      ref="palette"
+      v-model:search="search"
+      @command="runCommand"
+    >
+      <GhostCommandPaletteTrigger
+        :as="GhostButton"
+        variant="outline"
+        aria-keyshortcuts="Control+J Meta+J"
+      >
         Search commands
-        <GhostKbd :keys="['mod']">K</GhostKbd>
+        <GhostKbd :keys="['mod']">J</GhostKbd>
       </GhostCommandPaletteTrigger>
       <GhostCommandPaletteOverlay />
       <GhostCommandPaletteContent>

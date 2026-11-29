@@ -1,24 +1,31 @@
 # GhostCommandPalette
 
 `GhostCommandPalette` is a modal command surface for jumping to pages, running
-editor actions, or switching settings from one searchable list. It composes the
-`GhostDialog` shell (focus trap, scroll lock, inert background, dismissal, and
-focus restoration) with `useGhostCombobox` (item registry, keyboard highlight,
-loading and empty announcements). It follows the APG
+editor actions, or switching settings from one searchable list. Import it and
+its parts from `@ghostvue/themes` for the default scrim, elevation-4 surface,
+input, and option styles. It composes the `GhostDialog` shell (focus trap,
+scroll lock, inert background, dismissal, and focus restoration) with
+`useGhostCombobox` (item registry, keyboard highlight, loading and empty
+announcements), and follows the APG
 [combobox with list autocomplete](https://www.w3.org/WAI/ARIA/apg/patterns/combobox/examples/combobox-autocomplete-list/)
-pattern inside a modal dialog. Import the parts from `@ghostvue/vue` for
-headless use, or from `@ghostvue/themes` for the default scrim, elevation-4
-surface, input, and option styles.
-
-<GhostExample id="command-palette/themed" />
+pattern inside a modal dialog.
 
 You own the data and the behavior: you filter the items, load async results,
 run the command in a `command` handler, and register any keyboard shortcut. The
-palette ships no global listener, command registry, or fuzzy search.
+palette ships no global listener, command registry, or fuzzy search. To style
+the parts yourself or window very large catalogs, see
+[Advanced: headless composition](#advanced-headless-composition).
 
-## Basic use
+## Search and run commands {#basic-use}
 
-<GhostExample id="command-palette/basic" />
+<GhostExample id="command-palette/themed" />
+
+Every part in this example comes from `@ghostvue/themes`. Open the palette with
+**Search commands** or press <kbd>Ctrl</kbd>+<kbd>J</kbd>
+(<kbd>⌘</kbd>+<kbd>J</kbd> on macOS), type to filter, move with the arrow keys,
+and press <kbd>Enter</kbd>. The palette closes, focus returns to where it was,
+and the page shows the command you ran. Type a query that matches nothing, such
+as `zzz`, to see the empty message.
 
 Render `GhostCommandPaletteItem` children for the commands that match the
 current query. Every item needs a stable, unique `id`. That `id` is the only
@@ -30,6 +37,36 @@ command catalog by it. Two items with the same `id` log
 related commands. `GhostCommandPaletteSeparator` draws a divider with
 `role="none"`, so it is never a highlight or focus target. Groups never filter
 or sort, and they do not nest. Item order in the DOM is the highlight order.
+
+### Open with a keyboard shortcut {#keyboard-shortcut}
+
+The palette does not intercept keys while it is closed. Register the shortcut
+yourself. The example adds a `keydown` listener on `window` that calls the
+exposed `open()` from a template ref (setting `v-model:open` works too). It
+skips presses that another handler already claimed (`event.defaultPrevented`)
+or that belong to an IME composition, then calls `preventDefault()` so the
+browser does not also handle the key. Remove the listener when the component
+unmounts.
+
+Mod+K is the usual binding. This docs site already uses Mod+K for its own
+search, so the examples bind Mod+J. Give each shortcut a single owner, so one
+press never opens two surfaces.
+
+Focus returns to whatever was focused when the shortcut fired, even when that
+is not the trigger. Use `returnFocus` on `GhostCommandPaletteContent` to send
+it somewhere else. Advertise the shortcut with a visible `GhostKbd` hint and
+`aria-keyshortcuts` on the trigger, as the example does. The headless
+`command-palette/shortcut` example on the
+[GhostCommandPalette reference page](/reference/vue/ghost-command-palette)
+opens the palette from a text area and returns focus to it.
+
+### Empty results
+
+Render `GhostCommandPaletteEmpty` inside the list. It shows only when no items
+are mounted and the palette is not loading. The list then drops its listbox
+role so the message reads as plain text, and the polite live region announces
+"No results available". Write the visible message for the task, for example by
+suggesting a shorter query.
 
 ### Activation and close
 
@@ -55,33 +92,85 @@ hidden default title. For a design without a visible heading, render the title
 inside `GhostVisuallyHidden`. When the input has no `aria-label` of its own, it
 is labelled by the title as well.
 
+### Hints, footer, and theme tokens {#themed-use}
+
+The example shows `GhostKbd` hints inside items and a key-hint footer. The
+palette has no footer slot: render your own markup after
+`GhostCommandPaletteList`, outside the listbox.
+
+Importing from `@ghostvue/themes` loads `default.css`. The themed overlay and
+content set `data-themed`, so the portaled palette uses `--ghost-scrim`, the
+elevation-4 surface tokens, the control tokens for the input, and the combobox
+option recipe for items. The highlighted item draws the token focus ring inset,
+because DOM focus stays in the input. Set
+`--ghost-command-palette-list-max-size` to change how tall the list grows
+before it scrolls (default `min(50dvh, 22rem)`).
+
 ## Async search
 
 <GhostExample id="command-palette/async" />
 
-Each query change emits `search` with `{ query, requestId }`. The `requestId`
+The example searches pages through a fake server with the themed parts. Each
+query change emits `search` with `{ query, requestId }`. The `requestId`
 increases monotonically, including the reset on close. Pass it to `begin()`
 from `useGhostCommandPaletteAsyncSearch`, and apply a response only while
 `isLatest(requestId)` is true. A slow response for an older query then never
 replaces newer results or clears `loading` early. The example answers shorter
 queries more slowly, so typing quickly resolves out of order.
 
-While `loading` is true the list keeps any mounted items (stale results), sets
-`aria-busy`, hides `GhostCommandPaletteEmpty`, and announces "Loading results".
-When loading ends with no items, the list drops its listbox role and the empty
-message reads as plain text.
+Set `loading` while a request is in flight. The list then keeps any mounted
+items (stale results), sets `aria-busy`, hides `GhostCommandPaletteEmpty`, and
+announces "Loading results". The visible "Searching pages…" line in the example
+is hidden from assistive technology because the palette already announces the
+loading state. When loading ends with no items, the empty message appears and
+"No results available" is announced. Type `zzz` to see it.
 
-## Keyboard shortcut
+## Accessibility
 
-<GhostExample id="command-palette/shortcut" />
+| Key                     | Behavior                                                                   |
+| ----------------------- | -------------------------------------------------------------------------- |
+| `ArrowDown` / `ArrowUp` | Moves the highlight among enabled items (wraps); focus stays in the input. |
+| `Home` / `End`          | Highlights the first or last enabled item.                                 |
+| `Enter`                 | Activates the highlighted command.                                         |
+| `Escape`                | Closes the palette (unless `closeOnEscape` is `false`) and restores focus. |
+| `Tab` / `Shift+Tab`     | Cycles inside a modal palette.                                             |
+| Printable keys          | Edit the query; you update the items.                                      |
 
-The palette does not intercept keys while it is closed. Register the shortcut
-yourself, for example a `keydown` listener for Mod+K that calls the exposed
-`open()` or sets `v-model:open`. Focus returns to whatever was focused when the
-shortcut fired. Use `returnFocus` on `GhostCommandPaletteContent` to send it
-somewhere else.
+- Focus moves to the input on open and stays there. The highlighted item is
+  referenced with `aria-activedescendant` and reports `aria-selected="true"`;
+  pressing items, labels, or separators does not move focus.
+- Arrow keys, `Home`, `End`, `Enter`, and `Escape` belong to an active input
+  method editor (IME) composition. The palette ignores them until the
+  composition ends.
+- The polite live region inside the content announces "Loading results", the
+  enabled result count, or "No results available". Override the strings with
+  `messages`.
+- A modal palette stays open while a nested portaled overlay (for example a
+  `GhostPopover` opened from an item) takes focus. A non-modal palette
+  (`modal: false`) closes when focus leaves it, without pulling focus back,
+  following the combobox focus-departure rules. A modal palette never closes
+  on focus departure.
 
-## Large command sets
+## Advanced: headless composition {#advanced-headless-composition}
+
+This section is for teams that bring their own design system or need to window
+a very large catalog. The headless parts from `@ghostvue/vue` render the same
+markup, roles, and keyboard behavior with no styles, so you write the CSS.
+
+### Headless palette
+
+<GhostExample id="command-palette/basic" />
+
+Import the same parts from `@ghostvue/vue` instead of `@ghostvue/themes`. The
+example groups static commands with a separator and filters them itself. The
+headless overlay and content portal to `<body>` with no position or surface,
+so the example brings its own unscoped `command-palette-demo` stylesheet: a
+fixed scrim, an opaque surface near the top of the viewport, and item states
+keyed on `data-highlighted` and `aria-disabled`. It reads semantic tokens with
+system-color fallbacks, so it also works without a theme. The large command
+set and shortcut examples share the same block.
+
+### Large command sets
 
 <GhostExample id="command-palette/virtualized" />
 
@@ -95,19 +184,16 @@ same rules cover a capped slice (as in the example) and a scroll virtualizer:
 - Say how many matches are hidden in your own text outside the list, and keep
   the query narrowing the results.
 
-## Themed use
+The [GhostCommandPalette reference page](/reference/vue/ghost-command-palette)
+also renders this example with a link to its source.
 
-The themed example shows `GhostKbd` hints inside items and a key-hint footer.
-The palette has no footer slot: render your own markup after
-`GhostCommandPaletteList`, outside the listbox.
+### Styling hooks
 
-Importing from `@ghostvue/themes` loads `default.css`. The themed overlay and
-content set `data-themed`, so the portaled palette uses `--ghost-scrim`, the
-elevation-4 surface tokens, the control tokens for the input, and the combobox
-option recipe for items. The highlighted item draws the token focus ring inset,
-because DOM focus stays in the input. Set
-`--ghost-command-palette-list-max-size` to change how tall the list grows
-before it scrolls (default `min(50dvh, 22rem)`).
+Every part carries `data-part` (`trigger`, `overlay`, `content`, `title`,
+`input`, `list`, `item`, `group`, `label`, `separator`, `empty`). Items also
+carry `data-state` (`active` or `disabled`) and `data-highlighted` while they
+are highlighted; the trigger and input carry `data-state="open"`. The list sets
+`aria-busy="true"` while loading.
 
 ## API
 
@@ -177,36 +263,8 @@ custom root. `useGhostCommandPaletteAsyncSearch()` returns `{ begin, isLatest }`
   `GhostCommandPaletteEmpty`, and `GhostCommandPaletteSeparator`.
 
 Every part merges your `class` and `style` and exposes
-`{ element, focus, blur }`. Styling hooks: `data-part` (`trigger`, `overlay`,
-`content`, `title`, `input`, `list`, `item`, `group`, `label`, `separator`,
-`empty`), `data-state` (`open` on the trigger and input, `active` or `disabled`
-on items), and `data-highlighted` on the highlighted item.
-
-## Accessibility
-
-| Key                     | Behavior                                                                   |
-| ----------------------- | -------------------------------------------------------------------------- |
-| `ArrowDown` / `ArrowUp` | Moves the highlight among enabled items (wraps); focus stays in the input. |
-| `Home` / `End`          | Highlights the first or last enabled item.                                 |
-| `Enter`                 | Activates the highlighted command.                                         |
-| `Escape`                | Closes the palette (unless `closeOnEscape` is `false`) and restores focus. |
-| `Tab` / `Shift+Tab`     | Cycles inside a modal palette.                                             |
-| Printable keys          | Edit the query; you update the items.                                      |
-
-- Focus moves to the input on open and stays there. The highlighted item is
-  referenced with `aria-activedescendant` and reports `aria-selected="true"`;
-  pressing items, labels, or separators does not move focus.
-- Arrow keys, `Home`, `End`, `Enter`, and `Escape` belong to an active input
-  method editor (IME) composition. The palette ignores them until the
-  composition ends.
-- The polite live region inside the content announces "Loading results", the
-  enabled result count, or "No results available". Override the strings with
-  `messages`.
-- A modal palette stays open while a nested portaled overlay (for example a
-  `GhostPopover` opened from an item) takes focus. A non-modal palette
-  (`modal: false`) closes when focus leaves it, without pulling focus back,
-  following the combobox focus-departure rules. A modal palette never closes
-  on focus departure.
+`{ element, focus, blur }`. The `data-*` styling hooks are listed under
+[Styling hooks](#styling-hooks).
 
 ## Specification
 
