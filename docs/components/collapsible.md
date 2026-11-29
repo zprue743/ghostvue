@@ -4,8 +4,10 @@
 collapses associated content following the
 [WAI-ARIA APG Disclosure pattern](https://www.w3.org/WAI/ARIA/apg/patterns/disclosure/).
 Import `GhostCollapsible`, `GhostCollapsibleTrigger`, and
-`GhostCollapsibleContent` from `@ghostvue/vue` for headless use, or from
-`@ghostvue/themes` for default trigger and panel styling.
+`GhostCollapsibleContent` from `@ghostvue/themes` for default trigger and panel
+styling, as every example on the ordinary path below does. For unstyled use
+from `@ghostvue/vue`, see
+[Advanced: headless composition](#advanced-headless-composition).
 
 ## Release verification log
 
@@ -16,15 +18,24 @@ A controlled `v-model:open` disclosure toggles a verification checklist inside a
 current state, and the rows adapt to the preview width with
 `@container ghost-demo`.
 
-## Basic use
+## Show details in place {#in-flow-details}
 
-<GhostExample id="collapsible/basic" />
+<GhostExample id="collapsible/shipment-history" />
 
-`GhostCollapsible` owns `open` via `useControllableState` and assigns
-deterministic trigger/content ids via `useGhostId`. The content panel stays
-mounted and uses the native `hidden` attribute when collapsed.
+Press **Show scan history** to reveal the carrier scans. The table opens in the
+page flow and pushes the delivery window below it down, rather than floating
+over it. The trigger keeps focus, `aria-expanded` follows the state, and the
+label switches between **Show** and **Hide** through the `open` slot prop.
 
-## Themed use
+Collapsing animates the panel's height first. The panel receives the native
+`hidden` attribute only when that motion finishes, or at once under
+`prefers-reduced-motion: reduce`. A test that checks the closed state should
+wait for `hidden` rather than assert it right after the click; in Playwright,
+`await expect(panel).toBeHidden()` retries until the transition ends. Set
+`disableAnimation` on `GhostCollapsibleContent` when the panel must hide
+immediately.
+
+## Motion and reduced motion {#themed-use}
 
 <GhostExample id="collapsible/themed" />
 
@@ -32,6 +43,26 @@ Importing from `@ghostvue/themes` loads `default.css`, styling
 `.ghost-collapsible-trigger` and `.ghost-collapsible-content` with surface
 tokens. Optional height transitions respect `prefers-reduced-motion`; set
 `disableAnimation` on content to skip them entirely.
+
+## Accessibility
+
+- Disclosure semantics: no `aria-haspopup`, no focus move on toggle.
+- Collapsed content is hidden with the native `hidden` attribute.
+- Root and trigger `disabled` prevent activation.
+
+## Advanced: headless composition {#advanced-headless-composition}
+
+Use this section when your team brings its own design system. Import the same
+parts from `@ghostvue/vue`; they keep the disclosure behavior and ARIA wiring
+and render no visual treatment.
+
+### Basic use
+
+<GhostExample id="collapsible/basic" />
+
+`GhostCollapsible` owns `open` via `useControllableState` and assigns
+deterministic trigger/content ids via `useGhostId`. The content panel stays
+mounted and uses the native `hidden` attribute when collapsed.
 
 ## API
 
@@ -78,12 +109,6 @@ Sets `type="button"` (when `as="button"`), `aria-expanded`, `aria-controls`,
 Keeps the panel in the DOM with `hidden` when collapsed. Sets `data-part="content"`,
 `data-state`, and `aria-labelledby` (pointing to the trigger unless
 `aria-label` or `aria-labelledby` is provided). Exposes `{ element, focus, blur }`.
-
-## Accessibility
-
-- Disclosure semantics: no `aria-haspopup`, no focus move on toggle.
-- Collapsed content is hidden with the native `hidden` attribute.
-- Root and trigger `disabled` prevent activation.
 
 ## Specification
 

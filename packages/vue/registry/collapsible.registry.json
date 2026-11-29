@@ -35,6 +35,12 @@
       "layer": "headless"
     },
     {
+      "id": "collapsible/shipment-history",
+      "title": "Shipment scan history",
+      "description": "In-flow themed disclosure that reveals a carrier scan table and hides it after the close motion.",
+      "layer": "themed"
+    },
+    {
       "id": "collapsible/themed",
       "title": "Themed collapsible",
       "description": "Default surface styles with optional motion on expand.",

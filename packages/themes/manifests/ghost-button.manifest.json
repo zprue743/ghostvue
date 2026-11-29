@@ -387,6 +387,7 @@
   },
   "examples": [
     "button/action-bar",
+    "button/refresh-status",
     "button/configured",
     "button/themed",
     "button/loading",

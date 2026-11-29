@@ -1,8 +1,10 @@
 # GhostButton
 
-`GhostButton` is an unstyled native action control with safe form behavior and a
-consumer-owned loading state. Import it from `@ghostvue/vue` for headless use, or
-from `@ghostvue/themes` for the default visual treatment.
+`GhostButton` is a native action control with safe form behavior and a
+consumer-owned loading state. Import it from `@ghostvue/themes` for the default
+visual treatment, as every example on the ordinary path below does. Teams that
+bring their own styles can use the same contract from `@ghostvue/vue`; see
+[Advanced: headless composition](#advanced-headless-composition).
 
 ## Action area
 
@@ -19,17 +21,183 @@ The row adapts to the preview width with `@container ghost-demo`. Narrow
 previews stack the summary above the actions and put the destructive action on
 its own row.
 
-## Basic use
-
-<GhostExample id="button/basic" />
-
 The default `type` is `button`, so placing the component in a form does not
 submit accidentally. Set `type="submit"` or `type="reset"` explicitly when that
 native behavior is intended.
 
-Headless use of the same contract without the SFC:
+## Refresh and retry {#refresh-and-retry}
+
+<GhostExample id="button/refresh-status" />
+
+Focus **Refresh status** and press `Enter`. The first request fails on purpose.
+While it runs, `loading` sets `aria-busy="true"` and `aria-disabled="true"`,
+blocks further activation, and keeps the button focused with the same name.
+When the failure clears `loading`, focus is still on the button, so pressing
+`Enter` again retries from the same place. The status line beside the title is
+a polite `role="status"` region: it reports the pending check, the failure, and
+the recovered result without moving focus. The button does not announce
+results itself; the application owns the request and its message.
+
+## Loading and disabled actions
+
+<GhostExample id="button/loading" />
+
+The themed wrapper hides the label while loading but keeps it in the layout, so
+a pending button stays the same size and nothing around it moves. Disabled
+buttons use desaturated action colors rather than a faded rest tone and leave
+the tab order. A loading button stays focusable and still draws the focus ring.
+
+Loading adds `aria-disabled="true"`, `aria-busy="true"`, and
+`data-state="loading"`. Activation is blocked while the native button remains
+focusable, so an action becoming pending does not discard the user's focus
+position. Slot content remains rendered so the button keeps the same accessible
+name. The application still owns the asynchronous operation, errors,
+cancellation, and any success or failure announcement.
+
+## Icon-only actions
+
+Icon-only buttons require an accessible name. Hide decorative icon content from
+assistive technology with `aria-hidden="true"` (and `focusable="false"` on
+inline SVG).
+
+<GhostExample id="button/icon-only" />
+
+With the themed wrapper, `iconOnly` is a prop. Text buttons normally receive
+their accessible name from the slot. You can also forward `aria-labelledby` or
+`aria-describedby`, or compose with `GhostVisuallyHidden` when the name should
+be translated as content.
+
+GhostButton ships no icons and has no icon prop or icon slot. Put your own icon
+component or SVG in the default slot and add `data-part="icon"` so the themed
+wrapper sizes it with `--ghost-action-icon-size`; it inherits the button color
+through `currentColor`. A consumer element with `data-part="loading-indicator"`
+replaces the themed default loading ring. See
+[ADR 0013: Icon strategy](../adr/0013-icon-strategy.md) and
+[icons in the default theme](../themes/default.md#icons).
+
+## Variants, tones, and sizes {#themed-use}
+
+<GhostExample id="button/themed" />
+
+Importing the themed component loads the default stylesheet. Visual props exist
+only on this wrapper; see its [generated reference](/reference/themes/ghost-button).
+
+Themed size, padding, gap, radius, and type come from density, spacing, and
+roundness tokens. Comfortable `md` is 36px tall with a 6px radius at
+`--ghost-roundness: 1` (compact `md` is 32px; spacious `md` is 40px). Compact
+and spacious nest through `data-ghost-density`; coarse pointers floor heights
+to 44px. See [density, type, and roundness](../themes/density.md).
+
+Solid accent (the default), neutral, and danger fills use `--ghost-gradient-action-*`
+(a restrained single-hue fill in `default`, or expressive OKLCH gradients in
+`vibrant`) with an inset hairline bevel and elevation-1 shadow.
+Hover, press, selected, and dragged are **state-layer overlays**
+(`--ghost-state-layer-*`) mixed onto the current tone, so they work in every
+mode without per-tone hover colors. There are no per-component tokens.
+
+### State matrix
+
+Headless `GhostButton` has no `pressed` model. The theme still styles
+`aria-pressed` and `aria-grabbed` when a consumer sets them, so later
+toggle and drag controls can reuse the same overlay tokens.
+
+| State                 | How it appears        | Overlay                        | Motion                                                                        | Notes                                                                                                |
+| --------------------- | --------------------- | ------------------------------ | ----------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| Rest                  | Default               | none                           | —                                                                             | Solid: fill, inner hairline bevel, elevation 1.                                                      |
+| Hover                 | `:hover`              | `--ghost-state-layer-hover`    | color                                                                         | Not applied while disabled or loading.                                                               |
+| Focus-visible         | `:focus-visible`      | two-tone ring                  | ring entrance (`--ghost-focus-ring-duration`)                                 | Inner `--ghost-focus-ring-contrast`, outer `--ghost-focus-ring-color`. Instant under reduced motion. |
+| Hover + focus-visible | both                  | hover overlay + ring           | ring entrance                                                                 | Overlay and ring compose.                                                                            |
+| Pressed               | `:active`             | `--ghost-state-layer-press`    | scale `--ghost-motion-press-scale` (0.98), elevation 0, snappy spring release | No scale under reduced motion; color overlay stays.                                                  |
+| Pressed + focus       | both                  | press overlay + ring           | press + ring                                                                  |                                                                                                      |
+| Loading               | `loading`             | none                           | spinner                                                                       | Fixed width, `aria-busy`, focusable. Focus-visible still draws the ring.                             |
+| Loading + focus       | both                  | ring                           | spinner + ring                                                                | Activation stays cancelled.                                                                          |
+| Disabled              | `disabled`            | none                           | none                                                                          | Desaturated `--ghost-action-disabled-*` colors, `cursor: not-allowed`. Not a low-opacity rest tone.  |
+| Selected              | `aria-pressed="true"` | `--ghost-state-layer-selected` | —                                                                             | CSS hook only; not a headless API.                                                                   |
+| Dragged               | `aria-grabbed="true"` | `--ghost-state-layer-dragged`  | —                                                                             | CSS hook for later drag controls.                                                                    |
+
+Docs and visual snapshots freeze hover/press/focus with `data-visual-state`.
+That attribute is not a component prop.
+
+See the [default theme guide](../themes/default.md) for tokens and overrides.
+
+## Accessibility and environment behavior
+
+Enabled buttons retain native `Enter`, `Space`, pointer, touch, and focus
+behavior. Disabled buttons use native disabled semantics; loading buttons remain
+focusable while activation is suppressed. The themed wrapper draws the focus
+ring and floors heights to 44px on coarse pointers; without it, see
+[Advanced: headless composition](#advanced-headless-composition).
+
+SSR markup is deterministic from props and slot content, and setup does not read
+browser globals. No listeners, timers, or observers require cleanup.
+
+See the [approved GhostButton specification](/specs/button) for the complete
+behavior and compatibility contract.
+
+## Advanced: headless composition {#advanced-headless-composition}
+
+Use this section when your team brings its own design system and wants the
+button contract without the default visual treatment. Import from
+`@ghostvue/vue`; nothing here is needed for a themed app.
+
+You can also import the stylesheet and wrap unstyled buttons in `.ghost-theme`
+when you want a region of headless components to pick up the defaults.
+
+### Basic use
+
+<GhostExample id="button/basic" />
+
+The unstyled component renders the same native `<button>` with no visual
+treatment. You own visible focus indication, contrast, and touch target size.
+For an icon-only unstyled button, set `data-icon-only` yourself; the themed
+`iconOnly` prop sets the same hook.
+
+### Composable
 
 <GhostExample id="button/composable" />
+
+`useGhostButton` applies the same contract to a native host element you
+render yourself.
+
+### Component refs
+
+<GhostExample id="button/ref" />
+
+The ref exposes `element`, `focus(options?)`, and `blur()`. Before mount and after
+unmount, `element` is `null` and the methods are safe no-ops. The themed
+wrapper exposes the same members.
+
+### Styling
+
+The unstyled component renders one native `<button>` with class `ghost-button`,
+`data-part="root"`, `data-state="loading"` while pending, and
+`data-state="disabled"` while disabled and not loading. There is no internal
+wrapper to target.
+
+```css
+.ghost-button[data-state='loading'] {
+  /* Applies only while the action is pending. */
+}
+```
+
+These hooks are the stable styling API (see the
+[styling hook contract](../architecture/styling.md#styling-hooks)), so utility
+CSS can target them directly. With Tailwind CSS data variants:
+
+```vue
+<template>
+  <GhostButton
+    :loading="saving"
+    class="rounded-md bg-blue-600 px-3 py-2 text-white data-[state=disabled]:opacity-50 data-[state=loading]:cursor-progress"
+  >
+    Save
+  </GhostButton>
+</template>
+```
+
+The themed wrapper adds `data-variant`, `data-tone`, `data-size`,
+`data-block`, `data-icon-only`, `data-interactive`, and
+`data-interactive-state`; the generated reference lists their values.
 
 ## API
 
@@ -73,140 +241,3 @@ All native button attributes and event listeners fall through to the root
 button. The default slot is the only content slot. The component does not
 generate an `id`; pass one as a native attribute when you need it. There is no
 toggle/`pressed` model.
-
-## Themed use
-
-<GhostExample id="button/themed" />
-
-Importing the themed component loads the default stylesheet. Visual props exist
-only on this wrapper; see its [generated reference](/reference/themes/ghost-button).
-
-Themed size, padding, gap, radius, and type come from density, spacing, and
-roundness tokens. Comfortable `md` is 36px tall with a 6px radius at
-`--ghost-roundness: 1` (compact `md` is 32px; spacious `md` is 40px). Compact
-and spacious nest through `data-ghost-density`; coarse pointers floor heights
-to 44px. See [density, type, and roundness](../themes/density.md).
-
-Solid accent (the default), neutral, and danger fills use `--ghost-gradient-action-*`
-(a restrained single-hue fill in `default`, or expressive OKLCH gradients in
-`vibrant`) with an inset hairline bevel and elevation-1 shadow.
-Hover, press, selected, and dragged are **state-layer overlays**
-(`--ghost-state-layer-*`) mixed onto the current tone, so they work in every
-mode without per-tone hover colors. There are no per-component tokens.
-
-### State matrix
-
-Headless `GhostButton` has no `pressed` model. The theme still styles
-`aria-pressed` and `aria-grabbed` when a consumer sets them, so later
-toggle and drag controls can reuse the same overlay tokens.
-
-| State                 | How it appears        | Overlay                        | Motion                                                                        | Notes                                                                                                |
-| --------------------- | --------------------- | ------------------------------ | ----------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
-| Rest                  | Default               | none                           | —                                                                             | Solid: fill, inner hairline bevel, elevation 1.                                                      |
-| Hover                 | `:hover`              | `--ghost-state-layer-hover`    | color                                                                         | Not applied while disabled or loading.                                                               |
-| Focus-visible         | `:focus-visible`      | two-tone ring                  | ring entrance (`--ghost-focus-ring-duration`)                                 | Inner `--ghost-focus-ring-contrast`, outer `--ghost-focus-ring-color`. Instant under reduced motion. |
-| Hover + focus-visible | both                  | hover overlay + ring           | ring entrance                                                                 | Overlay and ring compose.                                                                            |
-| Pressed               | `:active`             | `--ghost-state-layer-press`    | scale `--ghost-motion-press-scale` (0.98), elevation 0, snappy spring release | No scale under reduced motion; color overlay stays.                                                  |
-| Pressed + focus       | both                  | press overlay + ring           | press + ring                                                                  |                                                                                                      |
-| Loading               | `loading`             | none                           | spinner                                                                       | Fixed width, `aria-busy`, focusable. Focus-visible still draws the ring.                             |
-| Loading + focus       | both                  | ring                           | spinner + ring                                                                | Activation stays cancelled.                                                                          |
-| Disabled              | `disabled`            | none                           | none                                                                          | Desaturated `--ghost-action-disabled-*` colors, `cursor: not-allowed`. Not a low-opacity rest tone.  |
-| Selected              | `aria-pressed="true"` | `--ghost-state-layer-selected` | —                                                                             | CSS hook only; not a headless API.                                                                   |
-| Dragged               | `aria-grabbed="true"` | `--ghost-state-layer-dragged`  | —                                                                             | CSS hook for later drag controls.                                                                    |
-
-Docs and visual snapshots freeze hover/press/focus with `data-visual-state`.
-That attribute is not a component prop.
-
-You can also import the stylesheet and wrap unstyled buttons in `.ghost-theme`
-when you want a region of headless components to pick up the defaults. See the
-[default theme guide](../themes/default.md) for tokens and overrides.
-
-## Loading and disabled actions
-
-<GhostExample id="button/loading" />
-
-The themed wrapper hides the label while loading but keeps it in the layout, so
-a pending button stays the same size and nothing around it moves. Disabled
-buttons use desaturated action colors rather than a faded rest tone and leave
-the tab order. A loading button stays focusable and still draws the focus ring.
-
-Loading adds `aria-disabled="true"`, `aria-busy="true"`, and
-`data-state="loading"`. Activation is blocked while the native button remains
-focusable, so an action becoming pending does not discard the user's focus
-position. Slot content remains rendered so the button keeps the same accessible
-name. The application still owns the asynchronous operation, errors,
-cancellation, and any success or failure announcement.
-
-## Icon-only actions
-
-Icon-only buttons require an accessible name. Hide decorative icon content from
-assistive technology with `aria-hidden="true"` (and `focusable="false"` on
-inline SVG).
-
-<GhostExample id="button/icon-only" />
-
-With the themed wrapper, `iconOnly` is a prop rather than a data attribute. The
-unstyled component uses `data-icon-only` instead. Text buttons normally receive
-their accessible name from the slot. You can also forward `aria-labelledby` or
-`aria-describedby`, or compose with `GhostVisuallyHidden` when the name should
-be translated as content.
-
-GhostButton ships no icons and has no icon prop or icon slot. Put your own icon
-component or SVG in the default slot and add `data-part="icon"` so the themed
-wrapper sizes it with `--ghost-action-icon-size`; it inherits the button color
-through `currentColor`. A consumer element with `data-part="loading-indicator"`
-replaces the themed default loading ring. See
-[ADR 0013: Icon strategy](../adr/0013-icon-strategy.md) and
-[icons in the default theme](../themes/default.md#icons).
-
-## Component refs
-
-<GhostExample id="button/ref" />
-
-The ref exposes `element`, `focus(options?)`, and `blur()`. Before mount and after
-unmount, `element` is `null` and the methods are safe no-ops.
-
-## Styling
-
-The unstyled component renders one native `<button>` with class `ghost-button`,
-`data-part="root"`, `data-state="loading"` while pending, and
-`data-state="disabled"` while disabled and not loading. There is no internal
-wrapper to target.
-
-```css
-.ghost-button[data-state='loading'] {
-  /* Applies only while the action is pending. */
-}
-```
-
-These hooks are the stable styling API (see the
-[styling hook contract](../architecture/styling.md#styling-hooks)), so utility
-CSS can target them directly. With Tailwind CSS data variants:
-
-```vue
-<template>
-  <GhostButton
-    :loading="saving"
-    class="rounded-md bg-blue-600 px-3 py-2 text-white data-[state=disabled]:opacity-50 data-[state=loading]:cursor-progress"
-  >
-    Save
-  </GhostButton>
-</template>
-```
-
-The themed wrapper adds `data-variant`, `data-tone`, `data-size`,
-`data-block`, `data-icon-only`, `data-interactive`, and
-`data-interactive-state`; the generated reference lists their values.
-
-## Accessibility and environment behavior
-
-Enabled buttons retain native `Enter`, `Space`, pointer, touch, and focus
-behavior. Disabled buttons use native disabled semantics; loading buttons remain
-focusable while activation is suppressed. Without the themed wrapper, you own
-visible focus indication, sufficient contrast, and an adequate touch target.
-
-SSR markup is deterministic from props and slot content, and setup does not read
-browser globals. No listeners, timers, or observers require cleanup.
-
-See the [approved GhostButton specification](/specs/button) for the complete
-behavior and compatibility contract.
