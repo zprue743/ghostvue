@@ -76,7 +76,13 @@ The `changes` job classifies pull request diffs via
   `<!-- @generated docs-api:… -->` tables), `AGENTS.md`, and `.cursor/**` PRs
   set `skip_heavy=true` while keeping required `verify` and `browser` checks
   green. Pages with generated API tables still run `verify-static`, whose
-  `pnpm docs:api` step checks those tables.
+  `pnpm docs:api` step checks those tables. Component spec frontmatter
+  (`docs/components/*-spec.md`) is copied into generated manifests, but a
+  spec-only PR can still skip `verify-static`. Run `pnpm manifests` locally
+  for those edits. [#590](https://github.com/zprue743/ghostvue/pull/590)
+  changed only spec approval evidence, skipped heavy jobs, and left stale
+  manifests for [#606](https://github.com/zprue743/ghostvue/pull/606) to
+  regenerate.
 - Docs, showcase, and example PRs (`e2e_scope=docs`) scope `browser-shard` to
   `docs-*.spec.ts` and `examples*.spec.ts` and skip unrelated `nuxt-fixture`,
   `browser-cross`, and `verify-unit-node24` jobs (`verify-static` still runs
