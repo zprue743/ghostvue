@@ -211,7 +211,7 @@
   "@ghostvue/themes/recipes/popover.css": 600,
   "@ghostvue/themes/recipes/progress.css": 700,
   "@ghostvue/themes/recipes/radio-group.css": 1000,
-  "@ghostvue/themes/recipes/scroll-area.css": 300,
+  "@ghostvue/themes/recipes/scroll-area.css": 400,
   "@ghostvue/themes/recipes/scroll-spy.css": 600,
   "@ghostvue/themes/recipes/segmented-control.css": 1000,
   "@ghostvue/themes/recipes/select.css": 1300,
