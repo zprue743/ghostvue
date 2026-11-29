@@ -471,6 +471,14 @@ After Vue flushes the close render (`data-state="closed"`, `flush: 'post'`):
      enters `Promise.allSettled`. When all awaited animations settle, if the exit
      attempt ID is still current, set `phase = 'closed'` and invoke
      `onExitComplete?.()`.
+   - Bound that wait with a safety timer of `Math.ceil(maxRemainingMs) + 34`
+     ms, where `maxRemainingMs` is the longest `remainingMs / |playbackRate|`
+     (wall-clock time) among the awaited animations, the same margin as the
+     fallback below. An animation paused after this inspection (`pause()` or a
+     change to `animation-play-state`) never settles `finished`, and without
+     the timer it would hold the hidden surface and its `autoUpdate` resources
+     indefinitely. Whichever comes first, the settled promises or the timer,
+     completes the exit once; the other is cancelled.
 3. **Computed-style + event fallback (environments without `getAnimations`, such
    as jsdom):**
    - Read `getComputedStyle(element)` for `transitionProperty`,
@@ -857,7 +865,9 @@ Required observable result at `t = 420ms`:
   `iterations: 3`, cancelled `AbortError`, ignoring descendant `GhostSpinner`
   animations, excluding `iterations: Infinity` / non-finite `endTime` /
   `playbackRate: 0` animations on the surface itself both alone and alongside a
-  finite exit transition); `getComputedStyle` + `transitionend` /
+  finite exit transition, and the safety deadline for an animation paused
+  after inspection, in wall-clock time at non-unit `playbackRate`);
+  `getComputedStyle` + `transitionend` /
   `animationend` / `transitioncancel` fallback path (including finite
   `animationIterationCount` scaling such as `100ms` × `3` -> `300ms` max and
   `334ms` safety deadline, list cycling across comma-separated CSS properties,

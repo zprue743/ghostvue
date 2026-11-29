@@ -332,6 +332,53 @@ describe('useGhostPresence Web Animations inspection', () => {
     await flushPromises()
     expect(harness.api.phase.value).toBe('closed')
   })
+  it('bounds the wait when an animation is paused after detection', async () => {
+    vi.useFakeTimers()
+    // 100ms of effect time left at close; `finished` never settles because
+    // the animation is paused mid-exit (`pause()` or `animation-play-state`).
+    const paused = await openWith((el) => [
+      fakeAnimation({ target: el, endTime: 120, localTime: 20 }).animation,
+    ])
+    paused.present.value = false
+    await nextTick()
+    vi.advanceTimersByTime(133)
+    expect(paused.api.phase.value).toBe('exiting')
+    vi.advanceTimersByTime(1)
+    expect(paused.api.phase.value).toBe('closed')
+    expect(paused.onExitComplete).toHaveBeenCalledTimes(1)
+    paused.unmount()
+
+    // The deadline is wall-clock time: at 2x, 200ms of effect time is 100ms.
+    const fast = await openWith((el) => [
+      fakeAnimation({ target: el, endTime: 200, playbackRate: 2 }).animation,
+    ])
+    fast.present.value = false
+    await nextTick()
+    vi.advanceTimersByTime(133)
+    expect(fast.api.phase.value).toBe('exiting')
+    vi.advanceTimersByTime(1)
+    expect(fast.api.phase.value).toBe('closed')
+  })
+
+  it('a settled animation completes once and clears the safety deadline', async () => {
+    vi.useFakeTimers()
+    let exit: FakeAnimation | undefined
+    const harness = await openWith((el) => {
+      exit ??= fakeAnimation({ target: el, endTime: 120 })
+      return [exit.animation]
+    })
+    harness.present.value = false
+    await nextTick()
+    required(exit).resolve()
+    await vi.advanceTimersByTimeAsync(0)
+    expect(harness.api.phase.value).toBe('closed')
+    // Reopen; the first exit's deadline must not close the new attempt.
+    harness.present.value = true
+    await nextTick()
+    vi.advanceTimersByTime(1000)
+    expect(harness.api.phase.value).toBe('open')
+    expect(harness.onExitComplete).toHaveBeenCalledTimes(1)
+  })
 })
 
 describe('useGhostPresence interrupted exits', () => {

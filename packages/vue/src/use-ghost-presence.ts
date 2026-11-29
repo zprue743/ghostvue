@@ -15,9 +15,10 @@ import type {
 } from './ghost-presence'
 
 /**
- * Margin added to the computed-style fallback deadline so a synthetic host
- * that never dispatches `transitionend` still converges shortly after the
- * longest declared exit motion, without cutting a real one short.
+ * Margin added to the exit safety deadline (both detection paths) so a host
+ * that never dispatches `transitionend`, or an animation paused mid-exit,
+ * still converges shortly after the longest exit motion, without cutting a
+ * real one short.
  */
 const FALLBACK_SAFETY_MARGIN_MS = 34
 
@@ -58,26 +59,31 @@ function toFiniteNumber(value: unknown): number | null {
 }
 
 /**
- * True when `animation` targets `element` itself (never a descendant or a
- * pseudo-element) and still has finite, positive remaining time. Persistent
- * infinite or zero-rate animations are excluded so they never block removal.
+ * Wall-clock milliseconds left before `animation` settles, or `null` when it
+ * does not gate the exit. Only animations that target `element` itself (never
+ * a descendant or a pseudo-element) and still have finite, positive remaining
+ * time gate it. Persistent infinite or zero-rate animations are excluded so
+ * they never block removal.
  */
-function gatesExit(animation: Animation, element: Element): boolean {
+function exitRemainingMs(
+  animation: Animation,
+  element: Element,
+): number | null {
   const effect = animation.effect
   if (!effect || !('target' in effect) || effect.target !== element) {
-    return false
+    return null
   }
   if ('pseudoElement' in effect && effect.pseudoElement) {
-    return false
+    return null
   }
   // A pending play reports `running`; paused or finished animations cannot
   // advance to a settled end state on their own.
   if (animation.playState !== 'running') {
-    return false
+    return null
   }
   const rate = animation.playbackRate
   if (rate === 0) {
-    return false
+    return null
   }
 
   let remainingMs: number
@@ -85,7 +91,7 @@ function gatesExit(animation: Animation, element: Element): boolean {
     const timing = effect.getComputedTiming()
     const endTime = toFiniteNumber(timing.endTime)
     if (endTime === null || timing.iterations === Infinity) {
-      return false
+      return null
     }
     const localTime = toFiniteNumber(timing.localTime) ?? 0
     remainingMs = rate > 0 ? endTime - localTime : localTime
@@ -95,11 +101,13 @@ function gatesExit(animation: Animation, element: Element): boolean {
     const duration = typeof timing.duration === 'number' ? timing.duration : 0
     const iterations = timing.iterations ?? 1
     if (!Number.isFinite(duration) || !Number.isFinite(iterations)) {
-      return false
+      return null
     }
     remainingMs = (timing.delay ?? 0) + duration * iterations
   }
-  return Number.isFinite(remainingMs) && remainingMs > 0
+  // Effect time runs `|rate|` times faster than the wall clock.
+  const wallMs = remainingMs / Math.abs(rate)
+  return Number.isFinite(wallMs) && wallMs > 0 ? wallMs : null
 }
 
 function parseCssList(value: string): string[] {
@@ -372,16 +380,34 @@ export function useGhostPresence(
       return
     }
     // Without `{ subtree: true }`: only the surface's own motion gates removal.
-    const pending = element
-      .getAnimations()
-      .filter((animation) => gatesExit(animation, element))
+    const pending: Animation[] = []
+    let longestMs = 0
+    for (const animation of element.getAnimations()) {
+      const remaining = exitRemainingMs(animation, element)
+      if (remaining !== null) {
+        pending.push(animation)
+        longestMs = Math.max(longestMs, remaining)
+      }
+    }
     if (pending.length === 0) {
       completeExit(id)
       return
     }
+    // An animation paused (by `pause()` or `animation-play-state`) after this
+    // check never settles `finished`, which would hold the hidden surface and
+    // its floating resources forever. The same safety deadline as the
+    // computed-style fallback bounds the wait past the longest remaining
+    // motion.
+    const timer = setTimeout(
+      () => {
+        completeExit(id)
+      },
+      Math.ceil(longestMs) + FALLBACK_SAFETY_MARGIN_MS,
+    )
     let cancelled = false
     disposeExit = () => {
       cancelled = true
+      clearTimeout(timer)
     }
     // allSettled: a cancelled animation (AbortError, for example an ancestor
     // set to `display: none` or a portal reparent) also ends the exit.
