@@ -16,6 +16,7 @@ import {
   type GhostFieldContext,
   type GhostFieldErrorElement,
   type GhostFieldErrorExposed,
+  type GhostFieldErrorSlotProps,
 } from './ghost-field'
 import {
   fieldPartSlotHasRenderableContent,
@@ -35,6 +36,10 @@ withDefaults(
   },
 )
 
+defineSlots<{
+  default?: (props: GhostFieldErrorSlotProps) => unknown
+}>()
+
 const injectedFieldContext = inject(ghostFieldContextKey)
 if (!injectedFieldContext) {
   throw new Error('GhostFieldError must be used inside GhostField')
@@ -46,6 +51,11 @@ const slots = useSlots()
 const hostRef = useTemplateRef<HTMLElement>('host')
 const element = computed(() => resolveFieldHtmlElement(hostRef.value))
 const visible = shallowRef(false)
+
+const errorMessage = computed(() => fieldContext.errorMessage?.value)
+const fieldErrors = computed<readonly string[]>(
+  () => fieldContext.fieldErrors?.value ?? [],
+)
 
 const errorId = computed(() => {
   const customId = attrs['id']
@@ -76,9 +86,11 @@ useGhostFieldPartContent(element, (next) => {
 
 function buildErrorAttrs(): Record<string, unknown> {
   const slotRender = slots['default']
+  const message = errorMessage.value
+  const errors = fieldErrors.value
   const showInMarkup = slotRender
-    ? fieldPartSlotHasRenderableContent(slotRender())
-    : false
+    ? fieldPartSlotHasRenderableContent(slotRender({ message, errors }))
+    : typeof message === 'string' && message.trim().length > 0
 
   const rest: Record<string, unknown> = {}
   for (const [key, value] of Object.entries(attrs)) {
@@ -117,6 +129,8 @@ defineExpose<GhostFieldErrorExposed>({
 
 <template>
   <component :is="as" ref="host" v-bind="buildErrorAttrs()">
-    <slot />
+    <slot :message="errorMessage" :errors="fieldErrors">{{
+      errorMessage
+    }}</slot>
   </component>
 </template>

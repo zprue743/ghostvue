@@ -16,10 +16,10 @@
     "export { default as GhostFieldError } from './GhostFieldError.vue'",
     "export { default as GhostFieldControl } from './GhostFieldControl.vue'",
     "export { useGhostField, type GhostFieldRootProps } from './use-ghost-field'",
-    "export type {\n  GhostFieldControlProps,\n  GhostFieldControlSlotProps,\n  GhostFieldControlExposed,\n  GhostFieldContext,\n  GhostFieldDescriptionElement,\n  GhostFieldDescriptionExposed,\n  GhostFieldDescriptionProps,\n  GhostFieldErrorElement,\n  GhostFieldErrorExposed,\n  GhostFieldErrorProps,\n  GhostFieldExposed,\n  GhostFieldInternalContext,\n  GhostFieldLabelAssociate,\n  GhostFieldLabelElement,\n  GhostFieldLabelExposed,\n  GhostFieldLabelProps,\n  GhostFieldProps,\n  UseGhostFieldOptions,\n  UseGhostFieldReturn,\n} from './ghost-field'"
+    "export type {\n  GhostFieldControlProps,\n  GhostFieldControlSlotProps,\n  GhostFieldControlExposed,\n  GhostFieldContext,\n  GhostFieldDescriptionElement,\n  GhostFieldDescriptionExposed,\n  GhostFieldDescriptionProps,\n  GhostFieldErrorElement,\n  GhostFieldErrorExposed,\n  GhostFieldErrorProps,\n  GhostFieldErrorSlotProps,\n  GhostFieldExposed,\n  GhostFieldInternalContext,\n  GhostFieldLabelAssociate,\n  GhostFieldLabelElement,\n  GhostFieldLabelExposed,\n  GhostFieldLabelProps,\n  GhostFieldProps,\n  GhostFieldSlotProps,\n  UseGhostFieldOptions,\n  UseGhostFieldReturn,\n} from './ghost-field'"
   ],
   "themesBarrel": [
-    "export {\n  GhostField,\n  GhostFieldControl,\n  GhostFieldDescription,\n  GhostFieldError,\n  GhostFieldLabel,\n  type GhostFieldControlSlotProps,\n  type GhostFieldExposed,\n  type GhostFieldLabelAssociate,\n} from './ghost-field'"
+    "export {\n  GhostField,\n  GhostFieldControl,\n  GhostFieldDescription,\n  GhostFieldError,\n  GhostFieldLabel,\n  type GhostFieldControlSlotProps,\n  type GhostFieldErrorSlotProps,\n  type GhostFieldExposed,\n  type GhostFieldLabelAssociate,\n  type GhostFieldSlotProps,\n} from './ghost-field'"
   ],
   "examples": [
     {

@@ -20,7 +20,18 @@
   "slots": [
     {
       "name": "default",
-      "props": [],
+      "props": [
+        {
+          "name": "errors",
+          "type": "readonly string[]",
+          "description": "Slot prop `errors`."
+        },
+        {
+          "name": "message",
+          "type": "string | undefined",
+          "description": "Slot prop `message`."
+        }
+      ],
       "description": "Primary content."
     }
   ],

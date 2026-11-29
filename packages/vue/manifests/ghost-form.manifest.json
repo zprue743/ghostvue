@@ -1,0 +1,172 @@
+{
+  "schemaVersion": "1.1.0",
+  "source": "generated",
+  "name": "GhostForm",
+  "package": "@ghostvue/vue",
+  "status": "experimental",
+  "description": "Headless Standard Schema v1 form container backed by useGhostForm. Manages progressive field and form error visibility, async validation epochs, submit locking, focus-on-invalid recovery, and native form reset coordination.",
+  "props": [
+    {
+      "name": "focusInvalidOnSubmit",
+      "type": "boolean",
+      "default": true,
+      "required": false,
+      "description": "Moves focus after DOM flush to the first focusable invalid control when submit fails.",
+      "deprecated": false
+    },
+    {
+      "name": "initialIssues",
+      "type": "readonly StandardSchemaV1.Issue[]",
+      "required": false,
+      "description": "Optional seed issues partitioned synchronously at setup without calling `validate()`.",
+      "deprecated": false
+    },
+    {
+      "name": "novalidate",
+      "type": "boolean",
+      "default": true,
+      "required": false,
+      "description": "Sets HTML `novalidate` on `<form>` so Standard Schema v1 owns submit validation.",
+      "deprecated": false
+    },
+    {
+      "name": "revalidateOn",
+      "type": "GhostFormValidateTrigger",
+      "default": "change",
+      "required": false,
+      "description": "Trigger that re-validates a field once it has visible issues or after submit.",
+      "deprecated": false
+    },
+    {
+      "name": "schema",
+      "type": "TSchema",
+      "required": true,
+      "description": "Standard Schema v1 validator (`schema['~standard'].version === 1`).",
+      "deprecated": false
+    },
+    {
+      "name": "schemaOptions",
+      "type": "StandardSchemaV1.Options",
+      "required": false,
+      "description": "Optional vendor options forwarded as the second argument to `validate()`.",
+      "deprecated": false
+    },
+    {
+      "name": "validateOn",
+      "type": "GhostFormValidateTrigger",
+      "default": "submit",
+      "required": false,
+      "description": "Trigger that first reveals issues on an untouched field before the first submit.",
+      "deprecated": false
+    },
+    {
+      "name": "values",
+      "type": "NoInfer<TValues>",
+      "required": true,
+      "description": "Consumer-owned input state passed to `schema['~standard'].validate`.",
+      "deprecated": false
+    }
+  ],
+  "models": [],
+  "events": [
+    {
+      "name": "invalid",
+      "payloadType": "GhostFormInvalidPayload<TValues>",
+      "description": "Emitted when a submit attempt fails schema validation on an active epoch."
+    },
+    {
+      "name": "reset",
+      "payloadType": "Event | null",
+      "description": "Emitted after imperative reset() or a non-cancelled native form reset completes."
+    },
+    {
+      "name": "submit",
+      "payloadType": "GhostFormSubmitPayload<StandardSchemaV1.InferOutput<TSchema>, TValues>",
+      "description": "Emitted with transformed schema output and waitUntil/setFieldErrors helpers when submit validation succeeds."
+    }
+  ],
+  "slots": [
+    {
+      "name": "default",
+      "props": [],
+      "description": "Form controls, GhostField instances, and action buttons receiving GhostFormSlotProps."
+    }
+  ],
+  "exposed": [],
+  "styling": {
+    "parts": [
+      {
+        "name": "root",
+        "description": "Native <form> element carrying class ghost-form and novalidate."
+      }
+    ],
+    "states": [
+      {
+        "name": "submitting",
+        "description": "Active during submit validation and any awaited onSubmit or waitUntil promises."
+      },
+      {
+        "name": "validating",
+        "description": "Active while an asynchronous background or validate() check is pending and not submitting."
+      },
+      {
+        "name": "invalid",
+        "description": "Active when visible field or form errors exist and neither pending flag is active."
+      }
+    ],
+    "cssProperties": []
+  },
+  "accessibility": {
+    "role": "form",
+    "apgPattern": "https://www.w3.org/WAI/ARIA/apg/",
+    "keyboard": {
+      "Enter": "Submits the form from native text inputs or focused submit buttons without triggering a page reload; composite popups such as GhostSelect isolate Enter to option selection.",
+      "Tab": "Moves focus sequentially between form controls and actions; focusout triggers blur validation when validateOn or revalidateOn is 'blur'."
+    },
+    "requiredAriaAttributes": [
+      "aria-busy",
+      "aria-invalid",
+      "aria-describedby"
+    ],
+    "verification": {
+      "automatedKeyboard": {
+        "status": "passed",
+        "keys": {
+          "Enter": [
+            {
+              "spec": "tests/e2e/form.spec.ts",
+              "title": "GhostForm › validates on keyboard Enter, moves focus to first invalid field, isolates popup Enter, repairs, and passes axe",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "Tab": [
+            {
+              "spec": "tests/e2e/form.spec.ts",
+              "title": "GhostForm › validates on keyboard Enter, moves focus to first invalid field, isolates popup Enter, repairs, and passes axe",
+              "package": "@ghostvue/vue"
+            }
+          ]
+        }
+      },
+      "manual": {
+        "status": "not-reviewed",
+        "evidence": []
+      },
+      "assistiveTechnology": {
+        "status": "not-reviewed",
+        "evidence": []
+      }
+    }
+  },
+  "examples": [
+    "form/profile-schema",
+    "form/async-validation",
+    "form/nested-webhooks",
+    "form/composable"
+  ],
+  "spec": {
+    "path": "docs/components/form-spec.md",
+    "status": "approved",
+    "evidence": "Zac signed off on the GhostForm proposal (F1-F5 as proposed) at eda553c2c6b6a0a098db1c5aafff8a9893848719, recorded by zprue743 on PR #487 (2026-11-28), with follow-up spec revisions for submit-lock preservation and native-reset suppression."
+  }
+}

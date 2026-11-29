@@ -57,6 +57,7 @@ import ToggleGroupReference from './ToggleGroupReference.vue'
 import TooltipLayersReference from './TooltipLayersReference.vue'
 import TooltipReference from './TooltipReference.vue'
 import HoverCardReference from './HoverCardReference.vue'
+import FormReference from './FormReference.vue'
 import VisualReference from './VisualReference.vue'
 import {
   GhostBadge,
@@ -1961,6 +1962,7 @@ function submitPlaygroundComment(event: Event): void {
     </section>
     <CommandPaletteReference />
     <DataTableReference />
+    <FormReference />
   </main>
 </template>
 

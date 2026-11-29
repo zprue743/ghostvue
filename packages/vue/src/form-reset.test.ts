@@ -3,7 +3,12 @@ import { h, nextTick } from 'vue'
 import { describe, expect, it, vi } from 'vitest'
 
 import GhostInput from './GhostInput.vue'
-import { afterNativeFormReset, waitForFormResetDeferral } from './form-reset'
+import {
+  afterNativeFormReset,
+  afterNativeFormResetSettled,
+  waitForFormResetDeferral,
+  whenNativeFormResetSettled,
+} from './form-reset'
 
 describe('afterNativeFormReset', () => {
   it('runs apply after dispatch when reset is not canceled', async () => {
@@ -123,5 +128,38 @@ describe('GhostInput form reset cancellation', () => {
 
     window.removeEventListener('reset', cancel)
     wrapper.unmount()
+  })
+
+  it('settles afterNativeFormResetSettled only once all tasks for the event finish', async () => {
+    const order: string[] = []
+    const form = document.createElement('form')
+    document.body.append(form)
+
+    const event = new Event('reset', { cancelable: true })
+    let settledPromise!: Promise<void>
+
+    afterNativeFormReset(event, () => {
+      order.push('first')
+      afterNativeFormResetSettled(event, () => {
+        order.push('settled-callback')
+      })
+      settledPromise = whenNativeFormResetSettled(event).then(() => {
+        order.push('settled-promise')
+      })
+    })
+    afterNativeFormReset(event, () => {
+      order.push('second')
+    })
+
+    await waitForFormResetDeferral()
+    await settledPromise
+
+    expect(order).toEqual([
+      'first',
+      'second',
+      'settled-callback',
+      'settled-promise',
+    ])
+    form.remove()
   })
 })

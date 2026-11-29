@@ -8,7 +8,8 @@ packages:
 specStatus: approved
 approval:
   evidence: 'Zac signed off on the GhostForm proposal (F1-F5 as proposed) at eda553c2c6b6a0a098db1c5aafff8a9893848719, recorded by zprue743 on PR #487 (2026-11-28), with follow-up spec revisions for submit-lock preservation and native-reset suppression.'
-manifests: []
+manifests:
+  - packages/vue/manifests/ghost-form.manifest.json
 sections:
   purpose:
     applicable: true

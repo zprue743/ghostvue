@@ -27,13 +27,19 @@ export interface GhostFieldProps {
    */
   id?: string
   /**
+   * Canonical dot-path key associating this field with an ancestor `GhostForm`
+   * or `useGhostForm` context.
+   */
+  name?: string
+  /**
    * Propagates disabled semantics to the control through {@link GhostFieldControl}.
    * @default false
    */
   disabled?: boolean
   /**
    * Propagates invalid semantics to the control and sets root `data-state`.
-   * @default false
+   * Explicit boolean values override ancestor form state; defaults to form
+   * field invalidity when named inside `GhostForm`, else `false`.
    */
   invalid?: boolean
   /**
@@ -41,6 +47,21 @@ export interface GhostFieldProps {
    * @default false
    */
   required?: boolean
+}
+
+/** Scoped slot props from {@link GhostField}. */
+export interface GhostFieldSlotProps {
+  invalid: boolean
+  error: string | undefined
+  errors: readonly string[]
+  touched: boolean
+  dirty: boolean
+}
+
+/** Scoped slot props from {@link GhostFieldError}. */
+export interface GhostFieldErrorSlotProps {
+  message: string | undefined
+  errors: readonly string[]
 }
 
 /** Props for {@link GhostFieldLabel}. */
@@ -163,6 +184,8 @@ export interface GhostFieldContext {
   errorRegistered: Ref<boolean>
   errorVisible: Ref<boolean>
   ariaDescribedBy: ComputedRef<string | undefined>
+  errorMessage?: ComputedRef<string | undefined>
+  fieldErrors?: ComputedRef<readonly string[]>
   setDescriptionId(id: string | null): void
   setErrorId(id: string | null): void
   setDescriptionRegistered(registered: boolean): void
