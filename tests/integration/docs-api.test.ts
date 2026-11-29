@@ -398,11 +398,14 @@ describe('syncDocsApi', () => {
     expect(result.written).not.toContain('docs/components/widget.md')
   })
 
+  // Scans every component doc, manifest, and MCP tool in the repository: ~1.3s
+  // locally, but it has reached 5.6s under CI's parallel coverage load (#564),
+  // past the 5s default, and it grows with each new component.
   it('keeps the repository docs in sync with manifests and MCP tools', async () => {
     const result = await syncDocsApi({
       repositoryRoot: process.cwd(),
       write: false,
     })
     expect(result.violations).toEqual([])
-  })
+  }, 20_000)
 })
