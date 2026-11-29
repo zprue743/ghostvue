@@ -121,7 +121,7 @@ async function walkSummary(page: Page, root: Locator) {
 }
 
 /** Decorative metadata rules, a semantic hr, and a semantic group rule. */
-async function walkHeader(_page: Page, root: Locator) {
+async function walkHeader(page: Page, root: Locator) {
   const rules = root.locator('.ghost-separator')
   await expect(rules).toHaveCount(4)
 
@@ -150,8 +150,14 @@ async function walkHeader(_page: Page, root: Locator) {
   )
   await expect(groupRule).toHaveAttribute('role', 'separator')
   await expect(groupRule).toHaveAttribute('aria-orientation', 'vertical')
-  await expect(groupRule).toBeVisible()
-  await expect(root.getByRole('separator')).toHaveCount(2)
+  // The example hides the group rule until its container reaches 28rem, when
+  // the action groups sit on one row. Only the wide cases assert that it is
+  // shown and exposed, so the narrow layout is not locked to either state.
+  const wide = (page.viewportSize()?.width ?? 0) >= 1024
+  if (wide) {
+    await expect(groupRule).toBeVisible()
+    await expect(root.getByRole('separator')).toHaveCount(2)
+  }
 }
 
 const guides: Guide[] = [
