@@ -65,16 +65,17 @@ Use one named `GhostTagsInput` export from `@ghostvue/vue`. The themed export in
 `@ghostvue/themes` wraps the same behavior. The example shows the proposed
 themed API.
 
-| Prop           | Type                      | Default | Contract                                                                              |
-| -------------- | ------------------------- | ------- | ------------------------------------------------------------------------------------- |
-| `modelValue`   | `readonly string[]`       | omitted | Controlled committed tags. An empty array is controlled.                              |
-| `defaultValue` | `readonly string[]`       | `[]`    | Initial uncontrolled tags and reset baseline for either mode. Snapshot once at setup. |
-| `delimiters`   | `readonly (',' \| ';')[]` | `[]`    | Opt-in typed separators and paste splitting. Enter always works.                      |
-| `name`         | `string`                  | omitted | Repeated form entry name. An empty or omitted name suppresses submission.             |
-| `disabled`     | `boolean`                 | `false` | Disable editing, remove controls, focus and submission.                               |
-| `readonly`     | `boolean`                 | `false` | Keep the entry focusable and submit the tags. Suppress editing and remove controls.   |
-| `required`     | `boolean`                 | `false` | An editable field requires at least one committed tag.                                |
-| `invalid`      | `boolean`                 | `false` | Consumer validation state for the entry and styling.                                  |
+| Prop           | Type                              | Default | Contract                                                                              |
+| -------------- | --------------------------------- | ------- | ------------------------------------------------------------------------------------- |
+| `modelValue`   | `readonly string[]`               | omitted | Controlled committed tags. An empty array is controlled.                              |
+| `defaultValue` | `readonly string[]`               | `[]`    | Initial uncontrolled tags and reset baseline for either mode. Snapshot once at setup. |
+| `delimiters`   | `readonly (',' \| ';')[]`         | `[]`    | Opt-in typed separators and paste splitting. Enter always works.                      |
+| `name`         | `string`                          | omitted | Repeated form entry name. An empty or omitted name suppresses submission.             |
+| `disabled`     | `boolean`                         | `false` | Disable editing, remove controls, focus and submission.                               |
+| `readonly`     | `boolean`                         | `false` | Keep the entry focusable and submit the tags. Suppress editing and remove controls.   |
+| `required`     | `boolean`                         | `false` | An editable field requires at least one committed tag.                                |
+| `invalid`      | `boolean`                         | `false` | Consumer validation state for the entry and styling.                                  |
+| `messages`     | `Partial<GhostTagsInputMessages>` | omitted | Reactive overrides for component-owned text. See [Messages](#messages).               |
 
 The only model event is `update:modelValue(next: string[])`. Each emitted
 array is fresh. The instance exposes `element: HTMLInputElement | null` and
@@ -126,6 +127,41 @@ Type `urgent` and press Enter to add it. Use the **Remove urgent** button to
 remove it. **Reset labels** restores `['frontend']` even after removing both
 labels.
 
+### Messages
+
+Export `GhostTagsInputMessages` from `@ghostvue/vue` and re-export the type
+from the themed package. Follow [GhostFileUpload's message overrides](/specs/file-upload#messages)
+with English defaults and application-supplied formatters that handle
+pluralization.
+
+```ts
+interface GhostTagsInputMessages {
+  removeLabel(value: string): string
+  added(values: readonly string[]): string
+  removed(value: string): string
+  duplicate(value: string): string
+  required: string
+}
+```
+
+| Key           | English default                      |
+| ------------- | ------------------------------------ |
+| `removeLabel` | Remove {value}                       |
+| `added`       | {value} added. / {count} tags added. |
+| `removed`     | {value} removed.                     |
+| `duplicate`   | {value} already exists.              |
+| `required`    | Add at least one tag.                |
+
+`added` receives the accepted strings in proposal order. When paste produces
+no new tags, `duplicate` receives the first repeated value in paste order.
+Omitted overrides use the corresponding default. Re-read the current
+overrides when an announcement is produced and update button names and the
+current native validity message when the locale changes. A blank formatter
+result can suppress a live announcement. Blank `removeLabel` and `required`
+overrides use the default so every button stays named and missing tags keep
+the field invalid. Caller-supplied labels, tag content and hints remain
+application text.
+
 ### Form submission and reset
 
 The editable input handles labelling, native focus and constraint validation.
@@ -139,10 +175,9 @@ controls, including the first legend exception.
 
 Use the native input for the required constraint. Set `aria-required` on the
 input without making the draft itself natively `required`. Set native custom
-validity when the editable field requires a tag and has none, even if the
-draft has text. Keep the validity message in the existing locale system.
-Clear the missing-tag
-constraint when a tag is accepted or `required` is removed. The `invalid`
+validity with `messages.required` when the editable field requires a tag and
+has none, even if the draft has text. Clear the missing-tag constraint when a
+tag is accepted or `required` is removed. The `invalid`
 prop and Field error remain independent of this constraint. A browser
 validation failure focuses the input, which remains visible and focusable.
 Native readonly and disabled controls are barred from constraint validation.
@@ -338,9 +373,11 @@ logic only when both concrete implementations need the same contract.
 - **Browser and accessibility:** Press every documented key and assert actual
   focus, input value or selection, accessible names, relationships and state.
   Cover one Tab stop in both directions, RTL, wrapped tags, touch removal and
-  focus after a tag disappears. Run axe for empty, populated and invalid
-  fields. Review NVDA with Firefox and VoiceOver with Safari for the Field
-  label, tag traversal, focus recovery and announcements.
+  focus after a tag disappears. Change the message locale while mounted and
+  verify the remove button name, next announcement, and native validation
+  message. Run axe for empty, populated and invalid fields. Review NVDA with
+  Firefox and VoiceOver with Safari for the Field label, tag traversal, focus
+  recovery and announcements.
 - **SSR and types:** Hydrate multiple labelled instances with stable IDs, tag
   order and form entries. Assert no hydration warning or initial update.
   Compile a consumer using readonly strings, `v-model`, slot and exposed
