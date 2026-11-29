@@ -142,23 +142,20 @@
     flex-wrap: wrap;
     font-family: var(--ghost-type-family-sans);
     gap: var(--ghost-space-gap-xs);
-  }
 
-  :where(
-    .ghost-theme .ghost-menubar > [data-part='trigger'],
-    .ghost-themed-scope .ghost-menubar > [data-part='trigger']
-  ) {
-    border-radius: var(--ghost-radius-md);
-    color: var(--ghost-surface-fg);
-    font: inherit;
-    padding: var(--ghost-space-inset-sm) var(--ghost-space-inset-md);
-  }
+    /* A trigger rendered as GhostButton sits inside the button's theme scope. */
+    & > :where([data-part='trigger']),
+    & > :where(.ghost-themed-scope) > :where([data-part='trigger']) {
+      border-radius: var(--ghost-radius-md);
+      color: var(--ghost-surface-fg);
+      font: inherit;
+      padding: var(--ghost-space-inset-sm) var(--ghost-space-inset-md);
 
-  :where(
-    .ghost-theme .ghost-menubar > [data-part='trigger']:focus-visible,
-    .ghost-themed-scope .ghost-menubar > [data-part='trigger']:focus-visible
-  ) {
-    outline: var(--ghost-focus-ring-width) solid var(--ghost-focus-ring-color);
-    outline-offset: var(--ghost-focus-ring-offset);
+      &:where(:focus-visible) {
+        outline: var(--ghost-focus-ring-width) solid
+          var(--ghost-focus-ring-color);
+        outline-offset: var(--ghost-focus-ring-offset);
+      }
+    }
   }
 }
