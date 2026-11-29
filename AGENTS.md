@@ -51,6 +51,14 @@ run `pnpm adapters:write` rather than hand-editing them.
   new blocker to an intervening change and a failing case. If a critical defect
   was missed earlier, identify the miss and its impact. Other newly noticed
   issues in unchanged behavior are non-blocking.
+- **Related cases.** Group variants with the same cause and user-visible failure
+  in one finding. Treat the finding as addressed when the fix meets its stated
+  outcome, even if the author chose a different implementation.
+- **Contract decisions.** If the original case passes and a remaining variant
+  turns on what the public API should guarantee, explain the tradeoff once and
+  ask a maintainer to choose the supported behavior. Review subsequent fixes
+  against that decision. Flag any material regression introduced by a fix and
+  give its failing case.
 
 ## Agent workflow
 
