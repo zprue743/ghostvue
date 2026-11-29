@@ -34,10 +34,21 @@ export interface GhostTooltipProviderContext {
     tooltipDelay: number | undefined,
     viaPointer: boolean,
   ) => number
-  /** Called when a descendant tooltip transitions to open. */
-  onTooltipDidOpen: () => void
-  /** Called when a descendant tooltip transitions to closed. */
-  onTooltipDidClose: () => void
+  /**
+   * Called when a descendant tooltip transitions to open.
+   *
+   * @param dismiss - Hides that tooltip immediately. The provider calls it
+   *   when a different descendant opens, so only one tooltip in the group is
+   *   visible at a time.
+   */
+  onTooltipDidOpen: (dismiss?: () => void) => void
+  /**
+   * Called when a descendant tooltip transitions to closed.
+   *
+   * @param dismiss - The same callback passed to `onTooltipDidOpen`, so the
+   *   provider stops tracking that tooltip.
+   */
+  onTooltipDidClose: (dismiss?: () => void) => void
 }
 
 export const ghostTooltipProviderContextKey: InjectionKey<GhostTooltipProviderContext> =

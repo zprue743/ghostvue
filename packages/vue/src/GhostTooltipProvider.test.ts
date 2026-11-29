@@ -117,6 +117,117 @@ describe('GhostTooltipProvider', () => {
     expect(document.querySelector('#tip-b-content')).not.toBeNull()
   })
 
+  // Regression for #505: with the default `closeDelay`, the previous tip used
+  // to stay visible while the skip-delay show opened the next one.
+  it.each([
+    { from: 'a', to: 'b' },
+    { from: 'b', to: 'a' },
+  ])(
+    'hides tooltip $from as soon as adjacent tooltip $to opens',
+    async ({ from, to }) => {
+      const wrapper = mountAttached(
+        twoTooltipsUnderProvider({
+          provider: { delayDuration: 300, skipDelayDuration: 250 },
+        }),
+      )
+
+      const fromTrigger = wrapper.get(`#tip-${from}-trigger`)
+      const toTrigger = wrapper.get(`#tip-${to}-trigger`)
+
+      await fromTrigger.trigger('pointerenter')
+      vi.advanceTimersByTime(300)
+      await flushPromises()
+      await nextTick()
+      expect(document.querySelector(`#tip-${from}-content`)).not.toBeNull()
+
+      await fromTrigger.trigger('pointerleave')
+      await toTrigger.trigger('pointerenter')
+      vi.advanceTimersByTime(0)
+      await flushPromises()
+      await nextTick()
+
+      // The previous tip's 300 ms `closeDelay` has not elapsed, yet only the
+      // new tip is rendered.
+      expect(document.querySelector(`#tip-${to}-content`)).not.toBeNull()
+      expect(document.querySelector(`#tip-${from}-content`)).toBeNull()
+      expect(fromTrigger.attributes('aria-describedby') ?? '').not.toContain(
+        `tip-${from}-content`,
+      )
+
+      // Leaving the new trigger still honors its own close delay.
+      await toTrigger.trigger('pointerleave')
+      vi.advanceTimersByTime(299)
+      await nextTick()
+      expect(document.querySelector(`#tip-${to}-content`)).not.toBeNull()
+      vi.advanceTimersByTime(1)
+      await flushPromises()
+      await nextTick()
+      expect(document.querySelector('[role="tooltip"]')).toBeNull()
+    },
+  )
+
+  it('emits update:open false for the tooltip it hides on handoff', async () => {
+    const firstOpen = ref(false)
+    const wrapper = mountAttached(
+      defineComponent({
+        setup() {
+          return () =>
+            h(
+              GhostTooltipProvider,
+              { delayDuration: 300, skipDelayDuration: 250 },
+              {
+                default: () => [
+                  h(
+                    GhostTooltip,
+                    {
+                      open: firstOpen.value,
+                      'onUpdate:open': (value: boolean) => {
+                        firstOpen.value = value
+                      },
+                    },
+                    {
+                      default: () => [
+                        h(GhostTooltipTrigger, { id: 'hand-a' }, () => 'A'),
+                        h(
+                          GhostTooltipContent,
+                          { id: 'hand-a-content' },
+                          () => 'First',
+                        ),
+                      ],
+                    },
+                  ),
+                  h(GhostTooltip, null, {
+                    default: () => [
+                      h(GhostTooltipTrigger, { id: 'hand-b' }, () => 'B'),
+                      h(
+                        GhostTooltipContent,
+                        { id: 'hand-b-content' },
+                        () => 'Second',
+                      ),
+                    ],
+                  }),
+                ],
+              },
+            )
+        },
+      }),
+    )
+
+    firstOpen.value = true
+    await nextTick()
+    await flushPromises()
+    expect(document.querySelector('#hand-a-content')).not.toBeNull()
+
+    await wrapper.get('#hand-b').trigger('pointerenter')
+    vi.advanceTimersByTime(0)
+    await flushPromises()
+    await nextTick()
+
+    expect(firstOpen.value).toBe(false)
+    expect(document.querySelector('#hand-a-content')).toBeNull()
+    expect(document.querySelector('#hand-b-content')).not.toBeNull()
+  })
+
   it('restores full delay after skipDelayDuration elapses', async () => {
     const wrapper = mountAttached(
       twoTooltipsUnderProvider({

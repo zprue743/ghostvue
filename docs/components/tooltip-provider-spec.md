@@ -82,6 +82,12 @@ methods.
 - After at least one descendant has opened, the next pointer-driven show uses
   delay `0` when another descendant is still open, or when the pointer reaches a
   new trigger within `skipDelayDuration` of the previous descendant closing.
+- **One open tooltip per provider.** When a descendant opens (by pointer,
+  focus, or a controlled `open` change), every other open descendant of the
+  same provider hides immediately, skipping its `closeDelay`, and emits
+  `update:open` with `false`. A controlled descendant whose parent ignores that
+  event stays open. Leaving the newly opened trigger still honors its own
+  `closeDelay`.
 - Per-root `delayDuration` on `GhostTooltip` overrides the provider default for
   delay resolution; skip-delay still applies unless the override path is tested
   with that explicit delay as the base.
@@ -92,7 +98,11 @@ methods.
 
 ## Test plan
 
-- Unit tests with Vitest fake timers in `GhostTooltipProvider.test.ts`.
+- Unit tests with Vitest fake timers in `GhostTooltipProvider.test.ts`,
+  including the handoff in both directions between adjacent tooltips.
+- Playwright `tests/e2e/tooltip-provider-handoff.spec.ts` moves the pointer
+  between the `tooltip/themed` actions and asserts at most one tooltip is ever
+  rendered.
 - Type tests in `packages/vue/type-tests/GhostTooltipProviderConsumer.vue`.
 - Docs example `examples/tooltip-provider/skip-delay.vue`.
 
