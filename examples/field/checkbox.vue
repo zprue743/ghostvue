@@ -6,14 +6,14 @@ import {
   GhostField,
   GhostFieldControl,
   GhostFieldLabel,
-} from '@ghostvue/vue'
+} from '@ghostvue/themes'
 
 const digest = ref(false)
 </script>
 
 <template>
   <GhostField>
-    <GhostFieldLabel associate="wrap">
+    <GhostFieldLabel associate="wrap" class="digest-label">
       <GhostFieldControl v-slot="field">
         <GhostCheckbox v-bind="field" v-model="digest" name="digest" />
       </GhostFieldControl>
@@ -21,3 +21,11 @@ const digest = ref(false)
     </GhostFieldLabel>
   </GhostField>
 </template>
+
+<style scoped>
+.digest-label {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ghost-space-gap-xs);
+}
+</style>

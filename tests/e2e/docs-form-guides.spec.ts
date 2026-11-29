@@ -1,0 +1,173 @@
+import { readFileSync } from 'node:fs'
+
+import AxeBuilder from '@axe-core/playwright'
+
+import { docsTest as test, expect, waitForExamplePreview } from '../support'
+import { exampleSourceBlock, openExampleSource } from './docs-example-source'
+
+const guides = [
+  { page: 'field', lead: 'field/profile-settings', label: 'Support email' },
+  { page: 'input', lead: 'input/account-details', label: 'Work email' },
+  {
+    page: 'textarea',
+    lead: 'textarea/release-notes',
+    label: 'Release summary',
+  },
+] as const
+
+for (const width of [390, 1280]) {
+  for (const appearance of ['light', 'dark'] as const) {
+    test(`form guides lead with themed workflows at ${String(width)}px in ${appearance}`, async ({
+      page,
+      docsUrl,
+    }) => {
+      await page.setViewportSize({ width, height: 900 })
+      await page.addInitScript((mode) => {
+        localStorage.setItem('vitepress-theme-appearance', mode)
+      }, appearance)
+
+      for (const guide of guides) {
+        await page.goto(`${docsUrl}/components/${guide.page}.html`)
+        const lead = page.locator('.vp-doc [data-example-id]').first()
+        await expect(lead).toHaveAttribute('data-example-id', guide.lead)
+        await expect(
+          lead.getByRole('textbox', { name: guide.label, exact: true }),
+        ).toBeVisible()
+        await expect(page.locator('html')).toHaveClass(
+          appearance === 'dark' ? /\bdark\b/ : /^(?!.*\bdark\b)/,
+        )
+        expect(
+          await page.evaluate(() => document.documentElement.scrollWidth),
+        ).toBeLessThanOrEqual(width)
+      }
+    })
+  }
+}
+
+test('workspace profile links the hint and error and saves the correction with Enter', async ({
+  page,
+  playgroundUrl,
+}) => {
+  const preview = await waitForExamplePreview(
+    page,
+    playgroundUrl,
+    'field/profile-settings',
+  )
+  const email = preview.getByRole('textbox', { name: 'Support email' })
+  const hint = 'Alerts and billing receipts are sent to this address.'
+  const error = 'Enter an address like team@company.com.'
+  const status = preview.locator('form').getByRole('status')
+  await expect(email).toHaveAttribute('aria-invalid', 'true')
+  await expect(email).toHaveAccessibleDescription(`${hint} ${error}`)
+
+  await preview.getByRole('textbox', { name: 'Display name' }).press('Enter')
+  await expect(email).toBeFocused()
+  await expect(status).toBeEmpty()
+
+  await email.fill('team@company.com')
+  await expect(email).not.toHaveAttribute('aria-invalid', 'true')
+  await expect(email).toHaveAccessibleDescription(hint)
+  await expect(preview.getByRole('alert')).toHaveCount(0)
+  await email.press('Enter')
+  await expect(status).toHaveText('Profile saved.')
+})
+
+test('release notes keep readonly data and submit the corrected summary from the keyboard', async ({
+  page,
+  playgroundUrl,
+}) => {
+  const preview = await waitForExamplePreview(
+    page,
+    playgroundUrl,
+    'textarea/release-notes',
+  )
+  const summary = preview.getByRole('textbox', { name: 'Release summary' })
+  const checklist = preview.getByRole('textbox', {
+    name: 'Deployment checklist',
+  })
+  const deprecated = preview.getByRole('textbox', {
+    name: 'Deprecation notice',
+  })
+  const publish = preview.getByRole('button', { name: 'Publish notes' })
+  const form = preview.locator('form')
+
+  await summary.fill('')
+  await summary.press('Tab')
+  await expect(checklist).toBeFocused()
+  await expect(checklist).not.toBeEditable()
+  await expect(deprecated).toBeDisabled()
+  await checklist.press('Tab')
+  await expect(publish).toBeFocused()
+  await publish.press('Enter')
+  await expect(summary).toBeFocused()
+  await expect(summary).toHaveAccessibleDescription(
+    /Add a short summary before publishing\./,
+  )
+
+  await summary.fill('Made the release notes clearer.')
+  await summary.press('End')
+  await summary.press('Enter')
+  await expect(summary).toHaveValue('Made the release notes clearer.\n')
+  await expect(form.getByRole('status')).toBeEmpty()
+  await expect(summary).not.toHaveAttribute('aria-invalid', 'true')
+  expect(
+    await form.evaluate((element) => {
+      if (!(element instanceof HTMLFormElement)) return []
+      return [...new FormData(element).keys()]
+    }),
+  ).toEqual(['summary', 'checklist'])
+
+  await summary.press('Tab')
+  await checklist.press('Tab')
+  await publish.press('Enter')
+  await expect(form.getByRole('status')).toHaveText('Release notes published.')
+})
+
+test('the themed weekly digest responds to its label and keyboard in both hosts', async ({
+  page,
+  context,
+  docsUrl,
+  playgroundUrl,
+}) => {
+  const id = 'field/checkbox'
+  await context.grantPermissions(['clipboard-read', 'clipboard-write'])
+  await page.goto(`${docsUrl}/components/field.html#wrapping-checkbox-label`)
+  const docsExample = page.locator(`[data-example-id="${id}"]`)
+  const docsCheckbox = docsExample.getByRole('checkbox', {
+    name: 'Weekly activity digest',
+  })
+  await openExampleSource(page, id)
+  await expect(exampleSourceBlock(page, id)).toContainText('@ghostvue/themes')
+  await expect(exampleSourceBlock(page, id)).toContainText('associate="wrap"')
+  await docsExample
+    .getByRole('button', { name: 'Copy Wrapping checkbox source' })
+    .click()
+  await expect(docsExample.getByRole('status')).toHaveText('Copied')
+  const clipboard = await page.evaluate(() => navigator.clipboard.readText())
+  // The Windows clipboard can return CRLF even when the copied file uses LF.
+  expect(clipboard.replaceAll('\r\n', '\n')).toBe(
+    readFileSync('examples/field/checkbox.vue', 'utf8').replaceAll(
+      '\r\n',
+      '\n',
+    ),
+  )
+  await docsExample
+    .locator('label')
+    .filter({ hasText: 'Weekly activity digest' })
+    .click()
+  await expect(docsCheckbox).toBeChecked()
+
+  const preview = await waitForExamplePreview(page, playgroundUrl, id)
+  const checkbox = preview.getByRole('checkbox', {
+    name: 'Weekly activity digest',
+  })
+  await expect(checkbox).not.toBeChecked()
+  await checkbox.focus()
+  await checkbox.press('Space')
+  await expect(checkbox).toBeFocused()
+  await expect(checkbox).toBeChecked()
+  const result = await new AxeBuilder({ page })
+    .include('[data-example-id="field/checkbox"]')
+    .analyze()
+  expect(result.violations).toEqual([])
+})

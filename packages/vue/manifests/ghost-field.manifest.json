@@ -136,7 +136,6 @@
     "field/basic",
     "field/invalid",
     "field/textarea",
-    "field/checkbox",
     "field/themed"
   ]
 }
