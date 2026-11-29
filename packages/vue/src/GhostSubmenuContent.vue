@@ -1,0 +1,114 @@
+<script setup lang="ts">
+import {
+  computed,
+  inject,
+  provide,
+  useTemplateRef,
+  watch,
+  watchPostEffect,
+} from 'vue'
+
+import type { GhostPortalTarget } from './ghost-portal'
+import GhostPortal from './GhostPortal.vue'
+import { isImeComposing } from './is-ime-composing'
+import { useFloating } from './use-floating'
+import { menuLevelKey, submenuKey } from './use-ghost-menu-branch'
+import {
+  focusFirstMenuItem,
+  useGhostMenuLevelCollection,
+} from './use-ghost-menu-collection'
+
+const props = withDefaults(
+  defineProps<{ portal?: boolean; portalTo?: GhostPortalTarget }>(),
+  { portal: false, portalTo: 'body' },
+)
+defineSlots<{ default(): unknown }>()
+defineOptions({ inheritAttrs: false })
+
+const injected = inject(submenuKey)
+if (!injected)
+  throw new Error('GhostSubmenuContent must be used inside GhostSubmenu')
+const submenu = injected
+const { branch } = submenu
+const { level } = branch
+provide(menuLevelKey, level)
+
+const host = useTemplateRef<HTMLElement>('surface')
+const element = computed(() => (level.visible() ? host.value : null))
+watch(element, submenu.setSurface, { flush: 'sync' })
+
+const direction = computed(() => level.root.direction())
+const floating = useFloating(branch.trigger, element, {
+  placement: () => (direction.value === 'rtl' ? 'left-start' : 'right-start'),
+  flip: true,
+  shift: true,
+})
+watchPostEffect(() => {
+  const surface = element.value
+  // Press can request focus after hover has already positioned the submenu.
+  if (surface && floating.isPositioned.value) {
+    submenu.focusOnEntry(surface, (target) => {
+      level.root.active.value = level
+      if (!focusFirstMenuItem(target)) target.focus({ preventScroll: true })
+    })
+  }
+})
+
+useGhostMenuLevelCollection(element, {
+  active: () => level.root.active.value === level,
+  onFocusIn() {
+    level.root.active.value = level
+  },
+  onNavigate: level.dismissOnNavigate,
+  onTab: level.root.tab,
+})
+
+const style = computed(() => ({
+  position: floating.strategy.value,
+  left: `${String(floating.x.value)}px`,
+  top: `${String(floating.y.value)}px`,
+  visibility: floating.isPositioned.value ? undefined : ('hidden' as const),
+}))
+
+function onKeydown(event: KeyboardEvent): void {
+  const back = direction.value === 'rtl' ? 'ArrowRight' : 'ArrowLeft'
+  if (event.defaultPrevented || isImeComposing(event) || event.key !== back)
+    return
+  const target = event.target
+  if (
+    !(target instanceof Element) ||
+    target.closest('[data-ghost-menu-level]') !== element.value
+  )
+    return
+  event.preventDefault()
+  submenu.close(true)
+}
+
+function onPointerEnter(event: PointerEvent): void {
+  if (event.pointerType === 'mouse') submenu.keepHoveredBranch()
+}
+</script>
+
+<template>
+  <GhostPortal :to="props.portalTo" :disabled="!props.portal">
+    <div
+      v-if="level.visible()"
+      v-bind="$attrs"
+      :id="submenu.contentId()"
+      ref="surface"
+      role="menu"
+      tabindex="-1"
+      :dir="direction"
+      :aria-labelledby="submenu.triggerId()"
+      :style="style"
+      data-ghost-menu-level
+      data-part="sub-content"
+      data-state="open"
+      @keydown="onKeydown"
+      @pointerenter="onPointerEnter"
+      @pointerleave="submenu.hoverOut"
+    >
+      <slot />
+    </div>
+  </GhostPortal>
+</template>

@@ -24,9 +24,13 @@
 - CI runs full repository verification and browser checks for the PR's scope.
   Require green GitHub `verify` and `browser` checks before merging. Run full
   local `pnpm verify` for cross-stage diagnosis or when explicitly requested.
-- For failures outside the diff, use matching evidence from `master` CI. If the
+- A test in another file can still catch a regression introduced by the diff.
+  For a suspected baseline failure, reuse a `master` CI result or a linked
+  issue or PR that records the same check and diagnostic on the affected
+  platform. Check that the relevant code and dependencies still match. If the
   cause is unclear, reproduce the smallest failing check on the branch and
-  `origin/master`. Report the failure and evidence in the PR.
+  `origin/master`. Record the base commit, platform, command, and diagnostic
+  in the PR so later contributors can reuse the result.
 
 The canonical rationale and test placement are in
 [testing standards](../standards/testing.md).

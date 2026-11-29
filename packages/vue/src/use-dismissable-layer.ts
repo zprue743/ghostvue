@@ -46,7 +46,13 @@ export interface UseDismissableLayerOptions {
   ignore?: MaybeRefOrGetter<DismissableLayerIgnore | undefined>
 }
 
-const layerOptions = new Map<symbol, UseDismissableLayerOptions>()
+interface BranchDismissableLayerOptions extends UseDismissableLayerOptions {
+  /** Portaled surfaces that share the root layer's focus and dismissal. */
+  branches?: () => readonly HTMLElement[]
+  onPointerInside?: (event: PointerEvent) => void
+}
+
+const layerOptions = new Map<symbol, BranchDismissableLayerOptions>()
 let listenersAttached = false
 
 function attachDocumentListeners(): void {
@@ -120,7 +126,11 @@ function dismissOnOutsidePointer(
   if (!options || (toValue(options.disableOutsidePointer) ?? false)) {
     return
   }
-  if (isEventInsideElement(event, layer.element)) {
+  if (
+    isEventInsideElement(event, layer.element) ||
+    options.branches?.().some((branch) => isEventInsideElement(event, branch))
+  ) {
+    options.onPointerInside?.(event)
     return
   }
   // Pressing a live notification region (a toast's action or close button)
@@ -200,6 +210,14 @@ export function useDismissableLayer(
   registerDismissableLayer(el, options, false)
 }
 
+/** Registers one overlay layer for a root menu and its portaled descendants. */
+export function useBranchDismissableLayer(
+  el: MaybeRefOrGetter<DismissableLayerTarget>,
+  options: BranchDismissableLayerOptions,
+): void {
+  registerDismissableLayer(el, options, false)
+}
+
 /**
  * Internal (not part of the public entry point): joins `el` to the shared
  * layer stack for `Escape` ordering only. Used by `GhostTooltipContent` so one
@@ -230,7 +248,7 @@ export function useEscapeDismissableLayer(
 
 function registerDismissableLayer(
   el: MaybeRefOrGetter<DismissableLayerTarget>,
-  options: UseDismissableLayerOptions,
+  options: BranchDismissableLayerOptions,
   escapeOnly: boolean,
 ): void {
   let stopWatch: (() => void) | undefined
@@ -246,6 +264,7 @@ function registerDismissableLayer(
         const entry: DismissableLayerEntry = {
           id: Symbol('ghost-dismissable-layer'),
           element,
+          branches: options.branches,
           escapeOnly,
         }
         layerOptions.set(entry.id, options)

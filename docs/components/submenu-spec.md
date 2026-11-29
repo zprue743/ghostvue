@@ -7,10 +7,14 @@ components:
   - GhostSubmenuContent
 packages:
   - '@ghostvue/vue'
+  - '@ghostvue/themes'
 specStatus: approved
 approval:
   evidence: 'Maintainer design approval on 2026-11-28: https://github.com/zprue743/ghostvue/pull/511#issuecomment-7242865701'
-manifests: []
+manifests:
+  - packages/vue/manifests/ghost-submenu.manifest.json
+  - packages/vue/manifests/ghost-submenu-trigger.manifest.json
+  - packages/vue/manifests/ghost-submenu-content.manifest.json
 sections:
   purpose:
     applicable: true

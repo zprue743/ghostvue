@@ -4,13 +4,14 @@ import {
   inject,
   nextTick,
   onUnmounted,
+  provide,
   shallowRef,
   useAttrs,
   useTemplateRef,
   watch,
 } from 'vue'
 
-import { isFocusable } from './get-tabbable-elements'
+import { getTabbableElements, isFocusable } from './get-tabbable-elements'
 import {
   ghostDropdownMenuContextKey,
   resolveDropdownMenuHtmlElement,
@@ -24,13 +25,21 @@ import {
 } from './ghost-dropdown-menu'
 import type { GhostPortalTarget } from './ghost-portal'
 import GhostPortal from './GhostPortal.vue'
-import { useDismissableLayer } from './use-dismissable-layer'
+import { useBranchDismissableLayer } from './use-dismissable-layer'
 import { useFloating } from './use-floating'
 import { useFocusScope } from './use-focus-scope'
 import {
+  branchSurfaces,
+  eventMenuLevel,
+  menuLevelKey,
+  readMenuDirection,
+  useGhostMenuLevel,
+  type MenuLevel,
+} from './use-ghost-menu-branch'
+import {
   focusFirstMenuItem,
   focusLastMenuItem,
-  useGhostMenuCollection,
+  useGhostMenuLevelCollection,
 } from './use-ghost-menu-collection'
 
 defineOptions({
@@ -142,9 +151,81 @@ function hasFocusableAncestor(target: EventTarget | null): boolean {
   return false
 }
 
-useDismissableLayer(contentElement, {
+const activeLevel = shallowRef<MenuLevel | null>(null)
+const level = useGhostMenuLevel(
+  null,
+  {
+    active: activeLevel,
+    tab: closeOnTab,
+    select: closeOnSelection,
+    direction: () =>
+      readMenuDirection(context.triggerElement.value ?? contentElement.value),
+  },
+  () => contentElement.value,
+  () => context.isOpen.value,
+)
+provide(menuLevelKey, level)
+
+function closeOnTab(event: KeyboardEvent): void {
+  shouldRestoreFocus.value = false
+  const trigger = context.triggerElement.value
+  if (trigger && level.hasChildren()) {
+    const surfaces = branchSurfaces(level)
+    const stops = getTabbableElements(trigger.ownerDocument).filter(
+      (stop) => !surfaces.some((surface) => surface.contains(stop)),
+    )
+    const triggerIndex = stops.indexOf(trigger)
+    const next =
+      triggerIndex >= 0
+        ? stops[triggerIndex + (event.shiftKey ? -1 : 1)]
+        : undefined
+    if (next) {
+      event.preventDefault()
+      next.focus({ preventScroll: true })
+    } else {
+      trigger.focus({ preventScroll: true })
+    }
+  }
+  context.close()
+}
+
+function closeOnSelection(): void {
+  const focused = contentElement.value?.ownerDocument.activeElement
+  if (
+    level.hasChildren() &&
+    focused instanceof HTMLElement &&
+    focused !== focused.ownerDocument.body &&
+    isFocusable(focused) &&
+    !branchSurfaces(level).some((surface) => surface.contains(focused))
+  ) {
+    // An action can move focus to another control before its menu closes.
+    shouldRestoreFocus.value = false
+  }
+  context.close()
+}
+
+watch(
+  () => context.isOpen.value,
+  (open) => {
+    if (!open) activeLevel.value = null
+  },
+  { flush: 'sync' },
+)
+
+useBranchDismissableLayer(contentElement, {
   ignore: () => context.triggerElement.value,
+  branches: () => branchSurfaces(level).slice(1),
+  onPointerInside: (event) =>
+    eventMenuLevel(level, event)?.dismissOutsideChild(event),
   onDismiss: (reason, event) => {
+    if (reason === 'escape') {
+      const targetLevel = eventMenuLevel(level, event)
+      if (targetLevel?.parent) {
+        event.preventDefault()
+        targetLevel.parent.activeChild()?.requestClose(true)
+        return
+      }
+    }
     const skipRestore =
       reason === 'outside-pointer' && hasFocusableAncestor(event.target)
     shouldRestoreFocus.value = !skipRestore
@@ -154,7 +235,8 @@ useDismissableLayer(contentElement, {
       // APG: Escape closes the menu and returns focus to the trigger even when
       // roving focus moved into portaled items before useFocusScope captured it.
       void nextTick(() => {
-        context.triggerElement.value?.focus({ preventScroll: true })
+        if (!context.isOpen.value)
+          context.triggerElement.value?.focus({ preventScroll: true })
       })
     }
     if (skipRestore) {
@@ -214,13 +296,13 @@ useFocusScope(focusTarget, {
   restoreFocus: shouldRestoreFocus,
 })
 
-useGhostMenuCollection(contentElement, {
-  onClose: (reason) => {
-    if (reason === 'tab') {
-      shouldRestoreFocus.value = false
-    }
-    context.close()
+useGhostMenuLevelCollection(contentElement, {
+  active: () => activeLevel.value === null || activeLevel.value === level,
+  onFocusIn() {
+    activeLevel.value = level
   },
+  onNavigate: level.dismissOnNavigate,
+  onTab: closeOnTab,
 })
 
 const contentAttrs = computed(() => {
@@ -243,6 +325,7 @@ const contentAttrs = computed(() => {
     role: attrs['role'] ?? 'menu',
     tabindex: attrs['tabindex'] ?? -1,
     'data-part': 'content',
+    'data-ghost-menu-level': '',
     'data-state': context.isOpen.value ? 'open' : 'closed',
   }
 })

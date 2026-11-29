@@ -79,6 +79,14 @@
       {
         "name": "separator",
         "description": "Divider rendered by GhostDropdownMenuSeparator."
+      },
+      {
+        "name": "sub-trigger",
+        "description": "Themed submenu trigger."
+      },
+      {
+        "name": "sub-content",
+        "description": "Themed child menu surface."
       }
     ],
     "states": [
@@ -125,6 +133,7 @@
     ]
   },
   "examples": [
+    "dropdown-menu/nested-export",
     "dropdown-menu/record-actions",
     "dropdown-menu/themed"
   ]

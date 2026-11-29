@@ -1,0 +1,70 @@
+{
+  "schemaVersion": "1.0.0",
+  "source": "generated",
+  "name": "GhostSubmenuContent",
+  "package": "@ghostvue/vue",
+  "status": "experimental",
+  "description": "Floating child menu with local roving focus and optional portaling.",
+  "props": [
+    {
+      "name": "portal",
+      "type": "boolean",
+      "default": false,
+      "required": false,
+      "description": "Renders the child via a Vue teleport.",
+      "deprecated": false
+    },
+    {
+      "name": "portalTo",
+      "type": "GhostPortalTarget",
+      "default": "body",
+      "required": false,
+      "description": "Destination for a portaled child menu.",
+      "deprecated": false
+    }
+  ],
+  "models": [],
+  "events": [],
+  "slots": [
+    {
+      "name": "default",
+      "props": [],
+      "description": "Primary content."
+    }
+  ],
+  "exposed": [],
+  "styling": {
+    "parts": [
+      {
+        "name": "sub-content",
+        "description": "Floating child menu surface."
+      }
+    ],
+    "states": [],
+    "cssProperties": []
+  },
+  "accessibility": {
+    "role": "menu",
+    "apgPattern": "https://www.w3.org/WAI/ARIA/apg/patterns/menubar/",
+    "keyboard": {
+      "ArrowDown": "Moves to the next enabled item.",
+      "ArrowUp": "Moves to the previous enabled item.",
+      "Home": "Focuses the first enabled item.",
+      "End": "Focuses the last enabled item.",
+      "ArrowLeft": "Closes the child and returns focus to its trigger in LTR.",
+      "ArrowRight": "Closes the child and returns focus to its trigger in RTL.",
+      "Escape": "Closes this level and returns focus to its trigger.",
+      "Tab": "Closes the branch and moves to the next host-relative stop.",
+      "Shift+Tab": "Closes the branch and moves to the previous host-relative stop."
+    },
+    "requiredAriaAttributes": [
+      "aria-labelledby"
+    ]
+  },
+  "examples": [],
+  "spec": {
+    "path": "docs/components/submenu-spec.md",
+    "status": "approved",
+    "evidence": "Maintainer design approval on 2026-11-28: https://github.com/zprue743/ghostvue/pull/511#issuecomment-7242865701"
+  }
+}

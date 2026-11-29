@@ -117,3 +117,151 @@ test.describe('GhostDropdownMenu', () => {
     }
   })
 })
+
+test.describe('nested DropdownMenu', () => {
+  test('navigates each menu level and restores focus across portals @cross-browser', async ({
+    page,
+  }) => {
+    const playground = await startStaticServer('apps/playground/dist')
+    try {
+      await page.goto(playground.url)
+      const trigger = page.getByRole('button', { name: 'Nested file actions' })
+      const root = page.getByRole('menu', { name: 'Nested file actions' })
+      const exportItem = page.getByRole('menuitem', { name: 'Export file' })
+      const shareItem = page.getByRole('menuitem', { name: 'Share file' })
+      const child = page.getByRole('menu', { name: 'Export file' })
+      const grandchild = page.getByRole('menu', { name: 'Advanced' })
+      const notes = child.getByRole('menuitemcheckbox', {
+        name: 'Include notes',
+      })
+      const refresh = child.getByRole('menuitem', { name: 'Refresh formats' })
+      const advanced = child.getByRole('menuitem', { name: 'Advanced' })
+      const runAxe = async () => {
+        const result = await new AxeBuilder({ page })
+          .include('[data-testid="nested-dropdown-fixture"]')
+          .include('[data-part="sub-content"]')
+          .analyze()
+        expect(result.violations).toEqual([])
+      }
+
+      await runAxe()
+      await trigger.press('Enter')
+      await expect(exportItem).toBeFocused()
+      await expect(
+        root.getByRole('menuitem', { name: 'Unavailable' }),
+      ).toHaveAttribute('aria-disabled', 'true')
+      await runAxe()
+      await page.keyboard.press('ArrowRight')
+      await expect(notes).toBeFocused()
+      await expect(exportItem).toHaveAttribute('aria-expanded', 'true')
+      const childId = await child.getAttribute('id')
+      expect(childId).toBeTruthy()
+      await expect(exportItem).toHaveAttribute('aria-controls', childId ?? '')
+      await runAxe()
+      await page.keyboard.press('Space')
+      await expect(notes).toHaveAttribute('aria-checked', 'true')
+      await page.keyboard.press('ArrowDown')
+      await expect(refresh).toBeFocused()
+      await page.keyboard.press('Enter')
+      await expect(refresh).toBeFocused()
+      await page.keyboard.press('ArrowDown')
+      await expect(child.getByRole('menuitem', { name: 'SVG' })).toBeFocused()
+      await page.keyboard.press('End')
+      await expect(advanced).toBeFocused()
+      await page.keyboard.press('Enter')
+      await expect(
+        grandchild.getByRole('menuitem', { name: 'Plain text' }),
+      ).toBeFocused()
+      await runAxe()
+      await page.keyboard.press('ArrowLeft')
+      await expect(advanced).toBeFocused()
+      await expect(grandchild).toHaveCount(0)
+      await page.keyboard.press('Home')
+      await expect(notes).toBeFocused()
+      await page.keyboard.press('ArrowUp')
+      await expect(advanced).toBeFocused()
+      await page.keyboard.press('p')
+      const pdf = child.getByRole('menuitem', { name: 'PDF' })
+      await expect(pdf).toBeFocused()
+      await page.keyboard.press('Escape')
+      await expect(exportItem).toBeFocused()
+      await expect(exportItem).toHaveAttribute('aria-expanded', 'false')
+      await expect(exportItem).not.toHaveAttribute('aria-controls', /.+/)
+      await page.keyboard.press('ArrowDown')
+      await expect(shareItem).toBeFocused()
+      await page.keyboard.press('Space')
+      await expect(
+        page.getByRole('menuitem', { name: 'Copy link' }),
+      ).toBeFocused()
+      await page.keyboard.press('Tab')
+      await expect(page.getByTestId('after-nested-dropdown')).toBeFocused()
+      await expect(root).toHaveCount(0)
+
+      await trigger.click()
+      await exportItem.click()
+      await expect(notes).toBeFocused()
+      await page.keyboard.press('Shift+Tab')
+      await expect(page.getByTestId('before-nested-dropdown')).toBeFocused()
+      await expect(root).toHaveCount(0)
+    } finally {
+      await playground.close()
+    }
+  })
+
+  test('mirrors child entry and keeps pointer interactions within their branch @cross-browser', async ({
+    page,
+  }) => {
+    const playground = await startStaticServer('apps/playground/dist')
+    try {
+      await page.goto(playground.url)
+      const fixture = page.getByTestId('nested-dropdown-fixture')
+      await fixture.evaluate((element) => {
+        element.dir = 'rtl'
+      })
+      const trigger = page.getByRole('button', { name: 'Nested file actions' })
+      const root = page.getByRole('menu', { name: 'Nested file actions' })
+      const exportItem = page.getByRole('menuitem', { name: 'Export file' })
+      const shareItem = page.getByRole('menuitem', { name: 'Share file' })
+      const child = page.getByRole('menu', { name: 'Export file' })
+      const notes = child.getByRole('menuitemcheckbox', {
+        name: 'Include notes',
+      })
+
+      await trigger.click()
+      await expect(exportItem).toBeFocused()
+      await page.keyboard.press('ArrowLeft')
+      await expect(notes).toBeFocused()
+      await expect(child).toHaveAttribute('dir', 'rtl')
+      await page.keyboard.press('ArrowRight')
+      await expect(exportItem).toBeFocused()
+      await expect(child).toHaveCount(0)
+
+      await exportItem.hover()
+      await expect(child).toBeVisible()
+      await expect(exportItem).toBeFocused()
+      await notes.click()
+      await expect(notes).toHaveAttribute('aria-checked', 'true')
+      await expect(root).toBeVisible()
+      await shareItem.click()
+      await expect(child).toHaveCount(0)
+      await expect(
+        page.getByRole('menuitem', { name: 'Copy link' }),
+      ).toBeFocused()
+      const outside = fixture.getByRole('searchbox', { name: 'File search' })
+      await outside.click()
+      await expect(outside).toBeFocused()
+      await expect(root).toHaveCount(0)
+
+      await trigger.click()
+      await exportItem.click()
+      await child.getByRole('menuitem', { name: 'PDF' }).click()
+      await expect(fixture.getByTestId('nested-dropdown-result')).toHaveText(
+        'PDF',
+      )
+      await expect(trigger).toBeFocused()
+      await expect(root).toHaveCount(0)
+    } finally {
+      await playground.close()
+    }
+  })
+})

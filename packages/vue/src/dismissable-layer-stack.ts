@@ -6,6 +6,7 @@
 export interface DismissableLayerEntry {
   readonly id: symbol
   readonly element: HTMLElement
+  readonly branches?: (() => readonly HTMLElement[]) | undefined
   /**
    * Escape-only layers (such as an open tooltip) take part in `Escape`
    * ordering but never in outside-pointer dismissal or focus ownership, so they
@@ -84,7 +85,12 @@ export function isFocusInUpperDismissableLayer(
     const layer = layerStack[index]
     // Escape-only layers (tooltips) never own focus, so they must not open a
     // hole in a modal focus trap beneath them.
-    if (layer && !layer.escapeOnly && layer.element.contains(activeElement)) {
+    if (
+      layer &&
+      !layer.escapeOnly &&
+      (layer.element.contains(activeElement) ||
+        layer.branches?.().some((branch) => branch.contains(activeElement)))
+    ) {
       return true
     }
   }

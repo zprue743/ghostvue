@@ -21,7 +21,11 @@
     "export { default as GhostDropdownMenuRadioGroup } from './GhostDropdownMenuRadioGroup.vue'",
     "export { default as GhostDropdownMenuRadioItem } from './GhostDropdownMenuRadioItem.vue'",
     "export { useGhostDropdownMenu } from './use-ghost-dropdown-menu'",
-    "export type {\n  GhostDropdownMenuCheckboxItemElement,\n  GhostDropdownMenuCheckboxItemExposed,\n  GhostDropdownMenuCheckboxItemProps,\n  GhostDropdownMenuContentElement,\n  GhostDropdownMenuContentExposed,\n  GhostDropdownMenuContentProps,\n  GhostDropdownMenuContext,\n  GhostDropdownMenuFlipOptions,\n  GhostDropdownMenuGroupElement,\n  GhostDropdownMenuGroupProps,\n  GhostDropdownMenuItemElement,\n  GhostDropdownMenuItemExposed,\n  GhostDropdownMenuItemProps,\n  GhostDropdownMenuLabelElement,\n  GhostDropdownMenuLabelProps,\n  GhostDropdownMenuOffsetOptions,\n  GhostDropdownMenuPadding,\n  GhostDropdownMenuPlacement,\n  GhostDropdownMenuProps,\n  GhostDropdownMenuRadioGroupContext,\n  GhostDropdownMenuRadioGroupElement,\n  GhostDropdownMenuRadioGroupProps,\n  GhostDropdownMenuRadioItemElement,\n  GhostDropdownMenuRadioItemExposed,\n  GhostDropdownMenuRadioItemProps,\n  GhostDropdownMenuSeparatorElement,\n  GhostDropdownMenuSeparatorProps,\n  GhostDropdownMenuShiftOptions,\n  GhostDropdownMenuSlotProps,\n  GhostDropdownMenuStrategy,\n  GhostDropdownMenuTriggerElement,\n  GhostDropdownMenuTriggerExposed,\n  GhostDropdownMenuTriggerProps,\n  UseGhostDropdownMenuOptions,\n  UseGhostDropdownMenuReturn,\n} from './ghost-dropdown-menu'"
+    "export type {\n  GhostDropdownMenuCheckboxItemElement,\n  GhostDropdownMenuCheckboxItemExposed,\n  GhostDropdownMenuCheckboxItemProps,\n  GhostDropdownMenuContentElement,\n  GhostDropdownMenuContentExposed,\n  GhostDropdownMenuContentProps,\n  GhostDropdownMenuContext,\n  GhostDropdownMenuFlipOptions,\n  GhostDropdownMenuGroupElement,\n  GhostDropdownMenuGroupProps,\n  GhostDropdownMenuItemElement,\n  GhostDropdownMenuItemExposed,\n  GhostDropdownMenuItemProps,\n  GhostDropdownMenuLabelElement,\n  GhostDropdownMenuLabelProps,\n  GhostDropdownMenuOffsetOptions,\n  GhostDropdownMenuPadding,\n  GhostDropdownMenuPlacement,\n  GhostDropdownMenuProps,\n  GhostDropdownMenuRadioGroupContext,\n  GhostDropdownMenuRadioGroupElement,\n  GhostDropdownMenuRadioGroupProps,\n  GhostDropdownMenuRadioItemElement,\n  GhostDropdownMenuRadioItemExposed,\n  GhostDropdownMenuRadioItemProps,\n  GhostDropdownMenuSeparatorElement,\n  GhostDropdownMenuSeparatorProps,\n  GhostDropdownMenuShiftOptions,\n  GhostDropdownMenuSlotProps,\n  GhostDropdownMenuStrategy,\n  GhostDropdownMenuTriggerElement,\n  GhostDropdownMenuTriggerExposed,\n  GhostDropdownMenuTriggerProps,\n  UseGhostDropdownMenuOptions,\n  UseGhostDropdownMenuReturn,\n} from './ghost-dropdown-menu'",
+    "export { default as GhostSubmenu } from './GhostSubmenu.vue'",
+    "export { default as GhostSubmenuTrigger } from './GhostSubmenuTrigger.vue'",
+    "export { default as GhostSubmenuContent } from './GhostSubmenuContent.vue'",
+    "export type { GhostSubmenuContentProps, GhostSubmenuProps, GhostSubmenuTriggerProps } from './ghost-submenu'"
   ],
   "themesBarrel": [
     "export {\n  GhostDropdownMenu,\n  type GhostDropdownMenuSlotProps,\n} from './ghost-dropdown-menu'",
@@ -33,9 +37,18 @@
     "export {\n  GhostDropdownMenuRadioGroup,\n  type GhostDropdownMenuRadioGroupElement,\n} from './ghost-dropdown-menu-radio-group'",
     "export {\n  GhostDropdownMenuLabel,\n  type GhostDropdownMenuLabelElement,\n} from './ghost-dropdown-menu-label'",
     "export {\n  GhostDropdownMenuSeparator,\n  type GhostDropdownMenuSeparatorElement,\n} from './ghost-dropdown-menu-separator'",
-    "export {\n  GhostDropdownMenuGroup,\n  type GhostDropdownMenuGroupElement,\n} from './ghost-dropdown-menu-group'"
+    "export {\n  GhostDropdownMenuGroup,\n  type GhostDropdownMenuGroupElement,\n} from './ghost-dropdown-menu-group'",
+    "export { GhostSubmenu, type GhostSubmenuProps } from './ghost-submenu'",
+    "export { GhostSubmenuTrigger, type GhostSubmenuTriggerProps } from './ghost-submenu-trigger'",
+    "export { GhostSubmenuContent, type GhostSubmenuContentProps } from './ghost-submenu-content'"
   ],
   "examples": [
+    {
+      "id": "dropdown-menu/nested-export",
+      "title": "Report export actions",
+      "description": "Open a portaled submenu to choose an export format and include report notes.",
+      "layer": "themed"
+    },
     {
       "id": "dropdown-menu/basic",
       "title": "Basic",
