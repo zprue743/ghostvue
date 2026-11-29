@@ -21,7 +21,7 @@
     {
       "id": "spinner/sync-status",
       "title": "Registry sync status",
-      "description": "Compact themed spinner paired with status copy and a state toggle inside a card.",
+      "description": "Decorative themed spinner while a sync runs, replaced by an up-to-date badge when it finishes; one mounted status line announces both phases.",
       "layer": "themed"
     },
     {

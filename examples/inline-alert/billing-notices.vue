@@ -1,7 +1,12 @@
 <script setup lang="ts">
-import { ref } from 'vue'
+import { nextTick, ref, useTemplateRef } from 'vue'
 
-import { GhostButton, GhostCard, GhostInlineAlert } from '@ghostvue/themes'
+import {
+  GhostButton,
+  GhostCard,
+  GhostInlineAlert,
+  type GhostButtonExposed,
+} from '@ghostvue/themes'
 
 const showQuotaNotice = ref(true)
 const status = ref('')
@@ -10,14 +15,23 @@ function retryCharge(): void {
   status.value = 'Payment retry queued.'
 }
 
-function dismissQuota(): void {
+const dismissButton = useTemplateRef<GhostButtonExposed>('dismissButton')
+const restoreButton = useTemplateRef<GhostButtonExposed>('restoreButton')
+
+// Dismiss and Restore each unmount the button that was pressed. Move focus to
+// the control that replaces it so keyboard users are not dropped on the page.
+async function dismissQuota(): Promise<void> {
   showQuotaNotice.value = false
   status.value = 'Usage notice dismissed.'
+  await nextTick()
+  restoreButton.value?.focus()
 }
 
-function restoreNotices(): void {
+async function restoreNotices(): Promise<void> {
   showQuotaNotice.value = true
   status.value = 'Notices restored.'
+  await nextTick()
+  dismissButton.value?.focus()
 }
 </script>
 
@@ -36,7 +50,12 @@ function restoreNotices(): void {
       </template>
 
       <div class="notices__stack">
-        <GhostInlineAlert variant="solid" tone="danger" announce="alert">
+        <!--
+          These notices are present on first paint, so they keep the default
+          announce="off" and are read in document order. The footer status
+          line announces what the actions did.
+        -->
+        <GhostInlineAlert variant="solid" tone="danger">
           <template #title>Payment method declined</template>
           <template #message>
             The card ending in 4242 failed authorization. Update billing details
@@ -68,6 +87,7 @@ function restoreNotices(): void {
           </template>
           <template #actions>
             <GhostButton
+              ref="dismissButton"
               size="sm"
               variant="ghost"
               tone="neutral"
@@ -84,6 +104,7 @@ function restoreNotices(): void {
           <p class="notices__status" role="status">{{ status }}</p>
           <GhostButton
             v-if="!showQuotaNotice"
+            ref="restoreButton"
             size="sm"
             variant="ghost"
             tone="neutral"

@@ -21,7 +21,7 @@
     {
       "id": "skeleton/profile-loading",
       "title": "Profile loading placeholder",
-      "description": "Toggleable skeleton placeholder matching the loaded maintainer profile layout.",
+      "description": "Skeleton bones that match the maintainer profile layout, replaced by the loaded profile; aria-busy and a mounted status line report loading and arrival.",
       "layer": "themed"
     },
     {

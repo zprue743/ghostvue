@@ -63,6 +63,7 @@
   },
   "examples": [
     "inline-alert/billing-notices",
+    "inline-alert/feed-status",
     "inline-alert/themed",
     "inline-alert/live",
     "inline-alert/table-error"

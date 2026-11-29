@@ -4,54 +4,26 @@
 approximate space of content that has not arrived yet so layout does not
 collapse, and it stays silent to assistive technology.
 
-Import it from `@ghostvue/vue` for headless use, or from `@ghostvue/themes`
-for the default visual treatment. It is not a status message: loading that
-must be heard belongs on the surrounding region, not on every bone.
+Import it from `@ghostvue/themes` for the default visual treatment. It is not a
+status message: loading that must be heard belongs on the surrounding region,
+not on every bone. For headless placeholders with your own styles, see
+[Advanced: headless composition](#advanced-headless-composition).
 
-## Profile loading placeholder
+## Replace placeholders with loaded content {#profile-loading-placeholder}
 
 <GhostExample id="skeleton/profile-loading" />
 
-Circle, text, and rectangle bones mirror the loaded profile card so swapping
-from loading to content causes no layout jump. The surrounding region carries
-`aria-busy="true"` while loading.
+Circle, text, and rectangle `GhostSkeleton` bones from `@ghostvue/themes`
+mirror the loaded profile card, so swapping them for the avatar, name, and bio
+causes no layout jump. Press **Finish loading** to replace the bones with the
+profile and **Reload profile** to bring them back; the one button keeps focus.
 
-## Basic use
+The bones are `aria-hidden`, so they cannot say what is happening. The region
+carries `aria-busy="true"` only while loading, and one `role="status"` line
+under the card title stays mounted and changes from "Loading profile…" to
+"Profile loaded", so assistive technology hears both the wait and the result.
 
-<GhostExample id="skeleton/basic" />
-
-The placeholder is `aria-hidden` and `inert`. Screen readers skip it, and it
-is not a tab stop. Dimensions are ordinary CSS (`style` or `class`); there is
-no size prop.
-
-Headless use of the same contract without the SFC:
-
-<GhostExample id="skeleton/composable" />
-
-## API
-
-<!-- @generated docs-api:vue/ghost-skeleton begin -->
-
-<!-- Source: packages/vue/manifests/ghost-skeleton.manifest.json. Run pnpm docs:api:write after it changes. -->
-
-| Prop | Type                   | Default  | Description                                                                                                            |
-| ---- | ---------------------- | -------- | ---------------------------------------------------------------------------------------------------------------------- |
-| `as` | `GhostSkeletonElement` | `"span"` | Rendered root element. Choose the tag that is valid in the parent context. Interactive and void elements are excluded. |
-
-| Slot      | Slot props | Description                                                                                 |
-| --------- | ---------- | ------------------------------------------------------------------------------------------- |
-| `default` | —          | Optional. Leave empty. Content inside stays hidden from assistive technology with the root. |
-
-<!-- @generated docs-api:vue/ghost-skeleton end -->
-
-The default slot is optional and should stay empty. Native attributes and
-listeners fall through to the single root, which is how you set `class`,
-`style`, `data-shape`, and `data-*`. The component always sets `aria-hidden`
-and `inert`; those two cannot be unset.
-
-The component does not generate an `id` and has no v-model.
-
-## Themed use
+## Shapes {#themed-use}
 
 <GhostExample id="skeleton/themed" />
 
@@ -106,22 +78,6 @@ would speak twenty times.
 Color and motion on the skeleton are not a text alternative. WCAG 4.1.3 is
 satisfied by the consumer's status text, not by this component.
 
-## Styling
-
-The unstyled component renders one element with class `ghost-skeleton` and
-`data-part="root"`. There is no `data-state` (the placeholder does not
-transition) and no internal wrapper.
-
-```css
-.ghost-skeleton[data-shape='circle'] {
-  /* Applies only to circular placeholders. */
-}
-```
-
-Themed fill uses `--ghost-surface-muted-bg`. Shimmer uses
-`--ghost-surface-subtle-bg` and `--ghost-motion-duration-expressive`. There
-are no per-component skeleton tokens.
-
 ## Accessibility and environment behavior
 
 The root is never a widget. `aria-hidden="true"` removes it from the
@@ -142,3 +98,61 @@ muted fill. `forced-colors: active` maps the fill to `Canvas`, strokes
 
 See the [GhostSkeleton specification](/specs/skeleton) for the complete
 behavior and compatibility contract.
+
+## Advanced: headless composition {#advanced-headless-composition}
+
+For teams that bring their own design system, the headless `GhostSkeleton` from
+`@ghostvue/vue` renders the same silent placeholder with no fill or shimmer.
+
+### Basic use {#basic-use}
+
+<GhostExample id="skeleton/basic" />
+
+The placeholder is `aria-hidden` and `inert`. Screen readers skip it, and it
+is not a tab stop. Dimensions are ordinary CSS (`style` or `class`); there is
+no size prop.
+
+### Composable {#composable}
+
+<GhostExample id="skeleton/composable" />
+
+`useGhostSkeleton` returns `rootProps` for a host you already render.
+
+### Styling
+
+The unstyled component renders one element with class `ghost-skeleton` and
+`data-part="root"`. There is no `data-state` (the placeholder does not
+transition) and no internal wrapper.
+
+```css
+.ghost-skeleton[data-shape='circle'] {
+  /* Applies only to circular placeholders. */
+}
+```
+
+Themed fill uses `--ghost-surface-muted-bg`. Shimmer uses
+`--ghost-surface-subtle-bg` and `--ghost-motion-duration-expressive`. There
+are no per-component skeleton tokens.
+
+## API
+
+<!-- @generated docs-api:vue/ghost-skeleton begin -->
+
+<!-- Source: packages/vue/manifests/ghost-skeleton.manifest.json. Run pnpm docs:api:write after it changes. -->
+
+| Prop | Type                   | Default  | Description                                                                                                            |
+| ---- | ---------------------- | -------- | ---------------------------------------------------------------------------------------------------------------------- |
+| `as` | `GhostSkeletonElement` | `"span"` | Rendered root element. Choose the tag that is valid in the parent context. Interactive and void elements are excluded. |
+
+| Slot      | Slot props | Description                                                                                 |
+| --------- | ---------- | ------------------------------------------------------------------------------------------- |
+| `default` | —          | Optional. Leave empty. Content inside stays hidden from assistive technology with the root. |
+
+<!-- @generated docs-api:vue/ghost-skeleton end -->
+
+The default slot is optional and should stay empty. Native attributes and
+listeners fall through to the single root, which is how you set `class`,
+`style`, `data-shape`, and `data-*`. The component always sets `aria-hidden`
+and `inert`; those two cannot be unset.
+
+The component does not generate an `id` and has no v-model.

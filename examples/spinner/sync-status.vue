@@ -10,7 +10,8 @@ import {
 
 const syncing = ref(true)
 
-function toggleSync(): void {
+// Stand-in for the sync job reporting back, so each phase can be inspected.
+function nextStep(): void {
   syncing.value = !syncing.value
 }
 </script>
@@ -20,16 +21,18 @@ function toggleSync(): void {
     <GhostCard>
       <div class="spinner-showcase__row">
         <div class="spinner-showcase__status">
-          <GhostSpinner
-            v-if="syncing"
-            size="sm"
-            label="Syncing registry manifests"
-          />
+          <!--
+            The status line below announces both phases, so the spinner is
+            decorative here. Without a status line of your own, drop
+            aria-hidden and pass a label instead.
+          -->
+          <GhostSpinner v-if="syncing" size="sm" aria-hidden="true" />
           <GhostBadge v-else tone="accent" variant="soft" size="sm">
             Up to date
           </GhostBadge>
           <div class="spinner-showcase__copy">
-            <span class="spinner-showcase__title">
+            <!-- One mounted status region: its text changes in place. -->
+            <span class="spinner-showcase__title" role="status">
               {{
                 syncing
                   ? 'Syncing registry manifests…'
@@ -40,7 +43,7 @@ function toggleSync(): void {
               {{
                 syncing
                   ? 'Checking 48 component contracts against dist exports'
-                  : 'Last verified at 10:42 · 0 drift detected'
+                  : 'Verified 48 contracts at 10:42 · no drift detected'
               }}
             </span>
           </div>
@@ -50,9 +53,9 @@ function toggleSync(): void {
           size="sm"
           variant="outline"
           tone="neutral"
-          @click="toggleSync"
+          @click="nextStep"
         >
-          {{ syncing ? 'Mark complete' : 'Re-run sync' }}
+          {{ syncing ? 'Finish sync' : 'Sync again' }}
         </GhostButton>
       </div>
     </GhostCard>

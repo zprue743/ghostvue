@@ -1,11 +1,12 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, ref, useTemplateRef } from 'vue'
 
 import {
   GhostButton,
   GhostCard,
   GhostEmptyState,
   GhostInput,
+  type GhostInputExposed,
 } from '@ghostvue/themes'
 
 const query = ref('canary-eu')
@@ -22,8 +23,22 @@ const matches = computed(() => {
   return deployments.filter((item) => item.includes(normalized))
 })
 
+// The empty state is static copy, so the count below is the live result: it
+// stays mounted and its text changes in place as the filter narrows or clears.
+const resultText = computed(() => {
+  const total = deployments.length
+  const count = matches.value.length
+  if (!query.value.trim()) return `Showing all ${String(total)} environments`
+  return `${String(count)} of ${String(total)} environments match`
+})
+
+const filterInput = useTemplateRef<GhostInputExposed>('filterInput')
+
 function clearSearch(): void {
   query.value = ''
+  // Both clear buttons unmount once the filter is empty. Return focus to the
+  // filter so keyboard users keep their place and can type a new query.
+  filterInput.value?.focus()
 }
 </script>
 
@@ -33,6 +48,7 @@ function clearSearch(): void {
       <template #header>
         <div class="empty-showcase__toolbar">
           <GhostInput
+            ref="filterInput"
             v-model="query"
             aria-label="Filter deployments"
             placeholder="Filter deployments"
@@ -50,6 +66,8 @@ function clearSearch(): void {
           </GhostButton>
         </div>
       </template>
+
+      <p class="empty-showcase__count" role="status">{{ resultText }}</p>
 
       <ul v-if="matches.length > 0" class="empty-showcase__list">
         <li v-for="item in matches" :key="item" class="empty-showcase__item">
@@ -105,6 +123,13 @@ function clearSearch(): void {
 
 .empty-showcase__input {
   flex: 1 1 12rem;
+}
+
+.empty-showcase__count {
+  color: var(--ghost-text-muted);
+  font-size: var(--ghost-type-size-xs);
+  line-height: var(--ghost-type-line-normal);
+  margin: 0 0 var(--ghost-space-stack-sm);
 }
 
 .empty-showcase__list {

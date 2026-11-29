@@ -11,7 +11,9 @@ import {
 
 const loading = ref(true)
 
-function toggleState(): void {
+// Stand-in for the profile request settling, or starting again, so each phase
+// can be inspected.
+function nextStep(): void {
   loading.value = !loading.value
 }
 </script>
@@ -21,14 +23,24 @@ function toggleState(): void {
     <GhostCard>
       <template #header>
         <div class="skeleton-showcase__header">
-          <span class="skeleton-showcase__title">Maintainer profile</span>
+          <div class="skeleton-showcase__heading">
+            <span class="skeleton-showcase__title">Maintainer profile</span>
+            <!--
+              Skeletons are silent. This one mounted status line tells
+              assistive technology that the profile is loading, then that it
+              arrived.
+            -->
+            <span class="skeleton-showcase__status" role="status">
+              {{ loading ? 'Loading profile…' : 'Profile loaded' }}
+            </span>
+          </div>
           <GhostButton
             size="sm"
             variant="outline"
             tone="neutral"
-            @click="toggleState"
+            @click="nextStep"
           >
-            {{ loading ? 'Show loaded' : 'Show loading' }}
+            {{ loading ? 'Finish loading' : 'Reload profile' }}
           </GhostButton>
         </div>
       </template>
@@ -84,6 +96,18 @@ function toggleState(): void {
   flex-wrap: wrap;
   gap: var(--ghost-space-gap-sm);
   justify-content: space-between;
+}
+
+.skeleton-showcase__heading {
+  display: grid;
+  gap: var(--ghost-space-gap-2xs);
+  min-inline-size: 0;
+}
+
+.skeleton-showcase__status {
+  color: var(--ghost-text-muted);
+  font-size: var(--ghost-type-size-xs);
+  line-height: var(--ghost-type-line-normal);
 }
 
 .skeleton-showcase__title {

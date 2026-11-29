@@ -25,6 +25,12 @@
       "layer": "themed"
     },
     {
+      "id": "inline-alert/feed-status",
+      "title": "Coastal feed status",
+      "description": "One mounted announce=\"status\" alert whose text changes in place from checking to partially unavailable to up to date while saved readings stay visible.",
+      "layer": "themed"
+    },
+    {
       "id": "inline-alert/basic",
       "title": "Static inline alert",
       "description": "Title and message without live-region semantics.",

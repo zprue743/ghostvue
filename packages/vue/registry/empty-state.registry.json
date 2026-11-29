@@ -21,7 +21,7 @@
     {
       "id": "empty-state/search-results",
       "title": "Filtered deployment list",
-      "description": "Interactive filter bar revealing a themed GhostEmptyState section with a clear-filter action.",
+      "description": "Filter with no matches shows a themed GhostEmptyState; clearing it restores the list, a status line announces the result count, and focus returns to the filter.",
       "layer": "themed"
     },
     {
