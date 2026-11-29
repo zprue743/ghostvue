@@ -192,6 +192,13 @@ Themed exports from `@ghostvue/themes`:
 - Calling `scrollTo(id)` scrolls to the target and updates/emits the active ID
   immediately (or lets scroll measurement confirm it; if controlled `modelValue`
   does not update, `aria-current` remains bound to `modelValue`).
+- **Navigation hold.** Plain link activation and `scrollTo(id)` hold the
+  target while the programmatic scroll travels to it: measurement keeps writing
+  progress and travel direction but does not propose the sections it passes.
+  The hold ends on the container's `scrollend`, after 200ms with no scroll
+  event (for engines without `scrollend`, or a scroll that never starts), or on
+  user scroll input (`wheel`, `touchstart`, `keydown`, or `pointerdown`). A
+  measurement then resolves the section at the final position as usual.
 
 ### Events, callbacks, slots, and exposed methods
 
@@ -420,6 +427,9 @@ hooks directly or use the scoped slot props (`{ activeId, travelDirection }`) +
   - Cleanup on unmount (listeners, `rAF`, timers, `ResizeObserver` disconnected).
   - Plain click vs modified click (`Ctrl`/`Cmd`/`Shift`/`Alt`/middle click).
   - `activate` event cancellation.
+  - Navigation hold: no intermediate section becomes active during a
+    programmatic scroll in either direction; user scroll input, `scrollend`,
+    and scroll idle each release it.
   - `expectSsrHydration` verifying zero warnings and deterministic SSR HTML.
 - **Playwright E2E + axe (`tests/e2e/scroll-spy.spec.ts` + `tests/e2e/docs-landing.spec.ts`):**
   - Active tracking (`aria-current="location"`) while scrolling in both
