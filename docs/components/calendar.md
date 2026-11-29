@@ -42,7 +42,9 @@ used during render.
 Set `selection-mode="range"` and bind `v-model` to `{ start, end }`
 (inclusive). The first activation starts a range, the second completes it, and
 a third starts a new one. Activating a day before the start completes the
-range in that order.
+range in that order. The calendar treats a one-day value as an open start, so
+the next activation after a one-day range extends it; the studio example
+replaces that proposal to start a new booking instead.
 
 The studio example combines the range with business rules. `min-value` keeps
 past days out of reach, and `is-date-disabled` marks booked days as

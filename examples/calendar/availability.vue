@@ -44,18 +44,22 @@ const range = shallowRef<BookingRange | null>({
 })
 
 /*
- * A first click proposes `{ start: day, end: day }`, the same shape as a
- * finished one-day booking, so the value alone cannot say whether the range
- * is still open. `select` fires after `update:modelValue` for every accepted
- * click: a span always completes the range, and a one-day value completes it
- * only when it answers an open start (the same day clicked twice).
+ * The calendar treats any one-day value as an open start, so after a
+ * finished one-day booking its next proposal would extend that day instead
+ * of starting a new booking. The example tracks the open start itself:
+ * `select` fires after `update:modelValue` for every accepted click, so a
+ * click with no open start replaces the proposal with a fresh one-day start,
+ * and the next click completes it (the same day twice is a one-day booking).
  */
 const awaitingEnd = shallowRef(false)
 
-function onSelect(): void {
-  const value = range.value
-  const oneDay = value !== null && value.start.compare(value.end) === 0
-  awaitingEnd.value = oneDay && !awaitingEnd.value
+function onSelect(date: CalendarDate): void {
+  if (awaitingEnd.value) {
+    awaitingEnd.value = false
+    return
+  }
+  range.value = { start: date, end: date }
+  awaitingEnd.value = true
 }
 
 function clear(): void {

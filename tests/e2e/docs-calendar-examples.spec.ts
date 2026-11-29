@@ -135,6 +135,15 @@ async function walkStudioBooking(page: Page, root: Locator) {
   await request.click()
   await expect(root.getByText('Requested: Fri, Jun 14 · 1 day')).toBeVisible()
 
+  // After a one-day booking, the next day starts a new booking rather than
+  // extending the previous one.
+  await cell(root, '2024-06-17').click()
+  await expect(status).toHaveText('Starts Mon, Jun 17. Choose the last day.')
+  await expect(cell(root, '2024-06-14')).toHaveAttribute('data-state', 'none')
+  await expect(request).toBeDisabled()
+  await cell(root, '2024-06-18').click()
+  await expect(status).toHaveText('Mon, Jun 17 – Tue, Jun 18 · 2 days')
+
   await clear.click()
   await expect(status).toHaveText('Choose the first day of your booking.')
   await expect(
