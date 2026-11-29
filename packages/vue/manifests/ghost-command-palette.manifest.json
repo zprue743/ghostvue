@@ -347,7 +347,6 @@
   },
   "examples": [
     "command-palette/basic",
-    "command-palette/async",
     "command-palette/shortcut",
     "command-palette/virtualized"
   ],

@@ -132,14 +132,17 @@ test.describe('GhostCommandPalette', { tag }, () => {
     await expect(trigger).toBeFocused()
   })
 
-  test('command-palette/async: loading announcement and out-of-order responses', async ({
+  test('command-palette/async: loading announcement, empty feedback, and out-of-order responses', async ({
     page,
     playgroundUrl,
   }) => {
     await waitForExamplePreview(page, playgroundUrl, 'command-palette/async')
-    await page.getByRole('button', { name: 'Search pages' }).click()
+    const trigger = page.getByRole('button', { name: 'Search pages' })
+    await trigger.click()
     const input = page.getByRole('combobox', { name: 'Search pages' })
+    const dialog = page.getByRole('dialog', { name: 'Search pages' })
     await expect(input).toBeFocused()
+    await expect(dialog).toHaveAttribute('data-themed', '')
     await expect(page.getByRole('option')).toHaveCount(6)
 
     // "r" answers in 280 ms and "re" in 160 ms: the stale "r" response
@@ -149,28 +152,93 @@ test.describe('GhostCommandPalette', { tag }, () => {
     await expect(page.locator('[data-part="announcer"]')).toHaveText(
       'Loading results',
     )
+    // The visible loading line duplicates the announcement, so it is hidden
+    // from assistive technology.
+    const status = dialog.getByText('Searching pages…')
+    await expect(status).toBeVisible()
+    await expect(status).toHaveAttribute('aria-hidden', 'true')
     await expect(page.getByRole('option')).toHaveCount(2)
     await expect(page.getByRole('listbox')).not.toHaveAttribute('aria-busy')
+    await expect(status).toBeHidden()
     await page.waitForTimeout(400)
     await expect(page.getByRole('option')).toHaveCount(2)
     await expect(
-      page.getByRole('option', { name: 'Release notes' }),
+      page.getByRole('option', { name: 'Release notes Product' }),
     ).toBeVisible()
     await expect(
-      page.getByRole('option', { name: 'Sprint retro' }),
+      page.getByRole('option', { name: 'Sprint retro Engineering' }),
     ).toBeVisible()
     await expect(page.locator('[data-part="announcer"]')).toHaveText(
       '2 results available',
     )
     await axe(page)
 
+    // No match: the empty message names the query and is announced.
+    await input.pressSequentially('zzz')
+    await expect(page.getByRole('option')).toHaveCount(0)
+    await expect(dialog.getByText('No pages match “rezzz”.')).toBeVisible()
+    await expect(page.locator('[data-part="announcer"]')).toHaveText(
+      'No results available',
+    )
+    await axe(page)
+
+    for (let index = 0; index < 3; index += 1) {
+      await page.keyboard.press('Backspace')
+    }
+    await expect(page.getByRole('option')).toHaveCount(2)
     await page.keyboard.press('ArrowDown')
-    await expectActive(page, input, 'Release notes')
+    await expectActive(page, input, 'Release notes Product')
     await page.keyboard.press('Enter')
+    await expect(dialog).toBeHidden()
     await expect(page.locator('output')).toHaveText('Release notes')
+    await expect(trigger).toBeFocused()
   })
 
-  test('command-palette/shortcut: Mod+K opens from a non-trigger opener and restores focus to it', async ({
+  test('command-palette/themed: Mod+J opens the themed palette, Enter runs a command, and focus returns', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    await waitForExamplePreview(page, playgroundUrl, 'command-palette/themed')
+    const trigger = page.getByRole('button', { name: /Search commands/ })
+    const dialog = page.getByRole('dialog', { name: 'Commands' })
+    await expect(trigger).toHaveAttribute(
+      'aria-keyshortcuts',
+      'Control+J Meta+J',
+    )
+
+    await trigger.focus()
+    await page.keyboard.press('ControlOrMeta+j')
+    await expect(dialog).toBeVisible()
+    await expect(dialog).toHaveAttribute('data-themed', '')
+    const input = page.getByRole('combobox', { name: 'Commands' })
+    await expect(input).toBeFocused()
+    await input.pressSequentially('theme')
+    await expect(page.getByRole('option')).toHaveCount(2)
+    await page.keyboard.press('ArrowDown')
+    await page.keyboard.press('ArrowDown')
+    await expectActive(page, input, 'Switch to light theme')
+    await page.keyboard.press('Enter')
+    await expect(dialog).toBeHidden()
+    await expect(page.locator('output')).toHaveText('Switch to light theme')
+    await expect(trigger).toBeFocused()
+
+    // The query reset on close, and a non-matching query shows the empty
+    // message and announces it.
+    await page.keyboard.press('ControlOrMeta+j')
+    await expect(input).toHaveValue('')
+    await input.pressSequentially('zzz')
+    await expect(page.getByRole('option')).toHaveCount(0)
+    await expect(dialog.getByText('No commands found.')).toBeVisible()
+    await expect(page.locator('[data-part="announcer"]')).toHaveText(
+      'No results available',
+    )
+    await axe(page)
+    await page.keyboard.press('Escape')
+    await expect(dialog).toBeHidden()
+    await expect(trigger).toBeFocused()
+  })
+
+  test('command-palette/shortcut: Mod+J opens from a non-trigger opener and restores focus to it', async ({
     page,
     playgroundUrl,
   }) => {
@@ -180,14 +248,14 @@ test.describe('GhostCommandPalette', { tag }, () => {
     await axe(page)
 
     await draft.focus()
-    await page.keyboard.press('ControlOrMeta+k')
+    await page.keyboard.press('ControlOrMeta+j')
     await expect(dialog).toBeVisible()
     await expect(page.getByRole('combobox')).toBeFocused()
     await page.keyboard.press('Escape')
     await expect(dialog).toBeHidden()
     await expect(draft).toBeFocused()
 
-    await page.keyboard.press('ControlOrMeta+k')
+    await page.keyboard.press('ControlOrMeta+j')
     await page.keyboard.press('ArrowDown')
     await page.keyboard.press('Enter')
     await expect(dialog).toBeHidden()

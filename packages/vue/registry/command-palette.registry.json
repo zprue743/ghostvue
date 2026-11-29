@@ -40,14 +40,14 @@
     },
     {
       "id": "command-palette/async",
-      "title": "Async search",
-      "description": "Loading state, empty results, and stale-response guard with useGhostCommandPaletteAsyncSearch.",
-      "layer": "headless"
+      "title": "Async page search",
+      "description": "Themed palette that searches pages through a fake server: visible and announced loading, an empty message that names the query, and a stale-response guard with useGhostCommandPaletteAsyncSearch.",
+      "layer": "themed"
     },
     {
       "id": "command-palette/shortcut",
       "title": "Keyboard shortcut",
-      "description": "An app-owned Mod+K listener opens the palette; the palette registers no global listener.",
+      "description": "Headless palette opened by an app-owned Mod+J listener from a non-trigger opener; focus returns to that opener. The palette registers no global listener.",
       "layer": "headless"
     },
     {
@@ -58,8 +58,8 @@
     },
     {
       "id": "command-palette/themed",
-      "title": "Themed",
-      "description": "Elevation-4 palette from @ghostvue/themes with grouped commands, GhostKbd shortcut hints, and a consumer key-hint footer.",
+      "title": "Search and run commands",
+      "description": "Themed palette from @ghostvue/themes opened from its trigger or an app-owned Mod+J shortcut, with grouped commands, GhostKbd hints, an empty message, and the last command shown on the page.",
       "layer": "themed"
     }
   ]

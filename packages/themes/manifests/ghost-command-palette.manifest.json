@@ -75,6 +75,7 @@
     "requiredAriaAttributes": []
   },
   "examples": [
-    "command-palette/themed"
+    "command-palette/themed",
+    "command-palette/async"
   ]
 }
