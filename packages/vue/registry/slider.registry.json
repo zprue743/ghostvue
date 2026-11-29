@@ -26,6 +26,12 @@
       "layer": "themed"
     },
     {
+      "id": "slider/price-filter",
+      "title": "Price filter",
+      "description": "Two-thumb nightly price range in USD with a live count of matching stays.",
+      "layer": "themed"
+    },
+    {
       "id": "slider/basic",
       "title": "Single value",
       "description": "Headless numeric slider with stepped values.",

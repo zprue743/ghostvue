@@ -45,6 +45,7 @@ function resetMixer(): void {
             :max="100"
             :step="1"
             aria-labelledby="mixer-gain-label"
+            :style="{ inlineSize: '100%' }"
             :value-text="`${masterGain} percent`"
             @update:model-value="status = ''"
           />
@@ -52,8 +53,12 @@ function resetMixer(): void {
 
         <div class="mixer__row">
           <div class="mixer__row-head">
+            <!--
+              aria-valuetext applies to single-thumb sliders only, so the
+              label carries the unit for both range thumbs.
+            -->
             <span id="mixer-band-label" class="mixer__label">
-              Passband frequency
+              Passband frequency (Hz)
             </span>
             <span class="mixer__value">{{ rangeLabel }}</span>
           </div>
@@ -64,7 +69,7 @@ function resetMixer(): void {
             :max="2000"
             :step="50"
             aria-labelledby="mixer-band-label"
-            :value-text="rangeLabel"
+            :style="{ inlineSize: '100%' }"
             @update:model-value="status = ''"
           />
         </div>
@@ -83,6 +88,7 @@ function resetMixer(): void {
             :max="100"
             tone="neutral"
             aria-labelledby="mixer-limiter-label"
+            :style="{ inlineSize: '100%' }"
             :value-text="`${limiter} percent`"
           />
         </div>

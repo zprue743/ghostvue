@@ -135,6 +135,7 @@
   },
   "examples": [
     "progress/upload-queue",
+    "progress/report-export",
     "progress/themed"
   ]
 }
