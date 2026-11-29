@@ -455,6 +455,81 @@ describe('useGhostScrollSpy', () => {
     },
   )
 
+  it('keeps an activated target active while navigation passes other sections', async () => {
+    const { wrapper, container, setScrollTop, scrollSpy } =
+      mountContainerHarness()
+    await flushScrollSpyMeasure()
+    const seen: string[] = []
+
+    // Smooth scrolling passes Beta in both directions before it settles.
+    await wrapper.get('a[href="#gamma"]').trigger('click')
+    for (const top of [150, 350, 600, 800]) {
+      await setScrollTop(top)
+      seen.push(activeLinkText(wrapper))
+    }
+    container.dispatchEvent(new Event('scrollend'))
+    await flushScrollSpyMeasure()
+    seen.push(activeLinkText(wrapper))
+
+    scrollSpy.value?.scrollTo('alpha')
+    for (const top of [600, 350, 0]) {
+      await setScrollTop(top)
+      seen.push(activeLinkText(wrapper))
+    }
+    container.dispatchEvent(new Event('scrollend'))
+    await flushScrollSpyMeasure()
+    seen.push(activeLinkText(wrapper))
+
+    expect(seen).toEqual([
+      ...Array<string>(5).fill('Gamma'),
+      ...Array<string>(4).fill('Alpha'),
+    ])
+  })
+
+  it('resumes tracking when the user scrolls during navigation', async () => {
+    const { wrapper, setScrollTop } = mountContainerHarness()
+    await flushScrollSpyMeasure()
+
+    await wrapper.get('a[href="#gamma"]').trigger('click')
+    await setScrollTop(350)
+    expect(activeLinkText(wrapper)).toBe('Gamma')
+
+    window.dispatchEvent(new Event('wheel'))
+    await setScrollTop(340)
+    expect(activeLinkText(wrapper)).toBe('Beta')
+    await setScrollTop(100)
+    expect(activeLinkText(wrapper)).toBe('Alpha')
+  })
+
+  it('confirms the settled section after navigation goes idle without scrollend', async () => {
+    const { wrapper, setScrollTop } = mountContainerHarness()
+    await flushScrollSpyMeasure()
+
+    // A cancelled or blocked scroll can stop short of its target.
+    await wrapper.get('a[href="#gamma"]').trigger('click')
+    await setScrollTop(350)
+    expect(activeLinkText(wrapper)).toBe('Gamma')
+
+    await new Promise((resolve) => setTimeout(resolve, 250))
+    await flushScrollSpyMeasure()
+    expect(activeLinkText(wrapper)).toBe('Beta')
+  })
+
+  it('releases navigation listeners on unmount', async () => {
+    const removeListener = vi.spyOn(window, 'removeEventListener')
+    const { wrapper } = mountContainerHarness()
+    await flushScrollSpyMeasure()
+    await wrapper.get('a[href="#beta"]').trigger('click')
+
+    wrapper.unmount()
+    attached.pop()
+    expect(removeListener).toHaveBeenCalledWith(
+      'wheel',
+      expect.any(Function),
+      true,
+    )
+  })
+
   it('aligns nested-container navigation to its padded scrollport and target margin', async () => {
     const { wrapper, container } = mountContainerHarness()
     Object.defineProperty(container, 'clientTop', { value: 5 })
