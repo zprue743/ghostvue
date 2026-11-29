@@ -464,6 +464,70 @@ describe('collectGuideEmbeds', () => {
     ])
   })
 
+  it('keeps a <!-- inside link or tag metadata from opening a comment that a later --> would close', () => {
+    // Each line renders through VitePress as a link (or raw tag) followed by
+    // a live GhostExample; the trailing `-->` or real comment closes nothing
+    // that the metadata opened.
+    const lines = [
+      '[syntax](https://example.test "<!--") <GhostExample id="button/basic"></GhostExample> <!-- guide note -->',
+      '[syntax](https://example.test \'<!--\') <GhostExample id="widget/basic" /> -->',
+      '[syntax](https://example.test (<!--)) <GhostExample id="widget/basic" /> -->',
+      '[syntax](https://example.test/<!--) <GhostExample id="widget/basic" /> -->',
+      '![image](https://example.test "<!--") <GhostExample id="widget/basic" /> -->',
+      '[outer [syntax](https://example.test "<!--") <GhostExample id="widget/basic" /> -->',
+      '[syntax](\n  https://example.test\n  "<!--"\n) <GhostExample id="widget/basic" /> -->',
+      '<a title="<!--">tag</a> <GhostExample id="widget/basic" /> -->',
+    ]
+    for (const line of lines) {
+      const expected = line.includes('button/basic')
+        ? 'button/basic'
+        : 'widget/basic'
+      expect(
+        collectGuideEmbeds(`${line}\n`, parsing).map((embed) => embed.id),
+        line,
+      ).toEqual([expected])
+    }
+  })
+
+  it('still hides embeds inside real comments next to link metadata', () => {
+    const lines = [
+      // A real comment after a link whose title quotes `<!--`.
+      '[syntax](https://example.test "<!--") <!-- <GhostExample id="widget/themed" /> -->',
+      // Not a link (no label, an escaped label, a broken title), so the
+      // `<!--` there opens an inline comment that the later `-->` closes.
+      '(https://example.test "<!--") <GhostExample id="widget/themed" /> -->',
+      '\\[syntax](https://example.test "<!--") <GhostExample id="widget/themed" /> -->',
+      '[syntax](https://example.test "<!--" x) <GhostExample id="widget/themed" /> -->',
+      // A comment in the link text is real inline HTML.
+      '[<!-- <GhostExample id="widget/themed" /> -->](https://example.test)',
+    ]
+    for (const line of lines) {
+      expect(
+        collectGuideEmbeds(
+          `${line}\n\n<GhostExample id="widget/basic" />\n`,
+          parsing,
+        ).map((embed) => embed.id),
+        line,
+      ).toEqual(['widget/basic'])
+    }
+  })
+
+  it('reads inline comments with markdown-it grammar, which forbids -- in the body', () => {
+    // `<!-- a <!-- b -->` is literal text up to the second opener, and
+    // `<!--->` / `--->` do not delimit a comment, so these embeds render.
+    const lines = [
+      'Text <!-- <GhostExample id="widget/basic" /> <!-- note -->',
+      'Text <!-- <GhostExample id="widget/basic" /> --->',
+      'Text <!---> <GhostExample id="widget/basic" /> -->',
+    ]
+    for (const line of lines) {
+      expect(
+        collectGuideEmbeds(`${line}\n`, parsing).map((embed) => embed.id),
+        line,
+      ).toEqual(['widget/basic'])
+    }
+  })
+
   it('ignores front matter comments and reports malformed ids', () => {
     const embeds = collectGuideEmbeds(
       [

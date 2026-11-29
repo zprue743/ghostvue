@@ -59,6 +59,31 @@ const ATX_HEADING = /^ {0,3}(#{1,6})[ \t]+(.+?)[ \t]*$/gm
 // may interrupt a paragraph), ends it first.
 const PARAGRAPH_BREAK = /\n[ \t]*\n|\n {0,3}<!--/g
 
+const PARAGRAPH_BREAK_AT = new RegExp(PARAGRAPH_BREAK.source, 'y')
+
+// markdown-it's inline HTML comment (`html_re`): the body may not start with
+// `>` or `->` and may not contain `--`, so the first `--` after the opener
+// must be its `-->`. `<!-- a <!-- b -->` is literal text up to the second
+// opener, which is the comment.
+const INLINE_COMMENT = /<!---->|<!--(?:-?[^>-])(?:-?[^-])*-->/y
+
+// markdown-it's inline HTML open tag. Its quoted attribute values are part of
+// the tag, so `<a title="<!--">` opens no comment.
+const HTML_OPEN_TAG =
+  // eslint-disable-next-line no-control-regex -- unquoted values exclude control characters, as in markdown-it.
+  /<[A-Za-z][A-Za-z0-9-]*(?:\s+[a-zA-Z_:][a-zA-Z0-9:._-]*(?:\s*=\s*(?:[^"'=<>`\x00-\x20]+|'[^']*'|"[^"]*"))?)*\s*\/?>/y
+
+/**
+ * Offset where the paragraph holding `from` ends in `chunk`.
+ *
+ * @param {string} chunk
+ * @param {number} from
+ */
+function paragraphEnd(chunk, from) {
+  PARAGRAPH_BREAK.lastIndex = from
+  return PARAGRAPH_BREAK.exec(chunk)?.index ?? chunk.length
+}
+
 /**
  * Offset of the first `<!--` in a fence-free chunk that opens a real HTML
  * comment, or -1. CommonMark inline rules apply left to right: a backslash
@@ -69,25 +94,66 @@ const PARAGRAPH_BREAK = /\n[ \t]*\n|\n {0,3}<!--/g
  * (after up to three spaces) begins an HTML block whatever precedes it, which
  * `PARAGRAPH_BREAK` keeps any code span from reaching past.
  *
- * Anywhere else on a line, `<!--` is only an inline comment when its `-->`
- * follows before the paragraph ends; markdown-it renders an unclosed one as
- * literal text. That also keeps a `<!--` inside a link title
- * (`[a](url "<!--")`) from hiding the rest of the page. A link title holding
- * both `<!--` and `-->` would still read as a comment; links are not parsed.
+ * Anywhere else on a line, `<!--` is an inline comment only where
+ * markdown-it's inline HTML rule would read one (`INLINE_COMMENT`), and only
+ * outside the metadata of an inline link or image (`[a](url "title")`) and
+ * the attributes of a raw HTML tag, which markdown-it consumes whole before
+ * any `<!--` inside them is considered. So `[a](url "<!--")` stays a link
+ * title even when a `-->` follows later in the paragraph.
  *
  * @param {string} chunk
  */
 function findCommentOpener(chunk) {
+  // Unclosed `[` in the current paragraph: each may be a link label.
+  let labels = 0
   let index = 0
   while (index < chunk.length) {
     if (chunk.startsWith('<!--', index)) {
       if (opensComment(chunk, index)) return index
-      index += '<!--'.length
+      index += 1
       continue
     }
     const char = chunk[index]
     if (char === '\\') {
       index += 2
+      continue
+    }
+    if (char === '\n') {
+      PARAGRAPH_BREAK_AT.lastIndex = index
+      if (PARAGRAPH_BREAK_AT.test(chunk)) labels = 0
+      index += 1
+      continue
+    }
+    if (char === '[') {
+      labels += 1
+      index += 1
+      continue
+    }
+    if (char === ']') {
+      if (labels > 0) {
+        labels -= 1
+        if (chunk[index + 1] === '(') {
+          const end = inlineLinkTailEnd(
+            chunk,
+            index + 2,
+            paragraphEnd(chunk, index),
+          )
+          if (end !== undefined) {
+            index = end
+            continue
+          }
+        }
+      }
+      index += 1
+      continue
+    }
+    if (char === '<') {
+      // A tag cannot reach past its paragraph, as markdown-it parses inline
+      // content one paragraph at a time.
+      HTML_OPEN_TAG.lastIndex = index
+      index = HTML_OPEN_TAG.test(chunk.slice(0, paragraphEnd(chunk, index)))
+        ? HTML_OPEN_TAG.lastIndex
+        : index + 1
       continue
     }
     if (char !== '`') {
@@ -98,9 +164,8 @@ function findCommentOpener(chunk) {
     let runEnd = index
     while (chunk[runEnd] === '`') runEnd += 1
     const run = runEnd - index
-    PARAGRAPH_BREAK.lastIndex = runEnd
-    const limit = PARAGRAPH_BREAK.exec(chunk)?.index ?? chunk.length
-    index = closingRunEnd(chunk, runEnd, run, limit) ?? runEnd
+    index =
+      closingRunEnd(chunk, runEnd, run, paragraphEnd(chunk, runEnd)) ?? runEnd
   }
   return -1
 }
@@ -108,7 +173,7 @@ function findCommentOpener(chunk) {
 /**
  * Whether the `<!--` at `at` opens a comment: always at the start of a line
  * (an HTML block, which runs to the first `-->` or the end of the page), and
- * mid-line only when `-->` closes it inside the same paragraph.
+ * mid-line only when it is a whole inline comment inside the same paragraph.
  *
  * @param {string} chunk
  * @param {number} at
@@ -116,10 +181,98 @@ function findCommentOpener(chunk) {
 function opensComment(chunk, at) {
   const lineStart = chunk.lastIndexOf('\n', at - 1) + 1
   if (/^ {0,3}$/.test(chunk.slice(lineStart, at))) return true
-  PARAGRAPH_BREAK.lastIndex = at
-  const limit = PARAGRAPH_BREAK.exec(chunk)?.index ?? chunk.length
-  const close = chunk.indexOf('-->', at + '<!--'.length)
-  return close !== -1 && close < limit
+  const paragraph = chunk.slice(0, paragraphEnd(chunk, at))
+  INLINE_COMMENT.lastIndex = at
+  return INLINE_COMMENT.test(paragraph)
+}
+
+/**
+ * End offset of an inline link's `(destination "title")` tail starting just
+ * after its `(`, or undefined when markdown-it would not read one there
+ * (`parseLinkDestination` / `parseLinkTitle`), in which case the text is
+ * scanned as ordinary inline content.
+ *
+ * @param {string} chunk
+ * @param {number} from
+ * @param {number} limit end of the paragraph
+ */
+function inlineLinkTailEnd(chunk, from, limit) {
+  const skipSpace = (/** @type {number} */ at) => {
+    while (at < limit && /[ \t\n]/.test(chunk[at] ?? '')) at += 1
+    return at
+  }
+
+  let index = skipSpace(from)
+  const destinationEnd = linkDestinationEnd(chunk, index, limit)
+  if (destinationEnd !== undefined) index = destinationEnd
+
+  const beforeTitle = index
+  index = skipSpace(index)
+  if (index > beforeTitle) {
+    const titleEnd = linkTitleEnd(chunk, index, limit)
+    if (titleEnd !== undefined) index = skipSpace(titleEnd)
+  }
+  return index < limit && chunk[index] === ')' ? index + 1 : undefined
+}
+
+/**
+ * @param {string} chunk
+ * @param {number} from
+ * @param {number} limit
+ */
+function linkDestinationEnd(chunk, from, limit) {
+  let index = from
+  if (chunk[index] === '<') {
+    index += 1
+    while (index < limit) {
+      const char = chunk[index]
+      if (char === '>') return index + 1
+      if (char === '<' || char === '\n') return undefined
+      index += char === '\\' ? 2 : 1
+    }
+    return undefined
+  }
+
+  let depth = 0
+  while (index < limit) {
+    const char = chunk[index] ?? ''
+    const code = char.charCodeAt(0)
+    if (code <= 0x20 || code === 0x7f) break
+    if (char === '\\' && index + 1 < limit) {
+      if (chunk[index + 1] === ' ') break
+      index += 2
+      continue
+    }
+    if (char === '(') {
+      depth += 1
+      if (depth > 32) return undefined
+    }
+    if (char === ')') {
+      if (depth === 0) break
+      depth -= 1
+    }
+    index += 1
+  }
+  return index === from || depth !== 0 ? undefined : index
+}
+
+/**
+ * @param {string} chunk
+ * @param {number} from
+ * @param {number} limit
+ */
+function linkTitleEnd(chunk, from, limit) {
+  const open = chunk[from]
+  const close = open === '(' ? ')' : open
+  if (open !== '"' && open !== "'" && open !== '(') return undefined
+  let index = from + 1
+  while (index < limit) {
+    const char = chunk[index]
+    if (char === close) return index + 1
+    if (char === '(' && close === ')') return undefined
+    index += char === '\\' ? 2 : 1
+  }
+  return undefined
 }
 
 /**
