@@ -5,37 +5,39 @@
 The consumer owns layout inside each part; the primitive supplies stable hooks and
 optional ambient spotlight via `useGhostInteractiveSurface`.
 
-Import from `@ghostvue/vue` for headless use, or from `@ghostvue/themes` for
-default surface chrome.
+Import it from `@ghostvue/themes` for default surface chrome. To style your own
+cards, see [Advanced: headless composition](#advanced-headless-composition).
 
 ## Project summary cards
 
 <GhostExample id="card/project-summary" />
 
-A responsive two-column grid (`@container ghost-demo`) pairs an action card
-(with `GhostButton` actions in `#footer`) alongside a navigational `as="a"` card
-with `interactive="spotlight"` and no nested interactive elements.
+Two themed `GhostCard` surfaces from `@ghostvue/themes` show the two card
+patterns side by side, in one column on narrow previews and two columns from
+`34rem` (`@container ghost-demo`):
 
-## Basic use
-
-<GhostExample id="card/basic" />
+- **Northwind Web** is a static `article` with its controls in `#footer`.
+  **View logs** is a link to the deployment's logs and **Deploy** queues a
+  deploy and reports it in a status line inside the card.
+- **Deployment runbook** is `as="a"` with `href` and `interactive="spotlight"`.
+  The whole card is one link and contains no other controls.
 
 Parts render only when their slots have content. The default root is `article`.
 
 ## Actions in the footer
 
-<GhostExample id="card/actions" />
-
-Keep the root non-interactive when footer actions need their own tab stops.
+Keep the root non-interactive when the card holds its own links or buttons, as
+the Northwind Web card does. Each footer control is its own tab stop, and the
+card announces as an article rather than as one large control. Report the
+result of an in-place action, such as the queued deploy, in a status line that
+stays mounted so the new text is announced.
 
 ## Clickable (navigational) card
 
-<GhostExample id="card/link" />
-
-When `as="a"` with `href`, the **entire card** is one link. Do not nest buttons
-or other links in header, content, or footer—that violates the interactive
-content model and fails accessibility checks. Secondary actions belong on a
-sibling surface or outside the link card.
+When `as="a"` with `href`, the **entire card** is one link, like the Deployment
+runbook card. Do not nest buttons or other links in header, content, or
+footer—that violates the interactive content model and fails accessibility
+checks. Secondary actions belong on a sibling surface or outside the link card.
 
 ### Accessible patterns
 
@@ -47,10 +49,62 @@ sibling surface or outside the link card.
 
 ## Ambient spotlight
 
+<GhostExample id="card/themed" />
+
+Themed `interactive="spotlight"` tracks the pointer across the card. Pointer
+tracking uses `data-interactive-state` so a future `data-state` on the card is
+reserved for consumer semantics.
+
+### Themed props {#themed-use}
+
+<!-- @generated docs-api:themes/ghost-card begin -->
+
+<!-- Source: packages/themes/manifests/ghost-card.manifest.json. Run pnpm docs:api:write after it changes. -->
+
+`@ghostvue/themes` adds these to the headless `GhostCard` API, which it forwards:
+
+| Prop          | Type          | Default | Description                           |
+| ------------- | ------------- | ------- | ------------------------------------- |
+| `interactive` | `'spotlight'` | `null`  | Opt-in ambient spotlight on the card. |
+
+<!-- @generated docs-api:themes/ghost-card end -->
+
+The themed wrapper sets `data-themed` on the inner root.
+
+## Accessibility
+
+- Prefer native `article`, `a`, or `button` over invented roles.
+- Never nest interactive elements inside an `a` or `button` card root.
+- The spotlight glow is `aria-hidden`; reduced motion disables tracking.
+
+See the [specification](/specs/card) for the full contract.
+
+## Advanced: headless composition
+
+For teams that bring their own design system, the headless `GhostCard` from
+`@ghostvue/vue` renders the same parts and roots with no surface chrome.
+
+### Basic use
+
+<GhostExample id="card/basic" />
+
+### Headless footer actions {#headless-footer-actions}
+
+<GhostExample id="card/actions" />
+
+### Headless navigational card {#headless-navigational-card}
+
+<GhostExample id="card/link" />
+
+### Headless spotlight {#headless-spotlight}
+
 <GhostExample id="card/interactive" />
 
-Pointer tracking uses `data-interactive-state` so a future `data-state` on the
-card is reserved for consumer semantics.
+### Composable
+
+`useGhostCard` returns `as`, `rootProps`, and `isActionRoot` for custom hosts.
+The [GhostCard reference page](/reference/vue/ghost-card) renders the
+`card/composable` example with its source.
 
 ## API
 
@@ -71,40 +125,7 @@ card is reserved for consumer semantics.
 
 <!-- @generated docs-api:vue/ghost-card end -->
 
-<!-- @generated docs-api:themes/ghost-card begin -->
-
-<!-- Source: packages/themes/manifests/ghost-card.manifest.json. Run pnpm docs:api:write after it changes. -->
-
-`@ghostvue/themes` adds these to the headless `GhostCard` API, which it forwards:
-
-| Prop          | Type          | Default | Description                           |
-| ------------- | ------------- | ------- | ------------------------------------- |
-| `interactive` | `'spotlight'` | `null`  | Opt-in ambient spotlight on the card. |
-
-<!-- @generated docs-api:themes/ghost-card end -->
-
 Native attributes fall through to the root. The component sets `class`,
 `data-ghost-card`, `data-part="root"`, and spotlight hooks when enabled.
 
 The root exposes `element: HTMLElement | null` through a template ref.
-
-## Composable
-
-<GhostExample id="card/composable" />
-
-`useGhostCard` returns `as`, `rootProps`, and `isActionRoot` for custom hosts.
-
-## Themed use
-
-<GhostExample id="card/themed" />
-
-The themed wrapper accepts `interactive="spotlight"` and sets `data-themed` on
-the inner root.
-
-## Accessibility
-
-- Prefer native `article`, `a`, or `button` over invented roles.
-- Never nest interactive elements inside an `a` or `button` card root.
-- The spotlight glow is `aria-hidden`; reduced motion disables tracking.
-
-See the [specification](/specs/card) for the full contract.

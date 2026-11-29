@@ -1,10 +1,23 @@
 <script setup lang="ts">
+import { ref } from 'vue'
+
 import {
   GhostAvatar,
   GhostBadge,
   GhostButton,
   GhostCard,
+  GhostLink,
 } from '@ghostvue/themes'
+
+// Deploy acts in place, so the card root stays a static article and each
+// footer control keeps its own tab stop.
+const nextDeploy = ref(49)
+const deployStatus = ref('')
+
+function deploy() {
+  deployStatus.value = `Deploy #${String(nextDeploy.value)} queued for us-west-2.`
+  nextDeploy.value += 1
+}
 </script>
 
 <template>
@@ -31,17 +44,28 @@ import {
         Latest build passed all 48 integration checks. Edge cache warming is
         active across 12 regions.
       </span>
+      <!-- Stays mounted so the queued message is announced when it appears. -->
+      <span role="status" class="card-showcase__status">{{
+        deployStatus
+      }}</span>
 
       <template #footer>
         <div class="card-showcase__footer">
-          <GhostButton size="sm" variant="outline" tone="neutral">
+          <GhostLink
+            href="#northwind-web-logs"
+            appearance="button"
+            size="sm"
+            variant="outline"
+            tone="neutral"
+          >
             View logs
-          </GhostButton>
-          <GhostButton size="sm">Deploy</GhostButton>
+          </GhostLink>
+          <GhostButton size="sm" @click="deploy">Deploy</GhostButton>
         </div>
       </template>
     </GhostCard>
 
+    <!-- The whole card is one link, so it holds no buttons or nested links. -->
     <GhostCard as="a" href="#deployment-guide" interactive="spotlight">
       <template #header>
         <div class="card-showcase__header">
@@ -109,6 +133,17 @@ import {
   display: block;
   font-size: var(--ghost-type-size-sm);
   line-height: var(--ghost-type-line-normal);
+}
+
+.card-showcase__status {
+  color: var(--ghost-text-default);
+  display: block;
+  font-size: var(--ghost-type-size-sm);
+  line-height: var(--ghost-type-line-normal);
+}
+
+.card-showcase__status:not(:empty) {
+  margin-block-start: var(--ghost-space-gap-xs);
 }
 
 .card-showcase__footer {

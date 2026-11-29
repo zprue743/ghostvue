@@ -20,7 +20,7 @@
     {
       "id": "avatar/team-roster",
       "title": "Team roster",
-      "description": "Member list pairing themed avatars with derived initials and role badges.",
+      "description": "Member list showing a loaded photo, initials after a failed or missing photo, and an icon fallback, with role badges.",
       "layer": "themed"
     },
     {
