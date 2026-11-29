@@ -7,8 +7,11 @@ exercised as an external consumer would. These files are not part of the
 workspace build, lint, or typecheck; the consumer's own tools check them.
 
 - `vite-app/`: Vite + Vue app using themed Field, Input, Select, Dialog, Drawer,
-  and Toast from `@ghostvue/themes`. The production bundle is mounted in jsdom
-  by `mount.mjs`. `opt-in.html` is a second page, built on its own with
+  and Toast from `@ghostvue/themes`. `src/FormRecipes.vue` adds the 0.2.0 form
+  additions: CheckboxGroup, a Select with a bare `multiple` attribute, and the
+  native fieldset and input group recipes. The production bundle is mounted in
+  jsdom by `mount.mjs`, which reads each form's `FormData` after selecting,
+  resetting, disabling, or clearing. `opt-in.html` is a second page, built on its own with
   `GHOSTVUE_SMOKE_VARIANT=opt-in`, that uses the opt-in theme CSS path (one
   palette, `base.css`, and selected `recipes/*.css` with components from
   `@ghostvue/themes/components`); the smoke test compares both pages' CSS

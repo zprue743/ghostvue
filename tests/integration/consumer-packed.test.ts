@@ -40,6 +40,39 @@ const passingMount: MountObservation = {
   },
   drawer: { open: ['Smoke drawer Also mounted from packed tarballs.'] },
   toast: { shown: true },
+  checkboxGroup: {
+    tag: 'FIELDSET',
+    legend: 'Export columns',
+    initial: ['columns=id', 'columns=total'],
+    afterCheck: ['columns=id', 'columns=customer', 'columns=total'],
+    afterReset: ['columns=id', 'columns=total'],
+  },
+  selectMultiple: {
+    role: 'combobox',
+    initial: ['channels=email', 'channels=slack'],
+    multiselectable: 'true',
+    afterToggle: ['channels=email', 'channels=slack', 'channels=pager'],
+    openAfterToggle: true,
+    pagerSelected: 'true',
+  },
+  fieldset: {
+    tag: 'FIELDSET',
+    legend: 'Billing address',
+    describedBy: 'billing-hint',
+    streetLabel: 'Street address',
+    initial: ['street=14 Oak St', 'city=Madison'],
+    whenDisabled: [],
+    streetDisabled: true,
+  },
+  unitSuffix: { firstDescription: 'seconds', entries: ['timeoutSeconds=30'] },
+  clearableSearch: {
+    clearType: 'button',
+    clearLabel: 'Clear search',
+    valueAfterClear: '',
+    focusReturned: true,
+    clearRemoved: true,
+    submits: '0',
+  },
   errors: [],
 }
 
@@ -144,6 +177,44 @@ describe('viteAppMountProblems', () => {
       'GhostDrawerTrigger did not open a role="dialog" with its title',
       'useGhostToast().toast() showed nothing',
       'runtime errors: TypeError: boom',
+    ])
+  })
+
+  it('reports 0.2.0 form additions that stop submitting, resetting, or casting multiple', () => {
+    expect(
+      viteAppMountProblems({
+        ...passingMount,
+        checkboxGroup: {
+          ...passingMount.checkboxGroup,
+          afterReset: ['columns=id', 'columns=customer', 'columns=total'],
+        },
+        // What a packed build that drops the Boolean cast of a bare
+        // `multiple` attribute observes: one scalar input, no multiselect.
+        selectMultiple: {
+          role: 'combobox',
+          initial: ['channels='],
+          multiselectable: null,
+          afterToggle: ['channels=pager'],
+          openAfterToggle: false,
+          pagerSelected: 'true',
+        },
+        fieldset: { ...passingMount.fieldset, whenDisabled: ['city=Madison'] },
+        unitSuffix: {
+          firstDescription: null,
+          entries: ['timeoutSeconds=30', 'unit=seconds'],
+        },
+        clearableSearch: { ...passingMount.clearableSearch, submits: '1' },
+      }),
+    ).toEqual([
+      'form reset left GhostCheckboxGroup submitting ["columns=id","columns=customer","columns=total"]',
+      'GhostSelect with bare multiple submitted ["channels="], expected one entry per default value',
+      'GhostSelect with bare multiple did not open an aria-multiselectable listbox',
+      'selecting another option in a multiple GhostSelect submitted ["channels=pager"]',
+      'multiple GhostSelect closed its listbox after one selection',
+      'disabling the native fieldset did not disable and omit its GhostInput controls',
+      "the input group unit is not the input's first description (got null)",
+      'the unit-suffix input group submitted ["timeoutSeconds=30","unit=seconds"], expected only timeoutSeconds=30',
+      'Clear search submitted its form',
     ])
   })
 

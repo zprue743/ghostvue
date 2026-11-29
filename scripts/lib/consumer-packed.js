@@ -209,9 +209,156 @@ export function cssTransferSize(stylesheets) {
  *   }
  *   drawer?: { open?: string[] }
  *   toast?: { shown?: boolean }
+ *   checkboxGroup?: {
+ *     tag?: string | null
+ *     legend?: string | null
+ *     initial?: string[] | null
+ *     afterCheck?: string[] | null
+ *     afterReset?: string[] | null
+ *   }
+ *   selectMultiple?: {
+ *     role?: string | null
+ *     initial?: string[] | null
+ *     multiselectable?: string | null
+ *     afterToggle?: string[] | null
+ *     openAfterToggle?: boolean
+ *     pagerSelected?: string | null
+ *   }
+ *   fieldset?: {
+ *     tag?: string | null
+ *     legend?: string | null
+ *     describedBy?: string | null
+ *     streetLabel?: string | null
+ *     initial?: string[] | null
+ *     whenDisabled?: string[] | null
+ *     streetDisabled?: boolean | null
+ *   }
+ *   unitSuffix?: { firstDescription?: string | null, entries?: string[] | null }
+ *   clearableSearch?: {
+ *     clearType?: string | null
+ *     clearLabel?: string | null
+ *     valueAfterClear?: string | null
+ *     focusReturned?: boolean
+ *     clearRemoved?: boolean
+ *     submits?: string
+ *   }
  *   errors?: string[]
  * }} MountObservation
  */
+
+/** @param {unknown} actual @param {unknown} expected */
+const same = (actual, expected) =>
+  JSON.stringify(actual) === JSON.stringify(expected)
+
+/**
+ * Checks for the 0.2.0 form additions in `vite-app/src/FormRecipes.vue`:
+ * GhostCheckboxGroup (#467), multiple GhostSelect with a bare `multiple`
+ * attribute (#421), and the native fieldset (#468) and input group (#469)
+ * recipes. Each reads the owning form's FormData, so a packed build that
+ * renders but stops submitting, resetting, or casting `multiple` fails here.
+ *
+ * @param {MountObservation} result
+ * @returns {string[]}
+ */
+function formRecipeMountProblems(result) {
+  /** @type {string[]} */
+  const problems = []
+  /** @param {boolean} condition @param {string} message */
+  const expect = (condition, message) => {
+    if (!condition) problems.push(message)
+  }
+  const group = result.checkboxGroup
+  expect(
+    group?.tag === 'FIELDSET' && group.legend === 'Export columns',
+    'GhostCheckboxGroup did not render a <fieldset> named by its <legend>',
+  )
+  expect(
+    same(group?.initial, ['columns=id', 'columns=total']),
+    `GhostCheckboxGroup submitted ${JSON.stringify(group?.initial)}, expected its default columns`,
+  )
+  expect(
+    same(group?.afterCheck, [
+      'columns=id',
+      'columns=customer',
+      'columns=total',
+    ]),
+    `checking a GhostCheckboxGroup member submitted ${JSON.stringify(group?.afterCheck)}`,
+  )
+  expect(
+    same(group?.afterReset, ['columns=id', 'columns=total']),
+    `form reset left GhostCheckboxGroup submitting ${JSON.stringify(group?.afterReset)}`,
+  )
+
+  const select = result.selectMultiple
+  expect(
+    select?.role === 'combobox',
+    `multiple GhostSelectTrigger role is ${JSON.stringify(select?.role)}, expected "combobox"`,
+  )
+  expect(
+    same(select?.initial, ['channels=email', 'channels=slack']),
+    `GhostSelect with bare multiple submitted ${JSON.stringify(select?.initial)}, expected one entry per default value`,
+  )
+  expect(
+    select?.multiselectable === 'true',
+    'GhostSelect with bare multiple did not open an aria-multiselectable listbox',
+  )
+  expect(
+    same(select?.afterToggle, [
+      'channels=email',
+      'channels=slack',
+      'channels=pager',
+    ]) && select?.pagerSelected === 'true',
+    `selecting another option in a multiple GhostSelect submitted ${JSON.stringify(select?.afterToggle)}`,
+  )
+  expect(
+    select?.openAfterToggle === true,
+    'multiple GhostSelect closed its listbox after one selection',
+  )
+
+  const fieldset = result.fieldset
+  expect(
+    fieldset?.tag === 'FIELDSET' &&
+      fieldset.legend === 'Billing address' &&
+      fieldset.describedBy === 'billing-hint',
+    'the fieldset recipe lost its legend or group description',
+  )
+  expect(
+    fieldset?.streetLabel === 'Street address',
+    'GhostFieldLabel is not associated with the GhostInput inside the fieldset',
+  )
+  expect(
+    same(fieldset?.initial, ['street=14 Oak St', 'city=Madison']),
+    `the fieldset recipe submitted ${JSON.stringify(fieldset?.initial)}`,
+  )
+  expect(
+    same(fieldset?.whenDisabled, []) && fieldset?.streetDisabled === true,
+    'disabling the native fieldset did not disable and omit its GhostInput controls',
+  )
+
+  const unit = result.unitSuffix
+  expect(
+    unit?.firstDescription === 'seconds',
+    `the input group unit is not the input's first description (got ${JSON.stringify(unit?.firstDescription)})`,
+  )
+  expect(
+    same(unit?.entries, ['timeoutSeconds=30']),
+    `the unit-suffix input group submitted ${JSON.stringify(unit?.entries)}, expected only timeoutSeconds=30`,
+  )
+
+  const search = result.clearableSearch
+  expect(
+    search?.clearType === 'button' && search.clearLabel === 'Clear search',
+    'the clearable search Clear button is not a labelled type="button"',
+  )
+  expect(
+    search?.valueAfterClear === '' &&
+      search.focusReturned === true &&
+      search.clearRemoved === true,
+    'Clear search did not empty the input, remove itself, and return focus to the input',
+  )
+  expect(search?.submits === '0', 'Clear search submitted its form')
+  return problems
+}
 
 /**
  * Mount and Field/Input checks both fixture pages share.
@@ -347,6 +494,7 @@ export function viteAppMountProblems(result) {
     'GhostDrawerTrigger did not open a role="dialog" with its title',
   )
   expect(result.toast?.shown === true, 'useGhostToast().toast() showed nothing')
+  problems.push(...formRecipeMountProblems(result))
   return [...problems, ...runtimeErrorProblems(result)]
 }
 

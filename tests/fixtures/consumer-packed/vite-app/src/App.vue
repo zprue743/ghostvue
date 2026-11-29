@@ -29,6 +29,7 @@ import {
   GhostToastViewport,
 } from '@ghostvue/themes'
 
+import FormRecipes from './FormRecipes.vue'
 import ToastButton from './ToastButton.vue'
 
 const workspace = ref('Ada')
@@ -90,6 +91,8 @@ const region = ref('eu')
       </GhostDrawer>
 
       <ToastButton />
+
+      <FormRecipes />
     </main>
     <GhostToastViewport />
   </GhostToastProvider>

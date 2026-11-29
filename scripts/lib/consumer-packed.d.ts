@@ -40,6 +40,39 @@ export interface MountObservation {
   }
   drawer?: { open?: string[] }
   toast?: { shown?: boolean }
+  checkboxGroup?: {
+    tag?: string | null
+    legend?: string | null
+    initial?: string[] | null
+    afterCheck?: string[] | null
+    afterReset?: string[] | null
+  }
+  selectMultiple?: {
+    role?: string | null
+    initial?: string[] | null
+    multiselectable?: string | null
+    afterToggle?: string[] | null
+    openAfterToggle?: boolean
+    pagerSelected?: string | null
+  }
+  fieldset?: {
+    tag?: string | null
+    legend?: string | null
+    describedBy?: string | null
+    streetLabel?: string | null
+    initial?: string[] | null
+    whenDisabled?: string[] | null
+    streetDisabled?: boolean | null
+  }
+  unitSuffix?: { firstDescription?: string | null; entries?: string[] | null }
+  clearableSearch?: {
+    clearType?: string | null
+    clearLabel?: string | null
+    valueAfterClear?: string | null
+    focusReturned?: boolean
+    clearRemoved?: boolean
+    submits?: string
+  }
   errors?: string[]
 }
 
