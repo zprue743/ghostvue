@@ -571,6 +571,68 @@ describe('GhostPresence', () => {
     },
   )
 
+  it('keeps data-state="closed" on a non-forwarding component root that updates its own data-state during the exit', async () => {
+    // Exit motion keyed to the closed state, as with real
+    // `[data-state='closed']` CSS.
+    Element.prototype.getAnimations = function getAnimations(this: Element) {
+      return this.matches('.surface[data-state="closed"]')
+        ? exitAnimation(this)
+        : []
+    }
+    const childState = ref('idle')
+    const Panel = defineComponent({
+      inheritAttrs: false,
+      setup() {
+        return () =>
+          h('div', { class: 'surface', 'data-state': childState.value })
+      },
+    })
+    const present = ref(true)
+    const onExitComplete = vi.fn()
+    const wrapper = mount(
+      defineComponent({
+        setup() {
+          return () =>
+            h(
+              GhostPresence,
+              { present: present.value, onExitComplete },
+              { default: () => h(Panel) },
+            )
+        },
+      }),
+      { attachTo: document.body },
+    )
+    await nextTick()
+    const surface = wrapper.get('.surface').element as HTMLElement
+    expect(surface.getAttribute('data-state')).toBe('open')
+
+    present.value = false
+    await nextTick()
+    expect(surface.getAttribute('data-state')).toBe('closed')
+
+    // The child's own state changes while the exit runs.
+    childState.value = 'busy'
+    await nextTick()
+    await flushPromises()
+    expect(surface.getAttribute('data-state')).toBe('closed')
+    expect(surface.isConnected).toBe(true)
+    expect(onExitComplete).not.toHaveBeenCalled()
+
+    // Reopen uses GhostPresence's own value again.
+    present.value = true
+    await nextTick()
+    expect(wrapper.get('.surface').element).toBe(surface)
+    expect(surface.getAttribute('data-state')).toBe('open')
+
+    present.value = false
+    await nextTick()
+    expect(surface.getAttribute('data-state')).toBe('closed')
+    await finishExits()
+    expect(surface.isConnected).toBe(false)
+    expect(onExitComplete).toHaveBeenCalledTimes(1)
+    wrapper.unmount()
+  })
+
   it('re-applies inert when a non-forwarding component removes it during the exit', async () => {
     const ownInert = ref(false)
     const Panel = defineComponent({

@@ -234,10 +234,12 @@ emits synchronously at logical close, never delayed until exit completion.
     (`inheritAttrs: false`, or one that declares them as props) has the
     missing ones applied directly to its resolved DOM root after each patch;
     on reopen only the attributes `GhostPresence` added are removed. From exit start
-    to exit end, `GhostPresence` owns `pointer-events` and `inert` on such a
-    root. The guard holds even if the component re-renders its root:
-    `pointer-events: none` is enforced again and a removed `inert` is put
-    back. On reopen, `GhostPresence` restores the inline `pointer-events`
+    to exit end, `GhostPresence` owns `pointer-events`, `inert` and the
+    `data-state` it injects on such a root. The guard holds even if the
+    component re-renders its root: `pointer-events: none` is enforced again, a
+    removed `inert` is put back, and `data-state="closed"` is restored if the
+    component overwrites it. On reopen, an injected `data-state` returns to
+    `open`, and `GhostPresence` restores the inline `pointer-events`
     captured at exit start, unless the reopen render wrote a value other than
     `none`. An `inert` the component set itself during the exit stays. A
     component that changed `pointer-events` during the exit re-applies its own
@@ -987,10 +989,14 @@ This narrows the slot contract and changes no approved decision. It is not a
 new approval.
 
 - **Non-forwarding component roots.** For a single component root that does
-  not forward attributes, `GhostPresence` owns `pointer-events` and `inert`
-  from exit start to exit end. On reopen it restores the `pointer-events`
-  captured at exit start, unless the reopen render wrote a value other than
-  `none`, and it leaves in place any `inert` the component set itself. A
-  component that changes `pointer-events` during an exit re-applies its own
-  value afterwards. `GhostPresence` does not read Vue component internals to
-  recover such writes.
+  not forward attributes, `GhostPresence` owns `pointer-events`, `inert` and
+  the `data-state` it injects from exit start to exit end. A component write
+  to any of them during the exit is overridden until the exit ends
+  (`data-state` added under the same decision after review comment
+  [4729728067](https://github.com/zprue743/ghostvue/pull/517#discussion_r4729728067)).
+  On reopen, an injected `data-state` returns to `open`. The `pointer-events`
+  captured at exit start comes back unless the reopen render wrote a value
+  other than `none`. Any `inert` the component set itself stays. A component
+  that changes `pointer-events` during an exit re-applies its own value
+  afterwards. `GhostPresence` does not read Vue component internals to recover
+  such writes.

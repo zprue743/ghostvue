@@ -40,8 +40,10 @@ and `inert` are kept, and come back unchanged if the panel reopens. The
 `exitComplete` event fires once the panel has unmounted. A component that does
 not pass attributes through to its root (`inheritAttrs: false`) is decorated
 the same way: the attributes go straight onto its root element. From the start of
-the exit to its end, `GhostPresence` owns that root's `pointer-events` and
-`inert`, even if the component re-renders. When the panel reopens, the
+the exit to its end, `GhostPresence` owns that root's `pointer-events`, `inert` and the
+`data-state` it adds, even if the component re-renders, so
+`[data-state='closed']` exit styles keep running. When the panel reopens,
+`data-state` goes back to `open` and the
 `pointer-events` from before the exit comes back. An `inert` the component set
 itself stays. If the component changed `pointer-events` during the exit, have
 it set its value again after the reopen.

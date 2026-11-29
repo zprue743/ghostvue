@@ -94,21 +94,23 @@ function setElement(target: unknown): void {
 // was added here is undone on reopen; attributes Vue placed stay Vue's.
 //
 // The component keeps patching its own root while the exit runs, and those
-// patches do not pass through this ref. A MutationObserver on `inert` and
-// `style` therefore keeps the guard in force until the exit ends: a child
-// write that lifts `pointer-events: none` is overridden again, and a removed
-// `inert` is put back. Mutation callbacks run as microtasks, before any input
-// event can reach the surface.
+// patches do not pass through this ref. A MutationObserver on `inert`,
+// `style` and `data-state` therefore keeps the guard in force until the exit
+// ends: a child write that lifts `pointer-events: none` is overridden again, a
+// removed `inert` is put back, and an injected `data-state="closed"` the child
+// overwrites is restored (exit CSS keyed to it would otherwise stop, and the
+// cancelled animation would end the exit early). Mutation callbacks run as
+// microtasks, before any input event can reach the surface.
 //
-// From exit start to exit end `GhostPresence` owns these two values on such a
-// root (maintainer decision on PR #517). On reopen the inline
+// From exit start to exit end `GhostPresence` owns these values on such a
+// root (maintainer decision on PR #517). On reopen an injected `data-state`
+// goes back to `open`, as on every render. The inline
 // `pointer-events` captured at exit start comes back, unless the reopen
 // render itself wrote a different value (Vue writes every key of an object
 // style on each render, so a reopen that re-renders the component re-applies
 // its current value; only `none` cannot be told apart from the guard).
 // Changes the component made during the exit are not replayed; it re-applies
-// its own value afterwards. The one
-// exception is `inert`: a write to it by anyone else is always visible as a
+// its own value afterwards. The one exception is `inert`: a write to it by anyone else is always visible as a
 // mutation record, so an `inert` the component set itself is handed to it and
 // left in place.
 let decorateComponentRoot = false
@@ -133,12 +135,16 @@ function inertTouched(records: MutationRecord[]): boolean {
 }
 
 /**
- * Applies `inert` and `pointer-events: none` while exiting. `touched` says
+ * Applies `inert`, `pointer-events: none` and, when injected,
+ * `data-state="closed"` while exiting. `touched` says
  * `inert` was written by someone else since the last call, so an `inert`
  * still present now belongs to the component.
  */
 function guard(state: AddedDecoration, touched: boolean): void {
   const { element } = state
+  if (injectDataState && element.getAttribute('data-state') !== 'closed') {
+    element.setAttribute('data-state', 'closed')
+  }
   if (!element.hasAttribute('inert')) {
     element.setAttribute('inert', '')
     state.inert = true
@@ -168,7 +174,7 @@ function observe(state: AddedDecoration): void {
   })
   state.observer.observe(state.element, {
     attributes: true,
-    attributeFilter: ['inert', 'style'],
+    attributeFilter: ['inert', 'style', 'data-state'],
   })
 }
 
