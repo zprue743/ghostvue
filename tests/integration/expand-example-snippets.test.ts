@@ -68,6 +68,12 @@ describe('expandExampleSnippets', () => {
     expect(expandExampleSnippets(source)).toBe(source)
   })
 
+  it('leaves quoted GhostExample tags inside blockquoted fences alone', () => {
+    const source = `> \`\`\`md\n> <GhostExample id="button/icon-only" />\n> \`\`\`\n`
+
+    expect(expandExampleSnippets(source)).toBe(source)
+  })
+
   it('leaves tags with malformed ids for the host to reject', () => {
     const source = '<GhostExample id="Not An Id" />\n'
 
