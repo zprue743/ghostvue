@@ -6,6 +6,18 @@ export class ReleaseSafetyError extends Error {
   constructor(message: string)
 }
 
+export class ReleasePlanningError extends Error {
+  constructor(result: {
+    status: number | null
+    stdout: string | null
+    stderr: string | null
+    error?: Error
+  })
+  status: number
+  stdout: string
+  stderr: string
+}
+
 export interface ReleaseDryRunCliOptions {
   outDir: string
   expectVersion: string | null

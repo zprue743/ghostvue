@@ -1,10 +1,10 @@
 /** @vitest-environment node */
 
 import { spawnSync } from 'node:child_process'
-import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
+import { cp, mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
-import { join } from 'node:path'
-import { fileURLToPath } from 'node:url'
+import { basename, join } from 'node:path'
+import { fileURLToPath, pathToFileURL } from 'node:url'
 
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 
@@ -247,6 +247,7 @@ describe('lockstep release plan (#345)', () => {
       for (const { name, publishable } of workspacePackages) {
         if (!publishable) expect(plan.get(name)?.after, name).toBe('0.0.0')
       }
+      expect(plan.get('@ghostvue/vue')?.changelog).toContain('Vue-only change.')
     } finally {
       await rm(source, { recursive: true, force: true })
       await rm(scratch, { recursive: true, force: true })
@@ -255,6 +256,76 @@ describe('lockstep release plan (#345)', () => {
 })
 
 describe('release dry-run CLI', () => {
+  it('relays the planning process output and preserves its nonzero status', async () => {
+    // A copied CLI can reach real Changesets through the enclosing install
+    // without modifying source packages or building the production workspace.
+    const fixture = await mkdtemp(join(root, 'node_modules', 'release-cli-'))
+    try {
+      await cp(workspace, fixture, {
+        recursive: true,
+        filter: (path) => basename(path) !== 'node_modules',
+      })
+      await writeJson(join(fixture, 'package.json'), {
+        name: 'fixture-root',
+        version: '0.0.0',
+        private: true,
+        type: 'module',
+      })
+      await mkdir(join(fixture, 'scripts', 'lib'), { recursive: true })
+      for (const path of [
+        'scripts/release-dry-run.mjs',
+        'scripts/lib/release-dry-run.js',
+        'scripts/lib/package-manager.js',
+      ]) {
+        await cp(join(root, path), join(fixture, path))
+      }
+      await writeFile(
+        join(fixture, 'scripts', 'workspace-packages.mjs'),
+        `export const publishableWorkspacePackages = ${JSON.stringify(packages)}\n`,
+      )
+      for (const { directory } of packages) {
+        await writeFile(
+          join(fixture, 'packages', directory, 'dist', 'index.d.ts'),
+          'export {}\n',
+        )
+      }
+      const changelog = join(fixture, '.changeset', 'fail-changelog.mjs')
+      await writeFile(
+        changelog,
+        [
+          "import { writeSync } from 'node:fs'",
+          "writeSync(1, 'planning stdout diagnostic\\n')",
+          "writeSync(2, 'planning stderr diagnostic\\n')",
+          'process.exit(17)',
+        ].join('\n'),
+      )
+      const configPath = join(fixture, '.changeset', 'config.json')
+      const config = JSON.parse(await readFile(configPath, 'utf8')) as Record<
+        string,
+        unknown
+      >
+      await writeJson(configPath, {
+        ...config,
+        changelog: pathToFileURL(changelog).href,
+      })
+
+      const result = spawnSync(
+        process.execPath,
+        ['scripts/release-dry-run.mjs', '--dry-run'],
+        {
+          cwd: fixture,
+          encoding: 'utf8',
+        },
+      )
+      expect(result.status).toBe(17)
+      expect(result.stdout).toContain('planning stdout diagnostic')
+      expect(result.stderr).toContain('Changesets version planning failed.')
+      expect(result.stderr).toContain('planning stderr diagnostic')
+    } finally {
+      await rm(fixture, { recursive: true, force: true })
+    }
+  }, 120_000)
+
   it.each([[[]], [['--publish']], [['--dry-run', '--no-dry-run']]])(
     'exits 2 without doing work for %j',
     (args) => {
