@@ -1,5 +1,50 @@
 # @ghostvue/nuxt
 
+## 0.2.0
+
+### Patch Changes
+
+- 5a5aed9: Overlays can now animate out. New `GhostPresence` and `useGhostPresence` keep a closing surface mounted with `data-state="closed"` only while its own CSS transition or animation runs, then unmount it. `GhostDialog`, `GhostDrawer`, `GhostCommandPalette`, `GhostPopover`, `GhostHoverCard`, and `GhostDatePicker` use it with no new props: `update:open`, trigger `aria-expanded`, focus return, `Escape` layering, scroll lock, and background `inert` still change the moment an overlay closes, and the departing surface is `inert` with `pointer-events: none`. Reopening mid-exit reuses the same element. Without exit CSS, overlays unmount in the same frame as before.
+
+  Content and overlay parts of these hosts now report `data-state="closed"` while exiting (previously they only ever rendered `data-state="open"`), and their exposed `element` stays set until the node unmounts.
+
+  `@ghostvue/themes` adds exit recipes for those surfaces and the Dialog, Drawer, and CommandPalette backdrops: a fade with the entry's travel reversed over `--ghost-motion-exit-duration`, or a fade only under reduced motion. Dialog and CommandPalette backdrops also fade in. Dialog and Drawer geometry and forced-colors rules no longer require `[data-state='open']`. Themed overlays now stay in the DOM for about 120ms after closing, so tests that expect them gone immediately should wait for removal.
+
+  New development warning `GHOST014` reports a multi-root `GhostPresence` slot that never bound `setElement`.
+
+- Updated dependencies [1324857]
+- Updated dependencies [c2ff9c2]
+- Updated dependencies [63c6d86]
+- Updated dependencies [6456661]
+- Updated dependencies [c63797d]
+- Updated dependencies [5d9acb9]
+- Updated dependencies [164a60b]
+- Updated dependencies [7f47074]
+- Updated dependencies [b27391e]
+- Updated dependencies [62044e2]
+- Updated dependencies [3581e10]
+- Updated dependencies [5a5aed9]
+- Updated dependencies [997f5fd]
+- Updated dependencies [ad7283f]
+- Updated dependencies [5cec06b]
+- Updated dependencies [60f5bb8]
+- Updated dependencies [57282cc]
+- Updated dependencies [ebbc637]
+- Updated dependencies [42a33c9]
+- Updated dependencies [739fbf3]
+- Updated dependencies [38620ff]
+- Updated dependencies [7755938]
+- Updated dependencies [c7a8069]
+- Updated dependencies [a695cfe]
+- Updated dependencies [a20c75b]
+- Updated dependencies [5b278a2]
+- Updated dependencies [e7e9625]
+- Updated dependencies [79dc85e]
+- Updated dependencies [7e3604b]
+- Updated dependencies [f1cf6f5]
+  - @ghostvue/vue@0.2.0
+  - @ghostvue/themes@0.2.0
+
 ## 0.1.0
 
 ### Minor Changes
