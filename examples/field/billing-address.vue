@@ -98,7 +98,7 @@ function save(event: SubmitEvent) {
             />
           </GhostFieldControl>
         </GhostField>
-        <GhostField :id="cityId" :invalid="cityError">
+        <GhostField :id="cityId ?? `${base}-city`" :invalid="cityError">
           <GhostFieldLabel>City</GhostFieldLabel>
           <p :id="`${base}-city-hint`">Use the postal city name.</p>
           <GhostFieldControl v-slot="field">
