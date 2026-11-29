@@ -210,31 +210,110 @@ test.describe('docs landing page', () => {
     })
   })
 
-  test('headless and themed stages swap together', async ({ page }) => {
+  for (const viewport of [{ width: 390, height: 844 }, DESKTOP]) {
+    for (const appearance of ['light', 'dark'] as const) {
+      test(`themed comparison comes first at ${String(viewport.width)}px in ${appearance}`, async ({
+        page,
+      }) => {
+        await page.setViewportSize(viewport)
+        await page.emulateMedia({ reducedMotion: 'reduce' })
+        await page.addInitScript((mode) => {
+          localStorage.setItem('vitepress-theme-appearance', mode)
+        }, appearance)
+
+        await withLanding(page, async () => {
+          await expect(page.locator('html')).toHaveAttribute(
+            'data-ghost-mode',
+            appearance,
+          )
+          const layers = page.locator('#layers')
+          const themed = layers.locator('[data-landing-layer="themed"]')
+          const headless = layers.locator('[data-landing-layer="headless"]')
+          const tablists = layers.getByRole('tablist')
+          await expect(tablists).toHaveCount(2)
+          await expect(tablists.first()).toHaveAccessibleName('Project')
+          await expect(tablists.last()).toHaveAccessibleName('Account settings')
+
+          await expect
+            .poll(async () => {
+              const first = await themed.boundingBox()
+              const second = await headless.boundingBox()
+              if (!first || !second) return false
+              return viewport.width === DESKTOP.width
+                ? first.x + first.width <= second.x
+                : first.y + first.height <= second.y
+            })
+            .toBe(true)
+
+          await layers
+            .getByRole('button', { name: 'Tabs', exact: true })
+            .focus()
+          await page.keyboard.press('Tab')
+          await expect(
+            themed.getByRole('tab', { name: 'Overview' }),
+          ).toBeFocused()
+        })
+      })
+    }
+  }
+
+  test('the comparison picker changes both examples and imports by keyboard', async ({
+    page,
+  }) => {
     await withLanding(page, async () => {
       const layers = page.locator('#layers')
       await layers.scrollIntoViewIfNeeded()
       const headless = layers.locator('[data-landing-layer="headless"]')
       const themed = layers.locator('[data-landing-layer="themed"]')
-      await expect(headless.getByRole('tablist')).toBeVisible()
-      await expect(themed.getByRole('tablist')).toBeVisible()
 
-      // GhostSegmentedControl is a toggle-button group, not a radio group.
       const picker = layers.getByRole('group', {
         name: 'Component to compare',
       })
+      const tabsOption = picker.getByRole('button', { name: 'Tabs' })
       const switchOption = picker.getByRole('button', { name: 'Switch' })
-      await switchOption.click()
-      await expect(switchOption).toHaveAttribute('aria-pressed', 'true')
 
-      await expect(headless.getByRole('switch')).toHaveCount(1)
-      await expect(themed.getByRole('switch').first()).toBeVisible()
-      await expect(headless).toContainText(
-        "import { GhostSwitch } from '@ghostvue/vue'",
-      )
+      await tabsOption.focus()
+      await page.keyboard.press('ArrowRight')
+      await expect(switchOption).toBeFocused()
+      await expect(tabsOption).toHaveAttribute('aria-pressed', 'true')
+      await page.keyboard.press('Space')
+      await expect(switchOption).toHaveAttribute('aria-pressed', 'true')
       await expect(themed).toContainText(
         "import { GhostSwitch } from '@ghostvue/themes'",
       )
+      await expect(headless).toContainText(
+        "import { GhostSwitch } from '@ghostvue/vue'",
+      )
+
+      await page.keyboard.press('Tab')
+      await expect(
+        themed.getByRole('switch', { name: 'Dark mode' }),
+      ).toBeFocused()
+      await page.keyboard.press('Tab')
+      await expect(
+        themed.getByRole('switch', { name: 'Danger alerts' }),
+      ).toBeFocused()
+      await page.keyboard.press('Tab')
+      await expect(headless.getByRole('switch')).toBeFocused()
+
+      await switchOption.focus()
+      for (const [key, label] of [
+        ['ArrowRight', 'Checkbox'],
+        ['End', 'Button'],
+        ['Home', 'Tabs'],
+      ] as const) {
+        await page.keyboard.press(key)
+        const option = picker.getByRole('button', { name: label, exact: true })
+        await expect(option).toBeFocused()
+        await page.keyboard.press('Enter')
+        await expect(option).toHaveAttribute('aria-pressed', 'true')
+        await expect(themed).toContainText(
+          `import { Ghost${label} } from '@ghostvue/themes'`,
+        )
+        await expect(headless).toContainText(
+          `import { Ghost${label} } from '@ghostvue/vue'`,
+        )
+      }
     })
   })
 
@@ -429,6 +508,9 @@ test.describe('docs landing page', () => {
       await vibrant.click()
       await expect(vibrant).toHaveAttribute('aria-pressed', 'true')
       await expect(root).toHaveAttribute('data-ghost-theme', 'vibrant')
+      await expect(
+        page.locator('#layers [data-landing-layer="themed"]'),
+      ).toContainText('@ghostvue/themes · vibrant')
       // The nav switcher reads the same state.
       await expect(
         page.getByTestId('docs-theme-vibrant').first(),

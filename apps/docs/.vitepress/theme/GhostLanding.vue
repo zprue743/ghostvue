@@ -72,7 +72,7 @@ const heroCluster = [
   { id: 'kbd/command-shortcuts', reveal: 'right' },
 ].map((entry) => ({ ...entry, demo: liveExample(entry.id) }))
 
-/* Headless or themed: the same component from each package. */
+/* Themed and headless examples of the same component. */
 const layerPairs = [
   { id: 'tabs', label: 'Tabs', component: 'GhostTabs' },
   { id: 'switch', label: 'Switch', component: 'GhostSwitch' },
@@ -286,7 +286,7 @@ onUnmounted(() => {
         </div>
       </section>
 
-      <!-- 2. Headless or themed -->
+      <!-- 2. Themed and headless -->
       <section
         id="layers"
         class="ghost-landing__section ghost-landing__section--layers"
@@ -296,13 +296,14 @@ onUnmounted(() => {
         <div class="ghost-landing__inner">
           <header class="ghost-landing__header" data-reveal="rise">
             <p class="ghost-landing__eyebrow">Two layers, one API</p>
-            <h2 id="landing-layers-title">Adopt headless or themed</h2>
+            <h2 id="landing-layers-title">
+              Compare themed and headless components
+            </h2>
             <p>
-              Both packages export the same component names and the same
-              accessibility behavior. Bring your own design system with
-              <code>@ghostvue/vue</code>, or start styled with
-              <code>@ghostvue/themes</code> and switch layers one component at a
-              time.
+              Start styled with <code>@ghostvue/themes</code> or bring your own
+              design system with <code>@ghostvue/vue</code>. Both packages share
+              component names and accessibility behavior, so you can switch
+              layers one component at a time.
             </p>
             <GhostSegmentedControl
               v-model="layerId"
@@ -323,6 +324,29 @@ onUnmounted(() => {
             <GhostCard
               class="ghost-landing__layer"
               data-reveal="left"
+              data-landing-layer="themed"
+            >
+              <template #header>
+                <div class="ghost-landing__layer-header">
+                  <span class="ghost-landing__layer-title">Themed wrapper</span>
+                  <GhostBadge variant="soft" tone="accent">
+                    @ghostvue/themes · {{ themeName }}
+                  </GhostBadge>
+                </div>
+              </template>
+              <div class="ghost-landing__stage ghost-example__preview">
+                <component :is="activeLayer.themed" :key="activeLayer.id" />
+              </div>
+              <template #footer>
+                <code class="ghost-landing__import">
+                  import { {{ activeLayer.component }} } from '@ghostvue/themes'
+                </code>
+              </template>
+            </GhostCard>
+
+            <GhostCard
+              class="ghost-landing__layer"
+              data-reveal="right"
               data-landing-layer="headless"
             >
               <template #header>
@@ -341,29 +365,6 @@ onUnmounted(() => {
               <template #footer>
                 <code class="ghost-landing__import">
                   import { {{ activeLayer.component }} } from '@ghostvue/vue'
-                </code>
-              </template>
-            </GhostCard>
-
-            <GhostCard
-              class="ghost-landing__layer"
-              data-reveal="right"
-              data-landing-layer="themed"
-            >
-              <template #header>
-                <div class="ghost-landing__layer-header">
-                  <span class="ghost-landing__layer-title">Themed wrapper</span>
-                  <GhostBadge variant="soft" tone="accent">
-                    @ghostvue/themes · {{ themeName }}
-                  </GhostBadge>
-                </div>
-              </template>
-              <div class="ghost-landing__stage ghost-example__preview">
-                <component :is="activeLayer.themed" :key="activeLayer.id" />
-              </div>
-              <template #footer>
-                <code class="ghost-landing__import">
-                  import { {{ activeLayer.component }} } from '@ghostvue/themes'
                 </code>
               </template>
             </GhostCard>

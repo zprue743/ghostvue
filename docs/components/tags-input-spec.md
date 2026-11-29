@@ -9,7 +9,9 @@ packages:
 specStatus: approved
 approval:
   evidence: 'Zac approved the GhostTagsInput design at 4bfa587a621d63bd0533f3be6c627675bf884d5f in https://github.com/zprue743/ghostvue/pull/550#issuecomment-7250732253.'
-manifests: []
+manifests:
+  - packages/vue/manifests/ghost-tags-input.manifest.json
+  - packages/themes/manifests/ghost-tags-input.manifest.json
 sections:
   purpose:
     applicable: true

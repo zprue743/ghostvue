@@ -69,6 +69,12 @@ until commit.
 - **Non-standard notations**: `compact`, `scientific`, and `engineering`
   notations are outside the editing contract and are not parsed.
 
+To show a unit with the value, such as "30 seconds", use
+`{ style: 'unit', unit: 'second', unitDisplay: 'long' }` rather than placing
+text beside the control. The formatted unit then appears in the field and in
+`aria-valuetext`. The [input group recipe](./input.md#add-a-unit-icon-or-clear-button)
+is for text inputs, not for `GhostNumberInput`.
+
 ## Bounds and clamping
 
 <GhostExample id="number-input/bounds" />
