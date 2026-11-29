@@ -90,6 +90,9 @@ Evidence lands in `reports/release-dry-run/` (ignored by git): `summary.json`,
 changelog previews. `pnpm release:dry-run --verify-evidence <dir>` re-checks a
 copy of that evidence.
 
+If Changesets fails during version planning, the dry run prints its stdout
+and stderr and returns its nonzero exit status.
+
 Packed-export quality is not duplicated here: run `pnpm published-exports`,
 `pnpm exports:check` (publint, attw, packed define smoke), `pnpm mcp:packed`
 (`@ghostvue/mcp` contents, 18 MiB installed-size gate, and stdio smoke that

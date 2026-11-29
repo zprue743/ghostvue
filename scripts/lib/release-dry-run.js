@@ -23,7 +23,7 @@
  * pending Changesets there, or use the committed release plan after versioning.
  */
 import { createHash } from 'node:crypto'
-import { execFileSync } from 'node:child_process'
+import { execFileSync, spawnSync } from 'node:child_process'
 import {
   cp,
   mkdir,
@@ -37,7 +37,7 @@ import {
 import { createRequire } from 'node:module'
 import { tmpdir } from 'node:os'
 import { join, relative, resolve } from 'node:path'
-import { fileURLToPath } from 'node:url'
+import { fileURLToPath, pathToFileURL } from 'node:url'
 
 import { execPackageManagerSync } from './package-manager.js'
 
@@ -60,6 +60,18 @@ export class ReleaseSafetyError extends Error {
   constructor(message) {
     super(`REFUSING TO PUBLISH: ${message}`)
     this.name = 'ReleaseSafetyError'
+  }
+}
+
+export class ReleasePlanningError extends Error {
+  /** @param {{ status: number | null, stdout: string | null, stderr: string | null, error?: Error }} result */
+  constructor({ status, stdout, stderr, error }) {
+    const message = 'Changesets version planning failed.'
+    super(error ? `${message} ${error.message}` : message, { cause: error })
+    this.name = 'ReleasePlanningError'
+    this.status = status || 1
+    this.stdout = stdout ?? ''
+    this.stderr = stderr ?? ''
   }
 }
 
@@ -440,17 +452,24 @@ export async function planReleaseVersions(root, scratch) {
     const configPath = join(scratch, '.changeset', 'config.json')
     const config = JSON.parse(await readFile(configPath, 'utf8'))
     if (config.changelog === '@changesets/cli/changelog') {
-      config.changelog = require.resolve('@changesets/cli/changelog')
+      // Changesets imports the generator as ESM. A Windows drive letter in
+      // a raw absolute path is parsed as a URL scheme by Node's loader.
+      config.changelog = pathToFileURL(
+        require.resolve('@changesets/cli/changelog'),
+      ).href
     }
     config.commit = false
     await writeFile(configPath, `${JSON.stringify(config, null, 2)}\n`)
 
     const changesetBin = require.resolve('@changesets/cli/bin.js')
-    execFileSync(process.execPath, [changesetBin, 'version'], {
+    const result = spawnSync(process.execPath, [changesetBin, 'version'], {
       cwd: scratch,
-      stdio: 'pipe',
+      encoding: 'utf8',
+      stdio: ['ignore', 'pipe', 'pipe'],
       env: { ...process.env, CI: 'true' },
     })
+    if (result.error || result.status !== 0)
+      throw new ReleasePlanningError(result)
   }
 
   /** @type {Map<string, { directory: string, before: string, after: string, changelog: string | null }>} */

@@ -15,6 +15,7 @@ import { join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 import {
+  ReleasePlanningError,
   ReleaseSafetyError,
   parseReleaseDryRunArgs,
   runReleaseDryRun,
@@ -71,5 +72,11 @@ try {
   }
 } catch (error) {
   console.error(error instanceof Error ? error.message : error)
-  process.exit(error instanceof ReleaseSafetyError ? 2 : 1)
+  if (error instanceof ReleasePlanningError) {
+    process.stdout.write(error.stdout)
+    process.stderr.write(error.stderr)
+    process.exitCode = error.status
+  } else {
+    process.exitCode = error instanceof ReleaseSafetyError ? 2 : 1
+  }
 }
