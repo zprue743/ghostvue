@@ -106,14 +106,14 @@ function run(root: string, args: string[], extraEnv?: Record<string, string>) {
   const env = { ...process.env, ...extraEnv }
   delete env.NODE_ENV
   try {
-    // Full-repo verify in a copied workspace grows with every package and test:
-    // under coverage on CI runners it now passes eight minutes once @ghostvue/nuxt
-    // joined the workspace. Stay inside the 15-minute verify-integration job limit.
+    // Full verify in the copied workspace competes with the other integration
+    // tests on CI. Leave time for fixture setup and cleanup within the test's
+    // deadline and the 20-minute verify-integration job for full scaffold runs.
     execPackageManagerSync('pnpm', args, {
       cwd: root,
       env,
       stdio: 'pipe',
-      timeout: 720_000,
+      timeout: 1_080_000,
     })
   } catch (error) {
     if (error instanceof Error && 'stdout' in error && 'stderr' in error) {
@@ -193,6 +193,21 @@ describe('component scaffolding', () => {
         expect(relative(root, join(root, path)).replaceAll('\\', '/')).toBe(
           path,
         )
+      const exampleId = 'scaffold-probe/basic'
+      const examplePath = join(root, `examples/${exampleId}.vue`)
+      const example = await readFile(examplePath, 'utf8')
+      expect(example).toContain(
+        "import { GhostScaffoldProbe } from '@ghostvue/themes'",
+      )
+      expect(
+        await readFile(join(root, 'docs/components/scaffold-probe.md'), 'utf8'),
+      ).toContain(`<GhostExample id="${exampleId}" />`)
+      expect(
+        await readFile(
+          join(root, 'docs/components/scaffold-probe-spec.md'),
+          'utf8',
+        ),
+      ).toContain('specStatus: draft')
       expect(result.created).toContain(
         'tests/integration/ghost-scaffold-probe-themed.test.ts',
       )
@@ -214,6 +229,10 @@ describe('component scaffolding', () => {
             description: 'Root element after mount; null before mount.',
           },
         ])
+        expect(manifest).toHaveProperty(
+          'examples',
+          pkg === 'themes' ? [exampleId] : [],
+        )
       }
       const familyRegistry: unknown = JSON.parse(
         await readFile(
@@ -228,17 +247,27 @@ describe('component scaffolding', () => {
           sidebarLabel: 'Scaffold Probe',
           specLink: '/specs/scaffold-probe',
         },
-        examples: [{ id: 'scaffold-probe/basic' }],
+        examples: [{ id: exampleId, layer: 'themed' }],
       })
       expect(result.updated).toContain('scripts/bundle-size-budgets.json')
       const budgets: unknown = JSON.parse(
         await readFile(join(root, 'scripts/bundle-size-budgets.json'), 'utf8'),
       )
+      if (
+        !budgets ||
+        typeof budgets !== 'object' ||
+        !('@ghostvue/themes/default.css' in budgets) ||
+        typeof budgets['@ghostvue/themes/default.css'] !== 'number'
+      ) {
+        throw new Error('Expected a default theme stylesheet budget')
+      }
       expect(budgets).toMatchObject({
         '@ghostvue/vue:GhostScaffoldProbe': 2000,
-        '@ghostvue/themes:GhostScaffoldProbe': 2000,
+        '@ghostvue/themes:GhostScaffoldProbe':
+          budgets['@ghostvue/themes/default.css'] + 2000,
+        '@ghostvue/themes/recipes/scaffold-probe.css': 300,
       })
-      run(root, ['registries:write'])
+      run(root, ['registries'])
       if (process.env.RUN_FULL_SCAFFOLD_VERIFY === '1') {
         run(root, ['verify'])
       } else {
@@ -307,11 +336,12 @@ describe('component scaffolding', () => {
       await expect(
         scaffoldComponent(root, 'GhostScaffoldProbe'),
       ).rejects.toThrow('Refusing to overwrite')
+      expect(await readFile(examplePath, 'utf8')).toBe(example)
       await expect(scaffoldComponent(root, 'Button')).rejects.toThrow(
         'Refusing to overwrite',
       )
     } finally {
       await rm(root, { recursive: true, force: true })
     }
-  }, 720_000)
+  }, 1_140_000)
 })

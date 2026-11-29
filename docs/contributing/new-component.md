@@ -14,18 +14,21 @@ The scaffold creates:
   `--ghost-*` tokens, plus a themed ref test. Both exports expose the content
   root as `element`; the themed wrapper forwards the headless ref contract.
   The root exposes `data-part="root"` and `data-ghost-switch` hooks.
-- Vue and themed manifests, a docs page and draft specification, and
-  `examples/switch/basic.vue` registered in `examples/registry.ts`.
+- Vue and themed manifests, a docs page and draft specification, and a lead
+  example at `examples/switch/basic.vue`. The sample imports
+  `@ghostvue/themes`, belongs to the themed manifest, and appears in the
+  generated docs page and playground as a themed example.
 - A runnable Playwright/Axe smoke test at `tests/e2e/ghost-switch.spec.ts`.
 
-It adds `packages/vue/registry/<slug>.registry.json`, updates
+It registers the example in `packages/vue/registry/<slug>.registry.json`, updates
 `registry/primitives.registry.json`, and runs `pnpm registries:write` so public
 barrels, examples, and docs sidebar slices regenerate locally (gitignored
-`.registries/` output). It also seeds provisional 2 kB gzip budgets for the
-new component's `@ghostvue/vue` and `@ghostvue/themes` imports in
-`scripts/bundle-size-budgets.json`, so `pnpm size` passes. Replace them with
-measured budgets (`pnpm build && pnpm size:write`) once the implementation lands;
-see the [performance standard](../standards/performance.md#bundle-size-and-tree-shaking-budgets).
+`.registries/` output). It also seeds provisional gzip budgets in
+`scripts/bundle-size-budgets.json`: 2 kB for the headless import, 2 kB plus the
+default stylesheet budget for the themed import, and 300 bytes for the
+standalone recipe. Run `pnpm build` and `pnpm size:write` to replace those with
+measured budgets once the implementation lands. See the
+[performance standard](../standards/performance.md#bundle-size-and-tree-shaking-budgets).
 Vue refs and composables stay in `vue`; a neutral scaffold has no useful
 framework-independent behavior to put in `core` or `shared`.
 
