@@ -87,6 +87,46 @@ async function currentRailIds(page: Page): Promise<string[]> {
     )
 }
 
+interface LandingSectionLog {
+  numbers: string[]
+  links: string[]
+}
+
+/** In the page: records each change of section number and current rail link. */
+function trackLandingSections(): void {
+  const log: LandingSectionLog = { numbers: [], links: [] }
+  Object.assign(window, { __landingSections: log })
+  const push = (list: string[], value: string | null | undefined): void => {
+    if (value && list.at(-1) !== value) list.push(value)
+  }
+  const record = (): void => {
+    push(
+      log.numbers,
+      document
+        .querySelector('[data-testid="landing-section-number"]')
+        ?.getAttribute('data-value'),
+    )
+    push(
+      log.links,
+      document
+        .querySelector('.ghost-landing-rail [aria-current]')
+        ?.getAttribute('href'),
+    )
+  }
+  record()
+  new MutationObserver(record).observe(document.body, {
+    attributes: true,
+    attributeFilter: ['data-value', 'aria-current'],
+    subtree: true,
+  })
+}
+
+/** In the page: returns the values recorded so far. */
+function readLandingSections(): LandingSectionLog {
+  return (window as unknown as { __landingSections: LandingSectionLog })
+    .__landingSections
+}
+
 test.describe('docs landing page', () => {
   test('home GhostLanding passes axe', async ({ page }) => {
     await page.setViewportSize(DESKTOP)
@@ -1004,6 +1044,36 @@ test.describe('docs landing page', () => {
         await expect(number).not.toHaveAttribute('data-flip')
         await scrollSection(page, 'hero', 'start')
         await expect(number).toHaveAttribute('data-flip', 'backward')
+      })
+    })
+
+    test('a rail click flips straight to its section in both directions', async ({
+      page,
+    }) => {
+      await page.emulateMedia({ reducedMotion: 'no-preference' })
+      await withLanding(page, async () => {
+        const number = sectionNumber(page)
+        await expect(number).toHaveAttribute('data-value', '01')
+        await page.evaluate(trackLandingSections)
+
+        await railLink(page, 'get-started').click()
+        await expect(page.locator('#get-started')).toBeInViewport()
+        await expect(number).toHaveAttribute('data-value', '07')
+        await expect(number).not.toHaveAttribute('data-flip')
+        // The smooth scroll passes five sections without showing any of them.
+        expect(await page.evaluate(readLandingSections)).toEqual({
+          numbers: ['01', '07'],
+          links: ['#hero', '#get-started'],
+        })
+
+        await railLink(page, 'hero').click()
+        await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0)
+        await expect(number).toHaveAttribute('data-value', '01')
+        await expect(number).not.toHaveAttribute('data-flip')
+        expect(await page.evaluate(readLandingSections)).toEqual({
+          numbers: ['01', '07', '01'],
+          links: ['#hero', '#get-started', '#hero'],
+        })
       })
     })
 
