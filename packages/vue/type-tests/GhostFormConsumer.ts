@@ -7,6 +7,8 @@ import {
   type UseGhostFormReturn,
 } from '../src'
 
+import { markUsed } from './mark-used'
+
 // eslint-disable-next-line @typescript-eslint/no-unused-vars
 type AssertAssignable<To, From extends To> = true
 
@@ -64,8 +66,8 @@ const form: UseGhostFormReturn<typeof schema, SampleInput> = useGhostForm({
     // @ts-expect-error transformed output.count is number, not string
     // eslint-disable-next-line @typescript-eslint/no-unsafe-call
     output.count.trim()
-    void num
-    void rawCount
+    markUsed(num)
+    markUsed(rawCount)
   },
 })
 
@@ -73,7 +75,7 @@ const e1: string | undefined = form.getFieldError('count')
 const e2: string | undefined = form.getFieldError('nested.tags')
 const e3: string | undefined = form.getFieldError('nested.tags.0')
 const e4: string | undefined = form.getFieldError('nested.tags.0.label')
-void [e1, e2, e3, e4]
+markUsed(e1, e2, e3, e4)
 
 void form.validateField('nested.tags.0.label')
 

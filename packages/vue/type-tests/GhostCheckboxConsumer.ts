@@ -1,5 +1,7 @@
 import type { GhostCheckbox, GhostCheckboxProps } from '../src'
 
+import { markUsed } from './mark-used'
+
 const nativeProps = {
   'aria-describedby': 'tos-help',
   'aria-label': 'Accept terms',
@@ -26,14 +28,14 @@ const uncontrolled = {
 
 const componentProps: InstanceType<typeof GhostCheckbox>['$props'] = nativeProps
 
-void componentProps
-void controlled
-void uncontrolled
+markUsed(componentProps)
+markUsed(controlled)
+markUsed(uncontrolled)
 
 // @ts-expect-error modelValue must be boolean
 const rejectedModelType = { modelValue: 'yes' } satisfies GhostCheckboxProps
 
-void rejectedModelType
+markUsed(rejectedModelType)
 
 // @ts-expect-error checked is owned by the model, not a fallthrough attribute
 const rejectedChecked = { checked: true } satisfies GhostCheckboxProps
@@ -41,5 +43,5 @@ const rejectedChecked = { checked: true } satisfies GhostCheckboxProps
 // @ts-expect-error type is always checkbox and is not a public prop
 const rejectedType = { type: 'text' } satisfies GhostCheckboxProps
 
-void rejectedChecked
-void rejectedType
+markUsed(rejectedChecked)
+markUsed(rejectedType)

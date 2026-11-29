@@ -18,6 +18,8 @@ import {
   type GhostFileUploadValidate,
 } from '../src'
 
+import { markUsed } from './mark-used'
+
 const report = new File(['x'], 'report.pdf', { type: 'application/pdf' })
 
 const validate: GhostFileUploadValidate = (file, { files }) =>
@@ -72,13 +74,13 @@ function useSlot(slot: GhostFileUploadSlotProps) {
   const reasons: GhostFileUploadRejectionReason[] = slot.rejections.map(
     (item) => item.reason,
   )
-  void remaining
-  void reasons
+  markUsed(remaining)
+  markUsed(reasons)
 }
 
 function useDropzoneSlot(slot: GhostFileUploadDropzoneSlotProps) {
   const dragging: boolean = slot.dragging
-  void dragging
+  markUsed(dragging)
 }
 
 function useExposed(
@@ -99,7 +101,7 @@ function useExposed(
     list.element,
     dropzone.element,
   ]
-  void elements
+  markUsed(elements)
 }
 
 const engine = useGhostFileUpload({
@@ -107,24 +109,24 @@ const engine = useGhostFileUpload({
   validate,
   onChange: (files) => {
     const next: File[] = files
-    void next
+    markUsed(next)
   },
   onReject: (rejections) => {
     const first: GhostFileUploadRejection | undefined = rejections[0]
-    void first
+    markUsed(first)
   },
 })
 engine.addFiles(new Set([report]))
 
-void componentProps
-void triggerProps
-void itemProps
-void messages
-void rejection
-void entry
-void useSlot
-void useDropzoneSlot
-void useExposed
+markUsed(componentProps)
+markUsed(triggerProps)
+markUsed(itemProps)
+markUsed(messages)
+markUsed(rejection)
+markUsed(entry)
+markUsed(useSlot)
+markUsed(useDropzoneSlot)
+markUsed(useExposed)
 
 const stringModel = {
   // @ts-expect-error modelValue is File[], not string[]
@@ -147,8 +149,8 @@ const unknownReason: GhostFileUploadRejection = {
 // @ts-expect-error GhostFileUploadItem requires file
 const missingFile: InstanceType<typeof GhostFileUploadItem>['$props'] = {}
 
-void stringModel
-void singleModel
-void booleanValidate
-void unknownReason
-void missingFile
+markUsed(stringModel)
+markUsed(singleModel)
+markUsed(booleanValidate)
+markUsed(unknownReason)
+markUsed(missingFile)

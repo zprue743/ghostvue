@@ -1,4 +1,4 @@
-import { effectScope, ref, type Ref } from 'vue'
+import { effectScope, ref, toValue, type Ref } from 'vue'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type * as Processing from './data-table-processing'
@@ -84,13 +84,13 @@ function counter(table: UseGhostDataTableReturn<Invoice>) {
   return {
     snapshot(): void {
       table.getRowModel()
-      void table.headerSelectionState.value
+      toValue(table.headerSelectionState)
       sortBase = sortPasses.mock.calls.length
       filterBase = filterPasses.mock.calls.length
     },
     passes(): { sort: number; filter: number } {
       table.getRowModel()
-      void table.headerSelectionState.value
+      toValue(table.headerSelectionState)
       table.getSelectedRowModel()
       return {
         sort: sortPasses.mock.calls.length - sortBase,
@@ -221,12 +221,12 @@ describe('useGhostDataTable regression counters: selection and expansion', () =>
     table.toggleRowSelected(first)
     table.getSelectedRowModel()
     table.toggleRowSelected(second, true)
-    void table.headerSelectionState.value
+    toValue(table.headerSelectionState)
     table.toggleRowSelected(first)
     table.toggleRowExpanded(second)
     table.getRowModel()
     table.toggleAllRowsSelected(true)
-    void table.headerSelectionState.value
+    toValue(table.headerSelectionState)
     table.toggleAllRowsSelected(false)
     table.toggleRowSelected(second)
     table.resetRowSelection()

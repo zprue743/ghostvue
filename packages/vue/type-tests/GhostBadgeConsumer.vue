@@ -3,14 +3,16 @@ import { useTemplateRef } from 'vue'
 
 import { GhostBadge, type GhostBadgeExposed } from '../src'
 
+import { markUsed } from './mark-used'
+
 const badge = useTemplateRef<GhostBadgeExposed>('badge')
 
 function handleClick(event: MouseEvent) {
   event.preventDefault()
 }
 
-void badge
-void handleClick
+markUsed(badge)
+markUsed(handleClick)
 </script>
 
 <template>

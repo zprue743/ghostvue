@@ -18,6 +18,7 @@ import type {
   UseGhostComboboxOptions,
 } from './ghost-combobox'
 import { sortByDocumentOrder } from './sort-by-document-order'
+import { trackReactiveReads } from './track-reactive-reads'
 import { useControllableState } from './use-controllable-state'
 import { useGhostId } from './use-ghost-id'
 import { visuallyHiddenStyle } from './use-ghost-visually-hidden'
@@ -407,7 +408,7 @@ export function useGhostCombobox(options: UseGhostComboboxOptions = {}): {
   }
 
   const activeDescendantId = computed(() => {
-    void registryVersion.value
+    trackReactiveReads(registryVersion)
     const active = activeOptionValue.value
     if (!active) {
       return undefined
@@ -598,11 +599,11 @@ export function useGhostCombobox(options: UseGhostComboboxOptions = {}): {
     defaultInputId,
     defaultContentId,
     optionOrder: computed(() => {
-      void registryVersion.value
+      trackReactiveReads(registryVersion)
       return [...toRaw(optionRegistry).keys()]
     }),
     optionCount: computed(() => {
-      void registryVersion.value
+      trackReactiveReads(registryVersion)
       return toRaw(optionRegistry).size
     }),
     registerOption,

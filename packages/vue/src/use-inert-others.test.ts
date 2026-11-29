@@ -3,6 +3,7 @@ import { createSSRApp, defineComponent, h, nextTick, ref } from 'vue'
 import { renderToString } from 'vue/server-renderer'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
+import { trackReactiveReads } from './track-reactive-reads'
 import { useInertOthers, type InertOthersElements } from './use-inert-others'
 
 const attached: ReturnType<typeof mount>[] = []
@@ -207,7 +208,7 @@ describe('useInertOthers', () => {
 
     const wrapper = mountInert(
       () => {
-        void unrelatedTick.value
+        trackReactiveReads(unrelatedTick)
         return [modal]
       },
       () => enabled.value,

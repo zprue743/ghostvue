@@ -46,6 +46,7 @@ function pressKey(
     bubbles: true,
     cancelable: true,
     isComposing: options.isComposing ?? false,
+    // eslint-disable-next-line @typescript-eslint/no-deprecated -- exercises the legacy `keyCode` IME signal; see is-ime-composing.ts.
     keyCode: options.keyCode ?? 0,
   })
   if (options.defaultPrevented) {

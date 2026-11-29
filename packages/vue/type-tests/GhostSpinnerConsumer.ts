@@ -1,5 +1,7 @@
 import type { GhostSpinner, GhostSpinnerProps } from '../src'
 
+import { markUsed } from './mark-used'
+
 const nativeProps = {
   'aria-hidden': true,
   'aria-label': 'Refreshing reports',
@@ -14,4 +16,4 @@ const nativeProps = {
 
 const componentProps: InstanceType<typeof GhostSpinner>['$props'] = nativeProps
 
-void componentProps
+markUsed(componentProps)

@@ -17,6 +17,7 @@ import {
   type GhostComboboxInputExposed,
 } from './ghost-combobox'
 import { isImeComposing } from './is-ime-composing'
+import { trackReactiveReads } from './track-reactive-reads'
 
 defineOptions({ inheritAttrs: false })
 
@@ -81,7 +82,7 @@ onUnmounted(() => {
 })
 
 const displayValue = computed(() => {
-  void context.labelVersion.value
+  trackReactiveReads(context.labelVersion)
   if (
     !context.multiple.value &&
     typeof context.selectedValue.value === 'string'

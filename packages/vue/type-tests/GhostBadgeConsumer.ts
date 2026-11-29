@@ -1,5 +1,7 @@
 import type { GhostBadge, GhostBadgeProps } from '../src'
 
+import { markUsed } from './mark-used'
+
 const nativeProps = {
   class: 'meta',
   id: 'row-status',
@@ -13,4 +15,4 @@ const nativeProps = {
 
 const componentProps: InstanceType<typeof GhostBadge>['$props'] = nativeProps
 
-void componentProps
+markUsed(componentProps)

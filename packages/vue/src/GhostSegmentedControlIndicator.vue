@@ -2,6 +2,7 @@
 import { computed, inject } from 'vue'
 
 import { ghostSegmentedControlContextKey } from './ghost-segmented-control'
+import { trackReactiveReads } from './track-reactive-reads'
 
 const group = inject(ghostSegmentedControlContextKey)
 if (!group) {
@@ -11,7 +12,7 @@ if (!group) {
 }
 
 const indicatorAttrs = computed(() => {
-  void group.registryVersion.value
+  trackReactiveReads(group.registryVersion)
   const visible = group.selectedIndex.value >= 0
   return {
     class: 'ghost-segmented-control-indicator',

@@ -1,5 +1,7 @@
 import type { GhostKbd, GhostKbdProps } from '../src'
 
+import { markUsed } from './mark-used'
+
 const nativeProps = {
   'aria-label': 'Save shortcut',
   class: 'docs-kbd',
@@ -12,4 +14,4 @@ const nativeProps = {
 
 const componentProps: InstanceType<typeof GhostKbd>['$props'] = nativeProps
 
-void componentProps
+markUsed(componentProps)

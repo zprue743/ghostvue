@@ -3,6 +3,8 @@ import { useTemplateRef } from 'vue'
 
 import { GhostButton, type GhostButtonExposed } from '../src'
 
+import { markUsed } from './mark-used'
+
 const button = useTemplateRef<GhostButtonExposed>('button')
 
 function handleClick(event: MouseEvent) {
@@ -13,7 +15,7 @@ function focusButton() {
   button.value?.focus({ preventScroll: true })
 }
 
-void focusButton
+markUsed(focusButton)
 </script>
 
 <template>

@@ -138,6 +138,7 @@ const buttonThemed = {
     },
   ],
 } satisfies DemoPlayground<
+  // eslint-disable-next-line @typescript-eslint/no-generated-empty-object-type -- ESLint types `.vue` imports through the env.d.ts shim; vue-tsc checks the real props.
   DemoPlaygroundProps<typeof ButtonThemedExample, typeof GhostButton>
 >
 
@@ -159,6 +160,7 @@ const buttonActionBar = {
     { kind: 'switch', prop: 'loading', label: 'Publishing', default: false },
   ],
 } satisfies DemoPlayground<
+  // eslint-disable-next-line @typescript-eslint/no-generated-empty-object-type -- ESLint types `.vue` imports through the env.d.ts shim; vue-tsc checks the real props.
   DemoPlaygroundProps<typeof ButtonActionBarExample, typeof GhostButton>
 >
 
@@ -176,6 +178,7 @@ const inputSearch = {
     { kind: 'switch', prop: 'invalid', label: 'Invalid', default: false },
   ],
 } satisfies DemoPlayground<
+  // eslint-disable-next-line @typescript-eslint/no-generated-empty-object-type -- ESLint types `.vue` imports through the env.d.ts shim; vue-tsc checks the real props.
   DemoPlaygroundProps<typeof InputSearchExample, typeof GhostInput>
 >
 

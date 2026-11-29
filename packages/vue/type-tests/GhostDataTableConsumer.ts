@@ -11,6 +11,8 @@ import {
   type UseGhostDataTableServerRequestReturn,
 } from '../src'
 
+import { markUsed } from './mark-used'
+
 interface Invoice {
   id: string
   customer: string
@@ -43,7 +45,7 @@ const table: UseGhostDataTableReturn<Invoice> = useGhostDataTable({
   getRowId: (row) => row.id,
   onStateChange: (payload: DataTableStateChangePayload) => {
     const id: number = payload.requestId
-    void id
+    markUsed(id)
   },
 })
 
@@ -96,13 +98,13 @@ useGhostDataTable({
   onStateChange: ({ requestId }) => {
     serverRequest.begin(requestId)
     const current: boolean = serverRequest.isLatest(requestId)
-    void current
+    markUsed(current)
   },
 })
 // @ts-expect-error requestId is the numeric id from stateChange, not a string
 serverRequest.begin('request-1')
 
-void badColumn
-void typedValue
-void firstRow
-void firstId
+markUsed(badColumn)
+markUsed(typedValue)
+markUsed(firstRow)
+markUsed(firstId)

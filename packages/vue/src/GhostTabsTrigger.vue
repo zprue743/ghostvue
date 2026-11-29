@@ -14,6 +14,7 @@ import {
   type GhostTabsTriggerElement,
   type GhostTabsTriggerExposed,
 } from './ghost-tabs'
+import { trackReactiveReads } from './track-reactive-reads'
 import { useGhostId } from './use-ghost-id'
 
 defineOptions({
@@ -57,7 +58,7 @@ const triggerId = computed(() => {
 })
 
 const panelId = computed(() => {
-  void tabsContext.registryVersion.value
+  trackReactiveReads(tabsContext.registryVersion)
   return tabsContext.getPanelId(props.value)
 })
 

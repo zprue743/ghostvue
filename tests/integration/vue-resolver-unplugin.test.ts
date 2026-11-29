@@ -70,7 +70,7 @@ describe('GhostVueResolver with unplugin-vue-components', () => {
           formats: ['es'],
           fileName: 'consumer',
         },
-        rollupOptions: { external: ['vue', '@ghostvue/vue'] },
+        rolldownOptions: { external: ['vue', '@ghostvue/vue'] },
       },
     })
     bundlePath = join(workDir, 'dist/consumer.js')

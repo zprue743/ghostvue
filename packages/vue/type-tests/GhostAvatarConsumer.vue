@@ -3,9 +3,11 @@ import { useTemplateRef } from 'vue'
 
 import { GhostAvatar, type GhostAvatarExposed } from '../src'
 
+import { markUsed } from './mark-used'
+
 const avatar = useTemplateRef<GhostAvatarExposed>('avatar')
 
-void avatar
+markUsed(avatar)
 </script>
 
 <template>

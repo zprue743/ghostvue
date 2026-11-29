@@ -8,6 +8,7 @@ import {
   type GhostRadioGroupExposed,
   type GhostRadioGroupOrientation,
 } from './ghost-radio-group'
+import { trackReactiveReads } from './track-reactive-reads'
 import { useGhostId } from './use-ghost-id'
 import { useGhostRadioGroup } from './use-ghost-radio-group'
 
@@ -134,7 +135,7 @@ const rootBindings = computed(() => {
 })
 
 function focusedItemInput(): HTMLInputElement | null {
-  void group.registryVersion.value
+  trackReactiveReads(group.registryVersion)
   const selected = group.selectedValue.value
   const root = rootRef.value
   if (!root) {

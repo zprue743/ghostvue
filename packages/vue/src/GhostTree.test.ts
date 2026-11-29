@@ -544,6 +544,7 @@ describe('GhostTree keyboard navigation', () => {
       { ctrlKey: true },
       { metaKey: true },
       { isComposing: true },
+      // eslint-disable-next-line @typescript-eslint/no-deprecated -- exercises the legacy `keyCode` IME signal; see is-ime-composing.ts.
       { keyCode: 229 },
     ] satisfies KeyboardEventInit[]) {
       const event = await pressActive('ArrowDown', init)

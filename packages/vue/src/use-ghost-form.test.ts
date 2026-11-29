@@ -653,14 +653,11 @@ describe('useGhostForm', () => {
   })
 
   it('passes schemaOptions verbatim and supports clearErrors, setFieldErrors, and setFormErrors', async () => {
-    const validateSpy = vi.fn(
-      (raw: unknown, opts?: StandardSchemaV1.Options) => {
-        void opts
-        return {
-          value: raw as { name: string },
-        }
-      },
-    )
+    // Typed with the two-argument `validate` signature so the spy records the
+    // schemaOptions argument the test asserts on.
+    const validateSpy = vi.fn<
+      StandardSchemaV1.Props<{ name: string }>['validate']
+    >((raw) => ({ value: raw as { name: string } }))
     const schema: StandardSchemaV1<{ name: string }> = {
       '~standard': {
         version: 1,

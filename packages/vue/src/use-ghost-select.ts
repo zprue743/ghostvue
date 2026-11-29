@@ -16,6 +16,7 @@ import type {
 } from './ghost-select'
 import { isImeComposing } from './is-ime-composing'
 import { sortByDocumentOrder } from './sort-by-document-order'
+import { trackReactiveReads } from './track-reactive-reads'
 import { useControllableState } from './use-controllable-state'
 import { useGhostId } from './use-ghost-id'
 import { visuallyHiddenStyle } from './use-ghost-visually-hidden'
@@ -200,7 +201,7 @@ export function useGhostSelect(options: UseGhostSelectOptions = {}): {
    * drive these paths. Sorted only when a key or open needs it.
    */
   function enabledOptionsInOrder(): GhostSelectOptionRecord[] {
-    void registryVersion.value
+    trackReactiveReads(registryVersion)
     const enabled = disabled.value
       ? []
       : [...toRaw(optionRegistry).values()].filter((entry) => !entry.disabled)
@@ -386,7 +387,7 @@ export function useGhostSelect(options: UseGhostSelectOptions = {}): {
     invalid,
     placeholder,
     optionOrder: computed(() => {
-      void registryVersion.value
+      trackReactiveReads(registryVersion)
       return [...toRaw(optionRegistry).keys()]
     }),
     registerOption,

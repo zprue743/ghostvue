@@ -1,5 +1,7 @@
 import type { GhostInput, GhostInputProps } from '../src'
 
+import { markUsed } from './mark-used'
+
 const nativeProps = {
   'aria-describedby': 'search-help',
   'aria-label': 'Search reports',
@@ -28,11 +30,11 @@ const uncontrolled = {
 
 const componentProps: InstanceType<typeof GhostInput>['$props'] = nativeProps
 
-void componentProps
-void controlled
-void uncontrolled
+markUsed(componentProps)
+markUsed(controlled)
+markUsed(uncontrolled)
 
 // @ts-expect-error modelValue must be string for text-like inputs
 const rejectedModelType = { modelValue: false } satisfies GhostInputProps
 
-void rejectedModelType
+markUsed(rejectedModelType)

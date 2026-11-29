@@ -3,14 +3,16 @@ import { useTemplateRef } from 'vue'
 
 import { GhostLink, type GhostLinkExposed } from '../src'
 
+import { markUsed } from './mark-used'
+
 const link = useTemplateRef<GhostLinkExposed>('link')
 
 function handleClick(event: MouseEvent) {
   event.preventDefault()
 }
 
-void link
-void handleClick
+markUsed(link)
+markUsed(handleClick)
 </script>
 
 <template>

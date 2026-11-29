@@ -39,8 +39,8 @@ function stubPointerMedia(options: {
     }
   })
   class IdleObserver {
-    observe(target: Element): void {
-      void target
+    observe(): void {
+      return undefined
     }
     disconnect(): void {
       return undefined

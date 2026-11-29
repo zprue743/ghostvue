@@ -1,5 +1,7 @@
 import type { GhostTextarea, GhostTextareaProps } from '../src'
 
+import { markUsed } from './mark-used'
+
 const nativeProps = {
   autocomplete: 'off',
   autofocus: true,
@@ -28,11 +30,11 @@ const uncontrolled = {
 
 const componentProps: InstanceType<typeof GhostTextarea>['$props'] = nativeProps
 
-void componentProps
-void controlled
-void uncontrolled
+markUsed(componentProps)
+markUsed(controlled)
+markUsed(uncontrolled)
 
 // @ts-expect-error modelValue must be string
 const rejectedModelType = { modelValue: 12 } satisfies GhostTextareaProps
 
-void rejectedModelType
+markUsed(rejectedModelType)

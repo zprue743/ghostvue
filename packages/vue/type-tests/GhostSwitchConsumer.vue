@@ -3,6 +3,8 @@ import { ref, useTemplateRef } from 'vue'
 
 import { GhostSwitch, type GhostSwitchExposed } from '../src'
 
+import { markUsed } from './mark-used'
+
 const airplaneMode = ref(false)
 const control = useTemplateRef<GhostSwitchExposed>('control')
 
@@ -14,7 +16,7 @@ function focusSwitch() {
   control.value?.focus({ preventScroll: true })
 }
 
-void focusSwitch
+markUsed(focusSwitch)
 </script>
 
 <template>

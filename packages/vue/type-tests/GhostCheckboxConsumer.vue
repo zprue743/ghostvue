@@ -3,6 +3,8 @@ import { ref, useTemplateRef } from 'vue'
 
 import { GhostCheckbox, type GhostCheckboxExposed } from '../src'
 
+import { markUsed } from './mark-used'
+
 const accepted = ref(false)
 const checkbox = useTemplateRef<GhostCheckboxExposed>('checkbox')
 
@@ -14,7 +16,7 @@ function focusCheckbox() {
   checkbox.value?.focus({ preventScroll: true })
 }
 
-void focusCheckbox
+markUsed(focusCheckbox)
 </script>
 
 <template>

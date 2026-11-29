@@ -21,6 +21,7 @@ import {
   type GhostCheckboxGroupRegisteredMember,
 } from './ghost-checkbox-group'
 import { resolvePopoverHtmlElement } from './ghost-popover'
+import { trackReactiveReads } from './track-reactive-reads'
 import { useGhostCheckboxGroup } from './use-ghost-checkbox-group'
 
 defineOptions({ inheritAttrs: false })
@@ -87,7 +88,7 @@ function compareDomOrder(left: HTMLElement, right: HTMLElement): number {
 }
 
 function getOrderedMemberRecords(): GhostCheckboxGroupRegisteredMember[] {
-  void group.registryVersion.value
+  trackReactiveReads(group.registryVersion)
   const connected: {
     record: GhostCheckboxGroupRegisteredMember
     element: HTMLInputElement

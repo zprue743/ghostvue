@@ -9,19 +9,21 @@ import {
   type GhostTabsSlotProps,
 } from '../src'
 
+import { markUsed } from './mark-used'
+
 const selected = ref('reports')
 
 function handleTabChange(value: string) {
-  void value
+  markUsed(value)
 }
 
 function useSlotProps(props: GhostTabsSlotProps) {
   const current: string | undefined = props.modelValue
-  void current
+  markUsed(current)
 }
 
-void useSlotProps
-void handleTabChange
+markUsed(useSlotProps)
+markUsed(handleTabChange)
 </script>
 
 <template>

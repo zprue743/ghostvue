@@ -1,5 +1,7 @@
 import type { GhostNumberInput, GhostNumberInputProps } from '../src'
 
+import { markUsed } from './mark-used'
+
 const nativeProps = {
   'aria-describedby': 'amount-help',
   'aria-label': 'Line items',
@@ -15,4 +17,4 @@ const nativeProps = {
 const componentProps: InstanceType<typeof GhostNumberInput>['$props'] =
   nativeProps
 
-void componentProps
+markUsed(componentProps)

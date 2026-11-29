@@ -3,6 +3,8 @@ import { ref, useTemplateRef } from 'vue'
 
 import { GhostInput, type GhostInputExposed } from '../src'
 
+import { markUsed } from './mark-used'
+
 const query = ref('reports')
 const field = useTemplateRef<GhostInputExposed>('field')
 
@@ -14,7 +16,7 @@ function focusField() {
   field.value?.focus({ preventScroll: true })
 }
 
-void focusField
+markUsed(focusField)
 </script>
 
 <template>

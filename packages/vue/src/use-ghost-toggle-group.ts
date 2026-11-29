@@ -7,6 +7,7 @@ import type {
   UseGhostToggleGroupOptions,
   UseGhostToggleGroupReturn,
 } from './ghost-toggle-group'
+import { trackReactiveReads } from './track-reactive-reads'
 import { useControllableState } from './use-controllable-state'
 import type { TextDirection } from './use-roving-focus'
 
@@ -85,7 +86,7 @@ export function useGhostToggleGroup(
   }
 
   const tabStopValue = computed((): string | undefined => {
-    void registryVersion.value
+    trackReactiveReads(registryVersion)
     const order = itemOrder.value
     if (type.value === 'single') {
       const selected = modelValue.value

@@ -8,6 +8,8 @@ import {
   type GhostDataTableSlotProps,
 } from '../src'
 
+import { markUsed } from './mark-used'
+
 /*
  * Spec type-test acceptance for `defineDataTableColumns`
  * (docs/components/data-table-spec.md §Types and §Test plan "Type"). Each
@@ -42,9 +44,9 @@ const amountColumn: DataTableColumnDef<Invoice> = columns.accessorKey(
       const fixed: string = value.toFixed(2)
       const viaGetter: string = getValue().toFixed(2)
       // @ts-expect-error `amount` is a number, so `toUpperCase` is not available
-      void value.toUpperCase
+      markUsed(value.toUpperCase)
       // @ts-expect-error the typed getter returns a number too
-      void getValue().toUpperCase
+      markUsed(getValue().toUpperCase)
       return `${fixed} ${viaGetter} ${row.customer} ${String(rowId)}`
     },
   },
@@ -54,7 +56,7 @@ const amountColumn: DataTableColumnDef<Invoice> = columns.accessorKey(
 const customerColumn = columns.accessorKey('customer', {
   cell: ({ value }) => {
     // @ts-expect-error `customer` is a string, so `toFixed` is not available
-    void value.toFixed
+    markUsed(value.toFixed)
     return value.toUpperCase()
   },
 })
@@ -81,9 +83,9 @@ const amountWithTax = columns.accessorFn('amountWithTax', {
   accessorFn: (row) => row.amount * 1.2,
   cell: ({ value, getValue }) => {
     // @ts-expect-error the accessorFn returns a number, so `toUpperCase` is not available
-    void value.toUpperCase
+    markUsed(value.toUpperCase)
     // @ts-expect-error the typed getter returns a number too
-    void getValue().toUpperCase
+    markUsed(getValue().toUpperCase)
     return `${value.toFixed(2)} ${getValue().toFixed(2)}`
   },
 })
@@ -125,14 +127,14 @@ const genericContext: DataTableCellContext<Invoice> = slot.getBodyCellContext(
 )
 const unknownValue: unknown = genericContext.getValue()
 // @ts-expect-error generic slot contexts expose `getValue(): unknown`
-void genericContext.getValue().toFixed
+markUsed(genericContext.getValue().toFixed)
 // @ts-expect-error generic slot contexts have no typed `value`
-void genericContext.value
+markUsed(genericContext.value)
 
 // The returned column's `cell` takes the generic context, so a renderer can
 // invoke any column the same way.
 const rendered = amountColumn.cell?.(genericContext)
 
-void table
-void unknownValue
-void rendered
+markUsed(table)
+markUsed(unknownValue)
+markUsed(rendered)
