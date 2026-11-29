@@ -103,6 +103,44 @@ sample filters a local list of reports and announces the match count:
 
 <GhostExample id="input/search" />
 
+## Add a unit, icon, or clear button
+
+`GhostInput` has no slots. To put content beside it, wrap the themed input from
+`@ghostvue/themes` in a grid of your own, next to `GhostField` and
+`GhostButton`. The input keeps its label, value, validation attributes, ref,
+and form behavior. Nothing new is imported.
+
+<GhostExample id="input/unit-suffix" />
+
+A unit that readers must hear is visible text with its own ID. Put that ID
+first in the input's `aria-describedby`, ahead of the IDs `GhostFieldControl`
+supplies, which it does not merge for you. The unit is not submitted:
+`timeoutSeconds=30` carries it in the field name. A prefix such as `https://`
+works the same way at the start of the grid.
+
+<GhostExample id="input/clearable-search" />
+
+The magnifier is decorative: `aria-hidden="true"` and `focusable="false"`.
+**Clear search** is an icon-only `GhostButton`, which defaults to
+`type="button"`. Activating it never submits the form, and Enter in the field
+submits without clearing. It appears only while there is text and the field
+is editable. Clearing writes `''` to the `v-model` and moves focus to
+the input, and focus also moves there if the button disappears while it has
+focus. The button stays in the Tab order because browsers differ on whether
+Escape clears a search field. Inside the group, the browser's own cancel
+button is hidden so there is one clear control. Columns follow the inline
+direction, so the icon sits at the start and the button at the end in RTL
+too. A [headless version](/reference/vue/ghost-input) uses the same markup
+with styles the example owns.
+
+Use a plain field when the unit fits in the label ("Request timeout
+(seconds)"), when a search needs no clear button, or when the value is a
+bounded or formatted number: use
+[`GhostNumberInput`](./number-input.md#locale-and-format-parsing-contract) with
+`formatOptions` instead of a suffix. Do not wrap the group in a `<label>`, and
+never use a placeholder as a unit or label. See the
+[input group specification](/specs/input-group) for the full contract.
+
 ## Component refs
 
 <GhostExample id="input/ref" />

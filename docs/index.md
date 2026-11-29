@@ -8,12 +8,13 @@ sidebar: false
 Unstyled, accessible Vue 3 primitives in `@ghostvue/vue`. Optional,
 contrast-tested OKLCH themes in `@ghostvue/themes`.
 
-## Adopt headless or themed
+## Compare themed and headless components {#adopt-headless-or-themed}
 
-Start with `@ghostvue/themes` for styled components and `variant`, `tone`, and
-`size` props, or import directly from `@ghostvue/vue` to bring your own design
-system. Both packages export the same component names and accessibility
-behavior, so you can mix or switch layers component by component.
+Start styled with `@ghostvue/themes`, for example
+`import { GhostTabs } from '@ghostvue/themes'`. Bring your own design system
+with `import { GhostTabs } from '@ghostvue/vue'`. Both packages share component
+names and accessibility behavior, so you can switch layers one component at a
+time.
 
 ## Progressive escape hatches
 

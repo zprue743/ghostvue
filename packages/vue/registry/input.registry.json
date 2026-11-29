@@ -59,6 +59,24 @@
       "title": "Search",
       "description": "Controlled type=search filtering a local list of reports.",
       "layer": "themed"
+    },
+    {
+      "id": "input/unit-suffix",
+      "title": "Unit suffix",
+      "description": "A visible unit beside the input, read as the first description and never submitted.",
+      "layer": "themed"
+    },
+    {
+      "id": "input/clearable-search",
+      "title": "Clearable search",
+      "description": "Report search with a decorative icon and a Clear button that returns focus to the field and never submits.",
+      "layer": "themed"
+    },
+    {
+      "id": "input/clearable-search-headless",
+      "title": "Clearable search (headless)",
+      "description": "The same clearable search with headless parts and styles the example owns.",
+      "layer": "headless"
     }
   ]
 }

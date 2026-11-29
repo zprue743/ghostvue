@@ -37,7 +37,7 @@ export function waitForFormResetDeferral(): Promise<void> {
  */
 export function useNativeFormReset(
   getElement: () => (HTMLElement & { form?: HTMLFormElement | null }) | null,
-  apply: () => void,
+  apply: (owner: HTMLFormElement) => void,
 ): void {
   const pendingReconciles = new Set<() => void>()
 
@@ -49,7 +49,7 @@ export function useNativeFormReset(
     if (ownerForm !== target) return
     const cancel = afterNativeFormReset(event, () => {
       pendingReconciles.delete(cancel)
-      apply()
+      apply(target)
     })
     pendingReconciles.add(cancel)
   }
