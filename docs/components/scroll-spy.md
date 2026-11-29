@@ -55,6 +55,12 @@ the other links stay muted.
   container also lands at the end, so the last link is marked. Leave enough
   content after the sections, as the example does, when every jump should mark
   the chosen link.
+- **During a jump.** Activating a link or calling `scrollTo()` marks the chosen
+  section at once and keeps it active while the container scrolls, so sections
+  passed on the way are never marked. Progress and `data-travel` still update.
+  Tracking resumes when the scroll ends, after 200ms without a scroll event
+  where `scrollend` is unsupported, or as soon as the reader starts their own
+  scroll with the wheel, touch, a key, or a pointer press.
 - **Disabled and shared targets.** Disabled links are skipped when choosing the
   active section. If several links share a target, the first enabled link in
   DOM order owns the active state and the section counts once toward progress.

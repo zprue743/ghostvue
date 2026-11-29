@@ -167,6 +167,15 @@ function updateScrollSpyHash(
   window.history.replaceState(window.history.state, '', url)
 }
 
+/**
+ * Where `scrollend` is unsupported, a programmatic scroll counts as finished once
+ * no scroll event has arrived for this long.
+ */
+const NAVIGATION_SETTLE_MS = 200
+
+/** Input that starts a user scroll and so ends a navigation hold. */
+const USER_SCROLL_EVENTS = ['wheel', 'touchstart', 'keydown', 'pointerdown']
+
 function focusScrollSpyTarget(element: HTMLElement): void {
   if (element.tabIndex < 0 && !element.hasAttribute('tabindex')) {
     element.setAttribute('tabindex', '-1')
@@ -197,6 +206,7 @@ export function useGhostScrollSpy(
   let observedElements = new Set<Element>()
   let reducedMotionQuery: MediaQueryList | undefined
   let scrollContainer: Window | HTMLElement | null = null
+  let releaseNavigationHold: (() => void) | undefined
 
   const hasExplicitDefault = computed(
     () => toValue(options.defaultValue) !== undefined,
@@ -342,6 +352,41 @@ export function useGhostScrollSpy(
     return behavior ?? scrollBehavior.value
   }
 
+  /**
+   * Keeps the activated target active while a programmatic scroll travels to
+   * it. Otherwise each section it passes would become active in turn and the
+   * indicator would flicker through them. Progress and travel direction still
+   * update during the hold. Scroll end, scroll idle, or user scroll input
+   * releases it, and a fresh measurement then confirms the final section.
+   */
+  function holdNavigation(container: Window | HTMLElement): void {
+    releaseNavigationHold?.()
+    let idleTimer: ReturnType<typeof setTimeout> | undefined
+    const armIdle = (): void => {
+      clearTimeout(idleTimer)
+      idleTimer = setTimeout(release, NAVIGATION_SETTLE_MS)
+    }
+    const release = (): void => {
+      clearTimeout(idleTimer)
+      container.removeEventListener('scroll', armIdle)
+      container.removeEventListener('scrollend', release)
+      for (const type of USER_SCROLL_EVENTS) {
+        window.removeEventListener(type, release, true)
+      }
+      releaseNavigationHold = undefined
+      scheduleMeasure()
+    }
+    container.addEventListener('scroll', armIdle, { passive: true })
+    container.addEventListener('scrollend', release)
+    // Capture so a handler that stops propagation cannot keep the hold.
+    for (const type of USER_SCROLL_EVENTS) {
+      window.addEventListener(type, release, { capture: true, passive: true })
+    }
+    releaseNavigationHold = release
+    // A scroll that is already at its target emits no scroll events.
+    armIdle()
+  }
+
   function scrollTo(
     rawTargetId: string,
     activationOptions: { behavior?: ScrollBehavior; focus?: boolean } = {},
@@ -360,6 +405,7 @@ export function useGhostScrollSpy(
       element,
       resolveEffectiveBehavior(activationOptions.behavior),
     )
+    holdNavigation(container)
     if (!Object.is(modelValue.value, targetId)) {
       modelValue.value = targetId
     }
@@ -388,6 +434,7 @@ export function useGhostScrollSpy(
       element,
       resolveEffectiveBehavior(undefined),
     )
+    holdNavigation(container)
     updateScrollSpyHash(targetId, historyMode.value)
     if (focusTarget.value) {
       focusScrollSpyTarget(element)
@@ -476,6 +523,10 @@ export function useGhostScrollSpy(
       '--ghost-scroll-spy-section-progress',
       segmentProgress.toFixed(4),
     )
+
+    if (releaseNavigationHold) {
+      return
+    }
 
     let nextActive: string | undefined
     if (measured.length === 0) {
@@ -616,6 +667,7 @@ export function useGhostScrollSpy(
           { childList: true, subtree: true },
         )
         onCleanup(() => {
+          releaseNavigationHold?.()
           container.removeEventListener('scroll', scheduleMeasure)
           contentObserver?.disconnect()
         })
@@ -626,6 +678,8 @@ export function useGhostScrollSpy(
   }
 
   function unmountClient(): void {
+    // Release first: it schedules a measurement that is cancelled below.
+    releaseNavigationHold?.()
     clearTimeout(travelTimer)
     if (frame !== 0 && typeof window !== 'undefined') {
       window.cancelAnimationFrame(frame)
