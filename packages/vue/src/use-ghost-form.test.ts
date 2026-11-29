@@ -694,4 +694,257 @@ describe('useGhostForm', () => {
     expect(form.isValid.value).toBe(true)
     wrapper.unmount()
   })
+
+  it('clears isValidating and isPending when clearErrors() cancels pending validation while preserving active submit locks', async () => {
+    const deferreds: Deferred<StandardSchemaV1.Result<{ email: string }>>[] = []
+    let syncValid = false
+    const saveDeferred = createDeferred<undefined>()
+
+    const schema: StandardSchemaV1<{ email: string }> = {
+      '~standard': {
+        version: 1,
+        vendor: 'test',
+        validate() {
+          if (syncValid) {
+            return { value: { email: 'ada@example.com' } }
+          }
+          const d = createDeferred<StandardSchemaV1.Result<{ email: string }>>()
+          deferreds.push(d)
+          return d.promise
+        },
+      },
+    }
+    const values = reactive({ email: 'ada@example.com' })
+    const onSubmit = vi.fn(() => saveDeferred.promise)
+
+    const { form, wrapper } = mountComposable(() =>
+      useGhostForm({ schema, values, onSubmit }),
+    )
+
+    // 1. Standalone async validation cancelled by clearErrors(), followed by stale resolution.
+    const pendingResolve = form.validateField('email')
+    expect(form.isValidating.value).toBe(true)
+    expect(form.isPending.value).toBe(true)
+
+    form.clearErrors()
+    expect(form.isValidating.value).toBe(false)
+    expect(form.isPending.value).toBe(false)
+
+    deferreds[0]?.resolve({
+      issues: [{ message: 'Stale error', path: ['email'] }],
+    })
+    expect(await pendingResolve).toEqual([])
+    expect(form.isValidating.value).toBe(false)
+    expect(form.isPending.value).toBe(false)
+    expect(form.fieldErrors.value).toEqual({})
+
+    // 2. Standalone async validation cancelled by clearErrors(), followed by stale rejection.
+    const pendingReject = form.validate()
+    expect(form.isValidating.value).toBe(true)
+    expect(form.isPending.value).toBe(true)
+
+    form.clearErrors()
+    expect(form.isValidating.value).toBe(false)
+    expect(form.isPending.value).toBe(false)
+
+    deferreds[1]?.reject(new Error('Stale network failure'))
+    expect(await pendingReject).toEqual({ valid: false, issues: [] })
+    expect(form.isValidating.value).toBe(false)
+    expect(form.isPending.value).toBe(false)
+
+    // 3. Active async submit lock is preserved when clearErrors() cancels a concurrent background validation.
+    syncValid = true
+    const submitPromise = form.submit()
+    await nextTick()
+    expect(form.isSubmitting.value).toBe(true)
+    expect(form.isPending.value).toBe(true)
+
+    syncValid = false
+    const bgValidation = form.validateField('email')
+    expect(form.isValidating.value).toBe(true)
+    expect(form.isSubmitting.value).toBe(true)
+
+    form.clearErrors()
+    expect(form.isValidating.value).toBe(false)
+    expect(form.isSubmitting.value).toBe(true)
+    expect(form.isPending.value).toBe(true)
+    expect(await form.submit()).toEqual({ status: 'ignored' })
+
+    deferreds[2]?.resolve({
+      issues: [{ message: 'Stale bg error', path: ['email'] }],
+    })
+    expect(await bgValidation).toEqual([])
+    expect(form.isValidating.value).toBe(false)
+    expect(form.isSubmitting.value).toBe(true)
+
+    saveDeferred.resolve(undefined)
+    expect(await submitPromise).toEqual({
+      status: 'submitted',
+      output: { email: 'ada@example.com' },
+    })
+    expect(form.isSubmitting.value).toBe(false)
+    expect(form.isPending.value).toBe(false)
+    wrapper.unmount()
+  })
+
+  it('tracks shallow in-place array mutations for empty and populated fields without deep-watching nested items', async () => {
+    interface ArrayValues {
+      tags: string[]
+      items: { nested: { count: number } }[]
+    }
+
+    const validateSpy = vi.fn((raw: unknown) => {
+      const data = raw as ArrayValues
+      const issues: StandardSchemaV1.Issue[] = []
+      if (data.tags.length === 0) {
+        issues.push({ message: 'Select at least one tag.', path: ['tags'] })
+      }
+      if (data.items.length === 0) {
+        issues.push({ message: 'Add at least one item.', path: ['items'] })
+      }
+      return issues.length > 0 ? { issues } : { value: data }
+    })
+
+    const schema: StandardSchemaV1<ArrayValues> = {
+      '~standard': {
+        version: 1,
+        vendor: 'test',
+        validate: validateSpy,
+      },
+    }
+
+    // 1. Empty array field: submit -> invalid, then push() / splice() marks dirty and revalidates.
+    // Populate `items` past AUTO_DISCOVER_MAX_KEYS_PER_OBJECT (32) so only `'items'` is tracked.
+    const values = reactive<ArrayValues>({
+      tags: [],
+      items: Array.from({ length: 33 }, (_, count) => ({ nested: { count } })),
+    })
+    const { form, wrapper } = mountComposable(() =>
+      useGhostForm({ schema, values }),
+    )
+
+    const submitRes = await form.submit()
+    expect(submitRes.status).toBe('invalid')
+    expect(form.getFieldErrors('tags')).toEqual(['Select at least one tag.'])
+    expect(form.isDirty.value).toBe(false)
+    expect(form.isFieldDirty('tags')).toBe(false)
+    validateSpy.mockClear()
+
+    values.tags.push('vue')
+    await nextTick()
+    expect(form.isDirty.value).toBe(true)
+    expect(form.isFieldDirty('tags')).toBe(true)
+    expect(validateSpy).toHaveBeenCalledOnce()
+    expect(form.getFieldErrors('tags')).toEqual([])
+
+    // In-place splice back to empty revalidates and restores the error.
+    values.tags.splice(0, 1)
+    await nextTick()
+    expect(validateSpy).toHaveBeenCalledTimes(2)
+    expect(form.getFieldErrors('tags')).toEqual(['Select at least one tag.'])
+
+    // Mutating a nested property inside an array item without changing membership must NOT trigger 'items'.
+    validateSpy.mockClear()
+    const firstItem = values.items[0]
+    expect(firstItem).toBeDefined()
+    if (firstItem) {
+      firstItem.nested.count = 999
+    }
+    await nextTick()
+    expect(form.isFieldDirty('items')).toBe(false)
+    expect(validateSpy).not.toHaveBeenCalled()
+
+    // Pushing a new item DOES trigger 'items'.
+    values.items.push({ nested: { count: 33 } })
+    await nextTick()
+    expect(form.isFieldDirty('items')).toBe(true)
+    expect(validateSpy).toHaveBeenCalledOnce()
+    wrapper.unmount()
+
+    // 2. Replacing a parent ref while preserving the same array reference does not falsely dirty the array field.
+    const refValues = ref<{ name: string; tags: string[] }>({
+      name: 'Ada',
+      tags: ['a'],
+    })
+    const simpleSchema: StandardSchemaV1<{ name: string; tags: string[] }> = {
+      '~standard': {
+        version: 1,
+        vendor: 'test',
+        validate: (raw) => ({
+          value: raw as { name: string; tags: string[] },
+        }),
+      },
+    }
+    const { form: refForm, wrapper: refWrapper } = mountComposable(() =>
+      useGhostForm({ schema: simpleSchema, values: refValues }),
+    )
+    expect(refForm.isFieldDirty('tags')).toBe(false)
+    refValues.value = { ...refValues.value, name: 'Grace' }
+    await nextTick()
+    expect(refForm.isFieldDirty('name')).toBe(true)
+    expect(refForm.isFieldDirty('tags')).toBe(false)
+    refWrapper.unmount()
+  })
+
+  it('excludes inherited Object.prototype properties from issue buckets and field error lookups', async () => {
+    let returnIssues = true
+    const schema: StandardSchemaV1<Record<string, string>> = {
+      '~standard': {
+        version: 1,
+        vendor: 'test',
+        validate(raw) {
+          if (!returnIssues) {
+            return { value: raw as Record<string, string> }
+          }
+          return {
+            issues: [
+              { message: 'Constructor error 1', path: ['constructor'] },
+              { message: 'Constructor error 2', path: ['constructor'] },
+              { message: 'ToString error', path: ['toString'] },
+              { message: 'Proto error', path: ['__proto__'] },
+            ],
+          }
+        },
+      },
+    }
+    const values = reactive<Record<string, string>>({})
+    const { form, wrapper } = mountComposable(() =>
+      useGhostForm({ schema, values }),
+    )
+
+    // Before validation: inherited prototype keys must not look invalid or return Object.prototype functions.
+    expect(form.isFieldInvalid('constructor')).toBe(false)
+    expect(form.getFieldErrors('constructor')).toEqual([])
+    expect(form.getFieldIssues('constructor')).toEqual([])
+    expect(form.isFieldInvalid('toString')).toBe(false)
+    expect(form.getFieldErrors('toString')).toEqual([])
+    expect(Object.hasOwn(form.fieldErrors.value, 'constructor')).toBe(false)
+    expect(Reflect.get(form.fieldErrors.value, 'constructor')).toBeUndefined()
+
+    // Submit with prototype-named issue paths must succeed without throwing or leaving isSubmitting stuck.
+    const invalidResult = await form.submit()
+    expect(invalidResult.status).toBe('invalid')
+    expect(form.isSubmitting.value).toBe(false)
+    expect(form.isFieldInvalid('constructor')).toBe(true)
+    expect(form.getFieldErrors('constructor')).toEqual([
+      'Constructor error 1',
+      'Constructor error 2',
+    ])
+    expect(form.getFieldErrors('toString')).toEqual(['ToString error'])
+    expect(form.getFieldErrors('__proto__')).toEqual(['Proto error'])
+    expect(form.getFieldIssues('constructor')).toHaveLength(2)
+
+    form.clearErrors('constructor')
+    expect(form.isFieldInvalid('constructor')).toBe(false)
+    expect(form.getFieldErrors('toString')).toEqual(['ToString error'])
+
+    form.setFieldErrors('toString', ['Manual toString error'])
+    expect(form.getFieldErrors('toString')).toEqual(['Manual toString error'])
+
+    returnIssues = false
+    const validFieldIssues = await form.validateField('constructor')
+    expect(validFieldIssues).toEqual([])
+    expect(form.isFieldInvalid('constructor')).toBe(false)
+    wrapper.unmount()
+  })
 })

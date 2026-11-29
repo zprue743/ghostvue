@@ -57,6 +57,51 @@ function readPathValue(root: unknown, segments: readonly string[]): unknown {
   return current
 }
 
+class TrackedArraySnapshot {
+  readonly ref: readonly unknown[]
+  readonly items: readonly unknown[]
+
+  constructor(ref: readonly unknown[], items: readonly unknown[]) {
+    this.ref = ref
+    this.items = items
+  }
+}
+
+function readTrackedPathValue(
+  root: unknown,
+  segments: readonly string[],
+): unknown {
+  const value = readPathValue(root, segments)
+  if (Array.isArray(value)) {
+    // Shallow slice subscribes to length and index slots without deep-watching nested items.
+    return new TrackedArraySnapshot(value, value.slice())
+  }
+  return value
+}
+
+function hasTrackedPathChanged(next: unknown, prev: unknown): boolean {
+  if (
+    next instanceof TrackedArraySnapshot &&
+    prev instanceof TrackedArraySnapshot
+  ) {
+    if (!Object.is(next.ref, prev.ref)) {
+      return true
+    }
+    if (next.items.length !== prev.items.length) {
+      return true
+    }
+    for (let index = 0; index < next.items.length; index += 1) {
+      if (!Object.is(next.items[index], prev.items[index])) {
+        return true
+      }
+    }
+    return false
+  }
+  const nextRaw = next instanceof TrackedArraySnapshot ? next.ref : next
+  const prevRaw = prev instanceof TrackedArraySnapshot ? prev.ref : prev
+  return !Object.is(nextRaw, prevRaw)
+}
+
 function isDiscoverableContainer(value: unknown): value is object {
   if (typeof value !== 'object' || value === null) {
     return false
@@ -153,11 +198,22 @@ function resolveIssuePath(issue: StandardSchemaV1.Issue): string | null {
   return joined.length > 0 ? joined : null
 }
 
+function createPathRecord<T>(): Record<string, T> {
+  return Object.create(null) as Record<string, T>
+}
+
+function getOwnPathValue<T>(
+  record: Readonly<Record<string, T>>,
+  key: string,
+): T | undefined {
+  return Object.hasOwn(record, key) ? record[key] : undefined
+}
+
 function omitRecordKey<T>(
   record: Readonly<Record<string, T>>,
   keyToRemove: string,
 ): Record<string, T> {
-  const next: Record<string, T> = {}
+  const next = createPathRecord<T>()
   for (const [key, value] of Object.entries(record)) {
     if (key !== keyToRemove) {
       next[key] = value
@@ -169,8 +225,8 @@ function omitRecordKey<T>(
 function partitionIssues(
   issues: readonly StandardSchemaV1.Issue[],
 ): PartitionedIssues {
-  const byPathMutable: Record<string, string[]> = {}
-  const issuesByPathMutable: Record<string, StandardSchemaV1.Issue[]> = {}
+  const byPathMutable = createPathRecord<string[]>()
+  const issuesByPathMutable = createPathRecord<StandardSchemaV1.Issue[]>()
   const formErrors: string[] = []
   const formIssues: StandardSchemaV1.Issue[] = []
   const allIssues: StandardSchemaV1.Issue[] = []
@@ -182,13 +238,13 @@ function partitionIssues(
       formErrors.push(issue.message)
       formIssues.push(issue)
     } else {
-      const bucket = byPathMutable[path]
+      const bucket = getOwnPathValue(byPathMutable, path)
       if (bucket) {
         bucket.push(issue.message)
       } else {
         byPathMutable[path] = [issue.message]
       }
-      const issueBucket = issuesByPathMutable[path]
+      const issueBucket = getOwnPathValue(issuesByPathMutable, path)
       if (issueBucket) {
         issueBucket.push(issue)
       } else {
@@ -260,10 +316,12 @@ export function useGhostForm<
   const instance = getCurrentInstance()
   const element = shallowRef<HTMLFormElement | null>(null)
 
-  const committedFieldErrors = shallowRef<Record<string, readonly string[]>>({})
-  const committedFieldIssues = shallowRef<
-    Record<string, readonly StandardSchemaV1.Issue[]>
-  >({})
+  const committedFieldErrors =
+    shallowRef<Record<string, readonly string[]>>(createPathRecord())
+  const committedFieldIssues =
+    shallowRef<Record<string, readonly StandardSchemaV1.Issue[]>>(
+      createPathRecord(),
+    )
   const committedFormErrors = shallowRef<readonly string[]>([])
   const committedFormIssues = shallowRef<readonly StandardSchemaV1.Issue[]>([])
   const committedIssues = shallowRef<readonly StandardSchemaV1.Issue[]>([])
@@ -389,9 +447,9 @@ export function useGhostForm<
     const segments = path.split('.')
     const baseline = readPathValue(toValue(options.values), segments)
     const stop = watch(
-      () => readPathValue(toValue(options.values), segments),
+      () => readTrackedPathValue(toValue(options.values), segments),
       (next, prev) => {
-        if (Object.is(next, prev)) {
+        if (!hasTrackedPathChanged(next, prev)) {
           return
         }
         onPathValueChanged(path)
@@ -450,14 +508,14 @@ export function useGhostForm<
       return
     }
 
-    const nextFieldErrors: Record<string, readonly string[]> = {}
-    const nextFieldIssues: Record<string, readonly StandardSchemaV1.Issue[]> =
-      {}
+    const nextFieldErrors = createPathRecord<readonly string[]>()
+    const nextFieldIssues =
+      createPathRecord<readonly StandardSchemaV1.Issue[]>()
     const nextIssues: StandardSchemaV1.Issue[] = []
 
     for (const path of revealedPaths) {
-      const msgs = partitioned.byPath[path]
-      const pathIssues = partitioned.issuesByPath[path]
+      const msgs = getOwnPathValue(partitioned.byPath, path)
+      const pathIssues = getOwnPathValue(partitioned.issuesByPath, path)
       if (msgs && msgs.length > 0 && pathIssues && pathIssues.length > 0) {
         nextFieldErrors[path] = msgs
         nextFieldIssues[path] = pathIssues
@@ -572,7 +630,7 @@ export function useGhostForm<
     if (outcome.aborted || !outcome.partitioned) {
       return []
     }
-    return outcome.partitioned.issuesByPath[key] ?? []
+    return getOwnPathValue(outcome.partitioned.issuesByPath, key) ?? []
   }
 
   async function submit(
@@ -635,11 +693,19 @@ export function useGhostForm<
     isValidatingState.value = false
 
     const issues = resolved.issues ?? []
-    const partitioned = partitionIssues(issues)
-    for (const path of Object.keys(partitioned.byPath)) {
-      ensurePathTracked(path, false)
+    let partitioned: PartitionedIssues
+    try {
+      partitioned = partitionIssues(issues)
+      for (const path of Object.keys(partitioned.byPath)) {
+        ensurePathTracked(path, false)
+      }
+      applyPartitionedResult(partitioned, true)
+    } catch (error) {
+      if (isCurrentSubmit(currentSubmitId)) {
+        isSubmittingState.value = false
+      }
+      throw error
     }
-    applyPartitionedResult(partitioned, true)
 
     const currentValues = toValue(options.values)
 
@@ -735,8 +801,8 @@ export function useGhostForm<
   }
 
   function clearAllErrorsState(): void {
-    committedFieldErrors.value = {}
-    committedFieldIssues.value = {}
+    committedFieldErrors.value = createPathRecord()
+    committedFieldIssues.value = createPathRecord()
     committedFormErrors.value = []
     committedFormIssues.value = []
     committedIssues.value = []
@@ -771,6 +837,7 @@ export function useGhostForm<
   function clearErrors(path?: GhostFormFieldPath<TValues>): void {
     if (path === undefined) {
       validationEpoch += 1
+      isValidatingState.value = false
       clearAllErrorsState()
       return
     }
@@ -806,17 +873,19 @@ export function useGhostForm<
     } else {
       revealedPaths.add(key)
       const segments = key.split('.')
-      committedFieldErrors.value = {
-        ...committedFieldErrors.value,
-        [key]: [...messages],
-      }
-      committedFieldIssues.value = {
-        ...committedFieldIssues.value,
-        [key]: messages.map((message) => ({
-          message,
-          path: segments,
-        })),
-      }
+      const nextFieldErrors = createPathRecord<readonly string[]>()
+      Object.assign(nextFieldErrors, committedFieldErrors.value)
+      nextFieldErrors[key] = [...messages]
+      committedFieldErrors.value = nextFieldErrors
+
+      const nextFieldIssues =
+        createPathRecord<readonly StandardSchemaV1.Issue[]>()
+      Object.assign(nextFieldIssues, committedFieldIssues.value)
+      nextFieldIssues[key] = messages.map((message) => ({
+        message,
+        path: segments,
+      }))
+      committedFieldIssues.value = nextFieldIssues
     }
 
     rebuildCommittedIssues()
@@ -868,7 +937,7 @@ export function useGhostForm<
   function getFieldErrors(
     path: GhostFormFieldPath<TValues>,
   ): readonly string[] {
-    return committedFieldErrors.value[path] ?? []
+    return getOwnPathValue(committedFieldErrors.value, path) ?? []
   }
 
   function getFieldError(
@@ -880,7 +949,7 @@ export function useGhostForm<
   function getFieldIssues(
     path: GhostFormFieldPath<TValues>,
   ): readonly StandardSchemaV1.Issue[] {
-    return committedFieldIssues.value[path] ?? []
+    return getOwnPathValue(committedFieldIssues.value, path) ?? []
   }
 
   function isFieldInvalid(path: GhostFormFieldPath<TValues>): boolean {
@@ -980,13 +1049,15 @@ export function useGhostForm<
 
   const contextValue: GhostFormContext = {
     isFieldInvalid(path: string): boolean {
-      return (committedFieldErrors.value[path]?.length ?? 0) > 0
+      return (
+        (getOwnPathValue(committedFieldErrors.value, path)?.length ?? 0) > 0
+      )
     },
     getFieldError(path: string): string | undefined {
-      return committedFieldErrors.value[path]?.[0]
+      return getOwnPathValue(committedFieldErrors.value, path)?.[0]
     },
     getFieldErrors(path: string): readonly string[] {
-      return committedFieldErrors.value[path] ?? []
+      return getOwnPathValue(committedFieldErrors.value, path) ?? []
     },
     isFieldTouched(path: string): boolean {
       return touchedPaths.value.has(path)
