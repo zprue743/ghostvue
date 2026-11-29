@@ -12,9 +12,9 @@ components:
 packages:
   - '@ghostvue/vue'
   - '@ghostvue/themes'
-specStatus: proposed
+specStatus: approved
 approval:
-  evidence: "Design sign-off on the proposed S1–S7 choices of the Multiple selection proposal (#415) at commit 6e84b32 (6e84b3241edb0b4a0e096537950c295c266c8b81), recorded by repo admin zprue743 on 2026-11-28 in PR #512: https://github.com/zprue743/ghostvue/pull/512#issuecomment-7242866297. Design sign-off only; not merge approval or release inclusion. The S6 context revision (a union discriminated by `multiple`, with `replaceSelection` in multiple mode) received separate design sign-off from zprue743 at a24d616: https://github.com/zprue743/ghostvue/pull/512#discussion_r4729125899. That is design sign-off for the S6 revision only, not merge authorization. The external-form reset anchor (512-external-form-reset) was applied afterward at the maintainer's request and is not covered by this sign-off. specStatus stays proposed because the sign-off covers the multiple-selection design only, not the whole published GhostSelect contract that approval would stamp into its manifests."
+  evidence: 'On 2026-11-29, Zac Pruett (@zprue743) explicitly approved the full GhostSelect contract from PR #512 for implementation in 0.2.0, including the published single-select behavior and the final multiple-select amendments. Approved revision: https://github.com/zprue743/ghostvue/blob/a106429734fdf25c0f54dbdb563d401e881def94/docs/components/select-spec.md.'
 manifests:
   - packages/vue/manifests/ghost-select.manifest.json
   - packages/vue/manifests/ghost-select-trigger.manifest.json
@@ -56,21 +56,17 @@ unresolvedQuestions: []
 
 # GhostSelect specification
 
-**Status:** Proposed for GHO-83. Spec and implementation ship together; Zac
-approves both in PR review.
+**Status:** Approved. This specification covers published single-select
+behavior and the multiple-selection contract approved for implementation in
+0.2.0.
 
 > [!IMPORTANT]
-> **Multiple selection: design signed off.** [Multiple selection proposal](#multiple-selection-proposal)
-> extends this spec for [#415](https://github.com/zprue743/ghostvue/issues/415)
-> (target `0.2.0`, "Schema forms and multi-value inputs"). The maintainer
-> signed off on the proposed [S1–S7 decisions](#resolved-decisions) at commit
-> `6e84b32` on 2026-11-28 in
-> [PR #512](https://github.com/zprue743/ghostvue/pull/512#issuecomment-7242866297).
-> This is design sign-off only, not merge approval or release inclusion. It is
-> docs-only: no runtime code, manifest change, or export exists for it yet.
-> Implementation waits until this spec is merged into `master`. Every other
-> section describes the published single-value contract, which does not
-> change.
+> **Multiple selection is approved for implementation.** The
+> [multiple-selection proposal](#multiple-selection-proposal) defines the
+> contract for [#421](https://github.com/zprue743/ghostvue/issues/421). The
+> [resolved decisions](#resolved-decisions) record the earlier design review
+> and subsequent amendments. Published versions currently support single
+> selection. Follow #421 for multiple-selection availability.
 
 ## Purpose and user problems
 
