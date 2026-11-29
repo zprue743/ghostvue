@@ -17,11 +17,15 @@ with a `single` alignment `GhostToggleGroup`, updating the live preview text.
 
 ### Single selection
 
-<GhostExample id="toggle-group/basic" />
+Use the composer's **Text alignment** group when only one option can be active.
+Press the selected option again to clear it. The preview aligns to the start
+when the group has no selection.
 
 ### Multiple selection
 
-<GhostExample id="toggle-group/multiple" />
+Use the **Text formatting** group when choices can coexist. Move focus from
+**Bold** to **Italic** with `ArrowRight`. Press `Space` to toggle the
+focused format while preserving the other active formats.
 
 ### Themed segmented control
 
@@ -32,7 +36,7 @@ with a `single` alignment `GhostToggleGroup`, updating the live preview text.
 ```vue
 <script setup lang="ts">
 import { ref } from 'vue'
-import { GhostToggleGroup, GhostToggleGroupItem } from '@ghostvue/vue'
+import { GhostToggleGroup, GhostToggleGroupItem } from '@ghostvue/themes'
 
 const layout = ref('list')
 </script>
@@ -47,6 +51,16 @@ const layout = ref('list')
 
 Label the group with `aria-label` or `aria-labelledby`. Each item is named by its
 slot content or `aria-label`.
+
+## Advanced: headless composition
+
+Use the parts from `@ghostvue/vue` when your application supplies the layout
+and pressed styles. These previews keep the same single and multiple selection
+behavior.
+
+<GhostExample id="toggle-group/basic" />
+
+<GhostExample id="toggle-group/multiple" />
 
 ## API
 

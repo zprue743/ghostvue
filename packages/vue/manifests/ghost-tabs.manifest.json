@@ -94,6 +94,7 @@
     "tabs/basic",
     "tabs/manual",
     "tabs/vertical",
-    "tabs/themed"
+    "tabs/themed",
+    "tabs/review-sections"
   ]
 }

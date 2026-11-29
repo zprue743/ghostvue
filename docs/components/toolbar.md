@@ -12,18 +12,6 @@ A single `Tab` stop enters the `GhostToolbar` and arrow keys move focus
 across formatting and clear actions, separated by a semantic vertical
 `GhostSeparator`.
 
-## Basic use
-
-<GhostExample id="toolbar/basic" />
-
-Compose `GhostButton`, `GhostSwitch`, and other focusable primitives in the
-default slot. Disabled items are skipped when moving with arrow keys.
-
-Headless use of the same contract without the SFC. Pass a template ref as
-`element` so roving focus attaches to the root:
-
-<GhostExample id="toolbar/composable" />
-
 ## API
 
 <!-- @generated docs-api:vue/ghost-toolbar begin -->
@@ -57,22 +45,41 @@ Native attributes and listeners fall through to the root. There is no v-model.
 
 ## Vertical layout
 
-<GhostExample id="toolbar/vertical" />
+<GhostExample id="toolbar/themed" />
+
+Use `orientation="vertical"` for a column of tools. In the annotation example,
+`ArrowDown` focuses **Highlight** and `Enter` applies it. **Clear** belongs
+to a separate group and the horizontal separator is skipped by arrow keys.
 
 ## Separators
 
-Use `GhostSeparator` with `orientation` matching the bar axis. Keep grouping
-separators semantic (`decorative={false}`) so assistive technology hears the
-clusters:
-
-<GhostExample id="toolbar/separators" />
+Use a vertical separator in a horizontal toolbar and a horizontal separator
+in a vertical toolbar. Set `:decorative="false"` when the separator marks a
+meaningful grouping, as in the document formatting and annotation examples.
 
 ## Themed use
 
-<GhostExample id="toolbar/themed" />
-
 The themed wrapper adds flex row/column layout under `.ghost-theme` or
 `.ghost-themed-scope`. See the [default theme guide](../themes/default.md).
+
+## Advanced: headless composition
+
+### Basic use
+
+<GhostExample id="toolbar/basic" />
+
+The default slot accepts focusable controls such as `GhostButton` and
+`GhostSwitch`. Arrow keys skip disabled items. The following examples show a
+custom vertical layout and separators with consumer CSS.
+
+<GhostExample id="toolbar/vertical" />
+
+<GhostExample id="toolbar/separators" />
+
+To attach the same roving focus behavior to a native host, pass a template ref
+as `element` to the composable.
+
+<GhostExample id="toolbar/composable" />
 
 ## Styling
 
