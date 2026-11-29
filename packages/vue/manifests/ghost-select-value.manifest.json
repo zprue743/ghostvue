@@ -11,8 +11,19 @@
   "slots": [
     {
       "name": "default",
-      "props": [],
-      "description": "Primary content."
+      "props": [
+        {
+          "name": "labels",
+          "type": "readonly string[]",
+          "description": "Label for each entry of `values`: the registered `textValue`, else the raw value."
+        },
+        {
+          "name": "values",
+          "type": "readonly string[]",
+          "description": "Selected values in model order, duplicates removed. One element in single mode."
+        }
+      ],
+      "description": "Renders only with a selection; replaces the default value text."
     },
     {
       "name": "placeholder",

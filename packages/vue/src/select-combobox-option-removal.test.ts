@@ -3,6 +3,7 @@ import { defineComponent, h, nextTick, ref } from 'vue'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import type { GhostComboboxValue } from './ghost-combobox'
+import type { GhostSelectModelValue } from './ghost-select'
 import GhostCombobox from './GhostCombobox.vue'
 import GhostComboboxContent from './GhostComboboxContent.vue'
 import GhostComboboxInput from './GhostComboboxInput.vue'
@@ -65,7 +66,10 @@ function pressKey(element: Element, key: string): void {
 }
 
 describe('GhostSelect option removal (uncontrolled)', () => {
-  function selectFixture(onUpdate: (next: string | undefined) => void) {
+  function selectFixture(
+    // `h()` sees the generic root's union payload (see GhostSelect.test.ts).
+    onUpdate: (next: GhostSelectModelValue<boolean>) => void,
+  ) {
     const options = ref<string[]>(['apple', 'banana', 'cherry'])
     const component = defineComponent({
       setup() {

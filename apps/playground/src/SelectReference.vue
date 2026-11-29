@@ -33,6 +33,38 @@ function setOrder(values: string[], disabled: string[] = []): void {
   }))
 }
 
+/*
+ * Multiple mode (#421): selection-order model, one FormData entry per
+ * member, an external form reached through the root `form` prop, and a
+ * disabled selected option that keeps submitting.
+ */
+const issueLabels = ref<string[]>(['bug'])
+const submittedLabels = ref('')
+const submittedExternal = ref('')
+
+function entriesOf(form: HTMLFormElement | null, name: string): string {
+  if (!form) return ''
+  const values = new FormData(form)
+    .getAll(name)
+    .map((value) => (typeof value === 'string' ? value : value.name))
+  return JSON.stringify(values)
+}
+
+function readLabels(event: Event): void {
+  const form = event.currentTarget
+  submittedLabels.value = entriesOf(
+    form instanceof HTMLFormElement ? form : null,
+    'labels',
+  )
+}
+
+function readExternal(): void {
+  submittedExternal.value = entriesOf(
+    document.querySelector<HTMLFormElement>('#select-multiple-external'),
+    'tags',
+  )
+}
+
 function labelOf(value: string): string {
   return value.charAt(0).toUpperCase() + value.slice(1)
 }
@@ -113,10 +145,83 @@ function labelOf(value: string): string {
         </GhostSelectOption>
       </GhostSelectContent>
     </GhostSelect>
+
+    <h3 id="select-multiple-heading">Multiple selection</h3>
+    <form
+      data-testid="select-multiple-form"
+      class="select-multiple-form"
+      @submit.prevent="readLabels"
+    >
+      <GhostSelect
+        v-model="issueLabels"
+        multiple
+        name="labels"
+        :default-value="['bug', 'docs']"
+        placeholder="Add labels"
+      >
+        <GhostSelectTrigger
+          data-testid="select-multiple-trigger"
+          aria-labelledby="select-multiple-heading"
+        >
+          <GhostSelectValue />
+        </GhostSelectTrigger>
+        <GhostSelectContent data-testid="select-multiple-content" :offset="6">
+          <GhostSelectOption value="bug">Bug</GhostSelectOption>
+          <GhostSelectOption value="docs">Docs</GhostSelectOption>
+          <GhostSelectOption value="triage">Needs triage</GhostSelectOption>
+          <GhostSelectOption value="locked" disabled>Locked</GhostSelectOption>
+        </GhostSelectContent>
+      </GhostSelect>
+      <button type="submit" data-testid="select-multiple-submit">Read</button>
+      <button type="reset" data-testid="select-multiple-reset">Reset</button>
+      <output data-testid="select-multiple-entries">{{
+        submittedLabels
+      }}</output>
+    </form>
+
+    <h3 id="select-multiple-external-heading">Multiple, external form</h3>
+    <form id="select-multiple-external" data-testid="select-external-form">
+      <button type="reset" data-testid="select-external-reset">Reset</button>
+    </form>
+    <GhostSelect
+      multiple
+      name="tags"
+      form="select-multiple-external"
+      :default-value="['bug']"
+      placeholder="No tags"
+    >
+      <GhostSelectTrigger
+        data-testid="select-external-trigger"
+        aria-labelledby="select-multiple-external-heading"
+      >
+        <GhostSelectValue />
+      </GhostSelectTrigger>
+      <GhostSelectContent data-testid="select-external-content" :offset="6">
+        <GhostSelectOption value="bug">Bug</GhostSelectOption>
+        <GhostSelectOption value="docs">Docs</GhostSelectOption>
+      </GhostSelectContent>
+    </GhostSelect>
+    <button
+      type="button"
+      data-testid="select-external-read"
+      @click="readExternal"
+    >
+      Read tags
+    </button>
+    <output data-testid="select-external-entries">{{
+      submittedExternal
+    }}</output>
   </section>
 </template>
 
 <style scoped>
+.select-multiple-form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+}
+
 .select-order-controls {
   display: flex;
   flex-wrap: wrap;

@@ -160,4 +160,145 @@ test.describe('GhostSelect', () => {
       await playground.close()
     }
   })
+
+  test('multiple: documented keys toggle with real focus, the list stays open, and FormData follows selection order (#421)', async ({
+    page,
+  }) => {
+    const playground = await startStaticServer('apps/playground/dist')
+
+    try {
+      await page.goto(playground.url)
+
+      const trigger = page.getByTestId('select-multiple-trigger')
+      const content = page.getByTestId('select-multiple-content')
+      // The closed listbox is aria-hidden, so query it by attribute.
+      const listbox = content.locator('[role="listbox"]')
+      const option = (name: string) =>
+        content.getByRole('option', { name, exact: true })
+      const entries = page.getByTestId('select-multiple-entries')
+      const readEntries = async (expected: string[]) => {
+        await page.getByTestId('select-multiple-submit').click()
+        await expect(entries).toHaveText(JSON.stringify(expected))
+      }
+      await trigger.scrollIntoViewIfNeeded()
+
+      const section = '[data-testid="select-demo-section"]'
+      const closedAxe = await new AxeBuilder({ page })
+        .include(section)
+        .analyze()
+      expect(closedAxe.violations).toEqual([])
+      await expect(listbox).toHaveAttribute('aria-multiselectable', 'true')
+      await expect(trigger).not.toHaveAttribute('aria-multiselectable')
+      await expect(trigger).toContainText('Bug')
+      await readEntries(['bug'])
+
+      // Opens on the first selected enabled option.
+      await trigger.focus()
+      await page.keyboard.press('Enter')
+      await expect(content).toBeVisible()
+      await expect(option('Bug')).toBeFocused()
+
+      const openAxe = await new AxeBuilder({ page }).include(section).analyze()
+      expect(openAxe.violations).toEqual([])
+
+      // Arrows and typeahead move focus only.
+      await page.keyboard.press('ArrowDown')
+      await expect(option('Docs')).toBeFocused()
+      await expect(option('Docs')).toHaveAttribute('aria-selected', 'false')
+
+      await page.keyboard.press(' ')
+      await expect(option('Docs')).toHaveAttribute('aria-selected', 'true')
+      await expect(option('Docs')).toBeFocused()
+      await expect(trigger).toHaveAttribute('aria-expanded', 'true')
+
+      await page.keyboard.press('n')
+      await expect(option('Needs triage')).toBeFocused()
+      await page.keyboard.press('Enter')
+      await expect(option('Needs triage')).toHaveAttribute(
+        'aria-selected',
+        'true',
+      )
+      await expect(content).toBeVisible()
+
+      await page.keyboard.press('Home')
+      await expect(option('Bug')).toBeFocused()
+      await page.keyboard.press('Enter')
+      await expect(option('Bug')).toHaveAttribute('aria-selected', 'false')
+      // Disabled options are skipped by roving focus.
+      await page.keyboard.press('End')
+      await expect(option('Needs triage')).toBeFocused()
+      await page.keyboard.press('ArrowUp')
+      await expect(option('Docs')).toBeFocused()
+
+      await page.keyboard.press('Escape')
+      await expect(content).toBeHidden()
+      await expect(trigger).toBeFocused()
+      await expect(trigger).toHaveAttribute('aria-expanded', 'false')
+      await expect(trigger).toContainText('Docs, Needs triage')
+      await readEntries(['docs', 'triage'])
+
+      // Pointer toggles keep the list open and focus the clicked option.
+      await trigger.click()
+      await expect(content).toBeVisible()
+      await option('Bug').click()
+      await expect(option('Bug')).toBeFocused()
+      await expect(content).toBeVisible()
+      await page.keyboard.press('Tab')
+      await expect(content).toBeHidden()
+      await readEntries(['docs', 'triage', 'bug'])
+
+      // Clearing every value submits nothing.
+      await trigger.click()
+      for (const name of ['Docs', 'Needs triage', 'Bug']) {
+        await option(name).click()
+      }
+      await trigger.click()
+      await expect(content).toBeHidden()
+      await expect(trigger).toBeFocused()
+      await expect(trigger).toContainText('Add labels')
+      await readEntries([])
+
+      await page.getByTestId('select-multiple-reset').click()
+      await expect(trigger).toContainText('Bug, Docs')
+      await readEntries(['bug', 'docs'])
+    } finally {
+      await playground.close()
+    }
+  })
+
+  test('multiple: an externally associated select resets after every value is cleared (#421)', async ({
+    page,
+  }) => {
+    const playground = await startStaticServer('apps/playground/dist')
+
+    try {
+      await page.goto(playground.url)
+
+      const trigger = page.getByTestId('select-external-trigger')
+      const content = page.getByTestId('select-external-content')
+      const entries = page.getByTestId('select-external-entries')
+      await trigger.scrollIntoViewIfNeeded()
+
+      await page.getByTestId('select-external-read').click()
+      await expect(entries).toHaveText('["bug"]')
+
+      await trigger.click()
+      await expect(content).toBeVisible()
+      await content.getByRole('option', { name: 'Bug', exact: true }).click()
+      await expect(
+        content.getByRole('option', { name: 'Bug', exact: true }),
+      ).toHaveAttribute('aria-selected', 'false')
+      await page.keyboard.press('Escape')
+      await expect(trigger).toContainText('No tags')
+      await page.getByTestId('select-external-read').click()
+      await expect(entries).toHaveText('[]')
+
+      await page.getByTestId('select-external-reset').click()
+      await expect(trigger).toContainText('Bug')
+      await page.getByTestId('select-external-read').click()
+      await expect(entries).toHaveText('["bug"]')
+    } finally {
+      await playground.close()
+    }
+  })
 })

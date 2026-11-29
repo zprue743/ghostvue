@@ -161,3 +161,11 @@ Two GhostCheckbox members in one GhostCheckboxGroup share the value "{value}". G
 
 Related: [./components/checkbox-group.md](./components/checkbox-group.md)
 
+## GHOST019
+
+**Warning:** GhostSelect multiple changed after setup
+
+GhostSelect multiple changed from {from} to {to} after setup. The value shape is fixed when the select mounts; render a new GhostSelect (for example with a different key) to switch modes.
+
+Related: [./components/select.md](./components/select.md)
+

@@ -250,7 +250,15 @@ function onListboxKeydown(event: KeyboardEvent): void {
     if (active instanceof HTMLElement && listboxRef.value?.contains(active)) {
       const value = active.getAttribute('data-value')
       if (value) {
+        // Also keeps Space from scrolling and from re-activating a native
+        // button trigger.
         event.preventDefault()
+        if (context.multiple) {
+          // Multiple mode (S3): Enter and Space toggle; the list stays open
+          // and focus stays on the option.
+          context.select(value)
+          return
+        }
         context.select(value)
         void nextTick(() => {
           context.triggerElement.value?.focus({ preventScroll: true })
@@ -312,6 +320,8 @@ const listboxAttrs = computed(() => ({
   'aria-hidden': isOpen.value ? undefined : true,
   inert: isOpen.value ? undefined : true,
   'aria-labelledby': context.triggerId.value,
+  // Open or closed, so the hidden SSR listbox already describes the mode.
+  'aria-multiselectable': context.multiple ? ('true' as const) : undefined,
   'data-part': 'listbox',
 }))
 

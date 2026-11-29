@@ -16,9 +16,9 @@
     },
     {
       "name": "defaultValue",
-      "type": "string",
+      "type": "GhostSelectValueInput<Multiple>",
       "required": false,
-      "description": "Uncontrolled seed and reset value.",
+      "description": "Uncontrolled seed and reset value: a string, or a `readonly string[]` copied at setup and reset with `multiple`.",
       "deprecated": false
     },
     {
@@ -48,14 +48,21 @@
       "name": "messages",
       "type": "GhostSelectMessages",
       "required": false,
-      "description": "Overridable internal strings (`required` validation message, default `'Select a value.'`).",
+      "description": "Overridable internal strings: `required` validation message (default `'Select a value.'`) and `listSeparator` for the multiple value text (default `', '`).",
       "deprecated": false
     },
     {
       "name": "modelValue",
-      "type": "string",
+      "type": "GhostSelectValueInput<Multiple>",
       "required": false,
-      "description": "Controlled value.",
+      "description": "Controlled value: a string, or a `readonly string[]` with `multiple`. `undefined` is uncontrolled.",
+      "deprecated": false
+    },
+    {
+      "name": "multiple",
+      "type": "Multiple",
+      "required": false,
+      "description": "Selects the `string[]` model (`false` by default). Read once at setup; changing it after mount is unsupported (GHOST019).",
       "deprecated": false
     },
     {
@@ -92,8 +99,8 @@
     {
       "prop": "modelValue",
       "event": "update:modelValue",
-      "type": "string",
-      "description": "v-model binding for `modelValue`."
+      "type": "GhostSelectValueInput<Multiple>",
+      "description": "v-model binding for `modelValue`. Emits `string | undefined`, or a new `string[]` with `multiple`."
     },
     {
       "prop": "open",
@@ -110,26 +117,7 @@
       "description": "Primary content."
     }
   ],
-  "exposed": [
-    {
-      "name": "blur",
-      "kind": "method",
-      "type": "() => void",
-      "description": "Exposed method `blur`."
-    },
-    {
-      "name": "element",
-      "kind": "property",
-      "type": "HTMLElement | null",
-      "description": "Exposed property `element`."
-    },
-    {
-      "name": "focus",
-      "kind": "method",
-      "type": "(options?: FocusOptions) => void",
-      "description": "Exposed method `focus`."
-    }
-  ],
+  "exposed": [],
   "styling": {
     "parts": [
       {

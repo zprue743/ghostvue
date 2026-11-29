@@ -12,8 +12,18 @@ import GhostSelectOption from './GhostSelectOption.vue'
 import GhostSelectTrigger from './GhostSelectTrigger.vue'
 import GhostSelectValue from './GhostSelectValue.vue'
 import { waitForFormResetDeferral } from './form-reset'
+import type { GhostSelectModelValue } from './ghost-select'
 import { useGhostSelect } from './use-ghost-select'
 import { visuallyHiddenStyle } from './use-ghost-visually-hidden'
+
+/*
+ * `h()` cannot infer the generic root's `Multiple` parameter, so render
+ * functions see the union payload `string | string[] | undefined`. These
+ * fixtures are single-mode; narrow back to the scalar.
+ */
+function scalarModel(next: GhostSelectModelValue<boolean>): string | undefined {
+  return typeof next === 'string' ? next : undefined
+}
 
 let computePositionOverride:
   | ((
@@ -55,8 +65,8 @@ function selectFixture(extra?: Record<string, unknown>) {
           GhostSelect,
           {
             modelValue: value.value,
-            'onUpdate:modelValue': (next: string | undefined) => {
-              value.value = next
+            'onUpdate:modelValue': (next: GhostSelectModelValue<boolean>) => {
+              value.value = scalarModel(next)
             },
             name: 'fruit',
             ...extra,
@@ -233,8 +243,10 @@ describe('GhostSelect', () => {
               GhostSelect,
               {
                 modelValue: value.value,
-                'onUpdate:modelValue': (next: string | undefined) => {
-                  value.value = next ?? ''
+                'onUpdate:modelValue': (
+                  next: GhostSelectModelValue<boolean>,
+                ) => {
+                  value.value = scalarModel(next) ?? ''
                 },
               },
               {
@@ -400,8 +412,10 @@ describe('GhostSelect', () => {
                   modelValue: fruit.value,
                   defaultValue: 'b',
                   name: 'fruit',
-                  'onUpdate:modelValue': (next: string | undefined) => {
-                    fruit.value = next ?? ''
+                  'onUpdate:modelValue': (
+                    next: GhostSelectModelValue<boolean>,
+                  ) => {
+                    fruit.value = scalarModel(next) ?? ''
                   },
                 },
                 {

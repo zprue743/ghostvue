@@ -11,6 +11,7 @@ import {
   GhostSelectTrigger,
   GhostSelectValue,
   type GhostSelectExposed,
+  type GhostSelectModelValue,
   type GhostSelectContentExposed,
   type GhostSelectTriggerExposed,
 } from './index'
@@ -27,8 +28,11 @@ describe('ghost-select theme wrapper', () => {
             {
               ref: selectRef,
               modelValue: model.value,
-              'onUpdate:modelValue': (value: string | undefined) => {
-                model.value = value
+              // `h()` sees the generic root's union payload.
+              'onUpdate:modelValue': (
+                value: GhostSelectModelValue<boolean>,
+              ) => {
+                model.value = typeof value === 'string' ? value : undefined
               },
               name: 'fruit',
               required: true,

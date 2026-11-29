@@ -10,7 +10,9 @@ import {
   type Ref,
 } from 'vue'
 
+import { logGhostCode } from './dev-codes'
 import type {
+  GhostSelectModelValue,
   GhostSelectOptionRecord,
   UseGhostSelectOptions,
 } from './ghost-select'
@@ -38,13 +40,20 @@ export interface GhostSelectFormInputProps {
   autocomplete: 'off'
 }
 
-/**
- * Selected value, option registry, listbox open state, typeahead, and form
- * hidden-input props for {@link GhostSelect}.
- */
-export function useGhostSelect(options: UseGhostSelectOptions = {}): {
+/** Selection ref returned by {@link useGhostSelect} for each mode. */
+export type GhostSelectSelectedValueRef<Multiple extends boolean = false> =
+  Multiple extends true
+    ? Readonly<Ref<readonly string[]>>
+    : Ref<string | undefined>
+
+/** Return value of {@link useGhostSelect}. */
+export interface UseGhostSelectReturn<Multiple extends boolean = false> {
+  /** Setup-fixed mode flag (S7): later changes to `multiple` are ignored. */
+  multiple: ComputedRef<boolean>
   labelVersion: Ref<number>
-  selectedValue: Ref<string | undefined>
+  selectedValue: GhostSelectSelectedValueRef<Multiple>
+  /** The selection in model order, duplicates removed; `[]` or one value in single mode. */
+  selectedValues: ComputedRef<readonly string[]>
   isOpen: Ref<boolean>
   open: () => void
   close: () => void
@@ -55,30 +64,139 @@ export function useGhostSelect(options: UseGhostSelectOptions = {}): {
   required: ComputedRef<boolean>
   invalid: ComputedRef<boolean>
   placeholder: ComputedRef<string | undefined>
+  listSeparator: ComputedRef<string>
   optionOrder: ComputedRef<string[]>
   registerOption: GhostSelectContextRegisterOption
   unregisterOption: (value: string) => void
   setOptionDisabled: (value: string, disabled: boolean) => void
   setOptionTextValue: (value: string, textValue: string) => void
+  /** Single: select and close. Multiple: toggle membership, keep `open`. */
   select: (value: string) => void
+  /**
+   * Multiple mode: replaces the selection with a new, duplicate-free copy of
+   * `values`. No-op in single mode.
+   */
+  replaceSelection: (values: readonly string[]) => void
   isSelected: (value: string) => boolean
   isOptionDisabled: (value: string) => boolean
   getOptionText: (value: string) => string | undefined
   handleTypeahead: (event: KeyboardEvent) => void
   focusOptionByValue: (value: string) => void
   focusFirstEnabledOption: (fromEnd?: boolean) => void
+  /** Single-mode form mirror props (unchanged). */
   formInputProps: ComputedRef<GhostSelectFormInputProps>
+  /**
+   * Multiple-mode form mirrors: one per distinct member in model order, or
+   * one unnamed reset anchor when the selection is empty. `[]` without
+   * `name` and in single mode.
+   */
+  formInputs: ComputedRef<GhostSelectFormInputProps[]>
   applyFormReset: () => void
   syncFormValidity: () => void
   handleFormInputInvalid: () => void
-} {
-  const selectedValue = useControllableState<string | undefined>({
+}
+
+/** Copies a model array without duplicates, keeping first occurrences. */
+function uniqueValues(values: readonly string[]): string[] {
+  return [...new Set(values)]
+}
+
+function isValueArray(
+  value: string | readonly string[] | undefined,
+): value is readonly string[] {
+  return Array.isArray(value)
+}
+
+function sameValues(a: readonly string[], b: readonly string[]): boolean {
+  return a.length === b.length && a.every((value, index) => value === b[index])
+}
+
+/**
+ * Selected value, option registry, listbox open state, typeahead, and form
+ * hidden-input props for {@link GhostSelect}.
+ */
+export function useGhostSelect<Multiple extends boolean = false>(
+  options: UseGhostSelectOptions<Multiple> = {},
+): UseGhostSelectReturn<Multiple> {
+  /*
+   * The value shape is fixed at setup (S7). Switching `multiple` after mount
+   * would change the model type under a parent that already bound one, so it
+   * is ignored and reported instead of converting the value.
+   */
+  const isMultiple = Boolean(toValue(options.multiple))
+  if (process.env.NODE_ENV !== 'production') {
+    watch(
+      () => Boolean(toValue(options.multiple)),
+      (next) => {
+        if (next !== isMultiple) {
+          logGhostCode('GHOST019', {
+            from: String(isMultiple),
+            to: String(next),
+          })
+        }
+      },
+    )
+  }
+
+  // One internal shape for both modes; the public refs below narrow it.
+  type RawValue = string | readonly string[] | undefined
+
+  const rawValue = useControllableState<RawValue>({
     prop: () => toValue(options.modelValue),
-    defaultValue: () => toValue(options.defaultValue),
+    // Multiple mode copies the seed so later in-place mutation of the
+    // consumer's array is not observed until the next reset.
+    defaultValue: () => {
+      const seed: RawValue = toValue(options.defaultValue)
+      if (!isMultiple) {
+        return seed
+      }
+      return isValueArray(seed) ? [...seed] : []
+    },
     onChange: (next) => {
-      options.onValueChange?.(next)
+      // Every write is mode-shaped: multiple mode writes only new `string[]`
+      // copies, single mode only `string | undefined`.
+      options.onValueChange?.(next as GhostSelectModelValue<Multiple>)
     },
   })
+
+  /*
+   * Readonly in multiple mode: the getter can return the parent's controlled
+   * array, so writes go through `select` / `replaceSelection`, which copy.
+   */
+  const selectedValue = isMultiple
+    ? computed<readonly string[]>(() => {
+        const value = rawValue.value
+        if (isValueArray(value)) {
+          return value
+        }
+        return typeof value === 'string' ? [value] : []
+      })
+    : computed<string | undefined>({
+        get: () => {
+          const value = rawValue.value
+          return typeof value === 'string' || value === undefined
+            ? value
+            : undefined
+        },
+        set: (next) => {
+          rawValue.value = next
+        },
+      })
+
+  const selectedValues = computed((): readonly string[] => {
+    const value = rawValue.value
+    if (isMultiple) {
+      return isValueArray(value)
+        ? uniqueValues(value)
+        : typeof value === 'string'
+          ? [value]
+          : []
+    }
+    return typeof value === 'string' ? [value] : []
+  })
+
+  // O(1) membership per option; rebuilt once per model change.
+  const selectedSet = computed(() => new Set(selectedValues.value))
 
   const isOpen = useControllableState<boolean>({
     prop: () => toValue(options.open),
@@ -95,6 +213,9 @@ export function useGhostSelect(options: UseGhostSelectOptions = {}): {
     () => Boolean(toValue(options.invalid)) || constraintInvalid.value,
   )
   const placeholder = computed(() => toValue(options.placeholder))
+  const listSeparator = computed(
+    () => toValue(options.messages)?.listSeparator ?? ', ',
+  )
 
   const triggerId = useGhostId('ghost-select-trigger')
   const contentId = useGhostId('ghost-select-content')
@@ -256,12 +377,32 @@ export function useGhostSelect(options: UseGhostSelectOptions = {}): {
     if (isOptionDisabled(value)) {
       return
     }
-    selectedValue.value = value
+    if (isMultiple) {
+      // Selection order (S2): append on select, remove in place on deselect.
+      // Always a new array; the deduplicated base also drops every duplicate
+      // occurrence of a toggled-off value from a controlled model.
+      const current = selectedValues.value
+      rawValue.value = selectedSet.value.has(value)
+        ? current.filter((member) => member !== value)
+        : [...current, value]
+      return
+    }
+    rawValue.value = value
     close()
   }
 
+  function replaceSelection(values: readonly string[]): void {
+    if (!isMultiple) {
+      return
+    }
+    rawValue.value = uniqueValues(values)
+  }
+
   function isSelected(value: string): boolean {
-    return selectedValue.value === value
+    if (isMultiple) {
+      return selectedSet.value.has(value)
+    }
+    return rawValue.value === value
   }
 
   function getOptionText(value: string): string | undefined {
@@ -324,7 +465,7 @@ export function useGhostSelect(options: UseGhostSelectOptions = {}): {
   const formInputProps = computed((): GhostSelectFormInputProps => {
     const name = toValue(options.name)
     const form = toValue(options.form)
-    const value = selectedValue.value ?? ''
+    const value = typeof rawValue.value === 'string' ? rawValue.value : ''
     const named = Boolean(name)
     return {
       type: 'text',
@@ -341,17 +482,101 @@ export function useGhostSelect(options: UseGhostSelectOptions = {}): {
     }
   })
 
+  /**
+   * Index of the mirror that carries `required`: the first member other than
+   * `''`, else the first mirror. Validity depends on membership, not order.
+   */
+  function requiredMirrorIndex(values: readonly string[]): number {
+    const index = values.findIndex((value) => value !== '')
+    return index === -1 ? 0 : index
+  }
+
+  const formInputs = computed((): GhostSelectFormInputProps[] => {
+    const name = toValue(options.name)
+    if (!isMultiple || !name) {
+      return []
+    }
+    const base = {
+      type: 'text' as const,
+      form: toValue(options.form) ?? undefined,
+      disabled: disabled.value || undefined,
+      tabindex: -1 as const,
+      'aria-hidden': true as const,
+      class: 'ghost-visually-hidden' as const,
+      style: visuallyHiddenStyle,
+      autocomplete: 'off' as const,
+    }
+    const values = selectedValues.value
+    if (values.length === 0) {
+      /*
+       * Reset anchor: unnamed so an empty select submits nothing (like a
+       * native `<select multiple>`), yet kept whether or not `required` so
+       * its `form` attribute keeps the reset association with an external
+       * form after the user clears every value.
+       */
+      return [
+        {
+          ...base,
+          name: undefined,
+          value: '',
+          required: required.value ? true : undefined,
+        },
+      ]
+    }
+    const requiredIndex = requiredMirrorIndex(values)
+    return values.map((value, index) => ({
+      ...base,
+      name,
+      value,
+      required: required.value && index === requiredIndex ? true : undefined,
+    }))
+  })
+
   function applyFormReset(): void {
-    selectedValue.value = toValue(options.defaultValue)
+    if (isMultiple) {
+      const seed: RawValue = toValue(options.defaultValue)
+      const next = isValueArray(seed) ? uniqueValues(seed) : []
+      // No-op when membership and order already match, like single mode.
+      if (!sameValues(next, selectedValues.value)) {
+        rawValue.value = next
+      }
+      return
+    }
+    rawValue.value = toValue(options.defaultValue)
+  }
+
+  function syncMultipleFormValidity(): void {
+    const elements = options.getFormInputs?.() ?? []
+    if (elements.length === 0) {
+      return
+    }
+    const values = selectedValues.value
+    const missing = required.value && !values.some((value) => value !== '')
+    const requiredIndex = requiredMirrorIndex(values)
+    elements.forEach((el, index) => {
+      // Clear every other mirror too, so one that stays mounted while the
+      // required role moves away keeps no stale message.
+      el.setCustomValidity(
+        missing && index === requiredIndex
+          ? (toValue(options.messages)?.required ?? 'Select a value.')
+          : '',
+      )
+    })
+    if (!missing) {
+      constraintInvalid.value = false
+    }
   }
 
   function syncFormValidity(): void {
+    if (isMultiple) {
+      syncMultipleFormValidity()
+      return
+    }
     const el = options.getFormInput?.() ?? null
     if (!el) {
       return
     }
-    const empty =
-      selectedValue.value === undefined || selectedValue.value === ''
+    const empty = rawValue.value === undefined || rawValue.value === ''
     if (required.value && empty) {
       el.setCustomValidity(
         toValue(options.messages)?.required ?? 'Select a value.',
@@ -368,14 +593,25 @@ export function useGhostSelect(options: UseGhostSelectOptions = {}): {
   }
 
   watch(
-    [selectedValue, required, () => toValue(options.messages)?.required],
+    [rawValue, required, () => toValue(options.messages)?.required],
     () => {
       syncFormValidity()
     },
+    // Multiple-mode mirrors mount and unmount with the selection, so validity
+    // is synced after render, against the current elements.
+    { flush: isMultiple ? 'post' : 'pre' },
   )
 
   return {
-    selectedValue,
+    multiple: computed(() => isMultiple),
+    // `isMultiple` mirrors `Multiple`; TypeScript cannot relate the runtime
+    // branch to the conditional type.
+    selectedValue:
+      selectedValue as unknown as GhostSelectSelectedValueRef<Multiple>,
+    selectedValues,
+    listSeparator,
+    replaceSelection,
+    formInputs,
     isOpen,
     open,
     close,

@@ -59,8 +59,29 @@ export interface GhostSelectOptionRecord {
   getElement: () => HTMLElement | null
 }
 
-export interface GhostSelectContext {
-  selectedValue: Ref<string | undefined>
+/**
+ * Value accepted by `modelValue` / `defaultValue` for a root: a string in
+ * single mode, a readonly string array with `multiple`.
+ */
+export type GhostSelectValueInput<Multiple extends boolean = false> =
+  Multiple extends true ? readonly string[] : string
+
+/**
+ * Value emitted by `update:modelValue`: `string | undefined` in single mode,
+ * a new receiver-owned `string[]` with `multiple` (never `undefined`).
+ */
+export type GhostSelectModelValue<Multiple extends boolean = false> =
+  Multiple extends true ? string[] : string | undefined
+
+/** Context fields shared by single and multiple roots. */
+export interface GhostSelectContextBase {
+  /**
+   * The selection in model order with duplicates removed (first occurrence
+   * kept); `[]` or one value in single mode. Value text, `aria-selected`, and
+   * the form mirrors read this. May be the parent's controlled array itself,
+   * so it is readonly.
+   */
+  selectedValues: ComputedRef<readonly string[]>
   isOpen: Ref<boolean>
   open: () => void
   close: () => void
@@ -68,6 +89,8 @@ export interface GhostSelectContext {
   required: ComputedRef<boolean>
   invalid: ComputedRef<boolean>
   placeholder: ComputedRef<string | undefined>
+  /** Separator for the default multiple value text. @default ', ' */
+  listSeparator: ComputedRef<string>
   defaultTriggerId: ComputedRef<string>
   defaultContentId: ComputedRef<string>
   triggerId: ComputedRef<string>
@@ -90,6 +113,10 @@ export interface GhostSelectContext {
   unregisterOption: (value: string) => void
   setOptionDisabled: (value: string, disabled: boolean) => void
   setOptionTextValue: (value: string, textValue: string) => void
+  /**
+   * Single mode: selects `value` and closes. Multiple mode: toggles
+   * membership and leaves the list open.
+   */
   select: (value: string) => void
   isSelected: (value: string) => boolean
   isOptionDisabled: (value: string) => boolean
@@ -105,6 +132,32 @@ export interface GhostSelectContext {
   openFocusFromEnd: Ref<boolean>
   labelVersion: Ref<number>
 }
+
+/** Context provided by a single-value root. */
+export interface GhostSelectSingleContext extends GhostSelectContextBase {
+  readonly multiple: false
+  selectedValue: Ref<string | undefined>
+}
+
+/** Context provided by a `multiple` root. */
+export interface GhostSelectMultipleContext extends GhostSelectContextBase {
+  readonly multiple: true
+  /** Readonly so the parent's array is never mutated or reassigned through the context. */
+  selectedValue: Readonly<Ref<readonly string[]>>
+  /**
+   * Replaces the whole selection with a new, duplicate-free copy of `values`.
+   * The given array is never stored or emitted, so a frozen or parent-owned
+   * array is safe to pass.
+   */
+  replaceSelection: (values: readonly string[]) => void
+}
+
+/**
+ * Select context, discriminated by the setup-fixed `multiple` flag. Narrow on
+ * `ctx.multiple` before writing the selection.
+ */
+export type GhostSelectContext =
+  GhostSelectSingleContext | GhostSelectMultipleContext
 
 export const ghostSelectContextKey: InjectionKey<GhostSelectContext> =
   Symbol('ghost-select')
@@ -137,11 +190,19 @@ export interface GhostSelectExposed {
 export interface GhostSelectMessages {
   /** Native constraint validation message when `required` and empty. @default 'Select a value.' */
   required?: string
+  /** Joins option labels in the default multiple value text. @default ', ' */
+  listSeparator?: string
 }
 
-export interface UseGhostSelectOptions {
-  modelValue?: MaybeRefOrGetter<string | undefined>
-  defaultValue?: MaybeRefOrGetter<string | undefined>
+export interface UseGhostSelectOptions<Multiple extends boolean = false> {
+  /**
+   * Selects the `string[]` model. Read once at setup; later changes are
+   * ignored and reported with GHOST019 in development. Pass the matching
+   * `Multiple` type argument, for example `useGhostSelect<true>(…)`.
+   */
+  multiple?: MaybeRefOrGetter<boolean | undefined>
+  modelValue?: MaybeRefOrGetter<GhostSelectValueInput<Multiple> | undefined>
+  defaultValue?: MaybeRefOrGetter<GhostSelectValueInput<Multiple> | undefined>
   open?: MaybeRefOrGetter<boolean | undefined>
   defaultOpen?: MaybeRefOrGetter<boolean | undefined>
   disabled?: MaybeRefOrGetter<boolean | undefined>
@@ -151,7 +212,13 @@ export interface UseGhostSelectOptions {
   form?: MaybeRefOrGetter<string | undefined>
   placeholder?: MaybeRefOrGetter<string | undefined>
   messages?: MaybeRefOrGetter<GhostSelectMessages | undefined>
-  onValueChange?: (value: string | undefined) => void
+  onValueChange?: (value: GhostSelectModelValue<Multiple>) => void
   onOpenChange?: (open: boolean) => void
+  /** Single mode: the form mirror for custom validity. */
   getFormInput?: () => HTMLInputElement | null
+  /**
+   * Multiple mode: the rendered form mirrors in `formInputs` order, for
+   * custom validity on the required-bearing mirror.
+   */
+  getFormInputs?: () => readonly HTMLInputElement[]
 }

@@ -61,12 +61,12 @@ behavior and the multiple-selection contract approved for implementation in
 0.2.0.
 
 > [!IMPORTANT]
-> **Multiple selection is approved for implementation.** The
+> **Multiple selection is implemented.** The
 > [multiple-selection proposal](#multiple-selection-proposal) defines the
-> contract for [#421](https://github.com/zprue743/ghostvue/issues/421). The
-> [resolved decisions](#resolved-decisions) record the earlier design review
-> and subsequent amendments. Published versions currently support single
-> selection. Follow #421 for multiple-selection availability.
+> contract that [#421](https://github.com/zprue743/ghostvue/issues/421)
+> implements. The [resolved decisions](#resolved-decisions) record the earlier
+> design review and subsequent amendments. Versions before the release that
+> ships #421 support single selection only.
 
 ## Purpose and user problems
 
@@ -402,8 +402,9 @@ exported types it touches.
 ## Multiple selection proposal
 
 > [!NOTE]
-> Proposal for [#415](https://github.com/zprue743/ghostvue/issues/415). Nothing
-> in this section is implemented. Each maintainer decision is tagged with its
+> Proposal for [#415](https://github.com/zprue743/ghostvue/issues/415),
+> implemented by [#421](https://github.com/zprue743/ghostvue/issues/421). The
+> development warning for S7 is `GHOST019`. Each maintainer decision is tagged with its
 > ID (S1–S7, signed off as proposed; see
 > [Resolved decisions](#resolved-decisions)). Where a rule is not tagged, this
 > spec proposes it as the natural extension of the published single-value

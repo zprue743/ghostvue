@@ -155,6 +155,13 @@ export const ghostCodes = {
       'Two GhostCheckbox members in one GhostCheckboxGroup share the value "{value}". Give every member a unique value.',
     relatedDocs: './components/checkbox-group.md',
   },
+  GHOST019: {
+    level: 'warn',
+    title: 'GhostSelect multiple changed after setup',
+    message:
+      'GhostSelect multiple changed from {from} to {to} after setup. The value shape is fixed when the select mounts; render a new GhostSelect (for example with a different key) to switch modes.',
+    relatedDocs: './components/select.md',
+  },
 } as const satisfies Record<string, GhostCodeEntry>
 
 /**

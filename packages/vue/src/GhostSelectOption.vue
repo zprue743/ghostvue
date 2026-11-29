@@ -2,6 +2,7 @@
 import {
   computed,
   inject,
+  onBeforeUnmount,
   onMounted,
   onUnmounted,
   onUpdated,
@@ -126,6 +127,35 @@ onUpdated(() => {
   syncRegistration()
 })
 
+/*
+ * Multiple mode (S3): toggling keeps the list open, so options can unmount
+ * under focus (filtering, conditional rendering). Move focus to the next
+ * enabled option in rendered order, else the previous, else the listbox, so
+ * Escape and Tab keep working. Runs before removal while siblings can still
+ * be ordered against this element.
+ */
+onBeforeUnmount(() => {
+  const el = element.value
+  if (!context.multiple || !context.isOpen.value || !el) {
+    return
+  }
+  if (document.activeElement !== el) {
+    return
+  }
+  const listbox = context.contentElement.value
+  if (!listbox) {
+    return
+  }
+  const options = [...listbox.querySelectorAll<HTMLElement>('[role="option"]')]
+  const index = options.indexOf(el)
+  const enabled = (option: HTMLElement): boolean =>
+    option !== el && option.getAttribute('aria-disabled') !== 'true'
+  const next =
+    options.slice(index + 1).find(enabled) ??
+    options.slice(0, Math.max(index, 0)).reverse().find(enabled)
+  ;(next ?? listbox).focus({ preventScroll: true })
+})
+
 onUnmounted(() => {
   disconnectTextObserver()
   context.unregisterOption(props.value)
@@ -167,6 +197,11 @@ function handleClick(event: MouseEvent): void {
     return
   }
   context.select(props.value)
+  if (context.multiple) {
+    // The list stays open; keep keyboard use going from the clicked option.
+    // `pointerdown` was prevented so the click itself did not move focus.
+    element.value?.focus({ preventScroll: true })
+  }
 }
 
 defineExpose<GhostSelectOptionExposed>({
