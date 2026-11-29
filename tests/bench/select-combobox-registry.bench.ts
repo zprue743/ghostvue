@@ -94,6 +94,35 @@ describe.each(SIZES)('registry: %i options', (count) => {
       }
     })
   })
+
+  // Multiple mode: membership reads a Set rebuilt once per model change, so
+  // each `isSelected` stays O(1) and a toggle costs one new array.
+  const members = Math.min(500, count)
+  bench(
+    `select multiple: ${String(members)} members, isSelected per option, toggle`,
+    () => {
+      withHost(() => {
+        const select = useGhostSelect<true>({
+          multiple: true,
+          defaultValue: all.slice(0, members),
+        })
+        for (const value of all) {
+          select.registerOption(value, value, false, noElement)
+        }
+        let selected = 0
+        for (const value of all) {
+          if (select.isSelected(value)) selected += 1
+        }
+        select.select(all[0] ?? '')
+        if (
+          selected !== members ||
+          select.selectedValues.value.length !== members - 1
+        ) {
+          throw new Error('multiple membership drifted')
+        }
+      })
+    },
+  )
 })
 
 async function settle(): Promise<void> {
