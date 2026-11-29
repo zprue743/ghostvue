@@ -1,0 +1,260 @@
+{
+  "schemaVersion": "1.1.0",
+  "source": "generated",
+  "name": "GhostTagsInput",
+  "package": "@ghostvue/vue",
+  "status": "experimental",
+  "description": "Edit free-form text tags with one keyboard Tab stop and native form submission and reset.",
+  "props": [
+    {
+      "name": "defaultValue",
+      "type": "readonly string[]",
+      "default": "[]",
+      "required": false,
+      "description": "Initial uncontrolled tags and reset baseline.",
+      "deprecated": false
+    },
+    {
+      "name": "delimiters",
+      "type": "readonly (',' | ';')[]",
+      "default": "[]",
+      "required": false,
+      "description": "Optional typed and pasted separators.",
+      "deprecated": false
+    },
+    {
+      "name": "disabled",
+      "type": "boolean",
+      "default": false,
+      "required": false,
+      "description": "Disables editing, focus and submission.",
+      "deprecated": false
+    },
+    {
+      "name": "invalid",
+      "type": "boolean",
+      "default": false,
+      "required": false,
+      "description": "Consumer-owned invalid state.",
+      "deprecated": false
+    },
+    {
+      "name": "messages",
+      "type": "Partial<GhostTagsInputMessages>",
+      "required": false,
+      "description": "Localized button, announcement and validation text.",
+      "deprecated": false
+    },
+    {
+      "name": "modelValue",
+      "type": "readonly string[]",
+      "required": false,
+      "description": "Controlled committed tags.",
+      "deprecated": false
+    },
+    {
+      "name": "name",
+      "type": "string",
+      "required": false,
+      "description": "Repeated native form field name.",
+      "deprecated": false
+    },
+    {
+      "name": "readonly",
+      "type": "boolean",
+      "default": false,
+      "required": false,
+      "description": "Prevents edits while preserving focus and submission.",
+      "deprecated": false
+    },
+    {
+      "name": "required",
+      "type": "boolean",
+      "default": false,
+      "required": false,
+      "description": "Requires a committed tag while editable.",
+      "deprecated": false
+    }
+  ],
+  "models": [
+    {
+      "prop": "modelValue",
+      "event": "update:modelValue",
+      "type": "readonly string[]",
+      "description": "Fresh proposal for the committed tag sequence."
+    }
+  ],
+  "events": [],
+  "slots": [
+    {
+      "name": "tag",
+      "props": [
+        {
+          "name": "value",
+          "type": "string",
+          "description": "Normalized tag string."
+        }
+      ],
+      "description": "Formats tag text while the component retains its remove control."
+    }
+  ],
+  "exposed": [
+    {
+      "name": "element",
+      "kind": "property",
+      "type": "HTMLInputElement | null",
+      "description": "Native text input after mount."
+    },
+    {
+      "name": "focus",
+      "kind": "method",
+      "type": "() => void",
+      "description": "Focuses the native entry."
+    }
+  ],
+  "styling": {
+    "parts": [
+      {
+        "name": "root",
+        "description": "Widget container."
+      },
+      {
+        "name": "list",
+        "description": "List of committed tags."
+      },
+      {
+        "name": "tag",
+        "description": "A committed tag."
+      },
+      {
+        "name": "remove",
+        "description": "Native remove button."
+      },
+      {
+        "name": "input",
+        "description": "Native text input."
+      },
+      {
+        "name": "status",
+        "description": "Persistent polite status region."
+      }
+    ],
+    "states": [
+      {
+        "name": "disabled",
+        "description": "The field is disabled."
+      },
+      {
+        "name": "readonly",
+        "description": "The field is read-only."
+      },
+      {
+        "name": "invalid",
+        "description": "The consumer marked the field invalid."
+      }
+    ],
+    "cssProperties": []
+  },
+  "accessibility": {
+    "role": "textbox",
+    "apgPattern": "https://www.w3.org/WAI/ARIA/apg/practices/keyboard-interface/#kbd_roving_tabindex",
+    "keyboard": {
+      "Enter": "Commit a nonempty draft or activate a focused remove button.",
+      "Space": "Activate a focused remove button.",
+      "Backspace": "From an empty draft focus the last remove button, or remove the focused tag.",
+      "Delete": "Remove the focused tag.",
+      "ArrowLeft": "Move along the tags or back to the entry, reversed in RTL.",
+      "ArrowRight": "Move along the tags or back to the entry, reversed in RTL.",
+      "Home": "Focus the first remove button from a remove button.",
+      "End": "Focus the text entry from a remove button.",
+      "Tab": "Enter through the text entry or leave the widget."
+    },
+    "requiredAriaAttributes": [],
+    "verification": {
+      "automatedKeyboard": {
+        "status": "passed",
+        "keys": {
+          "Enter": [
+            {
+              "package": "@ghostvue/themes",
+              "spec": "tests/e2e/ghost-tags-input.spec.ts",
+              "title": "TagsInput navigates and removes tags with real focus @cross-browser"
+            }
+          ],
+          "Space": [
+            {
+              "package": "@ghostvue/themes",
+              "spec": "tests/e2e/ghost-tags-input.spec.ts",
+              "title": "TagsInput navigates and removes tags with real focus @cross-browser"
+            }
+          ],
+          "Backspace": [
+            {
+              "package": "@ghostvue/themes",
+              "spec": "tests/e2e/ghost-tags-input.spec.ts",
+              "title": "TagsInput navigates and removes tags with real focus @cross-browser"
+            }
+          ],
+          "Delete": [
+            {
+              "package": "@ghostvue/themes",
+              "spec": "tests/e2e/ghost-tags-input.spec.ts",
+              "title": "TagsInput navigates and removes tags with real focus @cross-browser"
+            }
+          ],
+          "ArrowLeft": [
+            {
+              "package": "@ghostvue/themes",
+              "spec": "tests/e2e/ghost-tags-input.spec.ts",
+              "title": "TagsInput navigates and removes tags with real focus @cross-browser"
+            }
+          ],
+          "ArrowRight": [
+            {
+              "package": "@ghostvue/themes",
+              "spec": "tests/e2e/ghost-tags-input.spec.ts",
+              "title": "TagsInput navigates and removes tags with real focus @cross-browser"
+            }
+          ],
+          "Home": [
+            {
+              "package": "@ghostvue/themes",
+              "spec": "tests/e2e/ghost-tags-input.spec.ts",
+              "title": "TagsInput navigates and removes tags with real focus @cross-browser"
+            }
+          ],
+          "End": [
+            {
+              "package": "@ghostvue/themes",
+              "spec": "tests/e2e/ghost-tags-input.spec.ts",
+              "title": "TagsInput navigates and removes tags with real focus @cross-browser"
+            }
+          ],
+          "Tab": [
+            {
+              "package": "@ghostvue/themes",
+              "spec": "tests/e2e/ghost-tags-input.spec.ts",
+              "title": "TagsInput navigates and removes tags with real focus @cross-browser"
+            }
+          ]
+        }
+      },
+      "manual": {
+        "status": "not-reviewed",
+        "evidence": []
+      },
+      "assistiveTechnology": {
+        "status": "not-reviewed",
+        "evidence": []
+      }
+    }
+  },
+  "examples": [
+    "tags-input/headless-field"
+  ],
+  "spec": {
+    "path": "docs/components/tags-input-spec.md",
+    "status": "approved",
+    "evidence": "Zac approved the GhostTagsInput design at 4bfa587a621d63bd0533f3be6c627675bf884d5f in https://github.com/zprue743/ghostvue/pull/550#issuecomment-7250732253."
+  }
+}
