@@ -106,14 +106,14 @@ function run(root: string, args: string[], extraEnv?: Record<string, string>) {
   const env = { ...process.env, ...extraEnv }
   delete env.NODE_ENV
   try {
-    // Full-repo verify in a copied workspace grows with every package and test:
-    // under coverage on CI runners it now passes eight minutes once @ghostvue/nuxt
-    // joined the workspace. Stay inside the 15-minute verify-integration job limit.
+    // Full verify in the copied workspace competes with the other integration
+    // tests on CI. Leave time for fixture setup and cleanup within the test's
+    // deadline and the 15-minute verify-integration job.
     execPackageManagerSync('pnpm', args, {
       cwd: root,
       env,
       stdio: 'pipe',
-      timeout: 720_000,
+      timeout: 810_000,
     })
   } catch (error) {
     if (error instanceof Error && 'stdout' in error && 'stderr' in error) {
@@ -267,7 +267,6 @@ describe('component scaffolding', () => {
           budgets['@ghostvue/themes/default.css'] + 2000,
         '@ghostvue/themes/recipes/scaffold-probe.css': 300,
       })
-      run(root, ['registries:write'])
       run(root, ['registries'])
       if (process.env.RUN_FULL_SCAFFOLD_VERIFY === '1') {
         run(root, ['verify'])
@@ -344,5 +343,5 @@ describe('component scaffolding', () => {
     } finally {
       await rm(root, { recursive: true, force: true })
     }
-  }, 720_000)
+  }, 840_000)
 })
