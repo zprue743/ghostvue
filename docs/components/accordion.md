@@ -2,8 +2,10 @@
 
 `GhostAccordion` coordinates multiple in-flow disclosure panels following the
 [WAI-ARIA APG Accordion pattern](https://www.w3.org/WAI/ARIA/apg/patterns/accordion/).
-Each panel reuses `GhostCollapsible` for open state and semantics. Import from
-`@ghostvue/vue` for headless use or `@ghostvue/themes` for default styling.
+Each panel reuses `GhostCollapsible` for open state and semantics. Import it
+from `@ghostvue/themes` for default styling, as every example on the ordinary
+path below does. For unstyled use from `@ghostvue/vue`, see
+[Advanced: headless composition](#advanced-headless-composition).
 
 ## Release policy
 
@@ -13,13 +15,21 @@ Multiple-expansion mode coordinates a controlled `string[]` of open section
 values alongside external expand/collapse actions. The header adapts to the
 preview width with `@container ghost-demo`.
 
-## Basic use
+## One answer at a time {#single-expansion}
 
-<GhostExample id="accordion/basic" />
+<GhostExample id="accordion/billing-faq" />
 
-`type="single"` with `collapsible` keeps at most one panel open and allows
-closing the active section. Optional Arrow/Home/End keys move focus among
-direct headers without changing `tabindex`; every header stays in the tab sequence.
+`type="single"` with `collapsible` keeps at most one answer open and lets the
+reader close the open one again. Focus a question and press `ArrowDown`,
+`ArrowUp`, `Home`, or `End` to move between headers, then `Enter` or `Space`
+to expand it. Opening a second question closes the first, and each trigger's
+`aria-expanded` follows. Every header stays in the tab sequence; the arrow
+keys only move focus.
+
+The plus/minus is consumer markup inside the trigger. It is decorative and
+carries `aria-hidden="true"` because the trigger already exposes its state
+through `aria-expanded`. Its CSS reads that attribute, so the visible
+indicator and the announced state cannot drift apart.
 
 ## Multiple expansion
 
@@ -29,6 +39,29 @@ direct headers without changing `tabindex`; every header stays in the tab sequen
 `default.css` and reuse collapsible trigger and panel surfaces. The themed root
 and items add `data-themed`, so loading the stylesheet does not restyle headless
 accordions on the same page.
+
+## Accessibility
+
+- Disclosure triggers sit in programmatic headings with `aria-expanded` and
+  `aria-controls`.
+- Arrow keys, Home, and End optionally move focus among direct triggers (no roving
+  `tabindex`).
+- Non-collapsible single mode sets `aria-disabled="true"` on the open trigger.
+- Root and item `disabled` prevent toggling.
+
+## Advanced: headless composition {#advanced-headless-composition}
+
+Use this section when your team brings its own design system. Import the same
+parts from `@ghostvue/vue`; they keep the behavior and ARIA wiring and render
+no visual treatment.
+
+### Basic use
+
+<GhostExample id="accordion/basic" />
+
+The unstyled accordion has the same single-expansion contract as the billing
+questions above. You own the trigger, panel, focus ring, and any indicator
+styling.
 
 ## API
 
@@ -80,15 +113,6 @@ Renders a heading (`h1`–`h6` via root `headingLevel`) around
 
 Proxies `GhostCollapsibleContent` with the same `hidden` and `aria-labelledby`
 behavior.
-
-## Accessibility
-
-- Disclosure triggers sit in programmatic headings with `aria-expanded` and
-  `aria-controls`.
-- Arrow keys, Home, and End optionally move focus among direct triggers (no roving
-  `tabindex`).
-- Non-collapsible single mode sets `aria-disabled="true"` on the open trigger.
-- Root and item `disabled` prevent toggling.
 
 ## Specification
 

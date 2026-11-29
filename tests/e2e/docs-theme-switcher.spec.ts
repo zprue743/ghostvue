@@ -16,9 +16,14 @@ function navSwitcher(page: Page): Locator {
 /**
  * Tab into the switcher from the control just before it in the nav bar.
  * Retries until hydration has wired the roving tab stop.
+ *
+ * Target the desktop social links: `.VPSocialLinks` also matches the copy in
+ * the collapsed "extra" flyout, which is display: none at desktop widths, so
+ * focusing it silently fails and each retry's Tab walks one nav stop further.
  */
 async function tabIntoSwitcher(page: Page, group: Locator): Promise<void> {
-  const before = page.locator('.VPNavBar .VPSocialLinks a').last()
+  const before = page.locator('.VPNavBar .VPNavBarSocialLinks a').last()
+  await expect(before).toBeVisible()
   await expect(async () => {
     await before.focus()
     await page.keyboard.press('Tab')

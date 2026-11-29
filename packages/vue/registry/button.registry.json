@@ -61,6 +61,12 @@
       "layer": "themed"
     },
     {
+      "id": "button/refresh-status",
+      "title": "Refresh with a failed attempt",
+      "description": "A keyboard-triggered refresh keeps focus while pending and after a failure, then succeeds on retry.",
+      "layer": "themed"
+    },
+    {
       "id": "button/icon-only",
       "title": "Icon only",
       "description": "Square treatment with an accessible name from aria-label.",

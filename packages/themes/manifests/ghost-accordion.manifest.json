@@ -46,6 +46,7 @@
   },
   "examples": [
     "accordion/deployment-faq",
+    "accordion/billing-faq",
     "accordion/basic",
     "accordion/themed"
   ]

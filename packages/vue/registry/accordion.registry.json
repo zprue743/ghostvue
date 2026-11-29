@@ -34,6 +34,12 @@
       "layer": "headless"
     },
     {
+      "id": "accordion/billing-faq",
+      "title": "Billing questions",
+      "description": "Single collapsible expansion with a decorative plus/minus indicator that follows aria-expanded.",
+      "layer": "themed"
+    },
+    {
       "id": "accordion/themed",
       "title": "Themed accordion",
       "description": "Multiple expansion with default surface styles.",
