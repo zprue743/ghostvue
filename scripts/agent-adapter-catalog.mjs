@@ -156,7 +156,7 @@ export const toolAdapters = [
       '',
       'Follow `docs/agents/TESTING_RULES.md`. Test public behavior, add regression cases,',
       'use Playwright for browser behavior, and treat axe as a supplement to explicit',
-      'accessibility reasoning. Run the relevant focused checks and `pnpm verify`.',
+      'accessibility reasoning. Use the focused local checks described in that guide.',
       '',
       '',
     ].join('\n'),

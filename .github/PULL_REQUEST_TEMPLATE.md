@@ -21,11 +21,9 @@ why the change cannot affect accessibility.
 
 ## Validation
 
-- [ ] `pnpm verify`
-- [ ] `pnpm test:e2e` (required for browser-observable behavior)
-- [ ] Relevant manual or assistive-technology checks
-
-List additional focused checks and meaningful cases covered.
+List the focused local checks and their results, including any manual or
+assistive-technology checks. Report the current GitHub `verify` and `browser`
+status for this PR head and link evidence for any baseline failures.
 
 <!--
 Preview evidence (optional): fill this in only when the PR changes a docs page,
