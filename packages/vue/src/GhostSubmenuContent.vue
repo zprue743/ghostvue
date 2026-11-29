@@ -72,7 +72,11 @@ const style = computed(() => ({
 
 function onKeydown(event: KeyboardEvent): void {
   const back = direction.value === 'rtl' ? 'ArrowRight' : 'ArrowLeft'
-  if (event.defaultPrevented || isImeComposing(event) || event.key !== back)
+  if (
+    event.defaultPrevented ||
+    isImeComposing(event) ||
+    (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight')
+  )
     return
   const target = event.target
   if (
@@ -80,8 +84,13 @@ function onKeydown(event: KeyboardEvent): void {
     target.closest('[data-ghost-menu-level]') !== element.value
   )
     return
-  event.preventDefault()
-  submenu.close(true)
+  if (event.key === back) {
+    event.preventDefault()
+    submenu.close(true)
+  } else if (level.root.adjacent) {
+    event.preventDefault()
+    level.root.adjacent(event.key)
+  }
 }
 
 function onPointerEnter(event: PointerEvent): void {

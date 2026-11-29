@@ -26,6 +26,8 @@ interface MenuRoot {
   readonly tab: (event: KeyboardEvent) => void
   readonly select: () => void
   readonly direction: () => 'ltr' | 'rtl'
+  /** Only a Menubar can advance from a leaf to another top-level menu. */
+  readonly adjacent?: ((key: 'ArrowLeft' | 'ArrowRight') => void) | undefined
 }
 
 export interface MenuLevel {

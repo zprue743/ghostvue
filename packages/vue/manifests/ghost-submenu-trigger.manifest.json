@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "1.0.0",
+  "schemaVersion": "1.1.0",
   "source": "generated",
   "name": "GhostSubmenuTrigger",
   "package": "@ghostvue/vue",
@@ -48,7 +48,50 @@
       "aria-haspopup",
       "aria-expanded",
       "aria-controls"
-    ]
+    ],
+    "verification": {
+      "automatedKeyboard": {
+        "status": "passed",
+        "keys": {
+          "Enter": [
+            {
+              "spec": "tests/e2e/context-menu.spec.ts",
+              "title": "nested context menu restores the invoking row and navigates locally in ltr @cross-browser",
+              "package": "@ghostvue/themes"
+            }
+          ],
+          "Space": [
+            {
+              "spec": "tests/e2e/context-menu.spec.ts",
+              "title": "nested context menu restores the invoking row and navigates locally in ltr @cross-browser",
+              "package": "@ghostvue/themes"
+            }
+          ],
+          "ArrowRight": [
+            {
+              "spec": "tests/e2e/context-menu.spec.ts",
+              "title": "nested context menu restores the invoking row and navigates locally in ltr @cross-browser",
+              "package": "@ghostvue/themes"
+            }
+          ],
+          "ArrowLeft": [
+            {
+              "spec": "tests/e2e/context-menu.spec.ts",
+              "title": "nested context menu restores the invoking row and navigates locally in rtl @cross-browser",
+              "package": "@ghostvue/themes"
+            }
+          ]
+        }
+      },
+      "manual": {
+        "status": "not-reviewed",
+        "evidence": []
+      },
+      "assistiveTechnology": {
+        "status": "not-reviewed",
+        "evidence": []
+      }
+    }
   },
   "examples": [],
   "spec": {

@@ -4,8 +4,14 @@ import {
   type GhostMenubarContext,
   type GhostMenubarMenuRegistration,
 } from './ghost-menubar'
-import { getTabbableElements, isDisabledElement } from './get-tabbable-elements'
-import { useRovingFocus, type TextDirection } from './use-roving-focus'
+import {
+  getFocusableElements,
+  getTabbableElements,
+  isDisabledElement,
+} from './get-tabbable-elements'
+import { useRovingFocusItems, type TextDirection } from './use-roving-focus'
+import { belongsToMenu } from './use-ghost-menu-collection'
+import { readMenuDirection } from './use-ghost-menu-branch'
 
 export interface UseGhostMenubarOptions {
   dir?: MaybeRefOrGetter<TextDirection>
@@ -25,14 +31,23 @@ export function useGhostMenubar(
   const registrations = new Map<symbol, RegisteredMenu>()
   const triggerTabStop = shallowRef<HTMLElement | null>(null)
 
-  useRovingFocus(hostRef, {
-    orientation: 'horizontal',
-    loop: true,
-    ...(options?.dir !== undefined ? { dir: options.dir } : {}),
-    onTabStopChange: (current) => {
-      triggerTabStop.value = current ?? null
+  useRovingFocusItems(
+    hostRef,
+    {
+      orientation: 'horizontal',
+      loop: true,
+      ...(options?.dir !== undefined ? { dir: options.dir } : {}),
+      onTabStopChange: (current) => {
+        triggerTabStop.value = current ?? null
+      },
     },
-  })
+    // Keep custom bar controls in the existing roving order. An inline menu
+    // maintains its own Tab stop and must never become the bar's active trigger.
+    (root) =>
+      getFocusableElements(root).filter(
+        (item) => item !== root && belongsToMenu(root, item),
+      ),
+  )
 
   function getMenubarElement(): HTMLElement | null {
     return toValue(hostRef) ?? null
@@ -41,7 +56,9 @@ export function useGhostMenubar(
   function getMenubarTriggers(root: HTMLElement): HTMLElement[] {
     return Array.from(
       root.querySelectorAll<HTMLElement>('[data-part="trigger"]'),
-    ).filter((element) => !isDisabledElement(element))
+    ).filter(
+      (element) => belongsToMenu(root, element) && !isDisabledElement(element),
+    )
   }
 
   function hasOpenMenu(): boolean {
@@ -92,11 +109,7 @@ export function useGhostMenubar(
     if (explicit === 'ltr' || explicit === 'rtl') {
       return explicit
     }
-    const closest = root.closest('[dir]')?.getAttribute('dir')
-    if (closest === 'ltr' || closest === 'rtl') {
-      return closest
-    }
-    return document.documentElement.dir === 'rtl' ? 'rtl' : 'ltr'
+    return readMenuDirection(root)
   }
 
   function nextTriggerIndex(

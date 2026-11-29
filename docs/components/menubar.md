@@ -3,7 +3,7 @@
 `GhostMenubar` implements the WAI-ARIA APG **Menubar** pattern
 ([GHO-107](https://linear.app/ghost-vue/issue/GHO-107)): a horizontal
 `role="menubar"` with one tab stop, roving focus among top-level `menuitem`
-triggers, and dropdown-style flat menus per `GhostMenubarMenu`.
+triggers, and action menus that can contain nested commands.
 
 Import parts from `@ghostvue/vue` for headless use, or from `@ghostvue/themes`
 for default elevation and item styling.
@@ -14,6 +14,13 @@ The editor toolbar composes `GhostMenubarTrigger` with `:as="GhostButton"` and
 keeps a single `Tab` stop across **File**, **Edit**, and **View**. Themed
 content sets `data-themed` on portaled panels so `.ghost-menubar-content` picks
 up elevation-3 tokens and item hover/focus styles in light and dark mode.
+
+Open **File → Export → Text formats → Markdown** to export the document.
+The forward arrow on **Export** opens its child. The same arrow on **PDF**
+switches to **Edit** and focuses its first command. Back closes the current
+child, or switches to the previous top-level menu from root content. Forward
+is Right in LTR and Left in RTL. Escape returns one level at a time, and Tab
+or Shift+Tab leaves the entire menubar from any depth.
 
 ## Basic use
 
@@ -61,8 +68,9 @@ exposed members, styling hooks, and executable examples.
 - Item, group, label, separator, checkbox, and radio parts match
   `GhostDropdownMenu` semantics inside each menu.
 
-Nested submenus inside a menu are not supported yet (see
-[specification](/specs/menubar)).
+Place `GhostSubmenu` in the menu content and use the usual `GhostMenubarItem`,
+checkbox, and radio parts for its commands.
+[Shared submenu API](/components/dropdown-menu#nested-actions)
 
 See [GhostMenubar specification](/specs/menubar) for the full accessibility
 contract and keyboard table.

@@ -4,7 +4,7 @@
   "name": "GhostContextMenuContent",
   "package": "@ghostvue/vue",
   "status": "experimental",
-  "description": "Public GhostContextMenuContent component.",
+  "description": "Menu surface anchored to the invoking target, with local item navigation and shared submenu support.",
   "props": [
     {
       "name": "as",
@@ -105,8 +105,8 @@
     "cssProperties": []
   },
   "accessibility": {
-    "role": "generic",
-    "apgPattern": "https://www.w3.org/WAI/ARIA/apg/",
+    "role": "menu",
+    "apgPattern": "https://www.w3.org/WAI/ARIA/apg/patterns/menubar/",
     "keyboard": {},
     "requiredAriaAttributes": []
   },

@@ -4,7 +4,7 @@
   "name": "GhostMenubar",
   "package": "@ghostvue/vue",
   "status": "experimental",
-  "description": "Scaffold only: neutral content container. Approve the component specification before implementing widget behavior.",
+  "description": "Horizontal menubar with a single top-level Tab stop and support for nested action menus.",
   "props": [
     {
       "name": "as",
@@ -43,15 +43,15 @@
     "parts": [
       {
         "name": "root",
-        "description": "Neutral content container."
+        "description": "Horizontal container for top-level menu triggers."
       }
     ],
     "states": [],
     "cssProperties": []
   },
   "accessibility": {
-    "role": "generic",
-    "apgPattern": "https://www.w3.org/WAI/ARIA/apg/",
+    "role": "menubar",
+    "apgPattern": "https://www.w3.org/WAI/ARIA/apg/patterns/menubar/",
     "keyboard": {},
     "requiredAriaAttributes": []
   },

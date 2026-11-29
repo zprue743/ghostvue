@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "1.0.0",
+  "schemaVersion": "1.1.0",
   "source": "generated",
   "name": "GhostSubmenuContent",
   "package": "@ghostvue/vue",
@@ -51,15 +51,113 @@
       "ArrowUp": "Moves to the previous enabled item.",
       "Home": "Focuses the first enabled item.",
       "End": "Focuses the last enabled item.",
-      "ArrowLeft": "Closes the child and returns focus to its trigger in LTR.",
-      "ArrowRight": "Closes the child and returns focus to its trigger in RTL.",
+      "ArrowLeft": "Closes the child in LTR. On a Menubar leaf in RTL, opens the next top-level menu.",
+      "ArrowRight": "Closes the child in RTL. On a Menubar leaf in LTR, opens the next top-level menu.",
       "Escape": "Closes this level and returns focus to its trigger.",
       "Tab": "Closes the branch and moves to the next host-relative stop.",
       "Shift+Tab": "Closes the branch and moves to the previous host-relative stop."
     },
     "requiredAriaAttributes": [
       "aria-labelledby"
-    ]
+    ],
+    "verification": {
+      "automatedKeyboard": {
+        "status": "passed",
+        "keys": {
+          "ArrowDown": [
+            {
+              "spec": "tests/e2e/ghost-menubar.spec.ts",
+              "title": "nested menubar switches top-level menus and tabs out of a portaled grandchild in ltr @cross-browser",
+              "package": "@ghostvue/themes"
+            }
+          ],
+          "ArrowUp": [
+            {
+              "spec": "tests/e2e/ghost-menubar.spec.ts",
+              "title": "nested menubar switches top-level menus and tabs out of a portaled grandchild in ltr @cross-browser",
+              "package": "@ghostvue/themes"
+            }
+          ],
+          "Home": [
+            {
+              "spec": "tests/e2e/ghost-menubar.spec.ts",
+              "title": "nested menubar switches top-level menus and tabs out of a portaled grandchild in ltr @cross-browser",
+              "package": "@ghostvue/themes"
+            }
+          ],
+          "End": [
+            {
+              "spec": "tests/e2e/context-menu.spec.ts",
+              "title": "nested context menu restores the invoking row and navigates locally in ltr @cross-browser",
+              "package": "@ghostvue/themes"
+            }
+          ],
+          "ArrowLeft": [
+            {
+              "spec": "tests/e2e/context-menu.spec.ts",
+              "title": "nested context menu restores the invoking row and navigates locally in ltr @cross-browser",
+              "package": "@ghostvue/themes"
+            },
+            {
+              "spec": "tests/e2e/ghost-menubar.spec.ts",
+              "title": "nested menubar switches top-level menus and tabs out of a portaled grandchild in rtl @cross-browser",
+              "package": "@ghostvue/themes"
+            }
+          ],
+          "ArrowRight": [
+            {
+              "spec": "tests/e2e/context-menu.spec.ts",
+              "title": "nested context menu restores the invoking row and navigates locally in rtl @cross-browser",
+              "package": "@ghostvue/themes"
+            },
+            {
+              "spec": "tests/e2e/ghost-menubar.spec.ts",
+              "title": "nested menubar switches top-level menus and tabs out of a portaled grandchild in ltr @cross-browser",
+              "package": "@ghostvue/themes"
+            }
+          ],
+          "Escape": [
+            {
+              "spec": "tests/e2e/context-menu.spec.ts",
+              "title": "nested context menu restores the invoking row and navigates locally in ltr @cross-browser",
+              "package": "@ghostvue/themes"
+            }
+          ],
+          "Tab": [
+            {
+              "spec": "tests/e2e/context-menu.spec.ts",
+              "title": "nested context menu restores the invoking row and navigates locally in ltr @cross-browser",
+              "package": "@ghostvue/themes"
+            },
+            {
+              "spec": "tests/e2e/ghost-menubar.spec.ts",
+              "title": "nested menubar switches top-level menus and tabs out of a portaled grandchild in ltr @cross-browser",
+              "package": "@ghostvue/themes"
+            }
+          ],
+          "Shift+Tab": [
+            {
+              "spec": "tests/e2e/context-menu.spec.ts",
+              "title": "nested context menu restores the invoking row and navigates locally in ltr @cross-browser",
+              "package": "@ghostvue/themes"
+            },
+            {
+              "spec": "tests/e2e/ghost-menubar.spec.ts",
+              "title": "nested menubar switches top-level menus and tabs out of a portaled grandchild in ltr @cross-browser",
+              "package": "@ghostvue/themes"
+            }
+          ]
+        }
+      },
+      "manual": {
+        "status": "not-reviewed",
+        "evidence": []
+      },
+      "assistiveTechnology": {
+        "status": "not-reviewed",
+        "evidence": []
+      }
+    }
   },
   "examples": [],
   "spec": {

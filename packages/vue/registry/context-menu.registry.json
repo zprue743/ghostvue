@@ -45,7 +45,7 @@
     {
       "id": "context-menu/themed",
       "title": "Themed",
-      "description": "Elevation-3 context menu surface on a DataTable-style row.",
+      "description": "Open a file or change row density from nested commands on the invoking file row.",
       "layer": "themed"
     }
   ]

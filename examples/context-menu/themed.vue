@@ -13,6 +13,9 @@ import {
   GhostContextMenuRadioItem,
   GhostContextMenuSeparator,
   GhostContextMenuTrigger,
+  GhostSubmenu,
+  GhostSubmenuContent,
+  GhostSubmenuTrigger,
 } from '@ghostvue/themes'
 
 interface ProjectFile {
@@ -52,8 +55,8 @@ const statusMessage = ref(
   'Right-click any file row or press Shift+F10 for actions.',
 )
 
-function openFile(file: ProjectFile): void {
-  statusMessage.value = `Opened "${file.name}".`
+function openFile(file: ProjectFile, app: string): void {
+  statusMessage.value = `Opened "${file.name}" in ${app}.`
 }
 
 function duplicateFile(file: ProjectFile): void {
@@ -105,13 +108,23 @@ function setDensity(value: string): void {
             </span>
           </GhostContextMenuTrigger>
 
-          <GhostContextMenuContent data-testid="context-themed-content">
+          <GhostContextMenuContent
+            :aria-label="`Actions for ${file.name}`"
+            data-testid="context-themed-content"
+          >
             <GhostContextMenuLabel>{{ file.name }}</GhostContextMenuLabel>
             <GhostContextMenuSeparator decorative />
-            <GhostContextMenuItem @select="openFile(file)">
-              <span class="context-menu__indicator" aria-hidden="true" />
-              Open
-            </GhostContextMenuItem>
+            <GhostSubmenu>
+              <GhostSubmenuTrigger>Open with</GhostSubmenuTrigger>
+              <GhostSubmenuContent>
+                <GhostContextMenuItem @select="openFile(file, 'Preview')">
+                  Preview
+                </GhostContextMenuItem>
+                <GhostContextMenuItem @select="openFile(file, 'Editor')">
+                  Editor
+                </GhostContextMenuItem>
+              </GhostSubmenuContent>
+            </GhostSubmenu>
             <GhostContextMenuItem @select="duplicateFile(file)">
               <span class="context-menu__indicator" aria-hidden="true" />
               Duplicate
@@ -127,24 +140,39 @@ function setDensity(value: string): void {
               Pin to top
             </GhostContextMenuCheckboxItem>
             <GhostContextMenuSeparator decorative />
-            <GhostContextMenuLabel>Row density</GhostContextMenuLabel>
-            <GhostContextMenuRadioGroup
-              :model-value="density"
-              @update:model-value="setDensity"
-            >
-              <GhostContextMenuRadioItem value="compact">
-                <span class="context-menu__indicator" aria-hidden="true">
-                  {{ density === 'compact' ? '●' : '' }}
-                </span>
-                Compact
-              </GhostContextMenuRadioItem>
-              <GhostContextMenuRadioItem value="comfortable">
-                <span class="context-menu__indicator" aria-hidden="true">
-                  {{ density === 'comfortable' ? '●' : '' }}
-                </span>
-                Comfortable
-              </GhostContextMenuRadioItem>
-            </GhostContextMenuRadioGroup>
+            <GhostSubmenu>
+              <GhostSubmenuTrigger>View</GhostSubmenuTrigger>
+              <GhostSubmenuContent portal>
+                <GhostSubmenu>
+                  <GhostSubmenuTrigger>Row density</GhostSubmenuTrigger>
+                  <GhostSubmenuContent>
+                    <GhostContextMenuRadioGroup
+                      :model-value="density"
+                      @update:model-value="setDensity"
+                    >
+                      <GhostContextMenuRadioItem value="compact">
+                        <span
+                          class="context-menu__indicator"
+                          aria-hidden="true"
+                        >
+                          {{ density === 'compact' ? '●' : '' }}
+                        </span>
+                        Compact
+                      </GhostContextMenuRadioItem>
+                      <GhostContextMenuRadioItem value="comfortable">
+                        <span
+                          class="context-menu__indicator"
+                          aria-hidden="true"
+                        >
+                          {{ density === 'comfortable' ? '●' : '' }}
+                        </span>
+                        Comfortable
+                      </GhostContextMenuRadioItem>
+                    </GhostContextMenuRadioGroup>
+                  </GhostSubmenuContent>
+                </GhostSubmenu>
+              </GhostSubmenuContent>
+            </GhostSubmenu>
           </GhostContextMenuContent>
         </GhostContextMenu>
       </li>
