@@ -264,7 +264,7 @@
   "@ghostvue/themes:GhostRadioGroup": 32700,
   "@ghostvue/themes:GhostRadioGroupItem": 31500,
   "@ghostvue/themes:GhostScrollArea": 33000,
-  "@ghostvue/themes:GhostScrollSpy": 32000,
+  "@ghostvue/themes:GhostScrollSpy": 35300,
   "@ghostvue/themes:GhostSegmentedControl": 34800,
   "@ghostvue/themes:GhostSegmentedControlItem": 31900,
   "@ghostvue/themes:GhostSelect": 33800,
