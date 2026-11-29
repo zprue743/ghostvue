@@ -2,10 +2,22 @@
 
 `GhostTooltip` shows supplemental description text on pointer hover or keyboard
 focus without moving focus. Import `GhostTooltip`, `GhostTooltipTrigger`, and
-`GhostTooltipContent` from `@ghostvue/vue` for headless use, or from
-`@ghostvue/themes` for the default compact elevation surface.
+`GhostTooltipContent` from `@ghostvue/themes` for the default compact elevation
+surface. To style the label yourself, see
+[Advanced: headless composition](#advanced-headless-composition).
+
+## Describe dashboard actions {#dashboard-actions}
 
 <GhostExample id="tooltip/themed" />
+
+The tooltip parts in this example come from `@ghostvue/themes`. Press `Tab` to
+reach **Copy SHA**: its tip appears after a short delay and is linked to the
+button through `aria-describedby`. Focus stays on the button, so `Enter` still
+copies. Press `Escape` to hide the tip while keeping focus, or `Tab` onward to
+**Rebuild** and the metric help button, whose tips replace it. Leaving a
+trigger hides its tip after the close delay. The status footer shows the result
+of each action, because a tooltip only adds a description and never replaces
+the control's own label.
 
 Importing from `@ghostvue/themes` loads `default.css`, styling
 `.ghost-tooltip-content` with elevation-2 surface, hairline border, radius,
@@ -13,23 +25,22 @@ inset padding, and small type tokens. Tooltip content uses
 `pointer-events: none` so it never intercepts pointer input unless hoverable
 content is enabled.
 
-## Basic use
+## Timing and the shared provider {#shared-provider-and-skip-delay}
 
-<GhostExample id="tooltip/basic" />
+A tooltip waits `delayDuration` before it opens and `closeDelay` (300 ms by
+default) before it hides, so a pointer can cross to the tip without losing it
+(WCAG 1.4.13). The two actions in the example share a `GhostTooltipProvider`
+with a 300 ms open delay. When the pointer moves to the other action while a tip
+is open, or within `skipDelayDuration` (250 ms here) after it closes, the next
+tip opens at once. The first tip in a provider still waits the full delay, and
+keyboard focus keeps per-root timing. The metric help button sits outside the
+provider and waits the 700 ms default.
 
-## Shared provider and skip delay
+`GhostTooltipProvider` renders no element and has no themed styles, so it is
+imported from `@ghostvue/vue` even when the tooltips come from
+`@ghostvue/themes`.
 
-Wrap several tooltips in `GhostTooltipProvider` so moving the pointer between
-nearby triggers skips the open delay within `skipDelayDuration` after the
-previous tooltip closes. The first tooltip in a provider still waits the full
-delay; keyboard focus keeps per-root timing.
-
-<GhostExample id="tooltip-provider/skip-delay" />
-
-`GhostTooltip` owns `open` via `useControllableState`, assigns deterministic IDs
-via `useGhostId`, applies open/close delays for WCAG 1.4.13, positions the
-floating label with `useFloating`, renders it through `GhostPortal` by default,
-unmounts it with `v-if` when closed, and dismisses on `Escape`.
+## Escape and other overlays
 
 An open tooltip joins the shared overlay layer stack for `Escape` only. When a
 tooltip is open inside (or above) a `GhostDialog`, `GhostPopover`, or menu, one
@@ -39,6 +50,29 @@ click-away layer: pressing outside still dismisses the dialog or popover
 beneath an open tooltip, and pressing the tooltip itself does not. Calling
 `event.preventDefault()` on `Escape` (or pressing it during IME composition)
 leaves every layer open.
+
+## Advanced: headless composition
+
+Teams that bring their own design system can import the same parts from
+`@ghostvue/vue`. They keep the timing, positioning, and dismissal behavior and
+paint nothing, so each example brings its own consumer CSS for the label.
+
+### Basic use
+
+<GhostExample id="tooltip/basic" />
+
+The headless `GhostTooltip` owns `open` via `useControllableState`, assigns
+deterministic IDs via `useGhostId`, applies the open and close delays,
+positions the floating label with `useFloating`, renders it through
+`GhostPortal` by default, unmounts it with `v-if` when closed, and dismisses on
+`Escape`.
+
+### Headless skip delay
+
+<GhostExample id="tooltip-provider/skip-delay" />
+
+The same provider timing with unstyled toolbar buttons: hover **Undo**, wait
+for its tip, then move to **Redo** to see the delay skipped.
 
 ## API
 

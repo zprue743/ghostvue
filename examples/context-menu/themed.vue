@@ -59,8 +59,35 @@ function openFile(file: ProjectFile, app: string): void {
   statusMessage.value = `Opened "${file.name}" in ${app}.`
 }
 
+// Name the copy after its source ("Token audit copy.csv", then "copy 2"),
+// skipping names already in the list so every row stays distinct.
+function copyName(name: string): string {
+  const dot = name.lastIndexOf('.')
+  const base = dot > 0 ? name.slice(0, dot) : name
+  const extension = dot > 0 ? name.slice(dot) : ''
+  const taken = new Set(files.value.map((file) => file.name))
+  let candidate = `${base} copy${extension}`
+  for (let count = 2; taken.has(candidate); count += 1) {
+    candidate = `${base} copy ${String(count)}${extension}`
+  }
+  return candidate
+}
+
+let copies = 0
+
+// The copy lands right below its source. Focus still returns to the row that
+// opened the menu, so the next Shift+F10 acts on the same file.
 function duplicateFile(file: ProjectFile): void {
-  statusMessage.value = `Duplicated "${file.name}".`
+  copies += 1
+  const copy: ProjectFile = {
+    ...file,
+    id: `${file.id}-copy-${String(copies)}`,
+    name: copyName(file.name),
+    updated: 'Updated just now',
+    pinned: false,
+  }
+  files.value.splice(files.value.indexOf(file) + 1, 0, copy)
+  statusMessage.value = `Duplicated "${file.name}" as "${copy.name}".`
 }
 
 function setPinned(file: ProjectFile, pinned: boolean): void {

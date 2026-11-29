@@ -44,8 +44,8 @@
     },
     {
       "id": "context-menu/themed",
-      "title": "Themed",
-      "description": "Open a file or change row density from nested commands on the invoking file row.",
+      "title": "File actions",
+      "description": "Right-click a file row or press Shift+F10 to duplicate, pin, open, or change row density, with each outcome announced.",
       "layer": "themed"
     }
   ]

@@ -65,13 +65,10 @@ async function openHero(
   // The docs first paint: `default` tokens, no density override.
   await expect(html).toHaveAttribute('data-ghost-theme', 'default')
   await expect(html).not.toHaveAttribute('data-ghost-density', /.*/)
-  // DropdownMenu leads with nested actions and keeps the existing record showcase.
+  // The hero leads the page.
   await expect(
     page.locator('.vp-doc [data-example-id]').first(),
-  ).toHaveAttribute(
-    'data-example-id',
-    slug === 'dropdown-menu' ? 'dropdown-menu/nested-export' : id,
-  )
+  ).toHaveAttribute('data-example-id', id)
   await page.evaluate(() => document.fonts.ready)
   const frame = page.locator(`[data-example-id="${id}"]`)
   await frame.scrollIntoViewIfNeeded()

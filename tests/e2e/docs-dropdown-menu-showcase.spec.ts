@@ -4,8 +4,8 @@ import { expect, test, type Locator, type Page } from '@playwright/test'
 import { startStaticServer } from './static-server'
 
 /*
- * The Dropdown Menu page retains the `dropdown-menu/record-actions`
- * showcase beside the nested actions example. These checks cover what a screenshot cannot prove on its own:
+ * The Dropdown Menu page leads with the `dropdown-menu/record-actions`
+ * showcase, followed by the nested actions example. These checks cover what a screenshot cannot prove on its own:
  * every documented key with real focus, action outcomes and where focus lands
  * afterwards, the destructive item's distinct color, panel placement near
  * viewport edges (LTR and RTL), themed body-portal surfaces in light and dark,
@@ -67,7 +67,7 @@ test.describe('docs Dropdown Menu record actions showcase', () => {
         const frame = await openPage(page, docs.url, mode)
         await expect(
           page.locator('.vp-doc [data-example-id]').first(),
-        ).toHaveAttribute('data-example-id', 'dropdown-menu/nested-export')
+        ).toHaveAttribute('data-example-id', id)
         await expect(frame).toHaveAttribute('data-example-layer', 'themed')
         const closed = await new AxeBuilder({ page })
           .include(`[data-example-id="${id}"]`)

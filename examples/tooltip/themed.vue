@@ -11,7 +11,9 @@ import {
   GhostTooltipTrigger,
 } from '@ghostvue/themes'
 
-const statusMessage = ref('Hover or focus a control for details.')
+const statusMessage = ref(
+  'Hover or Tab to a control for details. Press Escape to hide a tip.',
+)
 
 function triggerAction(message: string): void {
   statusMessage.value = message
@@ -27,6 +29,14 @@ function triggerAction(message: string): void {
           <GhostBadge tone="accent" variant="soft">Healthy</GhostBadge>
         </div>
 
+        <!--
+          GhostTooltipProvider renders nothing and has no theme of its own, so
+          it ships from @ghostvue/vue only. It gives both actions a 300 ms
+          open delay. A pointer that moves to the other action while a tip is
+          open, or within 250 ms of it closing, opens the next tip at once.
+          Keyboard focus always waits the full delay. Tooltips outside a
+          provider, like the metric help below, wait 700 ms.
+        -->
         <GhostTooltipProvider :delay-duration="300" :skip-delay-duration="250">
           <div class="deploy-metrics__actions">
             <GhostTooltip>

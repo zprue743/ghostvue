@@ -5,15 +5,24 @@
 `Shift+F10` / `ContextMenu` keyboard shortcuts open a portaled `role="menu"` at the
 pointer via a virtual `useFloating` anchor.
 
-Import parts from `@ghostvue/vue` for headless use, or from `@ghostvue/themes` for the
-default elevated menu surface (same item tokens as `GhostDropdownMenu`).
+Import the parts from `@ghostvue/themes` for the default elevated menu surface
+(the same item tokens as `GhostDropdownMenu`). To style the menu yourself, see
+[Advanced: headless composition](#advanced-headless-composition).
+
+## Act on a file {#file-actions}
 
 <GhostExample id="context-menu/themed" />
 
-Right-click any file row or focus it and press `Shift+F10` (or the `ContextMenu`
-key) to open the menu. The themed `GhostContextMenuContent` sets `data-themed` so
-portaled panels receive elevation-3 tokens outside a `.ghost-theme` host, and
-each action announces its outcome in the `role="status"` footer.
+Every part in this example comes from `@ghostvue/themes`. Right-click a file
+row, or press `Tab` to focus it and press `Shift+F10` (or the `ContextMenu`
+key). The menu opens at the row with focus on its first item. Move to
+**Duplicate** with the arrow keys and press `Enter`: a copy appears below the
+file, the `role="status"` footer names it, and focus returns to the row that
+opened the menu. **Pin to top** toggles without closing the menu and updates
+the pinned badge. The themed `GhostContextMenuContent` sets `data-themed` so
+portaled panels receive elevation-3 tokens outside a `.ghost-theme` host.
+
+### Nested commands
 
 Choose **Open with → Preview** to act on the invoking file, or **View → Row
 density → Compact** to change the list. Enter, Space, and the forward arrow
@@ -25,7 +34,13 @@ Use `GhostContextMenuItem`, checkbox items, or radio items inside
 `GhostSubmenuContent`. The shared parts also support controlled open state
 and custom portal targets. [Shared submenu API](/components/dropdown-menu#nested-actions)
 
-## Basic use
+## Advanced: headless composition
+
+Teams that bring their own design system can import the same parts from
+`@ghostvue/vue`. They keep the menu behavior and paint nothing, so the example
+brings its own consumer CSS for the panel and item states.
+
+### Basic use
 
 <GhostExample id="context-menu/basic" />
 

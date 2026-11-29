@@ -47,8 +47,8 @@
     },
     {
       "id": "menubar/themed",
-      "title": "Themed",
-      "description": "Export a document from a nested editor menu and switch between File, Edit, and View.",
+      "title": "Editor commands",
+      "description": "Create, duplicate, or export a document from a File, Edit, and View menubar; the document name and status line show each command.",
       "layer": "themed"
     }
   ]
