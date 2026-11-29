@@ -109,6 +109,7 @@ test('saving the daily digest survives reload and Reset changes only the draft',
   await expect(digest).toHaveAttribute('aria-checked', 'false')
 
   await reset.press('Enter')
+  await expect(digest).toHaveAttribute('aria-checked', 'true')
   await save.press('Enter')
   await expect(status).toHaveText('Daily digest saved: On.')
   await page.reload()
