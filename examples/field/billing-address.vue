@@ -166,7 +166,9 @@ form {
 }
 fieldset {
   box-sizing: border-box;
+  grid-template-columns: minmax(0, 1fr);
   inline-size: 100%;
+  margin-inline: 0;
   min-inline-size: 0;
   border: var(--ghost-border-hairline-width) solid var(--ghost-border-default);
   border-radius: var(--ghost-radius-md);
