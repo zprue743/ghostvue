@@ -108,12 +108,12 @@ function run(root: string, args: string[], extraEnv?: Record<string, string>) {
   try {
     // Full verify in the copied workspace competes with the other integration
     // tests on CI. Leave time for fixture setup and cleanup within the test's
-    // deadline and the 15-minute verify-integration job.
+    // deadline and the 20-minute verify-integration job for full scaffold runs.
     execPackageManagerSync('pnpm', args, {
       cwd: root,
       env,
       stdio: 'pipe',
-      timeout: 810_000,
+      timeout: 1_080_000,
     })
   } catch (error) {
     if (error instanceof Error && 'stdout' in error && 'stderr' in error) {
@@ -343,5 +343,5 @@ describe('component scaffolding', () => {
     } finally {
       await rm(root, { recursive: true, force: true })
     }
-  }, 840_000)
+  }, 1_140_000)
 })
