@@ -1,49 +1,30 @@
 # GhostSpinner
 
 `GhostSpinner` is a compact indeterminate loading indicator. Import it from
-`@ghostvue/vue` for headless status semantics, or from `@ghostvue/themes` for the
-default spinning ring. The consumer owns when it mounts; the primitive does not
-start, cancel, or announce the result of asynchronous work.
+`@ghostvue/themes` for the default spinning ring. The consumer owns when it
+mounts; the primitive does not start, cancel, or announce the result of
+asynchronous work. For headless status semantics with your own styles, see
+[Advanced: headless composition](#advanced-headless-composition).
 
-## Registry sync status
+## Distinguish syncing from synced {#registry-sync-status}
 
 <GhostExample id="spinner/sync-status" />
 
-A compact `GhostSpinner` pairs with a live status line inside a `GhostCard`
-while an action button lets you toggle between syncing and completed states.
+While the registry sync runs, a small `GhostSpinner` from `@ghostvue/themes`
+sits beside "Syncing registry manifests…". When the job reports back, the
+spinner unmounts and an **Up to date** badge and "Registry manifests synced"
+replace it, so the pending and finished states look different, not only read
+differently. Press **Finish sync** and **Sync again** to walk both phases; the
+one button keeps focus throughout.
 
-## Basic use
+The spinner's own `role="status"` only speaks while it is mounted, so it cannot
+announce that the work finished. Here one visible `role="status"` line stays
+mounted and changes its text in place, and the spinner is `aria-hidden` because
+that line already names the pending state (see [decorative use](#decorative-use)).
+When the spinner is the only status text, give it a `label` instead, as in the
+[table refresh](#table-refresh) example.
 
-<GhostExample id="spinner/basic" />
-
-The root is a `<span role="status">`. The default message is "Loading", rendered
-as visually hidden live-region content. Pass `label` when the workflow needs a
-more specific status ("Refreshing reports") so page translation tools can see
-the copy. Status names come from the author (`aria-label`); announcements come
-from this hidden text.
-
-Headless use of the same contract without the SFC:
-
-<GhostExample id="spinner/composable" />
-
-## API
-
-<!-- @generated docs-api:vue/ghost-spinner begin -->
-
-<!-- Source: packages/vue/manifests/ghost-spinner.manifest.json. Run pnpm docs:api:write after it changes. -->
-
-| Prop    | Type     | Default     | Description                                                                                                                                             |
-| ------- | -------- | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `label` | `string` | `"Loading"` | Status message rendered as visually hidden live-region content. role=status is nameFrom author; contents, not aria-label, are what polite AT announces. |
-
-<!-- @generated docs-api:vue/ghost-spinner end -->
-
-Native attributes and listeners fall through to the status span. There is no
-default slot, no v-model, and no exposed ref. The component does not generate an
-`id`; pass one as a native attribute when a surrounding `aria-labelledby`
-relationship needs it.
-
-## Themed use
+## Sizes and tones {#themed-use}
 
 <GhostExample id="spinner/themed" />
 
@@ -105,7 +86,47 @@ If a surrounding caption already names the pending region, you may still pass
 be announced; do not rely on `aria-label` alone, because live regions speak
 their contents, not their accessible name.
 
-## Styling without a theme
+## Accessibility and environment behavior
+
+Assistive technology encounters a named `status` live region (implicit polite,
+atomic). The component adds no keyboard handling and is not focusable, so it
+cannot steal focus from a pending button or a refreshing grid.
+
+SSR markup is deterministic from props and attributes. Reduced motion is a CSS
+media query, not a client-only JavaScript branch, so server and client agree on
+semantics.
+
+Automated checks cannot tell you whether "Loading" is the right copy for the
+workflow. Verify announcement timing with a screen reader.
+
+See the [approved GhostSpinner specification](/specs/spinner) for the complete
+behavior and compatibility contract.
+
+## Advanced: headless composition {#advanced-headless-composition}
+
+For teams that bring their own design system, the headless `GhostSpinner` from
+`@ghostvue/vue` renders the same `status` span with no visuals. Each example
+below carries the consumer CSS it needs, using system colors so it works without
+a theme.
+
+### Basic use {#basic-use}
+
+<GhostExample id="spinner/basic" />
+
+The root is a `<span role="status">`. The default message is "Loading", rendered
+as visually hidden live-region content. Pass `label` when the workflow needs a
+more specific status ("Refreshing reports") so page translation tools can see
+the copy. Status names come from the author (`aria-label`); announcements come
+from this hidden text.
+
+### Composable {#composable}
+
+<GhostExample id="spinner/composable" />
+
+`useGhostSpinner` returns `label` and `rootProps` for a host you already
+render.
+
+### Styling without a theme
 
 The unstyled component ships no dimensions or color. Size and color are ordinary
 CSS on `.ghost-spinner` (`color`, `font-size`, `inline-size` / `block-size`).
@@ -129,18 +150,19 @@ Custom graphics are the composable escape hatch: spread `rootProps` onto a host
 and render decorative content next to `GhostVisuallyHidden` for the status
 message. Do not invent a `pt` passthrough object.
 
-## Accessibility and environment behavior
+## API
 
-Assistive technology encounters a named `status` live region (implicit polite,
-atomic). The component adds no keyboard handling and is not focusable, so it
-cannot steal focus from a pending button or a refreshing grid.
+<!-- @generated docs-api:vue/ghost-spinner begin -->
 
-SSR markup is deterministic from props and attributes. Reduced motion is a CSS
-media query, not a client-only JavaScript branch, so server and client agree on
-semantics.
+<!-- Source: packages/vue/manifests/ghost-spinner.manifest.json. Run pnpm docs:api:write after it changes. -->
 
-Automated checks cannot tell you whether "Loading" is the right copy for the
-workflow. Verify announcement timing with a screen reader.
+| Prop    | Type     | Default     | Description                                                                                                                                             |
+| ------- | -------- | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `label` | `string` | `"Loading"` | Status message rendered as visually hidden live-region content. role=status is nameFrom author; contents, not aria-label, are what polite AT announces. |
 
-See the [approved GhostSpinner specification](/specs/spinner) for the complete
-behavior and compatibility contract.
+<!-- @generated docs-api:vue/ghost-spinner end -->
+
+Native attributes and listeners fall through to the status span. There is no
+default slot, no v-model, and no exposed ref. The component does not generate an
+`id`; pass one as a native attribute when a surrounding `aria-labelledby`
+relationship needs it.

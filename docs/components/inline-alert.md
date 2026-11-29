@@ -2,26 +2,25 @@
 
 `GhostInlineAlert` is inline contextual feedback for errors, warnings, and
 recoverable failures near the content they describe. Import it from
-`@ghostvue/vue` for headless use, or from `@ghostvue/themes` for the default
-visual treatment.
+`@ghostvue/themes` for the default visual treatment. For headless markup with
+your own styles, see
+[Advanced: headless composition](#advanced-headless-composition).
+
+## Surface an actionable notice {#workspace-billing-status}
 
 <GhostExample id="inline-alert/billing-notices" />
 
 The billing status card stacks `solid`, `soft`, and `outline` `GhostInlineAlert`
-variants with contextual `GhostButton` actions and a polite status region.
+variants from `@ghostvue/themes`, each next to the controls it affects. Actions
+sit in `#actions`, so **Retry charge** and **Dismiss** stay in the tab order.
+The notices are on the page from first paint, so they keep the default
+`announce="off"`. The footer's `role="status"` line reports what each action
+did ("Payment retry queued.", "Usage notice dismissed.").
+Dismissing the usage notice moves focus to **Restore dismissed**, and
+restoring moves it back to **Dismiss**, because each press removes the button
+that was pressed.
 
-## Basic use
-
-<GhostExample id="inline-alert/basic" />
-
-The root is a native `div` by default. Use `as="section"` when the alert is a
-named landmark with a title. Static copy uses `announce="off"` (the default) so
-assistive technology reads it in document order without a live-region
-announcement.
-
-<GhostExample id="inline-alert/composable" />
-
-## Live regions
+## Announce changes in place {#live-regions}
 
 Set `announce` to `status` or `alert` only when copy **appears or changes after
 mount** — for example after a failed save or a delayed load error. Do not use
@@ -34,36 +33,22 @@ change unless you intentionally want a mount announcement.
 | `status`   | `status`     | Recoverable or informational updates              |
 | `alert`    | `alert`      | Urgent errors needing immediate attention         |
 
-<GhostExample id="inline-alert/live" />
+<GhostExample id="inline-alert/feed-status" />
 
-## API
+Three coastal feeds refresh in parallel. One alert with `announce="status"`
+stays mounted for the whole refresh, and its title and message change in place:
+"Checking 3 feeds…", then "Harbor buoy is unavailable" when one feed fails, then
+"Retrying harbor buoy…" and "All 3 feeds are up to date". Press the footer
+button to walk each response. Because the live region exists before its text
+changes, each update is announced politely; mounting a new alert per phase can
+drop announcements. Changing `tone` on the same alert keeps the region.
 
-<!-- @generated docs-api:vue/ghost-inline-alert begin -->
+The saved buoy reading stays visible while its feed is down, and the other
+feeds update beside it. Each reading's age ("Updated just now", "Saved 18 min
+ago") sits outside the alert, so routine age changes are not announced. For an
+urgent failure that needs immediate attention, use `announce="alert"` instead.
 
-<!-- Source: packages/vue/manifests/ghost-inline-alert.manifest.json. Run pnpm docs:api:write after it changes. -->
-
-| Prop           | Type                           | Default | Description                                                                                                                            |
-| -------------- | ------------------------------ | ------- | -------------------------------------------------------------------------------------------------------------------------------------- |
-| `announce`     | `GhostInlineAlertAnnounce`     | `"off"` | Live-region behavior. Default `off` for static inline feedback. Use `status` or `alert` only when copy appears or changes after mount. |
-| `as`           | `GhostInlineAlertElement`      | `"div"` | Root element. Prefer `div` inside table cells.                                                                                         |
-| `headingLevel` | `GhostInlineAlertHeadingLevel` | `3`     | Heading level wrapping the `title` slot.                                                                                               |
-
-| Slot      | Slot props | Description                                                            |
-| --------- | ---------- | ---------------------------------------------------------------------- |
-| `actions` | —          | Optional action controls such as GhostButton. Children stay focusable. |
-| `message` | —          | Primary supporting copy.                                               |
-| `title`   | —          | Optional heading. Rendered as h1–h6 from headingLevel.                 |
-
-<!-- @generated docs-api:vue/ghost-inline-alert end -->
-
-Slots: `#title`, `#message`, `#actions`. Native attributes fall through to the
-root. A template ref exposes `element: HTMLElement | null`.
-
-When `#title` is present, `as` is `section`, and `announce` is `off`, the root
-receives `aria-labelledby` pointing at the heading id generated by
-`useGhostId`.
-
-## Themed use
+## Tones and variants {#themed-use}
 
 <GhostExample id="inline-alert/themed" />
 
@@ -99,12 +84,6 @@ in `#actions` so retry controls stay keyboard reachable.
 - **Always-on page chrome with `announce="alert"`.** That spuriously announces
   on every visit. Keep `announce="off"` for static copy.
 
-## Styling
-
-The unstyled root uses class `ghost-inline-alert`, `data-part="root"`, and
-`data-ghost-inline-alert`. Slot wrappers use `data-part="title"`, `message`, and
-`actions`. There is no `data-state` hook.
-
 ## Accessibility
 
 - Prefer `announce="off"` for copy present on first paint.
@@ -113,3 +92,59 @@ The unstyled root uses class `ghost-inline-alert`, `data-part="root"`, and
 - Interactive controls belong in `#actions`; the root is not focusable.
 
 Specification: [GhostInlineAlert specification](/specs/inline-alert).
+
+## Advanced: headless composition {#advanced-headless-composition}
+
+For teams that bring their own design system, the headless `GhostInlineAlert`
+from `@ghostvue/vue` renders the same parts and live-region roles with no
+styles.
+
+### Basic use {#basic-use}
+
+<GhostExample id="inline-alert/basic" />
+
+The root is a native `div` by default. Use `as="section"` when the alert is a
+named landmark with a title. Static copy uses `announce="off"` (the default) so
+assistive technology reads it in document order without a live-region
+announcement.
+
+<GhostExample id="inline-alert/composable" />
+
+### Headless post-mount alert {#headless-live-region}
+
+<GhostExample id="inline-alert/live" />
+
+The alert mounts with `announce="alert"` after a simulated save failure.
+
+### Styling
+
+The unstyled root uses class `ghost-inline-alert`, `data-part="root"`, and
+`data-ghost-inline-alert`. Slot wrappers use `data-part="title"`, `message`, and
+`actions`. There is no `data-state` hook.
+
+## API
+
+<!-- @generated docs-api:vue/ghost-inline-alert begin -->
+
+<!-- Source: packages/vue/manifests/ghost-inline-alert.manifest.json. Run pnpm docs:api:write after it changes. -->
+
+| Prop           | Type                           | Default | Description                                                                                                                            |
+| -------------- | ------------------------------ | ------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| `announce`     | `GhostInlineAlertAnnounce`     | `"off"` | Live-region behavior. Default `off` for static inline feedback. Use `status` or `alert` only when copy appears or changes after mount. |
+| `as`           | `GhostInlineAlertElement`      | `"div"` | Root element. Prefer `div` inside table cells.                                                                                         |
+| `headingLevel` | `GhostInlineAlertHeadingLevel` | `3`     | Heading level wrapping the `title` slot.                                                                                               |
+
+| Slot      | Slot props | Description                                                            |
+| --------- | ---------- | ---------------------------------------------------------------------- |
+| `actions` | —          | Optional action controls such as GhostButton. Children stay focusable. |
+| `message` | —          | Primary supporting copy.                                               |
+| `title`   | —          | Optional heading. Rendered as h1–h6 from headingLevel.                 |
+
+<!-- @generated docs-api:vue/ghost-inline-alert end -->
+
+Slots: `#title`, `#message`, `#actions`. Native attributes fall through to the
+root. A template ref exposes `element: HTMLElement | null`.
+
+When `#title` is present, `as` is `section`, and `announce` is `off`, the root
+receives `aria-labelledby` pointing at the heading id generated by
+`useGhostId`.
