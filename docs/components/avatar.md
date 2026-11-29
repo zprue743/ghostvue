@@ -35,7 +35,9 @@ fallback and sets `data-state="error"` when it fails, as for Grace Hopper above.
 
 Set `alt` for the image's accessible name, or rely on `name`. Use `alt=""` when
 visible text, a parent link or a heading already names the person. The roster
-uses `alt=""` because each name is printed beside its avatar.
+prints each name beside its avatar, so it marks the whole avatar
+`aria-hidden="true"` with `alt=""`. That way neither the photo nor the fallback
+initials are read before the name.
 
 ## Custom fallback
 

@@ -64,8 +64,15 @@ const memberCount = members.length + 1
         >
           <div class="avatar-roster__person">
             <!-- The visible name beside the avatar already names the person,
-                 so the photo is decorative (alt=""). -->
-            <GhostAvatar :name="member.name" :src="member.src" alt="" />
+                 so the whole avatar is decorative: alt="" silences the photo
+                 and aria-hidden keeps fallback initials from being read
+                 before the name. -->
+            <GhostAvatar
+              :name="member.name"
+              :src="member.src"
+              alt=""
+              aria-hidden="true"
+            />
             <div class="avatar-roster__meta">
               <span class="avatar-roster__name">{{ member.name }}</span>
               <span class="avatar-roster__role">{{ member.role }}</span>

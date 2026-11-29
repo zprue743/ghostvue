@@ -52,6 +52,16 @@ async function walkRoster(_page: Page, root: Locator) {
   await expect(avatar(2)).not.toHaveAttribute('data-state')
   await expect(avatar(2).locator('[data-part="fallback"]')).toHaveText('AT')
 
+  // The printed name labels each member, so the avatars, including their
+  // fallback initials, stay out of the accessibility tree.
+  for (let index = 0; index < 3; index += 1) {
+    await expect(
+      avatar(index).locator('xpath=ancestor-or-self::*[@aria-hidden="true"]'),
+    ).toHaveCount(1)
+  }
+  expect(await rows.nth(1).ariaSnapshot()).not.toContain('GH')
+  expect(await rows.nth(2).ariaSnapshot()).not.toContain('AT')
+
   // The bot's icon is decorative; its name is the text beside it.
   const bot = avatar(3).locator('[data-part="fallback"]')
   await expect(bot.locator('svg')).toHaveAttribute('aria-hidden', 'true')
