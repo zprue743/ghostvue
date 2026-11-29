@@ -50,7 +50,9 @@ Use the existing themed DataTable example as a reference.
    `/examples.html?id=data-table/themed-invoices` on its local URL. Run
    `pnpm docs:dev` and open the DataTable page to try the themed preview and
    copy its SFC. Run `pnpm docs:build` followed by `pnpm docs:links` to check
-   links in the built site, and `pnpm verify` before submitting the change.
+   links in the built site. Follow the
+   [focused local checks policy](../agents/TESTING_RULES.md#local-checks-and-ci)
+   before pushing.
 
 ```md
 <GhostExample id="data-table/themed-invoices" />

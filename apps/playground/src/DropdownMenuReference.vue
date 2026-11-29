@@ -11,10 +11,16 @@ import {
   GhostDropdownMenuRadioItem,
   GhostDropdownMenuSeparator,
   GhostDropdownMenuTrigger,
+  GhostSubmenu,
+  GhostSubmenuContent,
+  GhostSubmenuTrigger,
 } from '@ghostvue/vue'
 
 const showHidden = ref(false)
 const sort = ref('a')
+const includeNotes = ref(false)
+const reordered = ref(false)
+const selection = ref('')
 </script>
 
 <template>
@@ -74,6 +80,63 @@ const sort = ref('a')
       <button type="button" data-testid="dropdown-outside-target">
         Outside control
       </button>
+    </div>
+    <div class="dropdown-menu-row" data-testid="nested-dropdown-fixture">
+      <button type="button" data-testid="before-nested-dropdown">
+        Before menu
+      </button>
+      <GhostDropdownMenu>
+        <GhostDropdownMenuTrigger>Nested file actions</GhostDropdownMenuTrigger>
+        <GhostDropdownMenuContent
+          aria-label="Nested file actions"
+          class="dropdown-demo-surface"
+          :portal="false"
+          placement="bottom-start"
+        >
+          <GhostSubmenu v-if="!reordered" key="disabled">
+            <GhostSubmenuTrigger disabled>Unavailable</GhostSubmenuTrigger>
+            <GhostSubmenuContent>Unavailable actions</GhostSubmenuContent>
+          </GhostSubmenu>
+          <GhostSubmenu key="export">
+            <GhostSubmenuTrigger>Export file</GhostSubmenuTrigger>
+            <GhostSubmenuContent portal class="dropdown-demo-surface">
+              <GhostDropdownMenuCheckboxItem v-model:checked="includeNotes">
+                Include notes
+              </GhostDropdownMenuCheckboxItem>
+              <GhostDropdownMenuItem @select.prevent="reordered = true"
+                >Refresh formats</GhostDropdownMenuItem
+              >
+              <GhostDropdownMenuItem v-if="reordered" @select.prevent
+                >SVG</GhostDropdownMenuItem
+              >
+              <GhostDropdownMenuItem @select="selection = 'PDF'"
+                >PDF</GhostDropdownMenuItem
+              >
+              <GhostSubmenu>
+                <GhostSubmenuTrigger>Advanced</GhostSubmenuTrigger>
+                <GhostSubmenuContent class="dropdown-demo-surface">
+                  <GhostDropdownMenuItem @select="selection = 'Plain text'"
+                    >Plain text</GhostDropdownMenuItem
+                  >
+                </GhostSubmenuContent>
+              </GhostSubmenu>
+            </GhostSubmenuContent>
+          </GhostSubmenu>
+          <GhostSubmenu key="share">
+            <GhostSubmenuTrigger>Share file</GhostSubmenuTrigger>
+            <GhostSubmenuContent class="dropdown-demo-surface">
+              <GhostDropdownMenuItem @select="selection = 'Share link'"
+                >Copy link</GhostDropdownMenuItem
+              >
+            </GhostSubmenuContent>
+          </GhostSubmenu>
+        </GhostDropdownMenuContent>
+      </GhostDropdownMenu>
+      <button type="button" data-testid="after-nested-dropdown">
+        After menu
+      </button>
+      <label>File search <input type="search" /></label>
+      <p data-testid="nested-dropdown-result">{{ selection }}</p>
     </div>
   </section>
 </template>

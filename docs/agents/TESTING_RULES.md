@@ -12,8 +12,25 @@
   protection.
 - A bug fix should include a failing regression test whenever practical.
 - Keep fixtures minimal and name the behavior they establish.
-- Run `pnpm test:e2e` for browser-observable changes and `pnpm verify` before
-  completion.
+
+## Local checks and CI
+
+- Run focused checks before pushing. For docs, check formatting and any links
+  or generated content the diff touches. For code, lint affected files, run the
+  Vitest or Playwright cases that cover the change, and typecheck the affected
+  package when TypeScript contracts change.
+- Record the commands, results, and current CI status in the PR. Push a coherent
+  draft after focused validation so CI can start while review proceeds.
+- CI runs full repository verification and browser checks for the PR's scope.
+  Require green GitHub `verify` and `browser` checks before merging. Run full
+  local `pnpm verify` for cross-stage diagnosis or when explicitly requested.
+- A test in another file can still catch a regression introduced by the diff.
+  For a suspected baseline failure, reuse a `master` CI result or a linked
+  issue or PR that records the same check and diagnostic on the affected
+  platform. Check that the relevant code and dependencies still match. If the
+  cause is unclear, reproduce the smallest failing check on the branch and
+  `origin/master`. Record the base commit, platform, command, and diagnostic
+  in the PR so later contributors can reuse the result.
 
 The canonical rationale and test placement are in
 [testing standards](../standards/testing.md).

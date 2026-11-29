@@ -21,11 +21,28 @@ why the change cannot affect accessibility.
 
 ## Validation
 
-- [ ] `pnpm verify`
-- [ ] `pnpm test:e2e` (required for browser-observable behavior)
-- [ ] Relevant manual or assistive-technology checks
+List the focused local checks and their results, including any manual or
+assistive-technology checks. Report the current GitHub `verify` and `browser`
+status for this PR head and link evidence for any baseline failures.
 
-List additional focused checks and meaningful cases covered.
+<!--
+Preview evidence (optional): fill this in only when the PR changes a docs page,
+example, or showcase. Delete it otherwise.
+-->
+
+**Preview evidence**
+
+- Page and example ID:
+- Hosts (docs and standalone `/examples.html?id=<id>`):
+- Appearance and width checked:
+- Key interaction:
+- Observed manually:
+- Asserted by tests:
+- Focused command and result:
+
+See the filled example in `docs/standards/testing.md#example-preview-evidence`,
+the showcase rubric in `docs/contributing/examples.md#review-a-showcase`, and
+update baselines only with `pnpm test:visual:docker`.
 
 ## Review checklist
 

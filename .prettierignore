@@ -10,10 +10,8 @@ coverage
 .nuxt
 .output
 
-# Scoped component reports and temporary checker configs.
-reports/verify-component/
-reports/release-dry-run/
-reports/eval/
+# Generated reports and temporary checkouts.
+/reports/
 docs/warnings.md
 docs/themes/tokens.md
 packages/themes/src/generated

@@ -1,0 +1,59 @@
+{
+  "schemaVersion": "1.0.0",
+  "source": "generated",
+  "name": "GhostSubmenuTrigger",
+  "package": "@ghostvue/vue",
+  "status": "experimental",
+  "description": "Menu item that opens and labels its child menu.",
+  "props": [
+    {
+      "name": "disabled",
+      "type": "boolean",
+      "default": false,
+      "required": false,
+      "description": "Excludes this trigger from roving focus, typeahead, and activation.",
+      "deprecated": false
+    }
+  ],
+  "models": [],
+  "events": [],
+  "slots": [
+    {
+      "name": "default",
+      "props": [],
+      "description": "Primary content."
+    }
+  ],
+  "exposed": [],
+  "styling": {
+    "parts": [
+      {
+        "name": "sub-trigger",
+        "description": "Button that opens the child menu."
+      }
+    ],
+    "states": [],
+    "cssProperties": []
+  },
+  "accessibility": {
+    "role": "menuitem",
+    "apgPattern": "https://www.w3.org/WAI/ARIA/apg/patterns/menubar/",
+    "keyboard": {
+      "Enter": "Opens the child and focuses the first enabled item.",
+      "Space": "Opens the child and focuses the first enabled item.",
+      "ArrowRight": "Opens the child in LTR layouts.",
+      "ArrowLeft": "Opens the child in RTL layouts."
+    },
+    "requiredAriaAttributes": [
+      "aria-haspopup",
+      "aria-expanded",
+      "aria-controls"
+    ]
+  },
+  "examples": [],
+  "spec": {
+    "path": "docs/components/submenu-spec.md",
+    "status": "approved",
+    "evidence": "Maintainer design approval on 2026-11-28: https://github.com/zprue743/ghostvue/pull/511#issuecomment-7242865701"
+  }
+}

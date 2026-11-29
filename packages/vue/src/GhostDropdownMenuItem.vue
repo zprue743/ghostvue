@@ -12,6 +12,8 @@ import {
   runMenuItemConsumerClick,
 } from './menu-item-activation'
 
+import { menuLevelKey } from './use-ghost-menu-branch'
+
 defineOptions({
   inheritAttrs: false,
 })
@@ -36,6 +38,7 @@ if (!injected) {
   throw new Error('GhostDropdownMenuItem must be used inside GhostDropdownMenu')
 }
 const context = injected
+const level = inject(menuLevelKey, null)
 
 const attrs = useAttrs()
 const hostRef = useTemplateRef('host')
@@ -60,7 +63,8 @@ function handleClick(event: MouseEvent): void {
   if (event.defaultPrevented) {
     return
   }
-  context.close()
+  if (level) level.root.select()
+  else context.close()
 }
 
 defineExpose<GhostDropdownMenuItemExposed>({

@@ -28,7 +28,8 @@ links here for canonical detail.
 7. Document public behavior and add intent-focused comments where reasoning is
    not obvious.
 8. Run targeted lint, types, and tests during development.
-9. Run the full applicable verification suite before completion.
+9. Follow the [local checks and CI policy](./TESTING_RULES.md#local-checks-and-ci)
+   when preparing the PR.
 10. Review the diff for unnecessary abstraction, duplication, API inconsistency,
     missing comments, missing tests, accessibility issues, reactivity mistakes,
     cleanup leaks, SSR concerns, and accidental public changes.
