@@ -148,9 +148,9 @@ Themed `@ghostvue/themes`:
 
 #### `GhostSelectValue`
 
-| Prop | Type | Default | Contract                                                                                                                   |
-| ---- | ---- | ------- | -------------------------------------------------------------------------------------------------------------------------- |
-| —    | —    | —       | Renders the registered `textValue` of the selected option, else root `placeholder`, else default slot placeholder content. |
+| Prop | Type | Default | Contract                                                                                                                                                                                                                                        |
+| ---- | ---- | ------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| —    | —    | —       | With a selection, renders the default slot; its fallback content is the registered `textValue` of the selected option, else the raw value. With no selection, renders the named `placeholder` slot; its fallback content is root `placeholder`. |
 
 #### `GhostSelectContent`
 
@@ -199,10 +199,13 @@ the visible control rather than a filtered suggestion list.
 ### Events, slots, and exposed methods
 
 - `GhostSelect` default slot holds trigger, value, content, and options.
-- `GhostSelectValue` default slot is a placeholder when nothing is selected.
+- `GhostSelectValue` default slot renders only when a value is selected and
+  replaces the selected label. The named `placeholder` slot renders only when
+  nothing is selected and replaces root `placeholder`.
 - Exposed template refs (each part): `{ element: HTMLElement \| null, focus(), blur() }`.
 - `GhostSelect` exposed: `element` on hidden input when present, else trigger;
-  `focus()` focuses the trigger.
+  `focus()` focuses the trigger. In multiple mode `element` is the current
+  first form mirror (see [Native forms](#native-forms-reset-and-disabled)).
 
 ## State model
 
@@ -240,8 +243,10 @@ accessors, object values, or key callbacks.
 - `GhostSelectTrigger`: `role="combobox"`, `aria-haspopup="listbox"`,
   `aria-expanded`, `aria-controls` → listbox id, optional `aria-invalid`,
   `aria-required` when root `required`.
-- `GhostSelectContent`: `role="listbox"`, `tabindex="-1"` on the listbox
-  container, `aria-labelledby` → trigger id unless overridden.
+- `GhostSelectContent`: `role="listbox"` and `aria-labelledby` → trigger id
+  unless overridden. While open the listbox container has `tabindex="-1"`.
+  While closed it has no `tabindex` and carries `aria-hidden="true"` and
+  `inert` (see [State model](#state-model)).
 - `GhostSelectOption`: `role="option"`, `aria-selected`, roving `tabindex` via
   `useRovingFocus` (`orientation: vertical`).
 - Groups: `role="group"` + `aria-labelledby`.
@@ -891,6 +896,14 @@ new FormData(filters).getAll('tags') // ['bug']
 - **Without `name`.** No mirror renders and the trigger is the reset target,
   as in single mode today: reset follows the trigger's ancestor `<form>`, and
   the root `form` prop has no effect.
+- **Exposed `element`.** `GhostSelect`'s exposed `element` is the same element
+  `useNativeFormReset` uses: the current first mirror (the first member
+  mirror in model order, or the reset anchor when the selection is empty),
+  else the trigger when `name` is not set. It is read when accessed, so it
+  follows the first mirror as the selection changes: with `['bug', 'docs']`
+  it is the `bug` mirror, after toggling `bug` off it is the `docs` mirror,
+  and after clearing every value it is the reset anchor. It is never a later
+  mirror and never the trigger while `name` is set.
 - **Root `disabled`.** Every mirror is disabled: `getAll(name)` is `[]`, the
   value text still renders.
 - **`<fieldset disabled>` ancestor.** Native rules exclude the mirrors from
@@ -967,7 +980,11 @@ No new package, dependency, or shared primitive.
   `reset()`, await the reset deferral, and assert the default is restored
   (one emit, new array) and `getAll(name)` equals it; a `reset` on the
   ancestor form of the trigger does not reset an externally associated
-  select; IME keys ignored for toggles;
+  select; exposed `element`: with `name` and `['bug', 'docs']` it is the
+  `bug` mirror, after toggling `bug` off it is the `docs` mirror, after
+  clearing every value it is the unnamed reset anchor, after toggling `bug`
+  back on it is the `bug` mirror, and without `name` it is the trigger;
+  IME keys ignored for toggles;
   `GhostSelectValue` slot props and `listSeparator`; a controlled
   `['bug', 'bug']` passes slot props `values: ['bug']` and `labels: ['Bug']`
   and renders the default text `Bug` once, without an emit.
@@ -976,7 +993,10 @@ No new package, dependency, or shared primitive.
   case; plus explicit assertions that single `Space` / `Enter` still select,
   close, and focus the trigger; the listbox has no `aria-multiselectable`;
   unselected options keep `aria-selected="false"`; empty single still submits
-  `['']`; `GhostSelectValue` default slot without props renders unchanged.
+  `['']`; `GhostSelectValue` default slot without props renders unchanged;
+  with no selection only the named `placeholder` slot renders (else root
+  `placeholder`), and the default slot renders only after a selection; the
+  closed listbox has no `tabindex` and the open listbox has `tabindex="-1"`.
 - **Type tests:** new `packages/vue/type-tests/GhostSelectConsumer.ts` and
   `.vue` covering every row of the [type inference](#type-inference) table,
   and `packages/vue/type-tests-negative` cases for each rejected form. The
@@ -1156,6 +1176,24 @@ It has its own design sign-off from the maintainer, linked in that entry.
   checked with `vue-tsc` 3.3.14 (see [Type inference](#type-inference)); a
   later regression goes back for new sign-off. The approved choices are
   unchanged.
+- **Closed listbox `tabindex`** (Codex review comment
+  [4729149831](https://github.com/zprue743/ghostvue/pull/512#discussion_r4729149831)).
+  The [Semantics](#semantics) bullet now requires `tabindex="-1"` on the
+  listbox only while open, matching `GhostSelectContent` and the
+  [State model](#state-model), which says the closed listbox has none.
+- **`GhostSelectValue` slot contract** (Codex review comment
+  [4729149834](https://github.com/zprue743/ghostvue/pull/512#discussion_r4729149834)).
+  The published [`GhostSelectValue`](#ghostselectvalue) row and slot bullet
+  now match the current component: the default slot renders only with a
+  selection and the named `placeholder` slot only without one. This corrects
+  the earlier wording, which said the default slot was the placeholder, and
+  agrees with the [S4 slot table](#ghostselectvalue-slots-s4).
+- **Exposed root `element`** (Codex review comment
+  [4729149838](https://github.com/zprue743/ghostvue/pull/512#discussion_r4729149838)).
+  In multiple mode `GhostSelect`'s exposed `element` is the current first
+  mirror (a member mirror or the reset anchor), the same element used for
+  form reset, else the trigger without `name`. A unit test covers the
+  transitions (see [Native forms](#native-forms-reset-and-disabled)).
 - **External-form reset** (`512-external-form-reset`). With `name` set, an
   empty multiple select keeps one unnamed mirror (the reset anchor) whether or
   not it is `required`, so the root `form` prop keeps the reset association
