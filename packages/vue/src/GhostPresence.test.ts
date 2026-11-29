@@ -450,6 +450,109 @@ describe('GhostPresence', () => {
     },
   )
 
+  it('keeps style and inert changes a non-forwarding component makes during the exit', async () => {
+    const pointerEvents = ref('auto')
+    const ownInert = ref(false)
+    const Panel = defineComponent({
+      inheritAttrs: false,
+      setup() {
+        return () =>
+          h('div', {
+            class: 'surface',
+            style: { pointerEvents: pointerEvents.value },
+            inert: ownInert.value || undefined,
+          })
+      },
+    })
+    const present = ref(true)
+    const wrapper = mount(
+      defineComponent({
+        setup() {
+          return () =>
+            h(
+              GhostPresence,
+              { present: present.value },
+              { default: () => h(Panel) },
+            )
+        },
+      }),
+      { attachTo: document.body },
+    )
+    await nextTick()
+    const surface = wrapper.get('.surface').element as HTMLElement
+
+    present.value = false
+    await nextTick()
+    expect(surface.hasAttribute('inert')).toBe(true)
+    expect(surface.style.pointerEvents).toBe('none')
+
+    // The child's own state changes while the exit is still running.
+    pointerEvents.value = 'all'
+    ownInert.value = true
+    await nextTick()
+    expect(surface.style.pointerEvents).toBe('all')
+    expect(surface.hasAttribute('inert')).toBe(true)
+
+    present.value = true
+    await nextTick()
+    expect(wrapper.get('.surface').element).toBe(surface)
+    expect(surface.style.pointerEvents).toBe('all')
+    expect(surface.hasAttribute('inert')).toBe(true)
+
+    // The child still owns inert, so it alone removes it.
+    ownInert.value = false
+    await nextTick()
+    expect(surface.hasAttribute('inert')).toBe(false)
+    wrapper.unmount()
+  })
+
+  it('re-guards a non-forwarding component root that changed pointer-events during the exit, then restores its latest value', async () => {
+    const pointerEvents = ref('auto')
+    const Panel = defineComponent({
+      inheritAttrs: false,
+      setup() {
+        return () =>
+          h('div', {
+            class: 'surface',
+            style: { pointerEvents: pointerEvents.value },
+          })
+      },
+    })
+    const present = ref(true)
+    const label = ref('a')
+    const wrapper = mount(
+      defineComponent({
+        setup() {
+          return () =>
+            h(
+              GhostPresence,
+              { present: present.value, 'data-label': label.value },
+              { default: () => h(Panel, { label: label.value }) },
+            )
+        },
+      }),
+      { attachTo: document.body },
+    )
+    await nextTick()
+    const surface = wrapper.get('.surface').element as HTMLElement
+
+    present.value = false
+    await nextTick()
+    pointerEvents.value = 'all'
+    await nextTick()
+    // A parent re-render during the exit re-applies the guard.
+    label.value = 'b'
+    await nextTick()
+    expect(surface.style.pointerEvents).toBe('none')
+    expect(surface.hasAttribute('inert')).toBe(true)
+
+    present.value = true
+    await nextTick()
+    expect(surface.style.pointerEvents).toBe('all')
+    expect(surface.hasAttribute('inert')).toBe(false)
+    wrapper.unmount()
+  })
+
   it('waits on an <svg> root through the computed-style fallback without getAnimations()', async () => {
     Reflect.deleteProperty(Element.prototype, 'getAnimations')
     // jsdom does not cascade motion longhands; the fallback reads only these.

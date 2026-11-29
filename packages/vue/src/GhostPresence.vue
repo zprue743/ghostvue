@@ -92,15 +92,23 @@ function setElement(target: unknown): void {
 // after the component has re-rendered and before post-flush exit detection,
 // so the resolved root is topped up there with whatever is missing. Only what
 // was added here is undone on reopen; attributes Vue placed stay Vue's.
+//
+// The component keeps patching its own root while the exit runs, and those
+// patches do not pass through this ref. Ownership is therefore re-checked at
+// undo time instead of replaying the snapshot taken when the exit began:
+// `pointer-events` is restored only while it still holds the `none` written
+// here, and a write to `inert` by anyone else (observed with a
+// MutationObserver, since the value alone cannot tell) hands the attribute to
+// the component.
 let decorateComponentRoot = false
 let injectDataState = false
-let added:
-  | {
-      element: Element
-      inert: boolean
-      pointerEvents: string | undefined
-    }
-  | undefined
+interface AddedDecoration {
+  element: Element
+  inert: boolean
+  pointerEvents: string | undefined
+  inertObserver: MutationObserver | undefined
+}
+let added: AddedDecoration | undefined
 
 function inlineStyle(element: Element): CSSStyleDeclaration | undefined {
   return element instanceof HTMLElement || element instanceof SVGElement
@@ -108,20 +116,59 @@ function inlineStyle(element: Element): CSSStyleDeclaration | undefined {
     : undefined
 }
 
+/** Drops ownership of `inert` if anything else wrote it since our last write. */
+function releaseInertIfTouched(state: AddedDecoration): void {
+  const records = state.inertObserver?.takeRecords() ?? []
+  if (records.length > 0) {
+    state.inert = false
+  }
+}
+
+function stopObservingInert(state: AddedDecoration): void {
+  state.inertObserver?.disconnect()
+  state.inertObserver = undefined
+}
+
 function undoAdded(): void {
   if (!added) {
     return
   }
-  const { element, inert, pointerEvents } = added
-  if (inert) {
+  const { element } = added
+  releaseInertIfTouched(added)
+  stopObservingInert(added)
+  if (added.inert) {
     element.removeAttribute('inert')
   }
   const style = inlineStyle(element)
-  if (pointerEvents !== undefined && style) {
-    style.pointerEvents = pointerEvents
+  if (added.pointerEvents !== undefined && style?.pointerEvents === 'none') {
+    style.pointerEvents = added.pointerEvents
   }
   added.inert = false
   added.pointerEvents = undefined
+}
+
+function addInert(state: AddedDecoration): void {
+  const { element } = state
+  if (element.hasAttribute('inert')) {
+    return
+  }
+  element.setAttribute('inert', '')
+  state.inert = true
+  if (typeof MutationObserver !== 'function') {
+    return
+  }
+  if (state.inertObserver) {
+    // Our own write is not a hand-off.
+    state.inertObserver.takeRecords()
+    return
+  }
+  state.inertObserver = new MutationObserver(() => {
+    state.inert = false
+  })
+  state.inertObserver.observe(element, {
+    attributes: true,
+    attributeFilter: ['inert'],
+  })
 }
 
 function syncComponentRoot(element: Element | null): void {
@@ -142,17 +189,28 @@ function syncComponentRoot(element: Element | null): void {
     undoAdded()
     return
   }
-  added ??= { element, inert: false, pointerEvents: undefined }
-  if (!element.hasAttribute('inert')) {
-    element.setAttribute('inert', '')
-    added.inert = true
+  added ??= {
+    element,
+    inert: false,
+    pointerEvents: undefined,
+    inertObserver: undefined,
   }
+  releaseInertIfTouched(added)
+  addInert(added)
   const style = inlineStyle(element)
   if (style && style.pointerEvents !== 'none') {
-    added.pointerEvents ??= style.pointerEvents
+    // Anything other than `none` is the component's latest value, either
+    // before the first write here or after it replaced that write.
+    added.pointerEvents = style.pointerEvents
     style.pointerEvents = 'none'
   }
 }
+
+onBeforeUnmount(() => {
+  if (added) {
+    stopObservingInert(added)
+  }
+})
 
 function bindChildElement(target: unknown): void {
   childElement.value = resolvePresenceElement(target)

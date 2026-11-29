@@ -109,7 +109,7 @@
   "@ghostvue/vue:GhostPopoverContent": 13000,
   "@ghostvue/vue:GhostPopoverTrigger": 1400,
   "@ghostvue/vue:GhostPortal": 400,
-  "@ghostvue/vue:GhostPresence": 2500,
+  "@ghostvue/vue:GhostPresence": 2900,
   "@ghostvue/vue:GhostProgress": 800,
   "@ghostvue/vue:GhostRadioGroup": 2200,
   "@ghostvue/vue:GhostRadioGroupItem": 1100,
