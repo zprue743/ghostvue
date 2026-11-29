@@ -1,0 +1,39 @@
+{
+  "schemaVersion": "1.0.0",
+  "slug": "tags-input",
+  "docs": {
+    "title": "GhostTagsInput",
+    "specStatus": "approved",
+    "link": "/components/tags-input",
+    "specLink": "/specs/tags-input",
+    "category": "forms",
+    "sidebarLabel": "Tags Input"
+  },
+  "vueBarrel": [
+    "export { default as GhostTagsInput } from './GhostTagsInput.vue'",
+    "export type { GhostTagsInputExposed, GhostTagsInputMessages, GhostTagsInputProps } from './ghost-tags-input'"
+  ],
+  "themesBarrel": [
+    "export { GhostTagsInput, type GhostTagsInputExposed, type GhostTagsInputMessages, type GhostTagsInputProps } from './ghost-tags-input'"
+  ],
+  "examples": [
+    {
+      "id": "tags-input/project-labels",
+      "title": "Save project labels",
+      "description": "Add and remove labels, submit committed tags, and reset the form.",
+      "layer": "themed"
+    },
+    {
+      "id": "tags-input/headless-field",
+      "title": "Paste skills",
+      "description": "Add comma-separated tags to a labelled headless field.",
+      "layer": "headless"
+    },
+    {
+      "id": "tags-input/read-only",
+      "title": "Show imported labels",
+      "description": "Display submitted tags in a read-only field.",
+      "layer": "themed"
+    }
+  ]
+}
