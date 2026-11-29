@@ -70,6 +70,8 @@ beforeAll(async () => {
     repositoryRoot: workspace,
     loadDocsPages: () => Promise.resolve([]),
     loadExampleCatalog: () => loadExampleCatalog(repositoryRoot),
+    loadComponentExports: () =>
+      Promise.resolve({ '@ghostvue/vue': [], '@ghostvue/themes': [] }),
   })
   assetsDirectory = join(workspace, 'assets')
   await writeAssetBundle(assetsDirectory, files)

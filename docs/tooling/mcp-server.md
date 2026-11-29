@@ -15,7 +15,7 @@ See [GHO-17](../plans/gho-17-mcp-first-release.md) and
 
 | Tool              | Title             | Inputs                                                         | Description                                                                                                                                                                                                                                                                                                                   |
 | ----------------- | ----------------- | -------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `get_component`   | Get component     | `name`, `package`                                              | Return one full GhostVue component manifest, validated against the bundled manifest schema. Pass package "@ghostvue/themes" for the themed wrapper.                                                                                                                                                                           |
+| `get_component`   | Get component     | `name`, `package`                                              | Return one full GhostVue component manifest, validated against the bundled manifest schema. Pass package "@ghostvue/themes" for a themed export; a themed compound part without its own manifest returns the @ghostvue/vue manifest it shares, and a themed manifest comes with the headless manifest it inherits.            |
 | `get_examples`    | Get examples      | `id`, `component`, `layer`, `includeSource`, `limit`, `cursor` | Read GhostVue executable examples (examples/registry.ts). Pass `id` (e.g. button/basic) for one example or `component` (e.g. button) for every example under `component/`, with .vue source unless includeSource is false. With neither, list catalog metadata only (no source), paged with cursor/nextCursor.                |
 | `get_tokens`      | Get design tokens | `name`, `prefix`, `tier`, `includeValues`, `limit`             | Read the resolved GhostVue design-token catalog (@ghostvue/themes tokens.json). Pass `name` for one exact token or `prefix` for every token under `prefix.`; omit both for the catalog header (modes, densities, attributes, token count) only.                                                                               |
 | `list_components` | List components   | `package`, `status`, `query`, `limit`, `cursor`                | List GhostVue component manifests as summary rows with optional package, status, and text filters. Use get_component for a full manifest.                                                                                                                                                                                     |
@@ -170,9 +170,35 @@ filters. Each row has `name`, `package`, `family`, `manifestPath`,
 `status`, omitted when the manifest has none).
 
 `get_component` takes `name` and an optional `package` that defaults to
-`@ghostvue/vue`; pass `@ghostvue/themes` for the themed wrapper. An unknown
-name fails with `NOT_FOUND`, and the message says when the name exists only in
-the other package. The server validates every bundled manifest against the
+`@ghostvue/vue`. Pass the package you import the component from, so
+`@ghostvue/themes` for a themed export. Besides `family`, `package`,
+`relatedManifest`, and `manifest`, the payload has:
+
+- `exportPackage`: the requested package. `package` names the manifest's
+  owner, so the two differ when a themed export shares a headless manifest.
+- `importPaths`: the specifiers that export the name from `exportPackage`,
+  `["@ghostvue/vue"]` or `["@ghostvue/themes", "@ghostvue/themes/components"]`.
+  It is empty when the package has a manifest for the name but does not
+  publicly export it.
+- `inheritedManifest` (`package`, `family`, `manifestPath`, `manifest`): for a
+  `@ghostvue/themes` manifest, the `@ghostvue/vue` manifest of the same name.
+  A themed manifest lists only what the wrapper adds, such as `size` on
+  `GhostRadioGroup`; the wrapper forwards the inherited props, models, events,
+  and slots, such as `GhostRadioGroup`'s `v-model`.
+
+Most themed compound parts, such as `GhostTabsTrigger` or
+`GhostComboboxOption`, have no themed manifest because they forward the
+headless part unchanged. Looking one up in `@ghostvue/themes` returns the
+shared `@ghostvue/vue` manifest with `package: "@ghostvue/vue"`,
+`exportPackage: "@ghostvue/themes"`, and the themed `importPaths`. The server
+decides this from the public export list bundled with the manifests
+(`component-exports.json`), so a part that `@ghostvue/themes` does not export,
+such as `GhostTableHeaderCell`, still fails with `NOT_FOUND` there.
+`list_components` lists manifests only, so these shared parts appear once,
+under `@ghostvue/vue`.
+
+An unknown name fails with `NOT_FOUND`, and the message says when the name
+exists only in the other package. The server validates every bundled manifest against the
 bundled `manifest.schema.json` with Ajv's 2020-12 build (the same options as
 `pnpm manifests` in CI) before serving it; a manifest that fails, or that is
 bundled under the wrong package, fails with `MANIFEST_INVALID`.

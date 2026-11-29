@@ -36,6 +36,12 @@ const manifestDirectories = {
 
 const manifestSuffix = '.manifest.json'
 
+/**
+ * Bundled public export list (`componentExportsSchema`), written by the asset
+ * bundler from the same registry barrels that generate both package entries.
+ */
+export const componentExportsFile = 'component-exports.json'
+
 const componentPackageSchema = z.enum(componentPackages)
 
 /** The paired manifest in the other package (§3.2 `relatedManifest`). */
@@ -64,6 +70,26 @@ const manifestFieldsSchema = z.looseObject({
 type ManifestFields = z.output<typeof manifestFieldsSchema>
 type RelatedManifest = z.output<typeof relatedManifestSchema>
 
+const packageExportsSchema = z.strictObject({
+  importPaths: z.array(z.string().min(1)).min(1),
+  exports: z.array(z.string().min(1)),
+})
+
+/**
+ * Shape of {@link componentExportsFile}: per package, the import specifiers
+ * that expose its components and the value names it publicly exports.
+ */
+const componentExportsSchema = z.strictObject({
+  '@ghostvue/vue': packageExportsSchema,
+  '@ghostvue/themes': packageExportsSchema,
+})
+
+/** One package's public exports, as the catalog uses them. */
+interface PackageExports {
+  readonly importPaths: readonly string[]
+  readonly names: ReadonlySet<string>
+}
+
 /** One bundled manifest file and what the server learned loading it. */
 interface CatalogEntry {
   readonly family: string
@@ -85,6 +111,7 @@ interface CatalogEntry {
 /** Every bundled manifest in listing order: family, then package order. */
 interface ComponentCatalog {
   readonly entries: readonly CatalogEntry[]
+  readonly exports: Readonly<Record<ComponentPackage, PackageExports>>
 }
 
 function manifestPathFor(pkg: ComponentPackage, family: string): string {
@@ -142,6 +169,24 @@ async function loadComponentCatalog(
   const schema = z.looseObject({}).parse(JSON.parse(schemaText))
   const validate = ajv.compile(schema)
 
+  // A missing or malformed export list is a broken install, not a manifest
+  // problem, so it rejects like the schema does.
+  const exportsFile = componentExportsSchema.parse(
+    JSON.parse(
+      await readFile(new URL(componentExportsFile, assetsDirectory), 'utf8'),
+    ),
+  )
+  const exports = {
+    '@ghostvue/vue': {
+      importPaths: exportsFile['@ghostvue/vue'].importPaths,
+      names: new Set(exportsFile['@ghostvue/vue'].exports),
+    },
+    '@ghostvue/themes': {
+      importPaths: exportsFile['@ghostvue/themes'].importPaths,
+      names: new Set(exportsFile['@ghostvue/themes'].exports),
+    },
+  } satisfies Record<ComponentPackage, PackageExports>
+
   const familiesByPackage = new Map<ComponentPackage, Set<string>>()
   for (const pkg of componentPackages) {
     familiesByPackage.set(
@@ -194,7 +239,7 @@ async function loadComponentCatalog(
       componentPackages.indexOf(a.package) -
         componentPackages.indexOf(b.package),
   )
-  return { entries }
+  return { entries, exports }
 }
 
 function checkManifest(
@@ -344,6 +389,12 @@ const summarySchema = z.strictObject({
     .describe('Approved specification reference; omitted when absent.'),
 })
 
+const manifestOutputSchema = z.looseObject({
+  schemaVersion: z.string(),
+  name: z.string(),
+  package: componentPackageSchema,
+})
+
 /** Creates `list_components` and `get_component` over one asset bundle. */
 export function createComponentTools(
   assetsDirectory: URL,
@@ -462,7 +513,7 @@ export function createComponentTools(
     name: 'get_component',
     title: 'Get component',
     description:
-      'Return one full GhostVue component manifest, validated against the bundled manifest schema. Pass package "@ghostvue/themes" for the themed wrapper.',
+      'Return one full GhostVue component manifest, validated against the bundled manifest schema. Pass package "@ghostvue/themes" for a themed export; a themed compound part without its own manifest returns the @ghostvue/vue manifest it shares, and a themed manifest comes with the headless manifest it inherits.',
     input: {
       name: z
         .string()
@@ -470,28 +521,57 @@ export function createComponentTools(
         .describe('Component name from its manifest, e.g. GhostButton.'),
       package: componentPackageSchema
         .default('@ghostvue/vue')
-        .describe('Manifest package; @ghostvue/themes for themed wrappers.'),
+        .describe(
+          'Package the component is imported from; @ghostvue/themes for themed exports.',
+        ),
     },
     output: {
       family: z.string(),
-      package: componentPackageSchema,
+      package: componentPackageSchema.describe(
+        'Package that owns the returned manifest. Differs from exportPackage when a themed export shares the headless manifest.',
+      ),
       relatedManifest: relatedManifestSchema.optional(),
-      manifest: z
-        .looseObject({
-          schemaVersion: z.string(),
-          name: z.string(),
-          package: componentPackageSchema,
-        })
+      manifest: manifestOutputSchema.describe(
+        'The full component manifest; it conforms to the schema named by ghostvue.manifestSchemaId.',
+      ),
+      exportPackage: componentPackageSchema.describe(
+        'The requested package, whose export this contract describes.',
+      ),
+      importPaths: z
+        .array(z.string())
         .describe(
-          'The full component manifest; it conforms to the schema named by ghostvue.manifestSchemaId.',
+          'Import specifiers that export this name from exportPackage; empty when exportPackage does not publicly export it.',
+        ),
+      inheritedManifest: z
+        .strictObject({
+          package: componentPackageSchema,
+          family: z.string(),
+          manifestPath: z.string(),
+          manifest: manifestOutputSchema,
+        })
+        .optional()
+        .describe(
+          'For a themed manifest, the @ghostvue/vue manifest of the same name whose props, models, events, and slots the wrapper forwards.',
         ),
     },
     handler: async (input) => {
       const catalog = await loadCatalog()
-      const entry = catalog.entries.find(
-        (candidate) =>
-          candidate.package === input.package && candidate.name === input.name,
-      )
+      const find = (pkg: ComponentPackage) =>
+        catalog.entries.find(
+          (candidate) =>
+            candidate.package === pkg && candidate.name === input.name,
+        )
+      const requested = catalog.exports[input.package]
+      const exported = requested.names.has(input.name)
+      const own = find(input.package)
+      const headless =
+        input.package === '@ghostvue/themes' ? find('@ghostvue/vue') : undefined
+      // Most themed compound parts (`GhostTabsTrigger`) re-export or wrap the
+      // headless part without a themed manifest, so their contract is the
+      // headless one. Only a name @ghostvue/themes really exports qualifies:
+      // a Vue-only part such as `GhostTableHeaderCell` stays NOT_FOUND there
+      // instead of implying an import that does not exist.
+      const entry = own ?? (exported ? headless : undefined)
       if (entry === undefined) {
         const elsewhere = catalog.entries.some(
           (candidate) =>
@@ -506,6 +586,15 @@ export function createComponentTools(
         )
       }
       const manifest = requireValid(entry)
+      // A themed manifest lists only what the wrapper adds; the forwarded
+      // headless contract (for example GhostRadioGroup's v-model) comes along
+      // so one lookup answers how to use the themed component.
+      const inherited =
+        own !== undefined && headless !== undefined ? headless : undefined
+      const summaryOwner =
+        entry.package === input.package
+          ? entry.package
+          : `${input.package} export, ${entry.package} manifest`
       return {
         structuredContent: {
           family: entry.family,
@@ -514,8 +603,18 @@ export function createComponentTools(
             relatedManifest: entry.relatedManifest,
           }),
           manifest,
+          exportPackage: input.package,
+          importPaths: exported ? [...requested.importPaths] : [],
+          ...(inherited && {
+            inheritedManifest: {
+              package: inherited.package,
+              family: inherited.family,
+              manifestPath: inherited.manifestPath,
+              manifest: requireValid(inherited),
+            },
+          }),
         },
-        summary: `${manifest.name} (${entry.package}, ${manifest.status}).`,
+        summary: `${manifest.name} (${summaryOwner}, ${manifest.status}).`,
       }
     },
   })

@@ -12,6 +12,7 @@ manifests:
   - packages/vue/manifests/ghost-radio-group.manifest.json
   - packages/vue/manifests/ghost-radio-group-item.manifest.json
   - packages/themes/manifests/ghost-radio-group.manifest.json
+  - packages/themes/manifests/ghost-radio-group-item.manifest.json
 sections:
   purpose:
     applicable: true

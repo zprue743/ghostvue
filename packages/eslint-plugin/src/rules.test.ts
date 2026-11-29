@@ -158,12 +158,30 @@ export default { components: { GhostButton } }
 <template><GhostButton varient="x" /></template>
 `,
     },
-    // Themed sub-parts without their own manifest are unresolved.
+    // Themed compound parts without a themed manifest (#531) accept the
+    // headless contract they share with @ghostvue/vue.
     {
       filename,
       code: sfc(
-        "import { GhostAccordionItem } from '@ghostvue/themes'",
-        '<GhostAccordionItem whatever="x" />',
+        "import { GhostTabsTrigger, GhostRadioGroupItem, GhostComboboxOption } from '@ghostvue/themes'",
+        '<GhostTabsTrigger value="a" :disabled="off" /><GhostRadioGroupItem value="b" disabled /><GhostComboboxOption value="c" text-value="C" />',
+      ),
+    },
+    // A themed root accepts its themed props plus the inherited headless ones.
+    {
+      filename,
+      code: sfc(
+        "import { GhostRadioGroup } from '@ghostvue/themes/components'",
+        '<GhostRadioGroup v-model="tier" size="sm" orientation="horizontal" name="tier" />',
+      ),
+    },
+    // A Vue-only part is not a themed export, so a themed import of it is not
+    // resolved through the shared headless manifest.
+    {
+      filename,
+      code: sfc(
+        "import { GhostTableHeaderCell } from '@ghostvue/themes'",
+        '<GhostTableHeaderCell whatever="x" />',
       ),
     },
     // Exports without a manifest, and dynamic components.
@@ -216,6 +234,45 @@ export default { components: { GhostButton } }
             /^'varient' is not a prop of GhostButton from @ghostvue\/themes and/,
         },
       ],
+    },
+    // Themed compound parts are checked against their shared headless
+    // contract and reported under the package they were imported from (#531).
+    {
+      filename,
+      code: sfc(
+        "import { GhostTabsTrigger } from '@ghostvue/themes'",
+        '<GhostTabsTrigger value="sample" definitely-unknown-prop="x" />',
+      ),
+      errors: [
+        {
+          messageId: 'unknownProp',
+          data: {
+            name: 'definitely-unknown-prop',
+            component: 'GhostTabsTrigger',
+            packageName: '@ghostvue/themes',
+            props: 'as, disabled, value',
+            docs: 'https://github.com/zprue743/ghostvue/blob/master/docs/components/tabs.md',
+          },
+        },
+      ],
+    },
+    {
+      filename,
+      code: sfc(
+        "import {\n  GhostAccordionTrigger,\n  GhostCollapsibleContent,\n  GhostCollapsibleTrigger,\n  GhostComboboxOption,\n  GhostRadioGroupItem,\n} from '@ghostvue/themes/components'",
+        '<GhostAccordionTrigger varient="x" /><GhostCollapsibleTrigger varient="x" /><GhostCollapsibleContent varient="x" /><GhostComboboxOption value="v" varient="x" /><GhostRadioGroupItem value="v" varient="x" />',
+      ),
+      errors: [
+        'GhostAccordionTrigger',
+        'GhostCollapsibleTrigger',
+        'GhostCollapsibleContent',
+        'GhostComboboxOption',
+        'GhostRadioGroupItem',
+      ].map((component) => ({
+        message: new RegExp(
+          `^'varient' is not a prop of ${component} from @ghostvue/themes and`,
+        ),
+      })),
     },
     // A themed-only prop is unknown on the headless import.
     {

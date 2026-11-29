@@ -118,6 +118,41 @@ import { type GhostInput } from '@ghostvue/themes'
     ).toEqual([])
   })
 
+  // #531: themed compound parts such as GhostTabsTrigger have no themed
+  // manifest; the rules resolve them through the headless contract they share.
+  it.each(['@ghostvue/themes', '@ghostvue/themes/components', '@ghostvue/vue'])(
+    'reports an unknown prop on GhostTabsTrigger imported from %s',
+    (source) => {
+      const messages = lint(`<script setup lang="ts">
+import { GhostTabsTrigger } from '${source}'
+</script>
+<template><GhostTabsTrigger value="sample" definitely-unknown-prop="x" /></template>
+`)
+      expect(messages.map(({ ruleId }) => ruleId)).toEqual([
+        'ghostvue/no-unknown-props',
+      ])
+    },
+  )
+
+  it('resolves every themed export that shares a headless manifest, and only those', () => {
+    const themedExports = new Set(Object.keys(themed))
+    const unresolved = Object.keys(headless).filter(
+      (name) =>
+        themedExports.has(name) &&
+        lookupComponentContract('@ghostvue/vue', name) !== undefined &&
+        lookupComponentContract('@ghostvue/themes', name) === undefined,
+    )
+    expect(unresolved).toEqual([])
+    // A Vue-only part must not gain a themed contract from its shared manifest.
+    expect(themedExports.has('GhostTableHeaderCell')).toBe(false)
+    expect(
+      lookupComponentContract('@ghostvue/vue', 'GhostTableHeaderCell'),
+    ).toBeDefined()
+    expect(
+      lookupComponentContract('@ghostvue/themes', 'GhostTableHeaderCell'),
+    ).toBeUndefined()
+  })
+
   // Rules may only report what the component really rejects. If a manifest
   // drops a prop or model the runtime still declares, users would get false
   // errors, so the generated contracts must cover every runtime declaration.
