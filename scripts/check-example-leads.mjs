@@ -34,9 +34,7 @@ async function main() {
   const [explicitBase, ...extra] = process.argv.slice(2)
   if (extra.length) throw new Error('Usage: pnpm examples:lead [base-ref]')
   const baseRef =
-    explicitBase ||
-    process.env.GHOSTVUE_EXAMPLE_LEAD_BASE ||
-    git(['merge-base', 'HEAD', 'origin/master']).trim()
+    explicitBase || git(['merge-base', 'HEAD', 'origin/master']).trim()
   const base = git([
     'rev-parse',
     '--verify',
