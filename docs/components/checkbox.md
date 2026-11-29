@@ -25,38 +25,9 @@ width.
 
 ## Basic use
 
-<GhostExample id="checkbox/basic" />
-
-Wrap the control in a `<label>` or associate one with `for`/`id`. Native `id`,
-`name`, `value`, `form`, and `aria-*` attributes fall through. There is no
-label slot; Field (GHO-71) is not required.
-
-Headless use of the same contract without the SFC:
-
-<GhostExample id="checkbox/composable" />
-
-## API
-
-<!-- @generated docs-api:vue/ghost-checkbox begin -->
-
-<!-- Source: packages/vue/manifests/ghost-checkbox.manifest.json. Run pnpm docs:api:write after it changes. -->
-
-| Prop            | Type      | Default | Description                                                                                                                                                      |
-| --------------- | --------- | ------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `defaultValue`  | `boolean` | `false` | Initial checked state when modelValue is omitted. Later changes are ignored.                                                                                     |
-| `disabled`      | `boolean` | `false` | Native disabled semantics: no activation, no sequential focus, and excluded from form submission.                                                                |
-| `indeterminate` | `boolean` | `false` | Mixed state for select-all and similar. Applied through the DOM indeterminate property. Consumer-owned; not part of the v-model.                                 |
-| `modelValue`    | `boolean` | —       | Controlled checked state. Omit it for uncontrolled use. undefined is uncontrolled; false is unchecked. Mixed is the indeterminate prop, not a third model value. |
-
-<!-- @generated docs-api:vue/ghost-checkbox end -->
-
-`v-model` emits `update:modelValue` with a boolean after native activation.
-`type` is always `"checkbox"`. `checked` is not a public prop; the model owns
-that state.
-
-All other native input attributes and event listeners fall through to the root
-`<input>`. The component does not generate an `id`; pass one as a native
-attribute when a `for` association needs it.
+Wrap the control in a `<label>` or associate the label with `for` and `id`.
+Use [`GhostField`](./field.md) when the same checkbox needs a description
+or error. A named checkbox sends its `value` when checked and enabled.
 
 ## Themed use
 
@@ -90,15 +61,17 @@ defaults. See the [default theme guide](../themes/default.md).
 
 ## Mixed (select-all)
 
-Mixed is a display state the parent computes. The v-model stays boolean.
-Typical select-all: `indeterminate` when some children are selected,
-`modelValue` true only when all are selected. Clicking mixed follows native
-HTML (usually becomes checked).
+In the [notification preferences](#ghostcheckbox), focus **All project activity**.
+It starts mixed because two of its three child options are on. Press Space to
+turn all three on, then clear any child to return the parent to mixed.
+**Restore defaults** restores the original two selections.
 
-<GhostExample id="checkbox/indeterminate" />
+Keep `v-model` boolean. Derive `indeterminate` from the child states and
+apply the parent toggle to each child. Give the children a shared form
+`name` and individual `value` attributes.
 
-Do not fold mixed into `modelValue`. For a visible list of checkboxes bound to a single `string[]` `v-model` (with shared `name`, form reset, and focus restoration), use [`GhostCheckboxGroup`](./checkbox-group.md). DataTable-specific selection
-orchestration is out of scope for this component.
+For a list bound to a single `string[]` model with shared form reset and focus
+restoration, use [`GhostCheckboxGroup`](./checkbox-group.md).
 
 ## Field composition
 
@@ -112,16 +85,30 @@ through.
 
 Row-selection checkboxes often have no visible text. Name them with
 `aria-label` or `aria-labelledby`. Give form checkboxes a `name` so they
-participate in native submission; mixed is never submitted, only `checked`.
+participate in native submission. The browser uses `checked` to decide whether
+to include the value.
 
-## Component refs
+## Customize with headless checkboxes
+
+Import from `@ghostvue/vue` to supply your own styling, or bind the composable
+to a native checkbox.
+
+<GhostExample id="checkbox/basic" />
+
+<GhostExample id="checkbox/composable" />
+
+### Headless select-all
+
+<GhostExample id="checkbox/indeterminate" />
+
+### Component refs
 
 <GhostExample id="checkbox/ref" />
 
 The ref exposes `element`, `focus(options?)`, and `blur()`. Before mount and
 after unmount, `element` is `null` and the methods are safe no-ops.
 
-## Styling
+### Styling
 
 The unstyled component renders one native `<input type="checkbox">` with class
 `ghost-checkbox`, `data-part="root"`, `data-state="checked"` while checked and
@@ -133,6 +120,29 @@ not mixed, and `data-state="indeterminate"` while mixed. Unchecked omits
   /* Applies only while mixed. */
 }
 ```
+
+## API
+
+<!-- @generated docs-api:vue/ghost-checkbox begin -->
+
+<!-- Source: packages/vue/manifests/ghost-checkbox.manifest.json. Run pnpm docs:api:write after it changes. -->
+
+| Prop            | Type      | Default | Description                                                                                                                                                      |
+| --------------- | --------- | ------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `defaultValue`  | `boolean` | `false` | Initial checked state when modelValue is omitted. Later changes are ignored.                                                                                     |
+| `disabled`      | `boolean` | `false` | Native disabled semantics: no activation, no sequential focus, and excluded from form submission.                                                                |
+| `indeterminate` | `boolean` | `false` | Mixed state for select-all and similar. Applied through the DOM indeterminate property. Consumer-owned; not part of the v-model.                                 |
+| `modelValue`    | `boolean` | —       | Controlled checked state. Omit it for uncontrolled use. undefined is uncontrolled; false is unchecked. Mixed is the indeterminate prop, not a third model value. |
+
+<!-- @generated docs-api:vue/ghost-checkbox end -->
+
+`v-model` emits `update:modelValue` with a boolean after native activation.
+`type` is always `"checkbox"`. `checked` is not a public prop; the model owns
+that state.
+
+All other native input attributes and event listeners fall through to the root
+`<input>`. The component does not generate an `id`; pass one as a native
+attribute when a `for` association needs it.
 
 ## Accessibility and environment behavior
 

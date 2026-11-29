@@ -11,9 +11,11 @@ The deployment selector pairs a vertical `GhostRadioGroup` for compute tiers
 (including a disabled enterprise option) with a compact `size="sm"` horizontal
 group for billing cadence.
 
-## Basic use
+Focus **Pro** and press Down Arrow to move focus and selection to **Starter**,
+skipping the disabled **Enterprise** option. Choose a billing cadence and
+select **Update plan** to see both selected values.
 
-<GhostExample id="radio-group/basic" />
+## Basic use
 
 Wrap each item in a `<label>` or associate labels with `for`/`id`. A shared
 `name` enables native form submission. When `name` is omitted, the group still
@@ -22,17 +24,34 @@ explicit `name` for forms you intend to submit.
 
 ## Field integration
 
-<GhostExample id="radio-group/field" />
-
 Spread `GhostFieldControl` slot props onto the group root. Per-option labels stay
-local to each item input.
+local to each item input. See the [Field guide](./field.md) for how the
+label and description are associated.
 
 ## Forms and reset
 
-<GhostExample id="radio-group/form" />
-
 `defaultValue` is the form-reset seed. A native `reset` on the owner form
-restores that mounted value.
+restores that mounted value. Try the native reset in the
+[headless form recipe](#headless-field-and-form-recipes).
+
+## Themed use
+
+<GhostExample id="radio-group/themed" />
+
+The themed wrapper adds `size` on the group (layout density). Item radios pick
+up the default ring and dot styles.
+
+## Customize with headless radio groups
+
+Use the headless parts from `@ghostvue/vue` when you supply the radio styles.
+
+<GhostExample id="radio-group/basic" />
+
+### Headless field and form recipes
+
+<GhostExample id="radio-group/field" />
+
+<GhostExample id="radio-group/form" />
 
 ## API
 
@@ -83,13 +102,6 @@ restores that mounted value.
 | `value`    | `string`  | Required | Option value; must be unique in the group. |
 
 <!-- @generated docs-api:vue/ghost-radio-group-item end -->
-
-## Themed use
-
-<GhostExample id="radio-group/themed" />
-
-The themed wrapper adds `size` on the group (layout density). Item radios pick
-up the default ring and dot styles.
 
 ## Accessibility
 
