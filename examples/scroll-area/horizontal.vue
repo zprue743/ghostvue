@@ -121,12 +121,11 @@ const environments = [
 }
 
 /*
- * The region is a size container so tiles can be sized from its width.
- * Block padding leaves room below the tiles for an overlay scrollbar.
+ * The region is a size container so tiles can be sized from its width. The
+ * themed recipe already keeps the tiles clear of the scrollbar below them.
  */
 .environment-strip__scroll {
   container-type: inline-size;
-  padding-block: var(--ghost-space-gap-2xs) var(--ghost-space-gap-sm);
 }
 
 .environment-strip__list {

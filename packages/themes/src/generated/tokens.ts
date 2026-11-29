@@ -4486,6 +4486,17 @@ export const tokens = {
       dark: "1rem",
     },
   },
+  "space.inset.scrollbar": {
+    name: "space.inset.scrollbar",
+    cssVar: "--ghost-space-inset-scrollbar",
+    type: "dimension",
+    tier: "semantic",
+    description: "16px clearance a scroll container keeps beside its scrollbar so overlay scrollbars never cover content. Same across densities: platform scrollbars do not scale with density.",
+    value: {
+      light: "1rem",
+      dark: "1rem",
+    },
+  },
   "space.inset.sm": {
     name: "space.inset.sm",
     cssVar: "--ghost-space-inset-sm",

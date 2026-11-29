@@ -1386,6 +1386,11 @@
         "$type": "dimension",
         "$value": "{space.5}",
         "$description": "Large inset. 20px at comfortable density."
+      },
+      "scrollbar": {
+        "$type": "dimension",
+        "$value": "{space.4}",
+        "$description": "16px clearance a scroll container keeps beside its scrollbar so overlay scrollbars never cover content. Same across densities: platform scrollbars do not scale with density."
       }
     },
     "stack": {

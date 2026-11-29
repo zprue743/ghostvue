@@ -4,7 +4,7 @@
   "name": "GhostScrollArea",
   "package": "@ghostvue/themes",
   "status": "experimental",
-  "description": "Themed native scroll container. Adds data-themed and scrollbar containment recipes; behavior matches @ghostvue/vue GhostScrollArea.",
+  "description": "Themed native scroll container. Adds data-themed, scrollbar containment, and scrollbar clearance (inline-end padding for vertical, block-end for horizontal, both for both) so overlay scrollbars never cover content; behavior matches @ghostvue/vue GhostScrollArea.",
   "props": [
     {
       "name": "as",
@@ -51,7 +51,16 @@
   "styling": {
     "parts": [],
     "states": [],
-    "cssProperties": []
+    "cssProperties": [
+      {
+        "name": "--ghost-border-strong",
+        "description": "Native scrollbar thumb color where scrollbar-color is supported."
+      },
+      {
+        "name": "--ghost-space-inset-scrollbar",
+        "description": "Clearance padding on the scrollbar edge of each enabled axis."
+      }
+    ]
   },
   "accessibility": {
     "role": "native scrolling",
