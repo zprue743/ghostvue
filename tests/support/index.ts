@@ -10,6 +10,7 @@ export {
   waitForExamplePreview,
   type GhostExampleHost,
 } from './examples'
+export { waitForAnimationsToSettle } from './animations'
 export { waitForFormResetDeferral } from './form-reset'
 export { expectFocus, pressSequence } from './keyboard'
 export {
