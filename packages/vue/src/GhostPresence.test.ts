@@ -450,7 +450,7 @@ describe('GhostPresence', () => {
     },
   )
 
-  it('keeps guarding a non-forwarding component root through the exit and hands back its latest style and inert', async () => {
+  it('keeps guarding a non-forwarding component root through the exit and leaves the child its own inert', async () => {
     const pointerEvents = ref('auto')
     const ownInert = ref(false)
     const Panel = defineComponent({
@@ -498,13 +498,19 @@ describe('GhostPresence', () => {
     present.value = true
     await nextTick()
     expect(wrapper.get('.surface').element).toBe(surface)
+    // GhostPresence replays nothing from the exit. The reopen re-renders the
+    // child (its fallthrough attributes change), and that render writes its
+    // current value again.
     expect(surface.style.pointerEvents).toBe('all')
+    // An inert the child set itself is the child's and stays.
     expect(surface.hasAttribute('inert')).toBe(true)
 
-    // The child still owns inert, so it alone removes it.
+    // The child re-applies its own values afterwards.
     ownInert.value = false
+    pointerEvents.value = 'visible'
     await nextTick()
     expect(surface.hasAttribute('inert')).toBe(false)
+    expect(surface.style.pointerEvents).toBe('visible')
     wrapper.unmount()
   })
 
@@ -512,7 +518,7 @@ describe('GhostPresence', () => {
     ['object', (value: string) => ({ pointerEvents: value })],
     ['string', (value: string) => `pointer-events: ${value}`],
   ])(
-    "keeps a non-forwarding component's own pointer-events: none written during the exit (%s style)",
+    'restores the exit-start pointer-events when a non-forwarding component renders none during the exit (%s style)',
     async (_label, styleFor) => {
       const pointerEvents = ref('auto')
       const Panel = defineComponent({
@@ -550,14 +556,17 @@ describe('GhostPresence', () => {
       await flushPromises()
       expect(surface.style.pointerEvents).toBe('none')
 
+      // The reopen render writes `none` again, which cannot be told apart
+      // from the guard's own `none`. GhostPresence owned the value for the
+      // whole exit, so the one captured at exit start comes back.
       present.value = true
       await nextTick()
-      expect(surface.style.pointerEvents).toBe('none')
-
-      // The child still owns the property afterwards.
-      pointerEvents.value = 'auto'
-      await nextTick()
       expect(surface.style.pointerEvents).toBe('auto')
+
+      // The child re-applies its own value on a later render.
+      pointerEvents.value = 'all'
+      await nextTick()
+      expect(surface.style.pointerEvents).toBe('all')
       wrapper.unmount()
     },
   )
@@ -606,7 +615,7 @@ describe('GhostPresence', () => {
     wrapper.unmount()
   })
 
-  it('re-guards a non-forwarding component root that changed pointer-events during the exit, then restores its latest value', async () => {
+  it('re-guards a non-forwarding component root on a parent re-render during the exit', async () => {
     const pointerEvents = ref('auto')
     const Panel = defineComponent({
       inheritAttrs: false,
@@ -646,6 +655,7 @@ describe('GhostPresence', () => {
     expect(surface.style.pointerEvents).toBe('none')
     expect(surface.hasAttribute('inert')).toBe(true)
 
+    // The child's reopen render writes its own current value.
     present.value = true
     await nextTick()
     expect(surface.style.pointerEvents).toBe('all')

@@ -39,9 +39,12 @@ adds `data-state` (unless the child sets its own), plus `inert` and
 and `inert` are kept, and come back unchanged if the panel reopens. The
 `exitComplete` event fires once the panel has unmounted. A component that does
 not pass attributes through to its root (`inheritAttrs: false`) is decorated
-the same way: the attributes go straight onto its root element. The exit guard
-holds even if that component re-renders mid-exit. Any `pointer-events` or
-`inert` it set during the exit takes effect once the panel reopens.
+the same way: the attributes go straight onto its root element. From the start of
+the exit to its end, `GhostPresence` owns that root's `pointer-events` and
+`inert`, even if the component re-renders. When the panel reopens, the
+`pointer-events` from before the exit comes back. An `inert` the component set
+itself stays. If the component changed `pointer-events` during the exit, have
+it set its value again after the reopen.
 
 An `<svg>` root, or a component whose root is an `<svg>`, is retained through
 its exit the same way. `inert` has no effect on SVG content, so if the SVG

@@ -233,11 +233,16 @@ emits synchronously at logical close, never delayed until exit completion.
     A component root that does not forward those attributes
     (`inheritAttrs: false`, or one that declares them as props) has the
     missing ones applied directly to its resolved DOM root after each patch;
-    on reopen only the attributes `GhostPresence` added are removed. The guard holds
-    until the exit ends even if the component re-renders its root:
+    on reopen only the attributes `GhostPresence` added are removed. From exit start
+    to exit end, `GhostPresence` owns `pointer-events` and `inert` on such a
+    root. The guard holds even if the component re-renders its root:
     `pointer-events: none` is enforced again and a removed `inert` is put
-    back. A `pointer-events` value or `inert` the component wrote during the
-    exit is the component's, and it is what the root has after a reopen.
+    back. On reopen, `GhostPresence` restores the inline `pointer-events`
+    captured at exit start, unless the reopen render wrote a value other than
+    `none`. An `inert` the component set itself during the exit stays. A
+    component that changed `pointer-events` during the exit re-applies its own
+    value afterwards; `GhostPresence` does not replay it (see
+    [Post-approval amendments](#post-approval-amendments)).
   - The surface is any DOM `Element`, so a direct `<svg>` root (an
     `SVGElement`) and a component whose single root is an `<svg>` (resolved
     through its `$el`) keep their exit motion exactly like an HTML root. A
@@ -971,3 +976,21 @@ revised PR #488 merges to `master`:
    all overlays per [Motion](../themes/motion.md)'s "exits run faster than
    enters" rule (`250ms` enter -> `120ms` exit). _Approved by Zac as proposed at
    `225f9fe0` (PR #488, 2026-11-28)._
+
+### Post-approval amendments
+
+After the P1–P6 sign-off, review findings in PR #517 kept turning up narrower
+cases of restoring a component root's own mid-exit `pointer-events` writes.
+Maintainer `zprue743` chose to narrow the contract instead
+([decision](https://github.com/zprue743/ghostvue/pull/517#discussion_r4729678499)).
+This narrows the slot contract and changes no approved decision. It is not a
+new approval.
+
+- **Non-forwarding component roots.** For a single component root that does
+  not forward attributes, `GhostPresence` owns `pointer-events` and `inert`
+  from exit start to exit end. On reopen it restores the `pointer-events`
+  captured at exit start, unless the reopen render wrote a value other than
+  `none`, and it leaves in place any `inert` the component set itself. A
+  component that changes `pointer-events` during an exit re-applies its own
+  value afterwards. `GhostPresence` does not read Vue component internals to
+  recover such writes.
