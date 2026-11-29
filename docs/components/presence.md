@@ -105,7 +105,8 @@ instead of waiting.
   descendants, such as a spinner inside the panel, never delay removal.
   Infinite animations on the surface are ignored, and finite repeats run to the
   end. The wait is bounded: if a motion is paused mid-exit, the panel is
-  removed shortly after the time that motion had left.
+  removed shortly after the time that motion had left. A motion that is only
+  slowed down still runs to its end.
 - **Reduced motion follows your CSS.** `GhostPresence` waits for whatever
   duration the stylesheet resolves. The themes fade over
   `--ghost-motion-fade-duration`; `transition: none` unmounts at once.

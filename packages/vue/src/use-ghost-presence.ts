@@ -380,35 +380,45 @@ export function useGhostPresence(
       return
     }
     // Without `{ subtree: true }`: only the surface's own motion gates removal.
-    const pending: Animation[] = []
-    let longestMs = 0
-    for (const animation of element.getAnimations()) {
-      const remaining = exitRemainingMs(animation, element)
-      if (remaining !== null) {
-        pending.push(animation)
-        longestMs = Math.max(longestMs, remaining)
-      }
-    }
+    const pending = element
+      .getAnimations()
+      .filter((animation) => exitRemainingMs(animation, element) !== null)
     if (pending.length === 0) {
       completeExit(id)
       return
     }
     // An animation paused (by `pause()` or `animation-play-state`) after this
     // check never settles `finished`, which would hold the hidden surface and
-    // its floating resources forever. The same safety deadline as the
-    // computed-style fallback bounds the wait past the longest remaining
-    // motion.
-    const timer = setTimeout(
-      () => {
+    // its floating resources forever. A safety deadline, the same margin as
+    // the computed-style fallback, catches that stall. When it fires, the
+    // awaited animations are inspected again: one that is still advancing
+    // (for example after its `playbackRate` was lowered) re-arms the deadline
+    // for its new remaining wall-clock time instead of being cut short. Only
+    // when none can advance any more does the deadline end the exit.
+    let timer: ReturnType<typeof setTimeout> | undefined
+    const armDeadline = (): void => {
+      let longestMs = 0
+      for (const animation of pending) {
+        longestMs = Math.max(
+          longestMs,
+          exitRemainingMs(animation, element) ?? 0,
+        )
+      }
+      if (longestMs <= 0) {
         completeExit(id)
-      },
-      Math.ceil(longestMs) + FALLBACK_SAFETY_MARGIN_MS,
-    )
+        return
+      }
+      timer = setTimeout(
+        armDeadline,
+        Math.ceil(longestMs) + FALLBACK_SAFETY_MARGIN_MS,
+      )
+    }
     let cancelled = false
     disposeExit = () => {
       cancelled = true
       clearTimeout(timer)
     }
+    armDeadline()
     // allSettled: a cancelled animation (AbortError, for example an ancestor
     // set to `display: none` or a portal reparent) also ends the exit.
     void Promise.allSettled(

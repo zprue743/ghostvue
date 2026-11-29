@@ -332,15 +332,27 @@ describe('useGhostPresence Web Animations inspection', () => {
     await flushPromises()
     expect(harness.api.phase.value).toBe('closed')
   })
+  /** Mutable view of a fake animation, as `pause()` or a rate change leave it. */
+  function mutable(animation: Animation): {
+    playState: AnimationPlayState
+    playbackRate: number
+  } {
+    // `playState` is read-only on `Animation`; the double has a plain field.
+    return animation
+  }
+
   it('bounds the wait when an animation is paused after detection', async () => {
     vi.useFakeTimers()
     // 100ms of effect time left at close; `finished` never settles because
     // the animation is paused mid-exit (`pause()` or `animation-play-state`).
-    const paused = await openWith((el) => [
-      fakeAnimation({ target: el, endTime: 120, localTime: 20 }).animation,
-    ])
+    let slow: FakeAnimation | undefined
+    const paused = await openWith((el) => {
+      slow ??= fakeAnimation({ target: el, endTime: 120, localTime: 20 })
+      return [slow.animation]
+    })
     paused.present.value = false
     await nextTick()
+    mutable(required(slow).animation).playState = 'paused'
     vi.advanceTimersByTime(133)
     expect(paused.api.phase.value).toBe('exiting')
     vi.advanceTimersByTime(1)
@@ -349,15 +361,47 @@ describe('useGhostPresence Web Animations inspection', () => {
     paused.unmount()
 
     // The deadline is wall-clock time: at 2x, 200ms of effect time is 100ms.
-    const fast = await openWith((el) => [
-      fakeAnimation({ target: el, endTime: 200, playbackRate: 2 }).animation,
-    ])
+    let quick: FakeAnimation | undefined
+    const fast = await openWith((el) => {
+      quick ??= fakeAnimation({ target: el, endTime: 200, playbackRate: 2 })
+      return [quick.animation]
+    })
     fast.present.value = false
     await nextTick()
+    mutable(required(quick).animation).playState = 'paused'
     vi.advanceTimersByTime(133)
     expect(fast.api.phase.value).toBe('exiting')
     vi.advanceTimersByTime(1)
     expect(fast.api.phase.value).toBe('closed')
+  })
+
+  it('re-arms the deadline when the playback rate is lowered mid-exit', async () => {
+    vi.useFakeTimers()
+    let timing:
+      { target: Element; endTime: number; localTime: number } | undefined
+    let exit: FakeAnimation | undefined
+    const harness = await openWith((el) => {
+      timing ??= { target: el, endTime: 120, localTime: 0 }
+      exit ??= fakeAnimation(timing)
+      return [exit.animation]
+    })
+    harness.present.value = false
+    await nextTick()
+    // 20ms in, consumer code slows the exit to 0.1x: the 100ms of effect time
+    // left now takes 1000ms of wall-clock time.
+    vi.advanceTimersByTime(20)
+    mutable(required(exit).animation).playbackRate = 0.1
+    required(timing).localTime = 20
+    // The first deadline (154ms) finds it still advancing and re-arms.
+    vi.advanceTimersByTime(900)
+    expect(harness.api.phase.value).toBe('exiting')
+    expect(harness.onExitComplete).not.toHaveBeenCalled()
+    // The slowed animation finishes on its own.
+    required(exit).resolve()
+    await vi.advanceTimersByTimeAsync(0)
+    expect(harness.api.phase.value).toBe('closed')
+    vi.advanceTimersByTime(5000)
+    expect(harness.onExitComplete).toHaveBeenCalledTimes(1)
   })
 
   it('a settled animation completes once and clears the safety deadline', async () => {

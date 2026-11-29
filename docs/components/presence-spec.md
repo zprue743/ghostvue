@@ -477,8 +477,12 @@ After Vue flushes the close render (`data-state="closed"`, `flush: 'post'`):
      fallback below. An animation paused after this inspection (`pause()` or a
      change to `animation-play-state`) never settles `finished`, and without
      the timer it would hold the hidden surface and its `autoUpdate` resources
-     indefinitely. Whichever comes first, the settled promises or the timer,
-     completes the exit once; the other is cancelled.
+     indefinitely. When the timer fires, re-run the same filter on the awaited
+     animations. If any is still advancing (for example its `playbackRate` was
+     lowered), re-arm the timer for its new wall-clock remaining time plus
+     `34` ms. Only when none can advance (paused, idle, finished or zero-rate)
+     does the timer complete the exit. Whichever comes first, the settled
+     promises or that completion, ends the exit once; the other is cancelled.
 3. **Computed-style + event fallback (environments without `getAnimations`, such
    as jsdom):**
    - Read `getComputedStyle(element)` for `transitionProperty`,
@@ -866,7 +870,8 @@ Required observable result at `t = 420ms`:
   animations, excluding `iterations: Infinity` / non-finite `endTime` /
   `playbackRate: 0` animations on the surface itself both alone and alongside a
   finite exit transition, and the safety deadline for an animation paused
-  after inspection, in wall-clock time at non-unit `playbackRate`);
+  after inspection, in wall-clock time at non-unit `playbackRate`, re-armed
+  when the rate is lowered mid-exit);
   `getComputedStyle` + `transitionend` /
   `animationend` / `transitioncancel` fallback path (including finite
   `animationIterationCount` scaling such as `100ms` × `3` -> `300ms` max and
