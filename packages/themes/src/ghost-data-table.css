@@ -73,7 +73,7 @@
     /* The themed GhostTable adds one scope wrapper around its table or scroll region. */
     & > :where(.ghost-table[data-ghost-data-table]),
     &
-      > :where(:is(.ghost-table-scroll-container, .ghost-themed-scope))
+      > :where(.ghost-table-scroll-container, .ghost-themed-scope)
       > :where(.ghost-table[data-ghost-data-table]),
     &
       > :where(.ghost-themed-scope)
@@ -207,7 +207,7 @@
       &
         > :where(.ghost-table-body)
         > :where(.ghost-table-row)
-        > :where(:is(.ghost-table-cell, .ghost-table-header-cell)) {
+        > :where(.ghost-table-cell, .ghost-table-header-cell) {
         padding-block: var(--_ghost-data-table-block);
         padding-inline: var(--_ghost-data-table-inline);
       }
@@ -217,7 +217,7 @@
         > :where(
           .ghost-table-row:not([data-selected='true'], [data-detail-row]):hover
         )
-        > :where(:is(.ghost-table-cell, .ghost-table-header-cell)) {
+        > :where(.ghost-table-cell, .ghost-table-header-cell) {
         background: var(--_ghost-data-table-hover);
       }
 
@@ -247,7 +247,7 @@
           );
         }
 
-        & > :where(:is(.ghost-table-cell, .ghost-table-header-cell)) {
+        & > :where(.ghost-table-cell, .ghost-table-header-cell) {
           background: color-mix(
             in oklch,
             var(--ghost-action-primary-bg)
@@ -265,16 +265,13 @@
         }
 
         @media (forced-colors: active) {
-          & > :where(:is(.ghost-table-cell, .ghost-table-header-cell)) {
+          & > :where(.ghost-table-cell, .ghost-table-header-cell) {
             forced-color-adjust: none;
             background: SelectedItem;
             color: SelectedItemText;
             border-block-end-color: CanvasText;
 
-            &
-              :where(
-                :is(button, input, select, textarea, a[href], [tabindex])
-              ) {
+            & :where(button, input, select, textarea, a[href], [tabindex]) {
               forced-color-adjust: auto;
             }
 
@@ -327,19 +324,6 @@
         &:where(:disabled) {
           color: var(--ghost-action-disabled-fg);
         }
-
-        @media (forced-colors: active) {
-          border-color: ButtonText;
-
-          &:where(:disabled) {
-            border-color: GrayText;
-            color: GrayText;
-          }
-
-          &:where(:focus-visible) {
-            outline-color: Highlight;
-          }
-        }
       }
 
       @media (pointer: coarse) {
@@ -347,12 +331,12 @@
           > :where(.ghost-table-head)
           > :where(.ghost-table-row)
           > :where(.ghost-table-header-cell)
-          > :where(:is(button, input[type='checkbox'])),
+          > :where(button, input[type='checkbox']),
         &
           > :where(.ghost-table-body)
           > :where(.ghost-table-row)
           > :where(.ghost-table-cell)
-          > :where(:is([data-part='expand-button'], input[type='checkbox'])) {
+          > :where([data-part='expand-button'], input[type='checkbox']) {
           min-block-size: var(--ghost-control-touch-min);
           min-inline-size: var(--ghost-control-touch-min);
         }

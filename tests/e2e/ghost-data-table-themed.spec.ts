@@ -444,6 +444,13 @@ test.describe('Themed GhostDataTablePreset @component:GhostDataTablePreset', () 
     await checkbox.focus()
     await expect(checkbox).toBeFocused()
     await expect(checkbox).not.toHaveCSS('outline-style', 'none')
+    await page.keyboard.press('Tab')
+    const expandButton = table.getByRole('button', {
+      name: 'Show details for INV-1047',
+    })
+    await expect(expandButton).toBeFocused()
+    await expect(expandButton).not.toHaveCSS('outline-style', 'none')
+    await expect(expandButton).toHaveCSS('forced-color-adjust', 'auto')
     expect(
       await page.evaluate(() => document.documentElement.scrollWidth),
     ).toBeLessThanOrEqual(380)
