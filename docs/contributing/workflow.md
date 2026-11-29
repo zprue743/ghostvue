@@ -9,10 +9,10 @@
 2. Clone the repository. With Node.js 22+ and pnpm 11+, run `pnpm install`.
    Use `pnpm docs:dev` to preview the docs or `pnpm dev` to open the playground.
    Read `AGENTS.md` and the standards relevant to the change.
-3. Follow existing patterns, update the relevant tests and docs, and run focused
-   checks followed by `pnpm verify`. For browser behavior, run the Playwright
-   specs that cover your change. Add component usage samples in `examples/`
-   using the [executable example convention](./examples.md).
+3. Follow existing patterns, update the relevant tests and docs, and run the
+   [focused local checks](../agents/TESTING_RULES.md#local-checks-and-ci).
+   Add component usage samples in `examples/` using the
+   [executable example convention](./examples.md).
 4. Open a pull request using the template. Link the issue, describe the change,
    and report which checks ran.
 

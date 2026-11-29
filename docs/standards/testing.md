@@ -94,15 +94,28 @@ asserting exact implementation markup unless that markup is itself a semantic
 contract. Keep fixtures narrow. Bug fixes require regression tests whenever
 practical.
 
-Run `pnpm test` for focused unit/integration checks, `pnpm test:coverage` (also
-run by `pnpm verify`) to enforce the 80% global and per-package (`packages/*/src/**`)
-line-coverage gates, `pnpm --filter @ghostvue/vue typecheck` to rerun only the
-Vue consumer type fixtures, and `pnpm test:e2e` for browser checks.
-The normal `pnpm verify` gate excludes browser tests to keep routine local and CI
-feedback fast; CI runs the `browser` job inside the pinned Playwright container
-image (`mcr.microsoft.com/playwright:<version>-noble`, matching
+Run `pnpm test` for focused unit/integration checks and `pnpm test:coverage`
+for standalone coverage. Coverage enforces the 80% global and per-package
+(`packages/*/src/**`) line gates. In `pnpm verify`, the coverage pass keeps the
+heavy integration tests and reuses CI's build-covered exclusions. The packed
+smoke checks run in `verify:build`. Use `pnpm --filter @ghostvue/vue typecheck`
+for Vue consumer type fixtures and `pnpm test:e2e` for browser checks.
+Follow the [local checks policy](../agents/TESTING_RULES.md#local-checks-and-ci)
+when preparing a pull request. CI runs the `browser` job inside the pinned
+Playwright container image (`mcr.microsoft.com/playwright:<version>-noble`, matching
 `@playwright/test` in `package.json`) with its bundled browsers and
 `--update-snapshots=none` so missing or drifted baselines always fail.
+
+### Local Vitest runs
+
+Local runs and watch sessions use half the available logical CPUs, rounded down
+to between one and eight workers. Each test file runs in an isolated fork.
+Watch mode skips the workspace's `reports/`, `coverage/`, and `playwright-report/`
+output directories.
+
+Pass `--maxWorkers=2` to `pnpm test` or `pnpm test:watch` to lower the limit for a
+run. Set `VITEST_MAX_WORKERS` to apply a worker limit to commands that invoke
+Vitest indirectly, such as `pnpm verify`.
 
 ### Keyboard evidence in manifests
 
