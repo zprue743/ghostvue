@@ -42,15 +42,39 @@ run `pnpm adapters:write` rather than hand-editing them.
 
 ## Code Review Rules
 
-- **First review.** Review the full PR before posting. Report all substantiated
-  high-priority findings together. For each, give a concrete failing case and
-  the outcome that would close it. For specs, include the smallest acceptable
-  change to the guarantee when narrowing it would satisfy the requirements.
+- **First review.** Review the full diff against the relevant contract and
+  tests. Trace the affected paths, including fallbacks or interrupted operations
+  where applicable. When one path fails, check the other paths in the PR that
+  rely on the same assumption before posting. Report all substantiated findings
+  with material impact together, highest priority first. For each, give a
+  concrete failing case and the outcome that would close it. For specs, include
+  the smallest acceptable change to the guarantee when narrowing it would
+  satisfy the requirements.
 - **Follow-up reviews.** Compare the current head with the last reviewed commit.
-  Verify open findings and review any behavior the fixes add or affect. Tie each
-  new blocker to an intervening change and a failing case. If a critical defect
-  was missed earlier, identify the miss and its impact. Other newly noticed
-  issues in unchanged behavior are non-blocking.
+  Verify open findings and review any behavior the fixes add or affect. Check
+  each proposed blocker's failing case against the last reviewed commit. If it
+  first fails after the fix, identify the change that caused it. If it already
+  failed at the last review, only a critical miss can block the PR. Explain
+  the impact of that miss.
+- **Implementer replies.** Read each open thread before carrying a finding
+  forward. Check the implementer's reasoning and evidence against the current
+  code and agreed contract. If the reply answers the concern, acknowledge why
+  and resolve the thread, even without a code change. If you lack permission
+  to close it, explicitly withdraw the finding in your review. For a remaining
+  concern, explain what still fails and reassess its priority and whether it
+  should block the PR based on that impact.
+- **Related cases.** Group variants with the same cause and user-visible failure
+  in one finding. Treat the finding as addressed when the fix meets its stated
+  outcome, even if the author chose a different implementation.
+- **Contract decisions.** If the original case passes and a remaining variant
+  turns on what the public API should guarantee, explain the tradeoff once and
+  ask a maintainer to choose the supported behavior. Review subsequent fixes
+  against that decision. Flag any material regression introduced by a fix and
+  give its failing case.
+- **Nits.** Omit cosmetic formatting, naming, and wording suggestions, even
+  when they are the only feedback. Report a small defect when it has a concrete
+  impact, such as a broken public example or a control that announces the wrong
+  action.
 
 ## Agent workflow
 
