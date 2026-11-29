@@ -18,15 +18,9 @@ actions. Importing from `@ghostvue/themes` loads `default.css`, which styles
 with `--ghost-elevation-4-*`, radius, hairline border, inset padding, and
 focus-ring tokens. Panels slide and fade in with `@starting-style`.
 
-## Basic use
-
-<GhostExample id="drawer/basic" />
-
-`GhostDrawer` defaults to `side="end"` and `modal`. It shares its behavior with
-`GhostDialog`: controllable `open`, deterministic IDs, `GhostPortal` teleport,
-unmounting after the exit motion, scroll lock, `inert` background siblings (skipping
-`[data-ghost-live]`), `Escape` and outside `pointerdown` dismissal, and a looped
-`Tab` trap.
+`GhostDrawer` defaults to `side="end"` and modal behavior. `Tab` loops inside
+the open panel while the background is inert. `Escape` dismisses the drawer
+and returns focus to **Inspect order**.
 
 ## Sides and writing direction
 
@@ -68,6 +62,15 @@ panel back to its edge over the faster `--ghost-motion-exit-duration` (a fade
 only under reduced motion). Focus, scroll lock, and background `inert` release
 as soon as it closes, and the panel unmounts when the slide ends (see
 [GhostPresence](./presence.md)).
+
+## Advanced: headless composition
+
+### Basic use
+
+<GhostExample id="drawer/basic" />
+
+Use the headless parts when your application supplies the panel and scrim
+styles. The example keeps the default end side, dismissal, and focus behavior.
 
 ## API
 

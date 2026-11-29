@@ -233,10 +233,10 @@ test.describe('docs Popover sharing settings showcase', () => {
       const { trigger, panel, access, toggle, done } = partsOf(page, frame)
       const restricted = access('Restricted')
       const nextPageLink = page.getByRole('link', {
-        name: 'Permalink to "Basic use"',
+        name: 'Permalink to "Themed use"',
       })
       const nextExampleCode = page.getByRole('button', {
-        name: 'Basic source code',
+        name: 'Themed source code',
         exact: true,
       })
 

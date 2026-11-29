@@ -18,17 +18,9 @@ was. Focus enters on the first field, the default when no `initialFocus` is
 set. The form keeps a 36rem width, the name row stacks when it gets narrow,
 and on short screens the whole dialog scrolls so the actions stay reachable.
 
-## Basic use
-
-<GhostExample id="dialog/basic" />
-
-`GhostDialog` owns `open` via `useControllableState`, generates deterministic
-IDs via `useGhostId`, teleports the overlay and surface through `GhostPortal` by
-default, unmounts closed layers once their CSS exit motion ends (see
-[GhostPresence](./presence.md)), locks body scroll with
-scrollbar-width compensation, marks background siblings `inert` (while skipping
-`[data-ghost-live]`), handles `Escape` and outside `pointerdown` via
-`useDismissableLayer`, and traps `Tab` navigation via `useFocusScope`.
+While the modal is open, `Tab` stays inside, the background is inert, and body
+scroll is locked. The overlay and surface render through `GhostPortal` by
+default and unmount after their exit motion.
 
 ## Themed use and long content
 
@@ -77,6 +69,16 @@ is announced in a polite `role="status"` next to the trigger.
   open.
 - Use `v-model:open` for controlled state, or omit `open` with `defaultOpen` for
   uncontrolled state.
+
+## Advanced: headless composition
+
+### Basic use
+
+<GhostExample id="dialog/basic" />
+
+Import the same dialog parts from `@ghostvue/vue` when your application owns
+the scrim, surface, and focus styles. The modal still traps focus, isolates the
+background, and restores focus on close.
 
 ## API
 

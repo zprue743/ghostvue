@@ -28,17 +28,6 @@ inside narrow screens, keeping an 8px gap from the viewport edges through the
 viewport minus 4rem. The themed surface follows the page's light and dark
 appearance.
 
-## Basic use
-
-<GhostExample id="popover/basic" />
-
-`GhostPopover` owns `open` via `useControllableState`, assigns deterministic IDs
-via `useGhostId`, positions the floating panel with `useFloating`, renders it
-through `GhostPortal` by default, unmounts it after its CSS exit motion when
-closed ([GhostPresence](./presence.md)), handles
-`Escape` and outside `pointerdown` through `useDismissableLayer`, and manages
-non-modal entry/return focus through `useFocusScope`.
-
 ## Themed use
 
 <GhostExample id="popover/themed" />
@@ -48,6 +37,16 @@ Importing from `@ghostvue/themes` loads `default.css`, styling
 radius, inset padding, and focus-ring `--ghost-*` tokens. Composing
 `:as="GhostButton"` delegates trigger and close styling to themed buttons while
 keeping anchor measurement on the inner `<button>` element.
+
+## Advanced: headless composition
+
+### Basic use
+
+<GhostExample id="popover/basic" />
+
+The headless parts keep positioning, dismissal, and focus handling. In this
+example the application supplies the panel and trigger styles. The panel uses
+`GhostPortal` by default and unmounts after its exit motion.
 
 ## API
 
