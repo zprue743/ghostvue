@@ -94,6 +94,37 @@ describe.each(SIZES)('registry: %i options', (count) => {
       }
     })
   })
+
+  bench(
+    'select (multiple, up to 500 members): register, toggle, isSelected',
+    () => {
+      const memberCount = Math.min(500, count)
+      const initialMembers = all.slice(0, memberCount)
+      withHost(() => {
+        const select = useGhostSelect({
+          multiple: true,
+          defaultValue: initialMembers,
+        })
+        for (const value of all) {
+          select.registerOption(value, value, false, noElement)
+        }
+        let selectedCount = 0
+        for (const value of all) {
+          if (select.isSelected(value)) {
+            selectedCount += 1
+          }
+        }
+        if (selectedCount !== memberCount) {
+          throw new Error('multiple selection mismatch')
+        }
+        const first = all[0]
+        if (first !== undefined) {
+          select.select(first)
+          select.select(first)
+        }
+      })
+    },
+  )
 })
 
 async function settle(): Promise<void> {

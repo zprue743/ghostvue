@@ -52,7 +52,7 @@ function selectFixture(extra?: Record<string, unknown>) {
       const value = ref<string | undefined>('b')
       return () =>
         h(
-          GhostSelect,
+          GhostSelect<false>,
           {
             modelValue: value.value,
             'onUpdate:modelValue': (next: string | undefined) => {
@@ -230,7 +230,7 @@ describe('GhostSelect', () => {
         setup() {
           return () =>
             h(
-              GhostSelect,
+              GhostSelect<false>,
               {
                 modelValue: value.value,
                 'onUpdate:modelValue': (next: string | undefined) => {
@@ -395,7 +395,7 @@ describe('GhostSelect', () => {
           return () =>
             h('form', null, [
               h(
-                GhostSelect,
+                GhostSelect<false>,
                 {
                   modelValue: fruit.value,
                   defaultValue: 'b',
@@ -822,5 +822,106 @@ describe('GhostSelect', () => {
     await flushPromises()
     await nextTick()
     expect(input.validationMessage).toBe('Este campo es obligatorio.')
+  })
+
+  it('preserves single-select Space/Enter close, ARIA attributes, empty submit, and Value slot contract', async () => {
+    const defaultSlotCalls: unknown[] = []
+    const placeholderSlotCalls: number[] = []
+    const emitted: (string | undefined)[] = []
+
+    const wrapper = mountAttached(
+      defineComponent({
+        setup() {
+          return () =>
+            h('form', null, [
+              h(
+                GhostSelect<false>,
+                {
+                  name: 'fruit',
+                  placeholder: 'Choose fruit',
+                  'onUpdate:modelValue': (next: string | undefined) => {
+                    emitted.push(next)
+                  },
+                },
+                {
+                  default: () => [
+                    h(GhostSelectTrigger, { 'aria-label': 'Fruit' }, () =>
+                      h(GhostSelectValue, null, {
+                        default: (slotProps: unknown) => {
+                          defaultSlotCalls.push(slotProps)
+                          return 'Custom default'
+                        },
+                        placeholder: () => {
+                          placeholderSlotCalls.push(1)
+                          return 'Custom placeholder'
+                        },
+                      }),
+                    ),
+                    h(GhostSelectContent, { portal: false }, () => [
+                      h(GhostSelectOption, { value: 'a' }, () => 'Apple'),
+                      h(GhostSelectOption, { value: 'b' }, () => 'Banana'),
+                    ]),
+                  ],
+                },
+              ),
+            ])
+        },
+      }),
+    )
+    await flushPromises()
+    await nextTick()
+
+    const listbox = wrapper.get('[data-part="listbox"]')
+    expect(listbox.attributes('aria-multiselectable')).toBeUndefined()
+    expect(listbox.attributes('tabindex')).toBeUndefined()
+    expect(wrapper.get('[data-value="a"]').attributes('aria-selected')).toBe(
+      'false',
+    )
+    expect(wrapper.get('[data-part="value"]').text()).toBe('Custom placeholder')
+    expect(placeholderSlotCalls.length).toBeGreaterThan(0)
+    expect(defaultSlotCalls).toHaveLength(0)
+
+    const form = wrapper.get('form').element as HTMLFormElement
+    expect(new FormData(form).getAll('fruit')).toEqual([''])
+
+    const trigger = wrapper.get('[data-part="trigger"]')
+    await trigger.trigger('click')
+    await flushPromises()
+    expect(listbox.attributes('tabindex')).toBe('-1')
+
+    const apple = wrapper.get('[data-value="a"]').element as HTMLElement
+    apple.focus()
+    apple.dispatchEvent(
+      new KeyboardEvent('keydown', {
+        key: ' ',
+        bubbles: true,
+        cancelable: true,
+      }),
+    )
+    await flushPromises()
+    await nextTick()
+
+    expect(emitted).toEqual(['a'])
+    expect(trigger.attributes('aria-expanded')).toBe('false')
+    expect(document.activeElement).toBe(trigger.element)
+    expect(wrapper.get('[data-part="value"]').text()).toBe('Custom default')
+
+    // Reopen and select Banana with Enter -> closes and focuses trigger.
+    await trigger.trigger('click')
+    await flushPromises()
+    const banana = wrapper.get('[data-value="b"]').element as HTMLElement
+    banana.focus()
+    banana.dispatchEvent(
+      new KeyboardEvent('keydown', {
+        key: 'Enter',
+        bubbles: true,
+        cancelable: true,
+      }),
+    )
+    await flushPromises()
+    await nextTick()
+    expect(emitted).toEqual(['a', 'b'])
+    expect(trigger.attributes('aria-expanded')).toBe('false')
+    expect(document.activeElement).toBe(trigger.element)
   })
 })

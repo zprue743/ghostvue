@@ -1,5 +1,5 @@
-import { defineComponent, h } from 'vue'
-import { describe, expect, it } from 'vitest'
+import { defineComponent, h, nextTick } from 'vue'
+import { describe, expect, it, vi } from 'vitest'
 
 import GhostButton from '../../packages/vue/src/GhostButton.vue'
 import GhostCollapsible from '../../packages/vue/src/GhostCollapsible.vue'
@@ -402,13 +402,18 @@ describe('SSR hydration harness', () => {
   })
 
   it('hydrates closed GhostSelect with defaultValue label without mismatch', async () => {
+    const onModel = vi.fn()
     const ClosedSelect = defineComponent({
       name: 'ClosedSelectFixture',
       setup() {
         return () =>
           h(
-            GhostSelect,
-            { defaultValue: 'b', name: 'fruit' },
+            GhostSelect<false>,
+            {
+              defaultValue: 'a',
+              name: 'fruit',
+              'onUpdate:modelValue': onModel,
+            },
             {
               default: () => [
                 h(GhostSelectTrigger, null, () => h(GhostSelectValue)),
@@ -432,10 +437,119 @@ describe('SSR hydration harness', () => {
 
     await expectSsrHydration(ClosedSelect, {
       assertServerHtml(html) {
-        expect(html).toContain('role="combobox"')
-        expect(html).toContain('aria-expanded="false"')
-        expect(html).toContain('Banana')
-        expect(html).toContain('role="listbox"')
+        const doc = new DOMParser().parseFromString(html, 'text/html')
+        const trigger = doc.querySelector('[role="combobox"]')
+        expect(trigger?.getAttribute('aria-expanded')).toBe('false')
+        expect(trigger?.textContent).toBe('a')
+        expect(doc.querySelector('[role="listbox"]')).not.toBeNull()
+      },
+      async assertHydrated(container) {
+        await nextTick()
+        await nextTick()
+        expect(container.querySelector('[role="combobox"]')?.textContent).toBe(
+          'Apple',
+        )
+        expect(onModel).not.toHaveBeenCalled()
+      },
+    })
+  })
+
+  it('hydrates closed and open multiple GhostSelect without mismatch or emit', async () => {
+    const closedEmit = vi.fn()
+    const ClosedMultiSelect = defineComponent({
+      name: 'ClosedMultiSelectFixture',
+      setup() {
+        return () =>
+          h(
+            GhostSelect<true>,
+            {
+              multiple: true,
+              defaultValue: ['bug'],
+              name: 'labels',
+              'onUpdate:modelValue': closedEmit,
+            },
+            {
+              default: () => [
+                h(GhostSelectTrigger, null, () => h(GhostSelectValue)),
+                h(GhostSelectContent, { portal: false }, () => [
+                  h(GhostSelectOption, { value: 'bug' }, () => 'Bug'),
+                  h(GhostSelectOption, { value: 'docs' }, () => 'Docs'),
+                ]),
+              ],
+            },
+          )
+      },
+    })
+
+    await expectSsrHydration(ClosedMultiSelect, {
+      assertServerHtml(html) {
+        const doc = new DOMParser().parseFromString(html, 'text/html')
+        const trigger = doc.querySelector('[role="combobox"]')
+        const listbox = doc.querySelector('[role="listbox"]')
+        expect(trigger?.textContent).toBe('bug')
+        expect(listbox?.getAttribute('aria-multiselectable')).toBe('true')
+        expect(listbox?.getAttribute('aria-hidden')).toBe('true')
+        expect(
+          doc.querySelector('input[name="labels"]')?.getAttribute('value'),
+        ).toBe('bug')
+      },
+      async assertHydrated(container) {
+        await nextTick()
+        await nextTick()
+        expect(container.querySelector('[role="combobox"]')?.textContent).toBe(
+          'Bug',
+        )
+        expect(closedEmit).not.toHaveBeenCalled()
+      },
+    })
+
+    const openEmit = vi.fn()
+    const OpenMultiSelect = defineComponent({
+      name: 'OpenMultiSelectFixture',
+      setup() {
+        return () =>
+          h(
+            GhostSelect<true>,
+            {
+              multiple: true,
+              defaultOpen: true,
+              defaultValue: ['bug'],
+              name: 'labels',
+              'onUpdate:modelValue': openEmit,
+            },
+            {
+              default: () => [
+                h(GhostSelectTrigger, null, () => h(GhostSelectValue)),
+                h(GhostSelectContent, { portal: false }, () => [
+                  h(GhostSelectOption, { value: 'bug' }, () => 'Bug'),
+                  h(GhostSelectOption, { value: 'docs' }, () => 'Docs'),
+                ]),
+              ],
+            },
+          )
+      },
+    })
+
+    await expectSsrHydration(OpenMultiSelect, {
+      assertServerHtml(html) {
+        const doc = new DOMParser().parseFromString(html, 'text/html')
+        const listbox = doc.querySelector('[role="listbox"]')
+        expect(listbox?.getAttribute('aria-multiselectable')).toBe('true')
+        expect(
+          doc
+            .querySelector('[data-value="bug"]')
+            ?.getAttribute('aria-selected'),
+        ).toBe('true')
+        expect(
+          doc
+            .querySelector('[data-value="docs"]')
+            ?.getAttribute('aria-selected'),
+        ).toBe('false')
+      },
+      async assertHydrated() {
+        await nextTick()
+        await nextTick()
+        expect(openEmit).not.toHaveBeenCalled()
       },
     })
   })

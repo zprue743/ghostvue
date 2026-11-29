@@ -4,7 +4,7 @@
   "name": "GhostSelect",
   "package": "@ghostvue/vue",
   "status": "experimental",
-  "description": "Headless single-value listbox combobox root with v-model, hidden form input, and overlay listbox content.",
+  "description": "Headless single- or multiple-value listbox combobox root with v-model, hidden form input(s), and overlay listbox content.",
   "props": [
     {
       "name": "defaultOpen",
@@ -16,7 +16,7 @@
     },
     {
       "name": "defaultValue",
-      "type": "string",
+      "type": "GhostSelectValueInput<Multiple>",
       "required": false,
       "description": "Uncontrolled seed and reset value.",
       "deprecated": false
@@ -48,14 +48,21 @@
       "name": "messages",
       "type": "GhostSelectMessages",
       "required": false,
-      "description": "Overridable internal strings (`required` validation message, default `'Select a value.'`).",
+      "description": "Overridable internal strings (`required` validation message, default `'Select a value.'`; `listSeparator`, default `', '`).",
       "deprecated": false
     },
     {
       "name": "modelValue",
-      "type": "string",
+      "type": "GhostSelectValueInput<Multiple>",
       "required": false,
       "description": "Controlled value.",
+      "deprecated": false
+    },
+    {
+      "name": "multiple",
+      "type": "Multiple",
+      "required": false,
+      "description": "Enables multiple-value selection in `string[]`. Read once at setup.",
       "deprecated": false
     },
     {
@@ -92,7 +99,7 @@
     {
       "prop": "modelValue",
       "event": "update:modelValue",
-      "type": "string",
+      "type": "GhostSelectValueInput<Multiple>",
       "description": "v-model binding for `modelValue`."
     },
     {
@@ -110,26 +117,7 @@
       "description": "Primary content."
     }
   ],
-  "exposed": [
-    {
-      "name": "blur",
-      "kind": "method",
-      "type": "() => void",
-      "description": "Exposed method `blur`."
-    },
-    {
-      "name": "element",
-      "kind": "property",
-      "type": "HTMLElement | null",
-      "description": "Exposed property `element`."
-    },
-    {
-      "name": "focus",
-      "kind": "method",
-      "type": "(options?: FocusOptions) => void",
-      "description": "Exposed method `focus`."
-    }
-  ],
+  "exposed": [],
   "styling": {
     "parts": [
       {

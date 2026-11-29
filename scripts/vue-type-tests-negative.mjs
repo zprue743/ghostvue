@@ -14,6 +14,10 @@ const vuePackageRoot = join(root, 'packages', 'vue')
 
 const canonicalTsconfig = 'tsconfig.type-tests-negative.json'
 const negativeFixtureSuffix = 'type-tests-negative/invalid-model-value.ts'
+const selectNegativeFixtureSuffix =
+  'type-tests-negative/invalid-select-props.vue'
+const selectContextNegativeFixtureSuffix =
+  'type-tests-negative/invalid-select-context.ts'
 
 const tsconfigArg = process.argv[2] ?? canonicalTsconfig
 const isCanonicalHarness = tsconfigArg === canonicalTsconfig
@@ -120,4 +124,40 @@ if (!expected) {
     `Expected ${negativeFixtureSuffix}(9) to report TS2322 on modelValue (number vs string).`,
     result.output,
   )
+}
+
+for (const line of ['11', '12', '13', '14', '15']) {
+  const selectError = diagnostics.find(
+    (diagnostic) =>
+      diagnostic.file.endsWith(selectNegativeFixtureSuffix) &&
+      diagnostic.code === 'TS2322' &&
+      diagnostic.line === line,
+  )
+  if (!selectError) {
+    failWithOutput(
+      `Expected ${selectNegativeFixtureSuffix}(${line}) to report TS2322 for invalid GhostSelect multiple/scalar props.`,
+      result.output,
+    )
+  }
+}
+
+for (const [line, code] of [
+  ['4', 'TS2339'],
+  ['7', 'TS2339'],
+  ['10', 'TS2540'],
+  ['11', 'TS2339'],
+  ['13', 'TS2322'],
+]) {
+  const contextError = diagnostics.find(
+    (diagnostic) =>
+      diagnostic.file.endsWith(selectContextNegativeFixtureSuffix) &&
+      diagnostic.code === code &&
+      diagnostic.line === line,
+  )
+  if (!contextError) {
+    failWithOutput(
+      `Expected ${selectContextNegativeFixtureSuffix}(${line}) to report ${code} for invalid GhostSelect context usage.`,
+      result.output,
+    )
+  }
 }

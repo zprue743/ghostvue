@@ -272,6 +272,104 @@ describe('overlay primitives in Node SSR (no window or document)', () => {
     expect(openHtml).toContain('aria-expanded="true"')
     expect(openHtml).toContain('role="listbox"')
     expect(openHtml).toContain('visibility:hidden')
+    expect(closedHtml).toMatch(
+      /role="combobox"[^>]*>.*?<span[^>]*data-part="value"[^>]*>(?:<!--.*?-->)*a(?:<!--.*?-->)*<\/span>/,
+    )
+  })
+
+  it('renders GhostSelect multiple closed, empty, and defaultOpen states cleanly in Node SSR', async () => {
+    expect(typeof window).toBe('undefined')
+    expect(typeof document).toBe('undefined')
+
+    const ClosedApp = defineComponent({
+      setup() {
+        return () =>
+          h(
+            GhostSelect,
+            { multiple: true, name: 'labels', defaultValue: ['bug', 'docs'] },
+            {
+              default: () => [
+                h(GhostSelectTrigger, null, () => h(GhostSelectValue)),
+                h(GhostSelectContent, null, () => [
+                  h(GhostSelectOption, { value: 'bug' }, () => 'Bug'),
+                  h(GhostSelectOption, { value: 'docs' }, () => 'Docs'),
+                  h(
+                    GhostSelectOption,
+                    { value: 'triage' },
+                    () => 'Needs triage',
+                  ),
+                ]),
+              ],
+            },
+          )
+      },
+    })
+
+    const closedHtml = await renderToString(createSSRApp(ClosedApp))
+    expect(closedHtml).toContain('aria-expanded="false"')
+    expect(closedHtml).toContain('aria-multiselectable="true"')
+    expect(closedHtml).toContain('aria-hidden="true"')
+    expect(closedHtml).toContain('hidden')
+    expect(closedHtml).toMatch(
+      /role="combobox"[^>]*>.*?<span[^>]*data-part="value"[^>]*>(?:<!--.*?-->)*bug, docs(?:<!--.*?-->)*<\/span>/,
+    )
+    expect(closedHtml).toContain('name="labels"')
+    expect(closedHtml).toContain('value="bug"')
+    expect(closedHtml).toContain('value="docs"')
+
+    const EmptyClosedApp = defineComponent({
+      setup() {
+        return () =>
+          h(
+            GhostSelect,
+            { multiple: true, name: 'labels', defaultValue: [] },
+            {
+              default: () => [
+                h(GhostSelectTrigger, null, () => h(GhostSelectValue)),
+                h(GhostSelectContent, null, () => [
+                  h(GhostSelectOption, { value: 'bug' }, () => 'Bug'),
+                ]),
+              ],
+            },
+          )
+      },
+    })
+
+    const emptyHtml = await renderToString(createSSRApp(EmptyClosedApp))
+    expect(emptyHtml).not.toContain('name="labels"')
+    expect(emptyHtml).toContain('class="ghost-visually-hidden"')
+
+    const OpenApp = defineComponent({
+      setup() {
+        return () =>
+          h(
+            GhostSelect,
+            {
+              multiple: true,
+              defaultOpen: true,
+              name: 'labels',
+              defaultValue: ['bug'],
+            },
+            {
+              default: () => [
+                h(GhostSelectTrigger, null, () => h(GhostSelectValue)),
+                h(GhostSelectContent, null, () => [
+                  h(GhostSelectOption, { value: 'bug' }, () => 'Bug'),
+                  h(GhostSelectOption, { value: 'docs' }, () => 'Docs'),
+                ]),
+              ],
+            },
+          )
+      },
+    })
+
+    const openHtml = await renderToString(createSSRApp(OpenApp))
+    expect(openHtml).toContain('aria-expanded="true"')
+    expect(openHtml).toContain('aria-multiselectable="true"')
+    expect(openHtml).toContain('visibility:hidden')
+    expect(openHtml).toContain('data-value="bug"')
+    expect(openHtml).toContain('aria-selected="true"')
+    expect(openHtml).toContain('aria-selected="false"')
   })
 
   it('renders GhostTooltip closed and defaultOpen states cleanly in Node SSR', async () => {

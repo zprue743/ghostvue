@@ -160,4 +160,140 @@ test.describe('GhostSelect', () => {
       await playground.close()
     }
   })
+
+  test('multiple selection: keyboard toggles, pointer, FormData.getAll, external form reset, and axe', async ({
+    page,
+  }) => {
+    const playground = await startStaticServer('apps/playground/dist')
+
+    try {
+      await page.goto(playground.url)
+
+      const trigger = page.getByTestId('select-multi-trigger')
+      const content = page.getByTestId('select-multi-content')
+      const form = page.getByTestId('select-multi-form')
+      await trigger.scrollIntoViewIfNeeded()
+
+      const option = (name: string) =>
+        content.getByRole('option', { name, exact: true })
+      const readForm = (formLocator: typeof form, fieldName: string) =>
+        formLocator.evaluate(
+          (element, name) =>
+            new FormData(element as HTMLFormElement).getAll(name),
+          fieldName,
+        )
+
+      // Closed axe check and initial default rendering.
+      const closedAxe = await new AxeBuilder({ page })
+        .include('[data-testid="select-multi-section"]')
+        .analyze()
+      expect(closedAxe.violations).toEqual([])
+      await expect(trigger).toHaveText('Bug, Docs')
+      expect(await readForm(form, 'labels')).toEqual(['bug', 'docs'])
+
+      // Open with ArrowDown: focuses first selected enabled option (Bug).
+      await trigger.focus()
+      await page.keyboard.press('ArrowDown')
+      await expect(content).toBeVisible()
+      await expect(trigger).toHaveAttribute('aria-expanded', 'true')
+      await expect(content.getByRole('listbox')).toHaveAttribute(
+        'aria-multiselectable',
+        'true',
+      )
+      await expect(option('Bug')).toBeFocused()
+      await expect(option('Bug')).toHaveAttribute('aria-selected', 'true')
+      await expect(option('Docs')).toHaveAttribute('aria-selected', 'true')
+      await expect(option('Needs triage')).toHaveAttribute(
+        'aria-selected',
+        'false',
+      )
+
+      const openAxe = await new AxeBuilder({ page })
+        .include('[data-testid="select-multi-content"]')
+        .analyze()
+      expect(openAxe.violations).toEqual([])
+
+      // Arrow keys, Home, End, and typeahead move focus without changing selection.
+      await page.keyboard.press('ArrowDown')
+      await expect(option('Docs')).toBeFocused()
+      await page.keyboard.press('End')
+      await expect(option('Needs triage')).toBeFocused()
+      await page.keyboard.press('Home')
+      await expect(option('Bug')).toBeFocused()
+      await page.keyboard.press('n')
+      await expect(option('Needs triage')).toBeFocused()
+      expect(await readForm(form, 'labels')).toEqual(['bug', 'docs'])
+
+      // Space toggles Needs triage on without closing or moving focus.
+      await page.keyboard.press(' ')
+      await expect(content).toBeVisible()
+      await expect(trigger).toHaveAttribute('aria-expanded', 'true')
+      await expect(option('Needs triage')).toBeFocused()
+      await expect(option('Needs triage')).toHaveAttribute(
+        'aria-selected',
+        'true',
+      )
+      await expect(trigger).toHaveText('Bug, Docs, Needs triage')
+      expect(await readForm(form, 'labels')).toEqual(['bug', 'docs', 'triage'])
+
+      // Enter toggles Bug off without closing or moving focus.
+      await page.keyboard.press('Home')
+      await expect(option('Bug')).toBeFocused()
+      await page.keyboard.press('Enter')
+      await expect(content).toBeVisible()
+      await expect(option('Bug')).toBeFocused()
+      await expect(option('Bug')).toHaveAttribute('aria-selected', 'false')
+      await expect(trigger).toHaveText('Docs, Needs triage')
+      expect(await readForm(form, 'labels')).toEqual(['docs', 'triage'])
+
+      // Escape closes and returns focus to trigger, keeping toggles.
+      await page.keyboard.press('Escape')
+      await expect(content).toBeHidden()
+      await expect(trigger).toBeFocused()
+      await expect(trigger).toHaveText('Docs, Needs triage')
+
+      // Pointer toggles clear the remaining values; Tab closes; form.reset() restores default.
+      await trigger.click()
+      await expect(content).toBeVisible()
+      await option('Docs').click()
+      await expect(option('Docs')).toBeFocused()
+      await option('Needs triage').click()
+      await expect(content).toBeVisible()
+      await expect(trigger).toHaveText('Add labels')
+      expect(await readForm(form, 'labels')).toEqual([])
+
+      await page.keyboard.press('Tab')
+      await expect(content).toBeHidden()
+
+      await form.evaluate((element) => {
+        ;(element as HTMLFormElement).reset()
+      })
+      await expect(trigger).toHaveText('Bug, Docs')
+      expect(await readForm(form, 'labels')).toEqual(['bug', 'docs'])
+
+      // External form association: clear by pointer, assert [], reset external form, assert restored.
+      const extTrigger = page.getByTestId('select-multi-ext-trigger')
+      const extContent = page.getByTestId('select-multi-ext-content')
+      const extForm = page.getByTestId('select-multi-external-form')
+      await extTrigger.scrollIntoViewIfNeeded()
+      await expect(extTrigger).toHaveText('Bug')
+      expect(await readForm(extForm, 'tags')).toEqual(['bug'])
+
+      await extTrigger.click()
+      await expect(extContent).toBeVisible()
+      await extContent.getByRole('option', { name: 'Bug', exact: true }).click()
+      await expect(extTrigger).toHaveText('Add tags')
+      expect(await readForm(extForm, 'tags')).toEqual([])
+      await page.keyboard.press('Escape')
+      await expect(extTrigger).toBeFocused()
+
+      await extForm.evaluate((element) => {
+        ;(element as HTMLFormElement).reset()
+      })
+      await expect(extTrigger).toHaveText('Bug')
+      expect(await readForm(extForm, 'tags')).toEqual(['bug'])
+    } finally {
+      await playground.close()
+    }
+  })
 })

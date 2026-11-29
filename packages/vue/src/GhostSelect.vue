@@ -1,78 +1,53 @@
-<script setup lang="ts">
-import { computed, provide, shallowRef, useTemplateRef, watch } from 'vue'
+<script setup lang="ts" generic="Multiple extends boolean = false">
+import {
+  computed,
+  provide,
+  shallowRef,
+  useTemplateRef,
+  watch,
+  type ComponentPublicInstance,
+} from 'vue'
 
-import { ghostSelectContextKey, type GhostSelectMessages } from './ghost-select'
+import {
+  ghostSelectContextKey,
+  type GhostSelectExposed,
+  type GhostSelectModelValue,
+  type GhostSelectProps,
+} from './ghost-select'
 import { useNativeFormReset } from './form-reset'
 import { useGhostSelect } from './use-ghost-select'
 
 defineOptions({ inheritAttrs: false })
 
-const props = withDefaults(
-  defineProps<{
-    modelValue?: string | undefined
-    defaultValue?: string | undefined
-    name?: string | undefined
-    form?: string | undefined
-    disabled?: boolean
-    required?: boolean
-    invalid?: boolean
-    open?: boolean | undefined
-    defaultOpen?: boolean
-    placeholder?: string | undefined
-    messages?: GhostSelectMessages | undefined
-  }>(),
-  {
-    modelValue: undefined,
-    defaultValue: undefined,
-    name: undefined,
-    form: undefined,
-    disabled: false,
-    required: false,
-    invalid: false,
-    open: undefined,
-    defaultOpen: false,
-    placeholder: undefined,
-    messages: undefined,
-  },
-)
+const props = withDefaults(defineProps<GhostSelectProps<Multiple>>(), {
+  modelValue: undefined,
+  defaultValue: undefined,
+  name: undefined,
+  form: undefined,
+  disabled: false,
+  required: false,
+  invalid: false,
+  open: undefined,
+  defaultOpen: false,
+  placeholder: undefined,
+  messages: undefined,
+})
 
 const emit = defineEmits<{
-  'update:modelValue': [value: string | undefined]
+  'update:modelValue': [value: GhostSelectModelValue<Multiple>]
   'update:open': [open: boolean]
 }>()
 
+// Read once at setup (S7); reactive changes log GHOST019 inside useGhostSelect.
+const isMultiple = props.multiple
+
 const formInput = useTemplateRef<HTMLInputElement>('formInput')
+const formMirrorElements: (HTMLInputElement | null)[] = []
+const mirrorPrimary = shallowRef<HTMLInputElement | null>(null)
 const triggerElement = shallowRef<HTMLElement | null>(null)
 
-const {
-  selectedValue,
-  isOpen,
-  open,
-  close,
-  triggerId: defaultTriggerId,
-  contentId: defaultContentId,
-  disabled,
-  required: isRequired,
-  invalid: isInvalid,
-  placeholder,
-  optionOrder,
-  registerOption,
-  unregisterOption,
-  setOptionDisabled,
-  setOptionTextValue,
-  select,
-  isSelected,
-  isOptionDisabled,
-  getOptionText,
-  handleTypeahead,
-  focusOptionByValue,
-  focusFirstEnabledOption,
-  formInputProps,
-  applyFormReset,
-  syncFormValidity,
-  handleFormInputInvalid,
-  labelVersion,
-} = useGhostSelect({
+const selectState = useGhostSelect<Multiple>({
+  multiple: () => props.multiple,
   modelValue: () => props.modelValue,
   defaultValue: () => props.defaultValue,
   open: () => props.open,
@@ -90,11 +65,62 @@ const {
   onOpenChange: (next) => {
     emit('update:open', next)
   },
-  getFormInput: () => formInput.value,
+  getFormInput: () => (isMultiple ? mirrorPrimary.value : formInput.value),
+  getFormInputs: () => (isMultiple ? formMirrorElements : [formInput.value]),
 })
 
+const {
+  selectedValues,
+  isOpen,
+  open: openListbox,
+  close,
+  triggerId: defaultTriggerId,
+  contentId: defaultContentId,
+  disabled: isDisabled,
+  required: isRequired,
+  invalid: isInvalid,
+  placeholder: resolvedPlaceholder,
+  messages: resolvedMessages,
+  optionOrder,
+  registerOption,
+  unregisterOption,
+  setOptionDisabled,
+  setOptionTextValue,
+  select,
+  isSelected,
+  isOptionDisabled,
+  getOptionText,
+  handleTypeahead,
+  focusOptionByValue,
+  focusFirstEnabledOption,
+  formInputProps,
+  formInputs,
+  applyFormReset,
+  syncFormValidity,
+  handleFormInputInvalid,
+  labelVersion,
+} = selectState
+
+function setFormMirror(
+  el: Element | ComponentPublicInstance | null,
+  index: number,
+): void {
+  formMirrorElements.length = formInputs.value.length
+  if (index < formInputs.value.length) {
+    formMirrorElements[index] = el instanceof HTMLInputElement ? el : null
+  }
+  const nextPrimary = formMirrorElements[0] ?? null
+  if (mirrorPrimary.value !== nextPrimary) {
+    mirrorPrimary.value = nextPrimary
+  }
+}
+
+const primaryFormMirror = computed<HTMLInputElement | null>(() =>
+  isMultiple ? mirrorPrimary.value : formInput.value,
+)
+
 useNativeFormReset(
-  () => formInput.value ?? triggerElement.value,
+  () => primaryFormMirror.value ?? triggerElement.value,
   applyFormReset,
 )
 
@@ -106,11 +132,9 @@ watch(isOpen, (next) => {
 })
 
 watch(
-  () => formInput.value,
-  (el) => {
-    if (el) {
-      syncFormValidity()
-    }
+  () => [formInput.value, mirrorPrimary.value, formInputs.value],
+  () => {
+    syncFormValidity()
   },
   { flush: 'post', immediate: true },
 )
@@ -129,16 +153,17 @@ const triggerRegistered = shallowRef(false)
 const contentElement = shallowRef<HTMLElement | null>(null)
 const openFocusFromEnd = shallowRef(false)
 
-provide(ghostSelectContextKey, {
+const baseContext = {
   openFocusFromEnd,
-  selectedValue,
+  selectedValues,
   isOpen,
-  open,
+  open: openListbox,
   close,
-  disabled,
+  disabled: isDisabled,
   required: isRequired,
   invalid: isInvalid,
-  placeholder,
+  placeholder: resolvedPlaceholder,
+  messages: resolvedMessages,
   defaultTriggerId,
   defaultContentId,
   triggerId: computed(() => customTriggerId.value ?? defaultTriggerId.value),
@@ -147,19 +172,19 @@ provide(ghostSelectContextKey, {
   contentElement,
   triggerRegistered,
   openedAtMount,
-  setTriggerElement(element) {
+  setTriggerElement(element: HTMLElement | null) {
     triggerElement.value = element
   },
-  setContentElement(element) {
+  setContentElement(element: HTMLElement | null) {
     contentElement.value = element
   },
-  setTriggerId(id) {
+  setTriggerId(id: string | null) {
     customTriggerId.value = id
   },
-  setContentId(id) {
+  setContentId(id: string | null) {
     customContentId.value = id
   },
-  setTriggerRegistered(registered) {
+  setTriggerRegistered(registered: boolean) {
     triggerRegistered.value = registered
   },
   registerOption,
@@ -175,11 +200,27 @@ provide(ghostSelectContextKey, {
   focusOptionByValue,
   focusFirstEnabledOption,
   labelVersion,
-})
+}
 
-defineExpose({
+provide(
+  ghostSelectContextKey,
+  'replaceSelection' in selectState
+    ? {
+        ...baseContext,
+        multiple: true,
+        selectedValue: selectState.selectedValue,
+        replaceSelection: selectState.replaceSelection,
+      }
+    : {
+        ...baseContext,
+        multiple: false,
+        selectedValue: selectState.selectedValue,
+      },
+)
+
+defineExpose<GhostSelectExposed>({
   get element() {
-    return formInput.value ?? triggerElement.value
+    return primaryFormMirror.value ?? triggerElement.value
   },
   focus(options?: FocusOptions) {
     triggerElement.value?.focus(options)
@@ -193,7 +234,7 @@ defineExpose({
 <template>
   <slot />
   <input
-    v-if="formInputProps.name !== undefined"
+    v-if="!isMultiple && formInputProps.name !== undefined"
     ref="formInput"
     v-bind="formInputProps"
     @keydown.prevent
@@ -201,4 +242,16 @@ defineExpose({
     @paste.prevent
     @invalid="onFormInputInvalid"
   />
+  <template v-else-if="isMultiple">
+    <input
+      v-for="(mirror, index) in formInputs"
+      :key="`${mirror.name ?? ''}-${mirror.value}-${index}`"
+      :ref="(el) => setFormMirror(el, index)"
+      v-bind="mirror"
+      @keydown.prevent
+      @beforeinput.prevent
+      @paste.prevent
+      @invalid="onFormInputInvalid"
+    />
+  </template>
 </template>

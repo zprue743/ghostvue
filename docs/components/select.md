@@ -1,7 +1,8 @@
 # GhostSelect
 
-`GhostSelect` is a single-value listbox combobox for forms, filters, and
-DataTable controls. The examples on this page import the styled parts from
+`GhostSelect` is a listbox combobox for forms, filters, and DataTable controls,
+supporting single-value (`string | undefined`) and `multiple` (`string[]`)
+models. The examples on this page import the styled parts from
 `@ghostvue/themes`; they need no consumer CSS beyond layout. Teams that bring
 their own design system can start from
 [Advanced: headless composition](#advanced-headless-composition).
@@ -55,12 +56,34 @@ Rendering options conditionally never clears the selection. If the selected
 option unmounts, the value stays selected, keeps submitting with the form, and
 `GhostSelectValue` keeps its last known label; no `update:modelValue` is emitted.
 
-### One value per select
+## Multiple selection {#multiple-selection}
 
-`GhostSelect` holds one string (`modelValue: string | undefined`) and submits
-one entry per `name`. For several values, such as labels or recipients, use
-[`GhostCombobox` with `multiple`](./combobox.md#multiple-selection), which
-toggles a `string[]` and submits one entry per selected value.
+Add `multiple` to switch the root from `string | undefined` to a `string[]`
+model while keeping the same parts. Selecting an option appends it, deselecting
+removes it in place, and pressing `Space` or `Enter` (or clicking an option)
+toggles membership while keeping the listbox open and focus on that option.
+
+<GhostExample id="select/multiple-labels" />
+
+By default, `GhostSelectValue` joins selected option labels in model order with
+`', '` (override with `messages.listSeparator`). Use the scoped default slot
+`{ values, labels }` when you need a summary such as `"3 labels selected"`.
+
+<GhostExample id="select/multiple-form" />
+
+In native forms, `multiple` submits one repeated `FormData` entry per selected
+value (`new FormData(form).getAll(name)`), submits nothing (`[]`) when empty,
+and validates `required` when at least one non-empty value is present. Calling
+`form.reset()` restores a copy of `defaultValue` (or `[]`).
+
+### Choosing a multiple-selection control {#one-value-per-select}
+
+- **`GhostSelect` with `multiple`** — compact trigger with a popup listbox and
+  no text filter, keeping a `string[]` model in selection order.
+- **[`GhostCombobox` with `multiple`](./combobox.md#multiple-selection)** —
+  searchable popup list where users filter options by typing.
+- **[`GhostCheckboxGroup`](./checkbox-group.md)** — inline choices that stay
+  visible on the page without opening a popup.
 
 ## Themed use
 
@@ -110,19 +133,20 @@ headless field wiring is the `select/field` example on the
 
 <!-- Source: packages/vue/manifests/ghost-select.manifest.json. Run pnpm docs:api:write after it changes. -->
 
-| Prop           | Type                  | Default | Description                                                                                |
-| -------------- | --------------------- | ------- | ------------------------------------------------------------------------------------------ |
-| `defaultOpen`  | `boolean`             | `false` | Initial open state.                                                                        |
-| `defaultValue` | `string`              | —       | Uncontrolled seed and reset value.                                                         |
-| `disabled`     | `boolean`             | `false` | Disables the control.                                                                      |
-| `form`         | `string`              | —       | Declared prop `form`.                                                                      |
-| `invalid`      | `boolean`             | `false` | `aria-invalid` on the trigger.                                                             |
-| `messages`     | `GhostSelectMessages` | —       | Overridable internal strings (`required` validation message, default `'Select a value.'`). |
-| `modelValue`   | `string`              | —       | Controlled value.                                                                          |
-| `name`         | `string`              | —       | Submit input name.                                                                         |
-| `open`         | `boolean`             | —       | Controlled listbox open state.                                                             |
-| `placeholder`  | `string`              | —       | Shown when no value is selected.                                                           |
-| `required`     | `boolean`             | `false` | Required when `name` is set.                                                               |
+| Prop           | Type                              | Default | Description                                                                                                                 |
+| -------------- | --------------------------------- | ------- | --------------------------------------------------------------------------------------------------------------------------- |
+| `defaultOpen`  | `boolean`                         | `false` | Initial open state.                                                                                                         |
+| `defaultValue` | `GhostSelectValueInput<Multiple>` | —       | Uncontrolled seed and reset value.                                                                                          |
+| `disabled`     | `boolean`                         | `false` | Disables the control.                                                                                                       |
+| `form`         | `string`                          | —       | Declared prop `form`.                                                                                                       |
+| `invalid`      | `boolean`                         | `false` | `aria-invalid` on the trigger.                                                                                              |
+| `messages`     | `GhostSelectMessages`             | —       | Overridable internal strings (`required` validation message, default `'Select a value.'`; `listSeparator`, default `', '`). |
+| `modelValue`   | `GhostSelectValueInput<Multiple>` | —       | Controlled value.                                                                                                           |
+| `multiple`     | `Multiple`                        | —       | Enables multiple-value selection in `string[]`. Read once at setup.                                                         |
+| `name`         | `string`                          | —       | Submit input name.                                                                                                          |
+| `open`         | `boolean`                         | —       | Controlled listbox open state.                                                                                              |
+| `placeholder`  | `string`                          | —       | Shown when no value is selected.                                                                                            |
+| `required`     | `boolean`                         | `false` | Required when `name` is set.                                                                                                |
 
 | Slot      | Slot props | Description      |
 | --------- | ---------- | ---------------- |
