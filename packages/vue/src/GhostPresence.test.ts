@@ -450,7 +450,7 @@ describe('GhostPresence', () => {
     },
   )
 
-  it('keeps style and inert changes a non-forwarding component makes during the exit', async () => {
+  it('keeps guarding a non-forwarding component root through the exit and hands back its latest style and inert', async () => {
     const pointerEvents = ref('auto')
     const ownInert = ref(false)
     const Panel = defineComponent({
@@ -486,11 +486,13 @@ describe('GhostPresence', () => {
     expect(surface.hasAttribute('inert')).toBe(true)
     expect(surface.style.pointerEvents).toBe('none')
 
-    // The child's own state changes while the exit is still running.
+    // The child's own state changes while the exit is still running. The
+    // guard stays in force until the exit ends.
     pointerEvents.value = 'all'
     ownInert.value = true
     await nextTick()
-    expect(surface.style.pointerEvents).toBe('all')
+    await flushPromises()
+    expect(surface.style.pointerEvents).toBe('none')
     expect(surface.hasAttribute('inert')).toBe(true)
 
     present.value = true
@@ -501,6 +503,50 @@ describe('GhostPresence', () => {
 
     // The child still owns inert, so it alone removes it.
     ownInert.value = false
+    await nextTick()
+    expect(surface.hasAttribute('inert')).toBe(false)
+    wrapper.unmount()
+  })
+
+  it('re-applies inert when a non-forwarding component removes it during the exit', async () => {
+    const ownInert = ref(false)
+    const Panel = defineComponent({
+      inheritAttrs: false,
+      setup() {
+        return () =>
+          h('div', { class: 'surface', inert: ownInert.value || undefined })
+      },
+    })
+    const present = ref(true)
+    const wrapper = mount(
+      defineComponent({
+        setup() {
+          return () =>
+            h(
+              GhostPresence,
+              { present: present.value },
+              { default: () => h(Panel) },
+            )
+        },
+      }),
+      { attachTo: document.body },
+    )
+    await nextTick()
+    const surface = wrapper.get('.surface').element as HTMLElement
+
+    present.value = false
+    await nextTick()
+    ownInert.value = true
+    await nextTick()
+    await flushPromises()
+    // The child now drops the inert it took over; the exit guard returns.
+    ownInert.value = false
+    await nextTick()
+    await flushPromises()
+    expect(surface.hasAttribute('inert')).toBe(true)
+    expect(surface.style.pointerEvents).toBe('none')
+
+    present.value = true
     await nextTick()
     expect(surface.hasAttribute('inert')).toBe(false)
     wrapper.unmount()

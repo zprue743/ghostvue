@@ -94,19 +94,22 @@ function setElement(target: unknown): void {
 // was added here is undone on reopen; attributes Vue placed stay Vue's.
 //
 // The component keeps patching its own root while the exit runs, and those
-// patches do not pass through this ref. Ownership is therefore re-checked at
-// undo time instead of replaying the snapshot taken when the exit began:
-// `pointer-events` is restored only while it still holds the `none` written
-// here, and a write to `inert` by anyone else (observed with a
-// MutationObserver, since the value alone cannot tell) hands the attribute to
-// the component.
+// patches do not pass through this ref. A MutationObserver on `inert` and
+// `style` therefore keeps the guard in force until the exit ends: a child
+// write that lifts `pointer-events: none` is remembered as the component's
+// latest value and overridden again, and a removed `inert` is put back.
+// Mutation callbacks run as microtasks, before any input event can reach the
+// surface. Ownership is re-checked at undo time instead of replaying the
+// snapshot taken when the exit began: `pointer-events` gets the component's
+// latest value back only while it still holds the `none` written here, and a
+// write to `inert` by anyone else hands that attribute to the component.
 let decorateComponentRoot = false
 let injectDataState = false
 interface AddedDecoration {
   element: Element
   inert: boolean
   pointerEvents: string | undefined
-  inertObserver: MutationObserver | undefined
+  observer: MutationObserver | undefined
 }
 let added: AddedDecoration | undefined
 
@@ -116,17 +119,53 @@ function inlineStyle(element: Element): CSSStyleDeclaration | undefined {
     : undefined
 }
 
-/** Drops ownership of `inert` if anything else wrote it since our last write. */
-function releaseInertIfTouched(state: AddedDecoration): void {
-  const records = state.inertObserver?.takeRecords() ?? []
-  if (records.length > 0) {
-    state.inert = false
-  }
+/** Whether anything other than `guard` wrote `inert` since its last write. */
+function inertTouched(records: MutationRecord[]): boolean {
+  return records.some((record) => record.attributeName === 'inert')
 }
 
-function stopObservingInert(state: AddedDecoration): void {
-  state.inertObserver?.disconnect()
-  state.inertObserver = undefined
+/**
+ * Applies `inert` and `pointer-events: none` while exiting. `touched` says
+ * `inert` was written by someone else since the last call, so an `inert`
+ * still present now belongs to the component.
+ */
+function guard(state: AddedDecoration, touched: boolean): void {
+  const { element } = state
+  if (!element.hasAttribute('inert')) {
+    element.setAttribute('inert', '')
+    state.inert = true
+  } else if (touched) {
+    state.inert = false
+  }
+  const style = inlineStyle(element)
+  if (style && style.pointerEvents !== 'none') {
+    // Anything other than `none` is the component's latest value, either
+    // before the first write here or after it replaced that write.
+    state.pointerEvents = style.pointerEvents
+    style.pointerEvents = 'none'
+  }
+  // The writes above are not the component's.
+  state.observer?.takeRecords()
+}
+
+function observe(state: AddedDecoration): void {
+  if (state.observer || typeof MutationObserver !== 'function') {
+    return
+  }
+  state.observer = new MutationObserver((records) => {
+    if (added === state && presence.isExiting.value) {
+      guard(state, inertTouched(records))
+    }
+  })
+  state.observer.observe(state.element, {
+    attributes: true,
+    attributeFilter: ['inert', 'style'],
+  })
+}
+
+function stopObserving(state: AddedDecoration): void {
+  state.observer?.disconnect()
+  state.observer = undefined
 }
 
 function undoAdded(): void {
@@ -134,8 +173,11 @@ function undoAdded(): void {
     return
   }
   const { element } = added
-  releaseInertIfTouched(added)
-  stopObservingInert(added)
+  const pending = added.observer?.takeRecords() ?? []
+  if (inertTouched(pending) && element.hasAttribute('inert')) {
+    added.inert = false
+  }
+  stopObserving(added)
   if (added.inert) {
     element.removeAttribute('inert')
   }
@@ -145,30 +187,6 @@ function undoAdded(): void {
   }
   added.inert = false
   added.pointerEvents = undefined
-}
-
-function addInert(state: AddedDecoration): void {
-  const { element } = state
-  if (element.hasAttribute('inert')) {
-    return
-  }
-  element.setAttribute('inert', '')
-  state.inert = true
-  if (typeof MutationObserver !== 'function') {
-    return
-  }
-  if (state.inertObserver) {
-    // Our own write is not a hand-off.
-    state.inertObserver.takeRecords()
-    return
-  }
-  state.inertObserver = new MutationObserver(() => {
-    state.inert = false
-  })
-  state.inertObserver.observe(element, {
-    attributes: true,
-    attributeFilter: ['inert'],
-  })
 }
 
 function syncComponentRoot(element: Element | null): void {
@@ -193,22 +211,15 @@ function syncComponentRoot(element: Element | null): void {
     element,
     inert: false,
     pointerEvents: undefined,
-    inertObserver: undefined,
+    observer: undefined,
   }
-  releaseInertIfTouched(added)
-  addInert(added)
-  const style = inlineStyle(element)
-  if (style && style.pointerEvents !== 'none') {
-    // Anything other than `none` is the component's latest value, either
-    // before the first write here or after it replaced that write.
-    added.pointerEvents = style.pointerEvents
-    style.pointerEvents = 'none'
-  }
+  guard(added, inertTouched(added.observer?.takeRecords() ?? []))
+  observe(added)
 }
 
 onBeforeUnmount(() => {
   if (added) {
-    stopObservingInert(added)
+    stopObserving(added)
   }
 })
 
