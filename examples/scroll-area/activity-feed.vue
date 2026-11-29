@@ -120,7 +120,6 @@ const events = [
 
 .activity-feed__scroll {
   max-block-size: 13rem;
-  padding-inline-end: var(--ghost-space-gap-xs);
 }
 
 .activity-feed__list {

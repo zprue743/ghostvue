@@ -308,6 +308,7 @@ tokens that alias them.
 | `space.inset.2xs` | `--ghost-space-inset-2xs` | dimension | `0.25rem` | `0.25rem` | 4px inset for floating choice surfaces across densities. |
 | `space.inset.lg` | `--ghost-space-inset-lg` | dimension | `1.25rem` | `1.25rem` | Large inset. 20px at comfortable density. |
 | `space.inset.md` | `--ghost-space-inset-md` | dimension | `1rem` | `1rem` | Medium inset. 16px at comfortable density. |
+| `space.inset.scrollbar` | `--ghost-space-inset-scrollbar` | dimension | `1rem` | `1rem` | 16px clearance a scroll container keeps beside its scrollbar so overlay scrollbars never cover content. Same across densities: platform scrollbars do not scale with density. |
 | `space.inset.sm` | `--ghost-space-inset-sm` | dimension | `0.75rem` | `0.75rem` | Small inset. 12px at comfortable density. |
 | `space.inset.xs` | `--ghost-space-inset-xs` | dimension | `0.5rem` | `0.5rem` | Extra-small inset. 8px at comfortable density. |
 | `space.stack.lg` | `--ghost-space-stack-lg` | dimension | `1.5rem` | `1.5rem` | Large stack gap. 24px at comfortable density. |

@@ -1,7 +1,8 @@
 /*
  * Themed GhostScrollArea. Native scrolling only; no custom scrollbar parts.
- * Logical sizing is left to the consumer; this recipe adds containment and
- * platform scrollbar affordances under --ghost-* tokens.
+ * Logical sizing is left to the consumer; this recipe adds containment,
+ * scrollbar clearance, and platform scrollbar affordances under --ghost-*
+ * tokens.
  */
 @layer ghostvue-theme {
   :where(.ghost-theme .ghost-scroll-area, .ghost-scroll-area[data-themed]) {
@@ -10,6 +11,46 @@
     -webkit-overflow-scrolling: touch;
   }
 
+  /*
+   * Scrollbar clearance. Overlay scrollbars (macOS, iOS, Android, Chromium
+   * overlay mode) draw over the scrollport and ignore scrollbar-gutter, so
+   * content needs its own room on the edge where each enabled axis's
+   * scrollbar sits: inline-end for vertical scrolling, block-end for
+   * horizontal scrolling. Keyed on data-orientation rather than
+   * data-overflow so the padding is present before content overflows and
+   * no layout shift happens when it starts to. Classic scrollbars take their
+   * own track beside this padding, so content clears them too.
+   * Logical properties keep the clearance on the scrollbar side in RTL.
+   */
+  :where(
+    .ghost-theme
+      .ghost-scroll-area:is(
+        [data-orientation='vertical'],
+        [data-orientation='both']
+      ),
+    .ghost-scroll-area[data-themed]:is(
+        [data-orientation='vertical'],
+        [data-orientation='both']
+      )
+  ) {
+    padding-inline-end: var(--ghost-space-inset-scrollbar);
+  }
+
+  :where(
+    .ghost-theme
+      .ghost-scroll-area:is(
+        [data-orientation='horizontal'],
+        [data-orientation='both']
+      ),
+    .ghost-scroll-area[data-themed]:is(
+        [data-orientation='horizontal'],
+        [data-orientation='both']
+      )
+  ) {
+    padding-block-end: var(--ghost-space-inset-scrollbar);
+  }
+
+  /* Classic scrollbars: reserve the track up front when it always shows. */
   :where(
     .ghost-theme .ghost-scroll-area[data-type='scroll'],
     .ghost-scroll-area[data-themed][data-type='scroll']

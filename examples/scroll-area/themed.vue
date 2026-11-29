@@ -15,8 +15,8 @@ const messages = [
 
 <template>
   <div class="scroll-area-themed-example">
-    <!-- The layout owns the size: the themed recipe only adds containment and
-         token-colored native scrollbars. -->
+    <!-- The layout owns the size: the themed recipe only adds containment,
+         scrollbar clearance, and token-colored native scrollbars. -->
     <GhostScrollArea
       label="Inbox"
       class="scroll-area-themed-example__box"

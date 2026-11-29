@@ -207,12 +207,24 @@ Themed CSS under `.ghost-theme` / `.ghost-themed-scope` adds:
 
 - `overscroll-behavior: contain` on the root to reduce scroll chaining into the page
 - touch-friendly momentum scrolling where supported
+- scrollbar clearance from `data-orientation`: `padding-inline-end` for
+  `vertical`, `padding-block-end` for `horizontal`, and both for `both`, each
+  set to `--ghost-space-inset-scrollbar`. Overlay scrollbars ignore
+  `scrollbar-gutter` and draw over the scrollport, so this padding keeps
+  content out from under them. It is keyed on orientation rather than
+  `data-overflow`, so it is present before content overflows and adds no
+  layout shift. Classic scrollbars sit beside the padding. Logical properties
+  keep it on the scrollbar side in RTL. Consumer `padding` on the root replaces
+  it (the recipe is in a zero-specificity layer).
 - `scrollbar-gutter: stable` when `data-type="scroll"`
 - native scrollbar color tokens where the engine supports `scrollbar-color`
 - `scroll-behavior: auto` under `prefers-reduced-motion: reduce`
 
-Token use is limited to existing semantic tokens (for example
-`--ghost-border-subtle` for scrollbar thumb); no new component tokens.
+Token use is limited to semantic tokens: `--ghost-border-strong` for the
+scrollbar thumb and `--ghost-space-inset-scrollbar` for clearance. The
+clearance token is a semantic `space.inset` token (16px, the same at every
+density because platform scrollbars do not scale with density), not a
+component token; any scroll container may use it.
 
 ## Environment behavior
 
@@ -255,6 +267,11 @@ Manifests: `packages/vue/manifests/ghost-scroll-area.manifest.json` and
 - Integration: `expectSsrHydration` with slotted static content.
 - Browser: playground scenarios (vertical list, horizontal strip, themed
   bounded region), axe scan without `scrollable-region-focusable` violations.
+- Browser: themed scrollbar clearance. For each orientation in LTR and RTL,
+  the themed root's computed padding on the scrollbar edges equals
+  `--ghost-space-inset-scrollbar`, the content box ends at least that far from
+  the scrollbar edge of the scrollport, and the docs examples' last timestamp
+  and tile borders stay clear of the scrollbar region.
 - Visual baselines: registered examples via `pnpm test:visual:docker`.
 - No compile-time consumer fixtures: closed unions only.
 

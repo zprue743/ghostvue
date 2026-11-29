@@ -39,6 +39,27 @@ overflow, or an inline-size constraint for horizontal overflow, on the root
 the box. The themed wrapper adds `data-themed`, `overscroll-behavior: contain`,
 and `scrollbar-color` where the engine supports it.
 
+### Scrollbar clearance
+
+The themed wrapper keeps content clear of the scrollbar. Overlay scrollbars
+(macOS, iOS, Android) draw on top of the content and ignore
+`scrollbar-gutter`, so the root reserves `--ghost-space-inset-scrollbar` on the
+side where each scrollbar sits:
+
+| `orientation` | Reserved space                               |
+| ------------- | -------------------------------------------- |
+| `vertical`    | `padding-inline-end`                         |
+| `horizontal`  | `padding-block-end`                          |
+| `both`        | `padding-inline-end` and `padding-block-end` |
+
+The space is there whether or not the content overflows, so nothing moves when
+the scrollbar appears. Classic scrollbars take their own track next to the
+padding, and `type="scroll"` also reserves that track with
+`scrollbar-gutter: stable`. Logical properties keep the space on the scrollbar
+side in right-to-left layouts. Do not add your own padding for the scrollbar.
+If you set `padding` on the root, your value replaces the reserved space, so
+include `var(--ghost-space-inset-scrollbar)` on those edges.
+
 ## When native scrolling is enough
 
 `GhostScrollArea` is native scrolling with the bookkeeping done for you. It
