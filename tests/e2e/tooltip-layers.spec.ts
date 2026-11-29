@@ -7,8 +7,32 @@ import { startStaticServer } from './static-server'
 // ordering only. One `Escape` closes the topmost overlay; an open tooltip never
 // blocks outside-pointer dismissal of the dialog or popover beneath it.
 
+// Scans cover the tooltip-layers section plus its portaled surfaces rather
+// than the whole playground. Three full-page scans per test pushed the first
+// spec past the 30s budget on loaded CI shards, and the rest of the page is
+// already scanned by its own component specs.
+const SCAN_ROOTS = [
+  '[aria-labelledby="tooltip-layers-heading"]',
+  '[data-testid="tooltip-layers-dialog-content"]',
+  '[data-testid="tooltip-layers-portal-content"]',
+  '[data-testid="tooltip-layers-popover-content"]',
+  '[data-testid="tooltip-layers-popover-tip-content"]',
+]
+
+async function scopedAxe(page: Page): Promise<AxeBuilder> {
+  const builder = new AxeBuilder({ page })
+  for (const selector of SCAN_ROOTS) {
+    // axe rejects an include selector that matches nothing, so only pass the
+    // surfaces that are currently rendered.
+    if ((await page.locator(selector).count()) > 0) {
+      builder.include(selector)
+    }
+  }
+  return builder
+}
+
 async function expectNoAxeViolations(page: Page): Promise<void> {
-  const results = await new AxeBuilder({ page }).analyze()
+  const results = await (await scopedAxe(page)).analyze()
   expect(results.violations).toEqual([])
 }
 
@@ -16,7 +40,9 @@ async function expectNoAxeViolations(page: Page): Promise<void> {
 // portaled to <body> sits outside page landmarks by design and is exposed
 // through the trigger's `aria-describedby`. Every other rule still runs.
 async function expectNoAxeViolationsWithTooltipOpen(page: Page): Promise<void> {
-  const results = await new AxeBuilder({ page })
+  const results = await (
+    await scopedAxe(page)
+  )
     .disableRules(['region'])
     .analyze()
   expect(results.violations).toEqual([])
@@ -82,6 +108,7 @@ test.describe('GhostTooltip inside overlay layers', () => {
       const dialogTrigger = page.getByTestId('tooltip-layers-dialog-trigger')
       const dialog = page.getByTestId('tooltip-layers-dialog-content')
       const portalTrigger = page.getByTestId('tooltip-layers-portal-trigger')
+      const portalTip = page.getByTestId('tooltip-layers-portal-content')
       const tipTrigger = page.getByTestId('tooltip-layers-inline-trigger')
       const tip = page.getByTestId('tooltip-layers-inline-content')
 
@@ -100,6 +127,12 @@ test.describe('GhostTooltip inside overlay layers', () => {
           'tooltip-layers-inline-content',
         ),
       ).toBe(true)
+      // Focusing the portaled trigger on the way in opened its tooltip, which
+      // stays open for its 1s close delay after Tab moves on. Until it closes
+      // it is a second escape-only layer, so the next two Escapes would close
+      // the two tooltips and leave the dialog open. Wait it out so this test
+      // covers the inline tooltip and its dialog only.
+      await expect(portalTip).toHaveCount(0)
       await expectNoAxeViolationsWithTooltipOpen(page)
 
       await page.keyboard.press('Escape')
