@@ -74,8 +74,13 @@ const result = {
 
 selectTrigger?.click()
 await settle()
+// Closed listboxes stay mounted (hidden), so read only the one this trigger
+// controls.
+const regionListbox = document.getElementById(
+  selectTrigger?.getAttribute('aria-controls') ?? '',
+)
 result.select.options = [
-  ...document.querySelectorAll('[role="listbox"] [role="option"]'),
+  ...(regionListbox?.querySelectorAll('[role="option"]') ?? []),
 ].map((option) => option.textContent.trim())
 
 /**
@@ -97,6 +102,104 @@ const portalPlacement = (selector) => {
         themed: node.hasAttribute('data-themed'),
       }
     : null
+}
+
+/**
+ * Entries a form would submit now, as `name=value` strings in tree order.
+ * Uses jsdom's FormData: Node's global one, kept by the copy loop above,
+ * cannot read a form element.
+ *
+ * @param {string} name `data-smoke` name of the form.
+ */
+const entries = (name) => {
+  const form = smoke(name)
+  return form
+    ? [...new window.FormData(form)].map(
+        ([key, value]) => `${key}=${String(value)}`,
+      )
+    : null
+}
+
+// 0.2.0 form additions (FormRecipes.vue), absent on the opt-in page. They
+// run before the modal Dialog and Drawer, whose focus traps would otherwise
+// keep focus from returning to the search input.
+if (smoke('checkbox-form')) {
+  const group = smoke('checkbox-group')
+  result.checkboxGroup = {
+    tag: group?.tagName ?? null,
+    legend: group?.querySelector('legend')?.textContent.trim() ?? null,
+    initial: entries('checkbox-form'),
+  }
+  smoke('checkbox-customer')?.click()
+  await settle()
+  result.checkboxGroup.afterCheck = entries('checkbox-form')
+  smoke('checkbox-form')?.reset()
+  await settle()
+  result.checkboxGroup.afterReset = entries('checkbox-form')
+
+  const multiTrigger = smoke('select-multiple-trigger')
+  result.selectMultiple = {
+    role: multiTrigger?.getAttribute('role') ?? null,
+    initial: entries('select-multiple-form'),
+  }
+  multiTrigger?.click()
+  await settle()
+  const listbox = document.querySelector(
+    '[data-smoke="select-multiple-content"][role="listbox"], [data-smoke="select-multiple-content"] [role="listbox"]',
+  )
+  result.selectMultiple.multiselectable =
+    listbox?.getAttribute('aria-multiselectable') ?? null
+  smoke('select-multiple-pager')?.click()
+  await settle()
+  result.selectMultiple.afterToggle = entries('select-multiple-form')
+  // Multiple mode keeps the listbox open while the user toggles options.
+  result.selectMultiple.openAfterToggle = Boolean(
+    listbox?.isConnected &&
+    multiTrigger?.getAttribute('aria-expanded') === 'true',
+  )
+  result.selectMultiple.pagerSelected =
+    smoke('select-multiple-pager')?.getAttribute('aria-selected') ?? null
+
+  const fieldset = smoke('fieldset')
+  const street = smoke('fieldset-street')
+  result.fieldset = {
+    tag: fieldset?.tagName ?? null,
+    legend: fieldset?.querySelector('legend')?.textContent.trim() ?? null,
+    describedBy: fieldset?.getAttribute('aria-describedby') ?? null,
+    streetLabel:
+      document
+        .querySelector(`label[for="${street?.id}"]`)
+        ?.textContent.trim() ?? null,
+    initial: entries('fieldset-form'),
+  }
+  if (fieldset) fieldset.disabled = true
+  await settle()
+  result.fieldset.whenDisabled = entries('fieldset-form')
+  result.fieldset.streetDisabled = street?.matches(':disabled') ?? null
+
+  const unitInput = smoke('unit-input')
+  const unitIds =
+    unitInput?.getAttribute('aria-describedby')?.split(/\s+/) ?? []
+  result.unitSuffix = {
+    firstDescription: unitIds[0]
+      ? (document.getElementById(unitIds[0])?.textContent.trim() ?? null)
+      : null,
+    entries: entries('unit-form'),
+  }
+
+  const searchInput = smoke('search-input')
+  const clear = smoke('search-clear')
+  result.clearableSearch = {
+    clearType: clear?.getAttribute('type') ?? null,
+    clearLabel: clear?.getAttribute('aria-label') ?? null,
+  }
+  clear?.focus()
+  clear?.click()
+  await settle()
+  result.clearableSearch.valueAfterClear = searchInput?.value ?? null
+  result.clearableSearch.focusReturned = document.activeElement === searchInput
+  result.clearableSearch.clearRemoved = !smoke('search-clear')
+  result.clearableSearch.submits = smoke('search-submits')?.textContent.trim()
 }
 
 smoke('dialog-trigger')?.click()

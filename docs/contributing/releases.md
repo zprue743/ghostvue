@@ -105,7 +105,10 @@ tarballs with npm into consumer projects outside the monorepo, copied from
 `tests/fixtures/consumer-packed/`:
 
 - `@ghostvue/vue` + `@ghostvue/themes`: a Vite + Vue app with themed Field,
-  Input, Select, Dialog, Drawer, and Toast, set up as
+  Input, Select, Dialog, Drawer, and Toast, plus the 0.2.0 form additions
+  (CheckboxGroup, a Select with a bare `multiple` attribute, and the native
+  fieldset and input group recipes), whose submitted `FormData` is checked
+  after selecting, resetting, disabling, and clearing. It is set up as
   [Getting started](../getting-started.md#add-a-theme) documents: it imports
   only `@ghostvue/themes/calm.css`, never `default.css`. The production build
   must emit the base `@layer ghostvue-theme` recipes that the
@@ -119,6 +122,42 @@ tarballs with npm into consumer projects outside the monorepo, copied from
 
 Third-party consumer dependencies are pinned to the workspace's own versions,
 so the check needs the npm registry but no credentials.
+
+### Try candidate archives in a clean app
+
+Use this to check a release candidate the way an outside app would, before
+anything is on npm. The archives are the exact tarballs the dry run staged.
+
+1. Get the archives. Locally they are in `reports/release-dry-run/tarballs/`.
+   From CI, download the `release-dry-run-evidence` artifact of the
+   **Release dry run** run and open its `tarballs/` folder. Each package has
+   one archive, such as `ghostvue-vue-0.2.0.tgz`.
+2. Create or open a Vue + Vite app outside this repository. The
+   [packed Vite fixture](https://github.com/zprue743/ghostvue/tree/master/tests/fixtures/consumer-packed/vite-app) is a
+   minimal starting point: copy its `index.html`, `vite.config.js`, and a
+   `src/main.js` that mounts your `App.vue`, then install `vue`, `vite`, and
+   `@vitejs/plugin-vue`.
+3. Copy the headless archive into the app folder and install it:
+
+   ```bash
+   npm install ./ghostvue-vue-0.2.0.tgz
+   ```
+
+   npm records `"@ghostvue/vue": "file:ghostvue-vue-0.2.0.tgz"`. Import
+   components from `@ghostvue/vue` and run `npm run build`.
+
+4. For themed imports, copy the matching themes archive and install it after
+   the headless one. `@ghostvue/themes` declares `@ghostvue/vue` as a peer, and
+   an unpublished version can only come from the archive already installed:
+
+   ```bash
+   npm install ./ghostvue-themes-0.2.0.tgz
+   ```
+
+   Then switch imports to `@ghostvue/themes`, import one palette such as
+   `@ghostvue/themes/calm.css` as [Getting started](../getting-started.md#add-a-theme)
+   shows, and build again. `npm ls @ghostvue/vue` should list one copy,
+   deduped under `@ghostvue/themes`.
 
 ## Release workflow
 
@@ -222,6 +261,36 @@ manifests and changelogs determine the build version.
    commit. The notes come from the package changelogs and link to npm and the
    verification run. A maintenance release leaves GitHub's latest release
    badge on the main line.
+
+### Move a preview app to the npm release
+
+An app that tried candidate archives keeps `file:` resolutions until it is
+moved to the registry. When the archives and the published release share a
+version, a plain `npm install` after editing `package.json` can leave
+`package-lock.json` pointing at the archives (seen with npm 10.9.9 during the
+0.1.0 release). Re-resolve the GhostVue entries explicitly:
+
+1. Install the exact published versions by name. This replaces the `file:`
+   specs and re-resolves the lockfile entries:
+
+   ```bash
+   npm install --save-exact @ghostvue/vue@0.2.0 @ghostvue/themes@0.2.0
+   ```
+
+2. Compare each GhostVue entry in `package-lock.json` with the registry. Both
+   `resolved` and `integrity` must match, because a matching version alone
+   does not prove the package came from npm:
+
+   ```bash
+   npm view @ghostvue/vue@0.2.0 dist.tarball dist.integrity --json
+   node -e "const l = require('./package-lock.json'); for (const name of ['@ghostvue/vue', '@ghostvue/themes']) { const { resolved, integrity } = l.packages['node_modules/' + name]; console.log(name, resolved, integrity) }"
+   ```
+
+   `resolved` must be the `https://registry.npmjs.org/...` tarball URL, not
+   `file:`. Repeat `npm view` for `@ghostvue/themes`.
+
+3. Delete the copied archives and `node_modules`, run a clean `npm ci`, and
+   run the Vite build.
 
 ### npm credentials
 

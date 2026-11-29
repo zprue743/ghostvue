@@ -11,8 +11,10 @@
  * aliases), copied from `tests/fixtures/consumer-packed/`:
  *
  * 1. `@ghostvue/vue` + `@ghostvue/themes`: a Vite + Vue app with themed
- *    Field, Input, Select, Dialog, Drawer, and Toast, set up exactly as the
- *    getting-started guide documents (only the flagship `calm.css` imported
+ *    Field, Input, Select, Dialog, Drawer, and Toast, plus the 0.2.0 form
+ *    additions (CheckboxGroup, a bare-`multiple` Select, and the native
+ *    fieldset and input group recipes) checked through FormData, set up
+ *    exactly as the getting-started guide documents (only the flagship `calm.css` imported
  *    explicitly; the base stylesheet comes from importing `@ghostvue/themes`).
  *    Its production build must emit the `@layer ghostvue-theme` base recipes
  *    and the calm token host, and the built bundle is mounted in jsdom and
@@ -260,7 +262,7 @@ async function checkViteApp(temporary, tarballs, pins) {
     )
   }
   console.log(
-    'Vite + Vue consumer: production build of the documented setup emitted @layer ghostvue-theme base and calm CSS; mounted Field, Input, Select, Dialog, Drawer, and Toast in jsdom.',
+    'Vite + Vue consumer: production build of the documented setup emitted @layer ghostvue-theme base and calm CSS; mounted Field, Input, Select, Dialog, Drawer, and Toast in jsdom; submitted and reset CheckboxGroup, bare-multiple Select, fieldset, and input group forms.',
   )
   console.log(
     'Vite + Vue opt-in theme CSS: calm palette, base, and button/dialog/field/input recipes only; no default palette or unrelated recipes; mounted Field, Input, Button, and a portaled Dialog under the <html> palette host in jsdom.',
