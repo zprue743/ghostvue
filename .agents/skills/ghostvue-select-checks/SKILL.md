@@ -5,11 +5,11 @@ description: Choose, run, or interpret GhostVue checks for a scoped change. Pick
 
 # Select GhostVue checks
 
-The rules come from the [local checks and CI policy](../../../docs/agents/TESTING_RULES.md#local-checks-and-ci), the [agent workflow](../../../AGENTS.md#agent-workflow), [component verification](../../../docs/contributing/verify-component.md), and [path-scoped CI](../../../docs/contributing/ci.md#path-scoped-checks-and-caching). This skill applies them to one diff. Name only commands that exist in `package.json` scripts or are direct `pnpm exec vitest` or `pnpm exec playwright` runs.
+The rules come from the [local checks and CI policy](../../../docs/agents/TESTING_RULES.md#local-checks-and-ci), the [agent workflow](../../../AGENTS.md#agent-workflow), [component verification](../../../docs/contributing/verify-component.md), and [path-scoped CI](../../../docs/contributing/ci.md#path-scoped-checks-and-caching). This skill applies them to one diff. Name only commands that exist in `package.json` scripts or are direct `pnpm exec vitest`, `pnpm exec playwright`, `pnpm exec eslint`, or `pnpm exec prettier` runs.
 
 ## Read the change
 
-1. List the changed paths: `git diff --name-only origin/master...HEAD`, plus `git status --short` for uncommitted work. Read the hunks, not only the names.
+1. List the changed paths: `git diff --name-only origin/master...HEAD`, plus `git status --short --untracked-files=all` for uncommitted work, so files inside new untracked directories are listed one by one. Read the hunks, not only the names.
 2. Identify the task phase: editing, before push or completion, a rebase-only task, or a request for recommendations only.
 3. Find the tests that cover each changed behavior. Search for the public name, example id, and docs path in `packages/*/src/*.test.ts`, `tests/integration/`, and `tests/e2e/`. A neighboring suite can cover a change even when its name differs.
 4. Preview what CI will run for the committed diff with the classifier CI itself uses:
