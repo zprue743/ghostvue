@@ -1617,7 +1617,10 @@ builds on this spec's hooks rather than adding its own:
   `treegrid` when rows are missing from the DOM.
 
 Anything about roving `tabindex`, cell focus, or `role` changes belongs in
-#319.
+#319. The flat, fully mounted grid contract is drafted in the
+[flat grid keyboard navigation addendum](/specs/data-table#flat-grid-keyboard-navigation-gho-252),
+which lists the questions a virtualized grid must answer under
+[Deferred: virtualized rows](/specs/data-table#grid-keyboard-deferred-virtualized-rows).
 
 ## Test plan
 
