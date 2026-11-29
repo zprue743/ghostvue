@@ -504,7 +504,7 @@
     {
       "id": "breadcrumb/basic",
       "title": "Basic",
-      "description": "Ordered navigation trail with current page semantics.",
+      "description": "Headless ordered trail with current page semantics, laid out by consumer CSS on data-part hooks.",
       "layer": "headless"
     },
     {
@@ -954,8 +954,8 @@
     {
       "id": "link/router",
       "title": "Router composition",
-      "description": "Render through as without importing vue-router.",
-      "layer": "headless"
+      "description": "Themed link rendered through an app router component passed to as, without importing vue-router.",
+      "layer": "themed"
     },
     {
       "id": "input/account-details",

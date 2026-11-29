@@ -106,7 +106,6 @@
     "link/composable",
     "link/themed",
     "link/external",
-    "link/disabled",
-    "link/router"
+    "link/disabled"
   ]
 }

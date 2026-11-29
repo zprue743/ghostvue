@@ -1,51 +1,30 @@
 # GhostLink
 
-`GhostLink` is a headless navigation control that preserves native link semantics,
-adds safe new-tab defaults, and supports router composition through `as`. Import
-it from `@ghostvue/vue` for headless use, or from `@ghostvue/themes` for the
-default visual treatment.
+`GhostLink` is a navigation control that preserves native link semantics, adds
+safe new-tab defaults, and supports router composition through `as`. Import it
+from `@ghostvue/themes` for the default inline, subtle, and button-styled
+treatments. For the unstyled primitive and the `useGhostLink` composable, see
+[Advanced: headless composition](#advanced-headless-composition).
 
-## Documentation resource links
+## Link to docs and outside resources {#documentation-resource-links}
 
 <GhostExample id="link/documentation-footer" />
 
-A resource card combines inline and subtle `GhostLink` variants, a new-tab
-link with automatic `rel="noopener noreferrer"` and hidden hint, a same-tab
-external link, and a disabled link.
+A support card built with `GhostLink` from `@ghostvue/themes` mixes the link
+kinds most apps need:
 
-## Basic use
+- **In-app routes.** "Getting started" and "Theme token reference" are
+  same-tab links to pages on this site. Follow one and the page changes; the
+  browser history and middle-click behave as they do for any `<a href>`.
+- **New-tab link.** "WAI-ARIA Authoring Practices" sets `target="_blank"`, so
+  GhostLink adds `rel="noopener noreferrer"`, shows the external icon, and
+  appends a visually hidden "(Opens in new tab)" to its accessible name.
+- **Same-tab external link.** "Vue.js documentation" sets `external`: it shows
+  the icon but leaves the current tab in charge.
+- **Disabled link.** The archived migration guide is `disabled`, so it has no
+  `href`, leaves the tab order, and announces as unavailable.
 
-<GhostExample id="link/basic" />
-
-Native `href`, `target`, and event listeners fall through to the root host. The
-default `as` value is `a`.
-
-Headless use of the same contract without the SFC:
-
-<GhostExample id="link/composable" />
-
-## API
-
-See the [generated component references](/reference/) for props, emits, slots,
-exposed members, styling hooks, CSS variables, and executable examples.
-
-<!-- @generated docs-api:vue/ghost-link begin -->
-
-<!-- Source: packages/vue/manifests/ghost-link.manifest.json. Run pnpm docs:api:write after it changes. -->
-
-| Prop          | Type               | Default              | Description                                                     |
-| ------------- | ------------------ | -------------------- | --------------------------------------------------------------- |
-| `as`          | `GhostLinkElement` | `"a"`                | Host element or router component (`RouterLink`, `NuxtLink`, …). |
-| `disabled`    | `boolean`          | `false`              | Removes `href`, sets `aria-disabled`, and cancels activation.   |
-| `external`    | `boolean`          | `false`              | Shows the external icon for same-tab outbound links.            |
-| `newTabLabel` | `string`           | `"Opens in new tab"` | Visually hidden hint when `target="_blank"`.                    |
-
-| Slot                | Slot props | Description                                                                                |
-| ------------------- | ---------- | ------------------------------------------------------------------------------------------ |
-| `default`           | —          | Visible link text. Provide aria-label or aria-labelledby when the slot is empty.           |
-| `externalIndicator` | —          | Decorative external icon inside data-part=external-icon. Hidden from assistive technology. |
-
-<!-- @generated docs-api:vue/ghost-link end -->
+Every enabled link shows the shared focus ring when reached with Tab.
 
 ## External and new-tab links
 
@@ -53,7 +32,8 @@ exposed members, styling hooks, CSS variables, and executable examples.
 
 `target="_blank"` adds `rel="noopener noreferrer"`, shows the external icon, and
 appends `newTabLabel` for assistive technology. Set `external` when the
-destination is outside the app but opens in the same tab.
+destination is outside the app but opens in the same tab. Any `rel` you pass is
+merged with the safe values, not replaced.
 
 ## Disabled links
 
@@ -67,11 +47,13 @@ the capture phase.
 
 <GhostExample id="link/router" />
 
-Pass your framework link component to `as` and keep supplying its ordinary props
-(`to`, `href`, or custom equivalents) through fallthrough attributes. GhostVue
-does not bundle or import `vue-router`.
+Pass your framework link component (`RouterLink`, `NuxtLink`, …) to `as` and
+keep supplying its ordinary props (`to`, `href`, or custom equivalents) through
+fallthrough attributes. The themed styles land on the anchor the router
+component renders. GhostVue does not bundle or import `vue-router`; the example
+defines a small stand-in so it runs on its own.
 
-## Themed use
+## Inline and subtle variants {#themed-use}
 
 <GhostExample id="link/themed" />
 
@@ -114,3 +96,47 @@ Set `appearance="button"` when a navigation link should look like a
 - Disabled links are not in the tab order and must not retain an `href`.
 
 Specification: [GhostLink specification](/specs/link).
+
+## Advanced: headless composition {#advanced-headless-composition}
+
+For teams that bring their own design system, `GhostLink` from `@ghostvue/vue`
+keeps the same link behavior with no visual styling, and `useGhostLink` applies
+it to an anchor you render yourself.
+
+### Basic use {#basic-use}
+
+<GhostExample id="link/basic" />
+
+Native `href`, `target`, and event listeners fall through to the root host. The
+default `as` value is `a`. Style it through the `ghost-link` class and the
+`data-part` and `data-state` hooks.
+
+### Composable {#composable}
+
+<GhostExample id="link/composable" />
+
+`useGhostLink` returns `rootProps` for a host you already render, including the
+safe `rel`, disabled `href` removal, and `aria-disabled`.
+
+## API
+
+See the [generated component references](/reference/) for props, emits, slots,
+exposed members, styling hooks, CSS variables, and executable examples.
+
+<!-- @generated docs-api:vue/ghost-link begin -->
+
+<!-- Source: packages/vue/manifests/ghost-link.manifest.json. Run pnpm docs:api:write after it changes. -->
+
+| Prop          | Type               | Default              | Description                                                     |
+| ------------- | ------------------ | -------------------- | --------------------------------------------------------------- |
+| `as`          | `GhostLinkElement` | `"a"`                | Host element or router component (`RouterLink`, `NuxtLink`, …). |
+| `disabled`    | `boolean`          | `false`              | Removes `href`, sets `aria-disabled`, and cancels activation.   |
+| `external`    | `boolean`          | `false`              | Shows the external icon for same-tab outbound links.            |
+| `newTabLabel` | `string`           | `"Opens in new tab"` | Visually hidden hint when `target="_blank"`.                    |
+
+| Slot                | Slot props | Description                                                                                |
+| ------------------- | ---------- | ------------------------------------------------------------------------------------------ |
+| `default`           | —          | Visible link text. Provide aria-label or aria-labelledby when the slot is empty.           |
+| `externalIndicator` | —          | Decorative external icon inside data-part=external-icon. Hidden from assistive technology. |
+
+<!-- @generated docs-api:vue/ghost-link end -->

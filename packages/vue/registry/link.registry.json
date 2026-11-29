@@ -22,7 +22,7 @@
     {
       "id": "link/documentation-footer",
       "title": "Documentation resource links",
-      "description": "Inline, subtle, external, new-tab, and disabled links organized in a responsive resource card.",
+      "description": "Resource card with in-app routes, a new-tab link with rel and hint, a same-tab external link, and a disabled link.",
       "layer": "themed"
     },
     {
@@ -64,8 +64,8 @@
     {
       "id": "link/router",
       "title": "Router composition",
-      "description": "Render through as without importing vue-router.",
-      "layer": "headless"
+      "description": "Themed link rendered through an app router component passed to as, without importing vue-router.",
+      "layer": "themed"
     }
   ]
 }

@@ -191,6 +191,7 @@
     "link/themed",
     "link/button",
     "link/external",
-    "link/disabled"
+    "link/disabled",
+    "link/router"
   ]
 }
