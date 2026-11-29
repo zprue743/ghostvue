@@ -20,6 +20,8 @@ For a single radio question, put one legend directly inside the radio group. Arr
 
 For headless styling, keep the fieldset and legend and import the field parts from `@ghostvue/vue`. A plain labelled native input can also receive the field control slot props.
 
+<GhostExample id="field/billing-address-headless" />
+
 ## Workspace profile
 
 <GhostExample id="field/profile-settings" />

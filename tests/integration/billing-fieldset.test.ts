@@ -3,7 +3,26 @@ import { renderToString } from 'vue/server-renderer'
 import { expect, it, vi } from 'vitest'
 
 import BillingAddress from '../../examples/field/billing-address.vue'
-import { collectElementIds } from '../support/ssr-hydration'
+import HeadlessAddress from '../../examples/field/billing-address-headless.vue'
+import { collectElementIds, expectSsrHydration } from '../support/ssr-hydration'
+
+it('keeps each headless fieldset associated with its own hint through hydration', async () => {
+  const siblings = defineComponent({
+    render: () => h('div', [h(HeadlessAddress), h(HeadlessAddress)]),
+  })
+  await expectSsrHydration(siblings, {
+    assertServerHtml(html) {
+      const root = new DOMParser().parseFromString(html, 'text/html')
+      const groups = [...root.querySelectorAll('fieldset')]
+      expect(groups).toHaveLength(2)
+      for (const group of groups) {
+        const id = group.getAttribute('aria-describedby')
+        expect(id).toBeTruthy()
+        expect(id && root.getElementById(id)).toBe(group.querySelector('p'))
+      }
+    },
+  })
+})
 
 it('hydrates independent generated and caller-named fieldsets with live message references', async () => {
   const shippingName = 'Shipping address'

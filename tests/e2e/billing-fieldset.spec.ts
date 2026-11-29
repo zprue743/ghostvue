@@ -105,39 +105,29 @@ test('disabled fieldset exempts controls inside the first legend @cross-browser'
   page,
   playgroundUrl,
 }) => {
-  const preview = await waitForExamplePreview(
-    page,
-    playgroundUrl,
-    'field/billing-address',
-  )
-  await preview.getByText('Example settings', { exact: true }).click()
-  await preview.getByLabel('Disable address fields').check()
-  // Exercise the native exception in a separate variant, keeping the example's plain legend.
-  await preview
-    .locator('legend')
-    .first()
-    .evaluate((legend) => {
-      const checkbox = document.createElement('input')
-      checkbox.type = 'checkbox'
-      checkbox.name = 'include'
-      checkbox.value = 'yes'
-      checkbox.checked = true
-      checkbox.setAttribute('aria-label', 'Include address')
-      legend.append(checkbox)
-    })
-  const save = preview.getByRole('button', { name: 'Save address' })
-  const include = preview.getByRole('checkbox', { name: 'Include address' })
-  await save.focus()
-  await page.keyboard.press('Shift+Tab')
+  await page.goto(new URL('/fieldset-legend.html', playgroundUrl).href)
+  const save = page.getByRole('button', { name: 'Save address' })
+  const include = page.getByRole('checkbox', {
+    name: 'Include a billing address',
+  })
+  await expect(
+    page.getByRole('textbox', { name: 'Street address' }),
+  ).toBeDisabled()
+  await expect(page.getByRole('textbox', { name: 'City' })).toBeDisabled()
+  await page.keyboard.press('Tab')
   await expect(include).toBeFocused()
   await page.keyboard.press('Tab')
   await expect(save).toBeFocused()
   await page.keyboard.press('Enter')
-  const result = preview.getByRole('status', { name: 'Submitted entries' })
+  const result = page.getByRole('status', { name: 'Submitted entries' })
   await expect(result).toHaveText('include=yes')
-  await include.uncheck()
-  await save.click()
+  await page.keyboard.press('Shift+Tab')
+  await expect(include).toBeFocused()
+  await page.keyboard.press('Space')
+  await page.keyboard.press('Tab')
+  await page.keyboard.press('Enter')
   await expect(result).toHaveText('No address fields submitted.')
+  await expectNoAxeViolations(page)
 })
 
 test('one legend names the radio question and its selected value submits @cross-browser', async ({
