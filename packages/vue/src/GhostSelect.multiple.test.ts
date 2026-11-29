@@ -4,6 +4,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import GhostSelect from './GhostSelect.vue'
 import GhostSelectContent from './GhostSelectContent.vue'
+import GhostSelectGroup from './GhostSelectGroup.vue'
+import GhostSelectLabel from './GhostSelectLabel.vue'
 import GhostSelectOption from './GhostSelectOption.vue'
 import GhostSelectTrigger from './GhostSelectTrigger.vue'
 import GhostSelectValue from './GhostSelectValue.vue'
@@ -126,6 +128,97 @@ function multiFixture(
 }
 
 describe('GhostSelect multiple', () => {
+  it('honors bare multiple on the headless root and gives the listener its own array', async () => {
+    const received = vi.fn((values: string[]) => values.push('listener-only'))
+    const wrapper = mountAttached(
+      defineComponent({
+        components: {
+          GhostSelect,
+          GhostSelectContent,
+          GhostSelectOption,
+          GhostSelectTrigger,
+        },
+        setup: () => ({ received }),
+        template: `<form>
+        <GhostSelect multiple name="labels" :default-value="['bug']" @update:model-value="received">
+          <GhostSelectTrigger>Labels</GhostSelectTrigger>
+          <GhostSelectContent :portal="false">
+            <GhostSelectOption value="docs">Docs</GhostSelectOption>
+          </GhostSelectContent>
+        </GhostSelect>
+      </form>`,
+      }),
+    )
+    await settle()
+    const form = wrapper.get('form').element
+    expect(formEntries(form, 'labels')).toEqual(['bug'])
+    await wrapper.get('[role="combobox"]').trigger('click')
+    await settle()
+    await wrapper.get('[role="option"]').trigger('click')
+    expect(received).toHaveBeenCalledOnce()
+    expect(formEntries(form, 'labels')).toEqual(['bug', 'docs'])
+    expect(wrapper.get('[role="combobox"]').attributes('aria-expanded')).toBe(
+      'true',
+    )
+  })
+
+  it('recovers focus when the selected group is filtered out and can reopen from either end', async () => {
+    const showGroup = ref(true)
+    const wrapper = mountAttached(
+      defineComponent({
+        components: {
+          GhostSelect,
+          GhostSelectContent,
+          GhostSelectGroup,
+          GhostSelectLabel,
+          GhostSelectOption,
+          GhostSelectTrigger,
+        },
+        setup: () => ({ showGroup }),
+        template: `<form>
+        <GhostSelect :multiple="true" name="labels" :default-value="['a']">
+          <GhostSelectTrigger>Labels</GhostSelectTrigger>
+          <GhostSelectContent :portal="false">
+            <GhostSelectOption value="first">First</GhostSelectOption>
+            <GhostSelectOption value="last">Last</GhostSelectOption>
+            <GhostSelectGroup v-if="showGroup">
+              <GhostSelectLabel>Group</GhostSelectLabel>
+              <GhostSelectOption value="a">A</GhostSelectOption>
+              <GhostSelectOption value="b">B</GhostSelectOption>
+            </GhostSelectGroup>
+          </GhostSelectContent>
+        </GhostSelect>
+      </form>`,
+      }),
+    )
+    await settle()
+    const trigger = wrapper.get('[role="combobox"]').element
+    pressKey(trigger, 'ArrowDown')
+    await settle()
+    expect(document.activeElement).toBe(wrapper.get('[data-value="a"]').element)
+    showGroup.value = false
+    await settle()
+    const last = wrapper.get('[data-value="last"]').element
+    expect(document.activeElement).toBe(last)
+    pressKey(last, 'Escape')
+    await settle()
+    expect(trigger.getAttribute('aria-expanded')).toBe('false')
+    expect(document.activeElement).toBe(trigger)
+    for (const [key, value] of [
+      ['ArrowDown', 'first'],
+      ['ArrowUp', 'last'],
+    ] as const) {
+      pressKey(trigger, key)
+      await settle()
+      const target = wrapper.get(`[data-value="${value}"]`).element
+      expect(document.activeElement).toBe(target)
+      expect(target.getAttribute('aria-selected')).toBe('false')
+      pressKey(target, 'Escape')
+      await settle()
+    }
+    expect(formEntries(wrapper.get('form').element, 'labels')).toEqual(['a'])
+  })
+
   it('toggles on/off by click, Space, and Enter while staying open and keeping focus on the option', async () => {
     const emitted: string[][] = []
     const model = ref<string[]>(['bug'])

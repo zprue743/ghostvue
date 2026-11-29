@@ -38,16 +38,19 @@ const emit = defineEmits<{
   'update:open': [open: boolean]
 }>()
 
-// Read once at setup (S7); reactive changes log GHOST019 inside useGhostSelect.
-const isMultiple = props.multiple
-
 const formInput = useTemplateRef<HTMLInputElement>('formInput')
 const formMirrorElements: (HTMLInputElement | null)[] = []
 const mirrorPrimary = shallowRef<HTMLInputElement | null>(null)
 const triggerElement = shallowRef<HTMLElement | null>(null)
 
+// Vue casts a present Boolean attribute before setup. Only omission needs
+// the scalar default represented by the root's default type argument.
+function rootMode<Mode extends boolean>(flag: Mode | undefined): Mode {
+  return (flag ?? false) as Mode
+}
+
 const selectState = useGhostSelect<Multiple>({
-  multiple: () => props.multiple,
+  multiple: () => rootMode(props.multiple),
   modelValue: () => props.modelValue,
   defaultValue: () => props.defaultValue,
   open: () => props.open,
@@ -65,11 +68,12 @@ const selectState = useGhostSelect<Multiple>({
   onOpenChange: (next) => {
     emit('update:open', next)
   },
-  getFormInput: () => (isMultiple ? mirrorPrimary.value : formInput.value),
-  getFormInputs: () => (isMultiple ? formMirrorElements : [formInput.value]),
+  getFormInputs: () =>
+    formInput.value ? [formInput.value] : formMirrorElements,
 })
 
 const {
+  multiple: isMultiple,
   selectedValues,
   isOpen,
   open: openListbox,
@@ -116,7 +120,7 @@ function setFormMirror(
 }
 
 const primaryFormMirror = computed<HTMLInputElement | null>(() =>
-  isMultiple ? mirrorPrimary.value : formInput.value,
+  isMultiple.value ? mirrorPrimary.value : formInput.value,
 )
 
 useNativeFormReset(

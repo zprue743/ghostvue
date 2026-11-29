@@ -131,6 +131,7 @@ onBeforeUnmount(() => {
   const el = element.value
   const listbox = context.contentElement.value
   if (
+    !context.multiple ||
     !context.isOpen.value ||
     !el ||
     !listbox ||

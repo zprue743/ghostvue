@@ -22,7 +22,16 @@ const multiInferred = useGhostSelect({
   multiple: true,
   defaultValue: Object.freeze(['bug']),
 })
-const multiExplicit = useGhostSelect<true>({ name: 'labels' })
+const multiExplicit = useGhostSelect<true>({ multiple: true, name: 'labels' })
+// @ts-expect-error A type argument cannot activate multiple mode at runtime.
+useGhostSelect<true>({ name: 'labels' })
+// @ts-expect-error The no-options call always creates a scalar select.
+useGhostSelect<true>()
+// @ts-expect-error An absent runtime flag cannot produce an array model.
+useGhostSelect<true>({ multiple: () => undefined })
+// @ts-expect-error An explicit array mode rejects a false runtime flag.
+useGhostSelect<true>({ multiple: false })
+useGhostSelect()
 const multiVal: readonly string[] = multiInferred.selectedValue.value
 multiExplicit.replaceSelection(Object.freeze(['bug', 'docs']))
 

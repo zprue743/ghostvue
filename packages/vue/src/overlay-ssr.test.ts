@@ -272,8 +272,10 @@ describe('overlay primitives in Node SSR (no window or document)', () => {
     expect(openHtml).toContain('aria-expanded="true"')
     expect(openHtml).toContain('role="listbox"')
     expect(openHtml).toContain('visibility:hidden')
-    expect(closedHtml).toMatch(
-      /role="combobox"[^>]*>.*?<span[^>]*data-part="value"[^>]*>(?:<!--.*?-->)*a(?:<!--.*?-->)*<\/span>/,
+    expect(
+      closedHtml.replaceAll('<!--[-->', '').replaceAll('<!--]-->', ''),
+    ).toMatch(
+      /role="combobox"[^>]*>[^<]*<span[^>]*data-part="value"[^>]*>a<\/span>/,
     )
   })
 
@@ -310,8 +312,10 @@ describe('overlay primitives in Node SSR (no window or document)', () => {
     expect(closedHtml).toContain('aria-multiselectable="true"')
     expect(closedHtml).toContain('aria-hidden="true"')
     expect(closedHtml).toContain('hidden')
-    expect(closedHtml).toMatch(
-      /role="combobox"[^>]*>.*?<span[^>]*data-part="value"[^>]*>(?:<!--.*?-->)*bug, docs(?:<!--.*?-->)*<\/span>/,
+    expect(
+      closedHtml.replaceAll('<!--[-->', '').replaceAll('<!--]-->', ''),
+    ).toMatch(
+      /role="combobox"[^>]*>[^<]*<span[^>]*data-part="value"[^>]*>bug, docs<\/span>/,
     )
     expect(closedHtml).toContain('name="labels"')
     expect(closedHtml).toContain('value="bug"')

@@ -38,7 +38,8 @@ export type GhostSelectModelValue<Multiple extends boolean = false> =
 /** Props accepted by {@link GhostSelect}. */
 export interface GhostSelectProps<Multiple extends boolean = false> {
   /** Enables multiple-value selection in `string[]`. Read once at setup. @default false */
-  multiple?: Multiple
+  // The SFC compiler needs the explicit boolean to cast a bare attribute to true.
+  multiple?: Multiple & boolean
   /** Controlled selected value. `undefined` is uncontrolled. */
   modelValue?: GhostSelectValueInput<Multiple> | undefined
   /** Initial value when uncontrolled; restored on native form reset. */
@@ -198,8 +199,7 @@ export interface GhostSelectMessages {
   listSeparator?: string
 }
 
-export interface UseGhostSelectOptions<Multiple extends boolean = false> {
-  multiple?: MaybeRefOrGetter<Multiple | undefined>
+interface GhostSelectStateOptions<Multiple extends boolean> {
   modelValue?: MaybeRefOrGetter<GhostSelectValueInput<Multiple> | undefined>
   defaultValue?: MaybeRefOrGetter<GhostSelectValueInput<Multiple> | undefined>
   open?: MaybeRefOrGetter<boolean | undefined>
@@ -216,3 +216,13 @@ export interface UseGhostSelectOptions<Multiple extends boolean = false> {
   getFormInput?: () => HTMLInputElement | null
   getFormInputs?: () => readonly (HTMLInputElement | null)[]
 }
+
+/** The runtime flag must be present when the return type promises an array. */
+export type UseGhostSelectOptions<Multiple extends boolean = false> =
+  GhostSelectStateOptions<Multiple> &
+    (
+      | { multiple: MaybeRefOrGetter<Multiple> }
+      | (false extends Multiple
+          ? { multiple?: MaybeRefOrGetter<Multiple | undefined> }
+          : never)
+    )

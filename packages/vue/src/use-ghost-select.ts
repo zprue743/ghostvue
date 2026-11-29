@@ -107,7 +107,9 @@ export type UseGhostSelectReturn<Multiple extends boolean = false> =
  * hidden-input props for {@link GhostSelect}.
  */
 export function useGhostSelect<Multiple extends boolean = false>(
-  options?: UseGhostSelectOptions<Multiple>,
+  ...args:
+    | [options: UseGhostSelectOptions<Multiple>]
+    | (false extends Multiple ? [options?: undefined] : never)
 ): UseGhostSelectReturn<Multiple>
 export function useGhostSelect(
   options: UseGhostSelectOptions<boolean> = {},

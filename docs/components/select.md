@@ -166,7 +166,8 @@ headless field wiring is the `select/field` example on the
 
 - `GhostSelectTrigger`, `GhostSelectValue`, `GhostSelectContent`
 - `GhostSelectOption`, `GhostSelectGroup`, `GhostSelectLabel`
-- `useGhostSelect` for advanced composition
+- `useGhostSelect` for advanced composition. Pass `{ multiple: true }` for an
+  array model, including when specifying `useGhostSelect<true>` explicitly.
 
 See the [specification](/specs/select) for keyboard, typeahead, portal, and
 SSR behavior. Keys owned by an active IME composition do not run typeahead or

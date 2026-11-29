@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { ref } from 'vue'
+import { GhostSelect as HeadlessSelect } from '@ghostvue/vue'
 
 import {
   GhostSelect,
@@ -120,7 +121,7 @@ const extMultiDefault = ['bug']
     <div data-testid="select-multi-section" class="select-multi-section">
       <h3 id="select-multi-heading">Multiple selection</h3>
       <form data-testid="select-multi-form" class="select-multi-form">
-        <GhostSelect
+        <HeadlessSelect
           multiple
           name="labels"
           :default-value="multiDefault"
@@ -140,7 +141,7 @@ const extMultiDefault = ['bug']
               Locked
             </GhostSelectOption>
           </GhostSelectContent>
-        </GhostSelect>
+        </HeadlessSelect>
       </form>
 
       <h4 id="select-multi-ext-heading">External form multiple selection</h4>
