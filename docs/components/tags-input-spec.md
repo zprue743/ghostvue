@@ -6,7 +6,9 @@ components:
 packages:
   - '@ghostvue/vue'
   - '@ghostvue/themes'
-specStatus: draft
+specStatus: approved
+approval:
+  evidence: 'Zac approved the GhostTagsInput design at 4bfa587a621d63bd0533f3be6c627675bf884d5f in https://github.com/zprue743/ghostvue/pull/550#issuecomment-7250732253.'
 manifests: []
 sections:
   purpose:
@@ -40,7 +42,7 @@ unresolvedQuestions: []
 
 # Component specification for `GhostTagsInput`
 
-**Status:** Draft for maintainer review in
+**Status:** Approved for
 [#416](https://github.com/zprue743/ghostvue/issues/416).
 
 ## Purpose and user problems
@@ -62,7 +64,7 @@ predefined multi-selection field belongs to [GhostSelect](/specs/select).
 ### Props and configuration
 
 Use one named `GhostTagsInput` export from `@ghostvue/vue`. The themed export in
-`@ghostvue/themes` wraps the same behavior. The example shows the proposed
+`@ghostvue/themes` wraps the same behavior. The example shows the approved
 themed API.
 
 | Prop           | Type                              | Default | Contract                                                                              |
@@ -402,7 +404,7 @@ docs and a consumer-facing Changeset in
 
 ## Open architectural questions
 
-The draft recommends Enter-only commit by default, opt-in comma and semicolon
-splitting, and separate native semantics for draft text and committed form
-values. Maintainer review should confirm those choices, the required/reset
-behavior and the single-Tab-stop removal path before implementation.
+The maintainer approved Enter-only commit by default, opt-in comma and
+semicolon splitting, separate native semantics for draft text and committed
+form values, required and reset behavior, the single-Tab-stop removal path,
+and reactive localization. [Design sign-off](https://github.com/zprue743/ghostvue/pull/550#issuecomment-7250732253)
