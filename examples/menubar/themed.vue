@@ -24,6 +24,7 @@ type LayoutMode = 'comfortable' | 'compact'
 const wordWrap = ref(true)
 const lineNumbers = ref(true)
 const layout = ref<LayoutMode>('comfortable')
+const documentName = ref('release-notes.md')
 const lastAction = ref('Ready')
 
 const statusSummary = computed(() => {
@@ -37,6 +38,19 @@ const statusSummary = computed(() => {
 
 function runAction(label: string): void {
   lastAction.value = label
+}
+
+// File commands change the open document, so the result shows in the editor
+// body as well as in the status line. Focus returns to the File trigger.
+function newDraft(): void {
+  documentName.value = 'Untitled draft.md'
+  runAction('Created new draft')
+}
+
+function duplicateDocument(): void {
+  const source = documentName.value
+  documentName.value = source.replace(/(\.md)?$/, ' copy.md')
+  runAction(`Duplicated ${source}`)
 }
 
 function setLayout(value: string): void {
@@ -57,11 +71,11 @@ function setLayout(value: string): void {
               File
             </GhostMenubarTrigger>
             <GhostMenubarContent aria-label="File" :offset="6">
-              <GhostMenubarItem @select="runAction('Created new draft')">
+              <GhostMenubarItem @select="newDraft">
                 <span class="menubar__indicator" aria-hidden="true" />
                 New draft
               </GhostMenubarItem>
-              <GhostMenubarItem @select="runAction('Duplicated document')">
+              <GhostMenubarItem @select="duplicateDocument">
                 <span class="menubar__indicator" aria-hidden="true" />
                 Duplicate
               </GhostMenubarItem>
@@ -161,7 +175,7 @@ function setLayout(value: string): void {
     </template>
 
     <div class="editor-shell__body">
-      <span class="editor-shell__doc">release-notes.md</span>
+      <span class="editor-shell__doc">{{ documentName }}</span>
       <span class="editor-shell__hint">
         Use ArrowLeft / ArrowRight across menus, ArrowDown to open.
       </span>

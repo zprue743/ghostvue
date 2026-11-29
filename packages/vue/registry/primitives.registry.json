@@ -1361,8 +1361,8 @@
     },
     {
       "id": "tooltip/themed",
-      "title": "Themed",
-      "description": "Elevation-2 tooltip surface that follows the site theme and mode.",
+      "title": "Dashboard action tips",
+      "description": "Deploy actions and a metric help button whose tooltips open on hover or keyboard focus, share provider timing, and hide on Escape.",
       "layer": "themed"
     },
     {

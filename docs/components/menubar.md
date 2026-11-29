@@ -5,15 +5,27 @@
 `role="menubar"` with one tab stop, roving focus among top-level `menuitem`
 triggers, and action menus that can contain nested commands.
 
-Import parts from `@ghostvue/vue` for headless use, or from `@ghostvue/themes`
-for default elevation and item styling.
+Import the parts from `@ghostvue/themes` for default elevation and item
+styling. To style the bar and menus yourself, see
+[Advanced: headless composition](#advanced-headless-composition).
+
+## Run editor commands {#editor-commands}
 
 <GhostExample id="menubar/themed" />
 
-The editor toolbar composes `GhostMenubarTrigger` with `:as="GhostButton"` and
-keeps a single `Tab` stop across **File**, **Edit**, and **View**. Themed
-content sets `data-themed` on portaled panels so `.ghost-menubar-content` picks
-up elevation-3 tokens and item hover/focus styles in light and dark mode.
+Every part in this example comes from `@ghostvue/themes`. The editor toolbar
+composes `GhostMenubarTrigger` with `:as="GhostButton"` and keeps a single
+`Tab` stop across **File**, **Edit**, and **View**. Press `Tab` to reach
+**File**, then `ArrowDown`, `Enter`, or `Space` to open it with focus on
+**New draft**. Press `Enter` to run it: the document name changes to
+**Untitled draft.md**, the `role="status"` footer records the command, and
+focus returns to **File**. **Duplicate** names a copy of the open document in
+the same way. Checkbox and radio items under **View** toggle without leaving
+the menu. Themed content sets `data-themed` on portaled panels so
+`.ghost-menubar-content` picks up elevation-3 tokens and item hover and focus
+styles in light and dark mode.
+
+### Nested commands
 
 Open **File → Export → Text formats → Markdown** to export the document.
 The forward arrow on **Export** opens its child. The same arrow on **PDF**
@@ -22,7 +34,13 @@ child, or switches to the previous top-level menu from root content. Forward
 is Right in LTR and Left in RTL. Escape returns one level at a time, and Tab
 or Shift+Tab leaves the entire menubar from any depth.
 
-## Basic use
+## Advanced: headless composition
+
+Teams that bring their own design system can import the same parts from
+`@ghostvue/vue`. They keep the menubar behavior and paint nothing, so the
+example brings its own consumer CSS for the bar, panels, and item states.
+
+### Basic use
 
 <GhostExample id="menubar/basic" />
 
