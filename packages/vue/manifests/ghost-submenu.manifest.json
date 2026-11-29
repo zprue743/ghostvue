@@ -1,0 +1,59 @@
+{
+  "schemaVersion": "1.0.0",
+  "source": "generated",
+  "name": "GhostSubmenu",
+  "package": "@ghostvue/vue",
+  "status": "experimental",
+  "description": "Renderless child menu for DropdownMenu, ContextMenu, or Menubar. Only one sibling branch is visible at a time.",
+  "props": [
+    {
+      "name": "defaultOpen",
+      "type": "boolean",
+      "default": false,
+      "required": false,
+      "description": "Initially opens the child in uncontrolled mode.",
+      "deprecated": false
+    },
+    {
+      "name": "open",
+      "type": "boolean",
+      "required": false,
+      "description": "Controlled request for the child to open.",
+      "deprecated": false
+    }
+  ],
+  "models": [
+    {
+      "prop": "open",
+      "event": "update:open",
+      "type": "boolean",
+      "description": "v-model binding for `open`."
+    }
+  ],
+  "events": [],
+  "slots": [
+    {
+      "name": "default",
+      "props": [],
+      "description": "Primary content."
+    }
+  ],
+  "exposed": [],
+  "styling": {
+    "parts": [],
+    "states": [],
+    "cssProperties": []
+  },
+  "accessibility": {
+    "role": "generic",
+    "apgPattern": "https://www.w3.org/WAI/ARIA/apg/",
+    "keyboard": {},
+    "requiredAriaAttributes": []
+  },
+  "examples": [],
+  "spec": {
+    "path": "docs/components/submenu-spec.md",
+    "status": "approved",
+    "evidence": "Maintainer design approval on 2026-11-28: https://github.com/zprue743/ghostvue/pull/511#issuecomment-7242865701"
+  }
+}

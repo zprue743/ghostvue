@@ -20,6 +20,19 @@ export const toolAdapters = [
     ].join('\n'),
   },
   {
+    path: '.claude/skills/ghostvue-scope-work/SKILL.md',
+    canonicalTargets: ['.agents/skills/ghostvue-scope-work/SKILL.md'],
+    content: [
+      '---',
+      'name: ghostvue-scope-work',
+      'description: Scope, decompose, or draft GhostVue work into the smallest set of independently reviewable issues, with existing coverage, dependencies, and open decisions. Files issues only after approval.',
+      '---',
+      '',
+      'Read and follow the [shared work-scoping workflow](../../../.agents/skills/ghostvue-scope-work/SKILL.md).',
+      '',
+    ].join('\n'),
+  },
+  {
     path: 'CLAUDE.md',
     canonicalTargets: ['AGENTS.md'],
     content: [
@@ -156,7 +169,7 @@ export const toolAdapters = [
       '',
       'Follow `docs/agents/TESTING_RULES.md`. Test public behavior, add regression cases,',
       'use Playwright for browser behavior, and treat axe as a supplement to explicit',
-      'accessibility reasoning. Run the relevant focused checks and `pnpm verify`.',
+      'accessibility reasoning. Use the focused local checks described in that guide.',
       '',
       '',
     ].join('\n'),

@@ -2,8 +2,12 @@ import type { MarkdownRenderer } from 'vitepress'
 
 import { mapOutsideFences } from './markdown-fences'
 
-/** Self-closing live tag that authors (and generated references) write. */
-const EXAMPLE_TAG = /<GhostExample\s+id=["']([^"']+)["']\s*\/>/g
+/**
+ * Self-closing live tag that authors (and generated references) write.
+ * Exported for `pnpm examples:inventory`, which must count embeds exactly as
+ * this rewrite sees them.
+ */
+export const EXAMPLE_TAG = /<GhostExample\s+id=["']([^"']+)["']\s*\/>/g
 
 /** Path-derived example id (`button/icon-only`). */
 export const EXAMPLE_ID = /^[a-z][a-z0-9-]+\/[a-z][a-z0-9-]+$/
@@ -14,6 +18,14 @@ export const EXAMPLE_ID = /^[a-z][a-z0-9-]+\/[a-z][a-z0-9-]+$/
  */
 export const EXAMPLE_SOURCE_BLOCK =
   /<GhostExample\s+id=["']([^"']+)["']\s*>[\s\S]*?<\/GhostExample>/g
+
+/**
+ * Open tag of an expanded host, wherever it sits. The slot may hold a fenced
+ * block instead of a `<<<` snippet, which splits the host across fence chunks,
+ * so `pnpm examples:inventory` counts hosts by their open tag rather than by
+ * {@link EXAMPLE_SOURCE_BLOCK}.
+ */
+export const EXAMPLE_HOST_OPEN_TAG = /<GhostExample\s+id=["']([^"']+)["']\s*>/g
 
 /**
  * `@/` in VitePress snippets is `srcDir` (`docs/`). One `..` reaches the

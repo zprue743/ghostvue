@@ -7,19 +7,24 @@ import {
 
 const [mode, ...extraArgs] = process.argv.slice(2)
 
-if (mode !== 'integration-heavy' && mode !== 'unit-exclude') {
+if (
+  mode !== 'integration-heavy' &&
+  mode !== 'unit-exclude' &&
+  mode !== 'build-exclude'
+) {
   throw new Error(
-    'Usage: node scripts/run-vitest-ci.mjs <integration-heavy|unit-exclude> [...vitestArgs]',
+    'Usage: node scripts/run-vitest-ci.mjs <integration-heavy|unit-exclude|build-exclude> [...vitestArgs]',
   )
 }
 
+const excludedFiles =
+  mode === 'unit-exclude'
+    ? [...heavyIntegrationTestFiles, ...ciBuildCoveredIntegrationTestFiles]
+    : ciBuildCoveredIntegrationTestFiles
 const selectionArgs =
   mode === 'integration-heavy'
     ? heavyIntegrationTestFiles
-    : [
-        ...heavyIntegrationTestFiles,
-        ...ciBuildCoveredIntegrationTestFiles,
-      ].flatMap((file) => ['--exclude', file])
+    : excludedFiles.flatMap((file) => ['--exclude', file])
 
 try {
   execPackageManagerSync(

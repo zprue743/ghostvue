@@ -7,6 +7,7 @@ import GhostCollapsibleContent from '../../packages/vue/src/GhostCollapsibleCont
 import GhostCollapsibleTrigger from '../../packages/vue/src/GhostCollapsibleTrigger.vue'
 import GhostContextMenu from '../../packages/vue/src/GhostContextMenu.vue'
 import GhostContextMenuContent from '../../packages/vue/src/GhostContextMenuContent.vue'
+import GhostContextMenuItem from '../../packages/vue/src/GhostContextMenuItem.vue'
 import GhostContextMenuTrigger from '../../packages/vue/src/GhostContextMenuTrigger.vue'
 import GhostDrawer from '../../packages/vue/src/GhostDrawer.vue'
 import GhostDrawerContent from '../../packages/vue/src/GhostDrawerContent.vue'
@@ -22,6 +23,9 @@ import GhostMenubarContent from '../../packages/vue/src/GhostMenubarContent.vue'
 import GhostMenubarItem from '../../packages/vue/src/GhostMenubarItem.vue'
 import GhostMenubarMenu from '../../packages/vue/src/GhostMenubarMenu.vue'
 import GhostMenubarTrigger from '../../packages/vue/src/GhostMenubarTrigger.vue'
+import GhostSubmenu from '../../packages/vue/src/GhostSubmenu.vue'
+import GhostSubmenuContent from '../../packages/vue/src/GhostSubmenuContent.vue'
+import GhostSubmenuTrigger from '../../packages/vue/src/GhostSubmenuTrigger.vue'
 import GhostInlineAlert from '../../packages/vue/src/GhostInlineAlert.vue'
 import { CalendarDate } from '../../packages/vue/src/calendar-public-date'
 import GhostCalendar from '../../packages/vue/src/GhostCalendar.vue'
@@ -114,6 +118,48 @@ describe('SSR hydration harness', () => {
       },
     })
   })
+
+  it.each(['ContextMenu', 'Menubar'] as const)(
+    'hydrates an open %s child with stable trigger and menu IDs',
+    async (host) => {
+      const child = () =>
+        h(GhostSubmenu, { defaultOpen: true }, () => [
+          h(GhostSubmenuTrigger, null, () => 'Export'),
+          h(GhostSubmenuContent, null, () =>
+            host === 'Menubar'
+              ? h(GhostMenubarItem, null, () => 'PDF')
+              : h(GhostContextMenuItem, null, () => 'PDF'),
+          ),
+        ])
+      const fixture = defineComponent(
+        () => () =>
+          host === 'Menubar'
+            ? h(GhostMenubar, null, () =>
+                h(GhostMenubarMenu, { defaultOpen: true }, () => [
+                  h(GhostMenubarTrigger, null, () => 'File'),
+                  h(GhostMenubarContent, { portal: false }, child),
+                ]),
+              )
+            : h(GhostContextMenu, { defaultOpen: true }, () => [
+                h(GhostContextMenuTrigger, null, () => 'File'),
+                h(GhostContextMenuContent, { portal: false }, child),
+              ]),
+      )
+      await expectSsrHydration(fixture, {
+        assertServerHtml(html) {
+          const dom = new DOMParser().parseFromString(html, 'text/html')
+          const trigger = dom.querySelector(
+            '[aria-expanded="true"][data-part="sub-trigger"]',
+          )
+          const menu = dom.getElementById(
+            trigger?.getAttribute('aria-controls') ?? '',
+          )
+          expect(menu?.getAttribute('aria-labelledby')).toBe(trigger?.id)
+          expect(menu?.textContent).toBe('PDF')
+        },
+      })
+    },
+  )
 
   it('hydrates closed GhostMenubar without mismatch', async () => {
     const ClosedMenubar = defineComponent({

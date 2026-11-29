@@ -10,7 +10,6 @@ import {
   watch,
 } from 'vue'
 
-import { isFocusable } from './get-tabbable-elements'
 import {
   ghostMenubarContextKey,
   ghostMenubarMenuContextKey,
@@ -25,13 +24,13 @@ import {
 } from './ghost-menubar'
 import type { GhostPortalTarget } from './ghost-portal'
 import GhostPortal from './GhostPortal.vue'
-import { useDismissableLayer } from './use-dismissable-layer'
+import { isImeComposing } from './is-ime-composing'
 import { useFloating } from './use-floating'
 import { useFocusScope } from './use-focus-scope'
+import { useGhostMenuRoot } from './use-ghost-menu-root'
 import {
   focusFirstMenuItem,
   focusLastMenuItem,
-  useGhostMenuCollection,
 } from './use-ghost-menu-collection'
 
 defineOptions({
@@ -115,60 +114,11 @@ const floating = useFloating(
   },
 )
 
-const shouldRestoreFocus = shallowRef(true)
-
-watch(
-  () => context.isOpen.value,
-  (open) => {
-    if (open) {
-      shouldRestoreFocus.value = true
-    }
-  },
-  { immediate: true },
+const { level, shouldRestoreFocus } = useGhostMenuRoot(
+  context,
+  contentElement,
+  menubar.openAdjacentMenu,
 )
-
-function hasFocusableAncestor(target: EventTarget | null): boolean {
-  let current: Element | null =
-    target instanceof Element
-      ? target
-      : target instanceof Node
-        ? target.parentElement
-        : null
-  while (
-    current &&
-    current !== document.body &&
-    current !== document.documentElement
-  ) {
-    if (current instanceof HTMLElement && isFocusable(current)) {
-      return true
-    }
-    current = current.parentElement
-  }
-  return false
-}
-
-useDismissableLayer(contentElement, {
-  ignore: () => context.triggerElement.value,
-  onDismiss: (reason, event) => {
-    const skipRestore =
-      reason === 'outside-pointer' && hasFocusableAncestor(event.target)
-    shouldRestoreFocus.value = !skipRestore
-    const restoreTrigger = shouldRestoreFocus.value
-    context.close()
-    if (restoreTrigger) {
-      void nextTick(() => {
-        context.triggerElement.value?.focus({ preventScroll: true })
-      })
-    }
-    if (skipRestore) {
-      void nextTick(() => {
-        if (context.isOpen.value) {
-          shouldRestoreFocus.value = true
-        }
-      })
-    }
-  },
-})
 
 const isPositioned = computed(
   () => !context.triggerRegistered.value || floating.isPositioned.value,
@@ -216,41 +166,18 @@ useFocusScope(focusTarget, {
   restoreFocus: shouldRestoreFocus,
 })
 
-useGhostMenuCollection(contentElement, {
-  onClose: (reason) => {
-    if (reason === 'tab') {
-      return
-    }
-    context.close()
-  },
-})
-
 function handleKeydown(event: KeyboardEvent): void {
-  if (event.key === 'Tab') {
-    event.preventDefault()
-    if (!context.isOpen.value) {
-      return
-    }
-    shouldRestoreFocus.value = false
-    const focused =
-      document.activeElement instanceof HTMLElement
-        ? document.activeElement
-        : null
-    context.close()
-    void nextTick(() => {
-      menubar.focusNextTabStopAfterMenubar(focused)
-    })
+  // Child triggers handle forward first, and inline child surfaces own their arrows.
+  if (
+    event.defaultPrevented ||
+    isImeComposing(event) ||
+    (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') ||
+    !(event.target instanceof Element) ||
+    event.target.closest('[data-ghost-menu-level]') !== contentElement.value
+  )
     return
-  }
-  if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') {
-    return
-  }
-  const trigger = context.triggerElement.value
-  if (!trigger) {
-    return
-  }
   event.preventDefault()
-  menubar.openAdjacentMenu(trigger, event.key)
+  level.root.adjacent?.(event.key)
 }
 
 const contentAttrs = computed(() => {
@@ -273,6 +200,7 @@ const contentAttrs = computed(() => {
     role: attrs['role'] ?? 'menu',
     tabindex: attrs['tabindex'] ?? -1,
     'data-part': 'content',
+    'data-ghost-menu-level': '',
     'data-state': context.isOpen.value ? 'open' : 'closed',
   }
 })
@@ -309,7 +237,7 @@ defineExpose<GhostMenubarContentExposed>({
       :class="['ghost-menubar-content', attrs.class]"
       :style="contentStyle"
       v-bind="contentAttrs"
-      @keydown.capture="handleKeydown"
+      @keydown="handleKeydown"
     >
       <slot />
     </component>

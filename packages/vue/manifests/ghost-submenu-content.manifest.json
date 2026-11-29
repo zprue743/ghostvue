@@ -1,0 +1,168 @@
+{
+  "schemaVersion": "1.1.0",
+  "source": "generated",
+  "name": "GhostSubmenuContent",
+  "package": "@ghostvue/vue",
+  "status": "experimental",
+  "description": "Floating child menu with local roving focus and optional portaling.",
+  "props": [
+    {
+      "name": "portal",
+      "type": "boolean",
+      "default": false,
+      "required": false,
+      "description": "Renders the child via a Vue teleport.",
+      "deprecated": false
+    },
+    {
+      "name": "portalTo",
+      "type": "GhostPortalTarget",
+      "default": "body",
+      "required": false,
+      "description": "Destination for a portaled child menu.",
+      "deprecated": false
+    }
+  ],
+  "models": [],
+  "events": [],
+  "slots": [
+    {
+      "name": "default",
+      "props": [],
+      "description": "Primary content."
+    }
+  ],
+  "exposed": [],
+  "styling": {
+    "parts": [
+      {
+        "name": "sub-content",
+        "description": "Floating child menu surface."
+      }
+    ],
+    "states": [],
+    "cssProperties": []
+  },
+  "accessibility": {
+    "role": "menu",
+    "apgPattern": "https://www.w3.org/WAI/ARIA/apg/patterns/menubar/",
+    "keyboard": {
+      "ArrowDown": "Moves to the next enabled item.",
+      "ArrowUp": "Moves to the previous enabled item.",
+      "Home": "Focuses the first enabled item.",
+      "End": "Focuses the last enabled item.",
+      "ArrowLeft": "Closes the child in LTR. On a Menubar leaf in RTL, opens the next top-level menu.",
+      "ArrowRight": "Closes the child in RTL. On a Menubar leaf in LTR, opens the next top-level menu.",
+      "Escape": "Closes this level and returns focus to its trigger.",
+      "Tab": "Closes the branch and moves to the next host-relative stop.",
+      "Shift+Tab": "Closes the branch and moves to the previous host-relative stop."
+    },
+    "requiredAriaAttributes": [
+      "aria-labelledby"
+    ],
+    "verification": {
+      "automatedKeyboard": {
+        "status": "passed",
+        "keys": {
+          "ArrowDown": [
+            {
+              "spec": "tests/e2e/ghost-menubar.spec.ts",
+              "title": "nested menubar switches top-level menus and tabs out of a portaled grandchild in ltr @cross-browser",
+              "package": "@ghostvue/themes"
+            }
+          ],
+          "ArrowUp": [
+            {
+              "spec": "tests/e2e/ghost-menubar.spec.ts",
+              "title": "nested menubar switches top-level menus and tabs out of a portaled grandchild in ltr @cross-browser",
+              "package": "@ghostvue/themes"
+            }
+          ],
+          "Home": [
+            {
+              "spec": "tests/e2e/ghost-menubar.spec.ts",
+              "title": "nested menubar switches top-level menus and tabs out of a portaled grandchild in ltr @cross-browser",
+              "package": "@ghostvue/themes"
+            }
+          ],
+          "End": [
+            {
+              "spec": "tests/e2e/context-menu.spec.ts",
+              "title": "nested context menu restores the invoking row and navigates locally in ltr @cross-browser",
+              "package": "@ghostvue/themes"
+            }
+          ],
+          "ArrowLeft": [
+            {
+              "spec": "tests/e2e/context-menu.spec.ts",
+              "title": "nested context menu restores the invoking row and navigates locally in ltr @cross-browser",
+              "package": "@ghostvue/themes"
+            },
+            {
+              "spec": "tests/e2e/ghost-menubar.spec.ts",
+              "title": "nested menubar switches top-level menus and tabs out of a portaled grandchild in rtl @cross-browser",
+              "package": "@ghostvue/themes"
+            }
+          ],
+          "ArrowRight": [
+            {
+              "spec": "tests/e2e/context-menu.spec.ts",
+              "title": "nested context menu restores the invoking row and navigates locally in rtl @cross-browser",
+              "package": "@ghostvue/themes"
+            },
+            {
+              "spec": "tests/e2e/ghost-menubar.spec.ts",
+              "title": "nested menubar switches top-level menus and tabs out of a portaled grandchild in ltr @cross-browser",
+              "package": "@ghostvue/themes"
+            }
+          ],
+          "Escape": [
+            {
+              "spec": "tests/e2e/context-menu.spec.ts",
+              "title": "nested context menu restores the invoking row and navigates locally in ltr @cross-browser",
+              "package": "@ghostvue/themes"
+            }
+          ],
+          "Tab": [
+            {
+              "spec": "tests/e2e/context-menu.spec.ts",
+              "title": "nested context menu restores the invoking row and navigates locally in ltr @cross-browser",
+              "package": "@ghostvue/themes"
+            },
+            {
+              "spec": "tests/e2e/ghost-menubar.spec.ts",
+              "title": "nested menubar switches top-level menus and tabs out of a portaled grandchild in ltr @cross-browser",
+              "package": "@ghostvue/themes"
+            }
+          ],
+          "Shift+Tab": [
+            {
+              "spec": "tests/e2e/context-menu.spec.ts",
+              "title": "nested context menu restores the invoking row and navigates locally in ltr @cross-browser",
+              "package": "@ghostvue/themes"
+            },
+            {
+              "spec": "tests/e2e/ghost-menubar.spec.ts",
+              "title": "nested menubar switches top-level menus and tabs out of a portaled grandchild in ltr @cross-browser",
+              "package": "@ghostvue/themes"
+            }
+          ]
+        }
+      },
+      "manual": {
+        "status": "not-reviewed",
+        "evidence": []
+      },
+      "assistiveTechnology": {
+        "status": "not-reviewed",
+        "evidence": []
+      }
+    }
+  },
+  "examples": [],
+  "spec": {
+    "path": "docs/components/submenu-spec.md",
+    "status": "approved",
+    "evidence": "Maintainer design approval on 2026-11-28: https://github.com/zprue743/ghostvue/pull/511#issuecomment-7242865701"
+  }
+}

@@ -1,6 +1,8 @@
+import { availableParallelism } from 'node:os'
 import { fileURLToPath } from 'node:url'
 
 import vue from '@vitejs/plugin-vue'
+import { normalizePath } from 'vite'
 import { configDefaults, defineConfig } from 'vitest/config'
 
 import {
@@ -12,9 +14,24 @@ const deferCoverageThresholds = Boolean(
   process.env.VITEST_DEFER_COVERAGE_THRESHOLDS,
 )
 
+// Each fork has its own heap. Leave capacity for overlapping local runs.
+const localMaxWorkers = Math.max(
+  1,
+  Math.min(8, Math.floor(availableParallelism() / 2)),
+)
+
 export default defineConfig({
   // SFC tests need the same Vue compiler the package build uses.
   plugins: [vue()],
+  server: {
+    watch: {
+      // Reports can contain entire workspace copies and large generated outputs.
+      ignored: ['./reports', './coverage', './playwright-report'].map(
+        (directory) =>
+          normalizePath(fileURLToPath(new URL(directory, import.meta.url))),
+      ),
+    },
+  },
   resolve: {
     // Package exports point at dist, which `pnpm test` does not build.
     alias: [
@@ -35,6 +52,7 @@ export default defineConfig({
     ],
   },
   test: {
+    ...(process.env.CI ? {} : { maxWorkers: localMaxWorkers }),
     environment: 'jsdom',
     include: ['packages/**/*.test.ts', 'tests/integration/**/*.test.{ts,mjs}'],
     exclude: [...configDefaults.exclude, '**/fixtures/**'],

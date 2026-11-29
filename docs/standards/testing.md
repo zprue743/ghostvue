@@ -94,15 +94,28 @@ asserting exact implementation markup unless that markup is itself a semantic
 contract. Keep fixtures narrow. Bug fixes require regression tests whenever
 practical.
 
-Run `pnpm test` for focused unit/integration checks, `pnpm test:coverage` (also
-run by `pnpm verify`) to enforce the 80% global and per-package (`packages/*/src/**`)
-line-coverage gates, `pnpm --filter @ghostvue/vue typecheck` to rerun only the
-Vue consumer type fixtures, and `pnpm test:e2e` for browser checks.
-The normal `pnpm verify` gate excludes browser tests to keep routine local and CI
-feedback fast; CI runs the `browser` job inside the pinned Playwright container
-image (`mcr.microsoft.com/playwright:<version>-noble`, matching
+Run `pnpm test` for focused unit/integration checks and `pnpm test:coverage`
+for standalone coverage. Coverage enforces the 80% global and per-package
+(`packages/*/src/**`) line gates. In `pnpm verify`, the coverage pass keeps the
+heavy integration tests and reuses CI's build-covered exclusions. The packed
+smoke checks run in `verify:build`. Use `pnpm --filter @ghostvue/vue typecheck`
+for Vue consumer type fixtures and `pnpm test:e2e` for browser checks.
+Follow the [local checks policy](../agents/TESTING_RULES.md#local-checks-and-ci)
+when preparing a pull request. CI runs the `browser` job inside the pinned
+Playwright container image (`mcr.microsoft.com/playwright:<version>-noble`, matching
 `@playwright/test` in `package.json`) with its bundled browsers and
 `--update-snapshots=none` so missing or drifted baselines always fail.
+
+### Local Vitest runs
+
+Local runs and watch sessions use half the available logical CPUs, rounded down
+to between one and eight workers. Each test file runs in an isolated fork.
+Watch mode skips the workspace's `reports/`, `coverage/`, and `playwright-report/`
+output directories.
+
+Pass `--maxWorkers=2` to `pnpm test` or `pnpm test:watch` to lower the limit for a
+run. Set `VITEST_MAX_WORKERS` to apply a worker limit to commands that invoke
+Vitest indirectly, such as `pnpm verify`.
 
 ### Keyboard evidence in manifests
 
@@ -278,6 +291,46 @@ Use the [showcase criteria](../contributing/examples.md#review-a-showcase)
 to record the review decision. A passing screenshot comparison establishes
 repeatability. The reviewer still checks design intent and accessibility in
 the rendered example.
+
+#### Example preview evidence
+
+The pull request template has an optional **Preview evidence** block for
+changes to a docs page, example, or showcase. Use it to name exactly what you
+reviewed. Skip it for unrelated changes. It does not require new screenshot
+tooling or a full matrix. List the states you actually checked, and leave
+baseline captures to the [Linux baseline process](#visual-regression).
+
+The example below shows the format, using the Dialog hero. The _Observed_
+line records what the author judged by eye, such as design intent; here it is
+illustrative, so write your own from the states you actually reviewed. The
+_Asserted_ line names what a test checks on every run, and the _Result_ line
+comes from a real replay of the focused command:
+
+```md
+- Page: `/components/dialog` (first example on the page)
+- Example: `dialog/edit-profile` (`examples/dialog/edit-profile.vue`)
+- Hosts: docs page, and standalone `/examples.html?id=dialog/edit-profile`
+- Appearance and width: light and dark at 390px and 1280px
+- Key interaction: Enter opens the dialog with focus in Full name, Tab
+  wraps inside it, and Escape discards edits and returns focus to Edit profile
+- Observed: in both hosts, the profile card, field labels, and Save and
+  Cancel actions read clearly in light and dark, and the open dialog fits
+  the 390px width without clipped labels.
+- Asserted: `tests/e2e/docs-dialog-showcase.spec.ts` checks the focus trap,
+  Escape discard, focus return, save validation, short-screen scrolling, RTL
+  centering, portaled surface tokens, and axe with the dialog open and closed.
+  `docs-showcase-visual.spec.ts` compares `dialog-hero-*` Linux baselines.
+- Focused command: `pnpm docs:build`, then
+  `pnpm exec playwright test tests/e2e/docs-dialog-showcase.spec.ts --project=chromium-e2e`
+- Result: 7 passed (pinned `mcr.microsoft.com/playwright:v1.65.1-noble` image)
+- Rubric: [showcase criteria](../contributing/examples.md#review-a-showcase);
+  no baselines changed
+```
+
+Record observations only for the states you checked. A test name does not
+count as a manual check, and a manual check does not replace a failing or
+missing test. If the change updates baselines, cite the
+`pnpm test:visual:docker` run or the `update-baselines` workflow commit.
 
 ### Regenerating baselines in CI
 

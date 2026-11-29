@@ -18,12 +18,12 @@ an approved specification based on the [component template](./docs/components/sp
 
 ```bash
 pnpm install
-pnpm verify
 ```
 
-Run the relevant Playwright specs when behavior is visible in a browser. In
-your pull request, describe the change, link the issue, and report the validation
-results and any public API or accessibility impact.
+Follow the
+[local checks and CI policy](./docs/agents/TESTING_RULES.md#local-checks-and-ci)
+for your diff. In your pull request, describe the change, link the issue, and
+report the validation results and any public API or accessibility impact.
 
 Contributors are responsible for ensuring they have the right to submit their
 work. Do not contribute proprietary employer code, confidential material,

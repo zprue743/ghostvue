@@ -1,8 +1,11 @@
 # GhostScrollArea
 
 `GhostScrollArea` is a bounded native overflow container. Import it from
-`@ghostvue/vue` for headless use, or from `@ghostvue/themes` for scrollbar
-containment and token-colored native scrollbars.
+`@ghostvue/themes` for scrollbar containment and token-colored native
+scrollbars. The themed wrapper adds styling only: overflow measurement,
+focus, and naming come from the headless component in `@ghostvue/vue`. To
+style the region yourself or bind the contract to your own element, see
+[Advanced: headless composition](#advanced-headless-composition).
 
 ## Workspace activity feed
 
@@ -13,13 +16,46 @@ scrolling through deterministic activity entries. Because there are no
 focusable controls inside, `label` names the region (`role="region"` +
 `aria-label`) so keyboard users can focus and scroll it.
 
-## Vertical region
+## Horizontal strip
 
-<GhostExample id="scroll-area/basic" />
+<GhostExample id="scroll-area/horizontal" />
 
-Set a block-size constraint on the root (`style`, `class`, or layout parent). The
-component applies native `overflow-y: auto` by default and exposes
-`data-overflow` when content exceeds the box.
+Set `orientation="horizontal"` when a row of items is wider than its card. Each
+environment tile is at most 85% of the region's width, so a phone shows one
+whole tile with the next one peeking in, and the rest scroll on the inline axis
+inside the region. The page itself never scrolls sideways. Tab to the
+**Deployment environments** region, then press the left and right arrow keys to
+scroll to the last tile. Use `orientation="both"` for content that is wide and
+tall, such as a table preview.
+
+## Size the region {#themed-use}
+
+<GhostExample id="scroll-area/themed" />
+
+The component never picks a size. Set a block-size constraint for vertical
+overflow, or an inline-size constraint for horizontal overflow, on the root
+(`style`, `class`) or through the layout parent. The root applies native
+`overflow-y: auto` by default and exposes `data-overflow` when content exceeds
+the box. The themed wrapper adds `data-themed`, `overscroll-behavior: contain`,
+and `scrollbar-color` where the engine supports it.
+
+## When native scrolling is enough
+
+`GhostScrollArea` is native scrolling with the bookkeeping done for you. It
+measures overflow and makes the root a named tab stop only while content
+overflows and nothing inside can take focus. A plain element with
+`overflow: auto` is enough when:
+
+- **The content has its own controls.** Links, buttons, and fields inside the
+  box are reachable with `Tab`, and the browser scrolls each one into view when
+  it gains focus. `GhostScrollArea` also leaves its root out of the tab order
+  in this case.
+- **Nothing is clipped.** Content that can grow with the page, or wrap to the
+  available width, does not need a scroll region at all. Prefer wrapping to
+  sideways scrolling for text.
+
+Reach for `GhostScrollArea` when the overflow depends on data or viewport size
+and the content is static text or media, as in the examples above.
 
 ## API
 
@@ -61,24 +97,41 @@ custom pattern. When buttons, links, or
 fields live inside, the root stays out of the tab order and keyboard users scroll
 via those controls or pointer.
 
-## Horizontal strip
+## Accessibility
 
-Bounded horizontal overflow matches wide table preview regions:
+A focused native overflow root scrolls with platform keys (arrows, Page Up/Down,
+Home/End, Space). The component does not install key handlers. RTL layouts
+inherit native horizontal scroll direction from `dir` on the root or document.
 
-<GhostExample id="scroll-area/horizontal" />
+The root has no focus style of its own. Keyboard focus shows the browser's
+`:focus-visible` outline (or your app's) around the whole region, so keep
+ancestors from clipping the root's outer edge.
 
-## Composable path
+SSR renders `data-overflow="none"` and omits `tabindex` until the client
+measures layout.
+
+## Advanced: headless composition {#advanced-headless-composition}
+
+The headless component from `@ghostvue/vue` renders the same root with no
+styles. Use it with your own scrollbar and spacing rules, or use
+`useGhostScrollArea` to apply the contract to an element you already render.
+
+### Headless region {#vertical-region}
+
+<GhostExample id="scroll-area/basic" />
+
+The example sets `max-block-size` inline. Everything else, including the native
+scrollbar, comes from the browser.
+
+### Composable path
 
 <GhostExample id="scroll-area/composable" />
 
-## Themed use
+`useGhostScrollArea(options, element)` returns `rootProps` to bind on your own
+host element. The returned props carry the same `role`, `aria-label`,
+`tabindex`, and `data-*` attributes as `GhostScrollArea`.
 
-<GhostExample id="scroll-area/themed" />
-
-The themed wrapper adds `data-themed` and loads instance styles. Sizing still
-comes from your layout.
-
-## Styling hooks
+### Styling hooks
 
 The scroll root uses class `ghost-scroll-area`, `data-part="root"`,
 `data-orientation`, `data-type` (`auto` or `scroll`), and runtime
@@ -90,12 +143,3 @@ affordances without replacing native scrollbars:
   max-block-size: var(--panel-scroll-max, 16rem);
 }
 ```
-
-## Accessibility
-
-A focused native overflow root scrolls with platform keys (arrows, Page Up/Down,
-Home/End, Space). The component does not install key handlers. RTL layouts
-inherit native horizontal scroll direction from `dir` on the root or document.
-
-SSR renders `data-overflow="none"` and omits `tabindex` until the client
-measures layout.

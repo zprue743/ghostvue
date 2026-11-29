@@ -4,8 +4,8 @@ import { expect, test, type Locator, type Page } from '@playwright/test'
 import { startStaticServer } from './static-server'
 
 /*
- * The Dropdown Menu page leads with the `dropdown-menu/record-actions`
- * showcase. These checks cover what a screenshot cannot prove on its own:
+ * The Dropdown Menu page retains the `dropdown-menu/record-actions`
+ * showcase beside the nested actions example. These checks cover what a screenshot cannot prove on its own:
  * every documented key with real focus, action outcomes and where focus lands
  * afterwards, the destructive item's distinct color, panel placement near
  * viewport edges (LTR and RTL), themed body-portal surfaces in light and dark,
@@ -60,16 +60,14 @@ async function openMenu(
 }
 
 test.describe('docs Dropdown Menu record actions showcase', () => {
-  test('leads the page and passes axe closed and open in light and dark', async ({
-    page,
-  }) => {
+  test('passes axe closed and open in light and dark', async ({ page }) => {
     const docs = await startStaticServer('apps/docs/.vitepress/dist')
     try {
       for (const mode of modes) {
         const frame = await openPage(page, docs.url, mode)
         await expect(
           page.locator('.vp-doc [data-example-id]').first(),
-        ).toHaveAttribute('data-example-id', id)
+        ).toHaveAttribute('data-example-id', 'dropdown-menu/nested-export')
         await expect(frame).toHaveAttribute('data-example-layer', 'themed')
         const closed = await new AxeBuilder({ page })
           .include(`[data-example-id="${id}"]`)
@@ -426,4 +424,36 @@ test.describe('docs Dropdown Menu record actions showcase', () => {
       await docs.close()
     }
   })
+})
+
+test('exports a report from the documented portaled submenu', async ({
+  page,
+}) => {
+  const docs = await startStaticServer('apps/docs/.vitepress/dist')
+  try {
+    await page.goto(`${docs.url}/components/dropdown-menu.html`)
+    const frame = page.locator(
+      '[data-example-id="dropdown-menu/nested-export"]',
+    )
+    const trigger = frame.getByRole('button', { name: 'Report actions' })
+    const root = page.getByRole('menu', { name: 'Report actions' })
+    const child = page.getByRole('menu', { name: 'Export' })
+    await openMenu(trigger, root)
+    await root.getByRole('menuitem', { name: 'Export' }).press('Enter')
+    const notes = child.getByRole('menuitemcheckbox', { name: 'Include notes' })
+    await expect(notes).toBeFocused()
+    await page.keyboard.press('Space')
+    await expect(notes).toHaveAttribute('aria-checked', 'true')
+    await page.keyboard.press('ArrowDown')
+    const pdf = child.getByRole('menuitem', { name: 'PDF' })
+    await expect(pdf).toBeFocused()
+    await page.keyboard.press('Enter')
+    await expect(
+      frame.getByTestId('ghost-example-preview').getByRole('status'),
+    ).toHaveText('Prepared PDF with notes.')
+    await expect(trigger).toBeFocused()
+    await expect(root).toHaveCount(0)
+  } finally {
+    await docs.close()
+  }
 })

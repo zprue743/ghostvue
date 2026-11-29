@@ -17,8 +17,8 @@ export const heavyIntegrationTestFiles = [
 ]
 
 /**
- * Integration tests already exercised by `verify-build` (`pnpm exports:check`)
- * on prebuilt/prepacked tarballs. Local `pnpm test` still runs them directly.
+ * Smoke test wrappers covered by the build stage of local verification and CI.
+ * Standalone test and coverage commands run them directly.
  */
 export const ciBuildCoveredIntegrationTestFiles = [
   'tests/integration/themes-define-packed.test.ts',
