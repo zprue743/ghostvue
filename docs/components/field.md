@@ -1,8 +1,47 @@
 # GhostField
 
 `GhostField` connects a single control with its label, description, and
-validation message. Import the compound parts from `@ghostvue/vue` for headless
-use, or from `@ghostvue/themes` when you want the default vertical stack styles.
+validation message. Start with the compound parts from `@ghostvue/themes`
+for the themed stack.
+
+## Workspace profile
+
+<GhostExample id="field/profile-settings" />
+
+The form starts with an invalid **Support email**. Press Enter in the field
+to try saving. Focus stays on the invalid control. Enter
+`team@company.com`. The error clears and the hint stays associated. Press
+Enter again to see the **Profile saved.** confirmation. The disabled
+organization ID stays outside the tab order.
+
+## Themed stack
+
+<GhostExample id="field/themed" />
+
+Spread the `GhostFieldControl` slot props onto the control to give it
+the generated ID, state flags, and associated description.
+
+## Invalid and required
+
+Use `required` for a native constraint and `invalid` for your form’s
+validation state. In the [profile form above](#workspace-profile), the error
+renders only while the email is invalid. The description remains linked
+as the user edits the address.
+
+## Textarea
+
+Use the same label, description, and control parts with `GhostTextarea`.
+The profile form uses them for **Bio**. See the
+[release notes composer](./textarea.md) for a full textarea workflow.
+
+## Wrapping checkbox label
+
+<GhostExample id="field/checkbox" />
+
+Set `associate="wrap"` on `GhostFieldLabel` when the control lives inside the
+label. The default `associate="reference"` sets `for` to the generated control id.
+
+## Group related fields
 
 <GhostExample id="field/billing-address" />
 
@@ -18,49 +57,45 @@ For a single radio question, put one legend directly inside the radio group. Arr
 </GhostRadioGroup>
 ```
 
+## Using `GhostField` inside `GhostForm`
+
+Pass a canonical dot-path `name` prop when composing `GhostField` inside
+[`GhostForm`](/components/form) so `invalid` state, `<GhostFieldError />` text,
+and blur/change tracking wire automatically while standalone fields (outside
+`GhostForm`, or inside `GhostForm` without `name`) stay prop-driven. Explicit
+`:invalid="true"` or `:invalid="false"` on `GhostField` always overrides form
+state.
+
+## Customize with headless fields
+
+Import the field parts from `@ghostvue/vue` for your own layout or styles.
+
+### Basic labeled input
+
+<GhostExample id="field/basic" />
+
+### Headless validation and textarea
+
+<GhostExample id="field/invalid" />
+
+<GhostExample id="field/textarea" />
+
+### Headless address fieldset
+
 For headless styling, keep the fieldset and legend and import the field parts from `@ghostvue/vue`. A plain labelled native input can also receive the field control slot props.
 
 <GhostExample id="field/billing-address-headless" />
 
-## Workspace profile
+### Styling hooks
 
-<GhostExample id="field/profile-settings" />
+Parts expose `data-part="label" | "description" | "error" | "control"`.
+Themed CSS stacks children with spacing tokens under `.ghost-theme` or
+`.ghost-themed-scope`.
 
-The profile form composes themed `GhostField` with `GhostInput` and
-`GhostTextarea`: required fields mark their labels, the seeded invalid support
-email links its error via `aria-describedby`, and the disabled organization ID
-mutes its label while disabling the underlying control. Actions stack at full
-width on narrow previews.
+### Composable
 
-## Basic labeled input
-
-<GhostExample id="field/basic" />
-
-`GhostFieldControl` passes an `id`, state flags, and `aria-*` relationships
-through its scoped slot. Spread the slot props onto `GhostInput`, `GhostTextarea`,
-or `GhostCheckbox` without changing those components.
-
-## Invalid and required
-
-<GhostExample id="field/invalid" />
-
-Root `invalid` and `required` propagate to the control. `GhostFieldError` is
-omitted from the tree when its slot is empty.
-
-## Textarea
-
-<GhostExample id="field/textarea" />
-
-## Wrapping checkbox label
-
-<GhostExample id="field/checkbox" />
-
-Set `associate="wrap"` on `GhostFieldLabel` when the control lives inside the
-label. The default `associate="reference"` sets `for` to the generated control id.
-
-## Themed stack
-
-<GhostExample id="field/themed" />
+`useGhostField` returns SSR-stable ids and state for custom layouts that still
+use the field relationship contract.
 
 ## API
 
@@ -141,23 +176,3 @@ Scoped slot props:
 - Hints and errors are linked with `aria-describedby`.
 - Invalid uses native `aria-invalid` / `invalid` on library controls.
 - Field does not trap focus or handle keyboard input; the control does.
-
-## Styling hooks
-
-Parts expose `data-part="label" | "description" | "error" | "control"`.
-Themed CSS stacks children with spacing tokens under `.ghost-theme` or
-`.ghost-themed-scope`.
-
-## Using `GhostField` inside `GhostForm`
-
-Pass a canonical dot-path `name` prop when composing `GhostField` inside
-[`GhostForm`](/components/form) so `invalid` state, `<GhostFieldError />` text,
-and blur/change tracking wire automatically while standalone fields (outside
-`GhostForm`, or inside `GhostForm` without `name`) stay prop-driven. Explicit
-`:invalid="true"` or `:invalid="false"` on `GhostField` always overrides form
-state.
-
-## Composable
-
-`useGhostField` returns SSR-stable ids and state for custom layouts that still
-use the field relationship contract.

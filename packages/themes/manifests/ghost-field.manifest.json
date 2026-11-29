@@ -101,6 +101,7 @@
   "examples": [
     "field/billing-address",
     "field/profile-settings",
+    "field/checkbox",
     "field/themed"
   ]
 }

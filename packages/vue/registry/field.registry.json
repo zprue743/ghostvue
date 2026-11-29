@@ -61,8 +61,8 @@
     {
       "id": "field/checkbox",
       "title": "Wrapping checkbox",
-      "description": "associate=wrap label pattern for GhostCheckbox.",
-      "layer": "headless"
+      "description": "Toggle a weekly digest with a themed checkbox and its wrapping label.",
+      "layer": "themed"
     },
     {
       "id": "field/themed",

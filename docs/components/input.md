@@ -18,41 +18,8 @@ name row stacks when it gets narrow.
 
 ## Basic use
 
-<GhostExample id="input/basic" />
-
-The root is always a native `<input>`. Pair it with a real `<label>` (or
-`aria-label` / `aria-labelledby`). Placeholder text is not a name.
-`GhostField` is not required; pass `id` and `aria-*` as ordinary attributes
-so a future Field can wire the same control.
-
-Headless use of the same contract without the SFC:
-
-<GhostExample id="input/composable" />
-
-## API
-
-<!-- @generated docs-api:vue/ghost-input begin -->
-
-<!-- Source: packages/vue/manifests/ghost-input.manifest.json. Run pnpm docs:api:write after it changes. -->
-
-| Prop           | Type             | Default  | Description                                                                                                          |
-| -------------- | ---------------- | -------- | -------------------------------------------------------------------------------------------------------------------- |
-| `defaultValue` | `string`         | `""`     | Initial uncontrolled value. Later changes are ignored. Also the form-reset seed.                                     |
-| `disabled`     | `boolean`        | `false`  | Applies native disabled semantics, prevents editing and sequential focus, and omits the field from form submit.      |
-| `invalid`      | `boolean`        | `false`  | Consumer-owned validity. Sets aria-invalid and data-state=invalid. Does not mirror native ValidityState.             |
-| `modelValue`   | `string`         | —        | Controlled value. Omit for uncontrolled mode. An empty string is a real controlled value, not unset.                 |
-| `readonly`     | `boolean`        | `false`  | Applies native readonly semantics. The field stays focusable and is submitted, but cannot be edited.                 |
-| `required`     | `boolean`        | `false`  | Applies the native required constraint.                                                                              |
-| `type`         | `GhostInputType` | `"text"` | Native text-like type (text, search, email, password, tel, url). Checkbox, radio, file, and number are out of scope. |
-
-<!-- @generated docs-api:vue/ghost-input end -->
-
-`v-model` emits `update:modelValue` on the native `input` event, matching Vue
-on a plain `<input>`. Native listeners such as `@change` and `@blur` still
-attach to the element. Do not pass a native `value` attribute for the current
-text.
-
-The component does not generate an `id`. There is no content slot.
+Use a visible label with the native `<input>`. Use [`GhostField`](./field.md)
+when the field also needs a hint or error.
 
 ## Themed use
 
@@ -141,7 +108,19 @@ bounded or formatted number: use
 never use a placeholder as a unit or label. See the
 [input group specification](/specs/input-group) for the full contract.
 
-## Component refs
+## Customize with headless controls
+
+Import from `@ghostvue/vue` to provide your own styles, or bind the
+composable to a native element.
+
+<GhostExample id="input/basic" />
+
+<GhostExample id="input/composable" />
+
+For a headless adornment with consumer-owned styles, see the clearable search
+example in the [headless input reference](/reference/vue/ghost-input).
+
+### Component refs
 
 <GhostExample id="input/ref" />
 
@@ -149,7 +128,7 @@ The ref exposes `element`, `focus(options?)`, and `blur()`. Before mount and
 after unmount, `element` is `null` and the methods are safe no-ops. Use
 `element` for `select()` or selection APIs.
 
-## Styling
+### Styling
 
 The unstyled component renders one native `<input>` with class `ghost-input`,
 `data-part="root"`, and `data-state` of `invalid`, `disabled`, or `readonly`.
@@ -164,6 +143,31 @@ cover unavailability. There is no internal wrapper to target.
 
 The themed wrapper sets `data-size` and `data-block` from visual props. The
 default size omits `data-size`.
+
+## API
+
+<!-- @generated docs-api:vue/ghost-input begin -->
+
+<!-- Source: packages/vue/manifests/ghost-input.manifest.json. Run pnpm docs:api:write after it changes. -->
+
+| Prop           | Type             | Default  | Description                                                                                                          |
+| -------------- | ---------------- | -------- | -------------------------------------------------------------------------------------------------------------------- |
+| `defaultValue` | `string`         | `""`     | Initial uncontrolled value. Later changes are ignored. Also the form-reset seed.                                     |
+| `disabled`     | `boolean`        | `false`  | Applies native disabled semantics, prevents editing and sequential focus, and omits the field from form submit.      |
+| `invalid`      | `boolean`        | `false`  | Consumer-owned validity. Sets aria-invalid and data-state=invalid. Does not mirror native ValidityState.             |
+| `modelValue`   | `string`         | —        | Controlled value. Omit for uncontrolled mode. An empty string is a real controlled value, not unset.                 |
+| `readonly`     | `boolean`        | `false`  | Applies native readonly semantics. The field stays focusable and is submitted, but cannot be edited.                 |
+| `required`     | `boolean`        | `false`  | Applies the native required constraint.                                                                              |
+| `type`         | `GhostInputType` | `"text"` | Native text-like type (text, search, email, password, tel, url). Checkbox, radio, file, and number are out of scope. |
+
+<!-- @generated docs-api:vue/ghost-input end -->
+
+`v-model` emits `update:modelValue` on the native `input` event, matching Vue
+on a plain `<input>`. Native listeners such as `@change` and `@blur` still
+attach to the element. Do not pass a native `value` attribute for the current
+text.
+
+The component does not generate an `id`. There is no content slot.
 
 ## Accessibility and environment behavior
 
