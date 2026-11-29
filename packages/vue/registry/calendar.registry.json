@@ -68,6 +68,18 @@
       "title": "Themed",
       "description": "Styled calendar from @ghostvue/themes.",
       "layer": "themed"
+    },
+    {
+      "id": "calendar/availability",
+      "title": "Studio availability",
+      "description": "Themed range booking with booked days, a pending-end hint, and a conflict check.",
+      "layer": "themed"
+    },
+    {
+      "id": "calendar/office-locale",
+      "title": "Office locale",
+      "description": "Themed calendar that switches locale, week start, and button names per office while the selected date stays the same.",
+      "layer": "themed"
     }
   ]
 }

@@ -45,6 +45,8 @@
     "requiredAriaAttributes": []
   },
   "examples": [
-    "calendar/themed"
+    "calendar/themed",
+    "calendar/availability",
+    "calendar/office-locale"
   ]
 }

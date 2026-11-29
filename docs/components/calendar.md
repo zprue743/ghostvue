@@ -2,13 +2,17 @@
 
 `GhostCalendar` implements a locale-aware month grid for single-date or range
 selection, following the WAI-ARIA APG date-picker dialog grid keyboard model.
-Import the compound parts from `@ghostvue/vue` for headless use, or from
-`@ghostvue/themes` for default surfaces.
+Import the compound parts from `@ghostvue/themes` for default surfaces. The
+themed parts add styling only: selection, keyboard navigation, and labels come
+from the headless parts in `@ghostvue/vue`. To style the grid yourself, see
+[Advanced: headless composition](#advanced-headless-composition).
 
 Values are [`CalendarDate`](https://react-spectrum.adobe.com/internationalized/date/CalendarDate.html)
 objects from `@internationalized/date` (shipped as a runtime dependency of
-`@ghostvue/vue`). Use `date.toString()` for ISO `YYYY-MM-DD` strings and
-`parseDate(iso)` when reading user input.
+`@ghostvue/vue` and re-exported by both packages). Use `date.toString()` for
+ISO `YYYY-MM-DD` strings and `parseDate(iso)` when reading user input.
+
+## Pick a release date {#themed-use}
 
 <GhostExample id="calendar/themed" />
 
@@ -25,43 +29,44 @@ Themed `GhostCalendarPrevButton` and `GhostCalendarNextButton` render a
 decorative chevron by default and keep their accessible names
 (`Previous month`, `Next month`); pass slot content to replace the icon. The
 example groups a Today button with the navigation inside
-`GhostCalendarHeader`. Pass `today` when you need deterministic “today”
+`GhostCalendarHeader` and binds `v-model:visible-month` so the button can
+bring June back into view. Pass `today` when you need deterministic “today”
 styling in SSR, tests, or snapshots. The today cell also carries
-`aria-current="date"`.
-
-## Basic use
-
-The remaining examples on this page are headless: they import the parts from
-`@ghostvue/vue`, which ships behavior only. Each one brings the same small
-block of consumer CSS, shown in its source, that lays out the month grid and
-styles the today, selected, range, unavailable, and outside-month states
-through the parts' `data-part` and `data-state` attributes.
-
-<GhostExample id="calendar/basic" />
-
-When `today` is omitted, no implicit runtime clock is used during render.
+`aria-current="date"`. When `today` is omitted, no implicit runtime clock is
+used during render.
 
 ## Range selection
 
-<GhostExample id="calendar/range" />
+<GhostExample id="calendar/availability" />
 
-Set `selection-mode="range"` and bind `v-model` to `{ start, end }` (inclusive).
-A third activation starts a new range.
+Set `selection-mode="range"` and bind `v-model` to `{ start, end }`
+(inclusive). The first activation starts a range, the second completes it, and
+a third starts a new one. Activating a day before the start completes the
+range in that order.
+
+The studio example combines the range with business rules. `min-value` keeps
+past days out of reach, and `is-date-disabled` marks booked days as
+unavailable: they are struck through and cannot be activated, though arrow
+keys still move focus across them. A range can still span a booked day, so
+the example checks the completed range for overlap before enabling **Request
+booking**. Use `max-value` to cap how far ahead people can book.
 
 ## Activation events and controlled empty
 
 `GhostCalendar` emits `select` with the activated `CalendarDate` once for every
 accepted activation, after `update:modelValue`. It also fires when the date is
 already selected, so a wrapper can tell the first range click from a completed
-one-day range (both propose `{ start: day, end: day }`). Disabled, unavailable,
-and outside-month dates emit nothing. `useGhostCalendar` exposes the same hook
-as `onSelect`.
+one-day range (both propose `{ start: day, end: day }`). The studio example
+reads each activation this way to show “Choose the last day” while a range is
+open. Disabled, unavailable, and outside-month dates emit nothing.
+`useGhostCalendar` exposes the same hook as `onSelect`.
 
 Bind `:model-value="null"` to keep the calendar controlled while empty.
 `undefined` (or omitting the prop) still means uncontrolled. While the value is
 `null`, `defaultValue` is ignored, slots report `modelValue` as `undefined`,
 and `update:modelValue` proposals change nothing until the parent applies
-them. Resetting the bound value to `null` clears a pending range start.
+them. Resetting the bound value to `null` clears a pending range start, which
+is how **Clear dates** works in the studio example.
 
 ```vue
 <GhostCalendar
@@ -73,20 +78,50 @@ them. Resetting the bound value to `null` clears a pending range start.
 </GhostCalendar>
 ```
 
-## Controlled month
+## Locale
+
+<GhostExample id="calendar/office-locale" />
+
+`locale` drives the `Intl` labels for the month heading, weekday header, and
+day names, and the first day of the week (Sunday for `en-US`, Monday for
+`en-GB` and `de-DE`). Browsers that do not report a locale's week start fall
+back to Sunday, so set `week-starts-on` (0 = Sunday) when the layout must
+match a region everywhere. The example does this for each office.
+
+The calendar does not translate your own copy. Pass localized `aria-label`
+values to `GhostCalendarPrevButton` and `GhostCalendarNextButton`, and set
+`lang` on an element around the calendar so screen readers pronounce the
+localized names. The selected `CalendarDate` carries no locale: switching
+offices relabels the grid, but the selected day and its ISO string stay the
+same.
+
+## Advanced: headless composition {#advanced-headless-composition}
+
+The examples in this section are headless: they import the parts from
+`@ghostvue/vue`, which ships behavior only. Each one brings the same small
+block of consumer CSS, shown in its source, that lays out the month grid and
+styles the today, selected, range, unavailable, and outside-month states
+through the parts' `data-part` and `data-state` attributes. Copy that block
+once per app when you write your own calendar styles.
+
+### Basic use
+
+<GhostExample id="calendar/basic" />
+
+### Headless range
+
+<GhostExample id="calendar/range" />
+
+### Controlled month
 
 <GhostExample id="calendar/controlled" />
 
 `v-model:visible-month` controls which month is displayed. Combine with
 `min-value` / `max-value` and `is-date-disabled` for business rules.
 
-## Locale
+### Headless locale
 
 <GhostExample id="calendar/locale" />
-
-`locale` drives `Intl` labels and the first day of the week (Sunday for
-`en-US`, Monday for `en-GB`); override week layout with `week-starts-on`
-(0 = Sunday).
 
 ## API
 
