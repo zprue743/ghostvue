@@ -9,8 +9,8 @@ directory are gitignored. The command does not install dependencies or browsers.
 The selected scope includes headless and themed source files, compound parts,
 matching composables/contracts, colocated and named integration tests, and
 `examples/<component>/`. Imported dependencies remain in type and boundary graphs.
-This is an agent feedback command; run the full `pnpm verify` and browser CI for
-repository-wide review.
+Use this command for focused component feedback. CI runs repository-wide
+verification and browser checks.
 
 ## Checks
 

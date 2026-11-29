@@ -35,9 +35,8 @@ run `pnpm adapters:write` rather than hand-editing them.
 4. Comment non-obvious assumptions, invariants, accessibility choices,
    compatibility constraints, and tradeoffs. Comments explain intent, not
    syntax.
-5. Run focused checks while working, then run `pnpm verify` before every push and
-   again before completion. Run only the e2e specs relevant to the change locally;
-   let CI run the full browser suite.
+5. Run [focused local checks](./docs/agents/TESTING_RULES.md#local-checks-and-ci)
+   before pushing. CI runs full verification and browser checks.
 6. Review the final diff as if reviewing another engineer's contribution.
 7. Report exactly what changed and which checks ran.
 
@@ -55,8 +54,7 @@ run `pnpm adapters:write` rather than hand-editing them.
 
 ## Agent workflow
 
-- Run `pnpm verify` before every push. Never push known format, lint, or type
-  failures.
+- Fix format, lint, and type failures introduced by the diff before pushing.
 - Create or update Playwright visual baselines only with `pnpm test:visual:docker`
   (Linux container snapshots). Do not commit host-rendered screenshots.
 - Locally, run only the e2e files that cover your change (for example
@@ -65,11 +63,9 @@ run `pnpm adapters:write` rather than hand-editing them.
 - Before writing docs-side CSS overrides, read the upstream reset you are undoing
   (for example VitePress `base.css`) and restore only those properties under the
   narrowest scope.
-- **Out-of-scope gate failures.** If lint, typecheck, coverage, or a test fails
-  for a cause outside your diff (pre-existing on `master`, or from another merged
-  PR), run that same gate on `origin/master` once. Then stop, push your branch, and
-  report the failure and evidence in your final report or PR comment. Do not
-  investigate or fix code outside your scope.
+- **Out-of-scope gate failures.** Use the
+  [baseline failure policy](./docs/agents/TESTING_RULES.md#local-checks-and-ci)
+  to record evidence. Keep fixes within the assigned scope.
 - **Rebase-only tasks.** Resolve conflicts, regenerate generated files
   (`pnpm registries:write`, `pnpm manifests:write`), run targeted tests for the
   touched area, then push with `--force-with-lease` and let CI be the full gate. Do
@@ -97,8 +93,8 @@ run `pnpm adapters:write` rather than hand-editing them.
   `tabindex` or pointer-only checks; run axe with overlays open and closed; composite
   controls use roving tabindex with a single Tab stop (say so in the spec); cover RTL
   when arrow direction matters; async paths need an out-of-order response test.
-- Run `pnpm verify` and `pnpm test:e2e` before reporting done; cite the head SHA only
-  after `verify` and browser checks are green on that commit.
+- Report focused checks and current CI status for the PR head. Require the
+  GitHub `verify` and `browser` checks to pass before merging.
 
 ## Commands
 
