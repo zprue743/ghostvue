@@ -31,7 +31,12 @@ playgroundTest.describe('GhostVisuallyHidden', () => {
       await expect(
         page.getByRole('button', { name: 'Delete Q3 revenue' }),
       ).toHaveCount(0)
-      await expect(page.getByRole('status')).toHaveText('Deleted Q3 revenue')
+      // Other playground sections have their own live regions.
+      await expect(
+        page
+          .locator('section[aria-labelledby="visually-hidden-heading"]')
+          .getByRole('status'),
+      ).toHaveText('Deleted Q3 revenue')
     },
   )
 

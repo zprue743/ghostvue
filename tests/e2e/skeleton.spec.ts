@@ -54,7 +54,12 @@ test('GhostSkeleton stays out of the accessibility tree and tab order', async ({
     await expect(cells).toHaveCount(2)
     await expect(cells.first()).toHaveCSS('display', 'table-cell')
 
-    await expect(page.getByRole('status')).toHaveCount(1)
+    // Skeletons add no live region; other playground sections own theirs.
+    await expect(
+      page
+        .locator('section[aria-labelledby="skeleton-heading"]')
+        .getByRole('status'),
+    ).toHaveCount(0)
 
     const results = await new AxeBuilder({ page })
       .include('section[aria-labelledby="skeleton-heading"]')

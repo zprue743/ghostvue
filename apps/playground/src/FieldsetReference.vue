@@ -89,10 +89,11 @@ function submitLegendFixture(event: SubmitEvent): void {
 </template>
 
 <style scoped>
+/* A minmax(0, 1fr) track keeps the fixtures inside a 320px viewport. */
 .fieldset-reference {
   display: grid;
   gap: 1.5rem;
-  padding: 1rem;
+  grid-template-columns: minmax(0, 1fr);
 }
 
 .fieldset-reference__legend-form,
