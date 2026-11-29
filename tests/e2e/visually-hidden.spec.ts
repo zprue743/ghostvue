@@ -12,7 +12,11 @@ playgroundTest.describe('GhostVisuallyHidden', () => {
     async ({ page, playgroundUrl }) => {
       await gotoPlayground(page, playgroundUrl)
 
-      const deleteButton = page.getByRole('button', {
+      const section = page.locator(
+        'section[aria-labelledby="visually-hidden-heading"]',
+      )
+
+      const deleteButton = section.getByRole('button', {
         name: 'Delete Q3 revenue',
       })
       await expect(deleteButton).toBeVisible()
@@ -24,14 +28,14 @@ playgroundTest.describe('GhostVisuallyHidden', () => {
       expect(box?.height).toBeLessThanOrEqual(1)
 
       await expect(
-        page.getByRole('columnheader', { name: 'Actions' }),
+        section.getByRole('columnheader', { name: 'Actions' }),
       ).toBeAttached()
 
       await deleteButton.click()
       await expect(
-        page.getByRole('button', { name: 'Delete Q3 revenue' }),
+        section.getByRole('button', { name: 'Delete Q3 revenue' }),
       ).toHaveCount(0)
-      await expect(page.getByRole('status')).toHaveText('Deleted Q3 revenue')
+      await expect(section.getByRole('status')).toHaveText('Deleted Q3 revenue')
     },
   )
 
