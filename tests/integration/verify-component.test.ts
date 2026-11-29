@@ -98,7 +98,11 @@ describe('component verification reports', () => {
     } finally {
       await rm(root, { recursive: true, force: true })
     }
-  }, 30_000)
+    // The manifests check builds a cold vue-component-meta checker in process,
+    // which alone gets 30s under v8 coverage on CI (see
+    // component-manifest-generation.test.ts). Discovery and the report come on
+    // top of that, so one checker budget is not enough for the whole test.
+  }, 60_000)
 
   it('records a deliberate subprocess failure and continues independent checks', async () => {
     const root = await mkdtemp(join(tmpdir(), 'ghost-failing-report-'))
