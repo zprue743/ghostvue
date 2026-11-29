@@ -237,6 +237,7 @@ describe('component scaffolding', () => {
       expect(budgets).toMatchObject({
         '@ghostvue/vue:GhostScaffoldProbe': 2000,
         '@ghostvue/themes:GhostScaffoldProbe': 2000,
+        '@ghostvue/themes/recipes/scaffold-probe.css': 2000,
       })
       run(root, ['registries:write'])
       if (process.env.RUN_FULL_SCAFFOLD_VERIFY === '1') {

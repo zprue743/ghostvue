@@ -22,7 +22,8 @@ It adds `packages/vue/registry/<slug>.registry.json`, updates
 `registry/primitives.registry.json`, and runs `pnpm registries:write` so public
 barrels, examples, and docs sidebar slices regenerate locally (gitignored
 `.registries/` output). It also seeds provisional 2 kB gzip budgets for the
-new component's `@ghostvue/vue` and `@ghostvue/themes` imports in
+new component's `@ghostvue/vue` and `@ghostvue/themes` imports and its
+`@ghostvue/themes/recipes/<slug>.css` export in
 `scripts/bundle-size-budgets.json`, so `pnpm size` passes. Replace them with
 measured budgets (`pnpm build && pnpm size:write`) once the implementation lands;
 see the [performance standard](../standards/performance.md#bundle-size-and-tree-shaking-budgets).

@@ -10,9 +10,9 @@ import { execPackageManagerSync } from './package-manager.js'
 
 const BUNDLE_SIZE_BUDGETS_PATH = 'scripts/bundle-size-budgets.json'
 /**
- * Provisional gzip budget for a scaffolded component import. The neutral
- * scaffold measures well under 1 kB in either package; 2 kB leaves room for
- * early implementation without hiding a real regression for long.
+ * Provisional gzip budget for scaffolded imports and stylesheets. The neutral
+ * scaffold measures well under 1 kB. A 2 kB budget leaves room for initial
+ * implementation before rebaselining with `pnpm size:write`.
  */
 const SCAFFOLD_BUNDLE_BUDGET_BYTES = 2000
 
@@ -505,14 +505,16 @@ test('${name} scaffold renders accessible content', async ({ page }) => {
     ],
   ])
 
-  // `pnpm size` fails for a component import without a budget. Seed generous
-  // provisional budgets so the scaffold passes `pnpm verify`; re-baseline with
-  // `pnpm size:write` once the approved implementation lands.
+  // The wildcard recipe export gives each generated stylesheet its own size
+  // check, in addition to the named Vue and themes imports.
   const budgetsPath = join(repositoryRoot, BUNDLE_SIZE_BUDGETS_PATH)
   if (existsSync(budgetsPath)) {
     const budgets = JSON.parse(await readFile(budgetsPath, 'utf8'))
-    for (const pkg of ['@ghostvue/vue', '@ghostvue/themes']) {
-      const id = `${pkg}:${name}`
+    for (const id of [
+      `@ghostvue/vue:${name}`,
+      `@ghostvue/themes:${name}`,
+      `@ghostvue/themes/recipes/${slug}.css`,
+    ]) {
       if (id in budgets) {
         throw new Error(`${name} already has a bundle size budget (${id})`)
       }
