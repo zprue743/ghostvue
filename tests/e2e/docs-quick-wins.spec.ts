@@ -85,8 +85,8 @@ test.describe('docs quick wins', () => {
       const logo = page.locator('.VPNavBarTitle .logo:visible')
       const wordmark = page.locator('.VPNavBarTitle .title span').first()
       await expect(logo).toHaveCount(1)
-      // Decorative: the wordmark text names the link, not the image.
-      await expect(logo).toHaveAttribute('alt', '')
+      // Decorative: the wordmark text names the link, not the inline SVG.
+      await expect(logo).toHaveAttribute('aria-hidden', 'true')
       await expect(page.locator('.VPNavBarTitle .title')).toHaveAccessibleName(
         'GhostVue',
       )
@@ -105,7 +105,7 @@ test.describe('docs quick wins', () => {
       expect(await animationName()).toBe('none')
 
       // Hover is read from the non-transforming brand link, never the rotating
-      // <img>, so the pointer cannot fall out of a tilted hit box and restart
+      // SVG, so the pointer cannot fall out of a tilted hit box and restart
       // the wiggle. Hovering the wordmark proves the trigger is the link.
       await wordmark.hover()
       expect(await animationName()).toBe('ghost-nav-logo-wiggle')

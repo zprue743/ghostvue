@@ -401,4 +401,70 @@ test.describe('docs theme switcher', () => {
       await docs.close()
     }
   })
+
+  for (const mode of ['light', 'dark'] as const) {
+    test(`navbar ghost follows the theme accent like the hero ghost (${mode})`, async ({
+      page,
+    }) => {
+      // #470: the nav ghost was an <img>, so it kept one blue on every theme.
+      const docs = await startStaticServer('apps/docs/.vitepress/dist')
+      try {
+        // Skip the theme crossfade so computed colours settle immediately.
+        await page.emulateMedia({ reducedMotion: 'reduce' })
+        await page.addInitScript((appearance) => {
+          localStorage.setItem('vitepress-theme-appearance', appearance)
+        }, mode)
+        await page.setViewportSize({ width: 1280, height: 800 })
+        await page.goto(docs.url)
+        const root = page.locator('html')
+        await expect(root).toHaveAttribute('data-ghost-mode', mode)
+
+        const navGhost = page.locator('.VPNavBarTitle .logo:visible')
+        await expect(navGhost).toHaveCount(1)
+        const heroGhost = page.locator('.ghost-landing-mark__face--front')
+        await expect(heroGhost).toBeVisible()
+
+        /** Outline stroke and V fill, as the browser resolved them. */
+        const accentParts = (ghost: Locator) =>
+          ghost.evaluate((svg) => {
+            const [outline, v] = Array.from(svg.querySelectorAll('path'))
+            return [
+              outline ? getComputedStyle(outline).stroke : '',
+              v ? getComputedStyle(v).fill : '',
+            ]
+          })
+        const accentToken = () =>
+          root.evaluate((element) =>
+            getComputedStyle(element)
+              .getPropertyValue('--ghost-action-primary-bg')
+              .trim(),
+          )
+
+        const seen = new Set<string>()
+        for (const theme of themes) {
+          await navSwitcher(page).getByTestId(`docs-theme-${theme}`).click()
+          await expect(root).toHaveAttribute('data-ghost-theme', theme)
+          const token = await accentToken()
+          // Resolve the token to the same rgb() form computed styles use.
+          const expected = await page.evaluate((value) => {
+            const probe = document.createElement('span')
+            probe.style.color = value
+            document.body.append(probe)
+            const rgb = getComputedStyle(probe).color
+            probe.remove()
+            return rgb
+          }, token)
+          await expect
+            .poll(() => accentParts(navGhost))
+            .toEqual([expected, expected])
+          expect(await accentParts(heroGhost)).toEqual([expected, expected])
+          seen.add(expected)
+        }
+        // Guard against a vacuous pass: the flagships do not share one accent.
+        expect(seen.size).toBeGreaterThan(1)
+      } finally {
+        await docs.close()
+      }
+    })
+  }
 })
