@@ -25,6 +25,12 @@
       "layer": "themed"
     },
     {
+      "id": "number-input/workshop-booking",
+      "title": "Workshop booking",
+      "description": "Seat and session-length limits with unit-formatted values, disabled steppers at the bound, and a limit message.",
+      "layer": "themed"
+    },
+    {
       "id": "number-input/basic",
       "title": "Basic",
       "description": "Labeled spinbutton with min, max, and step.",
@@ -57,7 +63,7 @@
     {
       "id": "number-input/themed",
       "title": "Themed",
-      "description": "Large block layout from @ghostvue/themes.",
+      "description": "Large block retry delay in seconds from @ghostvue/themes.",
       "layer": "themed"
     }
   ]

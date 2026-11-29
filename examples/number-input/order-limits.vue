@@ -187,6 +187,11 @@ function clearSaved(): void {
 .limits-form__fields {
   display: grid;
   gap: var(--ghost-space-stack-lg);
+  /*
+   * The spinbutton's intrinsic width sets its min-content size, so an auto
+   * track would push the steppers past a phone-width card. Let it shrink.
+   */
+  grid-template-columns: minmax(0, 1fr);
 }
 
 .limits-form :deep([data-part='description']),

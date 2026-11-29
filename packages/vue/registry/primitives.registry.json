@@ -1419,7 +1419,7 @@
     {
       "id": "number-input/themed",
       "title": "Themed",
-      "description": "Large block layout from @ghostvue/themes.",
+      "description": "Large block retry delay in seconds from @ghostvue/themes.",
       "layer": "themed"
     },
     {

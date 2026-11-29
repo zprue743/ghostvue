@@ -3,25 +3,38 @@
 `GhostSlider` is a range input with WAI-ARIA slider semantics. It supports
 single values and optional two-thumb intervals, native form participation
 through hidden inputs, and horizontal or vertical orientation. Keyboard support
-follows the APG Slider pattern (arrows, Page Up/Down, Home, End).
+follows the APG Slider pattern (arrows, Page Up/Down, Home, End). Import it from
+`@ghostvue/themes` for the track, fill and thumb recipes. To paint the parts
+yourself, see [Advanced: headless composition](#advanced-headless-composition).
 
 <GhostExample id="slider/audio-mixer" />
 
-The mastering panel composes themed single-thumb, two-thumb `range`, and
-`disabled` `GhostSlider` controls inside `GhostCard` with live numeric readouts.
+The mastering panel composes themed `GhostSlider` controls from
+`@ghostvue/themes` inside `GhostCard`: a single-thumb gain, a two-thumb
+passband `range`, and a `disabled` limiter, each with a live readout in its
+unit.
 
-## Basic use
+## Value text and units {#value-text}
 
-<GhostExample id="slider/basic" />
+A slider's number means little without its unit. Show the value next to the
+label, as the readouts above do, and pass `value-text` so assistive technology
+hears the same thing: the master output thumb announces "72 percent" through
+`aria-valuetext` instead of a bare 72. `value-text` applies to single-thumb
+sliders only. In `range` mode, put the unit in the label instead, as the
+passband does with "Passband frequency (Hz)".
 
-## Range mode
+## Filter by a range {#range-mode}
 
-Enable `range` and bind `v-model` to a two-number tuple. Each thumb keeps the
-interval valid (low does not cross high).
+<GhostExample id="slider/price-filter" />
 
-<GhostExample id="slider/range" />
+Enable `range` and bind `v-model` to a two-number tuple. Each thumb is its own
+`role="slider"` named from the root label plus "minimum" or "maximum", and each
+keeps the interval valid: the low thumb's `aria-valuemax` follows the high
+thumb's value, so the thumbs never cross. Tab to a thumb and use the arrow keys
+to move it one `step`, Page Up / Page Down for larger jumps, and Home / End to
+go as far as the thumb can: End on the low thumb stops at the high thumb. `name` and `nameMax` submit both ends with a form.
 
-## Themed vertical
+## Vertical orientation {#themed-vertical}
 
 The themed wrapper adds track, fill, and thumb recipes via `size` and `tone`.
 Track and fill share `--ghost-track-thickness-*` (4 / 6 / 8px) and the thumb uses
@@ -30,6 +43,34 @@ hit areas grow the track and thumb to at least `--ghost-track-target` (24px)
 without changing layout or the focus ring.
 
 <GhostExample id="slider/vertical" />
+
+With `orientation="vertical"`, Arrow Up increases the value and Arrow Down
+decreases it.
+
+## Accessibility
+
+Provide an accessible name on the root (`aria-label` or `aria-labelledby`).
+In range mode, each thumb is its own slider with constrained min/max. Arrow keys
+adjust the focused thumb; RTL flips horizontal arrows. See
+[slider-spec.md](/specs/slider) for the full contract.
+
+## Advanced: headless composition {#advanced-headless-composition}
+
+For teams that bring their own design system, the headless `GhostSlider` from
+`@ghostvue/vue` positions the rail, range and thumbs but paints nothing. Each
+example below carries the consumer CSS it needs, using system colors so it
+works without a theme.
+
+### Basic use
+
+<GhostExample id="slider/basic" />
+
+### Headless range {#headless-range}
+
+<GhostExample id="slider/range" />
+
+The [`slider/value-text`](/reference/vue/ghost-slider) example on the reference page shows
+`value-text` on a headless single-thumb slider.
 
 ## API
 
@@ -79,10 +120,3 @@ through to the root (`data-part="root"`). Thumbs expose `role="slider"` with
 ### Template ref
 
 `GhostSliderExposed` provides `element`, `value`, `focus()`, and `blur()`.
-
-## Accessibility
-
-Provide an accessible name on the root (`aria-label` or `aria-labelledby`).
-In range mode, each thumb is its own slider with constrained min/max. Arrow keys
-adjust the focused thumb; RTL flips horizontal arrows. See
-[slider-spec.md](/specs/slider) for the full contract.

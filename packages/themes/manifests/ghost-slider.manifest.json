@@ -114,6 +114,7 @@
   },
   "examples": [
     "slider/audio-mixer",
+    "slider/price-filter",
     "slider/vertical"
   ]
 }

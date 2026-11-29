@@ -25,6 +25,12 @@
       "layer": "themed"
     },
     {
+      "id": "progress/report-export",
+      "title": "Report export",
+      "description": "Indeterminate while rows are counted, then determinate with row-count value text.",
+      "layer": "themed"
+    },
+    {
       "id": "progress/basic",
       "title": "Basic",
       "description": "Named determinate progressbar with value and max.",

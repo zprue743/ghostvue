@@ -3,18 +3,24 @@ import { ref } from 'vue'
 
 import { GhostNumberInput } from '@ghostvue/themes'
 
-const offset = ref(0)
+const retryDelay = ref(30)
 </script>
 
 <template>
-  <label for="pagination-offset">Pagination offset</label>
+  <label for="retry-delay">Retry delay</label>
+  <!-- The unit format shows "30 seconds" in the field and in aria-valuetext. -->
   <GhostNumberInput
-    id="pagination-offset"
-    v-model="offset"
+    id="retry-delay"
+    v-model="retryDelay"
     :min="0"
-    :step="10"
+    :max="300"
+    :step="15"
+    locale="en-US"
+    :format-options="{ style: 'unit', unit: 'second', unitDisplay: 'long' }"
+    decrement-label="Shorten retry delay"
+    increment-label="Lengthen retry delay"
     size="lg"
     block
-    name="offset"
+    name="retry-delay"
   />
 </template>
