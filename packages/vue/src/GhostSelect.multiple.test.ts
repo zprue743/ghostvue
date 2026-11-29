@@ -13,6 +13,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import GhostSelect from './GhostSelect.vue'
 import GhostSelectContent from './GhostSelectContent.vue'
+import GhostSelectGroup from './GhostSelectGroup.vue'
+import GhostSelectLabel from './GhostSelectLabel.vue'
 import GhostSelectOption from './GhostSelectOption.vue'
 import GhostSelectTrigger from './GhostSelectTrigger.vue'
 import GhostSelectValue from './GhostSelectValue.vue'
@@ -670,6 +672,39 @@ describe('GhostSelect multiple', () => {
     await settle()
     expect(trigger().getAttribute('aria-expanded')).toBe('false')
     expect(document.activeElement).toBe(trigger())
+  })
+
+  it('recovers focus to a surviving option when a focused option unmounts with its whole group', async () => {
+    const showGroup = ref(true)
+    mountAttached(
+      defineComponent({
+        setup() {
+          return () =>
+            h(GhostSelect, { multiple: true, name: 'labels' }, () => [
+              h(GhostSelectTrigger, null, () => h(GhostSelectValue)),
+              h(GhostSelectContent, { portal: false }, () => [
+                h(GhostSelectOption, { value: 'keep' }, () => 'Keep'),
+                showGroup.value
+                  ? h(GhostSelectGroup, null, () => [
+                      h(GhostSelectLabel, null, () => 'Group'),
+                      h(GhostSelectOption, { value: 'a' }, () => 'A'),
+                      h(GhostSelectOption, { value: 'b' }, () => 'B'),
+                    ])
+                  : null,
+              ]),
+            ])
+        },
+      }),
+    )
+    await settle()
+    await openList()
+    option('a').focus()
+    showGroup.value = false
+    await settle()
+    expect(document.activeElement).toBe(option('keep'))
+    press(option('keep'), 'Escape')
+    await settle()
+    expect(trigger().getAttribute('aria-expanded')).toBe('false')
   })
 
   it('keeps a disabled selected option selected and submitting, but not toggleable', async () => {

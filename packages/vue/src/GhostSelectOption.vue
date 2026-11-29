@@ -131,29 +131,45 @@ onUpdated(() => {
  * Multiple mode (S3): toggling keeps the list open, so options can unmount
  * under focus (filtering, conditional rendering). Move focus to the next
  * enabled option in rendered order, else the previous, else the listbox, so
- * Escape and Tab keep working. Runs before removal while siblings can still
- * be ordered against this element.
+ * Escape and Tab keep working.
+ *
+ * The candidates are ordered here, while this element can still be placed
+ * among its siblings, but chosen only after the DOM update: when a whole
+ * group unmounts, sibling options are removed in the same flush, so a
+ * candidate is valid only if it is still connected afterwards.
  */
 onBeforeUnmount(() => {
   const el = element.value
-  if (!context.multiple || !context.isOpen.value || !el) {
+  const listbox = context.contentElement.value
+  if (!context.multiple || !context.isOpen.value || !el || !listbox) {
     return
   }
   if (document.activeElement !== el) {
     return
   }
-  const listbox = context.contentElement.value
-  if (!listbox) {
-    return
-  }
   const options = [...listbox.querySelectorAll<HTMLElement>('[role="option"]')]
-  const index = options.indexOf(el)
-  const enabled = (option: HTMLElement): boolean =>
-    option !== el && option.getAttribute('aria-disabled') !== 'true'
-  const next =
-    options.slice(index + 1).find(enabled) ??
-    options.slice(0, Math.max(index, 0)).reverse().find(enabled)
-  ;(next ?? listbox).focus({ preventScroll: true })
+  const index = Math.max(options.indexOf(el), 0)
+  const candidates = [
+    ...options.slice(index + 1),
+    ...options.slice(0, index).reverse(),
+  ].filter((option) => option !== el)
+  void nextTick(() => {
+    if (!context.isOpen.value || !listbox.isConnected) {
+      return
+    }
+    // Something else (a consumer, or a later key) already took focus.
+    const active = document.activeElement
+    if (active && active !== document.body && listbox.contains(active)) {
+      return
+    }
+    const next = candidates.find(
+      (option) =>
+        option.isConnected &&
+        listbox.contains(option) &&
+        option.getAttribute('aria-disabled') !== 'true',
+    )
+    ;(next ?? listbox).focus({ preventScroll: true })
+  })
 })
 
 onUnmounted(() => {
