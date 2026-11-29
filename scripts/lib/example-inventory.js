@@ -554,6 +554,28 @@ export function buildExampleInventory({ guides, catalog, parsing }) {
   }
 }
 
+/**
+ * Both inputs contain recipe guides only. A legacy headless lead can remain
+ * during the migration. Changing its example or newly adding one introduces
+ * a headless lead that readers will encounter on this revision.
+ *
+ * @param {import('./example-inventory.js').PageInventory[]} before
+ * @param {import('./example-inventory.js').PageInventory[]} after
+ */
+export function findIntroducedHeadlessLeads(before, after) {
+  const previous = new Map(before.map(({ page, lead }) => [page, lead]))
+  return after.flatMap(({ page, lead }) => {
+    const oldLead = previous.get(page)
+    if (
+      lead?.layer !== 'headless' ||
+      (oldLead?.layer === 'headless' && oldLead.id === lead.id)
+    ) {
+      return []
+    }
+    return [{ page, id: lead.id, layer: lead.layer }]
+  })
+}
+
 const KIND_LABELS = {
   'themed-capable': 'themed-capable guide',
   'headless-only': 'headless-only utility',

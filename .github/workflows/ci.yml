@@ -65,6 +65,7 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm verify:static
         env:
+          GHOSTVUE_EXAMPLE_LEAD_BASE: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha }}
           # pnpm install (`prepare`) already ran registries:write; skip redundant
           # pretypecheck rewrites while keeping `pnpm registries` verification active.
           GHOSTVUE_REGISTRIES_READY: '1'
