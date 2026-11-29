@@ -55,7 +55,7 @@ export function createState() {
           formats: ['es'],
           fileName: () => 'consumer.js',
         },
-        rollupOptions: {
+        rolldownOptions: {
           external: ['vue'],
         },
       },

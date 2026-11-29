@@ -2,6 +2,7 @@
 import { computed, inject } from 'vue'
 
 import { ghostSelectContextKey, type GhostSelectContext } from './ghost-select'
+import { trackReactiveReads } from './track-reactive-reads'
 
 const injected = inject(ghostSelectContextKey)
 if (!injected) {
@@ -10,9 +11,11 @@ if (!injected) {
 const context: GhostSelectContext = injected
 
 const displayText = computed(() => {
-  void context.optionOrder.value
-  void context.selectedValue.value
-  void context.labelVersion.value
+  trackReactiveReads(
+    context.optionOrder,
+    context.selectedValue,
+    context.labelVersion,
+  )
   const value = context.selectedValue.value
   if (value === undefined) {
     return context.placeholder.value

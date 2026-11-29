@@ -8,6 +8,8 @@ import {
   type UseGhostTreeReturn,
 } from '../src'
 
+import { markUsed } from './mark-used'
+
 const single = {
   modelValue: 'docs',
   defaultExpanded: ['docs'],
@@ -32,17 +34,17 @@ const engine: UseGhostTreeReturn = useGhostTree({
   onSelect: ({ value, selected }) => {
     const key: string = value
     const next: boolean = selected
-    void key
-    void next
+    markUsed(key)
+    markUsed(next)
   },
 })
 
-void single
-void componentProps
-void item
-void trigger
-void group
-void engine
+markUsed(single)
+markUsed(componentProps)
+markUsed(item)
+markUsed(trigger)
+markUsed(group)
+markUsed(engine)
 
 // @ts-expect-error GhostTreeItem requires a string value
 const missingValue = { disabled: true } satisfies GhostTreeItemProps
@@ -59,8 +61,8 @@ const rejectedAction = { action: 'open' } satisfies GhostTreeTriggerProps
 // @ts-expect-error expanded holds string keys
 const rejectedExpanded = { expanded: [1] } satisfies GhostTreeProps
 
-void missingValue
-void numericValue
-void rejectedMode
-void rejectedAction
-void rejectedExpanded
+markUsed(missingValue)
+markUsed(numericValue)
+markUsed(rejectedMode)
+markUsed(rejectedAction)
+markUsed(rejectedExpanded)

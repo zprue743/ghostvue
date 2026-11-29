@@ -1,5 +1,7 @@
 import type { GhostSwitch, GhostSwitchProps } from '../src'
 
+import { markUsed } from './mark-used'
+
 const nativeProps = {
   'aria-label': 'Airplane mode',
   autofocus: true,
@@ -23,11 +25,11 @@ const uncontrolled = {
 
 const componentProps: InstanceType<typeof GhostSwitch>['$props'] = nativeProps
 
-void componentProps
-void controlled
-void uncontrolled
+markUsed(componentProps)
+markUsed(controlled)
+markUsed(uncontrolled)
 
 // @ts-expect-error modelValue must be boolean
 const rejectedModelType = { modelValue: 'on' } satisfies GhostSwitchProps
 
-void rejectedModelType
+markUsed(rejectedModelType)

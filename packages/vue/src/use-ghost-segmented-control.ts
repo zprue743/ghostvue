@@ -6,6 +6,7 @@ import type {
   UseGhostSegmentedControlReturn,
 } from './ghost-segmented-control'
 import { getSegmentedControlItemOrderFromDom } from './sync-segmented-control-item-order'
+import { trackReactiveReads } from './track-reactive-reads'
 import { useGhostToggleGroup } from './use-ghost-toggle-group'
 
 /**
@@ -57,7 +58,7 @@ export function useGhostSegmentedControl(
   }
 
   const selectedIndex = computed((): number => {
-    void group.registryVersion.value
+    trackReactiveReads(group.registryVersion)
     const selected = group.modelValue.value
     if (typeof selected !== 'string') {
       return -1

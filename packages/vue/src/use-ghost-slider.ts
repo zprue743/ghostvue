@@ -15,6 +15,7 @@ import type {
   GhostSliderValue,
   UseGhostSliderOptions,
 } from './ghost-slider'
+import { trackReactiveReads } from './track-reactive-reads'
 
 export interface GhostSliderRootProps {
   class: 'ghost-slider'
@@ -253,7 +254,7 @@ export function useGhostSlider(options: UseGhostSliderOptions = {}): {
 
   const dirVersion = ref(0)
   const dir = computed((): 'ltr' | 'rtl' => {
-    void dirVersion.value
+    trackReactiveReads(dirVersion)
     return resolveDir()
   })
 

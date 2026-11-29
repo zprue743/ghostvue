@@ -11,6 +11,8 @@ import {
   type UseGhostCalendarOptions,
 } from '../src'
 
+import { markUsed } from './mark-used'
+
 const day = new CalendarDate(2024, 6, 14)
 
 // `null` is accepted only as controlled-empty input.
@@ -24,10 +26,10 @@ const componentProps: InstanceType<typeof GhostCalendar>['$props'] = {
   modelValue: null,
   selectionMode: 'range',
   onSelect: (date: CalendarDate) => {
-    void date
+    markUsed(date)
   },
   'onUpdate:modelValue': (value: GhostCalendarValue) => {
-    void value
+    markUsed(value)
   },
 }
 
@@ -37,14 +39,14 @@ const options: UseGhostCalendarOptions = {
   selectionMode: 'range',
   onSelect: (date) => {
     const selected: CalendarDate = date
-    void selected
+    markUsed(selected)
   },
   onValueChange: (value) => {
     const next: GhostCalendarValue = value
     // @ts-expect-error emitted proposals keep the existing type and never carry null
     const asNull: null = value
-    void next
-    void asNull
+    markUsed(next)
+    markUsed(asNull)
   },
 }
 const api = useGhostCalendar(options)
@@ -57,8 +59,8 @@ function useSlot(slot: GhostCalendarSlotProps) {
   const value: GhostCalendarValue = slot.modelValue
   // @ts-expect-error slot modelValue does not include null
   const asNull: null = slot.modelValue
-  void value
-  void asNull
+  markUsed(value)
+  markUsed(asNull)
 }
 
 // @ts-expect-error GhostCalendarValue itself stays null-free
@@ -73,17 +75,17 @@ const stringModel = { modelValue: '2024-06-14' } satisfies GhostCalendarProps
 const rangeSelect: UseGhostCalendarOptions = {
   // @ts-expect-error select reports the activated CalendarDate, not a range
   onSelect: (range: GhostCalendarRangeValue) => {
-    void range
+    markUsed(range)
   },
 }
 
-void controlledEmpty
-void uncontrolled
-void controlledDay
-void componentProps
-void current
-void useSlot
-void nullValue
-void nullDefault
-void stringModel
-void rangeSelect
+markUsed(controlledEmpty)
+markUsed(uncontrolled)
+markUsed(controlledDay)
+markUsed(componentProps)
+markUsed(current)
+markUsed(useSlot)
+markUsed(nullValue)
+markUsed(nullDefault)
+markUsed(stringModel)
+markUsed(rangeSelect)

@@ -1,5 +1,7 @@
 import type { GhostSlider, GhostSliderProps } from '../src'
 
+import { markUsed } from './mark-used'
+
 const nativeProps = {
   'aria-label': 'Budget',
   class: 'filter',
@@ -11,4 +13,4 @@ const nativeProps = {
 
 const componentProps: InstanceType<typeof GhostSlider>['$props'] = nativeProps
 
-void componentProps
+markUsed(componentProps)

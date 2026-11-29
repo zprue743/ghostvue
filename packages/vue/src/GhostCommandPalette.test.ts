@@ -295,6 +295,7 @@ describe('GhostCommandPalette', () => {
     press('ArrowDown')
     await nextTick()
     press('Enter', { isComposing: true })
+    // eslint-disable-next-line @typescript-eslint/no-deprecated -- exercises the legacy `keyCode` IME signal; see is-ime-composing.ts.
     press('Enter', { keyCode: 229 })
     await flushPromises()
     expect(commandEvents(palette)).toEqual([])

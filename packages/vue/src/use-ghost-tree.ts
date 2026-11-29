@@ -18,6 +18,7 @@ import {
 } from './ghost-tree'
 import { isImeComposing } from './is-ime-composing'
 import { sortByDocumentOrder } from './sort-by-document-order'
+import { trackReactiveReads } from './track-reactive-reads'
 import { findTypeaheadMatch } from './typeahead-match'
 import { useControllableState } from './use-controllable-state'
 
@@ -190,7 +191,7 @@ export function useGhostTree(
    * therefore registration) runs in document order in both.
    */
   const tabStopValue = computed<string | undefined>(() => {
-    void registryVersion.value
+    trackReactiveReads(registryVersion)
     const focused = focusedValue.value
     if (focused !== undefined && isEligible(focused)) {
       return focused

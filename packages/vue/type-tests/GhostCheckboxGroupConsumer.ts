@@ -9,6 +9,8 @@ import type {
   UseGhostCheckboxGroupOptions,
 } from '../src'
 
+import { markUsed } from './mark-used'
+
 type Choice = 'a' | 'b'
 
 const validProps = {
@@ -28,7 +30,7 @@ const options: UseGhostCheckboxGroupOptions<Choice> = {
   modelValue: () => ['a'] as readonly Choice[],
   defaultValue: ['b'] as readonly Choice[],
   onValueChange: (next: Choice[]) => {
-    void next
+    markUsed(next)
   },
 }
 
@@ -36,11 +38,11 @@ type GroupComponentProps = Parameters<typeof GhostCheckboxGroup<Choice>>[0]
 
 const componentProps: GroupComponentProps = validProps
 
-void componentProps
-void emits
-void options
-void (null as GhostCheckboxGroupContext<Choice> | null)
-void (null as GhostCheckboxGroupExposed | null)
+markUsed(componentProps)
+markUsed(emits)
+markUsed(options)
+markUsed(null as GhostCheckboxGroupContext<Choice> | null)
+markUsed(null as GhostCheckboxGroupExposed | null)
 
 const rejectedNumberModel = {
   // @ts-expect-error modelValue must be an array of TValue strings, not number[]
@@ -61,10 +63,10 @@ type StandaloneCheckboxProps = InstanceType<typeof GhostCheckbox>['$props']
 const standaloneOnUpdate: StandaloneCheckboxProps['onUpdate:modelValue'] = (
   value: boolean,
 ) => {
-  void value
+  markUsed(value)
 }
 
-void rejectedNumberModel
-void rejectedOutOfUnionDefault
-void rejectedStandaloneArrayModel
-void standaloneOnUpdate
+markUsed(rejectedNumberModel)
+markUsed(rejectedOutOfUnionDefault)
+markUsed(rejectedStandaloneArrayModel)
+markUsed(standaloneOnUpdate)

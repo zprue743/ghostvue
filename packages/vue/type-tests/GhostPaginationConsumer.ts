@@ -4,11 +4,13 @@ import type { GhostPagination, GhostPaginationProps } from '../src'
 
 import { useGhostPagination } from '../src/use-ghost-pagination'
 
+import { markUsed } from './mark-used'
+
 export function useGhostPaginationHeadless() {
   return useGhostPagination({
     pageCount: () => 5,
     onChange: (page: number) => {
-      void page
+      markUsed(page)
     },
   })
 }
@@ -54,8 +56,8 @@ const nativeProps = {
 const componentProps: InstanceType<typeof GhostPagination>['$props'] = {
   ...nativeProps,
   'onUpdate:modelValue': (page: number) => {
-    void page
+    markUsed(page)
   },
 }
 
-void componentProps
+markUsed(componentProps)

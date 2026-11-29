@@ -282,6 +282,7 @@ describe('useRovingFocus', () => {
 
     // Legacy composition signal: some engines report keyCode 229 without
     // isComposing on the first IME keydown.
+    // eslint-disable-next-line @typescript-eslint/no-deprecated -- exercises the legacy `keyCode` IME signal; see is-ime-composing.ts.
     const legacy = key(first, 'End', { keyCode: 229 })
     expect(legacy.defaultPrevented).toBe(false)
     expect(document.activeElement).toBe(first)

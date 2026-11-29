@@ -1,5 +1,5 @@
 import { mount, type VueWrapper } from '@vue/test-utils'
-import { defineComponent, effectScope, h, nextTick } from 'vue'
+import { defineComponent, effectScope, h, nextTick, toValue } from 'vue'
 import { bench, describe } from 'vitest'
 
 import GhostTable from '../../packages/vue/src/GhostTable.vue'
@@ -177,7 +177,7 @@ describe.each(SIZES)('pipeline: %i rows', (count) => {
     const first = selectTable.getRowModel()[0]
     if (!first) throw new Error('expected a visible row')
     selectTable.toggleRowSelected(first.rowId)
-    void selectTable.headerSelectionState.value
+    toValue(selectTable.headerSelectionState)
   })
 })
 

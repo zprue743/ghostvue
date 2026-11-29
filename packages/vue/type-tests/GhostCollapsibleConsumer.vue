@@ -8,20 +8,22 @@ import {
   type GhostCollapsibleSlotProps,
 } from '../src'
 
+import { markUsed } from './mark-used'
+
 const expanded = ref(true)
 
 function handleOpenChange(open: boolean) {
-  void open
+  markUsed(open)
 }
 
 function useSlotProps(props: GhostCollapsibleSlotProps) {
   const isOpen: boolean = props.open
   props.toggle()
-  void isOpen
+  markUsed(isOpen)
 }
 
-void useSlotProps
-void handleOpenChange
+markUsed(useSlotProps)
+markUsed(handleOpenChange)
 </script>
 
 <template>

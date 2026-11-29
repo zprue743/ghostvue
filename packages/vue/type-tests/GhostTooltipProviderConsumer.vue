@@ -7,11 +7,13 @@ import {
   type GhostTooltipProviderProps,
 } from '../src'
 
+import { markUsed } from './mark-used'
+
 const providerProps: GhostTooltipProviderProps = {
   delayDuration: 500,
   skipDelayDuration: 250,
 }
-void providerProps
+markUsed(providerProps)
 </script>
 
 <template>

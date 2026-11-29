@@ -1,4 +1,6 @@
 import { GhostLink, useGhostLink } from '../src'
 
-void GhostLink
-void useGhostLink
+import { markUsed } from './mark-used'
+
+markUsed(GhostLink)
+markUsed(useGhostLink)

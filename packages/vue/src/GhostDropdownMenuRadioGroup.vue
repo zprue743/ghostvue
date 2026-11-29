@@ -53,8 +53,8 @@ function isSelected(value: string): boolean {
   return selectedValue.value === value
 }
 
-function isItemDisabled(value: string): boolean {
-  void value
+// Disablement is group-wide, so the context's item `value` argument is unused.
+function isItemDisabled(): boolean {
   return groupDisabled.value
 }
 

@@ -13,7 +13,7 @@ export default defineConfig({
       formats: ['es'],
       fileName: (_format, entryName) => `${entryName}.js`,
     },
-    rollupOptions: {
+    rolldownOptions: {
       // Vue remains a peer dependency and runtime dependencies (@floating-ui/dom,
       // @internationalized/date) stay external so consumer bundlers share a single
       // copy, preserve class identity, and tree-shake unused code.

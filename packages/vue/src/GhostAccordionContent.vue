@@ -13,13 +13,13 @@ defineOptions({
   inheritAttrs: false,
 })
 
-const itemContext = inject(ghostAccordionItemContextKey)
-if (!itemContext) {
+// Only the presence of the item context is required here; GhostCollapsibleContent
+// reads the open state from the collapsible context the item provides.
+if (!inject(ghostAccordionItemContextKey)) {
   throw new Error(
     'GhostAccordionContent must be used inside GhostAccordionItem',
   )
 }
-void itemContext
 
 withDefaults(
   defineProps<{

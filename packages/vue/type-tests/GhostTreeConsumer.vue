@@ -11,15 +11,17 @@ import {
   type GhostTreeValue,
 } from '../src'
 
+import { markUsed } from './mark-used'
+
 const selected = ref<GhostTreeValue>(['docs'])
 const expanded = ref<string[]>([])
 
 function onSelect(payload: GhostTreeSelectPayload) {
-  void payload.selected
+  markUsed(payload.selected)
 }
 
 function onToggle(payload: GhostTreeTogglePayload) {
-  void payload.expanded
+  markUsed(payload.expanded)
 }
 </script>
 

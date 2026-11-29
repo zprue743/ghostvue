@@ -1,5 +1,7 @@
 import type { GhostProgress, GhostProgressProps } from '../src'
 
+import { markUsed } from './mark-used'
+
 const nativeProps = {
   'aria-describedby': 'upload-hint',
   'aria-labelledby': 'upload-heading',
@@ -18,4 +20,4 @@ const nativeProps = {
 
 const componentProps: InstanceType<typeof GhostProgress>['$props'] = nativeProps
 
-void componentProps
+markUsed(componentProps)

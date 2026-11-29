@@ -11,6 +11,8 @@ import {
   type UseGhostPresenceReturn,
 } from '../src'
 
+import { markUsed } from './mark-used'
+
 const required = { present: true } satisfies GhostPresenceProps
 const withDisabled = {
   present: false,
@@ -20,8 +22,8 @@ const withDisabled = {
 const componentProps: InstanceType<typeof GhostPresence>['$props'] =
   withDisabled
 
-void required
-void componentProps
+markUsed(required)
+markUsed(componentProps)
 
 // @ts-expect-error present is required
 const missingPresent = { disabled: true } satisfies GhostPresenceProps
@@ -29,8 +31,8 @@ const missingPresent = { disabled: true } satisfies GhostPresenceProps
 // @ts-expect-error present is a boolean, not a phase string
 const wrongPresent = { present: 'open' } satisfies GhostPresenceProps
 
-void missingPresent
-void wrongPresent
+markUsed(missingPresent)
+markUsed(wrongPresent)
 
 const open = ref(false)
 const element = ref<HTMLElement | null>(null)
@@ -63,8 +65,8 @@ const slotProps: GhostPresenceSlotProps = {
   setElement: presence.setElement,
 }
 
-void isPresent
-void phase
-void state
-void exitingState
-void slotProps
+markUsed(isPresent)
+markUsed(phase)
+markUsed(state)
+markUsed(exitingState)
+markUsed(slotProps)

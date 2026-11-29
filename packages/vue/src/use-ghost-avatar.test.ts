@@ -44,14 +44,9 @@ describe('useGhostAvatar image probe', () => {
   })
 
   function installDeferredImages(): void {
-    globalThis.Image = class {
-      onload: (() => void) | null = null
-      onerror: (() => void) | null = null
-      src = ''
-      complete = false
-      naturalWidth = 0
-
+    globalThis.Image = class extends DeferredImage {
       constructor() {
+        super()
         created.push(this)
       }
     } as unknown as typeof Image

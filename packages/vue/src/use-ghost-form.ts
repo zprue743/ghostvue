@@ -1,5 +1,6 @@
 import {
   computed,
+  ErrorCodes,
   getCurrentInstance,
   handleError,
   nextTick,
@@ -477,7 +478,9 @@ export function useGhostForm<
       return
     }
     if (instance) {
-      handleError(error, instance, 6)
+      // Validation runs from change, blur, and submit handlers, so report it as
+      // an event-handler error to the app errorHandler.
+      handleError(error, instance, ErrorCodes.COMPONENT_EVENT_HANDLER)
     } else {
       throw error
     }

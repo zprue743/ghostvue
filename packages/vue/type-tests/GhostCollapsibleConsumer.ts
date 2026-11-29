@@ -1,5 +1,7 @@
 import type { GhostCollapsible, GhostCollapsibleProps } from '../src'
 
+import { markUsed } from './mark-used'
+
 const controlled = {
   open: true,
 } satisfies GhostCollapsibleProps
@@ -11,10 +13,10 @@ const uncontrolled = {
 const componentProps: InstanceType<typeof GhostCollapsible>['$props'] =
   controlled
 
-void componentProps
-void uncontrolled
+markUsed(componentProps)
+markUsed(uncontrolled)
 
 // @ts-expect-error open must be boolean when controlled
 const rejectedOpenType = { open: 'yes' } satisfies GhostCollapsibleProps
 
-void rejectedOpenType
+markUsed(rejectedOpenType)

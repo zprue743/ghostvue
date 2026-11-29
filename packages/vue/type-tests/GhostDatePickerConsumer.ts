@@ -13,6 +13,8 @@ import {
   type UseGhostDatePickerOptions,
 } from '../src'
 
+import { markUsed } from './mark-used'
+
 const day = new CalendarDate(2026, 11, 17)
 
 const single = { modelValue: day } satisfies GhostDatePickerProps
@@ -31,7 +33,7 @@ const componentProps: InstanceType<typeof GhostDatePicker>['$props'] = {
     value.end.compare(value.start) > 7 ? 'Too long' : null,
   validationMessage: (error: GhostDatePickerError) => error.message,
   'onUpdate:modelValue': (value: GhostDatePickerValue) => {
-    void value
+    markUsed(value)
   },
 }
 
@@ -66,7 +68,7 @@ const options: UseGhostDatePickerOptions = {
   parse: () => (text) => (text ? day : null),
   onValueChange: (value) => {
     const next: GhostDatePickerValue = value
-    void next
+    markUsed(next)
   },
 }
 const bareCallback: UseGhostDatePickerOptions = {
@@ -76,15 +78,15 @@ const bareCallback: UseGhostDatePickerOptions = {
 const api = useGhostDatePicker(options)
 const committed: GhostDatePickerValue = api.value.value
 
-void single
-void range
-void controlledEmpty
-void componentProps
-void stringModel
-void dateModel
-void dateTimeModel
-void malformedRange
-void asyncParse
-void asyncValidate
-void bareCallback
-void committed
+markUsed(single)
+markUsed(range)
+markUsed(controlledEmpty)
+markUsed(componentProps)
+markUsed(stringModel)
+markUsed(dateModel)
+markUsed(dateTimeModel)
+markUsed(malformedRange)
+markUsed(asyncParse)
+markUsed(asyncValidate)
+markUsed(bareCallback)
+markUsed(committed)

@@ -13,6 +13,7 @@ import {
   ghostRadioGroupContextKey,
   type GhostRadioGroupItemExposed,
 } from './ghost-radio-group'
+import { trackReactiveReads } from './track-reactive-reads'
 import { useGhostId } from './use-ghost-id'
 
 defineOptions({
@@ -75,7 +76,7 @@ onUnmounted(() => {
 })
 
 const selected = computed(() => {
-  void context.registryVersion.value
+  trackReactiveReads(context.registryVersion)
   return context.isSelected(props.value)
 })
 const isDisabled = computed(() => context.isItemDisabled(props.value))

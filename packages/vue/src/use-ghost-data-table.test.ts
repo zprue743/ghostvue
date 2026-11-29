@@ -1,4 +1,4 @@
-import { effectScope, nextTick, ref, shallowRef } from 'vue'
+import { effectScope, nextTick, ref, shallowRef, toValue } from 'vue'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import type {
@@ -1334,7 +1334,7 @@ describe('useGhostDataTable performance regressions', () => {
     table.toggleRowExpanded(firstRow.rowId)
     expect(table.getSelectedRowModel()).toEqual([firstRow])
     expect(table.getRowModel()[0]).toBe(firstRow)
-    void table.headerSelectionState.value
+    toValue(table.headerSelectionState)
     table.toggleAllRowsSelected()
 
     expect([

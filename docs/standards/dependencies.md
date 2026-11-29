@@ -155,16 +155,44 @@ Residual advisories, all development-only and absent from `pnpm audit --prod`:
   advisory affects esbuild's `serve` API; `scripts/bundle-define.mjs` only calls
   `esbuild.build`. The same version is still required by VitePress 1.6.4, so a
   bump would not clear the finding. Follow-up: bump with the VitePress upgrade.
-- **minimatch 10.2.6 through `typescript-eslint` 8.67.0** (moderate). Only
-  typescript-eslint 8.73.0 moves to minimatch 11, and it was published one day
-  before this audit. Lint globs are repository-authored, so the denial-of-service
-  input is not attacker-controlled. Follow-up: bump typescript-eslint once 8.73+
-  has aged.
 - **minimatch 9.0.9 and glob 10.5.0 through `@vue/test-utils` > `js-beautify` 1.x**
   (moderate). Test-only HTML formatting with no user-controlled patterns; glob's
-  advisory is a timeout-cancellation bypass. `@vue/test-utils` 2.5+ moves to
-  js-beautify 2, which still uses a vulnerable glob 13. Follow-up: revisit when a
-  release depends on glob 14.0.2+.
+  advisory is a timeout-cancellation bypass. Rechecked in the minimatch recheck
+  below.
+
+### minimatch recheck (#483, 2026-11-29)
+
+[Dependabot alert 12](https://github.com/zprue743/ghostvue/security/dependabot/12)
+(GHSA-g3hv-75wg-m249, moderate) affects minimatch `>=7.0.0 <11.0.1`. Neither
+the 9.x nor the 10.x line has a patched release, so every remaining path needs
+its parent to move to minimatch 11. Exploitation needs attacker-controlled glob
+patterns; every remaining path is development-only and absent from
+`pnpm audit --prod`.
+
+- **Lint, fixed.** `typescript-eslint` 8.67.0 → 8.74.0 (published 2026-11-23;
+  peers `eslint ^10`, `typescript <6.1`). Its `@typescript-eslint/typescript-estree`
+  requests minimatch `^11.0.1` and the lockfile resolves 11.0.8.
+- **Test formatting, open.** `@vue/test-utils` 2.4.11 > `js-beautify` 1.15.4
+  resolves minimatch 9.0.9 through `editorconfig` 1.0.7 and `glob` 10.5.0. The
+  latest `@vue/test-utils` (2.6.0) moves to `js-beautify ^2.0.0`, whose latest
+  release (2.0.3) still requests `editorconfig ^3.0.2` (minimatch `~10.2.4`) and
+  `glob ^13.0.6` (minimatch `^10.2.2`), so upgrading test-utils alone moves the
+  finding to 10.x. Usage: Vue Test Utils formats wrapper HTML for test output;
+  patterns come from the package, not test input. Upgrade condition: a
+  js-beautify release inside test-utils' range that depends on `editorconfig` 4+
+  (minimatch `~11.0.5`) and `glob` 14+ (minimatch `^11.0.5`).
+- **Nuxt build tooling, open.** `nuxt` 4.6.4 > `@nuxt/nitro-server` >
+  `nitropack` 2.13.6 > `archiver` 8.0.0 > `readdir-glob` 3.0.0 resolves
+  minimatch 10.2.6. The patched `readdir-glob` 4.0.0 (minimatch `^11.0.1`) is
+  outside archiver's `^3.0.0` range, archiver 8.0.0 is the latest release, and
+  the latest `nuxt` (4.7.0) and `nitropack` (2.14.0) still request
+  `archiver ^8.0.0`. Usage: nitropack imports archiver only in its Azure preset
+  to zip build output; the Nuxt fixture uses the default preset, so the code
+  path does not run. Upgrade condition:
+  an archiver release accepting `readdir-glob` 4 inside nitropack's range, then
+  a lockfile refresh.
+
+Keep alert 12 open until both open paths resolve minimatch 11.0.1+.
 
 ## `@ghostvue/mcp` (GHO-17)
 

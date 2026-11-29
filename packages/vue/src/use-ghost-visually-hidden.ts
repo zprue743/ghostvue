@@ -24,6 +24,7 @@ export const visuallyHiddenStyle = /* @__PURE__ */ Object.freeze({
   padding: '0',
   border: '0',
   overflow: 'hidden',
+  // eslint-disable-next-line @typescript-eslint/no-deprecated -- legacy fallback for engines without `clip-path`; keep the standard visually-hidden pair.
   clip: 'rect(0 0 0 0)',
   clipPath: 'inset(50%)',
   whiteSpace: 'nowrap',

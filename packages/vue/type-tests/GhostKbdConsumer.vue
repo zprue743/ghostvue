@@ -1,11 +1,13 @@
 <script setup lang="ts">
 import { GhostKbd } from '../src'
 
+import { markUsed } from './mark-used'
+
 function handleClick(event: MouseEvent) {
   event.preventDefault()
 }
 
-void handleClick
+markUsed(handleClick)
 </script>
 
 <template>

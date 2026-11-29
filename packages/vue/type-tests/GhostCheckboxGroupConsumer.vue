@@ -7,6 +7,8 @@ import {
   type GhostCheckboxGroupExposed,
 } from '../src'
 
+import { markUsed } from './mark-used'
+
 type Choice = 'a' | 'b'
 
 const selected = ref<Choice[]>(['a'])
@@ -21,7 +23,7 @@ function focusGroup(): void {
   group.value?.focus({ preventScroll: true })
 }
 
-void focusGroup
+markUsed(focusGroup)
 </script>
 
 <template>

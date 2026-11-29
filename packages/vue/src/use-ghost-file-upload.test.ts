@@ -525,7 +525,8 @@ describe('useGhostFileUpload document drop guard', () => {
     const first = setup()
     const second = setup()
     const releaseFirst = first.api.registerDropzone()
-    const releaseSecond = second.api.registerDropzone()
+    // Never released explicitly: unmounting `second` must drop its guard.
+    second.api.registerDropzone()
     return nextTick().then(() => {
       expect(ghostFileUploadDocumentDropGuardCount()).toBe(2)
 
@@ -540,7 +541,6 @@ describe('useGhostFileUpload document drop guard', () => {
       return nextTick().then(() => {
         expect(ghostFileUploadDocumentDropGuardCount()).toBe(1)
         second.wrapper.unmount()
-        void releaseSecond
         expect(ghostFileUploadDocumentDropGuardCount()).toBe(0)
         const after = fileDrag('drop')
         outside.dispatchEvent(after)

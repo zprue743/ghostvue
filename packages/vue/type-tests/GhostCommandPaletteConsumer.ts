@@ -51,6 +51,8 @@ import {
   type UseGhostCommandPaletteReturn,
 } from '../src'
 
+import { markUsed } from './mark-used'
+
 const rootProps = {
   open: undefined,
   defaultSearch: '',
@@ -67,17 +69,17 @@ const withVirtualized = { virtualized: true } satisfies GhostCommandPaletteProps
 const componentProps: InstanceType<typeof GhostCommandPalette>['$props'] = {
   onCommand: (payload: GhostCommandPaletteCommandPayload) => {
     const id: string = payload.id
-    void id
+    markUsed(id)
   },
   onSearch: (payload: GhostCommandPaletteSearchPayload) => {
     const requestId: number = payload.requestId
-    void requestId
+    markUsed(requestId)
   },
   'onUpdate:open': (open: boolean) => {
-    void open
+    markUsed(open)
   },
   'onUpdate:search': (search: string) => {
-    void search
+    markUsed(search)
   },
 }
 
@@ -118,7 +120,7 @@ const options: UseGhostCommandPaletteOptions = {
   open: shallowRef(false),
   loading: () => true,
   onCommand: ({ id }) => {
-    void id
+    markUsed(id)
   },
 }
 const api: UseGhostCommandPaletteReturn = useGhostCommandPalette(options)
@@ -171,19 +173,19 @@ function acceptPartTypes(parts: PartTypes): PartTypes {
   return parts
 }
 
-void rootProps
-void withModel
-void withVirtualized
-void componentProps
-void payload
-void payloadWithText
-void itemProps
-void itemPropsShape
-void itemWithoutId
-void slotProps
-void partExposed
-void context
-void dialog
-void latest
-void contentProps
-void acceptPartTypes
+markUsed(rootProps)
+markUsed(withModel)
+markUsed(withVirtualized)
+markUsed(componentProps)
+markUsed(payload)
+markUsed(payloadWithText)
+markUsed(itemProps)
+markUsed(itemPropsShape)
+markUsed(itemWithoutId)
+markUsed(slotProps)
+markUsed(partExposed)
+markUsed(context)
+markUsed(dialog)
+markUsed(latest)
+markUsed(contentProps)
+markUsed(acceptPartTypes)

@@ -8,6 +8,8 @@ import {
   type GhostCalendarValue,
 } from '../src'
 
+import { markUsed } from './mark-used'
+
 // DatePicker-style adapter: Calendar stays controlled while empty and the
 // parent owns its own anchor from `select`.
 const display = shallowRef<CalendarDate | null>(null)
@@ -18,7 +20,7 @@ function onSelect(date: CalendarDate) {
 }
 
 function onProposal(value: GhostCalendarValue) {
-  void value
+  markUsed(value)
 }
 </script>
 

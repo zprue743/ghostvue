@@ -98,7 +98,7 @@ describe('@ghostvue/vue external runtime dependencies', () => {
             formats: ['es'],
             fileName: () => 'consumer.js',
           },
-          rollupOptions: {
+          rolldownOptions: {
             external: ['vue', '@floating-ui/dom', '@internationalized/date'],
             treeshake: {
               moduleSideEffects: false,
@@ -136,7 +136,7 @@ describe('@ghostvue/vue external runtime dependencies', () => {
             formats: ['es'],
             fileName: () => 'date-consumer.js',
           },
-          rollupOptions: {
+          rolldownOptions: {
             external: ['vue', '@floating-ui/dom', '@internationalized/date'],
             treeshake: {
               moduleSideEffects: false,

@@ -669,6 +669,7 @@ describe('GhostCombobox', () => {
     // compositionend has already fired.
     const signals: [string, KeyboardEventInit][] = [
       ['isComposing', { isComposing: true }],
+      // eslint-disable-next-line @typescript-eslint/no-deprecated -- exercises the legacy `keyCode` IME signal; see is-ime-composing.ts.
       ['keyCode 229', { keyCode: 229 }],
     ]
 

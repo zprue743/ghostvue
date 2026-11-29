@@ -1,5 +1,7 @@
 import type { GhostButton, GhostButtonProps } from '../src'
 
+import { markUsed } from './mark-used'
+
 const nativeProps = {
   autofocus: true,
   form: 'settings-form',
@@ -18,4 +20,4 @@ const nativeProps = {
 
 const componentProps: InstanceType<typeof GhostButton>['$props'] = nativeProps
 
-void componentProps
+markUsed(componentProps)
