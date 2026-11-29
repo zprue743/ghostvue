@@ -93,6 +93,7 @@
     "requiredAriaAttributes": []
   },
   "examples": [
+    "field/billing-address",
     "field/profile-settings",
     "field/themed"
   ]

@@ -14,6 +14,9 @@ import {
   GhostMenubarRadioItem,
   GhostMenubarSeparator,
   GhostMenubarTrigger,
+  GhostSubmenu,
+  GhostSubmenuContent,
+  GhostSubmenuTrigger,
 } from '@ghostvue/themes'
 
 type LayoutMode = 'comfortable' | 'compact'
@@ -53,7 +56,7 @@ function setLayout(value: string): void {
             <GhostMenubarTrigger :as="GhostButton" variant="ghost" size="sm">
               File
             </GhostMenubarTrigger>
-            <GhostMenubarContent :offset="6">
+            <GhostMenubarContent aria-label="File" :offset="6">
               <GhostMenubarItem @select="runAction('Created new draft')">
                 <span class="menubar__indicator" aria-hidden="true" />
                 New draft
@@ -63,10 +66,29 @@ function setLayout(value: string): void {
                 Duplicate
               </GhostMenubarItem>
               <GhostMenubarSeparator decorative />
-              <GhostMenubarItem @select="runAction('Exported PDF')">
-                <span class="menubar__indicator" aria-hidden="true" />
-                Export PDF
-              </GhostMenubarItem>
+              <GhostSubmenu>
+                <GhostSubmenuTrigger>Export</GhostSubmenuTrigger>
+                <GhostSubmenuContent>
+                  <GhostMenubarItem @select="runAction('Exported PDF')">
+                    PDF
+                  </GhostMenubarItem>
+                  <GhostSubmenu>
+                    <GhostSubmenuTrigger>Text formats</GhostSubmenuTrigger>
+                    <GhostSubmenuContent portal>
+                      <GhostMenubarItem
+                        @select="runAction('Exported Markdown')"
+                      >
+                        Markdown
+                      </GhostMenubarItem>
+                      <GhostMenubarItem
+                        @select="runAction('Exported plain text')"
+                      >
+                        Plain text
+                      </GhostMenubarItem>
+                    </GhostSubmenuContent>
+                  </GhostSubmenu>
+                </GhostSubmenuContent>
+              </GhostSubmenu>
               <GhostMenubarItem disabled>
                 <span class="menubar__indicator" aria-hidden="true" />
                 Publish (read-only)
@@ -78,7 +100,7 @@ function setLayout(value: string): void {
             <GhostMenubarTrigger :as="GhostButton" variant="ghost" size="sm">
               Edit
             </GhostMenubarTrigger>
-            <GhostMenubarContent :offset="6">
+            <GhostMenubarContent aria-label="Edit" :offset="6">
               <GhostMenubarItem @select="runAction('Undid last change')">
                 <span class="menubar__indicator" aria-hidden="true" />
                 Undo
@@ -99,7 +121,7 @@ function setLayout(value: string): void {
             <GhostMenubarTrigger :as="GhostButton" variant="ghost" size="sm">
               View
             </GhostMenubarTrigger>
-            <GhostMenubarContent :offset="6">
+            <GhostMenubarContent aria-label="View" :offset="6">
               <GhostMenubarLabel>Editor</GhostMenubarLabel>
               <GhostMenubarCheckboxItem v-model:checked="wordWrap">
                 <span class="menubar__indicator" aria-hidden="true">

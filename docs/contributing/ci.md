@@ -98,6 +98,15 @@ agent guide, bundle-size, and MCP asset checks. Both jobs must pass for `verify`
 on heavy runs. The `browser` check waits for the hosts and
 the selected browser jobs.
 
+## Docs deployment
+
+The `ghost-vue-docs` project serves `ghostvue.dev` on Vercel. The docs build
+loads Vercel Web Analytics only when the deployment sets `VERCEL_ENV=production`.
+Enable Web Analytics on that project before deploying. After deployment, visit
+a docs page and follow an internal link. Check for one `/_vercel/insights/view`
+request per page and confirm both paths appear in the Analytics dashboard.
+See the [Vercel Web Analytics quickstart](https://vercel.com/docs/analytics/quickstart).
+
 ## Browser shard balancing
 
 Playwright's `--shard` splits tests by count, but the cheap `chromium`
@@ -127,6 +136,14 @@ annotations, and `.artifacts/playwright/results.json`, and on full E2E runs
 any test mapped in a manifest's `accessibility.verification.automatedKeyboard`
 did not execute in `chromium-e2e` or did not pass. See
 [accessibility verification](../architecture/component-manifest.md#accessibility-verification).
+
+### Playwright retry summary
+
+The `browser` job uses the merged Playwright results to list tests that passed on
+retry in the Actions run summary, including the project, spec location, full
+test title, and successful retry number. When the summary lists a retry pass,
+download the `playwright-report` artifact, open its HTML report, and select
+the retry to view its trace when available.
 
 ## Nuxt SSR fixture
 
@@ -171,8 +188,13 @@ under the repository's code scanning alerts.
 - Major updates for `node`, `@types/node`, and `pnpm` are ignored in
   `.github/dependabot.yml` so runtime floor bumps remain explicit human pull
   requests.
-- Every update pull request runs the normal CI gate and needs a human review
-  before merge.
+- The hourly PR sweep may merge routine upgrades to existing dependencies
+  after reviewing the upstream changes and verifying the required checks.
+  Major-version upgrades and updates with severe breaking changes require
+  explicit admin approval. The sweep reports the affected version and the
+  concrete impact, such as a raised runtime floor or a removed API GhostVue
+  uses. Mechanical updates to matching version pins follow the same dependency
+  rule. Changes to workflow behavior or permissions require admin approval.
 
 Security advisories are triaged as described in the
 [dependency policy](../standards/dependencies.md#security-audit-triage).

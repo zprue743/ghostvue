@@ -1,0 +1,120 @@
+@layer ghostvue-theme {
+  :where(.ghost-tags-input[data-themed]) {
+    background: var(--ghost-surface-bg);
+    border: var(--ghost-border-hairline-width) solid var(--ghost-border-default);
+    border-radius: var(--ghost-action-radius);
+    color: var(--ghost-text-default);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--ghost-space-gap-xs);
+    padding: var(--ghost-space-gap-xs);
+    font-family: var(--ghost-type-family-sans);
+    min-inline-size: 0;
+  }
+
+  :where(.ghost-tags-input[data-themed][data-invalid]) {
+    border-color: var(--ghost-border-danger);
+  }
+
+  :where(.ghost-tags-input[data-themed][data-readonly]),
+  :where(.ghost-tags-input[data-themed][data-disabled]),
+  :where(.ghost-tags-input[data-themed]:has(> [data-part='input']:disabled)) {
+    background: var(--ghost-surface-muted-bg);
+  }
+
+  :where(.ghost-tags-input[data-themed]) > :where([data-part='list']) {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--ghost-space-gap-xs);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    min-inline-size: 0;
+    max-inline-size: 100%;
+  }
+
+  :where(.ghost-tags-input[data-themed])
+    > :where([data-part='list'])
+    > :where([data-part='tag']) {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--ghost-space-gap-xs);
+    min-inline-size: 0;
+    max-inline-size: 100%;
+    overflow-wrap: anywhere;
+    padding-inline: var(--ghost-space-inset-xs);
+    border-radius: var(--ghost-action-radius);
+    color: var(--ghost-action-neutral-fg);
+    background: var(--ghost-action-neutral-bg);
+  }
+
+  :where(.ghost-tags-input[data-themed])
+    > :where([data-part='list'])
+    > :where([data-part='tag'])
+    > :where([data-part='remove']) {
+    background: transparent;
+    border: 0;
+    border-radius: var(--ghost-action-radius);
+    color: inherit;
+    cursor: pointer;
+    flex: none;
+    font: inherit;
+    min-block-size: var(--ghost-control-size-sm-min);
+    min-inline-size: var(--ghost-control-size-sm-min);
+    padding: 0;
+  }
+
+  :where(.ghost-tags-input[data-themed])
+    > :where([data-part='list'])
+    > :where([data-part='tag'])
+    > :where([data-part='remove']:hover:not(:disabled)) {
+    background: var(--ghost-action-neutral-bg-hover);
+  }
+
+  :where(.ghost-tags-input[data-themed])
+    > :where([data-part='list'])
+    > :where([data-part='tag'])
+    > :where([data-part='remove']:disabled) {
+    cursor: not-allowed;
+  }
+
+  :where(.ghost-tags-input[data-themed]) > :where([data-part='input']) {
+    background: transparent;
+    border: 0;
+    border-radius: var(--ghost-action-radius);
+    color: inherit;
+    flex: 1 1 8ch;
+    font: inherit;
+    min-block-size: var(--ghost-control-size-md-min);
+    min-inline-size: 0;
+    padding-inline: var(--ghost-space-inset-xs);
+  }
+
+  :where(.ghost-tags-input[data-themed])
+    > :where([data-part='input']::placeholder) {
+    color: var(--ghost-text-muted);
+    opacity: 1;
+  }
+
+  :where(.ghost-tags-input[data-themed])
+    > :where([data-part='input']:focus-visible),
+  :where(.ghost-tags-input[data-themed])
+    > :where([data-part='list'])
+    > :where([data-part='tag'])
+    > :where([data-part='remove']:focus-visible) {
+    outline: var(--ghost-focus-ring-width) solid var(--ghost-focus-ring-color);
+    outline-offset: var(--ghost-focus-ring-offset);
+  }
+
+  @media (forced-colors: active) {
+    :where(.ghost-tags-input[data-themed])
+      > :where([data-part='input']:focus-visible),
+    :where(.ghost-tags-input[data-themed])
+      > :where([data-part='list'])
+      > :where([data-part='tag'])
+      > :where([data-part='remove']:focus-visible) {
+      outline-color: Highlight;
+    }
+  }
+}

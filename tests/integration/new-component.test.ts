@@ -253,9 +253,19 @@ describe('component scaffolding', () => {
       const budgets: unknown = JSON.parse(
         await readFile(join(root, 'scripts/bundle-size-budgets.json'), 'utf8'),
       )
+      if (
+        !budgets ||
+        typeof budgets !== 'object' ||
+        !('@ghostvue/themes/default.css' in budgets) ||
+        typeof budgets['@ghostvue/themes/default.css'] !== 'number'
+      ) {
+        throw new Error('Expected a default theme stylesheet budget')
+      }
       expect(budgets).toMatchObject({
         '@ghostvue/vue:GhostScaffoldProbe': 2000,
-        '@ghostvue/themes:GhostScaffoldProbe': 2000,
+        '@ghostvue/themes:GhostScaffoldProbe':
+          budgets['@ghostvue/themes/default.css'] + 2000,
+        '@ghostvue/themes/recipes/scaffold-probe.css': 300,
       })
       run(root, ['registries:write'])
       run(root, ['registries'])

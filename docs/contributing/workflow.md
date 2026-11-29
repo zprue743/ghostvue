@@ -1,20 +1,36 @@
 # Contribution workflow
 
-1. Read `AGENTS.md`, this workflow, and relevant standards.
-2. Inspect related code before introducing a pattern.
-3. Agree on public behavior; adding or promoting a component requires the
-   [component gate](../agents/COMPONENT_WORKFLOW.md) (approved spec, tests,
-   docs, manifest, and a Changeset when publishable behavior changes).
-4. Make the smallest coherent change with tests and documentation. Component
-   usage samples belong in `examples/` ([executable examples](./examples.md)).
-5. Add intent-focused comments for non-obvious reasoning.
-6. Add a Changeset when a publishable package's consumer-visible behavior changes,
-   or apply the `no-changeset` PR label for internal-only changes inside
-   publishable packages (enforced by CI; see [releases](./releases.md)).
-7. Run focused checks, then `pnpm verify`; run `pnpm test:e2e` for browser behavior.
-8. Review the diff for API, accessibility, reactivity, SSR, cleanup, security,
-   dependency, and licensing concerns.
-9. Open a pull request using the template and report exact validation results.
+## First contribution
+
+1. Browse [open issues](https://github.com/zprue743/ghostvue/issues) or
+   [report a bug or request a feature](https://github.com/zprue743/ghostvue/issues/new/choose).
+   Comment on the issue with what you would change so a maintainer can confirm
+   the scope and release before you start.
+2. Clone the repository. With Node.js 22+ and pnpm 11+, run `pnpm install`.
+   Use `pnpm docs:dev` to preview the docs or `pnpm dev` to open the playground.
+   Read `AGENTS.md` and the standards relevant to the change.
+3. Follow existing patterns, update the relevant tests and docs, and run the
+   [focused local checks](../agents/TESTING_RULES.md#local-checks-and-ci).
+   Add component usage samples in `examples/` using the
+   [executable example convention](./examples.md).
+4. Open a pull request using the template. Link the issue, describe the change,
+   and report which checks ran.
+
+## Review requirements
+
+- Adding or promoting a component requires the
+  [component gate](../agents/COMPONENT_WORKFLOW.md), including an approved spec,
+  tests, docs, and a manifest.
+- Add a [Changeset](./releases.md) when a publishable package's consumer-visible
+  behavior changes. Use the `no-changeset` PR label for internal-only changes
+  inside publishable packages.
+- Comment non-obvious decisions and review the diff for API, accessibility,
+  reactivity, SSR, cleanup, security, dependency, and licensing concerns.
+
+The hourly PR sweep checks for overlapping edits in shared files on PRs that
+target the same branch. An overlap advisory in the run report names the affected
+PRs, file, and change, and suggests a merge order. After the first PR lands,
+check whether the second needs to reconcile the shared edit.
 
 ## Issue tracking
 
@@ -24,6 +40,17 @@ retired; historical `GHO-n` keys remain valid references in older docs and
 commits.
 
 - **New work:** open a GitHub issue. Apply `priority:*` labels for priority.
+  Choose the form that matches the work. Use the
+  [bug report](https://github.com/zprue743/ghostvue/issues/new?template=bug.yml)
+  for incorrect behavior and the
+  [feature proposal](https://github.com/zprue743/ghostvue/issues/new?template=feature.yml)
+  for new public behavior. Use the
+  [engineering task](https://github.com/zprue743/ghostvue/issues/new?template=engineering-task.yml)
+  for bounded internal work such as tooling, a docs migration, or a follow-up
+  implementation. The task form records the author's proposed release and
+  dependencies but applies no labels. Triage then sets the board's Target
+  release, ownership, and the readiness labels below, so filing never grants
+  pickup.
 - **Branches:** name the issue, for example `issue-42-fix-tooltip-focus`.
 - **Pull requests:** include `Fixes #<n>` in the body so the issue closes on
   merge.
@@ -164,6 +191,112 @@ issues by status and target release. Both views require project access.
 - Use issue and linked PR activity as evidence for execution status. Release
   readiness and publication are separate gates. Follow the
   [release authorization rules](./releases.md) before treating either as complete.
+
+#### Split a roadmap item into agent-sized issues
+
+An approved roadmap card often needs a spec, one or more implementations, and a
+release check. Give each piece its own issue so that a single owner and PR can
+finish it. The
+[`ghostvue-scope-work` skill](https://github.com/zprue743/ghostvue/blob/master/.agents/skills/ghostvue-scope-work/SKILL.md)
+drafts this split from a feature request and files issues only after approval.
+Pick up work through the
+[`ghostvue-pick-up-issue` skill](https://github.com/zprue743/ghostvue/blob/master/.agents/skills/ghostvue-pick-up-issue/SKILL.md).
+
+1. **Start with the work that needs no approval.** A docs-only spec PR under
+   the [component gate](../agents/COMPONENT_WORKFLOW.md) can begin as a draft.
+   Say in the issue that an agent can draft it and that the maintainer approves
+   the API.
+2. **Name the proof that releases each implementation.** For a component, the
+   proof is the merged spec on `master` with `specStatus: approved` and approval
+   evidence. Closing the spec issue alone does not clear the hold. Later hosts
+   can also require an earlier implementation PR to merge.
+3. **Record every dependency.** Add `blocked` and a `Blocked by:` line, and add
+   an [implementation gate](#dependency-gated-implementations) entry in the
+   spec PR for an implementation issue. The automation from
+   [#337](https://github.com/zprue743/ghostvue/issues/337) reconciles those
+   issues. Reassess any other blocked issue by hand when a blocker closes.
+4. **Recheck before pickup.** The execution board holds each issue's target
+   release, status, and ownership. Read `mode` and `activeRelease` from
+   [the policy on master](https://github.com/zprue743/ghostvue/blob/master/.github/release-scope.json),
+   and run `node scripts/release-scope.mjs report` to preview the queue.
+   Follow [release routing](#release-routing-and-branching) for that mode.
+5. **Split overlapping files and new work.** If two issues would change the
+   same shared files, make one issue own them and the other wait for its
+   merge. When review finds a problem outside the current acceptance criteria,
+   record it on an existing issue or open a new one with its own owner and PR.
+
+#### Example: 0.2.0 nested menus
+
+The _Motion and nested menus_ roadmap group splits nested menus into four
+issues.
+
+| Issue                                                   | Role                                    | Released by                                                                                                               |
+| ------------------------------------------------------- | --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| [#413](https://github.com/zprue743/ghostvue/issues/413) | Shared submenu spec                     | Nothing. An agent could draft it immediately.                                                                             |
+| [#418](https://github.com/zprue743/ghostvue/issues/418) | First host, DropdownMenu                | The approved `submenu` or `dropdown-menu` spec from #413 on `master`                                                      |
+| [#419](https://github.com/zprue743/ghostvue/issues/419) | ContextMenu and Menubar                 | The approved spec from #413 and the merged #418 implementation                                                            |
+| [#423](https://github.com/zprue743/ghostvue/issues/423) | 0.2.0 release-candidate evidence record | Every implementation in its `Blocked by:` list, or a recorded maintainer decision that moves a feature out of the release |
+
+The `implementationGates` entries for `418` and `419` in
+[the policy](https://github.com/zprue743/ghostvue/blob/master/.github/release-scope.json)
+express the first three rows. The empty list under `419` → `418` requires an
+implementation PR merged into `master` rather than a spec. Issue #423 has no
+gate entry, so a planner rechecks it by hand as its blockers close.
+
+The steps run in this order:
+
+1. **Draft.** Only #413 was ready. #418, #419 and #423 each listed open
+   blockers.
+2. **Approve.** [PR #511](https://github.com/zprue743/ghostvue/pull/511)
+   merged `docs/components/submenu-spec.md` with `specStatus: approved` and a
+   link to the maintainer's sign-off. That released #418. #419 stayed blocked
+   on #418.
+3. **First host.** [PR #535](https://github.com/zprue743/ghostvue/pull/535)
+   implements #418. #419 becomes eligible only after that PR merges into
+   `master`.
+4. **Remaining hosts and release.** #419 adds the ContextMenu and Menubar
+   browser cases. If review limits the release to DropdownMenu, #419 records
+   the decision and is triaged again. #423 waits for its full blocker list.
+
+**Shared-file collision.** PR #535 changes `use-ghost-menu-collection.ts`,
+`use-dismissable-layer.ts` and `dismissable-layer-stack.ts`, and adds the
+shared `GhostSubmenu` parts. If #419 had started in parallel, two PRs would
+rewrite the same primitives for different hosts. In the split, #418 owns the
+shared primitives and the first host. #419 reuses the merged primitives, and
+its acceptance criteria name the ContextMenu and Menubar browser specs. Both
+PRs edit only their own row in `docs/roadmap.md`.
+
+**Follow-ups.** While drafting #413, PR #511 found that **File → Export PDF**
+in the Menubar preview is a leaf item. The PR recorded the gap and pointed to
+#419 instead of growing the spec PR. PR #535 also lists manual NVDA and
+VoiceOver traversal as a release check, which stays outside the first-host PR.
+
+#### Historical case: themed DataTable
+
+Issues [#316](https://github.com/zprue743/ghostvue/issues/316) and
+[#333](https://github.com/zprue743/ghostvue/issues/333) split the 0.1.0 themed
+DataTable into a spec and an implementation. The split predates the #337
+automation, so it relied on `Blocked by:` lines and manual reassessment.
+
+1. **Hold.** #316 was blocked by multi-column sort
+   ([#317](https://github.com/zprue743/ghostvue/issues/317)). Ready: none of
+   the DataTable work.
+2. **Decouple.** The 2026-11-25 roadmap review shipped the themed table on the
+   single-sort contract and moved #317 to its own 0.3.0 track. #316 became ready
+   for the `docs(spec)` PR only. #333 was opened for the implementation, with
+   `Blocked by: #316, #330`. The token recalibration in
+   [#330](https://github.com/zprue743/ghostvue/issues/330) was its own issue.
+   Ready: #316 and #330.
+3. **Tokens land.** [PR #376](https://github.com/zprue743/ghostvue/pull/376)
+   closed #330. #333 stayed blocked while
+   [PR #374](https://github.com/zprue743/ghostvue/pull/374) was in review.
+   Ready: none of the DataTable work.
+4. **Spec approved.** PR #374 merged the approved addendum to
+   `docs/components/data-table-spec.md` and closed #316. Ready: #333, which
+   [PR #404](https://github.com/zprue743/ghostvue/pull/404) implemented.
+
+Today the planner would add `333` to `implementationGates`, mapping `316` to
+`data-table` and `330` to an empty list, so the sweep handles steps 3 and 4.
 
 When editing the component catalog in [roadmap.md](../roadmap.md), change only
 the row for the component you are working on.

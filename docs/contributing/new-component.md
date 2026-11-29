@@ -23,11 +23,12 @@ The scaffold creates:
 It registers the example in `packages/vue/registry/<slug>.registry.json`, updates
 `registry/primitives.registry.json`, and runs `pnpm registries:write` so public
 barrels, examples, and docs sidebar slices regenerate locally (gitignored
-`.registries/` output). It also seeds provisional 2 kB gzip budgets for the
-new component's `@ghostvue/vue` and `@ghostvue/themes` imports in
-`scripts/bundle-size-budgets.json`, so `pnpm size` passes. Replace them with
-measured budgets (`pnpm build && pnpm size:write`) once the implementation lands;
-see the [performance standard](../standards/performance.md#bundle-size-and-tree-shaking-budgets).
+`.registries/` output). It also seeds provisional gzip budgets in
+`scripts/bundle-size-budgets.json`: 2 kB for the headless import, 2 kB plus the
+default stylesheet budget for the themed import, and 300 bytes for the
+standalone recipe. Run `pnpm build` and `pnpm size:write` to replace those with
+measured budgets once the implementation lands. See the
+[performance standard](../standards/performance.md#bundle-size-and-tree-shaking-budgets).
 Vue refs and composables stay in `vue`; a neutral scaffold has no useful
 framework-independent behavior to put in `core` or `shared`.
 
@@ -41,8 +42,9 @@ Do not ship the starter as a production widget.
 
 After implementation, run `pnpm manifests:write`, fill out manifest prose, run
 `pnpm docs:api:write` to refresh the page's generated API tables, and run
-`pnpm verify` and `pnpm test:e2e`. New registered examples need visual
-baselines via `pnpm test:visual:docker` before browser CI can pass (without
+[focused checks](../agents/TESTING_RULES.md#local-checks-and-ci) for the component.
+New registered examples need visual baselines via `pnpm test:visual:docker`
+before browser CI can pass (without
 Docker, add the `update-baselines` label to the PR; see
 [regenerating baselines in CI](../standards/testing.md#regenerating-baselines-in-ci)). Add a
 Changeset when the component changes a published package's output. The scaffold

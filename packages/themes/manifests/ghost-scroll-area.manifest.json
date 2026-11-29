@@ -61,6 +61,7 @@
   },
   "examples": [
     "scroll-area/activity-feed",
+    "scroll-area/horizontal",
     "scroll-area/themed"
   ]
 }

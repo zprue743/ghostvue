@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Disabled fieldset with an interactive legend</title>
+  </head>
+  <body>
+    <main class="ghost-theme" id="app"></main>
+    <script type="module">
+      import { createApp } from 'vue'
+      import '@ghostvue/themes/default.css'
+      import FieldsetLegend from './src/FieldsetLegend.vue'
+
+      createApp(FieldsetLegend).mount('#app')
+    </script>
+  </body>
+</html>

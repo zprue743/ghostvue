@@ -4,6 +4,26 @@
 validation message. Import the compound parts from `@ghostvue/vue` for headless
 use, or from `@ghostvue/themes` when you want the default vertical stack styles.
 
+<GhostExample id="field/billing-address" />
+
+The **Billing address** legend names the native fieldset. Each input keeps its own label and hint. Open **Example settings** to disable the section or show a group or city error. **Save address** displays the entries from the native form. Disabling the fieldset preserves typed values and omits them from submission. An enabled control inside its first legend still participates.
+
+For a single radio question, put one legend directly inside the radio group. Arrow keys select the value submitted under `cadence`.
+
+```vue
+<GhostRadioGroup as="fieldset" name="cadence" default-value="annual">
+  <legend>Billing cadence</legend>
+  <label><GhostRadioGroupItem value="monthly" /> Monthly</label>
+  <label><GhostRadioGroupItem value="annual" /> Annual</label>
+</GhostRadioGroup>
+```
+
+For headless styling, keep the fieldset and legend and import the field parts from `@ghostvue/vue`. A plain labelled native input can also receive the field control slot props.
+
+<GhostExample id="field/billing-address-headless" />
+
+## Workspace profile
+
 <GhostExample id="field/profile-settings" />
 
 The profile form composes themed `GhostField` with `GhostInput` and

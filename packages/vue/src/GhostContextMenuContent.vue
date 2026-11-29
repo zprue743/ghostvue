@@ -10,7 +10,6 @@ import {
   watch,
 } from 'vue'
 
-import { isFocusable } from './get-tabbable-elements'
 import {
   ghostContextMenuContextKey,
   resolveContextMenuHtmlElement,
@@ -24,13 +23,10 @@ import {
 } from './ghost-context-menu'
 import type { GhostPortalTarget } from './ghost-portal'
 import GhostPortal from './GhostPortal.vue'
-import { useDismissableLayer } from './use-dismissable-layer'
 import { useFloating } from './use-floating'
 import { useFocusScope } from './use-focus-scope'
-import {
-  focusFirstMenuItem,
-  useGhostMenuCollection,
-} from './use-ghost-menu-collection'
+import { useGhostMenuRoot } from './use-ghost-menu-root'
+import { focusFirstMenuItem } from './use-ghost-menu-collection'
 
 defineOptions({
   inheritAttrs: false,
@@ -109,69 +105,21 @@ const floating = useFloating(
   },
 )
 
-watch(
-  () =>
-    [context.pointerPosition.value.x, context.pointerPosition.value.y] as const,
-  () => {
-    if (context.isOpen.value) {
-      void floating.update()
-    }
-  },
-)
+const { level, shouldRestoreFocus } = useGhostMenuRoot(context, contentElement)
 
-const shouldRestoreFocus = shallowRef(true)
-
-watch(
-  () => context.isOpen.value,
-  (open) => {
-    if (open) {
-      shouldRestoreFocus.value = true
+watch(context.pointerPosition, () => {
+  if (context.isOpen.value) {
+    void floating.update()
+    if (contentElement.value && level.hasChildren()) {
+      // Invoking the context menu again starts at the new pointer anchor.
+      level.cancelChildRequests()
+      level.activeChild()?.requestClose()
+      void nextTick(() => {
+        if (contentElement.value && !level.activeChild())
+          focusFirstMenuItem(contentElement.value)
+      })
     }
-  },
-  { immediate: true },
-)
-
-function hasFocusableAncestor(target: EventTarget | null): boolean {
-  let current: Element | null =
-    target instanceof Element
-      ? target
-      : target instanceof Node
-        ? target.parentElement
-        : null
-  while (
-    current &&
-    current !== document.body &&
-    current !== document.documentElement
-  ) {
-    if (current instanceof HTMLElement && isFocusable(current)) {
-      return true
-    }
-    current = current.parentElement
   }
-  return false
-}
-
-useDismissableLayer(contentElement, {
-  ignore: () => context.triggerElement.value,
-  onDismiss: (reason, event) => {
-    const skipRestore =
-      reason === 'outside-pointer' && hasFocusableAncestor(event.target)
-    shouldRestoreFocus.value = !skipRestore
-    const restoreTrigger = shouldRestoreFocus.value
-    context.close()
-    if (restoreTrigger) {
-      void nextTick(() => {
-        context.triggerElement.value?.focus({ preventScroll: true })
-      })
-    }
-    if (skipRestore) {
-      void nextTick(() => {
-        if (context.isOpen.value) {
-          shouldRestoreFocus.value = true
-        }
-      })
-    }
-  },
 })
 
 const focusTarget = shallowRef<HTMLElement | null>(null)
@@ -215,15 +163,6 @@ useFocusScope(focusTarget, {
   restoreFocus: shouldRestoreFocus,
 })
 
-useGhostMenuCollection(contentElement, {
-  onClose: (reason) => {
-    if (reason === 'tab') {
-      shouldRestoreFocus.value = false
-    }
-    context.close()
-  },
-})
-
 const contentAttrs = computed(() => {
   const rest: Record<string, unknown> = {}
   for (const [key, value] of Object.entries(attrs)) {
@@ -244,6 +183,7 @@ const contentAttrs = computed(() => {
     role: attrs['role'] ?? 'menu',
     tabindex: attrs['tabindex'] ?? -1,
     'data-part': 'content',
+    'data-ghost-menu-level': '',
     'data-state': context.isOpen.value ? 'open' : 'closed',
   }
 })

@@ -64,13 +64,12 @@ unresolvedQuestions: []
 
 **Status:** Approved pending review.
 
-**Follow-up (out of scope):** nested submenus inside menu content (no submenu primitive
-exists yet; tracked with [GHO-92](https://linear.app/ghost-vue/issue/GHO-92)).
+The approved [nested-menu contract](/specs/submenu) covers child menus and switching between top-level menus.
 
 ## Purpose and user problems
 
 `GhostMenubar` exposes a horizontal **menubar** (`role="menubar"`) of
-`GhostMenubarMenu` children—each a dropdown-style flat menu anchored to a
+`GhostMenubarMenu` children. Each menu is anchored to a
 top-level `role="menuitem"` trigger. It composes overlay primitives
 (`useDismissableLayer`, `useFloating`, `GhostPortal`, `useFocusScope`,
 `useControllableState`, `useGhostId`) with `useGhostMenuCollection` and
@@ -82,8 +81,6 @@ menus—without reimplementing keyboard wiring.
 
 ## Non-goals
 
-- Nested submenus (menu item that opens a child menu). Deferred until submenu
-  support exists (GHO-92).
 - Menu button in isolation (`GhostDropdownMenu` remains the menu-button pattern).
 - Modal dialog, popover disclosure, tooltip, or native `<select>` semantics.
 - Decorative chrome, swipe gestures, or animation hooks beyond `data-state`.
@@ -162,7 +159,7 @@ No domain collections on the menubar. Checkbox/radio state is consumer-owned via
 
 ## Accessibility contract
 
-WAI-ARIA APG **Menubar** pattern (flat menus per top-level item):
+WAI-ARIA APG **Menubar** pattern with a menu per top-level item.
 
 ### Semantics
 
@@ -244,4 +241,4 @@ WAI-ARIA APG **Menubar** pattern (flat menus per top-level item):
 
 ## Open architectural questions
 
-- Submenu items inside menu content (GHO-92) once submenu primitive exists.
+The shared [submenu specification](/specs/submenu) resolves child navigation and top-level switching.

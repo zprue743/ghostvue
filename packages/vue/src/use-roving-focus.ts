@@ -45,6 +45,15 @@ export function useRovingFocus(
   container: MaybeRefOrGetter<HTMLElement | null | undefined>,
   options?: UseRovingFocusOptions,
 ): void {
+  useRovingFocusItems(container, options, getItems)
+}
+
+/** Composites with nested widgets can restrict roving to their own controls. */
+export function useRovingFocusItems(
+  container: MaybeRefOrGetter<HTMLElement | null | undefined>,
+  options: UseRovingFocusOptions | undefined,
+  itemsIn: (root: HTMLElement) => HTMLElement[],
+): void {
   let stopWatch: (() => void) | undefined
 
   onMounted(() => {
@@ -58,7 +67,7 @@ export function useRovingFocus(
         let currentStop: HTMLElement | undefined
 
         const sync = (preferred?: HTMLElement): void => {
-          const items = getItems(element)
+          const items = itemsIn(element)
           const enabled = enabledItems(items)
           const nextStop =
             preferred && items.includes(preferred)
@@ -84,7 +93,7 @@ export function useRovingFocus(
         })
 
         const onKeyDown = (event: KeyboardEvent): void => {
-          const movedTo = handleRovingKey(event, element, options)
+          const movedTo = handleRovingKey(event, element, options, itemsIn)
           if (movedTo) {
             currentStop = movedTo
           }
@@ -94,7 +103,7 @@ export function useRovingFocus(
           if (!(target instanceof HTMLElement) || !element.contains(target)) {
             return
           }
-          const items = getItems(element)
+          const items = itemsIn(element)
           if (items.includes(target)) {
             sync(target)
           }
@@ -143,6 +152,7 @@ function handleRovingKey(
   event: KeyboardEvent,
   root: HTMLElement,
   options: UseRovingFocusOptions | undefined,
+  itemsIn: (root: HTMLElement) => HTMLElement[],
 ): HTMLElement | undefined {
   if (
     event.defaultPrevented ||
@@ -152,7 +162,7 @@ function handleRovingKey(
     return undefined
   }
 
-  const items = getItems(root)
+  const items = itemsIn(root)
   const enabled = enabledItems(items)
   const current =
     enabled.find((item) => item === document.activeElement) ??

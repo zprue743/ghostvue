@@ -15,7 +15,8 @@ import { z } from 'zod'
  * diagnostics, and exit on end of input are covered without a build.
  */
 const fixtures = new URL('../test/fixtures/', import.meta.url)
-const resolveTsHook = fileURLToPath(new URL('resolve-ts.mjs', fixtures))
+// Node resolves --import as an ESM specifier. A file URL also works on Windows.
+const resolveTsHook = new URL('resolve-ts.mjs', fixtures).href
 
 interface Exit {
   readonly code: number | null
@@ -44,10 +45,12 @@ function startNode(entry: URL) {
         : undefined
     if (typeof id === 'number') {
       waiting.get(id)?.(message)
+      waiting.delete(id)
     }
   })
 
-  const exited = new Promise<Exit>((resolve) => {
+  const exited = new Promise<Exit>((resolve, reject) => {
+    child.once('error', reject)
     child.on('close', (code) => {
       resolve({ code, stdout: stdoutLines, stderr })
     })
@@ -64,7 +67,14 @@ function startNode(entry: URL) {
       child.stdin.write(
         `${JSON.stringify({ jsonrpc: '2.0', id, method, params })}\n`,
       )
-      return response
+      return Promise.race([
+        response,
+        exited.then(({ code, stderr }) => {
+          throw new Error(
+            `ghostvue-mcp exited with code ${String(code)} before replying to ${method}.\n${stderr}`,
+          )
+        }),
+      ])
     },
     notify(method: string) {
       child.stdin.write(`${JSON.stringify({ jsonrpc: '2.0', method })}\n`)
@@ -148,7 +158,9 @@ describe('ghostvue-mcp over stdio', () => {
     // From src/, the bin's package-relative assets directory does not exist,
     // which is the state of an unbuilt package.
     const bin = startNode(new URL('../src/bin.ts', import.meta.url))
+    const reply = bin.request('ping')
     bin.endInput()
+    await expect(reply).rejects.toThrow('ghostvue-mcp: Cannot read')
     const exit = await bin.exited
 
     expect(exit.code).toBe(1)

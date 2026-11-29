@@ -10,7 +10,6 @@ import {
   watch,
 } from 'vue'
 
-import { isFocusable } from './get-tabbable-elements'
 import {
   ghostDropdownMenuContextKey,
   resolveDropdownMenuHtmlElement,
@@ -24,13 +23,12 @@ import {
 } from './ghost-dropdown-menu'
 import type { GhostPortalTarget } from './ghost-portal'
 import GhostPortal from './GhostPortal.vue'
-import { useDismissableLayer } from './use-dismissable-layer'
 import { useFloating } from './use-floating'
 import { useFocusScope } from './use-focus-scope'
+import { useGhostMenuRoot } from './use-ghost-menu-root'
 import {
   focusFirstMenuItem,
   focusLastMenuItem,
-  useGhostMenuCollection,
 } from './use-ghost-menu-collection'
 
 defineOptions({
@@ -110,62 +108,7 @@ const floating = useFloating(
   },
 )
 
-const shouldRestoreFocus = shallowRef(true)
-
-watch(
-  () => context.isOpen.value,
-  (open) => {
-    if (open) {
-      shouldRestoreFocus.value = true
-    }
-  },
-  { immediate: true },
-)
-
-function hasFocusableAncestor(target: EventTarget | null): boolean {
-  let current: Element | null =
-    target instanceof Element
-      ? target
-      : target instanceof Node
-        ? target.parentElement
-        : null
-  while (
-    current &&
-    current !== document.body &&
-    current !== document.documentElement
-  ) {
-    if (current instanceof HTMLElement && isFocusable(current)) {
-      return true
-    }
-    current = current.parentElement
-  }
-  return false
-}
-
-useDismissableLayer(contentElement, {
-  ignore: () => context.triggerElement.value,
-  onDismiss: (reason, event) => {
-    const skipRestore =
-      reason === 'outside-pointer' && hasFocusableAncestor(event.target)
-    shouldRestoreFocus.value = !skipRestore
-    const restoreTrigger = shouldRestoreFocus.value
-    context.close()
-    if (restoreTrigger) {
-      // APG: Escape closes the menu and returns focus to the trigger even when
-      // roving focus moved into portaled items before useFocusScope captured it.
-      void nextTick(() => {
-        context.triggerElement.value?.focus({ preventScroll: true })
-      })
-    }
-    if (skipRestore) {
-      void nextTick(() => {
-        if (context.isOpen.value) {
-          shouldRestoreFocus.value = true
-        }
-      })
-    }
-  },
-})
+const { shouldRestoreFocus } = useGhostMenuRoot(context, contentElement)
 
 const isPositioned = computed(
   () => !context.triggerRegistered.value || floating.isPositioned.value,
@@ -214,15 +157,6 @@ useFocusScope(focusTarget, {
   restoreFocus: shouldRestoreFocus,
 })
 
-useGhostMenuCollection(contentElement, {
-  onClose: (reason) => {
-    if (reason === 'tab') {
-      shouldRestoreFocus.value = false
-    }
-    context.close()
-  },
-})
-
 const contentAttrs = computed(() => {
   const rest: Record<string, unknown> = {}
   for (const [key, value] of Object.entries(attrs)) {
@@ -243,6 +177,7 @@ const contentAttrs = computed(() => {
     role: attrs['role'] ?? 'menu',
     tabindex: attrs['tabindex'] ?? -1,
     'data-part': 'content',
+    'data-ghost-menu-level': '',
     'data-state': context.isOpen.value ? 'open' : 'closed',
   }
 })

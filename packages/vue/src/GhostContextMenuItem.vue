@@ -12,6 +12,8 @@ import {
   runMenuItemConsumerClick,
 } from './menu-item-activation'
 
+import { menuLevelKey } from './use-ghost-menu-branch'
+
 defineOptions({
   inheritAttrs: false,
 })
@@ -37,6 +39,7 @@ if (!injected) {
 }
 const context = injected
 
+const level = inject(menuLevelKey, null)
 const attrs = useAttrs()
 const hostRef = useTemplateRef('host')
 const element = computed(() => resolveContextMenuHtmlElement(hostRef.value))
@@ -60,7 +63,8 @@ function handleClick(event: MouseEvent): void {
   if (event.defaultPrevented) {
     return
   }
-  context.close()
+  if (level) level.root.select()
+  else context.close()
 }
 
 defineExpose<GhostContextMenuItemExposed>({

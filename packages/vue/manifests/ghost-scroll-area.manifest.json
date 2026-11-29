@@ -86,7 +86,6 @@
   },
   "examples": [
     "scroll-area/basic",
-    "scroll-area/horizontal",
     "scroll-area/composable",
     "scroll-area/themed"
   ]
