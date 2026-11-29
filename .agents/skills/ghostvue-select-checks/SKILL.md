@@ -19,7 +19,19 @@ The rules come from the [local checks and CI policy](../../../docs/agents/TESTIN
    GITHUB_EVENT_NAME=pull_request GITHUB_EVENT_PATH=/tmp/ci-event.json GITHUB_OUTPUT=/dev/stdout node scripts/ci-changed-paths.mjs
    ```
 
-   In CI, the classifier diffs the PR's current base SHA against the PR merge commit. The merge-base preview matches that only while the branch is current, so run `git fetch origin master` and merge `origin/master` first when the branch is behind. Diffing `origin/master` directly against a branch that is behind would count master's newer changes as part of the PR.
+   In CI, the classifier diffs the PR's current base SHA against the PR merge commit. The merge-base preview matches that only while the branch is current with `origin/master`. Diffing `origin/master` directly against a branch that is behind would count master's newer changes as part of the PR. When the branch is behind, rebuild CI's merge commit in a throwaway detached worktree, so the working branch and its history stay untouched:
+
+   ```bash
+   git fetch origin master
+   repo="$PWD" preview="$(mktemp -d)/ci-preview"
+   git worktree add --detach "$preview" HEAD
+   git -C "$preview" merge --no-edit origin/master
+   printf '{"pull_request":{"base":{"sha":"%s"}}}' "$(git rev-parse origin/master)" > /tmp/ci-event.json
+   (cd "$preview" && GITHUB_EVENT_NAME=pull_request GITHUB_EVENT_PATH=/tmp/ci-event.json GITHUB_OUTPUT=/dev/stdout node "$repo/scripts/ci-changed-paths.mjs")
+   git worktree remove --force "$preview"
+   ```
+
+   If that merge conflicts, CI cannot build a merge commit either. Remove the preview worktree and resolve the conflict on the branch the way the [agent workflow](../../../AGENTS.md#agent-workflow) describes; for rebase-only work, that means rebasing and pushing with `--force-with-lease`.
 
 ## Classify each path
 
