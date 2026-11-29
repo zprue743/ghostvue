@@ -14,13 +14,17 @@ export const GhostField = defineComponent({
       type: String,
       default: undefined,
     },
+    name: {
+      type: String,
+      default: undefined,
+    },
     disabled: {
       type: Boolean,
       default: false,
     },
     invalid: {
       type: Boolean,
-      default: false,
+      default: undefined,
     },
     required: {
       type: Boolean,
@@ -44,6 +48,7 @@ export const GhostField = defineComponent({
             ...attrs,
             ref: inner,
             id: props.id,
+            name: props.name,
             disabled: props.disabled,
             invalid: props.invalid,
             required: props.required,
@@ -60,6 +65,8 @@ export {
   GhostFieldError,
   GhostFieldLabel,
   type GhostFieldControlSlotProps,
+  type GhostFieldErrorSlotProps,
   type GhostFieldExposed,
   type GhostFieldLabelAssociate,
+  type GhostFieldSlotProps,
 } from '@ghostvue/vue'

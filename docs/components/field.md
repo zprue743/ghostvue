@@ -70,16 +70,17 @@ label. The default `associate="reference"` sets `for` to the generated control i
 
 <!-- Source: packages/vue/manifests/ghost-field.manifest.json. Run pnpm docs:api:write after it changes. -->
 
-| Prop       | Type      | Default | Description                                         |
-| ---------- | --------- | ------- | --------------------------------------------------- |
-| `disabled` | `boolean` | `false` | Propagates disabled semantics to the control.       |
-| `id`       | `string`  | —       | Optional control id override for label association. |
-| `invalid`  | `boolean` | `false` | Propagates invalid semantics and root data-state.   |
-| `required` | `boolean` | `false` | Propagates required semantics to the control.       |
+| Prop       | Type      | Default | Description                                                                 |
+| ---------- | --------- | ------- | --------------------------------------------------------------------------- |
+| `disabled` | `boolean` | `false` | Propagates disabled semantics to the control.                               |
+| `id`       | `string`  | —       | Optional control id override for label association.                         |
+| `invalid`  | `boolean` | —       | Propagates invalid semantics and root data-state.                           |
+| `name`     | `string`  | —       | Canonical dot-path key associating this field with an ancestor `GhostForm`. |
+| `required` | `boolean` | `false` | Propagates required semantics to the control.                               |
 
-| Slot      | Slot props | Description                                                                |
-| --------- | ---------- | -------------------------------------------------------------------------- |
-| `default` | —          | Field parts (label, description, control, error) in consumer-chosen order. |
+| Slot      | Slot props                                                                                                          | Description                                                                |
+| --------- | ------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
+| `default` | `dirty: boolean`, `error: string \| undefined`, `errors: readonly string[]`, `invalid: boolean`, `touched: boolean` | Field parts (label, description, control, error) in consumer-chosen order. |
 
 <!-- @generated docs-api:vue/ghost-field end -->
 
@@ -146,6 +147,15 @@ Scoped slot props:
 Parts expose `data-part="label" | "description" | "error" | "control"`.
 Themed CSS stacks children with spacing tokens under `.ghost-theme` or
 `.ghost-themed-scope`.
+
+## Using `GhostField` inside `GhostForm`
+
+Pass a canonical dot-path `name` prop when composing `GhostField` inside
+[`GhostForm`](/components/form) so `invalid` state, `<GhostFieldError />` text,
+and blur/change tracking wire automatically while standalone fields (outside
+`GhostForm`, or inside `GhostForm` without `name`) stay prop-driven. Explicit
+`:invalid="true"` or `:invalid="false"` on `GhostField` always overrides form
+state.
 
 ## Composable
 

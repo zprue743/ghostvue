@@ -139,6 +139,31 @@ function getTopTrappedScope(): TrappedScopeEntry | undefined {
 }
 
 /**
+ * Returns `true` when focus currently sits inside an active trapped focus
+ * scope (or an upper dismissable layer owned by that scope) outside
+ * `container`, so callers such as `GhostForm` do not yank focus out of a
+ * modal opened while an async check was in flight.
+ */
+export function isFocusInExternalTrappedScope(
+  container: HTMLElement,
+  activeElement: Element | null = typeof document !== 'undefined'
+    ? document.activeElement
+    : null,
+): boolean {
+  if (!activeElement || container.contains(activeElement)) {
+    return false
+  }
+  const top = getTopTrappedScope()
+  if (!top || container.contains(top.element)) {
+    return false
+  }
+  return (
+    isElementInScope(top.element, activeElement) ||
+    isFocusInUpperDismissableLayer(top.element, activeElement)
+  )
+}
+
+/**
  * Focus entry, optional focus/Tab trap, and restoration for overlays.
  *
  * DOM work runs in `onMounted` / event handlers so SSR setup stays pure.

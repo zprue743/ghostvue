@@ -11,7 +11,8 @@ test('GhostSkeleton stays out of the accessibility tree and tab order', async ({
   try {
     await page.goto(playground.url)
 
-    const heading = page.getByRole('heading', { name: 'GhostSkeleton' })
+    const section = page.locator('section[aria-labelledby="skeleton-heading"]')
+    const heading = section.getByRole('heading', { name: 'GhostSkeleton' })
     await expect(heading).toBeVisible()
 
     const headless = page.getByTestId('headless-skeleton')
@@ -54,7 +55,7 @@ test('GhostSkeleton stays out of the accessibility tree and tab order', async ({
     await expect(cells).toHaveCount(2)
     await expect(cells.first()).toHaveCSS('display', 'table-cell')
 
-    await expect(page.getByRole('status')).toHaveCount(1)
+    await expect(section.getByRole('status')).toHaveCount(0)
 
     const results = await new AxeBuilder({ page })
       .include('section[aria-labelledby="skeleton-heading"]')

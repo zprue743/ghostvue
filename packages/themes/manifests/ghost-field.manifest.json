@@ -14,6 +14,13 @@
       "deprecated": false
     },
     {
+      "name": "name",
+      "type": "string",
+      "required": false,
+      "description": "Canonical dot-path key associating this field with an ancestor GhostForm.",
+      "deprecated": false
+    },
+    {
       "name": "disabled",
       "type": "boolean",
       "default": false,
@@ -24,9 +31,8 @@
     {
       "name": "invalid",
       "type": "boolean",
-      "default": false,
       "required": false,
-      "description": "Propagates invalid semantics.",
+      "description": "Propagates invalid semantics; overrides ancestor form state when explicitly set.",
       "deprecated": false
     },
     {

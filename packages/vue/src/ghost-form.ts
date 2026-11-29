@@ -1,0 +1,446 @@
+import type {
+  ComponentPublicInstance,
+  ComputedRef,
+  InjectionKey,
+  MaybeRefOrGetter,
+  Ref,
+} from 'vue'
+
+/**
+ * Standard Schema v1 structural interface (`~standard`), compatible with Zod,
+ * Valibot, ArkType, Yup, and plain inline validators without a runtime
+ * dependency.
+ */
+export interface StandardSchemaV1<Input = unknown, Output = Input> {
+  readonly '~standard': StandardSchemaV1.Props<Input, Output>
+}
+
+// eslint-disable-next-line @typescript-eslint/no-namespace -- Standard Schema v1 exposes companion types under a merged namespace.
+export declare namespace StandardSchemaV1 {
+  export interface Props<Input = unknown, Output = Input> {
+    readonly version: 1
+    readonly vendor: string
+    readonly validate: (
+      value: unknown,
+      options?: Options,
+    ) => Result<Output> | Promise<Result<Output>>
+    readonly types?: Types<Input, Output> | undefined
+  }
+
+  export interface Options {
+    readonly libraryOptions?: Record<string, unknown> | undefined
+  }
+
+  export type Result<Output> = SuccessResult<Output> | FailureResult
+
+  export interface SuccessResult<Output> {
+    readonly value: Output
+    readonly issues?: undefined
+  }
+
+  export interface FailureResult {
+    readonly issues: readonly Issue[]
+  }
+
+  export interface Issue {
+    readonly message: string
+    readonly path?: readonly (PropertyKey | PathSegment)[] | undefined
+  }
+
+  export interface PathSegment {
+    readonly key: PropertyKey
+  }
+
+  export interface Types<Input = unknown, Output = Input> {
+    readonly input: Input
+    readonly output: Output
+  }
+
+  export type InferInput<Schema extends StandardSchemaV1> = NonNullable<
+    Schema['~standard']['types']
+  >['input']
+
+  export type InferOutput<Schema extends StandardSchemaV1> = NonNullable<
+    Schema['~standard']['types']
+  >['output']
+}
+
+/** Validation timing trigger for {@link GhostForm} and {@link useGhostForm}. */
+export type GhostFormValidateTrigger = 'submit' | 'blur' | 'change'
+
+/** Root `data-state` values exposed by {@link GhostForm}. */
+export type GhostFormDataState = 'submitting' | 'validating' | 'invalid'
+
+type IsAny<T> = 0 extends 1 & T ? true : false
+
+type IsUnknown<T> =
+  IsAny<T> extends true
+    ? false
+    : unknown extends T
+      ? [keyof T] extends [never]
+        ? true
+        : false
+      : false
+
+type GhostFormTerminalValue =
+  | string
+  | number
+  | boolean
+  | bigint
+  | symbol
+  | null
+  | undefined
+  | Date
+  | URL
+  | RegExp
+  | File
+  | Blob
+  | Map<unknown, unknown>
+  | Set<unknown>
+  | ((...args: never[]) => unknown)
+
+type GhostFormFieldPathDepth<
+  T,
+  Depth extends readonly unknown[],
+> = Depth['length'] extends 4
+  ? never
+  : T extends GhostFormTerminalValue
+    ? never
+    : T extends readonly (infer E)[]
+      ? | `${number}`
+        | (E extends GhostFormTerminalValue
+            ? never
+            : `${number}.${GhostFormFieldPathDepth<E, [...Depth, unknown]>}`)
+      : string extends keyof T
+        ? string
+        : {
+            [K in keyof T & string]: NonNullable<
+              T[K]
+            > extends GhostFormTerminalValue
+              ? K
+              : NonNullable<T[K]> extends readonly (infer E)[]
+                ? | K
+                  | `${K}.${number}`
+                  | (E extends GhostFormTerminalValue
+                      ? never
+                      : `${K}.${number}.${GhostFormFieldPathDepth<E, [...Depth, unknown]>}`)
+                : string extends keyof NonNullable<T[K]>
+                  ? K | `${K}.${string}`
+                  : | K
+                    | `${K}.${GhostFormFieldPathDepth<NonNullable<T[K]>, [...Depth, unknown]>}`
+          }[keyof T & string]
+
+/**
+ * Bounded-depth (4 levels) canonical dot-path helper for nested objects and
+ * arrays in `TValues`. Widens to `string` for `unknown` or index-signature
+ * records.
+ */
+export type GhostFormFieldPath<TValues> =
+  IsAny<TValues> extends true
+    ? string
+    : IsUnknown<TValues> extends true
+      ? string
+      : string extends keyof TValues
+        ? string
+        : [GhostFormFieldPathDepth<NonNullable<TValues>, []>] extends [never]
+          ? string
+          : GhostFormFieldPathDepth<NonNullable<TValues>, []>
+
+/** Payload delivered to `@submit` and `onSubmit` when validation succeeds. */
+export interface GhostFormSubmitPayload<TOutput, TValues> {
+  /** Validated and transformed schema output (`StandardSchemaV1.InferOutput<TSchema>`). */
+  readonly output: TOutput
+  /** Snapshot reference to the consumer `values` passed into validation. */
+  readonly values: TValues
+  /** Originating native `SubmitEvent` when triggered from `<form>`, or `null` for `submit()`. */
+  readonly event: SubmitEvent | null
+  /**
+   * Registers an asynchronous post-validation mutation on `<GhostForm>`
+   * `@submit` listeners so `isSubmitting`, `isPending`, `aria-busy`, and
+   * duplicate-submit protection remain active until `promise` settles.
+   */
+  readonly waitUntil: (promise: PromiseLike<unknown>) => void
+  /** Imperative server-error helper scoped to the active form submission. */
+  readonly setFieldErrors: (
+    path: GhostFormFieldPath<TValues> | (string & {}),
+    messages: readonly string[],
+  ) => void
+  /** Imperative form-level error helper scoped to the active form submission. */
+  readonly setFormErrors: (messages: readonly string[]) => void
+  /** Resets errors, tracking state, and pending epochs. */
+  readonly reset: () => void
+}
+
+/** Payload delivered to `@invalid` and `onInvalid` when submit validation fails. */
+export interface GhostFormInvalidPayload<TValues> {
+  /** All issues returned by the schema for this validation pass, in vendor order. */
+  readonly issues: readonly StandardSchemaV1.Issue[]
+  /** Visible field-scoped error messages keyed by canonical dot-path. */
+  readonly fieldErrors: Readonly<Record<string, readonly string[]>>
+  /** Visible form-level error messages (empty/missing or symbol path). */
+  readonly formErrors: readonly string[]
+  readonly values: TValues
+  readonly event: SubmitEvent | null
+}
+
+/** Result returned by `submit()`. */
+export type GhostFormSubmitResult<TOutput> =
+  | { readonly status: 'submitted'; readonly output: TOutput }
+  | {
+      readonly status: 'invalid'
+      readonly issues: readonly StandardSchemaV1.Issue[]
+    }
+  | { readonly status: 'aborted' }
+  | { readonly status: 'ignored' }
+
+/** Result returned by `validate()`. */
+export interface GhostFormValidateResult<TOutput> {
+  readonly valid: boolean
+  readonly output?: TOutput
+  readonly issues: readonly StandardSchemaV1.Issue[]
+}
+
+/** Escape-hatch bindings returned by `fieldProps(path)`. */
+export interface GhostFormFieldBindings {
+  readonly name: string
+  readonly invalid: boolean
+}
+
+/** Root `<form>` attributes returned by `useGhostForm().formProps`. */
+export interface GhostFormRootAttributes {
+  ref: (el: Element | ComponentPublicInstance | null) => void
+  class: 'ghost-form'
+  novalidate: true | undefined
+  'aria-busy'?: 'true' | undefined
+  'data-part': 'root'
+  'data-ghost-form': ''
+  'data-state'?: GhostFormDataState | undefined
+  onSubmit: (event: SubmitEvent) => void
+  onReset: (event: Event) => void
+}
+
+/** Props for {@link GhostForm}. */
+export interface GhostFormProps<
+  TSchema extends StandardSchemaV1 = StandardSchemaV1,
+  TValues = StandardSchemaV1.InferInput<TSchema>,
+> {
+  /** Standard Schema v1 validator (`schema['~standard'].version === 1`). */
+  schema: TSchema
+  /** Consumer-owned input state passed to `schema['~standard'].validate`. */
+  values: NoInfer<TValues>
+  /**
+   * Trigger that first reveals issues on an untouched field before the first submit.
+   * @default 'submit'
+   */
+  validateOn?: GhostFormValidateTrigger
+  /**
+   * Trigger that re-validates a field once it has visible issues or after submit.
+   * @default 'change'
+   */
+  revalidateOn?: GhostFormValidateTrigger
+  /**
+   * Sets HTML `novalidate` on `<form>` so Standard Schema v1 owns submit validation.
+   * @default true
+   */
+  novalidate?: boolean
+  /**
+   * Moves focus after DOM flush to the first focusable invalid control when submit fails.
+   * @default true
+   */
+  focusInvalidOnSubmit?: boolean
+  /** Optional seed issues partitioned synchronously at setup without calling `validate()`. */
+  initialIssues?: readonly StandardSchemaV1.Issue[] | undefined
+  /** Optional vendor options forwarded as the second argument to `validate()`. */
+  schemaOptions?: StandardSchemaV1.Options | undefined
+}
+
+/** Events emitted by {@link GhostForm}. */
+export interface GhostFormEmits<
+  TSchema extends StandardSchemaV1 = StandardSchemaV1,
+  TValues = StandardSchemaV1.InferInput<TSchema>,
+> {
+  /** Emitted when schema validation succeeds for an accepted submit attempt. */
+  submit: [
+    payload: GhostFormSubmitPayload<
+      StandardSchemaV1.InferOutput<TSchema>,
+      TValues
+    >,
+  ]
+  /** Emitted when schema validation returns issues for an accepted submit attempt. */
+  invalid: [payload: GhostFormInvalidPayload<TValues>]
+  /** Emitted when a non-cancelled DOM reset or imperative `reset()` completes. */
+  reset: [event: Event | null]
+}
+
+/** Scoped slot props exposed by {@link GhostForm}'s default slot. */
+export interface GhostFormSlotProps<
+  TSchema extends StandardSchemaV1 = StandardSchemaV1,
+  TValues = StandardSchemaV1.InferInput<TSchema>,
+> {
+  readonly fieldErrors: Readonly<Record<string, readonly string[]>>
+  readonly formErrors: readonly string[]
+  readonly issues: readonly StandardSchemaV1.Issue[]
+  readonly isValid: boolean
+  readonly isInvalid: boolean
+  readonly isValidating: boolean
+  readonly isSubmitting: boolean
+  readonly isPending: boolean
+  readonly isDirty: boolean
+  readonly hasSubmitted: boolean
+  readonly submitCount: number
+  readonly getFieldError: (
+    path: GhostFormFieldPath<TValues>,
+  ) => string | undefined
+  readonly getFieldErrors: (
+    path: GhostFormFieldPath<TValues>,
+  ) => readonly string[]
+  readonly getFieldIssues: (
+    path: GhostFormFieldPath<TValues>,
+  ) => readonly StandardSchemaV1.Issue[]
+  readonly isFieldInvalid: (path: GhostFormFieldPath<TValues>) => boolean
+  readonly isFieldTouched: (path: GhostFormFieldPath<TValues>) => boolean
+  readonly isFieldDirty: (path: GhostFormFieldPath<TValues>) => boolean
+  readonly fieldProps: (
+    path: GhostFormFieldPath<TValues>,
+  ) => GhostFormFieldBindings
+  readonly validate: () => Promise<
+    GhostFormValidateResult<StandardSchemaV1.InferOutput<TSchema>>
+  >
+  readonly validateField: (
+    path: GhostFormFieldPath<TValues>,
+  ) => Promise<readonly StandardSchemaV1.Issue[]>
+  readonly submit: (
+    event?: SubmitEvent | null,
+  ) => Promise<GhostFormSubmitResult<StandardSchemaV1.InferOutput<TSchema>>>
+  readonly reset: () => void
+  readonly clearErrors: (path?: GhostFormFieldPath<TValues>) => void
+  readonly setFieldErrors: (
+    path: GhostFormFieldPath<TValues> | (string & {}),
+    messages: readonly string[],
+  ) => void
+  readonly setFormErrors: (messages: readonly string[]) => void
+  readonly touchField: (path: GhostFormFieldPath<TValues>) => void
+  readonly blurField: (path: GhostFormFieldPath<TValues>) => void
+}
+
+/** Methods and DOM ref exposed by {@link GhostForm}. */
+export interface GhostFormExposed<
+  TSchema extends StandardSchemaV1 = StandardSchemaV1,
+  TValues = StandardSchemaV1.InferInput<TSchema>,
+> {
+  readonly element: HTMLFormElement | null
+  readonly submit: (
+    event?: SubmitEvent | null,
+  ) => Promise<GhostFormSubmitResult<StandardSchemaV1.InferOutput<TSchema>>>
+  readonly validate: () => Promise<
+    GhostFormValidateResult<StandardSchemaV1.InferOutput<TSchema>>
+  >
+  readonly validateField: (
+    path: GhostFormFieldPath<TValues>,
+  ) => Promise<readonly StandardSchemaV1.Issue[]>
+  readonly reset: () => void
+  readonly clearErrors: (path?: GhostFormFieldPath<TValues>) => void
+  readonly setFieldErrors: (
+    path: GhostFormFieldPath<TValues> | (string & {}),
+    messages: readonly string[],
+  ) => void
+  readonly setFormErrors: (messages: readonly string[]) => void
+}
+
+/** Options for {@link useGhostForm}. */
+export interface UseGhostFormOptions<
+  TSchema extends StandardSchemaV1 = StandardSchemaV1,
+  TValues = StandardSchemaV1.InferInput<TSchema>,
+> {
+  schema: MaybeRefOrGetter<TSchema>
+  values: MaybeRefOrGetter<NoInfer<TValues>>
+  validateOn?: MaybeRefOrGetter<GhostFormValidateTrigger | undefined>
+  revalidateOn?: MaybeRefOrGetter<GhostFormValidateTrigger | undefined>
+  novalidate?: MaybeRefOrGetter<boolean | undefined>
+  focusInvalidOnSubmit?: MaybeRefOrGetter<boolean | undefined>
+  initialIssues?: readonly StandardSchemaV1.Issue[] | undefined
+  schemaOptions?: MaybeRefOrGetter<StandardSchemaV1.Options | undefined>
+  /**
+   * Provides `ghostFormContextKey` to descendant `GhostField` components when
+   * called inside `setup()`. Disable when hosting multiple `useGhostForm`
+   * instances in a single component setup scope without `<GhostForm>` wrappers.
+   * @default true
+   */
+  provideContext?: boolean
+  onSubmit?: (
+    payload: GhostFormSubmitPayload<
+      StandardSchemaV1.InferOutput<TSchema>,
+      TValues
+    >,
+  ) => unknown
+  onInvalid?: (payload: GhostFormInvalidPayload<TValues>) => void
+  onReset?: (event: Event | null) => void
+}
+
+/** Reactive state, actions, and root attributes returned by {@link useGhostForm}. */
+export interface UseGhostFormReturn<
+  TSchema extends StandardSchemaV1 = StandardSchemaV1,
+  TValues = StandardSchemaV1.InferInput<TSchema>,
+> {
+  readonly element: Ref<HTMLFormElement | null>
+  readonly formRef: (el: Element | ComponentPublicInstance | null) => void
+  readonly formProps: ComputedRef<GhostFormRootAttributes>
+  readonly fieldErrors: ComputedRef<Readonly<Record<string, readonly string[]>>>
+  readonly formErrors: ComputedRef<readonly string[]>
+  readonly issues: ComputedRef<readonly StandardSchemaV1.Issue[]>
+  readonly isValid: ComputedRef<boolean>
+  readonly isInvalid: ComputedRef<boolean>
+  readonly isValidating: ComputedRef<boolean>
+  readonly isSubmitting: ComputedRef<boolean>
+  readonly isPending: ComputedRef<boolean>
+  readonly isDirty: ComputedRef<boolean>
+  readonly hasSubmitted: ComputedRef<boolean>
+  readonly submitCount: ComputedRef<number>
+  readonly getFieldError: (
+    path: GhostFormFieldPath<TValues>,
+  ) => string | undefined
+  readonly getFieldErrors: (
+    path: GhostFormFieldPath<TValues>,
+  ) => readonly string[]
+  readonly getFieldIssues: (
+    path: GhostFormFieldPath<TValues>,
+  ) => readonly StandardSchemaV1.Issue[]
+  readonly isFieldInvalid: (path: GhostFormFieldPath<TValues>) => boolean
+  readonly isFieldTouched: (path: GhostFormFieldPath<TValues>) => boolean
+  readonly isFieldDirty: (path: GhostFormFieldPath<TValues>) => boolean
+  readonly fieldProps: (
+    path: GhostFormFieldPath<TValues>,
+  ) => GhostFormFieldBindings
+  readonly validate: () => Promise<
+    GhostFormValidateResult<StandardSchemaV1.InferOutput<TSchema>>
+  >
+  readonly validateField: (
+    path: GhostFormFieldPath<TValues>,
+  ) => Promise<readonly StandardSchemaV1.Issue[]>
+  readonly submit: (
+    event?: SubmitEvent | null,
+  ) => Promise<GhostFormSubmitResult<StandardSchemaV1.InferOutput<TSchema>>>
+  readonly reset: () => void
+  readonly clearErrors: (path?: GhostFormFieldPath<TValues>) => void
+  readonly setFieldErrors: (
+    path: GhostFormFieldPath<TValues> | (string & {}),
+    messages: readonly string[],
+  ) => void
+  readonly setFormErrors: (messages: readonly string[]) => void
+  readonly touchField: (path: GhostFormFieldPath<TValues>) => void
+  readonly blurField: (path: GhostFormFieldPath<TValues>) => void
+}
+
+/** Form context provided to descendant {@link GhostField} instances. */
+export interface GhostFormContext {
+  readonly isFieldInvalid: (path: string) => boolean
+  readonly getFieldError: (path: string) => string | undefined
+  readonly getFieldErrors: (path: string) => readonly string[]
+  readonly isFieldTouched: (path: string) => boolean
+  readonly isFieldDirty: (path: string) => boolean
+  readonly registerField: (path: string) => () => void
+  readonly blurField: (path: string) => void
+}
+
+export const ghostFormContextKey: InjectionKey<GhostFormContext> =
+  Symbol('ghost-form')
