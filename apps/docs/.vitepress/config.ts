@@ -121,12 +121,8 @@ export default {
         _render: renderLocalSearchDocument,
       },
     },
-    logo: {
-      light: '/logo-light.svg',
-      dark: '/logo-dark.svg',
-      // Decorative: VPNavBarTitle already exposes the "GhostVue" text label.
-      alt: '',
-    },
+    // No `logo` here: an `<img>` cannot follow the theme accent, so Layout.vue
+    // draws the ghost inline in the `nav-bar-title-before` slot (#470).
     nav: [
       {
         text: 'Docs',

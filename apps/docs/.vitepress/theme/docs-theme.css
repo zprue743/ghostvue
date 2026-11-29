@@ -303,8 +303,8 @@ html[data-ghost-theme='mono'] {
 /*
  * Easter egg (#391): the top-bar ghost gives a startled wiggle when hovered.
  *
- * CSS only, on VitePress's logo `<img>` (both the light and dark copies carry
- * `.logo`, so one rule covers both themes). Only `transform` animates, so the
+ * CSS only, on the inline logo SVG (NavBarLogo.vue, which carries VitePress's
+ * `.logo` class). Only `transform` animates, so the
  * wordmark and the rest of the nav bar never move. The keyframes start and end
  * on the identity transform and nothing fills forwards, so the ghost always
  * returns to rest, including when the pointer leaves mid-wiggle.
@@ -312,16 +312,25 @@ html[data-ghost-theme='mono'] {
  * Pivoting near the base keeps the hem planted while the head sways, which
  * reads as a flinch rather than a spin.
  *
- * Hover is read from the brand link, not the `<img>`: rotating the image also
+ * Hover is read from the brand link, not the SVG: rotating the ghost also
  * rotates its hit box, so a pointer near the logo's edge would fall out of it,
  * drop `:hover`, snap the ghost back and restart the wiggle in a loop. The
  * link (ghost + wordmark) never transforms, so one hover plays one wiggle.
  * The duration is fixed (not scaled by `--ghost-motion-intensity`) for the
  * same reason as the landing hero mark: Calm/Mono would make it a flicker.
  *
- * The logo keeps `alt=""` (config.ts), so it stays decorative; the "GhostVue"
- * text remains the link's accessible name.
+ * The logo is `aria-hidden` (NavBarLogo.vue), so it stays decorative; the
+ * "GhostVue" text remains the link's accessible name.
  */
+/*
+ * The ghost's outline and V draw in `currentColor`, so the theme accent is set
+ * here (#470). Forced colors overrides `color` with a system colour, keeping
+ * the ghost visible where the token resolves to `ButtonFace`.
+ */
+.ghost-nav-logo {
+  color: var(--ghost-action-primary-bg);
+}
+
 @keyframes ghost-nav-logo-wiggle {
   0%,
   100% {

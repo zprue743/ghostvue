@@ -4,6 +4,7 @@ import DefaultTheme from 'vitepress/theme'
 import { nextTick, onMounted, watch } from 'vue'
 
 import { enhanceMarkdownCodeFences } from './enhance-code-fences'
+import NavBarLogo from './NavBarLogo.vue'
 import ThemeSwitcher from './ThemeSwitcher.vue'
 
 const { Layout } = DefaultTheme
@@ -23,6 +24,9 @@ watch(
 
 <template>
   <Layout>
+    <template #nav-bar-title-before>
+      <NavBarLogo />
+    </template>
     <template #nav-bar-content-after>
       <ThemeSwitcher />
     </template>
