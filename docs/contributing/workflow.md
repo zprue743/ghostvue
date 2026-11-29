@@ -196,7 +196,10 @@ issues by status and target release. Both views require project access.
 
 An approved roadmap card often needs a spec, one or more implementations, and a
 release check. Give each piece its own issue so that a single owner and PR can
-finish it, and pick up work through the
+finish it. The
+[`ghostvue-scope-work` skill](https://github.com/zprue743/ghostvue/blob/master/.agents/skills/ghostvue-scope-work/SKILL.md)
+drafts this split from a feature request and files issues only after approval.
+Pick up work through the
 [`ghostvue-pick-up-issue` skill](https://github.com/zprue743/ghostvue/blob/master/.agents/skills/ghostvue-pick-up-issue/SKILL.md).
 
 1. **Start with the work that needs no approval.** A docs-only spec PR under
