@@ -4,6 +4,7 @@ import { expect, test } from '@playwright/test'
 import {
   expectNoAxeViolations,
   playgroundTest,
+  waitForAnimationsToSettle,
   waitForExamplePreview,
 } from '../support'
 import { startStaticServer } from './static-server'
@@ -12,10 +13,16 @@ for (const dir of ['ltr', 'rtl'] as const) {
   playgroundTest(
     `nested menubar switches top-level menus and tabs out of a portaled grandchild in ${dir} @cross-browser`,
     async ({ page, playgroundUrl }) => {
-      const scanMenus = () =>
-        expectNoAxeViolations(page, {
-          include: ['[data-testid="ghost-example-preview"]', '[role="menu"]'],
-        })
+      const scanTargets = [
+        '[data-testid="ghost-example-preview"]',
+        '[role="menu"]',
+      ]
+      // Menus fade in and items transition their highlight; axe must sample
+      // settled colors, not a frame of the entrance fade (flaky in CI).
+      const scanMenus = async () => {
+        await waitForAnimationsToSettle(page, scanTargets)
+        await expectNoAxeViolations(page, { include: scanTargets })
+      }
       const preview = await waitForExamplePreview(
         page,
         playgroundUrl,

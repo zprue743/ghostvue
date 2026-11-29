@@ -56,5 +56,11 @@ playgroundTest('section behavior', async ({ page, playgroundUrl }) => {
   pick another token host through the `/examples.html` query; never add
   `.ghost-theme` to `<html>`, which would theme headless examples.
 
+- `waitForAnimationsToSettle(page, selectors)` — waits for running, finite
+  CSS animations and transitions inside the matched elements to finish. Call it
+  before an axe scan of anything that fades in (menus, toasts, overlays): axe
+  samples rendered colors, so a mid-fade scan reports contrast that never
+  exists at rest and flakes on loaded CI runners.
+
 Registry-wide scans live in `tests/e2e/examples.spec.ts`. Visual baselines
 (`@visual`) stay in `examples-visual.spec.ts` and are not run twice in CI.
