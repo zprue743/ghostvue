@@ -4,7 +4,7 @@ import { expect, test } from '@playwright/test'
 import { startStaticServer } from './static-server'
 
 const showcases = [
-  { slug: 'field', id: 'field/billing-address' },
+  { slug: 'field', id: 'field/profile-settings' },
   { slug: 'textarea', id: 'textarea/release-notes' },
   { slug: 'number-input', id: 'number-input/order-limits' },
   { slug: 'radio-group', id: 'radio-group/deployment-tier' },
