@@ -9,7 +9,7 @@ The rules come from the [local checks and CI policy](../../../docs/agents/TESTIN
 
 ## Read the change
 
-1. List the changed paths: `git diff --name-only origin/master...HEAD`, plus `git status --short --untracked-files=all` for uncommitted work, so files inside new untracked directories are listed one by one. Read the hunks, not only the names.
+1. Refresh the base first with `git fetch origin master`, so every later use of `origin/master` reads the current PR base. Then list the changed paths: `git diff --name-only origin/master...HEAD`, plus `git status --short --untracked-files=all` for uncommitted work, so files inside new untracked directories are listed one by one. Read the hunks, not only the names.
 2. Identify the task phase: editing, before push or completion, a rebase-only task, or a request for recommendations only.
 3. Find the tests that cover each changed behavior. Search for the public name, example id, and docs path in `packages/*/src/*.test.ts`, `tests/integration/`, and `tests/e2e/`. A neighboring suite can cover a change even when its name differs.
 4. Preview what CI will run for the committed diff with the classifier CI itself uses:
@@ -22,12 +22,11 @@ The rules come from the [local checks and CI policy](../../../docs/agents/TESTIN
    In CI, the classifier diffs the PR's current base SHA against the PR merge commit. The merge-base preview matches that only while the branch is current with `origin/master`. Diffing `origin/master` directly against a branch that is behind would count master's newer changes as part of the PR. When the branch is behind, rebuild CI's merge commit in a throwaway detached worktree, so the working branch and its history stay untouched:
 
    ```bash
-   git fetch origin master
-   repo="$PWD" preview="$(mktemp -d)/ci-preview"
+   preview="$(mktemp -d)/ci-preview"
    git worktree add --detach "$preview" HEAD
    git -C "$preview" merge --no-edit origin/master
    printf '{"pull_request":{"base":{"sha":"%s"}}}' "$(git rev-parse origin/master)" > /tmp/ci-event.json
-   (cd "$preview" && GITHUB_EVENT_NAME=pull_request GITHUB_EVENT_PATH=/tmp/ci-event.json GITHUB_OUTPUT=/dev/stdout node "$repo/scripts/ci-changed-paths.mjs")
+   (cd "$preview" && GITHUB_EVENT_NAME=pull_request GITHUB_EVENT_PATH=/tmp/ci-event.json GITHUB_OUTPUT=/dev/stdout node scripts/ci-changed-paths.mjs)
    git worktree remove --force "$preview"
    ```
 
