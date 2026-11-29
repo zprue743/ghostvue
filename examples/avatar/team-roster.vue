@@ -1,26 +1,47 @@
 <script setup lang="ts">
 import { GhostAvatar, GhostBadge, GhostCard } from '@ghostvue/themes'
 
+// An inline portrait keeps the sample self-contained. In an app this is the
+// member's photo URL.
+const adaPhoto =
+  'data:image/svg+xml,' +
+  encodeURIComponent(
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">' +
+      '<rect width="64" height="64" fill="#4338ca"/>' +
+      '<circle cx="32" cy="25" r="12" fill="#c7d2fe"/>' +
+      '<path d="M10 64c2-14 11-22 22-22s20 8 22 22z" fill="#c7d2fe"/>' +
+      '</svg>',
+  )
+
 const members = [
   {
     name: 'Ada Lovelace',
     role: 'Design Systems',
     badge: 'Owner',
-    tone: 'accent' as const,
+    tone: 'accent',
+    src: adaPhoto,
   },
   {
     name: 'Grace Hopper',
     role: 'Platform Infrastructure',
     badge: 'Maintainer',
-    tone: 'neutral' as const,
+    tone: 'neutral',
+    // Nothing is served at this path, so the image fails to load and the
+    // avatar keeps showing the initials.
+    src: '/avatars/grace-hopper.jpg',
   },
   {
     name: 'Alan Turing',
     role: 'Accessibility QA',
     badge: 'Reviewer',
-    tone: 'neutral' as const,
+    tone: 'neutral',
+    // No photo on file: an empty src shows the initials without a request.
+    src: '',
   },
 ] as const
+
+// The release bot below is the fourth member.
+const memberCount = members.length + 1
 </script>
 
 <template>
@@ -30,7 +51,7 @@ const members = [
         <div class="avatar-roster__header">
           <span class="avatar-roster__title">Core maintainers</span>
           <GhostBadge tone="neutral" variant="outline" size="sm">
-            {{ members.length }} members
+            {{ memberCount }} members
           </GhostBadge>
         </div>
       </template>
@@ -42,7 +63,9 @@ const members = [
           class="avatar-roster__row"
         >
           <div class="avatar-roster__person">
-            <GhostAvatar :name="member.name" size="md" />
+            <!-- The visible name beside the avatar already names the person,
+                 so the photo is decorative (alt=""). -->
+            <GhostAvatar :name="member.name" :src="member.src" alt="" />
             <div class="avatar-roster__meta">
               <span class="avatar-roster__name">{{ member.name }}</span>
               <span class="avatar-roster__role">{{ member.role }}</span>
@@ -50,6 +73,38 @@ const members = [
           </div>
           <GhostBadge :tone="member.tone" variant="soft" size="sm">
             {{ member.badge }}
+          </GhostBadge>
+        </li>
+
+        <li class="avatar-roster__row">
+          <div class="avatar-roster__person">
+            <!-- Initials would read "RB"; a service account reads better as an
+                 icon. The icon is hidden because the name follows it. -->
+            <GhostAvatar name="Release bot">
+              <template #fallback>
+                <svg
+                  aria-hidden="true"
+                  viewBox="0 0 24 24"
+                  width="18"
+                  height="18"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                >
+                  <rect x="4" y="8" width="16" height="12" rx="3" />
+                  <path d="M12 4v4M9 13h.01M15 13h.01M9 17h6" />
+                </svg>
+              </template>
+            </GhostAvatar>
+            <div class="avatar-roster__meta">
+              <span class="avatar-roster__name">Release bot</span>
+              <span class="avatar-roster__role">Publishes tagged builds</span>
+            </div>
+          </div>
+          <GhostBadge tone="neutral" variant="outline" size="sm">
+            Automation
           </GhostBadge>
         </li>
       </ul>
@@ -89,6 +144,8 @@ const members = [
   align-items: start;
   display: grid;
   gap: var(--ghost-space-gap-sm);
+  /* Keep the role badge at its own width when it stacks under the name. */
+  justify-items: start;
 }
 
 .avatar-roster__person {

@@ -1,45 +1,116 @@
 # GhostAvatar
 
-`GhostAvatar` shows a user or entity image with initials or slot fallback when
-the image is missing or fails to load. Import from `@ghostvue/vue` for headless
-use, or from `@ghostvue/themes` for the default circular treatment.
+`GhostAvatar` shows a person or entity as a photo, with initials or slot
+content as the fallback when the photo is missing or fails to load. Import it
+from `@ghostvue/themes` for the default circular treatment. To style your own
+avatar, see [Advanced: headless composition](#advanced-headless-composition).
 
 ## Team roster
 
 <GhostExample id="avatar/team-roster" />
 
-Each member row pairs a themed `GhostAvatar` with derived initials and a role
-`GhostBadge`, adapting from stacked to single-row alignment at `24rem` via
+Each row pairs a themed `GhostAvatar` from `@ghostvue/themes` with the member's
+name and a role `GhostBadge`. The four rows cover each fallback case:
+
+- **Ada Lovelace** has a photo that loads, so the avatar swaps to the `<img>`.
+- **Grace Hopper** has a photo URL that fails, so the initials stay.
+- **Alan Turing** has no photo, so the initials show from the first paint.
+- **Release bot** uses the `fallback` slot to show an icon instead of initials.
+
+Rows stack on narrow previews and align on one line from `24rem`, using
 `@container ghost-demo`.
 
 ## Initials
 
-<GhostExample id="avatar/basic" />
-
-Provide `name` to derive fallback initials (up to two characters). With no
-`src`, the fallback is shown immediately.
+Provide `name` to derive fallback initials, up to two characters ("Alan Turing"
+becomes "AT"). With no `src`, the fallback is shown immediately and the root has
+no `data-state`.
 
 ## Loaded image
 
-<GhostExample id="avatar/image" />
-
 When `src` is set, the server and the first client paint show the fallback with
-`data-state="loading"`. After mount, the component probes the URL and swaps to
-the `<img>` when load succeeds.
+`data-state="loading"`. After mount, the component probes the URL. It swaps to
+the `<img>` and sets `data-state="loaded"` when the load succeeds, or keeps the
+fallback and sets `data-state="error"` when it fails, as for Grace Hopper above.
 
-Set `alt` for the accessible image name, or rely on `name`. Use `alt=""` when a
-parent link or heading already names the person.
+Set `alt` for the image's accessible name, or rely on `name`. Use `alt=""` when
+visible text, a parent link or a heading already names the person. The roster
+uses `alt=""` because each name is printed beside its avatar.
 
 ## Custom fallback
 
+Use the `fallback` slot when initials are not enough, such as for a service
+account or a team. Hide decorative icon content with `aria-hidden="true"` and
+keep a real name nearby, as the release bot row does. If no visible name is
+nearby, put the name in [visually hidden](./visually-hidden.md) text.
+
+## Sizes {#themed-use}
+
+<GhostExample id="avatar/themed" />
+
+<!-- @generated docs-api:themes/ghost-avatar begin -->
+
+<!-- Source: packages/themes/manifests/ghost-avatar.manifest.json. Run pnpm docs:api:write after it changes. -->
+
+`@ghostvue/themes` adds these to the headless `GhostAvatar` API, which it forwards:
+
+| Prop   | Type                   | Default | Description                                 |
+| ------ | ---------------------- | ------- | ------------------------------------------- |
+| `size` | `'sm' \| 'md' \| 'lg'` | `"md"`  | Square dimensions. Default omits data-size. |
+
+<!-- @generated docs-api:themes/ghost-avatar end -->
+
+Default `md` omits `data-size`.
+
+## Accessibility
+
+The loaded `<img>` uses `alt`. Fallback initials are ordinary text. Do not add
+`aria-label` on the root when text or `alt` already names the entity. Wrap the
+avatar in a link or button when it should activate something.
+
+## SSR
+
+SSR and hydration render the fallback first when `src` is set, avoiding
+mismatches from client-only load state. See [avatar-spec](/specs/avatar).
+
+## When not to use it
+
+- **As a button or link.** Wrap with `GhostButton` or a native `<a>`.
+- **For presence or counts.** Compose badges outside the avatar.
+
+## Advanced: headless composition
+
+For teams that bring their own design system, the headless `GhostAvatar` from
+`@ghostvue/vue` has the same image probe and fallback behavior with no visuals.
+These examples render unstyled; size, shape and color are your CSS.
+
+### Headless initials {#headless-initials}
+
+<GhostExample id="avatar/basic" />
+
+### Headless image {#headless-image}
+
+<GhostExample id="avatar/image" />
+
+### Headless fallback slot {#headless-fallback}
+
 <GhostExample id="avatar/fallback" />
 
-Use the `fallback` slot when initials are not enough. Icon-only fallback content
-still needs a real name nearby or in hidden text.
+### Composable
 
-## Composable
+`useGhostAvatar` returns `rootProps`, `imageProps`, `initials`, `showImage` and
+`showFallback` for a host you render yourself. The
+[GhostAvatar reference page](/reference/vue/ghost-avatar) renders the
+`avatar/composable` example with its source.
 
-<GhostExample id="avatar/composable" />
+`deriveGhostAvatarInitials(name)` is exported for tests and custom hosts.
+
+### Styling
+
+- class `ghost-avatar`
+- `data-part`: `root`, `image`, `fallback`
+- `data-state`: `loading`, `loaded`, `error` (omitted without `src`)
+- themed `data-size`: `sm`, `md`, `lg`
 
 ## API
 
@@ -61,46 +132,3 @@ still needs a real name nearby or in hidden text.
 <!-- @generated docs-api:vue/ghost-avatar end -->
 
 Template ref: `element` (`HTMLElement | null`).
-
-`deriveGhostAvatarInitials(name)` is exported for tests and custom hosts.
-
-## Themed use
-
-<GhostExample id="avatar/themed" />
-
-<!-- @generated docs-api:themes/ghost-avatar begin -->
-
-<!-- Source: packages/themes/manifests/ghost-avatar.manifest.json. Run pnpm docs:api:write after it changes. -->
-
-`@ghostvue/themes` adds these to the headless `GhostAvatar` API, which it forwards:
-
-| Prop   | Type                   | Default | Description                                 |
-| ------ | ---------------------- | ------- | ------------------------------------------- |
-| `size` | `'sm' \| 'md' \| 'lg'` | `"md"`  | Square dimensions. Default omits data-size. |
-
-<!-- @generated docs-api:themes/ghost-avatar end -->
-
-Default `md` omits `data-size`.
-
-## Styling
-
-- class `ghost-avatar`
-- `data-part`: `root`, `image`, `fallback`
-- `data-state`: `loading`, `loaded`, `error` (omitted without `src`)
-- themed `data-size`: `sm`, `md`, `lg`
-
-## Accessibility
-
-The loaded `<img>` uses `alt`. Fallback initials are ordinary text. Do not add
-`aria-label` on the root when text or `alt` already names the entity. Wrap the
-avatar in a link or button when it should activate something.
-
-## SSR
-
-SSR and hydration render the fallback first when `src` is set, avoiding
-mismatches from client-only load state. See [avatar-spec](/specs/avatar).
-
-## When not to use it
-
-- **As a button or link.** Wrap with `GhostButton` or a native `<a>`.
-- **For presence or counts.** Compose badges outside the avatar.

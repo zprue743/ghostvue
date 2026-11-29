@@ -1,46 +1,27 @@
 # GhostBadge
 
 `GhostBadge` is a compact, non-interactive label for short status and metadata
-values. Import it from `@ghostvue/vue` for headless use, or from
-`@ghostvue/themes` for the default visual treatment.
+values. Import it from `@ghostvue/themes` for the default visual treatment. To
+style your own badges, see
+[Advanced: headless composition](#advanced-headless-composition).
 
 ## Release channels
 
 <GhostExample id="badge/release-channels" />
 
-A release channel list pairs `solid`, `soft`, `outline`, and `ghost` badge
-variants with `accent`, `neutral`, and `danger` tones. Status meaning lives in
-the badge text while `tone` expresses visual emphasis.
+Each release channel row ends in a themed `GhostBadge` from `@ghostvue/themes`.
+The status is in the badge text: **Recommended**, **Preview** and
+**Deprecated**. The `solid`, `soft` and `outline` variants and the `accent`,
+`neutral` and `danger` tones only add visual emphasis, so the list still reads
+correctly in grayscale, in forced colors and to a screen reader.
 
 ## Basic use
 
-<GhostExample id="badge/basic" />
-
 The root is a native `<span>`. Slot text is the accessible name. The component
-adds no `role` and is not a tab stop.
+adds no `role` and is not a tab stop, so a screen reader reads the badge as part
+of its row ("v2.13.4-lts … Deprecated").
 
-Headless use of the same contract without the SFC:
-
-<GhostExample id="badge/composable" />
-
-## API
-
-<!-- @generated docs-api:vue/ghost-badge begin -->
-
-<!-- Source: packages/vue/manifests/ghost-badge.manifest.json. Run pnpm docs:api:write after it changes. -->
-
-| Slot      | Slot props | Description                                                                                                                                                 |
-| --------- | ---------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `default` | —          | Short status or metadata text and optional decorative icon content. Icon-only use needs real hidden text (GhostVisuallyHidden), not aria-label on the span. |
-
-<!-- @generated docs-api:vue/ghost-badge end -->
-
-The unstyled component declares no behavioral props. All native span attributes
-and event listeners fall through to the root. The default slot is the only
-content slot. The component does not generate an `id`; pass one as a native
-attribute when you need it. There is no model.
-
-## Themed use
+## Variants and tones {#themed-use}
 
 <GhostExample id="badge/themed" />
 
@@ -100,7 +81,31 @@ DataTable uses. Keep the strings short.
   must be announced, put `aria-live` on a container you own.
 - **As the only encoding of status.** A red unlabeled mark is not a badge.
 
-## Styling
+## Accessibility and environment behavior
+
+Assistive technology encounters ordinary phrasing content. The badge is not a
+tab stop and adds no keyboard behavior. SSR markup is deterministic from slot
+content and themed visual props. Setup does not read browser globals.
+
+See the [GhostBadge specification](/specs/badge) for the complete behavior
+and compatibility contract.
+
+## Advanced: headless composition
+
+For teams that bring their own design system, the headless `GhostBadge` from
+`@ghostvue/vue` renders the same `<span>` with no visuals.
+
+### Headless badge {#headless-badge}
+
+<GhostExample id="badge/basic" />
+
+### Composable
+
+`useGhostBadge` returns `rootProps` for a `<span>` you render yourself. The
+[GhostBadge reference page](/reference/vue/ghost-badge) renders the
+`badge/composable` example with its source.
+
+### Styling
 
 The unstyled component renders one native `<span>` with class `ghost-badge` and
 `data-part="root"`. There is no `data-state` hook and no internal wrapper to
@@ -116,11 +121,19 @@ You can also import the stylesheet and wrap unstyled badges in `.ghost-theme`
 when you want a region of headless components to pick up the defaults. See the
 [default theme guide](../themes/default.md) for tokens and overrides.
 
-## Accessibility and environment behavior
+## API
 
-Assistive technology encounters ordinary phrasing content. The badge is not a
-tab stop and adds no keyboard behavior. SSR markup is deterministic from slot
-content and themed visual props. Setup does not read browser globals.
+<!-- @generated docs-api:vue/ghost-badge begin -->
 
-See the [GhostBadge specification](/specs/badge) for the complete behavior
-and compatibility contract.
+<!-- Source: packages/vue/manifests/ghost-badge.manifest.json. Run pnpm docs:api:write after it changes. -->
+
+| Slot      | Slot props | Description                                                                                                                                                 |
+| --------- | ---------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `default` | —          | Short status or metadata text and optional decorative icon content. Icon-only use needs real hidden text (GhostVisuallyHidden), not aria-label on the span. |
+
+<!-- @generated docs-api:vue/ghost-badge end -->
+
+The unstyled component declares no behavioral props. All native span attributes
+and event listeners fall through to the root. The default slot is the only
+content slot. The component does not generate an `id`; pass one as a native
+attribute when you need it. There is no model.
