@@ -6,21 +6,28 @@ filters, and nested outlines. It follows the
 You render your own nested data with keyed `GhostTreeItem` parts; the tree
 tracks only their `value` strings and never reads or mutates your objects.
 Import `GhostTree`, `GhostTreeItem`, `GhostTreeTrigger`, and `GhostTreeGroup`
-from `@ghostvue/vue` for headless use, or from `@ghostvue/themes` for the
-default row, indentation, and motion styles.
+from `@ghostvue/themes` for styled rows. The [headless customization](#headless-customization)
+examples use the same interface from `@ghostvue/vue`.
+
+## Explore a workspace
 
 <GhostExample id="tree/themed" />
 
-`@ghostvue/themes` loads `ghost-tree.css`. Rows indent by
-`--ghost-tree-level` (set on every item) with logical padding, so any depth
-works in both directions. Selected rows use `--ghost-surface-muted-bg`, hovered
-rows `--ghost-elevation-2-bg`, and the focus ring is drawn on the focused row
-only, never around an open child group. Groups animate their height when motion
-is allowed; set `disable-animation` on a group to turn that off.
+In the workspace explorer, select **Components** by clicking its name, or focus
+the row and press <kbd>Enter</kbd>. The **Selected** line shows the value. Click
+the chevron to open or close the folder while keeping the selection. With the
+folder open, focus **Components** and press <kbd>Right Arrow</kbd> to enter
+the list. Use <kbd>Left Arrow</kbd> on a child to return to its parent.
+
+Use **Right-to-left** to try the same sequence with the horizontal arrows
+reversed. The tree keeps the selection and expanded folders when direction
+changes. Open **Forms** to see how a long filename wraps at a narrow width.
+
+The theme indents rows through `--ghost-tree-level` and draws the focus ring
+around the focused row. `GhostTreeGroup` animates its height when motion is
+allowed. Set `disable-animation` on a group to disable that motion.
 
 ## Basic use
-
-<GhostExample id="tree/basic" />
 
 - `GhostTreeItem` is the `role="treeitem"` node (`<li>` by default) and the
   focus target. Give it a unique, stable `value`.
@@ -35,8 +42,6 @@ The tree has one Tab stop. Arrow keys move focus over visible, enabled items in
 rendered order; focus never changes selection or expansion on its own.
 
 ## Selection and expansion
-
-<GhostExample id="tree/multi-select" />
 
 - `v-model` holds the selection: `string | undefined` with the default
   `selection-mode="single"`, or `string[]` with `selection-mode="multiple"`
@@ -59,8 +64,6 @@ rendered order; focus never changes selection or expansion on its own.
 
 ## Pointer behavior and split triggers
 
-<GhostExample id="tree/split-trigger" />
-
 Clicking a row selects it and, while `expand-on-click` is `true` (the default),
 also toggles a branch. `GhostTreeTrigger` takes an `action`:
 
@@ -72,8 +75,6 @@ also toggles a branch. `GhostTreeTrigger` takes an `action`:
 Clicks that bubble from a nested item never select or toggle its parent.
 
 ## Right-to-left
-
-<GhostExample id="tree/rtl" />
 
 Pass `dir`, or let the tree inherit it from the closest `[dir]` ancestor or
 `<html dir>`. In RTL, `ArrowLeft` opens a branch or enters its first child and
@@ -123,6 +124,27 @@ hydrate without mismatches. To get branch ARIA in server HTML, put
 `GhostTreeGroup` and `GhostTreeTrigger` directly in the item's slot (inside
 plain elements is fine); parts nested inside your own wrapper components are
 recognized after hydration.
+
+## Headless customization
+
+Use these examples from `@ghostvue/vue` when your application supplies its own
+styling. Each remains available in the playground and as copyable source.
+
+### Single selection
+
+<GhostExample id="tree/basic" />
+
+### Independent multi-selection
+
+<GhostExample id="tree/multi-select" />
+
+### Separate disclosure and selection
+
+<GhostExample id="tree/split-trigger" />
+
+### Right-to-left tree
+
+<GhostExample id="tree/rtl" />
 
 ## API
 

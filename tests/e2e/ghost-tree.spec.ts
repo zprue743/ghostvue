@@ -250,6 +250,15 @@ test.describe('GhostTree @component:GhostTree', () => {
       await components.focus()
       await page.keyboard.press('ArrowDown')
       await expect(button).toBeFocused()
+      const disclosure = page.getByTestId('components-chevron')
+      await disclosure.click()
+      await expect(components).toHaveAttribute('aria-expanded', 'false')
+      await expect(
+        page.getByText('Selected: components/tree', { exact: true }),
+      ).toBeVisible()
+      await components.getByText('Components', { exact: true }).click()
+      await expect(components).toHaveAttribute('aria-expanded', 'false')
+      await expect(components).toHaveAttribute('aria-selected', 'true')
       await expectNoTreeAxeViolations(page)
     } finally {
       await playground.close()
