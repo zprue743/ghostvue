@@ -1,5 +1,8 @@
 export const repository = 'zprue743/ghostvue'
 
+/** Labels that keep an open issue out of the eligible queue. */
+export const holdLabels = ['blocked', 'deferred', 'human-required']
+
 export function bodyBlockers(body) {
   const refs = new Set()
   for (const line of body.matchAll(/^\s*(?:[-*]\s+)?Blocked by:\s*(.+)$/gim)) {
@@ -78,7 +81,7 @@ export function evaluate({ issues, prs, cards, holds = new Map() }, active) {
       reasons.push('already started')
     if (card && card.status !== 'Todo' && card.status !== 'In Progress')
       reasons.push('board status is not Todo')
-    for (const hold of ['blocked', 'deferred', 'human-required'])
+    for (const hold of holdLabels)
       if (labels.includes(hold) && !(managed && hold === 'blocked'))
         reasons.push(hold)
     if (!managed && issue.issueDependenciesSummary.blockedBy)
