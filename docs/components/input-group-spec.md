@@ -5,7 +5,9 @@ components:
   - GhostInputGroup
 packages:
   - '@ghostvue/themes'
-specStatus: draft
+specStatus: approved
+approval:
+  evidence: 'On 2026-11-29 the requester for issue #465 approved this design in the task conversation for PR #560: “approved, go with your recommendations on all three”. This covers the themed documentation recipe with no new exports, adjacent parts that keep their own border and focus ring, and a clear button in the Tab order.'
 manifests: []
 sections:
   purpose:
@@ -34,16 +36,7 @@ sections:
     applicable: true
   compatibility:
     applicable: true
-unresolvedQuestions:
-  - question: 'Package ownership: themed documentation recipe with no new exports (proposed) vs themed compound parts in @ghostvue/themes vs headless compound parts in @ghostvue/vue.'
-    blocking: false
-    reviewer: Zac
-  - question: 'Visual treatment: adjacent parts that keep their own border and focus ring (proposed) vs attached chrome with one shared border, which needs a themed part to own input states.'
-    blocking: false
-    reviewer: Zac
-  - question: 'Clear button focus: in the Tab order (proposed) vs tabindex="-1" with Escape as the keyboard path, which Firefox does not provide natively.'
-    blocking: false
-    reviewer: Zac
+unresolvedQuestions: []
 ---
 
 # Input group for adornments and actions
@@ -84,11 +77,11 @@ ID, template ref and focus behavior exactly as they are without a group.
 
 | Option                                                | Exports and selectors                                                              | What it solves                        | Cost                                                                                                                                                                                                                                                                  |
 | ----------------------------------------------------- | ---------------------------------------------------------------------------------- | ------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **A. Themed documentation recipe** (recommended)      | None. Example-owned layout around shipped Input, Field and Button.                 | Unit suffix, prefix, clearable search | The caller joins one description ID and writes a three-line clear handler.                                                                                                                                                                                            |
+| **A. Themed documentation recipe** (chosen)           | None. Example-owned layout around shipped Input, Field and Button.                 | Unit suffix, prefix, clearable search | The caller joins one description ID and writes a three-line clear handler.                                                                                                                                                                                            |
 | B. Themed compound parts (`GhostInputGroup`, `…Text`) | New components, manifests, size budgets and theme selectors in `@ghostvue/themes`. | Same cases, plus attached chrome      | The text part must add its ID to the input's `aria-describedby`, which `GhostFieldControl` already writes. Either the group re-wraps Field's slot props, or `GhostInput` learns a group context and changes for every consumer. Clear still needs the caller's model. |
 | C. Headless parts in `@ghostvue/vue`                  | B's surface, plus a layout contract in the headless package.                       | Same as B                             | Headless parts would ship layout without behavior, which the headless package does not do.                                                                                                                                                                            |
 
-**Recommend option A.** Every relationship the two cases need already exists
+**Option A is chosen.** Every relationship the two cases need already exists
 as native HTML or a shipped contract: Field supplies the label and
 descriptions, `aria-describedby` carries the unit, `GhostButton` defaults to
 `type="button"`, and the `GhostInput` ref provides `focus()`. A component would
@@ -527,7 +520,7 @@ Add a section to the Input guide, after its existing lead, that shows the
 themed unit-suffix and clearable-search examples. Follow it with a headless
 adaptation and the “plain field is enough” guidance above, and link it from the
 NumberInput guide's formatting section. Register the examples in the Input
-manifests and the playground. Proposed IDs: `input/unit-suffix`,
+manifests and the playground. Example IDs: `input/unit-suffix`,
 `input/clearable-search` and `input/clearable-search-headless`. Keep
 `input/search` as the plain-field case.
 
@@ -543,8 +536,16 @@ decision.
 
 ## Open architectural questions
 
-The frontmatter lists the three choices this draft asks the maintainer to
-confirm. None blocks the recipe. Reconsider themed parts (option B) if the
+None. The maintainer approved three choices on 2026-11-29:
+
+1. **Package ownership:** the themed documentation recipe with no new
+   exports, not themed or headless compound parts.
+2. **Visual treatment:** adjacent parts that keep their own border and focus
+   ring, not attached chrome with one shared border.
+3. **Clear button focus:** the button stays in the Tab order, because Escape
+   clearing differs across engines.
+
+Reconsider themed parts (option B) if the
 attached look becomes a requirement, or if independent consumers repeat the
 description join and clear-focus handling enough that an export would remove
 real duplication.
