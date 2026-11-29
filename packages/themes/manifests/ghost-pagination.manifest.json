@@ -72,5 +72,9 @@
     "keyboard": {},
     "requiredAriaAttributes": []
   },
-  "examples": ["pagination/themed"]
+  "examples": [
+    "pagination/themed",
+    "pagination/controlled",
+    "pagination/ellipsis"
+  ]
 }

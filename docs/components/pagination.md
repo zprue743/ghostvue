@@ -1,14 +1,26 @@
 # GhostPagination
 
 `GhostPagination` navigates a bounded page sequence for tables and lists. Import
-it from `@ghostvue/vue` for headless semantics, or from `@ghostvue/themes` for
-the default control styling. Fetching, totals, and URL sync stay outside the
-component.
+it from `@ghostvue/themes` for the default control styling; the page logic and
+semantics come from the headless component in `@ghostvue/vue`. Fetching,
+totals, and URL sync stay outside the component. To style the controls
+yourself, see [Advanced: headless composition](#advanced-headless-composition).
+
+## Page through records {#themed-use}
 
 <GhostExample id="pagination/themed" />
 
-Themed instances wrap the headless root in `.ghost-themed-scope` and style list
-layout, page buttons, and ellipsis affordances.
+The pager sits in the card footer, below the rows it controls. `v-model` binds
+a **1-based** page index, and the example slices five invoices for that page,
+so choosing **Page 4** shows invoices 16–20. A polite status reads the new
+range once, and focus stays on the button that was pressed, so keyboard users
+can keep paging with `Enter` or `Space`. Each invoice number is a
+[row header](./table.md#row-headers), and the table sits in a named scroll
+region so the narrowest phones scroll the rows instead of the page.
+
+In a real app, fetch one page at a time and pass `pageCount` from the
+response's total. When `modelValue` is omitted, the component is uncontrolled
+and starts at `defaultPage` (default `1`).
 
 <!-- @generated docs-api:themes/ghost-pagination begin -->
 
@@ -22,20 +34,15 @@ layout, page buttons, and ellipsis affordances.
 
 <!-- @generated docs-api:themes/ghost-pagination end -->
 
-## Basic use
-
-<GhostExample id="pagination/basic" />
-
-The root is a `<nav>` landmark. Numbered controls expose `aria-current="page"`
-on the active page. Edge controls use visible glyphs with configurable accessible
-names (`firstLabel`, `previousLabel`, `nextLabel`, `lastLabel`).
-
 ## Controlled state
 
 <GhostExample id="pagination/controlled" />
 
-`v-model` binds a **1-based** page index. When `modelValue` is omitted, the
-component is uncontrolled and starts at `defaultPage` (default `1`).
+Here the parent owns both the page and `pageCount`. Changing **Events per
+page** changes the page count, so the example moves to the page that holds the
+first event that was on screen. That page is always within the new bounds.
+Passing `:model-value` with `@update:model-value` instead of `v-model` lets
+the parent decide whether to apply each change.
 
 ## Ellipsis
 
@@ -43,6 +50,9 @@ component is uncontrolled and starts at `defaultPage` (default `1`).
 
 `getPaginationRange` (exported from `@ghostvue/vue`) builds the numbered range
 and ellipsis markers from `siblingCount` and `boundaryCount` (both default `1`).
+With 40 pages, the pager keeps the first and last page and one page on each
+side of the current page. Ellipses mark the hidden runs and are not buttons;
+use **Previous page** and **Next page**, or a visible number, to move.
 
 ## API
 
@@ -85,7 +95,23 @@ Each control stays in the native tab order (no roving tabindex). `Enter` /
 The current page is marked with `aria-current="page"` only. Native `disabled` is
 reserved for the whole component.
 
+## Advanced: headless composition {#advanced-headless-composition}
+
+The headless component from `@ghostvue/vue` renders the same `<nav>` and
+buttons with no styles. Use it with your own control CSS, or reach for
+`useGhostPagination` to bind the contract to markup you already render.
+
+### Headless pager {#basic-use}
+
+<GhostExample id="pagination/basic" />
+
+The root is a `<nav>` landmark. Numbered controls expose `aria-current="page"`
+on the active page. Edge controls use visible glyphs with configurable accessible
+names (`firstLabel`, `previousLabel`, `nextLabel`, `lastLabel`).
+
 ## See also
 
+- [`GhostTable`](./table.md) — the themed table the lead example pages through.
+- [`GhostDataTable`](./data-table.md) — sorting, selection, and paging built in.
 - [`GhostButton`](./button.md) — shared action semantics for custom layouts.
 - [Specification](/specs/pagination)

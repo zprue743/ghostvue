@@ -333,13 +333,13 @@ test.describe('docs Wave 202c showcases (GHO-215)', () => {
       )
       const pagPreview = pagFrame.getByTestId('ghost-example-preview')
       await expect(pagPreview.getByRole('status')).toContainText(
-        'Showing 21–30 of 80 invoices',
+        'Showing 11–15 of 40 invoices',
       )
       await pagPreview
         .getByRole('button', { name: 'Page 4', exact: true })
         .click()
       await expect(pagPreview.getByRole('status')).toContainText(
-        'Showing 31–40 of 80 invoices',
+        'Showing 16–20 of 40 invoices',
       )
 
       // Tree

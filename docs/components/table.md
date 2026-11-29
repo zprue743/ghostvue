@@ -1,8 +1,10 @@
 # GhostTable
 
-`GhostTable` primitives compose native `<table>` markup for static data. Import
-parts from `@ghostvue/vue` for headless use, or `GhostTable` from
-`@ghostvue/themes` for default cell and header styling.
+`GhostTable` composes native `<table>` markup for static data. Import
+`GhostTable` from `@ghostvue/themes` for cell padding, row rules, header
+styling, and a focus ring on its scroll region; the section and cell parts come
+from `@ghostvue/vue` and stay unstyled imports. To style the table yourself, see
+[Advanced: headless composition](#advanced-headless-composition).
 
 <GhostExample id="table/team-directory" />
 
@@ -23,13 +25,56 @@ squeezing the cells. The example styles only its own content (the member
 name block and the end-aligned actions column); the recipe supplies cell
 padding, row rules, column header styling, and a token focus ring on the region.
 
-## Basic use
+## Row headers
 
-Always place rows inside `GhostTableHead`, `GhostTableBody`, or
-`GhostTableFoot`. Explicit `<tbody>` avoids browser-inserted section mismatches
-during SSR hydration.
+<GhostExample id="table/row-headers" />
 
-<GhostExample id="table/basic" />
+Put the value that identifies each record in a `GhostTableHeaderCell` with
+`scope="row"`. Screen readers then announce "Search" with that row's status
+and uptime, rather than a bare "Degraded". The recipe keeps row headers at body
+text size and semibold, aligned to the top of the row, so they read as the
+first cell of the record rather than as part of the column header band.
+
+The notes wrap, so each row is several lines tall on a phone. The example sets
+the cell padding to `--ghost-space-inset-xs`, one step down the spacing scale,
+so those rows stay compact and the three columns fit a 320px screen. Every
+other recipe value is unchanged. To make every themed control and table in a
+subtree compact, set `data-ghost-density="compact"` instead; see
+[density](../themes/density.md#spacing).
+
+## Horizontal containment
+
+<GhostExample id="table/contain-horizontal" />
+
+The `<table>` itself never scrolls. A table that cannot fit its container
+widens the page unless you opt in with `contain-horizontal`. That wraps the
+table in a scroll container with `role="region"` and `tabindex="0"`, so
+keyboard users can focus it and pan with the arrow keys. The page itself never
+scrolls sideways.
+
+Use `contain-horizontal` when cells should not wrap: routes, identifiers, or
+columns that must stay aligned at every width. Prefer wrapping, or fewer
+columns, for prose. The row headers example above fits a phone without a
+region.
+
+The region needs a name:
+
+- **With a visible caption**, omit `scroll-label`. The region uses
+  `aria-labelledby` on the caption, as in this example.
+- **Without a caption**, for example when a card heading already titles the
+  table, set `scroll-label`. The team directory uses
+  `scroll-label="Team members"`.
+
+## Summary table with totals {#themed-use}
+
+<GhostExample id="table/themed" />
+
+Column headers use smaller, muted text and a stronger divider than body rows.
+Row headers in the body and the `GhostTableFoot` total keep the body text
+size. Numeric columns in this sample align on the end edge with tabular
+figures, through a class on those cells. With `containHorizontal`, the scroll
+region shows the token focus ring, drawn inside its edge so a clipping
+ancestor cannot cut it off.
 
 ## API
 
@@ -75,49 +120,38 @@ Native attributes fall through to the `<table>` element. Exposes `element`:
 
 Each part exposes `element` for its native host.
 
-## Row headers
+## Accessibility
 
-<GhostExample id="table/row-headers" />
+Use `GhostTableCaption` when the table needs a name. Set `scope` on
+`GhostTableHeaderCell` when header relationships are not implicit. Sorting,
+filtering, and selection are out of scope; compose controls inside cells when
+needed. For sorting, selection, and paging built in, see
+[`GhostDataTable`](./data-table.md).
 
-## Horizontal containment
+## Advanced: headless composition {#advanced-headless-composition}
 
-Wide tables opt in to a scroll container. Overflow is never implied on the
-`<table>` itself. The scroll container is a `role="region"` with `tabindex="0"`, named via
-`scrollLabel` or the table caption, so keyboard users can pan horizontally.
+The headless parts from `@ghostvue/vue` render the same native markup with no
+styles. Use them with your own table CSS, or use the `useGhostTable*`
+composables to bind the contract to elements you already render.
 
-<GhostExample id="table/contain-horizontal" />
+### Headless table {#basic-use}
 
-## Composable use
+Always place rows inside `GhostTableHead`, `GhostTableBody`, or
+`GhostTableFoot`. Explicit `<tbody>` avoids browser-inserted section mismatches
+during SSR hydration.
+
+<GhostExample id="table/basic" />
+
+### Composable use {#composable-use}
 
 <GhostExample id="table/composable" />
 
-## Themed use
-
-<GhostExample id="table/themed" />
-
-The themed root wraps `.ghost-themed-scope` and loads the default recipe. Parts
-remain unstyled imports from `@ghostvue/vue`.
-
-Column headers use smaller, muted text and a stronger divider than body rows.
-Row headers (`scope="row"`) in the body and foot keep the body text size and
-top alignment. Numeric columns in this sample align on the end edge
-with tabular figures through a class on those cells. With `containHorizontal`,
-the scroll region shows the token focus ring, drawn inside its edge so a
-clipping ancestor cannot cut it off.
-
-## Styling
+### Styling hooks {#styling}
 
 Hooks follow existing `data-part` conventions:
 
 - `ghost-table` / `data-part="root"` / `data-ghost-table` on the table
 - `ghost-table-scroll-container` / `data-part="scroll-container"` when containment is enabled
 - Section and cell classes: `ghost-table-head`, `ghost-table-body`, `ghost-table-row`, etc.
-
-## Accessibility
-
-Use `GhostTableCaption` when the table needs a name. Set `scope` on
-`GhostTableHeaderCell` when header relationships are not implicit. Sorting,
-filtering, and selection are out of scope; compose controls inside cells when
-needed.
 
 Specification: [GhostTable specification](/specs/table).

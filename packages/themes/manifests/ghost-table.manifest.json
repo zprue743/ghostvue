@@ -55,6 +55,7 @@
     "table/team-directory",
     "table/basic",
     "table/contain-horizontal",
-    "table/themed"
+    "table/themed",
+    "table/row-headers"
   ]
 }
