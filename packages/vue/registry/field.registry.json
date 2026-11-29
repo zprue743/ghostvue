@@ -23,6 +23,24 @@
   ],
   "examples": [
     {
+      "id": "field/billing-address",
+      "title": "Billing address fieldset",
+      "description": "Native fieldset and legend grouping two themed GhostField inputs, with group and field errors, a disabled section, and the submitted FormData entries.",
+      "layer": "themed"
+    },
+    {
+      "id": "field/billing-cadence",
+      "title": "Billing cadence radio group",
+      "description": "A single radio question named by the legend inside GhostRadioGroup's own fieldset, without a redundant wrapper.",
+      "layer": "themed"
+    },
+    {
+      "id": "field/billing-address-headless",
+      "title": "Headless address fieldset",
+      "description": "The same native fieldset recipe with headless GhostField parts and consumer-owned styles.",
+      "layer": "headless"
+    },
+    {
       "id": "field/profile-settings",
       "title": "Workspace profile",
       "description": "Form composition with required, invalid, textarea, and disabled GhostField rows.",

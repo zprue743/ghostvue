@@ -38,6 +38,7 @@ import DataTableReference from './DataTableReference.vue'
 import DensityReference from './DensityReference.vue'
 import DialogReference from './DialogReference.vue'
 import DrawerReference from './DrawerReference.vue'
+import FieldsetReference from './FieldsetReference.vue'
 import TreeReference from './TreeReference.vue'
 import ModalPrimitivesReference from './ModalPrimitivesReference.vue'
 import MotionReference from './MotionReference.vue'
@@ -392,6 +393,7 @@ function submitPlaygroundComment(event: Event): void {
     <SegmentedControlReference />
     <ToggleGroupReference />
     <ModalPrimitivesReference />
+    <FieldsetReference />
 
     <section aria-labelledby="button-heading">
       <h2 id="button-heading">GhostButton</h2>

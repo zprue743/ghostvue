@@ -93,6 +93,8 @@
     "requiredAriaAttributes": []
   },
   "examples": [
+    "field/billing-address",
+    "field/billing-cadence",
     "field/profile-settings",
     "field/themed"
   ]
