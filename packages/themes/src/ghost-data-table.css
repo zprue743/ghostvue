@@ -1,4 +1,5 @@
-/* Direct children keep nested tables out of the outer table's recipe. */
+/* Direct children keep nested tables out of the outer table's recipe.
+   Keep the nesting selector outside :where() so build tools can lower it. */
 @layer ghostvue-theme {
   :where(.ghost-data-table[data-themed], .ghost-theme .ghost-data-table) {
     display: grid;
@@ -37,11 +38,12 @@
     --_ghost-data-table-hover: var(--ghost-surface-subtle-bg);
     --_ghost-data-table-selection-hover: var(--ghost-state-layer-hover);
 
-    :where(
-      & > .ghost-data-table-header,
-      & > .ghost-data-table-bulk-actions,
-      & > .ghost-data-table-footer
-    ) {
+    &
+      > :where(
+        .ghost-data-table-header,
+        .ghost-data-table-bulk-actions,
+        .ghost-data-table-footer
+      ) {
       display: flex;
       flex-wrap: wrap;
       align-items: center;
@@ -49,36 +51,38 @@
       min-inline-size: 0;
     }
 
-    :where(& > .ghost-data-table-header > [data-part='search'] > label) {
+    &
+      > :where(.ghost-data-table-header)
+      > :where([data-part='search'])
+      > :where(label) {
       display: grid;
       gap: var(--ghost-space-gap-xs);
       color: var(--ghost-surface-fg);
       font-size: var(--ghost-type-size-sm);
     }
 
-    :where(& > .ghost-data-table-header > [data-part='toolbar-end']) {
+    & > :where(.ghost-data-table-header) > :where([data-part='toolbar-end']) {
       margin-inline-start: auto;
     }
 
-    :where(& > .ghost-data-table-bulk-actions) {
+    & > :where(.ghost-data-table-bulk-actions) {
       background: var(--ghost-surface-muted-bg);
       color: var(--ghost-surface-fg);
     }
 
     /* The themed GhostTable adds one scope wrapper around its table or scroll region. */
-    :where(
-      & > .ghost-table[data-ghost-data-table],
+    & > :where(.ghost-table[data-ghost-data-table]),
+    &
+      > :where(.ghost-table-scroll-container, .ghost-themed-scope)
+      > :where(.ghost-table[data-ghost-data-table]),
+    &
+      > :where(.ghost-themed-scope)
+      > :where(.ghost-table-scroll-container)
+      > :where(.ghost-table[data-ghost-data-table]) {
       &
-        > :is(.ghost-table-scroll-container, .ghost-themed-scope)
-        > .ghost-table[data-ghost-data-table],
-      &
-        > .ghost-themed-scope
-        > .ghost-table-scroll-container
-        > .ghost-table[data-ghost-data-table]
-    ) {
-      :where(
-        & > .ghost-table-head > .ghost-table-row > .ghost-table-header-cell
-      ) {
+        > :where(.ghost-table-head)
+        > :where(.ghost-table-row)
+        > :where(.ghost-table-header-cell) {
         position: var(--_ghost-data-table-header-position);
         inset-block-start: 0;
         z-index: 1;
@@ -87,7 +91,7 @@
         padding-block: var(--_ghost-data-table-block);
         padding-inline: var(--_ghost-data-table-inline);
 
-        :where(& > button) {
+        & > :where(button) {
           appearance: none;
           display: inline-flex;
           gap: var(--ghost-space-gap-xs);
@@ -104,7 +108,7 @@
           text-align: start;
         }
 
-        :where(& > button:hover:not(:disabled)) {
+        & > :where(button:hover:not(:disabled)) {
           background: color-mix(
             in oklch,
             var(--ghost-surface-fg) calc(100% * var(--ghost-state-layer-hover)),
@@ -112,23 +116,23 @@
           );
         }
 
-        :where(& > button:focus-visible) {
+        & > :where(button:focus-visible) {
           outline: var(--ghost-focus-ring-width) solid
             var(--ghost-focus-ring-color);
           outline-offset: calc(-1 * var(--ghost-focus-ring-width));
         }
 
-        :where(& > button:disabled) {
+        & > :where(button:disabled) {
           color: var(--ghost-action-disabled-fg);
         }
 
         /* A CSS-painted mark adds no text and yields to consumer artwork. */
-        :where(
-          &
-            > button[data-part='sort-button']:not(
-              :has(> [data-part='sort-indicator'])
-            )
-        )::after {
+        &
+          > :where(
+            button[data-part='sort-button']:not(
+                :has(> [data-part='sort-indicator'])
+              )
+          )::after {
           content: '';
           flex: none;
           inline-size: var(--ghost-action-icon-size);
@@ -157,17 +161,17 @@
           );
         }
 
-        :where(&:not([data-sort]) > button:is(:hover, :focus-visible)) {
+        &:where(:not([data-sort])) > :where(button:is(:hover, :focus-visible)) {
           --_ghost-data-table-mark: var(--ghost-text-muted);
         }
 
-        :where(&[data-sort]) {
+        &:where([data-sort]) {
           --_ghost-data-table-mark: var(--ghost-text-primary);
           color: var(--ghost-surface-fg);
           border-block-end-color: var(--ghost-border-strong);
         }
 
-        :where(&[data-sort='asc']) {
+        &:where([data-sort='asc']) {
           --_ghost-data-table-chevron: polygon(
             50% 22%,
             88% 61%,
@@ -178,7 +182,7 @@
           );
         }
 
-        :where(&[data-sort='desc']) {
+        &:where([data-sort='desc']) {
           --_ghost-data-table-chevron: polygon(
             50% 78%,
             12% 39%,
@@ -191,68 +195,59 @@
       }
 
       /* A static header cue leaves body contrast and row geometry intact. */
-      :where(
-        &[aria-busy='true']
-          > .ghost-table-head
-          > .ghost-table-row
-          > .ghost-table-header-cell
-      ) {
+      &:where([aria-busy='true'])
+        > :where(.ghost-table-head)
+        > :where(.ghost-table-row)
+        > :where(.ghost-table-header-cell) {
         border-block-end-color: var(--ghost-border-primary);
         box-shadow: inset 0 calc(-1 * var(--ghost-border-hairline-width))
           var(--ghost-border-primary);
       }
 
-      :where(
-        &
-          > .ghost-table-body
-          > .ghost-table-row
-          > :is(.ghost-table-cell, .ghost-table-header-cell)
-      ) {
+      &
+        > :where(.ghost-table-body)
+        > :where(.ghost-table-row)
+        > :where(.ghost-table-cell, .ghost-table-header-cell) {
         padding-block: var(--_ghost-data-table-block);
         padding-inline: var(--_ghost-data-table-inline);
       }
 
-      :where(
-        &
-          > .ghost-table-body
-          > .ghost-table-row:not(
-            [data-selected='true'],
-            [data-detail-row]
-          ):hover
-          > :is(.ghost-table-cell, .ghost-table-header-cell)
-      ) {
+      &
+        > :where(.ghost-table-body)
+        > :where(
+          .ghost-table-row:not([data-selected='true'], [data-detail-row]):hover
+        )
+        > :where(.ghost-table-cell, .ghost-table-header-cell) {
         background: var(--_ghost-data-table-hover);
       }
 
-      :where(
-        &
-          > .ghost-table-body
-          > .ghost-table-row[data-detail-row='true']
-          > .ghost-table-cell
-      ) {
+      &
+        > :where(.ghost-table-body)
+        > :where(.ghost-table-row[data-detail-row='true'])
+        > :where(.ghost-table-cell) {
         background: var(--ghost-surface-subtle-bg);
       }
 
-      :where(
-        &
-          > .ghost-table-body
-          > .ghost-table-row
-          > :is(.ghost-table-cell, .ghost-table-header-cell):first-child
-      ) {
+      &
+        > :where(.ghost-table-body)
+        > :where(.ghost-table-row)
+        > :where(:is(.ghost-table-cell, .ghost-table-header-cell):first-child) {
         border-inline-start: var(--ghost-focus-ring-width) solid transparent;
       }
 
-      :where(& > .ghost-table-body > .ghost-table-row[data-selected='true']) {
+      &
+        > :where(.ghost-table-body)
+        > :where(.ghost-table-row[data-selected='true']) {
         --_ghost-data-table-wash: var(--ghost-state-mix-soft);
 
-        :where(&:hover) {
+        &:where(:hover) {
           --_ghost-data-table-wash: calc(
             var(--ghost-state-mix-soft) +
               var(--_ghost-data-table-selection-hover)
           );
         }
 
-        :where(& > :is(.ghost-table-cell, .ghost-table-header-cell)) {
+        & > :where(.ghost-table-cell, .ghost-table-header-cell) {
           background: color-mix(
             in oklch,
             var(--ghost-action-primary-bg)
@@ -262,27 +257,26 @@
           color: var(--ghost-surface-fg);
         }
 
-        :where(
-          & > :is(.ghost-table-cell, .ghost-table-header-cell):first-child
-        ) {
+        &
+          > :where(
+            :is(.ghost-table-cell, .ghost-table-header-cell):first-child
+          ) {
           border-inline-start-color: var(--ghost-border-primary);
         }
 
         @media (forced-colors: active) {
-          :where(& > :is(.ghost-table-cell, .ghost-table-header-cell)) {
+          & > :where(.ghost-table-cell, .ghost-table-header-cell) {
             forced-color-adjust: none;
             background: SelectedItem;
             color: SelectedItemText;
             border-block-end-color: CanvasText;
 
-            :where(
-              & :is(button, input, select, textarea, a[href], [tabindex])
-            ) {
+            & :where(button, input, select, textarea, a[href], [tabindex]) {
               forced-color-adjust: auto;
             }
 
-            :where(
-              &
+            &
+              :where(
                 :is(
                   button,
                   input,
@@ -291,7 +285,7 @@
                   a[href],
                   [tabindex]
                 ):focus-visible
-            ) {
+              ) {
               outline: var(--ghost-focus-ring-width) solid SelectedItemText;
               outline-offset: var(--ghost-border-hairline-width);
             }
@@ -299,85 +293,95 @@
         }
       }
 
-      :where(
-        &
-          > .ghost-table-body
-          > .ghost-table-row
-          > .ghost-table-cell
-          > [data-part='expand-button']
-      ) {
+      &
+        > :where(.ghost-table-body)
+        > :where(.ghost-table-row)
+        > :where(.ghost-table-cell)
+        > :where([data-part='expand-button']) {
+        appearance: none;
+        display: inline-grid;
+        place-items: center;
         min-block-size: var(--ghost-control-size-sm-min);
         min-inline-size: var(--ghost-control-size-sm-min);
+        padding: 0;
+        border: var(--ghost-border-hairline-width) solid
+          var(--ghost-border-default);
+        border-radius: var(--ghost-radius-sm);
+        background: var(--ghost-surface-bg);
+        color: var(--ghost-surface-fg);
+        font: inherit;
+
+        &:where(:hover:not(:disabled), [aria-expanded='true']) {
+          background: var(--ghost-surface-muted-bg);
+        }
+
+        &:where(:focus-visible) {
+          outline: var(--ghost-focus-ring-width) solid
+            var(--ghost-focus-ring-color);
+          outline-offset: calc(-1 * var(--ghost-focus-ring-width));
+        }
+
+        &:where(:disabled) {
+          color: var(--ghost-action-disabled-fg);
+        }
       }
 
       @media (pointer: coarse) {
-        :where(
-          &
-            > .ghost-table-head
-            > .ghost-table-row
-            > .ghost-table-header-cell
-            > :is(button, input[type='checkbox']),
-          &
-            > .ghost-table-body
-            > .ghost-table-row
-            > .ghost-table-cell
-            > :is([data-part='expand-button'], input[type='checkbox'])
-        ) {
+        &
+          > :where(.ghost-table-head)
+          > :where(.ghost-table-row)
+          > :where(.ghost-table-header-cell)
+          > :where(button, input[type='checkbox']),
+        &
+          > :where(.ghost-table-body)
+          > :where(.ghost-table-row)
+          > :where(.ghost-table-cell)
+          > :where([data-part='expand-button'], input[type='checkbox']) {
           min-block-size: var(--ghost-control-touch-min);
           min-inline-size: var(--ghost-control-touch-min);
         }
       }
 
       @media (forced-colors: active) {
-        :where(
-          &
-            > .ghost-table-head
-            > .ghost-table-row
-            > .ghost-table-header-cell
-            > button
-        ) {
+        &
+          > :where(.ghost-table-head)
+          > :where(.ghost-table-row)
+          > :where(.ghost-table-header-cell)
+          > :where(button) {
           background: ButtonFace;
           color: ButtonText;
           --_ghost-data-table-mark: ButtonText;
         }
 
-        :where(
-          &
-            > .ghost-table-head
-            > .ghost-table-row
-            > .ghost-table-header-cell
-            > button:disabled
-        ) {
+        &
+          > :where(.ghost-table-head)
+          > :where(.ghost-table-row)
+          > :where(.ghost-table-header-cell)
+          > :where(button:disabled) {
           color: GrayText;
           --_ghost-data-table-mark: GrayText;
         }
 
-        :where(
-          &
-            > .ghost-table-head
-            > .ghost-table-row
-            > .ghost-table-header-cell
-            > button:focus-visible
-        ) {
+        &
+          > :where(.ghost-table-head)
+          > :where(.ghost-table-row)
+          > :where(.ghost-table-header-cell)
+          > :where(button:focus-visible) {
           outline-color: Highlight;
         }
 
-        :where(
-          &
-            > .ghost-table-head
-            > .ghost-table-row
-            > .ghost-table-header-cell
-            > button[data-part='sort-button']
-        )::after {
+        &
+          > :where(.ghost-table-head)
+          > :where(.ghost-table-row)
+          > :where(.ghost-table-header-cell)
+          > :where(button[data-part='sort-button'])::after {
           forced-color-adjust: none;
         }
 
-        :where(
-          &[aria-busy='true']
-            > .ghost-table-head
-            > .ghost-table-row
-            > .ghost-table-header-cell
-        ) {
+        &:where([aria-busy='true'])
+          > :where(.ghost-table-head)
+          > :where(.ghost-table-row)
+          > :where(.ghost-table-header-cell) {
           border-block-end-color: Highlight;
         }
       }
@@ -389,21 +393,22 @@
     .ghost-data-table[data-themed][data-variant='card']
       > .ghost-data-table-preset[data-themed]
   ) {
-    :where(
-      & > .ghost-data-table-header,
-      & > .ghost-data-table-bulk-actions,
-      & > .ghost-data-table-footer
-    ) {
+    &
+      > :where(
+        .ghost-data-table-header,
+        .ghost-data-table-bulk-actions,
+        .ghost-data-table-footer
+      ) {
       padding-block: var(--ghost-space-inset-sm);
       padding-inline: var(--ghost-space-inset-md);
     }
 
-    :where(& > .ghost-data-table-header, & > .ghost-data-table-bulk-actions) {
+    & > :where(.ghost-data-table-header, .ghost-data-table-bulk-actions) {
       border-block-end: var(--ghost-border-hairline-width) solid
         var(--ghost-border-default);
     }
 
-    :where(& > .ghost-data-table-footer) {
+    & > :where(.ghost-data-table-footer) {
       border-block-start: var(--ghost-border-hairline-width) solid
         var(--ghost-border-default);
     }
@@ -417,9 +422,11 @@
     --_ghost-data-table-block: var(--ghost-space-inset-xs);
     --_ghost-data-table-inline: var(--ghost-space-inset-sm);
 
-    :where(
-      & > .ghost-data-table-header > [data-part='search'] > label > .ghost-input
-    ) {
+    &
+      > :where(.ghost-data-table-header)
+      > :where([data-part='search'])
+      > :where(label)
+      > :where(.ghost-input) {
       --_ghost-input-min-size: var(--ghost-control-size-sm-min);
       --_ghost-input-padding-block: var(--ghost-control-size-sm-padding-block);
       --_ghost-input-padding-inline: var(
