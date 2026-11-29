@@ -56,6 +56,13 @@ run `pnpm adapters:write` rather than hand-editing them.
   first fails after the fix, identify the change that caused it. If it already
   failed at the last review, only a critical miss can block the PR. Explain
   the impact of that miss.
+- **Implementer replies.** Read each open thread before carrying a finding
+  forward. Check the implementer's reasoning and evidence against the current
+  code and agreed contract. If the reply answers the concern, acknowledge why
+  and resolve the thread, even without a code change. If you lack permission
+  to close it, explicitly withdraw the finding in your review. For a remaining
+  concern, explain what still fails and reassess its priority and whether it
+  should block the PR based on that impact.
 - **Related cases.** Group variants with the same cause and user-visible failure
   in one finding. Treat the finding as addressed when the fix meets its stated
   outcome, even if the author chose a different implementation.
