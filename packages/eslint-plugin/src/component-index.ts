@@ -62,8 +62,10 @@ export function resolveGhostComponentPackage(
 
 /**
  * Contract for `exportName` from `packageName`, or `undefined` when that export
- * has no manifest (helpers, unexported parts, themed sub-parts without their own
- * manifest). Callers must treat `undefined` as "no evidence" and stay silent.
+ * has no manifest (helpers, names the package does not export). A themed
+ * compound part without a themed manifest carries the headless contract it
+ * forwards to (see `buildEslintComponentIndex`). Callers must treat `undefined`
+ * as "no evidence" and stay silent.
  */
 export function lookupComponentContract(
   packageName: GhostComponentPackage,

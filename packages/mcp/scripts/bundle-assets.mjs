@@ -15,6 +15,7 @@ import {
   generateDocsCorpusPages,
   loadExampleCatalog,
 } from '../../../scripts/lib/mcp-asset-sources.js'
+import { readPublicValueExportNames } from '../../../scripts/lib/component-registries.js'
 import {
   checkAssetBundle,
   collectAssetBundle,
@@ -30,6 +31,7 @@ const files = await collectAssetBundle({
   repositoryRoot,
   loadDocsPages: () => generateDocsCorpusPages(repositoryRoot),
   loadExampleCatalog: () => loadExampleCatalog(repositoryRoot),
+  loadComponentExports: () => readPublicValueExportNames(repositoryRoot),
 })
 
 if (checkMode) {

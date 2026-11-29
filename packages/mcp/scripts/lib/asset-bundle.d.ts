@@ -7,6 +7,18 @@ export const ASSET_BUNDLE_ALGORITHM: 'sha256'
 export const ASSET_BUNDLE_FORMAT: string
 export const ASSET_BUNDLE_METADATA_FILE: 'bundle.json'
 
+/** Public value export names per component package. */
+export interface ComponentExportNames {
+  '@ghostvue/vue': Iterable<string>
+  '@ghostvue/themes': Iterable<string>
+}
+
+export const COMPONENT_EXPORTS_FILE: 'component-exports.json'
+export const COMPONENT_IMPORT_PATHS: {
+  '@ghostvue/vue': string[]
+  '@ghostvue/themes': string[]
+}
+
 export interface CollectAssetBundleOptions {
   /** Workspace root that holds `packages/`, `schemas/`, and `examples/`. */
   repositoryRoot: string
@@ -14,6 +26,8 @@ export interface CollectAssetBundleOptions {
   loadDocsPages: () => Promise<readonly DocsCorpusPage[]>
   /** Example metadata from `examples/registry.ts`, in registry order. */
   loadExampleCatalog: () => Promise<readonly ExampleCatalogEntry[]>
+  /** Public export names from the registry barrels (`readPublicValueExportNames`). */
+  loadComponentExports: () => Promise<ComponentExportNames>
 }
 
 /** Contents of `dist/assets/bundle.json`. */

@@ -1,0 +1,63 @@
+{
+  "schemaVersion": "1.0.0",
+  "source": "handwritten",
+  "name": "GhostRadioGroupItem",
+  "package": "@ghostvue/themes",
+  "status": "experimental",
+  "description": "Themed GhostRadioGroupItem radio with the default ring and dot styles.",
+  "props": [
+    {
+      "name": "size",
+      "type": "'sm' | 'md' | 'lg'",
+      "default": "md",
+      "required": false,
+      "description": "Radio density hook. The default omits data-size so CSS can treat a missing hook as md.",
+      "deprecated": false
+    }
+  ],
+  "models": [],
+  "events": [],
+  "slots": [],
+  "exposed": [
+    {
+      "name": "element",
+      "kind": "property",
+      "type": "HTMLInputElement | null",
+      "description": "Headless radio input after mount; null before mount."
+    },
+    {
+      "name": "focus",
+      "kind": "method",
+      "type": "(options?: FocusOptions) => void",
+      "description": "Focus the radio input."
+    },
+    {
+      "name": "blur",
+      "kind": "method",
+      "type": "() => void",
+      "description": "Blur the radio input."
+    }
+  ],
+  "styling": {
+    "parts": [
+      {
+        "name": "item",
+        "description": "Native radio input with the themed ring and dot."
+      }
+    ],
+    "states": [
+      {
+        "name": "checked",
+        "description": "Selected option."
+      }
+    ],
+    "cssProperties": []
+  },
+  "accessibility": {
+    "role": "radio",
+    "apgPattern": "https://www.w3.org/WAI/ARIA/apg/patterns/radio/",
+    "keyboard": {},
+    "requiredAriaAttributes": []
+  },
+  "examples": []
+}

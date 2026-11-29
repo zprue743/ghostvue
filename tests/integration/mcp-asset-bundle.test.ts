@@ -14,6 +14,7 @@ import { loadExampleCatalog } from '../../scripts/lib/mcp-asset-sources.js'
 import {
   checkAssetBundle,
   collectAssetBundle,
+  type ComponentExportNames,
   computeAssetBundleId,
   readAssetBundle,
   writeAssetBundle,
@@ -78,6 +79,7 @@ function collect(
   overrides: {
     pages?: DocsCorpusPage[]
     catalog?: ExampleCatalogEntry[]
+    componentExports?: ComponentExportNames
   } = {},
 ) {
   return collectAssetBundle({
@@ -85,6 +87,13 @@ function collect(
     loadDocsPages: () => Promise.resolve(overrides.pages ?? docsPages),
     loadExampleCatalog: () =>
       Promise.resolve(overrides.catalog ?? exampleCatalog),
+    loadComponentExports: () =>
+      Promise.resolve(
+        overrides.componentExports ?? {
+          '@ghostvue/vue': ['GhostButton'],
+          '@ghostvue/themes': ['GhostButton'],
+        },
+      ),
   })
 }
 
@@ -99,6 +108,7 @@ describe('@ghostvue/mcp asset bundle', () => {
     const files = await collect(await createWorkspace())
 
     expect([...files.keys()]).toEqual([
+      'component-exports.json',
       'docs/pages.json',
       'examples/catalog.json',
       'examples/sources/button/basic.vue',
@@ -108,6 +118,18 @@ describe('@ghostvue/mcp asset bundle', () => {
       'tokens.json',
     ])
     expect(files.get('manifest.schema.json')?.toString()).toBe(schema)
+    expect(
+      JSON.parse(files.get('component-exports.json')?.toString() ?? ''),
+    ).toEqual({
+      '@ghostvue/vue': {
+        importPaths: ['@ghostvue/vue'],
+        exports: ['GhostButton'],
+      },
+      '@ghostvue/themes': {
+        importPaths: ['@ghostvue/themes', '@ghostvue/themes/components'],
+        exports: ['GhostButton'],
+      },
+    })
     expect(files.get('tokens.json')?.toString()).toBe(tokens)
     expect(
       JSON.parse(files.get('examples/catalog.json')?.toString() ?? ''),

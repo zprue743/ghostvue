@@ -39,6 +39,22 @@ const MANIFEST_SOURCES = [
 const MANIFEST_SUFFIX = '.manifest.json'
 
 /**
+ * Bundle path of the public component export list `get_component` reads. Must
+ * match `componentExportsFile` in `src/components.ts`.
+ */
+export const COMPONENT_EXPORTS_FILE = 'component-exports.json'
+
+/**
+ * Import specifiers that expose each package's components. The
+ * `@ghostvue/themes/components` entry (opt-in theme CSS) re-exports exactly the
+ * `@ghostvue/themes` wrappers without loading `default.css`.
+ */
+export const COMPONENT_IMPORT_PATHS = {
+  '@ghostvue/vue': ['@ghostvue/vue'],
+  '@ghostvue/themes': ['@ghostvue/themes', '@ghostvue/themes/components'],
+}
+
+/**
  * @param {string} path
  */
 function toPosix(path) {
@@ -122,6 +138,7 @@ export async function collectAssetBundle({
   repositoryRoot,
   loadDocsPages,
   loadExampleCatalog,
+  loadComponentExports,
 }) {
   /** @type {Map<string, Buffer>} */
   const files = new Map()
@@ -161,6 +178,31 @@ export async function collectAssetBundle({
       files.set(bundlePath, bytes)
     }
   }
+
+  // Which names each package publicly exports. Themed compound parts mostly
+  // share the headless manifest, so `get_component` needs the export list to
+  // tell a real themed export from a Vue-only part (#531).
+  const componentExports = await loadComponentExports()
+  files.set(
+    COMPONENT_EXPORTS_FILE,
+    jsonBytes(
+      Object.fromEntries(
+        Object.entries(COMPONENT_IMPORT_PATHS).map(([pkg, importPaths]) => [
+          pkg,
+          {
+            importPaths,
+            exports: [
+              ...new Set(
+                componentExports[
+                  /** @type {keyof typeof COMPONENT_IMPORT_PATHS} */ (pkg)
+                ],
+              ),
+            ].sort(comparePaths),
+          },
+        ]),
+      ),
+    ),
+  )
 
   // `@ghostvue/core` publishes a copy of the canonical schema; the server
   // validates against the bundled copy, so drift would silently change rules.

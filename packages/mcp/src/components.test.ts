@@ -11,7 +11,11 @@ import { type CallToolResult } from '@modelcontextprotocol/sdk/types.js'
 import { afterEach, describe, expect, it } from 'vitest'
 import * as z from 'zod'
 
-import { componentStatuses, createComponentTools } from './components.js'
+import {
+  componentExportsFile,
+  componentStatuses,
+  createComponentTools,
+} from './components.js'
 import { ghostvueStampSchema, type GhostvueStamp } from './contract.js'
 import { toolErrorCodes } from './errors.js'
 import { createGhostvueServer } from './server.js'
@@ -39,14 +43,47 @@ afterEach(async () => {
   )
 })
 
+/** Public exports per package, as `component-exports.json` lists them. */
+interface FixtureExports {
+  readonly vue: readonly string[]
+  readonly themes: readonly string[]
+}
+
 /**
- * Lays out an asset directory the way the bundler does (`manifest.schema.json`
- * plus `manifests/{vue,themes}/`), using the real manifest schema so fixture
- * validation matches CI.
+ * The fixture packages export every fixture manifest name. `GhostSelectValue`
+ * and `GhostLegacyPicker` are Vue-only, like `GhostTableHeaderCell` in the
+ * real packages.
+ */
+const fixtureExports: FixtureExports = {
+  vue: [
+    'GhostBadge',
+    'GhostButton',
+    'GhostDialog',
+    'GhostLegacyPicker',
+    'GhostSelectValue',
+  ],
+  themes: ['GhostBadge', 'GhostButton', 'GhostDialog'],
+}
+
+function exportsJson(exports: FixtureExports): string {
+  return JSON.stringify({
+    '@ghostvue/vue': { importPaths: ['@ghostvue/vue'], exports: exports.vue },
+    '@ghostvue/themes': {
+      importPaths: ['@ghostvue/themes', '@ghostvue/themes/components'],
+      exports: exports.themes,
+    },
+  })
+}
+
+/**
+ * Lays out an asset directory the way the bundler does (`manifest.schema.json`,
+ * `component-exports.json`, and `manifests/{vue,themes}/`), using the real
+ * manifest schema so fixture validation matches CI.
  */
 async function assembleAssets(options: {
   vue: URL
   themes: URL
+  exports?: FixtureExports | undefined
   extra?: Record<string, string> | undefined
 }): Promise<URL> {
   const directory = await mkdtemp(join(tmpdir(), 'ghostvue-mcp-components-'))
@@ -56,6 +93,10 @@ async function assembleAssets(options: {
       new URL('packages/core/manifest.schema.json', repositoryRoot),
     ),
     join(directory, 'manifest.schema.json'),
+  )
+  await writeFile(
+    join(directory, componentExportsFile),
+    exportsJson(options.exports ?? fixtureExports),
   )
   await cp(fileURLToPath(options.vue), join(directory, 'manifests/vue'), {
     recursive: true,
@@ -70,10 +111,14 @@ async function assembleAssets(options: {
   return pathToFileURL(`${directory}/`)
 }
 
-function fixtureAssets(extra?: Record<string, string>) {
+function fixtureAssets(
+  extra?: Record<string, string>,
+  exports?: FixtureExports,
+) {
   return assembleAssets({
     vue: new URL('vue/', fixtureManifests),
     themes: new URL('themes/', fixtureManifests),
+    exports,
     extra,
   })
 }
@@ -126,12 +171,27 @@ const listPayloadSchema = z.object({
   totalApprox: z.number(),
 })
 
+const manifestPayloadSchema = z.looseObject({
+  name: z.string(),
+  package: z.string(),
+})
+
 const getPayloadSchema = z.object({
   schemaVersion: z.literal('1.0.0'),
   family: z.string(),
   package: z.string(),
   relatedManifest: relatedSchema.optional(),
-  manifest: z.looseObject({ name: z.string(), package: z.string() }),
+  manifest: manifestPayloadSchema,
+  exportPackage: z.string(),
+  importPaths: z.array(z.string()),
+  inheritedManifest: z
+    .strictObject({
+      package: z.string(),
+      family: z.string(),
+      manifestPath: z.string(),
+      manifest: manifestPayloadSchema,
+    })
+    .optional(),
 })
 
 async function list(assets: URL, args: unknown = {}) {
@@ -394,8 +454,12 @@ describe('get_component', () => {
         family: 'ghost-button',
         manifestPath: 'manifests/themes/ghost-button.manifest.json',
       },
+      exportPackage: '@ghostvue/vue',
+      importPaths: ['@ghostvue/vue'],
     })
     expect(payload.manifest).toEqual(source)
+    // Headless manifests inherit nothing.
+    expect(Object.keys(payload)).not.toContain('inheritedManifest')
   })
 
   it('returns the themed manifest when package is @ghostvue/themes', async () => {
@@ -409,6 +473,78 @@ describe('get_component', () => {
     expect(payload.relatedManifest?.manifestPath).toBe(
       'manifests/vue/ghost-dialog.manifest.json',
     )
+    expect(payload.exportPackage).toBe('@ghostvue/themes')
+    expect(payload.importPaths).toEqual([
+      '@ghostvue/themes',
+      '@ghostvue/themes/components',
+    ])
+  })
+
+  it('returns the inherited headless manifest with a themed manifest', async () => {
+    const payload = await get(await fixtureAssets(), {
+      name: 'GhostDialog',
+      package: '@ghostvue/themes',
+    })
+    const headless: unknown = JSON.parse(
+      await readFile(
+        new URL('vue/ghost-dialog.manifest.json', fixtureManifests),
+        'utf8',
+      ),
+    )
+
+    expect(payload.inheritedManifest).toEqual({
+      package: '@ghostvue/vue',
+      family: 'ghost-dialog',
+      manifestPath: 'manifests/vue/ghost-dialog.manifest.json',
+      manifest: headless,
+    })
+  })
+
+  it('returns the shared headless manifest for a themed export without its own', async () => {
+    const assets = await fixtureAssets(undefined, {
+      ...fixtureExports,
+      themes: [...fixtureExports.themes, 'GhostSelectValue'],
+    })
+    const { result } = await call(assets, 'get_component', {
+      name: 'GhostSelectValue',
+      package: '@ghostvue/themes',
+    })
+    const payload = getPayloadSchema.parse(result.structuredContent)
+    const headless: unknown = JSON.parse(
+      await readFile(
+        new URL('vue/ghost-select-value.manifest.json', fixtureManifests),
+        'utf8',
+      ),
+    )
+
+    // The owner stays visible: package and manifest are @ghostvue/vue, while
+    // exportPackage and importPaths say where the themed export comes from.
+    expect(payload).toEqual({
+      schemaVersion: '1.0.0',
+      family: 'ghost-select-value',
+      package: '@ghostvue/vue',
+      manifest: headless,
+      exportPackage: '@ghostvue/themes',
+      importPaths: ['@ghostvue/themes', '@ghostvue/themes/components'],
+    })
+    expect(result.content).toContainEqual({
+      type: 'text',
+      text: expect.stringContaining(
+        'GhostSelectValue (@ghostvue/themes export, @ghostvue/vue manifest, experimental).',
+      ) as unknown,
+    })
+  })
+
+  it('keeps importPaths empty for a manifest its package does not export', async () => {
+    const payload = await get(
+      await fixtureAssets(undefined, {
+        ...fixtureExports,
+        vue: fixtureExports.vue.filter((name) => name !== 'GhostLegacyPicker'),
+      }),
+      { name: 'GhostLegacyPicker' },
+    )
+
+    expect(payload.importPaths).toEqual([])
   })
 
   it('omits relatedManifest for an unpaired manifest', async () => {

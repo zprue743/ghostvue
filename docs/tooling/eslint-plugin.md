@@ -72,6 +72,12 @@ manifest:
   their own visual props (such as `variant` on `GhostButton`) plus the
   headless props, slots, and models they forward. The headless component from
   `@ghostvue/vue` does not accept themed-only props.
+- Themed compound parts without their own themed manifest, such as
+  `GhostTabsTrigger`, `GhostCollapsibleTrigger`, or `GhostComboboxOption`, use
+  the headless manifest they forward to. Diagnostics still name the package
+  you imported from. Only names that `@ghostvue/themes` publicly exports
+  resolve this way, so a Vue-only part such as `GhostTableHeaderCell` is not
+  treated as a themed import.
 
 These usages are never checked, because they carry no static evidence:
 
@@ -79,9 +85,8 @@ These usages are never checked, because they carry no static evidence:
   Options API (`components: {}`) registrations.
 - `<component :is>`, lowercase tags without a hyphen (Vue treats them as
   native elements), and type-only imports.
-- Exports without their own manifest, such as themed compound parts like
-  `GhostAccordionItem` from `@ghostvue/themes`. The headless parts from
-  `@ghostvue/vue` do have manifests and are checked.
+- Exports without a manifest in either package, such as composables and
+  helpers.
 
 ## no-unknown-props
 

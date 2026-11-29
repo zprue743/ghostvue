@@ -212,6 +212,48 @@ export function barrelValueExports(source) {
   return exports
 }
 
+/**
+ * Public value export names of `@ghostvue/vue` and `@ghostvue/themes`, read
+ * from the same registry barrels that generate both package entry points.
+ * Tooling that needs to know whether a package exports a component (the ESLint
+ * component index, the MCP asset bundle) reads this list instead of guessing
+ * from manifest file names, because most themed compound parts re-export or
+ * wrap a headless part without a manifest of their own.
+ *
+ * @param {PrimitivesRegistry} primitives
+ * @param {FamilyRegistry[]} families
+ * @returns {{ '@ghostvue/vue': Set<string>, '@ghostvue/themes': Set<string> }}
+ */
+function publicValueExportNames(primitives, families) {
+  return {
+    '@ghostvue/vue': new Set(
+      barrelValueExports(
+        buildPackageBarrelBody(primitives, families, 'vue'),
+      ).map(({ name }) => name),
+    ),
+    '@ghostvue/themes': new Set(
+      barrelValueExports(
+        buildPackageBarrelBody(primitives, families, 'themes'),
+      ).map(({ name }) => name),
+    ),
+  }
+}
+
+/**
+ * {@link publicValueExportNames} for a workspace, without generating files.
+ *
+ * @param {string} repositoryRoot
+ */
+export async function readPublicValueExportNames(repositoryRoot) {
+  const primitives = await readPrimitives(repositoryRoot)
+  const families = await Promise.all(
+    (await listFamilyRegistryFiles(repositoryRoot)).map((path) =>
+      readFamily(path),
+    ),
+  )
+  return publicValueExportNames(primitives, families)
+}
+
 /** @param {Iterable<string>} names */
 function sortedUnique(names) {
   return [...new Set(names)].sort((left, right) => left.localeCompare(right))
@@ -633,10 +675,19 @@ const DATA_DRIVEN_SLOT_COMPONENTS = new Set([
  * the union of both manifests. The headless contract never borrows from themes,
  * which is how the rules tell `@ghostvue/vue` and `@ghostvue/themes` apart.
  *
+ * Most themed compound parts (`GhostTabsTrigger`, `GhostRadioGroupItem`) have
+ * no themed manifest: they re-export the headless part or wrap it without
+ * adding props. A name that `@ghostvue/themes` publicly exports, that has no
+ * themed manifest, and that has a headless manifest therefore gets the
+ * headless contract under `@ghostvue/themes` too. Only real themed exports
+ * qualify, so a Vue-only part such as `GhostTableHeaderCell` stays absent from
+ * the themed index and an unsupported themed import is never checked as valid.
+ *
  * @param {string} repositoryRoot
+ * @param {PrimitivesRegistry} primitives
  * @param {FamilyRegistry[]} families
  */
-async function buildEslintComponentIndex(repositoryRoot, families) {
+async function buildEslintComponentIndex(repositoryRoot, primitives, families) {
   const documentedSlugs = families
     .map((family) => family.docs?.link)
     .filter((link) => typeof link === 'string')
@@ -650,6 +701,16 @@ async function buildEslintComponentIndex(repositoryRoot, families) {
     )
   }
   const headless = byPackage.get('@ghostvue/vue') ?? new Map()
+  const themedExports = publicValueExportNames(primitives, families)[
+    '@ghostvue/themes'
+  ]
+  const themed = byPackage.get('@ghostvue/themes')
+  if (themed) {
+    for (const name of themedExports) {
+      const shared = headless.get(name)
+      if (shared && !themed.has(name)) themed.set(name, shared)
+    }
+  }
 
   /** @type {Record<string, Record<string, unknown>>} */
   const index = {}
@@ -660,6 +721,7 @@ async function buildEslintComponentIndex(repositoryRoot, families) {
     for (const name of sortedUnique(contracts.keys())) {
       const own = contracts.get(name)
       if (!own) continue
+      // A shared entry is the headless manifest itself, so the union is a no-op.
       const sources =
         pkg.name === '@ghostvue/themes' && headless.has(name)
           ? [own, headless.get(name)]
@@ -779,7 +841,7 @@ export async function syncRepositoryRegistries({ repositoryRoot, write }) {
     [
       'packages/eslint-plugin/src/.registries/component-index.generated.ts',
       await formatTypescript(
-        await buildEslintComponentIndex(repositoryRoot, families),
+        await buildEslintComponentIndex(repositoryRoot, primitives, families),
         join(repositoryRoot, 'packages/eslint-plugin/src/index.ts'),
       ),
     ],
