@@ -101,6 +101,11 @@ export function buildExampleInventory(input: {
 
 export function formatExampleInventory(inventory: ExampleInventory): string
 
+export function findIntroducedHeadlessLeads(
+  before: PageInventory[],
+  after: PageInventory[],
+): { page: string; id: string; layer: 'headless' }[]
+
 export function loadDocsExampleParsing(
   repositoryRoot: string,
 ): Promise<DocsExampleParsing>
