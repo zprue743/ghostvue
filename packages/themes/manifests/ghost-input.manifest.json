@@ -233,6 +233,8 @@
     "input/account-details",
     "input/themed",
     "input/states",
-    "input/search"
+    "input/search",
+    "input/unit-suffix",
+    "input/clearable-search"
   ]
 }
