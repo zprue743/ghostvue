@@ -9,14 +9,12 @@ See the [specification](/specs/segmented-control) for the accessibility contract
 
 <GhostExample id="segmented-control/analytics-period" />
 
-The API traffic card uses two `GhostSegmentedControl` bars to switch time
-windows and metric series with roving keyboard focus.
+The API traffic card uses one `GhostSegmentedControl` for the time window and
+another for the metric. In **Time window**, press `ArrowRight` from **7d** to
+focus **30d**, then press `Space` to update the traffic summary. Each bar keeps
+one selected segment, so reactivating **30d** keeps the same time window.
 
 ## Examples
-
-### Headless
-
-<GhostExample id="segmented-control/basic" />
 
 ### Themed
 
@@ -27,7 +25,10 @@ windows and metric series with roving keyboard focus.
 ```vue
 <script setup lang="ts">
 import { ref } from 'vue'
-import { GhostSegmentedControl, GhostSegmentedControlItem } from '@ghostvue/vue'
+import {
+  GhostSegmentedControl,
+  GhostSegmentedControlItem,
+} from '@ghostvue/themes'
 
 const view = ref('list')
 </script>
@@ -43,6 +44,15 @@ const view = ref('list')
 By default `deselectable` is `false`, so the active segment stays pressed when
 clicked again (typical view switching). Set `deselectable` to allow clearing the
 selection like `GhostToggleGroup` single mode.
+
+## Advanced: headless composition
+
+### Headless
+
+<GhostExample id="segmented-control/basic" />
+
+Use the parts from `@ghostvue/vue` when your application paints the segments
+and indicator.
 
 ## API
 

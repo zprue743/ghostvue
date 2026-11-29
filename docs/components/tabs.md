@@ -37,31 +37,22 @@ part classes, so example-owned layout classes sit beside the themed styles.
 In the default automatic mode, moving focus to a tab also selects it. Arrow,
 `Home`, and `End` combined with Alt, Ctrl, or Meta are left to the platform.
 
-## Basic use
-
-<GhostExample id="tabs/basic" />
-
-`GhostTabs` owns `modelValue` via `useControllableState`, wires `aria-controls` and
-`aria-labelledby` through internal registries, and attaches `useRovingFocus` to
-`GhostTabsList` for arrow, Home, and End movement. Automatic activation (default)
-selects a tab when it receives focus; set `activation-mode="manual"` to require
-click or Enter/Space on non-button hosts.
-
 ## Manual activation
 
-<GhostExample id="tabs/manual" />
+<GhostExample id="tabs/review-sections" />
 
-Manual mode keeps roving focus independent from selection until the user
-activates the focused tab.
+In this release review, `ArrowDown` moves focus to **Release checks** while
+**Overview** stays selected. Press `Enter` or `Space` to show the checks panel.
+Use `activation-mode="manual"` when switching panels can start work, such as
+loading records, and the user should be able to inspect tab labels first.
 
 ## Vertical orientation
 
-<GhostExample id="tabs/vertical" />
-
 `orientation="vertical"` sets `aria-orientation="vertical"` and maps
-`ArrowUp` / `ArrowDown` for roving focus. The example places the list beside
-the panel from about 24rem of preview width and stacks it above the panel
-when narrower.
+`ArrowUp` and `ArrowDown` to the previous and next tab. The release review
+example places the list beside the panel where both columns fit and stacks
+them at narrower widths. For long horizontal tab labels, allow the list to
+wrap while leaving the arrow order in document order, as in the workspace lead.
 
 ## Themed use
 
@@ -73,6 +64,20 @@ tabs tint on hover, disabled tabs use the disabled opacity with a
 `not-allowed` cursor, and the focusable active panel draws the same focus ring
 as the tabs. In forced-colors mode the selected tab is painted with
 `Highlight` and `HighlightText`.
+
+## Advanced: headless composition
+
+### Basic use
+
+<GhostExample id="tabs/basic" />
+
+The parts from `@ghostvue/vue` manage selection, focus, and the relationships
+between tabs and panels. Supply your own styles for the
+[manual](#manual-activation) and [vertical](#vertical-orientation) patterns.
+
+<GhostExample id="tabs/manual" />
+
+<GhostExample id="tabs/vertical" />
 
 ## API
 

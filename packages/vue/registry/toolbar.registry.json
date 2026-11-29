@@ -51,7 +51,7 @@
     {
       "id": "toolbar/themed",
       "title": "Themed",
-      "description": "Flex layout from @ghostvue/themes.",
+      "description": "Themed vertical annotation toolbar with a horizontal separator and visible action feedback.",
       "layer": "themed"
     }
   ]

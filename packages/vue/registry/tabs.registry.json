@@ -31,6 +31,12 @@
       "layer": "themed"
     },
     {
+      "id": "tabs/review-sections",
+      "title": "Release review sections",
+      "description": "Themed vertical workspace tabs with manual activation and a responsive list and panel layout.",
+      "layer": "themed"
+    },
+    {
       "id": "tabs/basic",
       "title": "Basic",
       "description": "Controlled compound tabs with automatic activation.",
