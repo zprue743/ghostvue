@@ -4,7 +4,7 @@
   "name": "GhostSubmenu",
   "package": "@ghostvue/vue",
   "status": "experimental",
-  "description": "Renderless wrapper that arbitrates open state for a child menu.",
+  "description": "Renderless child menu for DropdownMenu, ContextMenu, or Menubar. Only one sibling branch is visible at a time.",
   "props": [
     {
       "name": "defaultOpen",

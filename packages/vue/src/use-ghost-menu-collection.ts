@@ -66,7 +66,8 @@ function getAllMenuItems(root: ParentNode): HTMLElement[] {
   )
 }
 
-function belongsToMenu(root: ParentNode, element: HTMLElement): boolean {
+/** An inline submenu owns its own items even though the ancestor contains them. */
+export function belongsToMenu(root: ParentNode, element: HTMLElement): boolean {
   const closest = element.closest('[data-ghost-menu-level]')
   return !closest || closest === root || !root.contains(closest)
 }

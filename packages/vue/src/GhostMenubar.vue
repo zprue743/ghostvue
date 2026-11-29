@@ -21,14 +21,7 @@ const props = withDefaults(
 
 const hostRef = useTemplateRef('host')
 const element = computed(() => resolveMenubarHtmlElement(hostRef.value))
-const menubarContext = useGhostMenubar(
-  element,
-  props.dir === 'ltr' || props.dir === 'rtl'
-    ? {
-        dir: () => (props.dir === 'rtl' ? 'rtl' : 'ltr'),
-      }
-    : undefined,
-)
+const menubarContext = useGhostMenubar(element)
 provide(ghostMenubarContextKey, menubarContext)
 
 defineExpose<GhostMenubarExposed>({
@@ -44,6 +37,7 @@ defineExpose<GhostMenubarExposed>({
     ref="host"
     class="ghost-menubar"
     role="menubar"
+    :dir="props.dir"
     data-part="root"
     data-ghost-menubar
   >

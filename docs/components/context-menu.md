@@ -15,6 +15,16 @@ key) to open the menu. The themed `GhostContextMenuContent` sets `data-themed` s
 portaled panels receive elevation-3 tokens outside a `.ghost-theme` host, and
 each action announces its outcome in the `role="status"` footer.
 
+Choose **Open with → Preview** to act on the invoking file, or **View → Row
+density → Compact** to change the list. Enter, Space, and the forward arrow
+open a child. The back arrow and Escape return to its trigger. Escape at the
+root returns to the file row. Tab and Shift+Tab continue from that row even
+when a child is portaled. Forward is Right in LTR and Left in RTL.
+
+Use `GhostContextMenuItem`, checkbox items, or radio items inside
+`GhostSubmenuContent`. The shared parts also support controlled open state
+and custom portal targets. [Shared submenu API](/components/dropdown-menu#nested-actions)
+
 ## Basic use
 
 <GhostExample id="context-menu/basic" />
@@ -55,7 +65,3 @@ styling hooks.
 
 See [GhostContextMenu specification](/specs/context-menu) and
 [ADR 0011](../adr/0011-overlay-primitives.md).
-
-### Follow-ups
-
-Nested submenus are out of scope ([GHO-107](https://linear.app/ghost-vue/issue/GHO-107)).

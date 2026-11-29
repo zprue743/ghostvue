@@ -64,7 +64,7 @@ unresolvedQuestions: []
 
 **Status:** Approved pending review.
 
-**Follow-up (out of scope):** see the proposed [nested-menu contract](/specs/submenu).
+The approved [nested-menu contract](/specs/submenu) covers child menus opened from this host.
 
 ## Purpose and user problems
 
@@ -81,7 +81,6 @@ or long-press should reveal actions without a visible menu button.
 
 - Menu **button** toggle semantics (`GhostDropdownMenu`).
 - Modal dialog, popover, tooltip, or native `<select>` behavior.
-- **Submenus** inside content (no child menu trigger in items).
 - Replacing the browser default context menu when the component is closed or when
   `event.preventDefault()` is called by the consumer before open.
 - Decorative icons, swipe navigation, or custom animation contracts beyond
@@ -245,4 +244,4 @@ suppresses default only when this menu opens.
 
 ## Open architectural questions
 
-- Submenu layering on context menu items (GHO-107).
+The shared [submenu specification](/specs/submenu) resolves layering, focus, and dismissal.

@@ -4,7 +4,7 @@
   "name": "GhostMenubarContent",
   "package": "@ghostvue/vue",
   "status": "experimental",
-  "description": "Public GhostMenubarContent component.",
+  "description": "Menu surface with local item navigation, nested commands, and horizontal switching between top-level menus.",
   "props": [
     {
       "name": "as",
@@ -105,8 +105,8 @@
     "cssProperties": []
   },
   "accessibility": {
-    "role": "generic",
-    "apgPattern": "https://www.w3.org/WAI/ARIA/apg/",
+    "role": "menu",
+    "apgPattern": "https://www.w3.org/WAI/ARIA/apg/patterns/menubar/",
     "keyboard": {},
     "requiredAriaAttributes": []
   },

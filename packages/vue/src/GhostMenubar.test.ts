@@ -11,6 +11,9 @@ import GhostMenubarMenu from './GhostMenubarMenu.vue'
 import GhostMenubarRadioGroup from './GhostMenubarRadioGroup.vue'
 import GhostMenubarRadioItem from './GhostMenubarRadioItem.vue'
 import GhostMenubarTrigger from './GhostMenubarTrigger.vue'
+import GhostSubmenu from './GhostSubmenu.vue'
+import GhostSubmenuContent from './GhostSubmenuContent.vue'
+import GhostSubmenuTrigger from './GhostSubmenuTrigger.vue'
 
 let computePositionOverride:
   | ((
@@ -36,6 +39,59 @@ vi.mock('@floating-ui/dom', async () => {
 })
 
 const attached: ReturnType<typeof mount>[] = []
+
+it('keeps inline child commands out of bar roving and honors the selection focus destination', async () => {
+  const prevent = ref(true)
+  const wrapper = mountAttached(
+    defineComponent(() => () => [
+      h('button', { id: 'document-editor' }, 'Editor'),
+      h(GhostMenubar, { dir: 'rtl' }, () =>
+        h(GhostMenubarMenu, null, () => [
+          h(GhostMenubarTrigger, null, () => 'File'),
+          h(GhostMenubarContent, { portal: false }, () =>
+            h(GhostSubmenu, null, () => [
+              h(GhostSubmenuTrigger, null, () => 'Export'),
+              h(GhostSubmenuContent, null, () =>
+                h(
+                  GhostMenubarItem,
+                  {
+                    onSelect(event: Event) {
+                      if (prevent.value) event.preventDefault()
+                      else document.getElementById('document-editor')?.focus()
+                    },
+                  },
+                  () => 'Edit export',
+                ),
+              ),
+            ]),
+          ),
+        ]),
+      ),
+    ]),
+  )
+  const file = wrapper.get<HTMLElement>('[data-part="trigger"]')
+  file.element.focus()
+  pressKey('ArrowDown', file.element)
+  await flushPromises()
+  const trigger = wrapper.get<HTMLElement>('[data-part="sub-trigger"]')
+  pressKey('ArrowLeft', trigger.element)
+  await flushPromises()
+  const item = wrapper.get<HTMLElement>(
+    '[data-part="sub-content"] [role="menuitem"]',
+  )
+  expect(document.activeElement).toBe(item.element)
+  expect(file.element.tabIndex).toBe(0)
+  expect(trigger.element.tabIndex).toBe(-1)
+  expect(item.element.tabIndex).toBe(0)
+  await item.trigger('click')
+  expect(trigger.attributes('aria-expanded')).toBe('true')
+  expect(document.activeElement).toBe(item.element)
+  prevent.value = false
+  await item.trigger('click')
+  await flushPromises()
+  expect(wrapper.find('[role="menu"]').exists()).toBe(false)
+  expect(document.activeElement).toBe(wrapper.get('#document-editor').element)
+})
 
 function mountAttached(component: Parameters<typeof mount>[0]) {
   const wrapper = mount(component, { attachTo: document.body })

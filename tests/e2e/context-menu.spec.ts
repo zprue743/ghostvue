@@ -1,9 +1,115 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Locator } from '@playwright/test'
 
+import {
+  expectNoAxeViolations,
+  playgroundTest,
+  waitForExamplePreview,
+} from '../support'
 import { startStaticServer } from './static-server'
 
 const POSITION_TOLERANCE_PX = 12
+
+for (const dir of ['ltr', 'rtl'] as const) {
+  playgroundTest(
+    `nested context menu restores the invoking row and navigates locally in ${dir} @cross-browser`,
+    async ({ page, playgroundUrl }) => {
+      const scanMenus = () =>
+        expectNoAxeViolations(page, {
+          include: ['[data-testid="ghost-example-preview"]', '[role="menu"]'],
+        })
+      const preview = await waitForExamplePreview(
+        page,
+        playgroundUrl,
+        'context-menu/themed',
+      )
+      await preview.evaluate((el, direction) => {
+        el.setAttribute('dir', direction)
+      }, dir)
+      const rows = preview.getByTestId('context-themed-trigger')
+      const row = rows.nth(1)
+      const openWith = page.getByRole('menuitem', { name: 'Open with' })
+      const view = page.getByRole('menuitem', { name: 'View', exact: true })
+      const density = page.getByRole('menuitem', { name: 'Row density' })
+      const compact = page.getByRole('menuitemradio', {
+        name: 'Compact',
+        exact: true,
+      })
+      const forward = dir === 'rtl' ? 'ArrowLeft' : 'ArrowRight'
+      const back = dir === 'rtl' ? 'ArrowRight' : 'ArrowLeft'
+      await scanMenus()
+      await row.focus()
+      await page.keyboard.press('Shift+F10')
+      await expect(openWith).toBeFocused()
+      await scanMenus()
+      await page.keyboard.press(forward)
+      await expect(
+        page.getByRole('menuitem', { name: 'Preview' }),
+      ).toBeFocused()
+      await expect(openWith).toHaveAttribute('aria-expanded', 'true')
+      await expect(page.getByRole('menu', { name: 'Open with' })).toBeVisible()
+      await scanMenus()
+      await page.keyboard.press('End')
+      await expect(page.getByRole('menuitem', { name: 'Editor' })).toBeFocused()
+      await page.keyboard.press(back)
+      await expect(openWith).toBeFocused()
+      await page.keyboard.press('End')
+      await expect(view).toBeFocused()
+      await page.keyboard.press('Space')
+      await expect(density).toBeFocused()
+      await page.keyboard.press('Enter')
+      await expect(compact).toBeFocused()
+      await scanMenus()
+      await page.keyboard.press('Escape')
+      await expect(density).toBeFocused()
+      await page.keyboard.press('Escape')
+      await expect(view).toBeFocused()
+      await page.keyboard.press('Escape')
+      await expect(row).toBeFocused()
+      await expect(page.getByRole('menu')).toHaveCount(0)
+
+      for (const [key, destination] of [
+        ['Tab', 2],
+        ['Shift+Tab', 0],
+      ] as const) {
+        await row.focus()
+        await page.keyboard.press('ContextMenu')
+        await expect(openWith).toBeFocused()
+        await page.keyboard.press('End')
+        await page.keyboard.press(forward)
+        await expect(density).toBeFocused()
+        await page.keyboard.press(forward)
+        await expect(compact).toBeFocused()
+        await page.keyboard.press(key)
+        await expect(rows.nth(destination)).toBeFocused()
+        await expect(page.getByRole('menu')).toHaveCount(0)
+      }
+
+      await row.click({ button: 'right' })
+      await expect(openWith).toBeFocused()
+      await openWith.click()
+      await expect(
+        page.getByRole('menuitem', { name: 'Preview' }),
+      ).toBeFocused()
+      await view.click()
+      await expect(density).toBeFocused()
+      await expect(openWith).toHaveAttribute('aria-expanded', 'false')
+      await rows.first().click({ button: 'right' })
+      await expect(openWith).toBeFocused()
+      await expect(view).toHaveAttribute('aria-expanded', 'false')
+      await page.keyboard.press('End')
+      await page.keyboard.press(forward)
+      await expect(density).toBeFocused()
+      await page.keyboard.press(forward)
+      await expect(compact).toBeFocused()
+      await page.keyboard.press('Enter')
+      await expect(preview.getByRole('status')).toHaveText(
+        'Row density set to compact.',
+      )
+      await expect(rows.first()).toBeFocused()
+    },
+  )
+}
 
 async function openContextMenuOnTrigger(
   trigger: Locator,
@@ -36,6 +142,41 @@ async function dispatchContextMenuOnTrigger(
     { offsetX, offsetY },
   )
 }
+
+playgroundTest.describe('touch context menu', () => {
+  playgroundTest.use({ hasTouch: true })
+  playgroundTest(
+    'opens a child with one tap following a long press',
+    async ({ page, playgroundUrl }) => {
+      const preview = await waitForExamplePreview(
+        page,
+        playgroundUrl,
+        'context-menu/themed',
+      )
+      const row = preview.getByTestId('context-themed-trigger').first()
+      const bounds = await row.boundingBox()
+      if (!bounds) throw new Error('The file row must be visible')
+      const point = {
+        pointerType: 'touch',
+        pointerId: 1,
+        clientX: bounds.x + 8,
+        clientY: bounds.y + 8,
+      }
+      await row.dispatchEvent('pointerdown', point)
+      const trigger = page.getByRole('menuitem', { name: 'Open with' })
+      await expect(trigger).toBeFocused()
+      await row.dispatchEvent('pointerup', point)
+      await trigger.tap()
+      const editor = page.getByRole('menuitem', { name: 'Editor' })
+      await expect(
+        page.getByRole('menuitem', { name: 'Preview' }),
+      ).toBeFocused()
+      await editor.tap()
+      await expect(preview.getByRole('status')).toContainText('in Editor')
+      await expect(row).toBeFocused()
+    },
+  )
+})
 
 test.describe('GhostContextMenu', () => {
   test('passes axe, opens with contextmenu semantics, arrow/typeahead navigation, escape, items, checkbox, and radio', async ({

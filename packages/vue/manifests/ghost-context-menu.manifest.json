@@ -4,7 +4,7 @@
   "name": "GhostContextMenu",
   "package": "@ghostvue/vue",
   "status": "experimental",
-  "description": "Root provider for GhostContextMenu open state and pointer anchor.",
+  "description": "Provides open state and a pointer anchor for a context menu with flat or nested file and item actions.",
   "props": [
     {
       "name": "defaultOpen",

@@ -48,7 +48,7 @@
     {
       "id": "menubar/themed",
       "title": "Themed",
-      "description": "Elevation-3 menu surfaces and interactive item tokens with themed trigger buttons.",
+      "description": "Export a document from a nested editor menu and switch between File, Edit, and View.",
       "layer": "themed"
     }
   ]

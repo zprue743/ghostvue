@@ -13,6 +13,8 @@ import {
   runMenuItemConsumerClick,
 } from './menu-item-activation'
 
+import { menuLevelKey } from './use-ghost-menu-branch'
+
 defineOptions({
   inheritAttrs: false,
 })
@@ -46,6 +48,7 @@ if (!radioGroup) {
 const menu = menuContext
 const group = radioGroup
 
+const level = inject(menuLevelKey, null)
 const attrs = useAttrs()
 const hostRef = useTemplateRef('host')
 const element = computed(() => resolveMenubarHtmlElement(hostRef.value))
@@ -76,7 +79,8 @@ function handleClick(event: MouseEvent): void {
   if (event.defaultPrevented) {
     return
   }
-  menu.close()
+  if (level) level.root.select()
+  else menu.close()
 }
 
 defineExpose<GhostMenubarRadioItemExposed>({
