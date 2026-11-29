@@ -9,6 +9,7 @@ import {
   onBeforeUnmount,
   shallowRef,
   watch,
+  type ComponentInternalInstance,
   type VNode,
 } from 'vue'
 
@@ -101,8 +102,10 @@ function setElement(target: unknown): void {
 // Mutation callbacks run as microtasks, before any input event can reach the
 // surface. Ownership is re-checked at undo time instead of replaying the
 // snapshot taken when the exit began: `pointer-events` gets the component's
-// latest value back only while it still holds the `none` written here, and a
-// write to `inert` by anyone else hands that attribute to the component.
+// latest value back only while it still holds the `none` written here (read
+// from the component's rendered root vnode when it sets one, else the last
+// value the observer saw), and a write to `inert` by anyone else hands that
+// attribute to the component.
 let decorateComponentRoot = false
 let injectDataState = false
 interface AddedDecoration {
@@ -182,11 +185,46 @@ function undoAdded(): void {
     element.removeAttribute('inert')
   }
   const style = inlineStyle(element)
-  if (added.pointerEvents !== undefined && style?.pointerEvents === 'none') {
-    style.pointerEvents = added.pointerEvents
+  const restore = renderedPointerEvents(element) ?? added.pointerEvents
+  if (restore !== undefined && style?.pointerEvents === 'none') {
+    style.pointerEvents = restore
   }
   added.inert = false
   added.pointerEvents = undefined
+}
+
+// The component instance whose DOM root is decorated, if the slot root is a
+// component.
+let childInstance: ComponentInternalInstance | undefined
+
+const POINTER_EVENTS_DECLARATION = /(?:^|;)\s*pointer-events\s*:\s*([^;!]*)/i
+
+/**
+ * The `pointer-events` the component last rendered on `element`, or
+ * `undefined` when its root vnode does not set one. A component that renders
+ * `none` while the guard already holds `none` leaves the DOM unchanged (CSSOM
+ * skips a same-value write, so no mutation record arrives). Only its own root
+ * vnode still says the value is now the component's.
+ */
+function renderedPointerEvents(element: Element): string | undefined {
+  let vnode = childInstance?.subTree
+  while (vnode?.component) {
+    vnode = vnode.component.subTree
+  }
+  if (vnode?.el !== element) {
+    return undefined
+  }
+  const rendered: unknown = vnode.props?.['style']
+  if (typeof rendered === 'string') {
+    return POINTER_EVENTS_DECLARATION.exec(rendered)?.[1]?.trim()
+  }
+  if (rendered && typeof rendered === 'object') {
+    const value: unknown =
+      (rendered as Record<string, unknown>)['pointerEvents'] ??
+      (rendered as Record<string, unknown>)['pointer-events']
+    return typeof value === 'string' ? value : undefined
+  }
+  return undefined
 }
 
 function syncComponentRoot(element: Element | null): void {
@@ -225,6 +263,10 @@ onBeforeUnmount(() => {
 
 function bindChildElement(target: unknown): void {
   childElement.value = resolvePresenceElement(target)
+  childInstance =
+    target && typeof target === 'object' && '$' in target
+      ? (target as { $: ComponentInternalInstance }).$
+      : undefined
   if (decorateComponentRoot) {
     syncComponentRoot(childElement.value)
   }

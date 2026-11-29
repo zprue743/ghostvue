@@ -508,6 +508,60 @@ describe('GhostPresence', () => {
     wrapper.unmount()
   })
 
+  it.each([
+    ['object', (value: string) => ({ pointerEvents: value })],
+    ['string', (value: string) => `pointer-events: ${value}`],
+  ])(
+    "keeps a non-forwarding component's own pointer-events: none written during the exit (%s style)",
+    async (_label, styleFor) => {
+      const pointerEvents = ref('auto')
+      const Panel = defineComponent({
+        inheritAttrs: false,
+        setup() {
+          return () =>
+            h('div', {
+              class: 'surface',
+              style: styleFor(pointerEvents.value),
+            })
+        },
+      })
+      const present = ref(true)
+      const wrapper = mount(
+        defineComponent({
+          setup() {
+            return () =>
+              h(
+                GhostPresence,
+                { present: present.value },
+                { default: () => h(Panel) },
+              )
+          },
+        }),
+        { attachTo: document.body },
+      )
+      await nextTick()
+      const surface = wrapper.get('.surface').element as HTMLElement
+
+      present.value = false
+      await nextTick()
+      // Same value as the guard, so the DOM shows no change.
+      pointerEvents.value = 'none'
+      await nextTick()
+      await flushPromises()
+      expect(surface.style.pointerEvents).toBe('none')
+
+      present.value = true
+      await nextTick()
+      expect(surface.style.pointerEvents).toBe('none')
+
+      // The child still owns the property afterwards.
+      pointerEvents.value = 'auto'
+      await nextTick()
+      expect(surface.style.pointerEvents).toBe('auto')
+      wrapper.unmount()
+    },
+  )
+
   it('re-applies inert when a non-forwarding component removes it during the exit', async () => {
     const ownInert = ref(false)
     const Panel = defineComponent({
