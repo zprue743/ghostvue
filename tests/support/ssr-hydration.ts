@@ -14,6 +14,10 @@ export interface ExpectSsrHydrationOptions {
    * flip a shared flag here so the client render can diverge from the server.
    */
   beforeHydrate?: () => void
+  /**
+   * Runs after client hydration succeeds, before the app unmounts.
+   */
+  assertHydrated?: (container: HTMLElement) => Promise<void> | void
 }
 
 /**
@@ -114,6 +118,8 @@ export async function expectSsrHydration(
       hydrationOutput.join('\n'),
       'Client hydration must not log warnings or errors',
     ).toBe('')
+
+    await options.assertHydrated?.(container)
   } finally {
     hydrationWarn.mockRestore()
     hydrationError.mockRestore()

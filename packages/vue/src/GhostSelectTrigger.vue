@@ -87,10 +87,21 @@ function openWithFocus(preferEnd = false): void {
   // content is still unpositioned (visibility: hidden) here, so it takes
   // initial focus from the same rule when its focus scope activates.
   void Promise.resolve().then(() => {
-    const selected = context.selectedValue.value
-    if (selected && !context.isOptionDisabled(selected)) {
-      context.focusOptionByValue(selected)
-      return
+    if (context.multiple) {
+      const firstSelected =
+        context.contentElement.value?.querySelector<HTMLElement>(
+          '[role="option"][aria-selected="true"]:not([aria-disabled="true"])',
+        )
+      if (firstSelected) {
+        firstSelected.focus({ preventScroll: true })
+        return
+      }
+    } else {
+      const selected = context.selectedValue.value
+      if (selected && !context.isOptionDisabled(selected)) {
+        context.focusOptionByValue(selected)
+        return
+      }
     }
     context.focusFirstEnabledOption(preferEnd)
   })

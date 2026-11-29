@@ -89,8 +89,8 @@ the input.
 and the form submits one `labels` entry per selected value. With no labels, the
 form still submits one empty `labels` entry. The example shows the selection
 as badges outside the input, because in multiple mode the input holds only the
-query. [`GhostSelect`](./select.md) stays single-value; reach for a multiple
-combobox when people pick several values.
+query. Use [`GhostSelect` with `multiple`](./select.md#multiple-selection) when
+you do not need text filtering, or a multiple combobox when people filter by typing.
 
 ## Themed use
 

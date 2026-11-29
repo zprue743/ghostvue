@@ -1,90 +1,103 @@
-import { defineComponent, h, ref, type PropType } from 'vue'
+import {
+  createVNode,
+  defineComponent,
+  ref,
+  resolveDynamicComponent,
+  type SetupContext,
+} from 'vue'
 
 import {
   GhostSelect as GhostUnstyledSelect,
   type GhostSelectExposed,
-  type GhostSelectMessages,
+  type GhostSelectModelValue,
+  type GhostSelectProps,
+  type GhostSelectValueInput,
 } from '@ghostvue/vue'
 
-/** Themed {@link GhostSelect} root wrapper. */
-export const GhostSelect = defineComponent({
-  name: 'GhostSelect',
-  inheritAttrs: false,
-  props: {
-    modelValue: {
-      type: String as PropType<string | undefined>,
-      default: undefined,
-    },
-    defaultValue: {
-      type: String as PropType<string | undefined>,
-      default: undefined,
-    },
-    name: { type: String as PropType<string | undefined>, default: undefined },
-    form: { type: String as PropType<string | undefined>, default: undefined },
-    disabled: { type: Boolean, default: false },
-    required: { type: Boolean, default: false },
-    invalid: { type: Boolean, default: false },
-    open: {
-      type: Boolean as PropType<boolean | undefined>,
-      default: undefined,
-    },
-    defaultOpen: { type: Boolean, default: false },
-    placeholder: {
-      type: String as PropType<string | undefined>,
-      default: undefined,
-    },
-    messages: {
-      type: Object as PropType<GhostSelectMessages | undefined>,
-      default: undefined,
-    },
-  },
-  emits: {
-    'update:modelValue': (value: string | undefined) =>
-      value === undefined || typeof value === 'string',
-    'update:open': (open: boolean) => typeof open === 'boolean',
-  },
-  setup(props, { attrs, emit, slots, expose }) {
-    const inner = ref<GhostSelectExposed | null>(null)
+interface SelectListeners<Multiple extends boolean = false> {
+  'onUpdate:modelValue'?: (value: GhostSelectModelValue<Multiple>) => void
+  'onUpdate:open'?: (open: boolean) => void
+}
 
-    expose({
-      get element() {
-        return inner.value?.element ?? null
-      },
-      focus(options?: FocusOptions) {
-        inner.value?.focus(options)
-      },
-      blur() {
-        inner.value?.blur()
-      },
-    } satisfies GhostSelectExposed)
+const propOptions = {
+  multiple: Boolean,
+  modelValue: null,
+  defaultValue: null,
+  name: String,
+  form: String,
+  disabled: Boolean,
+  required: Boolean,
+  invalid: Boolean,
+  open: { type: Boolean, default: undefined },
+  defaultOpen: Boolean,
+  placeholder: String,
+  messages: Object,
+} satisfies Record<keyof GhostSelectProps<boolean>, unknown>
 
-    return () =>
-      h(
-        GhostUnstyledSelect,
-        {
-          ...attrs,
-          ref: inner,
-          modelValue: props.modelValue,
-          defaultValue: props.defaultValue,
-          name: props.name,
-          form: props.form,
-          disabled: props.disabled,
-          required: props.required,
-          invalid: props.invalid,
-          open: props.open,
-          defaultOpen: props.defaultOpen,
-          placeholder: props.placeholder,
-          messages: props.messages,
-          'onUpdate:modelValue': (next: string | undefined) => {
-            emit('update:modelValue', next)
-          },
-          'onUpdate:open': (next: boolean) => {
-            emit('update:open', next)
-          },
+const emits = {
+  'update:modelValue': (value: unknown) =>
+    value === undefined ||
+    typeof value === 'string' ||
+    (Array.isArray(value) && value.every((item) => typeof item === 'string')),
+  'update:open': (open: boolean) => typeof open === 'boolean',
+}
+
+// Generic setup overload mirrors GhostDataTable so `multiple` infers scalar vs
+// string[] v-model payloads on the themed wrapper.
+const Select = Object.assign(
+  defineComponent(
+    <Multiple extends boolean = false>(
+      props: GhostSelectProps<Multiple> & SelectListeners<Multiple>,
+      { attrs, emit, slots, expose }: SetupContext,
+    ) => {
+      const inner = ref<GhostSelectExposed | null>(null)
+
+      expose({
+        get element() {
+          return inner.value?.element ?? null
         },
-        slots,
-      )
-  },
-})
+        focus(options?: FocusOptions) {
+          inner.value?.focus(options)
+        },
+        blur() {
+          inner.value?.blur()
+        },
+      } satisfies GhostSelectExposed)
 
-export type { GhostSelectExposed }
+      return () =>
+        createVNode(
+          resolveDynamicComponent(GhostUnstyledSelect),
+          {
+            ...attrs,
+            ...props,
+            ref: inner,
+            'onUpdate:modelValue': (next: GhostSelectModelValue<Multiple>) => {
+              emit('update:modelValue', next)
+            },
+            'onUpdate:open': (next: boolean) => {
+              emit('update:open', next)
+            },
+          },
+          slots,
+        )
+    },
+    { name: 'GhostSelect', inheritAttrs: false },
+  ),
+  { props: propOptions, emits },
+)
+
+/** Themed {@link GhostSelect} root wrapper. */
+export const GhostSelect = Select as (new <Multiple extends boolean = false>(
+  ...args: ConstructorParameters<typeof Select<Multiple>>
+) => InstanceType<typeof Select<Multiple>> &
+  GhostSelectExposed & {
+    $slots: { default?: () => unknown }
+  }) &
+  Pick<typeof Select, 'props' | 'emits'>
+
+export type {
+  GhostSelectExposed,
+  GhostSelectModelValue,
+  GhostSelectProps,
+  GhostSelectValueInput,
+}

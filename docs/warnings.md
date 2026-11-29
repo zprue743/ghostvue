@@ -161,3 +161,11 @@ Two GhostCheckbox members in one GhostCheckboxGroup share the value "{value}". G
 
 Related: [./components/checkbox-group.md](./components/checkbox-group.md)
 
+## GHOST019
+
+**Warning:** GhostSelect multiple mode changed after setup
+
+GhostSelect "multiple" was read at setup as {initial} and changed to {next}. Keep the mode fixed for the lifetime of the instance.
+
+Related: [./components/select.md](./components/select.md)
+

@@ -1,5 +1,6 @@
 import {
   computed,
+  readonly,
   shallowReactive,
   shallowRef,
   toRaw,
@@ -10,7 +11,9 @@ import {
   type Ref,
 } from 'vue'
 
+import { logGhostCode } from './dev-codes'
 import type {
+  GhostSelectMessages,
   GhostSelectOptionRecord,
   UseGhostSelectOptions,
 } from './ghost-select'
@@ -22,6 +25,22 @@ import { useGhostId } from './use-ghost-id'
 import { visuallyHiddenStyle } from './use-ghost-visually-hidden'
 
 const TYPEAHEAD_MS = 500
+
+function dedupeValues(values: readonly string[]): string[] {
+  const seen = new Set<string>()
+  const result: string[] = []
+  for (const value of values) {
+    if (!seen.has(value)) {
+      seen.add(value)
+      result.push(value)
+    }
+  }
+  return result
+}
+
+function arraysEqual(a: readonly string[], b: readonly string[]): boolean {
+  return a.length === b.length && a.every((value, index) => value === b[index])
+}
 
 /** Native submit + `required` constraint validation (not `type=hidden`). */
 export interface GhostSelectFormInputProps {
@@ -38,13 +57,10 @@ export interface GhostSelectFormInputProps {
   autocomplete: 'off'
 }
 
-/**
- * Selected value, option registry, listbox open state, typeahead, and form
- * hidden-input props for {@link GhostSelect}.
- */
-export function useGhostSelect(options: UseGhostSelectOptions = {}): {
+export interface UseGhostSelectBaseReturn {
+  multiple: ComputedRef<boolean>
   labelVersion: Ref<number>
-  selectedValue: Ref<string | undefined>
+  selectedValues: ComputedRef<readonly string[]>
   isOpen: Ref<boolean>
   open: () => void
   close: () => void
@@ -55,6 +71,7 @@ export function useGhostSelect(options: UseGhostSelectOptions = {}): {
   required: ComputedRef<boolean>
   invalid: ComputedRef<boolean>
   placeholder: ComputedRef<string | undefined>
+  messages: ComputedRef<GhostSelectMessages | undefined>
   optionOrder: ComputedRef<string[]>
   registerOption: GhostSelectContextRegisterOption
   unregisterOption: (value: string) => void
@@ -68,17 +85,98 @@ export function useGhostSelect(options: UseGhostSelectOptions = {}): {
   focusOptionByValue: (value: string) => void
   focusFirstEnabledOption: (fromEnd?: boolean) => void
   formInputProps: ComputedRef<GhostSelectFormInputProps>
+  formInputs: ComputedRef<GhostSelectFormInputProps[]>
   applyFormReset: () => void
   syncFormValidity: () => void
   handleFormInputInvalid: () => void
-} {
-  const selectedValue = useControllableState<string | undefined>({
-    prop: () => toValue(options.modelValue),
-    defaultValue: () => toValue(options.defaultValue),
-    onChange: (next) => {
-      options.onValueChange?.(next)
-    },
+}
+
+export type UseGhostSelectReturn<Multiple extends boolean = false> =
+  UseGhostSelectBaseReturn &
+    (Multiple extends true
+      ? {
+          selectedValue: Readonly<Ref<readonly string[]>>
+          replaceSelection: (values: readonly string[]) => void
+        }
+      : {
+          selectedValue: Ref<string | undefined>
+        })
+
+/**
+ * Selected value, option registry, listbox open state, typeahead, and form
+ * hidden-input props for {@link GhostSelect}.
+ */
+export function useGhostSelect<Multiple extends boolean = false>(
+  ...args:
+    | [options: UseGhostSelectOptions<Multiple>]
+    | (false extends Multiple ? [options?: undefined] : never)
+): UseGhostSelectReturn<Multiple>
+export function useGhostSelect(
+  options: UseGhostSelectOptions<boolean> = {},
+): UseGhostSelectReturn<boolean> {
+  // Multiple vs single mode is fixed at setup (S7); changing it later logs GHOST019.
+  const initialMultiple = Boolean(toValue(options.multiple))
+  const multiple = computed(() => initialMultiple)
+
+  if (process.env.NODE_ENV !== 'production') {
+    watch(
+      () => Boolean(toValue(options.multiple)),
+      (next) => {
+        if (next !== initialMultiple) {
+          logGhostCode('GHOST019', {
+            initial: String(initialMultiple),
+            next: String(next),
+          })
+        }
+      },
+    )
+  }
+
+  const singleState = initialMultiple
+    ? null
+    : useControllableState<string | undefined>({
+        prop: () => {
+          const raw = toValue(options.modelValue)
+          return typeof raw === 'string' ? raw : undefined
+        },
+        defaultValue: () => {
+          const raw = toValue(options.defaultValue)
+          return typeof raw === 'string' ? raw : undefined
+        },
+        onChange: (next) => {
+          options.onValueChange?.(next)
+        },
+      })
+
+  const multipleState = initialMultiple
+    ? useControllableState<readonly string[]>({
+        prop: () => {
+          const raw = toValue(options.modelValue)
+          return Array.isArray(raw) ? raw : undefined
+        },
+        defaultValue: () => {
+          const raw = toValue(options.defaultValue)
+          return Array.isArray(raw) ? dedupeValues(raw) : []
+        },
+        onChange: (next) => {
+          // Always emit a fresh mutable copy so receivers cannot alias internal state.
+          options.onValueChange?.(dedupeValues(next))
+        },
+      })
+    : null
+
+  const readonlyMultipleValue: Readonly<Ref<readonly string[]>> | null =
+    multipleState ? readonly(multipleState) : null
+
+  const selectedValues = computed<readonly string[]>(() => {
+    if (multipleState) {
+      return dedupeValues(multipleState.value)
+    }
+    const value = singleState?.value
+    return typeof value === 'string' ? [value] : []
   })
+
+  const selectedSet = computed(() => new Set(selectedValues.value))
 
   const isOpen = useControllableState<boolean>({
     prop: () => toValue(options.open),
@@ -95,6 +193,7 @@ export function useGhostSelect(options: UseGhostSelectOptions = {}): {
     () => Boolean(toValue(options.invalid)) || constraintInvalid.value,
   )
   const placeholder = computed(() => toValue(options.placeholder))
+  const messages = computed(() => toValue(options.messages))
 
   const triggerId = useGhostId('ghost-select-trigger')
   const contentId = useGhostId('ghost-select-content')
@@ -256,12 +355,31 @@ export function useGhostSelect(options: UseGhostSelectOptions = {}): {
     if (isOptionDisabled(value)) {
       return
     }
-    selectedValue.value = value
+    if (multipleState) {
+      const current = selectedValues.value
+      multipleState.value = current.includes(value)
+        ? current.filter((entry) => entry !== value)
+        : [...current, value]
+      return
+    }
+    if (singleState) {
+      singleState.value = value
+    }
     close()
   }
 
+  function replaceSelection(values: readonly string[]): void {
+    if (!multipleState) {
+      return
+    }
+    multipleState.value = dedupeValues(values)
+  }
+
   function isSelected(value: string): boolean {
-    return selectedValue.value === value
+    if (multipleState) {
+      return selectedSet.value.has(value)
+    }
+    return singleState?.value === value
   }
 
   function getOptionText(value: string): string | undefined {
@@ -321,43 +439,130 @@ export function useGhostSelect(options: UseGhostSelectOptions = {}): {
     }
   }
 
-  const formInputProps = computed((): GhostSelectFormInputProps => {
-    const name = toValue(options.name)
-    const form = toValue(options.form)
-    const value = selectedValue.value ?? ''
-    const named = Boolean(name)
+  function baseFormInput(
+    form: string | undefined,
+  ): Omit<GhostSelectFormInputProps, 'name' | 'value' | 'required'> {
     return {
       type: 'text',
-      name: named ? name : undefined,
-      value,
       form: form ?? undefined,
       disabled: disabled.value || undefined,
-      required: named && required.value ? true : undefined,
       tabindex: -1,
       'aria-hidden': true,
       class: 'ghost-visually-hidden',
       style: visuallyHiddenStyle,
       autocomplete: 'off',
     }
+  }
+
+  const formInputProps = computed((): GhostSelectFormInputProps => {
+    const name = toValue(options.name)
+    const form = toValue(options.form)
+    const value = singleState
+      ? (singleState.value ?? '')
+      : (selectedValues.value[0] ?? '')
+    const named = Boolean(name)
+    return {
+      ...baseFormInput(form),
+      name: named ? name : undefined,
+      value,
+      required: named && required.value ? true : undefined,
+    }
+  })
+
+  const formInputs = computed((): GhostSelectFormInputProps[] => {
+    const name = toValue(options.name)
+    const form = toValue(options.form)
+    if (!name) {
+      return []
+    }
+    const base = baseFormInput(form)
+    if (!initialMultiple) {
+      return [formInputProps.value]
+    }
+    const values = selectedValues.value
+    if (values.length === 0) {
+      // Unnamed reset anchor keeps form/disabled/required wiring without a FormData entry.
+      return [
+        {
+          ...base,
+          name: undefined,
+          value: '',
+          required: required.value ? true : undefined,
+        },
+      ]
+    }
+    const nonEmptyIndex = values.findIndex((value) => value !== '')
+    const requiredIndex = nonEmptyIndex >= 0 ? nonEmptyIndex : 0
+    return values.map((value, index) => ({
+      ...base,
+      name,
+      value,
+      required: required.value && index === requiredIndex ? true : undefined,
+    }))
   })
 
   function applyFormReset(): void {
-    selectedValue.value = toValue(options.defaultValue)
+    if (multipleState) {
+      const rawDefault = toValue(options.defaultValue)
+      const next = Array.isArray(rawDefault) ? dedupeValues(rawDefault) : []
+      if (arraysEqual(selectedValues.value, next)) {
+        return
+      }
+      multipleState.value = next
+      return
+    }
+    if (singleState) {
+      const rawDefault = toValue(options.defaultValue)
+      singleState.value =
+        typeof rawDefault === 'string' ? rawDefault : undefined
+    }
+  }
+
+  function getMountedFormMirrors(): HTMLInputElement[] {
+    if (options.getFormInputs) {
+      return options
+        .getFormInputs()
+        .filter((el): el is HTMLInputElement => el !== null)
+    }
+    const single = options.getFormInput?.() ?? null
+    return single ? [single] : []
   }
 
   function syncFormValidity(): void {
-    const el = options.getFormInput?.() ?? null
-    if (!el) {
+    const mirrors = getMountedFormMirrors()
+    if (mirrors.length === 0) {
       return
     }
-    const empty =
-      selectedValue.value === undefined || selectedValue.value === ''
-    if (required.value && empty) {
-      el.setCustomValidity(
-        toValue(options.messages)?.required ?? 'Select a value.',
-      )
-    } else {
-      el.setCustomValidity('')
+    const requiredMessage =
+      toValue(options.messages)?.required ?? 'Select a value.'
+    if (!initialMultiple) {
+      const value = singleState?.value
+      const empty = value === undefined || value === ''
+      for (const [index, el] of mirrors.entries()) {
+        if (index === 0 && required.value && empty) {
+          el.setCustomValidity(requiredMessage)
+        } else {
+          el.setCustomValidity('')
+        }
+      }
+      if (!required.value || !empty) {
+        constraintInvalid.value = false
+      }
+      return
+    }
+
+    const values = selectedValues.value
+    const nonEmptyIndex = values.findIndex((value) => value !== '')
+    const hasNonEmpty = nonEmptyIndex >= 0
+    const requiredIndex = hasNonEmpty ? nonEmptyIndex : 0
+    for (const [index, el] of mirrors.entries()) {
+      if (required.value && !hasNonEmpty && index === requiredIndex) {
+        el.setCustomValidity(requiredMessage)
+      } else {
+        el.setCustomValidity('')
+      }
+    }
+    if (!required.value || hasNonEmpty) {
       constraintInvalid.value = false
     }
   }
@@ -368,14 +573,19 @@ export function useGhostSelect(options: UseGhostSelectOptions = {}): {
   }
 
   watch(
-    [selectedValue, required, () => toValue(options.messages)?.required],
+    [
+      () => (multipleState ? multipleState.value : singleState?.value),
+      required,
+      () => toValue(options.messages)?.required,
+    ],
     () => {
       syncFormValidity()
     },
   )
 
-  return {
-    selectedValue,
+  const baseReturn: UseGhostSelectBaseReturn = {
+    multiple,
+    selectedValues,
     isOpen,
     open,
     close,
@@ -386,6 +596,7 @@ export function useGhostSelect(options: UseGhostSelectOptions = {}): {
     required,
     invalid,
     placeholder,
+    messages,
     optionOrder: computed(() => {
       trackReactiveReads(registryVersion)
       return [...toRaw(optionRegistry).keys()]
@@ -402,10 +613,24 @@ export function useGhostSelect(options: UseGhostSelectOptions = {}): {
     focusOptionByValue,
     focusFirstEnabledOption,
     formInputProps,
+    formInputs,
     applyFormReset,
     syncFormValidity,
     handleFormInputInvalid,
     labelVersion,
+  }
+
+  if (readonlyMultipleValue) {
+    return {
+      ...baseReturn,
+      selectedValue: readonlyMultipleValue,
+      replaceSelection,
+    }
+  }
+
+  return {
+    ...baseReturn,
+    selectedValue: singleState as Ref<string | undefined>,
   }
 }
 

@@ -72,7 +72,7 @@ describe('GhostSelect option removal (uncontrolled)', () => {
         return () =>
           h('form', null, [
             h(
-              GhostSelect,
+              GhostSelect<false>,
               {
                 defaultValue: 'apple',
                 name: 'fruit',
@@ -209,6 +209,66 @@ describe('GhostSelect option removal (uncontrolled)', () => {
     expect(wrapper.get('[data-part="value"]').text()).toBe('Apple')
     expect(formEntries(wrapper, 'fruit')).toEqual(['apple'])
     expect(onUpdate).toHaveBeenCalledTimes(1)
+  })
+
+  it('keeps multiple values, labels, and FormData across filtering, reorder, and remount without emitting', async () => {
+    const onUpdate = vi.fn()
+    const options = ref<string[]>(['apple', 'banana', 'cherry'])
+    const wrapper = mountAttached(
+      defineComponent({
+        setup() {
+          return () =>
+            h('form', null, [
+              h(
+                GhostSelect<true>,
+                {
+                  multiple: true,
+                  defaultValue: ['apple', 'banana'],
+                  name: 'fruits',
+                  'onUpdate:modelValue': onUpdate,
+                },
+                {
+                  default: () => [
+                    h(GhostSelectTrigger, null, () => h(GhostSelectValue)),
+                    h(GhostSelectContent, { portal: false }, () =>
+                      options.value.map((value) =>
+                        h(
+                          GhostSelectOption,
+                          { key: value, value, textValue: labelOf(value) },
+                          () => labelOf(value),
+                        ),
+                      ),
+                    ),
+                  ],
+                },
+              ),
+            ])
+        },
+      }),
+    )
+    await settle()
+
+    expect(wrapper.get('[data-part="value"]').text()).toBe('Apple, Banana')
+    expect(formEntries(wrapper, 'fruits')).toEqual(['apple', 'banana'])
+
+    // Filter out selected options and insert a new one first.
+    options.value = ['grape', 'cherry']
+    await settle()
+    expect(wrapper.get('[data-part="value"]').text()).toBe('Apple, Banana')
+    expect(formEntries(wrapper, 'fruits')).toEqual(['apple', 'banana'])
+
+    // Restore in reversed order: selection order and FormData stay ['apple', 'banana'].
+    options.value = ['banana', 'cherry', 'apple']
+    await settle()
+    expect(
+      wrapper.get('[data-value="apple"]').attributes('aria-selected'),
+    ).toBe('true')
+    expect(
+      wrapper.get('[data-value="banana"]').attributes('aria-selected'),
+    ).toBe('true')
+    expect(wrapper.get('[data-part="value"]').text()).toBe('Apple, Banana')
+    expect(formEntries(wrapper, 'fruits')).toEqual(['apple', 'banana'])
+    expect(onUpdate).not.toHaveBeenCalled()
   })
 })
 

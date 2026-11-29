@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { ref } from 'vue'
+import { GhostSelect as HeadlessSelect } from '@ghostvue/vue'
 
 import {
   GhostSelect,
@@ -36,6 +37,9 @@ function setOrder(values: string[], disabled: string[] = []): void {
 function labelOf(value: string): string {
   return value.charAt(0).toUpperCase() + value.slice(1)
 }
+
+const multiDefault = ['bug', 'docs']
+const extMultiDefault = ['bug']
 </script>
 
 <template>
@@ -113,6 +117,57 @@ function labelOf(value: string): string {
         </GhostSelectOption>
       </GhostSelectContent>
     </GhostSelect>
+
+    <div data-testid="select-multi-section" class="select-multi-section">
+      <h3 id="select-multi-heading">Multiple selection</h3>
+      <form data-testid="select-multi-form" class="select-multi-form">
+        <HeadlessSelect
+          multiple
+          name="labels"
+          :default-value="multiDefault"
+          placeholder="Add labels"
+        >
+          <GhostSelectTrigger
+            data-testid="select-multi-trigger"
+            aria-labelledby="select-multi-heading"
+          >
+            <GhostSelectValue />
+          </GhostSelectTrigger>
+          <GhostSelectContent data-testid="select-multi-content" :offset="6">
+            <GhostSelectOption value="bug">Bug</GhostSelectOption>
+            <GhostSelectOption value="docs">Docs</GhostSelectOption>
+            <GhostSelectOption value="triage">Needs triage</GhostSelectOption>
+            <GhostSelectOption value="locked" disabled>
+              Locked
+            </GhostSelectOption>
+          </GhostSelectContent>
+        </HeadlessSelect>
+      </form>
+
+      <h4 id="select-multi-ext-heading">External form multiple selection</h4>
+      <form
+        id="select-multi-external-form"
+        data-testid="select-multi-external-form"
+      />
+      <GhostSelect
+        multiple
+        name="tags"
+        form="select-multi-external-form"
+        :default-value="extMultiDefault"
+        placeholder="Add tags"
+      >
+        <GhostSelectTrigger
+          data-testid="select-multi-ext-trigger"
+          aria-labelledby="select-multi-ext-heading"
+        >
+          <GhostSelectValue />
+        </GhostSelectTrigger>
+        <GhostSelectContent data-testid="select-multi-ext-content" :offset="6">
+          <GhostSelectOption value="bug">Bug</GhostSelectOption>
+          <GhostSelectOption value="docs">Docs</GhostSelectOption>
+        </GhostSelectContent>
+      </GhostSelect>
+    </div>
   </section>
 </template>
 
@@ -122,5 +177,11 @@ function labelOf(value: string): string {
   flex-wrap: wrap;
   gap: 0.5rem;
   margin-block-end: 0.75rem;
+}
+
+.select-multi-section {
+  display: grid;
+  gap: 0.75rem;
+  margin-block-start: 1.5rem;
 }
 </style>

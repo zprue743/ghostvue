@@ -256,7 +256,104 @@
       "description": "Primary content."
     }
   ],
-  "exposed": [],
+  "exposed": [
+    {
+      "name": "getPrePaginationRowModel",
+      "kind": "method",
+      "type": "() => readonly import('./ghost-data-table').DataTableRow<TData>[]",
+      "description": "Exposed method `getPrePaginationRowModel`."
+    },
+    {
+      "name": "getRowModel",
+      "kind": "method",
+      "type": "() => readonly import('./ghost-data-table').DataTableRow<TData>[]",
+      "description": "Exposed method `getRowModel`."
+    },
+    {
+      "name": "getSelectedRowModel",
+      "kind": "method",
+      "type": "() => readonly import('./ghost-data-table').DataTableRow<TData>[]",
+      "description": "Exposed method `getSelectedRowModel`."
+    },
+    {
+      "name": "resetRowSelection",
+      "kind": "method",
+      "type": "() => void",
+      "description": "Exposed method `resetRowSelection`."
+    },
+    {
+      "name": "retry",
+      "kind": "method",
+      "type": "() => void",
+      "description": "Re-emits `stateChange` with the current query and a fresh `requestId`."
+    },
+    {
+      "name": "setColumnFilter",
+      "kind": "method",
+      "type": "(columnId: string, value: unknown) => void",
+      "description": "Exposed method `setColumnFilter`."
+    },
+    {
+      "name": "setColumnFilters",
+      "kind": "method",
+      "type": "(columnFilters: import('./ghost-data-table').DataTableColumnFilter[]) => void",
+      "description": "Exposed method `setColumnFilters`."
+    },
+    {
+      "name": "setGlobalFilter",
+      "kind": "method",
+      "type": "(globalFilter: unknown) => void",
+      "description": "Exposed method `setGlobalFilter`."
+    },
+    {
+      "name": "setPageIndex",
+      "kind": "method",
+      "type": "(pageIndex: number) => void",
+      "description": "Exposed method `setPageIndex`."
+    },
+    {
+      "name": "setPageSize",
+      "kind": "method",
+      "type": "(pageSize: number) => void",
+      "description": "Exposed method `setPageSize`."
+    },
+    {
+      "name": "setPagination",
+      "kind": "method",
+      "type": "(pagination: import('./ghost-data-table').DataTablePaginationState) => void",
+      "description": "Exposed method `setPagination`."
+    },
+    {
+      "name": "setSorting",
+      "kind": "method",
+      "type": "(sorting: import('./ghost-data-table').DataTableColumnSort[]) => void",
+      "description": "Exposed method `setSorting`."
+    },
+    {
+      "name": "toggleAllRowsSelected",
+      "kind": "method",
+      "type": "(value?: boolean) => void",
+      "description": "Exposed method `toggleAllRowsSelected`."
+    },
+    {
+      "name": "toggleRowExpanded",
+      "kind": "method",
+      "type": "(rowId: import('./ghost-data-table').DataTableRowId, value?: boolean) => void",
+      "description": "Exposed method `toggleRowExpanded`."
+    },
+    {
+      "name": "toggleRowSelected",
+      "kind": "method",
+      "type": "(rowId: import('./ghost-data-table').DataTableRowId, value?: boolean) => void",
+      "description": "Exposed method `toggleRowSelected`."
+    },
+    {
+      "name": "toggleSorting",
+      "kind": "method",
+      "type": "(columnId: string) => void",
+      "description": "Exposed method `toggleSorting`."
+    }
+  ],
   "styling": {
     "parts": [],
     "states": [],

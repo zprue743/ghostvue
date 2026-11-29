@@ -652,6 +652,24 @@ describe(
       )
       expect(merged.description).toBe(existing.description)
     })
+
+    it('preserves the public template-ref contract of the generic GhostSelect root', () => {
+      expect(
+        derive('GhostSelect').exposed.map(({ name, kind, type }) => ({
+          name,
+          kind,
+          type,
+        })),
+      ).toEqual([
+        { name: 'blur', kind: 'method', type: '() => void' },
+        { name: 'element', kind: 'property', type: 'HTMLElement | null' },
+        {
+          name: 'focus',
+          kind: 'method',
+          type: '(options?: FocusOptions) => void',
+        },
+      ])
+    })
   },
 )
 

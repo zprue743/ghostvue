@@ -1,6 +1,6 @@
-import { mount } from '@vue/test-utils'
+import { flushPromises, mount } from '@vue/test-utils'
 import { describe, expect, it } from 'vitest'
-import { defineComponent, h, ref } from 'vue'
+import { defineComponent, h, nextTick, ref } from 'vue'
 
 import {
   GhostSelect,
@@ -23,7 +23,7 @@ describe('ghost-select theme wrapper', () => {
       defineComponent({
         setup: () => () =>
           h(
-            GhostSelect,
+            GhostSelect<false>,
             {
               ref: selectRef,
               modelValue: model.value,
@@ -90,6 +90,62 @@ describe('ghost-select theme wrapper', () => {
     )
     expect(contentRef.value?.element).toBeTruthy()
     expect(triggerRef.value?.focus).toBeTypeOf('function')
+    wrapper.unmount()
+  })
+
+  it('forwards multiple v-model, FormData.getAll, and checked state on the themed wrapper', async () => {
+    const labels = ref<string[]>(['bug'])
+    const wrapper = mount(
+      defineComponent({
+        setup: () => () =>
+          h('form', null, [
+            h(
+              GhostSelect<true>,
+              {
+                multiple: true,
+                modelValue: labels.value,
+                'onUpdate:modelValue': (next: string[]) => {
+                  labels.value = next
+                },
+                name: 'labels',
+              },
+              {
+                default: () => [
+                  h(GhostSelectTrigger, { 'aria-label': 'Labels' }, () =>
+                    h(GhostSelectValue, null, {
+                      placeholder: () => 'Add labels',
+                    }),
+                  ),
+                  h(GhostSelectContent, { portal: false }, () => [
+                    h(GhostSelectOption, { value: 'bug' }, () => 'Bug'),
+                    h(GhostSelectOption, { value: 'docs' }, () => 'Docs'),
+                  ]),
+                ],
+              },
+            ),
+          ]),
+      }),
+    )
+    await flushPromises()
+    await nextTick()
+
+    expect(wrapper.get('[data-part="value"]').text()).toBe('Bug')
+    await wrapper.get('[data-part="trigger"]').trigger('click')
+    await flushPromises()
+    await wrapper.get('[data-value="docs"]').trigger('click')
+    await flushPromises()
+    await nextTick()
+
+    expect(labels.value).toEqual(['bug', 'docs'])
+    expect(wrapper.get('[data-part="value"]').text()).toBe('Bug, Docs')
+    expect(wrapper.get('[data-value="bug"]').attributes('data-state')).toBe(
+      'checked',
+    )
+    expect(wrapper.get('[data-value="docs"]').attributes('data-state')).toBe(
+      'checked',
+    )
+    const form = wrapper.get('form').element as HTMLFormElement
+    expect(new FormData(form).getAll('labels')).toEqual(['bug', 'docs'])
     wrapper.unmount()
   })
 })

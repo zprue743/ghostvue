@@ -2,6 +2,7 @@
   "extends": "./tsconfig.json",
   "include": [
     "type-tests-negative/**/*.ts",
+    "type-tests-negative/**/*.vue",
     "src/**/*.ts",
     "src/**/*.vue",
     "src/.registries/**/*.ts"

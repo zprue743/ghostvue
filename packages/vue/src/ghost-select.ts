@@ -27,6 +27,49 @@ export type GhostSelectOptionElement = string | Component
 export type GhostSelectGroupElement = string | Component
 export type GhostSelectLabelElement = string | Component
 
+/** Value accepted by `modelValue` / `defaultValue` for a {@link GhostSelect} root. */
+export type GhostSelectValueInput<Multiple extends boolean = false> =
+  Multiple extends true ? readonly string[] : string
+
+/** Value emitted by `update:modelValue` for a {@link GhostSelect} root. */
+export type GhostSelectModelValue<Multiple extends boolean = false> =
+  Multiple extends true ? string[] : string | undefined
+
+/** Props accepted by {@link GhostSelect}. */
+export interface GhostSelectProps<Multiple extends boolean = false> {
+  /** Enables multiple-value selection in `string[]`. Read once at setup. @default false */
+  // The SFC compiler needs the explicit boolean to cast a bare attribute to true.
+  multiple?: Multiple & boolean
+  /** Controlled selected value. `undefined` is uncontrolled. */
+  modelValue?: GhostSelectValueInput<Multiple> | undefined
+  /** Initial value when uncontrolled; restored on native form reset. */
+  defaultValue?: GhostSelectValueInput<Multiple> | undefined
+  /** Visually hidden submit input `name`. */
+  name?: string | undefined
+  /** External `<form>` id to associate with. */
+  form?: string | undefined
+  /** Disables trigger and options; omits value from submit. @default false */
+  disabled?: boolean
+  /** Native constraint validation when `name` is set. @default false */
+  required?: boolean
+  /** Sets `aria-invalid` on the trigger. @default false */
+  invalid?: boolean
+  /** Controlled listbox open state. */
+  open?: boolean | undefined
+  /** Initial open state when `open` is omitted. @default false */
+  defaultOpen?: boolean
+  /** Placeholder text when nothing is selected. */
+  placeholder?: string | undefined
+  /** Overridable internal strings (`required` message, `listSeparator`). */
+  messages?: GhostSelectMessages | undefined
+}
+
+/** Scoped slot props passed to {@link GhostSelectValue}'s default slot. */
+export interface GhostSelectValueSlotProps {
+  values: readonly string[]
+  labels: readonly string[]
+}
+
 export type GhostSelectPlacement = Placement
 export type GhostSelectStrategy = Strategy
 
@@ -59,8 +102,7 @@ export interface GhostSelectOptionRecord {
   getElement: () => HTMLElement | null
 }
 
-export interface GhostSelectContext {
-  selectedValue: Ref<string | undefined>
+export interface GhostSelectContextBase {
   isOpen: Ref<boolean>
   open: () => void
   close: () => void
@@ -68,6 +110,8 @@ export interface GhostSelectContext {
   required: ComputedRef<boolean>
   invalid: ComputedRef<boolean>
   placeholder: ComputedRef<string | undefined>
+  messages: ComputedRef<GhostSelectMessages | undefined>
+  selectedValues: ComputedRef<readonly string[]>
   defaultTriggerId: ComputedRef<string>
   defaultContentId: ComputedRef<string>
   triggerId: ComputedRef<string>
@@ -106,6 +150,20 @@ export interface GhostSelectContext {
   labelVersion: Ref<number>
 }
 
+export interface GhostSelectSingleContext extends GhostSelectContextBase {
+  readonly multiple: false
+  selectedValue: Ref<string | undefined>
+}
+
+export interface GhostSelectMultipleContext extends GhostSelectContextBase {
+  readonly multiple: true
+  selectedValue: Readonly<Ref<readonly string[]>>
+  replaceSelection: (values: readonly string[]) => void
+}
+
+export type GhostSelectContext =
+  GhostSelectSingleContext | GhostSelectMultipleContext
+
 export const ghostSelectContextKey: InjectionKey<GhostSelectContext> =
   Symbol('ghost-select')
 
@@ -137,11 +195,13 @@ export interface GhostSelectExposed {
 export interface GhostSelectMessages {
   /** Native constraint validation message when `required` and empty. @default 'Select a value.' */
   required?: string
+  /** Separator joining selected option labels in multiple mode. @default ', ' */
+  listSeparator?: string
 }
 
-export interface UseGhostSelectOptions {
-  modelValue?: MaybeRefOrGetter<string | undefined>
-  defaultValue?: MaybeRefOrGetter<string | undefined>
+interface GhostSelectStateOptions<Multiple extends boolean> {
+  modelValue?: MaybeRefOrGetter<GhostSelectValueInput<Multiple> | undefined>
+  defaultValue?: MaybeRefOrGetter<GhostSelectValueInput<Multiple> | undefined>
   open?: MaybeRefOrGetter<boolean | undefined>
   defaultOpen?: MaybeRefOrGetter<boolean | undefined>
   disabled?: MaybeRefOrGetter<boolean | undefined>
@@ -151,7 +211,18 @@ export interface UseGhostSelectOptions {
   form?: MaybeRefOrGetter<string | undefined>
   placeholder?: MaybeRefOrGetter<string | undefined>
   messages?: MaybeRefOrGetter<GhostSelectMessages | undefined>
-  onValueChange?: (value: string | undefined) => void
+  onValueChange?: (value: GhostSelectModelValue<Multiple>) => void
   onOpenChange?: (open: boolean) => void
   getFormInput?: () => HTMLInputElement | null
+  getFormInputs?: () => readonly (HTMLInputElement | null)[]
 }
+
+/** The runtime flag must be present when the return type promises an array. */
+export type UseGhostSelectOptions<Multiple extends boolean = false> =
+  GhostSelectStateOptions<Multiple> &
+    (
+      | { multiple: MaybeRefOrGetter<Multiple> }
+      | (false extends Multiple
+          ? { multiple?: MaybeRefOrGetter<Multiple | undefined> }
+          : never)
+    )

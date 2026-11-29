@@ -92,7 +92,56 @@
       "description": "Form controls, GhostField instances, and action buttons receiving GhostFormSlotProps."
     }
   ],
-  "exposed": [],
+  "exposed": [
+    {
+      "name": "clearErrors",
+      "kind": "method",
+      "type": "(path?: import('./ghost-form').GhostFormFieldPath<TValues> | undefined) => void",
+      "description": "Exposed method `clearErrors`."
+    },
+    {
+      "name": "element",
+      "kind": "property",
+      "type": "HTMLFormElement | null",
+      "description": "Exposed property `element`."
+    },
+    {
+      "name": "reset",
+      "kind": "method",
+      "type": "() => void",
+      "description": "Exposed method `reset`."
+    },
+    {
+      "name": "setFieldErrors",
+      "kind": "method",
+      "type": "(path: (string & {}) | import('./ghost-form').GhostFormFieldPath<TValues>, messages: readonly string[]) => void",
+      "description": "Exposed method `setFieldErrors`."
+    },
+    {
+      "name": "setFormErrors",
+      "kind": "method",
+      "type": "(messages: readonly string[]) => void",
+      "description": "Exposed method `setFormErrors`."
+    },
+    {
+      "name": "submit",
+      "kind": "method",
+      "type": "(event?: SubmitEvent | null) => Promise<import('./ghost-form').GhostFormSubmitResult<StandardSchemaV1.InferOutput<TSchema>>>",
+      "description": "Exposed method `submit`."
+    },
+    {
+      "name": "validate",
+      "kind": "method",
+      "type": "() => Promise<import('./ghost-form').GhostFormValidateResult<StandardSchemaV1.InferOutput<TSchema>>>",
+      "description": "Exposed method `validate`."
+    },
+    {
+      "name": "validateField",
+      "kind": "method",
+      "type": "(path: import('./ghost-form').GhostFormFieldPath<TValues>) => Promise<readonly StandardSchemaV1.Issue[]>",
+      "description": "Exposed method `validateField`."
+    }
+  ],
   "styling": {
     "parts": [
       {

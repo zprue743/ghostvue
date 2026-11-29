@@ -11,7 +11,18 @@
   "slots": [
     {
       "name": "default",
-      "props": [],
+      "props": [
+        {
+          "name": "labels",
+          "type": "readonly string[]",
+          "description": "Slot prop `labels`."
+        },
+        {
+          "name": "values",
+          "type": "readonly string[]",
+          "description": "Slot prop `values`."
+        }
+      ],
       "description": "Primary content."
     },
     {

@@ -251,10 +251,13 @@ function onListboxKeydown(event: KeyboardEvent): void {
       const value = active.getAttribute('data-value')
       if (value) {
         event.preventDefault()
+        const wasEnabled = !context.isOptionDisabled(value)
         context.select(value)
-        void nextTick(() => {
-          context.triggerElement.value?.focus({ preventScroll: true })
-        })
+        if (!context.multiple && wasEnabled) {
+          void nextTick(() => {
+            context.triggerElement.value?.focus({ preventScroll: true })
+          })
+        }
       }
     }
     return
@@ -308,6 +311,7 @@ const listboxAttrs = computed(() => ({
   // popup, rather than the presentational positioning wrapper.
   id: ghostSelectListboxId(contentId.value),
   role: 'listbox',
+  'aria-multiselectable': context.multiple ? ('true' as const) : undefined,
   tabindex: isOpen.value ? -1 : undefined,
   'aria-hidden': isOpen.value ? undefined : true,
   inert: isOpen.value ? undefined : true,

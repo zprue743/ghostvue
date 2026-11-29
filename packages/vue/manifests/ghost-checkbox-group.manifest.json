@@ -69,7 +69,26 @@
       "description": "Member checkboxes, labels, legend, descriptions, and non-member content."
     }
   ],
-  "exposed": [],
+  "exposed": [
+    {
+      "name": "blur",
+      "kind": "method",
+      "type": "() => void",
+      "description": "Blurs the active member if it is inside the group."
+    },
+    {
+      "name": "element",
+      "kind": "property",
+      "type": "HTMLElement | null",
+      "description": "The root element after mount, or `null` before mount."
+    },
+    {
+      "name": "focus",
+      "kind": "method",
+      "type": "(options?: FocusOptions) => void",
+      "description": "Focuses the first enabled checked member in DOM order, else the first enabled member."
+    }
+  ],
   "styling": {
     "parts": [
       {

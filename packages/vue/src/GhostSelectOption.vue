@@ -2,6 +2,7 @@
 import {
   computed,
   inject,
+  onBeforeUnmount,
   onMounted,
   onUnmounted,
   onUpdated,
@@ -126,6 +127,58 @@ onUpdated(() => {
   syncRegistration()
 })
 
+onBeforeUnmount(() => {
+  const el = element.value
+  const listbox = context.contentElement.value
+  if (
+    !context.multiple ||
+    !context.isOpen.value ||
+    !el ||
+    !listbox ||
+    (document.activeElement !== el && !el.contains(document.activeElement))
+  ) {
+    return
+  }
+  // Snapshot sibling positions before Vue removes `el` from the listbox, then
+  // move focus after the patch completes so simultaneous unmounts are settled.
+  const allOptions = [
+    ...listbox.querySelectorAll<HTMLElement>('[role="option"]'),
+  ]
+  const index = allOptions.indexOf(el)
+  if (index < 0) {
+    return
+  }
+  const isEnabled = (opt: HTMLElement) =>
+    opt.getAttribute('aria-disabled') !== 'true'
+  const after = allOptions.slice(index + 1).filter(isEnabled)
+  const before = allOptions.slice(0, index).reverse().filter(isEnabled)
+  void nextTick(() => {
+    if (
+      !context.isOpen.value ||
+      !listbox.isConnected ||
+      context.contentElement.value !== listbox
+    ) {
+      return
+    }
+    const active = document.activeElement
+    if (active instanceof HTMLElement && listbox.contains(active)) {
+      return
+    }
+    const target =
+      after.find(
+        (opt) => opt.isConnected && listbox.contains(opt) && isEnabled(opt),
+      ) ??
+      before.find(
+        (opt) => opt.isConnected && listbox.contains(opt) && isEnabled(opt),
+      ) ??
+      listbox.querySelector<HTMLElement>(
+        '[role="option"]:not([aria-disabled="true"])',
+      ) ??
+      listbox
+    target.focus({ preventScroll: true })
+  })
+})
+
 onUnmounted(() => {
   disconnectTextObserver()
   context.unregisterOption(props.value)
@@ -167,6 +220,9 @@ function handleClick(event: MouseEvent): void {
     return
   }
   context.select(props.value)
+  if (context.multiple) {
+    element.value?.focus({ preventScroll: true })
+  }
 }
 
 defineExpose<GhostSelectOptionExposed>({

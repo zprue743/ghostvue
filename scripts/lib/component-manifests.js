@@ -17,6 +17,7 @@ import { access, glob, mkdir, readFile, writeFile } from 'node:fs/promises'
 import { basename, join, posix } from 'node:path'
 
 import Ajv2020 from 'ajv/dist/2020.js'
+import ts from 'typescript'
 import { createChecker } from 'vue-component-meta'
 
 import { loadApprovedSpecMetadata } from './component-specs.js'
@@ -741,6 +742,42 @@ export function resetMetaCheckers() {
 }
 
 const TypeMetaUnknown = 0
+const TypeMetaFunction = 2
+
+// vue-component-meta handles constructor instances. Generic SFC declarations
+// carry their template-ref contract in the third (expose callback) parameter.
+function genericExposedMembers(program, filePath) {
+  const source = program.getSourceFile(filePath)
+  const checker = program.getTypeChecker()
+  const component = checker
+    .getExportsOfModule(checker.getSymbolAtLocation(source))
+    .find((symbol) => symbol.name === 'default')
+  const signature = checker
+    .getTypeOfSymbolAtLocation(component, source)
+    .getCallSignatures()[0]
+  if (!signature?.typeParameters?.length) return []
+  const expose = signature.parameters[2]
+  if (!expose) return []
+  const callback = checker.getNonNullableType(
+    checker.getTypeOfSymbolAtLocation(expose, source),
+  )
+  const instance = callback.getCallSignatures()[0]?.parameters[0]
+  if (!instance) return []
+  return checker
+    .getTypeOfSymbolAtLocation(instance, source)
+    .getProperties()
+    .map((member) => ({
+      name: member.name,
+      type: checker.typeToString(
+        checker.getTypeOfSymbolAtLocation(member, source),
+        source,
+        ts.TypeFormatFlags.NoTruncation,
+      ),
+      description: ts.displayPartsToString(
+        member.getDocumentationComment(checker),
+      ),
+    }))
+}
 
 export function extractComponentMeta(checker, filePath) {
   const meta = checker.getComponentMeta(filePath)
@@ -748,6 +785,12 @@ export function extractComponentMeta(checker, filePath) {
     throw new Error(
       `vue-component-meta could not load ${filePath} as a Vue component. Include the file from the package tsconfig.`,
     )
+  }
+  if (meta.type === TypeMetaFunction && meta.exposed.length === 0) {
+    return {
+      ...meta,
+      exposed: genericExposedMembers(checker.getProgram(), filePath),
+    }
   }
   return meta
 }

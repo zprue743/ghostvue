@@ -62,6 +62,8 @@
   "examples": [
     "select/billing-preferences",
     "select/alert-routing-form",
+    "select/multiple-labels",
+    "select/multiple-form",
     "select/themed"
   ]
 }
