@@ -128,7 +128,8 @@ jobs:
     needs: changes
     if: success() && needs.changes.outputs.skip_heavy != 'true'
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    # Full scaffold verification has a 16-minute test timeout plus job setup and upload.
+    timeout-minutes: ${{ needs.changes.outputs.run_full_scaffold == 'true' && 18 || 15 }}
     env:
       VITEST_BLOB_LABEL: integration
       VITEST_DEFER_COVERAGE_THRESHOLDS: '1'

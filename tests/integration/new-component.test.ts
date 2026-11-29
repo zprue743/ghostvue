@@ -24,6 +24,9 @@ import {
 import { execPackageManagerSync } from '../../scripts/lib/package-manager.js'
 
 const repositoryRoot = process.cwd()
+const runFullScaffoldVerify = process.env.RUN_FULL_SCAFFOLD_VERIFY === '1'
+// Reserve a minute of the scaffold test timeout for fixture setup and cleanup.
+const commandTimeout = runFullScaffoldVerify ? 900_000 : 720_000
 
 async function copyRepository() {
   const root = await mkdtemp(join(tmpdir(), 'ghost-scaffold-'))
@@ -106,14 +109,11 @@ function run(root: string, args: string[], extraEnv?: Record<string, string>) {
   const env = { ...process.env, ...extraEnv }
   delete env.NODE_ENV
   try {
-    // Full-repo verify in a copied workspace grows with every package and test:
-    // under coverage on CI runners it now passes eight minutes once @ghostvue/nuxt
-    // joined the workspace. Stay inside the 15-minute verify-integration job limit.
     execPackageManagerSync('pnpm', args, {
       cwd: root,
       env,
       stdio: 'pipe',
-      timeout: 720_000,
+      timeout: commandTimeout,
     })
   } catch (error) {
     if (error instanceof Error && 'stdout' in error && 'stderr' in error) {
@@ -240,7 +240,7 @@ describe('component scaffolding', () => {
         '@ghostvue/themes/recipes/scaffold-probe.css': 2000,
       })
       run(root, ['registries:write'])
-      if (process.env.RUN_FULL_SCAFFOLD_VERIFY === '1') {
+      if (runFullScaffoldVerify) {
         run(root, ['verify'])
       } else {
         // Normal runs validate every file and contract the scaffold touches
@@ -314,5 +314,5 @@ describe('component scaffolding', () => {
     } finally {
       await rm(root, { recursive: true, force: true })
     }
-  }, 720_000)
+  }, 960_000)
 })
