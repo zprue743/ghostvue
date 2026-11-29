@@ -46,19 +46,19 @@
     {
       "id": "table/contain-horizontal",
       "title": "Horizontal containment",
-      "description": "Optional scroll container for wide static tables.",
-      "layer": "headless"
+      "description": "Themed deployments table that scrolls inside a caption-named region instead of widening the page.",
+      "layer": "themed"
     },
     {
       "id": "table/row-headers",
       "title": "Row headers",
-      "description": "th scope=row inside the table body.",
-      "layer": "headless"
+      "description": "Themed service health table whose row headers name each record, with compact block padding for multiline rows.",
+      "layer": "themed"
     },
     {
       "id": "table/themed",
-      "title": "Themed",
-      "description": "Default table chrome from @ghostvue/themes.",
+      "title": "Summary table with totals",
+      "description": "Themed seat usage table with row headers, a totals footer, and end-aligned tabular figures.",
       "layer": "themed"
     }
   ]

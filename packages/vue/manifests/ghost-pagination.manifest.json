@@ -242,8 +242,6 @@
   },
   "examples": [
     "pagination/basic",
-    "pagination/controlled",
-    "pagination/ellipsis",
     "pagination/themed"
   ]
 }

@@ -1,6 +1,6 @@
 <script setup lang="ts">
+import { GhostTable } from '@ghostvue/themes'
 import {
-  GhostTable,
   GhostTableBody,
   GhostTableCaption,
   GhostTableCell,
@@ -9,7 +9,7 @@ import {
   GhostTableRow,
 } from '@ghostvue/vue'
 
-// Deterministic local data with long values, so the table is wider than its frame.
+// Deterministic local data with long values, so the table is wider than a phone.
 const deployments = [
   {
     service: 'billing-api',
@@ -25,16 +25,26 @@ const deployments = [
     region: 'us-east-2',
     updated: '2026-11-17',
   },
+  {
+    service: 'webhook-relay',
+    route: 'POST /v1/endpoints/{endpointId}/deliveries/retry',
+    owner: 'Integrations',
+    region: 'ap-southeast-1',
+    updated: '2026-11-16',
+  },
 ] as const
 </script>
 
 <template>
   <!--
-    The frame is narrower than the table on purpose, so the scroll region
-    always overflows. The caption names the region (aria-labelledby).
+    Routes and regions read badly when they wrap, so the cells keep one line
+    and the table grows wider than the frame. contain-horizontal moves that
+    overflow into a keyboard-focusable scroll region; the page never scrolls
+    sideways. With no scroll-label, the visible caption names the region
+    (aria-labelledby), so both read "Recent deployments".
   -->
   <div class="deployments">
-    <GhostTable contain-horizontal data-testid="table-wide">
+    <GhostTable contain-horizontal>
       <GhostTableCaption>Recent deployments</GhostTableCaption>
       <GhostTableHead>
         <GhostTableRow>
@@ -47,11 +57,15 @@ const deployments = [
       </GhostTableHead>
       <GhostTableBody>
         <GhostTableRow v-for="row in deployments" :key="row.service">
-          <GhostTableCell>{{ row.service }}</GhostTableCell>
+          <GhostTableHeaderCell scope="row">{{
+            row.service
+          }}</GhostTableHeaderCell>
           <GhostTableCell>{{ row.route }}</GhostTableCell>
           <GhostTableCell>{{ row.owner }}</GhostTableCell>
           <GhostTableCell>{{ row.region }}</GhostTableCell>
-          <GhostTableCell>{{ row.updated }}</GhostTableCell>
+          <GhostTableCell class="deployments__date">{{
+            row.updated
+          }}</GhostTableCell>
         </GhostTableRow>
       </GhostTableBody>
     </GhostTable>
@@ -61,13 +75,11 @@ const deployments = [
 <style scoped>
 /* Values stay on one line (inherited by the cells); the region scrolls. */
 .deployments {
-  inline-size: 20rem;
-  max-inline-size: 100%;
+  max-inline-size: 40rem;
   white-space: nowrap;
 }
 
-/* Native captions center across the full table width; keep it in view. */
-.deployments :deep(caption) {
-  text-align: start;
+.deployments__date {
+  font-variant-numeric: var(--ghost-type-numeric-tabular);
 }
 </style>

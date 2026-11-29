@@ -62,8 +62,6 @@
   "examples": [
     "table/basic",
     "table/composable",
-    "table/contain-horizontal",
-    "table/row-headers",
     "table/themed"
   ]
 }

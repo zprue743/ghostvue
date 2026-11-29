@@ -27,19 +27,19 @@
     {
       "id": "pagination/controlled",
       "title": "Controlled",
-      "description": "Parent-owned page index and page count.",
-      "layer": "headless"
+      "description": "Parent-owned page and page count that follow a themed events-per-page choice.",
+      "layer": "themed"
     },
     {
       "id": "pagination/ellipsis",
       "title": "Ellipsis",
-      "description": "Large page counts collapse into start and end ellipsis.",
-      "layer": "headless"
+      "description": "Themed 40-page catalog that collapses hidden runs into start and end ellipses.",
+      "layer": "themed"
     },
     {
       "id": "pagination/themed",
-      "title": "Themed",
-      "description": "Default pagination styling from @ghostvue/themes.",
+      "title": "Page through records",
+      "description": "Themed invoice table whose pager changes both the current page and the visible range of records.",
       "layer": "themed"
     }
   ]
