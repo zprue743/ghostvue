@@ -127,6 +127,7 @@
   "examples": [
     "input/basic",
     "input/composable",
-    "input/ref"
+    "input/ref",
+    "input/clearable-search-headless"
   ]
 }
