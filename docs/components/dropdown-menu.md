@@ -5,9 +5,10 @@
 semantics, not dialog, tooltip, or native `<select>`).
 
 Import the parts from `@ghostvue/themes` for the elevated menu surface and
-interactive item styling. Every preview on this page uses those themed parts.
-To style the menu yourself, see
-[Advanced: headless composition](#advanced-headless-composition).
+interactive item styling. Every preview before the advanced section uses those
+themed parts. To style the menu yourself, see
+[Advanced: headless composition](#advanced-headless-composition), which shows
+the headless `@ghostvue/vue` parts.
 
 ## Record actions
 
