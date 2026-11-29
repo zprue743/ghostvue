@@ -8,17 +8,19 @@ elevation surface.
 
 <GhostExample id="hover-card/themed" />
 
-Hovering or focusing `@ghostvue/themes` opens a portaled preview card with
-`elevation-3` surface tokens and an interactive link. `GhostHoverCard` owns
-`open` via `useControllableState`, assigns deterministic IDs via `useGhostId`,
-applies open/close delays for WCAG 1.4.13, positions the floating panel with
-`useFloating`, renders it through `GhostPortal` by default, dismisses on
-`Escape` and outside pointerdown via `useDismissableLayer`, and unmounts after
-its CSS exit motion when closed ([GhostPresence](./presence.md)).
+Hover over or focus the **@ghostvue/themes** button to preview the package.
+The delay lets the pointer move from the trigger into the card, and the card
+stays open while focus is inside. Press `Escape` to dismiss it. Put essential
+information on the page so it remains available without opening the preview.
 
-## Basic use
+## Advanced: headless composition
+
+### Basic use
 
 <GhostExample id="hover-card/basic" />
+
+Use the headless parts when your application supplies the preview surface and
+focus styling. The same delay, positioning, and dismissal behavior applies.
 
 ## API
 
