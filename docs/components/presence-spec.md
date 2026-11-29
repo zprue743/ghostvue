@@ -8,7 +8,8 @@ packages:
 specStatus: approved
 approval:
   evidence: 'Zac approved P1-P6 at 225f9fe09b1bbab8c03d88138c80ebdb171b6e01 and approved the positive transition delay correction and merge after CI in https://github.com/zprue743/ghostvue/pull/488#issuecomment-7241284458.'
-manifests: []
+manifests:
+  - packages/vue/manifests/ghost-presence.manifest.json
 sections:
   purpose:
     applicable: true
@@ -44,9 +45,10 @@ unresolvedQuestions: []
 > [!IMPORTANT]
 > **Status:** Design sign-off recorded for [#412](https://github.com/zprue743/ghostvue/issues/412)
 > (P1–P6 approved as proposed by Zac at `225f9fe09b1bbab8c03d88138c80ebdb171b6e01`,
-> recorded in PR #488 on 2026-11-28). This is a docs-only specification for
-> `0.2.0` ("Motion and nested menus"); [#417](https://github.com/zprue743/ghostvue/issues/417)
-> remains blocked until the revised PR #488 merges to `master`.
+> recorded in PR #488 on 2026-11-28). Specification for `0.2.0` ("Motion and
+> nested menus"), implemented for the first-release hosts by
+> [#417](https://github.com/zprue743/ghostvue/issues/417). Usage guide:
+> [GhostPresence](./presence.md).
 
 **Predecessors:** [ADR 0003: Public component API conventions](../adr/0003-public-component-api-conventions.md),
 [ADR 0004: Headless and styled layering](../adr/0004-headless-styled-layering.md),
@@ -154,10 +156,11 @@ export interface UseGhostPresenceOptions {
   /** Logical open state (`true` while open, `false` when logically closed). */
   present: MaybeRefOrGetter<boolean>
   /**
-   * Host element whose own CSS transitions/animations gate DOM removal during
-   * the `exiting` phase. Optional when binding `setElement` as a template ref.
+   * Host element (HTML or SVG) whose own CSS transitions/animations gate DOM
+   * removal during the `exiting` phase. Optional when binding `setElement` as a
+   * template ref.
    */
-  element?: MaybeRefOrGetter<HTMLElement | null | undefined>
+  element?: MaybeRefOrGetter<Element | null | undefined>
   /**
    * Skips exit retention when `true` (for example `disableAnimation` or an
    * anchored overlay closed before initial positioning completed).
@@ -183,7 +186,7 @@ export interface UseGhostPresenceReturn {
   isExiting: ComputedRef<boolean>
   /**
    * Template-ref setter accepting a raw `Element`, a component instance exposing
-   * `{ element: HTMLElement | null }` or `$el`, or `null`. Used when `options.element`
+   * `{ element: Element | null }` or an `Element` `$el`, or `null`. Used when `options.element`
    * is not passed directly.
    */
   setElement: (target: unknown) => void
@@ -212,7 +215,10 @@ emits synchronously at logical close, never delayed until exit completion.
 
 - **Emits:** `exitComplete: []` — emitted when an exit finishes and the slot
   unmounts (`onExitComplete` equivalent). Not emitted on reopen interruption or
-  parent unmount.
+  parent unmount. The component emits it after the DOM update that removes the
+  slot, so a synchronous listener already sees the departing node
+  disconnected. The composable's `onExitComplete` callback keeps its timing: it
+  runs when `phase` becomes `'closed'`, before that render.
 - **Default slot (`GhostPresenceSlotProps`):**
   `{ present: boolean, phase: GhostPresencePhase, state: GhostPresenceDataState, exiting: boolean, setElement: (target: unknown) => void }`.
   - When `!isPresent`, `GhostPresence` returns `null` without invoking the
@@ -224,11 +230,33 @@ emits synchronously at logical close, never delayed until exit completion.
     `data-state="open" | "closed"` when the child omits `data-state`, and applies
     `inert` plus `pointer-events: none` while `exiting` (preserving any
     consumer-supplied `inert` or inline `pointer-events` once reopened).
+    A component root that does not forward those attributes
+    (`inheritAttrs: false`, or one that declares them as props) has the
+    missing ones applied directly to its resolved DOM root after each patch;
+    on reopen only the attributes `GhostPresence` added are removed. From exit start
+    to exit end, `GhostPresence` owns `pointer-events`, `inert` and the
+    `data-state` it injects on such a root. The guard holds even if the
+    component re-renders its root: `pointer-events: none` is enforced again, a
+    removed `inert` is put back, and `data-state="closed"` is restored if the
+    component overwrites it. On reopen, an injected `data-state` returns to
+    `open`, and `GhostPresence` restores the inline `pointer-events`
+    captured at exit start, unless the reopen render wrote a value other than
+    `none`. An `inert` the component set itself during the exit stays. A
+    component that changed `pointer-events` during the exit re-applies its own
+    value afterwards; `GhostPresence` does not replay it (see
+    [Post-approval amendments](#post-approval-amendments)).
+  - The surface is any DOM `Element`, so a direct `<svg>` root (an
+    `SVGElement`) and a component whose single root is an `<svg>` (resolved
+    through its `$el`) keep their exit motion exactly like an HTML root. A
+    component exposing `element` is resolved through that first. `inert` is an
+    HTML attribute and does not make SVG content inert, so on an SVG root only
+    `pointer-events: none` applies while exiting; wrap an SVG that contains
+    focusable content in an HTML element and animate that instead.
   - When the default slot renders a fragment, multiple root nodes, or a
     `<Teleport>` / `GhostPortal` wrapper, the consumer binds `:ref="setElement"`
     (and `data-state` / `:inert="exiting || undefined"`) on the animated surface
     element. In development builds (`process.env.NODE_ENV !== 'production'`), if
-    `present` flips `true -> false` with no resolved `HTMLElement` because a
+    `present` flips `true -> false` with no resolved `Element` because a
     non-element root did not bind `setElement`, `GhostPresence` logs the next
     unassigned `GHOST0xx` warning in `packages/vue/src/dev-codes.ts` once and
     unmounts immediately rather than hanging.
@@ -404,7 +432,7 @@ Key invariants of Stage 4 (Logical close):
 
 After Vue flushes the close render (`data-state="closed"`, `flush: 'post'`):
 
-1. **Immediate bailouts:** If `disabled` is `true`, no `HTMLElement` is resolved,
+1. **Immediate bailouts:** If `disabled` is `true`, no `Element` is resolved,
    `!element.isConnected`, or (for anchored floating hosts) the overlay closed
    before `isPositioned` ever resolved to `true` during that opening (meaning the
    surface was still `visibility: hidden`), `useGhostPresence` sets
@@ -443,11 +471,24 @@ After Vue flushes the close render (`data-state="closed"`, `flush: 'post'`):
      enters `Promise.allSettled`. When all awaited animations settle, if the exit
      attempt ID is still current, set `phase = 'closed'` and invoke
      `onExitComplete?.()`.
+   - Bound that wait with a safety timer of `Math.ceil(maxRemainingMs) + 34`
+     ms, where `maxRemainingMs` is the longest `remainingMs / |playbackRate|`
+     (wall-clock time) among the awaited animations, the same margin as the
+     fallback below. An animation paused after this inspection (`pause()` or a
+     change to `animation-play-state`) never settles `finished`, and without
+     the timer it would hold the hidden surface and its `autoUpdate` resources
+     indefinitely. When the timer fires, re-run the same filter on the awaited
+     animations. If any is still advancing (for example its `playbackRate` was
+     lowered), re-arm the timer for its new wall-clock remaining time plus
+     `34` ms. Only when none can advance (paused, idle, finished or zero-rate)
+     does the timer complete the exit. Whichever comes first, the settled
+     promises or that completion, ends the exit once; the other is cancelled.
 3. **Computed-style + event fallback (environments without `getAnimations`, such
    as jsdom):**
    - Read `getComputedStyle(element)` for `transitionProperty`,
      `transitionDuration`, `transitionDelay`, `animationName`,
-     `animationDuration`, `animationDelay`, and `animationIterationCount`.
+     `animationDuration`, `animationDelay`, `animationIterationCount`, and
+     `animationPlayState`.
    - Parse comma-separated CSS time lists (`ms` and `s`) and cycle shorter lists
      modulo their length per CSS Transitions and CSS Animations list-matching
      rules:
@@ -460,7 +501,11 @@ After Vue flushes the close render (`data-state="closed"`, `flush: 'post'`):
        `''`. Apply an explicit exclusion policy for infinite counts: any
        animation whose matched `animationIterationCount` is `'infinite'`
        (case-insensitive) is **excluded** from exit completion waiting (`0ms`
-       contribution, consistent with the primary Web Animations path). For finite
+       contribution, consistent with the primary Web Animations path). Entries
+       whose matched `animationPlayState` is `'paused'` (case-insensitive) are
+       excluded the same way: a paused animation never dispatches
+       `animationend`, so it must not hold the surface until the safety timer.
+       For finite
        numeric iteration counts (`Number.isFinite(count) && count > 0`) and
        `durationMs > 0`, compute the active duration as `durationMs * count` and
        total completion time as `Math.max(0, delayMs + durationMs * count)` (for
@@ -474,7 +519,13 @@ After Vue flushes the close render (`data-state="closed"`, `flush: 'post'`):
    - Otherwise, listen for `transitionend`, `transitioncancel`, `animationend`,
      and `animationcancel` filtered strictly to `event.target === element`
      (ignoring `animationend` / `animationcancel` whose `event.animationName`
-     matches only an excluded `infinite` animation), plus a safety timer of
+     matches only an excluded `infinite` animation). Each included transition
+     property and finite animation entry is outstanding until its own end or
+     cancel event (matched by `event.propertyName` / `event.animationName`; a
+     `transition-property: all` entry is settled by an event for any
+     undeclared property), and the exit completes only when none remain, so
+     `transition: opacity 100ms, transform 300ms` stays mounted through the
+     transform. Add a safety timer of
      `Math.ceil(maxTotalMs) + 34` ms (for example `334ms` for a `100ms` × `3`
      exit animation) so synthetic DOM hosts that do not dispatch events
      automatically still converge without cutting off finite multi-iteration
@@ -560,7 +611,7 @@ ancestor `v-if` or route view unmounted):
 
 `GhostPresence` and `useGhostPresence` accept no domain collections, item arrays,
 or value models, and never mutate consumer data objects. On the managed host
-`HTMLElement`, DOM attribute writes during `'exiting'` are strictly scoped: if the
+`Element`, DOM attribute writes during `'exiting'` are strictly scoped: if the
 element already carried a consumer-authored `inert` attribute while `'open'`, that
 attribute is preserved across reopen rather than stripped (matching the ownership
 rule in `useInertOthers`). Consumer `class` and `style` bindings merge cleanly and
@@ -818,7 +869,10 @@ Required observable result at `t = 420ms`:
   `iterations: 3`, cancelled `AbortError`, ignoring descendant `GhostSpinner`
   animations, excluding `iterations: Infinity` / non-finite `endTime` /
   `playbackRate: 0` animations on the surface itself both alone and alongside a
-  finite exit transition); `getComputedStyle` + `transitionend` /
+  finite exit transition, and the safety deadline for an animation paused
+  after inspection, in wall-clock time at non-unit `playbackRate`, re-armed
+  when the rate is lowered mid-exit);
+  `getComputedStyle` + `transitionend` /
   `animationend` / `transitioncancel` fallback path (including finite
   `animationIterationCount` scaling such as `100ms` × `3` -> `300ms` max and
   `334ms` safety deadline, list cycling across comma-separated CSS properties,
@@ -826,7 +880,10 @@ Required observable result at `t = 420ms`:
   and completion events). With `getAnimations` unavailable, test
   `transition: opacity 0ms 100ms`: the surface is still mounted just before
   100ms and unmounts on the matching end event at 100ms, or at the 134ms
-  safety deadline if no event arrives. With a zero delay and zero duration,
+  safety deadline if no event arrives. With
+  `transition: opacity 100ms, transform 300ms`, the opacity end event leaves
+  the surface mounted and the later transform end event completes the exit.
+  With a zero delay and zero duration,
   assert unmount in the post-close flush. Also cover `disabled: true`;
   `attemptId` guard across `open -> close -> reopen` and
   `open -> close -> reopen -> close`; owner unmount mid-exit suppressing
@@ -936,3 +993,25 @@ revised PR #488 merges to `master`:
    all overlays per [Motion](../themes/motion.md)'s "exits run faster than
    enters" rule (`250ms` enter -> `120ms` exit). _Approved by Zac as proposed at
    `225f9fe0` (PR #488, 2026-11-28)._
+
+### Post-approval amendments
+
+After the P1–P6 sign-off, review findings in PR #517 kept turning up narrower
+cases of restoring a component root's own mid-exit `pointer-events` writes.
+Maintainer `zprue743` chose to narrow the contract instead
+([decision](https://github.com/zprue743/ghostvue/pull/517#discussion_r4729678499)).
+This narrows the slot contract and changes no approved decision. It is not a
+new approval.
+
+- **Non-forwarding component roots.** For a single component root that does
+  not forward attributes, `GhostPresence` owns `pointer-events`, `inert` and
+  the `data-state` it injects from exit start to exit end. A component write
+  to any of them during the exit is overridden until the exit ends
+  (`data-state` added under the same decision after review comment
+  [4729728067](https://github.com/zprue743/ghostvue/pull/517#discussion_r4729728067)).
+  On reopen, an injected `data-state` returns to `open`. The `pointer-events`
+  captured at exit start comes back unless the reopen render wrote a value
+  other than `none`. Any `inert` the component set itself stays. A component
+  that changes `pointer-events` during an exit re-applies its own value
+  afterwards. `GhostPresence` does not read Vue component internals to recover
+  such writes.
