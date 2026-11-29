@@ -13,54 +13,15 @@ row stays disabled.
 
 ## Basic use
 
-<GhostExample id="switch/basic" />
-
 The root is a native `<button type="button" role="switch">`. Space and Enter
 both toggle, because native button activation fires for both keys. APG lists
 Space as required and Enter as optional; this host implements the optional
 key.
 
-`GhostField` is not available yet. Name the control with a `<label for>`
-pointing at a passed `id`, or with `aria-label` / `aria-labelledby`. Do not
+Name the control with [`GhostField`](./field.md) when it needs a hint. A
+`<label for>` and a matching switch `id` also work with a standalone control. Do not
 put "On" / "Off" in the accessible name; the name must stay stable while
 `aria-checked` changes.
-
-Headless use of the same contract without the SFC:
-
-<GhostExample id="switch/composable" />
-
-## API
-
-<!-- @generated docs-api:vue/ghost-switch begin -->
-
-<!-- Source: packages/vue/manifests/ghost-switch.manifest.json. Run pnpm docs:api:write after it changes. -->
-
-| Prop           | Type      | Default | Description                                                                        |
-| -------------- | --------- | ------- | ---------------------------------------------------------------------------------- |
-| `defaultValue` | `boolean` | `false` | Initial on/off when modelValue is omitted. Form reset restores this mounted value. |
-| `disabled`     | `boolean` | `false` | Native disabled: not focusable, not operable, and not submitted.                   |
-| `form`         | `string`  | —       | Associates the hidden input with an external form id.                              |
-| `modelValue`   | `boolean` | —       | Controlled on/off. Omit for uncontrolled mode.                                     |
-| `name`         | `string`  | —       | Form field name. Submits name=value while on and enabled.                          |
-| `readonly`     | `boolean` | `false` | Focusable and submitted, but not user-operable. Expressed as aria-readonly.        |
-| `value`        | `string`  | `"on"`  | Submitted string when on. Same default as a native checkbox.                       |
-
-| Slot      | Slot props | Description                                                                                                                                                         |
-| --------- | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `default` | —          | Optional inner content, usually a visible name. Prefer a label for=id or aria-label when the name should not sit inside the control. Do not put On/Off in the name. |
-
-<!-- @generated docs-api:vue/ghost-switch end -->
-
-`v-model` is a boolean. Native attributes and listeners fall through to the
-button, except `name`, `value`, and `form`, which route to the hidden form
-input. The default slot is optional inner content. The component does not
-generate an `id`.
-
-The host is a `button`, not `input[type="checkbox"]`. A checkbox cannot
-implement `readonly` natively, Enter would submit a form instead of
-toggling, and sharing that host with `GhostCheckbox` would create the
-shared abstraction GHO-31 forbids. Form submit uses a `type="hidden"`
-input so the switch stays the only labelable element.
 
 ## Themed use
 
@@ -105,12 +66,25 @@ native disabled wins.
 
 <GhostExample id="switch/form" />
 
+Turn **Daily digest** off and select **Save**. When the page reloads, the
+example restores the last choice from browser storage. **Reset** restores the
+initial on value in the form. Select **Save** again to store that value.
+
 A named switch contributes `name=value` while it is on and enabled, and
 contributes nothing while off, matching a native checkbox. `form.reset()`
 restores the mounted `defaultValue` (or `false`). Controlled parents that
 keep `v-model` in sync with `update:modelValue` reset as well.
 
-## Component refs
+## Customize with headless switches
+
+Import from `@ghostvue/vue` for your own track and thumb styling, or bind
+the composable to a native button.
+
+<GhostExample id="switch/basic" />
+
+<GhostExample id="switch/composable" />
+
+### Component refs
 
 <GhostExample id="switch/ref" />
 
@@ -119,7 +93,7 @@ The ref exposes `element`, `checked`, `toggle()`, `focus(options?)`, and
 methods are safe no-ops. `toggle()` is the user-activation path and is a
 no-op while disabled or readonly.
 
-## Styling
+### Styling
 
 The unstyled component renders a `<button>` with class `ghost-switch`,
 `data-part="root"`, and `data-state="checked"` or `data-state="unchecked"`.
@@ -132,6 +106,39 @@ root (the hidden input is not a styling surface).
   /* Applies only while the switch is on. */
 }
 ```
+
+## API
+
+<!-- @generated docs-api:vue/ghost-switch begin -->
+
+<!-- Source: packages/vue/manifests/ghost-switch.manifest.json. Run pnpm docs:api:write after it changes. -->
+
+| Prop           | Type      | Default | Description                                                                        |
+| -------------- | --------- | ------- | ---------------------------------------------------------------------------------- |
+| `defaultValue` | `boolean` | `false` | Initial on/off when modelValue is omitted. Form reset restores this mounted value. |
+| `disabled`     | `boolean` | `false` | Native disabled: not focusable, not operable, and not submitted.                   |
+| `form`         | `string`  | —       | Associates the hidden input with an external form id.                              |
+| `modelValue`   | `boolean` | —       | Controlled on/off. Omit for uncontrolled mode.                                     |
+| `name`         | `string`  | —       | Form field name. Submits name=value while on and enabled.                          |
+| `readonly`     | `boolean` | `false` | Focusable and submitted, but not user-operable. Expressed as aria-readonly.        |
+| `value`        | `string`  | `"on"`  | Submitted string when on. Same default as a native checkbox.                       |
+
+| Slot      | Slot props | Description                                                                                                                                                         |
+| --------- | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `default` | —          | Optional inner content, usually a visible name. Prefer a label for=id or aria-label when the name should not sit inside the control. Do not put On/Off in the name. |
+
+<!-- @generated docs-api:vue/ghost-switch end -->
+
+`v-model` is a boolean. Native attributes and listeners fall through to the
+button, except `name`, `value`, and `form`, which route to the hidden form
+input. The default slot is optional inner content. The component does not
+generate an `id`.
+
+The host is a `button`, not `input[type="checkbox"]`. A checkbox cannot
+implement `readonly` natively, Enter would submit a form instead of
+toggling, and sharing that host with `GhostCheckbox` would create the
+shared abstraction GHO-31 forbids. Form submit uses a `type="hidden"`
+input so the switch stays the only labelable element.
 
 ## Accessibility and environment behavior
 
