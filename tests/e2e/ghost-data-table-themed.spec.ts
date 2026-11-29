@@ -1,7 +1,64 @@
 import type { Page } from '@playwright/test'
 
 import { expectNoAxeViolations } from '../support/axe'
+import { docsTest } from '../support/docs'
 import { expect, playgroundTest as test } from '../support/playground'
+
+for (const colorScheme of ['light', 'dark'] as const) {
+  for (const width of [390, 1440]) {
+    docsTest(
+      `styles the Review invoices docs preview in ${colorScheme} at ${String(width)}px`,
+      async ({ page, docsUrl }) => {
+        await page.emulateMedia({ colorScheme })
+        await page.setViewportSize({ width, height: 1000 })
+        await page.goto(`${docsUrl}/components/data-table.html#review-invoices`)
+
+        const documentRoot = page.locator('html')
+        if (colorScheme === 'dark') {
+          await expect(documentRoot).toHaveClass(/\bdark\b/)
+        } else {
+          await expect(documentRoot).not.toHaveClass(/\bdark\b/)
+        }
+
+        const scrollRegion = page.getByRole('region', { name: 'Invoice table' })
+        const table = scrollRegion.getByRole('table', { name: 'Invoices' })
+        const preview = page
+          .locator('.ghost-data-table[data-themed]')
+          .filter({ has: scrollRegion })
+        for (const part of ['header', 'bulk-actions', 'footer']) {
+          const region = preview.locator(`[data-part="${part}"]`)
+          await expect(region).toHaveCSS('display', 'flex')
+          await expect(region).not.toHaveCSS('padding-inline-start', '0px')
+        }
+        const sortButton = table.getByRole('button', {
+          name: 'Invoice',
+          exact: true,
+        })
+        await expect(sortButton).toHaveCSS('appearance', 'none')
+        expect(
+          await sortButton.evaluate(
+            (node) => getComputedStyle(node, '::after').content,
+          ),
+        ).toBe('""')
+
+        await expect(
+          table.getByRole('button', { name: 'Show details for INV-1047' }),
+        ).toHaveCSS('appearance', 'none')
+
+        if (width === 390) {
+          expect(
+            await scrollRegion.evaluate((node) => node.scrollWidth),
+          ).toBeGreaterThan(
+            await scrollRegion.evaluate((node) => node.clientWidth),
+          )
+          expect(await documentRoot.evaluate((node) => node.scrollWidth)).toBe(
+            await documentRoot.evaluate((node) => node.clientWidth),
+          )
+        }
+      },
+    )
+  }
+}
 
 async function openInvoices(page: Page, playgroundUrl: string) {
   await page.goto(
