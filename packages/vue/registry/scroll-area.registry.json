@@ -32,9 +32,9 @@
     },
     {
       "id": "scroll-area/horizontal",
-      "title": "Horizontal",
-      "description": "Inline-axis overflow for wide table previews.",
-      "layer": "headless"
+      "title": "Horizontal strip",
+      "description": "Named horizontal region inside a card that scrolls a row of deployment environment tiles.",
+      "layer": "themed"
     },
     {
       "id": "scroll-area/composable",
@@ -45,7 +45,7 @@
     {
       "id": "scroll-area/themed",
       "title": "Themed",
-      "description": "Native scrollbar containment on @ghostvue/themes.",
+      "description": "Inbox region sized by its layout, with native scrollbar containment on @ghostvue/themes.",
       "layer": "themed"
     }
   ]
