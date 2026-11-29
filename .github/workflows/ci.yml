@@ -63,6 +63,12 @@ jobs:
           restore-keys: |
             static-prettier-cache-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml', '.prettierrc.json', '.prettierignore') }}-
       - run: pnpm install --frozen-lockfile
+      # The component scaffold also runs verify in a copy without Git metadata.
+      - name: Check introduced headless example leads
+        if: github.event_name == 'pull_request' || github.event_name == 'merge_group'
+        env:
+          GHOSTVUE_EXAMPLE_LEAD_BASE: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha }}
+        run: pnpm examples:lead "$GHOSTVUE_EXAMPLE_LEAD_BASE"
       - run: pnpm verify:static
         env:
           # pnpm install (`prepare`) already ran registries:write; skip redundant

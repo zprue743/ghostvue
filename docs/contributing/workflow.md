@@ -16,6 +16,14 @@
 4. Open a pull request using the template. Link the issue, describe the change,
    and report which checks ran.
 
+For a component guide change, run `pnpm examples:lead origin/master` from
+the checkout to compare with the current target. With no argument, the check
+uses the merge base of the branch and `origin/master`. The PR static check
+uses the pull request's target commit. A new guide with a themed recipe, or a
+guide that changes its lead, must lead with a themed runnable example. An
+existing headless lead can remain while the guide migration is in progress.
+See the [themed-first standard](./examples.md#themed-first-standard-for-recipe-pages).
+
 ## Review requirements
 
 - Adding or promoting a component requires the

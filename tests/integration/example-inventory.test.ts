@@ -8,6 +8,7 @@ import { ghostExamples } from '../../examples/registry'
 import {
   buildExampleInventory,
   collectGuideEmbeds,
+  findIntroducedHeadlessLeads,
   formatExampleInventory,
   isComponentGuideFile,
   loadDocsExampleParsing,
@@ -28,6 +29,54 @@ const catalog = [
 function inventoryOf(guides: { page: string; markdown: string }[]) {
   return buildExampleInventory({ guides, catalog, parsing })
 }
+
+describe('findIntroducedHeadlessLeads', () => {
+  const page = 'docs/components/widget.md'
+  const themed = '<GhostExample id="widget/themed" />'
+  const headless = '<GhostExample id="widget/basic" />'
+  const themedFirst = inventoryOf([
+    { page, markdown: `${themed}\n\n${headless}` },
+  ])
+  const headlessFirst = inventoryOf([
+    { page, markdown: `${headless}\n\n${themed}` },
+  ])
+
+  it('reports a new or changed recipe guide that introduces a headless lead', () => {
+    const expected = [{ page, id: 'widget/basic', layer: 'headless' }]
+    expect(findIntroducedHeadlessLeads([], headlessFirst.pages)).toEqual(
+      expected,
+    )
+    expect(
+      findIntroducedHeadlessLeads(themedFirst.pages, headlessFirst.pages),
+    ).toEqual(expected)
+  })
+
+  it('allows unrelated changes to keep the same legacy lead and allows a fix', () => {
+    const unrelated = inventoryOf([
+      {
+        page,
+        markdown: `# Widget\n\n${headless}\n\nUpdated prose.\n\n${themed}`,
+      },
+    ])
+    expect(
+      findIntroducedHeadlessLeads(headlessFirst.pages, unrelated.pages),
+    ).toEqual([])
+    expect(
+      findIntroducedHeadlessLeads(headlessFirst.pages, themedFirst.pages),
+    ).toEqual([])
+  })
+
+  it('reports a newly headless lead even if its example id stayed the same', () => {
+    const reassigned = buildExampleInventory({
+      guides: [{ page, markdown: themed }],
+      catalog: [{ id: 'widget/themed', layer: 'headless' }],
+      parsing,
+    })
+    expect(
+      findIntroducedHeadlessLeads(themedFirst.pages, reassigned.pages),
+    ).toEqual([{ page, id: 'widget/themed', layer: 'headless' }])
+  })
+})
 
 describe('collectGuideEmbeds', () => {
   it('keeps display order and attaches the nearest heading', () => {
