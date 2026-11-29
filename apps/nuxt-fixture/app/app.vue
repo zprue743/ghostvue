@@ -8,6 +8,7 @@ const variant = useAppConfig().fixtureVariant
 const count = ref(0)
 const tab = ref('profile')
 const name = ref('')
+const channels = ref<string[]>(['mentions'])
 const notesId = useGhostId()
 </script>
 
@@ -43,6 +44,18 @@ const notesId = useGhostId()
       <GhostTabsContent value="profile">Profile settings</GhostTabsContent>
       <GhostTabsContent value="billing">Billing settings</GhostTabsContent>
     </GhostTabs>
+
+    <GhostCheckboxGroup v-model="channels" name="channels">
+      <legend>Channels</legend>
+      <label>
+        <GhostCheckbox value="mentions" data-testid="nuxt-cg-mentions" />
+        Mentions
+      </label>
+      <label>
+        <GhostCheckbox value="digest" data-testid="nuxt-cg-digest" />
+        Digest
+      </label>
+    </GhostCheckboxGroup>
 
     <p :id="notesId" data-testid="composable-id">
       <GhostVisuallyHidden>Generated id:</GhostVisuallyHidden>

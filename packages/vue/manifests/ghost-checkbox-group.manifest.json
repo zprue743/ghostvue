@@ -1,0 +1,154 @@
+{
+  "schemaVersion": "1.1.0",
+  "source": "generated",
+  "name": "GhostCheckboxGroup",
+  "package": "@ghostvue/vue",
+  "status": "experimental",
+  "description": "Headless native checkbox group root with string[] v-model, form reset, and focus restoration on focused member removal.",
+  "props": [
+    {
+      "name": "as",
+      "type": "GhostCheckboxGroupElement",
+      "default": "fieldset",
+      "required": false,
+      "description": "Root host. A `fieldset` needs no role. Any other host gets `role=\"group\"`.",
+      "deprecated": false
+    },
+    {
+      "name": "defaultValue",
+      "type": "readonly TValue[]",
+      "default": "[]",
+      "required": false,
+      "description": "Uncontrolled seed and form-reset baseline. Shallow-copied once at setup;\nlater prop changes and later mutation of the passed array are ignored.",
+      "deprecated": false
+    },
+    {
+      "name": "disabled",
+      "type": "boolean",
+      "default": false,
+      "required": false,
+      "description": "Disables every member input natively. On a `fieldset` root it also sets\nthe native `disabled` attribute.",
+      "deprecated": false
+    },
+    {
+      "name": "invalid",
+      "type": "boolean",
+      "default": false,
+      "required": false,
+      "description": "Group-level error hook for Field or form integration. Sets\n`data-state=\"invalid\"` and `aria-invalid=\"true\"` on the root.",
+      "deprecated": false
+    },
+    {
+      "name": "modelValue",
+      "type": "readonly TValue[]",
+      "required": false,
+      "description": "Controlled selection. `undefined` is uncontrolled. `[]` is a defined\nempty selection. Accepts readonly and frozen arrays; never mutated.",
+      "deprecated": false
+    },
+    {
+      "name": "name",
+      "type": "string",
+      "required": false,
+      "description": "Native `name` applied to every member input. Without a group `name`,\nmembers without their own `name` submit nothing.",
+      "deprecated": false
+    }
+  ],
+  "models": [
+    {
+      "prop": "modelValue",
+      "event": "update:modelValue",
+      "type": "readonly TValue[]",
+      "description": "v-model binding for `modelValue`."
+    }
+  ],
+  "events": [],
+  "slots": [
+    {
+      "name": "default",
+      "props": [],
+      "description": "Member checkboxes, labels, legend, descriptions, and non-member content."
+    }
+  ],
+  "exposed": [],
+  "styling": {
+    "parts": [
+      {
+        "name": "root",
+        "description": "Fieldset or role=\"group\" host for member checkboxes and optional non-member controls."
+      }
+    ],
+    "states": [
+      {
+        "name": "invalid",
+        "description": "Group-level error state. Wins over disabled when both apply."
+      },
+      {
+        "name": "disabled",
+        "description": "Whole group disabled."
+      }
+    ],
+    "cssProperties": []
+  },
+  "accessibility": {
+    "role": "group",
+    "apgPattern": "https://www.w3.org/WAI/ARIA/apg/patterns/checkbox/",
+    "keyboard": {
+      "Tab": "Moves focus to the next enabled checkbox in DOM order, skipping disabled checkboxes.",
+      "Shift+Tab": "Moves focus to the previous enabled checkbox in DOM order.",
+      "Space": "Toggles the focused checkbox. On a member it emits the next string[] model once.",
+      "Enter": "Does not toggle checkboxes. Inside a form, triggers implicit submission."
+    },
+    "requiredAriaAttributes": [],
+    "verification": {
+      "automatedKeyboard": {
+        "status": "passed",
+        "keys": {
+          "Tab": [
+            {
+              "spec": "tests/e2e/checkbox-group.spec.ts",
+              "title": "GhostCheckboxGroup › supports Tab/Shift+Tab order, Space toggling, Enter no-op, and focus after removal @cross-browser",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "Shift+Tab": [
+            {
+              "spec": "tests/e2e/checkbox-group.spec.ts",
+              "title": "GhostCheckboxGroup › supports Tab/Shift+Tab order, Space toggling, Enter no-op, and focus after removal @cross-browser",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "Space": [
+            {
+              "spec": "tests/e2e/checkbox-group.spec.ts",
+              "title": "GhostCheckboxGroup › supports Tab/Shift+Tab order, Space toggling, Enter no-op, and focus after removal @cross-browser",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "Enter": [
+            {
+              "spec": "tests/e2e/checkbox-group.spec.ts",
+              "title": "GhostCheckboxGroup › supports Tab/Shift+Tab order, Space toggling, Enter no-op, and focus after removal @cross-browser",
+              "package": "@ghostvue/vue"
+            }
+          ]
+        }
+      },
+      "manual": {
+        "status": "not-reviewed",
+        "evidence": []
+      },
+      "assistiveTechnology": {
+        "status": "not-reviewed",
+        "evidence": []
+      }
+    }
+  },
+  "examples": [
+    "checkbox-group/headless"
+  ],
+  "spec": {
+    "path": "docs/components/checkbox-group-spec.md",
+    "status": "approved",
+    "evidence": "Design sign-off on the recommended CG1–CG7 decisions at commit 28ae0b6 (28ae0b6efc75f3ad698c84f07fdb3b1180939aa4), recorded by repo admin zprue743 on behalf of Zac on 2026-11-28 in PR #504: https://github.com/zprue743/ghostvue/pull/504#issuecomment-7240055885. Design approval only; not merge approval or release inclusion."
+  }
+}

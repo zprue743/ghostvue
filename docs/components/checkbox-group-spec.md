@@ -9,7 +9,9 @@ packages:
 specStatus: approved
 approval:
   evidence: 'Design sign-off on the recommended CG1–CG7 decisions at commit 28ae0b6 (28ae0b6efc75f3ad698c84f07fdb3b1180939aa4), recorded by repo admin zprue743 on behalf of Zac on 2026-11-28 in PR #504: https://github.com/zprue743/ghostvue/pull/504#issuecomment-7240055885. Design approval only; not merge approval or release inclusion.'
-manifests: []
+manifests:
+  - packages/vue/manifests/ghost-checkbox-group.manifest.json
+  - packages/themes/manifests/ghost-checkbox-group.manifest.json
 sections:
   purpose:
     applicable: true

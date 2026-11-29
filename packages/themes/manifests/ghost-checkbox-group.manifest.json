@@ -1,0 +1,90 @@
+{
+  "schemaVersion": "1.0.0",
+  "source": "handwritten",
+  "name": "GhostCheckboxGroup",
+  "package": "@ghostvue/themes",
+  "status": "experimental",
+  "description": "Themed wrapper around headless GhostCheckboxGroup with fieldset reset and vertical stack spacing. Adds no visual props or per-component tokens.",
+  "props": [],
+  "models": [],
+  "events": [],
+  "slots": [
+    {
+      "name": "default",
+      "props": [],
+      "description": "Member checkboxes, labels, legend, descriptions, and non-member content."
+    }
+  ],
+  "exposed": [
+    {
+      "name": "blur",
+      "kind": "method",
+      "type": "() => void",
+      "description": "Blurs the active member if it is inside the group. Delegates to the unstyled GhostCheckboxGroup."
+    },
+    {
+      "name": "element",
+      "kind": "property",
+      "type": "HTMLElement | null",
+      "description": "The group root element after mount; null before mount. Delegates to the unstyled GhostCheckboxGroup."
+    },
+    {
+      "name": "focus",
+      "kind": "method",
+      "type": "(options?: FocusOptions) => void",
+      "description": "Focuses the first enabled checked member in DOM order, else the first enabled member. Delegates to the unstyled GhostCheckboxGroup."
+    }
+  ],
+  "styling": {
+    "parts": [
+      {
+        "name": "root",
+        "description": "The group fieldset or host inside the display:contents themed scope."
+      }
+    ],
+    "states": [
+      {
+        "name": "invalid",
+        "description": "Group-level error state."
+      },
+      {
+        "name": "disabled",
+        "description": "Whole group disabled."
+      }
+    ],
+    "cssProperties": [
+      {
+        "name": "--ghost-space-stack-sm",
+        "description": "Vertical stack gap between group children and space below the direct legend."
+      },
+      {
+        "name": "--ghost-text-default",
+        "description": "Direct legend text color."
+      },
+      {
+        "name": "--ghost-type-size-md",
+        "description": "Direct legend font size."
+      },
+      {
+        "name": "--ghost-type-weight-semibold",
+        "description": "Direct legend font weight."
+      },
+      {
+        "name": "--ghost-type-line-tight",
+        "description": "Direct legend line height."
+      }
+    ]
+  },
+  "accessibility": {
+    "role": "group",
+    "apgPattern": "https://www.w3.org/WAI/ARIA/apg/patterns/checkbox/",
+    "keyboard": {},
+    "requiredAriaAttributes": []
+  },
+  "examples": [
+    "checkbox-group/notification-preferences",
+    "checkbox-group/basic",
+    "checkbox-group/form",
+    "checkbox-group/field"
+  ]
+}

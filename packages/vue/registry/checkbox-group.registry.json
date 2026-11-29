@@ -1,0 +1,52 @@
+{
+  "schemaVersion": "1.0.0",
+  "slug": "checkbox-group",
+  "docs": {
+    "title": "GhostCheckboxGroup",
+    "specStatus": "approved",
+    "link": "/components/checkbox-group",
+    "specLink": "/specs/checkbox-group",
+    "category": "forms",
+    "sidebarLabel": "Checkbox group"
+  },
+  "vueBarrel": [
+    "export { default as GhostCheckboxGroup } from './GhostCheckboxGroup.vue'",
+    "export { useGhostCheckboxGroup } from './use-ghost-checkbox-group'",
+    "export type {\n  GhostCheckboxGroupContext,\n  GhostCheckboxGroupElement,\n  GhostCheckboxGroupEmits,\n  GhostCheckboxGroupExposed,\n  GhostCheckboxGroupProps,\n  UseGhostCheckboxGroupOptions,\n} from './ghost-checkbox-group'"
+  ],
+  "themesBarrel": [
+    "export {\n  GhostCheckboxGroup,\n  type GhostCheckboxGroupExposed,\n} from './ghost-checkbox-group'"
+  ],
+  "examples": [
+    {
+      "id": "checkbox-group/notification-preferences",
+      "title": "Notification preferences",
+      "description": "Themed notification preferences with array v-model, mixed select-all, locked choice, and FormData.getAll readout.",
+      "layer": "themed"
+    },
+    {
+      "id": "checkbox-group/basic",
+      "title": "Basic",
+      "description": "Themed checkbox group with a legend and three visible options.",
+      "layer": "themed"
+    },
+    {
+      "id": "checkbox-group/form",
+      "title": "Form reset",
+      "description": "Native form submission and reset restoring the default selection.",
+      "layer": "themed"
+    },
+    {
+      "id": "checkbox-group/field",
+      "title": "Error state",
+      "description": "Group-level invalid state and error text linked via aria-describedby.",
+      "layer": "themed"
+    },
+    {
+      "id": "checkbox-group/headless",
+      "title": "Headless composition",
+      "description": "Unstyled GhostCheckboxGroup and GhostCheckbox from @ghostvue/vue.",
+      "layer": "headless"
+    }
+  ]
+}
