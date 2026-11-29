@@ -105,10 +105,12 @@ function resolveScheduleOpenDelay(viaPointer: boolean): number {
 watch(
   isOpen,
   (nextOpen, previousOpen) => {
+    // `hideImmediate` lets the provider close this tooltip when a sibling
+    // opens, skipping `closeDelay` so two tips never overlap.
     if (nextOpen && previousOpen !== true) {
-      tooltipProvider?.onTooltipDidOpen()
+      tooltipProvider?.onTooltipDidOpen(hideImmediate)
     } else if (!nextOpen && previousOpen === true) {
-      tooltipProvider?.onTooltipDidClose()
+      tooltipProvider?.onTooltipDidClose(hideImmediate)
     }
   },
   { immediate: true },
@@ -202,7 +204,7 @@ onUnmounted(() => {
   clearOpenTimer()
   clearCloseTimer()
   if (isOpen.value) {
-    tooltipProvider?.onTooltipDidClose()
+    tooltipProvider?.onTooltipDidClose(hideImmediate)
   }
 })
 

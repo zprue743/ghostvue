@@ -33,7 +33,8 @@ function triggerAction(message: string): void {
           GhostTooltipProvider renders nothing and has no theme of its own, so
           it ships from @ghostvue/vue only. It gives both actions a 300 ms
           open delay. A pointer that moves to the other action while a tip is
-          open, or within 250 ms of it closing, opens the next tip at once.
+          open, or within 250 ms of it closing, opens the next tip at once
+          and hides the previous one, so only one tip shows at a time.
           Keyboard focus always waits the full delay. Tooltips outside a
           provider, like the metric help below, wait 700 ms.
         -->

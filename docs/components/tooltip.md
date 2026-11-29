@@ -32,7 +32,9 @@ default) before it hides, so a pointer can cross to the tip without losing it
 (WCAG 1.4.13). The two actions in the example share a `GhostTooltipProvider`
 with a 300 ms open delay. When the pointer moves to the other action while a tip
 is open, or within `skipDelayDuration` (250 ms here) after it closes, the next
-tip opens at once. The first tip in a provider still waits the full delay, and
+tip opens at once and the previous tip hides without waiting for its
+`closeDelay`, so only one message is on screen. The first tip in a provider
+still waits the full delay, and
 keyboard focus keeps per-root timing. The metric help button sits outside the
 provider and waits the 700 ms default.
 
