@@ -18,6 +18,8 @@
 import { readdir, readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 
+import { createMarkdownRenderer } from 'vitepress'
+
 import {
   importTypeScriptModule,
   loadExampleCatalog,
@@ -382,7 +384,10 @@ export function collectGuideEmbeds(markdown, parsing) {
   // inserts blank lines, which would split an inline `<!-- … -->` around it
   // into separate paragraphs and leave the tag looking live.
   const live = parsing.expandExampleSnippets(
-    blankHtmlComments(stripFrontMatter(markdown), parsing.mapOutsideFences),
+    blankHtmlComments(
+      parsing.omitReferenceDefinitions(stripFrontMatter(markdown)),
+      parsing.mapOutsideFences,
+    ),
   )
   /** @type {import('./example-inventory.js').GuideEmbed[]} */
   const embeds = []
@@ -613,6 +618,7 @@ export function formatExampleInventory(inventory) {
  * @returns {Promise<import('./example-inventory.js').DocsExampleParsing>}
  */
 export async function loadDocsExampleParsing(repositoryRoot) {
+  const renderer = await createMarkdownRenderer(join(repositoryRoot, 'docs'))
   /** @type {typeof import('../../apps/docs/.vitepress/expand-example-snippets')} */
   const snippets = await importTypeScriptModule(
     repositoryRoot,
@@ -624,6 +630,33 @@ export async function loadDocsExampleParsing(repositoryRoot) {
     'apps/docs/.vitepress/markdown-fences.ts',
   )
   return {
+    omitReferenceDefinitions(source) {
+      if (!source.includes(']:')) return source
+      // Reference definitions produce no block token. Keep the source lines
+      // owned by rendered blocks so that multiline titles and lookalikes in
+      // prose are distinguished by the same grammar as the guide.
+      const env = { path: join(repositoryRoot, 'docs', 'index.md') }
+      /** @type {ReturnType<typeof renderer.parse>} */
+      const tokens = []
+      renderer.block.parse(source, renderer, env, tokens)
+      if (!('references' in env)) return source
+      const lines = source.split('\n')
+      const visible = Array(lines.length).fill('')
+      for (const token of tokens) {
+        // Lists and blockquotes can contain definitions between child blocks.
+        if (
+          !token.map ||
+          /^(?:bullet_list|ordered_list|list_item|blockquote)_open$/.test(
+            token.type,
+          )
+        )
+          continue
+        for (let line = token.map[0]; line < token.map[1]; line += 1) {
+          visible[line] = lines[line]
+        }
+      }
+      return visible.join('\n')
+    },
     expandExampleSnippets: snippets.expandExampleSnippets,
     mapOutsideFences: fences.mapOutsideFences,
     EXAMPLE_TAG: snippets.EXAMPLE_TAG,

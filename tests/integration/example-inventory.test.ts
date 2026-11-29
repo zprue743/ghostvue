@@ -4,33 +4,19 @@ import { resolve } from 'node:path'
 
 import { describe, expect, it } from 'vitest'
 
-import {
-  EXAMPLE_HOST_OPEN_TAG,
-  EXAMPLE_ID,
-  EXAMPLE_TAG,
-  expandExampleSnippets,
-} from '../../apps/docs/.vitepress/expand-example-snippets'
-import { mapOutsideFences } from '../../apps/docs/.vitepress/markdown-fences'
 import { ghostExamples } from '../../examples/registry'
 import {
   buildExampleInventory,
   collectGuideEmbeds,
   formatExampleInventory,
   isComponentGuideFile,
+  loadDocsExampleParsing,
   readExampleInventory,
-  type DocsExampleParsing,
 } from '../../scripts/lib/example-inventory.js'
 
 const repositoryRoot = resolve(process.cwd())
 
-// The same transforms the VitePress build applies, imported directly.
-const parsing: DocsExampleParsing = {
-  expandExampleSnippets,
-  mapOutsideFences,
-  EXAMPLE_TAG,
-  EXAMPLE_HOST_OPEN_TAG,
-  EXAMPLE_ID,
-}
+const parsing = await loadDocsExampleParsing(repositoryRoot)
 
 const catalog = [
   { id: 'widget/basic', layer: 'headless' },
@@ -828,6 +814,32 @@ describe('buildExampleInventory', () => {
       counts: { embeds: 2, headless: 2, themed: 0, unresolved: 0 },
     })
   })
+
+  it.each(['[comments]: /docs "<!--"', "[comments]: /docs\n  '<!--'"])(
+    'counts a live embed immediately after the reference definition %j',
+    (definition) => {
+      const [page] = inventoryOf([
+        {
+          page: 'docs/components/widget.md',
+          markdown: [
+            '## Live examples',
+            '',
+            definition,
+            '<GhostExample id="widget/themed" /> -->',
+            '',
+            '<!-- <GhostExample id="widget/basic" /> -->',
+          ].join('\n'),
+        },
+      ]).pages
+
+      expect(page).toMatchObject({
+        counts: { embeds: 1, themed: 1 },
+        lead: { id: 'widget/themed', layer: 'themed' },
+        themedFirst: true,
+        examples: [{ id: 'widget/themed', heading: 'Live examples' }],
+      })
+    },
+  )
 
   it('counts every duplicate embed and flags the repeated id', () => {
     const inventory = inventoryOf([

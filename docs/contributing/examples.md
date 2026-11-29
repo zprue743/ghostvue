@@ -423,7 +423,8 @@ pnpm examples:inventory --json                   # machine-readable
 - It counts the `<GhostExample>` hosts the docs build renders as live
   previews, found with the same markdown transforms. Tags in fenced code or
   inside HTML comments (`<!-- … -->`), spec pages (`*-spec.md`) and the
-  generated `docs/reference/` pages are not counted.
+  generated `docs/reference/` pages are not counted. A comment marker in a
+  Markdown link reference definition's title leaves the following example live.
 - Layers come from `examples/registry.ts`. A guide with any themed demo is
   **themed-capable** (and **themed-first** when its lead demo is themed);
   one whose demos are all headless is a **headless-only utility**.

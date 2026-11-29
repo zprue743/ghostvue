@@ -2,6 +2,7 @@ export const COMPONENT_GUIDES_DIRECTORY: string
 
 /** The docs app's embed transforms, loaded from `apps/docs/.vitepress`. */
 export interface DocsExampleParsing {
+  omitReferenceDefinitions: (source: string) => string
   expandExampleSnippets: (source: string) => string
   mapOutsideFences: (
     markdown: string,
