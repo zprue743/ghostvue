@@ -1,5 +1,12 @@
 # @ghostvue/vue
 
+## 0.2.1
+
+### Patch Changes
+
+- 8140338: The `GhostCalendar` manifest descriptions, and the themed `GhostTabs`, `GhostContextMenu`, and `GhostMenubar` manifest descriptions, now describe the components instead of repeating scaffolding notes. The text appears in each package's `manifest.json`, the docs component catalog, and the theme reference pages.
+- 8dc9e8c: `GhostScrollSpy` keeps the activated section active while a link click or `scrollTo()` scrolls to it, so sections passed on the way no longer flash as active. Tracking resumes when the scroll ends or as soon as the reader starts scrolling with the wheel, touch, keyboard, or a pointer.
+
 ## 0.2.0
 
 ### Minor Changes

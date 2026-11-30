@@ -1,5 +1,16 @@
 # @ghostvue/themes
 
+## 0.2.1
+
+### Patch Changes
+
+- 8140338: The `GhostCalendar` manifest descriptions, and the themed `GhostTabs`, `GhostContextMenu`, and `GhostMenubar` manifest descriptions, now describe the components instead of repeating scaffolding notes. The text appears in each package's `manifest.json`, the docs component catalog, and the theme reference pages.
+- d4f0f13: Improve outline and ghost action contrast inside themed danger alerts, including the focus ring and outline button border.
+- e9b73d0: Themed table cells now centre their content on the row, so plain text lines up with the label of a button, badge, or sort control in the same row, and sortable and plain column headers share one line. In the themed data table, the sort mark sits next to its label, header labels start on the same edge as the column's cell text, and the selection and expand columns are only as wide as their control. For rows of wrapping prose, set `vertical-align: baseline` or `top` on the cells.
+- Updated dependencies [8140338]
+- Updated dependencies [8dc9e8c]
+  - @ghostvue/vue@0.2.1
+
 ## 0.2.0
 
 ### Minor Changes
