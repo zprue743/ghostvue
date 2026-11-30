@@ -446,6 +446,12 @@ test.describe('GhostDatePicker', { tag }, () => {
       expect(dialogBox.x + dialogBox.width).toBeLessThanOrEqual(viewport.width)
     }
     await axe(page)
+    // The close button shares its grid cell with the calendar header, which
+    // paints above it. A real pointer click proves the header leaves the
+    // button's area free; a bounding box would not.
+    await dialog.getByRole('button', { name: 'Close date picker' }).click()
+    await expect(dialog).toBeHidden()
+    await expect(trigger).toBeFocused()
   })
 
   test('reflows at a 320px-wide viewport (400% zoom equivalent)', async ({
