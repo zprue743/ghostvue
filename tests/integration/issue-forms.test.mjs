@@ -24,7 +24,6 @@ import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
 
 import {
-  bodyBlockers,
   holdLabels,
   readinessLabels,
 } from '../../scripts/lib/release-scope.mjs'
@@ -243,21 +242,6 @@ function expectIssueFormSchema(form) {
 }
 
 /**
- * Renders a submission the way GitHub writes an issue-form body: each field
- * becomes `### <label>` followed by the answer, or `_No response_` when an
- * optional field is left blank.
- */
-function renderIssueBody(form, answers) {
-  return form.body
-    .filter((element) => element.type !== 'markdown')
-    .map(
-      (element) =>
-        `### ${element.attributes.label}\n\n${answers[element.id] ?? '_No response_'}`,
-    )
-    .join('\n\n')
-}
-
-/**
  * Returns a form's labels as an array. GitHub accepts `labels` as either a
  * list or a comma-delimited string (`labels: bug, triage`), so a string is
  * split the same way GitHub splits it rather than iterated by character.
@@ -297,12 +281,8 @@ const formFiles = readdirSync(templatesDir)
   .sort()
 
 describe('issue forms', () => {
-  it('keeps the bug and feature entry points alongside the task form', () => {
-    expect(formFiles).toEqual([
-      'bug.yml',
-      'engineering-task.yml',
-      'feature.yml',
-    ])
+  it('offers public bug reports and feature proposals', () => {
+    expect(formFiles).toEqual(['bug.yml', 'feature.yml'])
     const config = readFileSync(resolve(templatesDir, 'config.yml'), 'utf8')
     // Blank issues stay disabled, so every issue starts from one of the forms.
     expect(config).toMatch(/^blank_issues_enabled: false$/m)
@@ -624,65 +604,5 @@ describe('issue-form labels', () => {
       expect(form.body[0].attributes.label).toBe(expected)
       expectIssueFormSchema(form)
     }
-  })
-})
-
-describe('engineering task form', () => {
-  const form = readForm('engineering-task.yml')
-  const field = (id) => form.body.find((element) => element.id === id)
-
-  it('requires only the fields needed to pick the task up independently', () => {
-    const required = form.body
-      .filter((element) => element.validations?.required === true)
-      .map((element) => element.id)
-    expect(required).toEqual([
-      'outcome',
-      'evidence',
-      'owned-paths',
-      'acceptance',
-    ])
-    for (const id of [
-      'exclusions',
-      'dependencies',
-      'target-release',
-      'context',
-    ])
-      expect(field(id)?.validations?.required).not.toBe(true)
-  })
-
-  it('applies no labels, so triage decides readiness after filing', () => {
-    expect(form.labels).toBeUndefined()
-    const intro = form.body.find((element) => element.type === 'markdown')
-    expect(intro.attributes.value).toContain('Target release')
-    expect(intro.attributes.value).toContain('#issue-readiness')
-  })
-
-  it('teaches the Blocked by line that the release-scope sweep reads', () => {
-    expect(field('dependencies').attributes.description).toContain(
-      '`Blocked by: #123`',
-    )
-    expect(field('dependencies').attributes.placeholder).toBe(
-      'Blocked by: #123',
-    )
-    // Only the release-scope sweep decides holds; this proves a body filed
-    // from the form produces the blockers that sweep would act on.
-    const blocked = renderIssueBody(form, {
-      outcome: 'Menubar submenus open from the keyboard.',
-      evidence: 'docs/components/submenu-spec.md is approved.',
-      'owned-paths': 'packages/vue/src/components/menubar/',
-      acceptance: '- [ ] `pnpm verify` passes',
-      dependencies: 'Blocked by: #123, #456\nNeeds the approved submenu spec.',
-      'target-release': '0.2.0',
-    })
-    expect([...bodyBlockers(blocked)]).toEqual([123, 456])
-
-    const docsOnly = renderIssueBody(form, {
-      outcome: 'Release docs link the task form.',
-      evidence: 'docs/contributing/workflow.md lists only two forms.',
-      'owned-paths': 'docs/contributing/workflow.md',
-      acceptance: '- [ ] `pnpm docs:links` passes',
-    })
-    expect(docsOnly).toContain('### Dependencies\n\n_No response_')
-    expect(bodyBlockers(docsOnly).size).toBe(0)
   })
 })

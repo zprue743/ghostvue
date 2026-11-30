@@ -42,26 +42,23 @@ check whether the second needs to reconcile the shared edit.
 
 ## Issue tracking
 
-GhostVue tracks engineering work in
-[GitHub Issues](https://github.com/zprue743/ghostvue/issues). Linear is
-retired; historical `GHO-n` keys remain valid references in older docs and
-commits.
+Use [GitHub Issues](https://github.com/zprue743/ghostvue/issues) to report
+problems with GhostVue and discuss new public behavior. Maintainers track
+implementation, tooling, and release work separately.
 
-- **New work:** open a GitHub issue. Apply `priority:*` labels for priority.
-  Choose the form that matches the work. Use the
+- **Report a problem:** use the
   [bug report](https://github.com/zprue743/ghostvue/issues/new?template=bug.yml)
-  for incorrect behavior and the
+  for incorrect behavior.
+- **Propose public behavior:** use the
   [feature proposal](https://github.com/zprue743/ghostvue/issues/new?template=feature.yml)
-  for new public behavior. Use the
-  [engineering task](https://github.com/zprue743/ghostvue/issues/new?template=engineering-task.yml)
-  for bounded internal work such as tooling, a docs migration, or a follow-up
-  implementation. The task form records the author's proposed release and
-  dependencies but applies no labels. Triage then sets the board's Target
-  release, ownership, and the readiness labels below, so filing never grants
-  pickup.
-- **Branches:** name the issue, for example `issue-42-fix-tooltip-focus`.
-- **Pull requests:** include `Fixes #<n>` in the body so the issue closes on
-  merge.
+  to describe what consumers need.
+- **Triage:** apply `priority:*` labels and check the release, ownership, and
+  readiness before starting work.
+- **Pull requests for a public issue:** name the branch `issue-<n>-<short-slug>`
+  and include `Fixes #<n>` in the body so the issue closes on merge.
+- **Pull requests tracked privately:** use a descriptive branch name and link
+  the PR from the issue's **Development** sidebar. Keep private issue
+  identifiers and discussion in the private tracker.
 - **Legacy `GHO-n` keys:** locate the GitHub issue whose title begins with
   `GHO-n:` (for example `GHO-17: …`). Open GHO issues were migrated as
   `#306`–`#320`.
@@ -82,10 +79,10 @@ dependencies add `blocked` and record `Blocked by: #123, #456` in the issue.
 Reassess the issue when a blocker closes. Keep its planned release.
 
 The [release-scope policy](https://github.com/zprue743/ghostvue/blob/master/.github/release-scope.json)
-selects one exact board option. In enforcement mode the repository owns
+selects one exact board option for the public issue queue. In enforcement mode the repository owns
 `ready`. It adds the label to triaged Todo issues in the active release
 and withdraws it for open dependencies, holds, assignees, or work already
-underway. All pickup paths, including dependency closure and spec drafting
+underway. Public issue pickup, including dependency closure and spec drafting
 under a human account, must claim before starting:
 
 ```sh
@@ -99,10 +96,17 @@ sets `in-progress` and records the claimant and run URL on the issue. To release
 abandoned or interrupted work, clear `in-progress`, any assignee and the board's
 In Progress status after confirming the worker has stopped.
 
-PRs targeting `master` require an active-release issue. Use GitHub closing links
-or put `Work item #123` on its own line for each partial work item. Include the
-branch's issue if using an `issue-<n>-` branch. Verified Dependabot updates on
-the repository's Dependabot branches follow their own review path.
+For privately tracked work, a maintainer confirms the release and records
+ownership on the private issue and execution board. Release Scope currently
+evaluates public issues. Keep it in report mode while active-release work
+can be tracked in either repository.
+
+PRs targeting `master` require an active-release work item. For a public
+issue, use GitHub closing links or put `Work item #123` on its own line for
+each partial work item. Include the branch's issue if using an `issue-<n>-`
+branch. For a private issue, use the Development link described above.
+Verified Dependabot updates on the repository's Dependabot branches follow
+their own review path.
 
 #### Dependency-gated implementations
 

@@ -138,9 +138,10 @@ export function board(active) {
   )
     throw new Error('Cannot verify active release or Status on execution board')
   const value = '...on ProjectV2ItemFieldSingleSelectValue{name}'
+  // Narrow the inventory before GitHub redacts cards from other repositories.
   const items = pages(
-    `query($after:String){${projectQuery}{items(first:100,after:$after){${pageFields} nodes{type isArchived content{__typename ...on Issue{number repository{nameWithOwner}}} target:fieldValueByName(name:"Target release"){${value}} status:fieldValueByName(name:"Status"){${value}}}}}}}`,
-    {},
+    `query($after:String,$filter:String!){${projectQuery}{items(first:100,after:$after,query:$filter){${pageFields} nodes{type isArchived content{__typename ...on Issue{number repository{nameWithOwner}}} target:fieldValueByName(name:"Target release"){${value}} status:fieldValueByName(name:"Status"){${value}}}}}}}`,
+    { filter: `repo:${repository}` },
     (data) => data.user.projectV2.items,
     true,
   )
