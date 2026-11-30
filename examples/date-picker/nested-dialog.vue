@@ -32,7 +32,7 @@ const today = new CalendarDate(2026, 11, 17)
           <GhostDatePicker v-model="reminder" :today="today">
             <GhostDatePickerInput id="date-picker-nested-date" />
             <GhostDatePickerTrigger />
-            <GhostDatePickerContent class="reminder-dialog__picker" />
+            <GhostDatePickerContent />
           </GhostDatePicker>
         </span>
         <GhostDialogClose class="reminder-dialog__done">
@@ -52,12 +52,5 @@ const today = new CalendarDate(2026, 11, 17)
 
 .reminder-dialog__done {
   justify-self: end;
-}
-</style>
-
-<style>
-/* Leave room above or below the centered dialog’s input for the portaled calendar. */
-.reminder-dialog__picker {
-  max-block-size: calc(50dvh - 2rem);
 }
 </style>
