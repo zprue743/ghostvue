@@ -9,6 +9,7 @@ import {
   useDataTableDetailRowFocus,
 } from './data-table-interaction'
 import { getCellValue } from './data-table-processing'
+import { defaultSortAnnouncementLabel } from './data-table-sort-labels'
 import type {
   DataTableCellContext,
   DataTableColumnDef,
@@ -21,6 +22,8 @@ import type {
   DataTableRowProps,
   DataTableSelectionCheckboxProps,
   DataTableSlotRow,
+  DataTableSortAnnouncementEntry,
+  DataTableSortButtonOptions,
   DataTableSortButtonProps,
   DataTableTableRootProps,
   GhostDataTableSlotProps,
@@ -33,6 +36,24 @@ export interface DataTableSlotBindingOptions<TData> {
   baseId: MaybeRefOrGetter<string>
   ariaLabel?: MaybeRefOrGetter<string | undefined>
   ariaLabelledby?: MaybeRefOrGetter<string | undefined>
+  /** Root `isMultiSortEvent`; read only while `enableMultiSort` is `true`. */
+  isMultiSortEvent?: () =>
+    ((event: MouseEvent | KeyboardEvent) => boolean) | undefined
+  /**
+   * Entries of the last user-made sort change, or `undefined` before one.
+   * The root records them from its `update:sorting` writer, which runs for
+   * actions only, never for a controlled prop update.
+   */
+  sortAnnouncementEntries?: () =>
+    readonly DataTableSortAnnouncementEntry[] | undefined
+}
+
+const defaultIsMultiSortEvent = (event: MouseEvent | KeyboardEvent): boolean =>
+  event.shiftKey
+
+/** Event objects only: a stray argument (or none) keeps the single-column cycle. */
+function isSortEvent(value: unknown): value is MouseEvent | KeyboardEvent {
+  return typeof Event !== 'undefined' && value instanceof Event
 }
 
 /**
@@ -71,16 +92,27 @@ export function useDataTableSlotBindings<TData>(
     return props
   })
 
+  function isMultiSortEvent(event: unknown): boolean {
+    if (!table.enableMultiSort.value || !isSortEvent(event)) return false
+    const predicate = options.isMultiSortEvent?.() ?? defaultIsMultiSortEvent
+    return predicate(event)
+  }
+
   const headers = computed((): DataTableHeader<TData>[] =>
-    columns.value.map((column) => ({
-      id: column.id,
-      column,
-      canSort: table.canSort(column.id),
-      sortDirection: table.getSortDirection(column.id),
-      toggleSort: () => {
-        table.toggleSorting(column.id)
-      },
-    })),
+    columns.value.map((column) => {
+      const sortIndex = table.getSortIndex(column.id)
+      return {
+        id: column.id,
+        column,
+        canSort: table.canSort(column.id),
+        sortDirection: table.getSortDirection(column.id),
+        sortIndex,
+        sortPriority: sortIndex === -1 ? undefined : sortIndex + 1,
+        toggleSort: (event?: MouseEvent | KeyboardEvent) => {
+          table.toggleSorting(column.id, isMultiSortEvent(event))
+        },
+      }
+    }),
   )
 
   /*
@@ -162,7 +194,7 @@ export function useDataTableSlotBindings<TData>(
 
   function getSortButtonProps(
     columnId: string,
-    controlOptions?: DataTableControlLabelOptions,
+    controlOptions?: DataTableSortButtonOptions,
   ): DataTableSortButtonProps {
     return getDataTableSortButtonProps(table, columnId, controlOptions)
   }
@@ -213,6 +245,20 @@ export function useDataTableSlotBindings<TData>(
     table.setPageIndex(pageIndex)
   }
 
+  function getSortIndex(columnId: string): number {
+    return table.getSortIndex(columnId)
+  }
+
+  function clearSorting(): void {
+    table.clearSorting()
+  }
+
+  const sortAnnouncement = computed(() => {
+    if (!table.enableMultiSort.value) return ''
+    const entries = options.sortAnnouncementEntries?.()
+    return entries ? defaultSortAnnouncementLabel(entries) : ''
+  })
+
   return computed(() => ({
     tableRootProps: tableRootProps.value,
     headers: headers.value,
@@ -222,6 +268,9 @@ export function useDataTableSlotBindings<TData>(
     getRowProps,
     getBodyCellContext,
     getSortButtonProps,
+    getSortIndex,
+    clearSorting,
+    sortAnnouncement: sortAnnouncement.value,
     getRowSelectionCheckboxProps,
     getHeaderSelectionCheckboxProps,
     getRowExpandButtonProps,

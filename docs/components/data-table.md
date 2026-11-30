@@ -164,10 +164,56 @@ after Back without letting the pending response apply. It uses
 `window.history` so it needs no router; with Vue Router, swap the small URL
 adapter for `route.query` and `router.push`.
 
+## Sort by several columns {#multi-sort}
+
+<GhostExample id="data-table/multi-sort-invoices" />
+
+Set `enable-multi-sort` on the root to sort by more than one column, for
+example status first and then the largest amount within each status. Every
+sortable column can take part. Array order is priority: `sorting[0]` is the
+primary sort.
+
+- **Add a column.** `Shift`+click, `Shift+Enter`, or `Shift+Space` on a sort
+  button adds that column at the lowest priority. Repeat it to flip the column
+  from ascending to descending in place, then again to remove it. The other
+  columns keep their direction and rank.
+- **Plain activation.** Without `Shift`, the primary column advances
+  ascending to descending on its own, and from descending clears every sort. A
+  secondary or unsorted column starts a new sort on its own, ascending.
+- **Without a modifier key.** Touch screens have no `Shift`, and screen
+  readers in browse mode send a plain click. Pass
+  `:is-multi-sort-event="() => true"` so every activation adds or cycles a
+  column, and render a visible **Clear sorting** button that calls
+  `clearSorting()` from the default slot or template ref, as the example
+  does. `isMultiSortEvent` receives the click or key event, so it can test
+  another modifier instead.
+- **Cap.** `max-multi-sort-col-count` limits the sorted columns. At the cap a
+  new column is ignored, while sorted columns still cycle or leave.
+- **Server data.** With `manualSorting`, each change emits one `stateChange`
+  whose `query.sorting` lists the column ids and directions in priority order.
+  In a URL, encode them as `?sort=status:asc,amount:desc`.
+
+Only the primary header carries `aria-sort`, because `aria-sort` cannot express
+rank. While more than one column is sorted, each sorted button gets a
+description such as "Sorted descending, priority 2 of 2", and a decorative
+rank badge. After each sort change a user makes, a polite live region reads
+the new order, such as "Sorted by Status ascending (1), then Amount descending
+(2).". Mounting, SSR, and a controlled `sorting` update stay silent. Both
+renderers take `sortDescriptionLabel` and `sortAnnouncementLabel` to localize
+the text. A manual composition gets `sortAnnouncement`, `getSortIndex`, and
+`clearSorting` from the default slot, `sortIndex` and `sortPriority` on each
+header, and passes its description id to
+`getSortButtonProps(columnId, { describedById })`. Render the description and
+live region outside the `<table>`.
+
+Without `enable-multi-sort`, sorting behaves exactly as before: one column,
+and `Shift` makes no difference.
+
 ## Behavior
 
-- **Sorting.** One column at a time. Each sort button cycles none, ascending,
-  descending. `aria-sort` sits on the sorted `<th>` only.
+- **Sorting.** One column at a time unless the root sets `enableMultiSort`
+  ([Sort by several columns](#multi-sort)). Each sort button cycles none,
+  ascending, descending. `aria-sort` sits on the primary sorted `<th>` only.
 - **Filtering.** The global filter is a case-insensitive substring match across
   every column with an accessor (OR). Column filters combine with AND. `''`,
   `null`, and `undefined` clear a filter. Debouncing is yours.
@@ -187,11 +233,13 @@ adapter for `route.query` and `router.push`.
 The table is a native `<table>`, not a `grid`. `Tab` moves between the
 focusable controls; there is no arrow-key cell navigation.
 
-| Key               | Control            | Behavior                     |
-| ----------------- | ------------------ | ---------------------------- |
-| `Enter` / `Space` | Sort button        | Cycles the column sort.      |
-| `Space`           | Selection checkbox | Toggles the row or all rows. |
-| `Enter` / `Space` | Expand button      | Opens or closes the detail.  |
+| Key                           | Control            | Behavior                                                    |
+| ----------------------------- | ------------------ | ----------------------------------------------------------- |
+| `Enter` / `Space`             | Sort button        | Cycles the column sort.                                     |
+| `Shift+Enter` / `Shift+Space` | Sort button        | With `enableMultiSort`, adds, flips, or removes the column. |
+| `Escape`                      | Sort button        | Does nothing. It never clears the sort.                     |
+| `Space`                       | Selection checkbox | Toggles the row or all rows.                                |
+| `Enter` / `Space`             | Expand button      | Opens or closes the detail.                                 |
 
 - Labels and ARIA state land on the focusable control (the checkbox input or
   the button), not on a wrapper. Icon-only header cells get a column name.
@@ -275,7 +323,11 @@ composition and syncs the query to the URL.
 The headless parts paint nothing. Style with the `GhostTable` `data-part`
 hooks plus these attributes:
 
-- `data-sort="asc" | "desc"` on the sorted header cell.
+- `data-sort="asc" | "desc"` on every sorted header cell, and
+  `data-sort-priority="1"`, `"2"`, and so on with `enableMultiSort`.
+- `data-part="sort-priority"` on the decorative rank badge inside a sort
+  button, and `data-part="sort-descriptions"` and `data-part="sort-status"` on
+  the visually hidden description and live-region nodes after the table.
 - `data-selected="true"` and `data-expanded="true"` on data rows.
 - `data-detail-row="true"` on detail rows, which keep `data-part="row"`.
 - `data-ghost-data-table` on the table root.
@@ -295,35 +347,38 @@ signals progress while body text and enabled controls remain at full contrast.
 
 <!-- Source: packages/vue/manifests/ghost-data-table.manifest.json. Run pnpm docs:api:write after it changes. -->
 
-| Prop                    | Type                                   | Default  | Description                                                                    |
-| ----------------------- | -------------------------------------- | -------- | ------------------------------------------------------------------------------ |
-| `allowMultipleExpanded` | `boolean`                              | `true`   | When `false`, expanding one row collapses the others.                          |
-| `ariaLabel`             | `string`                               | —        | Accessible name for the table, applied through `tableRootProps`.               |
-| `ariaLabelledby`        | `string`                               | —        | Id of a visible label for the table, applied through `tableRootProps`.         |
-| `columnFilters`         | `DataTableColumnFilter[]`              | —        | Declared prop `columnFilters`.                                                 |
-| `columns`               | `readonly DataTableColumnDef<TData>[]` | Required | Consumer-owned column definitions. Not mutated.                                |
-| `data`                  | `readonly TData[]`                     | Required | Consumer-owned rows, read by reference only (never cloned or mutated).         |
-| `defaultColumnFilters`  | `DataTableColumnFilter[]`              | —        | Declared prop `defaultColumnFilters`.                                          |
-| `defaultExpandedRowIds` | `DataTableRowId[]`                     | —        | Declared prop `defaultExpandedRowIds`.                                         |
-| `defaultGlobalFilter`   | `unknown`                              | —        | Declared prop `defaultGlobalFilter`.                                           |
-| `defaultPagination`     | `DataTablePaginationState`             | —        | Declared prop `defaultPagination`.                                             |
-| `defaultSelectedRowIds` | `DataTableRowId[]`                     | —        | Declared prop `defaultSelectedRowIds`.                                         |
-| `defaultSorting`        | `DataTableColumnSort[]`                | —        | Declared prop `defaultSorting`.                                                |
-| `disabled`              | `boolean`                              | `false`  | Makes sort, selection, and expansion inert and disables their controls.        |
-| `enableRowExpansion`    | `boolean`                              | `false`  | Turns on detail rows.                                                          |
-| `enableRowSelection`    | `boolean`                              | `false`  | Turns on selection.                                                            |
-| `expandedRowIds`        | `DataTableRowId[]`                     | —        | Declared prop `expandedRowIds`.                                                |
-| `getRowId`              | `DataTableGetRowId<TData>`             | Required | Required in every build; there is no index fallback.                           |
-| `globalFilter`          | `unknown`                              | —        | Declared prop `globalFilter`.                                                  |
-| `loading`               | `boolean`                              | `false`  | Sets `aria-busy="true"` through `tableRootProps`.                              |
-| `manualFiltering`       | `boolean`                              | `false`  | The server filters; filter changes reset to page 1.                            |
-| `manualPagination`      | `boolean`                              | `false`  | When `true`, `data` is one server page and `rowCount` is required.             |
-| `manualSorting`         | `boolean`                              | `false`  | The server sorts; the root does not reorder `data`.                            |
-| `pageCount`             | `number`                               | —        | Optional page-count override.                                                  |
-| `pagination`            | `DataTablePaginationState`             | —        | Declared prop `pagination`.                                                    |
-| `rowCount`              | `number`                               | —        | Total rows matching the query on the server. Required with `manualPagination`. |
-| `selectedRowIds`        | `DataTableRowId[]`                     | —        | Declared prop `selectedRowIds`.                                                |
-| `sorting`               | `DataTableColumnSort[]`                | —        | Declared prop `sorting`.                                                       |
+| Prop                    | Type                                                | Default  | Description                                                                                                                                                                                                                       |
+| ----------------------- | --------------------------------------------------- | -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `allowMultipleExpanded` | `boolean`                                           | `true`   | When `false`, expanding one row collapses the others.                                                                                                                                                                             |
+| `ariaLabel`             | `string`                                            | —        | Accessible name for the table, applied through `tableRootProps`.                                                                                                                                                                  |
+| `ariaLabelledby`        | `string`                                            | —        | Id of a visible label for the table, applied through `tableRootProps`.                                                                                                                                                            |
+| `columnFilters`         | `DataTableColumnFilter[]`                           | —        | Declared prop `columnFilters`.                                                                                                                                                                                                    |
+| `columns`               | `readonly DataTableColumnDef<TData>[]`              | Required | Consumer-owned column definitions. Not mutated.                                                                                                                                                                                   |
+| `data`                  | `readonly TData[]`                                  | Required | Consumer-owned rows, read by reference only (never cloned or mutated).                                                                                                                                                            |
+| `defaultColumnFilters`  | `DataTableColumnFilter[]`                           | —        | Declared prop `defaultColumnFilters`.                                                                                                                                                                                             |
+| `defaultExpandedRowIds` | `DataTableRowId[]`                                  | —        | Declared prop `defaultExpandedRowIds`.                                                                                                                                                                                            |
+| `defaultGlobalFilter`   | `unknown`                                           | —        | Declared prop `defaultGlobalFilter`.                                                                                                                                                                                              |
+| `defaultPagination`     | `DataTablePaginationState`                          | —        | Declared prop `defaultPagination`.                                                                                                                                                                                                |
+| `defaultSelectedRowIds` | `DataTableRowId[]`                                  | —        | Declared prop `defaultSelectedRowIds`.                                                                                                                                                                                            |
+| `defaultSorting`        | `DataTableColumnSort[]`                             | —        | Declared prop `defaultSorting`.                                                                                                                                                                                                   |
+| `disabled`              | `boolean`                                           | `false`  | Makes sort, selection, and expansion inert and disables their controls.                                                                                                                                                           |
+| `enableMultiSort`       | `boolean`                                           | `false`  | Opts into multi-column sorting.                                                                                                                                                                                                   |
+| `enableRowExpansion`    | `boolean`                                           | `false`  | Turns on detail rows.                                                                                                                                                                                                             |
+| `enableRowSelection`    | `boolean`                                           | `false`  | Turns on selection.                                                                                                                                                                                                               |
+| `expandedRowIds`        | `DataTableRowId[]`                                  | —        | Declared prop `expandedRowIds`.                                                                                                                                                                                                   |
+| `getRowId`              | `DataTableGetRowId<TData>`                          | Required | Required in every build; there is no index fallback.                                                                                                                                                                              |
+| `globalFilter`          | `unknown`                                           | —        | Declared prop `globalFilter`.                                                                                                                                                                                                     |
+| `isMultiSortEvent`      | `((event: KeyboardEvent \| MouseEvent) => boolean)` | —        | Whether a sort button activation adds to the sort instead of replacing it. Ignored unless `enableMultiSort` is `true`. Pass `() => true` for modifier-free multi-sort, paired with a visible control that calls `clearSorting()`. |
+| `loading`               | `boolean`                                           | `false`  | Sets `aria-busy="true"` through `tableRootProps`.                                                                                                                                                                                 |
+| `manualFiltering`       | `boolean`                                           | `false`  | The server filters; filter changes reset to page 1.                                                                                                                                                                               |
+| `manualPagination`      | `boolean`                                           | `false`  | When `true`, `data` is one server page and `rowCount` is required.                                                                                                                                                                |
+| `manualSorting`         | `boolean`                                           | `false`  | The server sorts; the root does not reorder `data`.                                                                                                                                                                               |
+| `maxMultiSortColCount`  | `number`                                            | —        | Optional cap on sorted columns with `enableMultiSort` (normalized to an integer of at least 1).                                                                                                                                   |
+| `pageCount`             | `number`                                            | —        | Optional page-count override.                                                                                                                                                                                                     |
+| `pagination`            | `DataTablePaginationState`                          | —        | Declared prop `pagination`.                                                                                                                                                                                                       |
+| `rowCount`              | `number`                                            | —        | Total rows matching the query on the server. Required with `manualPagination`.                                                                                                                                                    |
+| `selectedRowIds`        | `DataTableRowId[]`                                  | —        | Declared prop `selectedRowIds`.                                                                                                                                                                                                   |
+| `sorting`               | `DataTableColumnSort[]`                             | —        | Declared prop `sorting`.                                                                                                                                                                                                          |
 
 | Event         | Payload                       | Description               |
 | ------------- | ----------------------------- | ------------------------- |
@@ -342,7 +397,8 @@ server tables.
 
 The template ref exposes row, selection, expansion, sorting, filter, and
 pagination actions, including `toggleAllRowsSelected`, `toggleRowSelected`,
-`toggleRowExpanded`, `resetRowSelection`, `setGlobalFilter`, and `retry()`.
+`toggleRowExpanded`, `resetRowSelection`, `toggleSorting(columnId, multi?)`,
+`clearSorting`, `setGlobalFilter`, and `retry()`.
 
 ### Other exports
 
@@ -360,6 +416,7 @@ Prop, slot, and event details for each component are in the
 
 ## Not in phase one
 
-Multi-column sort, virtualization, frozen columns, column resize and reorder,
-grouping, and server-wide "select all matching" are out of scope. See the
+Virtualization, frozen columns, column resize and reorder, grouping, and
+server-wide "select all matching" are out of scope. A per-column multi-sort
+opt-out is deferred. See the
 [specification's non-goals](/specs/data-table#non-goals).

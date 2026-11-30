@@ -26,6 +26,22 @@
       "required": false,
       "description": "Accessible name for the horizontal scroll region. When omitted and a\n{@link GhostTableCaption } is rendered, the scroll region uses `aria-labelledby`\non the caption id.",
       "deprecated": false
+    },
+    {
+      "name": "sortAnnouncementLabel",
+      "type": "((entries: readonly DataTableSortAnnouncementEntry[]) => string)",
+      "default": "defaultSortAnnouncementLabel",
+      "required": false,
+      "description": "Localized polite announcement after a user changes the sort, while the\nparent has `enableMultiSort`. Receives the new sort in priority order.",
+      "deprecated": false
+    },
+    {
+      "name": "sortDescriptionLabel",
+      "type": "((context: DataTableSortDescriptionContext) => string)",
+      "default": "defaultSortDescriptionLabel",
+      "required": false,
+      "description": "Localized rank description for each sort button while more than one\ncolumn is sorted (`aria-describedby`, rendered outside the table).",
+      "deprecated": false
     }
   ],
   "models": [],

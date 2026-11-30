@@ -6,6 +6,8 @@ import type {
   DataTableRowProps,
   DataTableSlotRow,
   DataTableSortButtonProps,
+  DataTableSortDescriptionContext,
+  DataTableSortDirection,
   DataTableTableRootProps,
   GhostDataTableSlotProps,
 } from './ghost-data-table'
@@ -17,6 +19,12 @@ import type {
  * apart. Internal: not exported from the package entry.
  */
 
+/** A multi-sort rank description, rendered outside the `<table>`. */
+export interface DataTableRenderedSortDescription {
+  id: string
+  text: string
+}
+
 export interface DataTableRenderedHeader {
   id: string
   /** Never empty: falls back to the column id, so no `<th>` is blank. */
@@ -24,7 +32,23 @@ export interface DataTableRenderedHeader {
   canSort: boolean
   headerCellProps: DataTableHeaderCellProps
   sortButtonProps: DataTableSortButtonProps
-  toggleSort: () => void
+  /**
+   * Decorative rank badge text while more than one column is sorted with
+   * `enableMultiSort`. Render it `aria-hidden` so it never joins the name.
+   */
+  sortPriorityBadge: string | undefined
+  /** Description the sort button points at, under the same condition. */
+  sortDescription: DataTableRenderedSortDescription | undefined
+  toggleSort: (event?: MouseEvent | KeyboardEvent) => void
+}
+
+/** Multi-sort description inputs for {@link renderDataTable}. */
+export interface DataTableRenderSortOptions {
+  /** SSR-stable id prefix of the renderer (`useId`-based). */
+  baseId: string
+  /** Active sort entries in the root, so ranks read "2 of 3". */
+  total: number
+  describe: (context: DataTableSortDescriptionContext) => string
 }
 
 export interface DataTableRenderedCell {
@@ -67,26 +91,73 @@ function headerLabel(header: string | undefined, id: string): string {
 }
 
 /**
+ * Description for one sorted header, only while more than one column is
+ * sorted: with a single sort, `aria-sort` on the `<th>` already says it all,
+ * so single-column output matches phase one exactly.
+ */
+function sortDescription(
+  sort: DataTableRenderSortOptions | undefined,
+  columnId: string,
+  label: string,
+  direction: DataTableSortDirection,
+  priority: number | undefined,
+): DataTableRenderedSortDescription | undefined {
+  if (!sort || sort.total < 2 || direction === false || !priority) {
+    return undefined
+  }
+  return {
+    // encodeURIComponent keeps the IDREF free of spaces.
+    id: `${sort.baseId}-sort-${encodeURIComponent(columnId)}`,
+    text: sort.describe({
+      columnId,
+      label,
+      direction,
+      priority,
+      total: sort.total,
+    }),
+  }
+}
+
+/**
  * Maps root bindings onto rendered headers and rows. `ids` picks and orders
  * columns (every root column when omitted). `extendRow` adds renderer-specific
  * fields to each body row while the row's typed bindings are still in scope.
+ * `sort` turns on multi-sort descriptions and rank badges.
  */
 export function renderDataTable<TData, TRowExtra>(
   bindings: GhostDataTableSlotProps<TData>,
   ids: readonly string[] | undefined,
   extendRow: (row: DataTableSlotRow<TData>) => TRowExtra,
+  sort?: DataTableRenderSortOptions,
 ): DataTableRenderedTable<TRowExtra> {
   return {
     tableRootProps: bindings.tableRootProps,
     headers: pick(bindings.headers, (header) => header.id, ids).map(
-      (header) => ({
-        id: header.id,
-        label: headerLabel(header.column.header, header.id),
-        canSort: header.canSort,
-        headerCellProps: bindings.getHeaderCellProps(header.id),
-        sortButtonProps: bindings.getSortButtonProps(header.id),
-        toggleSort: header.toggleSort,
-      }),
+      (header) => {
+        const label = headerLabel(header.column.header, header.id)
+        const description = sortDescription(
+          sort,
+          header.id,
+          label,
+          header.sortDirection,
+          header.sortPriority,
+        )
+        return {
+          id: header.id,
+          label,
+          canSort: header.canSort,
+          headerCellProps: bindings.getHeaderCellProps(header.id),
+          sortButtonProps: bindings.getSortButtonProps(
+            header.id,
+            description ? { describedById: description.id } : undefined,
+          ),
+          sortPriorityBadge: description
+            ? String(header.sortPriority)
+            : undefined,
+          sortDescription: description,
+          toggleSort: header.toggleSort,
+        }
+      },
     ),
     rows: bindings.rows.map((row) => ({
       ...extendRow(row),
@@ -141,3 +212,34 @@ export const DataTableCellContent: FunctionalComponent<{
   render: () => VNodeChild
 }> = (cellProps) => cellProps.render()
 DataTableCellContent.props = ['render']
+
+/**
+ * Sort button activation for the default renderers (spec "`Shift+Space`
+ * activation and focus stability"). A native button clicks on `Enter`
+ * keydown but on `Space` keyup, so a user who lets go of `Shift` just before
+ * `Space` gets a click without `shiftKey`. The renderers remember the
+ * activating keydown and test that event instead, then forget it on the
+ * click or when the button loses focus. Pointer clicks test the click itself.
+ */
+export function createDataTableSortActivation(): {
+  keydown: (columnId: string, event: KeyboardEvent) => void
+  click: (header: DataTableRenderedHeader, event: MouseEvent) => void
+  blur: (columnId: string) => void
+} {
+  const pending = new Map<string, KeyboardEvent>()
+  return {
+    keydown(columnId, event) {
+      if (event.key === 'Enter' || event.key === ' ') {
+        pending.set(columnId, event)
+      }
+    },
+    click(header, event) {
+      const keyboardEvent = pending.get(header.id)
+      pending.delete(header.id)
+      header.toggleSort(keyboardEvent ?? event)
+    },
+    blur(columnId) {
+      pending.delete(columnId)
+    },
+  }
+}

@@ -23,6 +23,10 @@ const root = useTemplateRef<GhostDataTableThemedExposed<Invoice>>('root')
 function firstPage() {
   root.value?.setPageIndex(1)
 }
+function resetSort() {
+  root.value?.toggleSorting('footer', true)
+  root.value?.clearSorting()
+}
 </script>
 
 <template>
@@ -31,6 +35,9 @@ function firstPage() {
     :data="data"
     :columns="columns"
     :get-row-id="(row) => row.id"
+    enable-multi-sort
+    :max-multi-sort-col-count="2"
+    :is-multi-sort-event="() => true"
   >
     <template #default="{ headers }">
       {{ headers[0]?.column.accessorFn?.(invoice, 0) }}
@@ -50,7 +57,12 @@ function firstPage() {
         </template>
         <template #detail="{ row }">{{ row.id.toUpperCase() }}</template>
       </GhostDataTablePreset>
-      <GhostDataTablePreset :columns="columns" :layout-slots="['footer']">
+      <GhostDataTablePreset
+        :columns="columns"
+        :layout-slots="['footer']"
+        :sort-description-label="(context) => context.label"
+        :sort-announcement-label="(entries) => String(entries.length)"
+      >
         <template #footer="footer">
           <button type="button" @click="footer.setPageIndex(1)">
             {{ footer.pageCount }}
@@ -62,4 +74,5 @@ function firstPage() {
     </template>
   </GhostDataTable>
   <button type="button" @click="firstPage">First page</button>
+  <button type="button" @click="resetSort">Clear sorting</button>
 </template>

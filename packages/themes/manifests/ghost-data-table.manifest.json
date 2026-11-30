@@ -59,6 +59,7 @@
     "requiredAriaAttributes": []
   },
   "examples": [
-    "data-table/themed-invoices"
+    "data-table/themed-invoices",
+    "data-table/multi-sort-invoices"
   ]
 }

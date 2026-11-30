@@ -86,12 +86,6 @@ function coreRows(data: Invoice[]): DataTableRow<Invoice>[] {
   return data.map((row, rowIndex) => ({ row, rowId: row.id, rowIndex }))
 }
 
-function column(id: string): DataTableColumnDef<Invoice> {
-  const found = columnsById.get(id)
-  if (!found) throw new Error(`unknown column ${id}`)
-  return found
-}
-
 /** The rendered page must stay O(pageSize); a bench that drifted into
  * rendering everything would measure the wrong thing. */
 function expectPage(rows: readonly unknown[]): void {
@@ -106,15 +100,40 @@ describe.each(SIZES)('stages: %i rows', (count) => {
   const rows = coreRows(invoices(count))
 
   bench('sort by string (locale collator)', () => {
-    sortRows(rows, { id: 'customer', desc: false }, column('customer'))
+    sortRows(rows, [{ id: 'customer', desc: false }], columnsById)
   })
 
   bench('sort by number', () => {
-    sortRows(rows, { id: 'amount', desc: true }, column('amount'))
+    sortRows(rows, [{ id: 'amount', desc: true }], columnsById)
   })
 
   bench('sort by date', () => {
-    sortRows(rows, { id: 'issuedAt', desc: false }, column('issuedAt'))
+    sortRows(rows, [{ id: 'issuedAt', desc: false }], columnsById)
+  })
+
+  // Multi-column sort decorates each row once per active column (spec
+  // "Local multi-column pipeline"); compare against the single-column cases.
+  bench('sort by two columns (number, then string)', () => {
+    sortRows(
+      rows,
+      [
+        { id: 'amount', desc: true },
+        { id: 'customer', desc: false },
+      ],
+      columnsById,
+    )
+  })
+
+  bench('sort by three columns (date, number, string)', () => {
+    sortRows(
+      rows,
+      [
+        { id: 'issuedAt', desc: false },
+        { id: 'amount', desc: true },
+        { id: 'customer', desc: false },
+      ],
+      columnsById,
+    )
   })
 
   bench('global text filter (OR across columns)', () => {

@@ -30,10 +30,15 @@ import GhostTableRow from './GhostTableRow.vue'
 import GhostVisuallyHidden from './GhostVisuallyHidden.vue'
 import {
   DataTableCellContent as CellContent,
+  createDataTableSortActivation,
   renderDataTable,
   renderDataTableCell,
   type DataTableRenderedCell,
 } from './data-table-render'
+import {
+  defaultSortAnnouncementLabel,
+  defaultSortDescriptionLabel,
+} from './data-table-sort-labels'
 import type {
   DataTableColumnDef,
   DataTableDetailRowProps,
@@ -56,6 +61,7 @@ import {
   ghostDataTableContextKey,
   type DataTableTableColumnRef,
 } from './ghost-data-table-table'
+import { useGhostId } from './use-ghost-id'
 
 /*
  * Batteries-included default child of GhostDataTable (spec example (a′)).
@@ -73,6 +79,10 @@ import {
  *   toolbar, so it stays its own Tab stop. It commits through the root's
  *   `setGlobalFilter`, so server filtering resets to page 1 and emits one
  *   `stateChange`. Debouncing stays consumer-owned via `#search`.
+ *
+ * - With `enableMultiSort` on the root, rank descriptions and the polite
+ *   sort live region render after the table (never in a `<th>`, where text
+ *   would join the header name), and each rank badge is `aria-hidden`.
  *
  * `disabled` and `loading` come from the parent root: the root disables the
  * sort, selection, and expand controls and sets `aria-busy`; the preset also
@@ -98,6 +108,8 @@ const props = withDefaults(
     rowSelectionLabel: (rowId: DataTableRowId) => `Select row ${String(rowId)}`,
     rowExpansionLabel: (rowId: DataTableRowId) =>
       `Show details for ${String(rowId)}`,
+    sortDescriptionLabel: defaultSortDescriptionLabel,
+    sortAnnouncementLabel: defaultSortAnnouncementLabel,
   },
 )
 
@@ -125,12 +137,22 @@ interface PresetRowExtra {
   detailSlotProps: { row: unknown; rowId: DataTableRowId; rowIndex: number }
 }
 
+// useId-based, so description ids match across SSR and hydration.
+const baseId = useGhostId('ghost-data-table-preset')
+
 function renderPreset<TData>(
   bindings: GhostDataTableSlotProps<TData>,
   ids: readonly string[] | undefined,
 ) {
   const selection = table.rowSelectionEnabled()
   const expansion = table.rowExpansionEnabled()
+  const sort = table.enableMultiSort()
+    ? {
+        baseId: baseId.value,
+        total: table.sortCount(),
+        describe: props.sortDescriptionLabel,
+      }
+    : undefined
   const base = renderDataTable(
     bindings,
     ids,
@@ -156,6 +178,7 @@ function renderPreset<TData>(
         rowIndex: row.rowIndex,
       },
     }),
+    sort,
   )
   return {
     ...base,
@@ -179,6 +202,19 @@ const rendered = computed(() => {
   const ids = props.columns?.map((column) => column.id)
   return table.withBindings((bindings) => renderPreset(bindings, ids))
 })
+
+const sortDescriptions = computed(() =>
+  rendered.value.headers.flatMap((header) =>
+    header.sortDescription ? [header.sortDescription] : [],
+  ),
+)
+
+const sortAnnouncement = computed(() => {
+  const entries = table.sortAnnouncementEntries()
+  return entries ? props.sortAnnouncementLabel(entries) : ''
+})
+
+const sortActivation = createDataTableSortActivation()
 
 // Consumer attributes override the root's, as fallthrough would. The root
 // props carry no `class` or `style`, so a spread merges nothing away.
@@ -350,9 +386,17 @@ function renderDetail(row: PresetRowExtra): VNodeChild {
             v-if="header.canSort"
             data-part="sort-button"
             v-bind="header.sortButtonProps"
-            @click="header.toggleSort"
+            @click="sortActivation.click(header, $event)"
+            @keydown="sortActivation.keydown(header.id, $event)"
+            @blur="sortActivation.blur(header.id)"
           >
-            {{ header.label }}
+            {{ header.label
+            }}<span
+              v-if="header.sortPriorityBadge"
+              aria-hidden="true"
+              data-part="sort-priority"
+              >{{ header.sortPriorityBadge }}</span
+            >
           </button>
           <template v-else>{{ header.label }}</template>
         </GhostTableHeaderCell>
@@ -396,6 +440,22 @@ function renderDetail(row: PresetRowExtra): VNodeChild {
       </template>
     </GhostTableBody>
   </GhostTable>
+  <template v-if="table.enableMultiSort()">
+    <GhostVisuallyHidden data-part="sort-descriptions">
+      <span
+        v-for="description in sortDescriptions"
+        :id="description.id"
+        :key="description.id"
+        >{{ description.text }}</span
+      >
+    </GhostVisuallyHidden>
+    <GhostVisuallyHidden
+      data-part="sort-status"
+      aria-live="polite"
+      aria-atomic="true"
+      >{{ sortAnnouncement }}</GhostVisuallyHidden
+    >
+  </template>
   <div
     v-if="hasLayoutSlot('footer')"
     class="ghost-data-table-footer"

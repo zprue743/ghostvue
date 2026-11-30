@@ -8,6 +8,7 @@ import type {
   DataTableInteractionState,
   DataTableRowId,
   DataTableSelectionCheckboxProps,
+  DataTableSortButtonOptions,
   DataTableSortButtonProps,
   UseGhostDataTableReturn,
 } from './ghost-data-table'
@@ -32,10 +33,16 @@ function withLabel<T extends object>(
 }
 
 /**
- * Attributes for a column header cell (`<th>`): `scope="col"`, plus
- * `aria-sort` and the `data-sort` styling hook on the sorted column only.
- * Phase one sorts one column at a time, so every other header omits
- * `aria-sort` rather than announcing `none`.
+ * Attributes for a column header cell (`<th>`): `scope="col"`, plus the
+ * `data-sort` styling hook on every sorted column and `aria-sort` on the
+ * primary sorted column only. Unsorted headers omit `aria-sort` rather than
+ * announcing `none`.
+ *
+ * With `enableMultiSort`, sorted headers also carry `data-sort-priority`.
+ * Secondary columns omit `aria-sort` on purpose (WAI-ARIA 1.2): it has no way
+ * to express rank, several sorted headers announce as equal, and `other`
+ * means a custom algorithm. Their rank and direction go on the sort button's
+ * description instead ({@link getDataTableSortButtonProps}).
  */
 export function getDataTableHeaderCellProps(
   table: DataTableInteractionState,
@@ -43,11 +50,16 @@ export function getDataTableHeaderCellProps(
 ): DataTableHeaderCellProps {
   const direction = table.getSortDirection(columnId)
   if (direction === false) return { scope: 'col' }
-  return {
-    scope: 'col',
-    'aria-sort': direction === 'asc' ? 'ascending' : 'descending',
-    'data-sort': direction,
+  const index = table.getSortIndex(columnId)
+  const props: DataTableHeaderCellProps = { scope: 'col' }
+  if (index === 0) {
+    props['aria-sort'] = direction === 'asc' ? 'ascending' : 'descending'
   }
+  props['data-sort'] = direction
+  if (table.enableMultiSort.value) {
+    props['data-sort-priority'] = String(index + 1)
+  }
+  return props
 }
 
 /**
@@ -56,13 +68,20 @@ export function getDataTableHeaderCellProps(
  * text is the name. The button never carries `aria-sort`: the sort state
  * belongs to its `<th>` ({@link getDataTableHeaderCellProps}). Disabled while
  * the table is disabled or the column cannot sort.
+ *
+ * `options.describedById` becomes `aria-describedby`, the place for a
+ * multi-sort rank and direction ("Sorted descending, priority 2 of 2"). Keep
+ * rank digits out of the name, and render the description outside the
+ * `<table>` so header and cell names stay clean.
  */
 export function getDataTableSortButtonProps(
   table: DataTableInteractionState,
   columnId: string,
-  options?: DataTableControlLabelOptions,
+  options?: DataTableSortButtonOptions,
 ): DataTableSortButtonProps {
   const props: DataTableSortButtonProps = { type: 'button' }
+  const describedBy = options?.describedById?.trim()
+  if (describedBy) props['aria-describedby'] = describedBy
   if (table.disabled.value || !table.canSort(columnId)) props.disabled = true
   return withLabel(props, options)
 }
