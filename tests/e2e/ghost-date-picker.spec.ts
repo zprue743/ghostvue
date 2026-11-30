@@ -374,7 +374,10 @@ test.describe('GhostDatePicker', { tag }, () => {
     test(`inside a centered dialog, the calendar fits at ${String(width)}px`, async ({
       page,
     }) => {
-      await page.setViewportSize({ width, height: 900 })
+      // At 480px neither side of the centered trigger has room for a full
+      // month, so the calendar must cap its height and scroll internally.
+      // Keep the viewport short enough that this holds as control sizes change.
+      await page.setViewportSize({ width, height: 480 })
       await page.goto(
         `${playground.url}/examples.html?id=date-picker/nested-dialog`,
       )
