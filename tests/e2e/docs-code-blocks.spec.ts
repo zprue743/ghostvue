@@ -1,5 +1,5 @@
 import AxeBuilder from '@axe-core/playwright'
-import { expect, test } from '@playwright/test'
+import { expect, test, type Page } from '@playwright/test'
 
 import { exampleSourceBlock, openExampleSource } from './docs-example-source'
 import { startStaticServer } from './static-server'
@@ -28,6 +28,105 @@ function contrastRatio(
   const lighter = Math.max(first, second)
   const darker = Math.min(first, second)
   return (lighter + 0.05) / (darker + 0.05)
+}
+
+const FLAGSHIP_THEMES = ['default', 'calm', 'vibrant', 'mono'] as const
+
+/** OKLab chroma and hue angle (degrees) of an 8-bit sRGB colour. */
+function oklabChromaHue(rgb: readonly [number, number, number]): {
+  chroma: number
+  hue: number
+} {
+  const [red, green, blue] = rgb.map((channel) => {
+    const srgb = channel / 255
+    return srgb <= 0.04045 ? srgb / 12.92 : ((srgb + 0.055) / 1.055) ** 2.4
+  })
+  const l = Math.cbrt(
+    0.4122214708 * red + 0.5363325363 * green + 0.0514459929 * blue,
+  )
+  const m = Math.cbrt(
+    0.2119034982 * red + 0.6806995451 * green + 0.1073969566 * blue,
+  )
+  const s = Math.cbrt(
+    0.0883024619 * red + 0.2817188376 * green + 0.6299787005 * blue,
+  )
+  const a = 1.9779984951 * l - 2.428592205 * m + 0.4505937099 * s
+  const b = 0.0259040371 * l + 0.7827717662 * m - 0.808675766 * s
+  return {
+    chroma: Math.hypot(a, b),
+    hue: ((Math.atan2(b, a) * 180) / Math.PI + 360) % 360,
+  }
+}
+
+function hueDistance(left: number, right: number): number {
+  const distance = Math.abs(left - right) % 360
+  return distance > 180 ? 360 - distance : distance
+}
+
+interface Box {
+  left: number
+  top: number
+  right: number
+  bottom: number
+}
+
+function boxesIntersect(first: Box, second: Box): boolean {
+  return (
+    first.left < second.right &&
+    second.left < first.right &&
+    first.top < second.bottom &&
+    second.top < first.bottom
+  )
+}
+
+const STANDALONE_FENCE =
+  '.vp-doc div[class*="language-"]:not(.ghost-example__source div)'
+
+/**
+ * Viewport boxes of each visible standalone fence's first code line (the text
+ * itself, not the full-width line box) and of its language label and copy
+ * control.
+ */
+async function fenceChromeBoxes(page: Page): Promise<
+  {
+    label: string
+    firstLine: Box
+    lang: Box | null
+    copy: Box | null
+    scrollable: boolean
+  }[]
+> {
+  return page.evaluate((selector) => {
+    const toBox = (rect: DOMRect) => ({
+      left: rect.left,
+      top: rect.top,
+      right: rect.right,
+      bottom: rect.bottom,
+    })
+    const visibleBox = (element: Element | null) => {
+      if (!element) return null
+      const rect = element.getBoundingClientRect()
+      return rect.width > 0 && rect.height > 0 ? toBox(rect) : null
+    }
+    return [...document.querySelectorAll(selector)].flatMap((fence) => {
+      const pre = fence.querySelector(':scope > pre')
+      const line =
+        pre?.querySelector('code .line') ?? pre?.querySelector('code')
+      if (!pre || !line || fence.getClientRects().length === 0) return []
+      const range = document.createRange()
+      range.selectNodeContents(line)
+      const lang = fence.querySelector(':scope > span.lang')
+      return [
+        {
+          label: lang?.textContent.trim() ?? '',
+          firstLine: toBox(range.getBoundingClientRect()),
+          lang: lang?.textContent.trim() ? visibleBox(lang) : null,
+          copy: visibleBox(fence.querySelector(':scope > button.copy')),
+          scrollable: pre.scrollWidth > pre.clientWidth,
+        },
+      ]
+    })
+  }, STANDALONE_FENCE)
 }
 
 test.describe('docs code blocks', () => {
@@ -374,6 +473,246 @@ test.describe('docs code blocks', () => {
       expect(metrics[1].width).toBe('28px')
       expect(metrics[1].height).toBe('28px')
       expect(metrics[1].radius).toBe('6px')
+    } finally {
+      await docs.close()
+    }
+  })
+
+  for (const mode of ['light', 'dark'] as const) {
+    test(`${mode} fences and inline code keep the surface hue in every flagship theme`, async ({
+      page,
+    }) => {
+      const docs = await startStaticServer('apps/docs/.vitepress/dist')
+      try {
+        await page.emulateMedia({ colorScheme: mode, reducedMotion: 'reduce' })
+        await page.goto(`${docs.url}/getting-started.html`)
+
+        for (const theme of FLAGSHIP_THEMES) {
+          await page.evaluate((next) => {
+            localStorage.setItem('ghost-docs-theme', next)
+          }, theme)
+          await page.reload()
+          await expect(page.locator('html')).toHaveAttribute(
+            'data-ghost-theme',
+            theme,
+          )
+          await expect(page.locator(STANDALONE_FENCE).first()).toBeVisible()
+
+          const colors = await page.evaluate((selector) => {
+            const toSrgb = (cssColor: string): [number, number, number] => {
+              // Chromium keeps color-mix() unresolved; canvas 2D resolves sRGB.
+              const canvas = document.createElement('canvas')
+              canvas.width = 1
+              canvas.height = 1
+              const context = canvas.getContext('2d')
+              if (!context) {
+                throw new Error(
+                  '2D canvas context is required to resolve colors',
+                )
+              }
+              context.fillStyle = cssColor
+              context.fillRect(0, 0, 1, 1)
+              const [red, green, blue] = context.getImageData(0, 0, 1, 1).data
+              return [red, green, blue]
+            }
+            const fence = document.querySelector(selector)
+            const inlineCode = document.querySelector('.vp-doc p > code')
+            if (!fence || !inlineCode) {
+              throw new Error('Expected a code fence and inline code')
+            }
+            const probe = document.createElement('div')
+            probe.style.backgroundColor = 'var(--ghost-surface-muted-bg)'
+            document.body.append(probe)
+            const surface = toSrgb(getComputedStyle(probe).backgroundColor)
+            probe.remove()
+            const tokenColors = new Set<string>()
+            for (const token of document.querySelectorAll(
+              `${selector} .vp-code span[style*="--shiki-"]`,
+            )) {
+              tokenColors.add(getComputedStyle(token).color)
+            }
+            return {
+              surface,
+              fence: toSrgb(getComputedStyle(fence).backgroundColor),
+              inlineCode: toSrgb(getComputedStyle(inlineCode).backgroundColor),
+              tokens: [...tokenColors].map(toSrgb),
+            }
+          }, STANDALONE_FENCE)
+
+          // The muted surface is the tinted end of the code surface mix, so it
+          // names the hue the theme's neutrals carry. A fence that drifts to
+          // another hue (pink at hue 0 when the mix loses its hue) fails here.
+          const surface = oklabChromaHue(colors.surface)
+          for (const [name, rgb] of [
+            ['fence', colors.fence],
+            ['inline code', colors.inlineCode],
+          ] as const) {
+            const code = oklabChromaHue(rgb)
+            const context = `${theme} ${mode} ${name} rgb(${rgb.join(', ')}) against surface rgb(${colors.surface.join(', ')})`
+            if (surface.chroma < 0.002) {
+              // Achromatic theme (mono): the code surface must stay grey too.
+              expect(code.chroma, context).toBeLessThan(0.002)
+            } else {
+              expect(hueDistance(code.hue, surface.hue), context).toBeLessThan(
+                45,
+              )
+            }
+          }
+
+          // Every Shiki token on the page clears AA on the neutral surface;
+          // the stock GitHub palettes do not (see `code-token-contrast.ts`).
+          expect(colors.tokens.length).toBeGreaterThan(0)
+          for (const token of colors.tokens) {
+            expect(
+              contrastRatio(token, colors.fence),
+              `${theme} ${mode} token rgb(${token.join(', ')}) on fence rgb(${colors.fence.join(', ')})`,
+            ).toBeGreaterThanOrEqual(4.5)
+          }
+        }
+      } finally {
+        await docs.close()
+      }
+    })
+  }
+
+  for (const width of [360, 390, 1440]) {
+    test(`language label and copy control stay off the code at ${String(width)}px`, async ({
+      page,
+    }) => {
+      const docs = await startStaticServer('apps/docs/.vitepress/dist')
+      try {
+        await page.setViewportSize({ width, height: 900 })
+        await page.emulateMedia({ reducedMotion: 'reduce' })
+
+        for (const path of [
+          '/getting-started.html',
+          '/themes/define-theme.html',
+        ]) {
+          await page.goto(`${docs.url}${path}`)
+          await expect(page.locator(STANDALONE_FENCE).first()).toBeVisible()
+          // The copy control is hydrated; wait for it before measuring.
+          await expect(
+            page.locator(`${STANDALONE_FENCE} > button.copy`).first(),
+          ).toHaveAttribute('aria-label', /^Copy/)
+
+          const fences = await fenceChromeBoxes(page)
+          expect(fences.length).toBeGreaterThan(0)
+          for (const fence of fences) {
+            const context = `${path} ${fence.label || 'plain'} fence`
+            expect(fence.copy, `${context} copy control`).not.toBeNull()
+            if (fence.label) {
+              expect(fence.lang, `${context} label`).not.toBeNull()
+            }
+            for (const chrome of [fence.lang, fence.copy]) {
+              if (!chrome) continue
+              expect(boxesIntersect(fence.firstLine, chrome), context).toBe(
+                false,
+              )
+            }
+          }
+        }
+      } finally {
+        await docs.close()
+      }
+    })
+  }
+
+  test('a long first line scrolls under a fixed header strip at 360px', async ({
+    page,
+  }) => {
+    const docs = await startStaticServer('apps/docs/.vitepress/dist')
+    try {
+      await page.setViewportSize({ width: 360, height: 900 })
+      await page.emulateMedia({ reducedMotion: 'reduce' })
+      await page.goto(`${docs.url}/getting-started.html`)
+      await expect(
+        page.locator(`${STANDALONE_FENCE} > button.copy`).first(),
+      ).toHaveAttribute('aria-label', /^Copy/)
+
+      const before = await fenceChromeBoxes(page)
+      const index = before.findIndex((fence) => fence.scrollable)
+      expect(index, 'a fence with an overflowing line').toBeGreaterThanOrEqual(
+        0,
+      )
+
+      const fence = page.locator(STANDALONE_FENCE).nth(index)
+      const scrollLeft = await fence.locator('> pre').evaluate((pre) => {
+        pre.scrollLeft = pre.scrollWidth
+        return pre.scrollLeft
+      })
+      expect(scrollLeft).toBeGreaterThan(0)
+
+      const after = (await fenceChromeBoxes(page))[index]
+      expect(after.firstLine.left).toBeLessThan(before[index].firstLine.left)
+      expect(after.lang).toEqual(before[index].lang)
+      expect(after.copy).toEqual(before[index].copy)
+      for (const chrome of [after.lang, after.copy]) {
+        expect(chrome).not.toBeNull()
+        if (chrome) expect(boxesIntersect(after.firstLine, chrome)).toBe(false)
+      }
+    } finally {
+      await docs.close()
+    }
+  })
+
+  test('copy control shows an unclipped focus ring inside the header strip', async ({
+    page,
+  }) => {
+    const docs = await startStaticServer('apps/docs/.vitepress/dist')
+    try {
+      await page.setViewportSize({ width: 390, height: 900 })
+      await page.emulateMedia({ reducedMotion: 'reduce' })
+      await page.goto(`${docs.url}/getting-started.html`)
+
+      const fence = page.locator(STANDALONE_FENCE).first()
+      const copyBtn = fence.locator('> button.copy')
+      await expect(copyBtn).toHaveAttribute('aria-label', /^Copy/)
+
+      // Arrive by keyboard so the ring is the `:focus-visible` one.
+      await copyBtn.focus()
+      await page.keyboard.press('Shift+Tab')
+      await page.keyboard.press('Tab')
+      await expect(copyBtn).toBeFocused()
+
+      const ring = await copyBtn.evaluate((button) => {
+        const style = getComputedStyle(button)
+        const reach =
+          Number.parseFloat(style.outlineWidth) +
+          Number.parseFloat(style.outlineOffset)
+        const rect = button.getBoundingClientRect()
+        const host = button.parentElement?.getBoundingClientRect()
+        return {
+          style: style.outlineStyle,
+          width: style.outlineWidth,
+          // The fence clips overflow, so the ring must fit inside its box.
+          fits:
+            host !== undefined &&
+            rect.top - reach >= host.top &&
+            rect.right + reach <= host.right,
+        }
+      })
+      expect(ring.style).toBe('solid')
+      expect(ring.width).toBe('2px')
+      expect(ring.fits).toBe(true)
+    } finally {
+      await docs.close()
+    }
+  })
+
+  test('example source drops the floating label and keeps the fence flush', async ({
+    page,
+  }) => {
+    const docs = await startStaticServer('apps/docs/.vitepress/dist')
+    try {
+      await page.goto(`${docs.url}/components/button.html`)
+      await openExampleSource(page, 'button/themed')
+      const sourceFence = exampleSourceBlock(page, 'button/themed')
+      await expect(sourceFence).toBeVisible()
+
+      // The example card header owns Code and Copy, so the fence has no strip.
+      await expect(sourceFence.locator('> span.lang')).toBeHidden()
+      await expect(sourceFence.locator('> button.copy')).toBeHidden()
+      await expect(sourceFence).toHaveCSS('padding-top', '0px')
     } finally {
       await docs.close()
     }
