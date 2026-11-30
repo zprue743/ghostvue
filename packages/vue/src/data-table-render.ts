@@ -229,9 +229,11 @@ export function createDataTableSortActivation(): {
   const pending = new Map<string, KeyboardEvent>()
   return {
     keydown(columnId, event) {
-      if (event.key === 'Enter' || event.key === ' ') {
-        pending.set(columnId, event)
-      }
+      if (event.key !== 'Enter' && event.key !== ' ') return
+      // Holding Space auto-repeats keydown until the keyup click. Keep the
+      // first press so a repeat after Shift is released cannot drop it.
+      if (event.repeat && pending.has(columnId)) return
+      pending.set(columnId, event)
     },
     click(header, event) {
       const keyboardEvent = pending.get(header.id)

@@ -260,6 +260,20 @@ describe.each(renderers)('%s with enableMultiSort', (renderer) => {
     expect(wrapper.findAll('th[data-sort]')).toHaveLength(1)
   })
 
+  it('keeps the first Space keydown when auto-repeat arrives after Shift is released', async () => {
+    const { wrapper } = mountWith(renderer, {
+      rootProps: { defaultSorting: [{ id: 'status', desc: false }] },
+    })
+    const amount = sortButton(wrapper, 'Amount')
+    await amount.trigger('keydown', { key: ' ', shiftKey: true })
+    await amount.trigger('keydown', { key: ' ', repeat: true })
+    await amount.trigger('click')
+    expect(headerCell(wrapper, 'Status').getAttribute('aria-sort')).toBe(
+      'ascending',
+    )
+    expect(headerCell(wrapper, 'Amount').dataset['sortPriority']).toBe('2')
+  })
+
   it('adds columns without a modifier and clears them with clearSorting()', async () => {
     const { wrapper, exposed } = mountWith(renderer, {
       rootProps: { isMultiSortEvent: () => true },
@@ -293,6 +307,41 @@ describe.each(renderers)('%s with enableMultiSort', (renderer) => {
     expect(headerCell(wrapper, 'Customer').getAttribute('aria-sort')).toBe(
       'ascending',
     )
+    expect(liveRegion(wrapper).text()).toBe('')
+  })
+
+  it('empties a stale announcement after an external change so a repeat is announced', async () => {
+    const sorting = ref<DataTableColumnSort[]>([{ id: 'status', desc: false }])
+    const { wrapper } = mountWith(renderer, {
+      rootProps: {
+        get sorting() {
+          return sorting.value
+        },
+        'onUpdate:sorting': (next: DataTableColumnSort[]) => {
+          sorting.value = next
+        },
+      },
+    })
+    const added = 'Sorted by Status ascending (1), then Amount ascending (2).'
+    await sortButton(wrapper, 'Amount').trigger('click', { shiftKey: true })
+    // The v-model echo keeps the announcement.
+    expect(liveRegion(wrapper).text()).toBe(added)
+
+    // Browser Back restores the primary-only sort without announcing.
+    sorting.value = [{ id: 'status', desc: false }]
+    await nextTick()
+    expect(liveRegion(wrapper).text()).toBe('')
+
+    await sortButton(wrapper, 'Amount').trigger('click', { shiftKey: true })
+    expect(liveRegion(wrapper).text()).toBe(added)
+  })
+
+  it('does not announce an update the parent rejects', async () => {
+    const { wrapper } = mountWith(renderer, {
+      rootProps: { sorting: [{ id: 'status', desc: false }] },
+    })
+    await sortButton(wrapper, 'Amount').trigger('click', { shiftKey: true })
+    expect(wrapper.findAll('th[data-sort]')).toHaveLength(1)
     expect(liveRegion(wrapper).text()).toBe('')
   })
 

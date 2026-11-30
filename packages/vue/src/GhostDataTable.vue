@@ -1,5 +1,5 @@
 <script setup lang="ts" generic="TData">
-import { provide, shallowRef } from 'vue'
+import { computed, provide, shallowRef } from 'vue'
 
 import { participatesInGlobalFilter } from './data-table-processing'
 import { useDataTableSlotBindings } from './data-table-slot-bindings'
@@ -122,6 +122,28 @@ const table = useGhostDataTable<TData>({
   },
 })
 
+/*
+ * The recorded entries speak only while they still describe the table's
+ * sorting. After an external change (Browser Back, a parent reset, or a
+ * parent that rejects the update) the region empties, so repeating the same
+ * action later changes its text and is announced again.
+ */
+const currentSortAnnouncementEntries = computed(() => {
+  const entries = sortAnnouncementEntries.value
+  if (!entries) return undefined
+  const sorting = table.query.value.sorting
+  const matches =
+    entries.length === sorting.length &&
+    entries.every((entry, index) => {
+      const sort = sorting[index]
+      return (
+        entry.columnId === sort?.id &&
+        (entry.direction === 'desc') === sort.desc
+      )
+    })
+  return matches ? entries : undefined
+})
+
 // useId-based, so detail row ids (and `aria-controls`) match across SSR and
 // hydration.
 const baseId = useGhostId('ghost-data-table')
@@ -132,7 +154,7 @@ const slotProps = useDataTableSlotBindings(table, {
   ariaLabel: () => props.ariaLabel,
   ariaLabelledby: () => props.ariaLabelledby,
   isMultiSortEvent: () => props.isMultiSortEvent,
-  sortAnnouncementEntries: () => sortAnnouncementEntries.value,
+  sortAnnouncementEntries: () => currentSortAnnouncementEntries.value,
 })
 
 // Rendering children (GhostDataTableTable, GhostDataTablePreset) read the same bindings as the
@@ -150,7 +172,7 @@ provide(ghostDataTableContextKey, {
   enableMultiSort: () => table.enableMultiSort.value,
   // Multi-sort queries carry exactly the honored entries.
   sortCount: () => table.query.value.sorting.length,
-  sortAnnouncementEntries: () => sortAnnouncementEntries.value,
+  sortAnnouncementEntries: () => currentSortAnnouncementEntries.value,
 })
 
 defineExpose<GhostDataTableExposed<TData>>({
