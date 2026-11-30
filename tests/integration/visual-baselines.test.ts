@@ -10,14 +10,16 @@
 
 import { execFileSync } from 'node:child_process'
 import {
+  existsSync,
   mkdirSync,
   mkdtempSync,
   readFileSync,
   rmSync,
+  symlinkSync,
   writeFileSync,
 } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { join, resolve } from 'node:path'
+import { dirname, join, resolve } from 'node:path'
 
 import { afterEach, describe, expect, it } from 'vitest'
 
@@ -563,6 +565,41 @@ describe('update-visual-baselines CLI', () => {
     expect(result.stderr).toContain('.git/hooks/pre-commit')
     // Nothing is copied when any file is rejected.
     expect(readFileSync(join(repo, SNAPSHOT), 'utf8')).toBe('old')
+  })
+
+  it('refuses to write through a snapshot path that is a symlink', () => {
+    const { repo, artifact } = fixtureRepository()
+    // A PR can commit a symlink at a snapshot path that points at a file the
+    // publish job trusts, such as the helper script in the base checkout.
+    const outside = join(repo, '..', 'trusted.mjs')
+    writeFileSync(outside, 'trusted')
+    const linkPath =
+      'tests/e2e/density.spec.ts-snapshots/link-chromium-linux.png'
+    symlinkSync(outside, join(repo, linkPath))
+    mkdirSync(dirname(join(artifact, 'files', linkPath)), { recursive: true })
+    writeFileSync(join(artifact, 'files', linkPath), 'payload')
+    const result = run(['apply', '--from', artifact], { cwd: repo })
+    expect(result.status).toBe(1)
+    expect(result.stderr).toContain('Refusing to write through links')
+    expect(result.stderr).toContain(linkPath)
+    expect(readFileSync(outside, 'utf8')).toBe('trusted')
+    // Nothing is copied when any destination is rejected.
+    expect(readFileSync(join(repo, SNAPSHOT), 'utf8')).toBe('old')
+  })
+
+  it('refuses to write through a symlinked snapshot directory', () => {
+    const { repo, artifact } = fixtureRepository()
+    const outsideDir = join(repo, '..', 'outside')
+    mkdirSync(outsideDir)
+    symlinkSync(outsideDir, join(repo, 'tests/e2e/linked.spec.ts-snapshots'))
+    const linkedPath = 'tests/e2e/linked.spec.ts-snapshots/a-chromium-linux.png'
+    mkdirSync(dirname(join(artifact, 'files', linkedPath)), { recursive: true })
+    writeFileSync(join(artifact, 'files', linkedPath), 'payload')
+    const result = run(['apply', '--from', artifact], { cwd: repo })
+    expect(result.status).toBe(1)
+    expect(result.stderr).toContain('Refusing to write through links')
+    expect(result.stderr).toContain('tests/e2e/linked.spec.ts-snapshots')
+    expect(existsSync(join(outsideDir, 'a-chromium-linux.png'))).toBe(false)
   })
 
   it('refuses when the working tree has other changes', () => {

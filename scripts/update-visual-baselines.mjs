@@ -15,7 +15,9 @@
  * `pnpm install` or Playwright. It copies only files whose paths are baseline
  * snapshots out of that directory and then re-checks that the working tree has
  * nothing but snapshot changes, so a compromised regenerate job cannot smuggle
- * other files (or `.git/` hooks) into the commit.
+ * other files (or `.git/` hooks) into the commit. It also refuses to write
+ * through a symlink committed in the PR checkout, which could otherwise point
+ * a snapshot path at a file outside the checkout.
  */
 import { execFileSync, spawnSync } from 'node:child_process'
 import {
@@ -182,6 +184,35 @@ function listFiles(directory) {
 }
 
 /**
+ * Returns the first existing component of `path` under `root` that is not a
+ * plain directory (or, for the last component, a plain file), or null when
+ * writing to `path` stays inside `root`. Missing components are fine: `apply`
+ * creates them as real directories.
+ *
+ * @param {string} root
+ * @param {string} path Forward-slash path relative to `root`.
+ * @returns {string | null}
+ */
+function symlinkedComponent(root, path) {
+  const parts = path.split('/')
+  for (let index = 0; index < parts.length; index += 1) {
+    const component = parts.slice(0, index + 1).join('/')
+    let stats
+    try {
+      stats = lstatSync(join(root, component))
+    } catch (error) {
+      if (/** @type {NodeJS.ErrnoException} */ (error).code === 'ENOENT') {
+        return null
+      }
+      throw error
+    }
+    const last = index === parts.length - 1
+    if (last ? !stats.isFile() : !stats.isDirectory()) return component
+  }
+  return null
+}
+
+/**
  * @param {string[]} argv
  */
 function apply(argv) {
@@ -198,6 +229,22 @@ function apply(argv) {
   if (rejected.length > 0) {
     throw new Error(
       `Refusing to apply non-snapshot files:\n- ${rejected.join('\n- ')}`,
+    )
+  }
+  // The PR checkout is untrusted too: a committed symlink at a snapshot path
+  // (or at one of its directories) would make the copy below write outside
+  // the checkout, for example over the trusted helper script or git config
+  // that the push step then uses. Check every destination before copying any.
+  const linked = sources.flatMap((source) => {
+    const path = relative(filesDir, source).split(sep).join('/')
+    const unsafe = symlinkedComponent(cwd, path)
+    return unsafe
+      ? [`${path} (${unsafe} is not a plain file or directory)`]
+      : []
+  })
+  if (linked.length > 0) {
+    throw new Error(
+      `Refusing to write through links in the checkout:\n- ${linked.join('\n- ')}`,
     )
   }
   for (const source of sources) {
