@@ -5,7 +5,9 @@ components:
   - GhostDataGrid
 packages:
   - '@ghostvue/vue'
-specStatus: proposed
+specStatus: approved
+approval:
+  evidence: 'zprue743 approved the whole specification, including E1–E10 and the proposed answers to the three review questions (no requestId, reopen from the current value, iOS keyboard dismissal discards), on 2026-11-30; recorded in PR #PRNUM. Design approval only; not merge approval of any implementation or release inclusion.'
 manifests: []
 sections:
   purpose:
@@ -34,37 +36,23 @@ sections:
     applicable: true
   compatibility:
     applicable: true
-unresolvedQuestions:
-  - question: 'Maintainer approval of the whole GhostDataGrid specification, including the proposed editing decisions E1–E10 and the editor handoff reconciled with the recorded keyboard decisions G1–G10, is required before any implementation.'
-    blocking: false
-    reviewer: zprue743
-  - question: 'Should editRequest carry a grid-minted monotonic requestId (like the DataTable stateChange payload), or does app-owned ordering with the documented per-cell guard suffice for 0.3.0? See E9.'
-    blocking: false
-    reviewer: zprue743
-  - question: 'Should a rejected draft be offered again when the editor is reopened on the same cell, or does reopening always start from the current value (proposed)? See E6.'
-    blocking: false
-    reviewer: zprue743
-  - question: 'On iOS, hiding the virtual keyboard from the accessory bar blurs the editor, which discards the draft under E5. Accept that for 0.3.0, or propose on that blur? See Mobile and touch.'
-    blocking: false
-    reviewer: zprue743
+unresolvedQuestions: []
 ---
 
 # GhostDataGrid specification
 
 > [!IMPORTANT]
-> **Status:** Proposed. This is a draft specification only. It is **held for
-> maintainer approval before any implementation**, and it is not covered by
-> the approved [GhostDataTable specification](/specs/data-table). It contains
-> the flat grid keyboard navigation contract, recorded as "Flat DataGrid
-> keyboard decisions for 0.3.0" for the fully mounted, single-cell estimate
-> editor (originally tracked as GHO-252), and the single-cell editing
+> **Status:** Approved on 2026-11-30 by zprue743 (see [Approval](#approval)).
+> It contains the flat grid keyboard navigation contract, recorded as "Flat
+> DataGrid keyboard decisions for 0.3.0" for the fully mounted, single-cell
+> estimate editor (originally tracked as GHO-252), and the single-cell editing
 > contract: public API, `editRequest`, consumer data, rendering, environment,
 > and customization scenarios. The keyboard decisions G1–G10 are
-> [decided](#grid-keyboard-decisions) and folded into the sections below; the
-> editing decisions E1–E10 are [proposed](#grid-editing-decisions) and still
-> need review. Neither list approves the specification. Implementation follows
-> the approved result. Hierarchical treegrid and virtualized-row navigation
-> remain separate design work (see
+> [recorded](#grid-keyboard-decisions) and the editing decisions E1–E10 are
+> [approved](#grid-editing-decisions); both are folded into the sections
+> below. It is not covered by the approved
+> [GhostDataTable specification](/specs/data-table). Hierarchical treegrid and
+> virtualized-row navigation remain separate design work (see
 > [Deferred: treegrid](#grid-keyboard-deferred-treegrid) and
 > [Deferred: virtualized rows](#grid-keyboard-deferred-virtualized-rows)).
 
@@ -924,8 +912,8 @@ and bidirectional text; the grid handles no arrow keys there.
   resizing the viewport does not hide it.
 - Scrolling with a touch press never activates a cell or discards a draft.
 - **Known tradeoff:** on iOS, hiding the virtual keyboard from the accessory
-  bar blurs the editor, which discards the draft under E5. This is listed as
-  an open question for review.
+  bar blurs the editor, which discards the draft under E5. Accepted for
+  `0.3.0` at approval (see [Approval](#approval)).
 - Target size and touch styling belong to the themed layer.
 
 ## Performance
@@ -1274,15 +1262,15 @@ this list records where.
 
 **Resolved: spec placement (G11).** On
 [PR #625](https://github.com/zprue743/ghostvue/pull/625), zprue743 chose to keep
-this contract in this proposed GhostDataGrid specification, separate from the
+this contract in this GhostDataGrid specification, separate from the
 approved DataTable specification.
 
-## Proposed editing decisions (`0.3.0`) {#grid-editing-decisions}
+## Approved editing decisions (`0.3.0`) {#grid-editing-decisions}
 
-These are proposals for review, **not decisions**. Each is stated in the
-sections above; this list is what a reviewer approves or changes. They were
-reconciled with G1–G10: no editing rule adds a navigation-mode key, changes
-the single `Tab` stop, or changes pointer activation of an inactive cell.
+zprue743 approved E1–E10 as written on 2026-11-30 (see [Approval](#approval)).
+Each is stated in the sections above. They were reconciled with G1–G10: no
+editing rule adds a navigation-mode key, changes the single `Tab` stop, or
+changes pointer activation of an inactive cell.
 
 1. **E1: Entry selection.** `Enter`, `F2`, and pointer entry open the editor
    with the whole draft selected, so typing replaces and arrows move the
@@ -1320,11 +1308,22 @@ the single `Tab` stop, or changes pointer activation of an inactive cell.
     enclosing dialog stays open; navigation-mode `Escape` is left to the page
     ([Unhandled keys](#grid-keyboard-unhandled-keys)).
 
-## Approval
+## Approval {#approval}
 
-`GhostDataGrid` stays `specStatus: proposed` with `manifests: []`. G1–G10 and
-G11 settle the keyboard questions only. A maintainer must approve the whole
-specification, including E1–E10 and the open questions in the frontmatter,
-and the approval must be recorded here (`specStatus: approved` with
-`approval.evidence`) **before any implementation starts**. No approval has
-been recorded yet.
+On 2026-11-30, zprue743 approved the whole specification, including E1–E10
+and the proposed answers to the review questions that were open in the
+frontmatter. The approval is recorded in PR #PRNUM. It is a design approval
+only; it is not merge approval of any implementation or a release inclusion
+decision. Implementation may start against this contract.
+
+Resolved review questions:
+
+1. **`requestId` in `editRequest` (E9).** No. The payload stays
+   `{ rowId, columnId, previousValue, draftText }`, and the application orders
+   concurrent saves with the documented per-cell guard. A grid-minted
+   `requestId` can be added later without breaking this payload.
+2. **Reopening after a rejection (E6).** Reopening the editor on the same cell
+   always starts from the current value; a rejected draft is not offered again.
+3. **iOS keyboard dismissal.** Accepted for `0.3.0`: hiding the virtual
+   keyboard from the accessory bar blurs the editor and discards the draft
+   under E5, as described in [Mobile and touch](#mobile-and-touch).
