@@ -1,5 +1,5 @@
 <script setup lang="ts" generic="TData">
-import { computed, provide, shallowRef } from 'vue'
+import { computed, provide, shallowRef, watch } from 'vue'
 
 import { participatesInGlobalFilter } from './data-table-processing'
 import { useDataTableSlotBindings } from './data-table-slot-bindings'
@@ -126,7 +126,8 @@ const table = useGhostDataTable<TData>({
  * The recorded entries speak only while they still describe the table's
  * sorting. After an external change (Browser Back, a parent reset, or a
  * parent that rejects the update) the region empties, so repeating the same
- * action later changes its text and is announced again.
+ * action later changes its text and is announced again. A v-model echo
+ * matches and keeps the text.
  */
 const currentSortAnnouncementEntries = computed(() => {
   const entries = sortAnnouncementEntries.value
@@ -142,6 +143,11 @@ const currentSortAnnouncementEntries = computed(() => {
       )
     })
   return matches ? entries : undefined
+})
+// Discard a mismatch for good, so Browser Forward to the announced state
+// stays silent instead of bringing the old text back.
+watch(currentSortAnnouncementEntries, (current) => {
+  if (current === undefined) sortAnnouncementEntries.value = undefined
 })
 
 // useId-based, so detail row ids (and `aria-controls`) match across SSR and

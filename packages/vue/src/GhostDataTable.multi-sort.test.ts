@@ -336,6 +336,28 @@ describe.each(renderers)('%s with enableMultiSort', (renderer) => {
     expect(liveRegion(wrapper).text()).toBe(added)
   })
 
+  it('stays silent when Browser Forward restores an announced sort', async () => {
+    const sorting = ref<DataTableColumnSort[]>([{ id: 'status', desc: false }])
+    const { wrapper } = mountWith(renderer, {
+      rootProps: {
+        get sorting() {
+          return sorting.value
+        },
+        'onUpdate:sorting': (next: DataTableColumnSort[]) => {
+          sorting.value = next
+        },
+      },
+    })
+    await sortButton(wrapper, 'Amount').trigger('click', { shiftKey: true })
+    const announced = sorting.value
+    sorting.value = [{ id: 'status', desc: false }]
+    await nextTick()
+    sorting.value = announced
+    await nextTick()
+    expect(wrapper.findAll('th[data-sort]')).toHaveLength(2)
+    expect(liveRegion(wrapper).text()).toBe('')
+  })
+
   it('does not announce an update the parent rejects', async () => {
     const { wrapper } = mountWith(renderer, {
       rootProps: { sorting: [{ id: 'status', desc: false }] },
