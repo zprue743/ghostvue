@@ -15,6 +15,7 @@ import {
   validateExampleManifests,
 } from './lib/component-manifests.js'
 import { validateRepositoryStatus } from './lib/component-status.js'
+import { validateRepositoryDescriptions } from './lib/manifest-descriptions.js'
 
 const repositoryRoot = fileURLToPath(new URL('..', import.meta.url))
 const writeMode = process.argv.includes('--write')
@@ -39,11 +40,16 @@ const statusViolations = validateRepositoryStatus(
   repositoryRoot,
   repositoryManifests,
 )
+// Descriptions ship to npm and render on the docs site, so scaffolding notes
+// and other contributor instructions must not survive into them.
+const descriptionViolations =
+  validateRepositoryDescriptions(repositoryManifests)
 const violations = [
   ...result.violations,
   ...exampleViolations,
   ...verificationViolations,
   ...statusViolations,
+  ...descriptionViolations,
 ]
 
 if (violations.length > 0) {
