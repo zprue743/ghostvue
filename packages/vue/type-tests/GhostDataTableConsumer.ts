@@ -6,6 +6,9 @@ import {
   type DataTableCellContext,
   type DataTableColumnDef,
   type DataTableRowId,
+  type DataTableSortAnnouncementEntry,
+  type DataTableSortButtonOptions,
+  type DataTableSortDescriptionContext,
   type DataTableStateChangePayload,
   type UseGhostDataTableReturn,
   type UseGhostDataTableServerRequestReturn,
@@ -104,6 +107,43 @@ useGhostDataTable({
 // @ts-expect-error requestId is the numeric id from stateChange, not a string
 serverRequest.begin('request-1')
 
+// Multi-column sort (spec "Multi-column sort specification").
+const multiSort = useGhostDataTable({
+  data,
+  columns,
+  getRowId: (row) => row.id,
+  enableMultiSort: true,
+  maxMultiSortColCount: 2,
+})
+multiSort.toggleSorting('amount', true)
+multiSort.toggleSorting('amount')
+multiSort.clearSorting()
+const rank: number = multiSort.getSortIndex('amount')
+const multiEnabled: boolean = multiSort.enableMultiSort.value
+// @ts-expect-error the multi flag is a boolean, not an event
+multiSort.toggleSorting('amount', new MouseEvent('click'))
+useGhostDataTable({
+  data,
+  columns,
+  getRowId: (row) => row.id,
+  // @ts-expect-error maxMultiSortColCount is a number
+  maxMultiSortColCount: '2',
+})
+
+const sortButtonOptions: DataTableSortButtonOptions = {
+  label: 'Amount',
+  describedById: 'amount-rank',
+}
+const describe = (context: DataTableSortDescriptionContext): string =>
+  `${context.label} ${context.direction} ${String(context.priority)}/${String(context.total)}`
+const announce = (entries: readonly DataTableSortAnnouncementEntry[]): string =>
+  entries.map((entry) => `${entry.label} ${entry.direction}`).join(', ')
+
+markUsed(rank)
+markUsed(multiEnabled)
+markUsed(sortButtonOptions)
+markUsed(describe)
+markUsed(announce)
 markUsed(badColumn)
 markUsed(typedValue)
 markUsed(firstRow)

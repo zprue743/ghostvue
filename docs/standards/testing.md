@@ -337,8 +337,11 @@ missing test. If the change updates baselines, cite the
 Contributors without Docker can ask CI to regenerate baselines
 instead. Add the `update-baselines` label to the pull request to run the
 **Update visual baselines** workflow (`.github/workflows/update-baselines.yml`).
-It never runs automatically when CI fails, and it has no manual
-(`workflow_dispatch`) trigger.
+The label only counts when the account that adds it has write access. The
+workflow never runs automatically when CI fails, and it has no manual
+(`workflow_dispatch`) trigger. When snapshots changed, the
+**Publish visual baselines** workflow (`.github/workflows/publish-baselines.yml`)
+pushes them once the first run completes. No approval step is needed.
 
 The workflow runs in the same pinned Playwright image as CI and
 `pnpm test:visual:docker`, using `scripts/update-visual-baselines.mjs`:
@@ -374,16 +377,24 @@ hooks, and passes `BASELINES_PUSH_TOKEN` only to the final `git push` step. A
 change to the script therefore takes effect only after it merges to `master`.
 
 A labelled run uses the workflow file from the PR branch, so a branch could
-change the workflow itself. That is why the push token is a secret of the
-protected `baseline-push` environment: the push job waits until a maintainer
-approves it. Before approving, check that the PR does not change
-`.github/workflows/` or `scripts/update-visual-baselines.mjs`.
+change the regenerate workflow itself. That is why the push is a separate
+workflow: GitHub runs `workflow_run` workflows from the default branch only,
+and the push token is a secret of the `baseline-push` environment, which only
+`master` may deploy to. A job from a PR branch cannot read the secret, whatever
+its workflow file says. Before pushing, the publish workflow re-reads the PR
+and checks that it is open, comes from this repository, is still at the
+regenerated commit, and that the account that started the run has write
+access. It treats the uploaded snapshots as data, copies only snapshot PNG
+paths, and refuses to write through a symlink committed in the PR checkout. A PR branch that predates the publish workflow still carries the old
+regenerate workflow; merge `master` into it before adding the label.
 
 Maintainer setup:
 
 - Create the `update-baselines` label.
-- Create an environment named `baseline-push` (**Settings → Environments**)
-  with **Required reviewers** set to the maintainers allowed to approve pushes.
+- Create an environment named `baseline-push` (**Settings → Environments**).
+  Under **Deployment branches and tags**, choose **Selected branches and tags**
+  and add only `master`. Leave **Required reviewers** off: the branch rule is
+  the protection, and a reviewer would only add a wait.
 - Add an environment secret named `BASELINES_PUSH_TOKEN` to `baseline-push`, not
   a repository secret. Use a fine-grained personal access token or a GitHub App
   token with **Contents: read and write** on this repository only. Pushes made

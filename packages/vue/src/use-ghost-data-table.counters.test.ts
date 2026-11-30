@@ -321,3 +321,45 @@ describe('useGhostDataTable regression counters: stage isolation', () => {
     expect(filterPasses).not.toHaveBeenCalled()
   })
 })
+
+describe('useGhostDataTable regression counters: multi-column sort', () => {
+  it('reads each active column once per row and never re-sorts on page or selection changes', () => {
+    const data = invoices(1000)
+    const statusReads = vi.fn((row: Invoice) => row.status)
+    const amountReads = vi.fn((row: Invoice) => row.amount)
+    const table = setup({
+      data,
+      columns: [
+        { id: 'customer', accessorKey: 'customer' },
+        { id: 'status', accessorFn: statusReads },
+        { id: 'amount', accessorFn: amountReads },
+      ],
+      getRowId,
+      enableMultiSort: true,
+      enableRowSelection: true,
+      defaultSorting: [
+        { id: 'status', desc: false },
+        { id: 'amount', desc: true },
+      ],
+      defaultPagination: { pageIndex: 1, pageSize: 25 },
+    })
+    const count = counter(table)
+    count.snapshot()
+
+    // Decorate once: O(n * k) accessor calls, never inside the comparator.
+    expect(statusReads).toHaveBeenCalledTimes(data.length)
+    expect(amountReads).toHaveBeenCalledTimes(data.length)
+    const rows = table.getRowModel()
+    expect(rows[0]?.row.status).toBe('open')
+    expect(rows[0]?.row.amount).toBeGreaterThanOrEqual(rows[1]?.row.amount ?? 0)
+
+    statusReads.mockClear()
+    amountReads.mockClear()
+    table.setPageIndex(3)
+    table.toggleRowSelected('inv-1')
+    table.toggleAllRowsSelected(true)
+    expect(count.passes()).toEqual({ sort: 0, filter: 0 })
+    expect(statusReads).not.toHaveBeenCalled()
+    expect(amountReads).not.toHaveBeenCalled()
+  })
+})

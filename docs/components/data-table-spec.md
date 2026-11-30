@@ -2039,7 +2039,7 @@ intent, not production bundle performance.
 | **Wave 2 (`0.1.0`):** Themed GhostDataTable implementation ([#333](https://github.com/zprue743/ghostvue/issues/333)) | `@ghostvue/vue` preset slots + `@ghostvue/themes` wrappers & CSS                      | High       |
 | **Approved:** Multi-column sort spec ([#317](https://github.com/zprue743/ghostvue/issues/317), GHO-250)              | Approved `0.3.0` addendum specifies opt-in multi-column sorting via `enableMultiSort` | Medium     |
 | **Deferred:** Virtualization spec                                                                                    | Scroll + a11y                                                                         | High       |
-| **Proposed:** Flat grid keyboard spec (GHO-252)                                                                      | [Data grid spec](/specs/data-grid) (proposed); treegrid deferred                      | High       |
+| **Approved:** Flat grid keyboard spec (GHO-252)                                                                      | [Data grid spec](/specs/data-grid) (approved); treegrid deferred                      | High       |
 
 Parent **GHO-35** records specification approval at **`specStatus: approved`**
 (Zac approved in chat on 2026-11-23; recorded in

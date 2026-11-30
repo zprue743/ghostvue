@@ -555,3 +555,241 @@ test.describe('Themed GhostDataTablePreset @component:GhostDataTablePreset', () 
     ).toHaveScreenshot('data-table-themed-card.png')
   })
 })
+
+async function openDateRange(page: Page, playgroundUrl: string) {
+  await page.goto(
+    `${playgroundUrl}/examples.html?id=data-table/toolbar-date-range`,
+  )
+  const table = page.getByRole('table', { name: 'Invoices by issue date' })
+  await expect(table).toBeVisible()
+  return table
+}
+
+/** Invoice ids of the rendered body rows, in order. */
+async function visibleInvoiceIds(table: ReturnType<Page['getByRole']>) {
+  return table.locator('tbody > tr > td:first-child').allTextContents()
+}
+
+test.describe('Themed toolbar date-range filter @component:GhostDataTablePreset', () => {
+  test('commits typed bounds only on Apply and restores rows when cleared', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    const table = await openDateRange(page, playgroundUrl)
+    const scope = { include: '.ghost-data-table[data-themed]' }
+    const group = page.getByRole('group', { name: 'Issue date' })
+    const from = group.getByRole('textbox', { name: 'Issued from' })
+    const to = group.getByRole('textbox', { name: 'Issued to' })
+    const apply = group.getByRole('button', { name: 'Apply' })
+    const status = page.getByRole('status')
+    const all = [
+      'INV-2058',
+      'INV-2057',
+      'INV-2056',
+      'INV-2055',
+      'INV-2054',
+      'INV-2053',
+      'INV-2052',
+      'INV-2051',
+    ]
+
+    await expect(
+      page.locator('[data-part="toolbar-end"]').getByRole('group'),
+    ).toHaveAccessibleName('Issue date')
+    expect(await visibleInvoiceIds(table)).toEqual(all)
+    await expectNoAxeViolations(page, scope)
+
+    // Enter commits each picker's draft; the table still shows every row.
+    await from.fill('2026-11-14')
+    await from.press('Enter')
+    await to.fill('2026-11-14')
+    await to.press('Enter')
+    expect(await visibleInvoiceIds(table)).toEqual(all)
+
+    await apply.focus()
+    await expect(apply).toBeFocused()
+    await page.keyboard.press('Enter')
+    await expect(status).toHaveText('2 invoices, issued Nov 14, 2026')
+    expect(await visibleInvoiceIds(table)).toEqual(['INV-2054', 'INV-2053'])
+
+    // Clicking Apply leaves the field, which commits the typed text first.
+    await to.fill('')
+    await apply.click()
+    await expect(status).toHaveText(
+      '6 invoices, issued on or after Nov 14, 2026',
+    )
+    expect(await visibleInvoiceIds(table)).toEqual(all.slice(0, 6))
+
+    await from.fill('2026-12-01')
+    await to.fill('2026-11-20')
+    await to.press('Enter')
+    await expect(apply).toHaveAttribute('aria-disabled', 'true')
+    await expect(apply).toHaveAccessibleDescription(
+      'Choose a start date on or before the end date.',
+    )
+    await expectNoAxeViolations(page, scope)
+
+    await group.getByRole('button', { name: 'Clear dates' }).click()
+    await expect(from).toHaveValue('')
+    await expect(to).toHaveValue('')
+    await expect(status).toHaveText('8 invoices, all issue dates')
+    expect(await visibleInvoiceIds(table)).toEqual(all)
+  })
+
+  test('never applies or keeps rejected date text', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    const table = await openDateRange(page, playgroundUrl)
+    const group = page.getByRole('group', { name: 'Issue date' })
+    const from = group.getByRole('textbox', { name: 'Issued from' })
+    const to = group.getByRole('textbox', { name: 'Issued to' })
+    const apply = group.getByRole('button', { name: 'Apply' })
+    const status = page.getByRole('status')
+
+    await from.fill('2026-12-01')
+    await apply.click()
+    await expect(status).toHaveText(
+      '2 invoices, issued on or after Dec 1, 2026',
+    )
+
+    // Clicking Apply straight from rejected text: the blur keeps Dec 1 as the
+    // picker value, and Apply must not commit it or clear the range.
+    await from.fill('2026-02-30')
+    await apply.click({ force: true })
+    await expect(from).toHaveValue('2026-02-30')
+    await expect(from).toHaveAttribute('aria-invalid', 'true')
+    await expect(apply).toHaveAttribute('aria-disabled', 'true')
+    await expect(apply).toHaveAccessibleDescription(
+      'Enter valid dates as YYYY-MM-DD, or clear them.',
+    )
+    await expect(status).toHaveText(
+      '2 invoices, issued on or after Dec 1, 2026',
+    )
+    expect(await visibleInvoiceIds(table)).toEqual(['INV-2058', 'INV-2057'])
+
+    // An empty picker with rejected text is cleared too.
+    await to.fill('soon')
+    await to.press('Tab')
+    await expect(to).toHaveAttribute('aria-invalid', 'true')
+    await group.getByRole('button', { name: 'Clear dates' }).click()
+    await expect(from).toHaveValue('')
+    await expect(to).toHaveValue('')
+    await expect(from).not.toHaveAttribute('aria-invalid', 'true')
+    await expect(to).not.toHaveAttribute('aria-invalid', 'true')
+    await expect(apply).not.toHaveAttribute('aria-disabled', 'true')
+    await expect(status).toHaveText('8 invoices, all issue dates')
+    await expectNoAxeViolations(page, {
+      include: '.ghost-data-table[data-themed]',
+    })
+  })
+
+  test('reaches Apply by keyboard while a rejected date is corrected', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    const table = await openDateRange(page, playgroundUrl)
+    const group = page.getByRole('group', { name: 'Issue date' })
+    const to = group.getByRole('textbox', { name: 'Issued to' })
+    const apply = group.getByRole('button', { name: 'Apply' })
+
+    // Tab commits the rejected text; Apply is still the next stop after the
+    // calendar trigger, and it explains why it is unavailable.
+    await to.fill('2026-11-31')
+    await page.keyboard.press('Tab')
+    await expect(to).toHaveAttribute('aria-invalid', 'true')
+    await page.keyboard.press('Tab')
+    await expect(apply).toBeFocused()
+    await expect(apply).toHaveAttribute('aria-disabled', 'true')
+    await expect(apply).toHaveAccessibleDescription(
+      'Enter valid dates as YYYY-MM-DD, or clear them.',
+    )
+    await page.keyboard.press('Enter')
+    await expect(page.getByRole('status')).toHaveText(
+      '8 invoices, all issue dates',
+    )
+
+    // Correct the text, then Tab back to Apply and press Enter.
+    await page.keyboard.press('Shift+Tab')
+    await page.keyboard.press('Shift+Tab')
+    await expect(to).toBeFocused()
+    await to.fill('2026-11-30')
+    await page.keyboard.press('Tab')
+    await page.keyboard.press('Tab')
+    await expect(apply).toBeFocused()
+    await expect(apply).not.toHaveAttribute('aria-disabled', 'true')
+    await page.keyboard.press('Enter')
+    await expect(page.getByRole('status')).toHaveText(
+      '6 invoices, issued on or before Nov 30, 2026',
+    )
+    expect(await visibleInvoiceIds(table)).toEqual([
+      'INV-2056',
+      'INV-2055',
+      'INV-2054',
+      'INV-2053',
+      'INV-2052',
+      'INV-2051',
+    ])
+  })
+
+  test('picks an end bound from the calendar for an open start', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    const table = await openDateRange(page, playgroundUrl)
+    const trigger = page.getByRole('button', { name: 'Choose end date' })
+    await trigger.click()
+    const dialog = page.getByRole('dialog', { name: 'Choose date' })
+    await expect(dialog).toBeVisible()
+    // An empty picker opens on the example's fixed `today`.
+    await expect(
+      dialog.getByRole('gridcell', { name: 'Tuesday, December 8, 2026' }),
+    ).toBeFocused()
+    await expectNoAxeViolations(page)
+
+    await page.keyboard.press('PageUp')
+    await expect(
+      dialog.getByRole('gridcell', { name: 'Sunday, November 8, 2026' }),
+    ).toBeFocused()
+    await page.keyboard.press('ArrowRight')
+    await expect(
+      dialog.getByRole('gridcell', { name: 'Monday, November 9, 2026' }),
+    ).toBeFocused()
+    await page.keyboard.press('Enter')
+    await expect(dialog).toBeHidden()
+    await expect(trigger).toBeFocused()
+    await expect(page.getByRole('textbox', { name: 'Issued to' })).toHaveValue(
+      '2026-11-09',
+    )
+    // Picking a date is still only a draft.
+    await expect(page.getByRole('status')).toHaveText(
+      '8 invoices, all issue dates',
+    )
+
+    await page.getByRole('button', { name: 'Apply' }).click()
+    await expect(page.getByRole('status')).toHaveText(
+      '2 invoices, issued on or before Nov 9, 2026',
+    )
+    expect(await visibleInvoiceIds(table)).toEqual(['INV-2052', 'INV-2051'])
+  })
+})
+
+docsTest(
+  'renders the toolbar date-range example in the DataTable guide',
+  async ({ page, docsUrl }) => {
+    await page.goto(`${docsUrl}/components/data-table.html#date-range-filter`)
+    const table = page.getByRole('table', { name: 'Invoices by issue date' })
+    await expect(table).toBeVisible()
+    await expect(
+      page.getByRole('heading', { name: 'Filter by issue date' }),
+    ).toBeVisible()
+
+    const from = page.getByRole('textbox', { name: 'Issued from' })
+    await from.fill('2026-12-01')
+    await page.getByRole('button', { name: 'Apply' }).click()
+    expect(await visibleInvoiceIds(table)).toEqual(['INV-2058', 'INV-2057'])
+    await expectNoAxeViolations(page, {
+      include: '.ghost-data-table[data-themed]',
+    })
+  },
+)

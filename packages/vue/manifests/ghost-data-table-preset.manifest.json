@@ -104,6 +104,22 @@
       "required": false,
       "description": "Shows the search field (or `#search` slot). Defaults to `true` when any\ncolumn takes part in the global filter (an accessor and\n`enableColumnFilter !== false`).",
       "deprecated": false
+    },
+    {
+      "name": "sortAnnouncementLabel",
+      "type": "((entries: readonly DataTableSortAnnouncementEntry[]) => string)",
+      "default": "defaultSortAnnouncementLabel",
+      "required": false,
+      "description": "Localized polite announcement after a user changes the sort, while the\nparent has `enableMultiSort`. Receives the new sort in priority order.",
+      "deprecated": false
+    },
+    {
+      "name": "sortDescriptionLabel",
+      "type": "((context: DataTableSortDescriptionContext) => string)",
+      "default": "defaultSortDescriptionLabel",
+      "required": false,
+      "description": "Localized rank description for each sort button while more than one\ncolumn is sorted (`aria-describedby`, rendered outside the table).",
+      "deprecated": false
     }
   ],
   "models": [],

@@ -4,7 +4,7 @@
   "name": "GhostFileUpload",
   "package": "@ghostvue/themes",
   "status": "experimental",
-  "description": "Themed wrappers around headless GhostFileUpload, GhostFileUploadDropzone, GhostFileUploadTrigger, GhostFileUploadList, and GhostFileUploadItemRemove; GhostFileUploadItem and useGhostFileUpload are re-exported unchanged. Importing from @ghostvue/themes loads ghost-file-upload.css: token-based dropzone with idle, hover, dragging, invalid, and disabled states, a neutral trigger and quiet remove buttons with at least 44px targets and a visible focus ring, bordered list items, motion only when reduced motion is not requested, and forced-colors support. Rules key on data-themed, so headless parts stay unstyled.",
+  "description": "Themed wrappers around headless GhostFileUpload, GhostFileUploadDropzone, GhostFileUploadTrigger, GhostFileUploadList, and GhostFileUploadItemRemove; GhostFileUploadItem and useGhostFileUpload are re-exported unchanged. Importing from @ghostvue/themes loads ghost-file-upload.css: token-based dropzone with idle, hover, dragging, invalid, and disabled states, a neutral trigger and quiet remove buttons sized from the control scale (at least 44px on coarse pointers) with a visible focus ring, bordered list items, motion only when reduced motion is not requested, and forced-colors support. Rules key on data-themed, so headless parts stay unstyled.",
   "props": [
     {
       "name": "accept",
@@ -217,7 +217,7 @@
       },
       {
         "name": "trigger",
-        "description": "Neutral action button, at least 44px, with a focus ring."
+        "description": "Neutral action button one medium control tall (at least 44px on coarse pointers), with a focus ring."
       },
       {
         "name": "list",
@@ -229,7 +229,7 @@
       },
       {
         "name": "item-remove",
-        "description": "Quiet button at the item's inline end, at least 44px, with a focus ring."
+        "description": "Quiet button at the item's inline end, one small control tall (at least 44px on coarse pointers), with a focus ring."
       }
     ],
     "states": [
@@ -249,7 +249,15 @@
     "cssProperties": [
       {
         "name": "--ghost-control-touch-min",
-        "description": "Minimum block and inline size of the trigger and remove buttons."
+        "description": "Sets the dropzone's minimum block size (three touch targets tall)."
+      },
+      {
+        "name": "--ghost-control-size-md-min",
+        "description": "Minimum block and inline size of the trigger."
+      },
+      {
+        "name": "--ghost-control-size-sm-min",
+        "description": "Minimum block and inline size of the remove buttons."
       },
       {
         "name": "--ghost-border-primary",

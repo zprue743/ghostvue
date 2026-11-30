@@ -100,6 +100,14 @@
       "deprecated": false
     },
     {
+      "name": "enableMultiSort",
+      "type": "boolean",
+      "default": false,
+      "required": false,
+      "description": "Opts into multi-column sorting.",
+      "deprecated": false
+    },
+    {
       "name": "enableRowExpansion",
       "type": "boolean",
       "default": false,
@@ -137,6 +145,13 @@
       "deprecated": false
     },
     {
+      "name": "isMultiSortEvent",
+      "type": "((event: KeyboardEvent | MouseEvent) => boolean)",
+      "required": false,
+      "description": "Whether a sort button activation adds to the sort instead of replacing\nit. Ignored unless `enableMultiSort` is `true`. Pass `() => true` for\nmodifier-free multi-sort, paired with a visible control that calls\n`clearSorting()`.",
+      "deprecated": false
+    },
+    {
       "name": "loading",
       "type": "boolean",
       "default": false,
@@ -166,6 +181,13 @@
       "default": false,
       "required": false,
       "description": "The server sorts; the root does not reorder `data`.",
+      "deprecated": false
+    },
+    {
+      "name": "maxMultiSortColCount",
+      "type": "number",
+      "required": false,
+      "description": "Optional cap on sorted columns with `enableMultiSort` (normalized to an integer of at least 1).",
       "deprecated": false
     },
     {
@@ -258,6 +280,12 @@
   ],
   "exposed": [
     {
+      "name": "clearSorting",
+      "kind": "method",
+      "type": "() => void",
+      "description": "Exposed method `clearSorting`."
+    },
+    {
       "name": "getPrePaginationRowModel",
       "kind": "method",
       "type": "() => readonly import('./ghost-data-table').DataTableRow<TData>[]",
@@ -326,7 +354,7 @@
     {
       "name": "setSorting",
       "kind": "method",
-      "type": "(sorting: import('./ghost-data-table').DataTableColumnSort[]) => void",
+      "type": "(sorting: DataTableColumnSort[]) => void",
       "description": "Exposed method `setSorting`."
     },
     {
@@ -350,7 +378,7 @@
     {
       "name": "toggleSorting",
       "kind": "method",
-      "type": "(columnId: string) => void",
+      "type": "(columnId: string, multi?: boolean) => void",
       "description": "Exposed method `toggleSorting`."
     }
   ],
@@ -365,7 +393,10 @@
     "keyboard": {
       "Tab": "Moves between the focusable controls the consumer renders (sort buttons, checkboxes, expand buttons) in DOM order. No grid or roving cell focus.",
       "Space": "Toggles a focused selection GhostCheckbox, or activates a focused sort or expand button.",
-      "Enter": "Activates a focused sort or expand button. Does not toggle checkboxes."
+      "Enter": "Activates a focused sort or expand button. Does not toggle checkboxes.",
+      "Shift+Enter": "With enableMultiSort, adds the focused sort button's column to the sort, flips it from ascending to descending in place, or removes it. Otherwise the same as Enter.",
+      "Shift+Space": "Same as Shift+Enter. The default renderers keep the Shift state from keydown when Shift is released before Space.",
+      "Escape": "No sort effect. It never clears the sort."
     },
     "requiredAriaAttributes": []
   },

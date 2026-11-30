@@ -199,6 +199,22 @@
             88% 39%
           );
         }
+
+        /* Multi-sort rank: decorative (aria-hidden), kept beside the mark. */
+        & > :where(button) > :where([data-part='sort-priority']) {
+          flex: none;
+          margin-inline-start: auto;
+          min-inline-size: var(--ghost-action-icon-size);
+          padding-inline: var(--ghost-space-inset-xs);
+          border: var(--ghost-border-hairline-width) solid
+            var(--ghost-border-strong);
+          border-radius: var(--ghost-radius-pill);
+          color: var(--ghost-text-primary);
+          font-size: var(--ghost-type-size-sm);
+          font-variant-numeric: tabular-nums;
+          line-height: var(--ghost-type-line-tight);
+          text-align: center;
+        }
       }
 
       /* A static header cue leaves body contrast and row geometry intact. */

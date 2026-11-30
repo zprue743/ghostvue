@@ -349,7 +349,7 @@ Parsing and validation are synchronous. Consumers own remote availability loadin
 - Headless parts merge consumer `class`, `style`, ARIA attributes, and event handlers without overwriting them.
 - `GhostDatePickerCalendar` renders a default `GhostCalendar` header/navigation/grid and accepts an optional default slot for custom `GhostCalendar*` part composition.
 - `GhostDatePickerContent` renders `GhostDatePickerCalendar` and an optional error summary; its default slot supports custom help/error content alongside `openCalendar()` and `close()` from the root slot.
-- `@ghostvue/themes` provides optional styled wrappers using `--ghost-*` tokens with >= 44px touch targets.
+- `@ghostvue/themes` provides optional styled wrappers using `--ghost-*` tokens. Sizes follow the shared control scale (`control.size.md` for the inputs and trigger, `control.size.sm` for the close button and calendar parts), which floors to >= 44px touch targets on coarse pointers.
 
 ## Environment behavior
 
@@ -362,7 +362,7 @@ Parsing and validation are synchronous. Consumers own remote availability loadin
 ### Mobile and touch
 
 - Same commit and modal interaction policy on touch (no automatic mobile sheet in v1).
-- Constrain content to the viewport, allow named scroll regions when needed, avoid forcing the software keyboard open on calendar entry, and provide >= 44px themed touch targets.
+- Constrain content to the viewport, allow named scroll regions when needed, avoid forcing the software keyboard open on calendar entry, and provide >= 44px themed touch targets on coarse pointers (fine pointers keep the mapped control height, at least 28px).
 - Verify zoom, forced colors, and reduced motion.
 
 ## Performance
