@@ -4,7 +4,7 @@
   "name": "GhostCalendar",
   "package": "@ghostvue/vue",
   "status": "experimental",
-  "description": "Scaffold only: neutral content container. Approve the component specification before implementing widget behavior.",
+  "description": "Headless calendar root for a locale-aware month grid. Manages single-date or range selection of CalendarDate values, the visible month, and min, max, and unavailable dates.",
   "props": [
     {
       "name": "defaultValue",

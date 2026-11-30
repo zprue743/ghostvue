@@ -89,6 +89,8 @@ const channels = [
   align-items: start;
   display: grid;
   gap: var(--ghost-space-gap-sm);
+  /* Keeps the badge at its text width when the row stacks in one column. */
+  justify-items: start;
 }
 
 .badge-showcase__info {

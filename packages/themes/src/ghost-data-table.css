@@ -91,14 +91,21 @@
         padding-block: var(--_ghost-data-table-block);
         padding-inline: var(--_ghost-data-table-inline);
 
+        /*
+         * The button fills the header cell, so the whole heading is the sort
+         * target. Its label and mark sit together at the start. The button is
+         * wider than the cell's content box by its own inline padding, and the
+         * negative margin centres that overhang, so the label starts on the
+         * same edge as the column's cell text.
+         */
         & > :where(button) {
           appearance: none;
           display: inline-flex;
           gap: var(--ghost-space-gap-xs);
           align-items: center;
-          justify-content: space-between;
-          inline-size: 100%;
+          inline-size: calc(100% + 2 * var(--ghost-space-inset-xs));
           min-block-size: var(--ghost-control-size-sm-min);
+          margin-inline: calc(-1 * var(--ghost-space-inset-xs));
           padding: var(--ghost-space-inset-xs);
           border: 0;
           border-radius: var(--ghost-radius-sm);
@@ -210,6 +217,20 @@
         > :where(.ghost-table-cell, .ghost-table-header-cell) {
         padding-block: var(--_ghost-data-table-block);
         padding-inline: var(--_ghost-data-table-inline);
+      }
+
+      /*
+       * A column that holds only the selection checkbox or the expand button
+       * is as wide as that control and the cell padding. Spare table width
+       * goes to the data columns.
+       */
+      &
+        > :where(.ghost-table-head, .ghost-table-body)
+        > :where(.ghost-table-row)
+        > :where(
+          :has(> :is(.ghost-checkbox, [data-part='expand-button']):only-child)
+        ) {
+        inline-size: 0;
       }
 
       &

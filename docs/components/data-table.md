@@ -330,6 +330,13 @@ horizontal scroll region. A decorative child with
 `data-part="sort-indicator"` replaces the mark. During loading the header
 signals progress while body text and enabled controls remain at full contrast.
 
+The sort button fills its header cell and keeps the mark next to the label,
+on the same edge as the column's cell text. For a numeric column, end-align
+the header cell and its values with `text-align: end`, and set
+`justify-content: flex-end` on that header's sort button. A column that holds
+only the selection checkbox or the expand button is as wide as that control
+and the cell padding.
+
 ## API
 
 ### `GhostDataTable`

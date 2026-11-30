@@ -17,3 +17,5 @@ export function scaffoldComponent(
   input: string,
   options?: { dryRun?: boolean },
 ): Promise<ScaffoldResult>
+/** Follow-up guidance printed by `pnpm new:component`. */
+export function scaffoldNextSteps(input: string): string[]
