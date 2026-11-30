@@ -17,6 +17,16 @@
  * roots keep equal rows only while labels share one height: a column flex
  * root has no definite height to split, and `min-height: 0` would collapse
  * auto-height roots, so vertical wrapping labels need the default grid.
+ *
+ * Height: the track is one medium control tall (`control.size.md.min`), so it
+ * lines up with a neighbouring GhostInput, GhostSelect, or GhostButton. The
+ * segments carry that height as their own minimum, less the track's inset and
+ * border, so horizontal and vertical tracks agree and wrapped labels can
+ * still grow. On coarse pointers the segment, which is the only part that
+ * handles activation, takes the whole control height instead, so each segment
+ * is a 44px touch target and the track grows around it. The
+ * --_ghost-segmented-* properties are per-instance wiring, not public API;
+ * the indicator geometry reads the same inset so it always matches a segment.
  */
 @layer ghostvue-theme {
   :where(
@@ -33,11 +43,19 @@
      * grow to its min-content width and break the indicator's 1/n geometry.
      */
     grid-auto-columns: minmax(0, 1fr);
+    --_ghost-segmented-inset: var(--ghost-space-inset-2xs);
+    --_ghost-segmented-item-min: calc(
+      var(--ghost-control-size-md-min) - 2 * var(--_ghost-segmented-inset) - 2 *
+        var(--ghost-border-hairline-width)
+    );
+
     position: relative;
     font-family: var(--ghost-type-family-sans);
     font-feature-settings: var(--ghost-type-feature-default);
+    font-size: var(--ghost-control-size-md-font);
+    line-height: var(--ghost-type-line-normal);
     gap: 0;
-    padding: var(--ghost-space-inset-xs);
+    padding: var(--_ghost-segmented-inset);
     background-color: var(--ghost-elevation-1-bg);
     border: var(--ghost-border-hairline-width) solid
       var(--ghost-elevation-1-border);
@@ -105,13 +123,14 @@
     .ghost-segmented-control[data-themed]:not([aria-orientation='vertical'])
       [data-part='indicator']
   ) {
-    inset-block: var(--ghost-space-inset-xs);
+    inset-block: var(--_ghost-segmented-inset);
     width: calc(
-      (100% - 2 * var(--ghost-space-inset-xs)) /
+      (100% - 2 * var(--_ghost-segmented-inset)) /
         var(--ghost-segmented-item-count)
     );
     inset-inline-start: calc(
-      var(--ghost-space-inset-xs) + (100% - 2 * var(--ghost-space-inset-xs)) /
+      var(--_ghost-segmented-inset) +
+        (100% - 2 * var(--_ghost-segmented-inset)) /
         var(--ghost-segmented-item-count) *
         var(--ghost-segmented-selected-index)
     );
@@ -123,13 +142,14 @@
       .ghost-segmented-control[data-themed][aria-orientation='vertical']
     )
     [data-part='indicator'] {
-    inset-inline: var(--ghost-space-inset-xs);
+    inset-inline: var(--_ghost-segmented-inset);
     height: calc(
-      (100% - 2 * var(--ghost-space-inset-xs)) /
+      (100% - 2 * var(--_ghost-segmented-inset)) /
         var(--ghost-segmented-item-count)
     );
     top: calc(
-      var(--ghost-space-inset-xs) + (100% - 2 * var(--ghost-space-inset-xs)) /
+      var(--_ghost-segmented-inset) +
+        (100% - 2 * var(--_ghost-segmented-inset)) /
         var(--ghost-segmented-item-count) *
         var(--ghost-segmented-selected-index)
     );
@@ -156,7 +176,14 @@
     color: var(--ghost-text-muted);
     cursor: pointer;
     font: inherit;
-    padding: var(--ghost-space-inset-sm) var(--ghost-space-inset-md);
+    min-block-size: var(--_ghost-segmented-item-min);
+    padding: 0 var(--ghost-control-size-md-padding-inline);
+    /*
+     * The minimum height is taller than one line of label, and only buttons
+     * center their content by default. This centers the label in any `as`
+     * host, and still lets a wrapped label grow the item.
+     */
+    align-content: center;
     /* Buttons center by default; non-button `as` hosts should match. */
     text-align: center;
     /* Wrap labels within constrained tracks so they stay over the indicator. */
@@ -200,6 +227,20 @@
   ) {
     cursor: not-allowed;
     opacity: var(--ghost-action-disabled-opacity);
+  }
+
+  /*
+   * The track around a segment does not activate it, so the touch minimum has
+   * to hold on the segment itself. `control.size.md.min` is 44px here.
+   */
+  @media (pointer: coarse) {
+    :where(
+      .ghost-theme .ghost-segmented-control,
+      .ghost-themed-scope .ghost-segmented-control,
+      .ghost-segmented-control[data-themed]
+    ) {
+      --_ghost-segmented-item-min: var(--ghost-control-size-md-min);
+    }
   }
 
   @media (prefers-reduced-motion: reduce) {

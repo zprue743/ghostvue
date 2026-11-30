@@ -428,7 +428,7 @@ test.describe('GhostFileUpload @component:GhostFileUpload', () => {
       'a.txt was not added: It is already in the list.',
     )
   })
-  test('themed example has 44px targets, a focus ring, and drag styling', async ({
+  test('themed example follows the control scale, with a focus ring and drag styling', async ({
     page,
     playgroundUrl,
   }) => {
@@ -440,11 +440,10 @@ test.describe('GhostFileUpload @component:GhostFileUpload', () => {
     }
     const trigger = await openExample(page, playgroundUrl, 'file-upload/themed')
     const remove = page.getByRole('button', { name: 'Remove q3-report.pdf' })
-    for (const target of [trigger, remove]) {
-      const box = await target.boundingBox()
-      expect(box?.width).toBeGreaterThanOrEqual(44)
-      expect(box?.height).toBeGreaterThanOrEqual(44)
-    }
+    // Fine pointer, comfortable density: the trigger matches a medium
+    // GhostButton (36px) and the remove button a small one (32px).
+    expect((await trigger.boundingBox())?.height).toBe(36)
+    expect((await remove.boundingBox())?.height).toBe(32)
 
     // Reach the trigger by keyboard so :focus-visible applies.
     await remove.focus()
@@ -495,5 +494,31 @@ test.describe('GhostFileUpload @component:GhostFileUpload', () => {
         (element) => getComputedStyle(element).borderTopStyle,
       ),
     ).toBe('solid')
+  })
+})
+
+test.describe('GhostFileUpload on a coarse pointer @component:GhostFileUpload', () => {
+  test.use({
+    viewport: { width: 393, height: 851 },
+    isMobile: true,
+    hasTouch: true,
+    deviceScaleFactor: 1,
+  })
+
+  test('themed buttons keep 44px touch targets', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    const trigger = await openExample(page, playgroundUrl, 'file-upload/themed')
+    expect(
+      await page.evaluate(() => matchMedia('(pointer: coarse)').matches),
+    ).toBe(true)
+    const remove = page.getByRole('button', { name: 'Remove q3-report.pdf' })
+    // The control-size tokens floor to 44px on coarse pointers.
+    for (const target of [trigger, remove]) {
+      const box = await target.boundingBox()
+      expect(box?.width).toBeGreaterThanOrEqual(44)
+      expect(box?.height).toBeGreaterThanOrEqual(44)
+    }
   })
 })

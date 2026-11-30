@@ -56,3 +56,51 @@ test.describe('GhostToggleGroup', { tag }, () => {
     }
   })
 })
+
+test.describe('GhostToggleGroup sizing', { tag }, () => {
+  test('themed track is one medium control tall on a fine pointer', async ({
+    page,
+  }) => {
+    const playground = await startStaticServer('apps/playground/dist')
+    try {
+      await page.goto(`${playground.url}/examples.html?id=toggle-group/themed`)
+      const group = page.getByRole('group', { name: 'Asset layout' })
+      // Comfortable density: 36px, the same height as GhostInput and
+      // GhostButton, so the control lines up in a toolbar.
+      expect((await group.boundingBox())?.height).toBe(36)
+    } finally {
+      await playground.close()
+    }
+  })
+
+  test.describe('coarse pointer', () => {
+    test.use({
+      viewport: { width: 393, height: 851 },
+      isMobile: true,
+      hasTouch: true,
+      deviceScaleFactor: 1,
+    })
+
+    test('every themed item is a 44px touch target', async ({ page }) => {
+      const playground = await startStaticServer('apps/playground/dist')
+      try {
+        await page.goto(
+          `${playground.url}/examples.html?id=toggle-group/themed`,
+        )
+        expect(
+          await page.evaluate(() => matchMedia('(pointer: coarse)').matches),
+        ).toBe(true)
+        const group = page.getByRole('group', { name: 'Asset layout' })
+        // Only the items handle activation, so the minimum is measured on
+        // them and not on the track that surrounds them.
+        const items = await group.getByRole('button').all()
+        expect(items).toHaveLength(3)
+        for (const item of items) {
+          expect((await item.boundingBox())?.height).toBeGreaterThanOrEqual(44)
+        }
+      } finally {
+        await playground.close()
+      }
+    })
+  })
+})

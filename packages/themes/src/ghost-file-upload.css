@@ -9,7 +9,9 @@
  * styles them with a child combinator. Nothing targets the internal picker,
  * form mirror, or live region, and no rule reaches into nested parts.
  *
- * Buttons meet the 44px target through --ghost-control-touch-min. Focus uses
+ * The trigger is one medium control tall and the remove button one small
+ * control tall, matching GhostButton at those sizes. Both tokens floor to
+ * 44px on coarse pointers, which is where the touch target comes from. Focus uses
  * an outline (not a box-shadow) so it survives forced colors. Color and
  * border transitions run only when motion is allowed.
  */
@@ -97,8 +99,8 @@
     justify-content: center;
     line-height: var(--ghost-type-line-normal);
     margin: 0;
-    min-block-size: var(--ghost-control-touch-min);
-    min-inline-size: var(--ghost-control-touch-min);
+    min-block-size: var(--ghost-control-size-md-min);
+    min-inline-size: var(--ghost-control-size-md-min);
     padding-block: var(--ghost-control-size-md-padding-block);
     padding-inline: var(--ghost-control-size-md-padding-inline);
   }
@@ -171,8 +173,8 @@
     justify-content: center;
     margin: 0;
     margin-inline-start: auto;
-    min-block-size: var(--ghost-control-touch-min);
-    min-inline-size: var(--ghost-control-touch-min);
+    min-block-size: var(--ghost-control-size-sm-min);
+    min-inline-size: var(--ghost-control-size-sm-min);
     padding-inline: var(--ghost-space-inset-sm);
   }
 

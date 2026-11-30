@@ -134,16 +134,25 @@ describe('GhostFileUpload theme CSS', () => {
     )
   })
 
-  it('gives both buttons a 44px minimum target', async () => {
+  // The control-size minimums floor to 44px under `(pointer: coarse)` in the
+  // generated tokens, so reading them here is what keeps the touch target.
+  it('sizes both buttons from the control height tokens', async () => {
     const css = stripComments(await readFile(cssPath, 'utf8'))
-    for (const part of ['trigger', 'item-remove']) {
+    for (const [part, size] of [
+      ['trigger', 'md'],
+      ['item-remove', 'sm'],
+    ] as const) {
       const start = css.indexOf(
         `:where(.ghost-file-upload-${part}[data-themed]) {`,
       )
       expect(start).toBeGreaterThan(-1)
       const body = css.slice(start, css.indexOf('}', start))
-      expect(body).toContain('min-block-size: var(--ghost-control-touch-min)')
-      expect(body).toContain('min-inline-size: var(--ghost-control-touch-min)')
+      expect(body).toContain(
+        `min-block-size: var(--ghost-control-size-${size}-min)`,
+      )
+      expect(body).toContain(
+        `min-inline-size: var(--ghost-control-size-${size}-min)`,
+      )
     }
   })
 

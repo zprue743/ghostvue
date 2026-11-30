@@ -33,7 +33,8 @@
   :where(.ghost-scroll-spy-link[data-themed]) {
     display: inline-flex;
     align-items: center;
-    min-block-size: 2.75rem;
+    /* Small control height; the token floors to 44px on coarse pointers. */
+    min-block-size: var(--ghost-control-size-sm-min);
     padding-inline: var(--ghost-space-gap-sm);
     color: var(--ghost-text-muted);
     text-decoration: none;
