@@ -1,18 +1,57 @@
 # @ghostvue/mcp
 
-Read-only [Model Context Protocol](https://modelcontextprotocol.io/) stdio
-server for discovering GhostVue components, examples, docs, and design tokens.
-It runs offline: everything it serves is bundled into the package at build
-time. Host setup lives in the
-[MCP server guide](../../docs/tooling/mcp-server.md); the contract is the
-[GHO-17 plan](../../docs/plans/gho-17-mcp-first-release.md).
+Read-only [Model Context Protocol](https://modelcontextprotocol.io/) server
+that lets AI coding agents look up GhostVue components, prop and slot
+contracts, runnable examples, docs, and design tokens. It runs offline over
+stdio: everything it serves is bundled into the package, so answers match the
+GhostVue version you install.
 
-> `ghostvue-mcp` serves MCP over stdio from the offline asset bundle and
-> registers `list_components`, `get_component`, `get_tokens`, `search_docs`,
-> and `get_examples`. The package stays private until the first `0.1.0`
-> release is authorized (GHO-57).
+| Tool              | Returns                                                                    |
+| ----------------- | -------------------------------------------------------------------------- |
+| `list_components` | Component summaries, filtered by package, status, or text                  |
+| `get_component`   | One full component manifest: props, events, slots, `v-model`, import paths |
+| `get_examples`    | Example `.vue` sources by id or component                                  |
+| `search_docs`     | Ranked hits with snippets from the ghostvue.dev pages                      |
+| `get_tokens`      | Design tokens from `@ghostvue/themes`, by name or prefix                   |
 
-## Published contents
+## Usage
+
+Node 22 or later is required. Register the server with your agent host; for
+Claude Code:
+
+```bash
+claude mcp add ghostvue -- npx -y -p @ghostvue/mcp ghostvue-mcp
+```
+
+Hosts that read an `mcpServers` JSON file (Cursor, Claude Desktop) take:
+
+```json
+{
+  "mcpServers": {
+    "ghostvue": {
+      "command": "npx",
+      "args": ["-y", "-p", "@ghostvue/mcp", "ghostvue-mcp"]
+    }
+  }
+}
+```
+
+Pin the same version as the `@ghostvue/vue` and `@ghostvue/themes` packages
+in your app (for example `@ghostvue/mcp@0.2.0`) so the manifests and tokens
+match the components you use.
+
+## Documentation
+
+[MCP server guide](https://ghostvue.dev/tooling/mcp-server): VS Code setup,
+every tool input, response stamps, and error codes.
+
+## Maintainers
+
+The rest of this README documents how the package is built and checked. The
+contract is the
+[first-release plan](https://github.com/zprue743/ghostvue/blob/master/docs/plans/gho-17-mcp-first-release.md).
+
+### Published contents
 
 Only `dist/` is published (plus `package.json`, this README, and the license):
 
@@ -25,7 +64,7 @@ without network access once the package is installed. `pnpm mcp:packed`
 checks the packed contents, the 18 MiB installed-size budget, and a stdio
 smoke test of the installed bin; `pnpm verify:build` runs it.
 
-## Offline asset bundle
+### Offline asset bundle
 
 `pnpm --filter @ghostvue/mcp build` compiles the TypeScript entry points and
 then runs `scripts/bundle-assets.mjs`, which replaces `dist/assets/` with:
@@ -54,7 +93,7 @@ The bundler refuses to write a bundle, and lists every problem, when:
   `packages/themes/src/generated/tokens.json` (the themes build did not run
   or is outdated).
 
-### Build order
+#### Build order
 
 The bundle copies generated files, so it must run after the steps that
 produce them: `pnpm registries:write` (run by this package's `prebuild`),
@@ -64,7 +103,7 @@ other package first and this package last. The docs corpus is generated
 inside the bundler, which first writes the API reference pages under
 `docs/reference/`, as `pnpm docs:build` does.
 
-### `assetBundleId`
+#### `assetBundleId`
 
 `assetBundleId` identifies the exact bundled bytes. It is written to
 `dist/assets/bundle.json` and will be reported in every tool response's
@@ -82,7 +121,7 @@ The same sources always give the same id, whatever the machine, file system
 order, or build time. The length framing means moving bytes from one file to
 the next still changes the id.
 
-### Freshness check
+#### Freshness check
 
 There is no committed lock hash, so docs-only changes never need to update
 one. Instead, the bundle is rebuilt by every `pnpm build`, and
