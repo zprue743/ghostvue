@@ -13,9 +13,15 @@ export function distributionTag(ref, version) {
   const match = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/.exec(version ?? '')
   if (!match) throw new Error('Supply an exact release version (X.Y.Z).')
   if (ref === 'refs/heads/master') return 'latest'
+  // A maintenance branch publishes patches for its own line only. X.Y.0 comes
+  // from master, so a line branch never republishes or skips ahead of it.
+  const line = /^refs\/heads\/release\/(0|[1-9]\d*)\.(0|[1-9]\d*)\.x$/.exec(
+    ref ?? '',
+  )
   if (
-    ref === 'refs/heads/release/0.1.x' &&
-    version.startsWith('0.1.') &&
+    line &&
+    line[1] === match[1] &&
+    line[2] === match[2] &&
     match[3] !== '0'
   ) {
     return 'maintenance'

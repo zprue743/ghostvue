@@ -16,7 +16,9 @@ permissions: {}
 
 jobs:
   validate:
-    if: github.repository == 'zprue743/ghostvue' && (github.ref == 'refs/heads/master' || github.ref == 'refs/heads/release/0.1.x')
+    # Expressions cannot match a pattern, so this admits any release/*.x
+    # branch and distributionTag() enforces release/X.Y.x with an X.Y.Z > X.Y.0.
+    if: github.repository == 'zprue743/ghostvue' && (github.ref == 'refs/heads/master' || (startsWith(github.ref, 'refs/heads/release/') && endsWith(github.ref, '.x')))
     runs-on: ubuntu-latest
     permissions:
       contents: read

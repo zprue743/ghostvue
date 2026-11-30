@@ -219,42 +219,54 @@ anything is on npm. The archives are the exact tarballs the dry run staged.
 
 ## Release operation
 
-Use `master` for the active development release and `release/0.1.x` for
-approved compatibility fixes. See
+Use `master` for the active development release and a `release/X.Y.x`
+maintenance branch, such as `release/0.2.x`, for approved compatibility fixes
+to an already published `X.Y` line. See
 [release routing and branching](./workflow.md#release-routing-and-branching)
 for issue pickup and PR targets. The board target selects work. Package
 manifests and changelogs determine the build version.
 
-### First maintenance patch
+### Start a maintenance line
 
-1. Cut `release/0.1.x` from `v0.1.0`. Backport the commit that adds the
-   generalized publish workflow and scripts so that the workflow exists on
-   the patch branch. Carry over only the selected fixes and release tooling.
+A patch for a line ships from its maintenance branch once `master` holds a
+minor or major Changeset, because `master` can then only release the next
+minor or major version.
+
+1. Cut `release/X.Y.x` from the `vX.Y.0` tag. The publish workflow runs from
+   the branch's own copy, so if that tag predates the commit that accepts any
+   `release/X.Y.x` branch in `.github/workflows/release-publish.yml` and
+   `scripts/publish-release.mjs`, backport that commit first. Carry over only
+   the selected fixes and release tooling.
 2. In **Settings → Environments → npm-release → Deployment branches and tags**,
-   allow the exact branch `release/0.1.x` in addition to `master`. Keep the
-   required reviewers. Require PR and CI checks for the maintenance branch
-   before accepting fixes there.
-3. Use a patch Changeset for a package fix. After the backport PRs land, run
+   allow the exact branch `release/X.Y.x` in addition to `master`. Each
+   maintenance branch needs its own entry. Keep the required reviewers. Require
+   PR and CI checks for the maintenance branch before accepting fixes there.
+3. Use a patch Changeset for a package fix. Backport a fix with
+   `git cherry-pick -x` so that its Changeset comes with it, and target the
+   backport PR at `release/X.Y.x`. After the backport PRs land, run
    `pnpm changeset version` in a release PR, review all five manifests and
-   changelogs, and commit the lockfile if it changes. Repeat from
-   `release/0.1.x` for later patches.
+   changelogs, and commit the lockfile if it changes. Repeat from the same
+   branch for later patches. Keep the version commit on the maintenance
+   branch.
 
 ### Publish an approved version
 
 1. On the selected release branch, commit the exact versions and changelogs
    and complete the credential-free **Release dry run**. Pass the expected
-   version explicitly. A patch for this line is `0.1.1` or later within
-   `0.1.x`.
+   version explicitly. A patch from `release/X.Y.x` is `X.Y.1` or later
+   within that line.
 2. After explicit maintainer authorization, dispatch **Publish npm release**
    on that branch with `expected_version` set to the version approved for
    all five packages. Review the rehearsal evidence and approve the
    `npm-release` deployment when it pauses.
 3. The publish job checks the commit, version, package names, and tarball
    hashes, then publishes with npm provenance. `master` uses npm's `latest`
-   tag. `release/0.1.x` uses `maintenance` so it cannot move `latest` off
-   the main line. Install the maintained version with
-   `npm install @ghostvue/vue@0.1` or opt in to `@ghostvue/vue@maintenance`
-   after the first patch. Use matching versions for the other packages.
+   tag. A `release/X.Y.x` branch uses `maintenance` so it cannot move
+   `latest` off the main line. `scripts/publish-release.mjs` rejects any
+   other branch, a version from another line, and `X.Y.0`. Install a
+   maintained line with `npm install @ghostvue/vue@0.2`, or opt in to
+   `@ghostvue/vue@maintenance` for the most recent maintenance patch of any
+   line. Use matching versions for the other packages.
 4. The verification job waits for npm's install index, installs all five
    exact versions, and checks signatures and attestations. On success, the
    workflow creates a GitHub Release and a `vX.Y.Z` tag at the published
