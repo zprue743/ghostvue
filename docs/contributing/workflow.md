@@ -162,8 +162,9 @@ issue labels.
    read the live board. An unreadable board stops pickup, preserves labels, and
    marks open PR heads with an error. Restore access and dispatch a fresh sweep.
 4. After the [release gate](./releases.md) and approval of the next board option,
-   the release planner runs `node scripts/release-scope.mjs report 0.2.0`
-   (substitute the approved option). Open a PR changing only `activeRelease`,
+   the release planner runs
+   `node scripts/release-scope.mjs report <next-release>` with the approved
+   option, such as `0.4.0`. Open a PR changing only `activeRelease`,
    link the current-release rollover issue, and paste the before/after report
    and unfinished issue list. Maintainer merge activates the next queue.
    Retarget carryovers only after an explicit decision. Publication requires its
