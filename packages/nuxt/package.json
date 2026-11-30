@@ -49,6 +49,6 @@
     "@ghostvue/themes": "workspace:*",
     "@ghostvue/vue": "workspace:*",
     "nuxt": "4.6.4",
-    "vite": "8.3.3"
+    "vite": "8.4.0"
   }
 }
