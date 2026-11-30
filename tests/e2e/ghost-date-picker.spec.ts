@@ -423,6 +423,21 @@ test.describe('GhostDatePicker', { tag }, () => {
       expect(box?.height).toBe(32)
       expect(box?.width).toBe(32)
     }
+    // One header row: the close button sits after "next month" on the same
+    // line instead of on a row of its own above the month.
+    const nextBox = await dialog
+      .getByRole('button', { name: 'Next month' })
+      .boundingBox()
+    const closeBox = await dialog
+      .getByRole('button', { name: 'Close date picker' })
+      .boundingBox()
+    expect(nextBox && closeBox).toBeTruthy()
+    if (nextBox && closeBox) {
+      // The buttons are centered in the row independently, so allow the
+      // sub-pixel difference fractional layout can leave between them.
+      expect(Math.abs(closeBox.y - nextBox.y)).toBeLessThan(1)
+      expect(closeBox.x).toBeGreaterThan(nextBox.x + nextBox.width)
+    }
     const dialogBox = await dialog.boundingBox()
     const viewport = page.viewportSize()
     expect(dialogBox && viewport).toBeTruthy()
@@ -505,8 +520,11 @@ test.describe('GhostDatePicker on a coarse pointer', { tag }, () => {
     ]
     for (const target of targets) {
       const box = await target.boundingBox()
-      expect(box?.height).toBeGreaterThanOrEqual(44)
-      expect(box?.width).toBeGreaterThanOrEqual(44)
+      expect(box).not.toBeNull()
+      // Rounded: the anchored surface sits at a fractional offset, which
+      // can report a 44px box as 43.99997.
+      expect(Math.round(box?.height ?? 0)).toBeGreaterThanOrEqual(44)
+      expect(Math.round(box?.width ?? 0)).toBeGreaterThanOrEqual(44)
     }
     const dialogBox = await dialog.boundingBox()
     expect(dialogBox).not.toBeNull()

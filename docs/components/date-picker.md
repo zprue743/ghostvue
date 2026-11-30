@@ -6,7 +6,9 @@ WAI-ARIA APG [Date Picker Dialog](https://www.w3.org/WAI/ARIA/apg/patterns/dialo
 pattern. Import the parts from `@ghostvue/themes` to use the default styles,
 including the calendar recipe. The themed inputs and trigger are one medium
 control tall, so they line up with `GhostInput` and `GhostButton`, and every
-target grows to 44px on coarse pointers.
+target grows to 44px on coarse pointers. The themed surface has one header
+row (the month title, then the previous, next, and close buttons) and shows
+its status line under the month only while it has text.
 
 Values are date-only [`CalendarDate`](https://react-spectrum.adobe.com/internationalized/date/CalendarDate.html)
 objects (years 0001–9999), the same type `GhostCalendar` uses. JavaScript
