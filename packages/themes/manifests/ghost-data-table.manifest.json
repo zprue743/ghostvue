@@ -59,6 +59,8 @@
     "requiredAriaAttributes": []
   },
   "examples": [
-    "data-table/themed-invoices"
+    "data-table/themed-invoices",
+    "data-table/toolbar-date-range",
+    "data-table/multi-sort-invoices"
   ]
 }

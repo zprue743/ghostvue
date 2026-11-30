@@ -7,7 +7,7 @@ import {
 
 /**
  * Themed {@link GhostFileUploadItemRemove} wrapper. Wrapped (not styled from
- * the item) so the focus ring and 44px target apply wherever the consumer
+ * the item) so the focus ring and target size apply wherever the consumer
  * places the button inside an item.
  */
 export const GhostFileUploadItemRemove = defineComponent({

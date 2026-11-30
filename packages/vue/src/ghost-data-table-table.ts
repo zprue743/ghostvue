@@ -3,6 +3,8 @@ import type { InjectionKey } from 'vue'
 import type { DataTableTypedCellContext } from './define-data-table-columns'
 import type {
   DataTableRowId,
+  DataTableSortAnnouncementEntry,
+  DataTableSortDescriptionContext,
   GhostDataTableSlotProps,
 } from './ghost-data-table'
 import type { GhostTableProps } from './ghost-table'
@@ -81,6 +83,21 @@ export interface GhostDataTableTableProps<
    * type the `#<columnId>` slots.
    */
   columns?: TColumns
+  /**
+   * Localized rank description for each sort button while more than one
+   * column is sorted (`aria-describedby`, rendered outside the table). The
+   * default reads "Sorted ascending, priority 1 of 2".
+   */
+  sortDescriptionLabel?: (context: DataTableSortDescriptionContext) => string
+  /**
+   * Localized polite announcement after a user changes the sort, while the
+   * parent has `enableMultiSort`. Receives the new sort in priority order.
+   * The default reads "Sorted by Customer ascending (1), then Amount
+   * descending (2)." or "Sorting cleared."
+   */
+  sortAnnouncementLabel?: (
+    entries: readonly DataTableSortAnnouncementEntry[],
+  ) => string
 }
 
 /**
@@ -113,6 +130,13 @@ export interface GhostDataTableContext {
   disabled: () => boolean
   /** True when any root column takes part in the global filter. */
   hasGlobalFilterColumns: () => boolean
+  /** Resolved `enableMultiSort`. */
+  enableMultiSort: () => boolean
+  /** Number of active sort entries. */
+  sortCount: () => number
+  /** Entries of the last user-made sort change; `undefined` before one. */
+  sortAnnouncementEntries: () =>
+    readonly DataTableSortAnnouncementEntry[] | undefined
 }
 
 export const ghostDataTableContextKey: InjectionKey<GhostDataTableContext> =

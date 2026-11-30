@@ -193,3 +193,71 @@ describe('DataTable interaction prop helpers', () => {
     expect(getDataTableRowExpandButtonProps(table, 'inv-1').disabled).toBe(true)
   })
 })
+
+describe('DataTable interaction prop helpers with multi-sort', () => {
+  function createMultiTable(enableMultiSort: boolean) {
+    const scope = effectScope()
+    const table = scope.run(() =>
+      useGhostDataTable<Invoice>({
+        data: invoices,
+        columns,
+        getRowId: (row) => row.id,
+        enableMultiSort,
+        defaultSorting: [
+          { id: 'customer', desc: false },
+          { id: 'amount', desc: true },
+        ],
+      }),
+    )
+    if (!table) throw new Error('scope did not run')
+    return table
+  }
+
+  it('keeps aria-sort on the primary header and ranks every sorted header', () => {
+    const table = createMultiTable(true)
+    expect(getDataTableHeaderCellProps(table, 'customer')).toEqual({
+      scope: 'col',
+      'aria-sort': 'ascending',
+      'data-sort': 'asc',
+      'data-sort-priority': '1',
+    })
+    // Secondary columns omit aria-sort: it cannot express rank.
+    expect(getDataTableHeaderCellProps(table, 'amount')).toEqual({
+      scope: 'col',
+      'data-sort': 'desc',
+      'data-sort-priority': '2',
+    })
+    expect(getDataTableHeaderCellProps(table, 'actions')).toEqual({
+      scope: 'col',
+    })
+  })
+
+  it('adds no priority hook while multi-sort is off', () => {
+    const table = createMultiTable(false)
+    expect(getDataTableHeaderCellProps(table, 'customer')).toEqual({
+      scope: 'col',
+      'aria-sort': 'ascending',
+      'data-sort': 'asc',
+    })
+    expect(getDataTableHeaderCellProps(table, 'amount')).toEqual({
+      scope: 'col',
+    })
+  })
+
+  it('applies describedById as aria-describedby without touching the name', () => {
+    const table = createMultiTable(true)
+    expect(
+      getDataTableSortButtonProps(table, 'amount', {
+        label: 'Amount',
+        describedById: 'amount-rank hint',
+      }),
+    ).toEqual({
+      type: 'button',
+      'aria-label': 'Amount',
+      'aria-describedby': 'amount-rank hint',
+    })
+    expect(
+      getDataTableSortButtonProps(table, 'amount', { describedById: ' ' }),
+    ).toEqual({ type: 'button' })
+  })
+})

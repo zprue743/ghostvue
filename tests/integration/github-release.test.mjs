@@ -73,3 +73,29 @@ it('reuses an already published release at the verified commit', async () => {
   expect(execFileSync).toHaveBeenCalledTimes(1)
   expect(readFile).not.toHaveBeenCalled()
 })
+
+it('keeps a later maintenance line off the latest release badge', async () => {
+  vi.mocked(execFileSync).mockReturnValue('')
+  vi.mocked(readFile).mockResolvedValue(
+    '# Changelog\n\n## 0.2.1\n\n### Patch Changes\n\n- Fix the alert\n\n## 0.2.0\n\n- Minor release',
+  )
+
+  await createRelease({
+    ...release,
+    GITHUB_REF: 'refs/heads/release/0.2.x',
+    EXPECTED_VERSION: '0.2.1',
+  })
+
+  const [, args, options] = vi.mocked(execFileSync).mock.calls[1]
+  expect(args).toEqual(
+    expect.arrayContaining([
+      'create',
+      'v0.2.1',
+      '--target',
+      sha,
+      '--latest=false',
+    ]),
+  )
+  expect(options.input).toContain('- Fix the alert')
+  expect(options.input).not.toContain('Minor release')
+})
