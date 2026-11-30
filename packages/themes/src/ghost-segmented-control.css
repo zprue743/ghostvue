@@ -22,8 +22,11 @@
  * lines up with a neighbouring GhostInput, GhostSelect, or GhostButton. The
  * segments carry that height as their own minimum, less the track's inset and
  * border, so horizontal and vertical tracks agree and wrapped labels can
- * still grow. --_ghost-segmented-inset is per-instance wiring, not public API;
- * the indicator geometry reads the same value so it always matches a segment.
+ * still grow. On coarse pointers the segment, which is the only part that
+ * handles activation, takes the whole control height instead, so each segment
+ * is a 44px touch target and the track grows around it. The
+ * --_ghost-segmented-* properties are per-instance wiring, not public API;
+ * the indicator geometry reads the same inset so it always matches a segment.
  */
 @layer ghostvue-theme {
   :where(
@@ -41,6 +44,10 @@
      */
     grid-auto-columns: minmax(0, 1fr);
     --_ghost-segmented-inset: var(--ghost-space-inset-2xs);
+    --_ghost-segmented-item-min: calc(
+      var(--ghost-control-size-md-min) - 2 * var(--_ghost-segmented-inset) - 2 *
+        var(--ghost-border-hairline-width)
+    );
 
     position: relative;
     font-family: var(--ghost-type-family-sans);
@@ -169,10 +176,7 @@
     color: var(--ghost-text-muted);
     cursor: pointer;
     font: inherit;
-    min-block-size: calc(
-      var(--ghost-control-size-md-min) - 2 * var(--_ghost-segmented-inset) - 2 *
-        var(--ghost-border-hairline-width)
-    );
+    min-block-size: var(--_ghost-segmented-item-min);
     padding: 0 var(--ghost-control-size-md-padding-inline);
     /*
      * The minimum height is taller than one line of label, and only buttons
@@ -223,6 +227,20 @@
   ) {
     cursor: not-allowed;
     opacity: var(--ghost-action-disabled-opacity);
+  }
+
+  /*
+   * The track around a segment does not activate it, so the touch minimum has
+   * to hold on the segment itself. `control.size.md.min` is 44px here.
+   */
+  @media (pointer: coarse) {
+    :where(
+      .ghost-theme .ghost-segmented-control,
+      .ghost-themed-scope .ghost-segmented-control,
+      .ghost-segmented-control[data-themed]
+    ) {
+      --_ghost-segmented-item-min: var(--ghost-control-size-md-min);
+    }
   }
 
   @media (prefers-reduced-motion: reduce) {

@@ -4,8 +4,11 @@
  * The track is one medium control tall (`control.size.md.min`) so it lines up
  * with a neighbouring GhostInput or GhostButton. Each item carries that height
  * as its own minimum, less the track's inset and border, so horizontal,
- * vertical, and wrapped tracks agree. --_ghost-toggle-group-inset is
- * per-instance wiring, not public API.
+ * vertical, and wrapped tracks agree. On coarse pointers the item, which is
+ * the only part that handles activation, takes the whole control height
+ * instead, so each item is a 44px touch target and the track grows around it.
+ * The --_ghost-toggle-group-* properties are per-instance wiring, not public
+ * API.
  */
 @layer ghostvue-theme {
   :where(
@@ -14,6 +17,10 @@
     .ghost-toggle-group[data-themed]
   ) {
     --_ghost-toggle-group-inset: var(--ghost-space-inset-2xs);
+    --_ghost-toggle-group-item-min: calc(
+      var(--ghost-control-size-md-min) - 2 * var(--_ghost-toggle-group-inset) -
+        2 * var(--ghost-border-hairline-width)
+    );
 
     display: inline-flex;
     flex-wrap: wrap;
@@ -51,10 +58,7 @@
     color: var(--ghost-text-muted);
     cursor: pointer;
     font: inherit;
-    min-block-size: calc(
-      var(--ghost-control-size-md-min) - 2 * var(--_ghost-toggle-group-inset) -
-        2 * var(--ghost-border-hairline-width)
-    );
+    min-block-size: var(--_ghost-toggle-group-item-min);
     padding: 0 var(--ghost-control-size-md-padding-inline);
     /*
      * The minimum height is taller than one line of label, and only buttons
@@ -98,6 +102,20 @@
   ) {
     cursor: not-allowed;
     opacity: var(--ghost-action-disabled-opacity);
+  }
+
+  /*
+   * The track around an item does not activate it, so the touch minimum has
+   * to hold on the item itself. `control.size.md.min` is 44px here.
+   */
+  @media (pointer: coarse) {
+    :where(
+      .ghost-theme .ghost-toggle-group,
+      .ghost-themed-scope .ghost-toggle-group,
+      .ghost-toggle-group[data-themed]
+    ) {
+      --_ghost-toggle-group-item-min: var(--ghost-control-size-md-min);
+    }
   }
 
   @media (forced-colors: active) {
