@@ -184,9 +184,9 @@ async function typeQuery(value: string): Promise<void> {
 function commandEvents(
   palette: ReturnType<typeof mountPalette>['palette'],
 ): GhostCommandPaletteCommandPayload[] {
-  return (palette.emitted('command') ?? []).map(
-    (args) => args[0] as GhostCommandPaletteCommandPayload,
-  )
+  return (
+    palette.emitted<[GhostCommandPaletteCommandPayload]>('command') ?? []
+  ).map((args) => args[0])
 }
 
 describe('GhostCommandPalette', () => {
@@ -326,9 +326,9 @@ describe('GhostCommandPalette', () => {
     expect(query('[role="dialog"]')).toBeNull()
     // Close cleanup resets the query and emits a new search request.
     expect(palette.emitted('update:search')).toEqual([['tab'], ['']])
-    const searches = (palette.emitted('search') ?? []).map(
-      (args) => args[0] as GhostCommandPaletteSearchPayload,
-    )
+    const searches = (
+      palette.emitted<[GhostCommandPaletteSearchPayload]>('search') ?? []
+    ).map((args) => args[0])
     expect(searches).toEqual([
       { query: 'tab', requestId: 1 },
       { query: '', requestId: 2 },
@@ -461,20 +461,17 @@ describe('GhostCommandPalette', () => {
     await typeQuery('o')
     await typeQuery('on')
     expect(search.value).toBe('on')
-    const ids = (palette.emitted('search') ?? []).map(
-      (args) => (args[0] as GhostCommandPaletteSearchPayload).requestId,
-    )
+    const ids = (
+      palette.emitted<[GhostCommandPaletteSearchPayload]>('search') ?? []
+    ).map((args) => args[0].requestId)
     expect(ids).toEqual([1, 2])
 
     open.value = false
     await flushPromises()
     expect(palette.emitted('update:search')?.at(-1)).toEqual([''])
     expect(
-      (
-        palette
-          .emitted('search')
-          ?.at(-1)?.[0] as GhostCommandPaletteSearchPayload
-      ).requestId,
+      palette.emitted<[GhostCommandPaletteSearchPayload]>('search')?.at(-1)?.[0]
+        .requestId,
     ).toBe(3)
     expect(search.value).toBe('on')
 
