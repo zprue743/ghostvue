@@ -636,6 +636,54 @@ test.describe('Themed toolbar date-range filter @component:GhostDataTablePreset'
     expect(await visibleInvoiceIds(table)).toEqual(all)
   })
 
+  test('never applies or keeps rejected date text', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    const table = await openDateRange(page, playgroundUrl)
+    const group = page.getByRole('group', { name: 'Issue date' })
+    const from = group.getByRole('textbox', { name: 'Issued from' })
+    const to = group.getByRole('textbox', { name: 'Issued to' })
+    const apply = group.getByRole('button', { name: 'Apply' })
+    const status = page.getByRole('status')
+
+    await from.fill('2026-12-01')
+    await apply.click()
+    await expect(status).toHaveText(
+      '2 invoices, issued on or after Dec 1, 2026',
+    )
+
+    // Clicking Apply straight from rejected text: the blur keeps Dec 1 as the
+    // picker value, and Apply must not commit it or clear the range.
+    await from.fill('2026-02-30')
+    await apply.click({ force: true })
+    await expect(from).toHaveValue('2026-02-30')
+    await expect(from).toHaveAttribute('aria-invalid', 'true')
+    await expect(apply).toBeDisabled()
+    await expect(apply).toHaveAccessibleDescription(
+      'Enter valid dates as YYYY-MM-DD, or clear them.',
+    )
+    await expect(status).toHaveText(
+      '2 invoices, issued on or after Dec 1, 2026',
+    )
+    expect(await visibleInvoiceIds(table)).toEqual(['INV-2058', 'INV-2057'])
+
+    // An empty picker with rejected text is cleared too.
+    await to.fill('soon')
+    await to.press('Tab')
+    await expect(to).toHaveAttribute('aria-invalid', 'true')
+    await group.getByRole('button', { name: 'Clear dates' }).click()
+    await expect(from).toHaveValue('')
+    await expect(to).toHaveValue('')
+    await expect(from).not.toHaveAttribute('aria-invalid', 'true')
+    await expect(to).not.toHaveAttribute('aria-invalid', 'true')
+    await expect(apply).toBeEnabled()
+    await expect(status).toHaveText('8 invoices, all issue dates')
+    await expectNoAxeViolations(page, {
+      include: '.ghost-data-table[data-themed]',
+    })
+  })
+
   test('picks an end bound from the calendar for an open start', async ({
     page,
     playgroundUrl,

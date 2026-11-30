@@ -213,4 +213,62 @@ describe('data-table/toolbar-date-range example', () => {
       '0 invoices, issued Nov 25, 2026 to Nov 30, 2026',
     )
   })
+
+  it('does not apply a stale date while a field shows rejected text', async () => {
+    const wrapper = mountExample()
+
+    await typeDate(wrapper, 'Issued from', '2026-11-24')
+    await apply(wrapper)
+    expect(visibleInvoices(wrapper)).toEqual([
+      'INV-2058',
+      'INV-2057',
+      'INV-2056',
+    ])
+
+    // February 30 is rejected, so the picker keeps Nov 24 as its value while
+    // the field still shows the typed text.
+    await typeDate(wrapper, 'Issued from', '2026-02-30')
+    const from = dateInput(wrapper, 'Issued from')
+    expect(from.element.value).toBe('2026-02-30')
+    expect(from.attributes('aria-invalid')).toBe('true')
+
+    const applyButton = button(wrapper, 'Apply')
+    expect(applyButton.attributes('disabled')).toBeDefined()
+    expect(
+      document.getElementById(applyButton.attributes('aria-describedby') ?? '')
+        ?.textContent,
+    ).toContain('Enter valid dates as YYYY-MM-DD, or clear them.')
+    await apply(wrapper)
+    expect(committedFilters(wrapper)).toHaveLength(1)
+    expect(status(wrapper)).toBe('3 invoices, issued on or after Nov 24, 2026')
+
+    // Rejected text with an empty value must not clear the applied range either.
+    await typeDate(wrapper, 'Issued to', '2026-13-01')
+    expect(button(wrapper, 'Apply').attributes('disabled')).toBeDefined()
+    expect(committedFilters(wrapper)).toHaveLength(1)
+  })
+
+  it('clears rejected text even when the picker value is already empty', async () => {
+    const wrapper = mountExample()
+
+    await typeDate(wrapper, 'Issued from', '2026-02-30')
+    await typeDate(wrapper, 'Issued to', 'next week')
+    expect(dateInput(wrapper, 'Issued from').element.value).toBe('2026-02-30')
+    expect(dateInput(wrapper, 'Issued to').element.value).toBe('next week')
+
+    await button(wrapper, 'Clear dates').trigger('click')
+    await nextTick()
+
+    for (const label of ['Issued from', 'Issued to']) {
+      const input = dateInput(wrapper, label)
+      expect(input.element.value).toBe('')
+      expect(input.attributes('aria-invalid')).toBeUndefined()
+    }
+    expect(button(wrapper, 'Apply').attributes('disabled')).toBeUndefined()
+    expect(wrapper.text()).not.toContain('Enter valid dates')
+    // Nothing was applied, so removing the filter is not a change to emit.
+    expect(committedFilters(wrapper)).toEqual([])
+    expect(visibleInvoices(wrapper)).toEqual(allInvoices)
+    expect(status(wrapper)).toBe('8 invoices, all issue dates')
+  })
 })

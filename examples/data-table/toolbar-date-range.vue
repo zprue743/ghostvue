@@ -15,6 +15,7 @@ import {
   defineDataTableColumns,
   type DataTableColumnFilter,
   type GhostDataTableThemedExposed,
+  type GhostDatePickerError,
   type GhostDatePickerValue,
 } from '@ghostvue/themes'
 
@@ -180,9 +181,24 @@ const appliedLabel = computed(() => {
     : `issued on or before ${formatDay(to)}`
 })
 
-function applyRange(): void {
-  if (rangeInverted.value) return
-  const { from, to } = draftRange.value
+/**
+ * The parts of each picker's root slot the actions read. A picker reports
+ * typed text it has not committed as `pending`, and text it rejected (such as
+ * 2026-02-30) as `errors`; either way its `v-model` still holds the last valid
+ * date, so applying it would not match what the field shows.
+ */
+interface DraftPicker {
+  pending: boolean
+  errors: readonly GhostDatePickerError[]
+  clear: () => void
+}
+
+function hasUnusableText(...pickers: DraftPicker[]): boolean {
+  return pickers.some((picker) => picker.errors.length > 0)
+}
+
+function commitRange(range: IssuedRange): void {
+  const { from, to } = range
   // `undefined` removes the filter, so every original row comes back.
   // `setColumnFilter` writes `columnFilters`. It emits `stateChange` only
   // with `manualFiltering`, so this local example filters in the browser.
@@ -192,10 +208,20 @@ function applyRange(): void {
   )
 }
 
-function clearRange(): void {
-  draftFrom.value = null
-  draftTo.value = null
-  applyRange()
+function applyRange(from: DraftPicker, to: DraftPicker): void {
+  // Clicking Apply blurs the field first, which commits valid text or records
+  // an error. Text still pending or rejected here is not what `v-model` holds.
+  if (rangeInverted.value || from.pending || to.pending) return
+  if (hasUnusableText(from, to)) return
+  commitRange(draftRange.value)
+}
+
+function clearRange(from: DraftPicker, to: DraftPicker): void {
+  // `clear()` also drops typed or rejected text. Setting the models to `null`
+  // would not, because a model that is already `null` does not change.
+  from.clear()
+  to.clear()
+  commitRange({ from: null, to: null })
 }
 </script>
 
@@ -228,7 +254,16 @@ function clearRange(): void {
           <span id="issued-range-legend" class="issued-range__legend">
             Issue date
           </span>
-          <GhostDatePicker v-model="draftFrom" :today="today">
+          <!--
+            The pickers are renderless, so nesting adds no markup. It puts both
+            pickers' slot state (pending text, errors, clear) in scope for the
+            shared actions; each field still binds to its own picker.
+          -->
+          <GhostDatePicker
+            v-slot="fromPicker"
+            v-model="draftFrom"
+            :today="today"
+          >
             <div class="issued-range__bound">
               <GhostField>
                 <GhostFieldLabel>Issued from</GhostFieldLabel>
@@ -239,40 +274,55 @@ function clearRange(): void {
               <GhostDatePickerTrigger aria-label="Choose start date" />
             </div>
             <GhostDatePickerContent />
+            <GhostDatePicker v-slot="toPicker" v-model="draftTo" :today="today">
+              <div class="issued-range__bound">
+                <GhostField>
+                  <GhostFieldLabel>Issued to</GhostFieldLabel>
+                  <GhostFieldControl v-slot="field">
+                    <GhostDatePickerInput v-bind="field" />
+                  </GhostFieldControl>
+                </GhostField>
+                <GhostDatePickerTrigger aria-label="Choose end date" />
+              </div>
+              <GhostDatePickerContent />
+              <div class="issued-range__actions">
+                <GhostButton
+                  :disabled="
+                    rangeInverted || hasUnusableText(fromPicker, toPicker)
+                  "
+                  :aria-describedby="
+                    rangeInverted || hasUnusableText(fromPicker, toPicker)
+                      ? 'issued-range-error'
+                      : undefined
+                  "
+                  @click="applyRange(fromPicker, toPicker)"
+                >
+                  Apply
+                </GhostButton>
+                <GhostButton
+                  tone="neutral"
+                  variant="ghost"
+                  @click="clearRange(fromPicker, toPicker)"
+                >
+                  Clear dates
+                </GhostButton>
+              </div>
+              <span
+                v-if="hasUnusableText(fromPicker, toPicker)"
+                id="issued-range-error"
+                class="issued-range__error"
+              >
+                Enter valid dates as YYYY-MM-DD, or clear them.
+              </span>
+              <span
+                v-else-if="rangeInverted"
+                id="issued-range-error"
+                class="issued-range__error"
+              >
+                Choose a start date on or before the end date.
+              </span>
+            </GhostDatePicker>
           </GhostDatePicker>
-          <GhostDatePicker v-model="draftTo" :today="today">
-            <div class="issued-range__bound">
-              <GhostField>
-                <GhostFieldLabel>Issued to</GhostFieldLabel>
-                <GhostFieldControl v-slot="field">
-                  <GhostDatePickerInput v-bind="field" />
-                </GhostFieldControl>
-              </GhostField>
-              <GhostDatePickerTrigger aria-label="Choose end date" />
-            </div>
-            <GhostDatePickerContent />
-          </GhostDatePicker>
-          <div class="issued-range__actions">
-            <GhostButton
-              :disabled="rangeInverted"
-              :aria-describedby="
-                rangeInverted ? 'issued-range-error' : undefined
-              "
-              @click="applyRange"
-            >
-              Apply
-            </GhostButton>
-            <GhostButton tone="neutral" variant="ghost" @click="clearRange">
-              Clear dates
-            </GhostButton>
-          </div>
-          <span
-            v-if="rangeInverted"
-            id="issued-range-error"
-            class="issued-range__error"
-          >
-            Choose a start date on or before the end date.
-          </span>
         </div>
       </template>
       <template #issued="{ value }">
