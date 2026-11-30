@@ -7,7 +7,7 @@ packages:
   - '@ghostvue/vue'
 specStatus: approved
 approval:
-  evidence: 'zprue743 approved the whole specification, including E1–E10 and the proposed answers to the three review questions (no requestId, reopen from the current value, iOS keyboard dismissal discards), on 2026-11-30; recorded in PR #PRNUM. Design approval only; not merge approval of any implementation or release inclusion.'
+  evidence: 'zprue743 approved the whole specification, including E1–E10 and the proposed answers to the three review questions (no requestId, reopen from the current value, iOS keyboard dismissal discards), on 2026-11-30; recorded in PR #649: https://github.com/zprue743/ghostvue/pull/649. Design approval only; not merge approval of any implementation or release inclusion.'
 manifests: []
 sections:
   purpose:
@@ -1312,7 +1312,7 @@ changes pointer activation of an inactive cell.
 
 On 2026-11-30, zprue743 approved the whole specification, including E1–E10
 and the proposed answers to the review questions that were open in the
-frontmatter. The approval is recorded in PR #PRNUM. It is a design approval
+frontmatter. The approval is recorded in [PR #649](https://github.com/zprue743/ghostvue/pull/649). It is a design approval
 only; it is not merge approval of any implementation or a release inclusion
 decision. Implementation may start against this contract.
 
