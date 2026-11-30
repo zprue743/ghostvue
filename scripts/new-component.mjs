@@ -1,6 +1,6 @@
 import { fileURLToPath } from 'node:url'
 
-import { scaffoldComponent } from './lib/new-component.js'
+import { scaffoldComponent, scaffoldNextSteps } from './lib/new-component.js'
 
 const args = process.argv.slice(2)
 const names = args.filter((arg) => arg !== '--dry-run')
@@ -15,9 +15,7 @@ try {
   console.log(`${result.dryRun ? 'Would create' : 'Created'} ${result.name}:`)
   for (const path of result.created) console.log(`  + ${path}`)
   for (const path of result.updated) console.log(`  update ${path}`)
-  console.log(
-    'Complete and approve the specification before implementing production behavior. Run pnpm verify and pnpm test:e2e; add a Changeset when publishing the component.',
-  )
+  for (const line of scaffoldNextSteps(result.name)) console.log(line)
 } catch (error) {
   console.error(error.message)
   process.exitCode = 1
