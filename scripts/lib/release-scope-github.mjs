@@ -47,10 +47,14 @@ function pages(query, variables, select, project = false) {
 const repoQuery = 'repository(owner:"zprue743",name:"ghostvue")'
 function repoPages(field, args, fields) {
   return pages(
-    `query($after:String){${repoQuery}{${field}(${args},first:50,after:$after){${pageFields} nodes{${fields}}}}}`,
+    `query($after:String){${repoQuery}{${field}(first:50,after:$after${args ? `,${args}` : ''}){${pageFields} nodes{${fields}}}}}`,
     {},
     (data) => data.repository[field],
   )
+}
+
+export function repositoryLabelNames() {
+  return new Set(repoPages('labels', '', 'name').map((label) => label.name))
 }
 
 // Common case uses the first nested page already fetched with its parent.

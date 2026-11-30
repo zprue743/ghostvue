@@ -2,12 +2,18 @@ import { setTimeout as wait } from 'node:timers/promises'
 import { pathToFileURL } from 'node:url'
 import { readFileSync, appendFileSync } from 'node:fs'
 import { dependencyHolds } from './lib/release-scope-dependencies.mjs'
-import { claimable, evaluate, repository } from './lib/release-scope.mjs'
+import {
+  claimable,
+  evaluate,
+  readinessLabels,
+  repository,
+} from './lib/release-scope.mjs'
 import {
   api,
   board,
   openIssues,
   pullRequests,
+  repositoryLabelNames,
 } from './lib/release-scope-github.mjs'
 
 const policy = JSON.parse(
@@ -66,6 +72,12 @@ function openHeads() {
     heads.push(...pulls.map((pr) => pr.head.sha))
     if (pulls.length < 100) return heads
   }
+}
+
+function withdrawReadiness(issue) {
+  const path = `${endpoint}/issues/${issue.number}/labels`
+  for (const name of issue.readyLabels)
+    api(`${path}/${encodeURIComponent(name)}`, null, { method: 'DELETE' })
 }
 
 export async function dispatchClaim(number) {
@@ -148,7 +160,7 @@ export function sweep(command, argument, policy) {
   const result = evaluate(snapshot, active)
   if (claim) {
     const number = Number(claim)
-    claimable(result.queue, number)
+    const issue = claimable(result.queue, number)
     const owner = process.env.GITHUB_ACTOR
     const issuePath = `${endpoint}/issues/${number}`
     // The durable lock also works for app accounts that GitHub cannot assign.
@@ -157,7 +169,7 @@ export function sweep(command, argument, policy) {
     api(`${issuePath}/comments`, {
       body: `Claimed by ${owner} for ${active} in [release-scope run ${process.env.GITHUB_RUN_ID}](https://github.com/${repository}/actions/runs/${process.env.GITHUB_RUN_ID}).`,
     })
-    api(`${issuePath}/labels/ready`, null, { method: 'DELETE' })
+    withdrawReadiness(issue)
     console.log(`Claimed #${number} for ${owner} in ${active}`)
     return
   }
@@ -177,19 +189,28 @@ export function sweep(command, argument, policy) {
   if (process.env.GITHUB_STEP_SUMMARY)
     appendFileSync(process.env.GITHUB_STEP_SUMMARY, summary + '\n')
   if (command !== 'workflow') return
+  // Some labels may exist before they are applied to any open issue.
+  let availableLabels
+  function existingLabel(kind) {
+    availableLabels ??= repositoryLabelNames()
+    const name = readinessLabels[kind].find((label) =>
+      availableLabels.has(label),
+    )
+    if (!name) throw new Error(`Missing repository label for ${kind}`)
+    return name
+  }
   for (const issue of result.queue.filter((item) => item.managed)) {
     const path = `${endpoint}/issues/${issue.number}/labels`
     // Withdraw pickup before restoring a hold. Grant readiness last so a partial
     // write is safe to retry. Individual label operations preserve concurrent edits.
-    if (issue.action === 'remove')
-      api(path + '/ready', null, { method: 'DELETE' })
+    if (issue.action === 'remove') withdrawReadiness(issue)
     if (issue.shouldBlock && !issue.blocked) api(path, { labels: ['blocked'] })
     if (!issue.shouldBlock && issue.blocked)
       api(path + '/blocked', null, { method: 'DELETE' })
     if (issue.eligible) {
       const add = []
-      if (!issue.triaged) add.push('triaged')
-      if (!issue.ready) add.push('ready')
+      if (!issue.triaged) add.push(existingLabel('triaged'))
+      if (!issue.ready) add.push(existingLabel('ready'))
       if (add.length) api(path, { labels: add })
     }
   }
@@ -206,9 +227,8 @@ export function sweep(command, argument, policy) {
   }
   for (const issue of result.queue.filter((item) => !item.managed)) {
     const path = `${endpoint}/issues/${issue.number}/labels`
-    if (issue.action === 'add') api(path, { labels: ['ready'] })
-    if (issue.action === 'remove')
-      api(path + '/ready', null, { method: 'DELETE' })
+    if (issue.action === 'add') api(path, { labels: [existingLabel('ready')] })
+    if (issue.action === 'remove') withdrawReadiness(issue)
   }
 }
 

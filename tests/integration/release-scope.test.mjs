@@ -8,6 +8,7 @@ import {
   closingPulls,
   openIssues,
   pullRequests,
+  repositoryLabelNames,
 } from '../../scripts/lib/release-scope-github.mjs'
 import { evaluate, repository } from '../../scripts/lib/release-scope.mjs'
 
@@ -17,6 +18,7 @@ vi.mock('../../scripts/lib/release-scope-github.mjs', () => ({
   closingPulls: vi.fn(),
   openIssues: vi.fn(),
   pullRequests: vi.fn(),
+  repositoryLabelNames: vi.fn(),
 }))
 
 const policy = { mode: 'enforce', activeRelease: '0.1.0' }
@@ -57,6 +59,7 @@ beforeEach(() => {
   board.mockImplementation(() => cards)
   openIssues.mockImplementation(() => issues)
   pullRequests.mockImplementation(() => prs)
+  repositoryLabelNames.mockReturnValue(new Set(['ready', 'triaged']))
 })
 afterEach(() => {
   vi.unstubAllEnvs()
@@ -126,6 +129,60 @@ it('removes stale labels, respects holds and performs no writes on a second swee
   expect(api).not.toHaveBeenCalled()
 })
 
+it.each([
+  ['agent:triaged', 'agent:ready'],
+  ['triaged', 'agent:ready'],
+  ['agent:triaged', 'ready'],
+  ['triaged', 'ready'],
+])(
+  'preserves eligible work and reconciles stale readiness with %s and %s',
+  (triaged, ready) => {
+    issues = [
+      issue(1, [triaged, ready]),
+      issue(2, [triaged]),
+      issue(3, [triaged, ready]),
+    ]
+    cards.set(2, card(policy.activeRelease))
+    repositoryLabelNames.mockReturnValue(new Set([triaged, ready]))
+    const output = vi.spyOn(console, 'log').mockImplementation(() => undefined)
+    sweep('report', undefined, policy)
+    expect(output).toHaveBeenCalledWith(
+      expect.stringContaining('#1: keep ready (eligible)'),
+    )
+    expect(repositoryLabelNames).not.toHaveBeenCalled()
+    sweep('workflow', undefined, policy)
+    expect(api.mock.calls).toEqual([
+      [expect.stringContaining('/issues/2/labels'), { labels: [ready] }],
+      [
+        expect.stringContaining(
+          `/issues/3/labels/${encodeURIComponent(ready)}`,
+        ),
+        null,
+        { method: 'DELETE' },
+      ],
+    ])
+  },
+)
+
+it('uses the preferred definitions if both names exist when granting managed readiness', () => {
+  issues = [issue(419, [])]
+  cards = new Map([[419, card(policy.activeRelease)]])
+  repositoryLabelNames.mockReturnValue(
+    new Set(['agent:triaged', 'agent:ready', 'triaged', 'ready']),
+  )
+  sweep('workflow', undefined, {
+    ...policy,
+    mode: 'report',
+    implementationGates: { 419: {} },
+  })
+  expect(api.mock.calls).toEqual([
+    [
+      expect.stringContaining('/issues/419/labels'),
+      { labels: ['triaged', 'ready'] },
+    ],
+  ])
+})
+
 it.each(['cancelled', 'failure', 'skipped', 'success'])(
   'authorizes pickup only after the dispatched claim job succeeds: %s',
   async (conclusion) => {
@@ -154,18 +211,23 @@ it('serializes claims, gives one worker ownership and denies a second worker usi
   )
   expect(workflow).toContain('ref: refs/heads/master')
   vi.stubEnv('CLAIM_ISSUE', '1')
+  issues[0].labels.push('agent:ready')
   api.mockImplementation((path, body) => {
     if (path.endsWith('/labels')) issues[0].labels.push(...body.labels)
-    if (path.endsWith('/ready'))
-      issues[0].labels = issues[0].labels.filter((label) => label !== 'ready')
+    if (path.includes('/labels/')) {
+      const name = decodeURIComponent(path.split('/').at(-1))
+      issues[0].labels = issues[0].labels.filter((label) => label !== name)
+    }
   })
   sweep('workflow', undefined, policy)
   expect(issues[0].labels).toContain('in-progress')
+  expect(issues[0].labels).not.toContain('ready')
+  expect(issues[0].labels).not.toContain('agent:ready')
   expect(api).toHaveBeenCalledWith(expect.stringContaining('/comments'), {
     body: expect.stringContaining('Claimed by worker'),
   })
   expect(() => sweep('workflow', undefined, policy)).toThrow('Claim denied')
-  expect(api).toHaveBeenCalledTimes(3)
+  expect(api).toHaveBeenCalledTimes(4)
 })
 
 it('denies claims in report mode and preserves labels and assignments during a project outage', () => {

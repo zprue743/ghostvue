@@ -65,6 +65,17 @@ describe('docs hosting', () => {
     })
   })
 
+  it('keeps a GitHub forwarding page for existing component-gate links', async () => {
+    const legacyPage = 'agents/COMPONENT_WORKFLOW.md'
+    const source = await readFile(
+      resolve(process.cwd(), 'docs', legacyPage),
+      'utf8',
+    )
+
+    expect(source).toContain('../contributing/component-gate.md')
+    expect(vitepressConfig.srcExclude).toContain(legacyPage)
+  })
+
   it('rewrites the ADR README and component specs onto /specs/* URLs', () => {
     expect(vitepressConfig.rewrites).toMatchObject({
       'adr/README.md': 'adr/index.md',

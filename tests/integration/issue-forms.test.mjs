@@ -23,14 +23,22 @@ import { resolve } from 'node:path'
 
 import { describe, expect, it } from 'vitest'
 
-import { bodyBlockers, holdLabels } from '../../scripts/lib/release-scope.mjs'
+import {
+  bodyBlockers,
+  holdLabels,
+  readinessLabels,
+} from '../../scripts/lib/release-scope.mjs'
 
 const templatesDir = resolve(process.cwd(), '.github/ISSUE_TEMPLATE')
 
 // Labels that schedule or hold work. Triage and the release-scope workflow
 // own them; a form that applied one would let filing grant or block pickup.
-// The holds come from release-scope.mjs so the two lists cannot drift.
-const triageLabels = ['triaged', 'ready', 'in-progress', ...holdLabels]
+const triageLabels = [
+  ...readinessLabels.triaged,
+  ...readinessLabels.ready,
+  'in-progress',
+  ...holdLabels,
+]
 
 // The element types GitHub issue forms accept.
 const elementTypes = ['markdown', 'textarea', 'input', 'dropdown', 'checkboxes']
@@ -505,6 +513,8 @@ describe('issue-form labels', () => {
       'ready',
       'Ready',
       'TRIAGED',
+      'Agent:Ready',
+      'AGENT:TRIAGED',
       'In-Progress',
       'Blocked',
       'deferred',

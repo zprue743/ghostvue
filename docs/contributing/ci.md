@@ -186,8 +186,8 @@ under the repository's code scanning alerts.
   comments enforced by `tests/integration/ci-workflow-policy.test.ts`.
 - Playwright packages (`@playwright/test`, `playwright`, and `playwright-core`)
   are grouped into one `playwright` pull request. Dependabot does not rewrite
-  container image tags in `.github/workflows/ci.yml` or
-  `scripts/lib/test-visual-docker.js`, so when a
+  container image tags in `.github/workflows/ci.yml`,
+  `scripts/lib/test-visual-docker.js`, or `.cursor/environment.json`. When a
   Playwright PR updates `@playwright/test`, update the pinned
   `mcr.microsoft.com/playwright` tag in those files to match (enforced in CI by
   `tests/integration/ci-workflow-policy.test.ts`).

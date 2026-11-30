@@ -1,0 +1,22 @@
+# Keep dependencies, build output, and local environment files out of
+# Cursor Agent, Tab, and @ references.
+
+node_modules/
+**/node_modules/
+.pnpm-store/
+dist/
+
+coverage/
+playwright-report/
+test-results/
+.vitepress/cache/
+.vitepress/dist/
+
+*.tsbuildinfo
+.turbo/
+.cache/
+.eslintcache
+**/.vite/
+
+.env*
+!.env.example

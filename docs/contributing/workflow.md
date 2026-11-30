@@ -132,6 +132,14 @@ writes still require enforcement mode.
 
 #### Rollout and operation
 
+The sweep accepts the existing readiness and triage labels during the rename.
+After the compatible sweep lands on `master`, pause pickup and disable the
+**Release scope** workflow. Wait for active runs to finish, rename
+`agent:triaged` to `triaged` and `agent:ready` to `ready` in place, then
+re-enable the workflow and dispatch a sweep. Confirm the queue and update any
+label-based pickup runners before resuming pickup. Renaming in place preserves
+issue labels.
+
 1. Configure an Actions secret named `RELEASE_PROJECT_TOKEN` with read access
    to the user-owned project and its issue content. The repository workflow
    token handles issue and commit-status writes. Create the `triaged`

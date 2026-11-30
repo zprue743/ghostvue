@@ -30,6 +30,8 @@ function packageSrc(relative: string): string {
 export default {
   // Canonical markdown lives in /docs; this app is only the VitePress wrapper.
   srcDir: '../../docs',
+  // GitHub issue links use this file. Vercel redirects the old site URL.
+  srcExclude: ['agents/COMPONENT_WORKFLOW.md'],
   title: docsTitle,
   description: docsDescription,
   cleanUrls: true,
