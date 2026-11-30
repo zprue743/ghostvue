@@ -384,8 +384,8 @@ and the push token is a secret of the `baseline-push` environment, which only
 its workflow file says. Before pushing, the publish workflow re-reads the PR
 and checks that it is open, comes from this repository, is still at the
 regenerated commit, and that the account that started the run has write
-access. It treats the uploaded snapshots as data and copies only snapshot PNG
-paths. A PR branch that predates the publish workflow still carries the old
+access. It treats the uploaded snapshots as data, copies only snapshot PNG
+paths, and refuses to write through a symlink committed in the PR checkout. A PR branch that predates the publish workflow still carries the old
 regenerate workflow; merge `master` into it before adding the label.
 
 Maintainer setup:

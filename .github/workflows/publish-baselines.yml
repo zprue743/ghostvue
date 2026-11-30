@@ -26,7 +26,8 @@
 # - `publish` runs no PR-controlled code: no `pnpm install`, no Playwright, no
 #   node script from the PR tree, and no git hooks. It runs
 #   scripts/update-visual-baselines.mjs from a separate checkout of the default
-#   branch, which copies only snapshot PNG paths out of the artifact. It checks
+#   branch, which copies only snapshot PNG paths out of the artifact and
+#   refuses to write through symlinks committed in the PR checkout. It checks
 #   out the PR head with `persist-credentials: false` and hands the token to the
 #   final `git push` step alone, as a masked one-shot header that is never
 #   written to `.git/config`.
