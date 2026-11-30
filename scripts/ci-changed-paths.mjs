@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Classifies CI diffs so prose-only docs and agent-adapter pull requests can
+ * Classifies CI diffs so prose-only docs and contributor-guide pull requests can
  * skip heavy jobs while required checks keep reporting success. Executable
  * Markdown pages (containing live `<script>`, `<style>`, `<GhostExample />`,
  * etc.) still trigger full verification.

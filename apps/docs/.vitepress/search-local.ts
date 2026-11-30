@@ -9,7 +9,12 @@ interface LocalSearchMarkdown {
 /**
  * Paths indexed for humans but omitted from local search (still built and linked).
  */
-const SEARCH_EXCLUDED_PREFIXES = ['standards/', 'agents/'] as const
+const SEARCH_EXCLUDED_PREFIXES = [
+  'standards/',
+  'contributing/architecture-rules',
+  'contributing/component-gate',
+  'contributing/testing-rules',
+] as const
 
 function isSearchExcludedPath(relativePath: string): boolean {
   if (

@@ -1,6 +1,6 @@
 # Opt-in Playwright visual baseline regeneration (GHO-204).
 #
-# Not every contributor or coding agent can run Docker, but committed baselines
+# Not every contributor can run Docker, but committed baselines
 # must match CI's Linux render. Labelling a pull request `update-baselines`
 # regenerates only the failing visual snapshots in the same pinned Playwright image CI uses, confirms them,
 # and pushes one snapshot-only commit to the PR branch. It never runs

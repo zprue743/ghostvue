@@ -336,7 +336,7 @@ consumer virtualize later without a skeleton-specific contract.
 Unstyled `GhostSkeleton` spreads those onto `as`. Themed `GhostSkeleton`
 wraps that component and sets `data-shape`. Behavior stays in `packages/vue`
 because its slot, attribute-fallthrough, and dynamic-root contracts are
-Vue-specific. Per `docs/agents/ARCHITECTURE_RULES.md`, nothing is promoted to
+Vue-specific. Per `docs/contributing/architecture-rules.md`, nothing is promoted to
 `core`: no non-Vue consumer exists.
 
 `GhostVisuallyHidden` is the complementary primitive for the status text that

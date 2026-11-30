@@ -18,7 +18,7 @@ DataTable ([GHO-35](https://linear.app/ghost-vue/issue/GHO-35)) is the north
 star of the original component catalog. Prerequisites on `master` now include
 `GhostTable`, overlays, inputs, pagination, selection primitives, and loading
 shells ([roadmap.md](../roadmap.md)). The epic needs a durable architecture
-decision before implementation passes the [component gate](../agents/COMPONENT_WORKFLOW.md).
+decision before implementation passes the [component gate](../contributing/component-gate.md).
 
 Forces:
 

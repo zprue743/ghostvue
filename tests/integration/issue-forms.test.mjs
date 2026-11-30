@@ -30,12 +30,7 @@ const templatesDir = resolve(process.cwd(), '.github/ISSUE_TEMPLATE')
 // Labels that schedule or hold work. Triage and the release-scope workflow
 // own them; a form that applied one would let filing grant or block pickup.
 // The holds come from release-scope.mjs so the two lists cannot drift.
-const triageLabels = [
-  'agent:triaged',
-  'agent:ready',
-  'in-progress',
-  ...holdLabels,
-]
+const triageLabels = ['triaged', 'ready', 'in-progress', ...holdLabels]
 
 // The element types GitHub issue forms accept.
 const elementTypes = ['markdown', 'textarea', 'input', 'dropdown', 'checkboxes']
@@ -278,8 +273,8 @@ function formLabels(form) {
 
 /**
  * Asserts that a form applies none of the triage or readiness labels.
- * GitHub matches label names case-insensitively, so `Agent:Ready` would apply
- * the existing `agent:ready` label; both sides are compared lowercased.
+ * GitHub matches label names case-insensitively, so `Ready` would apply
+ * the existing `ready` label; both sides are compared lowercased.
  */
 function expectNoTriageLabels(form) {
   const reserved = triageLabels.map((label) => label.toLowerCase())
@@ -507,9 +502,9 @@ describe('issue-form labels', () => {
 
   it('rejects a reserved workflow label in any letter case', () => {
     for (const label of [
-      'agent:ready',
-      'Agent:Ready',
-      'AGENT:TRIAGED',
+      'ready',
+      'Ready',
+      'TRIAGED',
       'In-Progress',
       'Blocked',
       'deferred',
@@ -519,19 +514,19 @@ describe('issue-form labels', () => {
     ])
       for (const top of [`labels: [bug, ${label}]`, `labels: bug, ${label}`])
         expect(() => expectNoTriageLabels(parse({ top: [top] })), top).toThrow()
-    expectNoTriageLabels(parse({ top: ['labels: [bug, Agent-Ready-ish]'] }))
+    expectNoTriageLabels(parse({ top: ['labels: [bug, Ready-ish]'] }))
   })
 
   it('splits a comma-delimited label string the way GitHub does', () => {
     for (const top of [
       'labels: bug',
-      'labels: bug, Agent-Ready-ish',
+      'labels: bug, Ready-ish',
       "labels: 'bug, enhancement'",
     ])
       expectNoTriageLabels(parse({ top: [top] }))
-    expect(formLabels(parse({ top: ['labels: bug, Agent:Ready'] }))).toEqual([
+    expect(formLabels(parse({ top: ['labels: bug, Ready'] }))).toEqual([
       'bug',
-      'Agent:Ready',
+      'Ready',
     ])
     expect(formLabels(parse({ top: ["labels: 'Blocked'"] }))).toEqual([
       'Blocked',
@@ -649,7 +644,7 @@ describe('engineering task form', () => {
     expect(form.labels).toBeUndefined()
     const intro = form.body.find((element) => element.type === 'markdown')
     expect(intro.attributes.value).toContain('Target release')
-    expect(intro.attributes.value).toContain('#agent-readiness')
+    expect(intro.attributes.value).toContain('#issue-readiness')
   })
 
   it('teaches the Blocked by line that the release-scope sweep reads', () => {

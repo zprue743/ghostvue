@@ -34,7 +34,7 @@ framework-independent behavior to put in `core` or `shared`.
 
 The generated component passes the repository verification gate as a neutral,
 non-interactive content container. It does **not** implement switch semantics,
-state or keyboard behavior. Follow the [component gate](../agents/COMPONENT_WORKFLOW.md):
+state or keyboard behavior. Follow the [component gate](./component-gate.md):
 complete the draft specification using the [template](../components/spec-template.md),
 obtain design approval, then replace the scaffolding with the approved contract
 and behavior tests. Keep the headless component thin and behavior in its composable.
@@ -42,7 +42,7 @@ Do not ship the starter as a production widget.
 
 After implementation, run `pnpm manifests:write`, fill out manifest prose, run
 `pnpm docs:api:write` to refresh the page's generated API tables, and run
-[focused checks](../agents/TESTING_RULES.md#local-checks-and-ci) for the component.
+[focused checks](./testing-rules.md#local-checks-and-ci) for the component.
 New registered examples need visual baselines via `pnpm test:visual:docker`
 before browser CI can pass (without
 Docker, add the `update-baselines` label to the PR; see

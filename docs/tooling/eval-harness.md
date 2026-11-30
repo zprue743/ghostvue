@@ -1,4 +1,4 @@
-# Agent eval harness
+# MCP eval harness
 
 `pnpm eval` benchmarks whether GhostVue's AI-native layer (`@ghostvue/mcp` manifests, examples, docs search, and tokens) improves real UI code generation compared to documentation alone.
 
@@ -99,6 +99,5 @@ Each run writes a self-contained folder under `reports/eval/<run-id>/` (ignored 
 
 ## Related
 
-- [Agent guide](./AGENT_GUIDE.md)
-- [MCP server reference](../tooling/mcp-server.md)
-- [Using GhostVue with AI agents](../tooling/ai-agents.md)
+- [MCP server reference](./mcp-server.md)
+- [Using GhostVue with AI agents](./ai-agents.md)

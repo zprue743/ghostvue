@@ -1,4 +1,4 @@
-# Component workflow
+# Component gate
 
 This page is the **canonical component gate**. A production component may be
 added only when every item below is present in the same change or a stacked
@@ -15,12 +15,12 @@ predecessor. Do not start markup to stand in for an unresolved design.
 2. **Tests.** Behavior tests for the public contract (Vue/unit), browser
    tests for observable interaction (`pnpm test:e2e`), and type tests when
    the exported declaration extends beyond custom props. Follow
-   [TESTING_RULES.md](./TESTING_RULES.md).
+   [testing rules](./testing-rules.md).
 3. **Public documentation.** API reference and examples in `docs/components/`,
    plus a playground exercise of the supported patterns. Runnable samples are
    typed SFCs under `examples/<component>/<id>.vue`, rendered with
    `<GhostExample id="..." />` on the docs page. Follow
-   [executable examples](../contributing/examples.md).
+   [executable examples](./examples.md).
 4. **Machine-readable manifest.** A JSON file that validates against
    [the component-manifest schema](../architecture/component-manifest.md)
    ([ADR 0006](../adr/0006-component-manifest-schema.md)). Place it at
@@ -68,7 +68,7 @@ requires completing the
 [assistive-technology review process](../standards/assistive-technology-review.md):
 `accessibility.verification.assistiveTechnology.status` must be `"passed"` with
 recorded **NVDA + Firefox** and **VoiceOver + Safari** desktop evidence (plus
-any relevant conditional pairings or documented exclusions) and Zac's final
+any relevant conditional pairings or documented exclusions) and the maintainer's final
 sign-off. `pnpm manifests` rejects `stable` manifests that lack this evidence.
 
 ## Spec completeness check

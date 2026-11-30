@@ -68,8 +68,7 @@ may list them in a production dependency group (see
 source-level import boundaries (layering, no circular imports, no cross-package
 relative imports, and no direct imports from `dist`) are enforced by
 `scripts/check-package-boundaries.mjs` and `.dependency-cruiser.mjs`
-(`pnpm boundaries`). Each package `AGENTS.md` is generated from the same
-catalog and checked by `scripts/check-agent-adapters.mjs` (`pnpm adapters`).
+(`pnpm boundaries`).
 `tests/integration/package-boundaries.test.ts` exercises representative import
 rules (core-to-Vue layering, cross-package relative imports, and `mcp-no-vue`)
 and the real checker CLI, including manifest validation (`@ghostvue/mcp`

@@ -375,7 +375,7 @@ tables with hundreds of swatches (for example the colour ramps in
   needed because the name lives on the root (`aria-label`), not in hidden text.
 - Behaviour stays in `packages/vue`. Nothing here needs `packages/core`: there
   is no non-Vue consumer, and being framework-independent is not enough reason
-  to promote code (`docs/agents/ARCHITECTURE_RULES.md`).
+  to promote code (`docs/contributing/architecture-rules.md`).
 
 ## Test plan
 

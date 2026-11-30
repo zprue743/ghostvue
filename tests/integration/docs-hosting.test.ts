@@ -34,12 +34,14 @@ describe('docs hosting', () => {
     },
   )
 
-  it('enables Vercel cleanUrls, PR preview deploys, and permanent spec redirects', async () => {
+  it('enables Vercel cleanUrls, PR preview deploys, and permanent redirects', async () => {
     const raw = await readFile(
       resolve(process.cwd(), 'apps/docs/vercel.json'),
       'utf8',
     )
 
+    // The /agents/* entries keep links to pages that moved under
+    // /contributing/ and /tooling/ working.
     expect(JSON.parse(raw)).toEqual({
       cleanUrls: true,
       redirects: [
@@ -48,6 +50,17 @@ describe('docs hosting', () => {
           destination: '/specs/:slug',
           permanent: true,
         },
+        ...[
+          ['/agents/AGENT_GUIDE', '/contributing/workflow'],
+          ['/agents/ARCHITECTURE_RULES', '/contributing/architecture-rules'],
+          ['/agents/TESTING_RULES', '/contributing/testing-rules'],
+          ['/agents/COMPONENT_WORKFLOW', '/contributing/component-gate'],
+          ['/agents/EVAL_HARNESS', '/tooling/eval-harness'],
+        ].map(([source, destination]) => ({
+          source,
+          destination,
+          permanent: true,
+        })),
       ],
     })
   })

@@ -1,4 +1,4 @@
-# Testing rules for agents
+# Testing rules
 
 - Test observable behavior and public contracts, not private implementation
   shape.
@@ -31,10 +31,6 @@
   cause is unclear, reproduce the smallest failing check on the branch and
   `origin/master`. Record the base commit, platform, command, and diagnostic
   in the PR so later contributors can reuse the result.
-
-The
-[`ghostvue-select-checks` skill](https://github.com/zprue743/ghostvue/blob/master/.agents/skills/ghostvue-select-checks/SKILL.md)
-applies these rules to a specific diff and task phase.
 
 The canonical rationale and test placement are in
 [testing standards](../standards/testing.md).

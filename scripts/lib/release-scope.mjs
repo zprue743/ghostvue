@@ -70,8 +70,7 @@ export function evaluate({ issues, prs, cards, holds = new Map() }, active) {
     const dependencyHold = holds.get(issue.number)
     if (dependencyHold) reasons.push(dependencyHold)
     if (managed && labels.includes('4-design')) reasons.push('design hold')
-    if (!managed && !labels.includes('agent:triaged'))
-      reasons.push('awaiting triage')
+    if (!managed && !labels.includes('triaged')) reasons.push('awaiting triage')
     if (
       issue.assignees.totalCount ||
       underway.has(issue.number) ||
@@ -91,14 +90,14 @@ export function evaluate({ issues, prs, cards, holds = new Map() }, active) {
       if (issues.some((open) => open.number === number))
         reasons.push(`blocked by #${number}`)
     }
-    const ready = labels.includes('agent:ready')
+    const ready = labels.includes('ready')
     const eligible = reasons.length === 0
     return {
       number: issue.number,
       managed,
       blocked: labels.includes('blocked'),
       shouldBlock: Boolean(dependencyHold),
-      triaged: labels.includes('agent:triaged'),
+      triaged: labels.includes('triaged'),
       target: card?.target,
       ready,
       eligible,

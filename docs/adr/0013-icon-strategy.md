@@ -92,7 +92,7 @@ adapter, or configuration API.
 6. **New icon slots follow the component gate.** Adding a slot or default icon
    to an existing component is a public contract change. It needs a spec update
    and compatibility review under the
-   [component workflow](../agents/COMPONENT_WORKFLOW.md); this ADR does not
+   [component workflow](../contributing/component-gate.md); this ADR does not
    pre-approve any new slot.
 
 ### Existing exceptions

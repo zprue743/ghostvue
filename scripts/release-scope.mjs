@@ -31,8 +31,8 @@ function report(result, active) {
   for (const issue of changes) {
     const readiness =
       issue.action === 'keep' && !issue.ready
-        ? 'withhold agent:ready'
-        : `${issue.action} agent:ready`
+        ? 'withhold ready'
+        : `${issue.action} ready`
     lines.push(`- #${issue.number}: ${readiness} (${issue.reason})`)
   }
   if (!changes.length) lines.push('- Empty')
@@ -157,7 +157,7 @@ export function sweep(command, argument, policy) {
     api(`${issuePath}/comments`, {
       body: `Claimed by ${owner} for ${active} in [release-scope run ${process.env.GITHUB_RUN_ID}](https://github.com/${repository}/actions/runs/${process.env.GITHUB_RUN_ID}).`,
     })
-    api(`${issuePath}/labels/agent%3Aready`, null, { method: 'DELETE' })
+    api(`${issuePath}/labels/ready`, null, { method: 'DELETE' })
     console.log(`Claimed #${number} for ${owner} in ${active}`)
     return
   }
@@ -182,14 +182,14 @@ export function sweep(command, argument, policy) {
     // Withdraw pickup before restoring a hold. Grant readiness last so a partial
     // write is safe to retry. Individual label operations preserve concurrent edits.
     if (issue.action === 'remove')
-      api(path + '/agent%3Aready', null, { method: 'DELETE' })
+      api(path + '/ready', null, { method: 'DELETE' })
     if (issue.shouldBlock && !issue.blocked) api(path, { labels: ['blocked'] })
     if (!issue.shouldBlock && issue.blocked)
       api(path + '/blocked', null, { method: 'DELETE' })
     if (issue.eligible) {
       const add = []
-      if (!issue.triaged) add.push('agent:triaged')
-      if (!issue.ready) add.push('agent:ready')
+      if (!issue.triaged) add.push('triaged')
+      if (!issue.ready) add.push('ready')
       if (add.length) api(path, { labels: add })
     }
   }
@@ -206,9 +206,9 @@ export function sweep(command, argument, policy) {
   }
   for (const issue of result.queue.filter((item) => !item.managed)) {
     const path = `${endpoint}/issues/${issue.number}/labels`
-    if (issue.action === 'add') api(path, { labels: ['agent:ready'] })
+    if (issue.action === 'add') api(path, { labels: ['ready'] })
     if (issue.action === 'remove')
-      api(path + '/agent%3Aready', null, { method: 'DELETE' })
+      api(path + '/ready', null, { method: 'DELETE' })
   }
 }
 

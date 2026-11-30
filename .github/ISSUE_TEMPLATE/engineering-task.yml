@@ -1,7 +1,7 @@
 # Bounded internal work (tooling, docs migrations, follow-up implementation)
 # that the feature form does not fit because there is no new public API to
-# propose. The form applies no labels on purpose: `agent:triaged`, `blocked`,
-# `agent:ready`, `in-progress`, ownership and the board's Target release are
+# propose. The form applies no labels on purpose: `triaged`, `blocked`,
+# `ready`, `in-progress`, ownership and the board's Target release are
 # triage decisions verified after filing (docs/contributing/workflow.md).
 name: Engineering task
 description: Scope bounded internal work, such as tooling, a docs migration, or a follow-up implementation.
@@ -12,7 +12,7 @@ body:
       value: |
         Describe the work so someone else can pick it up without asking you. Use the feature proposal form for new public behavior.
 
-        Filing does not schedule or authorize work. After filing, triage verifies the board's **Target release**, ownership, and readiness labels. Pickup still follows the [agent readiness and claim rules](https://github.com/zprue743/ghostvue/blob/master/docs/contributing/workflow.md#agent-readiness).
+        Filing does not schedule or authorize work. After filing, triage verifies the board's **Target release**, ownership, and readiness labels. Pickup still follows the [readiness and claim rules](https://github.com/zprue743/ghostvue/blob/master/docs/contributing/workflow.md#issue-readiness).
   - type: textarea
     id: outcome
     attributes:

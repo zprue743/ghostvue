@@ -148,8 +148,7 @@ export default {
       {
         text: 'Contribute',
         link: '/contributing/workflow',
-        activeMatch:
-          '^/(contributing/|architecture/|standards/|agents/|adr/|specs/)',
+        activeMatch: '^/(contributing/|architecture/|standards/|adr/|specs/)',
       },
     ],
     sidebar: docsSidebars,

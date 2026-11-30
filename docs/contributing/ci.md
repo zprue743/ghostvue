@@ -73,7 +73,7 @@ The `changes` job classifies pull request diffs via
 `scripts/ci-changed-paths.mjs`:
 
 - Prose-only docs (`docs/**/*.md` without live Vue/VitePress blocks or
-  `<!-- @generated docs-api:… -->` tables), `AGENTS.md`, and `.cursor/**` PRs
+  `<!-- @generated docs-api:… -->` tables), `AGENTS.md`, and `CLAUDE.md` PRs
   set `skip_heavy=true` while keeping required `verify` and `browser` checks
   green. Pages with generated API tables still run `verify-static`, whose
   `pnpm docs:api` step checks those tables. Component spec frontmatter
@@ -186,8 +186,8 @@ under the repository's code scanning alerts.
   comments enforced by `tests/integration/ci-workflow-policy.test.ts`.
 - Playwright packages (`@playwright/test`, `playwright`, and `playwright-core`)
   are grouped into one `playwright` pull request. Dependabot does not rewrite
-  container image tags in `.github/workflows/ci.yml`,
-  `scripts/lib/test-visual-docker.js`, or `.cursor/environment.json`, so when a
+  container image tags in `.github/workflows/ci.yml` or
+  `scripts/lib/test-visual-docker.js`, so when a
   Playwright PR updates `@playwright/test`, update the pinned
   `mcr.microsoft.com/playwright` tag in those files to match (enforced in CI by
   `tests/integration/ci-workflow-policy.test.ts`).
