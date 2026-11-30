@@ -370,6 +370,63 @@ test.describe('GhostDatePicker', { tag }, () => {
     await axe(page)
   })
 
+  for (const width of [390, 1280]) {
+    test(`inside a centered dialog, the calendar fits at ${String(width)}px`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width, height: 900 })
+      await page.goto(
+        `${playground.url}/examples.html?id=date-picker/nested-dialog`,
+      )
+      await page.getByRole('button', { name: 'Schedule reminder' }).click()
+      const outer = page.getByRole('dialog', { name: 'Schedule reminder' })
+      const trigger = outer.locator('[data-part="trigger"]')
+      await trigger.press('Enter')
+
+      const picker = page.getByRole('dialog', { name: 'Choose date' })
+      await expect(
+        picker.locator('[data-ghost-calendar-date="2026-11-17"]'),
+      ).toBeFocused()
+      await expect
+        .poll(() =>
+          picker.evaluate((element) => {
+            const {
+              top,
+              right,
+              bottom,
+              left,
+              width: panelWidth,
+            } = element.getBoundingClientRect()
+            const hit = document.elementFromPoint(
+              left + panelWidth / 2,
+              top + 1,
+            )
+            return {
+              withinViewport:
+                top >= 0 &&
+                left >= 0 &&
+                right <= innerWidth &&
+                bottom <= innerHeight,
+              topReachable: element.contains(hit),
+              scrolls: element.scrollHeight > element.clientHeight,
+            }
+          }),
+        )
+        .toEqual({ withinViewport: true, topReachable: true, scrolls: true })
+
+      await picker.getByRole('button', { name: 'Next month' }).click()
+      await expect(picker.getByRole('heading')).toHaveText('December 2026')
+      const close = picker.getByRole('button', { name: 'Close date picker' })
+      await picker.getByRole('button', { name: 'Previous month' }).focus()
+      await page.keyboard.press('Shift+Tab')
+      await expect(close).toBeFocused()
+      await page.keyboard.press('Enter')
+      await expect(picker).toBeHidden()
+      await expect(outer).toBeVisible()
+      await expect(trigger).toBeFocused()
+    })
+  }
+
   test('inside a dialog, Escape closes only the top layer', async ({
     page,
   }) => {

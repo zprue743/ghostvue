@@ -203,6 +203,9 @@ The calendar is its own modal layer: `Escape` closes only the top layer and
 returns focus to the trigger inside the outer dialog. `Escape` in an edited
 input reverts the text without closing the outer dialog.
 
+The themed calendar scrolls internally when there is too little room to
+display it at full height alongside the input.
+
 ## Content placement
 
 `GhostDatePickerContent` anchors to the single or start input (or the

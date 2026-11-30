@@ -21,7 +21,7 @@ import type {
 import type { GhostPortalTarget } from './ghost-portal'
 import GhostDatePickerCalendar from './GhostDatePickerCalendar.vue'
 import GhostDialogContent from './GhostDialogContent.vue'
-import { useFloating } from './use-floating'
+import { useFloatingWithHeightLimit } from './use-floating'
 
 defineOptions({ inheritAttrs: false })
 
@@ -105,13 +105,18 @@ const anchor = computed<HTMLElement | null>(
     context.triggerElement.value,
 )
 
-const floating = useFloating(anchor, contentElement, {
-  placement: () => props.placement,
-  offset: () => props.offset,
-  flip: () => props.flip,
-  shift: () => props.shift,
-  strategy: () => props.strategy,
-})
+const floating = useFloatingWithHeightLimit(
+  anchor,
+  contentElement,
+  {
+    placement: () => props.placement,
+    offset: () => props.offset,
+    flip: () => props.flip,
+    shift: () => props.shift,
+    strategy: () => props.strategy,
+  },
+  '--_ghost-date-picker-available-height',
+)
 
 const positioned = computed(
   () => anchor.value === null || floating.isPositioned.value,

@@ -4,6 +4,7 @@ import {
   flip,
   offset,
   shift,
+  size,
   type FlipOptions,
   type Middleware,
   type OffsetOptions,
@@ -101,6 +102,16 @@ export function useFloating(
   floating: MaybeRefOrGetter<HTMLElement | null | undefined>,
   options?: UseFloatingOptions,
 ): UseFloatingReturn {
+  return useFloatingWithHeightLimit(anchor, floating, options)
+}
+
+/** Internal variant for recipes that scroll within the chosen placement. */
+export function useFloatingWithHeightLimit(
+  anchor: MaybeRefOrGetter<ReferenceElement | null | undefined>,
+  floating: MaybeRefOrGetter<HTMLElement | null | undefined>,
+  options: UseFloatingOptions | undefined,
+  heightLimitProperty?: `--${string}`,
+): UseFloatingReturn {
   const internalX = shallowRef(0)
   const internalY = shallowRef(0)
   const internalPlacement = shallowRef<Placement>(
@@ -149,10 +160,31 @@ export function useFloating(
         let cancelled = false
         const runUpdate = async (): Promise<void> => {
           const callId = ++latestCallId
+          const middleware = buildMiddleware(
+            offsetOption,
+            flipOption,
+            shiftOption,
+          )
+          if (heightLimitProperty) {
+            // Choose a side before sizing so a calendar that fits on either
+            // side keeps its full height. The recipe owns scrolling and can
+            // use this limit without imposing styles on headless surfaces.
+            middleware.push(
+              size({
+                apply({ availableHeight }) {
+                  if (cancelled || callId !== latestCallId) return
+                  floatingEl.style.setProperty(
+                    heightLimitProperty,
+                    `${String(Math.max(0, availableHeight))}px`,
+                  )
+                },
+              }),
+            )
+          }
           const result = await computePosition(anchorEl, floatingEl, {
             placement: placementOption ?? 'bottom',
             strategy: strategyOption ?? 'absolute',
-            middleware: buildMiddleware(offsetOption, flipOption, shiftOption),
+            middleware,
           })
           // Ignore stale async resolutions after unmount or target/option changes.
           if (cancelled || callId !== latestCallId) {
@@ -177,6 +209,8 @@ export function useFloating(
           }
           stopAutoUpdate()
           floatingEl.removeAttribute('data-placement')
+          if (heightLimitProperty)
+            floatingEl.style.removeProperty(heightLimitProperty)
           // Reset readiness on close or target swap so reopened/retarged
           // layers hide until new coordinates resolve, without flickering on
           // option-only updates for the same active targets.
