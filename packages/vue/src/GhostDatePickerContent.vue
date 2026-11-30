@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { size } from '@floating-ui/dom'
 import { computed, inject, provide, useAttrs, useTemplateRef, watch } from 'vue'
 
 import {
@@ -21,7 +22,7 @@ import type {
 import type { GhostPortalTarget } from './ghost-portal'
 import GhostDatePickerCalendar from './GhostDatePickerCalendar.vue'
 import GhostDialogContent from './GhostDialogContent.vue'
-import { useFloatingWithHeightLimit } from './use-floating'
+import { useFloatingWithMiddleware } from './use-floating'
 
 defineOptions({ inheritAttrs: false })
 
@@ -105,7 +106,8 @@ const anchor = computed<HTMLElement | null>(
     context.triggerElement.value,
 )
 
-const floating = useFloatingWithHeightLimit(
+const availableHeightProperty = '--_ghost-date-picker-available-height'
+const floating = useFloatingWithMiddleware(
   anchor,
   contentElement,
   {
@@ -115,7 +117,23 @@ const floating = useFloatingWithHeightLimit(
     shift: () => props.shift,
     strategy: () => props.strategy,
   },
-  '--_ghost-date-picker-available-height',
+  {
+    // Size after flip so the calendar can use its full height if it fits on
+    // either side. The theme uses the limit to scroll within the chosen side.
+    create: (isCurrent) =>
+      size({
+        apply({ availableHeight, elements }) {
+          if (!isCurrent()) return
+          elements.floating.style.setProperty(
+            availableHeightProperty,
+            `${String(Math.max(0, availableHeight))}px`,
+          )
+        },
+      }),
+    cleanup(element) {
+      element.style.removeProperty(availableHeightProperty)
+    },
+  },
 )
 
 const positioned = computed(

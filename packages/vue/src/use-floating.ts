@@ -4,7 +4,6 @@ import {
   flip,
   offset,
   shift,
-  size,
   type FlipOptions,
   type Middleware,
   type OffsetOptions,
@@ -102,15 +101,20 @@ export function useFloating(
   floating: MaybeRefOrGetter<HTMLElement | null | undefined>,
   options?: UseFloatingOptions,
 ): UseFloatingReturn {
-  return useFloatingWithHeightLimit(anchor, floating, options)
+  return useFloatingWithMiddleware(anchor, floating, options)
 }
 
-/** Internal variant for recipes that scroll within the chosen placement. */
-export function useFloatingWithHeightLimit(
+interface AdditionalFloatingMiddleware {
+  create(isCurrent: () => boolean): Middleware
+  cleanup(element: HTMLElement): void
+}
+
+/** Internal extension for component-specific collision middleware. */
+export function useFloatingWithMiddleware(
   anchor: MaybeRefOrGetter<ReferenceElement | null | undefined>,
   floating: MaybeRefOrGetter<HTMLElement | null | undefined>,
   options: UseFloatingOptions | undefined,
-  heightLimitProperty?: `--${string}`,
+  additional?: AdditionalFloatingMiddleware,
 ): UseFloatingReturn {
   const internalX = shallowRef(0)
   const internalY = shallowRef(0)
@@ -165,20 +169,9 @@ export function useFloatingWithHeightLimit(
             flipOption,
             shiftOption,
           )
-          if (heightLimitProperty) {
-            // Choose a side before sizing so a calendar that fits on either
-            // side keeps its full height. The recipe owns scrolling and can
-            // use this limit without imposing styles on headless surfaces.
+          if (additional) {
             middleware.push(
-              size({
-                apply({ availableHeight }) {
-                  if (cancelled || callId !== latestCallId) return
-                  floatingEl.style.setProperty(
-                    heightLimitProperty,
-                    `${String(Math.max(0, availableHeight))}px`,
-                  )
-                },
-              }),
+              additional.create(() => !cancelled && callId === latestCallId),
             )
           }
           const result = await computePosition(anchorEl, floatingEl, {
@@ -209,8 +202,7 @@ export function useFloatingWithHeightLimit(
           }
           stopAutoUpdate()
           floatingEl.removeAttribute('data-placement')
-          if (heightLimitProperty)
-            floatingEl.style.removeProperty(heightLimitProperty)
+          additional?.cleanup(floatingEl)
           // Reset readiness on close or target swap so reopened/retarged
           // layers hide until new coordinates resolve, without flickering on
           // option-only updates for the same active targets.
