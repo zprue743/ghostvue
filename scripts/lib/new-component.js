@@ -83,6 +83,27 @@ function manifest(name, packageName, slug) {
   }
 }
 
+/**
+ * Follow-up steps printed after scaffolding. They mirror the focused local
+ * checks and CI policy in docs/contributing/testing-rules.md: contributors run
+ * component-scoped checks locally and rely on the `verify` and `browser` CI
+ * checks for repository-wide verification, so full `pnpm verify` is only
+ * suggested for cross-stage diagnosis.
+ */
+export function scaffoldNextSteps(input) {
+  const { name, suffix } = componentIdentity(input)
+  return [
+    'Next steps:',
+    '  1. Complete and approve the draft specification before implementing production behavior.',
+    `  2. While implementing, run focused checks: pnpm verify:component ${suffix}`,
+    '  3. Refresh generated metadata: pnpm manifests:write and pnpm docs:api:write.',
+    '  4. Replace the provisional size budgets: pnpm build, then pnpm size:write.',
+    `  5. Add visual baselines for ${name} examples with pnpm test:visual:docker, or label the PR update-baselines.`,
+    '  6. Push a branch and require the GitHub verify and browser checks. Run pnpm verify locally only to diagnose a CI failure across stages.',
+    '  Add a Changeset when the component changes a published package.',
+  ]
+}
+
 /** Plan all additions and wiring first; dry-run uses the identical validation. */
 export async function scaffoldComponent(
   repositoryRoot,
