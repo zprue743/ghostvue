@@ -4,7 +4,7 @@
   "name": "GhostCalendar",
   "package": "@ghostvue/themes",
   "status": "experimental",
-  "description": "Scaffold only: neutral content container. Approve the component specification before implementing widget behavior.",
+  "description": "Themed wrappers around the headless GhostCalendar parts. The root adds a .ghost-themed-scope container, and importing from @ghostvue/themes loads the default month-grid stylesheet.",
   "props": [],
   "models": [],
   "events": [],

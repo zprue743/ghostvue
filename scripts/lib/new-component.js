@@ -46,8 +46,10 @@ function manifest(name, packageName, slug) {
     name,
     package: packageName,
     status: 'experimental',
+    // Published copy (npm manifest, docs catalog card). Keep it addressed to
+    // consumers: `pnpm manifests` rejects contributor workflow wording here.
     description:
-      'Scaffold only: neutral content container. Approve the component specification before implementing widget behavior.',
+      'Neutral content container. Widget behavior is not implemented yet.',
     props: [],
     models: [],
     events: [],
