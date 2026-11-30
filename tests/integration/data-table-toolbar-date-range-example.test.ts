@@ -191,7 +191,7 @@ describe('data-table/toolbar-date-range example', () => {
     await typeDate(wrapper, 'Issued to', '2026-11-20')
     const applyButton = button(wrapper, 'Apply')
 
-    expect(applyButton.attributes('disabled')).toBeDefined()
+    expect(applyButton.attributes('aria-disabled')).toBe('true')
     expect(
       document.getElementById(applyButton.attributes('aria-describedby') ?? '')
         ?.textContent,
@@ -233,7 +233,7 @@ describe('data-table/toolbar-date-range example', () => {
     expect(from.attributes('aria-invalid')).toBe('true')
 
     const applyButton = button(wrapper, 'Apply')
-    expect(applyButton.attributes('disabled')).toBeDefined()
+    expect(applyButton.attributes('aria-disabled')).toBe('true')
     expect(
       document.getElementById(applyButton.attributes('aria-describedby') ?? '')
         ?.textContent,
@@ -244,7 +244,7 @@ describe('data-table/toolbar-date-range example', () => {
 
     // Rejected text with an empty value must not clear the applied range either.
     await typeDate(wrapper, 'Issued to', '2026-13-01')
-    expect(button(wrapper, 'Apply').attributes('disabled')).toBeDefined()
+    expect(button(wrapper, 'Apply').attributes('aria-disabled')).toBe('true')
     expect(committedFilters(wrapper)).toHaveLength(1)
   })
 
@@ -264,11 +264,39 @@ describe('data-table/toolbar-date-range example', () => {
       expect(input.element.value).toBe('')
       expect(input.attributes('aria-invalid')).toBeUndefined()
     }
-    expect(button(wrapper, 'Apply').attributes('disabled')).toBeUndefined()
+    expect(button(wrapper, 'Apply').attributes('aria-disabled')).toBeUndefined()
     expect(wrapper.text()).not.toContain('Enter valid dates')
     // Nothing was applied, so removing the filter is not a change to emit.
     expect(committedFilters(wrapper)).toEqual([])
     expect(visibleInvoices(wrapper)).toEqual(allInvoices)
     expect(status(wrapper)).toBe('8 invoices, all issue dates')
+  })
+
+  it('keeps Apply reachable while a rejected date is corrected', async () => {
+    const wrapper = mountExample()
+
+    await typeDate(wrapper, 'Issued to', '2026-11-31')
+    const applyButton = button(wrapper, 'Apply')
+    // Blocked, but still a Tab stop that announces why.
+    expect(applyButton.attributes('aria-disabled')).toBe('true')
+    expect(applyButton.attributes('disabled')).toBeUndefined()
+
+    // Activating it now changes nothing.
+    await apply(wrapper)
+    expect(committedFilters(wrapper)).toEqual([])
+
+    // The corrected text is pending until the field commits it on blur,
+    // which happens as focus moves on to Apply.
+    const to = dateInput(wrapper, 'Issued to')
+    await to.setValue('2026-11-30')
+    expect(button(wrapper, 'Apply').attributes('disabled')).toBeUndefined()
+    await to.trigger('blur')
+    expect(button(wrapper, 'Apply').attributes('aria-disabled')).toBeUndefined()
+
+    await apply(wrapper)
+    expect(committedFilters(wrapper)).toEqual([
+      [{ id: 'issued', value: { from: null, to: '2026-11-30' } }],
+    ])
+    expect(status(wrapper)).toBe('6 invoices, issued on or before Nov 30, 2026')
   })
 })

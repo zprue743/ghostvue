@@ -208,11 +208,16 @@ function commitRange(range: IssuedRange): void {
   )
 }
 
+/** Committed state that Apply cannot use: rejected text or an inverted range. */
+function applyBlocked(from: DraftPicker, to: DraftPicker): boolean {
+  return rangeInverted.value || hasUnusableText(from, to)
+}
+
 function applyRange(from: DraftPicker, to: DraftPicker): void {
-  // Clicking Apply blurs the field first, which commits valid text or records
-  // an error. Text still pending or rejected here is not what `v-model` holds.
-  if (rangeInverted.value || from.pending || to.pending) return
-  if (hasUnusableText(from, to)) return
+  // Leaving a field commits valid text or records an error, and Vue re-renders
+  // before the click or Enter reaches Apply, so this reads the settled state.
+  // Text still pending or rejected here is not what `v-model` holds.
+  if (from.pending || to.pending || applyBlocked(from, to)) return
   commitRange(draftRange.value)
 }
 
@@ -285,13 +290,18 @@ function clearRange(from: DraftPicker, to: DraftPicker): void {
                 <GhostDatePickerTrigger aria-label="Choose end date" />
               </div>
               <GhostDatePickerContent />
+              <!--
+                Apply uses aria-disabled, not disabled, so it stays in the Tab
+                order. A field's error clears only when its corrected text is
+                committed on blur, which happens as focus moves to Apply.
+              -->
               <div class="issued-range__actions">
                 <GhostButton
-                  :disabled="
-                    rangeInverted || hasUnusableText(fromPicker, toPicker)
+                  :aria-disabled="
+                    applyBlocked(fromPicker, toPicker) ? 'true' : undefined
                   "
                   :aria-describedby="
-                    rangeInverted || hasUnusableText(fromPicker, toPicker)
+                    applyBlocked(fromPicker, toPicker)
                       ? 'issued-range-error'
                       : undefined
                   "
