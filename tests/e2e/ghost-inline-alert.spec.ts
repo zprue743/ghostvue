@@ -1,7 +1,7 @@
-import AxeBuilder from '@axe-core/playwright'
 import { expect, test } from '@playwright/test'
 
 import { startStaticServer } from './static-server'
+import { AxeBuilder } from '../support'
 
 const themes = ['default', 'calm', 'vibrant', 'mono'] as const
 const appearances = ['light', 'dark'] as const

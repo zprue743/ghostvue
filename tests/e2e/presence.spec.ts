@@ -1,7 +1,11 @@
-import AxeBuilder from '@axe-core/playwright'
 import type { Locator, Page } from '@playwright/test'
 
-import { gotoPlayground, playgroundTest as test, expect } from '../support'
+import {
+  AxeBuilder,
+  expect,
+  gotoPlayground,
+  playgroundTest as test,
+} from '../support'
 
 /**
  * Overlay exit presence matrix (docs/components/presence-spec.md, Test plan).

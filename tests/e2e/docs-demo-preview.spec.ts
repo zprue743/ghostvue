@@ -1,8 +1,8 @@
-import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
 
 import { exampleSourceToggle } from './docs-example-source'
 import { startStaticServer } from './static-server'
+import { AxeBuilder } from '../support'
 
 /*
  * DemoPreview framing on the three pilot pages (Button, Input, Dialog): the

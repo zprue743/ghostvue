@@ -1,8 +1,7 @@
-import AxeBuilder from '@axe-core/playwright'
-
 import { waitForExamplePreview } from '../support/examples'
 import { expect, playgroundTest as test } from '../support/playground'
 import { startStaticServer } from './static-server'
+import { AxeBuilder } from '../support'
 
 test.describe('GhostProgress', () => {
   test('keeps the upload queue at the same pace across bundled themes', async ({

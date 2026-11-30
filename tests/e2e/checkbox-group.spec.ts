@@ -1,7 +1,7 @@
-import AxeBuilder from '@axe-core/playwright'
 import { expect, test } from '@playwright/test'
 
 import { startStaticServer } from './static-server'
+import { AxeBuilder } from '../support'
 
 const KEYBOARD_TEST_TITLE =
   'supports Tab/Shift+Tab order, Space toggling, Enter no-op, and focus after removal @cross-browser'

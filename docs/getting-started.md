@@ -142,7 +142,7 @@ options.
 
 ## Try it from a checkout
 
-Contributors can run the local playground and docs with Node.js 22+ and pnpm 11+.
+Contributors can run the local playground and docs with Node.js 22.12+ and pnpm 11+.
 
 ```bash
 git clone https://github.com/zprue743/ghostvue.git

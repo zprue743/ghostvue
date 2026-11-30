@@ -1,4 +1,4 @@
-import AxeBuilder from '@axe-core/playwright'
+import BaseAxeBuilder from '@axe-core/playwright'
 import { expect, type Page } from '@playwright/test'
 
 import type { GhostExampleId } from '../../examples/registry'
@@ -6,6 +6,95 @@ import type { GhostExampleId } from '../../examples/registry'
 import { waitForExamplePreview } from './examples'
 
 export type GhostColorMode = 'light' | 'dark'
+
+type AxeResults = Awaited<ReturnType<BaseAxeBuilder['analyze']>>
+
+/**
+ * `@axe-core/playwright` with one documented false positive removed.
+ *
+ * axe-core 4.14 turned on `label-content-name-mismatch` (WCAG 2.5.3). An
+ * expanded APG tree item contains its nested `role="group"`, so axe reads the
+ * child items' text as part of the parent's visible label and reports a
+ * mismatch even though the parent's name is exactly its own trigger text. Only
+ * those nodes are dropped: the node must be an expanded `treeitem`, labelled by
+ * a descendant, whose text outside nested groups equals that label. Every other
+ * label-in-name mismatch still fails.
+ *
+ * Specs import this class from `tests/support` instead of the package so the
+ * exemption applies to every scan.
+ */
+export class AxeBuilder extends BaseAxeBuilder {
+  readonly #page: Page
+
+  constructor(options: ConstructorParameters<typeof BaseAxeBuilder>[0]) {
+    super(options)
+    this.#page = options.page
+  }
+
+  override async analyze(): Promise<AxeResults> {
+    const results = await super.analyze()
+    const violations: AxeResults['violations'] = []
+    for (const violation of results.violations) {
+      if (violation.id !== 'label-content-name-mismatch') {
+        violations.push(violation)
+        continue
+      }
+      const nodes: typeof violation.nodes = []
+      for (const node of violation.nodes) {
+        if (!(await isExpandedTreeItemLabelledByOwnTrigger(this.#page, node))) {
+          nodes.push(node)
+        }
+      }
+      if (nodes.length > 0) violations.push({ ...violation, nodes })
+    }
+    return { ...results, violations }
+  }
+}
+
+async function isExpandedTreeItemLabelledByOwnTrigger(
+  page: Page,
+  node: AxeResults['violations'][number]['nodes'][number],
+): Promise<boolean> {
+  // Frame and shadow targets are nested arrays; leave those for axe to report.
+  const [selector, ...rest] = node.target
+  if (typeof selector !== 'string' || rest.length > 0) return false
+  return page.locator(selector).evaluate((element) => {
+    if (
+      element.getAttribute('role') !== 'treeitem' ||
+      element.getAttribute('aria-expanded') !== 'true'
+    ) {
+      return false
+    }
+    const labelIds = (element.getAttribute('aria-labelledby') ?? '')
+      .split(/\s+/)
+      .filter(Boolean)
+    const labels = labelIds.map((id) => document.getElementById(id))
+    if (
+      labels.length === 0 ||
+      labels.some((label) => !label || !element.contains(label))
+    ) {
+      return false
+    }
+    // Compare text a user sees as this item's label: nested groups belong to
+    // the child items, and aria-hidden glyphs such as chevrons are decoration.
+    const labelledText = (source: Element, dropGroups: boolean) => {
+      const clone = source.cloneNode(true) as Element
+      const hidden = dropGroups
+        ? '[role="group"], [aria-hidden="true"]'
+        : '[aria-hidden="true"]'
+      for (const descendant of clone.querySelectorAll(hidden)) {
+        descendant.remove()
+      }
+      return clone.textContent.replace(/\s+/g, ' ').trim()
+    }
+    const ownText = labelledText(element, true)
+    const labelText = labels
+      .map((label) => (label ? labelledText(label, false) : ''))
+      .join(' ')
+      .trim()
+    return ownText !== '' && ownText === labelText
+  })
+}
 
 export interface AxeAnalyzeOptions {
   include?: string | readonly string[]
@@ -70,7 +159,7 @@ function normalizeSelectors(
 }
 
 function formatViolationSummary(
-  violations: Awaited<ReturnType<AxeBuilder['analyze']>>['violations'],
+  violations: AxeResults['violations'],
   exampleId?: string,
   mode?: GhostColorMode,
 ): string {

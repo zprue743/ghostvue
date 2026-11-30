@@ -1,10 +1,10 @@
 import { readFileSync } from 'node:fs'
 
-import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Locator, type Page } from '@playwright/test'
 
 import { exampleSourceBlock, openExampleSource } from './docs-example-source'
 import { startStaticServer } from './static-server'
+import { AxeBuilder } from '../support'
 
 /*
  * DatePicker examples on the docs site (GHO-220). The headless layer

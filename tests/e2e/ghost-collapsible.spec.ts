@@ -1,7 +1,7 @@
-import AxeBuilder from '@axe-core/playwright'
 import { expect, test } from '@playwright/test'
 
 import { startStaticServer } from './static-server'
+import { AxeBuilder } from '../support'
 
 test.describe('GhostCollapsible @component:GhostCollapsible', () => {
   test('basic example toggles disclosure state with accessible relationships', async ({

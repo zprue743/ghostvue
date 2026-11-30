@@ -11,7 +11,7 @@ import {
     <GhostHoverCard :open-delay="300" :close-delay="150">
       <GhostHoverCardTrigger
         class="hover-card-basic__trigger"
-        aria-label="Contributor profile preview"
+        aria-label="@ghostvue profile preview"
       >
         @ghostvue
       </GhostHoverCardTrigger>

@@ -1,4 +1,3 @@
-import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Locator, type Page } from '@playwright/test'
 
 import {
@@ -7,6 +6,7 @@ import {
   scriptClipboardWrites,
 } from './docs-example-source'
 import { startStaticServer } from './static-server'
+import { AxeBuilder } from '../support'
 
 /*
  * Typed props playgrounds (`demo-playgrounds.ts`) on the Button and Input

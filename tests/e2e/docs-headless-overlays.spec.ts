@@ -43,7 +43,7 @@ const hoverCardBasic: OverlayCase = {
   slug: 'hover-card',
   id: 'hover-card/basic',
   trigger: (preview) =>
-    preview.getByRole('button', { name: 'Contributor profile preview' }),
+    preview.getByRole('button', { name: '@ghostvue profile preview' }),
   panel: (page) => page.locator('.hover-card-basic__panel'),
   open: (trigger) => trigger.focus(),
 }

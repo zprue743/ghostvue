@@ -6,7 +6,7 @@
    [report a bug or request a feature](https://github.com/zprue743/ghostvue/issues/new/choose).
    Comment on the issue with what you would change so a maintainer can confirm
    the scope and release before you start.
-2. Clone the repository. With Node.js 22+ and pnpm 11+, run `pnpm install`.
+2. Clone the repository. With Node.js 22.12+ and pnpm 11+, run `pnpm install`.
    Use `pnpm docs:dev` to preview the docs or `pnpm dev` to open the playground.
    Read `AGENTS.md` and the standards relevant to the change.
 3. Follow existing patterns, update the relevant tests and docs, and run the

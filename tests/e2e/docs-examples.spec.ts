@@ -1,6 +1,5 @@
 import { readFileSync } from 'node:fs'
 
-import AxeBuilder from '@axe-core/playwright'
 import type { Locator, Page } from '@playwright/test'
 
 import { generatedComponentPageLinks } from '../../apps/docs/.vitepress/docs-nav'
@@ -13,6 +12,7 @@ import {
   openPreviewWidth,
   scriptClipboardWrites,
 } from './docs-example-source'
+import { AxeBuilder } from '../support'
 
 const componentPages = [...generatedComponentPageLinks]
 
@@ -200,7 +200,7 @@ test.describe('docs example previews', () => {
     )
 
     const basicTrigger = basicExample.getByRole('button', {
-      name: 'Contributor profile preview',
+      name: '@ghostvue profile preview',
     })
     const closedAxe = await new AxeBuilder({ page }).analyze()
     expect(closedAxe.violations).toEqual([])

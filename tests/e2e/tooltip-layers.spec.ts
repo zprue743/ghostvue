@@ -1,7 +1,7 @@
-import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
 
 import { startStaticServer } from './static-server'
+import { AxeBuilder } from '../support'
 
 // GHO-169: tooltips join the shared dismissable-layer stack for `Escape`
 // ordering only. One `Escape` closes the topmost overlay; an open tooltip never

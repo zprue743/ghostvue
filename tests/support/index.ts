@@ -1,4 +1,5 @@
 export {
+  AxeBuilder,
   axeScan,
   expectNoAxeViolations,
   type AxeAnalyzeOptions,

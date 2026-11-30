@@ -1,8 +1,8 @@
-import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Locator, type Page } from '@playwright/test'
 
 import { measureFocusChange } from './focus-appearance'
 import { startStaticServer } from './static-server'
+import { AxeBuilder } from '../support'
 
 const themes = ['default', 'calm', 'vibrant', 'mono'] as const
 
