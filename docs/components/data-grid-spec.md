@@ -417,27 +417,32 @@ function setError(request: DataGridEditRequest, message: string | null) {
   }
 }
 
-// The app owns ordering of concurrent saves: only the latest proposal for a
-// cell may write its result. Keying by the typed row ID, then the column ID,
-// keeps distinct IDs such as `1` and `'1'` from sharing a token.
-const latest = new Map<DataTableRowId, Map<string, number>>()
-let token = 0
+// The app owns ordering of concurrent saves. Saves for one cell run one at a
+// time, in proposal order, and each result is applied when it arrives, so the
+// rows always match what the server last accepted. Keying by the typed row ID,
+// then the column ID, keeps distinct IDs such as `1` and `'1'` apart.
+const queues = new Map<DataTableRowId, Map<string, Promise<void>>>()
 
-function latestFor(rowId: DataTableRowId): Map<string, number> {
-  let byColumn = latest.get(rowId)
+function enqueue(
+  rowId: DataTableRowId,
+  columnId: string,
+  run: () => Promise<void>,
+): Promise<void> {
+  let byColumn = queues.get(rowId)
   if (!byColumn) {
     byColumn = new Map()
-    latest.set(rowId, byColumn)
+    queues.set(rowId, byColumn)
   }
-  return byColumn
+  // A failed save must not stall the saves queued behind it.
+  const previous = byColumn.get(columnId) ?? Promise.resolve()
+  const next = previous.catch(() => undefined).then(run)
+  byColumn.set(columnId, next)
+  return next
 }
 
-async function onEditRequest(request: DataGridEditRequest) {
+function onEditRequest(request: DataGridEditRequest) {
   const task = tasks.value.find((t) => t.id === request.rowId)
   if (!task || request.columnId !== 'estimate') return
-  const cellTokens = latestFor(request.rowId)
-  const mine = ++token
-  cellTokens.set(request.columnId, mine)
   setError(request, null)
 
   const estimate = Number(request.draftText.trim())
@@ -448,17 +453,21 @@ async function onEditRequest(request: DataGridEditRequest) {
     )
     return
   }
-  const result = await saveEstimate(task.id, estimate, request.previousValue)
-  if (cellTokens.get(request.columnId) !== mine) return
-  if (!result.ok) {
-    // Rejection: data is untouched, so the cell keeps showing 3.
-    setError(request, `${task.name} estimate not saved: ${result.reason}`)
-    return
-  }
-  // Acceptance: a new array in a new order; focus follows the IDs.
-  tasks.value = byEstimate(
-    tasks.value.map((t) => (t.id === task.id ? { ...t, estimate } : t)),
-  )
+  return enqueue(request.rowId, request.columnId, async () => {
+    const current = tasks.value.find((t) => t.id === task.id)
+    if (!current) return
+    const result = await saveEstimate(task.id, estimate, current.estimate)
+    if (!result.ok) {
+      // Rejection: data is untouched, so the cell keeps its last saved value.
+      setError(request, `${task.name} estimate not saved: ${result.reason}`)
+      return
+    }
+    setError(request, null)
+    // Acceptance: a new array in a new order; focus follows the IDs.
+    tasks.value = byEstimate(
+      tasks.value.map((t) => (t.id === task.id ? { ...t, estimate } : t)),
+    )
+  })
 }
 </script>
 
@@ -590,8 +599,9 @@ non-reactive row object is not observed.
 ### Async behavior
 
 The grid has no async work. Saves are application-owned and may resolve out of
-order; the application decides which result wins (the example keeps the latest
-proposal per cell). Rows reordered or removed while a save is pending follow
+order; the application decides how to order them (the example runs saves for
+one cell one at a time, in proposal order, and applies each result as it
+arrives, so the rows match what the server last accepted). Rows reordered or removed while a save is pending follow
 the ordinary identity and recovery rules. A `cellErrors` entry for a cell that
 no longer exists is ignored.
 
@@ -1072,9 +1082,11 @@ asserts real DOM focus (`toBeFocused()`) and accessible state, never only
     description, and announcement, `Tab` out and re-entry after reorder, and
     an outside press that discards without moving focus to the cell. Every
     path asserts the application-owned Design selection is unchanged.
-  - **Out-of-order saves:** two proposals for the same cell whose saves resolve
-    in reverse order leave the later proposal's result, using the documented
-    per-cell guard.
+  - **Concurrent saves:** with the documented per-cell queue, a second proposal
+    for the same cell is not sent until the first save settles. If the first
+    succeeds and the second is rejected, the cell shows the first value and
+    the second's error, matching the server; if both succeed, the cell shows
+    the second value.
   - **Draft invalidation while editing:** inserting a row above and reordering
     rows keep the editor focused with its draft and selection; removing the
     edited row or column discards without emitting and focuses the recovered
