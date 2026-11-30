@@ -2033,7 +2033,7 @@ intent, not production bundle performance.
 | Headless docs and executable examples                                                                                | `data-table.md`, `examples/data-table/`                                               | Medium     |
 | **Spec (`0.1.0`):** Themed GhostDataTable addendum ([#316](https://github.com/zprue743/ghostvue/issues/316))         | Single-sort themed contract + preset layout slots (gates `#333`)                      | Medium     |
 | **Wave 2 (`0.1.0`):** Themed GhostDataTable implementation ([#333](https://github.com/zprue743/ghostvue/issues/333)) | `@ghostvue/vue` preset slots + `@ghostvue/themes` wrappers & CSS                      | High       |
-| **Approved:** Multi-column sort spec ([#317](https://github.com/zprue743/ghostvue/issues/317), GHO-250)              | Approved `0.3.0` addendum for [#585](https://github.com/zprue743/ghostvue/issues/585) | Medium     |
+| **Approved:** Multi-column sort spec ([#317](https://github.com/zprue743/ghostvue/issues/317), GHO-250)              | Approved `0.3.0` addendum specifies opt-in multi-column sorting via `enableMultiSort` | Medium     |
 | **Deferred:** Virtualization spec                                                                                    | Scroll + a11y                                                                         | High       |
 | **Deferred:** Treegrid / grid keyboard spec                                                                          | Roving focus                                                                          | High       |
 
@@ -2047,7 +2047,6 @@ Parent **GHO-35** records specification approval at **`specStatus: approved`**
 > **Approved for 0.3.0.** On 2026-11-29, Zac approved all five decisions below
 > and deferred the per-column override. [PR #367](https://github.com/zprue743/ghostvue/pull/367)
 > introduced the proposal for [#317](https://github.com/zprue743/ghostvue/issues/317).
-> [#585](https://github.com/zprue743/ghostvue/issues/585) tracks implementation.
 > The default remains phase-one single-column sorting.
 
 ### Purpose and scope
