@@ -366,6 +366,7 @@ import {
   type DataGridCellError,
   type DataGridColumnDef,
   type DataGridEditRequest,
+  type DataTableRowId,
 } from '@ghostvue/vue'
 
 import { saveEstimate } from './api'
@@ -417,16 +418,26 @@ function setError(request: DataGridEditRequest, message: string | null) {
 }
 
 // The app owns ordering of concurrent saves: only the latest proposal for a
-// cell may write its result.
-const latest = new Map<string, number>()
+// cell may write its result. Keying by the typed row ID, then the column ID,
+// keeps distinct IDs such as `1` and `'1'` from sharing a token.
+const latest = new Map<DataTableRowId, Map<string, number>>()
 let token = 0
+
+function latestFor(rowId: DataTableRowId): Map<string, number> {
+  let byColumn = latest.get(rowId)
+  if (!byColumn) {
+    byColumn = new Map()
+    latest.set(rowId, byColumn)
+  }
+  return byColumn
+}
 
 async function onEditRequest(request: DataGridEditRequest) {
   const task = tasks.value.find((t) => t.id === request.rowId)
   if (!task || request.columnId !== 'estimate') return
-  const key = `${String(request.rowId)}:${request.columnId}`
+  const cellTokens = latestFor(request.rowId)
   const mine = ++token
-  latest.set(key, mine)
+  cellTokens.set(request.columnId, mine)
   setError(request, null)
 
   const estimate = Number(request.draftText.trim())
@@ -438,7 +449,7 @@ async function onEditRequest(request: DataGridEditRequest) {
     return
   }
   const result = await saveEstimate(task.id, estimate, request.previousValue)
-  if (latest.get(key) !== mine) return
+  if (cellTokens.get(request.columnId) !== mine) return
   if (!result.ok) {
     // Rejection: data is untouched, so the cell keeps showing 3.
     setError(request, `${task.name} estimate not saved: ${result.reason}`)
