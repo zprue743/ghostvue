@@ -423,6 +423,12 @@
   justify-content: space-between;
   max-inline-size: 100%;
   min-inline-size: 0;
+  /*
+   * These triggers are full-width list rows holding a label and a code
+   * sample, not a strip of control-height tabs, so they keep roomier padding
+   * than the theme's control-scale default.
+   */
+  padding: var(--ghost-space-inset-sm) var(--ghost-space-inset-md);
   text-align: start;
   width: 100%;
 }

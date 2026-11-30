@@ -2,7 +2,12 @@
  * Themed GhostDatePicker: text inputs, calendar trigger, and the anchored
  * modal surface. Visual values come from semantic --ghost-* tokens; private
  * --_ghost-date-picker-* properties are per-instance wiring, not public API.
- * Interactive controls keep >= 44px (2.75rem) touch targets.
+ *
+ * The inputs and the calendar trigger follow the medium control height, so
+ * the picker lines up with a neighbouring GhostInput, GhostSelect, or
+ * GhostButton. The close button and the calendar parts use the small control
+ * height. Both tokens floor to 44px on coarse pointers, which is where the
+ * >= 44px touch target comes from; fine pointers keep the mapped height.
  */
 @layer ghostvue-theme {
   :where(
@@ -25,15 +30,19 @@
     font-feature-settings: var(--ghost-type-feature-default);
     font-size: var(--ghost-control-size-md-font);
     font-variant-numeric: tabular-nums;
-    /* Room for "YYYY-MM-DD" plus padding and borders. */
+    /*
+     * Room for "YYYY-MM-DD" plus padding and borders. The placeholder is
+     * capitals, which run wider than the digits `ch` measures, so 11ch clipped
+     * its last letter in proportional UI fonts.
+     */
     inline-size: calc(
-      11ch + 2 * var(--ghost-control-size-md-padding-inline) + 2 *
+      12ch + 2 * var(--ghost-control-size-md-padding-inline) + 2 *
         var(--ghost-border-hairline-width)
     );
     line-height: var(--ghost-type-line-normal);
     margin: 0;
     max-inline-size: 100%;
-    min-block-size: 2.75rem;
+    min-block-size: var(--ghost-control-size-md-min);
     padding-block: var(--ghost-control-size-md-padding-block);
     padding-inline: var(--ghost-control-size-md-padding-inline);
   }
@@ -105,9 +114,9 @@
     cursor: pointer;
     display: inline-flex;
     justify-content: center;
-    min-block-size: 2.75rem;
-    min-inline-size: 2.75rem;
-    padding: var(--ghost-space-inset-xs);
+    min-block-size: var(--ghost-control-size-md-min);
+    min-inline-size: var(--ghost-control-size-md-min);
+    padding: var(--ghost-space-inset-2xs);
   }
 
   :where(
@@ -148,7 +157,7 @@
     max-block-size: none;
     max-inline-size: calc(100vw - 2 * var(--ghost-space-inset-md));
     overflow: auto;
-    padding: var(--ghost-space-inset-md);
+    padding: var(--ghost-space-inset-sm);
     transform: none;
     z-index: 50;
   }
@@ -174,10 +183,14 @@
     cursor: pointer;
     font: inherit;
     font-size: var(--ghost-type-size-lg);
+    /* Shares the first row with the status line; see the status rule. */
+    grid-column: 1;
+    grid-row: 1;
     justify-self: end;
     line-height: 1;
-    min-block-size: 2.75rem;
-    min-inline-size: 2.75rem;
+    min-block-size: var(--ghost-control-size-sm-min);
+    min-inline-size: var(--ghost-control-size-sm-min);
+    padding: 0;
   }
 
   :where(
@@ -227,31 +240,25 @@
     .ghost-themed-scope .ghost-date-picker-content > .ghost-date-picker-status,
     .ghost-date-picker-content[data-themed] > .ghost-date-picker-status
   ) {
+    /*
+     * The status is last in the DOM (it is a live region read after the
+     * grid) but is placed in the first row, in the same cell as the close
+     * button, and keeps clear of it with an end margin one close button
+     * wide. That row is always present, so a range instruction or a calendar
+     * error appears without resizing the surface, and no empty line is held
+     * open under the grid. Auto-placed content (the error summary, the
+     * calendar, anything slotted) starts on the row below. The status is not
+     * focusable, so tab order is unchanged.
+     */
+    align-self: center;
     color: var(--ghost-text-muted);
     font-size: var(--ghost-type-size-sm);
+    grid-column: 1;
+    grid-row: 1;
     margin: 0;
-    min-block-size: 1lh;
-  }
-
-  /*
-   * Calendar parts portaled inside the themed picker meet the 44px touch
-   * target. They are rendered by the picker itself (GhostDatePickerCalendar),
-   * so sizing them here is part of the picker recipe.
-   */
-  :where(
-    .ghost-date-picker-content[data-themed] .ghost-calendar-cell,
-    .ghost-date-picker-content[data-themed] .ghost-calendar-prev,
-    .ghost-date-picker-content[data-themed] .ghost-calendar-next
-  ) {
-    min-block-size: 2.75rem;
-    min-inline-size: 2.75rem;
-  }
-
-  :where(
-    .ghost-date-picker-content[data-themed] .ghost-calendar-week,
-    .ghost-date-picker-content[data-themed] .ghost-calendar-weekdays
-  ) {
-    grid-template-columns: repeat(7, minmax(2.75rem, 1fr));
+    margin-inline-end: calc(
+      var(--ghost-control-size-sm-min) + var(--ghost-space-gap-sm)
+    );
   }
 
   @media (forced-colors: active) {

@@ -155,8 +155,12 @@
   gap: var(--ghost-space-gap-xs);
 }
 
+/*
+ * Each label takes the width of its GhostDatePickerInput, which sizes itself
+ * to fit a full "YYYY-MM-DD". A fixed label width narrower than the input let
+ * the two fields overlap.
+ */
 .billing-date-filter label {
-  inline-size: 7rem;
   max-inline-size: 100%;
 }
 

@@ -397,7 +397,7 @@ test.describe('GhostDatePicker', { tag }, () => {
     await expect(outer).toBeVisible()
   })
 
-  test('themed picker has 44px targets and passes axe open and closed', async ({
+  test('themed picker follows the control scale and passes axe open and closed', async ({
     page,
   }) => {
     const { dialog, day, trigger } = await openExample(
@@ -405,14 +405,24 @@ test.describe('GhostDatePicker', { tag }, () => {
       'date-picker/themed',
     )
     await axe(page)
+    // Fine pointer, comfortable density: the inputs and trigger are one
+    // medium control tall (36px) so they line up with GhostInput and
+    // GhostButton; calendar days are one small control (32px).
+    const input = page.locator('.ghost-date-picker-input').first()
+    expect((await input.boundingBox())?.height).toBe(36)
     const triggerBox = await trigger.boundingBox()
-    expect(triggerBox?.height).toBeGreaterThanOrEqual(44)
-    expect(triggerBox?.width).toBeGreaterThanOrEqual(44)
+    expect(triggerBox?.height).toBe(36)
+    expect(triggerBox?.width).toBe(36)
     await trigger.click()
     await expect(day('2026-12-04')).toBeFocused()
     const cellBox = await day('2026-12-04').boundingBox()
-    expect(cellBox?.height).toBeGreaterThanOrEqual(44)
-    expect(cellBox?.width).toBeGreaterThanOrEqual(44)
+    expect(cellBox?.height).toBe(32)
+    expect(cellBox?.width).toBe(32)
+    for (const name of ['Previous month', 'Next month']) {
+      const box = await dialog.getByRole('button', { name }).boundingBox()
+      expect(box?.height).toBe(32)
+      expect(box?.width).toBe(32)
+    }
     const dialogBox = await dialog.boundingBox()
     const viewport = page.viewportSize()
     expect(dialogBox && viewport).toBeTruthy()
@@ -458,5 +468,51 @@ test.describe('GhostDatePicker', { tag }, () => {
     await expect(day('2026-12-04')).toBeFocused()
     await page.keyboard.press('Escape')
     await expect(trigger).toBeFocused()
+  })
+})
+
+test.describe('GhostDatePicker on a coarse pointer', { tag }, () => {
+  test.use({
+    viewport: { width: 393, height: 851 },
+    isMobile: true,
+    hasTouch: true,
+    deviceScaleFactor: 1,
+  })
+
+  test('themed picker keeps 44px touch targets', async ({ page }) => {
+    const { dialog, day, trigger } = await openExample(
+      page,
+      'date-picker/themed',
+    )
+    expect(
+      await page.evaluate(() => matchMedia('(pointer: coarse)').matches),
+    ).toBe(true)
+
+    // The control-size tokens floor to 44px here, so every target the fine
+    // pointer test measures at 32px or 36px grows to the touch minimum.
+    const input = page.locator('.ghost-date-picker-input').first()
+    expect((await input.boundingBox())?.height).toBeGreaterThanOrEqual(44)
+    const triggerBox = await trigger.boundingBox()
+    expect(triggerBox?.height).toBeGreaterThanOrEqual(44)
+    expect(triggerBox?.width).toBeGreaterThanOrEqual(44)
+    await trigger.click()
+    await expect(day('2026-12-04')).toBeFocused()
+    const targets = [
+      day('2026-12-04'),
+      dialog.getByRole('button', { name: 'Previous month' }),
+      dialog.getByRole('button', { name: 'Next month' }),
+      dialog.getByRole('button', { name: 'Close date picker' }),
+    ]
+    for (const target of targets) {
+      const box = await target.boundingBox()
+      expect(box?.height).toBeGreaterThanOrEqual(44)
+      expect(box?.width).toBeGreaterThanOrEqual(44)
+    }
+    const dialogBox = await dialog.boundingBox()
+    expect(dialogBox).not.toBeNull()
+    if (dialogBox) {
+      expect(dialogBox.x).toBeGreaterThanOrEqual(0)
+      expect(dialogBox.x + dialogBox.width).toBeLessThanOrEqual(393)
+    }
   })
 })

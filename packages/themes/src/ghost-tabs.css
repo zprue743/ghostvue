@@ -5,6 +5,9 @@
  * and panels are siblings in whatever element the consumer provides. Wrap
  * them in one block (or a vertical flex container) when the parent is a flex
  * row; otherwise the panel can flow beside the strip instead of below it.
+ *
+ * Triggers follow the medium control size (height, padding, and label size),
+ * so a tab strip lines up with the buttons and inputs around it.
  */
 @layer ghostvue-theme {
   :where(
@@ -39,7 +42,11 @@
     color: var(--ghost-text-muted);
     cursor: pointer;
     font: inherit;
-    padding: var(--ghost-space-inset-sm) var(--ghost-space-inset-md);
+    font-size: var(--ghost-control-size-md-font);
+    line-height: var(--ghost-type-line-normal);
+    min-block-size: var(--ghost-control-size-md-min);
+    padding-block: var(--ghost-control-size-md-padding-block);
+    padding-inline: var(--ghost-control-size-md-padding-inline);
     transition: background-color var(--ghost-motion-duration-fast)
       var(--ghost-motion-easing-standard);
   }
