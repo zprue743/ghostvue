@@ -94,8 +94,7 @@ export function isHeavySkipEligible(file, options = {}) {
   // tests/integration/ai-agents-guide*.test.ts, so prose edits there must
   // still run verification.
   if (file === AI_AGENTS_GUIDE) return false
-  if (file === 'AGENTS.md') return true
-  if (file.startsWith('.cursor/')) return true
+  if (file === 'AGENTS.md' || file === 'CLAUDE.md') return true
   if (/^docs\/.*\.md$/u.test(file)) {
     const baseContent = options.readAtBase?.(file) ?? null
     const headContent = options.readAtHead?.(file) ?? null
@@ -144,7 +143,6 @@ const DOCS_ONLY_E2E_PATTERNS = [
   /^examples\//u,
   /^tests\/e2e\/(?:docs-|examples)/u,
   /^(?:AGENTS\.md|CLAUDE\.md)$/u,
-  /^\.cursor\//u,
   /^\.changeset\//u,
 ]
 

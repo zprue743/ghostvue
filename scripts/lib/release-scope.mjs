@@ -3,6 +3,12 @@ export const repository = 'zprue743/ghostvue'
 /** Labels that keep an open issue out of the eligible queue. */
 export const holdLabels = ['blocked', 'deferred', 'human-required']
 
+/** The preferred name comes first. Existing labels retain their assignments when renamed. */
+export const readinessLabels = {
+  ready: ['ready', 'agent:ready'],
+  triaged: ['triaged', 'agent:triaged'],
+}
+
 export function bodyBlockers(body) {
   const refs = new Set()
   for (const line of body.matchAll(/^\s*(?:[-*]\s+)?Blocked by:\s*(.+)$/gim)) {
@@ -70,8 +76,10 @@ export function evaluate({ issues, prs, cards, holds = new Map() }, active) {
     const dependencyHold = holds.get(issue.number)
     if (dependencyHold) reasons.push(dependencyHold)
     if (managed && labels.includes('4-design')) reasons.push('design hold')
-    if (!managed && !labels.includes('agent:triaged'))
-      reasons.push('awaiting triage')
+    const triaged = readinessLabels.triaged.some((label) =>
+      labels.includes(label),
+    )
+    if (!managed && !triaged) reasons.push('awaiting triage')
     if (
       issue.assignees.totalCount ||
       underway.has(issue.number) ||
@@ -91,16 +99,20 @@ export function evaluate({ issues, prs, cards, holds = new Map() }, active) {
       if (issues.some((open) => open.number === number))
         reasons.push(`blocked by #${number}`)
     }
-    const ready = labels.includes('agent:ready')
+    const readyLabels = readinessLabels.ready.filter((label) =>
+      labels.includes(label),
+    )
+    const ready = readyLabels.length > 0
     const eligible = reasons.length === 0
     return {
       number: issue.number,
       managed,
       blocked: labels.includes('blocked'),
       shouldBlock: Boolean(dependencyHold),
-      triaged: labels.includes('agent:triaged'),
+      triaged,
       target: card?.target,
       ready,
+      readyLabels,
       eligible,
       action: ready === eligible ? 'keep' : eligible ? 'add' : 'remove',
       reason: reasons.join(', ') || 'eligible',
@@ -119,4 +131,5 @@ export function claimable(queue, number) {
     throw new Error(
       `Claim denied for #${number}: ${issue?.reason ?? 'no open issue'} (ready label required)`,
     )
+  return issue
 }

@@ -8,6 +8,7 @@ import {
   closingPulls,
   openIssues,
   pullRequests,
+  repositoryLabelNames,
 } from '../../scripts/lib/release-scope-github.mjs'
 import { evaluate, repository } from '../../scripts/lib/release-scope.mjs'
 
@@ -17,10 +18,11 @@ vi.mock('../../scripts/lib/release-scope-github.mjs', () => ({
   closingPulls: vi.fn(),
   openIssues: vi.fn(),
   pullRequests: vi.fn(),
+  repositoryLabelNames: vi.fn(),
 }))
 
 const policy = { mode: 'enforce', activeRelease: '0.1.0' }
-const issue = (number, labels = ['agent:triaged']) => ({
+const issue = (number, labels = ['triaged']) => ({
   number,
   labels,
   body: '',
@@ -48,7 +50,7 @@ beforeEach(() => {
   vi.stubEnv('GITHUB_ACTOR', 'worker')
   vi.stubEnv('CLAIM_ISSUE', '')
   vi.stubEnv('GITHUB_STEP_SUMMARY', '')
-  issues = [issue(1, ['agent:triaged', 'agent:ready']), issue(2)]
+  issues = [issue(1, ['triaged', 'ready']), issue(2)]
   cards = new Map([
     [1, card('0.1.0')],
     [2, card('0.1.x')],
@@ -57,6 +59,7 @@ beforeEach(() => {
   board.mockImplementation(() => cards)
   openIssues.mockImplementation(() => issues)
   pullRequests.mockImplementation(() => prs)
+  repositoryLabelNames.mockReturnValue(new Set(['ready', 'triaged']))
 })
 afterEach(() => {
   vi.unstubAllEnvs()
@@ -103,7 +106,7 @@ it('holds human-authored spec work, mixed targets, missing links, and spoofed ma
 
 it('removes stale labels, respects holds and performs no writes on a second sweep', () => {
   for (const n of [2, 3, 4, 5, 6, 7])
-    issues.push(issue(10 + n, ['agent:triaged', 'agent:ready']))
+    issues.push(issue(10 + n, ['triaged', 'ready']))
   cards.set(12, card('0.3.0'))
   cards.set(13, card(null))
   cards.set(15, { target: '0.1.0', status: 'In Progress' })
@@ -116,14 +119,68 @@ it('removes stale labels, respects holds and performs no writes on a second swee
     const n = Number(/issues\/(\d+)\/labels/.exec(path)[1])
     const item = issues.find((i) => i.number === n)
     item.labels = body
-      ? [...item.labels, 'agent:ready']
-      : item.labels.filter((l) => l !== 'agent:ready')
+      ? [...item.labels, 'ready']
+      : item.labels.filter((l) => l !== 'ready')
   })
   sweep('workflow', undefined, policy)
   expect(api).toHaveBeenCalledTimes(7)
   api.mockClear()
   sweep('workflow', undefined, policy)
   expect(api).not.toHaveBeenCalled()
+})
+
+it.each([
+  ['agent:triaged', 'agent:ready'],
+  ['triaged', 'agent:ready'],
+  ['agent:triaged', 'ready'],
+  ['triaged', 'ready'],
+])(
+  'preserves eligible work and reconciles stale readiness with %s and %s',
+  (triaged, ready) => {
+    issues = [
+      issue(1, [triaged, ready]),
+      issue(2, [triaged]),
+      issue(3, [triaged, ready]),
+    ]
+    cards.set(2, card(policy.activeRelease))
+    repositoryLabelNames.mockReturnValue(new Set([triaged, ready]))
+    const output = vi.spyOn(console, 'log').mockImplementation(() => undefined)
+    sweep('report', undefined, policy)
+    expect(output).toHaveBeenCalledWith(
+      expect.stringContaining('#1: keep ready (eligible)'),
+    )
+    expect(repositoryLabelNames).not.toHaveBeenCalled()
+    sweep('workflow', undefined, policy)
+    expect(api.mock.calls).toEqual([
+      [expect.stringContaining('/issues/2/labels'), { labels: [ready] }],
+      [
+        expect.stringContaining(
+          `/issues/3/labels/${encodeURIComponent(ready)}`,
+        ),
+        null,
+        { method: 'DELETE' },
+      ],
+    ])
+  },
+)
+
+it('uses the preferred definitions if both names exist when granting managed readiness', () => {
+  issues = [issue(419, [])]
+  cards = new Map([[419, card(policy.activeRelease)]])
+  repositoryLabelNames.mockReturnValue(
+    new Set(['agent:triaged', 'agent:ready', 'triaged', 'ready']),
+  )
+  sweep('workflow', undefined, {
+    ...policy,
+    mode: 'report',
+    implementationGates: { 419: {} },
+  })
+  expect(api.mock.calls).toEqual([
+    [
+      expect.stringContaining('/issues/419/labels'),
+      { labels: ['triaged', 'ready'] },
+    ],
+  ])
 })
 
 it.each(['cancelled', 'failure', 'skipped', 'success'])(
@@ -154,20 +211,23 @@ it('serializes claims, gives one worker ownership and denies a second worker usi
   )
   expect(workflow).toContain('ref: refs/heads/master')
   vi.stubEnv('CLAIM_ISSUE', '1')
+  issues[0].labels.push('agent:ready')
   api.mockImplementation((path, body) => {
     if (path.endsWith('/labels')) issues[0].labels.push(...body.labels)
-    if (path.endsWith('/agent%3Aready'))
-      issues[0].labels = issues[0].labels.filter(
-        (label) => label !== 'agent:ready',
-      )
+    if (path.includes('/labels/')) {
+      const name = decodeURIComponent(path.split('/').at(-1))
+      issues[0].labels = issues[0].labels.filter((label) => label !== name)
+    }
   })
   sweep('workflow', undefined, policy)
   expect(issues[0].labels).toContain('in-progress')
+  expect(issues[0].labels).not.toContain('ready')
+  expect(issues[0].labels).not.toContain('agent:ready')
   expect(api).toHaveBeenCalledWith(expect.stringContaining('/comments'), {
     body: expect.stringContaining('Claimed by worker'),
   })
   expect(() => sweep('workflow', undefined, policy)).toThrow('Claim denied')
-  expect(api).toHaveBeenCalledTimes(3)
+  expect(api).toHaveBeenCalledTimes(4)
 })
 
 it('denies claims in report mode and preserves labels and assignments during a project outage', () => {
@@ -269,8 +329,8 @@ it.each(['report', 'enforce'])(
     run()
     expect(implementation.labels.sort()).toEqual([
       'Feature',
-      'agent:ready',
-      'agent:triaged',
+      'ready',
+      'triaged',
     ])
     writes.length = 0
     run()
@@ -280,14 +340,14 @@ it.each(['report', 'enforce'])(
     issues.push(issue(413))
     run()
     expect(implementation.labels).toContain('blocked')
-    expect(implementation.labels).not.toContain('agent:ready')
+    expect(implementation.labels).not.toContain('ready')
     issues.pop()
     run()
-    expect(implementation.labels).not.toContain('agent:ready')
+    expect(implementation.labels).not.toContain('ready')
     expect(implementation.assignees.totalCount).toBe(1)
     implementation.assignees.totalCount = 0
     run()
-    expect(implementation.labels).toContain('agent:ready')
+    expect(implementation.labels).toContain('ready')
   },
 )
 
@@ -359,7 +419,7 @@ it.each(['human-required', 'deferred', '4-design', 'in-progress'])(
 )
 
 it('restores a native-only hold and preserves unrelated labels and ownership', () => {
-  const item = issue(419, ['agent:ready', 'agent:triaged', 'Feature'])
+  const item = issue(419, ['ready', 'triaged', 'Feature'])
   item.assignees.totalCount = 1
   item.issueDependenciesSummary.blockedBy = 1
   issues = [item]
@@ -371,7 +431,7 @@ it('restores a native-only hold and preserves unrelated labels and ownership', (
   })
   expect(api.mock.calls).toEqual([
     [
-      expect.stringContaining('/issues/419/labels/agent%3Aready'),
+      expect.stringContaining('/issues/419/labels/ready'),
       null,
       { method: 'DELETE' },
     ],

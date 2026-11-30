@@ -47,7 +47,7 @@ test.describe('docs quick wins', () => {
       const indexText = indexBody
       expect(indexText).not.toMatch(/components\/button-spec\.md/)
       expect(indexText).not.toMatch(/standards\/code-style\.md/)
-      expect(indexText).not.toMatch(/agents\/AGENT_GUIDE\.md/)
+      expect(indexText).not.toMatch(/contributing\/testing-rules\.md/)
     } finally {
       await docs.close()
     }

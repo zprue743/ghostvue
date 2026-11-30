@@ -1,26 +1,21 @@
-# Agent entry point
+# AGENTS.md
 
-This repository is a Vue-first, headless-first UI library built primarily with
-AI assistance and reviewed by experienced engineers. The foundation phase is
-over. Production components are allowed only when they pass the
-[component gate](./docs/agents/COMPONENT_WORKFLOW.md) (approved spec, tests,
-docs, machine-readable manifest, and a Changeset when publishable behavior
-changes). See [ADR 0002](./docs/adr/0002-exit-foundation-phase.md).
+GhostVue is a Vue-first, headless-first UI library. Production components are
+allowed only when they pass the [component gate](./docs/contributing/component-gate.md)
+(approved spec, tests, docs, machine-readable manifest, and a Changeset when
+publishable behavior changes). See [ADR 0002](./docs/adr/0002-exit-foundation-phase.md).
 
 ## Read before editing
 
-1. Read [the canonical agent guide](./docs/agents/AGENT_GUIDE.md).
-2. Read [the architecture overview](./docs/architecture/overview.md) and the
-   standards relevant to the subsystem being changed.
-3. Inspect related code and documentation before introducing a pattern.
-4. When implementing a component, confirm the
-   [component gate](./docs/agents/COMPONENT_WORKFLOW.md) and read the approved
-   specification before writing production markup.
-
-Canonical rules live under `docs/`. Tool-specific files such as `CLAUDE.md`,
-`.cursor/rules/*`, and each package `AGENTS.md` are generated adapters; edit
-`scripts/agent-adapter-catalog.mjs` or `scripts/workspace-packages.mjs` and
-run `pnpm adapters:write` rather than hand-editing them.
+1. Read [the architecture overview](./docs/architecture/overview.md) and the
+   standards relevant to the subsystem being changed:
+   [architecture rules](./docs/contributing/architecture-rules.md),
+   [testing rules](./docs/contributing/testing-rules.md), and the
+   [commenting standard](./docs/standards/commenting.md).
+2. Inspect related code and documentation before introducing a pattern.
+3. When implementing a component, confirm the
+   [component gate](./docs/contributing/component-gate.md) and read the
+   approved specification before writing production markup.
 
 ## Required workflow
 
@@ -35,10 +30,17 @@ run `pnpm adapters:write` rather than hand-editing them.
 4. Comment non-obvious assumptions, invariants, accessibility choices,
    compatibility constraints, and tradeoffs. Comments explain intent, not
    syntax.
-5. Run [focused local checks](./docs/agents/TESTING_RULES.md#local-checks-and-ci)
+5. Run [focused local checks](./docs/contributing/testing-rules.md#local-checks-and-ci)
    before pushing. CI runs full verification and browser checks.
 6. Review the final diff as if reviewing another engineer's contribution.
 7. Report exactly what changed and which checks ran.
+
+A successful compile and one happy-path test do not establish completion. Look
+for edge cases, API inconsistencies, duplicate capabilities, consumer-data
+mutation, deep reactive work, listener cleanup, SSR assumptions, keyboard
+failures, and backwards-compatibility impact. Ask for maintainer review when a
+choice would materially alter public APIs, package boundaries, compatibility
+policy, accessibility semantics, security posture, or release behavior.
 
 ## Code Review Rules
 
@@ -76,7 +78,7 @@ run `pnpm adapters:write` rather than hand-editing them.
   impact, such as a broken public example or a control that announces the wrong
   action.
 
-## Agent workflow
+## Local workflow
 
 - Fix format, lint, and type failures introduced by the diff before pushing.
 - Create or update Playwright visual baselines only with `pnpm test:visual:docker`
@@ -88,19 +90,14 @@ run `pnpm adapters:write` rather than hand-editing them.
   (for example VitePress `base.css`) and restore only those properties under the
   narrowest scope.
 - **Out-of-scope gate failures.** Use the
-  [baseline failure policy](./docs/agents/TESTING_RULES.md#local-checks-and-ci)
+  [baseline failure policy](./docs/contributing/testing-rules.md#local-checks-and-ci)
   to record evidence. Keep fixes within the assigned scope.
 - **Rebase-only tasks.** Resolve conflicts, regenerate generated files
   (`pnpm registries:write`, `pnpm manifests:write`), run targeted tests for the
-  touched area, then push with `--force-with-lease` and let CI be the full gate. Do
-  not block on a full local `pnpm verify`.
-- **Time box.** If you have spent about 15 minutes on something that is not moving
-  the assigned task forward, push what you have and report it.
+  touched area, then push with `--force-with-lease` and let CI be the full gate.
 
 ## Before you open or update a PR
 
-- Visual baselines: only `pnpm test:visual:docker` (Docker is in the agent env; never
-  host snapshots).
 - After rebasing onto `master`, run `pnpm manifests:write` and commit export/registry
   updates.
 - In `docs/roadmap.md`, change only your component's row.
@@ -120,13 +117,27 @@ run `pnpm adapters:write` rather than hand-editing them.
 - Report focused checks and current CI status for the PR head. Require the
   GitHub `verify` and `browser` checks to pass before merging.
 
+## Generated files
+
+- Component pages (`docs/components/<slug>.md`) and the MCP tool list in
+  `docs/tooling/mcp-server.md` embed tables between
+  `<!-- @generated docs-api:… begin -->` and `end` markers. Edit the manifest
+  description, Vue source, or MCP `defineTool` call instead of the table, then
+  run `pnpm docs:api:write`. `pnpm docs:api` fails when a table drifts.
+- After changing a `Ghost*.vue` public API, run `pnpm manifests:write`.
+  `pnpm manifests` is part of `pnpm verify`.
+- Edit DTCG JSON under `packages/themes/tokens/`. Do not learn tokens from
+  `packages/themes/src/generated/` or `docs/themes/tokens.md`.
+- Use `packages/*/manifests/*.manifest.json` as the component API map.
+  Executable examples live in `examples/<component>/<id>.vue` with ids listed
+  in the matching manifest. See [executable examples](./docs/contributing/examples.md).
+
 ## Commands
 
 ```bash
 pnpm install
 pnpm lint
 pnpm boundaries
-pnpm adapters
 pnpm manifests
 pnpm manifests:write
 pnpm docs:api
@@ -146,30 +157,8 @@ pnpm docs:links
 pnpm verify
 ```
 
-## Context and token efficiency
-
-- Search with `rg` or symbol search before opening files. Read only the line
-  ranges you need.
-- Never read `node_modules`, `dist`, lockfiles, or generated files to learn
-  APIs. Read package source, published `.d.ts`, or `docs/architecture/` instead.
-- Do not dump full test or CI logs. Prefer `pnpm test --reporter=dot` and
-  `pnpm exec playwright test --reporter=dot`, or pipe through
-  `rg -i 'fail|error'`.
-- Use `gh pr checks` for CI status instead of fetching full logs.
-- Do not paste large diffs or Playwright snapshots into context.
-- Prefer `pnpm --filter @ghostvue/<package>` to scope typecheck, build, and docs.
-- Scope Vitest with `pnpm test path/to/file.test.ts` (root script; packages
-  have no `test` script).
-- Use `packages/*/manifests/*.manifest.json` as the cheap component API map.
-- Executable examples live in `examples/<component>/<id>.vue` with ids listed
-  in the matching manifest. See [executable examples](./docs/contributing/examples.md).
-- Prefer `docs/` over built `llms.txt`. `pnpm docs:build` writes `/llms.txt`
-  into `.vitepress/dist`, which is not for agent reading.
-- Edit DTCG JSON under `packages/themes/tokens/`. Do not learn tokens from
-  `packages/themes/src/generated/` or `docs/themes/tokens.md`.
-- Generated outputs and `pnpm-lock.yaml` are indexing-ignored, not blocked.
-  Open them only when a review or lockfile diagnosis requires it.
-- Keep PR descriptions and comments concise.
+Scope Vitest with `pnpm test path/to/file.test.ts` (root script; packages have
+no `test` script) and other commands with `pnpm --filter @ghostvue/<package>`.
 
 ## Prohibited shortcuts
 

@@ -299,7 +299,7 @@ removes them with the element and there is no cleanup obligation to get wrong.
 `data-state` bindings. `GhostVisuallyHidden` spreads those onto the `as` element.
 The behavior stays in `packages/vue` because its slot, attribute-fallthrough, and
 dynamic-root contracts are Vue-specific. Per
-`docs/agents/ARCHITECTURE_RULES.md`, the style constant is not promoted to
+`docs/contributing/architecture-rules.md`, the style constant is not promoted to
 `core`: no non-Vue consumer exists, and being framework-independent is explicitly
 not sufficient justification.
 

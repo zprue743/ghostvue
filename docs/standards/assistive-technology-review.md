@@ -158,7 +158,7 @@ Record completed AT review evidence in the component manifest under
 A component manifest may set `"status": "stable"` only when all of the following
 hold:
 
-1. The [component gate](../agents/COMPONENT_WORKFLOW.md) is satisfied (approved
+1. The [component gate](../contributing/component-gate.md) is satisfied (approved
    spec, unit/Vue/type/browser tests, public docs, and valid manifest).
 2. `accessibility.verification.assistiveTechnology.status` is `"passed"`.
 3. `assistiveTechnology.evidence` includes recorded desktop evidence for both

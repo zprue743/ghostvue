@@ -16,7 +16,7 @@ enforced by `pnpm verify`.
 [PR #21](https://github.com/zprue743/ghostvue/pull/21) already records **ADR
 0001** (`0001-begin-component-implementation.md`): the moratorium ends and is
 replaced by the specification step in
-[COMPONENT_WORKFLOW.md](../agents/COMPONENT_WORKFLOW.md). This ADR does not
+[the component gate](../contributing/component-gate.md). This ADR does not
 reopen that decision or duplicate its alternatives. Number 0001 is reserved for
 that file so the two PRs do not collide.
 
@@ -39,7 +39,7 @@ different manifest.
 
 The foundation phase is over. Production component work is allowed when it
 passes the **component gate** in
-[COMPONENT_WORKFLOW.md](../agents/COMPONENT_WORKFLOW.md), which is the one
+[the component gate](../contributing/component-gate.md), which is the one
 canonical list:
 
 1. **Approved specification** based on
@@ -69,10 +69,8 @@ Agent guardrails otherwise stay: no `any` or weakened checks, no speculative
 registries, no undocumented public APIs, no mutating consumer data, no
 exposing internal DOM as the ordinary customization API.
 
-Tool adapters (`CLAUDE.md`, `.cursor/rules/*.mdc`, package `AGENTS.md`) must
-keep pointing at this gate rather than restating a moratorium. After GHO-21
-lands, edit `scripts/agent-adapter-catalog.mjs` and run `pnpm adapters:write`;
-do not hand-edit generated adapters.
+`AGENTS.md` and `CLAUDE.md` must keep pointing at this gate rather than
+restating a moratorium.
 
 ## Alternatives considered
 

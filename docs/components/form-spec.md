@@ -143,7 +143,7 @@ resolved as `@ghostvue/vue`-only in `0.2.0`):
 
 No code is added to `@ghostvue/core`: form context handoff, reactive path
 tracking, `afterNativeFormReset` coordination, and post-flush focus management
-are Vue lifecycle responsibilities ([architecture rules](../agents/ARCHITECTURE_RULES.md)).
+are Vue lifecycle responsibilities ([architecture rules](../contributing/architecture-rules.md)).
 
 ### Standard Schema v1 contract and dependency evaluation
 

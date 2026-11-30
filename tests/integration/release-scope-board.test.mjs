@@ -39,16 +39,23 @@ beforeEach(() => {
 })
 afterEach(() => vi.unstubAllEnvs())
 
-it('reads every board page with the project credential and preserves a verified empty target', () => {
+it('filters every board page to the release repository and preserves a verified empty target', () => {
   execFileSync
     .mockReturnValueOnce(page([item(1, null)], 2, 'next'))
     .mockReturnValueOnce(page([item(2, { name: '0.1.0' })], 2))
   const result = board('0.1.0')
   expect(result.get(1)).toEqual({ status: 'Todo', target: undefined })
   expect(result.get(2).target).toBe('0.1.0')
-  const options = execFileSync.mock.calls[2][2]
-  expect(JSON.parse(options.input).variables.after).toBe('next')
-  expect(options.env.GH_TOKEN).toBe('board-fixture')
+  for (const [index, after] of [
+    [1, null],
+    [2, 'next'],
+  ]) {
+    const { input, env } = execFileSync.mock.calls[index][2]
+    const { query, variables } = JSON.parse(input)
+    expect(query).toContain('items(first:100,after:$after,query:$filter)')
+    expect(variables).toEqual({ after, filter: `repo:${repository}` })
+    expect(env.GH_TOKEN).toBe('board-fixture')
+  }
 })
 it.each([
   ['missing page', page([item(1, null)], 2)],

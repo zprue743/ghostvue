@@ -4,9 +4,13 @@ Explain the user or engineering problem and the chosen approach.
 
 ## Tracking
 
-Link the GitHub issue so it can close on merge, for example `Fixes #123`. For
-partial work, put `Work item #123` on its own line for each issue. Branch
-names should follow `issue-<n>-<short-slug>` when the work maps to an issue.
+For a public GitHub issue, include `Fixes #123` so it closes on merge. For
+partial public work, put `Work item #123` on its own line for each issue. Name
+branches for public issues `issue-<n>-<short-slug>`.
+
+For privately tracked work, use a descriptive branch name and link the PR
+from the issue's **Development** sidebar. Keep private issue identifiers and
+discussion in the private tracker.
 
 ## Public API and compatibility
 

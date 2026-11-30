@@ -1,13 +1,12 @@
 /**
  * Executable catalog of library workspace packages.
  *
- * Package-boundary checks, package `AGENTS.md` adapters, and the human
- * architecture docs stay aligned by reading this list instead of restating the
- * graph. Allowed edges match `docs/architecture/package-boundaries.md`.
+ * Package-boundary checks and the architecture docs stay aligned by reading
+ * this list instead of restating the graph. Allowed edges match `docs/architecture/package-boundaries.md`.
  *
  * `publishable` separates the packages on the npm release train (GHO-217:
  * `0.1.0` of vue, themes, nuxt, eslint-plugin, and mcp) from internal packages
- * that stay `"private": true` and are never released. Boundary and adapter
+ * that stay `"private": true` and are never released. Boundary
  * checks cover every entry; release tooling (`release-dry-run.mjs`,
  * `check-export-integrity.mjs`, packed consumer smoke tests) reads only
  * {@link publishableWorkspacePackages}. Every source manifest, publishable or

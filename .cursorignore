@@ -1,7 +1,5 @@
-# Hard-block Agent/Tab/@ reads. Cursor also respects .gitignore; these
-# patterns stay explicit so secrets and junk stay out of context even if
-# gitignore changes. Use .cursorindexingignore for files that must remain
-# readable on an explicit open (lockfiles, snapshots, generated outputs).
+# Keep dependencies, build output, and local environment files out of
+# Cursor Agent, Tab, and @ references.
 
 node_modules/
 **/node_modules/

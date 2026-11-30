@@ -2,8 +2,7 @@
  * Writes or checks machine-readable component manifests.
  *
  * `--write` refreshes `*.manifest.json` from `Ghost*.vue` sources. The default
- * check mode fails when a checked-in manifest is stale, matching
- * `pnpm adapters`.
+ * check mode fails when a checked-in manifest is stale.
  */
 import { fileURLToPath } from 'node:url'
 

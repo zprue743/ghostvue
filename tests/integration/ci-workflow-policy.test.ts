@@ -240,11 +240,21 @@ describe('CI workflow', () => {
       expect(jobBlock(workflow, jobId), jobId).toContain(`image: ${image}`)
     }
     expect(readRepoFile('scripts/lib/test-visual-docker.js')).toContain(image)
+    expect(readRepoFile('.cursor/environment.json')).toContain(image)
     const firefoxInstall = 'run: pnpm exec playwright install firefox'
     expect(jobBlock(workflow, 'browser-cross')).toContain(firefoxInstall)
     expect(workflow.match(/run:.*playwright install[^\r\n]*/g)).toEqual([
       firefoxInstall,
     ])
+  })
+
+  it('keeps project defaults for agent privacy', () => {
+    expect(JSON.parse(readRepoFile('.claude/settings.json'))).toMatchObject({
+      attribution: { sessionUrl: false },
+    })
+    const cursorIgnore = readRepoFile('.cursorignore')
+    expect(cursorIgnore).toMatch(/^\.env\*$/mu)
+    expect(cursorIgnore).toMatch(/^!\.env\.example$/mu)
   })
 
   it('gates the aggregate verify check on the Nuxt SSR fixture', () => {

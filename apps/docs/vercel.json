@@ -5,6 +5,31 @@
       "source": "/components/:slug-spec",
       "destination": "/specs/:slug",
       "permanent": true
+    },
+    {
+      "source": "/agents/AGENT_GUIDE",
+      "destination": "/contributing/workflow",
+      "permanent": true
+    },
+    {
+      "source": "/agents/ARCHITECTURE_RULES",
+      "destination": "/contributing/architecture-rules",
+      "permanent": true
+    },
+    {
+      "source": "/agents/TESTING_RULES",
+      "destination": "/contributing/testing-rules",
+      "permanent": true
+    },
+    {
+      "source": "/agents/COMPONENT_WORKFLOW",
+      "destination": "/contributing/component-gate",
+      "permanent": true
+    },
+    {
+      "source": "/agents/EVAL_HARNESS",
+      "destination": "/tooling/eval-harness",
+      "permanent": true
     }
   ]
 }

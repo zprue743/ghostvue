@@ -270,7 +270,7 @@ once and has nothing to clean up.
 Behavior stays in `packages/vue` because the slot, attribute-fallthrough, and
 SFC contracts are Vue-specific. Platform detection is not promoted to `core`:
 no non-Vue consumer exists, and being framework-independent is not sufficient
-justification (`docs/agents/ARCHITECTURE_RULES.md`).
+justification (`docs/contributing/architecture-rules.md`).
 
 The machine-readable contracts are
 `packages/vue/manifests/ghost-kbd.manifest.json` and

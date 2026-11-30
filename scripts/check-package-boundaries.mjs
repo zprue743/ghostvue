@@ -47,7 +47,7 @@ for (const directory of packageDirectories) {
     continue
   }
 
-  // Package AGENTS.md paths and docs are derived from the catalog directory,
+  // Package docs are derived from the catalog directory,
   // so a renamed folder with a stable package name would otherwise pass.
   if (catalogedPackage.directory !== directory.name) {
     violations.push(
