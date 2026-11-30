@@ -124,11 +124,11 @@ describe('ci-changed-paths classifier', () => {
   })
 
   describe('classifyChangedPaths', () => {
-    it('skips heavy CI for prose-only docs, AGENTS.md, and .cursor files on PRs', () => {
+    it('skips heavy CI for prose-only docs and AGENTS.md on PRs', () => {
       const prose = '# Philosophy\n\nPlain prose update.\n'
       const result = classifyChangedPaths({
         eventName: 'pull_request',
-        files: ['AGENTS.md', '.cursor/rules/example.mdc', 'docs/philosophy.md'],
+        files: ['AGENTS.md', 'CLAUDE.md', 'docs/philosophy.md'],
         readAtBase: () => prose,
         readAtHead: () => `${prose}\nMore prose.\n`,
       })

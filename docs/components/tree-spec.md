@@ -54,7 +54,7 @@ unresolvedQuestions: []
 chat, November 17, 2026. The complete design plan and specification was
 recorded in the GHO-105 Linear document
 ([GHO-105 — Tree / TreeView design plan and specification](https://linear.app/ghost-vue/document/gho-105-tree-treeview-design-plan-and-specification-3d0c40799cb1)),
-and per Zac's instructions GHO-105 was marked `agent:ready` in the
+and per Zac's instructions GHO-105 was marked `ready` in the
 "Approval and readiness update — November 17, 2026" note on
 [GHO-105](https://linear.app/ghost-vue/issue/GHO-105).
 **Predecessor:** [GhostCollapsible specification](/specs/collapsible) (GHO-86).

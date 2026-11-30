@@ -58,6 +58,11 @@ const architectureSidebar: LlmsSidebarGroup['items'] = [
     text: 'MCP server',
     link: '/tooling/mcp-server',
   },
+  {
+    text: 'MCP contract',
+    link: '/plans/gho-17-mcp-first-release',
+  },
+  { text: 'MCP eval harness', link: '/tooling/eval-harness' },
 ]
 
 const standardsSidebar: LlmsSidebarGroup['items'] = [
@@ -78,23 +83,14 @@ const standardsSidebar: LlmsSidebarGroup['items'] = [
   { text: 'Performance', link: '/standards/performance' },
 ]
 
-const agentsSidebar: LlmsSidebarGroup['items'] = [
-  { text: 'Agent guide', link: '/agents/AGENT_GUIDE' },
-  { text: 'Architecture rules', link: '/agents/ARCHITECTURE_RULES' },
-  { text: 'Testing rules', link: '/agents/TESTING_RULES' },
-  { text: 'Component workflow', link: '/agents/COMPONENT_WORKFLOW' },
-  { text: 'Agent eval harness', link: '/agents/EVAL_HARNESS' },
-  {
-    text: 'MCP contract',
-    link: '/plans/gho-17-mcp-first-release',
-  },
-]
-
 const contributeSidebar: LlmsSidebarGroup[] = [
   {
     text: 'Contributing',
     items: [
       { text: 'Workflow', link: '/contributing/workflow' },
+      { text: 'Component gate', link: '/contributing/component-gate' },
+      { text: 'Architecture rules', link: '/contributing/architecture-rules' },
+      { text: 'Testing rules', link: '/contributing/testing-rules' },
       { text: 'Scaffolding components', link: '/contributing/new-component' },
       {
         text: 'Component verification',
@@ -178,11 +174,6 @@ const contributeSidebar: LlmsSidebarGroup[] = [
       },
     ],
   },
-  {
-    text: 'AI agents',
-    collapsed: true,
-    items: agentsSidebar,
-  },
 ]
 
 /** Path-keyed VitePress sidebars aligned with top nav sections. */
@@ -194,7 +185,6 @@ export const docsSidebars: Record<string, LlmsSidebarGroup[] | undefined> = {
   '/contributing/': contributeSidebar,
   '/architecture/': contributeSidebar,
   '/standards/': contributeSidebar,
-  '/agents/': contributeSidebar,
   '/adr/': contributeSidebar,
   '/specs/': contributeSidebar,
 }

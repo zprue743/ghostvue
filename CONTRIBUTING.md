@@ -1,7 +1,7 @@
 # Contributing
 
-Thank you for helping build GhostVue. The project accepts human-authored and
-AI-assisted contributions under the same engineering standards.
+Thank you for helping build GhostVue. Every contribution is held to the same
+engineering standards.
 
 ## Start here
 
@@ -21,7 +21,7 @@ pnpm install
 ```
 
 Follow the
-[local checks and CI policy](./docs/agents/TESTING_RULES.md#local-checks-and-ci)
+[local checks and CI policy](./docs/contributing/testing-rules.md#local-checks-and-ci)
 for your diff. In your pull request, describe the change, link the issue, and
 report the validation results and any public API or accessibility impact.
 

@@ -14,7 +14,7 @@ apps/playground    manual development and browser-test host
 examples           typed executable samples (unpublished)
 tests              cross-package integration and browser tests
 docs               canonical product and engineering documentation
-scripts            repository invariants (`pnpm adapters`, `pnpm manifests`)
+scripts            repository invariants (`pnpm boundaries`, `pnpm manifests`)
 ```
 
 Directories exist only when they serve current tooling or express a real

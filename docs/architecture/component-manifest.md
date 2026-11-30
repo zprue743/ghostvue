@@ -271,4 +271,4 @@ attw on the packed tarballs, which include `dist/manifest.json`.
 ## Gate
 
 A production component does not pass the
-[component gate](../agents/COMPONENT_WORKFLOW.md) without a valid manifest.
+[component gate](../contributing/component-gate.md) without a valid manifest.

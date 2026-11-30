@@ -49,7 +49,7 @@ unresolvedQuestions:
 > implementation**. Targeted for `0.2.0`, after the
 > [multi-column sort addendum](/specs/data-table#multi-column-sort-specification-gho-250-proposed-for-0-3-0)
 > ([#317](https://github.com/zprue743/ghostvue/issues/317)) and before the
-> [grid and treegrid keyboard navigation design](#relationship-to-319-grid-and-treegrid-navigation).
+> separate grid and treegrid keyboard navigation specification.
 
 This addendum extends the approved [GhostDataTable specification](/specs/data-table)
 (phase one, [ADR 0014](../adr/0014-datatable-phase-one-architecture.md)). Every
@@ -92,9 +92,8 @@ order stays the same as in a fully rendered table at any scroll position.
 
 - **Grid and treegrid keyboard navigation.** `role="grid"` /
   `role="treegrid"`, arrow-key cell movement, and single-Tab-stop roving row
-  focus belong to the grid and treegrid keyboard design. This spec provides
-  the hooks that design needs (see
-  [Grid and treegrid navigation](#relationship-to-319-grid-and-treegrid-navigation)).
+  focus belong to the grid and treegrid keyboard navigation specification.
+  This addendum provides the [focus hooks for that specification](#relationship-to-319-grid-and-treegrid-navigation).
 - **Column virtualization.** All columns stay mounted. Wide tables keep
   horizontal scrolling.
 - **Infinite loading and sparse server rows.** No placeholder rows for

@@ -47,10 +47,14 @@ function pages(query, variables, select, project = false) {
 const repoQuery = 'repository(owner:"zprue743",name:"ghostvue")'
 function repoPages(field, args, fields) {
   return pages(
-    `query($after:String){${repoQuery}{${field}(${args},first:50,after:$after){${pageFields} nodes{${fields}}}}}`,
+    `query($after:String){${repoQuery}{${field}(first:50,after:$after${args ? `,${args}` : ''}){${pageFields} nodes{${fields}}}}}`,
     {},
     (data) => data.repository[field],
   )
+}
+
+export function repositoryLabelNames() {
+  return new Set(repoPages('labels', '', 'name').map((label) => label.name))
 }
 
 // Common case uses the first nested page already fetched with its parent.
@@ -134,9 +138,10 @@ export function board(active) {
   )
     throw new Error('Cannot verify active release or Status on execution board')
   const value = '...on ProjectV2ItemFieldSingleSelectValue{name}'
+  // Narrow the inventory before GitHub redacts cards from other repositories.
   const items = pages(
-    `query($after:String){${projectQuery}{items(first:100,after:$after){${pageFields} nodes{type isArchived content{__typename ...on Issue{number repository{nameWithOwner}}} target:fieldValueByName(name:"Target release"){${value}} status:fieldValueByName(name:"Status"){${value}}}}}}}`,
-    {},
+    `query($after:String,$filter:String!){${projectQuery}{items(first:100,after:$after,query:$filter){${pageFields} nodes{type isArchived content{__typename ...on Issue{number repository{nameWithOwner}}} target:fieldValueByName(name:"Target release"){${value}} status:fieldValueByName(name:"Status"){${value}}}}}}}`,
+    { filter: `repo:${repository}` },
     (data) => data.user.projectV2.items,
     true,
   )

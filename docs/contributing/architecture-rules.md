@@ -1,4 +1,4 @@
-# Architecture rules for agents
+# Architecture rules
 
 - Keep ordinary use cases ordinary: no provider, factory, registry, adapter, or
   configuration object without a demonstrated need.

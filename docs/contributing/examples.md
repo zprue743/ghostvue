@@ -51,7 +51,7 @@ Use the existing themed DataTable example as a reference.
    `pnpm docs:dev` and open the DataTable page to try the themed preview and
    copy its SFC. Run `pnpm docs:build` followed by `pnpm docs:links` to check
    links in the built site. Follow the
-   [focused local checks policy](../agents/TESTING_RULES.md#local-checks-and-ci)
+   [focused local checks policy](./testing-rules.md#local-checks-and-ci)
    before pushing.
 
 ```md

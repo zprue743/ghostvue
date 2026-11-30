@@ -10,7 +10,7 @@
    Use `pnpm docs:dev` to preview the docs or `pnpm dev` to open the playground.
    Read `AGENTS.md` and the standards relevant to the change.
 3. Follow existing patterns, update the relevant tests and docs, and run the
-   [focused local checks](../agents/TESTING_RULES.md#local-checks-and-ci).
+   [focused local checks](./testing-rules.md#local-checks-and-ci).
    Add component usage samples in `examples/` using the
    [executable example convention](./examples.md).
 4. Open a pull request using the template. Link the issue, describe the change,
@@ -27,7 +27,7 @@ See the [themed-first standard](./examples.md#themed-first-standard-for-recipe-p
 ## Review requirements
 
 - Adding or promoting a component requires the
-  [component gate](../agents/COMPONENT_WORKFLOW.md), including an approved spec,
+  [component gate](./component-gate.md), including an approved spec,
   tests, docs, and a manifest.
 - Add a [Changeset](./releases.md) when a publishable package's consumer-visible
   behavior changes. Use the `no-changeset` PR label for internal-only changes
@@ -42,33 +42,30 @@ check whether the second needs to reconcile the shared edit.
 
 ## Issue tracking
 
-GhostVue tracks engineering work in
-[GitHub Issues](https://github.com/zprue743/ghostvue/issues). Linear is
-retired; historical `GHO-n` keys remain valid references in older docs and
-commits.
+Use [GitHub Issues](https://github.com/zprue743/ghostvue/issues) to report
+problems with GhostVue and discuss new public behavior. Maintainers track
+implementation, tooling, and release work separately.
 
-- **New work:** open a GitHub issue. Apply `priority:*` labels for priority.
-  Choose the form that matches the work. Use the
+- **Report a problem:** use the
   [bug report](https://github.com/zprue743/ghostvue/issues/new?template=bug.yml)
-  for incorrect behavior and the
+  for incorrect behavior.
+- **Propose public behavior:** use the
   [feature proposal](https://github.com/zprue743/ghostvue/issues/new?template=feature.yml)
-  for new public behavior. Use the
-  [engineering task](https://github.com/zprue743/ghostvue/issues/new?template=engineering-task.yml)
-  for bounded internal work such as tooling, a docs migration, or a follow-up
-  implementation. The task form records the author's proposed release and
-  dependencies but applies no labels. Triage then sets the board's Target
-  release, ownership, and the readiness labels below, so filing never grants
-  pickup.
-- **Branches:** name the issue, for example `issue-42-fix-tooltip-focus`.
-- **Pull requests:** include `Fixes #<n>` in the body so the issue closes on
-  merge.
+  to describe what consumers need.
+- **Triage:** apply `priority:*` labels and check the release, ownership, and
+  readiness before starting work.
+- **Pull requests for a public issue:** name the branch `issue-<n>-<short-slug>`
+  and include `Fixes #<n>` in the body so the issue closes on merge.
+- **Pull requests tracked privately:** use a descriptive branch name and link
+  the PR from the issue's **Development** sidebar. Keep private issue
+  identifiers and discussion in the private tracker.
 - **Legacy `GHO-n` keys:** locate the GitHub issue whose title begins with
   `GHO-n:` (for example `GHO-17: …`). Open GHO issues were migrated as
   `#306`–`#320`.
 
-### Agent readiness
+### Issue readiness
 
-Apply `agent:triaged` when an issue meets these criteria, including work planned
+Apply `triaged` when an issue meets these criteria, including work planned
 for a future release.
 
 - The issue describes the problem, intended outcome, and scope clearly enough to
@@ -77,15 +74,15 @@ for a future release.
 - Any decisions, approvals, and prerequisites required for the scoped work are
   in place, and the work can start now.
 
-Remove `agent:triaged` when the scope or approvals need review. For open
+Remove `triaged` when the scope or approvals need review. For open
 dependencies add `blocked` and record `Blocked by: #123, #456` in the issue.
 Reassess the issue when a blocker closes. Keep its planned release.
 
 The [release-scope policy](https://github.com/zprue743/ghostvue/blob/master/.github/release-scope.json)
-selects one exact board option. In enforcement mode the repository owns
-`agent:ready`. It adds the label to triaged Todo issues in the active release
+selects one exact board option for the public issue queue. In enforcement mode the repository owns
+`ready`. It adds the label to triaged Todo issues in the active release
 and withdraws it for open dependencies, holds, assignees, or work already
-underway. All pickup paths, including dependency closure and spec drafting
+underway. Public issue pickup, including dependency closure and spec drafting
 under a human account, must claim before starting:
 
 ```sh
@@ -99,10 +96,17 @@ sets `in-progress` and records the claimant and run URL on the issue. To release
 abandoned or interrupted work, clear `in-progress`, any assignee and the board's
 In Progress status after confirming the worker has stopped.
 
-PRs targeting `master` require an active-release issue. Use GitHub closing links
-or put `Work item #123` on its own line for each partial work item. Include the
-branch's issue if using an `issue-<n>-` branch. Verified Dependabot updates on
-the repository's Dependabot branches follow their own review path.
+For privately tracked work, a maintainer confirms the release and records
+ownership on the private issue and execution board. Release Scope currently
+evaluates public issues. Keep it in report mode while active-release work
+can be tracked in either repository.
+
+PRs targeting `master` require an active-release work item. For a public
+issue, use GitHub closing links or put `Work item #123` on its own line for
+each partial work item. Include the branch's issue if using an `issue-<n>-`
+branch. For a private issue, use the Development link described above.
+Verified Dependabot updates on the repository's Dependabot branches follow
+their own review path.
 
 #### Dependency-gated implementations
 
@@ -121,7 +125,7 @@ change an approved spec with approval evidence, and that file must still be
 approved on master with its blocking questions resolved.
 
 Issue close/reopen, spec merges and the scheduled sweep reconcile the labels.
-Reopening a prerequisite restores `blocked` and withdraws `agent:ready`,
+Reopening a prerequisite restores `blocked` and withdraws `ready`,
 including on already assigned work. Clearing the last hold allows automatic
 triage and readiness for unowned Todo implementations in the active release.
 Human, design and deferred holds still prevent pickup. The protected policy
@@ -132,9 +136,17 @@ writes still require enforcement mode.
 
 #### Rollout and operation
 
+The sweep accepts the existing readiness and triage labels during the rename.
+After the compatible sweep lands on `master`, pause pickup and disable the
+**Release scope** workflow. Wait for active runs to finish, rename
+`agent:triaged` to `triaged` and `agent:ready` to `ready` in place, then
+re-enable the workflow and dispatch a sweep. Confirm the queue and update any
+label-based pickup runners before resuming pickup. Renaming in place preserves
+issue labels.
+
 1. Configure an Actions secret named `RELEASE_PROJECT_TOKEN` with read access
    to the user-owned project and its issue content. The repository workflow
-   token handles issue and commit-status writes. Create the `agent:triaged`
+   token handles issue and commit-status writes. Create the `triaged`
    label and review existing candidates against the criteria above.
 2. While the policy is in `report` mode, run `node scripts/release-scope.mjs report`
    with an authenticated, project-readable GitHub CLI, or dispatch the
@@ -150,8 +162,9 @@ writes still require enforcement mode.
    read the live board. An unreadable board stops pickup, preserves labels, and
    marks open PR heads with an error. Restore access and dispatch a fresh sweep.
 4. After the [release gate](./releases.md) and approval of the next board option,
-   the release-planning agent runs `node scripts/release-scope.mjs report 0.2.0`
-   (substitute the approved option). Open a PR changing only `activeRelease`,
+   the release planner runs
+   `node scripts/release-scope.mjs report <next-release>` with the approved
+   option, such as `0.4.0`. Open a PR changing only `activeRelease`,
    link the current-release rollover issue, and paste the before/after report
    and unfinished issue list. Maintainer merge activates the next queue.
    Retarget carryovers only after an explicit decision. Publication requires its
@@ -164,8 +177,8 @@ writes still require enforcement mode.
   [the policy on master](https://github.com/zprue743/ghostvue/blob/master/.github/release-scope.json)
   and check the issue's **Target release** on the execution board before
   picking it up. Future-release, unassigned, and patch issues stay out of
-  automatic pickup, even if they still carry an old `agent:ready` label.
-- **Report mode.** Legacy runners use `agent:ready` as a signal. Recheck the
+  automatic pickup, even if they still carry an old `ready` label.
+- **Report mode.** Some pickup paths still use `ready` as a signal. Recheck the
   target, status, holds, and ownership before acting on that label. Use the
   release-scope report to preview the queue. In enforcement mode follow the
   claim command above.
@@ -189,7 +202,7 @@ deliverables and release gates. The
 issues by status and target release. Both views require project access.
 
 - GitHub adds new open issues and updates card status when issues close or
-  reopen. Agents reconcile missing cards and triage the intake group. Set
+  reopen. Triage reconciles missing cards and the intake group. Set
   `Target release` when an issue or approved plan names a release. Set
   `Roadmap` to `Show` for major deliverables and release gates.
 - Preserve existing project field choices unless a maintainer decision or a
@@ -200,19 +213,15 @@ issues by status and target release. Both views require project access.
   readiness and publication are separate gates. Follow the
   [release authorization rules](./releases.md) before treating either as complete.
 
-#### Split a roadmap item into agent-sized issues
+#### Split a roadmap item into issues
 
 An approved roadmap card often needs a spec, one or more implementations, and a
 release check. Give each piece its own issue so that a single owner and PR can
-finish it. The
-[`ghostvue-scope-work` skill](https://github.com/zprue743/ghostvue/blob/master/.agents/skills/ghostvue-scope-work/SKILL.md)
-drafts this split from a feature request and files issues only after approval.
-Pick up work through the
-[`ghostvue-pick-up-issue` skill](https://github.com/zprue743/ghostvue/blob/master/.agents/skills/ghostvue-pick-up-issue/SKILL.md).
+finish it.
 
 1. **Start with the work that needs no approval.** A docs-only spec PR under
-   the [component gate](../agents/COMPONENT_WORKFLOW.md) can begin as a draft.
-   Say in the issue that an agent can draft it and that the maintainer approves
+   the [component gate](./component-gate.md) can begin as a draft.
+   Say in the issue that anyone can draft it and that the maintainer approves
    the API.
 2. **Name the proof that releases each implementation.** For a component, the
    proof is the merged spec on `master` with `specStatus: approved` and approval
@@ -240,7 +249,7 @@ issues.
 
 | Issue                                                   | Role                                    | Released by                                                                                                               |
 | ------------------------------------------------------- | --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
-| [#413](https://github.com/zprue743/ghostvue/issues/413) | Shared submenu spec                     | Nothing. An agent could draft it immediately.                                                                             |
+| [#413](https://github.com/zprue743/ghostvue/issues/413) | Shared submenu spec                     | Nothing. Anyone could draft it immediately.                                                                               |
 | [#418](https://github.com/zprue743/ghostvue/issues/418) | First host, DropdownMenu                | The approved `submenu` or `dropdown-menu` spec from #413 on `master`                                                      |
 | [#419](https://github.com/zprue743/ghostvue/issues/419) | ContextMenu and Menubar                 | The approved spec from #413 and the merged #418 implementation                                                            |
 | [#423](https://github.com/zprue743/ghostvue/issues/423) | 0.2.0 release-candidate evidence record | Every implementation in its `Blocked by:` list, or a recorded maintainer decision that moves a feature out of the release |

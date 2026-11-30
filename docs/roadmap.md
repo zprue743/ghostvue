@@ -13,17 +13,11 @@ list what shipped in each version.
 
 ## In development
 
-The focus for 0.2.0 is richer form controls and overlays. Follow the public
-issues for progress:
+The focus for 0.3.0 is richer data tables and an editable data grid.
 
-- **Forms** include [related field groups](https://github.com/zprue743/ghostvue/issues/468)
-  and [a tags input](https://github.com/zprue743/ghostvue/issues/422).
-- **Overlays** include [exit transitions](https://github.com/zprue743/ghostvue/issues/417)
-  and [submenus](https://github.com/zprue743/ghostvue/issues/419).
-
-See the [0.2.0 release checklist](https://github.com/zprue743/ghostvue/issues/423)
-or [browse open issues](https://github.com/zprue743/ghostvue/issues) for the
-current work.
+- **Tables** include multi-column sorting and a custom date-range filter recipe.
+- **Data grid** includes keyboard navigation, single-cell editing, and an
+  accessible estimate-editing workflow.
 
 ## Component implementation history
 
@@ -32,7 +26,7 @@ current work.
 
 Sequencing of [GitHub Issues](https://github.com/zprue743/ghostvue/issues)
 toward DataTable ([GHO-35](https://linear.app/ghost-vue/issue/GHO-35)). The
-catalog is [GHO-28](https://linear.app/ghost-vue/issue/GHO-28)–[GHO-35](https://linear.app/ghost-vue/issue/GHO-35) (planned before the GitHub migration) and [GHO-70](https://linear.app/ghost-vue/issue/GHO-70)–[GHO-107](https://linear.app/ghost-vue/issue/GHO-107) (migrated GitHub `#3`–`#19` plus later planned components). Public names are `Ghost*` ([ADR 0010](./adr/0010-rebrand-to-ghostvue.md), [ADR 0003](./adr/0003-public-component-api-conventions.md)). Every component still passes the [component gate](./agents/COMPONENT_WORKFLOW.md).
+catalog is [GHO-28](https://linear.app/ghost-vue/issue/GHO-28)–[GHO-35](https://linear.app/ghost-vue/issue/GHO-35) (planned before the GitHub migration) and [GHO-70](https://linear.app/ghost-vue/issue/GHO-70)–[GHO-107](https://linear.app/ghost-vue/issue/GHO-107) (migrated GitHub `#3`–`#19` plus later planned components). Public names are `Ghost*` ([ADR 0010](./adr/0010-rebrand-to-ghostvue.md), [ADR 0003](./adr/0003-public-component-api-conventions.md)). Every component still passes the [component gate](./contributing/component-gate.md).
 
 Evidence is the linked GitHub issue (titles may include historical `GHO-n`
 keys), merged `master` code, and canonical docs. Unknowns are marked. Tiers are

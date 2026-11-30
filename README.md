@@ -52,8 +52,7 @@ pnpm install
 pnpm verify
 ```
 
-Run `pnpm docs:dev` for the docs or `pnpm dev` for the playground. Coding
-agents should start with [AGENTS.md](./AGENTS.md).
+Run `pnpm docs:dev` for the docs or `pnpm dev` for the playground.
 
 ## License
 

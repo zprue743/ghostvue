@@ -30,7 +30,7 @@ Each level includes every requirement of the level before it.
 
 ### Experimental
 
-- Passes the [component gate](../agents/COMPONENT_WORKFLOW.md): approved spec,
+- Passes the [component gate](../contributing/component-gate.md): approved spec,
   tests, docs, a valid manifest, and a Changeset when publishable behavior
   changes.
 - Breaking changes are permitted but never silent: the Changeset says what
