@@ -1716,8 +1716,8 @@ var(--ghost-border-hairline-width)) 0 var(--ghost-border-default)`) so header
   `[data-part="sort-button"]` in `GhostDataTableTable` / `GhostDataTablePreset`
   and manual `<button v-bind="getSortButtonProps(id)">` compositions) fills the
   header cell inline axis (`display: inline-flex`, `align-items: center`,
-  `justify-content: flex-start`, `gap: var(--ghost-space-gap-xs)`) with the
-  mark next to the label. The button overhangs the cell's content box by its
+  `gap: var(--ghost-space-gap-xs)`) with the label and the mark packed
+  together at the start. The button overhangs the cell's content box by its
   own inline padding (`inline-size: calc(100% + 2 *
 var(--ghost-space-inset-xs))`, `margin-inline: calc(-1 *
 var(--ghost-space-inset-xs))`), so the label starts on the same edge as the

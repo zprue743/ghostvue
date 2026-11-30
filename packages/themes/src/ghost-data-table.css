@@ -103,7 +103,6 @@
           display: inline-flex;
           gap: var(--ghost-space-gap-xs);
           align-items: center;
-          justify-content: flex-start;
           inline-size: calc(100% + 2 * var(--ghost-space-inset-xs));
           min-block-size: var(--ghost-control-size-sm-min);
           margin-inline: calc(-1 * var(--ghost-space-inset-xs));
@@ -229,9 +228,7 @@
         > :where(.ghost-table-head, .ghost-table-body)
         > :where(.ghost-table-row)
         > :where(
-          :is(.ghost-table-header-cell, .ghost-table-cell):has(
-            > :is(.ghost-checkbox, [data-part='expand-button']):only-child
-          )
+          :has(> :is(.ghost-checkbox, [data-part='expand-button']):only-child)
         ) {
         inline-size: 0;
       }
