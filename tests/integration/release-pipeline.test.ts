@@ -176,7 +176,7 @@ describe('npm publish workflow', () => {
       '\non:\n  workflow_dispatch:\n    inputs:\n      expected_version:',
     )
     expect(jobs.get('validate')).toContain(
-      "if: github.repository == 'zprue743/ghostvue' && (github.ref == 'refs/heads/master' || github.ref == 'refs/heads/release/0.1.x')",
+      "if: github.repository == 'zprue743/ghostvue' && (github.ref == 'refs/heads/master' || (startsWith(github.ref, 'refs/heads/release/') && endsWith(github.ref, '.x')))",
     )
     expect(jobs.get('rehearse')).toContain('needs: validate')
     expect(jobs.get('rehearse')).toContain(
