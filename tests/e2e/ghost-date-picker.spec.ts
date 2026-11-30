@@ -1,5 +1,5 @@
 import AxeBuilder from '@axe-core/playwright'
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test, type Locator, type Page } from '@playwright/test'
 
 import { startStaticServer } from './static-server'
 
@@ -426,6 +426,57 @@ test.describe('GhostDatePicker', { tag }, () => {
       await expect(trigger).toBeFocused()
     })
   }
+
+  test('a short calendar scrolls focused controls into its own viewport', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 360 })
+    await page.goto(
+      `${playground.url}/examples.html?id=date-picker/nested-dialog`,
+    )
+    await page.getByRole('button', { name: 'Schedule reminder' }).click()
+    const outer = page.getByRole('dialog', { name: 'Schedule reminder' })
+    const outerScroll = await outer.evaluate((element) => [
+      window.scrollY,
+      element.scrollTop,
+    ])
+    const trigger = outer.locator('[data-part="trigger"]')
+    await trigger.press('Enter')
+
+    const picker = page.getByRole('dialog', { name: 'Choose date' })
+    const selected = picker.locator('[data-ghost-calendar-date="2026-11-17"]')
+    const close = picker.getByRole('button', { name: 'Close date picker' })
+    const isInScrollport = (target: Locator) =>
+      target.evaluate((element) => {
+        const panel = element.closest('[role="dialog"]')
+        if (!panel) throw new Error('Expected a calendar dialog')
+        const top = panel.getBoundingClientRect().top + panel.clientTop
+        const { top: targetTop, bottom } = element.getBoundingClientRect()
+        return (
+          targetTop >= top - 0.5 && bottom <= top + panel.clientHeight + 0.5
+        )
+      })
+
+    await expect(selected).toBeFocused()
+    await expect.soft
+      .poll(() => isInScrollport(selected), {
+        message: 'initial date is visible',
+      })
+      .toBe(true)
+    await picker.evaluate((element) => {
+      element.scrollTop = element.scrollHeight
+    })
+    await page.keyboard.press('Tab')
+    await expect(close).toBeFocused()
+    await expect.soft
+      .poll(() => isInScrollport(close), {
+        message: 'wrapped Close is visible',
+      })
+      .toBe(true)
+    expect(
+      await outer.evaluate((element) => [window.scrollY, element.scrollTop]),
+    ).toEqual(outerScroll)
+  })
 
   test('inside a dialog, Escape closes only the top layer', async ({
     page,

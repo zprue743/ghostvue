@@ -164,6 +164,35 @@ function initialFocus(): HTMLElement | null {
   return closeRef.value
 }
 
+function revealFocusedControl(event: FocusEvent): void {
+  const { currentTarget: panel, target } = event
+  if (
+    !(panel instanceof HTMLElement) ||
+    !(target instanceof HTMLElement) ||
+    target === panel
+  ) {
+    return
+  }
+
+  // The modal focus scope suppresses scrolling to keep the page stationary.
+  // Wait for focus entry and panel sizing, then scroll only this surface.
+  requestAnimationFrame(() => {
+    if (
+      panel.ownerDocument.activeElement !== target ||
+      panel.scrollHeight <= panel.clientHeight
+    ) {
+      return
+    }
+    const top = panel.getBoundingClientRect().top + panel.clientTop
+    const rect = target.getBoundingClientRect()
+    if (rect.top < top || rect.bottom > top + panel.clientHeight) {
+      // Center a clipped control so its focus ring has room at the edge.
+      const inset = Math.max(0, (panel.clientHeight - rect.height) / 2)
+      panel.scrollTop += rect.top - top - inset
+    }
+  })
+}
+
 function isUsable(element: HTMLElement | null): element is HTMLElement {
   return (
     element !== null &&
@@ -257,6 +286,7 @@ defineExpose<GhostDatePickerPartExposed>({
     :focus-ready="focusReady"
     :initial-focus="initialFocus"
     :return-focus="returnFocus"
+    @focusin="revealFocusedControl"
   >
     <button
       ref="closeButton"
