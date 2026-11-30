@@ -1,5 +1,5 @@
 {
-  "activeRelease": "0.2.0",
+  "activeRelease": "0.3.0",
   "mode": "report",
   "implementationGates": {
     "417": {

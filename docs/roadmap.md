@@ -13,17 +13,11 @@ list what shipped in each version.
 
 ## In development
 
-The focus for 0.2.0 is richer form controls and overlays. Follow the public
-issues for progress:
+The focus for 0.3.0 is richer data tables and an editable data grid.
 
-- **Forms** include [related field groups](https://github.com/zprue743/ghostvue/issues/468)
-  and [a tags input](https://github.com/zprue743/ghostvue/issues/422).
-- **Overlays** include [exit transitions](https://github.com/zprue743/ghostvue/issues/417)
-  and [submenus](https://github.com/zprue743/ghostvue/issues/419).
-
-See the [0.2.0 release checklist](https://github.com/zprue743/ghostvue/issues/423)
-or [browse open issues](https://github.com/zprue743/ghostvue/issues) for the
-current work.
+- **Tables** include multi-column sorting and a custom date-range filter recipe.
+- **Data grid** includes keyboard navigation, single-cell editing, and an
+  accessible estimate-editing workflow.
 
 ## Component implementation history
 
