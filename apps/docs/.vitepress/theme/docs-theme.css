@@ -38,10 +38,15 @@ html[data-ghost-theme] {
   );
   /*
    * Keep light code fences on a subtle neutral surface between subtle and muted
-   * so code stays distinct from the page and preview while preserving Shiki AA.
+   * so code stays distinct from the page and preview. Shiki AA on this surface
+   * comes from the token remap in `../code-token-contrast.ts`.
+   *
+   * Mix in OKLab, not OKLCH: Chromium treats both near-grey surfaces as having
+   * no hue in OKLCH, so the mix keeps their small chroma at hue 0 and the fence
+   * renders pink (maroon in dark mode). OKLab has no hue channel to lose.
    */
   --vp-code-block-bg: color-mix(
-    in oklch,
+    in oklab,
     var(--ghost-surface-subtle-bg) 60%,
     var(--ghost-surface-muted-bg)
   );
@@ -61,7 +66,7 @@ html[data-ghost-theme] {
  */
 html[data-ghost-theme].dark {
   --vp-code-block-bg: color-mix(
-    in oklch,
+    in oklab,
     var(--ghost-surface-bg) 72%,
     var(--ghost-surface-muted-bg)
   );
@@ -87,7 +92,16 @@ html[data-ghost-theme] {
  * muted border, 8px radius, subtle language label, and 28x28 SVG copy control.
  */
 .vp-doc div[class*='language-'] {
+  /*
+   * The language label and copy control sit in a header strip above the code
+   * instead of floating over it, so a first line that reaches the right edge
+   * (an install command on a phone) is never covered. `pre` is the horizontal
+   * scroller, so the strip stays put while long lines scroll underneath it.
+   */
+  --_code-header-size: 2.5rem;
+
   margin: 1rem 0;
+  padding-block-start: var(--_code-header-size);
   border: 1px solid var(--ghost-border-muted);
   border-radius: var(--ghost-radius-lg);
   background-color: var(--vp-code-block-bg);
@@ -95,6 +109,13 @@ html[data-ghost-theme] {
 
 .vp-doc div[class*='language-'] pre {
   padding: 1rem 0;
+  border-block-start: 1px solid var(--ghost-border-muted);
+}
+
+/* VitePress pins line numbers to the fence; start them below the strip. */
+.vp-doc div[class*='language-'] > .line-numbers-wrapper {
+  top: var(--_code-header-size);
+  padding-top: calc(1rem + 1px);
 }
 
 .vp-doc div[class*='language-'] code {
@@ -104,13 +125,14 @@ html[data-ghost-theme] {
 }
 
 .vp-doc div[class*='language-'] > span.lang {
-  top: 0.625rem;
-  right: 2.75rem;
+  top: 0;
+  right: auto;
+  left: 1.25rem;
   color: var(--ghost-text-subtle);
   font-family: var(--ghost-type-family-mono, var(--vp-font-family-mono));
   font-size: 0.75rem;
   font-weight: 500;
-  line-height: 1.25rem;
+  line-height: var(--_code-header-size);
   letter-spacing: 0.01em;
   opacity: 1;
   transition: none;
@@ -122,7 +144,8 @@ html[data-ghost-theme] {
 }
 
 .vp-doc div[class*='language-'] > button.copy {
-  top: 0.5rem;
+  /* Centred in the strip, with room for the 2px focus ring at 2px offset. */
+  top: calc((var(--_code-header-size) - 1.75rem) / 2);
   right: 0.5rem;
   display: inline-flex;
   align-items: center;
@@ -210,6 +233,7 @@ html[data-ghost-theme] {
  */
 .vp-doc .ghost-example__source > div[class*='language-'] {
   margin: 0;
+  padding-block-start: 0;
   border: 0;
   border-radius: 0;
   background-color: var(--vp-code-block-bg);
@@ -217,14 +241,16 @@ html[data-ghost-theme] {
 
 .vp-doc .ghost-example__source > div[class*='language-'] pre {
   max-block-size: 22rem;
+  border-block-start: 0;
 }
 
-.vp-doc .ghost-example__source > div[class*='language-'] > span.lang {
-  right: 0.75rem;
-}
-
+/*
+ * The example card's own header carries the Code toggle and the labeled Copy
+ * control, so the fence needs no strip here: hide the duplicate VP copy icon
+ * and the language label instead of letting the label float over the source.
+ */
+.vp-doc .ghost-example__source > div[class*='language-'] > span.lang,
 .vp-doc .ghost-example__source > div[class*='language-'] > button.copy {
-  /* Header Copy is the labeled control; hide the duplicate VP icon. */
   display: none;
 }
 
