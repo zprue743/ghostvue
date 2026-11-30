@@ -13,6 +13,8 @@ your own styles, see
 The billing status card stacks `solid`, `soft`, and `outline` `GhostInlineAlert`
 variants from `@ghostvue/themes`, each next to the controls it affects. Actions
 sit in `#actions`, so **Retry charge** and **Dismiss** stay in the tab order.
+Outline and ghost buttons in a danger notice use the alert's foreground for
+their label and focus ring. Outline buttons also use it for the border.
 The notices are on the page from first paint, so they keep the default
 `announce="off"`. The footer's `role="status"` line reports what each action
 did ("Payment retry queued.", "Usage notice dismissed.").
