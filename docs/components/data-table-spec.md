@@ -2012,30 +2012,30 @@ intent, not production bundle performance.
 
 ## Child work decomposition
 
-| Child issue                                                                                                          | Scope                                                                                 | Complexity |
-| -------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- | ---------- |
-| **Done:** GhostVue vs PrimeVue prototype ([PR #269](https://github.com/zprue743/ghostvue/pull/269))                  | Evidence folded into spec; prototype PR closed unmerged                               | —          |
-| DataTable core types and local processing pipeline                                                                   | `useGhostDataTable`, manual matrix, row models                                        | High       |
-| `defineDataTableColumns` + column type tests                                                                         | Typed `value` / `getValue`, CI type tests                                             | Medium     |
-| `GhostDataTableTable` default renderer                                                                               | Basic example (a), `#columnId` slots                                                  | Medium     |
-| **`GhostDataTablePreset`** (invoice parity, ≤95 LOC)                                                                 | Example (a′), wired a11y + interaction helpers                                        | Medium     |
-| GhostDataTable headless root and GhostTable composition                                                              | Slot bindings, example (b), SSR                                                       | Medium     |
-| Interaction prop helpers                                                                                             | Sort / select / expand bindings + focus-on-collapse                                   | Medium     |
-| Server router example + Back/Retry tests                                                                             | `server-invoices-router.vue`, race tests                                              | High       |
-| Column sorting UI and header a11y                                                                                    | Single-column sort, `aria-sort`                                                       | Medium     |
-| Filtering model and toolbar composition docs                                                                         | Conditional page reset vs `manualFiltering`                                           | Low        |
-| Pagination integration                                                                                               | `rowCount`, empty → page 1, `GhostPagination`                                         | Low        |
-| Row selection (local + server)                                                                                       | Select-all rules, no server prune, cross-page tests                                   | High       |
-| Row expansion rows                                                                                                   | Detail `<tr>`, server no-prune                                                        | Medium     |
-| Server mode and async guard                                                                                          | Coalesced `stateChange`, full `query`, stale guard tests                              | Medium     |
-| Performance benchmark harness                                                                                        | Vitest bench, sort/page regression counters                                           | Low        |
-| **Deferred:** PrimeVue 10k browser comparison                                                                        | `docs/contributing/data-table-benchmark-comparison.md`                                | Medium     |
-| Headless docs and executable examples                                                                                | `data-table.md`, `examples/data-table/`                                               | Medium     |
-| **Spec (`0.1.0`):** Themed GhostDataTable addendum ([#316](https://github.com/zprue743/ghostvue/issues/316))         | Single-sort themed contract + preset layout slots (gates `#333`)                      | Medium     |
-| **Wave 2 (`0.1.0`):** Themed GhostDataTable implementation ([#333](https://github.com/zprue743/ghostvue/issues/333)) | `@ghostvue/vue` preset slots + `@ghostvue/themes` wrappers & CSS                      | High       |
-| **Approved:** Multi-column sort spec ([#317](https://github.com/zprue743/ghostvue/issues/317), GHO-250)              | Approved `0.3.0` addendum for [#585](https://github.com/zprue743/ghostvue/issues/585) | Medium     |
-| **Deferred:** Virtualization spec                                                                                    | Scroll + a11y                                                                         | High       |
-| **Proposed:** Flat grid keyboard spec ([#319](https://github.com/zprue743/ghostvue/issues/319), GHO-252)             | [Data grid spec](/specs/data-grid) (proposed); treegrid deferred                      | High       |
+| Child issue                                                                                                          | Scope                                                            | Complexity |
+| -------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------- | ---------- |
+| **Done:** GhostVue vs PrimeVue prototype ([PR #269](https://github.com/zprue743/ghostvue/pull/269))                  | Evidence folded into spec; prototype PR closed unmerged          | —          |
+| DataTable core types and local processing pipeline                                                                   | `useGhostDataTable`, manual matrix, row models                   | High       |
+| `defineDataTableColumns` + column type tests                                                                         | Typed `value` / `getValue`, CI type tests                        | Medium     |
+| `GhostDataTableTable` default renderer                                                                               | Basic example (a), `#columnId` slots                             | Medium     |
+| **`GhostDataTablePreset`** (invoice parity, ≤95 LOC)                                                                 | Example (a′), wired a11y + interaction helpers                   | Medium     |
+| GhostDataTable headless root and GhostTable composition                                                              | Slot bindings, example (b), SSR                                  | Medium     |
+| Interaction prop helpers                                                                                             | Sort / select / expand bindings + focus-on-collapse              | Medium     |
+| Server router example + Back/Retry tests                                                                             | `server-invoices-router.vue`, race tests                         | High       |
+| Column sorting UI and header a11y                                                                                    | Single-column sort, `aria-sort`                                  | Medium     |
+| Filtering model and toolbar composition docs                                                                         | Conditional page reset vs `manualFiltering`                      | Low        |
+| Pagination integration                                                                                               | `rowCount`, empty → page 1, `GhostPagination`                    | Low        |
+| Row selection (local + server)                                                                                       | Select-all rules, no server prune, cross-page tests              | High       |
+| Row expansion rows                                                                                                   | Detail `<tr>`, server no-prune                                   | Medium     |
+| Server mode and async guard                                                                                          | Coalesced `stateChange`, full `query`, stale guard tests         | Medium     |
+| Performance benchmark harness                                                                                        | Vitest bench, sort/page regression counters                      | Low        |
+| **Deferred:** PrimeVue 10k browser comparison                                                                        | `docs/contributing/data-table-benchmark-comparison.md`           | Medium     |
+| Headless docs and executable examples                                                                                | `data-table.md`, `examples/data-table/`                          | Medium     |
+| **Spec (`0.1.0`):** Themed GhostDataTable addendum ([#316](https://github.com/zprue743/ghostvue/issues/316))         | Single-sort themed contract + preset layout slots (gates `#333`) | Medium     |
+| **Wave 2 (`0.1.0`):** Themed GhostDataTable implementation ([#333](https://github.com/zprue743/ghostvue/issues/333)) | `@ghostvue/vue` preset slots + `@ghostvue/themes` wrappers & CSS | High       |
+| **Approved:** Multi-column sort spec ([#317](https://github.com/zprue743/ghostvue/issues/317), GHO-250)              | Approved `0.3.0` addendum for `enableMultiSort`                  | Medium     |
+| **Deferred:** Virtualization spec                                                                                    | Scroll + a11y                                                    | High       |
+| **Proposed:** Flat grid keyboard spec (GHO-252)                                                                      | [Data grid spec](/specs/data-grid) (proposed); treegrid deferred | High       |
 
 Parent **GHO-35** records specification approval at **`specStatus: approved`**
 (Zac approved in chat on 2026-11-23; recorded in
@@ -2047,7 +2047,6 @@ Parent **GHO-35** records specification approval at **`specStatus: approved`**
 > **Approved for 0.3.0.** On 2026-11-29, Zac approved all five decisions below
 > and deferred the per-column override. [PR #367](https://github.com/zprue743/ghostvue/pull/367)
 > introduced the proposal for [#317](https://github.com/zprue743/ghostvue/issues/317).
-> [#585](https://github.com/zprue743/ghostvue/issues/585) tracks implementation.
 > The default remains phase-one single-column sorting.
 
 ### Purpose and scope

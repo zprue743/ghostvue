@@ -83,16 +83,12 @@ unresolvedQuestions:
 > **Status:** Proposed, partial draft. This is a draft specification only. It
 > is **held for Zac's approval before any implementation**, and it is not
 > covered by the approved [GhostDataTable specification](/specs/data-table).
-> It currently contains only the flat grid keyboard navigation contract from
-> [#319](https://github.com/zprue743/ghostvue/issues/319)
-> ([GHO-252](https://linear.app/ghost-vue/issue/GHO-252)), which records the
-> "Flat DataGrid keyboard decisions for 0.3.0" Zac added to #319 for the fully
-> mounted, single-cell estimate editor. The editing workflow, public API,
-> `editRequest`, and customization scenarios are drafted here under
-> [#520](https://github.com/zprue743/ghostvue/issues/520) and are
-> [not yet written](#sections-still-to-be-drafted-under-520).
-> [#522](https://github.com/zprue743/ghostvue/issues/522) implements the
-> approved result. Hierarchical treegrid and virtualized-row navigation remain
+> It currently contains only the flat grid keyboard navigation contract,
+> recorded as "Flat DataGrid keyboard decisions for 0.3.0" for the fully
+> mounted, single-cell estimate editor (originally tracked as GHO-252). The
+> editing workflow, public API, `editRequest`, and customization scenarios are
+> [not yet written](#sections-still-to-be-drafted-under-520). Implementation
+> follows the approved result. Hierarchical treegrid and virtualized-row navigation remain
 > separate design work (see [Deferred: treegrid](#grid-keyboard-deferred-treegrid)
 > and [Deferred: virtualized rows](#grid-keyboard-deferred-virtualized-rows)).
 
@@ -115,12 +111,12 @@ It defines:
 - the handoff between navigation mode and a cell's single-line editor;
 - active-cell identity and focus recovery across insertion, reordering, and
   removal, including the empty grid; and
-- the evidence the implementation in #522 must provide.
+- the evidence the implementation must provide.
 
 It does **not** yet define public props, events, or the edit request
-payload. [#520](https://github.com/zprue743/ghostvue/issues/520) drafts
-`GhostDataGrid`, `useGhostDataGrid`, and `editRequest` in this file and must
-reconcile its editor handoff with the keyboard contract before approval (see
+payload. The remaining design will define `GhostDataGrid`, `useGhostDataGrid`,
+and `editRequest` in this file and reconcile the editor handoff with the
+keyboard contract before approval (see
 [Sections still to be drafted](#sections-still-to-be-drafted-under-520)).
 
 ## Non-goals
@@ -129,18 +125,18 @@ reconcile its editor handoff with the keyboard contract before approval (see
   ([deferred](#grid-keyboard-deferred-treegrid)).
 - Rows that are not mounted
   ([deferred](#grid-keyboard-deferred-virtualized-rows)).
-- Range or multi-cell selection and `Shift`+arrow extension. Issue #522 lists
-  range selection, custom editors, and themed wrappers as separate work.
+- Range or multi-cell selection and `Shift`+arrow extension. Custom editors
+  and themed wrappers are separate implementation work.
 - Header cells as focus targets. Plain column headers label cells and are
   outside the navigation sequence (see [open question G5](#grid-keyboard-open-questions)
   for headers that contain controls).
-- Pointer dismissal of the editor and app-owned acceptance or rejection, which
-  #520 owns.
+- Pointer dismissal of the editor and app-owned acceptance or rejection belong
+  to the separate editing contract.
 
-## Sections still to be drafted under #520
+## Sections still to be drafted {#sections-still-to-be-drafted-under-520}
 
-[#520](https://github.com/zprue743/ghostvue/issues/520) writes these
-sections in this file before the specification can be approved. Their
+These sections must be written in this file before the specification can be
+approved. Their
 frontmatter entries are marked `applicable: false` only so the partial draft
 passes `pnpm specs:check`; that marking does not mean the sections are
 inapplicable, and nothing here decides their content.
@@ -152,8 +148,8 @@ inapplicable, and nothing here decides their content.
 - Consumer data: shared row-ID and accessor conventions with DataTable, and
   draft invalidation for insertion, reorder, removal, and external value
   changes.
-- Rendering and customization, including the **Customization scenarios**
-  section #520 requires.
+- Rendering and customization, including the required **Customization
+  scenarios** section.
 - Environment behavior (SSR and hydration, touch), performance, composition,
   and the documentation plan.
 
@@ -162,8 +158,8 @@ inapplicable, and nothing here decides their content.
 The grid has two keyboard modes: **navigation mode**, in which a data cell (or
 the empty grid) holds focus, and **edit mode**, in which an editable cell's
 labeled editor holds focus. The keys that move between them are in
-[Keyboard interaction: edit mode](#grid-keyboard-edit-mode). The rest of the
-state model, including draft state, is #520's.
+[Keyboard interaction: edit mode](#grid-keyboard-edit-mode). The separate
+editing contract covers the rest of the state model, including draft state.
 
 ### Identity and recovery {#grid-keyboard-identity-and-recovery}
 
@@ -201,7 +197,7 @@ state model, including draft state, is #520's.
 - **Data cells.** Every data cell participates in navigation, whether or not
   it is editable. A read-only data cell exposes its read-only state to
   assistive technology. An editable cell has a labeled single-line editor
-  (#520) that is mounted only in edit mode.
+  that is mounted only in edit mode.
 - **Column headers.** Plain column headers provide the cell's column label
   and are never focused by grid navigation.
 - **Empty grid.** With no data cell available, the grid element itself is
@@ -249,13 +245,13 @@ Keys not listed here are not handled by the grid in navigation mode (see
 
 Edit mode starts from `Enter` or `F2` on an editable cell. Touch entry,
 pointer dismissal, and the application's acceptance or rejection belong to
-#520; this table covers only the keyboard handoff.
+the separate editing contract. This table covers only the keyboard handoff.
 
 | Key                     | Behavior                                                                                                                              |
 | ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
 | Arrows, `Home`, `End`   | Native caret movement and text selection in the editor. The grid does not move between cells while editing.                           |
 | Composition keys (IME)  | The editor owns IME composition. An `Enter` that confirms a composition must not also submit the edit.                                |
-| `Enter` (not composing) | Proposes a changed draft once, then restores focus to the cell. An unchanged draft proposes nothing (#520).                           |
+| `Enter` (not composing) | Proposes a changed draft once, then restores focus to the cell. An unchanged draft proposes nothing.                                  |
 | `Escape`                | Discards the draft and returns focus to the cell.                                                                                     |
 | `Tab` / `Shift+Tab`     | Proposes a changed draft once and leaves the grid in the corresponding direction. The edited cell becomes the remembered active cell. |
 
@@ -263,7 +259,7 @@ pointer dismissal, and the application's acceptance or rejection belong to
 column IDs. When the application accepts the edit and reorders the rows, focus
 follows that cell to its new position (see
 [Identity and recovery](#grid-keyboard-identity-and-recovery)). What the grid
-shows after a rejected edit is #520's contract.
+shows after a rejected edit belongs to the separate editing contract.
 
 ### Assistive technology expectations {#grid-keyboard-at}
 
@@ -281,8 +277,9 @@ shows after a rejected edit is #520's contract.
 
 ## Test plan
 
-These cases are the keyboard and focus evidence required for the #522
-implementation gate. #520 adds the editing, type, and SSR cases.
+These cases provide the keyboard and focus evidence required for the
+implementation gate. The separate editing contract adds the editing, type,
+and SSR cases.
 
 The fixture is a fully mounted, rectangular grid of tasks (for example Design,
 Build, and Test) whose last column, Estimate, is editable and whose other
@@ -344,7 +341,7 @@ Nothing here is opt-in on `GhostDataTable`; it applies only to the separate
 grid component this specification describes.
 
 This specification is documentation only and needs no Changeset. The
-remaining release-impact analysis for the new component is drafted under #520.
+remaining design will cover release-impact analysis for the new component.
 
 ## Deferred: treegrid (hierarchy, expand and collapse) {#grid-keyboard-deferred-treegrid}
 
@@ -370,7 +367,7 @@ Not part of `0.3.0`; the flat grid above assumes every displayed row is
 mounted. The
 [DataTable virtualization specification](/specs/data-table-virtualization)
 (#318) provides the hooks a later design should build on (see its
-[Relationship to #319](/specs/data-table-virtualization#relationship-to-319-grid-and-treegrid-navigation)
+[Grid and treegrid navigation](/specs/data-table-virtualization#relationship-to-319-grid-and-treegrid-navigation)
 and [Focus retention](/specs/data-table-virtualization#focus-retention-pinned-rows)).
 That design must answer at least:
 
@@ -391,7 +388,7 @@ That design must answer at least:
 
 These are not covered by the recorded keyboard decisions. Implementation must
 not begin until Zac approves this specification and resolves them, or
-confirms they belong to the #520 editing contract.
+confirms they belong to the separate editing contract.
 
 1. **G1: Modifier on macOS.** Do `Ctrl+Home` / `Ctrl+End` also accept
    `Cmd+Home` / `Cmd+End` (or `Cmd+ArrowUp` / `Cmd+ArrowDown`) on macOS, or only
@@ -419,8 +416,8 @@ confirms they belong to the #520 editing contract.
    an IME composition is active belongs to the IME and does not discard the
    draft.
 10. **G10: Pointer activation.** Does clicking or tapping a cell make it the
-    active cell (and the remembered `Tab` target), or is that #520's touch
-    contract?
+    active cell (and the remembered `Tab` target), or does the touch
+    contract own this behavior?
 
 **Resolved: spec placement.** On
 [PR #625](https://github.com/zprue743/ghostvue/pull/625), Zac chose to keep
