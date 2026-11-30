@@ -144,9 +144,10 @@ The pieces split ownership as follows:
   The example commits `{ from, to }` as ISO dates, with `null` for an open
   bound, and compares them as strings, which sorts calendar days in order.
 - **The root commits.** **Apply** calls `setColumnFilter('issued', value)` on
-  a template ref to `GhostDataTable`, which updates `columnFilters` and emits
-  `stateChange` like any other filter change. When both bounds are empty it
-  commits `undefined`, which removes the filter.
+  a template ref to `GhostDataTable`, which updates `columnFilters`. It emits
+  `stateChange` only when `manualFiltering` is on; this example filters
+  locally, so no request is made. When both bounds are empty it commits
+  `undefined`, which removes the filter.
 
 The footer's polite status reads the applied range from
 `v-model:column-filters`, so it announces each applied range, not every draft

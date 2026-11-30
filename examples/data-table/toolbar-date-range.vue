@@ -184,7 +184,8 @@ function applyRange(): void {
   if (rangeInverted.value) return
   const { from, to } = draftRange.value
   // `undefined` removes the filter, so every original row comes back.
-  // `setColumnFilter` writes `columnFilters` and emits `stateChange`.
+  // `setColumnFilter` writes `columnFilters`. It emits `stateChange` only
+  // with `manualFiltering`, so this local example filters in the browser.
   table.value?.setColumnFilter(
     'issued',
     from === null && to === null ? undefined : { from, to },
