@@ -45,36 +45,6 @@ unresolvedQuestions:
   - question: 'Partial draft. The rest of the GhostDataGrid spec (#520: public API, editRequest, consumer data, rendering, environment, performance, composition, documentation plan, customization scenarios) is not yet written. The whole spec, including the #319 keyboard contract, requires maintainer approval before #522 implementation.'
     blocking: false
     reviewer: zprue743
-  - question: 'G1 (#319 keyboard contract), Modifier on macOS: Do `Ctrl+Home` / `Ctrl+End` also accept `Cmd+Home` / `Cmd+End` (or `Cmd+ArrowUp` / `Cmd+ArrowDown`) on macOS, or only the `Ctrl` chords?'
-    blocking: false
-    reviewer: zprue743
-  - question: 'G2 (#319 keyboard contract), Visible page measurement: For `Page Up` / `Page Down`, is a partially visible row counted as visible, and which viewport counts when the grid has no scroll container of its own (the document viewport)?'
-    blocking: false
-    reviewer: zprue743
-  - question: 'G3 (#319 keyboard contract), Unlisted keys in navigation mode: Should `Space`, printable characters (type-to-edit), `Delete` / `Backspace`, and `Shift`+arrows be ignored in `0.3.0`, or does any of them have a behavior?'
-    blocking: false
-    reviewer: zprue743
-  - question: "G4 (#319 keyboard contract), Interactive content in cells: If a cell contains a link or button rather than an editor, how is it reached (APG suggests `Enter` / `F2` to move into the cell's widgets), or are such cells out of scope for `0.3.0`?"
-    blocking: false
-    reviewer: zprue743
-  - question: 'G5 (#319 keyboard contract), Header cells with controls: If a column header contains a sort button, does the button stay in the page `Tab` order as a separate stop, or does a later design bring headers into grid navigation?'
-    blocking: false
-    reviewer: zprue743
-  - question: 'G6 (#319 keyboard contract), Row headers: Is a first column marked as `rowheader` (for example Task) a navigable data cell, as the read-only rule implies, or excluded?'
-    blocking: false
-    reviewer: zprue743
-  - question: 'G7 (#319 keyboard contract), Combined removal: When the active row and active column disappear in the same update, is the row rule applied first, then the column rule?'
-    blocking: false
-    reviewer: zprue743
-  - question: 'G8 (#319 keyboard contract), Leaving the empty state: When rows arrive while the empty grid holds focus, does focus move to the first data cell, or stay on the grid until the next interaction?'
-    blocking: false
-    reviewer: zprue743
-  - question: 'G9 (#319 keyboard contract), `Escape` during composition: Confirm that an `Escape` pressed while an IME composition is active belongs to the IME and does not discard the draft.'
-    blocking: false
-    reviewer: zprue743
-  - question: "G10 (#319 keyboard contract), Pointer activation: Does clicking or tapping a cell make it the active cell (and the remembered `Tab` target), or is that #520's touch contract?"
-    blocking: false
-    reviewer: zprue743
 ---
 
 # GhostDataGrid specification
@@ -87,7 +57,9 @@ unresolvedQuestions:
 > recorded as "Flat DataGrid keyboard decisions for 0.3.0" for the fully
 > mounted, single-cell estimate editor (originally tracked as GHO-252). The
 > editing workflow, public API, `editRequest`, and customization scenarios are
-> [not yet written](#sections-still-to-be-drafted-under-520). Implementation
+> [not yet written](#sections-still-to-be-drafted-under-520). The keyboard
+> decisions G1–G10 are [decided](#grid-keyboard-decisions) and folded into the
+> sections below; that does not approve the specification. Implementation
 > follows the approved result. Hierarchical treegrid and virtualized-row navigation remain
 > separate design work (see [Deferred: treegrid](#grid-keyboard-deferred-treegrid)
 > and [Deferred: virtualized rows](#grid-keyboard-deferred-virtualized-rows)).
@@ -108,6 +80,7 @@ It defines:
 - entry, exit, and re-entry through one page `Tab` stop;
 - arrow, `Home` / `End`, `Ctrl+Home` / `Ctrl+End`, and `Page Up` /
   `Page Down` movement, including RTL;
+- pointer activation of a cell in navigation mode;
 - the handoff between navigation mode and a cell's single-line editor;
 - active-cell identity and focus recovery across insertion, reordering, and
   removal, including the empty grid; and
@@ -127,11 +100,20 @@ keyboard contract before approval (see
   ([deferred](#grid-keyboard-deferred-virtualized-rows)).
 - Range or multi-cell selection and `Shift`+arrow extension. Custom editors
   and themed wrappers are separate implementation work.
-- Header cells as focus targets. Plain column headers label cells and are
-  outside the navigation sequence (see [open question G5](#grid-keyboard-open-questions)
-  for headers that contain controls).
-- Pointer dismissal of the editor and app-owned acceptance or rejection belong
-  to the separate editing contract.
+- Header cells as focus targets and controls inside column headers. In
+  `0.3.0`, column headers are plain labels outside the navigation sequence. A
+  sorting control sits outside the grid in normal page `Tab` order. In-grid
+  header actions need a later design that preserves the grid's single `Tab`
+  stop ([G5](#grid-keyboard-decisions)).
+- Links, buttons, and other widgets embedded in cells. `0.3.0` supports display
+  content and the specified single-line editor only. Embedded widgets wait for
+  a keyboard contract for reaching, operating, and leaving them
+  ([G4](#grid-keyboard-decisions)).
+- The pointer gesture that opens an editor, editor focus on pointer entry,
+  pointer dismissal of the editor, and app-owned acceptance or rejection
+  belong to the separate editing contract. Pointer activation of a cell in
+  navigation mode is specified here
+  ([Pointer activation](#grid-keyboard-pointer-activation)).
 
 ## Sections still to be drafted {#sections-still-to-be-drafted-under-520}
 
@@ -168,27 +150,38 @@ editing contract covers the rest of the state model, including draft state.
   convention ([Row identity](/specs/data-table#row-identity)); column IDs are
   the column definition IDs. Inserting or reordering rows or columns keeps the same cell
   active.
-- **Row removal.** If the active cell's row disappears, the new active row is
-  the next surviving row from the previous display order, else the previous
-  surviving row, keeping the same column where possible.
-- **Column removal.** If the active cell's column disappears, the new active
-  column is its next surviving neighbor in reading order, else its previous
-  surviving neighbor.
-- **No data cell left.** The grid becomes the named, focusable empty grid with
-  an accessible empty state and an ordinary `Tab` exit.
+- **Recovery order.** One update can remove the active row, the active column,
+  or both. Recovery resolves the row first, then the column, each against that
+  axis's **pre-update** order (display order for rows, reading order for
+  columns). On each axis:
+  1. If the active ID survives, keep it.
+  2. Otherwise take the next surviving ID after it in the pre-update order,
+     else the previous surviving ID before it.
+  3. If no pre-update ID on that axis survives (every old ID was replaced),
+     take the first new ID in display order (rows) or reading order (columns).
+- **One result.** The grid applies the final row and column pair once. It does
+  not focus an intermediate cell between the row and column steps.
+- **No data cell left.** If either axis is empty after the update, the grid
+  becomes the named, focusable empty grid with an accessible empty state and
+  an ordinary `Tab` exit.
 - **Focus inside the grid.** When the active cell holds DOM focus and is
   replaced by recovery, focus moves to the recovered cell (or to the empty
   grid).
 - **Focus outside the grid.** When DOM focus is elsewhere, recovery and
   reordering only update the remembered entry target. The grid never moves DOM
   focus in that case, including after external data updates.
+- **Empty to populated.** When the first data cell becomes available and the
+  empty grid itself still holds DOM focus, real focus and the sole `Tab` stop
+  move to the first body cell in reading order. If DOM focus has left the
+  grid, that cell becomes the entry target and the user's focus stays where it
+  is.
 
 ## Accessibility contract
 
 ### Semantics and focus model {#grid-keyboard-semantics}
 
 - **Named grid.** The grid has an accessible name and follows the APG data
-  grid pattern (`grid`, `row`, `columnheader`, `gridcell`).
+  grid pattern (`grid`, `row`, `columnheader`, `rowheader`, `gridcell`).
 - **One page `Tab` stop in navigation mode, roving `tabindex`.** Focus rests
   on the actual cell element, so exactly one data cell (the active cell) is in
   the page `Tab` sequence and every other cell is focusable only
@@ -197,9 +190,20 @@ editing contract covers the rest of the state model, including draft state.
 - **Data cells.** Every data cell participates in navigation, whether or not
   it is editable. A read-only data cell exposes its read-only state to
   assistive technology. An editable cell has a labeled single-line editor
-  that is mounted only in edit mode.
+  that is mounted only in edit mode. "Data cell" and "body cell" mean the same
+  thing in this specification.
+- **Row headers.** A body cell that labels its row, such as Task, keeps its
+  `rowheader` semantics and is a data cell for navigation. It participates in
+  roving focus, including first entry, `Home`, and `Ctrl+Home` when it is the
+  first column in reading order. `Enter` and `F2` on a read-only row header
+  leave focus on it.
+- **Cell content.** A cell holds display content or the specified single-line
+  editor. Links, buttons, and other widgets inside cells are not supported in
+  `0.3.0` (see [Non-goals](#non-goals)).
 - **Column headers.** Plain column headers provide the cell's column label
-  and are never focused by grid navigation.
+  and are never focused by grid navigation. They contain no controls in
+  `0.3.0`. A sorting control for the grid sits outside the grid in normal page
+  `Tab` order.
 - **Empty grid.** With no data cell available, the grid element itself is
   named and focusable, exposes an accessible empty state, and is the page `Tab`
   stop. `Tab` and `Shift+Tab` leave it like any other single stop.
@@ -215,22 +219,22 @@ right in LTR, right to left in RTL. "Displayed row" means the rows currently
 rendered, in display order. Navigation changes focus only; it never edits,
 selects, sorts, or changes the page.
 
-| Key                     | Behavior                                                                                                                                                                                                                                         |
-| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `Tab` (into the grid)   | First entry focuses the first data cell in reading order. Re-entry focuses the remembered active cell when it still exists (see [Identity and recovery](#grid-keyboard-identity-and-recovery)). With no data cell, focuses the named empty grid. |
-| `Shift+Tab` (into grid) | Same target as `Tab`: the grid has one stop, so reverse entry lands on the same remembered or first cell.                                                                                                                                        |
-| `Tab` / `Shift+Tab`     | From a focused cell or the empty grid, leave the grid in the corresponding direction. The active cell is remembered for re-entry.                                                                                                                |
-| `ArrowRight`            | Move to the physical right-hand neighbor in the same row. In RTL that is the previous cell in reading order. Stops at the boundary: in LTR, `ArrowRight` on Build's last cell, Estimate, keeps focus there.                                      |
-| `ArrowLeft`             | Move to the physical left-hand neighbor in the same row. In RTL that is the next cell in reading order. Stops at the boundary.                                                                                                                   |
-| `ArrowDown`             | Move one displayed row down in the same column. From Build's Estimate, reach the next task's Estimate if one exists; on the last row, focus stays.                                                                                               |
-| `ArrowUp`               | Move one displayed row up in the same column. On the first row, focus stays.                                                                                                                                                                     |
-| `Home`                  | First data cell of the current row in reading order (the rightmost cell in RTL).                                                                                                                                                                 |
-| `End`                   | Last data cell of the current row in reading order (the leftmost cell in RTL).                                                                                                                                                                   |
-| `Ctrl+Home`             | First data cell of the whole grid in reading order (first row, first cell).                                                                                                                                                                      |
-| `Ctrl+End`              | Last data cell of the whole grid in reading order (last row, last cell).                                                                                                                                                                         |
-| `Page Down`             | Same column, forward by one visible page with one row of overlap: the step is the number of visible rows minus one, and at least one row. Clamped to the last row.                                                                               |
-| `Page Up`               | Same column, back by the same step. Clamped to the first row.                                                                                                                                                                                    |
-| `Enter` / `F2`          | On an editable cell, open its labeled editor and move focus into it ([Edit mode](#grid-keyboard-edit-mode)). On a read-only cell, nothing opens and focus stays on the cell.                                                                     |
+| Key                     | Behavior                                                                                                                                                                                                                                                       |
+| ----------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Tab` (into the grid)   | First entry focuses the first data cell in reading order. Re-entry focuses the remembered active cell when it still exists (see [Identity and recovery](#grid-keyboard-identity-and-recovery)). With no data cell, focuses the named empty grid.               |
+| `Shift+Tab` (into grid) | Same target as `Tab`: the grid has one stop, so reverse entry lands on the same remembered or first cell.                                                                                                                                                      |
+| `Tab` / `Shift+Tab`     | From a focused cell or the empty grid, leave the grid in the corresponding direction. The active cell is remembered for re-entry.                                                                                                                              |
+| `ArrowRight`            | Move to the physical right-hand neighbor in the same row. In RTL that is the previous cell in reading order. Stops at the boundary: in LTR, `ArrowRight` on Build's last cell, Estimate, keeps focus there.                                                    |
+| `ArrowLeft`             | Move to the physical left-hand neighbor in the same row. In RTL that is the next cell in reading order. Stops at the boundary.                                                                                                                                 |
+| `ArrowDown`             | Move one displayed row down in the same column. From Build's Estimate, reach the next task's Estimate if one exists; on the last row, focus stays.                                                                                                             |
+| `ArrowUp`               | Move one displayed row up in the same column. On the first row, focus stays.                                                                                                                                                                                   |
+| `Home`                  | First data cell of the current row in reading order (the rightmost cell in RTL).                                                                                                                                                                               |
+| `End`                   | Last data cell of the current row in reading order (the leftmost cell in RTL).                                                                                                                                                                                 |
+| `Ctrl+Home`             | First data cell of the whole grid in reading order (first row, first cell). The same chord on every platform, including macOS.                                                                                                                                 |
+| `Ctrl+End`              | Last data cell of the whole grid in reading order (last row, last cell). The same chord on every platform, including macOS.                                                                                                                                    |
+| `Page Down`             | Same column, forward by `max(1, count − 1)` rows, where `count` is the number of fully visible data rows ([Page size](#grid-keyboard-page-size)). Clamped to the last row.                                                                                     |
+| `Page Up`               | Same column, back by the same step. Clamped to the first row.                                                                                                                                                                                                  |
+| `Enter` / `F2`          | On an editable cell, open its labeled editor and move focus into it ([Edit mode](#grid-keyboard-edit-mode)). On a read-only cell, including a read-only row header, nothing opens and focus stays on the cell. These are the only keyboard paths into editing. |
 
 Every movement key reveals its target as needed, so a cell reached by
 `Page Down`, `Ctrl+End`, or an arrow key in a scrolled viewport is scrolled into
@@ -238,8 +242,49 @@ view. At every boundary (first and last row, first and last cell of a row) a
 movement key leaves focus where it is; it never wraps to another row or leaves
 the grid.
 
-Keys not listed here are not handled by the grid in navigation mode (see
-[open question G3](#grid-keyboard-open-questions)).
+The grid handles `Ctrl+Home` and `Ctrl+End` with the `Ctrl` modifier on every
+platform. It does not handle `Cmd` (Meta) chords such as `Cmd+ArrowUp` or
+`Cmd+Home`; macOS and the browser keep them. This gives the grid one documented
+shortcut pair and preserves native editor behavior.
+
+#### Page size {#grid-keyboard-page-size}
+
+At each `Page Up` or `Page Down` keypress, the grid counts the data rows that
+are **fully visible** in the visible part of the grid body:
+
+- The visible area is the grid's own scroll container when it has one, clipped
+  by every enclosing scroll container and by the document viewport. When the
+  page, not the grid, scrolls the grid, the visible area is the document
+  viewport.
+- Header rows are not counted, and neither is a row that is only partly visible
+  (clipped by any of those boundaries).
+- The step is `max(1, count − 1)` rows in the same column, clamped at the first
+  or last row, and the target is revealed.
+
+A sliver of a row at an edge cannot inflate the step, and a row taller than the
+visible area (count 0) still moves one row, so the key always makes progress
+until the boundary.
+
+#### Unhandled keys {#grid-keyboard-unhandled-keys}
+
+In navigation mode the grid leaves `Space`, printable characters, `Delete`,
+`Backspace`, and `Shift`+arrows unhandled. It does not call `preventDefault()`
+for them, so their browser defaults (for example `Space` scrolling the page)
+still apply. They never change the active cell, open an editor, or change the
+cell's value; there is no type-to-edit or clear-on-`Delete` in `0.3.0`. Other
+keys not listed in the table are also left to the browser.
+
+### Pointer activation {#grid-keyboard-pointer-activation}
+
+- A completed primary click or tap on a body cell makes that cell the active
+  cell and the remembered `Tab` target, including a read-only cell or row
+  header. In navigation mode the cell receives DOM focus, so later keyboard
+  navigation starts from it.
+- A press that becomes a scroll, or a press that is canceled (for example
+  `pointercancel`, or a release outside the cell), does not activate the cell
+  and leaves the active cell unchanged.
+- The pointer gesture that opens an editor, editor focus on pointer entry, and
+  pointer dismissal of an open editor belong to the separate editing contract.
 
 ### Keyboard interaction: edit mode {#grid-keyboard-edit-mode}
 
@@ -247,13 +292,18 @@ Edit mode starts from `Enter` or `F2` on an editable cell. Touch entry,
 pointer dismissal, and the application's acceptance or rejection belong to
 the separate editing contract. This table covers only the keyboard handoff.
 
-| Key                     | Behavior                                                                                                                              |
-| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
-| Arrows, `Home`, `End`   | Native caret movement and text selection in the editor. The grid does not move between cells while editing.                           |
-| Composition keys (IME)  | The editor owns IME composition. An `Enter` that confirms a composition must not also submit the edit.                                |
-| `Enter` (not composing) | Proposes a changed draft once, then restores focus to the cell. An unchanged draft proposes nothing.                                  |
-| `Escape`                | Discards the draft and returns focus to the cell.                                                                                     |
-| `Tab` / `Shift+Tab`     | Proposes a changed draft once and leaves the grid in the corresponding direction. The edited cell becomes the remembered active cell. |
+| Key                      | Behavior                                                                                                                              |
+| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------- |
+| Arrows, `Home`, `End`    | Native caret movement and text selection in the editor. The grid does not move between cells while editing.                           |
+| Composition keys (IME)   | The editor owns IME composition. An `Enter` that confirms a composition must not also submit the edit.                                |
+| `Enter` (not composing)  | Proposes a changed draft once, then restores focus to the cell. An unchanged draft proposes nothing.                                  |
+| `Escape` (composing)     | Belongs to the IME. The editor stays open, the draft keeps its value apart from the IME's own change, and no edit request is emitted. |
+| `Escape` (not composing) | Discards the draft and returns focus to the cell.                                                                                     |
+| `Tab` / `Shift+Tab`      | Proposes a changed draft once and leaves the grid in the corresponding direction. The edited cell becomes the remembered active cell. |
+
+An `Escape` the IME uses, for example to cancel a composition, never discards
+the draft. A later ordinary `Escape`, pressed while no composition is active,
+discards the draft and restores focus to the cell.
 
 "Restores focus to the cell" means the cell identified by the same row and
 column IDs. When the application accepts the edit and reorders the rows, focus
@@ -289,40 +339,81 @@ asserts real DOM focus (`toBeFocused()`) and accessible state, never only
 
 - **Framework-neutral unit tests (navigation helpers):** next-cell computation
   for every key in LTR and RTL, including all four boundaries; `Page Up` /
-  `Page Down` steps for visible-row counts of 1, 2, and more, with clamping;
-  row-removal recovery (next survivor, then previous, keeping the column);
-  column-removal recovery (next neighbor in reading order, then previous); and
-  the transition to the empty grid.
+  `Page Down` steps for fully visible row counts of 0, 1, 2, and more
+  (`max(1, count − 1)`), with clamping; the fully visible row count when the
+  grid's scroll container is clipped by an enclosing scroll container or the
+  document viewport, excluding headers and partly visible rows; row and
+  column recovery against the pre-update orders (surviving ID kept, next
+  survivor, then previous, then the first new ID when every old ID was
+  replaced), with the row resolved before the column and one final pair; and
+  the transitions to and from the empty grid.
 - **Vue component tests:** exactly one cell has `tabindex="0"` at any time and
   it is the remembered active cell; read-only cells expose read-only state;
   editable cells mount a labeled editor only in edit mode; the empty grid is
-  named, focusable, and exposes its empty state; external data updates while
-  focus is outside the grid do not move `document.activeElement`.
+  named, focusable, and exposes its empty state; a `rowheader` cell keeps its
+  role and is part of roving focus; column headers contain no focusable
+  controls; external data updates while focus is outside the grid do not move
+  `document.activeElement`.
 - **Playwright keyboard and focus (`chromium-e2e`):**
   - `Tab` into the grid focuses the first data cell in reading order on first
-    entry; `Tab` and `Shift+Tab` leave in the corresponding direction; re-entry
-    from either side lands on the remembered cell, including a read-only one.
+    entry, which is the Task row header when it is the first column; `Tab`
+    and `Shift+Tab` leave in the corresponding direction; re-entry from either
+    side lands on the remembered cell, including a read-only one.
   - Every arrow key, including at the first and last row and the first and
     last cell of a row. In LTR, `ArrowRight` on Build's Estimate stays put and
     `ArrowDown` reaches the next task's Estimate.
   - Horizontal navigation in `dir="rtl"`: `ArrowLeft` / `ArrowRight` follow
     the physical neighbor, and `Home` / `End` follow reading order.
-  - `Home`, `End`, `Ctrl+Home`, and `Ctrl+End`.
-  - `Page Up` / `Page Down` in a scrolled viewport, asserting the step (visible
-    rows minus one, at least one), clamping, and that the target is revealed.
+  - `Home`, `End`, `Ctrl+Home`, and `Ctrl+End`, with `Home` and `Ctrl+Home`
+    reaching the Task row header. `Meta+Home`, `Meta+End`, `Meta+ArrowUp`,
+    and `Meta+ArrowDown` do not move the active cell and are not
+    default-prevented.
+  - `Page Up` / `Page Down` in a scrolled grid viewport, asserting the step
+    (`max(1, count − 1)` fully visible rows), clamping, and that the target is
+    revealed.
+  - **Clipped page:** `Page Up` / `Page Down` with the grid scrolled by the
+    document and clipped by the document viewport and by an enclosing scroll
+    container, with partly visible rows at both edges, asserting that clipped
+    rows, slivers, and the header row are not counted; and with a row taller
+    than the viewport, asserting that each press still moves one row until the
+    boundary. Each press asserts the focused cell with `toBeFocused()`.
+  - `Space`, a printable character, `Delete`, `Backspace`, and `Shift`+arrows
+    in navigation mode leave focus on the same cell, open no editor, leave the
+    value unchanged, and are not default-prevented.
   - `Enter` and `F2` open the editor on Estimate and do nothing on a read-only
-    cell. While editing, arrows, `Home`, and `End` move the caret. An IME
+    cell or the read-only Task row header. While editing, arrows, `Home`, and `End` move the caret. An IME
     composition confirmed with `Enter` does not submit; the next `Enter`
     proposes the changed draft once and restores cell focus. An unchanged
-    draft proposes nothing. `Escape` discards and returns focus. `Tab` and
+    draft proposes nothing. `Escape` discards and returns focus.
+  - **Composing `Escape`, then ordinary `Escape`:** with an IME composition
+    active in Estimate's editor, `Escape` keeps the editor focused and open,
+    keeps the draft apart from the IME's own change, and emits no edit request;
+    a second `Escape` with no composition active discards the draft and
+    returns focus to the Estimate cell. `Tab` and
     `Shift+Tab` propose once and leave the grid in the corresponding direction.
   - Editing Build's Estimate from 3 to 8, then the application accepting and
     reordering the rows, leaves focus on Build's Estimate in its new position.
   - Removing the focused row and removing the focused column recover focus per
     [Identity and recovery](#grid-keyboard-identity-and-recovery); removing the
     last row leaves a named, focusable empty grid that `Tab` exits.
+  - **Simultaneous row and column replacement:** one update that removes the
+    focused cell's row and column moves focus once to the recovered pair
+    (row first, then column, against the pre-update orders); an update that
+    replaces every row ID or every column ID focuses the first new row or
+    column; an update that empties either axis focuses the named empty grid.
+    The same updates with focus outside the grid leave focus where it was and
+    change only the re-entry target.
+  - **Repopulation from empty:** with the empty grid focused, adding rows moves
+    real focus to the first body cell in reading order, and that cell is the
+    only `Tab` stop; with focus outside the empty grid, adding rows leaves focus
+    where it was, and the next `Tab` into the grid lands on the first body cell.
   - An external update while focus is outside the grid leaves focus where it
     was and changes the re-entry target.
+  - **Pointer activation, then keyboard:** clicking Build's Estimate, and
+    separately tapping a read-only cell, focuses that cell; the next arrow key
+    moves from it, and leaving and re-entering with `Tab` returns to it. A
+    press that turns into a scroll, and a press canceled before release, leave
+    the previous active cell and focus unchanged.
 - **axe:** zero `@axe-core/playwright` violations in navigation mode, edit
   mode, and the empty grid.
 - **Regression:** the native DataTable keyboard fixture in
@@ -384,43 +475,48 @@ That design must answer at least:
 5. Confirmation that grid mode replaces the virtualization spec's `Tab`
    traversal and focus catcher, as that spec already anticipates.
 
-## Open questions for the maintainer (`0.3.0` sign-off) {#grid-keyboard-open-questions}
+## Recorded keyboard decisions (`0.3.0`) {#grid-keyboard-decisions}
 
-These are not covered by the recorded keyboard decisions. Implementation must
-not begin until the maintainer approves this specification and resolves them,
-or confirms they belong to the separate editing contract.
+On 2026-11-30, zprue743 decided G1–G10 in review on
+[PR #625](https://github.com/zprue743/ghostvue/pull/625) for the `0.3.0` flat,
+fully mounted estimate editor. The sections above already state each decision;
+this list records where.
 
-1. **G1: Modifier on macOS.** Do `Ctrl+Home` / `Ctrl+End` also accept
-   `Cmd+Home` / `Cmd+End` (or `Cmd+ArrowUp` / `Cmd+ArrowDown`) on macOS, or only
-   the `Ctrl` chords?
-2. **G2: Visible page measurement.** For `Page Up` / `Page Down`, is a
-   partially visible row counted as visible, and which viewport counts when
-   the grid has no scroll container of its own (the document viewport)?
-3. **G3: Unlisted keys in navigation mode.** Should `Space`, printable
-   characters (type-to-edit), `Delete` / `Backspace`, and `Shift`+arrows be
-   ignored in `0.3.0`, or does any of them have a behavior?
-4. **G4: Interactive content in cells.** If a cell contains a link or button
-   rather than an editor, how is it reached (APG suggests `Enter` / `F2` to
-   move into the cell's widgets), or are such cells out of scope for `0.3.0`?
-5. **G5: Header cells with controls.** If a column header contains a sort
-   button, does the button stay in the page `Tab` order as a separate stop, or
-   does a later design bring headers into grid navigation?
-6. **G6: Row headers.** Is a first column marked as `rowheader` (for example
-   Task) a navigable data cell, as the read-only rule implies, or excluded?
-7. **G7: Combined removal.** When the active row and active column disappear
-   in the same update, is the row rule applied first, then the column rule?
-8. **G8: Leaving the empty state.** When rows arrive while the empty grid holds
-   focus, does focus move to the first data cell, or stay on the grid until the
-   next interaction?
-9. **G9: `Escape` during composition.** Confirm that an `Escape` pressed while
-   an IME composition is active belongs to the IME and does not discard the
-   draft.
-10. **G10: Pointer activation.** Does clicking or tapping a cell make it the
-    active cell (and the remembered `Tab` target), or does the touch
-    contract own this behavior?
+1. **G1: Modifier on macOS.** `Ctrl+Home` / `Ctrl+End` on every platform;
+   `Cmd` chords stay with macOS and the browser
+   ([Navigation mode](#grid-keyboard-navigation-keys)).
+2. **G2: Page size.** `max(1, count − 1)` fully visible data rows, measured at
+   each keypress in the clipped visible area
+   ([Page size](#grid-keyboard-page-size)).
+3. **G3: Unlisted keys.** `Space`, printable characters, `Delete`,
+   `Backspace`, and `Shift`+arrows stay unhandled in navigation mode; `Enter`
+   and `F2` are the keyboard paths into editing
+   ([Unhandled keys](#grid-keyboard-unhandled-keys)).
+4. **G4: In-cell controls.** Display content and the single-line editor only;
+   embedded widgets are deferred ([Non-goals](#non-goals)).
+5. **G5: Header controls.** Plain column headers; any sorting control sits
+   outside the grid in page `Tab` order ([Non-goals](#non-goals),
+   [Semantics](#grid-keyboard-semantics)).
+6. **G6: Row headers.** A `rowheader` body cell takes part in roving focus
+   ([Semantics](#grid-keyboard-semantics)).
+7. **G7: Combined removal.** Row first, then column, against the pre-update
+   orders, applied once
+   ([Identity and recovery](#grid-keyboard-identity-and-recovery)).
+8. **G8: Empty to populated.** Focus moves to the first body cell only when the
+   empty grid still holds focus
+   ([Identity and recovery](#grid-keyboard-identity-and-recovery)).
+9. **G9: IME `Escape`.** A composing `Escape` belongs to the IME; a later
+   ordinary `Escape` discards the draft ([Edit mode](#grid-keyboard-edit-mode)).
+10. **G10: Pointer activation.** A completed primary click or tap activates and
+    focuses a body cell; scrolls and canceled presses do not
+    ([Pointer activation](#grid-keyboard-pointer-activation)).
 
-**Resolved: spec placement.** On
+**Resolved: spec placement (G11).** On
 [PR #625](https://github.com/zprue743/ghostvue/pull/625), zprue743 chose to keep
 this contract in this proposed GhostDataGrid specification, separate from the
-approved DataTable specification. That is a placement decision only; it does
-not approve G1–G10 or the rest of the specification.
+approved DataTable specification.
+
+These decisions settle the keyboard questions only. They do not approve the
+specification: `GhostDataGrid` stays `specStatus: proposed` until the separate
+editing contract is complete and a maintainer approves the whole
+specification before implementation.
