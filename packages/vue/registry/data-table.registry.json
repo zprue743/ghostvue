@@ -65,6 +65,12 @@
       "layer": "themed"
     },
     {
+      "id": "data-table/toolbar-date-range",
+      "title": "Filter by issue date",
+      "description": "A themed preset with start and end date pickers in the toolbarEnd slot: the issue-date column's filterFn matches inclusive, optionally open-ended bounds, Apply commits the draft through setColumnFilter, and clearing both dates commits undefined to restore every row.",
+      "layer": "themed"
+    },
+    {
       "id": "data-table/server-invoices-router",
       "title": "Server data with URL state",
       "description": "Server sorting, filtering, and paging synced to the URL: hydrates from the query string, pushes one history entry per committed query, ignores stale responses after Back, and recovers with retry().",

@@ -112,6 +112,48 @@ with the column's `cell` renderer.
   pager or query-wide row count. `setPageIndex` uses the root's normal
   pagination write and emits one request in manual pagination.
 
+## Filter by issue date {#date-range-filter}
+
+<GhostExample id="data-table/toolbar-date-range" />
+
+The example turns on the `toolbarEnd` layout slot and puts two labelled
+`GhostDatePicker` fields, **Issued from** and **Issued to**, in
+`#toolbarEnd`, with **Apply** and **Clear dates**. The preset's search field is
+off (`:show-global-filter="false"`), so the date range is the only filter. Try
+it:
+
+- **Inclusive range.** Enter Nov 14, 2026 to Nov 24, 2026 and press
+  **Apply**. Both bounds match, so the two invoices issued on Nov 14 and the
+  one issued on Nov 24 stay. The same date in both fields keeps that day only.
+- **Open-ended range.** Leave one field empty. A start date alone keeps
+  invoices issued on or after it; an end date alone keeps those issued on or
+  before it.
+- **Clear.** Empty both fields and press **Apply**, or press **Clear dates**.
+  Every invoice comes back. A start after the end disables **Apply** and says
+  why, instead of applying a range that matches nothing.
+
+The pieces split ownership as follows:
+
+- **You pass every row.** `data` is the complete invoice list. The table
+  filters it locally, so never slice rows yourself to apply a range.
+- **The controls own the drafts.** Each picker's `v-model` holds an
+  unapplied date. Typing or picking a date changes nothing in the table until
+  **Apply**.
+- **The column owns the match.** The issue-date column's `filterFn` receives
+  the committed value and replaces the default text matcher for that column.
+  The example commits `{ from, to }` as ISO dates, with `null` for an open
+  bound, and compares them as strings, which sorts calendar days in order.
+- **The root commits.** **Apply** calls `setColumnFilter('issued', value)` on
+  a template ref to `GhostDataTable`, which updates `columnFilters` and emits
+  `stateChange` like any other filter change. When both bounds are empty it
+  commits `undefined`, which removes the filter.
+
+The footer's polite status reads the applied range from
+`v-model:column-filters`, so it announces each applied range, not every draft
+edit. With `manualFiltering`, the same `columnFilters` entry reaches your
+server in the `stateChange` query, and the server applies the range instead of
+`filterFn`.
+
 ## Paginate long lists {#pagination}
 
 The first example already pages through its `#footer` slot.
