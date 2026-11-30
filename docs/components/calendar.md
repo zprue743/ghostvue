@@ -23,7 +23,10 @@ equal-width columns; leading and trailing days from adjacent months fill the
 first and last weeks in a muted color. Today, selected, range, hover,
 focus-visible, unavailable (struck through), and outside-month dates each have
 a distinct style, including in forced colors. Day cells and navigation buttons
-reach the 44px touch target when the container is wide enough.
+are squares one small control tall (`control.size.sm.min`: 28, 32, or 36px by
+[density](../themes/density.md)) and grow to 44px on coarse pointers. In a
+container wider than the month, the columns share the spare width and each
+day stays centered in its column.
 
 Themed `GhostCalendarPrevButton` and `GhostCalendarNextButton` render a
 decorative chevron by default and keep their accessible names

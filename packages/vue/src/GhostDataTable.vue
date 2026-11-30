@@ -1,9 +1,11 @@
 <script setup lang="ts" generic="TData">
-import { provide } from 'vue'
+import { computed, provide, shallowRef, watch } from 'vue'
 
 import { participatesInGlobalFilter } from './data-table-processing'
 import { useDataTableSlotBindings } from './data-table-slot-bindings'
 import type {
+  DataTableColumnSort,
+  DataTableSortAnnouncementEntry,
   GhostDataTableEmits,
   GhostDataTableExposed,
   GhostDataTableProps,
@@ -30,6 +32,7 @@ const props = withDefaults(defineProps<GhostDataTableProps<TData>>(), {
   allowMultipleExpanded: true,
   loading: false,
   disabled: false,
+  enableMultiSort: false,
 })
 
 const emit = defineEmits<GhostDataTableEmits>()
@@ -37,6 +40,32 @@ const emit = defineEmits<GhostDataTableEmits>()
 defineSlots<{
   default(props: GhostDataTableSlotProps<TData>): unknown
 }>()
+
+/*
+ * Live-region source (spec "Polite live-region announcement"). Only the
+ * `update:sorting` writer records entries, and the composable calls it for
+ * actions only, so defaultSorting, SSR, and controlled prop updates such as
+ * URL hydration never announce.
+ */
+const sortAnnouncementEntries = shallowRef<
+  readonly DataTableSortAnnouncementEntry[] | undefined
+>(undefined)
+
+function toAnnouncementEntries(
+  sorting: readonly DataTableColumnSort[],
+): DataTableSortAnnouncementEntry[] {
+  return sorting.map((entry, index) => {
+    const header = props.columns.find(
+      (column) => column.id === entry.id,
+    )?.header
+    return {
+      columnId: entry.id,
+      label: header === undefined || header === '' ? entry.id : header,
+      direction: entry.desc ? 'desc' : 'asc',
+      priority: index + 1,
+    }
+  })
+}
 
 const table = useGhostDataTable<TData>({
   data: () => props.data,
@@ -55,6 +84,8 @@ const table = useGhostDataTable<TData>({
   allowMultipleExpanded: () => props.allowMultipleExpanded,
   loading: () => props.loading,
   disabled: () => props.disabled,
+  enableMultiSort: () => props.enableMultiSort,
+  maxMultiSortColCount: () => props.maxMultiSortColCount,
   sorting: () => props.sorting,
   defaultSorting: () => props.defaultSorting,
   columnFilters: () => props.columnFilters,
@@ -68,6 +99,7 @@ const table = useGhostDataTable<TData>({
   expandedRowIds: () => props.expandedRowIds,
   defaultExpandedRowIds: () => props.defaultExpandedRowIds,
   onSortingChange: (next) => {
+    sortAnnouncementEntries.value = toAnnouncementEntries(next)
     emit('update:sorting', next)
   },
   onColumnFiltersChange: (next) => {
@@ -90,6 +122,34 @@ const table = useGhostDataTable<TData>({
   },
 })
 
+/*
+ * The recorded entries speak only while they still describe the table's
+ * sorting. After an external change (Browser Back, a parent reset, or a
+ * parent that rejects the update) the region empties, so repeating the same
+ * action later changes its text and is announced again. A v-model echo
+ * matches and keeps the text.
+ */
+const currentSortAnnouncementEntries = computed(() => {
+  const entries = sortAnnouncementEntries.value
+  if (!entries) return undefined
+  const sorting = table.query.value.sorting
+  const matches =
+    entries.length === sorting.length &&
+    entries.every((entry, index) => {
+      const sort = sorting[index]
+      return (
+        entry.columnId === sort?.id &&
+        (entry.direction === 'desc') === sort.desc
+      )
+    })
+  return matches ? entries : undefined
+})
+// Discard a mismatch for good, so Browser Forward to the announced state
+// stays silent instead of bringing the old text back.
+watch(currentSortAnnouncementEntries, (current) => {
+  if (current === undefined) sortAnnouncementEntries.value = undefined
+})
+
 // useId-based, so detail row ids (and `aria-controls`) match across SSR and
 // hydration.
 const baseId = useGhostId('ghost-data-table')
@@ -99,6 +159,8 @@ const slotProps = useDataTableSlotBindings(table, {
   baseId,
   ariaLabel: () => props.ariaLabel,
   ariaLabelledby: () => props.ariaLabelledby,
+  isMultiSortEvent: () => props.isMultiSortEvent,
+  sortAnnouncementEntries: () => currentSortAnnouncementEntries.value,
 })
 
 // Rendering children (GhostDataTableTable, GhostDataTablePreset) read the same bindings as the
@@ -113,6 +175,10 @@ provide(ghostDataTableContextKey, {
   rowExpansionEnabled: () => table.rowExpansionEnabled.value,
   disabled: () => table.disabled.value,
   hasGlobalFilterColumns: () => props.columns.some(participatesInGlobalFilter),
+  enableMultiSort: () => table.enableMultiSort.value,
+  // Multi-sort queries carry exactly the honored entries.
+  sortCount: () => table.query.value.sorting.length,
+  sortAnnouncementEntries: () => currentSortAnnouncementEntries.value,
 })
 
 defineExpose<GhostDataTableExposed<TData>>({
@@ -123,6 +189,7 @@ defineExpose<GhostDataTableExposed<TData>>({
   retry: table.retry,
   setSorting: table.setSorting,
   toggleSorting: table.toggleSorting,
+  clearSorting: table.clearSorting,
   setGlobalFilter: table.setGlobalFilter,
   setColumnFilter: table.setColumnFilter,
   setColumnFilters: table.setColumnFilters,

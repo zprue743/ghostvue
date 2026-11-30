@@ -51,6 +51,29 @@ function sameSorting(
   )
 }
 
+/** Keeps the first (highest-priority) entry per column id, then caps the list. */
+function normalizeSorting(
+  sorting: readonly DataTableColumnSort[],
+  limit: number,
+): DataTableColumnSort[] {
+  const seen = new Set<string>()
+  const next: DataTableColumnSort[] = []
+  for (const entry of sorting) {
+    if (next.length >= limit) break
+    if (seen.has(entry.id)) continue
+    seen.add(entry.id)
+    next.push(entry)
+  }
+  return next
+}
+
+/** `maxMultiSortColCount` contract: integers of at least 1; `undefined` is unlimited. */
+function normalizeMaxSortCount(max: number | undefined): number {
+  if (max === undefined) return Number.POSITIVE_INFINITY
+  if (!Number.isFinite(max)) return 1
+  return Math.max(1, Math.floor(max))
+}
+
 function sameColumnFilters(
   left: readonly DataTableColumnFilter[],
   right: readonly DataTableColumnFilter[],
@@ -98,6 +121,15 @@ export function useGhostDataTable<TData>(
   )
   const loading = computed(() => toValue(options.loading) === true)
   const disabled = computed(() => toValue(options.disabled) === true)
+  const enableMultiSort = computed(
+    () => toValue(options.enableMultiSort) === true,
+  )
+  // Single-column tables keep the phase-one cap of one entry.
+  const sortLimit = computed(() =>
+    enableMultiSort.value
+      ? normalizeMaxSortCount(toValue(options.maxMultiSortColCount))
+      : 1,
+  )
 
   const sortingState = useControllableState<DataTableColumnSort[]>({
     prop: () => toValue(options.sorting),
@@ -154,18 +186,22 @@ export function useGhostDataTable<TData>(
     })),
   )
 
+  /*
+   * The entries that drive processing, headers, and toggles. A controlled or
+   * default `sorting` value is not rewritten, so it may hold duplicates or
+   * more entries than allowed; reads still honor only the first entry per
+   * column, up to the cap (one entry without `enableMultiSort`).
+   */
+  const activeSorting = computed(() =>
+    normalizeSorting(sortingState.value, sortLimit.value),
+  )
+
   // Sort runs before filter (spec matrix order). Filter edits are frequent
   // (typing) and must not trigger a re-sort; sorted output is cached until
   // `data`, `columns`, or `sorting` change.
   const sortedRows = computed(() => {
     if (manualSorting.value) return coreRows.value
-    // Phase one is single-column: only the first entry is honored.
-    const sort = sortingState.value[0]
-    return sortRows(
-      coreRows.value,
-      sort,
-      sort ? columnsById.value.get(sort.id) : undefined,
-    )
+    return sortRows(coreRows.value, activeSorting.value, columnsById.value)
   })
 
   const filteredRows = computed(() => {
@@ -223,7 +259,9 @@ export function useGhostDataTable<TData>(
   })
 
   const query = computed((): DataTableQueryState => ({
-    sorting: sortingState.value,
+    // Single-column tables keep sending the stored value unchanged; multi-sort
+    // tables send exactly the entries they honor, in priority order.
+    sorting: enableMultiSort.value ? activeSorting.value : sortingState.value,
     columnFilters: columnFiltersState.value,
     globalFilter: globalFilterState.value,
     pagination: pagination.value,
@@ -247,9 +285,13 @@ export function useGhostDataTable<TData>(
     })
   }
 
+  function getSortIndex(columnId: string): number {
+    return activeSorting.value.findIndex((entry) => entry.id === columnId)
+  }
+
   function getSortDirection(columnId: string): DataTableSortDirection {
-    const sort = sortingState.value[0]
-    if (sort?.id !== columnId) return false
+    const sort = activeSorting.value.find((entry) => entry.id === columnId)
+    if (!sort) return false
     return sort.desc ? 'desc' : 'asc'
   }
 
@@ -259,7 +301,7 @@ export function useGhostDataTable<TData>(
   }
 
   function setSorting(next: DataTableColumnSort[]): void {
-    const normalized = next.slice(0, 1)
+    const normalized = normalizeSorting(next, sortLimit.value)
     if (sameSorting(normalized, sortingState.value)) return
     sortingState.value = normalized
     // Sorting never resets the page; the pageCount watcher clamps if needed.
@@ -268,12 +310,43 @@ export function useGhostDataTable<TData>(
     }
   }
 
-  function toggleSorting(columnId: string): void {
+  /*
+   * Transition rules (spec "Multi-sort transition rules"). The single-column
+   * branch is the phase-one cycle when one column is sorted. With several,
+   * only the primary advances (asc → desc alone, desc → cleared); any other
+   * column starts alone, ascending (approved decision Q2). The multi branch
+   * edits one entry and leaves every other entry's direction and rank alone;
+   * at the cap a new column is ignored (Q3).
+   */
+  function toggleSorting(columnId: string, multi = false): void {
     if (disabled.value || !canSort(columnId)) return
-    const direction = getSortDirection(columnId)
-    if (direction === false) setSorting([{ id: columnId, desc: false }])
-    else if (direction === 'asc') setSorting([{ id: columnId, desc: true }])
-    else setSorting([])
+    const current = activeSorting.value
+    const index = current.findIndex((entry) => entry.id === columnId)
+    const entry = index === -1 ? undefined : current[index]
+
+    if (!multi || !enableMultiSort.value) {
+      if (index !== 0 || !entry) setSorting([{ id: columnId, desc: false }])
+      else if (!entry.desc) setSorting([{ id: columnId, desc: true }])
+      else setSorting([])
+      return
+    }
+
+    if (!entry) {
+      if (current.length >= sortLimit.value) return
+      setSorting([...current, { id: columnId, desc: false }])
+    } else if (!entry.desc) {
+      setSorting(
+        current.map((item, itemIndex) =>
+          itemIndex === index ? { id: columnId, desc: true } : item,
+        ),
+      )
+    } else {
+      setSorting(current.filter((_, itemIndex) => itemIndex !== index))
+    }
+  }
+
+  function clearSorting(): void {
+    setSorting([])
   }
 
   /**
@@ -507,6 +580,7 @@ export function useGhostDataTable<TData>(
     disabled,
     rowSelectionEnabled: selectionEnabled,
     rowExpansionEnabled: expansionEnabled,
+    enableMultiSort,
     headerSelectionState,
     getCoreRowModel: () => coreRows.value,
     getSortedRowModel: () => sortedRows.value,
@@ -516,9 +590,11 @@ export function useGhostDataTable<TData>(
     getPaginationRowModel: getRowModel,
     getSelectedRowModel: () => selectedRows.value,
     getSortDirection,
+    getSortIndex,
     canSort,
     setSorting,
     toggleSorting,
+    clearSorting,
     setColumnFilters,
     setColumnFilter,
     setGlobalFilter,

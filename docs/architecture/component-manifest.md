@@ -50,6 +50,11 @@ member descriptions, `styling`, `accessibility`, and `examples`. Regeneration
 overwrites types and membership from source and keeps that prose. JSDoc on the
 SFC fills a description only when the manifest does not already have one.
 
+Every `description` is public copy. It ships to npm in each package's
+`manifest.json` and renders on the docs catalog cards and reference pages.
+`pnpm manifests` fails when a description contains contributor workflow wording
+such as scaffolding notes (`scripts/lib/manifest-descriptions.js`).
+
 Handwritten manifests (`"source": "handwritten"`) remain valid only when no
 matching SFC exists yet. The themed wrapper lives in `ghost-button.ts`, so its
 manifest stays handwritten until it is a `Ghost*.vue` file.

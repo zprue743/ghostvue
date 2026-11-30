@@ -87,6 +87,27 @@ async function walkChannels(page: Page, root: Locator) {
   await expect(rows.nth(2)).toContainText('v2.13.4-lts')
   await expect(rows.nth(2)).toContainText('Deprecated')
 
+  // A badge is as wide as its label, even where the row stacks it under the
+  // notes and it could stretch across the card.
+  for (const badge of await badges.all()) {
+    const slack = await badge.evaluate((element) => {
+      const label = document.createRange()
+      label.selectNodeContents(element)
+      const style = getComputedStyle(element)
+      const chrome =
+        Number.parseFloat(style.paddingInlineStart) +
+        Number.parseFloat(style.paddingInlineEnd) +
+        Number.parseFloat(style.borderInlineStartWidth) +
+        Number.parseFloat(style.borderInlineEndWidth)
+      return (
+        element.getBoundingClientRect().width -
+        label.getBoundingClientRect().width -
+        chrome
+      )
+    })
+    expect(Math.abs(slack)).toBeLessThanOrEqual(1)
+  }
+
   // With color overridden by forced colors, the words are still there.
   await page.emulateMedia({ forcedColors: 'active' })
   await expect(badges).toHaveText(['Recommended', 'Preview', 'Deprecated'])

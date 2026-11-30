@@ -76,6 +76,33 @@ interface ActionRef {
   comment: string | undefined
 }
 
+/** Lines of `run:` scripts that expand a `${{ }}` expression (script injection). */
+function runScriptsWithExpressions(workflow: string): string[] {
+  const runScripts = workflow
+    .split('\n')
+    .reduce<{ lines: string[]; indent: number | null }>(
+      (state, line) => {
+        const run = /^(\s*)(?:- )?run: ?(.*)$/.exec(line)
+        if (run) {
+          state.lines.push(run[2] ?? '')
+          state.indent = (run[1] ?? '').length
+        } else if (
+          state.indent !== null &&
+          (line.trim() === '' ||
+            line.length - line.trimStart().length > state.indent)
+        ) {
+          state.lines.push(line)
+        } else {
+          state.indent = null
+        }
+        return state
+      },
+      { lines: [], indent: null },
+    ).lines
+  expect(runScripts.length).toBeGreaterThan(0)
+  return runScripts.filter((line) => line.includes('${{'))
+}
+
 const actionRefs: ActionRef[] = workflowFiles.flatMap((file) =>
   readRepoFile(`.github/workflows/${file}`)
     .split('\n')
@@ -470,31 +497,24 @@ describe('Update visual baselines workflow', () => {
     expect(permissionsUnder(jobBlock(workflow, 'regenerate'), '    ')).toEqual({
       contents: 'read',
     })
-    expect(permissionsUnder(jobBlock(workflow, 'publish'), '    ')).toEqual({
-      contents: 'read',
-    })
     expect(permissionsUnder(jobBlock(workflow, 'report'), '    ')).toEqual({
       'pull-requests': 'write',
     })
-    // Only `publish` (no install, no Playwright) may hold the push secret.
-    expect(jobBlock(workflow, 'prepare')).not.toContain('secrets.')
-    expect(jobBlock(workflow, 'regenerate')).not.toContain('secrets.')
-    expect(jobBlock(workflow, 'report')).not.toContain('secrets.')
-    expect(jobBlock(workflow, 'publish')).not.toMatch(/pnpm|playwright/)
+    // This file runs from the PR branch, so it holds no secret and no push
+    // job; publish-baselines.yml pushes.
+    expect(workflow).not.toContain('secrets.')
+    expect(workflow).not.toMatch(/^ {2}publish:$/m)
+    expect(workflow).not.toMatch(/^\s+environment:/m)
     expect(jobBlock(workflow, 'regenerate')).toContain(
       'persist-credentials: false',
     )
   })
 
-  it('gates the push token behind the protected baseline-push environment', () => {
-    // Labelled runs use the workflow file from the PR branch, so the token is
-    // an environment secret that needs a maintainer's approval to release.
-    expect(jobBlock(workflow, 'publish')).toMatch(
-      /^ {4}environment: baseline-push$/m,
-    )
-    for (const job of ['prepare', 'regenerate', 'report']) {
-      expect(jobBlock(workflow, job)).not.toMatch(/^\s+environment:/m)
-    }
+  it('only accepts the label from an account with write access', () => {
+    const prepare = jobBlock(workflow, 'prepare')
+    expect(prepare).toContain('LABELLED_BY: ${{ github.event.sender.login }}')
+    expect(prepare).toContain('getCollaboratorPermissionLevel')
+    expect(prepare).toContain("['admin', 'write'].includes(permission)")
   })
 
   it('keeps the regenerate job out of every shared cache', () => {
@@ -503,6 +523,90 @@ describe('Update visual baselines workflow', () => {
     const regenerate = jobBlock(workflow, 'regenerate')
     expect(regenerate).not.toMatch(/^\s+cache(?:-dependency-path)?:/m)
     expect(regenerate).not.toMatch(/actions\/cache|store-path|STORE_PATH/)
+  })
+
+  it('regenerates in the Playwright image CI uses', () => {
+    const version = (
+      JSON.parse(readRepoFile('package.json')) as {
+        devDependencies: Record<string, string>
+      }
+    ).devDependencies['@playwright/test']
+    expect(jobBlock(workflow, 'regenerate')).toContain(
+      `image: mcr.microsoft.com/playwright:v${String(version)}-noble`,
+    )
+  })
+
+  it('never expands untrusted pull request fields inside run scripts', () => {
+    expect(runScriptsWithExpressions(workflow)).toEqual([])
+  })
+})
+
+describe('Publish visual baselines workflow', () => {
+  const workflow = readRepoFile('.github/workflows/publish-baselines.yml')
+
+  it('runs only from the default branch after a regenerate run', () => {
+    // workflow_run always uses the default branch's copy of this file, so a
+    // PR branch cannot change the job that holds the push token.
+    expect(workflow).toMatch(
+      /^on:\n {2}workflow_run:\n {4}workflows: \[Update visual baselines\]\n {4}types: \[completed\]\n\n/m,
+    )
+    expect(readRepoFile('.github/workflows/update-baselines.yml')).toMatch(
+      /^name: Update visual baselines$/m,
+    )
+    expect(workflow).not.toMatch(
+      /^\s*(?:pull_request|pull_request_target|push|workflow_dispatch):/m,
+    )
+    const check = jobBlock(workflow, 'check')
+    expect(check).toContain("github.event.workflow_run.event == 'pull_request'")
+    expect(check).toContain("github.event.workflow_run.conclusion == 'success'")
+    expect(check).toContain(
+      'github.event.workflow_run.head_repository.full_name == github.repository',
+    )
+  })
+
+  it('re-checks the PR and the labeller before pushing', () => {
+    const check = jobBlock(workflow, 'check')
+    expect(check).toContain('username: run.triggering_actor.login')
+    expect(check).toContain("['admin', 'write'].includes(permission)")
+    expect(check).toContain('pr.head.sha !== run.head_sha')
+    expect(check).toContain("reason = 'fork'")
+    expect(check).toContain("reason = 'default-branch'")
+    expect(check).toContain(
+      "core.setOutput('ok', reason === '' ? 'true' : 'false')",
+    )
+    expect(jobBlock(workflow, 'publish')).toContain(
+      "if: needs.check.outputs.ok == 'true'",
+    )
+  })
+
+  it('grants least privilege and keeps the push token in publish only', () => {
+    expect(workflow).toMatch(/^permissions: \{\}$/m)
+    expect(permissionsUnder(jobBlock(workflow, 'check'), '    ')).toEqual({
+      actions: 'read',
+      'pull-requests': 'read',
+    })
+    expect(permissionsUnder(jobBlock(workflow, 'publish'), '    ')).toEqual({
+      actions: 'read',
+      contents: 'read',
+    })
+    expect(permissionsUnder(jobBlock(workflow, 'report'), '    ')).toEqual({
+      actions: 'read',
+      'pull-requests': 'write',
+    })
+    expect(jobBlock(workflow, 'check')).not.toContain('secrets.')
+    expect(jobBlock(workflow, 'report')).not.toContain('secrets.')
+    expect(jobBlock(workflow, 'publish')).not.toMatch(/pnpm|playwright/)
+  })
+
+  it('keeps the push token in the baseline-push environment', () => {
+    // The environment only allows the default branch to deploy, so a job from
+    // a PR branch cannot read the secret. That replaces a required reviewer.
+    expect(jobBlock(workflow, 'publish')).toMatch(
+      /^ {4}environment: baseline-push$/m,
+    )
+    for (const job of ['check', 'report']) {
+      expect(jobBlock(workflow, job)).not.toMatch(/^\s+environment:/m)
+    }
   })
 
   it('runs only trusted code in publish and limits the push token to git push', () => {
@@ -518,7 +622,7 @@ describe('Update visual baselines workflow', () => {
     expect(base).toContain('path: base')
     expect(base).toContain('persist-credentials: false')
     expect(base).not.toMatch(/token:/)
-    expect(head).toContain('ref: ${{ needs.prepare.outputs.head_sha }}')
+    expect(head).toContain('ref: ${{ needs.check.outputs.head_sha }}')
     expect(head).toContain('path: head')
     expect(head).toContain('persist-credentials: false')
     expect(head).not.toMatch(/token:/)
@@ -564,41 +668,7 @@ describe('Update visual baselines workflow', () => {
     }
   })
 
-  it('regenerates in the Playwright image CI uses', () => {
-    const version = (
-      JSON.parse(readRepoFile('package.json')) as {
-        devDependencies: Record<string, string>
-      }
-    ).devDependencies['@playwright/test']
-    expect(jobBlock(workflow, 'regenerate')).toContain(
-      `image: mcr.microsoft.com/playwright:v${String(version)}-noble`,
-    )
-  })
-
   it('never expands untrusted pull request fields inside run scripts', () => {
-    // Script injection: titles and branch names reach shells only via env.
-    const runScripts = workflow
-      .split('\n')
-      .reduce<{ lines: string[]; indent: number | null }>(
-        (state, line) => {
-          const run = /^(\s*)(?:- )?run: ?(.*)$/.exec(line)
-          if (run) {
-            state.lines.push(run[2] ?? '')
-            state.indent = (run[1] ?? '').length
-          } else if (
-            state.indent !== null &&
-            (line.trim() === '' ||
-              line.length - line.trimStart().length > state.indent)
-          ) {
-            state.lines.push(line)
-          } else {
-            state.indent = null
-          }
-          return state
-        },
-        { lines: [], indent: null },
-      ).lines
-    expect(runScripts.length).toBeGreaterThan(0)
-    expect(runScripts.filter((line) => line.includes('${{'))).toEqual([])
+    expect(runScriptsWithExpressions(workflow)).toEqual([])
   })
 })

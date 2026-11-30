@@ -149,7 +149,15 @@
       border-radius: var(--ghost-radius-md);
       color: var(--ghost-surface-fg);
       font: inherit;
-      padding: var(--ghost-space-inset-sm) var(--ghost-space-inset-md);
+      /*
+       * A bar of triggers is denser than a standalone button: small control
+       * height with the medium label size, like the menu items it opens.
+       */
+      font-size: var(--ghost-control-size-md-font);
+      line-height: var(--ghost-type-line-normal);
+      min-block-size: var(--ghost-control-size-sm-min);
+      padding-block: var(--ghost-control-size-sm-padding-block);
+      padding-inline: var(--ghost-control-size-sm-padding-inline);
 
       &:where(:focus-visible) {
         outline: var(--ghost-focus-ring-width) solid

@@ -48,6 +48,15 @@ Control padding and font size step alongside height:
 | md   | 13px / 4px × 10px            | 14px / 6px × 12px                | 15px / 8px × 16px             |
 | lg   | 14px / 6px × 12px            | 15px / 8px × 16px                | 16px / 10px × 20px            |
 
+Themed controls that sit in a row with other controls read this scale instead
+of carrying their own padding, so a toolbar lines up without overrides.
+`GhostButton`, `GhostInput`, `GhostSelect`, `GhostCombobox`, the
+`GhostDatePicker` inputs and trigger, `GhostTabs` triggers, the
+`GhostFileUpload` trigger, and the `GhostSegmentedControl` and
+`GhostToggleGroup` tracks are one `md` control tall by default. Denser parts
+use the `sm` step: menu and listbox items, `GhostMenubar` triggers,
+`GhostScrollSpy` links, and `GhostCalendar` days and month buttons.
+
 `@media (pointer: coarse)` floors every control minimum to 44px
 (`control.touch`, 2.75rem) so touch targets do not shrink with compact,
 comfortable, or small sizes. Fine pointers keep the mapped height.

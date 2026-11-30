@@ -6,7 +6,7 @@
       readonly DataTableColumnDef<unknown>[]
   "
 >
-import { computed, inject, useSlots, type VNodeChild } from 'vue'
+import { computed, inject, useAttrs, useSlots, type VNodeChild } from 'vue'
 
 import GhostTable from './GhostTable.vue'
 import GhostTableBody from './GhostTableBody.vue'
@@ -14,12 +14,18 @@ import GhostTableCell from './GhostTableCell.vue'
 import GhostTableHead from './GhostTableHead.vue'
 import GhostTableHeaderCell from './GhostTableHeaderCell.vue'
 import GhostTableRow from './GhostTableRow.vue'
+import GhostVisuallyHidden from './GhostVisuallyHidden.vue'
 import {
   DataTableCellContent as CellContent,
+  createDataTableSortActivation,
   renderDataTable,
   renderDataTableCell,
   type DataTableRenderedCell,
 } from './data-table-render'
+import {
+  defaultSortAnnouncementLabel,
+  defaultSortDescriptionLabel,
+} from './data-table-sort-labels'
 import type { DataTableColumnDef } from './ghost-data-table'
 import {
   ghostDataTableContextKey,
@@ -27,26 +33,37 @@ import {
   type GhostDataTableTableProps,
   type GhostDataTableTableSlots,
 } from './ghost-data-table-table'
+import { useGhostId } from './use-ghost-id'
 
 /*
  * Default renderer for example (a): maps the parent GhostDataTable's headers
  * and rows onto native GhostTable parts. It reads the root's slot bindings,
  * so headers, `aria-sort`, sort buttons, and row data attributes follow the
  * same contract as a manual composition. Attributes such as `class`, `style`,
- * or `aria-label` fall through to GhostTable.
+ * or `aria-label` are forwarded to GhostTable.
  *
  * A sortable header renders a native sort button named by its visible text;
  * `aria-sort` stays on the `<th>` (getHeaderCellProps), never the button.
  * The rendering model is shared with GhostDataTablePreset
  * (`data-table-render.ts`).
+ *
+ * With `enableMultiSort` on the root, the rank descriptions and the polite
+ * live region render after the table, never inside it: text in a `<th>`
+ * would join the header name and be re-read for every cell in the column.
+ * The rank badge inside each button is `aria-hidden` for the same reason.
  */
+defineOptions({ inheritAttrs: false })
 
-const props = defineProps<GhostDataTableTableProps<TColumns>>()
+const props = withDefaults(defineProps<GhostDataTableTableProps<TColumns>>(), {
+  sortDescriptionLabel: defaultSortDescriptionLabel,
+  sortAnnouncementLabel: defaultSortAnnouncementLabel,
+})
 
 defineSlots<GhostDataTableTableSlots<TColumns>>()
 
 // Runtime lookup by column id (see renderCell); `defineSlots` carries the types.
 const slots = useSlots()
+const attrs = useAttrs()
 
 const context = inject(ghostDataTableContextKey, null)
 if (!context) {
@@ -54,12 +71,43 @@ if (!context) {
 }
 const table = context
 
+// useId-based, so description ids match across SSR and hydration.
+const baseId = useGhostId('ghost-data-table-table')
+
 const rendered = computed(() => {
   const ids = props.columns?.map((column) => column.id)
+  const sort = table.enableMultiSort()
+    ? {
+        baseId: baseId.value,
+        total: table.sortCount(),
+        describe: props.sortDescriptionLabel,
+      }
+    : undefined
   return table.withBindings((bindings) =>
-    renderDataTable(bindings, ids, () => ({})),
+    renderDataTable(bindings, ids, () => ({}), sort),
   )
 })
+
+const sortDescriptions = computed(() =>
+  rendered.value.headers.flatMap((header) =>
+    header.sortDescription ? [header.sortDescription] : [],
+  ),
+)
+
+const sortAnnouncement = computed(() => {
+  const entries = table.sortAnnouncementEntries()
+  return entries ? props.sortAnnouncementLabel(entries) : ''
+})
+
+const tableProps = computed(() => ({
+  ...rendered.value.tableRootProps,
+  ...attrs,
+  ...(props.scrollLabel === undefined
+    ? {}
+    : { scrollLabel: props.scrollLabel }),
+}))
+
+const sortActivation = createDataTableSortActivation()
 
 function renderCell(cell: DataTableRenderedCell): VNodeChild {
   return renderDataTableCell(slots, cell)
@@ -67,13 +115,7 @@ function renderCell(cell: DataTableRenderedCell): VNodeChild {
 </script>
 
 <template>
-  <GhostTable
-    v-bind="{
-      ...rendered.tableRootProps,
-      ...(scrollLabel === undefined ? {} : { scrollLabel }),
-    }"
-    :contain-horizontal="containHorizontal"
-  >
+  <GhostTable v-bind="tableProps" :contain-horizontal="containHorizontal">
     <GhostTableHead>
       <GhostTableRow>
         <GhostTableHeaderCell
@@ -85,9 +127,17 @@ function renderCell(cell: DataTableRenderedCell): VNodeChild {
             v-if="header.canSort"
             data-part="sort-button"
             v-bind="header.sortButtonProps"
-            @click="header.toggleSort"
+            @click="sortActivation.click(header, $event)"
+            @keydown="sortActivation.keydown(header.id, $event)"
+            @blur="sortActivation.blur(header.id)"
           >
-            {{ header.label }}
+            {{ header.label
+            }}<span
+              v-if="header.sortPriorityBadge"
+              aria-hidden="true"
+              data-part="sort-priority"
+              >{{ header.sortPriorityBadge }}</span
+            >
           </button>
           <template v-else>{{ header.label }}</template>
         </GhostTableHeaderCell>
@@ -105,4 +155,20 @@ function renderCell(cell: DataTableRenderedCell): VNodeChild {
       </GhostTableRow>
     </GhostTableBody>
   </GhostTable>
+  <template v-if="table.enableMultiSort()">
+    <GhostVisuallyHidden data-part="sort-descriptions">
+      <span
+        v-for="description in sortDescriptions"
+        :id="description.id"
+        :key="description.id"
+        >{{ description.text }}</span
+      >
+    </GhostVisuallyHidden>
+    <GhostVisuallyHidden
+      data-part="sort-status"
+      aria-live="polite"
+      aria-atomic="true"
+      >{{ sortAnnouncement }}</GhostVisuallyHidden
+    >
+  </template>
 </template>

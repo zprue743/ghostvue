@@ -40,9 +40,13 @@ obtain design approval, then replace the scaffolding with the approved contract
 and behavior tests. Keep the headless component thin and behavior in its composable.
 Do not ship the starter as a production widget.
 
-After implementation, run `pnpm manifests:write`, fill out manifest prose, run
+The generator prints a short version of these steps when it finishes. After
+implementation, run `pnpm manifests:write`, fill out manifest prose, run
 `pnpm docs:api:write` to refresh the page's generated API tables, and run
-[focused checks](./testing-rules.md#local-checks-and-ci) for the component.
+[focused checks](./testing-rules.md#local-checks-and-ci) for the component with
+`pnpm verify:component Switch` (see [component verification](./verify-component.md)).
+CI runs full repository verification and browser checks on the pushed branch, so
+full local `pnpm verify` is only needed to diagnose a failure across stages.
 New registered examples need visual baselines via `pnpm test:visual:docker`
 before browser CI can pass (without
 Docker, add the `update-baselines` label to the PR; see

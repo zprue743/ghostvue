@@ -155,8 +155,12 @@
   gap: var(--ghost-space-gap-xs);
 }
 
+/*
+ * Each label takes the width of its GhostDatePickerInput, which sizes itself
+ * to fit a full "YYYY-MM-DD". A fixed label width narrower than the input let
+ * the two fields overlap.
+ */
 .billing-date-filter label {
-  inline-size: 7rem;
   max-inline-size: 100%;
 }
 
@@ -174,6 +178,41 @@
 .billing-cell-amount {
   display: block;
   text-align: end;
+}
+
+/*
+ * Amount is the column before Actions. The preset puts no per-column hook on
+ * its header cells, so the heading is matched by position and ends on the same
+ * edge as the amounts below it.
+ */
+.billing-workspace
+  .ghost-data-table-preset
+  .ghost-table-head
+  .ghost-table-header-cell:nth-last-child(2) {
+  text-align: end;
+}
+
+.billing-workspace
+  .ghost-data-table-preset
+  .ghost-table-head
+  .ghost-table-header-cell:nth-last-child(2)
+  > button[data-part='sort-button'] {
+  justify-content: flex-end;
+}
+
+/*
+ * A ghost button has no visible edge at rest. Pulling it out by its own
+ * padding and border puts its label on the column's text edge, under the
+ * heading.
+ */
+.billing-workspace .ghost-table-cell .ghost-button[data-variant='ghost'] {
+  margin-inline-start: calc(
+    -1 *
+      (
+        var(--ghost-control-size-sm-padding-inline) +
+          var(--ghost-border-hairline-width)
+      )
+  );
 }
 
 .billing-status {

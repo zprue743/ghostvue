@@ -4,7 +4,7 @@
   "name": "GhostTabs",
   "package": "@ghostvue/themes",
   "status": "experimental",
-  "description": "Scaffold only: neutral content container. Approve the component specification before implementing widget behavior.",
+  "description": "Themed wrappers around headless GhostTabs, GhostTabsList, GhostTabsTrigger, and GhostTabsContent. Importing from @ghostvue/themes loads the default tab strip and panel stylesheet.",
   "props": [],
   "models": [],
   "events": [],

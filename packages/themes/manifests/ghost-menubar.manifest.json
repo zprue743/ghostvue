@@ -4,7 +4,7 @@
   "name": "GhostMenubar",
   "package": "@ghostvue/themes",
   "status": "experimental",
-  "description": "Scaffold only: neutral content container. Approve the component specification before implementing widget behavior.",
+  "description": "Themed wrappers around headless GhostMenubar parts. Importing from @ghostvue/themes loads the default menubar, elevation-3 menu surface, and item stylesheet.",
   "props": [],
   "models": [],
   "events": [],

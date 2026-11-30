@@ -29,6 +29,7 @@
     --_ghost-inline-alert-color: var(--ghost-surface-fg);
     --_ghost-inline-alert-title-color: var(--ghost-surface-fg);
     --_ghost-inline-alert-message-color: var(--ghost-text-muted);
+    --_ghost-inline-alert-button-color: initial;
 
     background-color: var(--_ghost-inline-alert-background);
     background-image: var(--_ghost-inline-alert-fill);
@@ -129,6 +130,22 @@
     .ghost-inline-alert[data-themed][data-tone='danger'][data-variant='solid']
   ) {
     --_ghost-inline-alert-fill: var(--ghost-gradient-action-danger);
+  }
+
+  @media (forced-colors: none) {
+    :where(
+        .ghost-theme .ghost-inline-alert[data-tone='danger'],
+        .ghost-themed-scope .ghost-inline-alert[data-tone='danger'],
+        .ghost-inline-alert[data-themed][data-tone='danger']
+      )
+      > :where([data-part='actions']) {
+      /* Transparent actions sit on the alert surface, so use the alert's
+       * readable foreground. The solid variant already resolves this to the
+       * danger fill's matching text color. */
+      --_ghost-inline-alert-button-color: var(
+        --_ghost-inline-alert-title-color
+      );
+    }
   }
 
   :where(
