@@ -42,46 +42,46 @@ sections:
   compatibility:
     applicable: true
 unresolvedQuestions:
-  - question: 'Partial draft. The rest of the GhostDataGrid spec (#520: public API, editRequest, consumer data, rendering, environment, performance, composition, documentation plan, customization scenarios) is not yet written; the whole spec, including the #319 keyboard contract, needs Zac sign-off before #522 implementation.'
+  - question: 'Partial draft. The rest of the GhostDataGrid spec (#520: public API, editRequest, consumer data, rendering, environment, performance, composition, documentation plan, customization scenarios) is not yet written. The whole spec, including the #319 keyboard contract, requires maintainer approval before #522 implementation.'
     blocking: false
-    reviewer: Zac
+    reviewer: zprue743
   - question: 'G1 (#319 keyboard contract), Modifier on macOS: Do `Ctrl+Home` / `Ctrl+End` also accept `Cmd+Home` / `Cmd+End` (or `Cmd+ArrowUp` / `Cmd+ArrowDown`) on macOS, or only the `Ctrl` chords?'
     blocking: false
-    reviewer: Zac
+    reviewer: zprue743
   - question: 'G2 (#319 keyboard contract), Visible page measurement: For `Page Up` / `Page Down`, is a partially visible row counted as visible, and which viewport counts when the grid has no scroll container of its own (the document viewport)?'
     blocking: false
-    reviewer: Zac
+    reviewer: zprue743
   - question: 'G3 (#319 keyboard contract), Unlisted keys in navigation mode: Should `Space`, printable characters (type-to-edit), `Delete` / `Backspace`, and `Shift`+arrows be ignored in `0.3.0`, or does any of them have a behavior?'
     blocking: false
-    reviewer: Zac
+    reviewer: zprue743
   - question: "G4 (#319 keyboard contract), Interactive content in cells: If a cell contains a link or button rather than an editor, how is it reached (APG suggests `Enter` / `F2` to move into the cell's widgets), or are such cells out of scope for `0.3.0`?"
     blocking: false
-    reviewer: Zac
+    reviewer: zprue743
   - question: 'G5 (#319 keyboard contract), Header cells with controls: If a column header contains a sort button, does the button stay in the page `Tab` order as a separate stop, or does a later design bring headers into grid navigation?'
     blocking: false
-    reviewer: Zac
+    reviewer: zprue743
   - question: 'G6 (#319 keyboard contract), Row headers: Is a first column marked as `rowheader` (for example Task) a navigable data cell, as the read-only rule implies, or excluded?'
     blocking: false
-    reviewer: Zac
+    reviewer: zprue743
   - question: 'G7 (#319 keyboard contract), Combined removal: When the active row and active column disappear in the same update, is the row rule applied first, then the column rule?'
     blocking: false
-    reviewer: Zac
+    reviewer: zprue743
   - question: 'G8 (#319 keyboard contract), Leaving the empty state: When rows arrive while the empty grid holds focus, does focus move to the first data cell, or stay on the grid until the next interaction?'
     blocking: false
-    reviewer: Zac
+    reviewer: zprue743
   - question: 'G9 (#319 keyboard contract), `Escape` during composition: Confirm that an `Escape` pressed while an IME composition is active belongs to the IME and does not discard the draft.'
     blocking: false
-    reviewer: Zac
+    reviewer: zprue743
   - question: "G10 (#319 keyboard contract), Pointer activation: Does clicking or tapping a cell make it the active cell (and the remembered `Tab` target), or is that #520's touch contract?"
     blocking: false
-    reviewer: Zac
+    reviewer: zprue743
 ---
 
 # GhostDataGrid specification
 
 > [!IMPORTANT]
 > **Status:** Proposed, partial draft. This is a draft specification only. It
-> is **held for Zac's approval before any implementation**, and it is not
+> is **held for maintainer approval before any implementation**, and it is not
 > covered by the approved [GhostDataTable specification](/specs/data-table).
 > It currently contains only the flat grid keyboard navigation contract,
 > recorded as "Flat DataGrid keyboard decisions for 0.3.0" for the fully
@@ -384,11 +384,11 @@ That design must answer at least:
 5. Confirmation that grid mode replaces the virtualization spec's `Tab`
    traversal and focus catcher, as that spec already anticipates.
 
-## Open questions for Zac (`0.3.0` sign-off) {#grid-keyboard-open-questions}
+## Open questions for the maintainer (`0.3.0` sign-off) {#grid-keyboard-open-questions}
 
 These are not covered by the recorded keyboard decisions. Implementation must
-not begin until Zac approves this specification and resolves them, or
-confirms they belong to the separate editing contract.
+not begin until the maintainer approves this specification and resolves them,
+or confirms they belong to the separate editing contract.
 
 1. **G1: Modifier on macOS.** Do `Ctrl+Home` / `Ctrl+End` also accept
    `Cmd+Home` / `Cmd+End` (or `Cmd+ArrowUp` / `Cmd+ArrowDown`) on macOS, or only
@@ -420,7 +420,7 @@ confirms they belong to the separate editing contract.
     contract own this behavior?
 
 **Resolved: spec placement.** On
-[PR #625](https://github.com/zprue743/ghostvue/pull/625), Zac chose to keep
+[PR #625](https://github.com/zprue743/ghostvue/pull/625), zprue743 chose to keep
 this contract in this proposed GhostDataGrid specification, separate from the
 approved DataTable specification. That is a placement decision only; it does
 not approve G1–G10 or the rest of the specification.
