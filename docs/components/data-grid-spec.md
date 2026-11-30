@@ -440,6 +440,14 @@ function enqueue(
   const previous = byColumn.get(columnId) ?? Promise.resolve()
   const next = previous.catch(() => undefined).then(run)
   byColumn.set(columnId, next)
+  // Drop settled entries so rows that come and go don't accumulate.
+  const forget = () => {
+    const columns = queues.get(rowId)
+    if (columns?.get(columnId) !== next) return
+    columns.delete(columnId)
+    if (columns.size === 0) queues.delete(rowId)
+  }
+  next.then(forget, forget)
   return next
 }
 
