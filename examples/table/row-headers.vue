@@ -110,6 +110,15 @@ const healthTone: Record<Health, 'accent' | 'neutral' | 'danger'> = {
   padding: var(--ghost-space-inset-xs);
 }
 
+/*
+ * The recipe centres cells on the row. These rows wrap, so the service name
+ * and uptime align with the first line of the status cell instead.
+ */
+.service-health
+  :deep(.ghost-table-body :is(.ghost-table-cell, .ghost-table-header-cell)) {
+  vertical-align: baseline;
+}
+
 /* Numbers align on the end edge and use tabular figures so digits line up. */
 .service-health__number {
   font-variant-numeric: var(--ghost-type-numeric-tabular);

@@ -67,6 +67,104 @@ test.describe('Billing & Invoices showcase', () => {
     await expect(table.getByRole('row')).toHaveCount(5)
   })
 
+  test('lines up row content, column headings and the Amount column', async ({
+    page,
+    docsUrl,
+  }) => {
+    await page.setViewportSize({ width: 1280, height: 1000 })
+    const table = await openBilling(page, docsUrl)
+    const layout = await table.evaluate((node) => {
+      /** Line box of the first visible text in a cell. */
+      function firstLine(cell: Element) {
+        const walker = document.createTreeWalker(cell, NodeFilter.SHOW_TEXT)
+        for (
+          let text = walker.nextNode();
+          text !== null;
+          text = walker.nextNode()
+        ) {
+          if (!text.textContent?.trim()) continue
+          const range = document.createRange()
+          range.selectNodeContents(text)
+          const [rect] = range.getClientRects()
+          if (rect) return rect
+        }
+        return undefined
+      }
+      function row(selector: string) {
+        const cells = [...node.querySelectorAll(selector)]
+        return cells.map((cell) => {
+          const box = cell.getBoundingClientRect()
+          const line = firstLine(cell)
+          return {
+            width: box.width,
+            left: line ? line.left : Number.NaN,
+            right: line ? line.right : Number.NaN,
+            bottom: line ? line.bottom : Number.NaN,
+          }
+        })
+      }
+      const selection = node.querySelector('thead th')
+      const checkbox = selection?.querySelector('input')
+      if (!selection || !checkbox)
+        throw new Error('Expected a selection column')
+      const style = getComputedStyle(selection)
+      return {
+        head: row('thead tr > th'),
+        body: row('tbody tr:first-child > td'),
+        selectionWidth: selection.getBoundingClientRect().width,
+        selectionContent:
+          checkbox.getBoundingClientRect().width +
+          Number.parseFloat(style.paddingInlineStart) +
+          Number.parseFloat(style.paddingInlineEnd) +
+          Number.parseFloat(style.borderInlineStartWidth) +
+          Number.parseFloat(style.borderInlineEndWidth),
+      }
+    })
+
+    // Column order: selection, Invoice, Customer, Issued, Status, Amount, Actions.
+    const spread = (values: number[]) =>
+      Math.max(...values) - Math.min(...values)
+    const cell = (cells: typeof layout.head, column: number) => {
+      const found = cells[column]
+      if (!found) throw new Error(`Expected a cell in column ${String(column)}`)
+      return found
+    }
+    const headLines = layout.head.slice(1).map((entry) => entry.bottom)
+    const bodyLines = layout.body.slice(1).map((entry) => entry.bottom)
+    // Sortable headings and the plain Actions heading sit on one line.
+    expect(spread(headLines)).toBeLessThanOrEqual(1)
+    // Plain text, the ghost button, the badge and the menu trigger share a line.
+    expect(spread(bodyLines)).toBeLessThanOrEqual(1.5)
+
+    // Each start-aligned heading starts on the same edge as its cell text.
+    for (const column of [1, 2, 3, 6]) {
+      expect(
+        Math.abs(
+          cell(layout.head, column).left - cell(layout.body, column).left,
+        ),
+      ).toBeLessThanOrEqual(1)
+    }
+    // The Amount heading sits over the end-aligned amounts.
+    const amountHeading = table.getByRole('columnheader', { name: 'Amount' })
+    await expect(amountHeading).toHaveCSS('text-align', 'end')
+    expect(cell(layout.head, 5).right).toBeLessThanOrEqual(
+      cell(layout.body, 5).right,
+    )
+    expect(cell(layout.head, 5).left).toBeGreaterThan(
+      cell(layout.body, 5).left - 1,
+    )
+
+    // The sort mark follows its label instead of the far edge of the column.
+    await expect(table.getByRole('button', { name: 'Customer' })).not.toHaveCSS(
+      'justify-content',
+      'space-between',
+    )
+    // The selection column is as wide as its checkbox and the cell padding.
+    expect(layout.selectionWidth).toBeLessThanOrEqual(
+      layout.selectionContent + 1,
+    )
+  })
+
   test('keeps selections across pages and exports the filtered invoice list', async ({
     page,
     docsUrl,
