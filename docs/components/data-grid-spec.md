@@ -565,7 +565,10 @@ the editing cell key before focus or recovery is applied:
   without emitting and focus returns to the same cell, which then announces
   its new value. Comparing the draft text rather than the raw value means a new
   row object with the same value does not invalidate the draft. Changes to
-  other cells never affect the draft.
+  other cells affect the draft only through `toDraftText`: with a callback
+  that reads only `value` they never do, but a callback that also reads other
+  `row` fields makes those fields part of the baseline, so changing them
+  discards the draft.
 - **Becoming read-only**: if `editable` becomes `false` for the edited cell,
   the draft is discarded the same way.
 
@@ -608,7 +611,9 @@ no longer exists is ignored.
   a cell. An application that mints new IDs on save loses focus recovery to
   the [recovery rules](#grid-keyboard-identity-and-recovery).
 - **Draft text.** `toDraftText` must be pure and deterministic, because it is
-  also the baseline for change detection and invalidation.
+  also the baseline for change detection and invalidation. Prefer a callback
+  that formats only `value`; any other `row` field it reads becomes part of
+  the invalidation baseline.
 - **Selection** and other per-row application state (for example, which task's
   details are open) live in the application. The grid neither reads nor
   changes them.
@@ -1074,7 +1079,9 @@ asserts real DOM focus (`toBeFocused()`) and accessible state, never only
     rows keep the editor focused with its draft and selection; removing the
     edited row or column discards without emitting and focuses the recovered
     cell; an external value change to the edited cell discards and focuses the
-    cell; an external change to another cell keeps the draft.
+    cell; with a value-only `toDraftText`, an external change to another cell
+    keeps the draft, and with a `toDraftText` that reads that other field, the
+    change discards it.
   - Removing the focused row and removing the focused column recover focus per
     [Identity and recovery](#grid-keyboard-identity-and-recovery); removing the
     last row leaves a named, focusable empty grid that `Tab` exits.
