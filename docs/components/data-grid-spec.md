@@ -320,7 +320,10 @@ forbid. Applications that need to move focus call `focusCell`.
   application parses `draftText`, validates, saves, and then either updates
   `data` (acceptance) or sets a `cellErrors` entry (rejection). `previousValue`
   lets the application detect that the stored value changed underneath the
-  edit.
+  edit when cell values are primitives or are replaced rather than mutated in
+  place. Because it is passed by reference, an object value mutated in place
+  arrives already changed; an application that mutates objects should carry
+  its own version field and snapshot it when the editor opens.
 - The grid never changes the displayed value itself. Until the application
   changes `data`, the cell keeps showing the old value.
 
@@ -441,22 +444,22 @@ function enqueue(
 }
 
 function onEditRequest(request: DataGridEditRequest) {
-  const task = tasks.value.find((t) => t.id === request.rowId)
-  if (!task || request.columnId !== 'estimate') return
-  setError(request, null)
-
-  const estimate = Number(request.draftText.trim())
-  if (!Number.isInteger(estimate) || estimate < 1) {
-    setError(
-      request,
-      `${task.name} estimate not saved: enter a whole number of days.`,
-    )
-    return
-  }
+  if (request.columnId !== 'estimate') return
+  // Validation joins the same queue, so a newer proposal's error is never
+  // overwritten by an older save that settles after it.
   return enqueue(request.rowId, request.columnId, async () => {
-    const current = tasks.value.find((t) => t.id === task.id)
-    if (!current) return
-    const result = await saveEstimate(task.id, estimate, current.estimate)
+    const task = tasks.value.find((t) => t.id === request.rowId)
+    if (!task) return
+    setError(request, null)
+    const estimate = Number(request.draftText.trim())
+    if (!Number.isInteger(estimate) || estimate < 1) {
+      setError(
+        request,
+        `${task.name} estimate not saved: enter a whole number of days.`,
+      )
+      return
+    }
+    const result = await saveEstimate(task.id, estimate, task.estimate)
     if (!result.ok) {
       // Rejection: data is untouched, so the cell keeps its last saved value.
       setError(request, `${task.name} estimate not saved: ${result.reason}`)
@@ -613,7 +616,9 @@ no longer exists is ignored.
   receives a context with the same `row`, `rowId`, `rowIndex`, `column`, and
   `getValue` fields; `meta` is opaque.
 - **Read by reference.** `data` and `columns` are never cloned, deep-watched,
-  or mutated. `previousValue` is the accessor result, passed by reference.
+  or mutated. `previousValue` is the accessor result, passed by reference, so
+  it is a reliable baseline only for primitive or replaced (immutable)
+  values.
 - **Display order is array order.** The grid renders rows in `data` order and
   columns in `columns` order. Ordering, including reordering after an accepted
   edit, is the application's.
@@ -1086,7 +1091,9 @@ asserts real DOM focus (`toBeFocused()`) and accessible state, never only
     for the same cell is not sent until the first save settles. If the first
     succeeds and the second is rejected, the cell shows the first value and
     the second's error, matching the server; if both succeed, the cell shows
-    the second value.
+    the second value. A valid proposal still saving followed by an invalid one
+    for the same cell ends with the invalid proposal's error visible, because
+    validation waits in the same queue.
   - **Draft invalidation while editing:** inserting a row above and reordering
     rows keep the editor focused with its draft and selection; removing the
     edited row or column discards without emitting and focuses the recovered
