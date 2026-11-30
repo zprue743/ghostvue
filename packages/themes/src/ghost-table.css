@@ -34,6 +34,14 @@
     text-align: start;
   }
 
+  /*
+   * Header and body cells centre their content on the row's centre line.
+   * Plain text then lines up with the label of a button, badge, or sort
+   * control in a neighbouring cell, whatever padding that control adds, and
+   * content with no text baseline (an avatar, an icon button, a skeleton)
+   * lines up too. Row height stays the height of the tallest cell. A table of
+   * wrapping prose can set `vertical-align` on its own cells instead.
+   */
   :where(
     .ghost-theme .ghost-table-header-cell,
     .ghost-themed-scope .ghost-table-header-cell
@@ -45,7 +53,7 @@
     font-weight: var(--ghost-type-weight-medium);
     padding: var(--ghost-space-inset-sm) var(--ghost-space-inset-md);
     text-align: start;
-    vertical-align: bottom;
+    vertical-align: middle;
   }
 
   :where(
@@ -56,14 +64,14 @@
       var(--ghost-border-muted);
     padding: var(--ghost-space-inset-sm) var(--ghost-space-inset-md);
     text-align: start;
-    vertical-align: top;
+    vertical-align: middle;
   }
 
   /*
    * Row headers (`scope="row"`) in the body and foot name their row; they
-   * are not part of the column header band. Keep the row's surface and top
-   * alignment so a row header reads as the first cell of its row, and keep
-   * the semibold weight that marks it as a header.
+   * are not part of the column header band. Keep the row's surface so a row
+   * header reads as the first cell of its row, and keep the semibold weight
+   * that marks it as a header.
    */
   :where(
     .ghost-theme
@@ -79,7 +87,6 @@
     color: inherit;
     font-size: inherit;
     font-weight: var(--ghost-type-weight-semibold);
-    vertical-align: top;
   }
 
   /*

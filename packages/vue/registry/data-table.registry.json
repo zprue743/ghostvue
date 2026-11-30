@@ -65,6 +65,12 @@
       "layer": "themed"
     },
     {
+      "id": "data-table/toolbar-date-range",
+      "title": "Filter by issue date",
+      "description": "A themed preset with start and end date pickers in the toolbarEnd slot: the issue-date column's filterFn matches inclusive, optionally open-ended bounds, Apply commits the draft through setColumnFilter, and clearing both dates commits undefined to restore every row.",
+      "layer": "themed"
+    },
+    {
       "id": "data-table/multi-sort-invoices",
       "title": "Sort by several columns",
       "description": "A themed preset with opt-in multi-column sorting: every activation adds or cycles a column without a modifier key, rank badges and descriptions show each column's priority, and a visible Clear sorting button calls clearSorting().",

@@ -8,6 +8,7 @@ import {
   docsSidebars,
   docsTitle,
 } from './docs-nav'
+import { codeTokenContrastTransformer } from './code-token-contrast'
 import { buildSpecRewrites } from './spec-rewrites'
 import {
   bindExampleSourceHtml,
@@ -68,6 +69,8 @@ export default {
     return applyDocsThemeHost(code)
   },
   markdown: {
+    // Keep every Shiki token at AA on the tinted docs code surface.
+    codeTransformers: [codeTokenContrastTransformer],
     config(md) {
       // Rewrite live `<GhostExample>` tags into a preview plus a `<<<` snippet
       // so Shiki (and the VP copy control) match ordinary docs fences.

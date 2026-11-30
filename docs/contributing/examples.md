@@ -228,6 +228,10 @@ outline below shows the target order. Ids marked "to add" do not exist yet.
   actions and a paginated footer. Prose covers size, variant and
   sticky-header.
 
+## Filter by issue date                data-table/toolbar-date-range themed
+  Ordinary workflow: date pickers in #toolbarEnd, a column filterFn, and
+  Apply through the root's setColumnFilter.
+
 ## Paginate long lists                 data-table/themed-invoices   themed
   Combine: the first preview already pages through #footer, so this
   section explains it in prose instead of a second preview.
