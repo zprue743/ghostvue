@@ -16,6 +16,7 @@
     --_ghost-button-background: var(--_ghost-button-tone-color);
     --_ghost-button-border-color: var(--_ghost-button-tone-border);
     --_ghost-button-color: var(--_ghost-button-tone-contrast);
+    --_ghost-button-focus-ring-color: initial;
     --_ghost-button-shadow:
       var(--ghost-action-shadow), var(--ghost-action-highlight);
     --_ghost-button-layer: 0;
@@ -158,9 +159,16 @@
       )[data-variant='outline']
   ) {
     --_ghost-button-background: transparent;
-    --_ghost-button-border-color: var(--_ghost-button-tone-border);
-    --_ghost-button-color: var(--_ghost-button-tone-color);
+    --_ghost-button-border-color: var(
+      --_ghost-inline-alert-button-color,
+      var(--_ghost-button-tone-border)
+    );
+    --_ghost-button-color: var(
+      --_ghost-inline-alert-button-color,
+      var(--_ghost-button-tone-color)
+    );
     --_ghost-button-fill: none;
+    --_ghost-button-focus-ring-color: var(--_ghost-inline-alert-button-color);
     --_ghost-button-shadow: none;
   }
 
@@ -178,8 +186,12 @@
   ) {
     --_ghost-button-background: transparent;
     --_ghost-button-border-color: transparent;
-    --_ghost-button-color: var(--_ghost-button-tone-color);
+    --_ghost-button-color: var(
+      --_ghost-inline-alert-button-color,
+      var(--_ghost-button-tone-color)
+    );
     --_ghost-button-fill: none;
+    --_ghost-button-focus-ring-color: var(--_ghost-inline-alert-button-color);
     --_ghost-button-shadow: none;
   }
 
@@ -309,7 +321,8 @@
     box-shadow:
       var(--_ghost-button-shadow),
       0 0 0 var(--ghost-focus-ring-offset) var(--ghost-focus-ring-contrast);
-    outline: var(--ghost-focus-ring-width) solid var(--ghost-focus-ring-color);
+    outline: var(--ghost-focus-ring-width) solid
+      var(--_ghost-button-focus-ring-color, var(--ghost-focus-ring-color));
     outline-offset: var(--ghost-focus-ring-offset);
   }
 
