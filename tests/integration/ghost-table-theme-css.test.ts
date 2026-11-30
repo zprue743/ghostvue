@@ -77,6 +77,18 @@ describe('GhostTable theme CSS tokens', () => {
       )
     expect(rule?.[1]).toContain('font-size: inherit')
     expect(rule?.[1]).toContain('color: inherit')
-    expect(rule?.[1]).toContain('vertical-align: top')
+    // Row headers follow the row's alignment; no override pins them to the top.
+    expect(rule?.[1]).not.toContain('vertical-align')
+  })
+
+  it('centres header and body cells on the row', async () => {
+    const css = stripComments(await readFile(cssPath, 'utf8'))
+    const header = /\.ghost-table-header-cell\s*\)\s*\{([^}]*)\}/.exec(css)?.[1]
+    const cell = /\.ghost-table-cell\s*\)\s*\{([^}]*)\}/.exec(css)?.[1]
+    // `top` and `bottom` leave plain text off the label of a padded control
+    // (button, badge, sort button) in a neighbouring cell.
+    expect(header).toContain('vertical-align: middle')
+    expect(cell).toContain('vertical-align: middle')
+    expect(css).not.toMatch(/vertical-align:\s*(?:top|bottom)/)
   })
 })
