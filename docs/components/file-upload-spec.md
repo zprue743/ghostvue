@@ -709,7 +709,8 @@ non-file drags and never overrides an event another handler already canceled.
 - There is no drag on touch; the trigger (and a tap on the dropzone) opens the
   native chooser. `accept` reaches the picker as a hint, so mobile choosers can
   narrow the list.
-- Themed targets are at least 44px (GHO-212). `capture` is a non-goal.
+- Themed targets are at least 44px on coarse pointers (GHO-212); fine pointers
+  keep the mapped control height. `capture` is a non-goal.
 - The software keyboard is not involved.
 
 ### Form participation

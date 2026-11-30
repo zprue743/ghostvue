@@ -1616,7 +1616,7 @@ builds on this spec's hooks rather than adding its own:
 
 Anything about roving `tabindex`, cell focus, or `role` changes belongs in
 #319. The flat, fully mounted grid keyboard contract is drafted in the
-[proposed GhostDataGrid specification](/specs/data-grid#accessibility-contract),
+[approved GhostDataGrid specification](/specs/data-grid#accessibility-contract),
 which lists the questions a virtualized grid must answer under
 [Deferred: virtualized rows](/specs/data-grid#grid-keyboard-deferred-virtualized-rows).
 

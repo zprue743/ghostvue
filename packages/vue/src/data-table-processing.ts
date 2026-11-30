@@ -87,21 +87,37 @@ export function compareValues(a: unknown, b: unknown): number {
 }
 
 /**
+ * Missing-value tier for one column comparison, or `undefined` when neither
+ * value is missing (or `sortUndefined: false` defers to the comparator).
+ * `'first'` / `'last'` are absolute positions that do not flip with `desc`.
+ */
+function compareMissing(
+  leftMissing: boolean,
+  rightMissing: boolean,
+  sortUndefined: 'first' | 'last' | false,
+  hasSortFn: boolean,
+  direction: number,
+): number | undefined {
+  if (!leftMissing && !rightMissing) return undefined
+  if (leftMissing && rightMissing) return 0
+  if (sortUndefined === 'first') return leftMissing ? -1 : 1
+  if (sortUndefined === 'last') return leftMissing ? 1 : -1
+  if (!hasSortFn) return (leftMissing ? -1 : 1) * direction
+  return undefined
+}
+
+/**
  * Stable single-column sort. Returns `rows` itself when there is nothing to
  * sort so downstream computeds keep their reference. `null` and `undefined`
  * are both treated as missing for `sortUndefined` (the filtering contract
  * treats them alike too). `'first'` / `'last'` are absolute positions that do
  * not flip with `desc`; `false` compares missing values as the smallest value.
  */
-export function sortRows<TData>(
+function sortRowsByColumn<TData>(
   rows: readonly DataTableRow<TData>[],
-  sort: DataTableColumnSort | undefined,
-  column: DataTableColumnDef<TData> | undefined,
+  sort: DataTableColumnSort,
+  column: DataTableColumnDef<TData>,
 ): readonly DataTableRow<TData>[] {
-  if (!sort || !column || !isColumnSortable(column) || rows.length < 2) {
-    return rows
-  }
-
   const direction = sort.desc ? -1 : 1
   const sortUndefined = column.sortUndefined ?? 'last'
   const withAccessor = hasAccessor(column)
@@ -117,19 +133,106 @@ export function sortRows<TData>(
 
   decorated.sort((left, right) => {
     if (withAccessor) {
-      const leftMissing = isMissing(left.value)
-      const rightMissing = isMissing(right.value)
-      if (leftMissing || rightMissing) {
-        if (leftMissing && rightMissing) return 0
-        if (sortUndefined === 'first') return leftMissing ? -1 : 1
-        if (sortUndefined === 'last') return leftMissing ? 1 : -1
-        if (!sortFn) return (leftMissing ? -1 : 1) * direction
-      }
+      const missing = compareMissing(
+        isMissing(left.value),
+        isMissing(right.value),
+        sortUndefined,
+        sortFn !== undefined,
+        direction,
+      )
+      if (missing !== undefined) return missing
     }
     const result = sortFn
       ? sortFn(left.entry.row, right.entry.row, column.id)
       : compareValues(left.value, right.value)
     return result * direction
+  })
+
+  return decorated.map(({ entry }) => entry)
+}
+
+interface ActiveSortColumn<TData> {
+  sort: DataTableColumnSort
+  column: DataTableColumnDef<TData>
+  direction: number
+  sortUndefined: 'first' | 'last' | false
+  withAccessor: boolean
+}
+
+/**
+ * Stable sort by every entry in `sorting`, in priority order. Entries whose
+ * column is unknown or cannot sort are skipped. One active column takes the
+ * single-column path unchanged. Several columns decorate each row once with
+ * one value per active column (`O(n * k)` accessor calls), then compare
+ * column by column until one differs; full ties keep `rows` order. Returns
+ * `rows` itself when nothing sorts.
+ */
+export function sortRows<TData>(
+  rows: readonly DataTableRow<TData>[],
+  sorting: readonly DataTableColumnSort[],
+  columnsById: ReadonlyMap<string, DataTableColumnDef<TData>>,
+): readonly DataTableRow<TData>[] {
+  if (rows.length < 2 || sorting.length === 0) return rows
+
+  const [first] = sorting
+  if (sorting.length === 1 && first) {
+    const column = columnsById.get(first.id)
+    if (!column || !isColumnSortable(column)) return rows
+    return sortRowsByColumn(rows, first, column)
+  }
+
+  const active: ActiveSortColumn<TData>[] = []
+  for (const sort of sorting) {
+    const column = columnsById.get(sort.id)
+    if (!column || !isColumnSortable(column)) continue
+    active.push({
+      sort,
+      column,
+      direction: sort.desc ? -1 : 1,
+      sortUndefined: column.sortUndefined ?? 'last',
+      withAccessor: hasAccessor(column),
+    })
+  }
+  const [only] = active
+  if (!only) return rows
+  if (active.length === 1) return sortRowsByColumn(rows, only.sort, only.column)
+
+  const decorated = rows.map((entry) => ({
+    entry,
+    values: active.map(({ column, withAccessor }) =>
+      withAccessor
+        ? getCellValue(column, entry.row, entry.rowIndex)
+        : undefined,
+    ),
+  }))
+
+  decorated.sort((left, right) => {
+    // Indexed loop: the comparator runs O(n log n) times, so no iterators.
+    for (let index = 0; index < active.length; index += 1) {
+      const item = active[index]
+      if (!item) continue
+      const { column, direction, sortUndefined, withAccessor } = item
+      const leftValue = left.values[index]
+      const rightValue = right.values[index]
+      if (withAccessor) {
+        const missing = compareMissing(
+          isMissing(leftValue),
+          isMissing(rightValue),
+          sortUndefined,
+          column.sortFn !== undefined,
+          direction,
+        )
+        if (missing !== undefined) {
+          if (missing !== 0) return missing
+          continue
+        }
+      }
+      const result = column.sortFn
+        ? column.sortFn(left.entry.row, right.entry.row, column.id)
+        : compareValues(leftValue, rightValue)
+      if (result !== 0) return result * direction
+    }
+    return 0
   })
 
   return decorated.map(({ entry }) => entry)

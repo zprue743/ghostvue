@@ -17,7 +17,7 @@
     "export {\n  useGhostDataTable,\n  useGhostDataTableServerRequest,\n} from './use-ghost-data-table'",
     "export { defineDataTableColumns } from './define-data-table-columns'",
     "export type {\n  DataTableAccessorFnColumn,\n  DataTableAccessorFnColumnDef,\n  DataTableAccessorKeyColumn,\n  DataTableAccessorKeyColumnDef,\n  DataTableColumnHelper,\n  DataTableTypedCellContext,\n} from './define-data-table-columns'",
-    "export type {\n  DataTableCellContext,\n  DataTableColumnDef,\n  DataTableColumnFilter,\n  DataTableColumnSort,\n  DataTableControlLabelOptions,\n  DataTableDetailRowProps,\n  DataTableExpandButtonOptions,\n  DataTableExpandButtonProps,\n  DataTableGetRowId,\n  DataTableHeader,\n  DataTableHeaderCellProps,\n  DataTableHeaderSelectionState,\n  DataTableInteractionState,\n  DataTablePaginationState,\n  DataTableQueryState,\n  DataTableRow,\n  DataTableRowId,\n  DataTableRowProps,\n  DataTableSelectionCheckboxProps,\n  DataTableSlotRow,\n  DataTableSortButtonProps,\n  DataTableSortDirection,\n  DataTableStateChangePayload,\n  DataTableTableRootProps,\n  GhostDataTableEmits,\n  GhostDataTableExposed,\n  GhostDataTableProps,\n  GhostDataTableSlotProps,\n  UseGhostDataTableBaseOptions,\n  UseGhostDataTableLocalPaginationOptions,\n  UseGhostDataTableManualPaginationOptions,\n  UseGhostDataTableOptions,\n  UseGhostDataTableReturn,\n  UseGhostDataTableServerRequestReturn,\n} from './ghost-data-table'",
+    "export type {\n  DataTableCellContext,\n  DataTableColumnDef,\n  DataTableColumnFilter,\n  DataTableColumnSort,\n  DataTableControlLabelOptions,\n  DataTableDetailRowProps,\n  DataTableExpandButtonOptions,\n  DataTableExpandButtonProps,\n  DataTableGetRowId,\n  DataTableHeader,\n  DataTableHeaderCellProps,\n  DataTableHeaderSelectionState,\n  DataTableInteractionState,\n  DataTablePaginationState,\n  DataTableQueryState,\n  DataTableRow,\n  DataTableRowId,\n  DataTableRowProps,\n  DataTableSelectionCheckboxProps,\n  DataTableSlotRow,\n  DataTableSortAnnouncementEntry,\n  DataTableSortButtonOptions,\n  DataTableSortButtonProps,\n  DataTableSortDescriptionContext,\n  DataTableSortDirection,\n  DataTableStateChangePayload,\n  DataTableTableRootProps,\n  GhostDataTableEmits,\n  GhostDataTableExposed,\n  GhostDataTableProps,\n  GhostDataTableSlotProps,\n  UseGhostDataTableBaseOptions,\n  UseGhostDataTableLocalPaginationOptions,\n  UseGhostDataTableManualPaginationOptions,\n  UseGhostDataTableOptions,\n  UseGhostDataTableReturn,\n  UseGhostDataTableServerRequestReturn,\n} from './ghost-data-table'",
     "export type {\n  DataTableColumnRow,\n  DataTableColumnValue,\n  DataTableTableColumnRef,\n  GhostDataTableTableCellSlotProps,\n  GhostDataTableTableProps,\n  GhostDataTableTableSlots,\n} from './ghost-data-table-table'",
     "export type {\n  GhostDataTablePresetBulkActionsSlotProps,\n  GhostDataTablePresetDetailSlotProps,\n  GhostDataTablePresetFooterSlotProps,\n  GhostDataTablePresetLayoutSlotName,\n  GhostDataTablePresetProps,\n  GhostDataTablePresetSearchSlotProps,\n  GhostDataTablePresetSlots,\n} from './ghost-data-table-preset'"
   ],
@@ -29,7 +29,7 @@
     "export {\n  useGhostDataTable,\n  useGhostDataTableServerRequest,\n} from '@ghostvue/vue'",
     "export { defineDataTableColumns } from '@ghostvue/vue'",
     "export type {\n  DataTableAccessorFnColumn,\n  DataTableAccessorFnColumnDef,\n  DataTableAccessorKeyColumn,\n  DataTableAccessorKeyColumnDef,\n  DataTableColumnHelper,\n  DataTableTypedCellContext,\n} from '@ghostvue/vue'",
-    "export type {\n  DataTableCellContext,\n  DataTableColumnDef,\n  DataTableColumnFilter,\n  DataTableColumnSort,\n  DataTableControlLabelOptions,\n  DataTableDetailRowProps,\n  DataTableExpandButtonOptions,\n  DataTableExpandButtonProps,\n  DataTableGetRowId,\n  DataTableHeader,\n  DataTableHeaderCellProps,\n  DataTableHeaderSelectionState,\n  DataTableInteractionState,\n  DataTablePaginationState,\n  DataTableQueryState,\n  DataTableRow,\n  DataTableRowId,\n  DataTableRowProps,\n  DataTableSelectionCheckboxProps,\n  DataTableSlotRow,\n  DataTableSortButtonProps,\n  DataTableSortDirection,\n  DataTableStateChangePayload,\n  DataTableTableRootProps,\n  GhostDataTableEmits,\n  GhostDataTableExposed,\n  GhostDataTableProps,\n  GhostDataTableSlotProps,\n  UseGhostDataTableBaseOptions,\n  UseGhostDataTableLocalPaginationOptions,\n  UseGhostDataTableManualPaginationOptions,\n  UseGhostDataTableOptions,\n  UseGhostDataTableReturn,\n  UseGhostDataTableServerRequestReturn,\n} from '@ghostvue/vue'",
+    "export type {\n  DataTableCellContext,\n  DataTableColumnDef,\n  DataTableColumnFilter,\n  DataTableColumnSort,\n  DataTableControlLabelOptions,\n  DataTableDetailRowProps,\n  DataTableExpandButtonOptions,\n  DataTableExpandButtonProps,\n  DataTableGetRowId,\n  DataTableHeader,\n  DataTableHeaderCellProps,\n  DataTableHeaderSelectionState,\n  DataTableInteractionState,\n  DataTablePaginationState,\n  DataTableQueryState,\n  DataTableRow,\n  DataTableRowId,\n  DataTableRowProps,\n  DataTableSelectionCheckboxProps,\n  DataTableSlotRow,\n  DataTableSortAnnouncementEntry,\n  DataTableSortButtonOptions,\n  DataTableSortButtonProps,\n  DataTableSortDescriptionContext,\n  DataTableSortDirection,\n  DataTableStateChangePayload,\n  DataTableTableRootProps,\n  GhostDataTableEmits,\n  GhostDataTableExposed,\n  GhostDataTableProps,\n  GhostDataTableSlotProps,\n  UseGhostDataTableBaseOptions,\n  UseGhostDataTableLocalPaginationOptions,\n  UseGhostDataTableManualPaginationOptions,\n  UseGhostDataTableOptions,\n  UseGhostDataTableReturn,\n  UseGhostDataTableServerRequestReturn,\n} from '@ghostvue/vue'",
     "export type {\n  DataTableColumnRow,\n  DataTableColumnValue,\n  DataTableTableColumnRef,\n  GhostDataTableTableCellSlotProps,\n  GhostDataTableTableProps,\n  GhostDataTableTableSlots,\n} from '@ghostvue/vue'",
     "export type {\n  GhostDataTablePresetBulkActionsSlotProps,\n  GhostDataTablePresetDetailSlotProps,\n  GhostDataTablePresetFooterSlotProps,\n  GhostDataTablePresetLayoutSlotName,\n  GhostDataTablePresetProps,\n  GhostDataTablePresetSearchSlotProps,\n  GhostDataTablePresetSlots,\n} from '@ghostvue/vue'"
   ],
@@ -62,6 +62,18 @@
       "id": "data-table/themed-invoices",
       "title": "Review invoices",
       "description": "A themed card preset with search, sortable columns, currency amounts, overdue invoices selected for a Mark paid action, a detail row, a Clear search recovery for no results, and a pagination footer.",
+      "layer": "themed"
+    },
+    {
+      "id": "data-table/toolbar-date-range",
+      "title": "Filter by issue date",
+      "description": "A themed preset with start and end date pickers in the toolbarEnd slot: the issue-date column's filterFn matches inclusive, optionally open-ended bounds, Apply commits the draft through setColumnFilter, and clearing both dates commits undefined to restore every row.",
+      "layer": "themed"
+    },
+    {
+      "id": "data-table/multi-sort-invoices",
+      "title": "Sort by several columns",
+      "description": "A themed preset with opt-in multi-column sorting: every activation adds or cycles a column without a modifier key, rank badges and descriptions show each column's priority, and a visible Clear sorting button calls clearSorting().",
       "layer": "themed"
     },
     {

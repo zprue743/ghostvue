@@ -2,7 +2,18 @@
  * Themed GhostDatePicker: text inputs, calendar trigger, and the anchored
  * modal surface. Visual values come from semantic --ghost-* tokens; private
  * --_ghost-date-picker-* properties are per-instance wiring, not public API.
- * Interactive controls keep >= 44px (2.75rem) touch targets.
+ *
+ * The inputs and the calendar trigger follow the medium control height, so
+ * the picker lines up with a neighbouring GhostInput, GhostSelect, or
+ * GhostButton. The close button and the calendar parts use the small control
+ * height. Both tokens floor to 44px on coarse pointers, which is where the
+ * >= 44px touch target comes from; fine pointers keep the mapped height.
+ *
+ * The surface has one header row: the month title at the start, then the
+ * previous, next, and close buttons at the end. The close button is a
+ * sibling of the calendar, not part of its header, so the surface grid puts
+ * both in the same cell and the header keeps clear of the button.
+ * --_ghost-date-picker-header-row is per-instance wiring, not public API.
  */
 @layer ghostvue-theme {
   :where(
@@ -25,15 +36,19 @@
     font-feature-settings: var(--ghost-type-feature-default);
     font-size: var(--ghost-control-size-md-font);
     font-variant-numeric: tabular-nums;
-    /* Room for "YYYY-MM-DD" plus padding and borders. */
+    /*
+     * Room for "YYYY-MM-DD" plus padding and borders. The placeholder is
+     * capitals, which run wider than the digits `ch` measures, so 11ch clipped
+     * its last letter in proportional UI fonts.
+     */
     inline-size: calc(
-      11ch + 2 * var(--ghost-control-size-md-padding-inline) + 2 *
+      12ch + 2 * var(--ghost-control-size-md-padding-inline) + 2 *
         var(--ghost-border-hairline-width)
     );
     line-height: var(--ghost-type-line-normal);
     margin: 0;
     max-inline-size: 100%;
-    min-block-size: 2.75rem;
+    min-block-size: var(--ghost-control-size-md-min);
     padding-block: var(--ghost-control-size-md-padding-block);
     padding-inline: var(--ghost-control-size-md-padding-inline);
   }
@@ -105,9 +120,9 @@
     cursor: pointer;
     display: inline-flex;
     justify-content: center;
-    min-block-size: 2.75rem;
-    min-inline-size: 2.75rem;
-    padding: var(--ghost-space-inset-xs);
+    min-block-size: var(--ghost-control-size-md-min);
+    min-inline-size: var(--ghost-control-size-md-min);
+    padding: var(--ghost-space-inset-2xs);
   }
 
   :where(
@@ -131,6 +146,8 @@
     .ghost-themed-scope .ghost-date-picker-content,
     .ghost-date-picker-content[data-themed]
   ) {
+    --_ghost-date-picker-header-row: 1;
+
     background-color: var(--ghost-elevation-3-bg);
     border: var(--ghost-border-hairline-width) solid
       var(--ghost-elevation-3-border);
@@ -148,7 +165,7 @@
     max-block-size: none;
     max-inline-size: calc(100vw - 2 * var(--ghost-space-inset-md));
     overflow: auto;
-    padding: var(--ghost-space-inset-md);
+    padding: var(--ghost-space-inset-sm);
     transform: none;
     z-index: 50;
   }
@@ -174,10 +191,15 @@
     cursor: pointer;
     font: inherit;
     font-size: var(--ghost-type-size-lg);
+    /* Sits at the end of the header row; see the header rule below. */
+    align-self: center;
+    grid-column: 1;
+    grid-row: var(--_ghost-date-picker-header-row);
     justify-self: end;
     line-height: 1;
-    min-block-size: 2.75rem;
-    min-inline-size: 2.75rem;
+    min-block-size: var(--ghost-control-size-sm-min);
+    min-inline-size: var(--ghost-control-size-sm-min);
+    padding: 0;
   }
 
   :where(
@@ -205,7 +227,21 @@
     border-radius: var(--ghost-radius-md);
     color: var(--ghost-status-danger-fg);
     font-size: var(--ghost-type-size-sm);
+    /* Above the header row, which moves down one row while this is shown. */
+    grid-row: 1;
     padding: var(--ghost-space-inset-xs) var(--ghost-space-inset-sm);
+  }
+
+  :where(
+    .ghost-theme
+      .ghost-date-picker-content:has(> .ghost-date-picker-error-summary),
+    .ghost-themed-scope
+      .ghost-date-picker-content:has(> .ghost-date-picker-error-summary),
+    .ghost-date-picker-content[data-themed]:has(
+        > .ghost-date-picker-error-summary
+      )
+  ) {
+    --_ghost-date-picker-header-row: 2;
   }
 
   :where(
@@ -230,28 +266,80 @@
     color: var(--ghost-text-muted);
     font-size: var(--ghost-type-size-sm);
     margin: 0;
-    min-block-size: 1lh;
+    /* Lines up with the month title in the header row. */
+    padding-inline-start: var(--ghost-space-inset-xs);
   }
 
   /*
-   * Calendar parts portaled inside the themed picker meet the 44px touch
-   * target. They are rendered by the picker itself (GhostDatePickerCalendar),
-   * so sizing them here is part of the picker recipe.
+   * No line is held open for the status. While it has no text it is taken
+   * out of the grid's flow, so it adds neither a row nor a row gap and the
+   * surface ends right under the month. It is still rendered (not
+   * `display: none`), so the live region is never removed and re-added. A
+   * range instruction or calendar error then adds one line at the bottom.
    */
   :where(
-    .ghost-date-picker-content[data-themed] .ghost-calendar-cell,
-    .ghost-date-picker-content[data-themed] .ghost-calendar-prev,
-    .ghost-date-picker-content[data-themed] .ghost-calendar-next
+    .ghost-theme .ghost-date-picker-content > .ghost-date-picker-status:empty,
+    .ghost-themed-scope
+      .ghost-date-picker-content
+      > .ghost-date-picker-status:empty,
+    .ghost-date-picker-content[data-themed] > .ghost-date-picker-status:empty
   ) {
-    min-block-size: 2.75rem;
-    min-inline-size: 2.75rem;
+    position: absolute;
   }
 
+  /*
+   * The calendar header shares the header row with the close button. It is
+   * rendered by the picker itself (GhostDatePickerCalendar), directly or
+   * inside the themed scope, so placing it here is part of the picker recipe.
+   * The end margin is one close button plus a gap, wider than the gap
+   * between the month buttons, to keep "next month" and "close" apart. It is
+   * a margin, not padding: the header comes after the close button in the
+   * DOM and so paints above it, and padding would cover the button and take
+   * its pointer events.
+   */
   :where(
-    .ghost-date-picker-content[data-themed] .ghost-calendar-week,
-    .ghost-date-picker-content[data-themed] .ghost-calendar-weekdays
+    .ghost-theme .ghost-date-picker-content > .ghost-calendar-header,
+    .ghost-themed-scope .ghost-date-picker-content > .ghost-calendar-header,
+    .ghost-date-picker-content[data-themed] > .ghost-calendar-header,
+    .ghost-date-picker-content[data-themed]
+      > .ghost-themed-scope
+      > .ghost-calendar-header
   ) {
-    grid-template-columns: repeat(7, minmax(2.75rem, 1fr));
+    grid-column: 1;
+    grid-row: var(--_ghost-date-picker-header-row);
+    /* The surface's row gap already separates the header from the grid. */
+    margin-block-end: 0;
+    margin-inline-end: calc(
+      var(--ghost-control-size-sm-min) + var(--ghost-space-gap-sm)
+    );
+  }
+
+  /*
+   * Title first, buttons grouped at the end. The heading stays between the
+   * month buttons in the DOM, so this only changes where it is painted; it
+   * is not focusable. The start padding lines the title up with the first
+   * column's labels rather than the edge of the first cell.
+   */
+  :where(
+    .ghost-theme
+      .ghost-date-picker-content
+      > .ghost-calendar-header
+      > .ghost-calendar-heading,
+    .ghost-themed-scope
+      .ghost-date-picker-content
+      > .ghost-calendar-header
+      > .ghost-calendar-heading,
+    .ghost-date-picker-content[data-themed]
+      > .ghost-calendar-header
+      > .ghost-calendar-heading,
+    .ghost-date-picker-content[data-themed]
+      > .ghost-themed-scope
+      > .ghost-calendar-header
+      > .ghost-calendar-heading
+  ) {
+    order: -1;
+    padding-inline-start: var(--ghost-space-inset-xs);
+    text-align: start;
   }
 
   @media (forced-colors: active) {

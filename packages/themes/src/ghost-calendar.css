@@ -1,8 +1,13 @@
 /*
  * Themed GhostCalendar month grid, semantic --ghost-* tokens only. The themed
  * root adds a `.ghost-themed-scope` so grid-rendered parts match. Weeks and
- * the weekday header share one 7-column template; cells are squares up to
- * the 44px touch target.
+ * the weekday header share one 7-column template.
+ *
+ * Day cells and the month buttons are squares of the small control height
+ * (`control.size.sm.min`: 28 / 32 / 36px by density), so a month reads as a
+ * compact picker rather than a page-sized grid. That token floors to 44px on
+ * coarse pointers, which keeps the touch target without a separate rule here.
+ * Labels use the medium control font so digits stay legible in the small box.
  */
 @layer ghostvue-theme {
   :where(
@@ -47,10 +52,11 @@
     cursor: pointer;
     display: inline-flex;
     font: inherit;
+    font-size: var(--ghost-control-size-md-font);
     justify-content: center;
-    min-block-size: var(--ghost-control-touch-min);
-    min-inline-size: var(--ghost-control-touch-min);
-    padding: 0 var(--ghost-space-inset-xs);
+    min-block-size: var(--ghost-control-size-sm-min);
+    min-inline-size: var(--ghost-control-size-sm-min);
+    padding: 0;
   }
 
   /*
@@ -94,7 +100,15 @@
   ) {
     display: grid;
     gap: var(--ghost-space-gap-xs);
-    grid-template-columns: repeat(7, minmax(2.25rem, 1fr));
+    /*
+     * Columns never drop below one cell. In a shrink-to-fit host (the date
+     * picker surface) every column is exactly one cell wide; in a wider host
+     * the columns share the spare width and each cell stays centered.
+     */
+    grid-template-columns: repeat(
+      7,
+      minmax(var(--ghost-control-size-sm-min), 1fr)
+    );
   }
 
   :where(
@@ -104,7 +118,7 @@
     color: var(--ghost-text-subtle);
     font-size: var(--ghost-type-size-xs);
     font-weight: var(--ghost-type-weight-medium);
-    padding-block: var(--ghost-space-inset-xs);
+    padding-block: var(--ghost-space-inset-2xs);
     text-align: center;
   }
 
@@ -122,11 +136,12 @@
     cursor: pointer;
     display: inline-flex;
     font: inherit;
+    font-size: var(--ghost-control-size-md-font);
     font-variant-numeric: tabular-nums;
     inline-size: 100%;
     justify-content: center;
     justify-self: center;
-    max-inline-size: var(--ghost-control-touch-min);
+    max-inline-size: var(--ghost-control-size-sm-min);
     padding: 0;
   }
 

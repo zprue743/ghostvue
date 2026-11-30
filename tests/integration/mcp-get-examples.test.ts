@@ -121,6 +121,49 @@ describe('get_examples over the repository bundle', () => {
     }
   })
 
+  it('returns the themed toolbar date-range SFC for an exact id and layer lookup', async () => {
+    const tool = createGetExamplesTool({
+      assetsDirectory: pathToFileURL(`${assetsDirectory}/`),
+    })
+    const id = 'data-table/toolbar-date-range'
+    const registered = (await loadExampleCatalog(repositoryRoot)).find(
+      (entry) => entry.id === id,
+    )
+    expect(registered).toMatchObject({ layer: 'themed' })
+
+    const result = await tool.call(
+      { id, layer: 'themed' },
+      { stamp },
+      () => undefined,
+    )
+
+    expect(result.isError).toBeUndefined()
+    const { examples } = result.structuredContent as {
+      examples: { id: string; source: string }[]
+    }
+    expect(examples).toEqual([
+      {
+        id,
+        title: registered?.title,
+        description: registered?.description,
+        layer: 'themed',
+        sourcePath: `examples/${id}.vue`,
+        source: await readFile(
+          join(repositoryRoot, 'examples', `${id}.vue`),
+          'utf8',
+        ),
+      },
+    ])
+    // The runnable SFC, not a snippet: it imports the themed recipe and wires
+    // the toolbar slot, the column predicate, and the root setter.
+    const [{ source }] = examples
+    expect(source).toMatch(/^<script setup lang="ts">/)
+    expect(source).toContain("from '@ghostvue/themes'")
+    expect(source).toContain('<template #toolbarEnd>')
+    expect(source).toContain('filterFn:')
+    expect(source).toContain('setColumnFilter(')
+  })
+
   it('lists the whole registry, in order, across catalog pages', async () => {
     const tool = createGetExamplesTool({
       assetsDirectory: pathToFileURL(`${assetsDirectory}/`),

@@ -9,10 +9,13 @@ import type { ComputedRef, MaybeRefOrGetter, VNodeChild } from 'vue'
 /** Stable primary key for selection, expansion, and reactivity-safe maps */
 export type DataTableRowId = string | number
 
-/** Direction of a column in the single-column phase-one sort; `false` is unsorted. */
+/** Direction of a column in the current sort; `false` is unsorted. */
 export type DataTableSortDirection = 'asc' | 'desc' | false
 
-/** One sorting entry. Phase one honors at most one entry (the first). */
+/**
+ * One sorting entry. Array order is priority: `sorting[0]` is the primary
+ * sort. Only the first entry is honored unless `enableMultiSort` is `true`.
+ */
 export interface DataTableColumnSort {
   id: string
   desc: boolean
@@ -143,8 +146,22 @@ export interface UseGhostDataTableBaseOptions<TData> {
   loading?: MaybeRefOrGetter<boolean | undefined>
   /** Makes sort, selection, and expansion toggles inert. @default false */
   disabled?: MaybeRefOrGetter<boolean | undefined>
+  /**
+   * Opts the table into multi-column sorting. When `false`, `sorting` is
+   * capped to one entry exactly as in single-column sorting. @default false
+   */
+  enableMultiSort?: MaybeRefOrGetter<boolean | undefined>
+  /**
+   * Cap on simultaneously sorted columns while `enableMultiSort` is `true`.
+   * Values below 1 or non-finite values normalize to 1; fractions floor.
+   * `undefined` allows every sortable column.
+   */
+  maxMultiSortColCount?: MaybeRefOrGetter<number | undefined>
 
-  /** Controlled sorting (at most one entry is honored). Omit for uncontrolled. */
+  /**
+   * Controlled sorting in priority order. Only the first entry is honored
+   * unless `enableMultiSort` is `true`. Omit for uncontrolled.
+   */
   sorting?: MaybeRefOrGetter<DataTableColumnSort[] | undefined>
   /** Initial uncontrolled sorting. @default [] */
   defaultSorting?: MaybeRefOrGetter<DataTableColumnSort[] | undefined>
@@ -263,13 +280,29 @@ export interface UseGhostDataTableReturn<TData> {
   /** Rows of {@link getRowModel} whose ids are selected. */
   getSelectedRowModel: () => readonly DataTableRow<TData>[]
 
-  /** Current direction of `columnId` in the single-column sort. */
+  /** Resolved `enableMultiSort`. */
+  enableMultiSort: ComputedRef<boolean>
+  /** Direction of `columnId` among the active sort entries. */
   getSortDirection: (columnId: string) => DataTableSortDirection
+  /** 0-based priority of `columnId` in the active sort (`0` is primary), or `-1`. */
+  getSortIndex: (columnId: string) => number
   /** Whether `columnId` can be sorted (accessor or `sortFn`, `enableSorting !== false`). */
   canSort: (columnId: string) => boolean
+  /**
+   * Commits `sorting` after keeping the first entry per column id and capping
+   * it to one entry (or to `maxMultiSortColCount` with `enableMultiSort`).
+   */
   setSorting: (sorting: DataTableColumnSort[]) => void
-  /** Tri-state cycle for one column: none → asc → desc → none. Inert when disabled. */
-  toggleSorting: (columnId: string) => void
+  /**
+   * Single-column cycle by default: none → asc → desc → none, and a column
+   * that is not the primary sort starts alone, ascending. With
+   * `enableMultiSort` and `multi === true`, adds the column at the lowest
+   * priority, flips it from asc to desc in place, or removes it from desc.
+   * Inert when disabled or when the column cannot sort.
+   */
+  toggleSorting: (columnId: string, multi?: boolean) => void
+  /** Clears every sort entry. No-op when nothing is sorted. */
+  clearSorting: () => void
   setColumnFilters: (columnFilters: DataTableColumnFilter[]) => void
   /** Sets (or clears with `undefined` / `null` / `''`) one column filter. */
   setColumnFilter: (columnId: string, value: unknown) => void
@@ -344,10 +377,15 @@ export interface DataTableTableRootProps {
 /** Attributes for a column `GhostTableHeaderCell`. */
 export interface DataTableHeaderCellProps {
   scope: 'col'
-  /** Only on the sorted column (single-column sort in phase one). */
+  /**
+   * Only on the primary sorted column. Secondary columns omit it because
+   * `aria-sort` cannot express rank; their buttons describe it instead.
+   */
   'aria-sort'?: 'ascending' | 'descending'
-  /** Styling hook mirroring `aria-sort`. */
+  /** Styling hook on every sorted column, primary or not. */
   'data-sort'?: 'asc' | 'desc'
+  /** 1-based sort rank on sorted columns while `enableMultiSort` is `true`. */
+  'data-sort-priority'?: string
 }
 
 /** Attributes for a data `GhostTableRow`. Both flags are independent. */
@@ -366,12 +404,46 @@ export interface DataTableDetailRowProps {
   'data-detail-row': 'true'
 }
 
+/** Options for the sort button helper. */
+export interface DataTableSortButtonOptions extends DataTableControlLabelOptions {
+  /**
+   * Id (or space-separated ids) of a node that describes the column's sort
+   * rank and direction, applied as `aria-describedby`. Render that node
+   * outside the `<table>` so it never joins a header or cell name. Include
+   * any other description ids here too: the helper sets the attribute once.
+   */
+  describedById?: string
+}
+
 /** Attributes for a sort `<button>` inside a header cell. */
 export interface DataTableSortButtonProps {
   type: 'button'
   'aria-label'?: string
+  'aria-describedby'?: string
   /** Set while the table is disabled or the column cannot sort. */
   disabled?: true
+}
+
+/** Input of `sortDescriptionLabel`: one active column in a multi-column sort. */
+export interface DataTableSortDescriptionContext {
+  columnId: string
+  /** Column `header`, or the id when the header is empty. */
+  label: string
+  direction: 'asc' | 'desc'
+  /** 1-based priority rank (1 = primary sort). */
+  priority: number
+  /** Total active sorted columns. */
+  total: number
+}
+
+/** One entry of a sort announcement, in priority order. */
+export interface DataTableSortAnnouncementEntry {
+  columnId: string
+  /** Column `header`, or the id when the header is empty. */
+  label: string
+  direction: 'asc' | 'desc'
+  /** 1-based priority rank. */
+  priority: number
 }
 
 /**
@@ -409,6 +481,8 @@ export type DataTableInteractionState = Pick<
   | 'disabled'
   | 'canSort'
   | 'getSortDirection'
+  | 'getSortIndex'
+  | 'enableMultiSort'
   | 'rowSelectionEnabled'
   | 'rowExpansionEnabled'
   | 'isRowExpanded'
@@ -435,10 +509,18 @@ export interface DataTableHeader<TData> {
   column: DataTableColumnDef<TData>
   /** Whether the column can sort (accessor or `sortFn`, `enableSorting !== false`). */
   canSort: boolean
-  /** Current direction in the single-column sort. */
+  /** Current direction among the active sort entries. */
   sortDirection: DataTableSortDirection
-  /** Tri-state sort cycle. Ignores arguments, so it can be an `@click` handler. */
-  toggleSort: () => void
+  /** 0-based index in the active sort, or `-1` when unsorted. */
+  sortIndex: number
+  /** 1-based rank (`sortIndex + 1`) when sorted; `undefined` when unsorted. */
+  sortPriority: number | undefined
+  /**
+   * Sort toggle that can be an `@click` handler. With `enableMultiSort`, an
+   * event that passes `isMultiSortEvent` (default: `Shift` held) uses the
+   * multi-sort rules. Without an event, it uses the single-column cycle.
+   */
+  toggleSort: (event?: MouseEvent | KeyboardEvent) => void
 }
 
 /** Body row model passed to the default slot as `rows`. */
@@ -487,6 +569,18 @@ export interface GhostDataTableProps<TData> {
   loading?: boolean
   /** Makes sort, selection, and expansion inert and disables their controls. @default false */
   disabled?: boolean
+  /** Opts into multi-column sorting. @default false */
+  enableMultiSort?: boolean
+  /** Optional cap on sorted columns with `enableMultiSort` (normalized to an integer of at least 1). */
+  maxMultiSortColCount?: number
+  /**
+   * Whether a sort button activation adds to the sort instead of replacing
+   * it. Ignored unless `enableMultiSort` is `true`. Pass `() => true` for
+   * modifier-free multi-sort, paired with a visible control that calls
+   * `clearSorting()`.
+   * @default (event) => event.shiftKey
+   */
+  isMultiSortEvent?: (event: MouseEvent | KeyboardEvent) => boolean
   /** Accessible name for the table, applied through `tableRootProps`. */
   ariaLabel?: string
   /** Id of a visible label for the table, applied through `tableRootProps`. */
@@ -535,8 +629,18 @@ export interface GhostDataTableSlotProps<TData> {
   ) => DataTableCellContext<TData>
   getSortButtonProps: (
     columnId: string,
-    options?: DataTableControlLabelOptions,
+    options?: DataTableSortButtonOptions,
   ) => DataTableSortButtonProps
+  /** 0-based priority of `columnId` in the active sort, or `-1`. */
+  getSortIndex: (columnId: string) => number
+  /** Clears every sort entry (one `stateChange` with `manualSorting`). */
+  clearSorting: () => void
+  /**
+   * Polite live-region text for the last sort change a user made, while
+   * `enableMultiSort` is `true`. Empty on mount, during SSR, and after a
+   * controlled `sorting` update, so hydration never announces.
+   */
+  sortAnnouncement: string
   getRowSelectionCheckboxProps: (
     rowId: DataTableRowId,
     options?: DataTableControlLabelOptions,
@@ -582,7 +686,8 @@ export interface GhostDataTableExposed<TData> {
   /** Re-emits `stateChange` with the current query and a fresh `requestId`. */
   retry: () => void
   setSorting: (sorting: DataTableColumnSort[]) => void
-  toggleSorting: (columnId: string) => void
+  toggleSorting: (columnId: string, multi?: boolean) => void
+  clearSorting: () => void
   setGlobalFilter: (globalFilter: unknown) => void
   setColumnFilter: (columnId: string, value: unknown) => void
   setColumnFilters: (columnFilters: DataTableColumnFilter[]) => void

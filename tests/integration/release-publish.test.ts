@@ -147,13 +147,40 @@ describe('release branch routing', () => {
     expect(distributionTag('refs/heads/release/0.1.x', '0.1.1')).toBe(
       'maintenance',
     )
+    expect(distributionTag('refs/heads/release/0.2.x', '0.2.1')).toBe(
+      'maintenance',
+    )
+    expect(distributionTag('refs/heads/release/0.2.x', '0.2.12')).toBe(
+      'maintenance',
+    )
+    expect(distributionTag('refs/heads/release/1.10.x', '1.10.3')).toBe(
+      'maintenance',
+    )
   })
 
   it('rejects mismatched branches, an already cut baseline, and version ranges', () => {
     expect(() => distributionTag('refs/heads/release/0.1.x', '0.2.0')).toThrow()
     expect(() => distributionTag('refs/heads/release/0.1.x', '0.1.0')).toThrow()
+    expect(() => distributionTag('refs/heads/release/0.2.x', '0.3.1')).toThrow()
+    expect(() => distributionTag('refs/heads/release/0.2.x', '0.1.4')).toThrow()
+    expect(() => distributionTag('refs/heads/release/0.2.x', '0.2.0')).toThrow()
+    expect(() => distributionTag('refs/heads/release/1.0.x', '0.1.1')).toThrow()
+    expect(() =>
+      distributionTag('refs/heads/release/0.2.x', '0.22.1'),
+    ).toThrow()
     expect(() => distributionTag('refs/heads/feature', '0.2.0')).toThrow()
     expect(() => distributionTag('refs/heads/master', '0.2.x')).toThrow()
+    for (const ref of [
+      'refs/heads/release/0.2',
+      'refs/heads/release/0.2.1',
+      'refs/heads/release/02.2.x',
+      'refs/heads/release/0.2.x/hotfix',
+      'refs/heads/backport/release/0.2.x',
+      'refs/tags/release/0.2.x',
+      'refs/heads/release/0.x',
+    ]) {
+      expect(() => distributionTag(ref, '0.2.1'), ref).toThrow()
+    }
   })
 })
 

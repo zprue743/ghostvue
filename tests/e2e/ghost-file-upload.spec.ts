@@ -16,7 +16,20 @@ function payload({ name, mimeType, size = 4 }: FileSpec) {
   return { name, mimeType, buffer: Buffer.alloc(size, 'a') }
 }
 
+/** Exists only so the page keeps a `filechooser` listener. */
+function keepFileChooserIntercepted(): void {
+  // Choosers are handled by each `chooseFiles` call's own `waitForEvent`.
+}
+
 async function openExample(page: Page, playgroundUrl: string, id: string) {
+  // Keep Playwright's file-chooser interception on for the whole page.
+  // `waitForEvent('filechooser')` alone turns interception on when it
+  // subscribes and off when it resolves, without awaiting either change. A
+  // fast `keyboard.press` right after a previous chooser can then reach
+  // Chromium while interception is still off. Headless Chromium cancels the
+  // real dialog and no `filechooser` event ever fires. A persistent no-op
+  // listener, registered before navigation, keeps interception on.
+  page.on('filechooser', keepFileChooserIntercepted)
   await page.goto(`${playgroundUrl}/examples.html?id=${encodeURIComponent(id)}`)
   const trigger = page.locator('[data-part="trigger"]').first()
   await expect(trigger).toBeVisible()
@@ -428,7 +441,7 @@ test.describe('GhostFileUpload @component:GhostFileUpload', () => {
       'a.txt was not added: It is already in the list.',
     )
   })
-  test('themed example has 44px targets, a focus ring, and drag styling', async ({
+  test('themed example follows the control scale, with a focus ring and drag styling', async ({
     page,
     playgroundUrl,
   }) => {
@@ -440,11 +453,10 @@ test.describe('GhostFileUpload @component:GhostFileUpload', () => {
     }
     const trigger = await openExample(page, playgroundUrl, 'file-upload/themed')
     const remove = page.getByRole('button', { name: 'Remove q3-report.pdf' })
-    for (const target of [trigger, remove]) {
-      const box = await target.boundingBox()
-      expect(box?.width).toBeGreaterThanOrEqual(44)
-      expect(box?.height).toBeGreaterThanOrEqual(44)
-    }
+    // Fine pointer, comfortable density: the trigger matches a medium
+    // GhostButton (36px) and the remove button a small one (32px).
+    expect((await trigger.boundingBox())?.height).toBe(36)
+    expect((await remove.boundingBox())?.height).toBe(32)
 
     // Reach the trigger by keyboard so :focus-visible applies.
     await remove.focus()
@@ -495,5 +507,31 @@ test.describe('GhostFileUpload @component:GhostFileUpload', () => {
         (element) => getComputedStyle(element).borderTopStyle,
       ),
     ).toBe('solid')
+  })
+})
+
+test.describe('GhostFileUpload on a coarse pointer @component:GhostFileUpload', () => {
+  test.use({
+    viewport: { width: 393, height: 851 },
+    isMobile: true,
+    hasTouch: true,
+    deviceScaleFactor: 1,
+  })
+
+  test('themed buttons keep 44px touch targets', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    const trigger = await openExample(page, playgroundUrl, 'file-upload/themed')
+    expect(
+      await page.evaluate(() => matchMedia('(pointer: coarse)').matches),
+    ).toBe(true)
+    const remove = page.getByRole('button', { name: 'Remove q3-report.pdf' })
+    // The control-size tokens floor to 44px on coarse pointers.
+    for (const target of [trigger, remove]) {
+      const box = await target.boundingBox()
+      expect(box?.width).toBeGreaterThanOrEqual(44)
+      expect(box?.height).toBeGreaterThanOrEqual(44)
+    }
   })
 })

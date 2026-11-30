@@ -45,4 +45,45 @@ function onStateChange(payload: DataTableStateChangePayload): number {
       </span>
     </template>
   </GhostDataTable>
+
+  <!-- Multi-column sort: modifier-free mode, slot rank, and clearSorting. -->
+  <GhostDataTable
+    :data="data"
+    :columns="columns"
+    :get-row-id="(row) => row.id"
+    enable-multi-sort
+    :max-multi-sort-col-count="2"
+    :is-multi-sort-event="(event) => event.altKey"
+  >
+    <template
+      #default="{
+        headers,
+        getSortIndex,
+        getSortButtonProps,
+        clearSorting,
+        sortAnnouncement,
+      }"
+    >
+      <button
+        v-for="header in headers"
+        :key="header.id"
+        v-bind="getSortButtonProps(header.id, { describedById: 'rank' })"
+        @click="header.toggleSort"
+      >
+        {{ header.sortPriority?.toFixed(0) }} {{ header.sortIndex.toFixed(0) }}
+        {{ getSortIndex(header.id).toFixed(0) }}
+        <!-- @vue-expect-error sortPriority is undefined while unsorted. -->
+        {{ header.sortPriority.toFixed(0) }}
+      </button>
+      <button type="button" @click="clearSorting">Clear sorting</button>
+      <span>{{ sortAnnouncement.toUpperCase() }}</span>
+    </template>
+  </GhostDataTable>
+  <!-- @vue-expect-error isMultiSortEvent returns a boolean. -->
+  <GhostDataTable
+    :data="data"
+    :columns="columns"
+    :get-row-id="(row) => row.id"
+    :is-multi-sort-event="() => 'yes'"
+  />
 </template>

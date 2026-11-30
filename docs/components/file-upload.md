@@ -289,8 +289,10 @@ are no extra visual props.
 - `invalid` gives the dropzone and trigger a thicker `--ghost-border-danger`
   border, so the state does not depend on color alone. `disabled` uses the
   disabled action tokens.
-- The trigger and remove buttons are at least `--ghost-control-touch-min`
-  (44px) in both directions and show the focus ring on `:focus-visible`.
+- The trigger is one medium control tall and the remove button one small
+  control tall, matching `GhostButton` at those sizes. Both grow to 44px in
+  both directions on coarse pointers, and both show the focus ring on
+  `:focus-visible`.
 - Color transitions run only without `prefers-reduced-motion`. In forced-colors
   mode the parts use system colors and the drag border uses `Highlight`.
 
