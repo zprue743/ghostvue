@@ -1715,9 +1715,13 @@ var(--ghost-border-hairline-width)) 0 var(--ghost-border-default)`) so header
 - **Interactive target:** `.ghost-table-header-cell > button` (covering both
   `[data-part="sort-button"]` in `GhostDataTableTable` / `GhostDataTablePreset`
   and manual `<button v-bind="getSortButtonProps(id)">` compositions) fills the
-  header cell inline axis (`inline-size: 100%`, `display: inline-flex`,
-  `align-items: center`, `justify-content: space-between`,
-  `gap: var(--ghost-space-gap-xs)`), inherits semibold header typography, resets
+  header cell inline axis (`display: inline-flex`, `align-items: center`,
+  `justify-content: flex-start`, `gap: var(--ghost-space-gap-xs)`) with the
+  mark next to the label. The button overhangs the cell's content box by its
+  own inline padding (`inline-size: calc(100% + 2 *
+var(--ghost-space-inset-xs))`, `margin-inline: calc(-1 *
+var(--ghost-space-inset-xs))`), so the label starts on the same edge as the
+  column's cell text. It inherits semibold header typography, resets
   native button chrome (`appearance: none; border: 0; background: transparent`),
   and applies a hover state layer (`color-mix(in oklch, var(--ghost-surface-fg)
 calc(100% * var(--ghost-state-layer-hover)), transparent)`) when

@@ -32,8 +32,14 @@ padding, row rules, column header styling, and a token focus ring on the region.
 Put the value that identifies each record in a `GhostTableHeaderCell` with
 `scope="row"`. Screen readers then announce "Search" with that row's status
 and uptime, rather than a bare "Degraded". The recipe keeps row headers at body
-text size and semibold, aligned to the top of the row, so they read as the
-first cell of the record rather than as part of the column header band.
+text size and semibold, so they read as the first cell of the record rather
+than as part of the column header band.
+
+The recipe centres every cell on its row, so plain text lines up with a badge,
+a button, or an avatar in the next cell. That suits rows of single-line
+values. These rows wrap, so the example sets `vertical-align: baseline` on
+its body cells: the service name and uptime then sit on the first line of the
+status cell. Use the same override, or `top`, in any table of wrapping prose.
 
 The notes wrap, so each row is several lines tall on a phone. The example sets
 the cell padding to `--ghost-space-inset-xs`, one step down the spacing scale,
