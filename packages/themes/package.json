@@ -1,6 +1,6 @@
 {
   "name": "@ghostvue/themes",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "private": true,
   "description": "Optional design-token and theme infrastructure for GhostVue.",
   "license": "MIT",
