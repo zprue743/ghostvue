@@ -16,7 +16,20 @@ function payload({ name, mimeType, size = 4 }: FileSpec) {
   return { name, mimeType, buffer: Buffer.alloc(size, 'a') }
 }
 
+/** Exists only so the page keeps a `filechooser` listener. */
+function keepFileChooserIntercepted(): void {
+  // Choosers are handled by each `chooseFiles` call's own `waitForEvent`.
+}
+
 async function openExample(page: Page, playgroundUrl: string, id: string) {
+  // Keep Playwright's file-chooser interception on for the whole page.
+  // `waitForEvent('filechooser')` alone turns interception on when it
+  // subscribes and off when it resolves, without awaiting either change. A
+  // fast `keyboard.press` right after a previous chooser can then reach
+  // Chromium while interception is still off. Headless Chromium cancels the
+  // real dialog and no `filechooser` event ever fires. A persistent no-op
+  // listener, registered before navigation, keeps interception on.
+  page.on('filechooser', keepFileChooserIntercepted)
   await page.goto(`${playgroundUrl}/examples.html?id=${encodeURIComponent(id)}`)
   const trigger = page.locator('[data-part="trigger"]').first()
   await expect(trigger).toBeVisible()
