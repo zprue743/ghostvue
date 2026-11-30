@@ -101,6 +101,21 @@ export function useFloating(
   floating: MaybeRefOrGetter<HTMLElement | null | undefined>,
   options?: UseFloatingOptions,
 ): UseFloatingReturn {
+  return useFloatingWithMiddleware(anchor, floating, options)
+}
+
+interface AdditionalFloatingMiddleware {
+  create(isCurrent: () => boolean): Middleware
+  cleanup(element: HTMLElement): void
+}
+
+/** Internal extension for component-specific collision middleware. */
+export function useFloatingWithMiddleware(
+  anchor: MaybeRefOrGetter<ReferenceElement | null | undefined>,
+  floating: MaybeRefOrGetter<HTMLElement | null | undefined>,
+  options: UseFloatingOptions | undefined,
+  additional?: AdditionalFloatingMiddleware,
+): UseFloatingReturn {
   const internalX = shallowRef(0)
   const internalY = shallowRef(0)
   const internalPlacement = shallowRef<Placement>(
@@ -149,10 +164,20 @@ export function useFloating(
         let cancelled = false
         const runUpdate = async (): Promise<void> => {
           const callId = ++latestCallId
+          const middleware = buildMiddleware(
+            offsetOption,
+            flipOption,
+            shiftOption,
+          )
+          if (additional) {
+            middleware.push(
+              additional.create(() => !cancelled && callId === latestCallId),
+            )
+          }
           const result = await computePosition(anchorEl, floatingEl, {
             placement: placementOption ?? 'bottom',
             strategy: strategyOption ?? 'absolute',
-            middleware: buildMiddleware(offsetOption, flipOption, shiftOption),
+            middleware,
           })
           // Ignore stale async resolutions after unmount or target/option changes.
           if (cancelled || callId !== latestCallId) {
@@ -177,6 +202,7 @@ export function useFloating(
           }
           stopAutoUpdate()
           floatingEl.removeAttribute('data-placement')
+          additional?.cleanup(floatingEl)
           // Reset readiness on close or target swap so reopened/retarged
           // layers hide until new coordinates resolve, without flickering on
           // option-only updates for the same active targets.

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { size } from '@floating-ui/dom'
 import { computed, inject, provide, useAttrs, useTemplateRef, watch } from 'vue'
 
 import {
@@ -21,7 +22,7 @@ import type {
 import type { GhostPortalTarget } from './ghost-portal'
 import GhostDatePickerCalendar from './GhostDatePickerCalendar.vue'
 import GhostDialogContent from './GhostDialogContent.vue'
-import { useFloating } from './use-floating'
+import { useFloatingWithMiddleware } from './use-floating'
 
 defineOptions({ inheritAttrs: false })
 
@@ -105,13 +106,35 @@ const anchor = computed<HTMLElement | null>(
     context.triggerElement.value,
 )
 
-const floating = useFloating(anchor, contentElement, {
-  placement: () => props.placement,
-  offset: () => props.offset,
-  flip: () => props.flip,
-  shift: () => props.shift,
-  strategy: () => props.strategy,
-})
+const availableHeightProperty = '--_ghost-date-picker-available-height'
+const floating = useFloatingWithMiddleware(
+  anchor,
+  contentElement,
+  {
+    placement: () => props.placement,
+    offset: () => props.offset,
+    flip: () => props.flip,
+    shift: () => props.shift,
+    strategy: () => props.strategy,
+  },
+  {
+    // Size after flip so the calendar can use its full height if it fits on
+    // either side. The theme uses the limit to scroll within the chosen side.
+    create: (isCurrent) =>
+      size({
+        apply({ availableHeight, elements }) {
+          if (!isCurrent()) return
+          elements.floating.style.setProperty(
+            availableHeightProperty,
+            `${String(Math.max(0, availableHeight))}px`,
+          )
+        },
+      }),
+    cleanup(element) {
+      element.style.removeProperty(availableHeightProperty)
+    },
+  },
+)
 
 const positioned = computed(
   () => anchor.value === null || floating.isPositioned.value,
@@ -139,6 +162,35 @@ function initialFocus(): HTMLElement | null {
     return target
   }
   return closeRef.value
+}
+
+function revealFocusedControl(event: FocusEvent): void {
+  const { currentTarget: panel, target } = event
+  if (
+    !(panel instanceof HTMLElement) ||
+    !(target instanceof HTMLElement) ||
+    target === panel
+  ) {
+    return
+  }
+
+  // The modal focus scope suppresses scrolling to keep the page stationary.
+  // Wait for focus entry and panel sizing, then scroll only this surface.
+  requestAnimationFrame(() => {
+    if (
+      panel.ownerDocument.activeElement !== target ||
+      panel.scrollHeight <= panel.clientHeight
+    ) {
+      return
+    }
+    const top = panel.getBoundingClientRect().top + panel.clientTop
+    const rect = target.getBoundingClientRect()
+    if (rect.top < top || rect.bottom > top + panel.clientHeight) {
+      // Center a clipped control so its focus ring has room at the edge.
+      const inset = Math.max(0, (panel.clientHeight - rect.height) / 2)
+      panel.scrollTop += rect.top - top - inset
+    }
+  })
 }
 
 function isUsable(element: HTMLElement | null): element is HTMLElement {
@@ -234,6 +286,7 @@ defineExpose<GhostDatePickerPartExposed>({
     :focus-ready="focusReady"
     :initial-focus="initialFocus"
     :return-focus="returnFocus"
+    @focusin="revealFocusedControl"
   >
     <button
       ref="closeButton"

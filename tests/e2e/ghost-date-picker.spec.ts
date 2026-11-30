@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test, type Locator, type Page } from '@playwright/test'
 
 import { startStaticServer } from './static-server'
 import { AxeBuilder } from '../support'
@@ -368,6 +368,117 @@ test.describe('GhostDatePicker', { tag }, () => {
     await page.keyboard.press('ArrowRight')
     await expect(day('2026-11-18')).toBeFocused()
     await axe(page)
+  })
+
+  for (const width of [390, 1280]) {
+    test(`inside a centered dialog, the calendar fits at ${String(width)}px`, async ({
+      page,
+    }) => {
+      // At 480px neither side of the centered trigger has room for a full
+      // month, so the calendar must cap its height and scroll internally.
+      // Keep the viewport short enough that this holds as control sizes change.
+      await page.setViewportSize({ width, height: 480 })
+      await page.goto(
+        `${playground.url}/examples.html?id=date-picker/nested-dialog`,
+      )
+      await page.getByRole('button', { name: 'Schedule reminder' }).click()
+      const outer = page.getByRole('dialog', { name: 'Schedule reminder' })
+      const trigger = outer.locator('[data-part="trigger"]')
+      await trigger.press('Enter')
+
+      const picker = page.getByRole('dialog', { name: 'Choose date' })
+      await expect(
+        picker.locator('[data-ghost-calendar-date="2026-11-17"]'),
+      ).toBeFocused()
+      await expect
+        .poll(() =>
+          picker.evaluate((element) => {
+            const {
+              top,
+              right,
+              bottom,
+              left,
+              width: panelWidth,
+            } = element.getBoundingClientRect()
+            const hit = document.elementFromPoint(
+              left + panelWidth / 2,
+              top + 1,
+            )
+            return {
+              withinViewport:
+                top >= 0 &&
+                left >= 0 &&
+                right <= innerWidth &&
+                bottom <= innerHeight,
+              topReachable: element.contains(hit),
+              scrolls: element.scrollHeight > element.clientHeight,
+            }
+          }),
+        )
+        .toEqual({ withinViewport: true, topReachable: true, scrolls: true })
+
+      await picker.getByRole('button', { name: 'Next month' }).click()
+      await expect(picker.getByRole('heading')).toHaveText('December 2026')
+      const close = picker.getByRole('button', { name: 'Close date picker' })
+      await picker.getByRole('button', { name: 'Previous month' }).focus()
+      await page.keyboard.press('Shift+Tab')
+      await expect(close).toBeFocused()
+      await page.keyboard.press('Enter')
+      await expect(picker).toBeHidden()
+      await expect(outer).toBeVisible()
+      await expect(trigger).toBeFocused()
+    })
+  }
+
+  test('a short calendar scrolls focused controls into its own viewport', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 360 })
+    await page.goto(
+      `${playground.url}/examples.html?id=date-picker/nested-dialog`,
+    )
+    await page.getByRole('button', { name: 'Schedule reminder' }).click()
+    const outer = page.getByRole('dialog', { name: 'Schedule reminder' })
+    const outerScroll = await outer.evaluate((element) => [
+      window.scrollY,
+      element.scrollTop,
+    ])
+    const trigger = outer.locator('[data-part="trigger"]')
+    await trigger.press('Enter')
+
+    const picker = page.getByRole('dialog', { name: 'Choose date' })
+    const selected = picker.locator('[data-ghost-calendar-date="2026-11-17"]')
+    const close = picker.getByRole('button', { name: 'Close date picker' })
+    const isInScrollport = (target: Locator) =>
+      target.evaluate((element) => {
+        const panel = element.closest('[role="dialog"]')
+        if (!panel) throw new Error('Expected a calendar dialog')
+        const top = panel.getBoundingClientRect().top + panel.clientTop
+        const { top: targetTop, bottom } = element.getBoundingClientRect()
+        return (
+          targetTop >= top - 0.5 && bottom <= top + panel.clientHeight + 0.5
+        )
+      })
+
+    await expect(selected).toBeFocused()
+    await expect.soft
+      .poll(() => isInScrollport(selected), {
+        message: 'initial date is visible',
+      })
+      .toBe(true)
+    await picker.evaluate((element) => {
+      element.scrollTop = element.scrollHeight
+    })
+    await page.keyboard.press('Tab')
+    await expect(close).toBeFocused()
+    await expect.soft
+      .poll(() => isInScrollport(close), {
+        message: 'wrapped Close is visible',
+      })
+      .toBe(true)
+    expect(
+      await outer.evaluate((element) => [window.scrollY, element.scrollTop]),
+    ).toEqual(outerScroll)
   })
 
   test('inside a dialog, Escape closes only the top layer', async ({
