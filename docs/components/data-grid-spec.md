@@ -1299,7 +1299,7 @@ the single `Tab` stop, or changes pointer activation of an inactive cell.
    ([Semantics](#grid-keyboard-semantics)).
 9. **E9: No `requestId` in `editRequest`.** The payload is exactly
    `{ rowId, columnId, previousValue, draftText }`; ordering concurrent saves
-   is the application's, with a documented per-cell guard
+   is the application's, with a documented per-cell save queue
    ([Async behavior](#async-behavior)).
 10. **E10: `Escape` scope.** Edit-mode `Escape` is default-prevented so an
     enclosing dialog stays open; navigation-mode `Escape` is left to the page
