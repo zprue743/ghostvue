@@ -273,6 +273,9 @@ minor or major version.
    commit. The notes come from the package changelogs and link to npm and the
    verification run. A maintenance release leaves GitHub's latest release
    badge on the main line.
+5. For a `master` release, **Deploy GhostVue docs** builds the same commit in
+   GitHub Actions and publishes the staged site after smoke checks pass. A docs
+   deployment failure leaves the npm packages and GitHub Release available.
 
 ### Move a preview app to the npm release
 
@@ -327,6 +330,10 @@ enable bypass 2FA, and revoke it after use. Delete its environment secret.
   job in the same run. Check an existing tag or draft before retrying if it
   conflicts with the published commit. Record the run and package links in
   the release issue.
+
+- If the docs deployment fails, rerun the failed job or run `publish-latest`
+  from [Deploy GhostVue docs](./ci.md#docs-deployment). A retry of an older
+  release job skips publishing once npm `latest` has moved on.
 
 ## CI policy
 
