@@ -70,7 +70,7 @@ async function openInvoices(page: Page, playgroundUrl: string) {
 }
 
 test.describe('Themed GhostDataTablePreset @component:GhostDataTablePreset', () => {
-  test('opens on page 1 with the selected overdue invoices visible', async ({
+  test('opens on page 1 with the selected past-due invoices visible', async ({
     page,
     playgroundUrl,
   }) => {
@@ -82,11 +82,11 @@ test.describe('Themed GhostDataTablePreset @component:GhostDataTablePreset', () 
         .getByRole('navigation', { name: 'Invoice pages' })
         .getByRole('button', { name: 'Page 1' }),
     ).toHaveAttribute('aria-current', 'page')
-    // Every checked row on page 1 is an overdue invoice, and the bar agrees.
+    // Every checked row on page 1 is a past-due invoice, and the bar agrees.
     const selected = table.locator('tbody > tr[data-selected="true"]')
     await expect(selected).toHaveCount(2)
     await expect(selected.nth(0)).toContainText('INV-1047')
-    await expect(selected.nth(0)).toContainText('Overdue')
+    await expect(selected.nth(0)).toContainText('Past due')
     await expect(selected.nth(0)).toContainText('$3,725.00')
     await expect(selected.nth(1)).toContainText('INV-1045')
     await expect(selected.nth(1)).toContainText('$980.50')

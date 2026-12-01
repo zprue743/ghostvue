@@ -97,6 +97,7 @@ const contributeSidebar: LlmsSidebarGroup[] = [
         link: '/contributing/verify-component',
       },
       { text: 'Executable examples', link: '/contributing/examples' },
+      { text: 'Demo world', link: '/contributing/demo-world' },
       { text: 'Releases', link: '/contributing/releases' },
       { text: 'CI and dependency updates', link: '/contributing/ci' },
     ],

@@ -36,8 +36,8 @@ deep-watches, or mutates your rows.
 <GhostExample id="data-table/themed-invoices" />
 
 The example imports every component from `@ghostvue/themes`. It opens on
-page 1 with the two overdue invoices selected, so the bulk action bar offers
-**Mark paid** straight away, and the first overdue invoice expanded to show its
+page 1 with the two past-due invoices selected, so the bulk action bar offers
+**Mark paid** straight away, and the first past-due invoice expanded to show its
 detail row. Try it:
 
 - **Search.** Type a customer, invoice number, or status. When nothing

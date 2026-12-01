@@ -29,7 +29,7 @@ import {
   type GhostDataTableExposed,
 } from '@ghostvue/vue'
 
-type InvoiceStatus = 'paid' | 'open' | 'overdue'
+type InvoiceStatus = 'paid' | 'open' | 'past-due'
 
 interface Invoice {
   id: string
@@ -64,7 +64,13 @@ const props = defineProps<{
 }>()
 
 const PAGE_SIZE = 5
-const STATUSES: readonly InvoiceStatus[] = ['paid', 'open', 'overdue']
+const STATUSES: readonly InvoiceStatus[] = ['paid', 'open', 'past-due']
+// URL values stay lowercase and hyphenated; people read the shared status words.
+const STATUS_LABELS: Record<InvoiceStatus, string> = {
+  paid: 'Paid',
+  open: 'Open',
+  'past-due': 'Past due',
+}
 const SORTABLE_COLUMNS = new Set(['id', 'customer', 'amount'])
 // The only URL keys this table owns; any other parameter is left untouched.
 const URL_KEYS = ['sort', 'status', 'page'] as const
@@ -77,7 +83,12 @@ const columns: DataTableColumnDef<Invoice>[] = [
     accessorKey: 'customer',
     enableSorting: true,
   },
-  { id: 'status', header: 'Status', accessorKey: 'status' },
+  {
+    id: 'status',
+    header: 'Status',
+    accessorKey: 'status',
+    cell: ({ row }) => STATUS_LABELS[row.status],
+  },
   {
     id: 'amount',
     header: 'Amount',
@@ -345,7 +356,7 @@ function onStatusChange(event: Event): void {
         >
           <option value="">All</option>
           <option v-for="status in STATUSES" :key="status" :value="status">
-            {{ status }}
+            {{ STATUS_LABELS[status] }}
           </option>
         </select>
       </label>

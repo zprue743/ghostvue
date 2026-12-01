@@ -12,7 +12,7 @@ import {
   type GhostInputExposed,
 } from '@ghostvue/themes'
 
-type InvoiceStatus = 'Paid' | 'Open' | 'Overdue'
+type InvoiceStatus = 'Paid' | 'Open' | 'Past due'
 
 interface Invoice {
   id: string
@@ -49,7 +49,7 @@ const invoices = shallowRef<readonly Invoice[]>([
     customer: 'Fieldwork Labs',
     email: 'billing@fieldwork.example',
     due: '2026-11-15',
-    status: 'Overdue',
+    status: 'Past due',
     amount: 3725,
   },
   {
@@ -65,7 +65,7 @@ const invoices = shallowRef<readonly Invoice[]>([
     customer: 'Harbor & Co.',
     email: 'billing@harbor.example',
     due: '2026-11-12',
-    status: 'Overdue',
+    status: 'Past due',
     amount: 980.5,
   },
   {
@@ -115,7 +115,7 @@ const dueDate = new Intl.DateTimeFormat('en-US', {
 })
 
 const globalFilter = ref('')
-// Start with the two overdue invoices on page 1 selected, ready to collect.
+// Start with the two past-due invoices on page 1 selected, ready to collect.
 const selectedRowIds = ref<DataTableRowId[]>(['INV-1047', 'INV-1045'])
 const expandedRowIds = ref<DataTableRowId[]>(['INV-1047'])
 const pagination = ref({ pageIndex: 1, pageSize: 4 })
@@ -132,7 +132,7 @@ const payableIds = computed(() => {
 
 function tone(status: InvoiceStatus) {
   if (status === 'Paid') return 'success'
-  return status === 'Overdue' ? 'danger' : 'neutral'
+  return status === 'Past due' ? 'danger' : 'neutral'
 }
 
 async function markPaid(): Promise<void> {

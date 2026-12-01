@@ -17,7 +17,7 @@ type Wrapper = ReturnType<typeof mount<typeof ServerInvoicesRouter>>
 interface Invoice {
   id: string
   customer: string
-  status: 'paid' | 'open' | 'overdue'
+  status: 'paid' | 'open' | 'past-due'
   amount: number
 }
 
@@ -455,7 +455,7 @@ describe('data-table/server-invoices-router: default adapters', () => {
     expect(memory.search).toBe('sort=-amount')
 
     await wrapper.get('input[type="checkbox"]').setValue(true)
-    await wrapper.get('select').setValue('overdue')
+    await wrapper.get('select').setValue('past-due')
     await vi.advanceTimersByTimeAsync(600)
     await flush()
     expect(wrapper.get('[role="alert"]').text()).toContain('503')

@@ -11,7 +11,7 @@ import {
 interface Invoice {
   id: string
   customer: string
-  status: 'Open' | 'Overdue' | 'Paid'
+  status: 'Open' | 'Paid' | 'Past due'
   /** US dollars. Format for display; sort on the number. */
   amount: number
 }
@@ -34,7 +34,7 @@ const invoices: readonly Invoice[] = [
   {
     id: 'INV-1047',
     customer: 'Fieldwork Labs',
-    status: 'Overdue',
+    status: 'Past due',
     amount: 3725,
   },
   { id: 'INV-1046', customer: 'Canopy Digital', status: 'Paid', amount: 1260 },
@@ -43,7 +43,7 @@ const invoices: readonly Invoice[] = [
   {
     id: 'INV-1043',
     customer: 'Northstar Studio',
-    status: 'Overdue',
+    status: 'Past due',
     amount: 910,
   },
 ]
