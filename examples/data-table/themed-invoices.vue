@@ -131,7 +131,7 @@ const payableIds = computed(() => {
 })
 
 function tone(status: InvoiceStatus) {
-  if (status === 'Paid') return 'accent'
+  if (status === 'Paid') return 'success'
   return status === 'Overdue' ? 'danger' : 'neutral'
 }
 

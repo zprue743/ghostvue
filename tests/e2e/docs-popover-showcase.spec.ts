@@ -294,10 +294,10 @@ test.describe('docs Popover sharing settings showcase', () => {
 
       // A click on another control closes and leaves focus on that control.
       await openPanel(trigger, panel)
-      const copy = frame.getByRole('button', { name: 'Copy' }).first()
-      await copy.click()
+      const widthToggle = frame.getByRole('button', { name: /preview width$/ })
+      await widthToggle.click()
       await expect(panel).toHaveCount(0)
-      await expect(copy).toBeFocused()
+      await expect(widthToggle).toBeFocused()
     } finally {
       await docs.close()
     }

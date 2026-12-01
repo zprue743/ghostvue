@@ -90,8 +90,11 @@ html[data-ghost-theme] {
  * Unified Geist/shadcn-style Shiki code frame for standalone markdown fences
  * (`.vp-doc div[class*='language-']`): 13px monospace, 1.6 leading, hairline
  * muted border, 8px radius, subtle language label, and 28x28 SVG copy control.
+ * Example sources (`.ghost-example__source-strip`, rendered by
+ * `DemoPreview.vue`) reuse the same strip, label and copy rules below.
  */
-.vp-doc div[class*='language-'] {
+.vp-doc div[class*='language-'],
+.ghost-example__source-strip {
   /*
    * The language label and copy control sit in a header strip above the code
    * instead of floating over it, so a first line that reaches the right edge
@@ -99,7 +102,9 @@ html[data-ghost-theme] {
    * scroller, so the strip stays put while long lines scroll underneath it.
    */
   --_code-header-size: 2.5rem;
+}
 
+.vp-doc div[class*='language-'] {
   margin: 1rem 0;
   padding-block-start: var(--_code-header-size);
   border: 1px solid var(--ghost-border-muted);
@@ -128,6 +133,10 @@ html[data-ghost-theme] {
   top: 0;
   right: auto;
   left: 1.25rem;
+}
+
+.vp-doc div[class*='language-'] > span.lang,
+.ghost-example__source-label {
   color: var(--ghost-text-subtle);
   font-family: var(--ghost-type-family-mono, var(--vp-font-family-mono));
   font-size: 0.75rem;
@@ -143,7 +152,8 @@ html[data-ghost-theme] {
   opacity: 1;
 }
 
-.vp-doc div[class*='language-'] > button.copy {
+.vp-doc div[class*='language-'] > button.copy,
+.ghost-example__copy {
   /* Centred in the strip, with room for the 2px focus ring at 2px offset. */
   top: calc((var(--_code-header-size) - 1.75rem) / 2);
   right: 0.5rem;
@@ -167,13 +177,15 @@ html[data-ghost-theme] {
     color 150ms ease;
 }
 
-.vp-doc div[class*='language-'] > button.copy:hover {
+.vp-doc div[class*='language-'] > button.copy:hover,
+.ghost-example__copy:hover {
   border-color: var(--ghost-border-default);
   background-color: var(--ghost-surface-bg);
   color: var(--ghost-surface-fg);
 }
 
-.vp-doc div[class*='language-'] > button.copy:focus-visible {
+.vp-doc div[class*='language-'] > button.copy:focus-visible,
+.ghost-example__copy:focus-visible {
   opacity: 1;
   border-color: var(--ghost-border-default);
   background-color: var(--ghost-surface-bg);
@@ -183,7 +195,8 @@ html[data-ghost-theme] {
 }
 
 .vp-doc div[class*='language-'] > button.copy.copied,
-.vp-doc div[class*='language-'] > button.copy:hover.copied {
+.vp-doc div[class*='language-'] > button.copy:hover.copied,
+.ghost-example__copy[data-copied] {
   border-radius: 6px;
   border-color: var(--ghost-border-default);
   background-color: var(--ghost-surface-bg);
@@ -205,20 +218,23 @@ html[data-ghost-theme] {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .vp-doc div[class*='language-'] > button.copy {
+  .vp-doc div[class*='language-'] > button.copy,
+  .ghost-example__copy {
     transition: none;
   }
 }
 
 @media (forced-colors: active) {
-  .vp-doc div[class*='language-'] > button.copy {
+  .vp-doc div[class*='language-'] > button.copy,
+  .ghost-example__copy {
     forced-color-adjust: auto;
     border: 1px solid ButtonText;
     color: ButtonText;
     background-color: ButtonFace;
   }
 
-  .vp-doc div[class*='language-'] > button.copy:focus-visible {
+  .vp-doc div[class*='language-'] > button.copy:focus-visible,
+  .ghost-example__copy:focus-visible {
     outline: 2px solid Highlight;
     outline-offset: 2px;
   }
@@ -245,9 +261,9 @@ html[data-ghost-theme] {
 }
 
 /*
- * The example card's own header carries the Code toggle and the labeled Copy
- * control, so the fence needs no strip here: hide the duplicate VP copy icon
- * and the language label instead of letting the label float over the source.
+ * `DemoPreview` renders its own strip above the fence (file label and a Copy
+ * that writes the original SFC), so hide the fence's VP copy icon and
+ * language label: each example keeps exactly one Copy.
  */
 .vp-doc .ghost-example__source > div[class*='language-'] > span.lang,
 .vp-doc .ghost-example__source > div[class*='language-'] > button.copy {

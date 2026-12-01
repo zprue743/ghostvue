@@ -35,6 +35,10 @@ const slots = defineSlots<{
 const meta = computed(() => ghostExampleById(props.id))
 const title = computed(() => meta.value?.title ?? props.id)
 const source = computed(() => exampleSource(props.id)?.replace(/\n$/, '') ?? '')
+/** File name for the source strip: `button/icon-only` → `icon-only.vue`. */
+const sourceLabel = computed(
+  () => `${props.id.split('/').pop() ?? props.id}.vue`,
+)
 const loader = exampleLoader(props.id)
 
 if (!loader) {
@@ -63,6 +67,7 @@ const overrides = ref<DemoPlaygroundOverrides>({})
     :layer="meta?.layer"
     :description="meta?.description"
     :source-text="source"
+    :source-label="sourceLabel"
   >
     <Preview v-bind="overrides" />
 
@@ -74,19 +79,23 @@ const overrides = ref<DemoPlaygroundOverrides>({})
       />
     </template>
 
-    <template v-if="slots.default" #source>
-      <!--
-        With a playground the code below is still the unmodified SFC. Say so,
-        so it is not read as the current settings (Copy props has those).
-      -->
+    <!--
+      With a playground the code below is still the unmodified SFC. Say so,
+      so it is not read as the current settings (Copy props has those). The
+      frame puts the note above the source strip, so it never sits between
+      Copy and the code it copies.
+    -->
+    <template v-if="slots.default && playground" #source-note>
       <p
-        v-if="playground"
         class="ghost-example__source-note"
         data-testid="ghost-example-source-note"
       >
         Original source. Playground overrides are not applied here; use Copy
         props for the current settings.
       </p>
+    </template>
+
+    <template v-if="slots.default" #source>
       <slot />
     </template>
   </DemoPreview>

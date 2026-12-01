@@ -100,26 +100,95 @@ playgroundTest(
     await expect(themedGroup.getByText('New', { exact: true })).toBeAttached()
     await expect(themedGroup.getByRole('cell', { name: 'Draft' })).toBeVisible()
 
-    for (const tone of ['accent', 'neutral', 'danger']) {
-      for (const variant of ['solid', 'soft', 'outline', 'ghost']) {
-        await themed.evaluate(
+    // Every tone and variant in every flagship and mode. The fieldset is the
+    // theme host, so its canvas is the backdrop for transparent variants.
+    for (const theme of ['default', 'calm', 'vibrant', 'mono']) {
+      for (const mode of ['light', 'dark']) {
+        await themedGroup.evaluate(
           (element, options) => {
-            element.setAttribute('data-tone', options.tone)
-            element.setAttribute('data-variant', options.variant)
+            if (options.theme === 'default') {
+              element.removeAttribute('data-ghost-theme')
+            } else {
+              element.setAttribute('data-ghost-theme', options.theme)
+            }
+            element.setAttribute('data-ghost-mode', options.mode)
           },
-          { tone, variant },
+          { theme, mode },
         )
-        await expect
-          .poll(async () => textContrast(themed, themedGroup), {
-            message: `${tone} ${variant} text contrast`,
-          })
-          .toBeGreaterThanOrEqual(4.5)
+        for (const tone of [
+          'accent',
+          'neutral',
+          'danger',
+          'success',
+          'warning',
+        ]) {
+          for (const variant of ['solid', 'soft', 'outline', 'ghost']) {
+            await themed.evaluate(
+              (element, options) => {
+                element.setAttribute('data-tone', options.tone)
+                element.setAttribute('data-variant', options.variant)
+              },
+              { tone, variant },
+            )
+            await expect
+              .poll(async () => textContrast(themed, themedGroup), {
+                message: `${theme} ${mode} ${tone} ${variant} text contrast`,
+              })
+              .toBeGreaterThanOrEqual(4.5)
+          }
+        }
       }
     }
 
     await page.emulateMedia({ forcedColors: 'active' })
     await expect(themed).toBeVisible()
     await expect(themed).toHaveCSS('box-shadow', 'none')
+  },
+)
+
+playgroundTest(
+  'GhostBadge status tones stay distinct in Mono',
+  async ({ page, playgroundUrl }) => {
+    await gotoPlayground(page, playgroundUrl)
+
+    for (const mode of ['light', 'dark']) {
+      const block = page.getByTestId(`badge-tones-mono-${mode}`)
+      await expect(block).toHaveAttribute('data-ghost-theme', 'mono')
+
+      for (const variant of ['soft', 'solid', 'outline', 'ghost']) {
+        const colors = await block
+          .locator(`[data-variant-row="${variant}"] .ghost-badge`)
+          .evaluateAll((badges) =>
+            badges.map((badge) => {
+              const style = getComputedStyle(badge)
+              return {
+                tone: badge.getAttribute('data-tone-sample') ?? '',
+                color: style.color,
+                fill: style.backgroundColor,
+              }
+            }),
+          )
+
+        expect(colors.map((sample) => sample.tone)).toEqual([
+          'neutral',
+          'success',
+          'warning',
+          'danger',
+        ])
+        // Adjacent tones, as the row reads. Solid neutral and solid danger
+        // share white text, and their fills tell them apart.
+        for (let index = 1; index < colors.length; index += 1) {
+          const previous = colors[index - 1]
+          const current = colors[index]
+          const pair = `${mode} ${variant} ${previous.tone}/${current.tone}`
+
+          expect(current.color, `${pair} text color`).not.toBe(previous.color)
+          if (variant === 'soft' || variant === 'solid') {
+            expect(current.fill, `${pair} fill`).not.toBe(previous.fill)
+          }
+        }
+      }
+    }
   },
 )
 

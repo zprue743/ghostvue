@@ -10,6 +10,12 @@ import {
 
 import { getCellValue, mapDataTableRows } from './data-table-processing'
 import type {
+  DataGridCellError,
+  DataGridCellKey,
+  DataGridColumnDef,
+  DataGridEditRequest,
+} from './ghost-data-grid'
+import type {
   DataTableGetRowId,
   DataTableRow,
   DataTableRowId,
@@ -21,57 +27,20 @@ import type {
  * "Consumer data"). It owns cell identity, the remembered active cell, and the
  * single editor draft. It has no DOM, focus, or keyboard knowledge: the
  * renderer translates keys and focus events into these calls and moves real
- * focus when the active cell changes. Nothing here is exported from
- * `@ghostvue/vue` until the public grid ships; the type names match the spec
- * so the public layer can re-export them without renaming.
+ * focus when the active cell changes. `useGhostDataGrid` is the public layer
+ * over it; this module itself is not exported from `@ghostvue/vue`.
  */
 
-/** One data cell, identified by stable IDs, never by DOM position or index. */
-export interface DataGridCellKey {
-  rowId: DataTableRowId
-  columnId: string
-}
-
-/**
- * The fields of the spec's `DataGridColumnDef` that the model reads. Render
- * fields (`cell`, `editorLabel`, `editorInputMode`) belong to the renderer and
- * are added with it. The model reads columns by reference and never mutates
- * them.
+/*
+ * The model reads only the value, identity, and editing fields of
+ * `DataGridColumnDef` (`accessorKey`, `accessorFn`, `editable`,
+ * `toDraftText`); render fields belong to `useGhostDataGrid`.
  */
-export interface DataGridColumnDef<TData> {
-  /** Stable column ID; the column half of every cell key. Unique per grid. */
-  id: string
-  /** Plain column header text. */
-  header: string
-  accessorKey?: keyof TData & string
-  accessorFn?: (row: TData, index: number) => unknown
-  /** Renders this column's body cells as `rowheader`. @default false */
-  rowHeader?: boolean
-  /** Whether a body cell opens the editor. Evaluated per row. @default false */
-  editable?: boolean | ((row: TData, rowId: DataTableRowId) => boolean)
-  /**
-   * Text the editor opens with. Also the baseline for "changed" (E4) and for
-   * external-change invalidation (E7). Must be pure and deterministic.
-   * @default value == null ? '' : String(value)
-   */
-  toDraftText?: (value: unknown, row: TData) => string
-  /** Opaque consumer metadata; the model never reads it. */
-  meta?: Record<string, unknown>
-}
-
-/** The single proposal the grid emits for a changed draft. */
-export interface DataGridEditRequest {
-  readonly rowId: DataTableRowId
-  readonly columnId: string
-  /** Accessor value captured when the editor opened; by reference, never cloned. */
-  readonly previousValue: unknown
-  /** The editor's text at submission, exactly as typed (not trimmed). */
-  readonly draftText: string
-}
-
-/** App-controlled rejection or validation message shown on one cell. */
-export interface DataGridCellError extends DataGridCellKey {
-  message: string
+export type {
+  DataGridCellError,
+  DataGridCellKey,
+  DataGridColumnDef,
+  DataGridEditRequest,
 }
 
 export interface DataGridEditModelOptions<TData> {
@@ -156,7 +125,7 @@ function isMissing(value: unknown): boolean {
  * other value, objects included, is stringified as the spec states, and a
  * column that holds objects supplies its own `toDraftText`.
  */
-function defaultToDraftText(value: unknown): string {
+export function defaultToDraftText(value: unknown): string {
   return isMissing(value) ? '' : String(value)
 }
 

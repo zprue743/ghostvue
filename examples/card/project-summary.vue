@@ -34,7 +34,7 @@ function deploy() {
               </span>
             </div>
           </div>
-          <GhostBadge tone="accent" variant="soft" size="sm">
+          <GhostBadge tone="success" variant="soft" size="sm">
             Healthy
           </GhostBadge>
         </div>

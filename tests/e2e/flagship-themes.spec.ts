@@ -61,6 +61,35 @@ test.describe('Flagship GhostButton matrices', { tag: '@visual' }, () => {
   })
 })
 
+test.describe('Mono badge status tones', { tag: '@visual' }, () => {
+  test.use({
+    viewport: { width: 1280, height: 900 },
+    deviceScaleFactor: 1,
+  })
+
+  test('snapshots neutral, success, warning, and danger in light and dark', async ({
+    page,
+  }) => {
+    const playground = await startStaticServer('apps/playground/dist')
+
+    try {
+      await page.goto(playground.url)
+      await page.evaluate(() => document.fonts.ready)
+
+      for (const mode of modes) {
+        const block = page.getByTestId(`badge-tones-mono-${mode}`)
+        await block.scrollIntoViewIfNeeded()
+        await expect(block).toHaveScreenshot(
+          `badge-tones-mono-${mode}.png`,
+          screenshotOptions,
+        )
+      }
+    } finally {
+      await playground.close()
+    }
+  })
+})
+
 test.describe('Nested named themes under ancestor mode', () => {
   test('inherits effective ancestor mode without leaking tokens to siblings', async ({
     page,

@@ -1,0 +1,813 @@
+import { mount, type VueWrapper } from '@vue/test-utils'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { defineComponent, h, nextTick, ref, type Ref } from 'vue'
+
+import GhostDataGrid from './GhostDataGrid.vue'
+import type {
+  DataGridCellError,
+  DataGridColumnDef,
+  DataGridEditRequest,
+  GhostDataGridExposed,
+} from './ghost-data-grid'
+
+interface Task {
+  id: string
+  name: string
+  owner: string
+  estimate: number
+}
+
+const DESIGN: Task = Object.freeze({
+  id: 'design',
+  name: 'Design',
+  owner: 'Ana',
+  estimate: 2,
+})
+const BUILD: Task = Object.freeze({
+  id: 'build',
+  name: 'Build',
+  owner: 'Ben',
+  estimate: 3,
+})
+const TEST: Task = Object.freeze({
+  id: 'test',
+  name: 'Test',
+  owner: 'Cy',
+  estimate: 5,
+})
+const TASKS: readonly Task[] = Object.freeze([DESIGN, BUILD, TEST])
+
+const TASK_COLUMN: DataGridColumnDef<Task> = Object.freeze({
+  id: 'task',
+  header: 'Task',
+  accessorKey: 'name',
+  rowHeader: true,
+})
+const OWNER_COLUMN: DataGridColumnDef<Task> = Object.freeze({
+  id: 'owner',
+  header: 'Owner',
+  accessorKey: 'owner',
+})
+const ESTIMATE_COLUMN: DataGridColumnDef<Task> = Object.freeze({
+  id: 'estimate',
+  header: 'Estimate',
+  accessorKey: 'estimate',
+  editable: true,
+  editorInputMode: 'numeric',
+})
+const COLUMNS: readonly DataGridColumnDef<Task>[] = Object.freeze([
+  TASK_COLUMN,
+  OWNER_COLUMN,
+  ESTIMATE_COLUMN,
+])
+
+interface Harness {
+  wrapper: VueWrapper
+  data: Ref<readonly Task[]>
+  columns: Ref<readonly DataGridColumnDef<Task>[]>
+  cellErrors: Ref<readonly DataGridCellError[]>
+  requests: DataGridEditRequest[]
+  grid: Ref<GhostDataGridExposed | null>
+}
+
+let mounted: VueWrapper | undefined
+
+afterEach(() => {
+  mounted?.unmount()
+  mounted = undefined
+  document.body.innerHTML = ''
+  vi.restoreAllMocks()
+})
+
+function mountGrid(
+  options: {
+    data?: readonly Task[]
+    columns?: readonly DataGridColumnDef<Task>[]
+    cellErrors?: readonly DataGridCellError[]
+    attrs?: Record<string, unknown>
+    empty?: boolean
+    onEditRequest?: (request: DataGridEditRequest, harness: Harness) => void
+  } = {},
+): Harness {
+  const data = ref<readonly Task[]>(options.data ?? TASKS)
+  const columns = ref<readonly DataGridColumnDef<Task>[]>(
+    options.columns ?? COLUMNS,
+  )
+  const cellErrors = ref<readonly DataGridCellError[]>(options.cellErrors ?? [])
+  const requests: DataGridEditRequest[] = []
+  const grid = ref<GhostDataGridExposed | null>(null)
+  const harness = { data, columns, cellErrors, requests, grid } as Harness
+  const Host = defineComponent({
+    setup: () => () => [
+      h('button', { id: 'before' }, 'Before'),
+      h(
+        GhostDataGrid<Task>,
+        {
+          ref: grid,
+          'aria-label': 'Sprint tasks',
+          ...options.attrs,
+          data: data.value,
+          columns: columns.value,
+          getRowId: (task: Task) => task.id,
+          cellErrors: cellErrors.value,
+          onEditRequest: (request: DataGridEditRequest) => {
+            requests.push(request)
+            options.onEditRequest?.(request, harness)
+          },
+        },
+        options.empty === false
+          ? {}
+          : { empty: () => 'No tasks in this sprint.' },
+      ),
+      h('button', { id: 'after' }, 'After'),
+    ],
+  })
+  const wrapper = mount(Host, { attachTo: document.body })
+  mounted = wrapper
+  harness.wrapper = wrapper
+  return harness
+}
+
+function required<T>(value: T | null | undefined, what: string): T {
+  if (value === null || value === undefined) throw new Error(`Missing ${what}`)
+  return value
+}
+
+const query = (selector: string) =>
+  required(document.querySelector<HTMLElement>(selector), selector)
+
+const gridElement = () => query('[role="grid"]')
+
+const byId = (id: string) => query(`#${id}`)
+
+function cell(rowName: string, columnHeader: string): HTMLElement {
+  const headers = [
+    ...document.querySelectorAll<HTMLElement>('[role="columnheader"]'),
+  ].map((header) => header.textContent.trim())
+  const column = headers.indexOf(columnHeader)
+  const row = [
+    ...document.querySelectorAll<HTMLElement>('tbody [role="row"]'),
+  ].find((element) =>
+    element
+      .querySelector('[role="rowheader"]')
+      ?.textContent.trim()
+      .startsWith(rowName),
+  )
+  if (!row || column < 0)
+    throw new Error(`No cell ${rowName} / ${columnHeader}`)
+  return row.children[column] as HTMLElement
+}
+
+const editor = () =>
+  document.querySelector<HTMLInputElement>('[data-part="editor"]')
+
+const editorInput = () => required(editor(), 'editor')
+
+const tabbable = () => [
+  ...document.querySelectorAll<HTMLElement>(
+    '[role="grid"] [tabindex="0"], [role="grid"][tabindex="0"], [role="grid"] input',
+  ),
+]
+
+async function key(
+  target: HTMLElement,
+  eventKey: string,
+  init: KeyboardEventInit = {},
+) {
+  const event = new KeyboardEvent('keydown', {
+    key: eventKey,
+    bubbles: true,
+    cancelable: true,
+    ...init,
+  })
+  target.dispatchEvent(event)
+  await nextTick()
+  await nextTick()
+  return event
+}
+
+async function type(text: string) {
+  const input = editorInput()
+  input.value = text
+  input.dispatchEvent(new Event('input', { bubbles: true }))
+  await nextTick()
+}
+
+async function click(target: HTMLElement) {
+  const down = new MouseEvent('mousedown', {
+    bubbles: true,
+    cancelable: true,
+    button: 0,
+  })
+  target.dispatchEvent(down)
+  target.dispatchEvent(
+    new MouseEvent('click', { bubbles: true, cancelable: true, button: 0 }),
+  )
+  await nextTick()
+  await nextTick()
+  return down
+}
+
+async function settle() {
+  await nextTick()
+  await nextTick()
+}
+
+describe('GhostDataGrid semantics', () => {
+  it('renders a named grid with row headers, column headers, and one Tab stop', () => {
+    mountGrid()
+    const grid = gridElement()
+    expect(grid.tagName).toBe('TABLE')
+    expect(grid.getAttribute('aria-label')).toBe('Sprint tasks')
+    expect(grid.getAttribute('data-part')).toBe('grid')
+    expect(grid.hasAttribute('tabindex')).toBe(false)
+    const headers = document.querySelectorAll('[role="columnheader"]')
+    expect([...headers].map((header) => header.textContent.trim())).toEqual([
+      'Task',
+      'Owner',
+      'Estimate',
+    ])
+    for (const header of headers) {
+      expect(header.querySelector('button, a, input, [tabindex]')).toBeNull()
+    }
+    expect(document.querySelectorAll('[role="rowheader"]')).toHaveLength(3)
+    // First entry: the first data cell in reading order, the Task row header.
+    expect(tabbable()).toEqual([cell('Design', 'Task')])
+    expect(cell('Design', 'Task').getAttribute('data-active')).toBe('true')
+  })
+
+  it('marks read-only cells and leaves editable cells without aria-readonly', () => {
+    mountGrid()
+    expect(cell('Build', 'Task').getAttribute('aria-readonly')).toBe('true')
+    expect(cell('Build', 'Owner').getAttribute('aria-readonly')).toBe('true')
+    expect(cell('Build', 'Owner').getAttribute('data-readonly')).toBe('true')
+    expect(cell('Build', 'Estimate').hasAttribute('aria-readonly')).toBe(false)
+    expect(cell('Build', 'Estimate').getAttribute('data-readonly')).toBeNull()
+    expect(editor()).toBeNull()
+  })
+
+  it('merges consumer class and style onto the grid element', () => {
+    mountGrid({ attrs: { class: 'mine', style: { color: 'red' } } })
+    const grid = gridElement()
+    expect(grid.classList.contains('mine')).toBe(true)
+    expect(grid.classList.contains('ghost-table')).toBe(true)
+    expect(grid.style.color).toBe('red')
+  })
+
+  it('renders column.cell display content with editable and error context', () => {
+    const seen: [boolean, string | undefined][] = []
+    mountGrid({
+      columns: [
+        TASK_COLUMN,
+        {
+          ...ESTIMATE_COLUMN,
+          cell: ({ getValue, editable, error }) => {
+            seen.push([editable, error])
+            return `${String(getValue())} days`
+          },
+        },
+      ],
+      cellErrors: [{ rowId: 'build', columnId: 'estimate', message: 'Nope.' }],
+    })
+    expect(cell('Build', 'Estimate').textContent).toContain('3 days')
+    expect(seen).toContainEqual([true, 'Nope.'])
+    expect(seen).toContainEqual([true, undefined])
+  })
+
+  it('does not mutate frozen data or columns', async () => {
+    const { requests } = mountGrid()
+    cell('Build', 'Estimate').focus()
+    await key(cell('Build', 'Estimate'), 'Enter')
+    await type('8')
+    await key(editorInput(), 'Enter')
+    expect(requests).toHaveLength(1)
+    expect(BUILD.estimate).toBe(3)
+  })
+})
+
+describe('GhostDataGrid navigation', () => {
+  it('moves real focus with the arrow keys and stops at the boundaries', async () => {
+    mountGrid()
+    cell('Design', 'Task').focus()
+    await key(cell('Design', 'Task'), 'ArrowDown')
+    expect(document.activeElement).toBe(cell('Build', 'Task'))
+    await key(cell('Build', 'Task'), 'End')
+    expect(document.activeElement).toBe(cell('Build', 'Estimate'))
+    const blocked = await key(cell('Build', 'Estimate'), 'ArrowRight')
+    expect(blocked.defaultPrevented).toBe(true)
+    expect(document.activeElement).toBe(cell('Build', 'Estimate'))
+    await key(cell('Build', 'Estimate'), 'ArrowDown')
+    expect(document.activeElement).toBe(cell('Test', 'Estimate'))
+    await key(cell('Test', 'Estimate'), 'ArrowDown')
+    expect(document.activeElement).toBe(cell('Test', 'Estimate'))
+    await key(cell('Test', 'Estimate'), 'Home', { ctrlKey: true })
+    expect(document.activeElement).toBe(cell('Design', 'Task'))
+    await key(cell('Design', 'Task'), 'End', { ctrlKey: true })
+    expect(document.activeElement).toBe(cell('Test', 'Estimate'))
+    expect(tabbable()).toEqual([cell('Test', 'Estimate')])
+  })
+
+  it('leaves unhandled keys to the browser', async () => {
+    mountGrid()
+    cell('Build', 'Owner').focus()
+    for (const name of [' ', 'a', 'Delete', 'Backspace', 'Escape']) {
+      const event = await key(cell('Build', 'Owner'), name)
+      expect(event.defaultPrevented).toBe(false)
+      expect(document.activeElement).toBe(cell('Build', 'Owner'))
+    }
+    const shifted = await key(cell('Build', 'Owner'), 'ArrowDown', {
+      shiftKey: true,
+    })
+    expect(shifted.defaultPrevented).toBe(false)
+    const meta = await key(cell('Build', 'Owner'), 'Home', { metaKey: true })
+    expect(meta.defaultPrevented).toBe(false)
+    expect(document.activeElement).toBe(cell('Build', 'Owner'))
+    expect(editor()).toBeNull()
+  })
+
+  it('focusCell moves focus and the Tab stop, and reports missing cells', async () => {
+    const { grid } = mountGrid()
+    byId('before').focus()
+    expect(
+      required(grid.value, 'grid').focusCell({
+        rowId: 'test',
+        columnId: 'owner',
+      }),
+    ).toBe(true)
+    expect(document.activeElement).toBe(cell('Test', 'Owner'))
+    await settle()
+    expect(tabbable()).toEqual([cell('Test', 'Owner')])
+    expect(
+      required(grid.value, 'grid').focusCell({
+        rowId: 'nope',
+        columnId: 'owner',
+      }),
+    ).toBe(false)
+    expect(document.activeElement).toBe(cell('Test', 'Owner'))
+  })
+})
+
+describe('GhostDataGrid pointer activation', () => {
+  it('activates on a completed click and opens on a second press (E2)', async () => {
+    mountGrid()
+    const target = cell('Build', 'Estimate')
+    const down = await click(target)
+    // The press itself never moves focus; the completed click does.
+    expect(down.defaultPrevented).toBe(true)
+    expect(document.activeElement).toBe(target)
+    expect(editor()).toBeNull()
+    await click(target)
+    expect(document.activeElement).toBe(editor())
+  })
+
+  it('does nothing further on a second press of a read-only cell', async () => {
+    mountGrid()
+    await click(cell('Build', 'Owner'))
+    await click(cell('Build', 'Owner'))
+    expect(document.activeElement).toBe(cell('Build', 'Owner'))
+    expect(editor()).toBeNull()
+  })
+
+  it('a press that does not complete as a click leaves focus unchanged', async () => {
+    mountGrid()
+    cell('Design', 'Task').focus()
+    cell('Test', 'Owner').dispatchEvent(
+      new MouseEvent('mousedown', {
+        bubbles: true,
+        cancelable: true,
+        button: 0,
+      }),
+    )
+    await settle()
+    expect(document.activeElement).toBe(cell('Design', 'Task'))
+    expect(tabbable()).toEqual([cell('Design', 'Task')])
+  })
+})
+
+describe('GhostDataGrid editing', () => {
+  async function openBuildEstimate(harness?: Harness) {
+    cell('Build', 'Estimate').focus()
+    await key(cell('Build', 'Estimate'), 'Enter')
+    return harness
+  }
+
+  it('opens a labeled editor with the whole draft selected (E1, E8)', async () => {
+    mountGrid()
+    await openBuildEstimate()
+    const input = editorInput()
+    expect(document.activeElement).toBe(input)
+    expect(input.value).toBe('3')
+    expect(input.selectionStart).toBe(0)
+    expect(input.selectionEnd).toBe(1)
+    expect(input.getAttribute('aria-label')).toBe('Estimate, Build')
+    expect(input.getAttribute('inputmode')).toBe('numeric')
+    expect(input.getAttribute('enterkeyhint')).toBe('done')
+    expect(input.getAttribute('autocomplete')).toBe('off')
+    // The editor is the only Tab stop while editing.
+    expect(tabbable()).toEqual([input])
+    expect(cell('Build', 'Estimate').getAttribute('data-editing')).toBe('true')
+  })
+
+  it('F2 opens too; Enter and F2 do nothing on read-only cells', async () => {
+    mountGrid()
+    cell('Build', 'Task').focus()
+    const enter = await key(cell('Build', 'Task'), 'Enter')
+    await key(cell('Build', 'Task'), 'F2')
+    expect(enter.defaultPrevented).toBe(false)
+    expect(editor()).toBeNull()
+    expect(document.activeElement).toBe(cell('Build', 'Task'))
+    cell('Build', 'Estimate').focus()
+    await key(cell('Build', 'Estimate'), 'F2')
+    expect(document.activeElement).toBe(editor())
+  })
+
+  it('uses a custom editorLabel', async () => {
+    mountGrid({
+      columns: [
+        TASK_COLUMN,
+        {
+          ...ESTIMATE_COLUMN,
+          editorLabel: ({ rowHeaderText, column }) =>
+            `Schätzung (${column.id}), ${rowHeaderText ?? ''}`,
+        },
+      ],
+    })
+    await openBuildEstimate()
+    expect(editorInput().getAttribute('aria-label')).toBe(
+      'Schätzung (estimate), Build',
+    )
+  })
+
+  it('Enter closes, returns focus to the cell, then emits once (E3)', async () => {
+    let focusAtEmit: Element | null = null
+    let editorAtEmit: HTMLInputElement | null = null
+    const { requests } = mountGrid({
+      onEditRequest: () => {
+        focusAtEmit = document.activeElement
+        editorAtEmit = editor()
+      },
+    })
+    await openBuildEstimate()
+    await type('8')
+    await key(editorInput(), 'Enter')
+    expect(requests).toEqual([
+      {
+        rowId: 'build',
+        columnId: 'estimate',
+        previousValue: 3,
+        draftText: '8',
+      },
+    ])
+    expect(focusAtEmit).toBe(cell('Build', 'Estimate'))
+    expect(editorAtEmit).not.toBeNull()
+    expect(editor()).toBeNull()
+    expect(document.activeElement).toBe(cell('Build', 'Estimate'))
+    // The grid never changes the displayed value itself.
+    expect(cell('Build', 'Estimate').textContent.trim()).toBe('3')
+  })
+
+  it('emits nothing for an unchanged draft, Escape, or focus loss', async () => {
+    const { requests } = mountGrid()
+    await openBuildEstimate()
+    await key(editorInput(), 'Enter')
+    expect(document.activeElement).toBe(cell('Build', 'Estimate'))
+
+    await key(cell('Build', 'Estimate'), 'Enter')
+    await type('8')
+    const escape = await key(editorInput(), 'Escape')
+    expect(escape.defaultPrevented).toBe(true)
+    expect(editor()).toBeNull()
+    expect(document.activeElement).toBe(cell('Build', 'Estimate'))
+
+    await key(cell('Build', 'Estimate'), 'Enter')
+    await type('8')
+    byId('after').focus()
+    await settle()
+    expect(editor()).toBeNull()
+    // Focus is not reclaimed; the cell stays the re-entry target.
+    expect(document.activeElement).toBe(document.querySelector('#after'))
+    expect(tabbable()).toEqual([cell('Build', 'Estimate')])
+    expect(requests).toEqual([])
+  })
+
+  it('counts a trailing space as a change (E4)', async () => {
+    const { requests } = mountGrid()
+    await openBuildEstimate()
+    await type('3 ')
+    await key(editorInput(), 'Enter')
+    expect(requests.map((request) => request.draftText)).toEqual(['3 '])
+  })
+
+  it('Tab proposes during keydown and keeps the editor until focus leaves', async () => {
+    const { requests } = mountGrid()
+    await openBuildEstimate()
+    await type('8')
+    const tab = await key(editorInput(), 'Tab')
+    expect(tab.defaultPrevented).toBe(false)
+    expect(requests).toHaveLength(1)
+    // The browser's default focus move starts from the still-mounted editor.
+    expect(editor()).not.toBeNull()
+    expect(cell('Build', 'Estimate').getAttribute('tabindex')).toBe('-1')
+    byId('after').focus()
+    await settle()
+    expect(editor()).toBeNull()
+    expect(tabbable()).toEqual([cell('Build', 'Estimate')])
+    expect(requests).toHaveLength(1)
+  })
+
+  it('ignores keys that belong to an IME composition', async () => {
+    const { requests } = mountGrid()
+    await openBuildEstimate()
+    await type('8')
+    const composingEnter = await key(editorInput(), 'Enter', {
+      isComposing: true,
+    })
+    const composingEscape = await key(editorInput(), 'Escape', {
+      isComposing: true,
+    })
+    expect(composingEnter.defaultPrevented).toBe(false)
+    expect(composingEscape.defaultPrevented).toBe(false)
+    expect(document.activeElement).toBe(editor())
+    expect(requests).toEqual([])
+    await key(editorInput(), 'Enter')
+    expect(requests).toHaveLength(1)
+  })
+
+  it('discards without emitting when focusCell moves focus', async () => {
+    const { grid, requests } = mountGrid()
+    await openBuildEstimate()
+    await type('8')
+    required(grid.value, 'grid').focusCell({
+      rowId: 'design',
+      columnId: 'owner',
+    })
+    await settle()
+    expect(editor()).toBeNull()
+    expect(document.activeElement).toBe(cell('Design', 'Owner'))
+    expect(requests).toEqual([])
+  })
+
+  it('a press on another cell discards the draft and focuses that cell', async () => {
+    const { requests } = mountGrid()
+    await openBuildEstimate()
+    await type('8')
+    await click(cell('Test', 'Owner'))
+    expect(editor()).toBeNull()
+    expect(document.activeElement).toBe(cell('Test', 'Owner'))
+    expect(requests).toEqual([])
+  })
+
+  it('keeps focus on the edited cell after an accepted reorder', async () => {
+    mountGrid({
+      onEditRequest: (request, harness) => {
+        const estimate = Number(request.draftText)
+        harness.data.value = [...harness.data.value]
+          .map((task) =>
+            task.id === request.rowId ? { ...task, estimate } : task,
+          )
+          .sort((a, b) => a.estimate - b.estimate)
+      },
+    })
+    await openBuildEstimate()
+    await type('8')
+    await key(editorInput(), 'Enter')
+    await settle()
+    const rows = [...document.querySelectorAll('tbody [role="row"]')].map(
+      (row) => row.querySelector('[role="rowheader"]')?.textContent.trim(),
+    )
+    expect(rows).toEqual(['Design', 'Test', 'Build'])
+    expect(document.activeElement).toBe(cell('Build', 'Estimate'))
+    expect(cell('Build', 'Estimate').textContent.trim()).toBe('8')
+    await key(cell('Build', 'Estimate'), 'ArrowUp')
+    expect(document.activeElement).toBe(cell('Test', 'Estimate'))
+  })
+
+  it('reopens a rejected edit from the current value (E6)', async () => {
+    const { cellErrors } = mountGrid({
+      onEditRequest: (request, harness) => {
+        harness.cellErrors.value = [
+          {
+            rowId: request.rowId,
+            columnId: request.columnId,
+            message: 'Build estimate not saved: too high.',
+          },
+        ]
+      },
+    })
+    await openBuildEstimate()
+    await type('8')
+    await key(editorInput(), 'Enter')
+    await settle()
+    const target = cell('Build', 'Estimate')
+    expect(cellErrors.value).toHaveLength(1)
+    expect(target.getAttribute('data-invalid')).toBe('true')
+    const describedBy = required(
+      target.getAttribute('aria-describedby'),
+      'aria-describedby',
+    )
+    expect(byId(describedBy).textContent.trim()).toBe(
+      'Build estimate not saved: too high.',
+    )
+    expect(target.textContent).toMatch(/^\s*3 Build estimate not saved/)
+    await key(target, 'Enter')
+    expect(editorInput().value).toBe('3')
+    expect(editorInput().getAttribute('aria-invalid')).toBe('true')
+    expect(editorInput().getAttribute('aria-describedby')).toBe(describedBy)
+  })
+})
+
+describe('GhostDataGrid status announcements', () => {
+  const status = () => query('[data-part="status"]')
+
+  it('announces each new error once, but not errors present at mount', async () => {
+    const initial = {
+      rowId: 'design',
+      columnId: 'estimate',
+      message: 'Design estimate is stale.',
+    }
+    const { cellErrors } = mountGrid({ cellErrors: [initial] })
+    expect(status().getAttribute('role')).toBe('status')
+    expect(status().getAttribute('aria-live')).toBe('polite')
+    expect(gridElement().contains(status())).toBe(false)
+    expect(status().textContent.trim()).toBe('')
+    cellErrors.value = [
+      initial,
+      {
+        rowId: 'build',
+        columnId: 'estimate',
+        message: 'Build estimate not saved.',
+      },
+    ]
+    await settle()
+    expect(status().textContent.trim()).toBe('Build estimate not saved.')
+    // Re-rendering with the same entries does not announce again.
+    cellErrors.value = [...cellErrors.value]
+    await settle()
+    expect(status().textContent.trim()).toBe('Build estimate not saved.')
+  })
+
+  it('ignores entries for cells that do not exist', async () => {
+    const { cellErrors } = mountGrid()
+    cellErrors.value = [
+      { rowId: 'gone', columnId: 'estimate', message: 'Gone.' },
+    ]
+    await settle()
+    expect(status().textContent.trim()).toBe('')
+    expect(document.querySelector('[data-part="cell-error"]')).toBeNull()
+  })
+})
+
+describe('GhostDataGrid updates and recovery', () => {
+  it('external updates while focus is outside never move focus', async () => {
+    const { data } = mountGrid()
+    cell('Build', 'Owner').focus()
+    byId('before').focus()
+    data.value = [...data.value].reverse()
+    await settle()
+    expect(document.activeElement).toBe(document.querySelector('#before'))
+    data.value = data.value.filter((task) => task.id !== 'build')
+    await settle()
+    expect(document.activeElement).toBe(document.querySelector('#before'))
+    // Recovery picked the next surviving row in the pre-update order.
+    expect(tabbable()).toEqual([cell('Design', 'Owner')])
+  })
+
+  it('moves focus to the recovered cell when the focused row is removed', async () => {
+    const { data } = mountGrid()
+    cell('Build', 'Owner').focus()
+    data.value = data.value.filter((task) => task.id !== 'build')
+    await settle()
+    expect(document.activeElement).toBe(cell('Test', 'Owner'))
+  })
+
+  it('moves focus to the recovered column when the focused column is removed', async () => {
+    const { columns } = mountGrid()
+    cell('Build', 'Owner').focus()
+    columns.value = columns.value.filter((column) => column.id !== 'owner')
+    await settle()
+    expect(document.activeElement).toBe(cell('Build', 'Estimate'))
+  })
+
+  it('keeps the editor and draft across insertion and reorder', async () => {
+    const { data, requests } = mountGrid()
+    cell('Build', 'Estimate').focus()
+    await key(cell('Build', 'Estimate'), 'Enter')
+    await type('8')
+    editorInput().setSelectionRange(1, 1)
+    data.value = [
+      { id: 'plan', name: 'Plan', owner: 'Di', estimate: 1 },
+      ...[...data.value].reverse(),
+    ]
+    await settle()
+    expect(editor()).not.toBeNull()
+    expect(document.activeElement).toBe(editor())
+    expect(editorInput().value).toBe('8')
+    await key(editorInput(), 'Enter')
+    expect(requests.map((request) => request.draftText)).toEqual(['8'])
+  })
+
+  it('discards the draft and refocuses the cell when its value changes', async () => {
+    const { data, requests } = mountGrid()
+    cell('Build', 'Estimate').focus()
+    await key(cell('Build', 'Estimate'), 'Enter')
+    await type('8')
+    data.value = data.value.map((task) =>
+      task.id === 'build' ? { ...task, estimate: 4 } : task,
+    )
+    await settle()
+    expect(editor()).toBeNull()
+    expect(document.activeElement).toBe(cell('Build', 'Estimate'))
+    expect(requests).toEqual([])
+  })
+
+  it('a fresh row object with the same value keeps the draft', async () => {
+    const { data } = mountGrid()
+    cell('Build', 'Estimate').focus()
+    await key(cell('Build', 'Estimate'), 'Enter')
+    await type('8')
+    data.value = data.value.map((task) => ({ ...task }))
+    await settle()
+    expect(document.activeElement).toBe(editor())
+    expect(editorInput().value).toBe('8')
+  })
+
+  it('removing the edited row discards and focuses the recovered cell', async () => {
+    const { data, requests } = mountGrid()
+    cell('Build', 'Estimate').focus()
+    await key(cell('Build', 'Estimate'), 'Enter')
+    await type('8')
+    data.value = data.value.filter((task) => task.id !== 'build')
+    await settle()
+    expect(editor()).toBeNull()
+    expect(document.activeElement).toBe(cell('Test', 'Estimate'))
+    expect(requests).toEqual([])
+  })
+
+  it('removing the last row leaves a named, focusable empty grid', async () => {
+    const { data } = mountGrid({ data: [DESIGN] })
+    cell('Design', 'Owner').focus()
+    data.value = []
+    await settle()
+    const grid = gridElement()
+    expect(document.activeElement).toBe(grid)
+    expect(grid.getAttribute('tabindex')).toBe('0')
+    const empty = query('[data-part="empty"]')
+    expect(empty.textContent.trim()).toBe('No tasks in this sprint.')
+    expect(grid.getAttribute('aria-describedby')).toBe(empty.id)
+    expect(tabbable()).toEqual([grid])
+  })
+
+  it('repopulating a focused empty grid focuses the first body cell', async () => {
+    const { data } = mountGrid({ data: [] })
+    gridElement().focus()
+    data.value = TASKS
+    await settle()
+    expect(document.activeElement).toBe(cell('Design', 'Task'))
+    expect(gridElement().hasAttribute('tabindex')).toBe(false)
+    expect(tabbable()).toEqual([cell('Design', 'Task')])
+  })
+
+  it('repopulating while focus is outside only sets the entry target', async () => {
+    const { data } = mountGrid({ data: [] })
+    byId('before').focus()
+    data.value = TASKS
+    await settle()
+    expect(document.activeElement).toBe(document.querySelector('#before'))
+    expect(tabbable()).toEqual([cell('Design', 'Task')])
+  })
+})
+
+describe('GhostDataGrid development warnings', () => {
+  const codes = (spy: { mock: { calls: unknown[][] } }) =>
+    spy.mock.calls.map((call) => /GHOST\d+/.exec(String(call[0]))?.[0])
+
+  it('warns about a missing name and a missing empty slot', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+    mountGrid({ data: [], attrs: { 'aria-label': undefined }, empty: false })
+    expect(codes(warn)).toEqual(
+      expect.arrayContaining(['GHOST020', 'GHOST024']),
+    )
+  })
+
+  it('warns once per duplicate ID and about multiple row headers', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+    mountGrid({
+      data: [...TASKS, BUILD],
+      columns: [...COLUMNS, { id: 'owner', header: 'Again', rowHeader: true }],
+    })
+    expect(codes(warn).filter((code) => code === 'GHOST021')).toHaveLength(2)
+    expect(codes(warn)).toContain('GHOST022')
+  })
+
+  it('warns when editors would share one name', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+    mountGrid({ columns: [OWNER_COLUMN, ESTIMATE_COLUMN] })
+    expect(codes(warn)).toContain('GHOST023')
+  })
+
+  it('stays quiet for a well-formed grid', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+    mountGrid()
+    expect(warn).not.toHaveBeenCalled()
+  })
+})

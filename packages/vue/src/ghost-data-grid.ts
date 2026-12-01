@@ -1,0 +1,167 @@
+import type { ComputedRef, MaybeRefOrGetter, Ref, VNodeChild } from 'vue'
+
+import type {
+  DataTableGetRowId,
+  DataTableRow,
+  DataTableRowId,
+} from './ghost-data-table'
+
+/*
+ * Public GhostDataGrid contracts (docs/components/data-grid-spec.md, "Types
+ * (exact contracts)"). Row identity reuses DataTable's `DataTableRowId`,
+ * `DataTableGetRowId`, and `DataTableRow` rather than duplicating them, and
+ * `accessorKey` / `accessorFn` follow the DataTable column conventions.
+ */
+
+/** One data cell, identified by stable IDs, never by DOM position or index. */
+export interface DataGridCellKey {
+  rowId: DataTableRowId
+  columnId: string
+}
+
+/**
+ * Consumer-owned column definition. The grid reads it and never mutates it.
+ * `id`, `accessorKey`, `accessorFn`, `cell`, and `meta` follow the DataTable
+ * column conventions; the remaining fields are grid-only.
+ */
+export interface DataGridColumnDef<TData> {
+  /** Stable column ID; the column half of every cell key. Unique per grid. */
+  id: string
+  /** Plain column header text. Also the default editor label prefix. */
+  header: string
+  accessorKey?: keyof TData & string
+  accessorFn?: (row: TData, index: number) => unknown
+  /** Display render hook, invoked as `cell(context)`. Never renders the editor. */
+  cell?: (context: DataGridCellContext<TData>) => VNodeChild
+  /** Renders this column's body cells as `rowheader`. At most one column. @default false */
+  rowHeader?: boolean
+  /** Whether a body cell opens the editor. Evaluated per row. @default false */
+  editable?: boolean | ((row: TData, rowId: DataTableRowId) => boolean)
+  /**
+   * Text the editor opens with. Also the baseline for "changed" (E4) and for
+   * external-change invalidation (E7). Must be pure and deterministic.
+   * @default value == null ? '' : String(value)
+   */
+  toDraftText?: (value: unknown, row: TData) => string
+  /** Accessible name of the editor. @default `${header}, ${rowHeaderText}` */
+  editorLabel?: (context: DataGridEditorLabelContext<TData>) => string
+  /** `inputmode` for the editor; affects the touch keyboard only. @default 'text' */
+  editorInputMode?: DataGridEditorInputMode
+  /** Opaque consumer metadata; the grid never reads it. */
+  meta?: Record<string, unknown>
+}
+
+/** Touch keyboard hint for a column's editor. */
+export type DataGridEditorInputMode = 'text' | 'numeric' | 'decimal'
+
+export interface DataGridCellContext<TData> {
+  row: TData
+  rowId: DataTableRowId
+  /** Index of `row` in the `data` array that was passed in. */
+  rowIndex: number
+  column: DataGridColumnDef<TData>
+  /** Runtime value is unknown, as in DataTable. */
+  getValue: () => unknown
+  /** Result of `column.editable` for this row. */
+  editable: boolean
+  /** Message of the matching `cellErrors` entry, if any. */
+  error: string | undefined
+}
+
+export interface DataGridEditorLabelContext<TData> {
+  row: TData
+  rowId: DataTableRowId
+  column: DataGridColumnDef<TData>
+  /** Display text of this row's `rowHeader` cell, if the grid has one. */
+  rowHeaderText: string | undefined
+}
+
+/** The single proposal the grid emits for a changed draft. */
+export interface DataGridEditRequest {
+  readonly rowId: DataTableRowId
+  readonly columnId: string
+  /** Accessor value captured when the editor opened; by reference, never cloned. */
+  readonly previousValue: unknown
+  /** The editor's text at submission, exactly as typed (not trimmed). */
+  readonly draftText: string
+}
+
+/** App-controlled rejection or validation message shown on one cell. */
+export interface DataGridCellError extends DataGridCellKey {
+  /** Complete, localized sentence. Shown visibly and announced once. */
+  message: string
+}
+
+export interface UseGhostDataGridOptions<TData> {
+  /** Consumer-owned rows in display order. Read by reference; never mutated. */
+  data: MaybeRefOrGetter<readonly TData[]>
+  /** Consumer-owned columns in reading order. Never mutated. */
+  columns: MaybeRefOrGetter<readonly DataGridColumnDef<TData>[]>
+  /** Required in every build; there is no index fallback. */
+  getRowId: DataTableGetRowId<TData>
+  /** @default [] */
+  cellErrors?: MaybeRefOrGetter<readonly DataGridCellError[] | undefined>
+  onEditRequest?: (request: DataGridEditRequest) => void
+}
+
+export interface UseGhostDataGridReturn<TData> {
+  /** Rows in display order; same shape as DataTable row models. */
+  rows: ComputedRef<readonly DataTableRow<TData>[]>
+  columns: ComputedRef<readonly DataGridColumnDef<TData>[]>
+  /** Remembered active cell (the `Tab` target); `null` only for the empty grid. */
+  activeCell: Readonly<Ref<DataGridCellKey | null>>
+  /** Cell whose editor is open, or `null` in navigation mode. */
+  editingCell: Readonly<Ref<DataGridCellKey | null>>
+  isEditable: (cell: DataGridCellKey) => boolean
+  /** Text for the polite status element rendered beside the grid. */
+  statusMessage: Readonly<Ref<string>>
+  /** Attribute and listener bags for custom markup. */
+  getGridProps: () => Record<string, unknown>
+  getRowProps: (rowId: DataTableRowId) => Record<string, unknown>
+  getCellProps: (cell: DataGridCellKey) => Record<string, unknown>
+  getEditorProps: () => Record<string, unknown>
+  /**
+   * Moves real DOM focus to the cell in navigation mode and makes it the
+   * active cell and `Tab` stop. An open editor is discarded without emitting.
+   * Never opens the editor. Returns `false` when the cell does not exist.
+   */
+  focusCell: (cell: DataGridCellKey) => boolean
+}
+
+/** Props for {@link GhostDataGrid}. */
+export interface GhostDataGridProps<TData> {
+  /** Consumer-owned rows in display order. Never sorted, cloned, or mutated. */
+  data: readonly TData[]
+  /** Column definitions in reading order. Column IDs must be unique. */
+  columns: readonly DataGridColumnDef<TData>[]
+  /** Stable row ID, as in DataTable. Row IDs must be unique. */
+  getRowId: DataTableGetRowId<TData>
+  /**
+   * App-controlled messages shown on cells; the grid never adds or clears
+   * entries.
+   * @default []
+   */
+  cellErrors?: readonly DataGridCellError[]
+}
+
+/** Events emitted by {@link GhostDataGrid}. */
+export interface GhostDataGridEmits {
+  /** A changed draft submitted with `Enter`, `Tab`, or `Shift+Tab`; at most once per editor session. */
+  editRequest: [request: DataGridEditRequest]
+}
+
+/** Slots of {@link GhostDataGrid}. */
+export interface GhostDataGridSlots {
+  /** Accessible empty-state content shown inside the empty grid. */
+  empty?: () => unknown
+}
+
+/** Methods available from a template ref to {@link GhostDataGrid}. */
+export interface GhostDataGridExposed {
+  /**
+   * Moves real DOM focus to the cell with these IDs in navigation mode and
+   * makes it the `Tab` stop. Discards an open draft without emitting and
+   * never opens the editor. Returns `false` when the cell does not exist.
+   */
+  focusCell: (cell: DataGridCellKey) => boolean
+}

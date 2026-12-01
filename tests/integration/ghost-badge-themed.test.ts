@@ -34,6 +34,20 @@ describe('themed GhostBadge', () => {
     wrapper.unmount()
   })
 
+  it('sets data-tone for the success and warning status tones', () => {
+    for (const tone of ['success', 'warning'] as const) {
+      const wrapper = mount(GhostBadge, {
+        props: { tone },
+        slots: { default: tone === 'success' ? 'Paid' : 'Due soon' },
+      })
+      const root = wrapper.get('.ghost-badge')
+
+      expect(root.attributes('data-tone')).toBe(tone)
+      expect(root.attributes('data-variant')).toBeUndefined()
+      wrapper.unmount()
+    }
+  })
+
   it('forwards attrs onto the unstyled span and exposes that element', () => {
     const wrapper = mount(GhostBadge, {
       attrs: { class: 'meta', id: 'row-status', 'aria-label': '12 unread' },

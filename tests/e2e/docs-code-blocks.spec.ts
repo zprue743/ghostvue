@@ -438,45 +438,177 @@ test.describe('docs code blocks', () => {
     }
   })
 
-  test('DemoPreview copy button is 28x28 with 6px radius and flush source fence', async ({
+  test('example Copy sits in the source strip at the same spot as a plain fence copy', async ({
     page,
   }) => {
     const docs = await startStaticServer('apps/docs/.vitepress/dist')
     try {
       await page.goto(`${docs.url}/components/button.html`)
+      const example = page.locator('[data-example-id="button/themed"]')
+
+      // The card header holds Code and Width, never Copy.
+      await expect(
+        example
+          .locator('.ghost-example__toolbar')
+          .getByRole('button', { name: /copy/i }),
+      ).toHaveCount(0)
+
       await openExampleSource(page, 'button/themed')
       const sourceFence = exampleSourceBlock(page, 'button/themed')
-      const copyBtn = page
-        .locator('[data-example-id="button/themed"]')
-        .getByRole('button', { name: 'Copy Themed source' })
+      const region = example.getByTestId('ghost-example-source')
+      const copyBtn = example.getByRole('button', {
+        name: 'Copy Themed source',
+      })
+      await expect(copyBtn).toBeVisible()
+      // One copy control per example: the fence's own VP button stays hidden.
+      await expect(region.getByRole('button')).toHaveCount(1)
+      await expect(sourceFence.locator('button.copy')).toBeHidden()
 
-      const metrics = await Promise.all([
-        sourceFence.evaluate((el) => {
+      const fence = page.locator(STANDALONE_FENCE).first()
+      await expect(fence).toBeVisible()
+
+      /*
+       * Offsets from each code block's inner top-right corner (inside its
+       * border): the plain fence div, and the example's source strip. The
+       * strip is the top of the example's code block; a playground note can
+       * sit above it.
+       */
+      const [fencePlacement, examplePlacement] = await page.evaluate(
+        ({ fenceSelector, exampleId }) => {
+          const measure = (
+            block: Element | null,
+            button: Element | null | undefined,
+            label: Element | null | undefined,
+          ) => {
+            if (!block || !button || !label) throw new Error('missing part')
+            const box = block.getBoundingClientRect()
+            const innerTop = box.top + block.clientTop
+            const innerLeft = box.left + block.clientLeft
+            const innerRight = innerLeft + block.clientWidth
+            const btn = button.getBoundingClientRect()
+            const style = getComputedStyle(button)
+            return {
+              top: Math.round(btn.top - innerTop),
+              right: Math.round(innerRight - btn.right),
+              labelLeft: Math.round(
+                label.getBoundingClientRect().left - innerLeft,
+              ),
+              width: style.width,
+              height: style.height,
+              radius: style.borderTopLeftRadius,
+              color: style.color,
+            }
+          }
+          const plain = document.querySelector(fenceSelector)
+          const strip = document.querySelector(
+            `[data-example-id="${exampleId}"] [data-testid="ghost-example-source-strip"]`,
+          )
+          return [
+            measure(
+              plain,
+              plain?.querySelector(':scope > button.copy'),
+              plain?.querySelector(':scope > span.lang'),
+            ),
+            measure(
+              strip,
+              strip?.querySelector('.ghost-example__copy'),
+              strip?.querySelector('.ghost-example__source-label'),
+            ),
+          ]
+        },
+        { fenceSelector: STANDALONE_FENCE, exampleId: 'button/themed' },
+      )
+
+      expect(examplePlacement).toEqual(fencePlacement)
+      expect(examplePlacement).toMatchObject({
+        width: '28px',
+        height: '28px',
+        radius: '6px',
+      })
+      await expect(region.locator('.ghost-example__source-label')).toHaveText(
+        'themed.vue',
+      )
+
+      // The fence sits flush under the strip, without its own card chrome.
+      const fenceChrome = await sourceFence.evaluate((el) => {
+        const style = getComputedStyle(el)
+        return {
+          borderWidth: style.borderTopWidth,
+          borderRadius: style.borderTopLeftRadius,
+        }
+      })
+      expect(fenceChrome).toEqual({ borderWidth: '0px', borderRadius: '0px' })
+
+      // Same hover and focus ring as the plain fence control.
+      const ring = async (button: typeof copyBtn) => {
+        await button.focus()
+        await page.keyboard.press('Shift+Tab')
+        await page.keyboard.press('Tab')
+        await expect(button).toBeFocused()
+        // Read settled colors: the controls transition background and border
+        // after a focus change, and a mid-transition value differs by control.
+        await button.evaluate((el) =>
+          Promise.all(
+            el.getAnimations().map((animation) => animation.finished),
+          ),
+        )
+        return button.evaluate((el) => {
           const style = getComputedStyle(el)
           return {
-            borderWidth: style.borderTopWidth,
-            borderRadius: style.borderTopLeftRadius,
+            outlineWidth: style.outlineWidth,
+            outlineStyle: style.outlineStyle,
+            outlineOffset: style.outlineOffset,
+            borderColor: style.borderTopColor,
+            background: style.backgroundColor,
           }
-        }),
-        copyBtn.evaluate((el) => {
-          const style = getComputedStyle(el)
-          return {
-            width: style.width,
-            height: style.height,
-            radius: style.borderTopLeftRadius,
-          }
-        }),
-      ])
-
-      expect(metrics[0].borderWidth).toBe('0px')
-      expect(metrics[0].borderRadius).toBe('0px')
-      expect(metrics[1].width).toBe('28px')
-      expect(metrics[1].height).toBe('28px')
-      expect(metrics[1].radius).toBe('6px')
+        })
+      }
+      expect(await ring(copyBtn)).toEqual(
+        await ring(fence.locator('button.copy')),
+      )
     } finally {
       await docs.close()
     }
   })
+
+  for (const viewport of [360, 390, 1440] as const) {
+    test(`example source strip never covers code at ${String(viewport)}px`, async ({
+      page,
+    }) => {
+      const docs = await startStaticServer('apps/docs/.vitepress/dist')
+      try {
+        await page.setViewportSize({ width: viewport, height: 900 })
+        await page.goto(`${docs.url}/components/button.html`)
+        await openExampleSource(page, 'button/themed')
+        const example = page.locator('[data-example-id="button/themed"]')
+        const strip = example.getByTestId('ghost-example-source-strip')
+        const pre = exampleSourceBlock(page, 'button/themed').locator('pre')
+        await expect(strip).toBeVisible()
+
+        const stripBox = await strip.boundingBox()
+        const preBox = await pre.boundingBox()
+        expect(stripBox).not.toBeNull()
+        expect(preBox).not.toBeNull()
+        if (!stripBox || !preBox) return
+        expect(preBox.y).toBeGreaterThanOrEqual(stripBox.y + stripBox.height)
+
+        // Long lines scroll inside `pre`; the strip stays put.
+        const scroll = await pre.evaluate((el) => {
+          el.scrollLeft = 200
+          el.scrollTop = 200
+          return {
+            canScrollX: el.scrollWidth > el.clientWidth,
+            maxBlock: getComputedStyle(el).maxBlockSize,
+          }
+        })
+        expect(scroll.maxBlock).not.toBe('none')
+        expect(await strip.boundingBox()).toEqual(stripBox)
+        if (viewport < 1440) expect(scroll.canScrollX).toBe(true)
+      } finally {
+        await docs.close()
+      }
+    })
+  }
 
   for (const mode of ['light', 'dark'] as const) {
     test(`${mode} fences and inline code keep the surface hue in every flagship theme`, async ({

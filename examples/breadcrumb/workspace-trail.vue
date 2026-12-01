@@ -54,7 +54,7 @@ import {
           <span class="breadcrumb-showcase__title">
             Tokens v2.14.0 release notes
           </span>
-          <GhostBadge tone="accent" variant="soft" size="sm">
+          <GhostBadge tone="success" variant="soft" size="sm">
             Published
           </GhostBadge>
         </div>
