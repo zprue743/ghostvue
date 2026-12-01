@@ -55,6 +55,7 @@
   },
   "examples": [
     "radio-group/deployment-tier",
-    "radio-group/themed"
+    "radio-group/themed",
+    "radio-group/scoped-styles"
   ]
 }
