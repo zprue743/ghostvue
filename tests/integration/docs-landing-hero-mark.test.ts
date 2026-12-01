@@ -20,22 +20,19 @@ describe('LandingHeroMark', () => {
     expect(mark.attributes('data-landing-mark')).toBeUndefined()
   })
 
-  it.each<LandingMotionMode>(['timeline', 'observer'])(
-    'plays once the client measures motion as %s',
-    (motionMode) => {
-      const mark = mountMark(motionMode)
-      expect(mark.attributes('data-landing-mark')).toBe('playing')
-    },
-  )
+  it('plays once the client allows the hero sequence', () => {
+    const mark = mountMark('hero')
+    expect(mark.attributes('data-landing-mark')).toBe('playing')
+  })
 
   it('stops when reduced motion turns on mid-visit', async () => {
-    const mark = mountMark('timeline')
+    const mark = mountMark('hero')
     await mark.setProps({ motionMode: 'static' })
     expect(mark.attributes('data-landing-mark')).toBeUndefined()
   })
 
   it('exposes one labelled image and hides both faces from assistive tech', () => {
-    const mark = mountMark('timeline')
+    const mark = mountMark('hero')
     const images = mark.findAll('[role="img"]')
     expect(images).toHaveLength(1)
     expect(images[0]?.attributes('aria-label')).toBe('GhostVue Phantom V logo')
@@ -48,7 +45,7 @@ describe('LandingHeroMark', () => {
   })
 
   it('draws eyes and the V on the front face only', () => {
-    const mark = mountMark('timeline')
+    const mark = mountMark('hero')
     const front = mark.get('.ghost-landing-mark__face--front')
     const back = mark.get('.ghost-landing-mark__face--back')
     expect(front.findAll('circle')).toHaveLength(2)

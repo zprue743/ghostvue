@@ -65,12 +65,6 @@ async function scrollSectionTopTo(
   )
 }
 
-async function opacityOf(locator: Locator): Promise<number> {
-  return locator.evaluate((element) =>
-    Number.parseFloat(getComputedStyle(element).opacity),
-  )
-}
-
 test.describe('docs landing page', () => {
   test('home GhostLanding passes axe', async ({ page }) => {
     await page.setViewportSize(DESKTOP)
@@ -132,7 +126,7 @@ test.describe('docs landing page', () => {
         width: viewport.width,
         height: viewport.height,
       })
-      // Final state everywhere: reveal transforms must not skew the boxes.
+      // The hero logo stays at rest, so nothing on the page is moving.
       await page.emulateMedia({ reducedMotion: 'reduce' })
       await withLanding(page, async () => {
         await expect(
@@ -653,7 +647,7 @@ test.describe('docs landing page', () => {
     test('hero and closing call to action are left-aligned', async ({
       page,
     }) => {
-      // Final state: reveal offsets must not shift the boxes being compared.
+      // The hero logo stays at rest, so nothing on the page is moving.
       await page.emulateMedia({ reducedMotion: 'reduce' })
       await withLanding(page, async () => {
         for (const id of ['hero', 'get-started'] as const) {
@@ -721,44 +715,124 @@ test.describe('docs landing page', () => {
   test.describe('section motion', () => {
     test.use({ viewport: DESKTOP })
 
-    test('intro and outro follow scroll position and reverse', async ({
+    /*
+     * Every block of section content, wherever it sits in a section's
+     * layout. Any element with `data-reveal` is included too, so a scroll
+     * reveal added back later is checked by the same rule.
+     */
+    const CONTENT = [
+      '.ghost-landing__section [data-reveal]',
+      '.ghost-landing__inner > *',
+      '.ghost-landing__inner > * > *',
+      '.ghost-landing__section :is(h1, h2, h3, p, pre, li)',
+    ].join(', ')
+
+    /**
+     * Marks content that intersects the viewport as seen, then returns every
+     * seen element that is not fully shown: transparent through itself or
+     * an ancestor, hidden, or moved by a transform. Also lists any running
+     * page-level animation other than the hero logo's.
+     */
+    function auditSeenContent(page: Page) {
+      return page.evaluate((selector) => {
+        const hidden: string[] = []
+        for (const element of document.querySelectorAll(selector)) {
+          const rect = element.getBoundingClientRect()
+          if (rect.width === 0 || rect.height === 0) continue
+          if (rect.bottom > 0 && rect.top < window.innerHeight) {
+            element.setAttribute('data-test-seen', '')
+          }
+        }
+        for (const element of document.querySelectorAll('[data-test-seen]')) {
+          let opacity = 1
+          let moved = false
+          for (
+            let node: Element | null = element;
+            node && !node.classList.contains('ghost-landing');
+            node = node.parentElement
+          ) {
+            const style = getComputedStyle(node)
+            opacity *= Number.parseFloat(style.opacity)
+            if (
+              node.closest('.ghost-landing__section') &&
+              !node.closest('.ghost-landing-mark') &&
+              style.transform !== 'none'
+            ) {
+              moved = true
+            }
+          }
+          const style = getComputedStyle(element)
+          if (opacity < 1 || moved || style.visibility !== 'visible') {
+            const section = element.closest('section')?.id ?? '?'
+            hidden.push(`#${section} ${element.tagName.toLowerCase()}`)
+          }
+        }
+        const animations = document
+          .getAnimations()
+          .filter((animation) => {
+            const target =
+              animation.effect instanceof KeyframeEffect
+                ? animation.effect.target
+                : null
+            // The hero logo is the one page-level sequence. Live examples
+            // keep their components' own motion (an indeterminate progress
+            // bar, for one), which is not landing page choreography.
+            return !target?.closest(
+              '.ghost-landing-mark, .ghost-example__preview',
+            )
+          })
+          .map((animation) =>
+            animation instanceof CSSAnimation
+              ? animation.animationName
+              : 'transition',
+          )
+        return { hidden, animations }
+      }, CONTENT)
+    }
+
+    test('nothing hides after it has entered the viewport', async ({
       page,
     }) => {
       await page.emulateMedia({ reducedMotion: 'no-preference' })
       await withLanding(page, async () => {
-        test.skip(
-          !(await page.evaluate(() =>
-            CSS.supports('animation-timeline: view()'),
-          )),
-          'CSS scroll-driven animations are not available in this engine.',
-        )
         await expect(page.locator('.ghost-landing')).toHaveAttribute(
           'data-landing-motion',
-          'timeline',
+          'hero',
         )
-        const panel = page.locator('#layers [data-landing-layer="headless"]')
+        await expect(
+          page.locator('.ghost-landing .ghost-example__status'),
+        ).toHaveCount(0)
         const pageHeight = () =>
           page.evaluate(() => document.documentElement.scrollHeight)
         const heightAtRest = await pageHeight()
 
-        // Section top just inside the bottom of the viewport: intro pending.
-        await scrollSectionTopTo(page, 'layers', DESKTOP.height - 40)
-        await expect.poll(() => opacityOf(panel)).toBeLessThan(0.3)
-
-        // Section centred: settled and fully opaque.
-        await scrollSection(page, 'layers', 'center')
-        await expect.poll(() => opacityOf(panel)).toBe(1)
-
-        // Section almost scrolled away: outro has played.
-        await scrollSection(page, 'progression', 'start')
-        await scrollSectionTopTo(page, 'progression', 120)
-        await expect.poll(() => opacityOf(panel)).toBeLessThan(0.3)
-
-        // Scrolling back replays it in reverse.
-        await scrollSection(page, 'layers', 'center')
-        await expect.poll(() => opacityOf(panel)).toBe(1)
-
-        // Only transform and opacity move, so the document never resizes.
+        // Top to bottom in half-viewport steps, so every element is checked
+        // while it is in view and again after it has scrolled away.
+        const step = DESKTOP.height / 2
+        for (let top = 0; top < heightAtRest + step; top += step) {
+          await page.evaluate((y) => {
+            window.scrollTo({ top: y, behavior: 'instant' })
+          }, top)
+          expect(await auditSeenContent(page)).toEqual({
+            hidden: [],
+            animations: [],
+          })
+        }
+        // And back up again: nothing replays or fades on the way back.
+        await page.evaluate(() => {
+          window.scrollTo({ top: 0, behavior: 'instant' })
+        })
+        expect(await auditSeenContent(page)).toEqual({
+          hidden: [],
+          animations: [],
+        })
+        // Every section was seen on the way down.
+        for (const id of sectionIds) {
+          expect(
+            await page.locator(`#${id} [data-test-seen]`).count(),
+            `#${id} was checked`,
+          ).toBeGreaterThan(0)
+        }
         expect(await pageHeight()).toBe(heightAtRest)
       })
     })
@@ -773,60 +847,21 @@ test.describe('docs landing page', () => {
           'static',
         )
         const settled = () =>
-          page.locator('.ghost-landing [data-reveal]').evaluateAll((elements) =>
+          page.locator(CONTENT).evaluateAll((elements) =>
             elements.every((element) => {
               const style = getComputedStyle(element)
               return style.opacity === '1' && style.transform === 'none'
             }),
           )
+        const animationCount = () =>
+          page.evaluate(() => document.getAnimations().length)
 
         expect(await settled()).toBe(true)
-        // Same at a position where the motion path would be mid-animation.
+        expect(await animationCount()).toBe(0)
+        // Same with a section just entering the bottom of the viewport.
         await scrollSectionTopTo(page, 'theming', DESKTOP.height - 40)
         expect(await settled()).toBe(true)
-      })
-    })
-
-    test('observer fallback marks section phases where scroll timelines are missing', async ({
-      page,
-    }) => {
-      await page.emulateMedia({ reducedMotion: 'no-preference' })
-      // Report scroll-driven animations as unsupported so the script takes
-      // the fallback path even in an engine that has them.
-      await page.addInitScript(() => {
-        const supports = CSS.supports.bind(CSS)
-        CSS.supports = (...args: [string, string?]): boolean => {
-          if (args.join(' ').includes('animation-timeline')) return false
-          return args.length === 2
-            ? supports(args[0], args[1] ?? '')
-            : supports(args[0])
-        }
-      })
-      await withLanding(page, async () => {
-        await expect(page.locator('.ghost-landing')).toHaveAttribute(
-          'data-landing-motion',
-          'observer',
-        )
-        const hero = page.locator('#hero')
-        const closing = page.locator('#get-started')
-        await expect(hero).toHaveAttribute('data-landing-phase', 'active')
-        await expect(closing).toHaveAttribute('data-landing-phase', 'before')
-
-        await page.evaluate(() => {
-          window.scrollTo({
-            top: document.documentElement.scrollHeight,
-            behavior: 'instant',
-          })
-        })
-        await expect(hero).toHaveAttribute('data-landing-phase', 'after')
-        await expect(closing).toHaveAttribute('data-landing-phase', 'active')
-
-        // Scrolling back reverses the phases.
-        await page.evaluate(() => {
-          window.scrollTo({ top: 0, behavior: 'instant' })
-        })
-        await expect(hero).toHaveAttribute('data-landing-phase', 'active')
-        await expect(closing).toHaveAttribute('data-landing-phase', 'before')
+        expect(await animationCount()).toBe(0)
       })
     })
   })

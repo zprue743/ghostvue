@@ -4,8 +4,9 @@
  * because most of the page is rendered by `Ghost*` components and example
  * SFCs whose elements a scoped block could not address.
  *
- * Contents: canvas and sections, section chrome, per-section layout, then
- * scroll motion (CSS scroll-driven animations with an observer fallback).
+ * Contents: canvas and sections, section chrome, then per-section layout.
+ * Sections have no motion of their own; the page's one motion moment, the
+ * hero logo, lives in `landing-hero-mark.css`.
  */
 .ghost-landing {
   --_landing-gutter: clamp(1.25rem, 4vw, 2.5rem);
@@ -52,12 +53,6 @@
   align-items: center;
   border-block-start: 1px solid var(--ghost-border-muted);
   display: flex;
-  /*
-   * Horizontal intro/outro offsets must never widen the page. `clip` (not
-   * `hidden`) keeps the section from becoming a scroll container, which
-   * would also detach its view timeline from the document scroller.
-   */
-  overflow-x: clip;
   /*
    * Every section is at least one full page: the viewport below the fixed
    * nav, which is also where `scroll-margin-block-start` parks a section a
@@ -601,163 +596,4 @@
   font-size: 0.88rem;
   gap: 0.5rem 1.25rem;
   margin: 0;
-}
-
-/* ---------- Scroll motion ---------- */
-
-/*
- * Each `[data-reveal]` element names where it comes from (`--_reveal-from`,
- * the intro) and where it leaves to (`--_reveal-to`, the outro). Both the
- * scroll-driven path and the observer fallback read the same pair, so a
- * section keeps one art direction whichever engine drives it. Only
- * `transform` and `opacity` change; nothing here affects layout.
- */
-.ghost-landing [data-reveal] {
-  --_reveal-from: translate3d(0, 3.5rem, 0);
-  --_reveal-to: translate3d(0, -2.5rem, 0);
-}
-
-/* Hero copy drifts up and recedes as the page begins to scroll. */
-.ghost-landing [data-reveal='lift'] {
-  --_reveal-from: translate3d(0, 2rem, 0);
-  --_reveal-to: translate3d(0, -4rem, 0) scale(0.95);
-}
-
-/* Paired panels arrive from opposite sides and part the same way. */
-.ghost-landing [data-reveal='left'] {
-  --_reveal-from: translate3d(-5rem, 0, 0);
-  --_reveal-to: translate3d(-5rem, 0, 0);
-}
-
-.ghost-landing [data-reveal='right'] {
-  --_reveal-from: translate3d(5rem, 0, 0);
-  --_reveal-to: translate3d(5rem, 0, 0);
-}
-
-.ghost-landing [data-reveal='zoom'] {
-  --_reveal-from: scale(0.9);
-  --_reveal-to: scale(1.06);
-}
-
-/* The code window tips up toward the reader, then away. */
-.ghost-landing [data-reveal='tilt'] {
-  --_reveal-from: perspective(75rem) translate3d(0, 3rem, 0) rotateX(14deg);
-  --_reveal-to: perspective(75rem) translate3d(0, -2rem, 0) rotateX(-10deg);
-}
-
-/* Theme demos swing in like a turned swatch card. */
-.ghost-landing [data-reveal='swing'] {
-  --_reveal-from: perspective(75rem) translate3d(3rem, 0, 0) rotateY(-16deg);
-  --_reveal-to: perspective(75rem) translate3d(3rem, 0, 0) rotateY(12deg);
-}
-
-.ghost-landing [data-reveal='cascade'] {
-  --_reveal-from: translate3d(0, 6rem, 0);
-  --_reveal-to: translate3d(0, -1.5rem, 0);
-}
-
-@keyframes ghost-landing-intro {
-  from {
-    opacity: 0;
-    transform: var(--_reveal-from);
-  }
-
-  to {
-    opacity: 1;
-    transform: none;
-  }
-}
-
-@keyframes ghost-landing-outro {
-  from {
-    opacity: 1;
-    transform: none;
-  }
-
-  to {
-    opacity: 0;
-    transform: var(--_reveal-to);
-  }
-}
-
-/*
- * Primary path: the section is a view timeline and its reveal elements play
- * the intro across its entry and the outro across its exit. Scroll position
- * is the clock, so scrolling back up runs both in reverse with no script.
- *
- * The intro fills both ways and the outro fills forwards only. Before the
- * outro's range it contributes nothing (the finished intro shows through),
- * and once it starts it takes over; listing it second gives it priority.
- *
- * Reduced motion never enters this block, so every section renders in its
- * final state. So do browsers without `animation-timeline`.
- */
-@media (prefers-reduced-motion: no-preference) {
-  @supports (animation-timeline: view()) {
-    .ghost-landing__section {
-      view-timeline: --ghost-landing-section block;
-      /* The fixed nav covers the top of the scrollport. */
-      view-timeline-inset: var(--_landing-nav) 0;
-    }
-
-    .ghost-landing [data-reveal] {
-      animation:
-        ghost-landing-intro linear both,
-        ghost-landing-outro linear forwards;
-      animation-timeline: --ghost-landing-section, --ghost-landing-section;
-      animation-range:
-        entry 0% entry 55%,
-        exit 45% exit 100%;
-    }
-
-    /* Later steps trail the first, which staggers a section's parts. */
-    .ghost-landing [data-reveal][data-reveal-step='1'] {
-      animation-range:
-        entry 10% entry 65%,
-        exit 40% exit 95%;
-    }
-
-    .ghost-landing [data-reveal][data-reveal-step='2'] {
-      animation-range:
-        entry 20% entry 75%,
-        exit 35% exit 90%;
-    }
-  }
-}
-
-/*
- * Fallback path, opted into by script only where `animation-timeline` is
- * missing (`data-landing-motion="observer"`). `useLandingScroll` marks each
- * section `before`, `active`, or `after`; ordinary transitions play the same
- * intro and outro and reverse when the phase flips back. Without the
- * attribute nothing below matches, so the page stays fully visible.
- */
-@media (prefers-reduced-motion: no-preference) {
-  .ghost-landing[data-landing-motion='observer'] [data-reveal] {
-    transition:
-      opacity 0.6s ease,
-      transform 0.7s cubic-bezier(0.2, 0.7, 0.2, 1);
-  }
-
-  .ghost-landing[data-landing-motion='observer'] [data-reveal-step='1'] {
-    transition-delay: 80ms;
-  }
-
-  .ghost-landing[data-landing-motion='observer'] [data-reveal-step='2'] {
-    transition-delay: 160ms;
-  }
-
-  .ghost-landing[data-landing-motion='observer']
-    [data-landing-phase='before']
-    [data-reveal] {
-    opacity: 0;
-    transform: var(--_reveal-from);
-  }
-
-  .ghost-landing[data-landing-motion='observer']
-    [data-landing-phase='after']
-    [data-reveal] {
-    opacity: 0;
-    transform: var(--_reveal-to);
-  }
 }

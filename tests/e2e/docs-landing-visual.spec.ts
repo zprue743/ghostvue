@@ -8,9 +8,10 @@ import { startStaticServer } from './static-server'
  * composition: seven full-width sections and their live examples, in light
  * and dark at four widths (8 captures).
  *
- * Every capture runs with reduced motion. That removes the scroll-linked
- * intro and outro, so each section is in its final state wherever the page is
- * scrolled. A full-page capture without it would record sections mid-fade.
+ * Every capture runs with motion enabled. The page's one motion moment is
+ * the hero logo's load sequence, which each test lets finish; sections have
+ * no scroll motion, so a full-page capture records every one of them fully
+ * visible. Reduced motion is covered in `docs-landing.spec.ts`.
  *
  * The page is captured in a window as tall as the page itself rather than
  * with `fullPage`. A `fullPage` capture renders beyond the viewport, and
@@ -53,7 +54,7 @@ test.describe('docs landing visual baselines', { tag: '@visual' }, () => {
             width: viewport.width,
             height: viewport.height,
           })
-          await page.emulateMedia({ reducedMotion: 'reduce' })
+          await page.emulateMedia({ reducedMotion: 'no-preference' })
           await page.addInitScript((appearance) => {
             localStorage.setItem('vitepress-theme-appearance', appearance)
           }, mode)
@@ -64,8 +65,18 @@ test.describe('docs landing visual baselines', { tag: '@visual' }, () => {
           await expect(html).toHaveAttribute('data-ghost-theme', 'default')
 
           const landing = page.locator('.ghost-landing')
-          // Hydrated, with reduced motion recognised: nothing is animating.
-          await expect(landing).toHaveAttribute('data-landing-motion', 'static')
+          // Hydrated with motion enabled; the hero logo has played and
+          // finished, so the capture shows it at rest.
+          await expect(landing).toHaveAttribute('data-landing-motion', 'hero')
+          await landing
+            .locator('.ghost-landing-mark')
+            .evaluate((mark) =>
+              Promise.all(
+                mark
+                  .getAnimations({ subtree: true })
+                  .map((animation) => animation.finished),
+              ),
+            )
           // Every live example has loaded; none shows a loading placeholder.
           await expect(landing.locator('.ghost-example__status')).toHaveCount(0)
           await expect(
