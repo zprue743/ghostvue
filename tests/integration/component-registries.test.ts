@@ -11,6 +11,7 @@ import {
   buildAutoImportNames,
   buildRoadmapExportsMarkdown,
   findRoadmapStatusDrift,
+  findSidebarLabelCasingViolations,
   hashContent,
   syncRepositoryRegistries,
 } from '../../scripts/lib/component-registries.js'
@@ -24,6 +25,25 @@ describe('component registries', () => {
       write: false,
     })
     expect(check.violations).toEqual([])
+  })
+
+  it('flags title-cased multi-word sidebar labels', () => {
+    const family = (slug: string, sidebarLabel: string) => ({
+      schemaVersion: '1.0.0',
+      slug,
+      docs: { sidebarLabel },
+    })
+    expect(
+      findSidebarLabelCasingViolations([
+        family('date-picker', 'Date Picker'),
+        family('checkbox-group', 'Checkbox group'),
+        family('kbd', 'Kbd'),
+        family('aria-live', 'ARIA live region'),
+        family('vue-bridge', 'Vue bridge for Nuxt'),
+      ]),
+    ).toEqual([
+      'packages/vue/registry/date-picker.registry.json docs.sidebarLabel "Date Picker" should use sentence case: "Date picker". Proper nouns go in SIDEBAR_LABEL_PROPER_NOUNS in scripts/lib/component-registries.js.',
+    ])
   })
 
   it('derives auto-import names from barrel value exports only', () => {

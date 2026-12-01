@@ -772,6 +772,45 @@ async function formatTypescript(body, filepath) {
  * @param {string} repositoryRoot
  * @param {boolean} write
  */
+/**
+ * Capitalized words a sentence-case `docs.sidebarLabel` may keep after its
+ * first word. All-caps acronyms (API, ARIA) are always allowed, so list only
+ * proper nouns here.
+ */
+export const SIDEBAR_LABEL_PROPER_NOUNS = new Set(['Nuxt', 'Vue'])
+
+/**
+ * Flags `docs.sidebarLabel` values that capitalize a word after the first,
+ * such as "Date Picker". The sidebar, docs catalog, and landing catalog all
+ * render this label, so one rule keeps component names consistent.
+ *
+ * @param {FamilyRegistry[]} families
+ * @returns {string[]}
+ */
+export function findSidebarLabelCasingViolations(families) {
+  /** @type {string[]} */
+  const violations = []
+  for (const family of families) {
+    const label = family.docs?.sidebarLabel
+    if (!label) continue
+    const [first, ...rest] = label.split(/\s+/)
+    const expected = [
+      first,
+      ...rest.map((word) =>
+        word === word.toUpperCase() || SIDEBAR_LABEL_PROPER_NOUNS.has(word)
+          ? word
+          : word.charAt(0).toLowerCase() + word.slice(1),
+      ),
+    ].join(' ')
+    if (expected !== label) {
+      violations.push(
+        `packages/vue/registry/${family.slug}.registry.json docs.sidebarLabel "${label}" should use sentence case: "${expected}". Proper nouns go in SIDEBAR_LABEL_PROPER_NOUNS in scripts/lib/component-registries.js.`,
+      )
+    }
+  }
+  return violations
+}
+
 export async function syncRepositoryRegistries({ repositoryRoot, write }) {
   const primitives = await readPrimitives(repositoryRoot)
   const familyPaths = await listFamilyRegistryFiles(repositoryRoot)
@@ -893,6 +932,10 @@ export async function syncRepositoryRegistries({ repositoryRoot, write }) {
     }
     return { violations, written: [...outputs.keys()], checked: [] }
   }
+
+  // Check mode only: a label typo should fail `pnpm registries` and CI, not
+  // the `registries:write` that `pnpm install` runs through `prepare`.
+  violations.push(...findSidebarLabelCasingViolations(families))
 
   for (const [relativePath, expected] of outputs) {
     const absolutePath = join(repositoryRoot, relativePath)

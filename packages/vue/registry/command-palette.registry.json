@@ -7,7 +7,7 @@
     "link": "/components/command-palette",
     "specLink": "/specs/command-palette",
     "category": "overlays",
-    "sidebarLabel": "Command Palette"
+    "sidebarLabel": "Command palette"
   },
   "vueBarrel": [
     "export { default as GhostCommandPalette } from './GhostCommandPalette.vue'",
