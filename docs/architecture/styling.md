@@ -124,6 +124,19 @@ for enumerated ones. Use `group-data-[state=open]:` with a `group` class on
 the parent part to style children from a parent hook. The repository does not
 depend on Tailwind; these classes are consumer-side.
 
+### Themed wrapper roots
+
+A themed wrapper activates its recipe in one of three ways: a `data-themed`
+attribute on the headless root, a `display: contents`
+`span.ghost-themed-scope` around it, or a block `div.ghost-themed-scope`
+container. The choice changes which element a consumer's `<style scoped>`
+block reaches. Vue puts the parent's scope attribute on the wrapper's own root
+node, while the wrapper forwards `class` and other attributes to the headless
+component. Portaled content roots receive no scope attribute at all. The
+per-component table and the consumer workarounds are in
+[styling themed components from your app](../themes/default.md#styling-themed-components-from-your-app).
+Update that table when a wrapper changes strategy.
+
 ## Color modes, motion, and forced colors
 
 Themes respond to three user preferences. Component recipes must keep all

@@ -34,8 +34,10 @@ import { defineDemoPreview } from './demo-preview-async'
 import { runDocsViewTransition, switchDocsTheme } from './docs-theme-transition'
 import LandingHeadlessPreview from './LandingHeadlessPreview.vue'
 import LandingHeroMark from './LandingHeroMark.vue'
+import LandingSectionNumber from './LandingSectionNumber.vue'
+import LandingSectionRail from './LandingSectionRail.vue'
 import { landingConsumerCss } from './landing-consumer-css'
-import { useLandingMotion } from './landing-motion'
+import { useLandingMotion, type LandingSectionId } from './landing-motion'
 import { landingProgressionStages } from './landing-progression'
 import {
   landingCatalog,
@@ -59,10 +61,9 @@ import {
  * styled only by the consumer CSS printed beside it, and the headless
  * examples bring scoped CSS of their own.
  *
- * The page has one motion moment: the hero logo's load sequence
- * (`LandingHeroMark`, gated by `useLandingMotion`). Every section renders in
- * its final state and stays there, so nothing waits to appear on scroll and
- * nothing fades out once it has been seen.
+ * The hero logo and the rail's position indicator own the page's motion.
+ * Every section renders in its final state so its content stays readable
+ * throughout the scroll and in full-page captures.
  */
 
 /** Lazy live demo for an example id; an unknown id fails the docs build. */
@@ -237,6 +238,52 @@ const tooling = [
 ] as const
 
 const { motionMode } = useLandingMotion()
+const activeId = ref<LandingSectionId>('hero')
+const heroReplay = ref(0)
+let cancelPendingReplay: (() => void) | undefined
+
+function replayHeroMark(hero: HTMLElement): void {
+  cancelPendingReplay?.()
+  const mark = hero.querySelector('.ghost-landing-mark')
+  if (!mark || motionMode.value !== 'hero') return
+
+  // A smooth trip from the last section can outlast the twirl. Wait until
+  // the whole mark clears the fixed navbar before restarting its artwork.
+  const input = new AbortController()
+  const observer = new IntersectionObserver(
+    ([entry]) => {
+      if (entry?.intersectionRatio === 1 && !input.signal.aborted) {
+        cancel()
+        heroReplay.value += 1
+      }
+    },
+    {
+      rootMargin: `-${getComputedStyle(hero).scrollMarginBlockStart} 0px 0px`,
+      threshold: 1,
+    },
+  )
+
+  function cancel(): void {
+    observer.disconnect()
+    input.abort()
+    cancelPendingReplay = undefined
+  }
+
+  // An interrupted trip must not replay the next time a reader scrolls back.
+  cancelPendingReplay = cancel
+  for (const type of ['wheel', 'touchstart', 'keydown', 'pointerdown']) {
+    window.addEventListener(type, cancel, {
+      capture: true,
+      passive: true,
+      signal: input.signal,
+    })
+  }
+  observer.observe(mark)
+}
+
+watch([activeId, motionMode], ([section, mode]) => {
+  if (section !== 'hero' || mode === 'static') cancelPendingReplay?.()
+})
 
 onMounted(() => {
   readDocsTheme()
@@ -251,6 +298,7 @@ onMounted(() => {
 
 onUnmounted(() => {
   themeObserver?.disconnect()
+  cancelPendingReplay?.()
 })
 </script>
 
@@ -268,6 +316,7 @@ onUnmounted(() => {
     data-ghost-density="compact"
     :data-landing-motion="motionMode"
   >
+    <LandingSectionRail v-model="activeId" @overview="replayHeroMark" />
     <main class="ghost-landing__main">
       <!-- 1. Hero -->
       <section
@@ -278,7 +327,7 @@ onUnmounted(() => {
       >
         <div class="ghost-landing__inner ghost-landing__hero-layout">
           <div class="ghost-landing__hero-copy">
-            <LandingHeroMark :motion-mode="motionMode" />
+            <LandingHeroMark :key="heroReplay" :motion-mode="motionMode" />
             <GhostBadge variant="outline" tone="accent" size="md">
               Pre-1.0 · on npm
             </GhostBadge>
@@ -836,6 +885,7 @@ onUnmounted(() => {
         </div>
       </section>
     </main>
+    <LandingSectionNumber :active-id="activeId" :motion-mode="motionMode" />
   </div>
 </template>
 

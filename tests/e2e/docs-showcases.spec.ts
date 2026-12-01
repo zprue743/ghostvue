@@ -77,6 +77,67 @@ test.describe('Billing & Invoices showcase', () => {
     await expect(dates).toBeVisible()
   })
 
+  test('filters by status from a metric and follows the Issued range', async ({
+    page,
+    docsUrl,
+  }) => {
+    const table = await openBilling(page, docsUrl)
+    // The metrics state their period: every invoice when no range is set.
+    const metrics = page.getByRole('group', {
+      name: 'Invoices issued Aug 1 to Nov 18',
+    })
+    const pastDue = metrics.getByRole('button', {
+      name: 'Past due $30,430.00 across 7 invoices',
+    })
+    await expect(pastDue).toHaveAttribute('aria-pressed', 'false')
+    await expect(pastDue).toContainText('7 invoices')
+    await expect(
+      metrics.getByRole('button', {
+        name: 'Drafts $26,745.00 across 5 invoices',
+      }),
+    ).toBeVisible()
+
+    await pastDue.focus()
+    await page.keyboard.press('Enter')
+    await expect(pastDue).toBeFocused()
+    await expect(pastDue).toHaveAttribute('aria-pressed', 'true')
+    const status = page.getByRole('group', { name: 'Invoice status' })
+    await expect(
+      status.getByRole('button', { name: 'Past due', exact: true }),
+    ).toHaveAttribute('aria-pressed', 'true')
+    await expect(metrics.getByRole('status')).toHaveText(
+      'Showing Past due invoices',
+    )
+    // The heading row plus the seven past due invoices.
+    await expect(table.getByRole('row')).toHaveCount(8)
+    await expectNoAxeViolations(page, { include: '.billing-gallery' })
+
+    // Activating the selected metric again returns to every status.
+    await page.keyboard.press('Space')
+    await expect(pastDue).toHaveAttribute('aria-pressed', 'false')
+    await expect(
+      status.getByRole('button', { name: 'All', exact: true }),
+    ).toHaveAttribute('aria-pressed', 'true')
+    await expect(metrics.getByRole('status')).toHaveText('Showing all invoices')
+
+    // The status filter and the metrics share one selection.
+    await status.getByRole('button', { name: 'Paid', exact: true }).click()
+    await expect(
+      metrics.getByRole('button', { name: /^Paid \$/ }),
+    ).toHaveAttribute('aria-pressed', 'true')
+
+    // A committed range narrows the totals and the stated period.
+    const dates = page.getByRole('button', { name: 'Issued Any date' })
+    await dates.press('Enter')
+    await page.keyboard.press('Enter')
+    await page.keyboard.press('Enter')
+    await expect(
+      page
+        .getByRole('group', { name: 'Invoices issued Nov 18' })
+        .getByRole('button', { name: 'Past due $0.00 across 0 invoices' }),
+    ).toBeVisible()
+  })
+
   test('clears the date range from the calendar', async ({ page, docsUrl }) => {
     const table = await openBilling(page, docsUrl)
     const dates = page.getByRole('button', { name: 'Issued Any date' })

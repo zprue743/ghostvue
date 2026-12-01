@@ -9,9 +9,12 @@ import {
   GhostInput,
 } from '@ghostvue/themes'
 
-// Colors and density come from the `data-ghost-theme` host on `<html>`. Do
-// not wrap the template in `.ghost-theme`: that class hosts the default
-// palette and would override the app's flagship around the field.
+// Colors and density come from the page's palette host. Every app needs
+// one on `<html>`: the `ghost-theme` class or a `data-ghost-theme` attribute,
+// as Getting started shows. The docs already set `data-ghost-theme` on
+// `<html>`, so this example adds no host of its own. A nested `.ghost-theme`
+// here would select the default palette and replace the flagship around the
+// field.
 const region = ref('')
 </script>
 

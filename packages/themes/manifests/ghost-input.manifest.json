@@ -235,6 +235,7 @@
     "input/states",
     "input/search",
     "input/unit-suffix",
-    "input/clearable-search"
+    "input/clearable-search",
+    "input/duration"
   ]
 }
