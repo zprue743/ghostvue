@@ -8,7 +8,8 @@ packages:
 specStatus: approved
 approval:
   evidence: 'zprue743 approved the whole specification, including E1–E10 and the proposed answers to the three review questions (no requestId, reopen from the current value, iOS keyboard dismissal discards), on 2026-11-30; recorded in PR #649: https://github.com/zprue743/ghostvue/pull/649. Design approval only; not merge approval of any implementation or release inclusion.'
-manifests: []
+manifests:
+  - packages/vue/manifests/ghost-data-grid.manifest.json
 sections:
   purpose:
     applicable: true

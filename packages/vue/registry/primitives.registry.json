@@ -57,7 +57,8 @@
     "date-picker",
     "command-palette",
     "toast",
-    "data-table"
+    "data-table",
+    "data-grid"
   ],
   "vueBarrel": [
     "export { useGhostId } from './use-ghost-id'",

@@ -125,6 +125,11 @@ async function stylesheetText(page: Page): Promise<string> {
 }
 
 async function exerciseHydratedPage(page: Page): Promise<void> {
+  // Hydration never moves focus (GhostDataGrid, among others).
+  expect(
+    await page.evaluate(() => document.activeElement === document.body),
+  ).toBe(true)
+
   const counter = page.getByTestId('counter')
   await expect(counter).toHaveText(/Clicked 0 times/)
   await counter.click()
@@ -150,6 +155,21 @@ async function exerciseHydratedPage(page: Page): Promise<void> {
   const id = await composableId.getAttribute('id')
   expect(id).toBeTruthy()
   await expect(composableId).toContainText(id ?? '')
+
+  // GhostDataGrid: server error IDs survive hydration, hydration moves no
+  // focus, and the hydrated grid handles keys on its single Tab stop.
+  const grid = page.getByRole('grid', { name: 'Sprint tasks' })
+  const design = grid.getByRole('rowheader', { name: 'Design' })
+  const buildEstimate = grid
+    .getByRole('row', { name: /Build/ })
+    .getByRole('gridcell')
+  await expect(design).toHaveAttribute('tabindex', '0')
+  await expect(buildEstimate).toHaveAccessibleDescription(
+    'Build estimate is stale.',
+  )
+  await design.focus()
+  await page.keyboard.press('ArrowDown')
+  await expect(grid.getByRole('rowheader', { name: 'Build' })).toBeFocused()
 
   const mentions = page.getByTestId('nuxt-cg-mentions')
   const digest = page.getByTestId('nuxt-cg-digest')

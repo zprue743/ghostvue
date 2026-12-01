@@ -10,6 +10,28 @@ const tab = ref('profile')
 const name = ref('')
 const channels = ref<string[]>(['mentions'])
 const notesId = useGhostId()
+
+interface Task {
+  id: string
+  name: string
+  estimate: number
+}
+const tasks: Task[] = [
+  { id: 'design', name: 'Design', estimate: 2 },
+  { id: 'build', name: 'Build', estimate: 3 },
+]
+const taskColumns = [
+  { id: 'task', header: 'Task', accessorKey: 'name', rowHeader: true },
+  {
+    id: 'estimate',
+    header: 'Estimate',
+    accessorKey: 'estimate',
+    editable: true,
+  },
+] as const
+const taskErrors = [
+  { rowId: 'build', columnId: 'estimate', message: 'Build estimate is stale.' },
+]
 </script>
 
 <template>
@@ -56,6 +78,15 @@ const notesId = useGhostId()
         Digest
       </label>
     </GhostCheckboxGroup>
+
+    <GhostDataGrid
+      aria-label="Sprint tasks"
+      data-testid="data-grid"
+      :data="tasks"
+      :columns="taskColumns"
+      :get-row-id="(task: Task) => task.id"
+      :cell-errors="taskErrors"
+    />
 
     <p :id="notesId" data-testid="composable-id">
       <GhostVisuallyHidden>Generated id:</GhostVisuallyHidden>

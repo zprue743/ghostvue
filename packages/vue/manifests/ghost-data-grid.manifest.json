@@ -1,0 +1,372 @@
+{
+  "schemaVersion": "1.1.0",
+  "source": "generated",
+  "name": "GhostDataGrid",
+  "package": "@ghostvue/vue",
+  "status": "experimental",
+  "description": "Editable APG data grid over consumer-owned rows: a native table with role=\"grid\", one Tab stop, two-dimensional arrow, Home/End, Ctrl+Home/End, and Page Up/Down focus movement, and a labeled single-line text editor per editable cell. Proposes changed drafts through editRequest and never writes data; the app accepts by updating data or rejects through cellErrors.",
+  "props": [
+    {
+      "name": "cellErrors",
+      "type": "readonly DataGridCellError[]",
+      "default": "[]",
+      "required": false,
+      "description": "App-controlled messages shown on cells; the grid never adds or clears\nentries.",
+      "deprecated": false
+    },
+    {
+      "name": "columns",
+      "type": "readonly DataGridColumnDef<TData>[]",
+      "required": true,
+      "description": "Column definitions in reading order. Column IDs must be unique.",
+      "deprecated": false
+    },
+    {
+      "name": "data",
+      "type": "readonly TData[]",
+      "required": true,
+      "description": "Consumer-owned rows in display order. Never sorted, cloned, or mutated.",
+      "deprecated": false
+    },
+    {
+      "name": "getRowId",
+      "type": "DataTableGetRowId<TData>",
+      "required": true,
+      "description": "Stable row ID, as in DataTable. Focus and open drafts follow it across reorders. Row IDs must be unique.",
+      "deprecated": false
+    }
+  ],
+  "models": [],
+  "events": [
+    {
+      "name": "editRequest",
+      "payloadType": "DataGridEditRequest",
+      "description": "Proposes a changed draft once, after Enter (the editor has closed and focus is back on the cell) or during Tab/Shift+Tab. Not emitted for unchanged drafts, Escape, focus loss, removal, or invalidation."
+    }
+  ],
+  "slots": [
+    {
+      "name": "empty",
+      "props": [],
+      "description": "Accessible empty-state content shown inside the empty grid."
+    }
+  ],
+  "exposed": [
+    {
+      "name": "focusCell",
+      "kind": "method",
+      "type": "(cell: import('./ghost-data-grid').DataGridCellKey) => boolean",
+      "description": "Moves real DOM focus to the cell with these IDs in navigation mode and\nmakes it the `Tab` stop. Discards an open draft without emitting and\nnever opens the editor. Returns `false` when the cell does not exist."
+    }
+  ],
+  "styling": {
+    "parts": [
+      {
+        "name": "grid",
+        "description": "The <table role=\"grid\">. Consumer class, style, and other attributes land here."
+      },
+      {
+        "name": "row",
+        "description": "Header and body rows."
+      },
+      {
+        "name": "columnheader",
+        "description": "Column header cells. They hold no focusable controls."
+      },
+      {
+        "name": "cell",
+        "description": "Body cells, including the row header column (role rowheader)."
+      },
+      {
+        "name": "editor",
+        "description": "The labeled text input rendered inside a cell while it is edited."
+      },
+      {
+        "name": "cell-error",
+        "description": "Visible cellErrors message inside the cell, referenced by aria-describedby."
+      },
+      {
+        "name": "empty",
+        "description": "The cell holding the empty slot when there are no rows or columns."
+      },
+      {
+        "name": "status",
+        "description": "Visually hidden polite status element after the grid that announces new cell errors."
+      }
+    ],
+    "states": [],
+    "cssProperties": [],
+    "attributes": [
+      {
+        "name": "data-active",
+        "values": [
+          "true"
+        ],
+        "description": "On the remembered active cell (the Tab stop)."
+      },
+      {
+        "name": "data-editing",
+        "values": [
+          "true"
+        ],
+        "description": "On the cell whose editor is open."
+      },
+      {
+        "name": "data-readonly",
+        "values": [
+          "true"
+        ],
+        "description": "On read-only cells, together with aria-readonly=\"true\"."
+      },
+      {
+        "name": "data-invalid",
+        "values": [
+          "true"
+        ],
+        "description": "On cells with a cellErrors entry."
+      }
+    ]
+  },
+  "accessibility": {
+    "role": "grid",
+    "apgPattern": "https://www.w3.org/WAI/ARIA/apg/patterns/grid/",
+    "keyboard": {
+      "Tab": "Into the grid: focuses the remembered active cell, or the first data cell in reading order on first entry, or the named empty grid. From a cell, leaves the grid. In the editor, proposes a changed draft once and leaves the grid.",
+      "Shift+Tab": "Same entry target as Tab; leaves the grid backward. In the editor, proposes a changed draft once and leaves backward.",
+      "ArrowRight": "Navigation: physical right-hand cell in the row (previous in reading order in RTL); stops at the edge. Editing: moves the caret.",
+      "ArrowLeft": "Navigation: physical left-hand cell in the row (next in reading order in RTL); stops at the edge. Editing: moves the caret.",
+      "ArrowDown": "Navigation: same column, next displayed row; stops on the last row. Editing: native caret behavior.",
+      "ArrowUp": "Navigation: same column, previous displayed row; stops on the first row. Editing: native caret behavior.",
+      "Home": "Navigation: first cell of the row in reading order. Editing: moves the caret.",
+      "End": "Navigation: last cell of the row in reading order. Editing: moves the caret.",
+      "Ctrl+Home": "First cell of the grid. Ctrl on every platform; Meta chords are left to the browser.",
+      "Ctrl+End": "Last cell of the grid. Ctrl on every platform; Meta chords are left to the browser.",
+      "PageDown": "Same column, forward by max(1, n − 1) rows, where n is the number of fully visible body rows at the keypress; clamped and revealed.",
+      "PageUp": "Same column, back by the same step; clamped and revealed.",
+      "Enter": "On an editable cell, opens its editor with the draft selected; nothing on a read-only cell. In the editor (not composing), closes it, returns focus to the cell, then proposes a changed draft once.",
+      "F2": "On an editable cell, opens its editor with the draft selected; nothing on a read-only cell.",
+      "Escape": "In the editor (not composing), discards the draft and returns focus to the cell, default-prevented so an enclosing dialog stays open. In navigation, unhandled."
+    },
+    "requiredAriaAttributes": [
+      "aria-label",
+      "aria-readonly"
+    ],
+    "verification": {
+      "automatedKeyboard": {
+        "status": "passed",
+        "keys": {
+          "Tab": [
+            {
+              "spec": "tests/e2e/ghost-data-grid.spec.ts",
+              "title": "GhostDataGrid @component:GhostDataGrid › navigation keys: Tab entry and exit, arrows at every boundary, Home, End, Ctrl+Home, Ctrl+End",
+              "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/ghost-data-grid.spec.ts",
+              "title": "GhostDataGrid @component:GhostDataGrid › estimate walkthrough: navigation, Escape, unchanged, accept, reject, Tab, outside press",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "Shift+Tab": [
+            {
+              "spec": "tests/e2e/ghost-data-grid.spec.ts",
+              "title": "GhostDataGrid @component:GhostDataGrid › navigation keys: Tab entry and exit, arrows at every boundary, Home, End, Ctrl+Home, Ctrl+End",
+              "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/ghost-data-grid.spec.ts",
+              "title": "GhostDataGrid @component:GhostDataGrid › estimate walkthrough: navigation, Escape, unchanged, accept, reject, Tab, outside press",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "ArrowRight": [
+            {
+              "spec": "tests/e2e/ghost-data-grid.spec.ts",
+              "title": "GhostDataGrid @component:GhostDataGrid › navigation keys: Tab entry and exit, arrows at every boundary, Home, End, Ctrl+Home, Ctrl+End",
+              "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/ghost-data-grid.spec.ts",
+              "title": "GhostDataGrid @component:GhostDataGrid › RTL: arrows follow the physical neighbor, Home and End follow reading order, and the editor keeps its caret keys",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "ArrowLeft": [
+            {
+              "spec": "tests/e2e/ghost-data-grid.spec.ts",
+              "title": "GhostDataGrid @component:GhostDataGrid › navigation keys: Tab entry and exit, arrows at every boundary, Home, End, Ctrl+Home, Ctrl+End",
+              "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/ghost-data-grid.spec.ts",
+              "title": "GhostDataGrid @component:GhostDataGrid › RTL: arrows follow the physical neighbor, Home and End follow reading order, and the editor keeps its caret keys",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "ArrowDown": [
+            {
+              "spec": "tests/e2e/ghost-data-grid.spec.ts",
+              "title": "GhostDataGrid @component:GhostDataGrid › navigation keys: Tab entry and exit, arrows at every boundary, Home, End, Ctrl+Home, Ctrl+End",
+              "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/ghost-data-grid.spec.ts",
+              "title": "GhostDataGrid @component:GhostDataGrid › estimate walkthrough: navigation, Escape, unchanged, accept, reject, Tab, outside press",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "ArrowUp": [
+            {
+              "spec": "tests/e2e/ghost-data-grid.spec.ts",
+              "title": "GhostDataGrid @component:GhostDataGrid › navigation keys: Tab entry and exit, arrows at every boundary, Home, End, Ctrl+Home, Ctrl+End",
+              "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/ghost-data-grid.spec.ts",
+              "title": "GhostDataGrid @component:GhostDataGrid › estimate walkthrough: navigation, Escape, unchanged, accept, reject, Tab, outside press",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "Home": [
+            {
+              "spec": "tests/e2e/ghost-data-grid.spec.ts",
+              "title": "GhostDataGrid @component:GhostDataGrid › navigation keys: Tab entry and exit, arrows at every boundary, Home, End, Ctrl+Home, Ctrl+End",
+              "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/ghost-data-grid.spec.ts",
+              "title": "GhostDataGrid @component:GhostDataGrid › RTL: arrows follow the physical neighbor, Home and End follow reading order, and the editor keeps its caret keys",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "End": [
+            {
+              "spec": "tests/e2e/ghost-data-grid.spec.ts",
+              "title": "GhostDataGrid @component:GhostDataGrid › navigation keys: Tab entry and exit, arrows at every boundary, Home, End, Ctrl+Home, Ctrl+End",
+              "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/ghost-data-grid.spec.ts",
+              "title": "GhostDataGrid @component:GhostDataGrid › RTL: arrows follow the physical neighbor, Home and End follow reading order, and the editor keeps its caret keys",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "Ctrl+Home": [
+            {
+              "spec": "tests/e2e/ghost-data-grid.spec.ts",
+              "title": "GhostDataGrid @component:GhostDataGrid › navigation keys: Tab entry and exit, arrows at every boundary, Home, End, Ctrl+Home, Ctrl+End",
+              "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/ghost-data-grid.spec.ts",
+              "title": "GhostDataGrid @component:GhostDataGrid › Page keys on a page-scrolled grid and with rows taller than the viewport",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "Ctrl+End": [
+            {
+              "spec": "tests/e2e/ghost-data-grid.spec.ts",
+              "title": "GhostDataGrid @component:GhostDataGrid › navigation keys: Tab entry and exit, arrows at every boundary, Home, End, Ctrl+Home, Ctrl+End",
+              "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/ghost-data-grid.spec.ts",
+              "title": "GhostDataGrid @component:GhostDataGrid › Page keys on a page-scrolled grid and with rows taller than the viewport",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "PageDown": [
+            {
+              "spec": "tests/e2e/ghost-data-grid.spec.ts",
+              "title": "GhostDataGrid @component:GhostDataGrid › Page Up and Page Down in a scrolled grid viewport, also clipped by the document viewport",
+              "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/ghost-data-grid.spec.ts",
+              "title": "GhostDataGrid @component:GhostDataGrid › Page keys on a page-scrolled grid and with rows taller than the viewport",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "PageUp": [
+            {
+              "spec": "tests/e2e/ghost-data-grid.spec.ts",
+              "title": "GhostDataGrid @component:GhostDataGrid › Page Up and Page Down in a scrolled grid viewport, also clipped by the document viewport",
+              "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/ghost-data-grid.spec.ts",
+              "title": "GhostDataGrid @component:GhostDataGrid › Page keys on a page-scrolled grid and with rows taller than the viewport",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "Enter": [
+            {
+              "spec": "tests/e2e/ghost-data-grid.spec.ts",
+              "title": "GhostDataGrid @component:GhostDataGrid › Enter and F2 open the editor only on editable cells, with the whole draft selected",
+              "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/ghost-data-grid.spec.ts",
+              "title": "GhostDataGrid @component:GhostDataGrid › estimate walkthrough: navigation, Escape, unchanged, accept, reject, Tab, outside press",
+              "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/ghost-data-grid.spec.ts",
+              "title": "GhostDataGrid @component:GhostDataGrid › IME: composing Enter and Escape belong to the IME; the next Enter proposes once",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "F2": [
+            {
+              "spec": "tests/e2e/ghost-data-grid.spec.ts",
+              "title": "GhostDataGrid @component:GhostDataGrid › Enter and F2 open the editor only on editable cells, with the whole draft selected",
+              "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/ghost-data-grid.spec.ts",
+              "title": "GhostDataGrid @component:GhostDataGrid › estimate walkthrough: navigation, Escape, unchanged, accept, reject, Tab, outside press",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "Escape": [
+            {
+              "spec": "tests/e2e/ghost-data-grid.spec.ts",
+              "title": "GhostDataGrid @component:GhostDataGrid › estimate walkthrough: navigation, Escape, unchanged, accept, reject, Tab, outside press",
+              "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/ghost-data-grid.spec.ts",
+              "title": "GhostDataGrid @component:GhostDataGrid › Escape in the editor leaves an enclosing dialog open; Escape in navigation closes it",
+              "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/ghost-data-grid.spec.ts",
+              "title": "GhostDataGrid @component:GhostDataGrid › IME: composing Enter and Escape belong to the IME; the next Enter proposes once",
+              "package": "@ghostvue/vue"
+            }
+          ]
+        }
+      },
+      "manual": {
+        "status": "not-reviewed",
+        "evidence": []
+      },
+      "assistiveTechnology": {
+        "status": "not-reviewed",
+        "evidence": []
+      }
+    }
+  },
+  "examples": [
+    "data-grid/basic",
+    "data-grid/estimate-editor",
+    "data-grid/locked-rows",
+    "data-grid/rejected-edit",
+    "data-grid/rtl"
+  ],
+  "spec": {
+    "path": "docs/components/data-grid-spec.md",
+    "status": "approved",
+    "evidence": "zprue743 approved the whole specification, including E1–E10 and the proposed answers to the three review questions (no requestId, reopen from the current value, iOS keyboard dismissal discards), on 2026-11-30; recorded in PR #649: https://github.com/zprue743/ghostvue/pull/649. Design approval only; not merge approval of any implementation or release inclusion."
+  }
+}
