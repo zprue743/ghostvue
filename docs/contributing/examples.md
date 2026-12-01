@@ -101,12 +101,18 @@ owns its layout (a grid, a row with a gap). Examples with several root elements
 fall back to a wrapping row. While a demo chunk loads, or if it fails, the
 canvas shows an explained status instead of an empty box.
 
+The card's header toolbar holds **Code** and **Width** only. **Copy** lives in
+the open source panel, in the same header strip a plain code fence has: the
+example's file name (for example `themed.vue`) on the left and Copy on the
+right, with the same size, position and focus ring. The fence's own copy icon
+and language label are hidden, so each example has one Copy.
+
 The [`GhostExample` adapter](https://github.com/zprue743/ghostvue/blob/master/apps/docs/.vitepress/theme/GhostExample.vue)
-loads the raw SFC for the toolbar's **Copy** action.
+loads the raw SFC for **Copy**.
 [`DemoPreview`](https://github.com/zprue743/ghostvue/blob/master/apps/docs/.vitepress/theme/DemoPreview.vue) writes that
-source with a trailing newline and reports success or failure in a polite
-live region. Without a usable clipboard it opens the source and selects it
-for a manual copy.
+original source with a trailing newline, not the highlighted text, and reports
+success or failure in a polite live region. Without a usable clipboard it
+selects the source for a manual copy.
 
 The **Width** disclosure reveals a "Preview width" band with Auto, 320, 480 and
 768 presets and a range. It narrows the canvas only, capped at the width the
@@ -320,8 +326,8 @@ Rules the host keeps:
   could not express them as plain attributes.
 - Values reach the demo as declared props, never through attribute
   fallthrough, so a control cannot claim an effect the example ignores.
-- The **Code** disclosure still shows the original SFC and is labelled
-  "Original source". The "Overrides" line lists only values that differ
+- The **Code** disclosure still shows the original SFC, with an "Original
+  source" note above the source strip. The "Overrides" line lists only values that differ
   from the SFC defaults.
 - **Copy props** copies a template binding of every controlled prop, for
   example `<GhostButton size="lg" tone="danger" variant="outline" />`.

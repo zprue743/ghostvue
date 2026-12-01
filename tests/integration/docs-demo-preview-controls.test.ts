@@ -19,7 +19,7 @@ const Demo = defineComponent({
 
 function mountFrame() {
   return mount(DemoPreview, {
-    props: { title: 'Themed', sourceText: SOURCE },
+    props: { title: 'Themed', sourceText: SOURCE, sourceLabel: 'themed.vue' },
     slots: {
       default: () => h(Demo),
       source: () =>
@@ -96,6 +96,52 @@ describe('DemoPreview copy', () => {
     document.body.innerHTML = ''
   })
 
+  it('puts Copy in the source strip, after the file label, and keeps it out of the toolbar', () => {
+    const wrapper = mountFrame()
+    const toolbar = wrapper.get('[role="group"][aria-label="Themed actions"]')
+    expect(toolbar.findAll('button').map((button) => button.text())).toEqual([
+      'Code',
+      'Width',
+    ])
+    expect(toolbar.find('.ghost-example__copy').exists()).toBe(false)
+
+    const region = wrapper.get('[data-testid="ghost-example-source"]')
+    const strip = region.get('[data-testid="ghost-example-source-strip"]')
+    expect(strip.get('.ghost-example__source-label').text()).toBe('themed.vue')
+    const copies = wrapper.findAll('button[aria-label="Copy Themed source"]')
+    expect(copies).toHaveLength(1)
+    expect(copies[0]?.element.parentElement).toBe(strip.element)
+    expect(copies[0]?.attributes('type')).toBe('button')
+    // The strip comes before the highlighted fence it copies.
+    expect(region.element.firstElementChild).toBe(strip.element)
+  })
+
+  it('labels the strip "vue" when no file name is given', () => {
+    const wrapper = mount(DemoPreview, {
+      props: { title: 'Themed', sourceText: SOURCE },
+      slots: {
+        default: () => h(Demo),
+        source: () => h('pre', null, [h('code', null, SOURCE)]),
+      },
+    })
+    expect(wrapper.get('.ghost-example__source-label').text()).toBe('vue')
+  })
+
+  it('renders a source note above the strip', () => {
+    const wrapper = mount(DemoPreview, {
+      props: { title: 'Themed', sourceText: SOURCE },
+      slots: {
+        default: () => h(Demo),
+        'source-note': () => h('p', { class: 'note' }, 'Original source.'),
+        source: () => h('pre', null, [h('code', null, SOURCE)]),
+      },
+    })
+    const region = wrapper.get('[data-testid="ghost-example-source"]')
+    expect(
+      [...region.element.children].map((child) => child.className),
+    ).toEqual(['note', 'ghost-example__source-strip', ''])
+  })
+
   it('copies the original source and announces success in a live region that then clears', async () => {
     const writeText = vi.fn(() => Promise.resolve())
     stubClipboard(writeText)
@@ -126,13 +172,14 @@ describe('DemoPreview copy', () => {
     expect(copy.attributes('data-copied')).toBeUndefined()
   })
 
-  it('reports failure, opens the source and selects it when no clipboard exists', async () => {
+  it('reports failure and selects the source when no clipboard exists', async () => {
     removeClipboard()
     const wrapper = mountFrame()
     const toggle = wrapper.get('button[aria-label="Themed source code"]')
     const region = wrapper.get('[data-testid="ghost-example-source"]')
     expect(region.isVisible()).toBe(false)
 
+    await toggle.trigger('click')
     await wrapper
       .get('button[aria-label="Copy Themed source"]')
       .trigger('click')
@@ -247,6 +294,15 @@ describe('DemoPreview preview width', () => {
     wrapper.get<HTMLInputElement>('input[type="radio"]').element.focus()
     await widthToggle.trigger('click')
     expect(document.activeElement).toBe(widthToggle.element)
+
+    // Copy sits inside the source region, so collapsing from it also
+    // returns focus to Code instead of dropping it to <body>.
+    await sourceToggle.trigger('click')
+    wrapper
+      .get<HTMLButtonElement>('button[aria-label="Copy Themed source"]')
+      .element.focus()
+    await sourceToggle.trigger('click')
+    expect(document.activeElement).toBe(sourceToggle.element)
 
     // Focus elsewhere is left alone.
     await sourceToggle.trigger('click')

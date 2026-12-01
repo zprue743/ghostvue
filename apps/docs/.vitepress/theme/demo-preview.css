@@ -144,21 +144,38 @@
 }
 
 /*
- * Copy control (`DemoPreview.vue`) and shared `.ghost-copy-icon` SVG crossfade
- * (also used by standalone markdown fences in `docs-theme.css`).
+ * Source strip (`DemoPreview.vue`): the header strip a plain fence has, above
+ * the example's highlighted source. Size, label type, and the Copy button's
+ * position, hover, focus ring and forced-colors styles are shared with plain
+ * fences in `docs-theme.css`; only the strip's own box lives here.
+ */
+.ghost-example__source-strip {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  min-block-size: var(--_code-header-size);
+  /* Start where a fence label starts; end clear of the 28px Copy button. */
+  padding-inline: 1.25rem 2.75rem;
+  border-block-end: 1px solid var(--ghost-border-muted);
+  background-color: var(--vp-code-block-bg);
+}
+
+.ghost-example__source-label {
+  min-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/*
+ * Positioned like VitePress's fence `button.copy`, which `docs-theme.css`
+ * places at the end of the strip. The rest of its look comes from there.
  */
 .ghost-example__copy {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  inline-size: 1.75rem;
-  block-size: 1.75rem;
-  min-inline-size: 1.75rem;
-  min-block-size: 1.75rem;
-  padding: 0;
-  border-radius: 6px;
-  color: var(--ghost-text-muted);
+  position: absolute;
+  margin: 0;
+  cursor: pointer;
 }
 
 /* VitePress fixes the desktop nav over controls scrolled to the top edge. */
@@ -169,16 +186,6 @@
         var(--ghost-space-gap-sm)
     );
   }
-}
-
-.ghost-example__copy:hover,
-.ghost-example__copy:focus-visible {
-  color: var(--ghost-surface-fg);
-}
-
-.ghost-example__copy:focus-visible {
-  outline: 2px solid var(--ghost-focus-ring-color);
-  outline-offset: 2px;
 }
 
 .ghost-copy-icon {
@@ -237,37 +244,18 @@ button.copy.copied .ghost-copy-icon__check {
 }
 
 @media (forced-colors: active) {
-  .ghost-example__copy {
-    forced-color-adjust: auto;
-    border: 1px solid ButtonText;
-    color: ButtonText;
-    background-color: ButtonFace;
-  }
-
-  .ghost-example__copy:focus-visible {
-    outline: 2px solid Highlight;
-    outline-offset: 2px;
-  }
-
   .ghost-copy-icon__check {
     color: ButtonText;
   }
 }
 
-/* Copy feedback sits after the buttons; empty while idle so it takes no room. */
-.ghost-example__copy-status {
-  color: var(--ghost-text-muted);
-  font-size: 0.8125rem;
-  line-height: 1.4;
-  overflow-wrap: anywhere;
-}
-
 /*
- * Idle: visually hidden, not `display: none`, so the live region stays in the
- * accessibility tree and its first message is announced. Out of flow, it
- * also adds no toolbar gap.
+ * Copy feedback. "Copied" is announced only, like a plain fence: the icon's
+ * checkmark already shows it. Idle and copied are visually hidden, not
+ * `display: none`, so the live region stays in the accessibility tree and its
+ * first message is announced.
  */
-.ghost-example__copy-status:empty {
+.ghost-example__copy-status {
   position: absolute;
   inline-size: 1px;
   block-size: 1px;
@@ -276,11 +264,20 @@ button.copy.copied .ghost-copy-icon__check {
   white-space: nowrap;
 }
 
+/* Failure stays visible on its own row under the label until the next try. */
 .ghost-example__copy-status[data-state='failed'] {
+  position: static;
   flex-basis: 100%;
-  /* Undo the toolbar's ghost-button pull so the text lines up with them. */
-  padding-inline: var(--ghost-space-gap-sm);
+  inline-size: auto;
+  block-size: auto;
+  padding-block-end: var(--ghost-space-gap-sm);
+  overflow: visible;
+  clip-path: none;
   color: var(--ghost-text-danger);
+  font-size: 0.8125rem;
+  line-height: 1.4;
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 
 .ghost-example__controls {
@@ -648,12 +645,13 @@ button.copy.copied .ghost-copy-icon__check {
 }
 
 /*
- * Above the highlighted source of a playground example: names it as the
+ * Top of a playground example's open source, above the strip: names it as the
  * original SFC so it is not read as the current settings.
  */
 .ghost-example__source-note {
   margin: 0;
   padding: var(--_demo-inset-block) var(--_demo-inset);
+  border-block-end: 1px solid var(--ghost-border-muted);
   color: var(--ghost-text-muted);
   font-size: 0.8125rem;
   line-height: 1.4;

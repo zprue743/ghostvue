@@ -801,7 +801,7 @@ test.describe('docs example previews', () => {
     const example = page.locator(`[data-example-id="${id}"]`)
     const toggle = exampleSourceToggle(page, id)
     const region = example.getByTestId('ghost-example-source')
-    const copy = example.getByRole('button', { name: /^Copy .* source$/ })
+    const widthToggle = examplePreviewWidthToggle(page, id)
 
     // Collapsed by default; the toggle names and controls the region.
     await expect(toggle).toHaveAttribute('aria-expanded', 'false')
@@ -822,7 +822,7 @@ test.describe('docs example previews', () => {
       element.setAttribute('data-probe', 'original-node')
     })
 
-    const copyBox = await copy.boundingBox()
+    const widthBox = await widthToggle.boundingBox()
     await openExampleSource(page, id)
     await expect(region).toBeVisible()
     await expect(
@@ -831,7 +831,7 @@ test.describe('docs example previews', () => {
         .first(),
     ).toBeVisible()
     // The toggle label is constant, so the header controls do not move.
-    expect(await copy.boundingBox()).toEqual(copyBox)
+    expect(await widthToggle.boundingBox()).toEqual(widthBox)
 
     // Keyboard: the native button toggles with Enter and Space and keeps focus.
     await toggle.focus()
@@ -873,6 +873,21 @@ test.describe('docs example previews', () => {
       const copy = example.getByRole('button', { name: 'Copy Themed source' })
       const status = example.getByRole('status')
 
+      // Copy is not in the card header; it is in the open source's strip.
+      await expect(
+        example
+          .locator('.ghost-example__toolbar')
+          .getByRole('button', { name: /copy/i }),
+      ).toHaveCount(0)
+      await expect(copy).toBeHidden()
+      await openExampleSource(page, id)
+      const strip = example.getByTestId('ghost-example-source-strip')
+      await expect(strip.getByRole('button')).toHaveCount(1)
+      await expect(strip.getByRole('button')).toHaveAccessibleName(
+        'Copy Themed source',
+      )
+      await expect(strip).toContainText('themed.vue')
+
       // The live region exists (empty) before the first message.
       await expect(status).toHaveCount(1)
       await expect(status).toHaveText('')
@@ -881,8 +896,8 @@ test.describe('docs example previews', () => {
         await copy.click()
         await expect(status).toHaveText('Copied', { timeout: 500 })
       }).toPass()
-      // The accessible name never changes, so the toolbar does not reflow,
-      // and the icon transitions to the checkmark state.
+      // The accessible name never changes, and the icon transitions to the
+      // checkmark state.
       await expect(copy).toHaveAttribute('aria-label', 'Copy Themed source')
       await expect(copy).toHaveAttribute('data-copied', '')
       await expect(copy.locator('.ghost-copy-icon__copy')).toHaveCount(1)
@@ -893,12 +908,6 @@ test.describe('docs example previews', () => {
         navigator.clipboard.readText(),
       )
       expect(clipboard).toBe(readFileSync(`examples/${id}.vue`, 'utf8'))
-
-      // Copying never opens the source.
-      await expect(exampleSourceToggle(page, id)).toHaveAttribute(
-        'aria-expanded',
-        'false',
-      )
     } finally {
       await context.close()
     }
@@ -920,6 +929,7 @@ test.describe('docs example previews', () => {
     const example = page.locator(`[data-example-id="${id}"]`)
     const copy = example.getByRole('button', { name: 'Copy Themed source' })
     const status = example.getByRole('status')
+    await openExampleSource(page, id)
 
     // Keyboard only: Enter on the native button.
     await expect(async () => {
@@ -964,6 +974,7 @@ test.describe('docs example previews', () => {
     const example = page.locator(`[data-example-id="${id}"]`)
     const copy = example.getByRole('button', { name: 'Copy Themed source' })
     const status = example.getByRole('status')
+    await openExampleSource(page, id)
 
     // A denied write fails visibly and keeps focus on Copy.
     await expect(async () => {
