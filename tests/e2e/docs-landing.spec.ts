@@ -848,6 +848,122 @@ test.describe('docs landing page', () => {
       })
     })
 
+    test('the ghost follows the page scroll like the scrollbar thumb', async ({
+      page,
+    }) => {
+      await page.emulateMedia({ reducedMotion: 'no-preference' })
+      await withLanding(page, async () => {
+        const rail = sectionRail(page)
+        await expect(rail.locator('.ghost-landing-rail__ghost')).toBeVisible()
+        // How far along the thread the ghost is, and how far the page is.
+        const positions = () =>
+          rail.evaluate((element) => {
+            const thread = element
+              .querySelector('.ghost-landing-rail__thread')
+              ?.getBoundingClientRect()
+            const traveller = element
+              .querySelector('.ghost-landing-rail__traveller')
+              ?.getBoundingClientRect()
+            const root = document.documentElement
+            return {
+              ghost:
+                thread && traveller
+                  ? (traveller.top - thread.top) / thread.height
+                  : Number.NaN,
+              page: window.scrollY / (root.scrollHeight - root.clientHeight),
+            }
+          })
+        for (const fraction of [0, 0.25, 0.5, 0.75, 1]) {
+          await page.evaluate((at) => {
+            const root = document.documentElement
+            window.scrollTo({
+              top: (root.scrollHeight - root.clientHeight) * at,
+              behavior: 'instant',
+            })
+          }, fraction)
+          await expect
+            .poll(async () => {
+              const { ghost, page: scrolled } = await positions()
+              return Math.abs(ghost - scrolled)
+            })
+            .toBeLessThan(0.01)
+        }
+        // The track spans the viewport below the nav, like the scrollbar.
+        const box = await rail.boundingBox()
+        const viewport = page.viewportSize()
+        if (!box || !viewport) throw new Error('Expected a visible rail')
+        expect(box.y).toBeLessThan(100)
+        expect(box.y + box.height).toBeGreaterThan(viewport.height - 20)
+      })
+    })
+
+    test('each marker sits where its section link scrolls the page', async ({
+      page,
+    }) => {
+      await page.emulateMedia({ reducedMotion: 'no-preference' })
+      await withLanding(page, async () => {
+        const rail = sectionRail(page)
+        const traveller = rail.locator('.ghost-landing-rail__traveller')
+        for (const [id, name] of [
+          ['layers', 'Headless or themed'],
+          ['theming', 'Theming'],
+          ['tooling', 'Agents and tooling'],
+        ] as const) {
+          await scrollSection(page, id, 'start')
+          const marker = rail
+            .getByRole('link', { name })
+            .locator('.ghost-landing-rail__marker')
+          await expect
+            .poll(async () => {
+              const [ghostTop, markerBox] = await Promise.all([
+                traveller.evaluate(
+                  (element) => element.getBoundingClientRect().top,
+                ),
+                marker.boundingBox(),
+              ])
+              if (!markerBox) return Number.POSITIVE_INFINITY
+              return Math.abs(ghostTop - (markerBox.y + markerBox.height / 2))
+            }, `ghost on the ${name} marker`)
+            .toBeLessThanOrEqual(2)
+        }
+        // Markers keep the page's order from top to bottom.
+        const centres = await rail
+          .locator('.ghost-landing-rail__marker')
+          .evaluateAll((markers) =>
+            markers.map((marker) => marker.getBoundingClientRect().top),
+          )
+        expect(centres).toEqual([...centres].sort((a, b) => a - b))
+      })
+    })
+
+    for (const appearance of ['light', 'dark'] as const) {
+      test(`the rail ghost has the logo's eye colour (${appearance})`, async ({
+        page,
+      }) => {
+        await page.emulateMedia({ colorScheme: appearance })
+        await page.addInitScript((mode) => {
+          localStorage.setItem('vitepress-theme-appearance', mode)
+        }, appearance)
+        await withLanding(page, async () => {
+          for (const flagship of ['default', 'calm', 'vibrant', 'mono']) {
+            const eyes = await page.evaluate((theme) => {
+              document.documentElement.setAttribute('data-ghost-theme', theme)
+              const fill = (selector: string) => {
+                const element = document.querySelector(selector)
+                return element ? getComputedStyle(element).fill : ''
+              }
+              return {
+                logo: fill('.ghost-nav-logo circle'),
+                rail: fill('.ghost-landing-rail__ghost-eyes'),
+              }
+            }, flagship)
+            expect(eyes.logo, flagship).not.toBe('')
+            expect(eyes.rail, flagship).toBe(eyes.logo)
+          }
+        })
+      })
+    }
+
     test('the changed counter digit flips forward and backward', async ({
       page,
     }) => {
@@ -1209,7 +1325,12 @@ test.describe('docs landing page', () => {
           expect(railBox.width).toBeLessThan(100)
           expect(numberBox.x + numberBox.width / 2).toBeGreaterThan(width / 2)
           expect(numberBox.y).toBeGreaterThan(0)
-          expect(numberBox.y).toBeLessThan(railBox.y)
+          // The number never sits on the rail: beside its column on wide
+          // screens, above its first marker in the compact gutter.
+          const apart =
+            numberBox.x + numberBox.width <= railBox.x ||
+            numberBox.y + numberBox.height <= railBox.y
+          expect(apart).toBe(true)
           expect(numberBox.height).toBeGreaterThanOrEqual(24)
           expect(
             await number.evaluate((element) =>
@@ -1239,8 +1360,8 @@ test.describe('docs landing page', () => {
 
     /*
      * Every block of section content, wherever it sits in a section's
-     * layout. Any element with `data-reveal` is included too, so a scroll
-     * reveal added back later is checked by the same rule.
+     * layout. Any element with `data-reveal` is included too, so a per-element
+     * reveal added later is checked by the same rule.
      */
     const CONTENT = [
       '.ghost-landing__section [data-reveal]',
@@ -1250,22 +1371,36 @@ test.describe('docs landing page', () => {
     ].join(', ')
 
     /**
-     * Marks content that intersects the viewport as seen, then returns every
-     * seen element that is not fully shown: transparent through itself or
-     * an ancestor, hidden, or moved by a transform. Also lists any running
-     * animation that reaches section content.
+     * Returns every content element that overlaps the reading band (the
+     * middle fifth of the viewport below the fixed nav) and is not fully
+     * shown: transparent through itself or an ancestor, hidden, or moved by
+     * a transform. Also lists any running animation that reaches section
+     * content other than the two section fades, and the opacity of each
+     * section's content wrapper.
      */
-    function auditSeenContent(page: Page) {
+    async function auditReadingBand(page: Page) {
+      // Scroll timelines advance with the next frame, not with `scrollTo`.
+      await page.evaluate(
+        () =>
+          new Promise<void>((resolve) => {
+            requestAnimationFrame(() =>
+              requestAnimationFrame(() => {
+                resolve()
+              }),
+            )
+          }),
+      )
       return page.evaluate((selector) => {
+        const top =
+          document.querySelector('.VPNav')?.getBoundingClientRect().bottom ?? 0
+        const visible = window.innerHeight - top
+        const bandTop = top + visible * 0.4
+        const bandBottom = top + visible * 0.6
         const hidden: string[] = []
         for (const element of document.querySelectorAll(selector)) {
           const rect = element.getBoundingClientRect()
           if (rect.width === 0 || rect.height === 0) continue
-          if (rect.bottom > 0 && rect.top < window.innerHeight) {
-            element.setAttribute('data-test-seen', '')
-          }
-        }
-        for (const element of document.querySelectorAll('[data-test-seen]')) {
+          if (rect.bottom <= bandTop || rect.top >= bandBottom) continue
           let opacity = 1
           let moved = false
           for (
@@ -1275,20 +1410,26 @@ test.describe('docs landing page', () => {
           ) {
             const style = getComputedStyle(node)
             opacity *= Number.parseFloat(style.opacity)
+            // A finished fade leaves an identity matrix, which moves nothing.
             if (
               node.closest('.ghost-landing__section') &&
               !node.closest('.ghost-landing-mark') &&
-              style.transform !== 'none'
+              style.transform !== 'none' &&
+              style.transform !== 'matrix(1, 0, 0, 1, 0, 0)'
             ) {
               moved = true
             }
           }
           const style = getComputedStyle(element)
-          if (opacity < 1 || moved || style.visibility !== 'visible') {
+          if (opacity < 0.999 || moved || style.visibility !== 'visible') {
             const section = element.closest('section')?.id ?? '?'
             hidden.push(`#${section} ${element.tagName.toLowerCase()}`)
           }
         }
+        const fades = new Set([
+          'ghost-landing-section-in',
+          'ghost-landing-section-out',
+        ])
         const animations = document
           .getAnimations()
           .filter((animation) => {
@@ -1296,6 +1437,12 @@ test.describe('docs landing page', () => {
               animation.effect instanceof KeyframeEffect
                 ? animation.effect.target
                 : null
+            if (
+              animation instanceof CSSAnimation &&
+              fades.has(animation.animationName)
+            ) {
+              return false
+            }
             // The artwork, current position, and component demos own their
             // motion. Everything else must stay readable while scrolling.
             return !target?.closest(
@@ -1307,11 +1454,17 @@ test.describe('docs landing page', () => {
               ? animation.animationName
               : 'transition',
           )
-        return { hidden, animations }
+        const opacities = Array.from(
+          document.querySelectorAll(
+            '.ghost-landing__section > .ghost-landing__inner',
+          ),
+          (inner) => Number.parseFloat(getComputedStyle(inner).opacity),
+        )
+        return { hidden, animations, opacities }
       }, CONTENT)
     }
 
-    test('nothing hides after it has entered the viewport', async ({
+    test('sections fade at the viewport edges and never in the middle', async ({
       page,
     }) => {
       await page.emulateMedia({ reducedMotion: 'no-preference' })
@@ -1327,34 +1480,61 @@ test.describe('docs landing page', () => {
           page.evaluate(() => document.documentElement.scrollHeight)
         const heightAtRest = await pageHeight()
 
-        // Top to bottom in half-viewport steps, so every element is checked
-        // while it is in view and again after it has scrolled away.
-        const step = DESKTOP.height / 2
+        // Top to bottom in quarter-viewport steps, so every section passes
+        // through the band and through both edges.
+        const step = DESKTOP.height / 4
+        let faded = 0
         for (let top = 0; top < heightAtRest + step; top += step) {
           await page.evaluate((y) => {
             window.scrollTo({ top: y, behavior: 'instant' })
           }, top)
-          expect(await auditSeenContent(page)).toEqual({
+          const { hidden, animations, opacities } = await auditReadingBand(page)
+          expect({ top, hidden, animations }).toEqual({
+            top,
             hidden: [],
             animations: [],
           })
+          if (opacities.some((opacity) => opacity < 0.999)) faded += 1
         }
-        // And back up again: nothing replays or fades on the way back.
+        // The fades are really there: some steps catch a section part-way.
+        expect(faded).toBeGreaterThan(0)
+
+        // And back up again: the hero is fully shown at the top.
         await page.evaluate(() => {
           window.scrollTo({ top: 0, behavior: 'instant' })
         })
-        expect(await auditSeenContent(page)).toEqual({
+        expect(await auditReadingBand(page)).toMatchObject({
           hidden: [],
           animations: [],
         })
-        // Every section was seen on the way down.
-        for (const id of sectionIds) {
-          expect(
-            await page.locator(`#${id} [data-test-seen]`).count(),
-            `#${id} was checked`,
-          ).toBeGreaterThan(0)
-        }
+        await expect(page.locator('#hero > .ghost-landing__inner')).toHaveCSS(
+          'opacity',
+          '1',
+        )
         expect(await pageHeight()).toBe(heightAtRest)
+      })
+    })
+
+    test('a section entering the bottom of the viewport fades in', async ({
+      page,
+    }) => {
+      await page.emulateMedia({ reducedMotion: 'no-preference' })
+      await withLanding(page, async () => {
+        const inner = page.locator('#theming > .ghost-landing__inner')
+        const opacity = () =>
+          inner.evaluate((element) =>
+            Number.parseFloat(getComputedStyle(element).opacity),
+          )
+        await scrollSectionTopTo(page, 'theming', DESKTOP.height - 40)
+        await expect.poll(opacity).toBeLessThan(0.5)
+        await scrollSectionTopTo(page, 'theming', DESKTOP.height / 2)
+        await expect.poll(opacity).toBe(1)
+        // Leaving the top: its bottom edge just under the nav.
+        await page.locator('#theming').evaluate((section) => {
+          const bottom = section.getBoundingClientRect().bottom + window.scrollY
+          window.scrollTo({ top: bottom - 80, behavior: 'instant' })
+        })
+        await expect.poll(opacity).toBeLessThan(0.5)
       })
     })
 

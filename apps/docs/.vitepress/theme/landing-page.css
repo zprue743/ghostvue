@@ -4,8 +4,8 @@
  * because most of the page is rendered by `Ghost*` components and example
  * SFCs whose elements a scoped block could not address.
  *
- * Contents: canvas and sections, section chrome, then per-section layout.
- * Sections stay in their final state while the decorative elements animate.
+ * Contents: canvas and sections, section chrome, section fades, then
+ * per-section layout.
  */
 .ghost-landing {
   --_landing-gutter: clamp(1.25rem, 4vw, 2.5rem);
@@ -53,6 +53,94 @@
 .ghost-landing *::before,
 .ghost-landing *::after {
   box-sizing: border-box;
+}
+
+/* ---------- Section fades ---------- */
+
+/*
+ * Each section's content fades in as the section enters the bottom of the
+ * viewport and fades out as it leaves the top. Scroll position is the clock,
+ * so scrolling back up plays both in reverse.
+ *
+ * The ranges keep the middle fifth of the visible area (below the fixed nav)
+ * fully shown. A section reaches full opacity before its top edge passes 60%
+ * of the viewport and starts fading only once its bottom edge is above 40%,
+ * so whatever the reader is looking at is never translucent. A capture that
+ * shows the whole page at once (the visual baselines use a window as tall as
+ * the page) sees every section fully shown.
+ *
+ * Only `opacity` and `transform` change, on the content wrapper; the section
+ * box, its background and its border stay put. Only `hero` mode (motion
+ * allowed, after mount) enters this block, so the server render, the page
+ * without JavaScript and reduced motion keep every section in its final
+ * state. Engines without `animation-timeline` use the observer fallback
+ * below.
+ */
+@keyframes ghost-landing-section-in {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 2.5rem, 0);
+  }
+
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes ghost-landing-section-out {
+  from {
+    opacity: 1;
+    transform: none;
+  }
+
+  to {
+    opacity: 0;
+    transform: translate3d(0, -1.5rem, 0);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    .ghost-landing[data-landing-motion='hero'] .ghost-landing__section {
+      view-timeline: --ghost-landing-section block;
+      /* The fixed nav covers the top of the scrollport. */
+      view-timeline-inset: var(--_landing-nav) 0;
+    }
+
+    /*
+     * The fade-in fills both ways and the fade-out forwards only, so before
+     * its range the fade-out contributes nothing and, listed second, it
+     * takes over once it starts.
+     */
+    .ghost-landing[data-landing-motion='hero']
+      .ghost-landing__section
+      > .ghost-landing__inner {
+      animation:
+        ghost-landing-section-in linear both,
+        ghost-landing-section-out linear forwards;
+      animation-range:
+        entry 0% entry 40%,
+        exit 60% exit 100%;
+      animation-timeline: --ghost-landing-section, --ghost-landing-section;
+    }
+  }
+
+  /* Observer fallback (`useLandingSectionFades`). */
+  .ghost-landing[data-landing-motion='hero']
+    .ghost-landing__section[data-landing-fade]
+    > .ghost-landing__inner {
+    transition:
+      opacity 0.5s ease,
+      transform 0.5s ease;
+  }
+
+  .ghost-landing[data-landing-motion='hero']
+    .ghost-landing__section[data-landing-fade='out']
+    > .ghost-landing__inner {
+    opacity: 0;
+    transform: translate3d(0, 1.5rem, 0);
+  }
 }
 
 /* ---------- Sections ---------- */

@@ -37,7 +37,11 @@ import LandingHeroMark from './LandingHeroMark.vue'
 import LandingSectionNumber from './LandingSectionNumber.vue'
 import LandingSectionRail from './LandingSectionRail.vue'
 import { landingConsumerCss } from './landing-consumer-css'
-import { useLandingMotion, type LandingSectionId } from './landing-motion'
+import {
+  useLandingMotion,
+  useLandingSectionFades,
+  type LandingSectionId,
+} from './landing-motion'
 import { landingProgressionStages } from './landing-progression'
 import {
   landingCatalog,
@@ -61,9 +65,12 @@ import {
  * styled only by the consumer CSS printed beside it, and the headless
  * examples bring scoped CSS of their own.
  *
- * The hero logo and the rail's position indicator own the page's motion.
- * Every section renders in its final state so its content stays readable
- * throughout the scroll and in full-page captures.
+ * Motion: the hero logo's load sequence, the rail's position indicator, and
+ * a fade at the viewport edges as each section enters and leaves
+ * (`landing-page.css`, with `useLandingSectionFades` as the fallback for
+ * engines without scroll-driven animations). Content in the middle of the
+ * viewport is always fully shown, and the server render, the no-JavaScript
+ * page and reduced motion show every section in its final state.
  */
 
 /** Lazy live demo for an example id; an unknown id fails the docs build. */
@@ -237,7 +244,9 @@ const tooling = [
   },
 ] as const
 
+const root = ref<HTMLElement | null>(null)
 const { motionMode } = useLandingMotion()
+useLandingSectionFades(root, motionMode)
 const activeId = ref<LandingSectionId>('hero')
 const heroReplay = ref(0)
 let cancelPendingReplay: (() => void) | undefined
