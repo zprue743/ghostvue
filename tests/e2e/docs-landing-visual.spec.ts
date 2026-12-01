@@ -8,10 +8,9 @@ import { startStaticServer } from './static-server'
  * composition: seven full-width sections and their live examples, in light
  * and dark at four widths (8 captures).
  *
- * Every capture runs with motion enabled. The page's one motion moment is
- * the hero logo's load sequence, which each test lets finish; sections have
- * no scroll motion, so a full-page capture records every one of them fully
- * visible. Reduced motion is covered in `docs-landing.spec.ts`.
+ * Every capture runs with motion enabled and lets the hero logo's load
+ * sequence finish. Sections stay fully visible throughout the scroll and
+ * in the full-page capture. Reduced motion is covered in `docs-landing.spec.ts`.
  *
  * The page is captured in a window as tall as the page itself rather than
  * with `fullPage`. A `fullPage` capture renders beyond the viewport, and
@@ -123,6 +122,15 @@ test.describe('docs landing visual baselines', { tag: '@visual' }, () => {
             height: heightAtRest,
           })
           expect(await pageHeight()).toBe(heightAtRest)
+          // Resizing can briefly change the spy's activation line. Capture
+          // the settled opening marker and both resting halves of its number.
+          const rail = page.getByRole('navigation', { name: 'On this page' })
+          await expect(
+            rail.getByRole('link', { name: 'Overview' }),
+          ).toHaveAttribute('aria-current', 'location')
+          const number = page.getByTestId('landing-section-number')
+          await expect(number).toHaveAttribute('data-value', '01')
+          await expect(number).not.toHaveAttribute('data-flip')
           await page.mouse.move(0, 0)
 
           await expect(page).toHaveScreenshot(
