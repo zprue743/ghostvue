@@ -105,8 +105,8 @@ which will migrate onto `GhostScrollSpy` once approved and implemented.
   touch, or keyboard scrolling (`preventDefault()` is never called on scroll
   events) and never forces scroll-snap alignment.
 - **Section reveal animations:** Intro/outro animations on page sections
-  (such as `landing-page.css` scroll-driven timelines and `IntersectionObserver`
-  section phases) stay owned by the consumer page, not `GhostScrollSpy`.
+  (such as scroll-driven timelines or `IntersectionObserver` section phases)
+  stay owned by the consumer page, not `GhostScrollSpy`.
 - **Client-side routing / multi-page TOCs:** Only same-document fragment targets
   (`#<id>`) are tracked; route matching across pages belongs to the app router
   or `GhostBreadcrumb`.
