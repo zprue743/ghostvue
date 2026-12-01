@@ -1,0 +1,89 @@
+import {
+  useGhostDataGrid,
+  type DataGridCellError,
+  type DataGridCellKey,
+  type DataGridColumnDef,
+  type DataTableRowId,
+  type UseGhostDataGridReturn,
+} from '../src'
+
+import { markUsed } from './mark-used'
+
+/*
+ * Compile-time contract for the public GhostDataGrid types
+ * (docs/components/data-grid-spec.md, "Types (exact contracts)"). Each
+ * `@ts-expect-error` fails vue-tsc as an unused directive if the error it
+ * guards against stops being reported.
+ */
+
+interface Task {
+  id: string
+  name: string
+  estimate: number
+  done: boolean
+}
+
+const columns: DataGridColumnDef<Task>[] = [
+  { id: 'task', header: 'Task', accessorKey: 'name', rowHeader: true },
+  {
+    id: 'estimate',
+    header: 'Estimate',
+    accessorKey: 'estimate',
+    // `editable` and `toDraftText` callbacks receive the row type.
+    editable: (task, rowId) => {
+      const id: DataTableRowId = rowId
+      markUsed(id)
+      return !task.done
+    },
+    toDraftText: (value, task) => `${String(value)} (${task.name})`,
+    editorLabel: ({ row, rowHeaderText }) =>
+      `Estimate, ${rowHeaderText ?? row.name}`,
+    editorInputMode: 'numeric',
+    cell: ({ getValue, editable, error }) => {
+      // @ts-expect-error getValue() is unknown until the application narrows it
+      const days: number = getValue()
+      markUsed(days, editable, error)
+      return `${String(getValue())} days`
+    },
+  },
+  // @ts-expect-error accessorKey must name a field of the row type
+  { id: 'owner', header: 'Owner', accessorKey: 'owner' },
+  // @ts-expect-error editorInputMode is text, numeric, or decimal
+  { id: 'notes', header: 'Notes', editorInputMode: 'email' },
+]
+
+// @ts-expect-error cellErrors entries require a message
+const missingMessage: DataGridCellError = {
+  rowId: 'build',
+  columnId: 'estimate',
+}
+markUsed(missingMessage)
+
+const grid: UseGhostDataGridReturn<Task> = useGhostDataGrid<Task>({
+  data: [] as readonly Task[],
+  columns,
+  getRowId: (task) => task.id,
+  cellErrors: [{ rowId: 'build', columnId: 'estimate', message: 'Not saved.' }],
+  onEditRequest: (request) => {
+    const rowId: DataTableRowId = request.rowId
+    const columnId: string = request.columnId
+    const previous: unknown = request.previousValue
+    const text: string = request.draftText
+    markUsed(rowId, columnId, previous, text)
+    // @ts-expect-error proposals are read-only
+    request.draftText = ''
+  },
+})
+
+const key: DataGridCellKey = { rowId: 'build', columnId: 'estimate' }
+const moved: boolean = grid.focusCell(key)
+markUsed(moved)
+
+// @ts-expect-error focusCell needs a column ID
+grid.focusCell({ rowId: 'build' })
+
+// @ts-expect-error the active cell is read-only state
+grid.activeCell.value = null
+
+// @ts-expect-error getRowId is required: there is no index fallback
+useGhostDataGrid<Task>({ data: [], columns })

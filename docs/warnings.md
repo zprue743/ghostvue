@@ -169,3 +169,43 @@ GhostSelect "multiple" was read at setup as {initial} and changed to {next}. Kee
 
 Related: [./components/select.md](./components/select.md)
 
+## GHOST020
+
+**Warning:** GhostDataGrid without an accessible name
+
+GhostDataGrid has neither aria-label nor aria-labelledby. Name the grid so screen readers announce what it contains.
+
+Related: [./components/data-grid.md](./components/data-grid.md)
+
+## GHOST021
+
+**Warning:** Duplicate GhostDataGrid row or column ID
+
+GhostDataGrid has more than one {axis} with the ID "{id}". IDs must be unique; the first occurrence keeps focus and edits, and behavior with duplicates is unsupported.
+
+Related: [./components/data-grid.md](./components/data-grid.md)
+
+## GHOST022
+
+**Warning:** More than one GhostDataGrid row header column
+
+GhostDataGrid columns "{first}" and "{other}" both set rowHeader. Only the first is rendered as the row header.
+
+Related: [./components/data-grid.md](./components/data-grid.md)
+
+## GHOST023
+
+**Warning:** GhostDataGrid editors share one name
+
+GhostDataGrid column "{column}" is editable, but the grid has no rowHeader column and the column has no editorLabel, so editors in different rows share the name "{header}". Add a rowHeader column or an editorLabel.
+
+Related: [./components/data-grid.md](./components/data-grid.md)
+
+## GHOST024
+
+**Warning:** Empty GhostDataGrid without an empty slot
+
+GhostDataGrid has no data cells and no #empty slot. Provide empty-state content so the focusable empty grid explains why it is empty.
+
+Related: [./components/data-grid.md](./components/data-grid.md)
+

@@ -1,0 +1,49 @@
+{
+  "schemaVersion": "1.0.0",
+  "slug": "data-grid",
+  "docs": {
+    "title": "GhostDataGrid",
+    "specStatus": "approved",
+    "link": "/components/data-grid",
+    "specLink": "/specs/data-grid",
+    "category": "utilities",
+    "sidebarLabel": "Data grid"
+  },
+  "vueBarrel": [
+    "export { default as GhostDataGrid } from './GhostDataGrid.vue'",
+    "export { useGhostDataGrid } from './use-ghost-data-grid'",
+    "export type {\n  DataGridCellContext,\n  DataGridCellError,\n  DataGridCellKey,\n  DataGridColumnDef,\n  DataGridEditorInputMode,\n  DataGridEditorLabelContext,\n  DataGridEditRequest,\n  GhostDataGridEmits,\n  GhostDataGridExposed,\n  GhostDataGridProps,\n  GhostDataGridSlots,\n  UseGhostDataGridOptions,\n  UseGhostDataGridReturn,\n} from './ghost-data-grid'"
+  ],
+  "examples": [
+    {
+      "id": "data-grid/estimate-editor",
+      "title": "Edit an estimate",
+      "description": "Change Build's estimate from 3 to 8: Enter proposes once, the application saves through a per-cell queue and re-sorts the rows, and focus follows Build's Estimate cell to its new row. Estimates over 20 days are rejected with a visible, announced message.",
+      "layer": "headless"
+    },
+    {
+      "id": "data-grid/basic",
+      "title": "Read-only grid",
+      "description": "A named grid with one Tab stop and arrow-key, Home/End, and Ctrl+Home/End navigation over read-only cells, with a row header column.",
+      "layer": "headless"
+    },
+    {
+      "id": "data-grid/rejected-edit",
+      "title": "Reject an edit",
+      "description": "The application leaves data unchanged and sets a cellErrors entry: the cell keeps its value, shows and announces the message, and reopens from the current value with aria-invalid.",
+      "layer": "headless"
+    },
+    {
+      "id": "data-grid/locked-rows",
+      "title": "Lock some rows",
+      "description": "editable as a per-row callback keeps done tasks reachable but read-only, and a cell render hook shows \"3 days\" while toDraftText opens the editor with the raw number.",
+      "layer": "headless"
+    },
+    {
+      "id": "data-grid/rtl",
+      "title": "Right-to-left",
+      "description": "A grid that inherits dir=\"rtl\": ArrowLeft and ArrowRight follow the physical neighbor, Home and End follow reading order, and the editor owns caret movement.",
+      "layer": "headless"
+    }
+  ]
+}

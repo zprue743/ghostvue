@@ -76,6 +76,11 @@ describe('ghost diagnostic codes', () => {
       | 'GHOST017'
       | 'GHOST018'
       | 'GHOST019'
+      | 'GHOST020'
+      | 'GHOST021'
+      | 'GHOST022'
+      | 'GHOST023'
+      | 'GHOST024'
     >()
   })
 

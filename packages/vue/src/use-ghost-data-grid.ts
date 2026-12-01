@@ -1,0 +1,838 @@
+import {
+  computed,
+  nextTick,
+  shallowRef,
+  toValue,
+  watch,
+  type ComputedRef,
+} from 'vue'
+
+import { logGhostCode } from './dev-codes'
+import {
+  defaultToDraftText,
+  useDataGridEditModel,
+} from './data-grid-edit-model'
+import {
+  countFullyVisibleDataGridRows,
+  getDataGridNavigationTarget,
+  getDataGridPageStep,
+  intersectDataGridRanges,
+  type DataGridVerticalRange,
+} from './data-grid-navigation'
+import { getCellValue } from './data-table-processing'
+import type {
+  DataGridCellContext,
+  DataGridCellKey,
+  DataGridColumnDef,
+  UseGhostDataGridOptions,
+  UseGhostDataGridReturn,
+} from './ghost-data-grid'
+import type { DataTableRow, DataTableRowId } from './ghost-data-table'
+import { isImeComposing } from './is-ime-composing'
+import { useGhostId } from './use-ghost-id'
+
+/*
+ * DOM, focus, and keyboard layer for GhostDataGrid
+ * (docs/components/data-grid-spec.md). Identity, recovery, the draft, and
+ * invalidation live in the private edit model; this layer translates keys,
+ * presses, and focus events into model calls and keeps real DOM focus on the
+ * model's target:
+ *
+ * - navigation mode: the active cell (roving tabindex, one page Tab stop);
+ * - edit mode: the editor, which is then the only Tab stop (E8);
+ * - empty grid: the grid element itself.
+ *
+ * Focus is only ever moved by a user action on the grid, by `focusCell`, or to
+ * restore focus that was inside the grid before an update. It is never moved
+ * into the grid by an update while focus is elsewhere.
+ */
+
+/** Rendering helpers shared with `GhostDataGrid`; not part of the public return. */
+export interface DataGridController<
+  TData,
+> extends UseGhostDataGridReturn<TData> {
+  /** At least one row and one column: otherwise the grid is the empty grid. */
+  hasDataCell: ComputedRef<boolean>
+  /** The first `rowHeader` column, if any. */
+  rowHeaderColumn: ComputedRef<DataGridColumnDef<TData> | undefined>
+  getCellContext: (
+    entry: DataTableRow<TData>,
+    column: DataGridColumnDef<TData>,
+  ) => DataGridCellContext<TData>
+  /** Display text used when a column has no `cell` render hook. */
+  getCellText: (
+    entry: DataTableRow<TData>,
+    column: DataGridColumnDef<TData>,
+  ) => string
+  /** SSR-stable ID of a cell's error text element. */
+  getCellErrorId: (cell: DataGridCellKey) => string
+  isEditingCell: (cell: DataGridCellKey) => boolean
+}
+
+type ElementRef = (value: unknown) => void
+
+const sameCell = (a: DataGridCellKey | null, b: DataGridCellKey | null) =>
+  a !== null && b !== null && a.rowId === b.rowId && a.columnId === b.columnId
+
+/* Accepts native elements and component instances (their root element). */
+function toElement(value: unknown): HTMLElement | null {
+  if (typeof HTMLElement === 'undefined' || !value) return null
+  if (value instanceof HTMLElement) return value
+  const root = (value as { $el?: unknown }).$el
+  return root instanceof HTMLElement ? root : null
+}
+
+function hasModifier(event: KeyboardEvent): boolean {
+  return event.ctrlKey || event.metaKey || event.altKey
+}
+
+/* An ancestor clips its descendants when its overflow is anything but visible. */
+function clipsContent(element: Element): boolean {
+  const { overflowY } = getComputedStyle(element)
+  return overflowY !== 'visible'
+}
+
+function innerVerticalRange(element: Element): DataGridVerticalRange {
+  const top = element.getBoundingClientRect().top + element.clientTop
+  return { top, bottom: top + element.clientHeight }
+}
+
+/** Maps IDs to their first index, as the model resolves duplicates. */
+function firstIndexes<TId>(ids: readonly TId[]): Map<TId, number> {
+  const map = new Map<TId, number>()
+  ids.forEach((id, index) => {
+    if (!map.has(id)) map.set(id, index)
+  })
+  return map
+}
+
+export function useDataGridController<TData>(
+  options: UseGhostDataGridOptions<TData>,
+): DataGridController<TData> {
+  const model = useDataGridEditModel(options)
+  const baseId = useGhostId('ghost-data-grid')
+
+  const rowIndexes = computed(() =>
+    firstIndexes(model.rows.value.map((entry) => entry.rowId)),
+  )
+  const columnIndexes = computed(() =>
+    firstIndexes(model.columns.value.map((column) => column.id)),
+  )
+  const hasDataCell = computed(
+    () => model.rows.value.length > 0 && model.columns.value.length > 0,
+  )
+  const rowHeaderColumn = computed(() =>
+    model.columns.value.find((column) => column.rowHeader === true),
+  )
+
+  /*
+   * After `Tab` / `Shift+Tab` from the editor the proposal is already emitted
+   * and the model is back in navigation mode, but the editor stays mounted
+   * (and the cell out of the Tab order) until the browser's default focus move
+   * has left it, so that move starts from the editor and leaves the grid.
+   */
+  const leavingEditor = shallowRef<DataGridCellKey | null>(null)
+  const editingCell = computed(() => {
+    const leaving = leavingEditor.value
+    return (
+      model.editingCell.value ??
+      (leaving && model.hasCell(leaving) ? leaving : null)
+    )
+  })
+
+  const statusMessage = shallowRef('')
+
+  // ---- Element registry -------------------------------------------------
+
+  let gridElement: HTMLElement | null = null
+  let editorElement: HTMLInputElement | null = null
+  const rowElements = new Map<DataTableRowId, HTMLElement>()
+  const cellElements = new Map<DataTableRowId, Map<string, HTMLElement>>()
+
+  const gridRef: ElementRef = (value) => {
+    gridElement = toElement(value)
+  }
+
+  function rowRef(rowId: DataTableRowId): ElementRef {
+    return (value) => {
+      const element = toElement(value)
+      if (element) rowElements.set(rowId, element)
+      else rowElements.delete(rowId)
+    }
+  }
+
+  /*
+   * Vue calls the newest ref callback with `null` on unmount. A keyed move or
+   * a duplicate ID can mount another element for the key first, so only the
+   * element this callback registered is removed.
+   */
+  function cellRef(cell: DataGridCellKey): ElementRef {
+    let registered: HTMLElement | null = null
+    return (value) => {
+      const element = toElement(value)
+      let byColumn = cellElements.get(cell.rowId)
+      if (element) {
+        registered = element
+        if (!byColumn) {
+          byColumn = new Map()
+          cellElements.set(cell.rowId, byColumn)
+        }
+        byColumn.set(cell.columnId, element)
+        return
+      }
+      if (
+        byColumn &&
+        registered &&
+        byColumn.get(cell.columnId) === registered
+      ) {
+        byColumn.delete(cell.columnId)
+        if (byColumn.size === 0) cellElements.delete(cell.rowId)
+      }
+      registered = null
+    }
+  }
+
+  const getCellElement = (cell: DataGridCellKey) =>
+    cellElements.get(cell.rowId)?.get(cell.columnId) ?? null
+
+  const activeDocument = () =>
+    typeof document === 'undefined' ? null : document
+
+  // ---- Focus bookkeeping ----------------------------------------------
+
+  /*
+   * Set while the grid itself moves focus (Enter / Escape returning to the
+   * cell), so the editor's blur is not mistaken for focus leaving it (E5).
+   */
+  let movingFocus = false
+  function moveFocus(target: HTMLElement | null, scroll = false) {
+    if (!target) return
+    movingFocus = true
+    try {
+      target.focus({ preventScroll: scroll })
+      // jsdom and other non-layout environments lack scrollIntoView.
+      if (scroll && 'scrollIntoView' in target) {
+        target.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+      }
+    } finally {
+      movingFocus = false
+    }
+  }
+
+  /** The element that should hold focus while focus is inside the grid. */
+  function focusTarget(): HTMLElement | null {
+    if (editingCell.value && editorElement?.isConnected) return editorElement
+    const active = model.activeCell.value
+    if (active && hasDataCell.value) return getCellElement(active)
+    return gridElement
+  }
+
+  /*
+   * Update bookkeeping (spec: Identity and recovery, Draft invalidation).
+   * Before Vue patches the DOM, record whether focus is inside the grid and
+   * the editor's selection. Moving or removing the focused element can drop
+   * focus (and blur the editor) during the patch; that blur is internal, not
+   * focus leaving the editor. After the patch, focus that was inside the
+   * grid is put back on the model's target: the same cell or editor when it
+   * survived, the recovered cell, or the empty grid. Focus that was outside
+   * the grid is never moved.
+   */
+  let updating = false
+  let restoreScheduled = false
+  let focusWasInside = false
+  let forceRestore = false
+  let savedSelection: {
+    start: number | null
+    end: number | null
+    direction: 'forward' | 'backward' | 'none' | null
+  } | null = null
+
+  function captureFocus() {
+    const doc = activeDocument()
+    if (!doc || !gridElement) return
+    const focused = doc.activeElement
+    const inside =
+      forceRestore || (focused !== null && gridElement.contains(focused))
+    if (!updating) {
+      focusWasInside = inside
+      savedSelection =
+        focused === editorElement && editorElement
+          ? {
+              start: editorElement.selectionStart,
+              end: editorElement.selectionEnd,
+              direction: editorElement.selectionDirection,
+            }
+          : null
+    }
+    updating = true
+    if (!restoreScheduled) {
+      restoreScheduled = true
+      // Resolves after this flush, including the DOM patch and post effects.
+      void nextTick(restoreFocus)
+    }
+  }
+
+  function restoreFocus() {
+    restoreScheduled = false
+    updating = false
+    const wasInside = focusWasInside
+    const selection = savedSelection
+    focusWasInside = false
+    forceRestore = false
+    savedSelection = null
+    const doc = activeDocument()
+    if (!wasInside || !doc) return
+    const target = focusTarget()
+    if (!target || doc.activeElement === target) return
+    moveFocus(target, true)
+    if (target === editorElement && selection) {
+      editorElement.setSelectionRange(
+        selection.start,
+        selection.end,
+        selection.direction ?? undefined,
+      )
+    }
+  }
+
+  watch(
+    () => [
+      model.rows.value,
+      model.columns.value,
+      model.activeCell.value,
+      editingCell.value,
+    ],
+    captureFocus,
+    { flush: 'pre' },
+  )
+
+  // ---- Editing ------------------------------------------------------------
+
+  /* The editor is focused, with its whole draft selected (E1), as it mounts. */
+  let focusEditorOnMount = false
+  let initializedSession: DataGridCellKey | null = null
+
+  /*
+   * The draft lives in the input, not in rendered state: the bag carries no
+   * `value`, so typing re-renders no cell. The input is seeded once per
+   * editor session from the model's opening text.
+   */
+  const editorRef: ElementRef = (value) => {
+    const element = toElement(value)
+    editorElement = element instanceof HTMLInputElement ? element : null
+    const session = model.editingCell.value
+    if (!editorElement || !session || initializedSession === session) return
+    initializedSession = session
+    editorElement.value = model.draftText.value
+    if (focusEditorOnMount) {
+      focusEditorOnMount = false
+      moveFocus(editorElement, true)
+      editorElement.select()
+    }
+  }
+
+  function openEditor(cell: DataGridCellKey): boolean {
+    leavingEditor.value = null
+    focusEditorOnMount = true
+    if (model.openEditor(cell)) return true
+    focusEditorOnMount = false
+    return false
+  }
+
+  function syncDraft() {
+    if (editorElement) model.setDraftText(editorElement.value)
+  }
+
+  /* Enter: close, return focus to the cell, then propose (E3). */
+  function submitToCell() {
+    const cell = model.editingCell.value
+    if (!cell) return
+    syncDraft()
+    moveFocus(getCellElement(cell))
+    model.submitEdit()
+  }
+
+  function cancelToCell() {
+    const cell = model.editingCell.value
+    if (!cell) return
+    moveFocus(getCellElement(cell))
+    model.cancelEdit()
+  }
+
+  /* Tab / Shift+Tab: propose during keydown; the browser moves focus (E8). */
+  function submitAndLeave() {
+    const cell = model.editingCell.value
+    if (!cell) return
+    syncDraft()
+    leavingEditor.value = cell
+    model.submitEdit()
+  }
+
+  function onEditorKeydown(event: KeyboardEvent) {
+    // The input method owns every key of an active composition (G9).
+    if (isImeComposing(event)) return
+    if (event.key === 'Enter' && !hasModifier(event)) {
+      event.preventDefault()
+      submitToCell()
+    } else if (event.key === 'Escape') {
+      // E10: keep an enclosing dialog open.
+      event.preventDefault()
+      cancelToCell()
+    } else if (event.key === 'Tab' && !hasModifier(event)) {
+      submitAndLeave()
+    }
+  }
+
+  function onEditorInput(event: Event) {
+    const target = event.target
+    if (target instanceof HTMLInputElement) model.setDraftText(target.value)
+  }
+
+  function onEditorBlur(event: FocusEvent) {
+    if (movingFocus || updating) return
+    if (leavingEditor.value) {
+      leavingEditor.value = null
+      return
+    }
+    // Window or tab blur: the editor is still the document's focused element.
+    const editor = event.target
+    if (
+      editor instanceof Element &&
+      editor.ownerDocument.activeElement === editor
+    ) {
+      return
+    }
+    // E5: any other focus move out of the editor discards without emitting.
+    model.cancelEdit()
+  }
+
+  // ---- Navigation ---------------------------------------------------------
+
+  function readDirection(): 'ltr' | 'rtl' {
+    return gridElement && getComputedStyle(gridElement).direction === 'rtl'
+      ? 'rtl'
+      : 'ltr'
+  }
+
+  /* G2, measured at keypress only: no scroll or resize listeners. */
+  function measurePageStep(): number {
+    const doc = activeDocument()
+    if (!gridElement || !doc) return 1
+    const clips: DataGridVerticalRange[] = []
+    for (
+      let element: Element | null = gridElement;
+      element && element !== doc.body && element !== doc.documentElement;
+      element = element.parentElement
+    ) {
+      if (clipsContent(element)) clips.push(innerVerticalRange(element))
+    }
+    clips.push({ top: 0, bottom: doc.documentElement.clientHeight })
+    const visible = intersectDataGridRanges(
+      { top: -Infinity, bottom: Infinity },
+      clips,
+    )
+    const rows = model.rows.value
+    const count = countFullyVisibleDataGridRows(
+      rows.length,
+      (index) => {
+        const entry = rows[index]
+        const element = entry && rowElements.get(entry.rowId)
+        if (!element) return { top: Infinity, bottom: Infinity }
+        const box = element.getBoundingClientRect()
+        return { top: box.top, bottom: box.bottom }
+      },
+      visible,
+    )
+    return getDataGridPageStep(count)
+  }
+
+  function activate(cell: DataGridCellKey, scroll: boolean) {
+    model.setActiveCell(cell)
+    leavingEditor.value = null
+    moveFocus(getCellElement(cell), scroll)
+  }
+
+  function onCellKeydown(cell: DataGridCellKey, event: KeyboardEvent) {
+    // Keys from the editor bubble here; the editor handles its own.
+    if (event.target !== event.currentTarget) return
+    if ((event.key === 'Enter' || event.key === 'F2') && !hasModifier(event)) {
+      if (!event.shiftKey && model.isEditable(cell)) {
+        event.preventDefault()
+        openEditor(cell)
+      }
+      return
+    }
+    const row = rowIndexes.value.get(cell.rowId)
+    const column = columnIndexes.value.get(cell.columnId)
+    if (row === undefined || column === undefined) return
+    const paging = event.key === 'PageUp' || event.key === 'PageDown'
+    const target = getDataGridNavigationTarget(
+      event,
+      { row, column },
+      {
+        rowCount: model.rows.value.length,
+        columnCount: model.columns.value.length,
+        direction: readDirection(),
+        pageStep: paging && !hasModifier(event) ? measurePageStep() : 1,
+      },
+    )
+    if (!target) return
+    event.preventDefault()
+    const entry = model.rows.value[target.row]
+    const targetColumn = model.columns.value[target.column]
+    if (!entry || !targetColumn) return
+    activate({ rowId: entry.rowId, columnId: targetColumn.id }, true)
+  }
+
+  function onCellFocus(cell: DataGridCellKey) {
+    // Focus arriving by Tab or programmatically keeps the model in step.
+    if (!sameCell(model.activeCell.value, cell)) model.setActiveCell(cell)
+  }
+
+  /*
+   * G10: a press activates a cell only once it completes as a click. The
+   * default mousedown focus is suppressed so a press that is canceled or
+   * released outside the cell leaves focus and the active cell unchanged;
+   * presses inside the editor keep native caret placement.
+   */
+  function onCellMousedown(event: MouseEvent) {
+    if (event.button !== 0) return
+    const target = event.target
+    if (
+      editorElement &&
+      target instanceof Node &&
+      editorElement.contains(target)
+    ) {
+      return
+    }
+    event.preventDefault()
+  }
+
+  function onCellClick(cell: DataGridCellKey, event: MouseEvent) {
+    if (event.button !== 0) return
+    const target = event.target
+    if (
+      editorElement &&
+      target instanceof Node &&
+      editorElement.contains(target)
+    ) {
+      return
+    }
+    const element = event.currentTarget
+    const doc = activeDocument()
+    // E2: a press on the already active, focused cell opens its editor.
+    if (
+      !editingCell.value &&
+      sameCell(model.activeCell.value, cell) &&
+      doc?.activeElement === element
+    ) {
+      if (model.isEditable(cell)) openEditor(cell)
+      return
+    }
+    // E5: a press elsewhere discards an open draft; then G10 activation.
+    activate(cell, false)
+  }
+
+  // ---- Errors and status --------------------------------------------------
+
+  const errorSignature = (
+    rowId: DataTableRowId,
+    columnId: string,
+    message: string,
+  ) => `${typeof rowId}:${String(rowId)}\u0000${columnId}\u0000${message}`
+
+  const currentErrorSignatures = () =>
+    (toValue(options.cellErrors) ?? [])
+      .filter((error) => model.hasCell(error))
+      .map((error) => ({
+        signature: errorSignature(error.rowId, error.columnId, error.message),
+        message: error.message,
+      }))
+
+  /*
+   * A new `cellErrors` entry is announced once through the polite status
+   * element. Entries present at setup, including server-rendered ones, are
+   * not announced. Removing an entry forgets it, so the same message added
+   * again later is announced again.
+   */
+  let knownErrors = new Set(
+    currentErrorSignatures().map((entry) => entry.signature),
+  )
+  watch(currentErrorSignatures, (entries) => {
+    let latest: string | undefined
+    for (const entry of entries) {
+      if (!knownErrors.has(entry.signature)) latest = entry.message
+    }
+    knownErrors = new Set(entries.map((entry) => entry.signature))
+    if (latest === undefined) return
+    const message = latest
+    if (statusMessage.value === message) {
+      // Live regions ignore identical text; clear it first.
+      statusMessage.value = ''
+      void nextTick(() => {
+        statusMessage.value = message
+      })
+    } else {
+      statusMessage.value = message
+    }
+  })
+
+  // ---- Development diagnostics --------------------------------------------
+
+  if (process.env.NODE_ENV !== 'production') {
+    const warned = new Set<string>()
+    const warnOnce = (key: string, report: () => void) => {
+      if (warned.has(key)) return
+      warned.add(key)
+      report()
+    }
+    watch(
+      [model.rows, model.columns],
+      ([rows, columns]) => {
+        const seenRows = new Set<DataTableRowId>()
+        for (const { rowId } of rows) {
+          if (seenRows.has(rowId)) {
+            warnOnce(`row:${typeof rowId}:${String(rowId)}`, () => {
+              logGhostCode('GHOST021', { axis: 'row', id: String(rowId) })
+            })
+          }
+          seenRows.add(rowId)
+        }
+        const seenColumns = new Set<string>()
+        for (const column of columns) {
+          if (seenColumns.has(column.id)) {
+            warnOnce(`column:${column.id}`, () => {
+              logGhostCode('GHOST021', { axis: 'column', id: column.id })
+            })
+          }
+          seenColumns.add(column.id)
+        }
+        const headers = columns.filter((column) => column.rowHeader === true)
+        const [first, other] = headers
+        if (first && other) {
+          warnOnce(`row-header:${other.id}`, () => {
+            logGhostCode('GHOST022', { first: first.id, other: other.id })
+          })
+        }
+        if (!first) {
+          for (const column of columns) {
+            if (column.editable && !column.editorLabel) {
+              warnOnce(`label:${column.id}`, () => {
+                logGhostCode('GHOST023', {
+                  column: column.id,
+                  header: column.header,
+                })
+              })
+            }
+          }
+        }
+      },
+      { immediate: true },
+    )
+  }
+
+  // ---- Rendering helpers --------------------------------------------------
+
+  function getCellText(
+    entry: DataTableRow<TData>,
+    column: DataGridColumnDef<TData>,
+  ): string {
+    const value = getCellValue(column, entry.row, entry.rowIndex)
+    return column.toDraftText
+      ? column.toDraftText(value, entry.row)
+      : defaultToDraftText(value)
+  }
+
+  function getCellContext(
+    entry: DataTableRow<TData>,
+    column: DataGridColumnDef<TData>,
+  ): DataGridCellContext<TData> {
+    const cell = { rowId: entry.rowId, columnId: column.id }
+    return {
+      row: entry.row,
+      rowId: entry.rowId,
+      rowIndex: entry.rowIndex,
+      column,
+      getValue: () => getCellValue(column, entry.row, entry.rowIndex),
+      editable: model.isEditable(cell),
+      error: model.getCellError(cell),
+    }
+  }
+
+  /*
+   * Positions keep IDs valid for any row ID type and match between server
+   * and client rendering of the same data.
+   */
+  const getCellErrorId = (cell: DataGridCellKey) => {
+    const row = String(rowIndexes.value.get(cell.rowId) ?? 'x')
+    const column = String(columnIndexes.value.get(cell.columnId) ?? 'x')
+    return `${baseId.value}-error-${row}-${column}`
+  }
+
+  const isEditingCell = (cell: DataGridCellKey) =>
+    sameCell(editingCell.value, cell)
+
+  function editorLabel(cell: DataGridCellKey): string {
+    const entry = model.rows.value[rowIndexes.value.get(cell.rowId) ?? -1]
+    const column =
+      model.columns.value[columnIndexes.value.get(cell.columnId) ?? -1]
+    if (!entry || !column) return ''
+    const header = rowHeaderColumn.value
+    const rowHeaderText = header ? getCellText(entry, header) : undefined
+    if (column.editorLabel) {
+      return column.editorLabel({
+        row: entry.row,
+        rowId: entry.rowId,
+        column,
+        rowHeaderText,
+      })
+    }
+    return rowHeaderText ? `${column.header}, ${rowHeaderText}` : column.header
+  }
+
+  // ---- Attribute bags -----------------------------------------------------
+
+  const getGridProps = (): Record<string, unknown> => ({
+    ref: gridRef,
+    role: 'grid',
+    'data-part': 'grid',
+    // The empty grid is the named Tab stop; otherwise the active cell is.
+    tabindex: hasDataCell.value ? undefined : 0,
+  })
+
+  const getRowProps = (rowId: DataTableRowId): Record<string, unknown> => ({
+    ref: rowRef(rowId),
+    role: 'row',
+    'data-part': 'row',
+  })
+
+  function getCellProps(cell: DataGridCellKey): Record<string, unknown> {
+    const column =
+      model.columns.value[columnIndexes.value.get(cell.columnId) ?? -1]
+    const active = sameCell(model.activeCell.value, cell)
+    const editing = isEditingCell(cell)
+    const editable = model.isEditable(cell)
+    const error = model.getCellError(cell)
+    const key = { rowId: cell.rowId, columnId: cell.columnId }
+    return {
+      ref: cellRef(key),
+      role:
+        column && column === rowHeaderColumn.value ? 'rowheader' : 'gridcell',
+      // E8: while editing, the editor is the only Tab stop.
+      tabindex: active && !editing ? 0 : -1,
+      'aria-readonly': editable ? undefined : 'true',
+      'aria-describedby': error ? getCellErrorId(key) : undefined,
+      'data-part': 'cell',
+      'data-active': active ? 'true' : undefined,
+      'data-editing': editing ? 'true' : undefined,
+      'data-readonly': editable ? undefined : 'true',
+      'data-invalid': error ? 'true' : undefined,
+      onKeydown: (event: KeyboardEvent) => {
+        onCellKeydown(key, event)
+      },
+      onFocus: () => {
+        onCellFocus(key)
+      },
+      onMousedown: onCellMousedown,
+      onClick: (event: MouseEvent) => {
+        onCellClick(key, event)
+      },
+    }
+  }
+
+  function getEditorProps(): Record<string, unknown> {
+    const cell = editingCell.value
+    const column = cell
+      ? model.columns.value[columnIndexes.value.get(cell.columnId) ?? -1]
+      : undefined
+    const error = cell ? model.getCellError(cell) : undefined
+    return {
+      ref: editorRef,
+      type: 'text',
+      autocomplete: 'off',
+      enterkeyhint: 'done',
+      inputmode: column?.editorInputMode ?? 'text',
+      'aria-label': cell ? editorLabel(cell) : undefined,
+      'aria-invalid': error ? 'true' : undefined,
+      'aria-describedby': error && cell ? getCellErrorId(cell) : undefined,
+      'data-part': 'editor',
+      onKeydown: onEditorKeydown,
+      onInput: onEditorInput,
+      onBlur: onEditorBlur,
+    }
+  }
+
+  function focusCell(cell: DataGridCellKey): boolean {
+    const key = { rowId: cell.rowId, columnId: cell.columnId }
+    if (!model.setActiveCell(key)) return false
+    leavingEditor.value = null
+    const element = getCellElement(key)
+    if (element) {
+      moveFocus(element, true)
+    } else {
+      // Not rendered yet (for example data changed in this tick): focus it
+      // after the next patch.
+      forceRestore = true
+      captureFocus()
+    }
+    return true
+  }
+
+  return {
+    rows: model.rows,
+    columns: model.columns,
+    activeCell: model.activeCell,
+    editingCell,
+    isEditable: model.isEditable,
+    statusMessage: computed(() => statusMessage.value),
+    getGridProps,
+    getRowProps,
+    getCellProps,
+    getEditorProps,
+    focusCell,
+    hasDataCell,
+    rowHeaderColumn,
+    getCellContext,
+    getCellText,
+    getCellErrorId,
+    isEditingCell,
+  }
+}
+
+/**
+ * State, identity, navigation, and editing engine behind `GhostDataGrid`, for
+ * applications that render their own grid markup. Render every row in `rows`
+ * order and every column in `columns` order, spread the returned bags on the
+ * grid, row, cell, and editor elements, mount one editor input only for
+ * `editingCell`, and render `statusMessage` in a polite status element
+ * outside the grid element.
+ */
+export function useGhostDataGrid<TData>(
+  options: UseGhostDataGridOptions<TData>,
+): UseGhostDataGridReturn<TData> {
+  const {
+    rows,
+    columns,
+    activeCell,
+    editingCell,
+    isEditable,
+    statusMessage,
+    getGridProps,
+    getRowProps,
+    getCellProps,
+    getEditorProps,
+    focusCell,
+  } = useDataGridController(options)
+  return {
+    rows,
+    columns,
+    activeCell,
+    editingCell,
+    isEditable,
+    statusMessage,
+    getGridProps,
+    getRowProps,
+    getCellProps,
+    getEditorProps,
+    focusCell,
+  }
+}
