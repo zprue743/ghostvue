@@ -53,6 +53,24 @@ test.describe('docs visual baselines', { tag: '@visual' }, () => {
       }
     })
 
+    test(`docs warning callout at 390px (${mode})`, async ({ page }) => {
+      const docs = await startStaticServer('apps/docs/.vitepress/dist')
+      try {
+        await page.emulateMedia({ reducedMotion: 'reduce' })
+        await page.goto(`${docs.url}/getting-started.html`)
+        await ensureDocsAppearance(page, mode)
+        const callout = page.locator('.vp-doc .custom-block.warning').first()
+        await callout.scrollIntoViewIfNeeded()
+        await expect(callout).toBeVisible()
+        await expect(callout).toHaveScreenshot(
+          `docs-warning-callout-390-${mode}.png`,
+          screenshotOptions,
+        )
+      } finally {
+        await docs.close()
+      }
+    })
+
     test(`docs input themed preview at 390px (${mode})`, async ({ page }) => {
       const docs = await startStaticServer('apps/docs/.vitepress/dist')
       try {

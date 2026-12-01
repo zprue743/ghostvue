@@ -8,6 +8,7 @@ import {
   docsSidebars,
   docsTitle,
 } from './docs-nav'
+import { CALLOUT_LABELS, useSentenceCaseAlertTitles } from './callout-titles'
 import { codeTokenContrastTransformer } from './code-token-contrast'
 import { buildSpecRewrites } from './spec-rewrites'
 import {
@@ -71,7 +72,9 @@ export default {
   markdown: {
     // Keep every Shiki token at AA on the tinted docs code surface.
     codeTransformers: [codeTokenContrastTransformer],
+    container: CALLOUT_LABELS,
     config(md) {
+      useSentenceCaseAlertTitles(md)
       // Rewrite live `<GhostExample>` tags into a preview plus a `<<<` snippet
       // so Shiki (and the VP copy control) match ordinary docs fences.
       md.core.ruler.before('normalize', 'ghost-example-snippets', (state) => {
