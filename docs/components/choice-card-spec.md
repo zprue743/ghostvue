@@ -96,9 +96,11 @@ manage.
 - **No standalone checkbox card.** `GhostCheckboxCard` must sit inside
   `GhostCheckboxGroup`. A single boolean card ("I agree to the terms") is a
   plain `GhostCheckbox` in a label.
-- **No interactive content inside a card.** A `<label>` must not contain links,
-  buttons or other controls besides its own input. "View photos" or "Compare
-  plans" actions go outside the card.
+- **No interactive content inside a card in v1.** HTML forbids other labelable
+  controls (buttons, inputs, selects) inside a `<label>`. Links are valid
+  there, but a link inside a card follows the link instead of choosing the
+  card, and adds a second tab stop to a radio card. v1 does not support links
+  either. "View photos" or "Compare plans" actions go outside the card.
 - **No hidden indicator in v1.** The radio dot or check mark always shows. It is
   the selected cue that does not depend on color.
 - **No `as` prop.** The root must be a `<label>` for native activation.
@@ -113,13 +115,13 @@ manage.
 
 ## Design decision
 
-Three shapes were compared against the same four checks.
+Three shapes were compared against the same five checks.
 
-| Shape                                                                                  | Whole-card click target                                                                                                                                                                                       | Selected, focus and disabled in forced colors                                                                                                                                                  | Group keyboard unchanged                     | Public API cost                                                                                                                                                                           |
-| -------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **A. New `GhostRadioCard` and `GhostCheckboxCard` parts (chosen)**                     | Yes. The root is a native `<label>` around the input.                                                                                                                                                         | Yes. The card root carries `data-state` and `data-disabled`, so the theme draws a border-width change and system colors on the card itself, plus the indicator's existing forced-colors marks. | Yes. The input is the existing group member. | Two new parts, each with `value`, `disabled`, two slots and three exposed members. No change to existing parts.                                                                           |
-| B. `variant="card"` on `GhostRadioGroupItem` and on group-member `GhostCheckbox`       | Only if the variant changes the root from `<input>` to `<label>`.                                                                                                                                             | Yes, once the root changes.                                                                                                                                                                    | Yes.                                         | The variant changes what `element` returns, where fallthrough attributes land, and whether the void part has slots. A prop that swaps the root element is two components behind one name. |
-| C. Documented recipe: `GhostCard` with `as`, a wrapping `<label>`, and the item inside | Partly. `GhostCard` allows only `div`, `article`, `section`, `aside`, `a` and `button` roots, so the recipe wraps the card in a `<label>`. Its header and content `div`s are then invalid inside a `<label>`. | Only with app CSS such as `:has(:checked)`. That CSS is what the feedback asked to remove.                                                                                                     | Yes.                                         | None, but every app repeats the markup and the selected styles.                                                                                                                           |
+| Shape                                                                                  | Whole-card click target                                                                                                                                                                                       | Selected, focus and disabled in forced colors                                                                                                                                                  | Disabled state                                                                                  | Group keyboard unchanged                     | Public API cost                                                                                                                                                                           |
+| -------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- | -------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **A. New `GhostRadioCard` and `GhostCheckboxCard` parts (chosen)**                     | Yes. The root is a native `<label>` around the input.                                                                                                                                                         | Yes. The card root carries `data-state` and `data-disabled`, so the theme draws a border-width change and system colors on the card itself, plus the indicator's existing forced-colors marks. | Native `disabled` on the input, plus `data-disabled` on the card root for the card's own style. | Yes. The input is the existing group member. | Two new parts, each with `value`, `disabled`, two slots and four exposed members. One listener fallthrough fix on `GhostRadioGroupItem`; no other change to existing parts.               |
+| B. `variant="card"` on `GhostRadioGroupItem` and on group-member `GhostCheckbox`       | Only if the variant changes the root from `<input>` to `<label>`.                                                                                                                                             | Yes, once the root changes.                                                                                                                                                                    | The same as A, once the root changes.                                                           | Yes.                                         | The variant changes what `element` returns, where fallthrough attributes land, and whether the void part has slots. A prop that swaps the root element is two components behind one name. |
+| C. Documented recipe: `GhostCard` with `as`, a wrapping `<label>`, and the item inside | Partly. `GhostCard` allows only `div`, `article`, `section`, `aside`, `a` and `button` roots, so the recipe wraps the card in a `<label>`. Its header and content `div`s are then invalid inside a `<label>`. | Only with app CSS such as `:has(:checked)`. That CSS is what the feedback asked to remove.                                                                                                     | Native `disabled` on the input; the card's disabled look is app CSS such as `:has(:disabled)`.  | Yes.                                         | None, but every app repeats the markup and the selected styles.                                                                                                                           |
 
 Shape A is the only one that gives the card a selected state of its own
 without changing an existing contract. It reuses the item and member logic
@@ -175,14 +177,26 @@ GhostRadioGroup` and `GhostCheckboxCard must be used inside GhostCheckboxGroup`.
 Both cards set `inheritAttrs: false` and split attributes so a card can replace
 an item without moving its wiring:
 
-- `class` and `style` go to the `<label>` root.
+- `class`, `style` and `data-visual-state` go to the `<label>` root.
 - Everything else goes to the inner input, through the inner item's own
   fallthrough rules: `id`, `name` (checkbox only, with the existing `GHOST017`
-  warning when it differs from the group's), `aria-*`, `data-*`, and listeners
-  such as `@change`, `@focus` and `@blur`.
+  warning when it differs from the group's), `aria-*`, other `data-*`, and
+  listeners such as `@change`, `@focus` and `@blur`.
+- `GhostRadioGroupItem` currently drops a consumer `onChange` instead of
+  chaining it, although the radio group spec says listeners attach to the
+  input. The build fixes the item to call a consumer `onChange` after its own
+  handler, so `@change` works on both the item and the radio card. This is a bug
+  fix, not a contract change.
+- `GhostCheckboxCard` does not forward `indeterminate`; it is dropped, so the
+  input and the card root cannot disagree. `modelValue`, `defaultValue` and
+  `onUpdate:modelValue` are forwarded only so the existing `GHOST016` warning
+  fires; as on any group member, they have no effect.
 - A consumer `aria-labelledby` replaces the card's generated one. A consumer
   `aria-describedby` is joined after the generated description id, separated by
   a space.
+- A consumer `aria-label` is not supported, because the generated
+  `aria-labelledby` takes precedence over it. Name a card with the default slot
+  or with `aria-labelledby`.
 - `form` on a checkbox card is dropped with the existing `GHOST015` warning, as
   for any group member.
 
@@ -245,6 +259,13 @@ The root `data-state` is computed from the same group state the input's
 `data-state` uses (`isSelected` for both groups), so the two never disagree
 after a render. The root uses `data-disabled` rather than a second `data-state`
 value so a selected disabled card keeps both hooks.
+
+`data-disabled` reflects only the card's and the group's `disabled` props. An
+input can also be disabled by an ancestor `<fieldset disabled>` (for example a
+consumer fieldset or `GhostFieldset`) without either prop. The themed disabled
+style therefore matches `[data-disabled]` or `:has(> input:disabled)`, so such a
+card looks and behaves disabled, as plain items already do through
+`:disabled`.
 
 ### Loading, empty, disabled, read-only, and error states
 
@@ -370,6 +391,10 @@ indicator styles. No new public tokens.
   description uses the muted foreground and a smaller type step. The card fills
   its grid or flex track; arranging cards is the group root's layout (vertical
   stack by default, `orientation="horizontal"` wraps them in a row).
+- **Size.** The cards add no `size` prop in v1. Inside a themed group with
+  `size="sm"` or `size="lg"`, only the indicator follows the group size, through
+  the existing `--_ghost-radio-hit` wiring for radio cards and the indicator box
+  for checkbox cards. Card padding and type stay the same at every size.
 - **Resting.** Card background `--ghost-elevation-1-bg`, hairline border
   `--ghost-elevation-1-border`, radius `--ghost-radius-md`, `cursor: pointer`.
 - **Hover.** Background mixed with `--ghost-state-layer-hover`, as the checkbox
@@ -380,9 +405,12 @@ indicator styles. No new public tokens.
   shows its existing dot or check mark.
 - **Focus visible.** The card root draws the standard focus ring
   (`--ghost-focus-ring-*` outline and offset) when its input is
-  `:focus-visible`. The indicator's own ring is suppressed inside a card.
+  `:focus-visible`. The indicator's own ring is suppressed only by the same
+  `:has(> input:focus-visible)` rule that draws the card ring, so in an engine
+  without `:has()` the indicator ring remains and focus stays visible.
 - **Disabled.** `cursor: not-allowed` and `--ghost-action-disabled-opacity` on
-  the whole card, matching the radio item.
+  the whole card, matching the radio item. Matches `[data-disabled]` or
+  `:has(> input:disabled)` (see [State model](#state-model)).
 - **Invalid group.** Unselected cards inside an invalid group use
   `--ghost-border-danger`.
 - **Dark mode.** No separate rules: every value above is a semantic token that
@@ -396,10 +424,10 @@ indicator styles. No new public tokens.
 - **Reduced motion.** Border and background transitions use the instant
   duration, as the checkbox does.
 
-The themed recipes use `:has()` only for the focus ring
-(`.ghost-radio-card:has(> input:focus-visible)`), as the button and collapsible
-recipes already do. Selected and disabled styles read the root's own data
-attributes.
+The themed recipes use `:has()`, as the button and collapsible recipes already
+do, for the card focus ring (`.ghost-radio-card:has(> input:focus-visible)`)
+and as the second match for the disabled style. Selected styles read the root's
+own `data-state`.
 
 ## Environment behavior
 
@@ -499,7 +527,7 @@ const rooms: readonly Room[] = [
   },
 ]
 
-const room = ref<Room['id'] | undefined>('ocean')
+const room = ref<string | undefined>('ocean')
 </script>
 
 <template>
@@ -546,15 +574,16 @@ Trace:
    loses it.
 3. **Keyboard.** Tab enters the group on the Family suite input; the card shows
    the focus ring. `ArrowUp` moves to Ocean suite and selects it. `ArrowDown`
-   twice skips the disabled Loft and lands on Family suite.
+   once skips the disabled Loft and lands on Family suite.
 4. **Click the disabled Loft card.** The label does not activate a disabled
    input. Nothing changes.
 5. **Submit.** `FormData.get('room')` is `'family'`.
 6. **Reset.** A native form reset restores the group's captured
    `defaultValue` seed. The example sets `default-value="ocean"` next to
    `v-model`, so the group emits `'ocean'`, Ocean suite is selected again and
-   the card roots follow. Without a `defaultValue` the seed is `undefined` and
-   reset clears the selection, exactly as it does for plain items.
+   the card roots follow. Without a `defaultValue`, an uncontrolled group clears
+   the selection, and a controlled group emits nothing and keeps the parent's
+   value, as with plain items.
 7. **Forced colors.** The selected card shows a doubled `Highlight` border and a
    `Highlight` dot. The focused card shows a `Highlight` outline. The Loft card
    shows a `GrayText` border and text.
@@ -624,9 +653,11 @@ Trace:
   - `aria-labelledby` points at the `label` span; `aria-describedby` includes
     the description id only when the slot exists and joins a consumer value.
   - A consumer `aria-labelledby` replaces the generated one.
-  - Attribute split: `class` and `style` on the root; `id`, `aria-*`, `data-*`
-    and listeners on the input. A `@change` listener fires once per
-    activation.
+  - `indeterminate` on a checkbox card is dropped: the input never shows mixed.
+  - Attribute split: `class`, `style` and `data-visual-state` on the root;
+    `id`, `aria-*`, other `data-*` and listeners on the input. A `@change`
+    listener fires once per activation on both cards, and on a plain
+    `GhostRadioGroupItem` after the listener fix.
   - Form submission and native reset through both groups with cards, and with
     cards and plain items mixed in one group.
   - Exposed `element`, `inputElement`, `focus` and `blur`.
@@ -639,6 +670,8 @@ Trace:
     arrow keys and `Space`, and assert real focus, `checked`, the root
     `data-state` and the submitted value.
   - Checkbox extras example: per-card tab stops and `Space` toggling.
+  - A group inside `<fieldset disabled>`: cards show the disabled style and
+    ignore clicks, with no `data-disabled` on the root.
   - Cross-browser radio behavior inherits the existing `@cross-browser` specs;
     add one card case to the RTL arrow spec.
   - Forced colors (`page.emulateMedia({ forcedColors: 'active' })`) screenshot
@@ -674,6 +707,9 @@ Trace:
   `packages/themes/manifests/` files, with `status: experimental`. This spec's
   `manifests` list is filled in by the build.
 - No change to the existing parts' props, events, exposed members or markup.
+  One listener fallthrough fix on `GhostRadioGroupItem`: a consumer `onChange`
+  is chained after the item's own handler instead of being dropped. It belongs
+  in the `@ghostvue/vue` Changeset as a fix.
 - The cards depend on the internal group contexts. Changes to those contexts
   must keep the cards' state mirror in step; the component tests above guard
   it.
