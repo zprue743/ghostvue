@@ -7,7 +7,7 @@
     "link": "/components/tags-input",
     "specLink": "/specs/tags-input",
     "category": "forms",
-    "sidebarLabel": "Tags Input"
+    "sidebarLabel": "Tags input"
   },
   "vueBarrel": [
     "export { default as GhostTagsInput } from './GhostTagsInput.vue'",

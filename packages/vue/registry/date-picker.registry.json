@@ -7,7 +7,7 @@
     "link": "/components/date-picker",
     "specLink": "/specs/date-picker",
     "category": "forms",
-    "sidebarLabel": "Date Picker"
+    "sidebarLabel": "Date picker"
   },
   "vueBarrel": [
     "export { default as GhostDatePicker } from './GhostDatePicker.vue'",

@@ -107,13 +107,14 @@ function run(root: string, args: string[], extraEnv?: Record<string, string>) {
   delete env.NODE_ENV
   try {
     // Full verify in the copied workspace competes with the other integration
-    // tests on CI. Leave time for fixture setup and cleanup within the test's
-    // deadline and the 20-minute verify-integration job for full scaffold runs.
+    // tests on CI and reaches the docs build after about 18 minutes there.
+    // Leave time for fixture setup and cleanup within the test's deadline and
+    // the 30-minute verify-integration job for full scaffold runs.
     execPackageManagerSync('pnpm', args, {
       cwd: root,
       env,
       stdio: 'pipe',
-      timeout: 1_080_000,
+      timeout: 1_620_000,
     })
   } catch (error) {
     if (error instanceof Error && 'stdout' in error && 'stderr' in error) {
@@ -244,7 +245,7 @@ describe('component scaffolding', () => {
         docs: {
           title: 'GhostScaffoldProbe',
           category: 'utilities',
-          sidebarLabel: 'Scaffold Probe',
+          sidebarLabel: 'Scaffold probe',
           specLink: '/specs/scaffold-probe',
         },
         examples: [{ id: exampleId, layer: 'themed' }],
@@ -342,5 +343,5 @@ describe('component scaffolding', () => {
     } finally {
       await rm(root, { recursive: true, force: true })
     }
-  }, 1_140_000)
+  }, 1_680_000)
 })
