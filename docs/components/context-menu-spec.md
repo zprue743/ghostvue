@@ -248,14 +248,14 @@ suppresses default only when this menu opens.
 
 The shared [submenu specification](/specs/submenu) resolves layering, focus, and dismissal.
 
-## Composite trigger amendment (proposed) {#composite-trigger-amendment}
+## Composite trigger amendment {#composite-trigger-amendment}
 
 > [!IMPORTANT]
-> **Proposed with the [GhostListbox specification](/specs/listbox).** This
-> amendment adds one prop to `GhostContextMenuTrigger` so a context menu can
-> serve a composite widget whose items hold focus, such as a listbox, tree,
-> or grid. It is approved or rejected together with the listbox spec. The
-> default keeps the behavior above unchanged.
+> **Approved on 2026-12-01 by zprue743 with the
+> [GhostListbox specification](/specs/listbox#approval).** This amendment
+> adds one prop to `GhostContextMenuTrigger` so a context menu can serve a
+> composite widget whose items hold focus, such as a listbox, tree, or grid.
+> The default keeps the behavior above unchanged.
 
 ### Problem
 

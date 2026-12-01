@@ -8,7 +8,9 @@ components:
   - GhostListboxLabel
 packages:
   - '@ghostvue/vue'
-specStatus: proposed
+specStatus: approved
+approval:
+  evidence: 'zprue743 approved this specification on 2026-12-01, directing that every change recommended by an independent model review be applied first; all recommended changes were applied before approval was recorded in PR #708: https://github.com/zprue743/ghostvue/pull/708. Covers the composite trigger amendment to the context menu specification. Design approval only; not merge approval of any implementation or release inclusion.'
 manifests: []
 sections:
   purpose:
@@ -43,13 +45,13 @@ unresolvedQuestions: []
 # GhostListbox specification
 
 > [!IMPORTANT]
-> **Status:** Proposed for `0.4.0`. Not approved. This spec defines a
-> standalone, always-visible listbox: a list where a user selects a row by
-> click or arrow keys and opens actions on it, as in a mail message list. It
-> also proposes one additive prop on `GhostContextMenuTrigger`, recorded as the
+> **Status:** Approved on 2026-12-01 by zprue743 for `0.4.0` (see
+> [Approval](#approval)). This spec defines a standalone, always-visible
+> listbox: a list where a user selects a row by click or arrow keys and opens
+> actions on it, as in a mail message list. It also adds one additive prop on
+> `GhostContextMenuTrigger`, recorded as the
 > [composite trigger amendment](/specs/context-menu#composite-trigger-amendment)
-> in the context menu spec. Implementation starts only after this spec merges
-> with `specStatus: approved` and approval evidence.
+> in the context menu spec, approved with this spec.
 
 ## Purpose and user problems
 
@@ -855,3 +857,18 @@ None blocking. Decisions recorded for review:
    opened on.
 4. **Single selection cannot be cleared by the user.** Matches APG single
    select and `GhostSelect`; consumers clear it in code.
+
+## Approval {#approval}
+
+On 2026-12-01, zprue743 approved this specification for implementation in
+`0.4.0`, directing that every change recommended by an independent model
+review be applied first. The review raised seven required and seven
+recommended changes; all were applied, and a follow-up review found no open
+required finding. The approval is recorded in
+[PR #708](https://github.com/zprue743/ghostvue/pull/708) and covers the four
+decisions under [Open architectural questions](#open-architectural-questions)
+and the
+[composite trigger amendment](/specs/context-menu#composite-trigger-amendment).
+It is a design approval only; it is not merge approval of any implementation
+or a release inclusion decision. Implementation may start against this
+contract.
