@@ -9,9 +9,10 @@
  */
 export const DOCS_BUILD_HEAP_MB = 4096
 
-// Node accepts `-` or `_` between the words of a V8 flag, and NODE_OPTIONS can
-// pass the value after `=` or as the next word.
-const HEAP_FLAG = /(?:^|\s)--max[-_]old[-_]space[-_]size(?:=|\s|$)/
+// Node accepts `-` or `_` between the words of a V8 flag, NODE_OPTIONS can
+// pass the value after `=` or as the next word, and a token may be wrapped in
+// double quotes.
+const HEAP_FLAG = /(?:^|\s)"?--max[-_]old[-_]space[-_]size(?:=|\s|"|$)/
 
 /**
  * Return the NODE_OPTIONS value for the docs build.

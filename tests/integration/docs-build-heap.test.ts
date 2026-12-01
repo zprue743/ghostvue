@@ -28,6 +28,7 @@ describe('docs build heap size', () => {
     '--max-old-space-size=6144',
     '--enable-source-maps --max_old_space_size=8192',
     '--max-old-space-size 3072',
+    '"--max-old-space-size=3072"',
   ])('keeps a heap size the caller already set (%s)', (options) => {
     expect(docsBuildNodeOptions(options, smallHeapMb)).toBe(options)
   })
