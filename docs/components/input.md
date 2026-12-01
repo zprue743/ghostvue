@@ -108,6 +108,54 @@ bounded or formatted number: use
 never use a placeholder as a unit or label. See the
 [input group specification](/specs/input-group) for the full contract.
 
+## Enter a duration (mm:ss) {#duration}
+
+There is no duration component. For an elapsed time such as a bake time or a
+segment length, use one `GhostInput` inside `GhostField`, keep the value in
+seconds, and convert at the edges.
+
+<GhostExample id="input/duration" />
+
+The field holds the text the reader types, and the saved value is a number of
+seconds. Three small functions do the work, and you can copy them from the
+source:
+
+- `parseDuration` accepts one or two minute digits and exactly two second
+  digits, so `5:00` and `05:00` both save 300 seconds. It returns an error
+  message instead of throwing: `01:75` gives "Seconds must be from 00 to 59.",
+  text without a colon asks for the format, and anything outside 00:30 to
+  30:00 gives the range.
+- `formatDuration` turns seconds back into zero-padded `mm:ss`. After a save
+  the field shows that text, so `5:00` becomes `05:00`.
+- `speakDuration` gives the progress bar spoken value text such as
+  "2 min 10 s of 5 min", because screen readers read `02:10` as digits or a
+  clock time.
+
+The format is in the label's description, not a placeholder. Errors wait for
+the first **Save**, then update as the reader corrects the text, and a failed
+save moves focus to the field. Leave `inputmode` unset: many phone number pads
+have no colon key.
+
+`GhostProgress` already takes seconds, so the bar beside the field uses the
+same saved value as `max` and needs no conversion. Its visible text uses
+`formatDuration` and its `valueText` uses `speakDuration`.
+
+### An hour or more
+
+Don't let minutes run past 59, because `90:00` is hard to read. Add an hours
+segment instead, say so in the description ("h:mm:ss"), and keep storing
+seconds:
+
+```ts
+const match = /^(?:(\d+):)?(\d{1,2}):(\d{2})$/.exec(text.trim())
+// match[1] is hours or undefined; check minutes and seconds are 0 to 59.
+const total =
+  Number(match[1] ?? 0) * 3600 + Number(match[2]) * 60 + Number(match[3])
+```
+
+Format it back the same way (`1:05:00`). The pattern also accepts plain
+`mm:ss`, so drop the hours segment when it is zero.
+
 ## Customize with headless controls
 
 Import from `@ghostvue/vue` to provide your own styles, or bind the

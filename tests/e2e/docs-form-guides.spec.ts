@@ -174,3 +174,54 @@ test('the themed weekly digest responds to its label and keyboard in both hosts'
     .analyze()
   expect(result.violations).toEqual([])
 })
+
+test('the duration recipe rejects 01:75 with a field error and saves 1:30 as 90 seconds @cross-browser', async ({
+  page,
+  playgroundUrl,
+}) => {
+  const preview = await waitForExamplePreview(
+    page,
+    playgroundUrl,
+    'input/duration',
+  )
+  const field = preview.getByRole('textbox', { name: 'Canary bake time' })
+  const hint = 'Minutes and seconds (mm:ss), from 00:30 to 30:00.'
+  const save = preview.getByRole('button', { name: 'Save bake time' })
+  const status = preview.locator('form').getByRole('status')
+  const bar = preview.getByRole('progressbar', { name: 'Canary bake' })
+  await expect(field).toHaveValue('05:00')
+  await expect(bar).toHaveAttribute('aria-valuemax', '300')
+  await expect(bar).toHaveAttribute('aria-valuetext', '2 min 10 s of 5 min')
+
+  await field.fill('01:75')
+  await expect(field).not.toHaveAttribute('aria-invalid', 'true')
+  await field.press('Enter')
+  await expect(field).toBeFocused()
+  await expect(field).toHaveAttribute('aria-invalid', 'true')
+  await expect(field).toHaveAccessibleDescription(
+    `${hint} Seconds must be from 00 to 59.`,
+  )
+  await expect(status).toBeEmpty()
+  await expect(bar).toHaveAttribute('aria-valuemax', '300')
+
+  await field.fill('1:30')
+  await expect(field).not.toHaveAttribute('aria-invalid', 'true')
+  await expect(field).toHaveAccessibleDescription(hint)
+  await field.press('Tab')
+  await expect(save).toBeFocused()
+  await save.press('Enter')
+  await expect(field).toHaveValue('01:30')
+  await expect(status).toHaveText('Saved 90 seconds.')
+  await expect(bar).toHaveAttribute('aria-valuemax', '90')
+  await expect(bar).toHaveAttribute('aria-valuenow', '90')
+  await expect(bar).toHaveAttribute(
+    'aria-valuetext',
+    '1 min 30 s of 1 min 30 s',
+  )
+  await expect(preview.getByText('01:30 of 01:30')).toBeVisible()
+
+  const result = await new AxeBuilder({ page })
+    .include('[data-example-id="input/duration"]')
+    .analyze()
+  expect(result.violations).toEqual([])
+})
