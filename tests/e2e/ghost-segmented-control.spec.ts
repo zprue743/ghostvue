@@ -224,7 +224,9 @@ test.describe('GhostSegmentedControl', { tag }, () => {
     await page.setViewportSize({ width: 1440, height: 900 })
     const docs = await startStaticServer('apps/docs/.vitepress/dist')
     try {
-      await page.goto(`${docs.url}/index.html`)
+      // The keycap example left the home page with the hero redesign; it
+      // lives on the Kbd page, and the flagship switch stays on home.
+      await page.goto(`${docs.url}/components/kbd.html`)
 
       // Unequal labels ("Apple" vs "PC") used to split a content-sized track
       // evenly, pushing the long label past its segment and the indicator.
@@ -243,6 +245,7 @@ test.describe('GhostSegmentedControl', { tag }, () => {
       expectAlignedSelection(await selectedSegmentGeometry(platform), 'focus')
 
       // Each flagship swaps fonts and spacing, so measure after every switch.
+      await page.goto(`${docs.url}/index.html`)
       const themes = page.getByRole('group', { name: 'Flagship theme' })
       await themes.scrollIntoViewIfNeeded()
       for (const name of ['Vibrant', 'Calm', 'Mono', 'Default']) {
