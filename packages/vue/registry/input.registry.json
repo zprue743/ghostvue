@@ -67,6 +67,12 @@
       "layer": "themed"
     },
     {
+      "id": "input/duration",
+      "title": "Duration (mm:ss)",
+      "description": "A minutes-and-seconds field that parses to whole seconds, shows a field error for out-of-range seconds, and drives a progress bar.",
+      "layer": "themed"
+    },
+    {
       "id": "input/clearable-search",
       "title": "Clearable search",
       "description": "Report search with a decorative icon and a Clear button that returns focus to the field and never submits.",
