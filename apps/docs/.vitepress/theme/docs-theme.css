@@ -87,6 +87,139 @@ html[data-ghost-theme] {
 }
 
 /*
+ * Docs-site identity: typefaces, heading scale and brand mark colour.
+ *
+ * These belong to ghostvue.dev, not to a flagship, so they are `--docs-*`
+ * properties rather than `--ghost-*` tokens and `packages/themes` never sees
+ * them. Body text, UI and every component demo keep the selected flagship's
+ * `--ghost-type-family-sans` (VitePress would otherwise put `<body>` in
+ * Inter), and the chrome's colours keep following the flagship above.
+ *
+ * Fonts are self-hosted (`index.ts`); the fallbacks stay usable if a file
+ * fails to load.
+ */
+html[data-ghost-theme] {
+  --docs-font-display:
+    'Schibsted Grotesk Variable', var(--ghost-type-family-sans);
+  --docs-font-mono:
+    'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  /*
+   * Major third (1.25) from 16px, rounded to whole pixels: 13, 16, 20, 25,
+   * 31, 39. Display steps continue the ratio (49, 61) and only the landing
+   * uses them; 61px is the cap.
+   */
+  --docs-type-step--1: 0.8125rem;
+  --docs-type-step-0: 1rem;
+  --docs-type-step-1: 1.25rem;
+  --docs-type-step-2: 1.5625rem;
+  --docs-type-step-3: 1.9375rem;
+  --docs-type-step-4: 2.4375rem;
+  --docs-type-step-5: 3.0625rem;
+  --docs-type-step-6: 3.8125rem;
+  /*
+   * The ghost logo and marks only; links, buttons and focus rings keep the
+   * flagship accent. #0B7A5F carries white text at 5.3:1 and is 5.3:1 on a
+   * white canvas; on dark canvases the lighter #2BC79A keeps the mark above
+   * the 3:1 non-text minimum. `docs-typography.spec.ts` measures both.
+   */
+  --docs-brand-mark: #0b7a5f;
+  --vp-font-family-base: var(--ghost-type-family-sans);
+  --vp-font-family-mono: var(--docs-font-mono);
+}
+
+html[data-ghost-theme].dark {
+  --docs-brand-mark: #2bc79a;
+}
+
+/*
+ * Markdown headings take the display face and the scale. This sits in the
+ * VitePress layer, next to the `vp-doc.css` rules it replaces, so the demo
+ * reset in `docs-demo-compat.css` still returns headings inside a
+ * `<GhostExample>` preview to the flagship's own presentation.
+ */
+@layer ghostvue-vitepress {
+  .vp-doc :is(h1, h2, h3, h4, h5, h6) {
+    font-family: var(--docs-font-display);
+  }
+
+  .vp-doc h1 {
+    font-size: var(--docs-type-step-3);
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    line-height: 1.15;
+  }
+
+  .vp-doc h2 {
+    font-size: var(--docs-type-step-2);
+    font-weight: 650;
+    letter-spacing: -0.015em;
+    line-height: 1.25;
+  }
+
+  .vp-doc h3 {
+    font-size: var(--docs-type-step-1);
+    font-weight: 650;
+    letter-spacing: -0.01em;
+    line-height: 1.4;
+  }
+
+  .vp-doc h4 {
+    font-size: var(--docs-type-step-0);
+    font-weight: 650;
+    letter-spacing: 0;
+    line-height: 1.5;
+  }
+
+  .vp-doc :is(h5, h6) {
+    font-size: var(--docs-type-step--1);
+    font-weight: 650;
+    line-height: 1.5;
+  }
+
+  @media (min-width: 768px) {
+    .vp-doc h1 {
+      font-size: var(--docs-type-step-4);
+    }
+  }
+
+  /*
+   * VitePress hangs the hidden `#` anchor 0.87em outside the heading. At the
+   * larger h1 steps that is wider than the content gutter (24px on phones,
+   * 32px up to the sidebar breakpoint), so the page scrolled sideways in RTL.
+   * 0.75em still clears the glyph and stays inside both gutters.
+   */
+  .vp-doc h1 .header-anchor {
+    margin-left: -0.75em;
+  }
+}
+
+/*
+ * Page titles outside `.vp-doc` (pages with `layout: page`, such as the
+ * Examples gallery) share the Markdown `h1` treatment.
+ */
+.ghost-docs-page-title {
+  margin: 0;
+  font-family: var(--docs-font-display);
+  font-size: var(--docs-type-step-3);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+}
+
+@media (min-width: 768px) {
+  .ghost-docs-page-title {
+    font-size: var(--docs-type-step-4);
+  }
+}
+
+/* The wordmark beside the nav ghost is part of the brand lockup. */
+.VPNavBarTitle .title {
+  font-family: var(--docs-font-display);
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+/*
  * Unified Geist/shadcn-style Shiki code frame for standalone markdown fences
  * (`.vp-doc div[class*='language-']`): 13px monospace, 1.6 leading, hairline
  * muted border, 8px radius, subtle language label, and 28x28 SVG copy control.
@@ -372,12 +505,13 @@ html[data-ghost-theme='mono'] {
  * "GhostVue" text remains the link's accessible name.
  */
 /*
- * The ghost's outline and V draw in `currentColor`, so the theme accent is set
- * here (#470). Forced colors overrides `color` with a system colour, keeping
- * the ghost visible where the token resolves to `ButtonFace`.
+ * The ghost's outline and V draw in `currentColor`, so the brand mark colour
+ * is set here. It stays the same on every flagship, like the landing hero
+ * mark; the eyes still follow `--ghost-surface-fg`. Forced colors overrides
+ * `color` with a system colour, keeping the ghost visible.
  */
 .ghost-nav-logo {
-  color: var(--ghost-action-primary-bg);
+  color: var(--docs-brand-mark);
 }
 
 @keyframes ghost-nav-logo-wiggle {
@@ -496,9 +630,9 @@ html[data-ghost-theme='mono'] {
 
 .ghost-component-catalog__heading {
   margin: 0 0 0.75rem;
-  font-size: 1.0625rem;
-  font-weight: 600;
-  letter-spacing: 0.01em;
+  font-size: var(--docs-type-step-1);
+  font-weight: 650;
+  letter-spacing: -0.01em;
 }
 
 .ghost-component-catalog__cards {

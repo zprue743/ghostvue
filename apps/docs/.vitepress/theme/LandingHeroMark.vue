@@ -58,15 +58,15 @@ const BODY_PATH =
       >
         <path
           :d="BODY_PATH"
-          fill="var(--ghost-action-primary-bg)"
+          fill="var(--docs-brand-mark)"
           fill-opacity="0.18"
-          stroke="var(--ghost-action-primary-bg)"
+          stroke="var(--docs-brand-mark)"
           stroke-width="3"
           stroke-linejoin="round"
         />
         <path
           d="M20 24L32 44L44 24H36.5L32 32L27.5 24H20Z"
-          fill="var(--ghost-action-primary-bg)"
+          fill="var(--docs-brand-mark)"
         />
         <circle cx="24.5" cy="18.5" r="2.2" fill="var(--ghost-surface-fg)" />
         <circle
@@ -94,9 +94,9 @@ const BODY_PATH =
       >
         <path
           :d="BODY_PATH"
-          fill="var(--ghost-action-primary-bg)"
+          fill="var(--docs-brand-mark)"
           fill-opacity="0.18"
-          stroke="var(--ghost-action-primary-bg)"
+          stroke="var(--docs-brand-mark)"
           stroke-width="3"
           stroke-linejoin="round"
         />

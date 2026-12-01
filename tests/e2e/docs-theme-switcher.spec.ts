@@ -402,11 +402,15 @@ test.describe('docs theme switcher', () => {
     }
   })
 
+  /** The docs brand mark: one colour per appearance, on every flagship. */
+  const brandMark = { light: 'rgb(11, 122, 95)', dark: 'rgb(43, 199, 154)' }
+
   for (const mode of ['light', 'dark'] as const) {
-    test(`navbar ghost follows the theme accent like the hero ghost (${mode})`, async ({
+    test(`navbar and hero ghosts keep the brand mark colour on every flagship (${mode})`, async ({
       page,
     }) => {
-      // #470: the nav ghost was an <img>, so it kept one blue on every theme.
+      // The ghosts are the brand mark, so they no longer take the flagship
+      // accent; the rest of the chrome still does.
       const docs = await startStaticServer('apps/docs/.vitepress/dist')
       try {
         // Skip the theme crossfade so computed colours settle immediately.
@@ -425,7 +429,7 @@ test.describe('docs theme switcher', () => {
         await expect(heroGhost).toBeVisible()
 
         /** Outline stroke and V fill, as the browser resolved them. */
-        const accentParts = (ghost: Locator) =>
+        const markParts = (ghost: Locator) =>
           ghost.evaluate((svg) => {
             const [outline, v] = Array.from(svg.querySelectorAll('path'))
             return [
@@ -433,35 +437,49 @@ test.describe('docs theme switcher', () => {
               v ? getComputedStyle(v).fill : '',
             ]
           })
-        const accentToken = () =>
-          root.evaluate((element) =>
-            getComputedStyle(element)
-              .getPropertyValue('--ghost-action-primary-bg')
-              .trim(),
-          )
+        /**
+         * Contrast of the mark against the opaque canvas behind the nav ghost.
+         * The ghost is a graphic, so WCAG 1.4.11 asks for 3:1.
+         */
+        const markContrast = () =>
+          navGhost.evaluate((svg) => {
+            const toRgb = (css: string): number[] => {
+              const canvas = document.createElement('canvas')
+              canvas.width = 1
+              canvas.height = 1
+              const context = canvas.getContext('2d')
+              if (!context) throw new Error('2D canvas context is required')
+              context.fillStyle = css
+              context.fillRect(0, 0, 1, 1)
+              return Array.from(context.getImageData(0, 0, 1, 1).data)
+            }
+            const luminance = ([r = 0, g = 0, b = 0]: number[]) => {
+              const [lr = 0, lg = 0, lb = 0] = [r, g, b].map((channel) => {
+                const srgb = channel / 255
+                return srgb <= 0.03928
+                  ? srgb / 12.92
+                  : ((srgb + 0.055) / 1.055) ** 2.4
+              })
+              return 0.2126 * lr + 0.7152 * lg + 0.0722 * lb
+            }
+            const canvasColor = getComputedStyle(document.documentElement)
+              .getPropertyValue('--ghost-surface-bg')
+              .trim()
+            const fg = luminance(toRgb(getComputedStyle(svg).color))
+            const bg = luminance(toRgb(canvasColor))
+            return (Math.max(fg, bg) + 0.05) / (Math.min(fg, bg) + 0.05)
+          })
 
-        const seen = new Set<string>()
+        const expected = brandMark[mode]
         for (const theme of themes) {
           await navSwitcher(page).getByTestId(`docs-theme-${theme}`).click()
           await expect(root).toHaveAttribute('data-ghost-theme', theme)
-          const token = await accentToken()
-          // Resolve the token to the same rgb() form computed styles use.
-          const expected = await page.evaluate((value) => {
-            const probe = document.createElement('span')
-            probe.style.color = value
-            document.body.append(probe)
-            const rgb = getComputedStyle(probe).color
-            probe.remove()
-            return rgb
-          }, token)
           await expect
-            .poll(() => accentParts(navGhost))
+            .poll(() => markParts(navGhost))
             .toEqual([expected, expected])
-          expect(await accentParts(heroGhost)).toEqual([expected, expected])
-          seen.add(expected)
+          expect(await markParts(heroGhost)).toEqual([expected, expected])
+          expect(await markContrast()).toBeGreaterThanOrEqual(3)
         }
-        // Guard against a vacuous pass: the flagships do not share one accent.
-        expect(seen.size).toBeGreaterThan(1)
       } finally {
         await docs.close()
       }

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { useRoute } from 'vitepress'
-import DefaultTheme from 'vitepress/theme'
+// Same entry as `index.ts`; `vitepress/theme` would pull Inter back in.
+import DefaultTheme from 'vitepress/theme-without-fonts'
 import { nextTick, onMounted, watch } from 'vue'
 
 import { enhanceMarkdownCodeFences } from './enhance-code-fences'

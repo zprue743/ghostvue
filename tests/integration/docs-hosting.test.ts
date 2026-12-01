@@ -6,6 +6,7 @@ import { resolve } from 'node:path'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import vitepressConfig from '../../apps/docs/.vitepress/config'
+import { docsHeadTags } from '../../apps/docs/.vitepress/head-tags'
 
 describe('docs hosting', () => {
   afterEach(() => {
@@ -22,17 +23,37 @@ describe('docs hosting', () => {
     ({ target, expectedScripts }) => {
       vi.stubEnv('VERCEL_ENV', target)
 
-      const analytics = vitepressConfig
-        .transformHead()
-        .filter(
-          ([tag, attributes]) =>
-            tag === 'script' &&
-            attributes.src === '/_vercel/insights/script.js',
-        )
+      const analytics = docsHeadTags([]).filter(
+        ([tag, attributes]) =>
+          tag === 'script' && attributes.src === '/_vercel/insights/script.js',
+      )
 
       expect(analytics).toHaveLength(expectedScripts)
     },
   )
+
+  it('preloads only the Latin heading face from the build assets', () => {
+    const font = '/assets/schibsted-grotesk-latin-wght-normal.Bb8VGrTG.woff2'
+    const head = docsHeadTags([
+      '/assets/schibsted-grotesk-latin-ext-wght-normal.C1a2b3c4.woff2',
+      font,
+      '/assets/ibm-plex-mono-latin-400-normal.DMJ8VG8y.woff2',
+    ])
+
+    expect(head).toEqual([
+      [
+        'link',
+        {
+          rel: 'preload',
+          href: font,
+          as: 'font',
+          type: 'font/woff2',
+          crossorigin: '',
+        },
+      ],
+    ])
+    expect(docsHeadTags([])).toEqual([])
+  })
 
   it('enables Vercel cleanUrls, PR preview deploys, and permanent redirects', async () => {
     const raw = await readFile(

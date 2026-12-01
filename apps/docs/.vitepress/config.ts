@@ -16,6 +16,7 @@ import {
   expandExampleSnippets,
 } from './expand-example-snippets'
 import { writeLlmsTxtFiles } from './generate-llms-txt'
+import { docsHeadTags } from './head-tags'
 import {
   applyDocsThemeHost,
   restoreDocsThemeScript,
@@ -59,12 +60,8 @@ export default {
     ['style', { id: 'ghost-demo-css-layers' }, DEMO_CSS_LAYER_PRELUDE],
     ['script', { id: 'ghost-docs-theme-restore' }, restoreDocsThemeScript],
   ],
-  transformHead(): HeadConfig[] {
-    // Vercel's script tracks first loads and VitePress history navigation.
-    // Use the deployment target because previews also use optimized builds.
-    return process.env.VERCEL_ENV === 'production'
-      ? [['script', { defer: '', src: '/_vercel/insights/script.js' }]]
-      : []
+  transformHead({ assets }): HeadConfig[] {
+    return docsHeadTags(assets)
   },
   transformHtml(code) {
     return applyDocsThemeHost(code)

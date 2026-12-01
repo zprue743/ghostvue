@@ -11,13 +11,6 @@
   margin-block-end: var(--ghost-space-inset-lg);
 }
 
-.billing-gallery__header h1 {
-  font-size: clamp(2.1rem, 5vw, 3.5rem);
-  line-height: 1.06;
-  font-weight: 650;
-  letter-spacing: -0.035em;
-}
-
 .billing-gallery__header p,
 .billing-workspace__heading p {
   color: var(--ghost-text-muted);
@@ -47,7 +40,7 @@
 }
 
 .billing-workspace__heading h2 {
-  font-size: var(--ghost-type-size-lg);
+  font-size: 1.25rem;
   font-weight: 650;
 }
 

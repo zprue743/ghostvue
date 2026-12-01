@@ -29,6 +29,8 @@
     margin: revert;
     padding-block-start: revert;
     border-block-start: revert;
+    /* `docs-theme.css` puts Markdown headings in the docs display face. */
+    font-family: revert;
     font-size: revert;
     font-weight: revert;
     letter-spacing: revert;
