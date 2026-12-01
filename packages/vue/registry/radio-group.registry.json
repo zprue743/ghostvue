@@ -48,6 +48,12 @@
       "title": "Themed",
       "description": "Styled radio dots from @ghostvue/themes.",
       "layer": "themed"
+    },
+    {
+      "id": "radio-group/scoped-styles",
+      "title": "Scoped styles on themed wrappers",
+      "description": "RadioGroup, Toolbar, Link, and Card side by side in a scoped layout, each with the scoped selector that reaches it.",
+      "layer": "themed"
     }
   ]
 }
