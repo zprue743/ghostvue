@@ -1,5 +1,21 @@
 # @ghostvue/nuxt
 
+## 0.3.0
+
+### Patch Changes
+
+- Updated dependencies [c70efcb]
+- Updated dependencies [21272c1]
+- Updated dependencies [d54f91f]
+- Updated dependencies [4e49b65]
+- Updated dependencies [700b967]
+- Updated dependencies [c141d8a]
+- Updated dependencies [c825013]
+- Updated dependencies [b36bf91]
+- Updated dependencies [9db5db5]
+  - @ghostvue/themes@0.3.0
+  - @ghostvue/vue@0.3.0
+
 ## 0.2.0
 
 ### Patch Changes
