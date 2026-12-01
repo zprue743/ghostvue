@@ -5,22 +5,13 @@ import {
   GhostBadge,
   GhostButton,
   GhostDialog,
-  GhostDialogClose,
-  GhostDialogContent,
-  GhostDialogDescription,
-  GhostDialogOverlay,
-  GhostDialogTitle,
   GhostDialogTrigger,
   GhostDrawerClose,
   GhostDrawerContent,
   GhostDrawerDescription,
   GhostDrawerOverlay,
   GhostDrawerTitle,
-  GhostField,
-  GhostFieldControl,
-  GhostFieldLabel,
   GhostTable,
-  GhostTextarea,
 } from '@ghostvue/themes'
 import {
   GhostTableBody,
@@ -42,6 +33,7 @@ import {
   paymentMethodNote,
   type Invoice,
 } from './invoices'
+import InvoiceRefundDialogContent from './InvoiceRefundDialogContent.vue'
 
 const props = defineProps<{ invoice: Invoice }>()
 const emit = defineEmits<{
@@ -265,41 +257,12 @@ function refund(): void {
         >
           Issue refund
         </GhostDialogTrigger>
-        <GhostDialogOverlay />
-        <GhostDialogContent
-          class="billing-refund"
+        <InvoiceRefundDialogContent
+          v-model:reason="reason"
+          :invoice="invoice"
           :return-focus="refundReturnFocus"
-        >
-          <GhostDialogTitle>Refund {{ invoice.id }}?</GhostDialogTitle>
-          <GhostDialogDescription>
-            Refund {{ formatAmount(invoice.amountCents) }} to
-            {{ invoice.customer }} in this demo.
-          </GhostDialogDescription>
-          <form @submit.prevent="refund">
-            <GhostField>
-              <GhostFieldLabel>Refund reason</GhostFieldLabel>
-              <GhostFieldControl v-slot="field">
-                <GhostTextarea
-                  v-bind="field"
-                  v-model="reason"
-                  :rows="3"
-                  required
-                />
-              </GhostFieldControl>
-            </GhostField>
-            <div class="billing-refund__actions">
-              <GhostDialogClose :as="GhostButton" variant="ghost"
-                >Cancel</GhostDialogClose
-              >
-              <GhostButton
-                type="submit"
-                tone="danger"
-                :disabled="!reason.trim()"
-                >Confirm refund</GhostButton
-              >
-            </div>
-          </form>
-        </GhostDialogContent>
+          @confirm="refund"
+        />
       </GhostDialog>
     </footer>
   </GhostDrawerContent>

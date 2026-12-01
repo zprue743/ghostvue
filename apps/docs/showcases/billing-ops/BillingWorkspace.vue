@@ -18,6 +18,7 @@ import {
   GhostDatePickerCalendar,
   GhostDatePickerContent,
   GhostDatePickerTrigger,
+  GhostDialog,
   GhostDrawer,
   GhostDropdownMenu,
   GhostDropdownMenuContent,
@@ -37,6 +38,7 @@ import {
 } from '@ghostvue/themes'
 
 import InvoiceInspector from './InvoiceInspector.vue'
+import InvoiceRefundDialogContent from './InvoiceRefundDialogContent.vue'
 import {
   formatAmount,
   formatIssued,
@@ -67,6 +69,9 @@ const pagination = ref({ pageIndex: 1, pageSize: 10 })
 const inspectedId = ref<string>()
 const inspectorOpen = ref(false)
 let inspectorOpener: HTMLElement | null = null
+const refundId = ref<string>()
+const refundOpen = ref(false)
+const refundReason = ref('')
 const prefix = useId()
 const calendarToday = new CalendarDate(2026, 11, 18)
 
@@ -124,6 +129,9 @@ const visibleInvoices = computed(() =>
 )
 const inspected = computed(() =>
   invoices.value.find((invoice) => invoice.id === inspectedId.value),
+)
+const refunding = computed(() =>
+  invoices.value.find((invoice) => invoice.id === refundId.value),
 )
 
 /**
@@ -223,20 +231,10 @@ function clearDates(picker: { clear: () => void; close: () => void }): void {
   picker.close()
 }
 
-async function inspect(
-  invoice: Invoice,
-  trigger: EventTarget | null,
-): Promise<void> {
-  // Wait for a row menu to finish closing so the drawer records its trigger.
-  await nextTick()
+function inspect(invoice: Invoice, trigger: EventTarget | null): void {
   inspectorOpener = trigger instanceof HTMLElement ? trigger : null
-  inspectorOpener?.focus({ preventScroll: true })
   inspectedId.value = invoice.id
   inspectorOpen.value = true
-}
-
-function inspectFromMenu(invoice: Invoice): void {
-  void inspect(invoice, document.getElementById(`${prefix}-menu-${invoice.id}`))
 }
 
 async function setInspectorOpen(open: boolean): Promise<void> {
@@ -283,7 +281,8 @@ function statusOf(id: string): InvoiceStatus | undefined {
 }
 
 function markInvoicePaid(id: string): void {
-  if (statusOf(id) !== 'Draft') return
+  const current = statusOf(id)
+  if (current !== 'Draft' && current !== 'Past due') return
   updateInvoices(new Set([id]), withPayment)
   toast({ title: 'Invoice marked paid', description: `Invoice ${id}` })
 }
@@ -299,6 +298,67 @@ function refundInvoice(id: string, reason: string): void {
   if (statusOf(id) !== 'Paid') return
   updateInvoices(new Set([id]), (invoice) => withRefund(invoice, reason))
   toast({ title: 'Refund recorded', description: `Invoice ${id}` })
+}
+
+function rowMenuTrigger(id: string): HTMLElement | null {
+  const trigger = document.getElementById(`${prefix}-menu-${id}`)
+  return trigger?.isConnected ? trigger : null
+}
+
+/**
+ * Runs a row menu action, then puts focus back on that row's menu button.
+ * The menu restores focus itself, but an action that changes the status can
+ * filter the row out of the table, taking the button with it. Search is the
+ * nearest stable control, as when a refund empties the drawer's opener.
+ */
+async function runRowAction(id: string, action: () => void): Promise<void> {
+  action()
+  await nextTick()
+  const trigger = rowMenuTrigger(id)
+  if (trigger) trigger.focus({ preventScroll: true })
+  else searchField.value?.focus()
+}
+
+/** Download PDF is a sample action: the demo has no documents to serve. */
+function downloadSample(id: string): void {
+  toast({
+    title: `${id}.pdf`,
+    description: 'Sample only: this demo does not generate PDFs.',
+  })
+}
+
+/**
+ * Opens the refund confirmation for a Paid row. Waits for the menu to finish
+ * closing, so the dialog opens with focus on the row's menu button.
+ */
+async function openRefund(id: string): Promise<void> {
+  if (statusOf(id) !== 'Paid') return
+  await nextTick()
+  rowMenuTrigger(id)?.focus({ preventScroll: true })
+  refundId.value = id
+  refundReason.value = ''
+  refundOpen.value = true
+}
+
+function setRefundOpen(open: boolean): void {
+  refundOpen.value = open
+}
+
+/**
+ * Focus goes back to the row's menu button. A confirmed refund under the Paid
+ * filter removes that row, so search takes focus instead.
+ */
+function refundReturnFocus(): HTMLElement | null {
+  const id = refundId.value
+  return (id ? rowMenuTrigger(id) : null) ?? searchField.value?.element ?? null
+}
+
+function confirmRefund(): void {
+  const id = refundId.value
+  const reason = refundReason.value.trim()
+  if (!id || !reason || statusOf(id) !== 'Paid') return
+  refundInvoice(id, reason)
+  refundOpen.value = false
 }
 
 function exportInvoices(): void {
@@ -525,18 +585,54 @@ function exportInvoices(): void {
           }}</span>
         </template>
         <template #actions="{ row }">
+          <!--
+            Each item fits the row's status. Inspect stays on the invoice ID,
+            so the menu holds only actions. The trigger is an icon button; its
+            name carries the invoice ID so each row's button is distinct.
+          -->
           <GhostDropdownMenu>
             <GhostDropdownMenuTrigger
               :id="`${prefix}-menu-${row.id}`"
               :as="GhostButton"
               variant="ghost"
+              tone="neutral"
               size="sm"
+              icon-only
               :aria-label="`Actions for ${row.id}`"
-              >Actions</GhostDropdownMenuTrigger
             >
+              <svg
+                data-part="icon"
+                aria-hidden="true"
+                focusable="false"
+                viewBox="0 0 16 16"
+                fill="currentColor"
+              >
+                <circle cx="3" cy="8" r="1.5" />
+                <circle cx="8" cy="8" r="1.5" />
+                <circle cx="13" cy="8" r="1.5" />
+              </svg>
+            </GhostDropdownMenuTrigger>
             <GhostDropdownMenuContent placement="bottom-end">
-              <GhostDropdownMenuItem @select="inspectFromMenu(row)"
-                >Inspect invoice</GhostDropdownMenuItem
+              <GhostDropdownMenuItem
+                v-if="row.status === 'Past due'"
+                @select="runRowAction(row.id, () => remindInvoice(row.id))"
+                >Send reminder</GhostDropdownMenuItem
+              >
+              <GhostDropdownMenuItem
+                v-if="row.status === 'Draft' || row.status === 'Past due'"
+                @select="runRowAction(row.id, () => markInvoicePaid(row.id))"
+                >Mark paid</GhostDropdownMenuItem
+              >
+              <GhostDropdownMenuItem
+                @select="runRowAction(row.id, () => downloadSample(row.id))"
+                >Download PDF</GhostDropdownMenuItem
+              >
+              <!-- Refund confirms in a dialog before anything changes. -->
+              <GhostDropdownMenuItem
+                v-if="row.status === 'Paid'"
+                aria-haspopup="dialog"
+                @select="openRefund(row.id)"
+                >Refund…</GhostDropdownMenuItem
               >
             </GhostDropdownMenuContent>
           </GhostDropdownMenu>
@@ -576,5 +672,16 @@ function exportInvoices(): void {
         @remind="remindInvoice"
       />
     </GhostDrawer>
+
+    <!-- The row menu's refund, the same confirmation the drawer uses. -->
+    <GhostDialog :open="refundOpen" @update:open="setRefundOpen">
+      <InvoiceRefundDialogContent
+        v-if="refunding"
+        v-model:reason="refundReason"
+        :invoice="refunding"
+        :return-focus="refundReturnFocus"
+        @confirm="confirmRefund"
+      />
+    </GhostDialog>
   </section>
 </template>
