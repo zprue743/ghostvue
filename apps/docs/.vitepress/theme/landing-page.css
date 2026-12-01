@@ -357,6 +357,68 @@
   overflow-wrap: anywhere;
 }
 
+/*
+ * The headless stage stands in for the consumer's own app: a fixed light
+ * canvas with no docs grid, so the consumer palette in landing-consumer-css
+ * keeps its contrast whichever docs appearance or theme is active. Only
+ * layout lives here; every visual on the primitives comes from that snippet.
+ */
+.ghost-landing .ghost-landing__stage--consumer {
+  background: #fdf6e3;
+  color: #1d1d1f;
+  color-scheme: light;
+}
+
+.ghost-landing__consumer-stack {
+  display: grid;
+  gap: 1rem;
+  justify-items: start;
+}
+
+.ghost-landing__consumer-settings {
+  align-items: center;
+  display: grid;
+  gap: 0.75rem 1rem;
+  grid-template-columns: max-content max-content;
+}
+
+.ghost-landing__consumer-option {
+  align-items: center;
+  cursor: pointer;
+  display: flex;
+  gap: 0.6rem;
+}
+
+.ghost-landing__consumer-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+}
+
+.ghost-landing__consumer-figure {
+  margin: 1rem 0 0;
+}
+
+.ghost-landing__consumer-label {
+  color: var(--ghost-text-muted);
+  font-size: 0.8rem;
+  font-weight: 600;
+  margin: 0 0 0.4rem;
+}
+
+/* Wraps instead of scrolling, so the snippet never becomes a scroll region. */
+.ghost-landing__consumer-css {
+  background: var(--vp-code-block-bg, var(--ghost-surface-muted-bg));
+  border-radius: calc(0.5rem * var(--ghost-roundness, 1));
+  color: var(--ghost-surface-fg);
+  font-family: var(--_landing-code-font);
+  font-size: 0.75rem;
+  line-height: 1.55;
+  margin: 0;
+  padding: 0.75rem 1rem;
+  white-space: pre-wrap;
+}
+
 /* ---------- 3. Progressive escape hatches ---------- */
 
 .ghost-landing__progression-layout {
