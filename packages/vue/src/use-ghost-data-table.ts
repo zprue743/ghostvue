@@ -4,6 +4,7 @@ import {
   filterRows,
   isActiveFilterValue,
   isColumnSortable,
+  mapDataTableRows,
   sortRows,
 } from './data-table-processing'
 import type {
@@ -176,14 +177,8 @@ export function useGhostDataTable<TData>(
     return map
   })
 
-  // Wrappers hold references to consumer rows; the rows themselves are never
-  // copied or mutated (spec: consumer data ownership).
   const coreRows = computed((): readonly DataTableRow<TData>[] =>
-    toValue(options.data).map((row, rowIndex) => ({
-      row,
-      rowId: options.getRowId(row, rowIndex),
-      rowIndex,
-    })),
+    mapDataTableRows(toValue(options.data), options.getRowId),
   )
 
   /*

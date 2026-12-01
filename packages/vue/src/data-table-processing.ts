@@ -2,6 +2,7 @@ import type {
   DataTableColumnDef,
   DataTableColumnFilter,
   DataTableColumnSort,
+  DataTableGetRowId,
   DataTableRow,
 } from './ghost-data-table'
 
@@ -11,12 +12,42 @@ import type {
  * be reasoned about (and benchmarked) without Vue.
  */
 
-export function hasAccessor<TData>(column: DataTableColumnDef<TData>): boolean {
+/*
+ * The value-source fields shared by DataTable and DataGrid column definitions.
+ * Both column types resolve values through `getCellValue`, so the precedence
+ * (`accessorFn` over `accessorKey`) and the `(row, sourceIndex)` arguments
+ * cannot drift between the two components.
+ */
+export type DataTableAccessorColumn<TData> = Pick<
+  DataTableColumnDef<TData>,
+  'accessorKey' | 'accessorFn'
+>
+
+export function hasAccessor<TData>(
+  column: DataTableAccessorColumn<TData>,
+): boolean {
   return column.accessorKey !== undefined || column.accessorFn !== undefined
 }
 
+/**
+ * Wraps consumer rows by reference with their `getRowId` result and source
+ * index. Rows are never copied or mutated (spec: consumer data ownership).
+ * `rowIndex` is the index in the array that was passed in, before any sort,
+ * filter, or page step, so accessors always see the source index.
+ */
+export function mapDataTableRows<TData>(
+  data: readonly TData[],
+  getRowId: DataTableGetRowId<TData>,
+): DataTableRow<TData>[] {
+  return data.map((row, rowIndex) => ({
+    row,
+    rowId: getRowId(row, rowIndex),
+    rowIndex,
+  }))
+}
+
 export function getCellValue<TData>(
-  column: DataTableColumnDef<TData>,
+  column: DataTableAccessorColumn<TData>,
   row: TData,
   rowIndex: number,
 ): unknown {
