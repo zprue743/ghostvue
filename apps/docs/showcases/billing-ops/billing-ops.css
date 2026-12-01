@@ -52,21 +52,64 @@
 }
 
 .billing-metrics {
+  position: relative;
+  display: grid;
+  gap: var(--ghost-space-gap-xs);
+}
+
+.billing-metrics__list {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: var(--ghost-space-gap-sm);
-  margin: 0;
 }
 
+/*
+ * The pressed metric gains a thicker border in the primary color, a cue that
+ * does not depend on hue alone. Padding shrinks by the extra border width so
+ * the card does not shift.
+ */
 .billing-metrics__item {
+  position: relative;
+  --billing-metric-padding: clamp(0.5rem, 2vw, 1rem);
+  display: grid;
+  gap: var(--ghost-space-gap-xs);
   min-inline-size: 0;
-  padding: clamp(0.5rem, 2vw, 1rem);
+  padding: var(--billing-metric-padding);
   border: var(--ghost-border-hairline-width) solid var(--ghost-border-default);
   border-radius: var(--ghost-radius-md);
   background: var(--ghost-surface-muted-bg);
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
 }
 
-.billing-metrics dt,
+.billing-metrics__item:hover {
+  border-color: var(--ghost-border-strong);
+}
+
+.billing-metrics__item[aria-pressed='true'] {
+  padding: calc(
+    var(--billing-metric-padding) - 2px + var(--ghost-border-hairline-width)
+  );
+  border-width: 2px;
+  border-color: var(--ghost-action-primary-bg);
+}
+
+.billing-metrics__item:focus-visible {
+  outline: var(--ghost-focus-ring-width) solid var(--ghost-focus-ring-color);
+  outline-offset: 2px;
+}
+
+@media (forced-colors: active) {
+  .billing-metrics__item[aria-pressed='true'] {
+    border-color: Highlight;
+  }
+}
+
+.billing-metrics__period,
+.billing-metrics__label,
+.billing-metrics__count,
 .billing-search,
 .billing-date-filter,
 .billing-footer-count {
@@ -74,10 +117,27 @@
   font-size: var(--ghost-type-size-sm);
 }
 
-.billing-metrics dd {
+.billing-metrics__period {
   margin: 0;
+}
+
+.billing-metrics__amount {
   font-size: clamp(0.9rem, 2.5vw, 1.5rem);
   font-weight: 650;
+}
+
+/*
+ * Read by assistive technology but never shown: metric separators and the
+ * metric filter announcement.
+ */
+.billing-visually-hidden {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  margin: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
 .billing-search,

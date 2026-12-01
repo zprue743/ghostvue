@@ -117,3 +117,12 @@ jobs:
           EXPECTED_VERSION: ${{ inputs.expected_version }}
           GH_TOKEN: ${{ github.token }}
         run: node scripts/github-release.mjs
+
+  docs:
+    needs: github-release
+    if: github.ref == 'refs/heads/master' && vars.VERCEL_DOCS_RELEASE_DEPLOY == 'true'
+    permissions:
+      contents: read
+    uses: ./.github/workflows/deploy-docs.yml
+    with:
+      release_version: ${{ inputs.expected_version }}

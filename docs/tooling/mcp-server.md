@@ -6,6 +6,9 @@ GhostVue exposes a **local, read-only** [Model Context Protocol](https://modelco
 It serves all five v1 tools over stdio from its bundled offline assets.
 See [GHO-17](../plans/gho-17-mcp-first-release.md) and
 [ADR 0015](../adr/0015-mcp-server-first-release.md) for the contract.
+For the order an agent should call the tools in, from a feature request to
+working example source, see the
+[discovery sequence](./ai-agents.md#discovery-sequence) in the AI agents guide.
 
 ## What ships in v1
 
@@ -107,6 +110,53 @@ Add to `.vscode/mcp.json` in the workspace. VS Code uses `servers`, not
   }
 }
 ```
+
+### Windows
+
+On Windows, `npx` is a `npx.cmd` batch script. Hosts that spawn `command`
+directly without a shell, such as an app built on the MCP SDK's
+`StdioClientTransport`, cannot start it, and the session closes before the
+server answers. The `ghostvue-mcp` command from a local or global install is
+a `.cmd` shim too. Start the server through `cmd.exe` instead:
+
+```json
+{
+  "mcpServers": {
+    "ghostvue": {
+      "command": "cmd.exe",
+      "args": ["/d", "/s", "/c", "npx -y -p @ghostvue/mcp@0.1.0 ghostvue-mcp"]
+    }
+  }
+}
+```
+
+This runs `cmd.exe /d /s /c "npx -y -p @ghostvue/mcp@0.1.0 ghostvue-mcp"`.
+For Claude Code on Windows, use
+`claude mcp add ghostvue -- cmd /c npx -y -p @ghostvue/mcp@0.1.0 ghostvue-mcp`.
+
+To skip `cmd.exe` and `npx`, install the package in your app and run its
+bin file with `node`. Use the absolute path, with `\\` for each backslash in
+JSON:
+
+```bash
+npm install --save-dev @ghostvue/mcp@0.1.0
+```
+
+```json
+{
+  "mcpServers": {
+    "ghostvue": {
+      "command": "node",
+      "args": [
+        "C:\\path\\to\\your-app\\node_modules\\@ghostvue\\mcp\\dist\\bin.js"
+      ]
+    }
+  }
+}
+```
+
+Either launch is working when the host can call `list_components`. Follow the
+[discovery sequence](./ai-agents.md#discovery-sequence) to check it.
 
 ### Try it from a checkout
 

@@ -290,7 +290,7 @@ scope. GhostButton maps `tone="accent"` to `action.primary`, `neutral` to
   --ghost-state-layer-hover: 0.08;
   --ghost-focus-ring-color: #111827;
   --ghost-focus-ring-contrast: #ffffff;
-  --ghost-action-radius: 999px;
+  --ghost-roundness: 0.5;
   --ghost-control-size-md-min: 3rem;
   --ghost-control-size-md-padding-inline: 1.5rem;
 }
@@ -299,10 +299,18 @@ scope. GhostButton maps `tone="accent"` to `action.primary`, `neutral` to
 Soft, outline, and ghost rest colors mix the selected action tone into
 `--ghost-surface-bg` with `color-mix(in oklch, …)` using `--ghost-state-mix-*`.
 Hover and press then apply the same state-layer overlay as solid, so
-overriding a tone remains coherent across every treatment. Internal
-`--_ghost-*` properties are implementation details and are not supported
-theme APIs. `data-visual-state` is a docs/snapshot preview hook, not a
-component prop.
+overriding a tone remains coherent across every treatment.
+
+Radius and motion duration tokens are recalculated on every element from
+`--ghost-roundness` and `--ghost-motion-intensity`, so a wrapper rule such as
+`--ghost-action-radius: 999px` never reaches the components inside it. Scale
+them with those two properties (see [roundness](./density.md#roundness) and
+[motion](./motion.md)), or set `border-radius` on one component through a
+class.
+
+Internal `--_ghost-*` properties are implementation details and are not
+supported theme APIs. `data-visual-state` is a docs/snapshot preview hook, not
+a component prop.
 
 Elevation, materials, and gradients are semantic `--ghost-*` variables plus
 documented `data-elevation`, `data-material`, and `data-gradient` recipes.
@@ -404,3 +412,123 @@ styles therefore win even when imported before the theme:
   border-radius: 999px;
 }
 ```
+
+## Styling themed components from your app
+
+Themed components accept `class`, `style`, and other attributes like any Vue
+component, but the element a rule needs to reach is not always the element it
+reaches. Three things decide whether a rule in your app applies: which element
+receives `class`, whether that element carries the attribute Vue adds for a
+`<style scoped>` block, and whether the element is still inside your app
+wrapper after it teleports to `<body>`.
+
+### Scoped styles and wrapper roots
+
+Vue adds a scoped block's `data-v-…` attribute to the elements your template
+renders and to the root element of each child component. Some themed
+components wrap their root in another node that activates the recipe. Vue gives
+the scope attribute to that node, while `class` and the other attributes go to
+the element inside it. A scoped `.plans { gap: 0 }` on `GhostRadioGroup`
+therefore never matches. Nothing warns you; the rule just does nothing.
+
+| Wrapper                  | Themed components                                                                                                                                                                                                                                                                                                                  | `class` and attributes go to                                                    | Scope attribute goes to              | Scoped `.my-class` rule                                  |
+| ------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- | ------------------------------------ | -------------------------------------------------------- |
+| None                     | `GhostAccordion`, `GhostBreadcrumb`, `GhostCard`, `GhostDataTable`, `GhostEmptyState`, `GhostFileUpload`, `GhostInlineAlert`, `GhostScrollArea`, `GhostScrollSpy`, `GhostSegmentedControl`, `GhostSkeleton`, `GhostTagsInput`, `GhostToggleGroup`, `GhostTree`, and parts such as tabs, menu items and radio items                 | The root                                                                        | The root                             | Matches                                                  |
+| `display: contents` span | `GhostAvatar`, `GhostBadge`, `GhostButton`, `GhostCheckbox`, `GhostCheckboxGroup`, `GhostField`, `GhostInput`, `GhostKbd`, `GhostLink`, `GhostMenubar`, `GhostNumberInput`, `GhostPagination`, `GhostProgress`, `GhostRadioGroup`, `GhostSeparator`, `GhostSlider`, `GhostSpinner`, `GhostSwitch`, `GhostTextarea`, `GhostToolbar` | The inner root                                                                  | `span.ghost-themed-scope`            | Misses                                                   |
+| `div` around a table     | `GhostTable`, `GhostDataTablePreset`, `GhostDataTableTable`                                                                                                                                                                                                                                                                        | The `<table>`                                                                   | `div.ghost-themed-scope`             | Misses                                                   |
+| Container `div`          | `GhostCalendar`                                                                                                                                                                                                                                                                                                                    | `class` and `style` to the container; other attributes to the headless calendar | The container                        | Matches                                                  |
+| Portal                   | The `*Content` parts of dialog, drawer, popover, hover card, tooltip, dropdown, context and menubar menus, submenus, select, combobox, command palette, and date picker; the dialog, drawer, and command palette overlays; the toast viewport                                                                                      | The content root                                                                | Nothing, even with `:portal="false"` | Misses on the root; matches elements you write inside it |
+| No element               | The roots `GhostCollapsible`, `GhostCombobox`, `GhostCommandPalette`, `GhostContextMenu`, `GhostDatePicker`, `GhostDialog`, `GhostDrawer`, `GhostDropdownMenu`, `GhostHoverCard`, `GhostPopover`, `GhostSelect`, `GhostTabs`, `GhostToastProvider`, `GhostTooltip`                                                                 | Nowhere: put the class on a part                                                | Nothing                              | Not applicable                                           |
+
+Two components split their attributes: `GhostTagsInput` puts `class` on its
+root and other attributes on its text input, and `GhostNumberInput` puts both
+on its text input rather than the root.
+
+The example below puts four of these side by side in one scoped layout. Each
+cell names the selector that reaches the component, and the source shows why:
+
+<GhostExample id="radio-group/scoped-styles" />
+
+When a scoped rule misses, pick one of these:
+
+- **`:deep()` from an element you render.** `.settings :deep(.plans)` compiles
+  to `.settings[data-v-…] .plans`, so the scope check moves to your own
+  element and the class matches anywhere beneath it. This works for the span
+  and table wrappers. It does not work for portaled content, which leaves your
+  element.
+- **Layout from the parent.** Gap, alignment, and grid placement set on your
+  own container still apply, because a `display: contents` span passes its
+  children straight to the parent's layout.
+- **An unscoped block or a global class.** Use a second `<style>` block without
+  `scoped`, or `:global(.my-class)`, with a prefixed class name so the rule
+  stays specific to your component.
+
+### Scoped styles and teleported content
+
+Dialog, drawer, popover, hover card, tooltip, menu, select, combobox, command
+palette, and date picker content teleports to `<body>` by default. The content
+root renders through a portal, so it never receives the scope attribute, even
+with `:portal="false"`. A scoped `.booking-dialog { inline-size: 40rem }` on
+`GhostDialogContent` does nothing, and the default width can look close enough
+that nobody notices.
+
+Style a content root with a prefixed class in an unscoped `<style>` block, or
+with `:global()`:
+
+```vue
+<template>
+  <GhostDialogContent class="booking-dialog">
+    <GhostDialogTitle>Change dates</GhostDialogTitle>
+    <p class="booking-dialog__summary">Two nights, one room.</p>
+  </GhostDialogContent>
+</template>
+
+<style>
+/* Content roots never carry a scope attribute, so this block is unscoped. */
+.booking-dialog {
+  inline-size: min(40rem, 100%);
+}
+</style>
+
+<style scoped>
+/* Elements written in this template keep the scope attribute, even inside
+   teleported content. */
+.booking-dialog__summary {
+  color: var(--ghost-text-muted);
+}
+</style>
+```
+
+Elements and parts you write between the content's tags, such as the title
+above or menu items, keep your scope attribute after they teleport, so scoped
+rules that target them still work.
+
+### Token overrides and the palette host
+
+Token overrides are inherited CSS custom properties, so they reach only the
+elements inside the element you set them on. An override on an app wrapper,
+such as `.app { --ghost-type-family-sans: 'Inter', sans-serif }`, styles
+components inside `.app` but not dialogs, drawers, menus, popovers, or
+tooltips, because those teleport to `<body>`, outside `.app`.
+
+To reach teleported parts too, do one of these:
+
+- **Override on the palette host.** Put the palette host on `<html>` (see
+  [Opt-in theme CSS](#opt-in-theme-css)) and set your overrides on the same
+  element. Theme CSS sits in the `ghostvue-theme` layer, so an unlayered
+  `:root` rule wins:
+
+  ```css
+  :root {
+    --ghost-roundness: 0.5;
+    --ghost-type-family-sans: 'Inter', system-ui, sans-serif;
+  }
+  ```
+
+- **Keep the content inside the wrapper.** Set the part's `portal-to` prop to
+  an element inside the wrapper so the content stays in the subtree that holds
+  the override.
+
+The same applies to `data-ghost-mode`, `data-ghost-density`, and a nested
+`data-ghost-theme` set on an app wrapper: teleported content takes its tokens
+from where it lands, not from the component that opened it.
