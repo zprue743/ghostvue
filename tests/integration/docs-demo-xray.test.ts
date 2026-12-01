@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import {
   XRAY_LABEL_HEIGHT_PX,
+  clipToAncestors,
   labelRect,
   partLabel,
   partScope,
@@ -98,5 +99,88 @@ describe('X-ray label placement', () => {
   it('labels side-by-side parts that do not collide', () => {
     const placed = placeLabels([box(0, 0, 'cell'), box(120, 0, 'cell')])
     expect(placed.every((part) => part.showLabel)).toBe(true)
+  })
+})
+
+describe('X-ray clipping', () => {
+  const rect = (x: number, y: number, width: number, height: number) => ({
+    x,
+    y,
+    width,
+    height,
+  })
+
+  /**
+   * jsdom has no layout, so each fixture element gets a fixed box, padding
+   * box and computed style.
+   */
+  function layout(
+    element: HTMLElement,
+    box: { x: number; y: number; width: number; height: number },
+    style: Partial<
+      Pick<CSSStyleDeclaration, 'position' | 'overflowX' | 'overflowY'>
+    >,
+    styles: Map<Element, CSSStyleDeclaration>,
+  ): void {
+    element.getBoundingClientRect = () => DOMRect.fromRect({ ...box })
+    Object.defineProperty(element, 'clientWidth', { value: box.width })
+    Object.defineProperty(element, 'clientHeight', { value: box.height })
+    styles.set(element, {
+      position: 'static',
+      overflowX: 'visible',
+      overflowY: 'visible',
+      ...style,
+    } as CSSStyleDeclaration)
+  }
+
+  function fixture(partPosition = 'static', scrollerPosition = 'static') {
+    const stage = document.createElement('div')
+    const scroller = document.createElement('div')
+    const part = document.createElement('div')
+    scroller.append(part)
+    stage.append(scroller)
+    const styles = new Map<Element, CSSStyleDeclaration>()
+    layout(stage, rect(0, 0, 400, 400), { position: 'relative' }, styles)
+    layout(
+      scroller,
+      rect(0, 100, 400, 100),
+      { position: scrollerPosition, overflowX: 'auto', overflowY: 'auto' },
+      styles,
+    )
+    layout(part, rect(0, 0, 100, 50), { position: partPosition }, styles)
+    const styleOf = (element: Element) => {
+      const style = styles.get(element)
+      if (!style) throw new Error('unstyled fixture element')
+      return style
+    }
+    return { stage, part, styleOf }
+  }
+
+  it('drops a part scrolled fully out of its scroll container', () => {
+    const { stage, part, styleOf } = fixture()
+    expect(
+      clipToAncestors(part, rect(0, 20, 100, 50), stage, styleOf),
+    ).toBeUndefined()
+  })
+
+  it('cuts a partly scrolled part to the visible area', () => {
+    const { stage, part, styleOf } = fixture()
+    expect(clipToAncestors(part, rect(0, 80, 100, 50), stage, styleOf)).toEqual(
+      rect(0, 100, 100, 30),
+    )
+  })
+
+  it('lets an absolutely positioned part escape a static scroll container', () => {
+    const { stage, part, styleOf } = fixture('absolute')
+    expect(clipToAncestors(part, rect(0, 20, 100, 50), stage, styleOf)).toEqual(
+      rect(0, 20, 100, 50),
+    )
+  })
+
+  it('clips an absolutely positioned part by a positioned scroll container', () => {
+    const { stage, part, styleOf } = fixture('absolute', 'relative')
+    expect(
+      clipToAncestors(part, rect(0, 20, 100, 50), stage, styleOf),
+    ).toBeUndefined()
   })
 })

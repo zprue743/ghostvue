@@ -28,10 +28,25 @@ const boxes = ref<XrayBox[]>([])
  */
 let frame: number | undefined
 
+/**
+ * Whether anything in the demo is animating. CSS animations and transitions
+ * that move a part through `transform` (an indeterminate progress bar, a
+ * sliding indicator) fire no mutation or resize, and an infinite one never
+ * fires `animationend`, so the layer re-measures every frame while one runs
+ * and stops once they settle or X-ray unmounts.
+ */
+function isAnimating(target: HTMLElement): boolean {
+  if (typeof target.getAnimations !== 'function') return false
+  return target
+    .getAnimations({ subtree: true })
+    .some((animation) => animation.playState === 'running')
+}
+
 function measure(): void {
   frame = undefined
   if (!props.target || !layer.value) return
   boxes.value = measureParts(props.target, layer.value)
+  if (isAnimating(props.target)) schedule()
 }
 
 function schedule(): void {
@@ -45,13 +60,17 @@ let observed: HTMLElement | null = null
 /*
  * What moves a part without resizing the target: inner scrolling (a wide
  * table's scroll box), content changes (sorting, opening a panel), state
- * attributes that restyle a part, and transitions that finish after the last
- * mutation. Focus changes only move the solid "focused" outline. Window
- * scroll needs nothing: the layer and the parts scroll together.
+ * attributes that restyle a part, and transitions or animations. A start
+ * event begins per-frame measuring for one that starts without a mutation (a
+ * hover transition); an end event catches the final position. Focus changes
+ * only move the solid "focused" outline. Window scroll needs nothing: the
+ * layer and the parts scroll together.
  */
 const passiveEvents = [
   'scroll',
+  'transitionstart',
   'transitionend',
+  'animationstart',
   'animationend',
   'focusin',
   'focusout',

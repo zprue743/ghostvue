@@ -139,10 +139,72 @@ export function placeLabels(
   })
 }
 
+/** Clipping CSS `overflow` values; `visible` is the only one that does not clip. */
+function clipsOverflow(value: string): boolean {
+  return value !== 'visible'
+}
+
+/**
+ * The part of `rect` its scroll containers leave visible, or `undefined` when
+ * none is. The overlay sits outside every scroll box in the demo (a feed, a
+ * wide table), so it has to apply their clipping itself; otherwise outlines
+ * of rows scrolled out of view would float over the demo's header.
+ *
+ * Walks from the part up to `stopAt` (inclusive), intersecting with the
+ * padding box of each ancestor whose `overflow` clips, per axis. An
+ * absolutely positioned box escapes the overflow of ancestors below its
+ * containing block (an inline popover over a scrolling stage), and a fixed
+ * one escapes them all, so those ancestors are skipped. Transforms that
+ * create a containing block are not modelled; no demo relies on one.
+ */
+export function clipToAncestors(
+  element: Element,
+  rect: XrayRect,
+  stopAt: Element,
+  styleOf: (element: Element) => CSSStyleDeclaration,
+): XrayRect | undefined {
+  let left = rect.x
+  let top = rect.y
+  let right = rect.x + rect.width
+  let bottom = rect.y + rect.height
+  let escape = styleOf(element).position
+  for (
+    let ancestor = element.parentElement;
+    ancestor && escape !== 'fixed';
+    ancestor = ancestor.parentElement
+  ) {
+    const style = styleOf(ancestor)
+    const positioned = style.position !== 'static'
+    if (escape !== 'absolute' || positioned) {
+      const clipX = clipsOverflow(style.overflowX)
+      const clipY = clipsOverflow(style.overflowY)
+      if (clipX || clipY) {
+        const box = ancestor.getBoundingClientRect()
+        const innerLeft = box.left + ancestor.clientLeft
+        const innerTop = box.top + ancestor.clientTop
+        if (clipX) {
+          left = Math.max(left, innerLeft)
+          right = Math.min(right, innerLeft + ancestor.clientWidth)
+        }
+        if (clipY) {
+          top = Math.max(top, innerTop)
+          bottom = Math.min(bottom, innerTop + ancestor.clientHeight)
+        }
+      }
+      escape = style.position
+    }
+    if (ancestor === stopAt) break
+  }
+  if (right - left < 1 || bottom - top < 1) return undefined
+  return { x: left, y: top, width: right - left, height: bottom - top }
+}
+
 /**
  * Measure every part under `target`, relative to `origin` (the overlay).
  * Parts with no box (`display: none`, collapsed panels, closed content kept
- * in the DOM) are skipped so the overlay draws only what the reader sees.
+ * in the DOM) or scrolled out of view are skipped, and partly scrolled parts
+ * are cut to their visible area, so the overlay draws only what the reader
+ * sees.
  * The focused part is the innermost part containing `document.activeElement`.
  */
 export function measureParts(target: Element, origin: Element): XrayBox[] {
@@ -152,6 +214,15 @@ export function measureParts(target: Element, origin: Element): XrayBox[] {
     active && target.contains(active)
       ? active.closest(XRAY_PART_SELECTOR)
       : null
+  const styles = new Map<Element, CSSStyleDeclaration>()
+  const styleOf = (element: Element): CSSStyleDeclaration => {
+    let style = styles.get(element)
+    if (!style) {
+      style = getComputedStyle(element)
+      styles.set(element, style)
+    }
+    return style
+  }
   const parts: (XrayRect & { label: string; focused: boolean })[] = []
   for (const element of target.querySelectorAll(XRAY_PART_SELECTOR)) {
     const rect = element.getBoundingClientRect()
@@ -161,11 +232,13 @@ export function measureParts(target: Element, origin: Element): XrayBox[] {
      * or taller than that in its other dimension, so it is kept.
      */
     if (rect.width <= 1 && rect.height <= 1) continue
+    const visible = clipToAncestors(element, rect, target, styleOf)
+    if (!visible) continue
     parts.push({
-      x: rect.left - originRect.left,
-      y: rect.top - originRect.top,
-      width: rect.width,
-      height: rect.height,
+      x: visible.x - originRect.left,
+      y: visible.y - originRect.top,
+      width: visible.width,
+      height: visible.height,
       label: partLabel(element),
       focused: element === focusedPart,
     })
