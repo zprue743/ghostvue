@@ -199,7 +199,11 @@ are not focusable. `GhostListboxLabel` renders a `div` with no role.
 - **Single mode.** `v-model` is `string | undefined`. Selecting an option
   emits its `value`. The user cannot clear a single selection through the
   listbox: clicking the selected option, or pressing `Space` on it, keeps it
-  selected and emits nothing. The consumer clears it by setting `undefined`.
+  selected and emits nothing. The consumer clears it by setting `undefined`:
+  once `modelValue` has been defined, a later `undefined` is a controlled
+  empty selection, not a switch to uncontrolled mode (`useControllableState`
+  with `allowControlledUndefined`, as `GhostTree` and `GhostToggleGroup`
+  do).
 - **Multiple mode.** `v-model` is `string[]`. Never `undefined` in emitted
   values; the empty selection is `[]`.
 - **Ownership.** The collection rules from the Select spec apply unchanged:
@@ -209,8 +213,15 @@ are not focusable. `GhostListboxLabel` renders a `div` with no role.
   ([Select S2](/specs/select#selection-ordering-s2)). A range or select-all
   that adds several values appends the newly added ones in rendered option
   order.
-- **Range order.** A range that replaces the selection (`Shift+click` with
-  `selectionBehavior: 'replace'`) emits the range in rendered option order.
+- **Replacing gestures.** A gesture that replaces the selection sets the
+  model to exactly its new members and drops every other value, including
+  values whose option is not mounted: a plain or `Shift+click` with
+  `selectionBehavior: 'replace'`, and the
+  [context-menu selection rule](#row-actions-and-context-menus) when it
+  replaces. A replacing range emits the range in rendered option order. This
+  keeps a filtered-out row from staying silently selected under a row the
+  user just picked, so an action on the selection never reaches rows the
+  user cannot see.
 - **Timing.** One `update:modelValue` per user gesture, emitted synchronously
   during the gesture's event handler. A range (`Shift+click`, `Shift+Space`,
   `Ctrl+Shift+End`) or `Ctrl+A` emits once with the whole new array. A
@@ -313,8 +324,11 @@ data (delete, move) happen in the consumer; the listbox reacts through
   example `message.id`).
 - **Values without a mounted option.** Unmounting an option (filtering,
   conditional rendering, removal by the consumer) never removes its value
-  from the model and never emits. Ranges and `Ctrl+A` act on mounted options
-  only and keep unmounted members. When the option mounts again it shows as
+  from the model and never emits. Additive and subtractive gestures (toggles,
+  `Shift+Arrow`, `Shift+Space`, `Ctrl+Shift+Home` / `End`, `Shift+click` with
+  `selectionBehavior: 'toggle'`, and `Ctrl+A`) act on mounted options only
+  and keep unmounted members. [Replacing gestures](#v-model-contracts) drop
+  them. When the option mounts again it shows as
   selected without an emit. A consumer that wants "delete removes from
   selection" updates the model in the same handler that removes the data.
 - **Duplicate option values** are a consumer error. The first option in
@@ -725,7 +739,12 @@ Every Playwright case presses the documented key and asserts real DOM focus
   - Controlled and uncontrolled single and multiple modes; `defaultValue`
     copied at setup; frozen arrays; controlled rejection; one emit per
     gesture and none for no-op gestures; clicking the selected option in
-    single mode emits nothing.
+    single mode emits nothing; a controlled single model set from `'a'` to
+    `undefined` clears the selection (no option `aria-selected="true"`) and
+    stays controlled.
+  - With `['hidden', 'a']` and `hidden` filtered out: `Shift+click` in
+    `replace` emits only the range in rendered order; `Shift+click` in
+    `toggle`, `Ctrl+A`, and `Space` keep `hidden`.
   - Exactly one `tabindex="0"` at all times after mount; entry-rule order;
     an empty or disabled list makes the root the tab stop, and an empty list
     hands it to the first option that mounts.
