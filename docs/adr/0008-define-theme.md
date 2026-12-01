@@ -95,6 +95,8 @@ export interface DefineThemeInput {
   elevation?: ElevationFlavor
   /** `gradient.accent` / aurora recipe. Default `'subtle'`. */
   gradient?: GradientFlavor
+  /** CSS `font-family` list. Sets both family tokens. Default: system UI sans stack. */
+  fontFamily?: string
 }
 
 export interface DefinedTheme {
@@ -112,14 +114,19 @@ export function defineTheme(input: DefineThemeInput): DefinedTheme
 **Defaults:** `neutralTint` from `primary`'s hue at library-neutral
 chroma; `status` = today's success/warning/danger/info seeds; `roundness
 = 1`; `density = 'comfortable'`; `motionIntensity = 1`; `elevation =
-'standard'`; `gradient = 'subtle'`.
+'standard'`; `gradient = 'subtle'`; `fontFamily` unset (the authored
+`font.family.sans` system stack).
 
 **Validation (throw, do not coerce):** `name` matches
 `/^[a-z][a-z0-9]*(-[a-z0-9]+)*$/`, length ≤ 64, not `default`. Hue is
 finite and in `[0, 360]` (`360` is equivalent to `0`). Color strings must
 parse to an absolute color (`currentColor`, `inherit`, relative colors
 rejected). `roundness` and `motionIntensity` in `[0, 1]`. Enums must be
-exact. After fg auto-adjust, every WCAG AA pair from `evaluateContrast`
+exact. `fontFamily` is a comma-separated list whose entries are each a
+quoted name or plain identifiers; `;`, braces, `<`, `>`, backslashes,
+parentheses, newlines, unbalanced quotes, empty entries, and CSS-wide keywords
+are rejected, because the value is written verbatim into a custom property
+declaration. After fg auto-adjust, every WCAG AA pair from `evaluateContrast`
 must pass or `defineTheme` throws.
 
 ```ts
@@ -303,3 +310,29 @@ generated theme.
 5. **Ship `elevation` and `gradient` flavor knobs in v1.**
 6. **A small blocking inline script in the docs is acceptable** to restore
    a persisted theme before paint.
+
+## Amendment: `fontFamily` input (2026-12-01)
+
+A palette could not carry its own typeface, so a brand with a custom or
+monospace face had to override tokens by hand, and needed two of them:
+`--ghost-type-family-sans` for component text and `--ghost-action-label-family`
+for action labels (buttons, badges, checkboxes). Overriding only the first
+left action labels on the system stack.
+
+Maintainer decision: add **one** input, `fontFamily?: string`. When set, it
+replaces the values of the semantic tokens `type.family.sans` and
+`action.label.family` (emitted as `--ghost-type-family-sans` and
+`--ghost-action-label-family`) under `[data-ghost-theme='<name>']`. These are
+the only family tokens the themed recipes read. When it is omitted, the
+generator does not touch either token, so generated CSS is byte-identical to
+themes defined before the input existed, including the flagships.
+
+- **No `monoFamily`.** The token catalog has no monospace family token for it
+  to set. Revisit if recipes gain one.
+- **No font loading.** `fontFamily` only names families. Loading or bundling
+  web fonts, and a type scale input, are out of scope.
+- **Validation.** Entries are allow-listed (quoted name or plain identifiers)
+  rather than escaped, so a value cannot end the declaration or rule, open a
+  comment or block that swallows the rest of the sheet, or close an inline
+  `<style>`.
+- The CLI accepts the same value as `--font-family`.

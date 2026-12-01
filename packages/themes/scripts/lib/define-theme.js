@@ -34,6 +34,33 @@ const ELEVATION_FLAVORS = ['subtle', 'standard', 'dramatic']
 const GRADIENT_FLAVORS = ['none', 'subtle', 'aurora']
 const INTERACTIVITY_FLAVORS = ['none', 'subtle', 'expressive']
 const RELATIVE_COLOR = /\bfrom\b/i
+const MAX_FONT_FAMILY_LENGTH = 512
+/**
+ * One `font-family` entry: a quoted family name, or unquoted identifiers
+ * separated by single spaces (generic families such as `monospace` included).
+ * Each unquoted word must start like a CSS identifier (a letter, `_`, `-`
+ * followed by a letter or `_`, or `--`), so `123` or `-1` are rejected instead
+ * of producing a declaration the browser drops at computed-value time.
+ * Allow-listed rather than escaped because the value is written verbatim into
+ * a custom property declaration: `;`, braces, `<`, backslashes, newlines,
+ * comments, parentheses, and unbalanced quotes could end the declaration or
+ * the rule, swallow the rest of the sheet, or close an inline `<style>`.
+ */
+const FONT_FAMILY_ENTRY =
+  /^(?:"[^"\\;{}<>\r\n\f]*"|'[^'\\;{}<>\r\n\f]*'|(?:-?[\p{L}_]|--)[\p{L}\p{N}_-]*(?: (?:-?[\p{L}_]|--)[\p{L}\p{N}_-]*)*)$/u
+const CSS_WIDE_KEYWORDS = new Set([
+  'inherit',
+  'initial',
+  'unset',
+  'revert',
+  'revert-layer',
+])
+/**
+ * Semantic tokens that recipes read for typeface. Buttons, badges, checkboxes
+ * and other action surfaces read `action.label.family`, not the body family,
+ * so a theme font must set both or action labels keep the system stack.
+ */
+const FONT_FAMILY_TOKENS = ['type.family.sans', 'action.label.family']
 const KEYWORD_COLORS = new Set([
   'currentcolor',
   'inherit',
@@ -171,6 +198,74 @@ function parseAbsoluteColor(raw, label) {
   return hex
 }
 
+/**
+ * Splits a `font-family` list on commas outside quotes, so a quoted name such
+ * as `"Foo, Inc."` stays one entry. Unbalanced quotes leave the remainder in
+ * the last entry, which then fails the entry pattern.
+ */
+function splitFontFamilyList(raw) {
+  const entries = []
+  let current = ''
+  let quote = null
+  for (const char of raw) {
+    if (quote) {
+      if (char === quote) quote = null
+    } else if (char === '"' || char === "'") {
+      quote = char
+    } else if (char === ',') {
+      entries.push(current)
+      current = ''
+      continue
+    }
+    current += char
+  }
+  entries.push(current)
+  return entries
+}
+
+/**
+ * Validates `fontFamily` and returns it with whitespace around entries
+ * normalized. Throws on anything that is not a plain comma-separated list.
+ */
+function normalizeFontFamily(raw) {
+  if (typeof raw !== 'string') {
+    throw new DefineThemeError('fontFamily must be a string')
+  }
+  if (raw.length > MAX_FONT_FAMILY_LENGTH) {
+    throw new DefineThemeError(
+      `fontFamily must be at most ${MAX_FONT_FAMILY_LENGTH} characters`,
+    )
+  }
+  if (/[\r\n\f]/.test(raw)) {
+    throw new DefineThemeError('fontFamily must be a single line')
+  }
+  const entries = splitFontFamilyList(raw).map((entry) => entry.trim())
+  if (entries.some((entry) => entry === '')) {
+    throw new DefineThemeError(
+      'fontFamily must be a non-empty, comma-separated list of family names',
+    )
+  }
+  for (const entry of entries) {
+    if (CSS_WIDE_KEYWORDS.has(entry.toLowerCase())) {
+      throw new DefineThemeError(
+        `fontFamily must name font families, not the CSS-wide keyword "${entry}"`,
+      )
+    }
+    if (!FONT_FAMILY_ENTRY.test(entry.replace(/\s+/g, ' '))) {
+      throw new DefineThemeError(
+        `fontFamily entry ${JSON.stringify(entry)} must be a quoted family name or unquoted identifiers, without ; { } < > \\ or parentheses`,
+      )
+    }
+  }
+  return entries
+    .map((entry) =>
+      entry.startsWith('"') || entry.startsWith("'")
+        ? entry
+        : entry.replace(/\s+/g, ' '),
+    )
+    .join(', ')
+}
+
 function oklchOfHex(hex) {
   const color = toOklch(hex)
   if (!color || typeof color.l !== 'number') {
@@ -303,6 +398,9 @@ function validateInput(input) {
       `interactivity must be one of ${INTERACTIVITY_FLAVORS.join(', ')}`,
     )
   }
+  if (input.fontFamily !== undefined) {
+    normalizeFontFamily(input.fontFamily)
+  }
 }
 
 function seedValue(resolved, hueName, mode) {
@@ -370,6 +468,16 @@ function setTokenValue(tree, path, value) {
   }
   node.$value = value
   return true
+}
+
+function setTokenDescription(tree, path, description) {
+  let node = tree
+  for (const part of path.split('.')) {
+    node = isPlainObject(node) ? node[part] : undefined
+  }
+  if (isPlainObject(node) && Object.hasOwn(node, '$value')) {
+    node.$description = description
+  }
 }
 
 function scaleCssDimension(value, factor) {
@@ -913,6 +1021,19 @@ export function defineTheme(input) {
   applyGradientFlavor(semanticDark, gradient, 'dark')
   applyInteractivityFlavor(semantic, interactivity)
   applyInteractivityFlavor(semanticDark, interactivity)
+  // Omitted fontFamily leaves the aliases to font.family.sans untouched, so
+  // the generated CSS stays byte-identical to themes without the input.
+  if (input.fontFamily !== undefined) {
+    const fontFamily = normalizeFontFamily(input.fontFamily)
+    for (const path of FONT_FAMILY_TOKENS) {
+      setTokenValue(semantic, path, fontFamily)
+      setTokenDescription(
+        semantic,
+        path,
+        'Theme font family from defineTheme fontFamily.',
+      )
+    }
+  }
 
   const documents = [
     {
