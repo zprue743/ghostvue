@@ -2,7 +2,7 @@
 import { useData, withBase } from 'vitepress'
 import { nextTick, onMounted, onUnmounted, ref, useId, watch } from 'vue'
 
-import { runDocsViewTransition } from './docs-theme-transition'
+import { createDocsTransitionSetter } from './docs-theme-transition'
 import DocsRadioGroup from './DocsRadioGroup.vue'
 import { DOCS_THEME_OPTIONS, type DocsThemeName } from './restore-theme'
 import { useDocsTheme } from './use-docs-theme'
@@ -69,15 +69,17 @@ watch(isDark, (dark) => {
   appearance.value = dark ? 'dark' : 'light'
 })
 
+const applyAppearance = createDocsTransitionSetter<Appearance>(async (next) => {
+  isDark.value = next === 'dark'
+  // VitePress applies the appearance class when Vue flushes, and the docs
+  // theme mirrors it to `data-ghost-mode`; let both land before the
+  // transition takes its "after" snapshot.
+  await nextTick()
+})
+
 function setAppearance(next: Appearance): void {
   appearance.value = next
-  runDocsViewTransition(async () => {
-    isDark.value = next === 'dark'
-    // VitePress applies the appearance class when Vue flushes, and the docs
-    // theme mirrors it to `data-ghost-mode`; let both land before the
-    // transition takes its "after" snapshot.
-    await nextTick()
-  })
+  applyAppearance(next)
 }
 
 /*
@@ -112,11 +114,11 @@ function applyDensity(next: Density): void {
  */
 let pageActive = true
 
-watch(density, (next) => {
-  runDocsViewTransition(() => {
-    if (pageActive) applyDensity(next)
-  })
+const requestDensity = createDocsTransitionSetter<Density>((next) => {
+  if (pageActive) applyDensity(next)
 })
+
+watch(density, requestDensity)
 
 /*
  * Closed by default so the app gets the full width on first view; the panel
