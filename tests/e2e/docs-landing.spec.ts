@@ -489,6 +489,63 @@ test.describe('docs landing page', () => {
     })
   })
 
+  /*
+   * Fill- and shadow-only states disappear when forced colors repaint
+   * backgrounds, so the printed Tabs and Checkbox snippets carry a
+   * forced-colors block. Under emulated forced colors the active tab and the
+   * checked and mixed checkboxes must still paint differently from their
+   * resting siblings.
+   */
+  test('consumer-styled states stay distinct in forced colors', async ({
+    page,
+  }) => {
+    await page.setViewportSize(DESKTOP)
+    await page.emulateMedia({ forcedColors: 'active' })
+    await withLanding(page, async () => {
+      const layers = page.locator('#layers')
+      await layers.scrollIntoViewIfNeeded()
+      const picker = layers.getByRole('group', {
+        name: 'Component to compare',
+      })
+      const paint = (selector: string) =>
+        layers.locator(selector).evaluateAll((parts) =>
+          parts.map((part) => {
+            const computed = getComputedStyle(part)
+            return `${computed.backgroundColor} ${computed.backgroundImage}`
+          }),
+        )
+
+      await picker.getByRole('button', { name: 'Tabs', exact: true }).click()
+      const active = await paint(
+        '[data-landing-consumer-preview="tabs"] [data-part="trigger"][data-state="active"]',
+      )
+      const inactive = await paint(
+        '[data-landing-consumer-preview="tabs"] [data-part="trigger"][data-state="inactive"]',
+      )
+      expect(active).toHaveLength(1)
+      expect(inactive.length).toBeGreaterThan(0)
+      for (const resting of inactive) expect(active[0]).not.toBe(resting)
+
+      await picker
+        .getByRole('button', { name: 'Checkbox', exact: true })
+        .click()
+      // An unchecked GhostCheckbox carries no data-state at all.
+      const boxes = (state: string) =>
+        paint(
+          `[data-landing-consumer-preview="checkbox"] [data-part="root"]${state}`,
+        )
+      const [unchecked, checked, mixed] = await Promise.all([
+        boxes(':not([data-state])'),
+        boxes('[data-state="checked"]'),
+        boxes('[data-state="indeterminate"]'),
+      ])
+      expect(unchecked).toHaveLength(1)
+      expect(checked).toHaveLength(1)
+      expect(mixed).toHaveLength(1)
+      expect(new Set([unchecked[0], checked[0], mixed[0]]).size).toBe(3)
+    })
+  })
+
   test.describe('theme switching', () => {
     const themes = ['default', 'calm', 'vibrant', 'mono'] as const
     const themeLabels = {

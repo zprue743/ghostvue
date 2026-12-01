@@ -18,6 +18,11 @@
  * Switch rules then cannot also restyle its buttons or checkboxes. The
  * preview additionally nests the snippet under its own root so it cannot
  * reach the rest of the docs page.
+ *
+ * Where a state is shown only by a fill or shadow (the active tab, the
+ * checked and mixed checkbox), forced-colors mode would repaint it to match
+ * the resting state, so those snippets carry the forced-colors block that
+ * docs/architecture/styling.md asks of component sheets.
  */
 export const landingConsumerCss = {
   tabs: `.my-tabs[data-part='list'] {
@@ -33,6 +38,13 @@ export const landingConsumerCss = {
 .my-tabs [data-part='trigger'][data-state='active'] {
   background: #ffd23f;
   box-shadow: 3px 3px 0 #1d1d1f;
+}
+@media (forced-colors: active) {
+  .my-tabs [data-part='trigger'][data-state='active'] {
+    background: Highlight;
+    color: HighlightText;
+    forced-color-adjust: none;
+  }
 }`,
   switch: `.my-switch[data-part='root'] {
   background: #fff;
@@ -67,6 +79,17 @@ export const landingConsumerCss = {
 }
 .my-checkbox[data-part='root'][data-state='indeterminate'] {
   background: #ffd23f linear-gradient(#1d1d1f 0 0) center / 60% 3px no-repeat;
+}
+@media (forced-colors: active) {
+  .my-checkbox[data-part='root'] {
+    forced-color-adjust: none;
+  }
+  .my-checkbox[data-part='root'][data-state='checked'] {
+    background: Highlight;
+  }
+  .my-checkbox[data-part='root'][data-state='indeterminate'] {
+    background: Canvas linear-gradient(Highlight 0 0) center / 60% 3px no-repeat;
+  }
 }`,
   button: `.my-button[data-part='root'] {
   background: #ff6b6b;
