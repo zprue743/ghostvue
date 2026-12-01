@@ -33,6 +33,14 @@ export interface DefineThemeInput {
   gradient?: GradientFlavor
   /** Spotlight glow recipe. Default `'subtle'` (authored default tokens). */
   interactivity?: InteractivityFlavor
+  /**
+   * CSS `font-family` list for this theme, such as `'"Inter", system-ui, sans-serif'`.
+   * Sets `--ghost-type-family-sans` and `--ghost-action-label-family`. Quoted
+   * names or plain identifiers only; `;`, braces, `<`, `>`, backslashes,
+   * parentheses, and newlines throw. Does not load the font. Default: the
+   * system UI sans stack.
+   */
+  fontFamily?: string
 }
 
 export interface DefinedTheme {

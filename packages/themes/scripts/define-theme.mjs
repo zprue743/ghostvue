@@ -2,6 +2,7 @@
  * Tiny CLI over defineTheme. Writes one CSS file; not a second compiler.
  *
  * Usage: node scripts/define-theme.mjs --name acme --primary '#0f766e' --out acme.css
+ *   [--font-family '"Inter", system-ui, sans-serif']
  */
 import { writeFile } from 'node:fs/promises'
 import { resolve } from 'node:path'
@@ -29,6 +30,7 @@ const density = readArg(args, '--density')
 const motionIntensity = maybeNumber(readArg(args, '--motion-intensity'))
 const elevation = readArg(args, '--elevation')
 const gradient = readArg(args, '--gradient')
+const fontFamily = readArg(args, '--font-family')
 const neutralRaw = readArg(args, '--neutral-tint')
 const neutralTint =
   neutralRaw === undefined
@@ -54,6 +56,7 @@ if (!name || primary === undefined || !out) {
       : {}),
     ...(elevation ? { elevation } : {}),
     ...(gradient ? { gradient } : {}),
+    ...(fontFamily !== undefined ? { fontFamily } : {}),
   })
   const outPath = resolve(out)
   await writeFile(outPath, theme.css)

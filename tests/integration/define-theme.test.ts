@@ -1,6 +1,6 @@
 /** @vitest-environment node */
 
-import { readFile } from 'node:fs/promises'
+import { readdir, readFile } from 'node:fs/promises'
 import { resolve } from 'node:path'
 
 import { describe, expect, it } from 'vitest'
@@ -240,5 +240,130 @@ describe('flagship themes', () => {
         ),
       ).toBe(theme.css)
     }
+  })
+})
+
+describe('defineTheme fontFamily', () => {
+  const recipesDir = resolve(process.cwd(), 'packages/themes/src')
+  const family = '"JetBrains Mono", ui-monospace, monospace'
+
+  async function recipeFamilyVars(): Promise<Set<string>> {
+    const vars = new Set<string>()
+    for (const file of await readdir(recipesDir)) {
+      if (!file.endsWith('.css')) continue
+      const css = await readFile(resolve(recipesDir, file), 'utf8')
+      for (const match of css.matchAll(
+        /var\((--ghost-[a-z0-9-]*family[a-z0-9-]*)/g,
+      )) {
+        vars.add(match[1] ?? '')
+      }
+    }
+    return vars
+  }
+
+  function declarations(css: string, cssVar: string): string[] {
+    return [...css.matchAll(new RegExp(`${cssVar}: ([^;]*);`, 'g'))].map(
+      (match) => match[1] ?? '',
+    )
+  }
+
+  it('sets every family token the themed recipes read', async () => {
+    const vars = await recipeFamilyVars()
+    // Action labels read their own family token; both must follow the theme.
+    expect([...vars].sort()).toEqual([
+      '--ghost-action-label-family',
+      '--ghost-type-family-sans',
+    ])
+
+    const theme = defineTheme({
+      name: 'ledger',
+      primary: '#0f766e',
+      fontFamily: family,
+    })
+    expect(theme.css).toContain("[data-ghost-theme='ledger']")
+    for (const cssVar of vars) {
+      const values = declarations(theme.css, cssVar)
+      expect(values.length, cssVar).toBeGreaterThan(0)
+      expect(new Set(values), cssVar).toEqual(new Set([family]))
+      const token = theme.tokens.find((entry) => entry.cssVar === cssVar)
+      expect(token?.value).toEqual({ light: family, dark: family })
+    }
+  })
+
+  it('normalizes spacing between entries', () => {
+    const theme = defineTheme({
+      name: 'ledger',
+      primary: 200,
+      fontFamily: '  "Inter"  ,Helvetica   Neue,sans-serif ',
+    })
+    expect(declarations(theme.css, '--ghost-type-family-sans')[0]).toBe(
+      '"Inter", Helvetica Neue, sans-serif',
+    )
+  })
+
+  it('changes only the family declarations', () => {
+    const input = { name: 'acme', primary: '#0f766e', roundness: 0.5 }
+    const plain = defineTheme(input)
+    const themed = defineTheme({ ...input, fontFamily: family })
+    const systemStack = declarations(plain.css, '--ghost-type-family-sans')[0]
+    if (!systemStack) throw new Error('Missing --ghost-type-family-sans')
+    expect(themed.css).not.toBe(plain.css)
+    expect(themed.css.replaceAll(family, systemStack)).toBe(plain.css)
+  })
+
+  it('leaves CSS byte-identical when omitted', () => {
+    const input = { name: 'acme', primary: '#0f766e' }
+    expect(defineTheme({ ...input, fontFamily: undefined }).css).toBe(
+      defineTheme(input).css,
+    )
+    // Flagships omit fontFamily; the flagship suite above pins their CSS to
+    // the checked-in sheets, which predate the input.
+    for (const input of FLAGSHIP_THEME_INPUTS) {
+      expect(input).not.toHaveProperty('fontFamily')
+    }
+  })
+
+  it('rejects values that could break out of the declaration', () => {
+    for (const bad of [
+      'Inter; color: red',
+      'Inter } body { color: red',
+      'Inter {',
+      '</style><script>',
+      'Inter\nmonospace',
+      'Inter\r',
+      '"Inter',
+      "'Inter",
+      'Inter /* x',
+      'url(x)',
+      'Inter\\, sans',
+      'Inter, , sans-serif',
+      '',
+      '   ',
+      'inherit',
+      'Inter, initial',
+    ]) {
+      expect(
+        () => defineTheme({ name: 'acme', primary: 200, fontFamily: bad }),
+        JSON.stringify(bad),
+      ).toThrow(DefineThemeError)
+    }
+    expect(() =>
+      defineTheme({ name: 'acme', primary: 200, fontFamily: 42 } as never),
+    ).toThrow(/fontFamily must be a string/)
+    expect(() =>
+      defineTheme({
+        name: 'acme',
+        primary: 200,
+        fontFamily: 'a'.repeat(600),
+      }),
+    ).toThrow(/at most/)
+  })
+
+  it('accepts quoted names with punctuation and non-Latin families', () => {
+    const value = "'Font Awesome 6', \"O'Brien Sans\", 游ゴシック, system-ui"
+    const theme = defineTheme({ name: 'acme', primary: 200, fontFamily: value })
+    expect(declarations(theme.css, '--ghost-action-label-family')[0]).toBe(
+      value,
+    )
   })
 })

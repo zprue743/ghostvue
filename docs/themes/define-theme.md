@@ -89,11 +89,58 @@ the light seed and donate hue/chroma to the independently-tuned dark
 template lightness. Defaults: `neutralTint` from the primary hue at library
 neutral chroma; status seeds from `default`; `roundness = 1`;
 `density = 'comfortable'`; `motionIntensity = 1`; `elevation = 'standard'`;
-`gradient = 'subtle'`; `interactivity = 'subtle'`.
+`gradient = 'subtle'`; `interactivity = 'subtle'`; `fontFamily` unset (the
+system UI sans stack).
 
-Invalid names, hues, colors, enums, or ranges **throw**. After the generator
+Invalid names, hues, colors, enums, ranges, or font family lists **throw**. After the generator
 walks `*.fg` / on-color steps (and action fills so white or ink labels can
 meet AA), it throws if any `evaluateContrast` pair still fails WCAG 2 AA.
+
+## Set the typeface
+
+`fontFamily` gives the theme its own typeface. It takes a CSS `font-family`
+list and sets both family tokens that themed components read, under
+`[data-ghost-theme='name']` only:
+
+```ts
+const ledger = defineTheme({
+  name: 'ledger',
+  primary: '#0f766e',
+  fontFamily: '"JetBrains Mono", ui-monospace, monospace',
+})
+```
+
+```bash
+pnpm --filter @ghostvue/themes define-theme --name ledger --primary '#0f766e' \
+  --font-family '"JetBrains Mono", ui-monospace, monospace' --out ledger.css
+```
+
+| Token                         | Read by                                                       |
+| ----------------------------- | ------------------------------------------------------------- |
+| `--ghost-type-family-sans`    | Body text, inputs, menus, dialogs, and other component text   |
+| `--ghost-action-label-family` | Action labels: buttons, badges, checkboxes, and similar parts |
+
+Each entry is a quoted family name (`"JetBrains Mono"`) or plain identifiers
+(`ui-monospace`, `Helvetica Neue`). The generator writes the list verbatim
+into the stylesheet, so `;`, `{`, `}`, `<`, `>`, backslashes, parentheses,
+newlines, unbalanced quotes, empty entries, and CSS-wide keywords such as
+`inherit` throw. `fontFamily` does not load or bundle the font: load it with
+`@font-face` or your font provider, and end the list with a generic family as
+a fallback. Leaving `fontFamily` out generates the same CSS as before.
+
+To change the typeface without `defineTheme`, override **both** tokens by
+hand. Setting only `--ghost-type-family-sans` leaves buttons, badges, and
+checkboxes on the system stack. Put the override on the palette host, usually
+`:root`, so dialogs, menus, and other content that teleports to `<body>` picks
+it up too (see
+[token overrides and the palette host](./default.md#token-overrides-and-the-palette-host)):
+
+```css
+:root {
+  --ghost-type-family-sans: 'JetBrains Mono', ui-monospace, monospace;
+  --ghost-action-label-family: 'JetBrains Mono', ui-monospace, monospace;
+}
+```
 
 ## Packaging notes
 
