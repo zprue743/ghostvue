@@ -237,10 +237,10 @@ centering to both the rail and thumb.
 
 Themed width: a horizontal `@ghostvue/themes` `GhostSlider` follows the
 [form control width rule](../themes/default.md#form-control-widths). The
-wrapper resets the headless inline `inline-size: 12rem` to `auto`, so a
-`GhostField` stretches the slider, and the recipe keeps 12rem as the root's
-content width elsewhere. A consumer `inline-size` from `class` or `style` still
-wins. Vertical sliders keep the headless size.
+wrapper removes the headless inline `inline-size: 12rem`, so a `GhostField`
+stretches the slider, and the recipe keeps 12rem as the root's content width
+elsewhere. Because no inline size remains, a consumer `inline-size` from
+`class` or `style` applies. Vertical sliders keep the headless size.
 
 ## Environment behavior
 

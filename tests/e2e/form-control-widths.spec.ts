@@ -52,8 +52,9 @@ test('form controls take their content width in a flex toolbar', async ({
 })
 
 test('consumer class and style size the whole control', async ({ page }) => {
-  // 8rem from the consumer style replaces the 12rem default.
+  // A consumer style or class replaces the 12rem default.
   expect(await inlineSize(sliderRoot(page, 'Styled volume'))).toBe(128)
+  expect(await inlineSize(sliderRoot(page, 'Classed volume'))).toBe(112)
 
   const classed = numberInputFrame(page, 'Classed quantity')
   await expect(classed).toHaveClass(/\bsized\b/)

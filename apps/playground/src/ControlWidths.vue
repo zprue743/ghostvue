@@ -50,6 +50,11 @@ const statuses = [
         :default-value="40"
         style="inline-size: 8rem"
       />
+      <GhostSlider
+        aria-label="Classed volume"
+        :default-value="40"
+        class="compact"
+      />
       <GhostNumberInput aria-label="Toolbar quantity" :default-value="3" />
       <GhostNumberInput
         aria-label="Classed quantity"
@@ -172,6 +177,8 @@ body {
 .row {
   align-items: center;
   display: flex;
+  /* Wrap instead of shrinking, so measured widths are the controls' own. */
+  flex-wrap: wrap;
   gap: 0.5rem;
   inline-size: 60rem;
 }
@@ -199,6 +206,10 @@ body {
 }
 
 /* Unscoped, so the rule reaches the element that receives `class`. */
+.compact {
+  inline-size: 7rem;
+}
+
 .sized {
   inline-size: 10rem;
 }

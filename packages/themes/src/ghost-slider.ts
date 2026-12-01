@@ -13,14 +13,17 @@ export type GhostSliderTone = 'accent' | 'neutral' | 'danger'
 /*
  * The headless root sets an inline `inline-size: 12rem`, which no stylesheet
  * rule can override, so a horizontal slider could never fill its field. The
- * themed wrapper resets it to auto ahead of the consumer's own style and hands
- * the same 12rem to the recipe as a content width (see ghost-slider.css), so a
- * flex column such as GhostField stretches the slider while other containers
- * keep the headless default. Keep the length in sync with GhostSlider.vue in
- * @ghostvue/vue. Vertical sliders keep the headless size.
+ * themed wrapper removes it ahead of the consumer's own style: Vue drops a
+ * `null` style value, so no inline size is rendered and an `inline-size` from
+ * a consumer class still applies (an inline `auto` would outrank it). The
+ * wrapper hands the same 12rem to the recipe as a content width (see
+ * ghost-slider.css), so a flex column such as GhostField stretches the slider
+ * while other containers keep the headless default. Keep the length in sync
+ * with GhostSlider.vue in @ghostvue/vue. Vertical sliders keep the headless
+ * size.
  */
 const HORIZONTAL_AUTO_SIZE = {
-  inlineSize: 'auto',
+  inlineSize: null,
   '--_ghost-slider-content-inline-size': '12rem',
 } as const
 

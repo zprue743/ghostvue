@@ -33,8 +33,8 @@
   }
 
   /*
-   * Width rule shared with Select and NumberInput. The themed wrapper resets
-   * the headless inline size to auto, so a flex column such as GhostField
+   * Width rule shared with Select and NumberInput. The themed wrapper removes
+   * the headless inline size, so a flex column such as GhostField
    * stretches the slider to its width. Elsewhere the track has no content
    * width of its own (rail, track and thumbs are absolutely positioned), so
    * this empty in-flow box gives the root the headless default length, which
