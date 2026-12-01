@@ -131,12 +131,7 @@
   margin-inline-start: 0;
 }
 
-/*
- * The track is already one medium control tall, like the search field and the
- * date button. A wrapped "Past due" would make it two lines tall, so labels
- * stay on one line and the control takes the full row when it cannot fit.
- */
-.billing-status-filter > [data-part='item'] {
+.billing-status-filter {
   white-space: nowrap;
 }
 
@@ -151,11 +146,9 @@
     white-space: normal;
   }
 
-  /* Below this width four labels cannot share one line, so they wrap. */
   .billing-status-filter > [data-part='item'] {
     min-inline-size: 0;
     padding-inline: var(--ghost-space-inset-xs);
-    white-space: normal;
   }
 }
 
