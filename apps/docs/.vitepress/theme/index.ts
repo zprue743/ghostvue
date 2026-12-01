@@ -7,10 +7,12 @@ import '@ghostvue/themes/vibrant.css'
 import '@ghostvue/themes/mono.css'
 import './docs-theme.css'
 import './demo-preview.css'
+import './example-page.css'
 import './docs-demo-compat.css'
 import './landing-page-global.css'
 import ComponentCatalog from './ComponentCatalog.vue'
 import DefineThemeResult from './DefineThemeResult.vue'
+import ExamplePage from './ExamplePage.vue'
 import FlagshipComparison from './FlagshipComparison.vue'
 import GhostExample from './GhostExample.vue'
 import GhostLanding from './GhostLanding.vue'
@@ -33,6 +35,7 @@ const theme: Theme = {
   enhanceApp({ app }) {
     app.component('ComponentCatalog', ComponentCatalog)
     app.component('DefineThemeResult', DefineThemeResult)
+    app.component('ExamplePage', ExamplePage)
     app.component('FlagshipComparison', FlagshipComparison)
     app.component('GhostExample', GhostExample)
     app.component('GhostLanding', GhostLanding)

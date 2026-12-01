@@ -1,0 +1,183 @@
+/*
+ * Example page layout (`ExamplePage.vue`): Built with list, preview toolbar,
+ * and the app with its source panel. Docs chrome, so it reads semantic
+ * `--ghost-*` tokens and follows the flagship, but nothing here is part of a
+ * component recipe. Spacing is fixed rem, not density tokens, so the chrome
+ * stays put while the reader changes the example's density.
+ */
+.ghost-example-page {
+  display: grid;
+  /* One shrinkable column: the toolbar's widest group must not widen the page. */
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+  min-inline-size: 0;
+  /* The stage switches to side by side on its own width, not the viewport's. */
+  container-type: inline-size;
+}
+
+.ghost-example-page__label {
+  margin: 0;
+  color: var(--ghost-text-muted);
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  line-height: 1.5;
+  text-transform: uppercase;
+}
+
+.ghost-example-page__built-with {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.35rem 0.75rem;
+}
+
+.ghost-example-page__components {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem 0.85rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ghost-example-page__components a {
+  color: var(--vp-c-brand-1);
+  font-size: 0.875rem;
+  font-weight: 500;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.2em;
+}
+
+.ghost-example-page__components a:hover {
+  text-decoration-thickness: 2px;
+}
+
+.ghost-example-page__components a:focus-visible,
+.ghost-example-page__source-toggle:focus-visible,
+.ghost-example-page__source:focus-visible {
+  outline: 2px solid var(--ghost-focus-ring-color);
+  outline-offset: 2px;
+  border-radius: 2px;
+}
+
+.ghost-example-page__toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1.25rem;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--ghost-border-default);
+  border-radius: var(
+    --ghost-radius-lg,
+    calc(0.5rem * var(--ghost-roundness, 1))
+  );
+  background: var(--ghost-surface-bg);
+}
+
+.ghost-example-page__control {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  min-inline-size: 0;
+}
+
+/* Narrow phones: a four-option group wraps instead of overflowing. */
+.ghost-example-page__control .ghost-docs-choice {
+  flex-wrap: wrap;
+  min-inline-size: 0;
+}
+
+.ghost-example-page__source-toggle {
+  appearance: none;
+  margin: 0 0 0 auto;
+  padding: 0.3rem 0.7rem;
+  border: 1px solid var(--ghost-border-default);
+  border-radius: var(
+    --ghost-radius-md,
+    calc(0.375rem * var(--ghost-roundness, 1))
+  );
+  background: transparent;
+  color: var(--ghost-surface-fg);
+  cursor: pointer;
+  font: inherit;
+  font-size: 0.8125rem;
+  font-weight: var(--ghost-action-label-weight, 500);
+  line-height: 1.2;
+}
+
+.ghost-example-page__source-toggle:hover {
+  border-color: var(--ghost-border-strong);
+}
+
+.ghost-example-page__source-toggle[aria-expanded='true'] {
+  background: var(--ghost-action-primary-bg);
+  border-color: transparent;
+  color: var(--ghost-action-primary-fg);
+}
+
+@media (forced-colors: active) {
+  .ghost-example-page__source-toggle[aria-expanded='true'] {
+    forced-color-adjust: none;
+    background: SelectedItem;
+    color: SelectedItemText;
+  }
+}
+
+.ghost-example-page__stage {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+  min-inline-size: 0;
+}
+
+.ghost-example-page__app {
+  min-inline-size: 0;
+}
+
+.ghost-example-page__source {
+  min-inline-size: 0;
+}
+
+/* `display: grid` above would otherwise override the `hidden` attribute. */
+.ghost-example-page__source[hidden] {
+  display: none;
+}
+
+/* The app pads itself, so the code group's negative page margins go. */
+.ghost-example-page__source .vp-code-group .tabs,
+.ghost-example-page__source .vp-code-group div[class*='language-'] {
+  margin-inline: 0;
+}
+
+.ghost-example-page__source .vp-code-group {
+  margin-block: 0;
+}
+
+/* VitePress hides the file tab radios; show focus on their labels instead. */
+.ghost-example-page__source .vp-code-group input:focus-visible + label {
+  outline: var(--ghost-focus-ring-width, 2px) solid
+    var(--ghost-focus-ring-color);
+  outline-offset: calc(-1 * var(--ghost-focus-ring-width, 2px));
+}
+
+/*
+ * Wide: source beside the app. The panel sticks under the nav bar and scrolls
+ * on its own so the code stays next to the part of the app being used.
+ */
+@container (min-width: 60rem) {
+  .ghost-example-page[data-source-open] .ghost-example-page__stage {
+    grid-template-columns: minmax(0, 1fr) minmax(20rem, 28rem);
+    align-items: start;
+  }
+
+  .ghost-example-page__source {
+    position: sticky;
+    inset-block-start: calc(var(--vp-nav-height, 64px) + 1rem);
+    max-block-size: calc(100vh - var(--vp-nav-height, 64px) - 2rem);
+    overflow: auto;
+    overscroll-behavior: contain;
+  }
+}
