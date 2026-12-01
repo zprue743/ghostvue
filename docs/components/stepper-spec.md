@@ -6,7 +6,9 @@ components:
 packages:
   - '@ghostvue/vue'
   - '@ghostvue/themes'
-specStatus: proposed
+specStatus: approved
+approval:
+  evidence: "zprue743 approved the whole specification on 2026-12-01, on the condition that every change recommended by the first spec review is applied; this PR applies all of them, including the three review decisions (value type `TStep['value']`, no uncontrolled programmatic move in 0.4.0, the GhostForm superseded-result follow-up as non-blocking). Recorded in PR #707: https://github.com/zprue743/ghostvue/pull/707. Design approval only; not merge approval of any implementation."
 manifests: []
 sections:
   purpose:
@@ -41,8 +43,9 @@ unresolvedQuestions: []
 # GhostStepper specification
 
 > [!IMPORTANT]
-> **Status:** Proposed for `0.4.0`. This is the contract the build must
-> implement. No component is exported yet (`manifests: []`); the build adds the
+> **Status:** Approved on 2026-12-01 by zprue743 for `0.4.0` (recorded in
+> [PR #707](https://github.com/zprue743/ghostvue/pull/707)). This is the
+> contract the build must implement. No component is exported yet (`manifests: []`); the build adds the
 > generated manifests and lists them here.
 
 ## Purpose and user problems
