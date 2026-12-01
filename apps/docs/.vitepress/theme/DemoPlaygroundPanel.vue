@@ -227,7 +227,7 @@ onBeforeUnmount(clearCopyTimer)
           size="sm"
           variant="ghost"
           tone="neutral"
-          :aria-label="`Copy ${title} props binding`"
+          :aria-label="`Copy props for ${title}`"
           @click="copyBinding"
         >
           Copy props

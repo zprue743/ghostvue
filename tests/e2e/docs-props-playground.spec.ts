@@ -138,7 +138,7 @@ test.describe('docs typed props playground', () => {
 
       await choose(frame, 'Size', 'sm')
       await panel
-        .getByRole('button', { name: 'Copy Search props binding' })
+        .getByRole('button', { name: 'Copy props for Search' })
         .click()
       await expect(panel.getByRole('status')).toHaveText('Props copied')
       expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(
@@ -167,7 +167,7 @@ test.describe('docs typed props playground', () => {
       await openDocs(page, `${docs.url}/components/input.html`)
       const panel = panelOf(page.locator('[data-example-id="input/search"]'))
       const copy = panel.getByRole('button', {
-        name: 'Copy Search props binding',
+        name: 'Copy props for Search',
       })
       const status = panel.getByRole('status')
 
@@ -245,7 +245,7 @@ test.describe('docs typed props playground', () => {
       for (const control of [
         panel.getByLabel('Size', { exact: true }),
         panel.getByRole('checkbox', { name: 'Disabled' }),
-        panel.getByRole('button', { name: 'Copy Search props binding' }),
+        panel.getByRole('button', { name: 'Copy props for Search' }),
         panel.getByRole('button', { name: 'Reset Search settings' }),
       ]) {
         await control.scrollIntoViewIfNeeded()
