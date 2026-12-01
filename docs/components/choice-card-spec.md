@@ -7,7 +7,9 @@ components:
 packages:
   - '@ghostvue/vue'
   - '@ghostvue/themes'
-specStatus: proposed
+specStatus: approved
+approval:
+  evidence: 'zprue743 approved the whole specification on 2026-12-01, conditional on applying every change from its first review, which the second commit of PR #704 does; recorded in PR #704: https://github.com/zprue743/ghostvue/pull/704. Design approval only; not merge approval of any implementation or release inclusion.'
 manifests: []
 sections:
   purpose:
@@ -43,9 +45,13 @@ unresolvedQuestions: []
 # Choice cards specification: `GhostRadioCard` and `GhostCheckboxCard`
 
 > [!IMPORTANT]
-> **Status:** Proposed. This is a docs-only specification. No runtime code,
-> manifest, or export exists yet. Implementation stays blocked until this spec
-> is approved and merged into `master`.
+> **Status:** Approved on 2026-12-01 by zprue743, after every change from the
+> first review was applied, recorded in
+> [PR #704](https://github.com/zprue743/ghostvue/pull/704). This is design
+> approval only, not merge approval of any implementation or release
+> inclusion. This is a docs-only specification. No runtime code, manifest, or
+> export exists yet. Implementation stays blocked until this spec is merged
+> into `master`.
 
 ## Purpose and user problems
 
