@@ -100,30 +100,77 @@ const dateRangeText = computed(() => {
     : 'Any date'
 })
 
-const visibleInvoices = computed(() => {
+/** Invoices inside the committed Issued range, before status and search. */
+const invoicesInRange = computed(() => {
   const range = dateRange.value
   const start = range && 'start' in range ? range.start.toString() : undefined
   const end = range && 'end' in range ? range.end.toString() : undefined
   return invoices.value.filter(
     (invoice) =>
-      (status.value === 'All' || invoice.status === status.value) &&
       (start === undefined || invoice.issued >= start) &&
       (end === undefined || invoice.issued <= end),
   )
 })
+
+const visibleInvoices = computed(() =>
+  status.value === 'All'
+    ? invoicesInRange.value
+    : invoicesInRange.value.filter(
+        (invoice) => invoice.status === status.value,
+      ),
+)
 const inspected = computed(() =>
   invoices.value.find((invoice) => invoice.id === inspectedId.value),
 )
-const metrics = computed(() => {
-  const totals = { Paid: 0, 'Past due': 0, Draft: 0, Refunded: 0 }
-  for (const invoice of invoices.value)
-    totals[invoice.status] += invoice.amountCents
-  return [
-    { label: 'Paid', amount: totals.Paid },
-    { label: 'Past due', amount: totals['Past due'] },
-    { label: 'Drafts', amount: totals.Draft },
-  ]
+
+/**
+ * The period the metrics cover: the committed Issued range, or the span of
+ * all invoices when no range is set. Stated on screen so a total never reads
+ * as all-time when the table is narrowed to a few days.
+ */
+const metricsPeriod = computed(() => {
+  const range = dateRange.value
+  if (range && 'start' in range)
+    return formatIssuedRange(range.start.toString(), range.end.toString())
+  const dates = invoices.value.map((invoice) => invoice.issued).sort()
+  const first = dates[0]
+  const last = dates.at(-1)
+  return first && last ? formatIssuedRange(first, last) : 'No invoices'
 })
+
+function invoiceCount(count: number): string {
+  return `${String(count)} ${count === 1 ? 'invoice' : 'invoices'}`
+}
+
+/**
+ * Totals follow the Issued range but not the status filter or search, so
+ * choosing one metric never zeroes the others. Each metric is a shortcut to
+ * the status filter with the same value.
+ */
+const metrics = computed(() =>
+  (
+    [
+      { label: 'Paid', status: 'Paid' },
+      { label: 'Past due', status: 'Past due' },
+      { label: 'Drafts', status: 'Draft' },
+    ] as const
+  ).map((metric) => {
+    const matching = invoicesInRange.value.filter(
+      (invoice) => invoice.status === metric.status,
+    )
+    const amount = formatAmount(
+      matching.reduce((sum, invoice) => sum + invoice.amountCents, 0),
+    )
+    const count = invoiceCount(matching.length)
+    return {
+      ...metric,
+      amount,
+      count,
+    }
+  }),
+)
+const metricAnnouncement = ref('')
+
 const payableIds = computed(() => {
   const selected = new Set(selectedRowIds.value)
   return invoices.value
@@ -139,6 +186,21 @@ watch([search, status, dateRange], () => {
   if (pagination.value.pageIndex !== 1)
     pagination.value = { ...pagination.value, pageIndex: 1 }
 })
+
+/**
+ * Applies a metric's status filter, or returns to All when that metric is
+ * already active, and announces the result. Focus stays on the metric.
+ */
+async function toggleMetric(value: InvoiceStatus): Promise<void> {
+  status.value = status.value === value ? 'All' : value
+  // Clear first so a repeated message is announced again.
+  metricAnnouncement.value = ''
+  await nextTick()
+  metricAnnouncement.value =
+    status.value === 'All'
+      ? 'Showing all invoices'
+      : `Showing ${value} invoices`
+}
 
 function tone(value: InvoiceStatus) {
   return invoiceStatusTones[value]
@@ -248,16 +310,48 @@ function exportInvoices(): void {
       >
     </header>
 
-    <dl class="billing-metrics">
-      <div
-        v-for="metric in metrics"
-        :key="metric.label"
-        class="billing-metrics__item"
-      >
-        <dt>{{ metric.label }}</dt>
-        <dd class="billing-amount">{{ formatAmount(metric.amount) }}</dd>
+    <div
+      class="billing-metrics"
+      role="group"
+      :aria-labelledby="`${prefix}-metrics-period`"
+    >
+      <p :id="`${prefix}-metrics-period`" class="billing-metrics__period">
+        Invoices issued {{ metricsPeriod }}
+      </p>
+      <!--
+        Toggle buttons rather than a radio group: the status filter above is
+        already the single-choice control, and each metric is a shortcut into
+        it that can also be switched off again.
+      -->
+      <div class="billing-metrics__list">
+        <button
+          v-for="metric in metrics"
+          :key="metric.status"
+          type="button"
+          class="billing-metrics__item"
+          :aria-pressed="status === metric.status"
+          @click="toggleMetric(metric.status)"
+        >
+          <!--
+            The name comes from the visible text, so speech input can say what
+            is on screen. Each line is a block, which browsers separate with a
+            space; the hidden word joins the count: "Past due $6,600.00 across
+            2 invoices".
+          -->
+          <span class="billing-metrics__label">{{ metric.label }}</span>
+          <span class="billing-amount billing-metrics__amount">{{
+            metric.amount
+          }}</span>
+          <span class="billing-metrics__count"
+            ><span class="billing-visually-hidden">across </span
+            >{{ metric.count }}</span
+          >
+        </button>
       </div>
-    </dl>
+      <p class="billing-visually-hidden" role="status">
+        {{ metricAnnouncement }}
+      </p>
+    </div>
 
     <GhostDataTable
       ref="invoiceTable"
