@@ -6,7 +6,9 @@ components:
 packages:
   - '@ghostvue/vue'
   - '@ghostvue/themes'
-specStatus: proposed
+specStatus: approved
+approval:
+  evidence: 'zprue743 approved the GhostScrollArea specification as amended with stick-to-bottom (ST1–ST12) on 2026-12-01, directing that every change recommended by the independent first review be applied and then approved; those changes are in PR #706: https://github.com/zprue743/ghostvue/pull/706. Design approval only; not merge approval of any implementation or release inclusion.'
 manifests:
   - packages/vue/manifests/ghost-scroll-area.manifest.json
   - packages/themes/manifests/ghost-scroll-area.manifest.json
@@ -42,10 +44,10 @@ unresolvedQuestions: []
 
 # GhostScrollArea specification
 
-**Status:** Proposed for GHO-84. Spec and implementation ship together; Zac
-approves both in PR review.
+**Status:** Approved (see the frontmatter evidence). Originally proposed for
+GHO-84, where spec and implementation shipped together.
 
-**Stick-to-bottom amendment (0.4.0).** Adds opt-in following for chat logs and
+**Stick-to-bottom amendment (0.4.0).** Approved on 2026-12-01 by @zprue743, together with the rest of this specification. Adds opt-in following for chat logs and
 other streaming views: the `stickToBottom` prop, the `stuck` model, and the
 `scrollToBottom()` method. The rules are decisions
 [ST1–ST12](#stick-to-bottom). The rest of this contract is unchanged. The chat

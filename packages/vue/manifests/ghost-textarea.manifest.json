@@ -143,5 +143,10 @@
     "textarea/basic",
     "textarea/composable",
     "textarea/ref"
-  ]
+  ],
+  "spec": {
+    "path": "docs/components/textarea-spec.md",
+    "status": "approved",
+    "evidence": "zprue743 approved the GhostTextarea specification as amended with submit-on-Enter (SE1–SE7) on 2026-12-01, directing that every change recommended by the independent first review be applied and then approved; those changes are in PR #706: https://github.com/zprue743/ghostvue/pull/706. Design approval only; not merge approval of any implementation or release inclusion."
+  }
 }

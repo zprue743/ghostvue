@@ -6,7 +6,9 @@ components:
 packages:
   - '@ghostvue/vue'
   - '@ghostvue/themes'
-specStatus: proposed
+specStatus: approved
+approval:
+  evidence: 'zprue743 approved the GhostTextarea specification as amended with submit-on-Enter (SE1–SE7) on 2026-12-01, directing that every change recommended by the independent first review be applied and then approved; those changes are in PR #706: https://github.com/zprue743/ghostvue/pull/706. Design approval only; not merge approval of any implementation or release inclusion.'
 manifests:
   - packages/vue/manifests/ghost-textarea.manifest.json
   - packages/themes/manifests/ghost-textarea.manifest.json
@@ -42,10 +44,10 @@ unresolvedQuestions: []
 
 # GhostTextarea specification
 
-**Status:** Proposed for GHO-87. Spec and implementation ship together; Zac
-approves both in PR review.
+**Status:** Approved (see the frontmatter evidence). Originally proposed for
+GHO-87, where spec and implementation shipped together.
 
-**Submit-on-Enter amendment (0.4.0).** Adds the opt-in `submitOnEnter` prop for
+**Submit-on-Enter amendment (0.4.0).** Approved on 2026-12-01 by @zprue743, together with the rest of this specification. Adds the opt-in `submitOnEnter` prop for
 chat composers and comment boxes: `Enter` submits the textarea's form and
 `Shift+Enter` inserts a newline. The rules are decisions
 [SE1–SE7](#submit-on-enter). The rest of this contract is unchanged. The chat

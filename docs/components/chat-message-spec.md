@@ -6,7 +6,9 @@ components:
 packages:
   - '@ghostvue/vue'
   - '@ghostvue/themes'
-specStatus: proposed
+specStatus: approved
+approval:
+  evidence: 'zprue743 approved the GhostChatMessage specification and the chat building blocks it defines (CM1–CM10 and the streaming chat trace) on 2026-12-01, directing that every change recommended by the independent first review be applied and then approved; those changes are in PR #706: https://github.com/zprue743/ghostvue/pull/706. Design approval only; not merge approval of any implementation or release inclusion.'
 manifests: []
 sections:
   purpose:
@@ -40,7 +42,7 @@ unresolvedQuestions: []
 
 # GhostChatMessage specification
 
-**Status:** Proposed for 0.4.0. This spec defines `GhostChatMessage` and the
+**Status:** Approved on 2026-12-01 by @zprue743 for 0.4.0 (design approval; see the frontmatter evidence). This spec defines `GhostChatMessage` and the
 GhostVue chat building blocks as a set: which pieces ship as components or
 props, which stay documented recipes, and how they work together in a
 streaming chat. Two amendments ship with it: `stickToBottom` on
