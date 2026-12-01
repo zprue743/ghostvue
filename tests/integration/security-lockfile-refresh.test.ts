@@ -9,6 +9,7 @@ import {
   buildBody,
   collectAdvisories,
   compareAudits,
+  parseAuditReport,
 } from '../../scripts/security-lockfile-refresh.mjs'
 
 function advisory(
@@ -89,6 +90,32 @@ describe('security lockfile refresh', () => {
     expect(comparison.fixed).toEqual([])
     expect(comparison.reduced).toEqual([])
     expect(comparison.remaining.map((entry) => entry.name)).toEqual(['tar'])
+  })
+
+  it('rejects audit output that is not a report', () => {
+    expect(() => parseAuditReport('not json')).toThrow(/JSON report/)
+    expect(() =>
+      parseAuditReport(
+        JSON.stringify({ error: { code: 'ERR_PNPM_AUDIT_BAD_RESPONSE' } }),
+      ),
+    ).toThrow(/error instead of a report/)
+    expect(() => parseAuditReport('{}')).toThrow(/error instead of a report/)
+    expect(parseAuditReport('{"advisories":{}}')).toEqual({ advisories: {} })
+  })
+
+  it('reports advisories that only appear after the refresh', () => {
+    const before = collectAdvisories(
+      report(advisory(1, 'node-forge', 'GHSA-forge', ['1.4.3'], 'low')),
+    )
+    const after = collectAdvisories(
+      report(advisory(2, 'tar', 'GHSA-new', ['7.6.0'], 'high')),
+    )
+    const comparison = compareAudits(before, after)
+    expect(comparison.fixed.map((entry) => entry.name)).toEqual(['node-forge'])
+    expect(comparison.introduced.map((entry) => entry.name)).toEqual(['tar'])
+    const body = buildBody(comparison)
+    expect(body).toContain('### Newly found')
+    expect(body).toContain('**tar** (high)')
   })
 
   it('lists cleared and open advisories in the pull request body', () => {

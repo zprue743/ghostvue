@@ -61,6 +61,11 @@ export function compareAudits(before, after) {
   const fixed = []
   const reduced = []
   const remaining = []
+  // A refresh can also pull in a version with an advisory that was not there
+  // before. Report it rather than let a clearance elsewhere hide it.
+  const introduced = [...after.values()].filter(
+    (entry) => !before.has(entry.key),
+  )
   for (const [key, entry] of before) {
     const now = after.get(key)
     if (!now) {
@@ -83,7 +88,33 @@ export function compareAudits(before, after) {
     fixed: fixed.sort(bySeverity),
     reduced: reduced.sort(bySeverity),
     remaining: remaining.sort(bySeverity),
+    introduced: introduced.sort(bySeverity),
   }
+}
+
+/**
+ * Parses `pnpm audit --json` output. pnpm can print a JSON error object (for
+ * example when the registry's audit endpoint fails), and treating that as "no
+ * advisories" would report every advisory as cleared, so anything without an
+ * `advisories` object is rejected.
+ */
+export function parseAuditReport(text) {
+  let report
+  try {
+    report = JSON.parse(text)
+  } catch {
+    throw new Error('pnpm audit did not return a JSON report')
+  }
+  if (
+    report === null ||
+    typeof report !== 'object' ||
+    'error' in report ||
+    report.advisories === null ||
+    typeof report.advisories !== 'object'
+  ) {
+    throw new Error('pnpm audit returned an error instead of a report')
+  }
+  return report
 }
 
 function advisoryLine(entry, detail) {
@@ -96,7 +127,7 @@ function versionList(versions) {
 }
 
 /** Builds the pull request description from a comparison. */
-export function buildBody({ fixed, reduced, remaining }) {
+export function buildBody({ fixed, reduced, remaining, introduced = [] }) {
   const lines = [
     'Weekly security lockfile refresh. This re-resolves packages that `pnpm audit` flags, inside the version ranges their parents already allow, then dedupes. Only `pnpm-lock.yaml` changes.',
     '',
@@ -117,6 +148,23 @@ export function buildBody({ fixed, reduced, remaining }) {
         advisoryLine(
           entry,
           `Cleared ${versionList(entry.cleared)}; ${versionList(entry.versions)} still needs a patched release (${entry.patched}) outside its parent's range.`,
+        ),
+      )
+    }
+    lines.push('')
+  }
+  if (introduced.length > 0) {
+    lines.push(
+      '### Newly found',
+      '',
+      'The refreshed lockfile resolves a version with an advisory the previous lockfile did not have. Check these before merging.',
+      '',
+    )
+    for (const entry of introduced) {
+      lines.push(
+        advisoryLine(
+          entry,
+          `Resolves ${versionList(entry.versions)}; patched ${entry.patched}.`,
         ),
       )
     }
@@ -165,11 +213,11 @@ function audit() {
   // registry outage) is.
   const result = run(['audit', '--json'], { allowFailure: true })
   try {
-    return collectAdvisories(JSON.parse(result.stdout))
-  } catch {
+    return collectAdvisories(parseAuditReport(result.stdout))
+  } catch (error) {
     process.stderr.write(result.stdout ?? '')
     process.stderr.write(result.stderr ?? '')
-    throw new Error('pnpm audit did not return a JSON report')
+    throw error
   }
 }
 
@@ -205,6 +253,7 @@ function main(argv) {
         fixed: serialize(comparison.fixed),
         reduced: serialize(comparison.reduced),
         remaining: serialize(comparison.remaining),
+        introduced: serialize(comparison.introduced),
       },
       null,
       2,
@@ -215,7 +264,7 @@ function main(argv) {
     appendFileSync(process.env.GITHUB_OUTPUT, `changed=${changed}\n`)
   }
   console.log(
-    `Advisories cleared: ${comparison.fixed.length}, partly cleared: ${comparison.reduced.length}, still open: ${comparison.remaining.length}.`,
+    `Advisories cleared: ${comparison.fixed.length}, partly cleared: ${comparison.reduced.length}, still open: ${comparison.remaining.length}, newly found: ${comparison.introduced.length}.`,
   )
 }
 

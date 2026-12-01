@@ -28,11 +28,16 @@ export interface AuditComparison {
   fixed: Advisory[]
   reduced: (Advisory & { cleared: string[] })[]
   remaining: Advisory[]
+  introduced: Advisory[]
 }
 
 export function collectAdvisories(report: {
   advisories?: Record<string, AuditAdvisory>
 }): Map<string, Advisory>
+
+export function parseAuditReport(text: string): {
+  advisories: Record<string, AuditAdvisory>
+}
 
 export function compareAudits(
   before: Map<string, Advisory>,
