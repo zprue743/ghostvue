@@ -73,6 +73,28 @@ export interface MountObservation {
     clearRemoved?: boolean
     submits?: string
   }
+  dataGrid?: {
+    role?: string | null
+    label?: string | null
+    initialRows?: string[][]
+    startedOnBuildEstimate?: boolean
+    editorLabel?: string | null
+    acceptedRows?: string[][]
+    focusFollowedRow?: boolean
+    editorClosed?: boolean
+    rejection?: {
+      rows?: string[]
+      invalid?: string | null
+      description?: string
+      focusStayed?: boolean
+    }
+  }
+  multiSort?: {
+    order?: string[]
+    ariaSort?: Record<string, string | null>
+    descriptions?: Record<string, string>
+    announcement?: string | null
+  }
   errors?: string[]
 }
 
