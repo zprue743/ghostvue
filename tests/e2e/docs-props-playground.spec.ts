@@ -137,9 +137,7 @@ test.describe('docs typed props playground', () => {
       await expect(invalid).toBeChecked()
 
       await choose(frame, 'Size', 'sm')
-      await panel
-        .getByRole('button', { name: 'Copy props for Search' })
-        .click()
+      await panel.getByRole('button', { name: 'Copy props for Search' }).click()
       await expect(panel.getByRole('status')).toHaveText('Props copied')
       expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(
         '<GhostInput size="sm" invalid />\n',
