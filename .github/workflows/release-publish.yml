@@ -124,5 +124,8 @@ jobs:
     permissions:
       contents: read
     uses: ./.github/workflows/deploy-docs.yml
+    # Naming the secret lets the called job resolve it from docs-production.
+    secrets:
+      VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
     with:
       release_version: ${{ inputs.expected_version }}

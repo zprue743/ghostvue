@@ -6,6 +6,9 @@ on:
       release_version:
         required: true
         type: string
+    secrets:
+      VERCEL_TOKEN:
+        required: true
   workflow_dispatch:
     inputs:
       mode:
@@ -77,7 +80,7 @@ jobs:
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
         run: |
           if [[ -z "$VERCEL_TOKEN" ]]; then
-            echo '::error::Add VERCEL_TOKEN to the docs-production GitHub environment.'
+            echo '::error::VERCEL_TOKEN is empty in this job. Check the docs-production environment secret and the release workflow secret mapping.'
             exit 1
           fi
           vercel pull --yes --environment=production
