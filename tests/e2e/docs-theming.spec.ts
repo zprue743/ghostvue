@@ -219,6 +219,14 @@ test.describe('docs theming visual baselines', { tag: '@visual' }, () => {
     maxDiffPixelRatio: 0.03,
   }
 
+  // A capture taller than the viewport scrolls under the sticky docs nav
+  // bars, which would otherwise be painted over the top of the preview.
+  async function hideStickyNav(page: Page): Promise<void> {
+    await page.addStyleTag({
+      content: '.VPNav, .VPLocalNav { visibility: hidden !important; }',
+    })
+  }
+
   for (const width of [390, 1280] as const) {
     test(`flagship comparison at ${String(width)}px`, async ({ page }) => {
       await page.setViewportSize({ width, height: 900 })
@@ -230,6 +238,7 @@ test.describe('docs theming visual baselines', { tag: '@visual' }, () => {
         const comparison = page.getByTestId('flagship-comparison')
         await comparison.scrollIntoViewIfNeeded()
         await page.mouse.move(0, 0)
+        await hideStickyNav(page)
         // Panes pin their own mode, so one docs appearance covers both.
         await expect(comparison).toHaveScreenshot(
           `docs-flagship-comparison-${String(width)}.png`,
@@ -259,6 +268,7 @@ test.describe('docs theming visual baselines', { tag: '@visual' }, () => {
         const sheet = page.getByTestId('theme-sheet')
         await sheet.scrollIntoViewIfNeeded()
         await page.mouse.move(0, 0)
+        await hideStickyNav(page)
         await expect(sheet).toHaveScreenshot(
           `docs-theme-sheet-390-${mode}.png`,
           screenshotOptions,
