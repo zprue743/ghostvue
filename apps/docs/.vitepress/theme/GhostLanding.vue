@@ -27,7 +27,7 @@ import { exampleLoader, exampleSource } from '../../../../examples/load'
 import { defineDemoPreview } from './demo-preview-async'
 import { runDocsViewTransition, switchDocsTheme } from './docs-theme-transition'
 import LandingHeroMark from './LandingHeroMark.vue'
-import { useLandingScroll } from './landing-motion'
+import { useLandingMotion } from './landing-motion'
 import { landingProgressionStages } from './landing-progression'
 import {
   landingCatalog,
@@ -46,9 +46,10 @@ import {
  * through the same lazy loader as `<GhostExample>`, so the page demonstrates
  * the library with the code the component docs already publish.
  *
- * Section motion lives in `landing-page.css` (CSS scroll-driven animations)
- * with `useLandingScroll` as the fallback for section phases. The server
- * render and the no-JavaScript page show every section in its final state.
+ * The page has one motion moment: the hero logo's load sequence
+ * (`LandingHeroMark`, gated by `useLandingMotion`). Every section renders in
+ * its final state and stays there, so nothing waits to appear on scroll and
+ * nothing fades out once it has been seen.
  */
 
 /** Lazy live demo for an example id; an unknown id fails the docs build. */
@@ -64,10 +65,10 @@ function liveExample(id: string): Component {
 
 /* Hero: a cluster of themed examples, one per column. */
 const heroCluster = [
-  { id: 'badge/release-channels', reveal: 'left' },
-  { id: 'segmented-control/analytics-period', reveal: 'rise' },
-  { id: 'kbd/command-shortcuts', reveal: 'right' },
-].map((entry) => ({ ...entry, demo: liveExample(entry.id) }))
+  'badge/release-channels',
+  'segmented-control/analytics-period',
+  'kbd/command-shortcuts',
+].map((id) => ({ id, demo: liveExample(id) }))
 
 /* Themed and headless examples of the same component. */
 const layerPairs = [
@@ -186,7 +187,7 @@ const tooling = [
   },
 ] as const
 
-const { motionMode } = useLandingScroll()
+const { motionMode } = useLandingMotion()
 
 onMounted(() => {
   readDocsTheme()
@@ -227,7 +228,7 @@ onUnmounted(() => {
         tabindex="-1"
       >
         <div class="ghost-landing__inner">
-          <div class="ghost-landing__hero-copy" data-reveal="lift">
+          <div class="ghost-landing__hero-copy">
             <LandingHeroMark :motion-mode="motionMode" />
             <GhostBadge variant="outline" tone="accent" size="md">
               Pre-1.0 · on npm
@@ -268,7 +269,6 @@ onUnmounted(() => {
               v-for="entry in heroCluster"
               :key="entry.id"
               class="ghost-landing__cluster-item ghost-example__preview"
-              :data-reveal="entry.reveal"
               :data-landing-example="entry.id"
             >
               <component :is="entry.demo" />
@@ -285,7 +285,7 @@ onUnmounted(() => {
         tabindex="-1"
       >
         <div class="ghost-landing__inner">
-          <header class="ghost-landing__header" data-reveal="rise">
+          <header class="ghost-landing__header">
             <h2 id="landing-layers-title">
               Compare themed and headless components
             </h2>
@@ -311,11 +311,7 @@ onUnmounted(() => {
           </header>
 
           <div v-if="activeLayer" class="ghost-landing__layers">
-            <GhostCard
-              class="ghost-landing__layer"
-              data-reveal="left"
-              data-landing-layer="themed"
-            >
+            <GhostCard class="ghost-landing__layer" data-landing-layer="themed">
               <template #header>
                 <div class="ghost-landing__layer-header">
                   <span class="ghost-landing__layer-title">Themed wrapper</span>
@@ -336,7 +332,6 @@ onUnmounted(() => {
 
             <GhostCard
               class="ghost-landing__layer"
-              data-reveal="right"
               data-landing-layer="headless"
             >
               <template #header>
@@ -370,7 +365,7 @@ onUnmounted(() => {
         tabindex="-1"
       >
         <div class="ghost-landing__inner">
-          <header class="ghost-landing__header" data-reveal="rise">
+          <header class="ghost-landing__header">
             <h2 id="landing-progression-title">Progressive escape hatches</h2>
             <p>
               Simple use should look simple; consumers meet complexity only when
@@ -381,7 +376,7 @@ onUnmounted(() => {
 
           <GhostTabs v-model="progressionStage" orientation="vertical">
             <div class="ghost-landing__progression-layout">
-              <div data-reveal="left" data-reveal-step="1">
+              <div>
                 <GhostTabsList aria-label="Progressive escape hatch examples">
                   <GhostTabsTrigger
                     v-for="(stage, index) in stages"
@@ -393,7 +388,7 @@ onUnmounted(() => {
                   </GhostTabsTrigger>
                 </GhostTabsList>
               </div>
-              <div data-reveal="tilt" data-reveal-step="2">
+              <div>
                 <GhostTabsContent
                   v-for="stage in stages"
                   :key="stage.id"
@@ -428,7 +423,7 @@ onUnmounted(() => {
       >
         <div class="ghost-landing__inner ghost-landing__split">
           <div class="ghost-landing__theming-copy">
-            <header class="ghost-landing__header" data-reveal="rise">
+            <header class="ghost-landing__header">
               <h2 id="landing-theming-title">Retheme without rewrites</h2>
               <p>
                 <code>defineTheme</code> compiles a brand colour into
@@ -439,7 +434,7 @@ onUnmounted(() => {
               </p>
             </header>
 
-            <GhostCard data-reveal="rise" data-reveal-step="1">
+            <GhostCard>
               <div class="ghost-landing__theme-controls">
                 <div class="ghost-landing__theme-control">
                   <span id="landing-theme-label">Flagship theme</span>
@@ -497,11 +492,9 @@ onUnmounted(() => {
 
           <div class="ghost-landing__theme-demos">
             <div
-              v-for="(entry, index) in themeDemos"
+              v-for="entry in themeDemos"
               :key="entry.id"
               class="ghost-landing__stage ghost-landing__stage--bare ghost-example__preview"
-              data-reveal="swing"
-              :data-reveal-step="index + 1"
               :data-landing-example="entry.id"
             >
               <component :is="entry.demo" />
@@ -518,7 +511,7 @@ onUnmounted(() => {
         tabindex="-1"
       >
         <div class="ghost-landing__inner">
-          <header class="ghost-landing__header" data-reveal="rise">
+          <header class="ghost-landing__header">
             <h2 id="landing-components-title">One catalogue, every layer</h2>
             <p>
               Each page documents headless behavior, themed recipes, keyboard
@@ -529,7 +522,7 @@ onUnmounted(() => {
 
           <GhostTabs v-model="catalogGroup">
             <div class="ghost-landing__catalog">
-              <div data-reveal="rise" data-reveal-step="1">
+              <div>
                 <GhostTabsList aria-label="Component categories">
                   <GhostTabsTrigger
                     v-for="group in catalog"
@@ -548,17 +541,11 @@ onUnmounted(() => {
                 <div class="ghost-landing__catalog-panel">
                   <div
                     class="ghost-landing__stage ghost-landing__stage--fill ghost-example__preview"
-                    data-reveal="zoom"
-                    data-reveal-step="2"
                     :data-landing-example="group.featuredExample"
                   >
                     <component :is="group.demo" />
                   </div>
-                  <ul
-                    class="ghost-landing__tiles"
-                    data-reveal="cascade"
-                    data-reveal-step="2"
-                  >
+                  <ul class="ghost-landing__tiles">
                     <li v-for="item in group.items" :key="item.link">
                       <GhostCard
                         as="a"
@@ -580,7 +567,7 @@ onUnmounted(() => {
             </div>
           </GhostTabs>
 
-          <div class="ghost-landing__section-actions" data-reveal="rise">
+          <div class="ghost-landing__section-actions">
             <GhostLink
               :href="withBase('/components/')"
               appearance="button"
@@ -601,7 +588,7 @@ onUnmounted(() => {
       >
         <div class="ghost-landing__inner ghost-landing__split">
           <div>
-            <header class="ghost-landing__header" data-reveal="rise">
+            <header class="ghost-landing__header">
               <h2 id="landing-tooling-title">Built for agents and tooling</h2>
               <p>
                 The contract people read in the docs is the same one your
@@ -609,11 +596,7 @@ onUnmounted(() => {
                 inferred from rendered markup.
               </p>
             </header>
-            <GhostCard
-              class="ghost-landing__code-window"
-              data-reveal="left"
-              data-reveal-step="1"
-            >
+            <GhostCard class="ghost-landing__code-window">
               <template #header>
                 <div class="ghost-landing__code-window-bar">
                   <span class="ghost-landing__code-window-file">
@@ -627,12 +610,7 @@ onUnmounted(() => {
           </div>
 
           <ul class="ghost-landing__tooling">
-            <li
-              v-for="(tool, index) in tooling"
-              :key="tool.href"
-              data-reveal="right"
-              :data-reveal-step="index < 2 ? 1 : 2"
-            >
+            <li v-for="tool in tooling" :key="tool.href">
               <GhostCard class="ghost-landing__tool">
                 <h3>{{ tool.title }}</h3>
                 <p>{{ tool.body }}</p>
@@ -655,7 +633,7 @@ onUnmounted(() => {
         tabindex="-1"
       >
         <div class="ghost-landing__inner ghost-landing__closing">
-          <header class="ghost-landing__header" data-reveal="zoom">
+          <header class="ghost-landing__header">
             <h2 id="landing-closing-title">Start with one component.</h2>
             <p>
               Install GhostVue from npm and try a button, dialog, or table in
@@ -680,11 +658,7 @@ onUnmounted(() => {
             </div>
           </header>
 
-          <div
-            class="ghost-landing__closing-notice"
-            data-reveal="rise"
-            data-reveal-step="1"
-          >
+          <div class="ghost-landing__closing-notice">
             <GhostInlineAlert tone="accent" variant="soft" :heading-level="3">
               <template #title>Pre-1.0 development</template>
               <template #message>
@@ -704,7 +678,7 @@ onUnmounted(() => {
             </GhostInlineAlert>
           </div>
 
-          <p class="ghost-landing__footnote" data-reveal="rise">
+          <p class="ghost-landing__footnote">
             <GhostLink href="/llms.txt" variant="subtle">/llms.txt</GhostLink>
             <GhostLink href="/llms-full.txt" variant="subtle">
               /llms-full.txt

@@ -58,6 +58,28 @@ export function runDocsViewTransition(update: ViewTransitionUpdate): void {
   transition.ready.catch(() => undefined)
 }
 
+/**
+ * Returns a setter that crossfades to each requested value, for a docs
+ * control whose DOM write runs inside a view transition.
+ *
+ * A transition's update runs a frame after it is requested, and a skipped
+ * transition still runs its update, so updates can run late or out of order.
+ * Every update therefore applies the most recently requested value rather
+ * than the one it was created for: two quick changes always end on the
+ * newer one.
+ */
+export function createDocsTransitionSetter<T>(
+  apply: (value: T) => void | Promise<void>,
+): (next: T) => void {
+  let requested: { value: T } | undefined
+  return (next) => {
+    requested = { value: next }
+    runDocsViewTransition(() => {
+      if (requested) return apply(requested.value)
+    })
+  }
+}
+
 /*
  * The theme the reader asked for most recently. A transition's update runs a
  * frame after it is requested, and a skipped transition still runs its
