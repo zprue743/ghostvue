@@ -15,8 +15,8 @@ import {
   GhostDataTable,
   GhostDataTablePreset,
   GhostDatePicker,
+  GhostDatePickerCalendar,
   GhostDatePickerContent,
-  GhostDatePickerInput,
   GhostDatePickerTrigger,
   GhostDrawer,
   GhostDropdownMenu,
@@ -40,6 +40,7 @@ import InvoiceInspector from './InvoiceInspector.vue'
 import {
   formatAmount,
   formatIssued,
+  formatIssuedRange,
   initialInvoices,
   invoiceCsv,
   invoiceStatuses,
@@ -87,6 +88,15 @@ const sortDescription = computed(() => {
   return heading
     ? `Sorted by ${heading}, ${sort.desc ? 'descending' : 'ascending'}`
     : undefined
+})
+
+// The date button shows the committed range as its visible text, so the
+// toolbar needs no From and To fields to say what is filtered.
+const dateRangeText = computed(() => {
+  const range = dateRange.value
+  return range && 'start' in range
+    ? formatIssuedRange(range.start.toString(), range.end.toString())
+    : 'Any date'
 })
 
 const visibleInvoices = computed(() => {
@@ -140,6 +150,12 @@ async function clearFilters(): Promise<void> {
   dateRange.value = null
   await nextTick()
   searchField.value?.focus()
+}
+
+/** Removes the range and closes the calendar, which refocuses the date button. */
+function clearDates(picker: { clear: () => void; close: () => void }): void {
+  picker.clear()
+  picker.close()
 }
 
 async function inspect(
@@ -295,26 +311,55 @@ function exportInvoices(): void {
         </template>
         <template #toolbarEnd>
           <GhostDatePicker
+            v-slot="picker"
             v-model="dateRange"
             selection-mode="range"
             :today="calendarToday"
           >
-            <div
-              class="billing-date-filter"
-              role="group"
-              aria-label="Invoice issue dates"
-            >
-              <label>
-                <span>From</span>
-                <GhostDatePickerInput part="start" placeholder="YYYY-MM-DD" />
-              </label>
-              <label>
-                <span>To</span>
-                <GhostDatePickerInput part="end" placeholder="YYYY-MM-DD" />
-              </label>
-              <GhostDatePickerTrigger />
+            <div class="billing-date-filter">
+              <span :id="`${prefix}-issued-label`">Issued</span>
+              <!--
+                The name comes from the visible label and range text, so speech
+                input can say what is on screen. The trigger still reports
+                aria-haspopup="dialog" and its expanded state, and the calendar
+                anchors to it because the picker has no text inputs.
+              -->
+              <GhostDatePickerTrigger
+                class="billing-date-button"
+                :aria-labelledby="`${prefix}-issued-label ${prefix}-issued-value`"
+              >
+                <svg
+                  aria-hidden="true"
+                  focusable="false"
+                  width="16"
+                  height="16"
+                  viewBox="0 0 16 16"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.5"
+                >
+                  <rect x="2" y="3" width="12" height="11" rx="1.5" />
+                  <path d="M2 6.5h12M5.5 1.5v3M10.5 1.5v3" />
+                </svg>
+                <span :id="`${prefix}-issued-value`">{{ dateRangeText }}</span>
+              </GhostDatePickerTrigger>
             </div>
-            <GhostDatePickerContent />
+            <GhostDatePickerContent>
+              <GhostDatePickerCalendar />
+              <!--
+                Without text fields, the calendar is the only place to remove
+                the range. Closing returns focus to the date button.
+              -->
+              <div v-if="picker.value" class="billing-date-actions">
+                <GhostButton
+                  variant="ghost"
+                  tone="neutral"
+                  size="sm"
+                  @click="clearDates(picker)"
+                  >Clear dates</GhostButton
+                >
+              </div>
+            </GhostDatePickerContent>
           </GhostDatePicker>
         </template>
         <template #bulkActions="{ selectedCount, clearSelection }">

@@ -37,20 +37,28 @@ test.describe('Billing & Invoices showcase', () => {
     await expect(paid).toBeFocused()
     await page.keyboard.press('Space')
     await expect(paid).toHaveAttribute('aria-pressed', 'true')
-    const calendarTrigger = page.getByRole('button', { name: /Choose dates/ })
-    await calendarTrigger.press('Enter')
+    // One button names the range and opens the range calendar.
+    const dates = page.getByRole('button', { name: 'Issued Any date' })
+    await expect(dates).toHaveAttribute('aria-haspopup', 'dialog')
+    await dates.press('Enter')
     const calendar = page.getByRole('dialog')
     await expect(calendar).toBeVisible()
+    await expect(dates).toHaveAttribute('aria-expanded', 'true')
     await expectNoAxeViolations(page, { include: '.billing-gallery' })
     await page.keyboard.press('Escape')
     await expect(calendar).toBeHidden()
-    await expect(calendarTrigger).toBeFocused()
+    await expect(dates).toBeFocused()
 
-    const start = page.getByRole('textbox', { name: 'From', exact: true })
-    const end = page.getByRole('textbox', { name: 'To', exact: true })
-    await start.fill('2026-11-14')
-    await end.fill('2026-11-18')
-    await end.press('Enter')
+    // The calendar opens on today (Nov 18); pick Nov 14 to Nov 18.
+    await dates.press('Enter')
+    await expect(calendar).toBeVisible()
+    for (let day = 0; day < 4; day += 1) await page.keyboard.press('ArrowLeft')
+    await page.keyboard.press('Enter')
+    for (let day = 0; day < 4; day += 1) await page.keyboard.press('ArrowRight')
+    await page.keyboard.press('Enter')
+    await expect(calendar).toBeHidden()
+    const range = page.getByRole('button', { name: 'Issued Nov 14 to Nov 18' })
+    await expect(range).toBeFocused()
     await expect(table.getByRole('row')).toHaveCount(3)
     await expect(table.getByText('Northstar Studio')).toBeVisible()
     await expect(table.getByText('Canopy Digital')).toBeVisible()
@@ -65,6 +73,56 @@ test.describe('Billing & Invoices showcase', () => {
     await expect(search).toHaveValue('')
     await expect(search).toBeFocused()
     await expect(table.getByRole('row')).toHaveCount(5)
+    await expect(dates).toBeVisible()
+  })
+
+  test('clears the date range from the calendar', async ({ page, docsUrl }) => {
+    const table = await openBilling(page, docsUrl)
+    const dates = page.getByRole('button', { name: 'Issued Any date' })
+    await dates.press('Enter')
+    const calendar = page.getByRole('dialog')
+    // Nothing to clear until a range is committed.
+    await expect(
+      calendar.getByRole('button', { name: 'Clear dates' }),
+    ).toHaveCount(0)
+    await page.keyboard.press('Enter')
+    await page.keyboard.press('Enter')
+    await expect(calendar).toBeHidden()
+    const oneDay = page.getByRole('button', { name: 'Issued Nov 18' })
+    await expect(oneDay).toBeFocused()
+    await expect(table.getByRole('row')).toHaveCount(2)
+
+    await oneDay.press('Enter')
+    await calendar.getByRole('button', { name: 'Clear dates' }).click()
+    await expect(calendar).toBeHidden()
+    await expect(dates).toBeFocused()
+    await expect(table.getByRole('row')).toHaveCount(5)
+  })
+
+  test('keeps the toolbar controls on one row at one height', async ({
+    page,
+    docsUrl,
+  }) => {
+    await page.setViewportSize({ width: 1280, height: 1000 })
+    await openBilling(page, docsUrl)
+    const boxes = await page
+      .locator('.billing-workspace [data-part="header"]')
+      .evaluate((header) =>
+        [
+          '[role="group"][aria-label="Invoice status"]',
+          'input[type="search"]',
+          '.billing-date-button',
+        ].map((selector) => {
+          const control = header.querySelector(selector)
+          if (!control) throw new Error(`Expected ${selector}`)
+          const { top, height } = control.getBoundingClientRect()
+          return { top, height }
+        }),
+      )
+    const tops = boxes.map((box) => box.top)
+    const heights = boxes.map((box) => box.height)
+    expect(Math.max(...tops) - Math.min(...tops)).toBeLessThanOrEqual(1)
+    expect(Math.max(...heights) - Math.min(...heights)).toBeLessThanOrEqual(1)
   })
 
   test('lines up row content, column headings and the Amount column', async ({

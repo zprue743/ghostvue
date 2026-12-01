@@ -62,10 +62,10 @@ const today = new CalendarDate(
 
 The [trip booking example](#themed-use) shows a themed date range.
 
-Set `selection-mode="range"` and render one `part="start"` and one
-`part="end"` input. Moving focus between the two inputs keeps both drafts;
-the pair is validated when focus leaves both or on `Enter`. Typed endpoints
-are never swapped: an end before the start is a `range-order` error.
+Set `selection-mode="range"` and render two inputs, one with `part="start"` and
+one with `part="end"`. Moving focus between the two inputs keeps both drafts;
+the pair is validated when focus leaves both or on `Enter`. Typed endpoints are
+never swapped: an end before the start is an ordering error.
 
 In the calendar, the first activation starts a pending range (the status
 line says "Choose an end date") and the second activation commits both
@@ -108,12 +108,13 @@ the root's own state.
 
 <GhostExample id="date-picker/controlled" />
 
-`v-model` is `CalendarDate | { start, end } | null`. Omit it (or pass
-`undefined`) for uncontrolled use from `default-value`; `null` is a
-controlled empty value. The picker emits proposals and shows whatever the
-parent keeps: an ignored proposal restores the parent's value in the input
-and the hidden form inputs. Equal values are not re-emitted. A changed
-external value replaces any typed drafts and cancels a pending range.
+`v-model` holds a `CalendarDate` in single mode, a start and end pair in range
+mode, or `null` when empty. Leave it unbound for uncontrolled use from the
+default value; a bound `null` is a controlled empty value. The picker emits
+proposals and shows whatever the parent keeps: an ignored proposal restores the
+parent's value in the input and the hidden form inputs. Equal values are not
+re-emitted. A changed external value replaces any typed drafts and cancels a
+pending range.
 
 `v-model:open` is independent. The effective state is
 `open && !disabled && !readonly`: becoming disabled or readonly requests
@@ -127,7 +128,7 @@ close }` for custom controls such as a Clear button.
 
 <GhostExample id="date-picker/validation" />
 
-`min-value` and `max-value` are inclusive, and `is-date-disabled` marks
+The minimum and maximum dates are inclusive, and `is-date-disabled` marks
 unavailable endpoints (they stay focusable in the grid but cannot be
 selected). Both endpoints of a range are checked. **Dates inside a range
 are allowed even when unavailable**, matching `GhostCalendar`. Reject them,
@@ -152,9 +153,10 @@ dialog open, and announces the message.
 
 Form behavior:
 
-- `name="due"` submits `due=2026-11-17`. In range mode `name="stay"`
-  submits `stay[start]` and `stay[end]`; `start-name` / `end-name` override
-  each endpoint. Empty values submit `""`.
+- `name="due"` submits `due=2026-11-17`. An empty value submits an empty
+  string.
+- In range mode, `name="stay"` submits `stay[start]` and `stay[end]`. The start
+  and end name props override each endpoint's name.
 - Hidden inputs carry only the committed ISO value, never typed text, so
   display formatting never changes what is submitted. Use the root `form`
   prop for an external `<form>`; `name` and `form` on an input are ignored.
@@ -169,29 +171,42 @@ Form behavior:
   props (controlled, no event), clears drafts and errors, and closes the
   calendar. A cancelled reset is respected.
 
-Error codes are `parse`, `incomplete`, `min`, `max`, `unavailable`,
-`range-order`, `range-validation`, `required`, `external-invalid`,
-`configuration`, and `uncommitted`. Localize their messages with
-`validation-message`. `min-value` after `max-value`, or a value of the wrong
-shape for `selection-mode`, is a `configuration` error; the picker never
-infers the mode from the value.
+Each error carries a stable code. Localize the messages with
+`validation-message`, which receives the error.
+
+| Code               | Raised when                                                         |
+| ------------------ | ------------------------------------------------------------------- |
+| `parse`            | Typed text is not a valid date in the current format.               |
+| `incomplete`       | Only one endpoint of a range is filled.                             |
+| `min`              | A date is before the minimum.                                       |
+| `max`              | A date is after the maximum.                                        |
+| `unavailable`      | An endpoint is marked unavailable.                                  |
+| `range-order`      | A typed end date is before the start date.                          |
+| `range-validation` | Your range validator rejects the range.                             |
+| `required`         | A required picker is empty.                                         |
+| `external-invalid` | The `invalid` prop is set.                                          |
+| `configuration`    | The minimum is after the maximum, or the value has the wrong shape. |
+| `uncommitted`      | Typed text has not been committed yet.                              |
+
+The picker never infers the selection mode from the value, so a range value
+in single mode, or the reverse, is a configuration error.
 
 ## Custom formats and locale
 
 <GhostExample id="date-picker/custom-format" />
 
-`parse` and `format` are synchronous, pure callbacks receiving
-`{ locale, part }`. `parse` returns `null` for invalid text (empty text is
-handled before it is called). They must round-trip each other. A throwing
-`parse` is an invalid draft; a throwing `format` falls back to ISO and logs
-[`GHOST004`](/warnings#ghost004) in development. Custom callbacks never
-bypass bounds or availability checks. Update `format-hint` so the linked
-format description matches.
+Custom `parse` and `format` callbacks are synchronous and pure, and receive
+the locale and the input part. The parser returns `null` for invalid text
+(empty text is handled before it is called). The two must round-trip each
+other. A parser that throws marks the draft invalid; a formatter that throws
+falls back to ISO and logs [`GHOST004`](/warnings#ghost004) in development.
+Custom callbacks never bypass bounds or availability checks. Update the format
+hint so the linked format description matches.
 
-`locale` localizes calendar month and day labels. Built-in instructions and
-messages are English; localize them with `validation-message`,
-`close-label`, `end-date-instruction`, and native `aria-label` on the
-trigger and content.
+The locale prop localizes calendar month and day labels. Built-in instructions
+and messages are English. Localize error messages with `validation-message`,
+the close button and range instruction with the [content's](#content-api)
+label props, and the trigger and dialog names with native `aria-label`.
 
 ## Right-to-left
 
@@ -213,12 +228,12 @@ focused control within the calendar's scroll area.
 
 ## Content placement
 
-`GhostDatePickerContent` anchors to the single or start input (or the
-trigger when there is no input) with `placement="bottom-start"`, `flip` and
-`shift` enabled, and accepts `offset`, `strategy`, `portal`, and
-`portal-to`. Modal semantics are fixed: the background is inert, focus is
-trapped, and the page does not scroll while it is open. `GhostPopover`
-itself stays non-modal.
+The content anchors to the single or start input (or the trigger when there is
+no input). It opens below the anchor, aligned to its start edge, and flips and
+shifts to stay in view. Its placement, offset, positioning strategy, and portal
+target are props; see the [content API](#content-api). Modal semantics are
+fixed: the background is inert, focus is trapped, and the page does not scroll
+while it is open. `GhostPopover` itself stays non-modal.
 
 Without a slot, the content renders `GhostDatePickerCalendar`. Provide the
 slot to add help text, or pass `GhostCalendar*` parts to
@@ -228,19 +243,26 @@ slot to add help text, or pass `GhostCalendar*` parts to
 
 - Inputs are native text fields (not combobox or spinbutton) linked to the
   format hint and current errors with `aria-describedby`.
-- The trigger is a native button with `aria-haspopup="dialog"`,
-  `aria-expanded`, and `aria-controls`. Its default name includes the
-  selected date or range; override it with `aria-label` or
+- The trigger is a native button with `aria-haspopup="dialog"` that reports
+  whether the calendar is expanded and which dialog it controls. Its default
+  name includes the selected date or range; override it with `aria-label` or
   `aria-labelledby`.
 - On open, focus moves to the selected date (or range start), else `today`
   when it is in the visible month, else the first day of that month, clamped
   to the bounds. If no date can take focus, the Close button does.
-- Keyboard in the grid: arrows move by day and week (reversed in RTL),
-  `Home` / `End` move to the week boundaries, `Page Up` / `Page Down` move by
-  month, `Shift` + `Page Up` / `Page Down` by year, and `Enter` / `Space`
-  select. `Tab` cycles through the dialog with a single grid stop.
 - Closing restores focus to the trigger, or to the input when the trigger is
   gone or disabled.
+
+In the calendar grid:
+
+| Key                               | Behavior                                         |
+| --------------------------------- | ------------------------------------------------ |
+| Arrow keys                        | Move by day and week (reversed in RTL).          |
+| `Home` / `End`                    | Move to the start or end of the week.            |
+| `Page Up` / `Page Down`           | Move by month.                                   |
+| `Shift` + `Page Up` / `Page Down` | Move by year.                                    |
+| `Enter` / `Space`                 | Select the focused date.                         |
+| `Tab`                             | Cycles through the dialog with one stop in grid. |
 
 Automated axe checks run with the dialog open and closed. Manual
 screen-reader review is still required before this component is marked
@@ -255,10 +277,11 @@ with custom CSS.
 The headless layer positions the calendar surface but paints nothing. The
 headless examples share one consumer stylesheet on the `date-picker-demo__*`
 classes: an opaque, layered surface, a 7-column month grid whose weekday
-header lines up with the weeks, and today, selected, range, outside-month and
-unavailable day states read from `data-today`, `data-state`,
-`data-outside-month` and `aria-disabled`. Copy it once per app, or use the
-themed parts.
+header lines up with the weeks, and styles for each day state. Copy it once
+per app, or use the themed parts.
+
+Today, selected, in-range, outside-month, and unavailable days are styled from
+`data-today`, `data-state`, `data-outside-month`, and `aria-disabled`.
 
 ### Single date with custom styles
 
@@ -274,6 +297,8 @@ See the [specification](/specs/date-picker) and the generated
 [component references](/reference/). Manifests live in
 `packages/vue/manifests/ghost-date-picker*.manifest.json` and
 `packages/themes/manifests/ghost-date-picker.manifest.json`.
+
+### `GhostDatePicker`
 
 <!-- @generated docs-api:vue/ghost-date-picker begin -->
 
@@ -320,3 +345,66 @@ See the [specification](/specs/date-picker) and the generated
 `@ghostvue/themes` adds no props, events, or slots to the headless `GhostDatePicker` API, which it forwards.
 
 <!-- @generated docs-api:themes/ghost-date-picker end -->
+
+### `GhostDatePickerInput`
+
+<!-- @generated docs-api:vue/ghost-date-picker-input begin -->
+
+<!-- Source: packages/vue/manifests/ghost-date-picker-input.manifest.json. Run pnpm docs:api:write after it changes. -->
+
+| Prop       | Type                  | Default    | Description                                                               |
+| ---------- | --------------------- | ---------- | ------------------------------------------------------------------------- |
+| `disabled` | `boolean`             | `false`    | Combines with the root `disabled` (for example from `GhostFieldControl`). |
+| `invalid`  | `boolean`             | `false`    | Combines with root errors (for example from `GhostFieldControl`).         |
+| `part`     | `GhostDatePickerPart` | `"single"` | Which value this input edits; range pickers need `start` and `end`.       |
+| `required` | `boolean`             | `false`    | Combines with the root `required` (for example from `GhostFieldControl`). |
+
+<!-- @generated docs-api:vue/ghost-date-picker-input end -->
+
+### `GhostDatePickerTrigger`
+
+<!-- @generated docs-api:vue/ghost-date-picker-trigger begin -->
+
+<!-- Source: packages/vue/manifests/ghost-date-picker-trigger.manifest.json. Run pnpm docs:api:write after it changes. -->
+
+| Slot      | Slot props | Description                                                      |
+| --------- | ---------- | ---------------------------------------------------------------- |
+| `default` | —          | Visible trigger content. Defaults to a decorative calendar icon. |
+
+<!-- @generated docs-api:vue/ghost-date-picker-trigger end -->
+
+### `GhostDatePickerContent` {#content-api}
+
+<!-- @generated docs-api:vue/ghost-date-picker-content begin -->
+
+<!-- Source: packages/vue/manifests/ghost-date-picker-content.manifest.json. Run pnpm docs:api:write after it changes. -->
+
+| Prop                 | Type                                   | Default                | Description                                                             |
+| -------------------- | -------------------------------------- | ---------------------- | ----------------------------------------------------------------------- |
+| `closeLabel`         | `string`                               | `"Close date picker"`  | Accessible name of the built-in Close control.                          |
+| `endDateInstruction` | `string`                               | `"Choose an end date"` | Polite instruction announced after the first range activation.          |
+| `flip`               | `boolean \| GhostPopoverFlipOptions`   | `true`                 | Flip to the opposite side when overflowing.                             |
+| `offset`             | `boolean \| GhostPopoverOffsetOptions` | `4`                    | Distance or axis offsets between anchor and content.                    |
+| `placement`          | `Placement`                            | `"bottom-start"`       | Preferred placement relative to the input (or trigger).                 |
+| `portal`             | `boolean`                              | `true`                 | Teleport through `GhostPortal` when `true`; render inline when `false`. |
+| `portalTo`           | `GhostPortalTarget`                    | `"body"`               | Teleport target when `portal` is `true`.                                |
+| `shift`              | `boolean \| GhostPopoverShiftOptions`  | `true`                 | Shift along the cross axis to stay in view.                             |
+| `strategy`           | `Strategy`                             | `"absolute"`           | CSS positioning strategy.                                               |
+
+| Slot      | Slot props | Description                                                                      |
+| --------- | ---------- | -------------------------------------------------------------------------------- |
+| `default` | —          | Calendar and optional help/error content. Defaults to `GhostDatePickerCalendar`. |
+
+<!-- @generated docs-api:vue/ghost-date-picker-content end -->
+
+### `GhostDatePickerCalendar`
+
+<!-- @generated docs-api:vue/ghost-date-picker-calendar begin -->
+
+<!-- Source: packages/vue/manifests/ghost-date-picker-calendar.manifest.json. Run pnpm docs:api:write after it changes. -->
+
+| Slot      | Slot props | Description                                                                                                                        |
+| --------- | ---------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| `default` | —          | Custom `GhostCalendar*` part composition. Defaults to a header with previous/next month buttons and heading, followed by the grid. |
+
+<!-- @generated docs-api:vue/ghost-date-picker-calendar end -->

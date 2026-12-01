@@ -10,11 +10,14 @@ import './demo-preview.css'
 import './docs-demo-compat.css'
 import './landing-page-global.css'
 import ComponentCatalog from './ComponentCatalog.vue'
+import DefineThemeResult from './DefineThemeResult.vue'
+import FlagshipComparison from './FlagshipComparison.vue'
 import GhostExample from './GhostExample.vue'
 import GhostLanding from './GhostLanding.vue'
 import Layout from './Layout.vue'
 import MotionReplayDemo from './MotionReplayDemo.vue'
 import { reloadOnStaleChunk } from './reload-on-stale-chunk'
+import ThemeSheet from './ThemeSheet.vue'
 
 function syncModeFromAppearance(): void {
   const root = document.documentElement
@@ -29,9 +32,12 @@ const theme: Theme = {
   Layout,
   enhanceApp({ app }) {
     app.component('ComponentCatalog', ComponentCatalog)
+    app.component('DefineThemeResult', DefineThemeResult)
+    app.component('FlagshipComparison', FlagshipComparison)
     app.component('GhostExample', GhostExample)
     app.component('GhostLanding', GhostLanding)
     app.component('MotionReplayDemo', MotionReplayDemo)
+    app.component('ThemeSheet', ThemeSheet)
     if (typeof window === 'undefined') return
     reloadOnStaleChunk()
     syncModeFromAppearance()

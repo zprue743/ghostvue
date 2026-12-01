@@ -113,6 +113,23 @@ export function formatIssued(issued: string): string {
   return date.format(new Date(`${issued}T00:00:00Z`))
 }
 
+const day = new Intl.DateTimeFormat('en-US', {
+  month: 'short',
+  day: 'numeric',
+  timeZone: 'UTC',
+})
+
+/**
+ * Short text for an inclusive range of ISO dates, such as "Nov 1 to Nov 30".
+ * Years are shown only when the two ends fall in different years, and a
+ * one-day range shows that day once.
+ */
+export function formatIssuedRange(start: string, end: string): string {
+  const format = start.slice(0, 4) === end.slice(0, 4) ? day : date
+  const at = (iso: string) => format.format(new Date(`${iso}T00:00:00Z`))
+  return start === end ? at(start) : `${at(start)} to ${at(end)}`
+}
+
 export function invoiceCsv(invoices: readonly Invoice[]): string {
   const header = 'Invoice,Customer,Issued,Status,Amount (USD)'
   const rows = invoices.map((invoice) =>
