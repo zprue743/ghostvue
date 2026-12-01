@@ -3,6 +3,14 @@
 `@ghostvue/themes` provides an optional visual baseline for applications,
 documentation, and playground examples. Component behavior never depends on it.
 
+<ThemeSheet />
+
+Everything above is `@ghostvue/themes` with no custom CSS. The sheet stays on
+`default` whichever theme the docs switcher selects, and the appearance toggle
+moves it between light and dark. To compare `default` with the `calm`,
+`vibrant`, and `mono` flagships, see
+[flagship themes](./define-theme.md#compare-the-flagships).
+
 ## Enable the theme
 
 The easy path is the themed component, which loads the stylesheet and scopes
@@ -148,6 +156,12 @@ palette itself; each recipe adds roughly 0.2 to 2 KB gzip.
 Slot content still controls text and icons. Mark icon and loading-indicator
 structure with `data-part`:
 
+<GhostExample id="button/icon-only" />
+
+<GhostExample id="button/loading" />
+
+The markup for each case, including a custom loading indicator:
+
 ```vue
 <GhostButton>
   <AddIcon data-part="icon" aria-hidden="true" />
@@ -183,7 +197,10 @@ two-tone ring.
 ## Variants, sizes, and layout
 
 Themed visual props (or the matching data attributes on the unstyled button)
-keep visual decisions off the headless API:
+keep visual decisions off the headless API. Use the preview's controls to try
+each variant, tone, and size:
+
+<GhostExample id="button/themed" />
 
 ```vue
 <GhostButton>Accent solid</GhostButton>
@@ -203,12 +220,16 @@ keep visual decisions off the headless API:
 Supported values are `solid`, `soft`, `outline`, and `ghost`; omitting it selects
 `solid`. `tone` accepts `accent`, `neutral`, and `danger`; omitting it selects
 `accent`. Supported sizes are `sm`, `md`, and `lg`; omitting it selects `md`.
+More layouts, including a full action bar, are on
+[GhostButton](../components/button.md).
 
 ## Kbd examples
 
 Themed `GhostKbd` uses elevation-0 keycaps and type/space sizes, not control
 minimums. A slot-only instance is one keycap; a `keys` combination paints each
 nested key instead.
+
+<GhostExample id="kbd/themed" />
 
 ```vue
 <GhostKbd>F5</GhostKbd>
@@ -235,7 +256,7 @@ subtree to override the preference; nested attributes win. `.ghost-theme`
 implies the `default` theme; `data-ghost-theme="default"` selects it on any
 element. Flagship sheets (`calm`, `vibrant`, `mono`) match
 `data-ghost-theme` only — see
-[defineTheme and flagship themes](./define-theme.md).
+[flagship themes and defineTheme](./define-theme.md).
 
 ```vue
 <div class="ghost-theme">Uses the operating-system preference.</div>
