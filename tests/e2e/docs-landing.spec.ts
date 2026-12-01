@@ -37,6 +37,36 @@ function heroAnimationNames(page: Page): Promise<string[]> {
   )
 }
 
+/** Waits for every running animation on the hero mark to finish. */
+async function settleMark(page: Page): Promise<void> {
+  await mark(page).evaluate((element) =>
+    Promise.all(
+      element
+        .getAnimations({ subtree: true })
+        .map((animation) => animation.finished),
+    ),
+  )
+}
+
+/**
+ * Records every hero mark animation that starts from now on, so a test can
+ * tell whether a replay happened even after it has finished.
+ */
+function traceMarkStarts(page: Page) {
+  return page.evaluateHandle(() => {
+    const starts: string[] = []
+    document.addEventListener('animationstart', (event) => {
+      if (
+        event.target instanceof Element &&
+        event.target.closest('#hero .ghost-landing-mark')
+      ) {
+        starts.push(event.animationName)
+      }
+    })
+    return starts
+  })
+}
+
 /** Opens the built home page and closes its static server afterwards. */
 async function withLanding(
   page: Page,
@@ -968,36 +998,30 @@ test.describe('docs landing page', () => {
       })
     })
 
-    test('interrupting the return to Overview cancels its pending replay', async ({
+    test('leaving before the mark clears the nav cancels the pending replay', async ({
       page,
     }) => {
       await page.emulateMedia({ reducedMotion: 'no-preference' })
       await withLanding(page, async () => {
         await expect(mark(page)).toHaveAttribute('data-landing-mark', 'playing')
-        await expect.poll(() => heroAnimationNames(page)).toEqual([])
+        await settleMark(page)
         await scrollSection(page, 'get-started', 'start')
-        const original = await mark(page).evaluateHandle((element) => element)
+        const starts = await traceMarkStarts(page)
         await sectionRail(page).getByRole('link', { name: 'Overview' }).click()
         await page.mouse.wheel(0, 800)
         await expect(mark(page)).not.toBeInViewport()
-        // Returning by ordinary scrolling after the interruption must leave
-        // the resting artwork intact, even after visibility observers run.
+        // Back down in another section: nothing replayed off screen.
+        await scrollSection(page, 'theming', 'start')
+        await expect(
+          sectionRail(page).getByRole('link', { name: 'Theming' }),
+        ).toHaveAttribute('aria-current', 'location')
+        expect(await starts.jsonValue()).toEqual([])
+
+        // Returning by scrolling replays it once the mark is in full view.
         await scrollSection(page, 'hero', 'start')
-        await expect(mark(page)).toBeInViewport({ ratio: 1 })
-        await page.evaluate(
-          () =>
-            new Promise<void>((resolve) => {
-              requestAnimationFrame(() =>
-                requestAnimationFrame(() => {
-                  resolve()
-                }),
-              )
-            }),
-        )
-        expect(await original.evaluate((element) => element.isConnected)).toBe(
-          true,
-        )
-        expect(await heroAnimationNames(page)).toEqual([])
+        await expect
+          .poll(() => starts.jsonValue())
+          .toEqual(['ghost-landing-mark-twirl', 'ghost-landing-mark-wink'])
       })
     })
   })
@@ -1005,7 +1029,7 @@ test.describe('docs landing page', () => {
   test.describe('hero mark', () => {
     test.use({ viewport: DESKTOP })
 
-    test('twirls and winks on load and stays at rest during passive scrolling', async ({
+    test('twirls and winks on load and again on every return to Overview', async ({
       page,
     }) => {
       await page.emulateMedia({ reducedMotion: 'no-preference' })
@@ -1015,21 +1039,39 @@ test.describe('docs landing page', () => {
           'ghost-landing-mark-twirl',
           'ghost-landing-mark-wink',
         ])
-        await mark(page).evaluate((element) =>
-          Promise.all(
-            element
-              .getAnimations({ subtree: true })
-              .map((animation) => animation.finished),
-          ),
-        )
+        await settleMark(page)
+        const starts = await traceMarkStarts(page)
 
-        // A passive return leaves the artwork at rest.
-        await scrollSection(page, 'theming', 'start')
+        // Scrolling within the hero leaves the artwork at rest.
+        await page.evaluate(() => {
+          window.scrollTo({ top: 120, behavior: 'instant' })
+        })
         await page.evaluate(() => {
           window.scrollTo({ top: 0, behavior: 'instant' })
         })
-        await expect(mark(page)).toHaveAttribute('data-landing-mark', 'playing')
-        expect(await heroAnimationNames(page)).toEqual([])
+        await expect(
+          sectionRail(page).getByRole('link', { name: 'Overview' }),
+        ).toHaveAttribute('aria-current', 'location')
+        expect(await starts.jsonValue()).toEqual([])
+
+        // Each passive return from another section plays it again.
+        for (const [round, away] of (
+          ['theming', 'layers'] as const
+        ).entries()) {
+          await scrollSection(page, away, 'start')
+          await expect(
+            sectionRail(page).getByRole('link', { name: 'Overview' }),
+          ).not.toHaveAttribute('aria-current')
+          await page.evaluate(() => {
+            window.scrollTo({ top: 0, behavior: 'instant' })
+          })
+          const expected = Array.from({ length: round + 1 }).flatMap(() => [
+            'ghost-landing-mark-twirl',
+            'ghost-landing-mark-wink',
+          ])
+          await expect.poll(() => starts.jsonValue()).toEqual(expected)
+          await settleMark(page)
+        }
       })
     })
 
