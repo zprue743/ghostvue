@@ -22,10 +22,10 @@ test.describe('Billing & Invoices showcase', () => {
     await page.keyboard.press('Enter')
     await expect(amount).toBeFocused()
     await expect(amountHeading).toHaveAttribute('aria-sort', 'ascending')
-    await expect(table.getByRole('row').nth(1)).toContainText('INV-1040')
+    await expect(table.getByRole('row').nth(1)).toContainText('INV-1042')
     await page.keyboard.press('Space')
     await expect(amountHeading).toHaveAttribute('aria-sort', 'descending')
-    await expect(table.getByRole('row').nth(1)).toContainText('INV-1042')
+    await expect(table.getByRole('row').nth(1)).toContainText('INV-1034')
     await expect(
       page.getByText('Sorted by Amount, descending', { exact: false }),
     ).toBeVisible()
@@ -72,7 +72,8 @@ test.describe('Billing & Invoices showcase', () => {
     await page.getByRole('button', { name: 'Clear filters' }).press('Enter')
     await expect(search).toHaveValue('')
     await expect(search).toBeFocused()
-    await expect(table.getByRole('row')).toHaveCount(5)
+    // The heading row plus a full page of ten invoices.
+    await expect(table.getByRole('row')).toHaveCount(11)
     await expect(dates).toBeVisible()
   })
 
@@ -96,7 +97,8 @@ test.describe('Billing & Invoices showcase', () => {
     await calendar.getByRole('button', { name: 'Clear dates' }).click()
     await expect(calendar).toBeHidden()
     await expect(dates).toBeFocused()
-    await expect(table.getByRole('row')).toHaveCount(5)
+    // The heading row plus a full page of ten invoices.
+    await expect(table.getByRole('row')).toHaveCount(11)
   })
 
   test('keeps the toolbar controls on one row at one height', async ({
@@ -228,7 +230,8 @@ test.describe('Billing & Invoices showcase', () => {
     docsUrl,
   }) => {
     const table = await openBilling(page, docsUrl)
-    const first = table.getByRole('checkbox', { name: 'Select row INV-1048' })
+    // INV-1050 is already paid, so Mark paid only changes the page 2 invoice.
+    const first = table.getByRole('checkbox', { name: 'Select row INV-1050' })
     await first.focus()
     await page.keyboard.press('Space')
     await expect(first).toBeFocused()
@@ -239,7 +242,7 @@ test.describe('Billing & Invoices showcase', () => {
     await page.keyboard.press('Enter')
     await expect(next).toBeFocused()
     await expect(next).toHaveAttribute('aria-current', 'page')
-    const second = table.getByRole('checkbox', { name: 'Select row INV-1044' })
+    const second = table.getByRole('checkbox', { name: 'Select row INV-1031' })
     await second.press('Space')
     await expect(second).toBeChecked()
     await expect(page.getByText('2 selected', { exact: true })).toBeVisible()
@@ -247,7 +250,7 @@ test.describe('Billing & Invoices showcase', () => {
     await page.getByRole('button', { name: 'Mark paid' }).press('Enter')
     await expect(
       table
-        .getByRole('row', { name: /INV-1044/ })
+        .getByRole('row', { name: /INV-1031/ })
         .getByText('Paid', { exact: true }),
     ).toBeVisible()
     await expect(
@@ -263,7 +266,8 @@ test.describe('Billing & Invoices showcase', () => {
     await page
       .getByRole('searchbox', { name: 'Search invoices' })
       .fill('Harbor')
-    await expect(table.getByText('Harbor & Co.')).toBeVisible()
+    // The heading row plus Harbor & Co.'s four monthly invoices.
+    await expect(table.getByRole('row')).toHaveCount(5)
     const downloadPromise = page.waitForEvent('download')
     await page.getByRole('button', { name: 'Export CSV' }).press('Enter')
     const download = await downloadPromise
@@ -274,9 +278,11 @@ test.describe('Billing & Invoices showcase', () => {
       csv += String(chunk)
     }
     expect(csv).toContain(
-      '"INV-1044","Harbor & Co.","2026-11-12","Paid","980.00"',
+      '"INV-1031","Harbor & Co.","2026-10-12","Paid","1030.00"',
     )
-    expect(csv).not.toContain('INV-1048')
+    // Every Harbor & Co. invoice is exported, not only the visible page.
+    expect(csv.trim().split('\r\n')).toHaveLength(5)
+    expect(csv).not.toContain('INV-1050')
   })
 
   test('restores focus from the inspector and the nested refund dialog @cross-browser', async ({
@@ -286,8 +292,8 @@ test.describe('Billing & Invoices showcase', () => {
     await page.emulateMedia({ reducedMotion: 'reduce' })
     const table = await openBilling(page, docsUrl)
     await expectNoAxeViolations(page, { include: '.billing-gallery' })
-    const invoice = table.getByRole('button', { name: 'INV-1048', exact: true })
-    const drawer = page.getByRole('dialog', { name: 'Invoice INV-1048' })
+    const invoice = table.getByRole('button', { name: 'INV-1050', exact: true })
+    const drawer = page.getByRole('dialog', { name: 'Invoice INV-1050' })
     await invoice.press('Enter')
     await expect(drawer).toBeVisible()
     await expect(
@@ -298,7 +304,7 @@ test.describe('Billing & Invoices showcase', () => {
     await expect(drawer).toBeHidden()
     await expect(invoice).toBeFocused()
 
-    const actions = table.getByRole('button', { name: 'Actions for INV-1048' })
+    const actions = table.getByRole('button', { name: 'Actions for INV-1050' })
     await actions.press('Enter')
     const inspect = page.getByRole('menuitem', { name: 'Inspect invoice' })
     await expect(inspect).toBeFocused()
@@ -309,7 +315,7 @@ test.describe('Billing & Invoices showcase', () => {
     await expect(drawer).toBeVisible()
 
     const refund = drawer.getByRole('button', { name: 'Issue refund' })
-    const dialog = page.getByRole('dialog', { name: 'Refund INV-1048?' })
+    const dialog = page.getByRole('dialog', { name: 'Refund INV-1050?' })
     await refund.press('Enter')
     await expect(dialog).toBeVisible()
     const reason = dialog.getByRole('textbox', { name: 'Refund reason' })
@@ -328,7 +334,7 @@ test.describe('Billing & Invoices showcase', () => {
     await expect(drawer).toBeHidden()
     await expect(actions).toBeFocused()
     await expect(
-      table.getByRole('row', { name: /INV-1048/ }).getByText('Refunded'),
+      table.getByRole('row', { name: /INV-1050/ }).getByText('Refunded'),
     ).toBeVisible()
     await expect(
       page
@@ -347,11 +353,11 @@ test.describe('Billing & Invoices showcase', () => {
       .getByRole('group', { name: 'Invoice status' })
       .getByRole('button', { name: 'Paid', exact: true })
       .press('Enter')
-    const opener = table.getByRole('button', { name: 'INV-1048', exact: true })
+    const opener = table.getByRole('button', { name: 'INV-1050', exact: true })
     await opener.press('Enter')
-    const drawer = page.getByRole('dialog', { name: 'Invoice INV-1048' })
+    const drawer = page.getByRole('dialog', { name: 'Invoice INV-1050' })
     await drawer.getByRole('button', { name: 'Issue refund' }).press('Enter')
-    const dialog = page.getByRole('dialog', { name: 'Refund INV-1048?' })
+    const dialog = page.getByRole('dialog', { name: 'Refund INV-1050?' })
     await dialog
       .getByRole('textbox', { name: 'Refund reason' })
       .fill('Duplicate payment')
@@ -431,7 +437,7 @@ test.describe('Billing & Invoices showcase', () => {
     })
     await region.focus()
     await expect(region).toBeFocused()
-    await expect(table.getByText('Past due').first()).toBeVisible()
+    await expect(table.getByText('Draft').first()).toBeVisible()
     await page.getByRole('button', { name: 'View source' }).press('Enter')
     await expect(
       page

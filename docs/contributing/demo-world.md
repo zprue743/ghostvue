@@ -32,6 +32,16 @@ preference, and give each a billing contact at an `.example` address:
 | Arcade Creative  | `billing@arcade.example`    |
 | Atlas Research   | `accounts@atlas.example`    |
 
+When a table needs to show how it handles very short or very long names, add
+these after the ten above:
+
+| Customer                                  | Billing contact               |
+| ----------------------------------------- | ----------------------------- |
+| Fenlark                                   | `billing@fenlark.example`     |
+| Oriel                                     | `accounts@oriel.example`      |
+| Brightwater Analytics Cooperative         | `billing@brightwater.example` |
+| Saltmarsh Field Instruments International | `accounts@saltmarsh.example`  |
+
 Don't borrow companies from films, TV or real brands.
 
 ## Entities
