@@ -49,5 +49,10 @@
     "badge/basic",
     "badge/composable",
     "badge/table"
-  ]
+  ],
+  "spec": {
+    "path": "docs/components/badge-spec.md",
+    "status": "approved",
+    "evidence": "On 2026-12-01, the maintainer @zprue743 approved the full GhostBadge contract, including the success and warning tones first approved on 2026-11-29. Approval given in the project tracker for PR #658."
+  }
 }

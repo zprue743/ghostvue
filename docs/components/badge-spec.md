@@ -6,7 +6,9 @@ components:
 packages:
   - '@ghostvue/vue'
   - '@ghostvue/themes'
-specStatus: proposed
+specStatus: approved
+approval:
+  evidence: 'On 2026-12-01, the maintainer @zprue743 approved the full GhostBadge contract, including the success and warning tones first approved on 2026-11-29. Approval given in the project tracker for PR #658.'
 manifests:
   - packages/vue/manifests/ghost-badge.manifest.json
   - packages/themes/manifests/ghost-badge.manifest.json
@@ -42,11 +44,10 @@ unresolvedQuestions: []
 
 # GhostBadge specification
 
-**Status:** Proposed for [GHO-75](https://linear.app/ghost-vue/issue/GHO-75)
-implementation scope. Approval is PR review of this spec together with the
-implementation. The `success` and `warning` tones were approved by the
-maintainer `zprue743` on 2026-11-29; see
-[Post-approval amendments](#post-approval-amendments).
+**Status:** Approved by the maintainer `zprue743` on 2026-12-01, covering the
+contract first implemented for [GHO-75](https://linear.app/ghost-vue/issue/GHO-75)
+and the `success` and `warning` tones approved on 2026-11-29 (see
+[Post-approval amendments](#post-approval-amendments)).
 
 ## Purpose and user problems
 
