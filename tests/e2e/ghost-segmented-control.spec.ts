@@ -215,7 +215,7 @@ test.describe('GhostSegmentedControl', { tag }, () => {
     }
   }
 
-  test('docs home controls keep the indicator on the selected label (#392)', async ({
+  test('docs Kbd and home controls keep the indicator on the selected label (#392)', async ({
     page,
   }) => {
     // Reduced motion removes the indicator slide, so each measurement reads
@@ -224,9 +224,9 @@ test.describe('GhostSegmentedControl', { tag }, () => {
     await page.setViewportSize({ width: 1440, height: 900 })
     const docs = await startStaticServer('apps/docs/.vitepress/dist')
     try {
-      // The keycap example left the home page with the hero redesign; it
-      // lives on the Kbd page, and the flagship switch stays on home.
-      await page.goto(`${docs.url}/components/kbd.html`)
+      // The platform switch left the home page with the hero redesign; the
+      // Kbd command shortcut sheet still renders it.
+      await page.goto(`${docs.url}/components/kbd.html#command-shortcut-sheet`)
 
       // Unequal labels ("Apple" vs "PC") used to split a content-sized track
       // evenly, pushing the long label past its segment and the indicator.
@@ -244,8 +244,9 @@ test.describe('GhostSegmentedControl', { tag }, () => {
       await expect(apple).toHaveCSS('outline-style', 'solid')
       expectAlignedSelection(await selectedSegmentGeometry(platform), 'focus')
 
-      // Each flagship swaps fonts and spacing, so measure after every switch.
       await page.goto(`${docs.url}/index.html`)
+
+      // Each flagship swaps fonts and spacing, so measure after every switch.
       const themes = page.getByRole('group', { name: 'Flagship theme' })
       await themes.scrollIntoViewIfNeeded()
       for (const name of ['Vibrant', 'Calm', 'Mono', 'Default']) {

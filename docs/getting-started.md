@@ -24,10 +24,10 @@ pnpm add @ghostvue/vue @ghostvue/themes
 
 ## Add a theme
 
-Import a flagship stylesheet once and name it on the `<html>` element. Themed
-components read tokens from the nearest `data-ghost-theme` host, and overlays
-such as dialogs and menus teleport to `<body>` by default, so a host on `<html>`
-covers them too. Importing from
+Import a flagship stylesheet once and make the `<html>` element the app's theme
+host. Themed components read tokens from the nearest `data-ghost-theme` host,
+and overlays such as dialogs and menus teleport to `<body>` by default, so a
+host on `<html>` covers them too. Importing from
 `@ghostvue/themes` already loads the base stylesheet, in development and in
 production builds, so you do not need a separate
 `@ghostvue/themes/default.css` import.
@@ -43,8 +43,21 @@ createApp(App).mount('#app')
 
 ```html
 <!-- index.html -->
-<html lang="en" data-ghost-theme="calm"></html>
+<html lang="en" class="ghost-theme" data-ghost-theme="calm"></html>
 ```
+
+The host needs both:
+
+- `class="ghost-theme"` paints the app canvas: the surface background, text
+  color, and font from the active palette. Without it, components are themed
+  but the page keeps the browser's default background, text color, and serif
+  font.
+- `data-ghost-theme="calm"` selects the palette tokens. Without it, a
+  `ghost-theme` host uses the `default` palette.
+
+Keep the host on `<html>` rather than on your app's mount element. A dialog,
+drawer, menu, popover, or tooltip teleported to `<body>` sits outside
+`#app`, so it would lose the palette there.
 
 Flagships: `default`, `calm`, `vibrant`, `mono`. Light and dark follow
 `prefers-color-scheme`. Set `data-ghost-mode="dark"` on any element to force it.
@@ -112,7 +125,8 @@ any Vue 3.5 app. For Nuxt apps, `@ghostvue/nuxt` auto-imports headless
 `Ghost*` components and `useGhost*` composables from `@ghostvue/vue` and adds
 no CSS by default. To get the themed result from this guide through
 auto-imports, opt in with `components: 'themed'` and `css: ['calm']` under the
-module's `ghostvue` key and put `data-ghost-theme="calm"` on a root element.
+module's `ghostvue` key and give the `<html>` element the same
+`class="ghost-theme"` and `data-ghost-theme="calm"` host as above.
 Other Vite apps can use `GhostVueResolver()` from `@ghostvue/vue/resolver`
 with `unplugin-vue-components`. See [Nuxt and auto-imports](/auto-imports).
 

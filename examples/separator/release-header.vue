@@ -10,40 +10,42 @@ import {
 <template>
   <div class="separator-showcase">
     <GhostCard>
-      <div class="separator-showcase__header">
-        <div class="separator-showcase__title-row">
-          <span class="separator-showcase__title">@ghostvue/themes</span>
-          <GhostBadge tone="accent" variant="soft" size="sm">
-            Stable
-          </GhostBadge>
+      <div class="separator-showcase__body">
+        <div class="separator-showcase__header">
+          <div class="separator-showcase__title-row">
+            <span class="separator-showcase__title">@ghostvue/themes</span>
+            <GhostBadge tone="accent" variant="soft" size="sm">
+              Stable
+            </GhostBadge>
+          </div>
+
+          <div class="separator-showcase__meta">
+            <span>v2.14.0</span>
+            <GhostSeparator orientation="vertical" decorative />
+            <span>MIT License</span>
+            <GhostSeparator orientation="vertical" decorative />
+            <span>Updated 2h ago</span>
+          </div>
         </div>
 
-        <div class="separator-showcase__meta">
-          <span>v2.14.0</span>
-          <GhostSeparator orientation="vertical" decorative />
-          <span>MIT License</span>
-          <GhostSeparator orientation="vertical" decorative />
-          <span>Updated 2h ago</span>
-        </div>
-      </div>
+        <GhostSeparator />
 
-      <GhostSeparator class="separator-showcase__divider" />
-
-      <div class="separator-showcase__actions">
-        <div class="separator-showcase__group">
-          <GhostButton size="sm" variant="outline" tone="neutral">
-            Changelog
-          </GhostButton>
-          <GhostButton size="sm" variant="outline" tone="neutral">
-            Compare diff
-          </GhostButton>
-        </div>
-        <GhostSeparator
-          orientation="vertical"
-          class="separator-showcase__group-rule"
-        />
-        <div class="separator-showcase__group">
-          <GhostButton size="sm">Promote release</GhostButton>
+        <div class="separator-showcase__actions">
+          <div class="separator-showcase__group">
+            <GhostButton size="sm" variant="outline" tone="neutral">
+              Changelog
+            </GhostButton>
+            <GhostButton size="sm" variant="outline" tone="neutral">
+              Compare diff
+            </GhostButton>
+          </div>
+          <GhostSeparator
+            orientation="vertical"
+            class="separator-showcase__group-rule"
+          />
+          <div class="separator-showcase__group">
+            <GhostButton size="sm">Promote release</GhostButton>
+          </div>
         </div>
       </div>
     </GhostCard>
@@ -53,6 +55,15 @@ import {
 <style scoped>
 .separator-showcase {
   display: grid;
+}
+
+/*
+ * The card body owns the space around the horizontal rule. GhostSeparator
+ * renders its rule inside a display: contents wrapper, so the gap reaches it.
+ */
+.separator-showcase__body {
+  display: grid;
+  gap: var(--ghost-space-stack-md);
 }
 
 .separator-showcase__header {
@@ -84,10 +95,6 @@ import {
   line-height: var(--ghost-type-line-normal);
 }
 
-.separator-showcase__divider {
-  margin-block: var(--ghost-space-stack-sm);
-}
-
 .separator-showcase__actions {
   display: flex;
   flex-wrap: wrap;
@@ -100,7 +107,11 @@ import {
   gap: var(--ghost-space-gap-xs);
 }
 
-.separator-showcase__group-rule {
+/*
+ * GhostSeparator passes `class` to the rule inside its themed wrapper, which
+ * does not carry this component's scope attribute, so select it with :deep().
+ */
+.separator-showcase__actions :deep(.separator-showcase__group-rule) {
   display: none;
 }
 
@@ -109,7 +120,7 @@ import {
     align-items: stretch;
   }
 
-  .separator-showcase__group-rule {
+  .separator-showcase__actions :deep(.separator-showcase__group-rule) {
     display: block;
   }
 }

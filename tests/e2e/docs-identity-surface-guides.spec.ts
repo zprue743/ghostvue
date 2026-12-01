@@ -175,6 +175,33 @@ async function walkHeader(page: Page, root: Locator) {
   await expect(hr).not.toHaveAttribute('role')
   await expect(hr).toBeVisible()
 
+  // The card body's gap keeps the rule clear of the metadata above and the
+  // action buttons below, whether the actions share one row or wrap (#509).
+  const spacing = await root.evaluate((element) => {
+    const rem = Number.parseFloat(
+      getComputedStyle(document.documentElement).fontSize,
+    )
+    const min =
+      Number.parseFloat(
+        getComputedStyle(element).getPropertyValue('--ghost-space-gap-sm'),
+      ) * rem
+    const rule = element.querySelector('hr.ghost-separator')
+    const meta = element.querySelector('.separator-showcase__meta')
+    const buttons = [...element.querySelectorAll('button')]
+    if (!rule || !meta || buttons.length === 0) return null
+    const ruleBox = rule.getBoundingClientRect()
+    return {
+      min,
+      above: ruleBox.top - meta.getBoundingClientRect().bottom,
+      below:
+        Math.min(...buttons.map((b) => b.getBoundingClientRect().top)) -
+        ruleBox.bottom,
+    }
+  })
+  expect(spacing?.min ?? 0).toBeGreaterThan(0)
+  expect(spacing?.above ?? 0).toBeGreaterThanOrEqual(spacing?.min ?? 1)
+  expect(spacing?.below ?? 0).toBeGreaterThanOrEqual(spacing?.min ?? 1)
+
   // The rule between the action groups keeps separator semantics.
   const groupRule = root.locator(
     '.separator-showcase__actions > * > .ghost-separator',
@@ -302,7 +329,10 @@ const guides: Guide[] = [
     ],
     reference: '/reference/vue/ghost-separator',
     walk: walkHeader,
-    source: ['orientation="vertical" decorative', '<GhostSeparator class='],
+    source: [
+      'orientation="vertical" decorative',
+      'class="separator-showcase__group-rule"',
+    ],
   },
 ]
 
