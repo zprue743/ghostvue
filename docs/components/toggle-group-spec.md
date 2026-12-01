@@ -40,13 +40,21 @@ sections:
     applicable: true
   compatibility:
     applicable: true
-unresolvedQuestions: []
+unresolvedQuestions:
+  - question: 'Record the contract decision for the proposed control-size amendment (Q1–Q4). Sections outside the amendment are unaffected until then.'
+    blocking: false
+    reviewer: zprue743
 ---
 
 # GhostToggleGroup specification
 
 **Status:** Proposed for GHO-82. Spec and implementation ship together; Zac
 approves both in PR review.
+
+> **Proposed amendment (not approved):** a `size` prop on the themed
+> `GhostToggleGroup` is drafted in the
+> [Control size amendment](#control-size-amendment). It awaits its own
+> maintainer contract decision.
 
 ## Purpose and user problems
 
@@ -278,3 +286,146 @@ Additive `minor` Changeset for `@ghostvue/vue` and `@ghostvue/themes`.
 ## Open architectural questions
 
 None.
+
+## Control size amendment (proposed) {#control-size-amendment}
+
+> [!IMPORTANT]
+> **Proposed. Not approved.** This amendment adds a `size` prop to the themed
+> `GhostToggleGroup`. It needs a maintainer [contract
+> decision](#control-size-contract-decision) before implementation. Until that
+> decision is recorded, the sections above stay authoritative and the track
+> stays one medium control tall. **Target release:** `0.4.0` if approved (Q4).
+> This revision delivers the contract and acceptance cases only.
+
+### Why a size option
+
+The themed track is one medium control tall (`control.size.md.min`). In a
+toolbar of `size="sm"` buttons and inputs it is taller than its neighbours, and
+there is no supported way to match them. App builders hit this with reaction
+toggles under chat messages and with formatting toggles in a compact toolbar.
+
+The same gap exists on
+[`GhostSegmentedControl`](/specs/segmented-control#control-size-amendment),
+[`GhostTabsList`](/specs/tabs#control-size-amendment) and
+[`GhostSelectTrigger`](/specs/select#control-size-amendment). Each spec
+carries a matching amendment, so all four follow `GhostButton` and `GhostInput`,
+which already take `size: 'sm' | 'md' | 'lg'`.
+
+### Proposed public API
+
+Themed `GhostToggleGroup` in `@ghostvue/themes` only:
+
+| Prop   | Type                   | Default | Contract                                                                                                                           |
+| ------ | ---------------------- | ------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| `size` | `'sm' \| 'md' \| 'lg'` | `'md'`  | Track height, label size and item padding follow `control.size.<size>`, matching a `GhostButton` or `GhostInput` of the same size. |
+
+- The union is exported as `GhostToggleGroupSize`, following `GhostButtonSize`
+  and `GhostInputSize`.
+- The wrapper renders `data-size="sm"` or `data-size="lg"` on the root and omits
+  it for `md`, as `GhostButton` and `GhostInput` do. The wrapper consumes
+  `size`, so it never reaches the DOM as a `size` attribute.
+- `data-size` on the root is the styling hook. A headless `GhostToggleGroup`
+  inside `.ghost-theme` that sets `data-size` itself gets the same sizing, as
+  with `GhostButton`.
+- `GhostToggleGroupItem` takes no `size`. Every item in a track uses the root
+  size.
+- Headless `@ghostvue/vue` does not change: no prop, type or manifest change.
+
+### Sizing contract
+
+For each size, `S` below means `control.size.<size>`.
+
+- **Height (fine pointers, horizontal).** The root's border-box block size
+  equals `S.min`, the same as a `GhostInput` with the same `size` in the same
+  density. This holds at device scale factor 1 and 2. Labels that wrap may still
+  grow the track, as today.
+- **Label and padding.** Label font size is `S.font`. Item inline padding is
+  `S.padding.inline`. The track's inset and border do not change with size.
+- **Tokens only.** No recipe sets its own height, padding or pixel value.
+  Densities change `S.*` and the control follows.
+- **Vertical.** Each item keeps the current per-item minimum rule, computed from
+  `S.min` instead of `control.size.md.min`.
+- **Coarse pointers.** Each item still takes the whole control height as its
+  minimum, read from `S.min`. The generated tokens set `sm`, `md` and `lg` to
+  the same 44px minimum under `(pointer: coarse)` in every density, so `sm`
+  never shrinks a touch target.
+- **Device scale factor 2.** The current item minimum is the control size less
+  twice the track inset and twice `--ghost-border-hairline-width`. At device
+  scale factor 2 that token resolves to `0.5px`, but Chromium computes the
+  track's `border-top-width` as `1px`. Measured on the playground example
+  `toggle-group/themed`: the track is 36px at 1x and 37px at 2x, beside a 36px
+  `control.size.md.min`. The size guarantee above must hold at 2x, so it cannot
+  depend on that subtraction for the horizontal track. One way is to give the
+  track `min-block-size: S.min` with `box-sizing: border-box` and let items
+  stretch to fill it. The implementation chooses the mechanism; the
+  [acceptance cases](#control-size-acceptance-cases) fix the outcome.
+
+### Accessibility
+
+Roles, names, states, keyboard and focus do not change. The item is the
+activation target and is shorter than the track by the inset and border. At `sm`
+in compact density (28px control, 4px inset) a horizontal item is about 18px
+tall. This is the same situation as `md` in compact density today (about 22px).
+WCAG 2.2 target size (2.5.8) is met through its spacing exception: only the
+track's own inset lies above and below a horizontal item, and items are wider
+than 24px. An acceptance case checks this geometry. Coarse pointers keep the
+44px minimum.
+
+### Implementation acceptance cases {#control-size-acceptance-cases}
+
+1. **Size parity (browser).** A playground fixture renders one row per density
+   (`compact`, `comfortable`, `spacious`). Each row holds `GhostButton`,
+   `GhostInput` and `GhostToggleGroup` at `sm`, `md` and `lg`. At every size and
+   density, the root's border-box block size equals the `GhostInput` of the same
+   size (difference under 0.5px). One fixture serves all four amended
+   components.
+2. **Device scale factor 2.** The parity comparison also runs in Chromium at
+   `deviceScaleFactor: 2` for the horizontal track at every size.
+3. **Target geometry.** At `sm` in compact density, a horizontal item is wider
+   than 24px and only the track's inset lies above and below it.
+4. **Default unchanged.** Omitting `size` renders no `data-size`. At device
+   scale factor 1 the `toggle-group/themed` example renders as it does today.
+5. **Coarse pointer.** With `isMobile` and `hasTouch`, every activation target
+   is at least 44px tall at every size.
+6. **Wrapper (unit).** `size="sm"` and `size="lg"` render the matching
+   `data-size`; `md` and an omitted `size` render none. No `size` attribute
+   reaches the DOM. A type test rejects `size="xl"` on `GhostToggleGroup`.
+7. **Manifests and API tables.** `pnpm manifests:write` records the prop in
+   `packages/themes/manifests/ghost-toggle-group.manifest.json`, and
+   `pnpm docs:api:write` updates the generated API table.
+
+### Documentation plan
+
+- A **Size** section in `docs/components/toggle-group.md` with one runnable
+  example showing a toggle group at `size="sm"` beside a small `GhostButton` and
+  `GhostInput`.
+- Generated API tables and the themed manifest list the prop.
+- A `@ghostvue/themes` Changeset.
+
+### Compatibility
+
+Additive. The default stays `md`. A `size` attribute passed today falls through
+to the root `div` and has no effect; after the change it is a typed prop. At
+device scale factor 2 in Chromium, a default `md` track becomes 1px shorter
+(37px to 36px), which is the fix the size guarantee requires. Minor Changeset
+for `@ghostvue/themes`.
+
+### Contract decision (proposed) {#control-size-contract-decision}
+
+Recommended options first. The same Q1, Q2 and Q4 appear in all four amended
+specs and should get one answer.
+
+1. **Q1 — Where `size` lives.** Recommended: on the root only. Items take no
+   `size`, so one track never mixes heights.
+2. **Q2 — Themed only.** Recommended: `size` belongs to the themed wrappers, as
+   for `GhostButton` and `GhostInput`. Headless components stay unstyled and
+   `data-size` is the styling hook. Alternative: add `size` to the headless
+   props as a data attribute only.
+3. **Q3 — The 2x guarantee.** Recommended: guarantee equal heights with
+   `GhostInput` at device scale factor 1 and 2, and accept the 1px change to the
+   default `md` track at 2x in Chromium. Alternative: guarantee 1x only and
+   track the 2x difference separately.
+4. **Q4 — Release and delivery.** Recommended: `0.4.0`, with all four components
+   in one implementation change so they share the parity fixture. Alternative:
+   one change per component, in the order segmented control, toggle group,
+   select trigger, tabs.

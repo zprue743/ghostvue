@@ -51,7 +51,10 @@ sections:
     applicable: true
   compatibility:
     applicable: true
-unresolvedQuestions: []
+unresolvedQuestions:
+  - question: 'Record the contract decision for the proposed control-size amendment (Q1–Q4). Sections outside the amendment are unaffected until then.'
+    blocking: false
+    reviewer: zprue743
 ---
 
 # GhostSelect specification
@@ -67,6 +70,11 @@ behavior and the multiple-selection contract approved for implementation in
 > [resolved decisions](#resolved-decisions) record the earlier design review
 > and subsequent amendments. Published versions currently support single
 > selection. Follow #421 for multiple-selection availability.
+
+> **Proposed amendment (not approved):** a `size` prop on the themed
+> `GhostSelectTrigger` is drafted in the
+> [Control size amendment](#control-size-amendment). It awaits its own
+> maintainer contract decision.
 
 ## Purpose and user problems
 
@@ -1195,3 +1203,132 @@ It has its own design sign-off from the maintainer, linked in that entry.
   not it is `required`, so the root `form` prop keeps the reset association
   after the user clears every value (see
   [Native forms](#native-forms-reset-and-disabled)).
+
+## Control size amendment (proposed) {#control-size-amendment}
+
+> [!IMPORTANT]
+> **Proposed. Not approved.** This amendment adds a `size` prop to the themed
+> `GhostSelectTrigger`. It needs a maintainer [contract
+> decision](#control-size-contract-decision) before implementation. Until that
+> decision is recorded, the sections above stay authoritative and the trigger
+> stays one medium control tall. **Target release:** `0.4.0` if approved (Q4).
+> This revision delivers the contract and acceptance cases only.
+
+### Why a size option
+
+The themed trigger is one medium control tall (`control.size.md.min`). In a
+toolbar of `size="sm"` buttons and inputs it is taller than its neighbours.
+`<GhostSelectTrigger size="sm">` compiles without a type error today and is
+ignored, because `size` falls through as an attribute.
+
+The same gap exists on
+[`GhostSegmentedControl`](/specs/segmented-control#control-size-amendment),
+[`GhostToggleGroup`](/specs/toggle-group#control-size-amendment) and
+[`GhostTabsList`](/specs/tabs#control-size-amendment). Each spec carries a
+matching amendment, so all four follow `GhostButton` and `GhostInput`, which
+already take `size: 'sm' | 'md' | 'lg'`.
+
+### Proposed public API
+
+Themed `GhostSelectTrigger` in `@ghostvue/themes` only:
+
+| Prop   | Type                   | Default | Contract                                                                                                                                       |
+| ------ | ---------------------- | ------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| `size` | `'sm' \| 'md' \| 'lg'` | `'md'`  | Trigger height, minimum width, label size and padding follow `control.size.<size>`, matching a `GhostButton` or `GhostInput` of the same size. |
+
+- The union is exported as `GhostSelectTriggerSize`, following `GhostButtonSize`
+  and `GhostInputSize`.
+- The wrapper renders `data-size="sm"` or `data-size="lg"` on the trigger and
+  omits it for `md`, as `GhostButton` and `GhostInput` do. The wrapper consumes
+  `size`, so it never reaches the DOM as a `size` attribute.
+- `data-size` on the trigger is the styling hook. A headless
+  `GhostSelectTrigger` inside `.ghost-theme` that sets `data-size` itself gets
+  the same sizing, as with `GhostButton`.
+- `GhostSelect`, `GhostSelectContent` and options take no `size`. The open
+  listbox keeps its current option sizing. Select width stays out of scope here.
+- Headless `@ghostvue/vue` does not change: no prop, type or manifest change.
+
+### Sizing contract
+
+For each size, `S` below means `control.size.<size>`.
+
+- **Height.** Each trigger has `min-block-size: S.min`, so it matches a
+  `GhostInput` or `GhostButton` with the same `size` in the same density.
+  `min-inline-size` also reads `S.min`, so an empty trigger stays at least
+  square.
+- **Label and padding.** Font size is `S.font`; block and inline padding are
+  `S.padding.block` and `S.padding.inline`.
+- **Tokens only.** No recipe sets its own height, padding or pixel value.
+  Densities change `S.*` and the control follows.
+- **Coarse pointers.** The generated tokens set `sm`, `md` and `lg` to the same
+  44px minimum under `(pointer: coarse)` in every density, so `sm` never shrinks
+  a touch target.
+- **Device scale factor 2.** The trigger has no subtracted minimum and measured
+  36px at both 1x and 2x on the playground example `select/themed`. The parity
+  case still runs at 2x.
+
+### Accessibility
+
+Roles, names, states, keyboard and focus do not change. The trigger is the
+activation target and carries the full control height, so `sm` in compact
+density (28px) stays above the 24px WCAG 2.2 target-size minimum (2.5.8). Coarse
+pointers keep the 44px minimum.
+
+### Implementation acceptance cases {#control-size-acceptance-cases}
+
+1. **Size parity (browser).** A playground fixture renders one row per density
+   (`compact`, `comfortable`, `spacious`). Each row holds `GhostButton`,
+   `GhostInput` and a `GhostSelect` with its trigger at `sm`, `md` and `lg`. At
+   every size and density, the trigger's border-box block size equals the
+   `GhostInput` of the same size (difference under 0.5px). One fixture serves
+   all four amended components.
+2. **Device scale factor 2.** The parity comparison also runs in Chromium at
+   `deviceScaleFactor: 2`.
+3. **Listbox unchanged.** Opening an `sm` or `lg` select renders options at the
+   same size as with `md`.
+4. **Default unchanged.** Omitting `size` renders no `data-size`. The
+   `select/themed` example renders as it does today.
+5. **Coarse pointer.** With `isMobile` and `hasTouch`, every activation target
+   is at least 44px tall at every size.
+6. **Wrapper (unit).** `size="sm"` and `size="lg"` render the matching
+   `data-size`; `md` and an omitted `size` render none. No `size` attribute
+   reaches the DOM. A type test rejects `size="xl"` on `GhostSelectTrigger`.
+7. **Manifests and API tables.** `pnpm manifests:write` records the prop in
+   `packages/themes/manifests/ghost-select.manifest.json`, and
+   `pnpm docs:api:write` updates the generated API table.
+
+### Documentation plan
+
+- A **Size** section in `docs/components/select.md` with one runnable example
+  showing a select at `size="sm"` beside a small `GhostButton` and `GhostInput`.
+- Generated API tables and the themed manifest list the prop.
+- A `@ghostvue/themes` Changeset.
+
+### Compatibility
+
+Additive. The default stays `md`. Today a `size` attribute on the themed trigger
+falls through to the host. On the default `button` host it has no effect. When
+`as` is a component that declares its own `size` prop, that component receives
+it today; after the change the wrapper consumes `size` (see Q3). Minor Changeset
+for `@ghostvue/themes`.
+
+### Contract decision (proposed) {#control-size-contract-decision}
+
+Recommended options first. The same Q1, Q2 and Q4 appear in all four amended
+specs and should get one answer.
+
+1. **Q1 — Where `size` lives.** Recommended: on `GhostSelectTrigger`, the part
+   that sits in the toolbar. Alternative: on `GhostSelect`, passed to the
+   trigger through the existing select context.
+2. **Q2 — Themed only.** Recommended: `size` belongs to the themed wrappers, as
+   for `GhostButton` and `GhostInput`. Headless components stay unstyled and
+   `data-size` is the styling hook. Alternative: add `size` to the headless
+   props as a data attribute only.
+3. **Q3 — A component `as` host.** Recommended: the wrapper consumes `size` and
+   does not forward it to a component `as` host; the Changeset says so.
+   Alternative: also forward `size` when `as` is a component, so a host that
+   declares `size` keeps receiving it.
+4. **Q4 — Release and delivery.** Recommended: `0.4.0`, with all four components
+   in one implementation change so they share the parity fixture. Alternative:
+   one change per component, in the order segmented control, toggle group,
+   select trigger, tabs.
