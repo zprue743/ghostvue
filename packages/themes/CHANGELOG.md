@@ -1,5 +1,33 @@
 # @ghostvue/themes
 
+## 0.3.0
+
+### Minor Changes
+
+- c70efcb: Themed `GhostBadge` adds `success` and `warning` tones. They take their colors from the existing `--ghost-status-success-*` and `--ghost-status-warning-*` tokens, so a status badge keeps its meaning in every theme: `accent` follows the brand color and turns purple in Vibrant or grey in Mono. In the `solid` variant the two tones swap the status text and fill colors and have no gradient. `GhostBadgeTone` gains both values. Existing tones, defaults, and `GhostButton` tones are unchanged.
+- c141d8a: Add opt-in multi-column sorting to `GhostDataTable`, `useGhostDataTable`, and the `@ghostvue/themes` DataTable. Tables without `enableMultiSort` keep single-column sorting, their header button order, and their server queries unchanged.
+
+  - `enableMultiSort` turns it on for every sortable column. `Shift`+click, `Shift+Enter`, and `Shift+Space` add a column at the lowest priority, flip it from ascending to descending in place, or remove it. Plain activation advances the primary column on its own, or starts another column on its own.
+  - `isMultiSortEvent` decides which activations add a column. Pass `() => true` for touch and screen reader users and pair it with a visible control that calls the new `clearSorting()`. `maxMultiSortColCount` caps the sorted columns and ignores a new column at the cap.
+  - `toggleSorting(columnId, multi?)`, `getSortIndex`, header `sortIndex` and `sortPriority`, and the `sortAnnouncement` slot binding support manual compositions. `getDataTableSortButtonProps` accepts `describedById`.
+  - Only the primary header carries `aria-sort`. Sorted headers get `data-sort-priority`. `GhostDataTableTable` and `GhostDataTablePreset` describe each sorted button's rank and direction, show an `aria-hidden` rank badge, and announce user sort changes in a polite live region, localized with `sortDescriptionLabel` and `sortAnnouncementLabel`.
+  - Server tables receive the ordered column ids and directions in `query.sorting`, with one `stateChange` per change.
+  - The themed DataTable forwards the new props and styles the rank badge. The MCP catalog includes the new multi-sort example.
+
+### Patch Changes
+
+- 21272c1: The `GhostCalendar` manifest descriptions, and the themed `GhostTabs`, `GhostContextMenu`, and `GhostMenubar` manifest descriptions, now describe the components instead of repeating scaffolding notes. The text appears in each package's `manifest.json`, the docs component catalog, and the theme reference pages.
+- d54f91f: Themed controls that set their own padding now follow the shared control scale, so they line up with buttons and inputs instead of standing taller. At the default density, `GhostSegmentedControl` and `GhostToggleGroup` tracks are 36px tall (was 68px), `GhostTabs` triggers 36px (was 50px), `GhostMenubar` triggers 32px (was 50px), the `GhostDatePicker` inputs and trigger 36px (was 44px), and the `GhostFileUpload` trigger and remove buttons 36px and 32px (was 44px). `GhostCalendar` days and month buttons are 32px squares (was up to 44px), which makes the date picker surface about 274px wide instead of 366px; its close button now sits in the month header row beside the previous and next buttons, with the month title at the start, and the status line takes space under the month only while it has text. `GhostScrollSpy` links are 32px tall (was 44px). All of these still grow to 44px on coarse pointers, and they follow `data-ghost-density`. To keep an earlier size, set `min-block-size` or padding on the part.
+- 4e49b65: Improve outline and ghost action contrast inside themed danger alerts, including the focus ring and outline button border.
+- c825013: Keep the themed DatePicker calendar within the available space beside its input, and scroll focused controls into view inside a centered dialog.
+- 9db5db5: Themed table cells now centre their content on the row, so plain text lines up with the label of a button, badge, or sort control in the same row, and sortable and plain column headers share one line. In the themed data table, the sort mark sits next to its label, header labels start on the same edge as the column's cell text, and the selection and expand columns are only as wide as their control. For rows of wrapping prose, set `vertical-align: baseline` or `top` on the cells.
+- Updated dependencies [21272c1]
+- Updated dependencies [700b967]
+- Updated dependencies [c141d8a]
+- Updated dependencies [c825013]
+- Updated dependencies [b36bf91]
+  - @ghostvue/vue@0.3.0
+
 ## 0.2.0
 
 ### Minor Changes
