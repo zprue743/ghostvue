@@ -25,6 +25,11 @@ the menu. Themed content sets `data-themed` on portaled panels so
 `.ghost-menubar-content` picks up elevation-3 tokens and item hover and focus
 styles in light and dark mode.
 
+::: tip Checkbox item model
+`GhostMenubarCheckboxItem` binds its state with `v-model:checked` or plain `v-model`. Both
+names stay in sync; if you bind both, `checked` decides what the item shows.
+:::
+
 ### Nested commands
 
 Open **File → Export → Text formats → Markdown** to export the document.

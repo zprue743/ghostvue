@@ -114,6 +114,11 @@ theme does not draw a check mark, so the example renders its own `aria-hidden`
 indicator in a fixed-width slot; `aria-checked` carries the state for
 assistive technology.
 
+::: tip Checkbox item model
+`GhostDropdownMenuCheckboxItem` binds its state with `v-model:checked` or plain `v-model`. Both
+names stay in sync; if you bind both, `checked` decides what the item shows.
+:::
+
 Importing from `@ghostvue/themes` loads `default.css`, styling
 `.ghost-dropdown-menu-content` with elevation-3 surface tokens and
 `[data-part="item"]`, checkbox, radio, label, and separator hooks inside the
@@ -188,7 +193,7 @@ Keeps `visibility: hidden` until `useFloating().isPositioned` resolves. Sets
 - `GhostDropdownMenuItem` — `role="menuitem"`; emits `select` with the activating
   event. The menu closes unless the handler calls `event.preventDefault()`.
 - `GhostDropdownMenuCheckboxItem` — `role="menuitemcheckbox"` with
-  `v-model:checked`; toggles without closing.
+  `v-model:checked` or plain `v-model`; toggles without closing.
 - `GhostDropdownMenuRadioGroup` / `GhostDropdownMenuRadioItem` —
   `menuitemradio` collection with `v-model`; selecting a radio emits
   `(value, event)` and closes unless `event.preventDefault()`.

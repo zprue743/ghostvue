@@ -36,6 +36,13 @@
       "required": false,
       "description": "Declared prop `disabled`.",
       "deprecated": false
+    },
+    {
+      "name": "modelValue",
+      "type": "boolean",
+      "required": false,
+      "description": "Same controlled state as `checked`, so plain `v-model` works like it does\non `GhostCheckbox` and `GhostSwitch`. `checked` wins when both are set.",
+      "deprecated": false
     }
   ],
   "models": [
@@ -44,6 +51,12 @@
       "event": "update:checked",
       "type": "boolean",
       "description": "v-model binding for `checked`."
+    },
+    {
+      "prop": "modelValue",
+      "event": "update:modelValue",
+      "type": "boolean",
+      "description": "v-model binding for `modelValue`."
     }
   ],
   "events": [],

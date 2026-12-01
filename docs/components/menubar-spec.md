@@ -139,7 +139,9 @@ Item, group, label, separator, checkbox, and radio parts match
 ### v-model contracts
 
 - `GhostMenubarMenu`: `open` + `update:open` (`v-model:open`).
-- Checkbox and radio items: same as dropdown menu.
+- Checkbox and radio items: same as dropdown menu. `GhostMenubarCheckboxItem`
+  takes `checked` + `update:checked` (`v-model:checked`) or `modelValue` +
+  `update:modelValue` (`v-model`); `checked` wins when both are set.
 
 ### Events, slots, and exposed methods
 

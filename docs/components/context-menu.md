@@ -22,6 +22,11 @@ opened the menu. **Pin to top** toggles without closing the menu and updates
 the pinned badge. The themed `GhostContextMenuContent` sets `data-themed` so
 portaled panels receive elevation-3 tokens outside a `.ghost-theme` host.
 
+::: tip Checkbox item model
+`GhostContextMenuCheckboxItem` binds its state with `v-model:checked` or plain `v-model`. Both
+names stay in sync; if you bind both, `checked` decides what the item shows.
+:::
+
 ### Nested commands
 
 Choose **Open with → Preview** to act on the invoking file, or **View → Row
