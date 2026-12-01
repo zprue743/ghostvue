@@ -11,7 +11,10 @@ import {
   compileTokenDocuments,
   cssVariableName,
 } from '../../packages/themes/scripts/lib/compile-tokens.js'
-import { tokens } from '../../packages/themes/src/generated/tokens'
+import {
+  semanticTokens,
+  tokens,
+} from '../../packages/themes/src/generated/tokens'
 
 const repositoryRoot = process.cwd()
 const themesRoot = resolve(repositoryRoot, 'packages/themes')
@@ -143,6 +146,19 @@ describe('token pipeline', () => {
       await readFile(join(themesRoot, 'tokens/generated/ramps.json'), 'utf8'),
     )
     expect(compiled.manifest.tokens.length).toBeGreaterThan(0)
+  })
+
+  it('exports every semantic token, and only those, as semanticTokens', () => {
+    const semanticNames = Object.values(tokens)
+      .filter((token) => token.tier === 'semantic')
+      .map((token) => token.name)
+    expect(Object.keys(semanticTokens)).toEqual(semanticNames)
+    expect(semanticTokens).not.toHaveProperty(['color.primary.700'])
+    for (const token of Object.values(semanticTokens)) {
+      // Same objects as `tokens`, so the two exports cannot drift apart.
+      expect(token).toBe(tokens[token.name])
+      expect(token.cssVar).toBe(cssVariableName(token.name))
+    }
   })
 
   it('exports typed semantic constants with resolved light and dark values', () => {

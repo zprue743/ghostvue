@@ -27,6 +27,7 @@ import {
   GhostSelectValue,
   GhostToastProvider,
   GhostToastViewport,
+  semanticTokens,
 } from '@ghostvue/themes'
 
 import DataRecipes from './DataRecipes.vue'
@@ -35,6 +36,12 @@ import ToastButton from './ToastButton.vue'
 
 const workspace = ref('Ada')
 const region = ref('eu')
+
+// A token inspector reads each public custom property from the semantic-only
+// export. The production build fails if the packed entry does not export it.
+const semanticCssVars = Object.values(semanticTokens).map(
+  (token) => token.cssVar,
+)
 </script>
 
 <template>
@@ -96,6 +103,10 @@ const region = ref('eu')
       <FormRecipes />
 
       <DataRecipes />
+
+      <ul data-smoke="semantic-tokens" hidden>
+        <li v-for="cssVar in semanticCssVars" :key="cssVar">{{ cssVar }}</li>
+      </ul>
     </main>
     <GhostToastViewport />
   </GhostToastProvider>

@@ -66,6 +66,17 @@ tokens.
 | TypeScript constants/types | Typed public token names for Vue, docs, and codegen  |
 | JSON manifest              | Resolved values for MCP `get_tokens` and agents      |
 
+The TypeScript output is exported from `@ghostvue/themes` as `tokens`, every
+token keyed by name, and `semanticTokens`, the semantic entries only. Only
+semantic tokens have a `cssVar`, so read custom property names from
+`semanticTokens`:
+
+```ts
+import { semanticTokens } from '@ghostvue/themes'
+
+const cssVars = Object.values(semanticTokens).map((token) => token.cssVar)
+```
+
 The JSON token catalog is not the per-component gate manifest in
 [ADR 0006](../adr/0006-component-manifest-schema.md). It is published as
 `@ghostvue/themes/tokens.json`. Semantic CSS is `@ghostvue/themes/tokens.css`
