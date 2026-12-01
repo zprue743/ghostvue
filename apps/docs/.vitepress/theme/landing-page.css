@@ -22,8 +22,8 @@
    */
   --_landing-vh: 1svh;
   --_landing-accent: var(--ghost-action-primary-bg);
-  --_landing-code-font:
-    ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  /* Code, file names and part labels share the docs mono face. */
+  --_landing-code-font: var(--docs-font-mono);
 
   color: var(--ghost-surface-fg);
   font-size: 1rem;
@@ -114,7 +114,8 @@
 
 .ghost-landing__header h2 {
   color: var(--ghost-surface-fg);
-  font-size: clamp(1.75rem, 3.4vw, 2.6rem);
+  font-family: var(--docs-font-display);
+  font-size: var(--docs-type-step-3);
   font-weight: 740;
   letter-spacing: -0.025em;
   line-height: 1.12;
@@ -252,7 +253,8 @@
 
 .ghost-landing__title {
   color: var(--ghost-surface-fg);
-  font-size: clamp(2.4rem, 6vw, 4rem);
+  font-family: var(--docs-font-display);
+  font-size: var(--docs-type-step-4);
   font-weight: 780;
   letter-spacing: -0.035em;
   line-height: 1.04;
@@ -580,7 +582,8 @@
 }
 
 .ghost-landing__tool h3 {
-  font-size: 1.02rem;
+  font-family: var(--docs-font-display);
+  font-size: var(--docs-type-step-0);
   font-weight: 680;
   line-height: 1.3;
   margin: 0 0 0.4rem;
@@ -606,7 +609,7 @@
 }
 
 .ghost-landing__closing .ghost-landing__header h2 {
-  font-size: clamp(2rem, 4.6vw, 3.4rem);
+  font-size: var(--docs-type-step-3);
 }
 
 .ghost-landing__closing-notice {
@@ -626,4 +629,32 @@
   font-size: 0.88rem;
   gap: 0.5rem 1.25rem;
   margin: 0;
+}
+
+/* ---------- Display type ---------- */
+
+/*
+ * Headings step through the docs scale (`docs-theme.css`) at fixed widths
+ * instead of a fluid `clamp()`, so every size the page renders is a scale
+ * step. The hero display tops out at the 61px cap.
+ */
+@media (min-width: 768px) {
+  .ghost-landing__header h2,
+  .ghost-landing__closing .ghost-landing__header h2 {
+    font-size: var(--docs-type-step-4);
+  }
+
+  .ghost-landing__title {
+    font-size: var(--docs-type-step-5);
+  }
+}
+
+@media (min-width: 1024px) {
+  .ghost-landing__closing .ghost-landing__header h2 {
+    font-size: var(--docs-type-step-5);
+  }
+
+  .ghost-landing__title {
+    font-size: var(--docs-type-step-6);
+  }
 }

@@ -15,10 +15,12 @@
   container-type: inline-size;
 }
 
+/* A part label, so it takes the docs mono face at the scale's smallest step. */
 .ghost-example-page__label {
   margin: 0;
   color: var(--ghost-text-muted);
-  font-size: 0.75rem;
+  font-family: var(--docs-font-mono);
+  font-size: var(--docs-type-step--1);
   font-weight: 600;
   letter-spacing: 0.04em;
   line-height: 1.5;

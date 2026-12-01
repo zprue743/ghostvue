@@ -2,16 +2,14 @@
 /*
  * Top-bar ghost beside the "GhostVue" wordmark (#470).
  *
- * VitePress's `themeConfig.logo` renders an `<img>`, which theme tokens cannot
- * reach, so the ghost kept one hard-coded blue whatever theme was picked.
- * Drawing the SVG inline lets its outline and V follow
- * `--ghost-action-primary-bg` like the landing hero mark, and the eyes follow
- * `--ghost-surface-fg`, so both ghosts change together with the theme and
- * appearance.
+ * VitePress's `themeConfig.logo` renders an `<img>`, which CSS cannot reach.
+ * Drawing the SVG inline lets its outline and V take the docs brand mark
+ * colour (`--docs-brand-mark`, lighter in dark mode) like the landing hero
+ * mark, and the eyes follow `--ghost-surface-fg`, so both ghosts change
+ * together with the appearance. The mark colour is the same on every flagship.
  *
- * The accent goes through `color`/`currentColor` (see `.ghost-nav-logo` in
- * docs-theme.css) so forced colors swaps in a system colour instead of the
- * token's `ButtonFace`, which would vanish against the canvas.
+ * The colour goes through `color`/`currentColor` (see `.ghost-nav-logo` in
+ * docs-theme.css) so forced colors swaps in a system colour.
  *
  * The `logo` class keeps VitePress's `:deep(.logo)` sizing and spacing from
  * VPNavBarTitle and the hover wiggle in docs-theme.css. The ghost stays

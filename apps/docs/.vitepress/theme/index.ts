@@ -1,10 +1,24 @@
 import type { Theme } from 'vitepress'
-import DefaultTheme from 'vitepress/theme'
+// `theme-without-fonts` drops VitePress's bundled Inter and the Inter preload
+// it adds to every page: the docs set their own typefaces below.
+import DefaultTheme from 'vitepress/theme-without-fonts'
 
 import '@ghostvue/themes/default.css'
 import '@ghostvue/themes/calm.css'
 import '@ghostvue/themes/vibrant.css'
 import '@ghostvue/themes/mono.css'
+/*
+ * Docs-site typefaces (headings, landing display, code and part labels), both
+ * OFL-1.1 and self-hosted: Vite copies the woff2 files into the docs build, so
+ * no page requests a third-party font host. Each @font-face uses
+ * `font-display: swap` and a `unicode-range`, so only the subsets a page uses
+ * download. Body text and component demos keep the flagship's
+ * `--ghost-type-family-sans`, which is a system stack and needs no web font.
+ */
+import '@fontsource-variable/schibsted-grotesk/wght.css'
+import '@fontsource/ibm-plex-mono/400.css'
+import '@fontsource/ibm-plex-mono/500.css'
+import '@fontsource/ibm-plex-mono/600.css'
 import './docs-theme.css'
 import './demo-preview.css'
 import './example-page.css'
