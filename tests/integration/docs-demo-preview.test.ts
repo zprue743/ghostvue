@@ -75,8 +75,8 @@ describe('DemoPreview frame', () => {
     const toolbar = wrapper.get('[role="group"][aria-label="Themed actions"]')
     expect(toolbar.findAll('button').map((b) => b.text())).toEqual([
       'Code',
-      'Width',
       'X-ray',
+      'Width',
       'Copy',
     ])
     expect(
@@ -110,13 +110,13 @@ describe('DemoPreview frame', () => {
       'ghost-example__controls',
       'ghost-example__preview',
     ])
-    // Without source or sourceText the toolbar holds only Width and X-ray.
+    // Without source or sourceText the toolbar holds only X-ray and Width.
     expect(
       wrapper
         .get('.ghost-example__toolbar')
         .findAll('button')
         .map((b) => b.text()),
-    ).toEqual(['Width', 'X-ray'])
+    ).toEqual(['X-ray', 'Width'])
     expect(wrapper.find('[role="status"]').exists()).toBe(false)
   })
 

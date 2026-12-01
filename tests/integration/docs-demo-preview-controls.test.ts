@@ -101,8 +101,8 @@ describe('DemoPreview copy', () => {
     const toolbar = wrapper.get('[role="group"][aria-label="Themed actions"]')
     expect(toolbar.findAll('button').map((button) => button.text())).toEqual([
       'Code',
-      'Width',
       'X-ray',
+      'Width',
     ])
     expect(toolbar.find('.ghost-example__copy').exists()).toBe(false)
 

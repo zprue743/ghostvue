@@ -316,40 +316,11 @@ onBeforeUnmount(() => {
           </svg>
           Code
         </GhostButton>
-        <GhostButton
-          :id="widthToggleId"
-          class="ghost-example__toggle"
-          type="button"
-          size="sm"
-          variant="ghost"
-          tone="neutral"
-          :aria-expanded="widthOpen ? 'true' : 'false'"
-          :aria-controls="widthRegionId"
-          :aria-label="`${title} preview width`"
-          @click="toggleWidth"
-        >
-          <svg
-            class="ghost-example__chevron"
-            aria-hidden="true"
-            viewBox="0 0 16 16"
-            width="12"
-            height="12"
-          >
-            <path
-              d="M6 3.5 10.5 8 6 12.5"
-              fill="none"
-              stroke="currentColor"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              stroke-width="1.75"
-            />
-          </svg>
-          Width
-        </GhostButton>
         <!--
           A toggle button, not a disclosure: it changes how the canvas is
           drawn rather than revealing a region, so state is aria-pressed and
-          the label stays "X-ray".
+          the label stays "X-ray". It sits before Width so Width stays the
+          last toggle: Tab from Width lands in the width band it opens.
         -->
         <GhostButton
           class="ghost-example__toggle ghost-example__xray-toggle"
@@ -382,6 +353,36 @@ onBeforeUnmount(() => {
             <rect x="5" y="5" width="6" height="6" rx="1" fill="currentColor" />
           </svg>
           X-ray
+        </GhostButton>
+        <GhostButton
+          :id="widthToggleId"
+          class="ghost-example__toggle"
+          type="button"
+          size="sm"
+          variant="ghost"
+          tone="neutral"
+          :aria-expanded="widthOpen ? 'true' : 'false'"
+          :aria-controls="widthRegionId"
+          :aria-label="`${title} preview width`"
+          @click="toggleWidth"
+        >
+          <svg
+            class="ghost-example__chevron"
+            aria-hidden="true"
+            viewBox="0 0 16 16"
+            width="12"
+            height="12"
+          >
+            <path
+              d="M6 3.5 10.5 8 6 12.5"
+              fill="none"
+              stroke="currentColor"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              stroke-width="1.75"
+            />
+          </svg>
+          Width
         </GhostButton>
         <slot name="actions" />
       </div>
