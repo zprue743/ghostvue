@@ -48,19 +48,19 @@ sections:
 unresolvedQuestions:
   - question: 'Keyboard focus model: Tab-per-link vs roving focus (useRovingFocus) inside GhostScrollSpyList.'
     blocking: false
-    reviewer: Zac
+    reviewer: zprue743
   - question: 'RTL support: vertical-only logical positioning vs horizontal scrollLeft normalization and arrow-key direction.'
     blocking: false
-    reviewer: Zac
+    reviewer: zprue743
   - question: 'Scroll container scope: window-only in v1 vs optional HTMLElement container prop with container-scoped scrolling.'
     blocking: false
-    reviewer: Zac
+    reviewer: zprue743
   - question: 'SSR active item before client measurement: first item active by default vs undefined unless defaultValue/modelValue is supplied.'
     blocking: false
-    reviewer: Zac
+    reviewer: zprue743
   - question: 'Target focusability on activation: require consumer tabindex="-1" on sections or apply tabindex="-1" lazily when unfocusable.'
     blocking: false
-    reviewer: Zac
+    reviewer: zprue743
 ---
 
 # GhostScrollSpy specification

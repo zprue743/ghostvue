@@ -38,22 +38,22 @@ sections:
 unresolvedQuestions:
   - question: 'Colour input validation: SSR-safe character guard (proposed) vs pass-through vs client-only CSS.supports check before a consumer string reaches the inline style.'
     blocking: false
-    reviewer: Zac
+    reviewer: zprue743
   - question: 'Naming default: decorative unless label is set (proposed) vs an explicit decorative prop with a development warning when neither a name nor decorative is given.'
     blocking: false
-    reviewer: Zac
+    reviewer: zprue743
   - question: 'Package split: headless @ghostvue/vue plus themed wrapper (proposed) vs themed-only, given the headless part paints nothing without CSS.'
     blocking: false
-    reviewer: Zac
+    reviewer: zprue743
   - question: 'Label or value slot: consumer composition only (proposed) vs a built-in label/value part next to the chip.'
     blocking: false
-    reviewer: Zac
+    reviewer: zprue743
   - question: 'Transparent colours: always-on checkerboard backdrop in the themed recipe (proposed) vs opt-in prop vs none.'
     blocking: false
-    reviewer: Zac
+    reviewer: zprue743
   - question: 'Size and shape scale: component-local size custom properties and --ghost-radius-sm (proposed) vs new DTCG swatch tokens, and whether a circle shape prop is needed.'
     blocking: false
-    reviewer: Zac
+    reviewer: zprue743
 ---
 
 # GhostColorSwatch specification

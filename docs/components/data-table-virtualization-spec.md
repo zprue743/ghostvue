@@ -35,9 +35,9 @@ sections:
   compatibility:
     applicable: true
 unresolvedQuestions:
-  - question: 'GHO-251 (0.2.0 DataTable virtualization): Zac sign-off required on V1–V11 (opt-in surface, pagination opt-out, aria-rowcount scope, scroll reset policy, measured mode in 0.2.0, in-house windowing vs adapter, document scrolling, viewport tab stop, Tab traversal hint, probe limit and per-press mount bound, probe-result invalidation, and continuation freshness across a capped probe, reverse entry mechanism, positive tabindex inside the viewport) before any implementation.'
+  - question: 'GHO-251 (DataTable virtualization; specification track in 0.3.0, no implementation release assigned): maintainer sign-off required on V1–V11 (opt-in surface, pagination opt-out, aria-rowcount scope, scroll reset policy, measured mode in the first virtualization release, in-house windowing vs adapter, document scrolling, viewport tab stop, Tab traversal hint, probe limit and per-press mount bound, probe-result invalidation, and continuation freshness across a capped probe, reverse entry mechanism, positive tabindex inside the viewport) before any implementation.'
     blocking: false
-    reviewer: Zac
+    reviewer: zprue743
 ---
 
 # GhostDataTable virtualization specification
@@ -45,11 +45,16 @@ unresolvedQuestions:
 > [!IMPORTANT]
 > **Status:** Proposed ([GHO-251](https://linear.app/ghost-vue/issue/GHO-251),
 > [#318](https://github.com/zprue743/ghostvue/issues/318)). This is a draft
-> specification only. It is **held for Zac's approval before any
-> implementation**. Targeted for `0.2.0`, after the
+> specification only. The **specification track is part of `0.3.0`**: this
+> document and its open V1–V11 decisions are reviewed in that release.
+> **Production virtualization is deferred beyond `0.3.0`**, with no
+> implementation release assigned. No implementation begins until a
+> maintainer approves this specification. The spec follows the
 > [multi-column sort addendum](/specs/data-table#multi-column-sort-specification-gho-250-proposed-for-0-3-0)
-> ([#317](https://github.com/zprue743/ghostvue/issues/317)) and before the
-> separate grid and treegrid keyboard navigation specification.
+> ([#317](https://github.com/zprue743/ghostvue/issues/317)). The
+> [GhostDataGrid specification](/specs/data-grid) does not wait on it: the
+> grid assumes every displayed row is mounted and defers
+> [virtualized rows](/specs/data-grid#grid-keyboard-deferred-virtualized-rows).
 
 This addendum extends the approved [GhostDataTable specification](/specs/data-table)
 (phase one, [ADR 0014](../adr/0014-datatable-phase-one-architecture.md)). Every
@@ -101,7 +106,7 @@ order stays the same as in a fully rendered table at any scroll position.
   than the loaded rows inside one virtual list. Server mode windows the rows
   in `data` only.
 - **Document (window) scrolling.** Only an element scroll container is
-  supported in `0.2.0` (see [V7](#open-architectural-decisions-for-zac-0-2-0-sign-off)).
+  supported in the first virtualization release (see [V7](#open-architectural-decisions-for-maintainer-sign-off)).
 - **Sticky headers, frozen columns, and scroll-synced footers** as a shipped
   feature. They remain a separate deferred spec. This spec states only what
   virtualization requires of them.
@@ -110,10 +115,10 @@ order stays the same as in a fully rendered table at any scroll position.
   non-virtualized until a follow-up).
 - **A public, general-purpose virtualizer export** shared by Tree, Combobox,
   and Command Palette. The windowing math is written so it can be extracted
-  later ([performance standard](../standards/performance.md)), but `0.2.0`
-  exports DataTable-specific API only.
+  later ([performance standard](../standards/performance.md)), but the first
+  virtualization release exports DataTable-specific API only.
 - **New runtime dependencies.** No bundled third-party virtualizer (see
-  [V6](#open-architectural-decisions-for-zac-0-2-0-sign-off)).
+  [V6](#open-architectural-decisions-for-maintainer-sign-off)).
 - **Smooth-scroll animation, scroll snapping, and scroll-position persistence**
   (URL or `history.state`). Restoring scroll on Back is consumer-owned through
   the exposed methods.
@@ -712,7 +717,7 @@ viewport (leading region, row groups, trailing region):
   `tabindex="0"` stop in DOM order.
 
 The alternative of supporting positive values is
-[V11](#open-architectural-decisions-for-zac-0-2-0-sign-off).
+[V11](#open-architectural-decisions-for-maintainer-sign-off).
 
 **Mechanism inside the viewport.** The viewport has one `keydown` listener on
 its element (no document listener). It reacts only to `Tab` and `Shift+Tab`
@@ -840,7 +845,7 @@ catcher** makes this entry follow display order:
   `axe-core` 4.13; the zero-violation scans use the default rule set. Manual
   AT review records what each pairing announces during a reverse entry; if
   one announces the catcher (for example as "blank") before the target, that
-  is a V10 finding for Zac. Functional inline styles: `display: block`,
+  is a V10 finding for maintainer review. Functional inline styles: `display: block`,
   zero inline and block size, `overflow: hidden`, `pointer-events: none`.
   `display: block` matters: a bare `<span>` is a non-replaced inline box that
   ignores `inline-size`/`block-size` and would sit in an anonymous line box
@@ -1213,7 +1218,7 @@ consumer state. The rules below say which source wins.
   answers `true` after), or a call to `invalidateTabbableCache` when the state
   changes, which drops the continuation. Re-probing covered rows on every
   resume would keep the guarantee exact but makes work per press grow with the
-  run; see [V9](#open-architectural-decisions-for-zac-0-2-0-sign-off).
+  run; see [V9](#open-architectural-decisions-for-maintainer-sign-off).
 - **Without a hint: the known-empty set.** It holds the ids of
   [probed rows](#probe-without-a-hint) (rows a search read with no tabbable
   control after its first probe window), and it is consulted only for
@@ -2217,7 +2222,7 @@ which lists the questions a virtualized grid must answer under
     announcements during momentum scrolling, and the virtual keyboard opening
     on a row's input without the row unmounting.
   - A pairing that cannot be run before `stable` is recorded as excluded with
-    its reason in the review record, as the standard requires; Zac signs off.
+    its reason in the review record, as the standard requires; a maintainer signs off.
 - **Bench:** window recompute at 10k and 100k rows, both modes
   (informational).
 
@@ -2251,9 +2256,11 @@ which lists the questions a virtualized grid must answer under
 - Changeset (minor, `@ghostvue/vue`) when implementation ships. This
   specification is docs-only and needs none.
 
-## Open architectural decisions for Zac (`0.2.0` sign-off)
+## Open architectural decisions for maintainer sign-off
 
-Implementation must not begin until Zac approves this spec and resolves:
+These decisions stay open for review on the `0.3.0` specification track.
+Implementation must not begin until a maintainer approves this spec and
+resolves:
 
 1. **Opt-in surface (V1).**
    - **Recommended:** `GhostDataTableViewport` child component plus
@@ -2278,7 +2285,7 @@ Implementation must not begin until Zac approves this spec and resolves:
      on refresh, selection, and expansion.
    - **Alternative:** keep the offset on sort and filter, or keep the first
      visible row id anchored when it survives the change.
-5. **Measured mode in `0.2.0` (V5).**
+5. **Measured mode in the first virtualization release (V5).**
    - **Recommended:** ship both modes; `'fixed'` stays the default.
    - **Alternative:** ship `'fixed'` only and add `'measured'` after AT and
      performance evidence.
@@ -2287,7 +2294,8 @@ Implementation must not begin until Zac approves this spec and resolves:
    - **Alternative:** an optional peer adapter for a third-party virtual core,
      which needs a dependency-policy review.
 7. **Document scrolling (V7).**
-   - **Recommended:** element viewport only in `0.2.0`.
+   - **Recommended:** element viewport only in the first virtualization
+     release.
    - **Alternative:** add a `scrollElement: 'window'` mode, which needs a
      different focus and anchoring model.
 8. **Viewport tab stop (V8).**

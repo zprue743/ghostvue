@@ -48,7 +48,7 @@ sections:
 unresolvedQuestions:
   - question: 'Promote informational 10k-row bench thresholds to verify gates after CI variance is known.'
     blocking: false
-    reviewer: Zac
+    reviewer: zprue743
 ---
 
 # GhostDataTable specification
