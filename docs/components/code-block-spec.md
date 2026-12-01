@@ -710,12 +710,16 @@ Activating the copy button (or calling the exposed `copy()`):
 3. on failure, sets `data-state="failed"`, announces and shows
    `messages.failed`, and selects the rendered contents of `<code>`. While that
    fallback selection is active, the component listens for the native `copy`
-   event on the code element and, when the selection still covers exactly the
-   code contents, sets the clipboard data to `copyText ?? code` (plain text)
-   and prevents the default. So `Ctrl+C` after a failure copies the same text
-   the button would have, without prompts, even on insecure origins where
-   `clipboardData` is still writable. The listener is removed on the next
-   `copy()`, when the selection changes away from the code, and on unmount;
+   event on the owning document (`element.ownerDocument`), not on the code
+   element: in a non-editable context the event targets the focused element,
+   which is still the copy button, so it never passes through `<code>`. When
+   the document selection still covers exactly the code contents, the
+   listener sets the clipboard data to `copyText ?? code` (plain text) and
+   prevents the default; otherwise it does nothing. So `Ctrl+C` after a
+   failure copies the same text the button would have, without prompts, even
+   on insecure origins where `clipboardData` is still writable. The listener
+   is removed on the next `copy()`, when the selection changes away from the
+   code, and on unmount;
 4. emits `copySettled` with `{ text, ok }`.
 
 The button stays enabled while a write is pending. A second activation
@@ -995,9 +999,11 @@ would be a docs redesign.
   back.
 - Focus entering a link inside `<code>` while collapsed expands in
   uncontrolled mode and only emits in controlled mode.
-- Failure path selects the contents of `<code>`; a native `copy` event while
-  that selection is active receives `copyText ?? code`; the listener is gone
-  after the selection changes, after the next copy, and after unmount.
+- Failure path selects the contents of `<code>`; a native `copy` event
+  dispatched on the copy button (where focus stays) while that selection is
+  active receives `copyText ?? code`; a `copy` event with a different
+  selection is left alone; the document listener is gone after the selection
+  changes, after the next copy, and after unmount.
 - Exposed `copy()` matches the button; `element` is `null` before mount.
 - Viewport carries `dir="ltr"`; attribute fallthrough to the root; ids are
   stable and unique per instance.
