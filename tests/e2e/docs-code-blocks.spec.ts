@@ -545,6 +545,13 @@ test.describe('docs code blocks', () => {
         await page.keyboard.press('Shift+Tab')
         await page.keyboard.press('Tab')
         await expect(button).toBeFocused()
+        // Read settled colors: the controls transition background and border
+        // after a focus change, and a mid-transition value differs by control.
+        await button.evaluate((el) =>
+          Promise.all(
+            el.getAnimations().map((animation) => animation.finished),
+          ),
+        )
         return button.evaluate((el) => {
           const style = getComputedStyle(el)
           return {
