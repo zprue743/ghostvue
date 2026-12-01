@@ -38,8 +38,6 @@
 }
 
 .billing-workspace__heading,
-.billing-inspector__header,
-.billing-inspector__customer,
 .billing-refund__actions {
   display: flex;
   align-items: center;
@@ -48,8 +46,7 @@
   gap: var(--ghost-space-gap-sm);
 }
 
-.billing-workspace__heading h2,
-.billing-inspector__lines h3 {
+.billing-workspace__heading h2 {
   font-size: var(--ghost-type-size-lg);
   font-weight: 650;
 }
@@ -307,11 +304,212 @@
   white-space: nowrap;
 }
 
-.billing-inspector__customer {
-  justify-content: flex-start;
+/*
+ * The theme's side panel is 42ch wide. The invoice view widens it so a line
+ * description and its amount share a row, and phones still keep the inset
+ * the theme leaves beside the panel. A flex column lets the footer sit at the
+ * bottom edge when the invoice is short and stick there when it scrolls.
+ */
+.billing-inspector {
+  display: flex;
+  flex-direction: column;
+  inline-size: min(calc(100dvw - 2 * var(--ghost-space-inset-lg)), 34rem);
+  padding-block-end: 0;
 }
 
-.billing-inspector__lines,
+.billing-inspector > * {
+  flex: none;
+}
+
+.billing-inspector p {
+  margin: 0;
+}
+
+.billing-inspector__header,
+.billing-inspector__section {
+  display: grid;
+  gap: var(--ghost-space-gap-xs);
+  min-inline-size: 0;
+}
+
+.billing-inspector__heading {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--ghost-space-gap-sm);
+}
+
+/*
+ * The title sits in a row with its badge, so the theme's rule for a title
+ * that is a direct child of the drawer does not reach it.
+ */
+.billing-inspector__title {
+  margin: 0;
+  font-size: var(--ghost-type-size-lg);
+  font-weight: var(--ghost-type-weight-semibold);
+  line-height: var(--ghost-type-line-snug);
+}
+
+.billing-inspector__total {
+  font-size: 1.75rem;
+  font-weight: 650;
+  letter-spacing: -0.02em;
+  line-height: var(--ghost-type-line-tight);
+}
+
+.billing-inspector__section h3 {
+  font-size: var(--ghost-type-size-sm);
+  font-weight: var(--ghost-type-weight-semibold);
+  line-height: var(--ghost-type-line-snug);
+}
+
+.billing-inspector__customer {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--ghost-space-gap-sm);
+}
+
+.billing-inspector__customer-text {
+  display: grid;
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+
+.billing-inspector__customer-name {
+  font-weight: var(--ghost-type-weight-semibold);
+}
+
+.billing-inspector__customer-text > p + p,
+.billing-inspector__note,
+.billing-line__quantity {
+  color: var(--ghost-text-muted);
+  font-size: var(--ghost-type-size-sm);
+}
+
+/* Like the title, the description is not a direct child of the drawer. */
+.billing-inspector__header > [data-part='description'] {
+  color: var(--ghost-text-muted);
+  font-size: var(--ghost-type-size-sm);
+}
+
+/*
+ * Descriptions start on the cell edge, so the table needs no outer inset, and
+ * tighter rows keep a five-line invoice and its totals in one screen.
+ */
+.billing-inspector__lines :is(.ghost-table-header-cell, .ghost-table-cell) {
+  padding-block: var(--ghost-space-inset-xs);
+  padding-inline: 0;
+}
+
+.billing-inspector__lines .billing-amount {
+  padding-inline-start: var(--ghost-space-inset-md);
+  text-align: end;
+}
+
+.billing-line__description,
+.billing-line__quantity {
+  display: block;
+}
+
+/* Subtotal and tax read as plain rows; only the total keeps the weight. */
+.billing-inspector__lines
+  .ghost-table-foot
+  .ghost-table-row:not(.billing-line__total)
+  > * {
+  font-weight: var(--ghost-type-weight-regular);
+}
+
+.billing-inspector__lines
+  .ghost-table-foot
+  .ghost-table-row:not(:first-child)
+  > * {
+  border-block-start: 0;
+}
+
+.billing-line__total > * {
+  font-size: var(--ghost-type-size-md);
+}
+
+/*
+ * A dot per event on a hairline. The dots are rings drawn with a border, so
+ * they keep showing in forced colors, where backgrounds are dropped.
+ */
+.billing-activity {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--ghost-type-size-sm);
+}
+
+.billing-activity li {
+  position: relative;
+  display: flex;
+  justify-content: space-between;
+  gap: var(--ghost-space-gap-sm);
+  padding-block: var(--ghost-space-inset-xs);
+  padding-inline-start: 1.25rem;
+}
+
+.billing-activity li::before {
+  content: '';
+  position: absolute;
+  inset-block-start: calc(var(--ghost-space-inset-xs) + 0.5lh - 0.3125rem);
+  inset-inline-start: 0.125rem;
+  box-sizing: border-box;
+  inline-size: 0.625rem;
+  block-size: 0.625rem;
+  border: 2px solid var(--ghost-border-strong);
+  border-radius: 50%;
+  background: var(--ghost-elevation-4-bg);
+}
+
+.billing-activity li:last-child::before {
+  border-color: var(--ghost-text-muted);
+  background: var(--ghost-text-muted);
+}
+
+.billing-activity li:not(:last-child)::after {
+  content: '';
+  position: absolute;
+  /* From under this dot to the top of the next one. */
+  inset-block: calc(var(--ghost-space-inset-xs) + 0.5lh + 0.3125rem)
+    calc(-1 * (var(--ghost-space-inset-xs) + 0.5lh - 0.3125rem));
+  inset-inline-start: calc(0.4375rem - var(--ghost-border-hairline-width) / 2);
+  border-inline-start: var(--ghost-border-hairline-width) solid
+    var(--ghost-border-default);
+}
+
+.billing-activity span {
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+
+.billing-activity time {
+  flex: none;
+  color: var(--ghost-text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+/*
+ * The footer spans the panel's full width and sticks to its bottom edge, so
+ * Close and the status action stay in reach on a long invoice.
+ */
+.billing-inspector__footer {
+  position: sticky;
+  inset-block-end: 0;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--ghost-space-gap-sm);
+  margin-block-start: auto;
+  margin-inline: calc(-1 * var(--ghost-space-inset-lg));
+  padding: var(--ghost-space-inset-md) var(--ghost-space-inset-lg);
+  border-block-start: var(--ghost-border-hairline-width) solid
+    var(--ghost-border-default);
+  background: var(--ghost-elevation-4-bg);
+}
+
 .billing-refund form {
   display: grid;
   gap: var(--ghost-space-gap-sm);

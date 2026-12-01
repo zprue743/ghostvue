@@ -17,30 +17,32 @@ The billing screens are seen by the customer's finance contact.
 ## Customers
 
 Customers are workspaces on Tideline. Use these names, in this order of
-preference, and give each a billing contact at an `.example` address:
+preference, and give each a billing contact at an `.example` address. When a
+screen names the person behind that address, as the invoice view does, use
+the contact name beside it:
 
-| Customer         | Billing contact             |
-| ---------------- | --------------------------- |
-| Northstar Studio | `billing@northstar.example` |
-| Fieldwork Labs   | `billing@fieldwork.example` |
-| Canopy Digital   | `accounts@canopy.example`   |
-| Harbor & Co.     | `billing@harbor.example`    |
-| Summit Supply    | `accounts@summit.example`   |
-| Lumen Works      | `accounts@lumen.example`    |
-| Juniper Systems  | `billing@juniper.example`   |
-| Meridian Design  | `accounts@meridian.example` |
-| Arcade Creative  | `billing@arcade.example`    |
-| Atlas Research   | `accounts@atlas.example`    |
+| Customer         | Billing contact             | Contact name    |
+| ---------------- | --------------------------- | --------------- |
+| Northstar Studio | `billing@northstar.example` | Maya Okafor     |
+| Fieldwork Labs   | `billing@fieldwork.example` | Daniel Reyes    |
+| Canopy Digital   | `accounts@canopy.example`   | Priya Natarajan |
+| Harbor & Co.     | `billing@harbor.example`    | Tom Whitfield   |
+| Summit Supply    | `accounts@summit.example`   | Elena Petrova   |
+| Lumen Works      | `accounts@lumen.example`    | Sam Lindqvist   |
+| Juniper Systems  | `billing@juniper.example`   | Grace Liu       |
+| Meridian Design  | `accounts@meridian.example` | Omar Haddad     |
+| Arcade Creative  | `billing@arcade.example`    | Jules Moreau    |
+| Atlas Research   | `accounts@atlas.example`    | Hannah Becker   |
 
 When a table needs to show how it handles very short or very long names, add
 these after the ten above:
 
-| Customer                                  | Billing contact               |
-| ----------------------------------------- | ----------------------------- |
-| Fenlark                                   | `billing@fenlark.example`     |
-| Oriel                                     | `accounts@oriel.example`      |
-| Brightwater Analytics Cooperative         | `billing@brightwater.example` |
-| Saltmarsh Field Instruments International | `accounts@saltmarsh.example`  |
+| Customer                                  | Billing contact               | Contact name  |
+| ----------------------------------------- | ----------------------------- | ------------- |
+| Fenlark                                   | `billing@fenlark.example`     | Ari Cohen     |
+| Oriel                                     | `accounts@oriel.example`      | Noor Rahman   |
+| Brightwater Analytics Cooperative         | `billing@brightwater.example` | Kwame Mensah  |
+| Saltmarsh Field Instruments International | `accounts@saltmarsh.example`  | Isabel Ortega |
 
 Don't borrow companies from films, TV or real brands.
 
