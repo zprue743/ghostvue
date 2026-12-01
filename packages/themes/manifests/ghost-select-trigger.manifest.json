@@ -1,0 +1,63 @@
+{
+  "schemaVersion": "1.0.0",
+  "source": "handwritten",
+  "name": "GhostSelectTrigger",
+  "package": "@ghostvue/themes",
+  "status": "experimental",
+  "description": "Themed GhostSelectTrigger with the ghost-select-trigger surface. Takes its content width unless a GhostField or grid cell stretches it, or block is set.",
+  "props": [
+    {
+      "name": "block",
+      "type": "boolean",
+      "default": "false",
+      "required": false,
+      "description": "Fill the container's inline size via data-block. Without it the trigger takes its content width, except in a flex column such as GhostField, which stretches it.",
+      "deprecated": false
+    }
+  ],
+  "models": [],
+  "events": [],
+  "slots": [],
+  "exposed": [
+    {
+      "name": "blur",
+      "kind": "method",
+      "type": "() => void",
+      "description": "Exposed method `blur`."
+    },
+    {
+      "name": "element",
+      "kind": "property",
+      "type": "HTMLElement | null",
+      "description": "Exposed property `element`."
+    },
+    {
+      "name": "focus",
+      "kind": "method",
+      "type": "(options?: FocusOptions) => void",
+      "description": "Exposed method `focus`."
+    }
+  ],
+  "styling": {
+    "parts": [
+      {
+        "name": "trigger",
+        "description": "ghost-select-trigger surface aligned to control tokens."
+      }
+    ],
+    "states": [
+      {
+        "name": "block",
+        "description": "data-block fills the container's inline size."
+      }
+    ],
+    "cssProperties": []
+  },
+  "accessibility": {
+    "role": "combobox",
+    "apgPattern": "https://www.w3.org/WAI/ARIA/apg/patterns/combobox/examples/combobox-select-only/",
+    "keyboard": {},
+    "requiredAriaAttributes": []
+  },
+  "examples": []
+}

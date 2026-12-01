@@ -24,6 +24,7 @@ manifests:
   - packages/vue/manifests/ghost-select-group.manifest.json
   - packages/vue/manifests/ghost-select-label.manifest.json
   - packages/themes/manifests/ghost-select.manifest.json
+  - packages/themes/manifests/ghost-select-trigger.manifest.json
 sections:
   purpose:
     applicable: true
