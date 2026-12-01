@@ -122,9 +122,11 @@ In GitHub Actions, use **Deploy GhostVue docs → Run workflow** on `master`.
   correction or when you explicitly want the site to show unreleased work.
 
 The workflow reads `VERCEL_TOKEN` from the `docs-production` environment, which
-allows deployments from `master`. After the first `verify` run passes, set the
-Vercel project's Ignored Build Step to `exit 0` and set the repository Actions
-variable `VERCEL_DOCS_RELEASE_DEPLOY` to `true` to enable release publishing.
+allows deployments from `master`. The release workflow names `VERCEL_TOKEN` in
+its reusable workflow call so the deploy job can resolve the environment secret.
+After the first `verify` run passes, set the Vercel project's Ignored Build Step
+to `exit 0` and set the repository Actions variable `VERCEL_DOCS_RELEASE_DEPLOY`
+to `true` to enable release publishing.
 
 The docs build loads Vercel Web Analytics when `VERCEL_ENV=production`.
 Enable Web Analytics on that project before deploying. After deployment, visit

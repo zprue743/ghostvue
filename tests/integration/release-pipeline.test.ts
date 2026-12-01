@@ -221,6 +221,15 @@ describe('npm publish workflow', () => {
     expect(docs).toContain('release_version: ${{ inputs.expected_version }}')
   })
 
+  it('passes the named Vercel secret to the reusable docs deployment', () => {
+    expect(jobs.get('docs')).toContain(
+      '    secrets:\n      VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}',
+    )
+    expect(workflowCode('.github/workflows/deploy-docs.yml')).toContain(
+      '    secrets:\n      VERCEL_TOKEN:\n        required: true',
+    )
+  })
+
   it('stages manual verification without enabling production promotion', () => {
     const workflow = workflowCode('.github/workflows/deploy-docs.yml')
     expect(workflow).toContain('default: verify')
