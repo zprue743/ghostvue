@@ -49,6 +49,9 @@ unresolvedQuestions:
   - question: 'Promote informational 10k-row bench thresholds to verify gates after CI variance is known.'
     blocking: false
     reviewer: zprue743
+  - question: 'Record the contract decision for the proposed header filter-control amendment (Q1–Q4). Approved sections are unaffected until then.'
+    blocking: false
+    reviewer: zprue743
 ---
 
 # GhostDataTable specification
@@ -69,6 +72,11 @@ approved in chat on 2026-11-23; recorded in
 > (**decoupled from multi-column sort [#317](https://github.com/zprue743/ghostvue/issues/317)**,
 > which stays deferred to `0.3.0`). Zac recorded approval in
 > [PR #374](https://github.com/zprue743/ghostvue/pull/374).
+
+> **Proposed amendment (not approved):** an opt-in header control beside the
+> label and sort button of both default renderers is drafted in the
+> [Header filter-control amendment](#header-filter-control-amendment). It awaits
+> its own maintainer contract decision and has no target release.
 
 ## Purpose and user problems
 
@@ -2038,6 +2046,7 @@ intent, not production bundle performance.
 | **Spec (`0.1.0`):** Themed GhostDataTable addendum ([#316](https://github.com/zprue743/ghostvue/issues/316))         | Single-sort themed contract + preset layout slots (gates `#333`)                      | Medium     |
 | **Wave 2 (`0.1.0`):** Themed GhostDataTable implementation ([#333](https://github.com/zprue743/ghostvue/issues/333)) | `@ghostvue/vue` preset slots + `@ghostvue/themes` wrappers & CSS                      | High       |
 | **Approved:** Multi-column sort spec ([#317](https://github.com/zprue743/ghostvue/issues/317), GHO-250)              | Approved `0.3.0` addendum specifies opt-in multi-column sorting via `enableMultiSort` | Medium     |
+| **Proposed:** [Header filter-control amendment](#header-filter-control-amendment)                                    | Opt-in `headerControls` and `#headerControl` on both renderers                        | Medium     |
 | **Deferred:** Virtualization spec                                                                                    | Scroll + a11y                                                                         | High       |
 | **Approved:** Flat grid keyboard spec (GHO-252)                                                                      | [Data grid spec](/specs/data-grid) (approved); treegrid deferred                      | High       |
 
@@ -2437,3 +2446,350 @@ When `enableMultiSort` is `true`:
 5. **Q5 — Table-level opt-in.** With `enableMultiSort` enabled on the table,
    every sortable column can participate. Defer the per-column
    `DataTableColumnDef.enableMultiSort` override beyond 0.3.0.
+
+## Header filter-control amendment (proposed) {#header-filter-control-amendment}
+
+> [!IMPORTANT]
+> **Proposed. Not approved.** This amendment needs its own maintainer
+> [contract decision](#header-filter-control-contract-decision). Until that
+> decision is recorded, every approved section above stays authoritative and
+> neither renderer changes. **Target release:** unassigned, for maintainer
+> promotion. This revision delivers the contract and its test plan only.
+> Runtime code, a public table context, and exported matcher or comparator
+> functions are out of scope.
+
+### Why a header control
+
+The runnable [date range filter example](/components/data-table#date-range-filter)
+(`data-table/toolbar-date-range`) puts **Issued from**, **Issued to**,
+**Apply**, and **Clear dates** in the preset's opted-in `#toolbarEnd`. That
+layout works for one filter on a narrow table. The interaction it cannot serve
+starts at the column itself:
+
+1. The user scans the **Issued** column and wants to narrow it. From the
+   **Issued** heading they open that column's filter, choose a range, and apply
+   it without leaving the column.
+2. The heading then shows that **Issued** is filtered, so a user reading the
+   headers can tell which columns constrain the rows.
+3. The user moves to **Amount** and sorts it. The filter and the sort are
+   independent: neither control changes the other's state.
+
+A toolbar breaks down on this task when several columns each carry a filter
+(the toolbar becomes a form whose fields the user has to map back to columns),
+and when `containHorizontal` scrolls the column far away from the toolbar.
+
+Today a consumer cannot add that control through either default renderer.
+`GhostDataTableTable` and `GhostDataTablePreset` own each `<th>`: they render
+the header label, or the sort button that contains it, and nothing else. The
+only route is to drop the renderer for a manual `#default` composition.
+
+**Compatibility constraint.** Every slot name on `GhostDataTableTable`, and every
+preset name not yet claimed by `detail`, `toolbar`, `search`, or an opted-in
+layout slot, is a cell slot for the column with that id. A new named slot
+collides with existing tables. For example, a consumer with a column named
+`columnHeaderEnd` can already use `#columnHeaderEnd` to render its cells. The
+[preset layout slots](#headless-ghostdatatablepreset-layout-slots-ghostvue-vue)
+resolved the same collision with an explicit opt-in, and this amendment follows
+that precedent.
+
+**Non-goals.**
+
+- Built-in filter UI: no filter menu, popover, operator picker, or filter row
+  ships with either renderer. The consumer supplies the control.
+- Filter state or commands in the header slot props (see
+  [Q3](#header-filter-control-contract-decision)). The consumer already owns
+  `v-model:column-filters` and the root's `setColumnFilter` action.
+- A per-column renderer hook in `defineDataTableColumns`, a public table
+  context, and exported matcher or comparator functions.
+- Changes to unlisted columns, to `aria-sort`, or to sort activation.
+
+### Proposed public API
+
+Both `GhostDataTableTable` and `GhostDataTablePreset`, headless and themed,
+gain one prop and one opted-in scoped slot.
+
+| Prop             | Type                                                                               | Default     | Contract                                                                                                                             |
+| ---------------- | ---------------------------------------------------------------------------------- | ----------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| `headerControls` | `readonly TColumns[number]['id'][]` (any `string` without a typed `columns` array) | `undefined` | Column ids whose header renders `#headerControl`. Omitted or `[]` keeps today's behavior, including `#headerControl` as a cell slot. |
+
+```ts
+/** Props of the opted-in `#headerControl` slot, called once per listed column. */
+export interface GhostDataTableHeaderControlSlotProps<
+  TColumnId extends string = string,
+> {
+  /** The listed column this header belongs to. */
+  columnId: TColumnId
+  /**
+   * The header label the sort button shows (never empty; falls back to the
+   * column id). Use it to name the control, for example `Filter ${label}`.
+   */
+  label: string
+  /** `true` while the parent `GhostDataTable` is disabled. */
+  disabled: boolean
+}
+
+// Additions to GhostDataTableTableProps<TColumns, THeader = never> and
+// GhostDataTablePresetProps<TColumns, TLayout = never, THeader = never>:
+// headerControls?: readonly THeader[]
+// THeader extends TColumns[number]['id'] and is inferred from this prop alone.
+
+type GhostDataTableHeaderControlSlots<TColumnId extends string> = {
+  headerControl?: (
+    props: GhostDataTableHeaderControlSlotProps<TColumnId>,
+  ) => unknown
+}
+
+// With no listed ids, the slot map is exactly today's. Once ids are listed,
+// `headerControl` leaves the cell slots and takes the header signature.
+export type GhostDataTableTableSlots<
+  TColumns extends readonly DataTableTableColumnRef[],
+  THeader extends string = never,
+> = [THeader] extends [never]
+  ? DataTableCellSlots<TColumns>
+  : Omit<DataTableCellSlots<TColumns>, 'headerControl'> &
+      GhostDataTableHeaderControlSlots<NoInfer<THeader>>
+```
+
+`DataTableCellSlots<TColumns>` stands for today's `GhostDataTableTableSlots`
+mapping. `GhostDataTablePresetSlots` applies the same switch before it removes
+opted-in layout names.
+
+**Ownership rules (both renderers)**
+
+- **Opt-in.** With `headerControls` omitted or `[]`, the renderer is unchanged.
+  A column whose id is `headerControl` keeps calling `#headerControl` once per
+  row with its cell props.
+- **Reservation.** A non-empty `headerControls` reserves the name
+  `headerControl` for headers on that instance, even when none of its listed
+  columns currently render or the slot is absent. A column with the id
+  `headerControl` then renders through its `cell` hook or value fallback. A
+  slot function is invoked in exactly one role.
+- **Resolution order.** Resolve ownership from `headerControls` before testing
+  slot presence and before cell lookup. Row count, column order and
+  visibility, selection, sorting, and filters never change the decision.
+- **Matching.** A listed id the renderer does not render is ignored, matching
+  how the `columns` prop skips unknown ids. Listing an id twice renders one
+  control. The slot is called once per listed, rendered column, in column
+  order, and never for an unlisted column.
+- **Independence from `layoutSlots`.** On the preset, `layoutSlots` and
+  `headerControls` are separate lists. Neither affects the other's names.
+
+### Header DOM and accessibility contract
+
+For a listed column, the renderer emits:
+
+```html
+<th
+  scope="col"
+  aria-sort="ascending"
+  data-sort="asc"
+  aria-label="Issued"
+  data-header-control=""
+>
+  <button type="button" data-part="sort-button">Issued</button>
+  <span data-part="header-control"><!-- #headerControl output --></span>
+</th>
+```
+
+- **Unlisted columns are unchanged.** Their `<th>` markup matches today's
+  byte for byte, so existing selectors, snapshots, and visual baselines hold.
+- **`aria-sort` stays on the `<th>`.** `scope`, `aria-sort`, `data-sort`, and
+  `data-sort-priority` remain on the header cell exactly as the single-sort and
+  multi-sort contracts define them. Nothing moves to the wrapper or the
+  control.
+- **The control is never inside the sort button.** It is the sort button's
+  next sibling, wrapped in `[data-part="header-control"]`. A non-sortable
+  column renders the label text followed by the same wrapper. The wrapper also
+  keeps the consumer's own `<button>` from matching the themed
+  `th > button` sort-button rules.
+- **The `<th>` keeps a clean name.** A column header's accessible name comes
+  from its content, so a control inside the `<th>` joins the name. In a
+  Chromium accessibility tree check run while drafting this amendment, a
+  `<th>` holding a sort button "Issued" and a control named "Filter Issued"
+  was exposed as the column header **"Issued Filter Issued"**. With
+  `aria-label="Issued"` on the `<th>`, it was exposed as **"Issued"**. Screen
+  readers repeat the column header name when moving between cells in that
+  column, so the renderer sets `aria-label` to the header label only on
+  listed columns (see [Q2](#header-filter-control-contract-decision)).
+- **The control names itself.** The consumer gives the control an accessible
+  name that includes the column label, for example `Filter Issued`, built from
+  the slot's `label` so localized headers stay in sync. When a filter is
+  active, the control says so through its name or `aria-describedby`, for
+  example "Filter Issued, Nov 14 to Nov 24, 2026". A popover trigger keeps the
+  `GhostPopoverTrigger` semantics (`aria-haspopup="dialog"`, `aria-expanded`).
+- **Overlays leave the cell.** Popover or dialog content that the control
+  opens renders through `portal` (`GhostPopoverContent :portal="true"`), so
+  `containHorizontal` overflow and a sticky header cannot clip it and its
+  content never sits inside the `<th>`.
+
+**Keyboard**
+
+| Input                         | Context            | Behavior                                                                                                    |
+| ----------------------------- | ------------------ | ----------------------------------------------------------------------------------------------------------- |
+| `Tab` / `Shift+Tab`           | Header row         | Native order: sort button, then the control's focusable elements, then the next column. No roving tabindex. |
+| `Enter` / `Space`             | Header control     | The control's own action (for example, opening its popover). Never reaches sort activation.                 |
+| `Shift+Enter` / `Shift+Space` | Header control     | Same as without `Shift`. Never adds a sort, with or without `enableMultiSort`.                              |
+| `Escape`                      | Open control popup | Closes the popup and returns focus to its trigger (ADR 0011). Never clears a sort or a filter.              |
+
+- **Prefer one trigger per header.** A single trigger that opens a popover
+  keeps the header row to two `Tab` stops per listed column. Inline fields in
+  a `<th>` are allowed but lengthen the header's `Tab` sequence.
+- **Focus survives filtering.** The header row stays mounted when a filter
+  leaves zero rows and while `loading` sets `aria-busy`, so focus returns to the
+  trigger after the popup closes.
+- **Disabled tables.** While the parent is disabled, the slot receives
+  `disabled: true` and the control disables or marks itself `aria-disabled`,
+  matching the disabled sort buttons.
+
+### State model
+
+- The control commits through the existing root actions (`setColumnFilter`,
+  `setColumnFilters`) on the template ref, exactly as the toolbar composition
+  does. The [page-after-filter rules](#filtering) and
+  [consumer-owned debouncing](#toolbar-composition-and-consumer-owned-debouncing)
+  apply unchanged.
+- Activating the control never changes `sorting`. It calls no `toggleSort`, emits
+  no `update:sorting`, and leaves multi-sort priorities and the
+  `sortAnnouncement` live region untouched. With `manualFiltering`, applying a
+  filter emits one `stateChange` with `trigger: 'columnFilters'` whose
+  `query.sorting` equals the sort before the commit.
+- Opening, editing, or closing the control without a commit runs zero sort or
+  filter passes.
+
+### Rendering and themes
+
+- **Hooks:** `th[data-header-control]` on listed header cells and
+  `[data-part="header-control"]` on the wrapper. No new hook on unlisted
+  columns.
+- **Themed layout:** the themed sort button fills its header cell today.
+  On `th[data-header-control]`, the themed CSS sizes the sort button to its
+  content and places the wrapper at the inline end with
+  `--ghost-space-gap-xs`, using child-combinator selectors only. The wrapper
+  aligns to the control-size tokens so a trigger meets the same
+  `control.size.*` touch target as other controls. Logical properties mirror
+  the layout in RTL.
+- **Themed wrappers:** the `@ghostvue/themes` `GhostDataTableTable` and
+  `GhostDataTablePreset` declare and forward `headerControls` like
+  `layoutSlots`, and keep the headless slot types. Slot invocation stays in the
+  headless renderers.
+- **Manual `#default` composition** already owns each `<th>`. It follows the same
+  rules: keep `aria-sort` on the `<th>`, put the control beside (not inside)
+  the sort button, and set the `<th>` `aria-label` to the column label. No new
+  helper is added.
+
+### Environment and performance
+
+- **SSR and hydration:** ownership comes from the `headerControls` prop, the
+  `aria-label` comes from the header label, and the renderer generates no
+  new ids, so server and client markup match.
+- **Mobile and touch:** the trigger is a separate target from the sort button,
+  so a tap on the filter never sorts. `containHorizontal` behavior is
+  unchanged.
+- **Performance:** unlisted columns do no extra work. Each listed column calls
+  the slot once per header render. No processing pass runs until a commit.
+
+### Implementation acceptance cases
+
+These cases gate the implementation, not this amendment. Each runs against
+`GhostDataTableTable` and `GhostDataTablePreset`, headless and themed, unless
+it says otherwise. The collision cases extend the existing preset slot-ownership
+suite in `tests/integration/ghost-data-table-themed.test.ts`.
+
+1. **Legacy cell slot keeps its value.** A column with id `headerControl` and a
+   `#headerControl` template, without `headerControls`, receives each row's
+   cell value (`10`, `20`) through asynchronous column insertion, reorder, and
+   removal. No `[data-part="header-control"]` or `th[data-header-control]`
+   renders. The same case passes with a column named `columnHeaderEnd`.
+2. **Opt-in reserves the name.** With `:header-controls="['total']"` and a
+   column whose id is `headerControl`, the slot is called once with
+   `{ columnId: 'total', label: 'Total', disabled: false }` and never with
+   cell props. The `headerControl` column renders its `cell` hook output or its
+   value.
+3. **Unlisted and unknown ids.** Unlisted headers keep today's markup. A listed
+   id that is not rendered produces no control and no error. A duplicated id
+   renders one control.
+4. **Filter activation leaves single sort alone.** With `Amount` sorted
+   ascending, open the **Issued** control with a click, `Enter`, and `Space`,
+   apply a range, and close it. `sorting` is unchanged, `update:sorting` is
+   not emitted, `aria-sort="ascending"` stays on the Amount `<th>`, and focus
+   returns to the trigger.
+5. **Filter activation leaves multi-sort priority alone.** With
+   `enableMultiSort` and `[customer asc, amount desc]`, activate the controls
+   on **Issued** (unsorted) and **Amount** (priority 2), including with
+   `Shift+Enter` and `Shift+Space`. The sort array, `data-sort-priority`
+   values, `aria-describedby` rank text, and the `sortAnnouncement` live region
+   are unchanged.
+6. **Server mode.** With `manualFiltering`, applying the range emits one
+   `stateChange` with `trigger: 'columnFilters'`, `pageIndex: 1`, and the
+   prior `query.sorting`. No sorting `stateChange` follows.
+7. **`aria-sort` stays on the header.** On a listed, sorted column,
+   `aria-sort` is on the element with role `columnheader`, not on the wrapper,
+   the sort button, or the control.
+   `getByRole('columnheader', { name: 'Issued', exact: true })` and
+   `getByRole('button', { name: 'Issued', exact: true })` both resolve.
+8. **Keyboard reachability (Playwright).** `Tab` moves from the Issued sort
+   button to its trigger and on to the next column's sort button; `Shift+Tab`
+   reverses. `Escape` in the open popover closes it and `toBeFocused()` holds
+   on the trigger. Applying a range that matches no rows keeps the header
+   mounted and focus on the trigger.
+9. **Disabled table.** The slot receives `disabled: true`, and the reference
+   control cannot open.
+10. **Axe and SSR.** Zero `@axe-core/playwright` violations on the table scope
+    with the popover open and closed. SSR hydration with `headerControls` and an
+    active sort produces zero mismatches.
+11. **Types.** `headerControls` accepts only ids from a typed `columns` array.
+    `#headerControl` has the header signature only when ids are listed, and the
+    legacy cell signature otherwise.
+12. **Manual AT before `stable`.** Record NVDA with Firefox and VoiceOver with
+    Safari per
+    [assistive-technology-review.md](../standards/assistive-technology-review.md):
+    cells in a listed column announce the clean column name, and the trigger
+    announces its name, active filter, and expanded state.
+
+### Documentation plan
+
+- Add `examples/data-table/header-date-range.vue`, the same invoices and range
+  rules as `toolbar-date-range`, with a popover trigger in the **Issued**
+  header. Keep the toolbar example unchanged.
+- Add a "Filter from a column header" section to `docs/components/data-table.md`
+  covering `headerControls`, the collision rule, naming the trigger, and the
+  manual-composition rules above.
+
+### Compatibility
+
+- Additive. With `headerControls` omitted or `[]`, markup, slot routing, and
+  types are unchanged, including tables with a column named `headerControl`.
+- A Changeset for `@ghostvue/vue` and `@ghostvue/themes` ships with the
+  implementation. This revision is docs-only.
+
+### Contract decision (proposed) {#header-filter-control-contract-decision}
+
+The maintainer records one decision for this amendment. Each question has a
+recommended option.
+
+1. **Q1 — API shape.**
+   - **(a) Recommended:** a `headerControls` id list plus one
+     `#headerControl` slot. One reserved name, opted in per instance, with
+     the same rule as `layoutSlots`. Consumers write templates.
+   - **(b)** One slot per column, such as `#header:issued`. Template-literal
+     slot types, but many new names, and each one still needs an opt-in because
+     `header:issued` is a legal column id.
+   - **(c)** A `headerControl` render hook on the column definition. No slot
+     collision or new prop, but consumers write render functions instead of
+     templates, and column definitions start carrying header chrome for every
+     renderer.
+2. **Q2 — Header cell name.**
+   - **(a) Recommended:** the renderer sets `aria-label` on listed `<th>`
+     elements to the header label. No ids needed.
+   - **(b)** `aria-labelledby` pointing at the sort button or label. Same
+     result, but needs a `useGhostId` id per listed header.
+   - **(c)** Leave the name to the consumer. Cells in that column then
+     announce "Issued Filter Issued" unless every consumer fixes it.
+3. **Q3 — Slot props.**
+   - **(a) Recommended:** `{ columnId, label, disabled }` only. Filter state
+     stays with the consumer's `v-model:column-filters` and template-ref
+     actions, and no table context becomes public.
+   - **(b)** Also pass the column's filter value and a bound setter. Shorter
+     templates, but it extends the public context this issue keeps out of
+     scope.
+4. **Q4 — Release.** Promote to a target release, or keep it unassigned.
