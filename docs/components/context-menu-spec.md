@@ -247,3 +247,88 @@ suppresses default only when this menu opens.
 ## Open architectural questions
 
 The shared [submenu specification](/specs/submenu) resolves layering, focus, and dismissal.
+
+## Composite trigger amendment (proposed) {#composite-trigger-amendment}
+
+> [!IMPORTANT]
+> **Proposed with the [GhostListbox specification](/specs/listbox).** This
+> amendment adds one prop to `GhostContextMenuTrigger` so a context menu can
+> serve a composite widget whose items hold focus, such as a listbox, tree,
+> or grid. It is approved or rejected together with the listbox spec. The
+> default keeps the behavior above unchanged.
+
+### Problem
+
+Today the trigger is itself the focus target. It renders `tabindex="0"` and
+`aria-haspopup="menu"`, moves focus to itself when a pointer opens the menu,
+anchors keyboard opening to its own rect, and restores focus to itself on
+close. Wrapped around a listbox, that adds an extra `Tab` stop, puts
+`aria-haspopup` on an element that does not support it, takes focus away
+from the option the user right-clicked, and returns focus to the wrapper
+instead of the row.
+
+### Proposed public API
+
+| Prop          | Type                     | Default  | Contract                                                                                      |
+| ------------- | ------------------------ | -------- | --------------------------------------------------------------------------------------------- |
+| `focusTarget` | `'self' \| 'descendant'` | `'self'` | `'self'` is the behavior specified above. `'descendant'` makes the trigger a passive wrapper. |
+
+With `focusTarget="descendant"`:
+
+- **Markup.** The wrapper renders no default `tabindex` (a consumer
+  `tabindex` still passes through) and no `aria-haspopup`, `aria-controls`,
+  or `aria-expanded`. It keeps `data-part="trigger"` and `data-state`.
+- **Before-open handshake.** A composite inside the wrapper (such as
+  `GhostListbox`) registers a resolver with the nearest `descendant`-mode
+  trigger through an internal injection. On every open path, after the
+  existing `disabled` and `defaultPrevented` checks and immediately before
+  opening, the trigger calls the resolver with the source (`pointer`,
+  `long-press`, or `keyboard`) and the originating element: the `contextmenu`
+  target, the element under the recorded `pointerdown` for long-press, or
+  `document.activeElement` for `Shift+F10` / `ContextMenu`. The resolver may
+  change focus and state (the listbox applies its selection rule here) and
+  returns the **restore target** element, or `null` to veto. On a veto the
+  menu does not open and the event is not default-prevented. The resolver
+  and injection are not public API.
+- **Without a registered composite**, a gesture opens only when, after the
+  event has reached the wrapper, `document.activeElement` is an element
+  inside the wrapper other than the wrapper itself and it is the event's
+  target or contains it (for long-press, the recorded `pointerdown` target).
+  That element is the restore target. Otherwise the menu does not open and
+  the browser default is not suppressed.
+- **Long-press report.** When a long-press opens the menu, the trigger tells
+  the registered composite, so it can ignore the `click` that may follow
+  when the finger lifts.
+- **Pointer opening** (`contextmenu`, long-press) anchors at the pointer, as
+  today, and does not move focus to the wrapper.
+- **Keyboard opening** (`Shift+F10`, `ContextMenu`) anchors at the center of
+  the restore target's rect instead of the wrapper's.
+- **While open.** The wrapper is not exempt from outside-pointer dismissal in
+  this mode. A pointer down anywhere inside the wrapper closes the menu under the base outside-pointer rule: no restore when the pointer target is or is inside a focusable element, otherwise restore to the restore target. The gesture then proceeds normally (a primary
+  click selects the row it lands on). A secondary click reopens the menu
+  through the handshake with a new restore target.
+- **Close.** Every place this spec says "restore focus to the trigger" reads
+  "restore focus to the restore target" in this mode, including `Escape`,
+  item selection, and `Tab` with submenus. If the restore target is still
+  connected and focusable, focus returns to it. If it was removed (for
+  example by a Delete item), the trigger waits for the DOM update
+  (`nextTick`) and then asks the registered composite to focus its current
+  tab stop. Without a registered composite it focuses the first element
+  inside the wrapper with `tabindex="0"` after that update, else leaves focus
+  where the browser puts it. `Tab` from the open menu still closes without
+  restoring focus, as today.
+- **`disabled`** works as today, and the handshake is not called.
+
+### Compatibility
+
+Additive. Every existing usage keeps `focusTarget="self"`, and the existing
+unit and e2e tests must pass unchanged. The listbox build adds tests for the
+`descendant` mode: no tab stop and no `aria-haspopup` on the wrapper; the
+handshake runs on right-click, long-press, and keyboard opening and not when
+the trigger is disabled or the event is default-prevented; a veto opens
+nothing and leaves the browser default; the long-press report; opening on a
+focused descendant and not otherwise without a composite; keyboard
+anchoring; a pointer down inside the wrapper closes the open menu; focus
+restore; and the deferred restore through the composite when the restore
+target was removed.
+Changeset: covered by the GhostListbox minor Changeset for `@ghostvue/vue`.
