@@ -124,6 +124,10 @@ option, a shared `name`, `FormData.getAll(name)`, native `Tab`/`Space`,
   [Post-approval amendments](#post-approval-amendments)).
 - **No change to standalone `GhostCheckbox`.** Its props, boolean v-model,
   `indeterminate`, form reset, and exposed ref are unchanged outside a group.
+- **Card members are a separate part.** A card-shaped member with a whole-card
+  click target is `GhostCheckboxCard`, which wraps a group-member
+  `GhostCheckbox` in a `<label>` (see the
+  [choice cards spec](/specs/choice-card)). It adds no group prop or behavior.
 - **No visual styling in `@ghostvue/vue`.** Spacing and option layout live in
   `@ghostvue/themes` or consumer CSS.
 

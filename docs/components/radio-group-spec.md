@@ -71,7 +71,9 @@ per-option labels).
 
 - Multi-select or checkbox semantics. Use `GhostCheckbox` or a future checkbox
   group.
-- Card-style or button-role toggles. Use `GhostToggleGroup` (GHO-82).
+- Button-role toggles. Use `GhostToggleGroup` (GHO-82). Card-style radio
+  choices are `GhostRadioCard`, a card member of this group (see the
+  [choice cards spec](/specs/choice-card)).
 - Custom roving tabindex via `useRovingFocus`. Native same-name radios already
   implement APG keyboard and tab-stop behavior; library roving conflicts with it.
 - Validation logic or message generation. Field and the consumer own invalid
