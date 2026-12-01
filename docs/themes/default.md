@@ -223,6 +223,24 @@ Supported values are `solid`, `soft`, `outline`, and `ghost`; omitting it select
 More layouts, including a full action bar, are on
 [GhostButton](../components/button.md).
 
+### Form control widths {#form-control-widths}
+
+Themed `GhostSelectTrigger`, `GhostNumberInput`, and horizontal `GhostSlider`
+share one width rule:
+
+- **Intrinsic by default.** In a flex toolbar, a table cell, or a plain block
+  container, a control takes its content width: the trigger fits its label,
+  the number input fits about eight digits plus its buttons, and the slider is
+  12rem wide.
+- **Fill inside `GhostField`.** The field lays out as a flex column, so a
+  control in it stretches to the field's width. A grid cell stretches it the
+  same way.
+- **`block` forces full width.** `GhostSelectTrigger`, `GhostNumberInput`, and
+  `GhostInput` accept `block` to fill any container.
+
+To pick a width yourself, set `inline-size` through `class` or `style` on the
+component. It sizes the whole control, including the number input's buttons.
+
 ## Kbd examples
 
 Themed `GhostKbd` uses elevation-0 keycaps and type/space sizes, not control
@@ -431,18 +449,20 @@ the scope attribute to that node, while `class` and the other attributes go to
 the element inside it. A scoped `.plans { gap: 0 }` on `GhostRadioGroup`
 therefore never matches. Nothing warns you; the rule just does nothing.
 
-| Wrapper                  | Themed components                                                                                                                                                                                                                                                                                                                  | `class` and attributes go to                                                    | Scope attribute goes to              | Scoped `.my-class` rule                                  |
-| ------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- | ------------------------------------ | -------------------------------------------------------- |
-| None                     | `GhostAccordion`, `GhostBreadcrumb`, `GhostCard`, `GhostDataTable`, `GhostEmptyState`, `GhostFileUpload`, `GhostInlineAlert`, `GhostScrollArea`, `GhostScrollSpy`, `GhostSegmentedControl`, `GhostSkeleton`, `GhostTagsInput`, `GhostToggleGroup`, `GhostTree`, and parts such as tabs, menu items and radio items                 | The root                                                                        | The root                             | Matches                                                  |
-| `display: contents` span | `GhostAvatar`, `GhostBadge`, `GhostButton`, `GhostCheckbox`, `GhostCheckboxGroup`, `GhostField`, `GhostInput`, `GhostKbd`, `GhostLink`, `GhostMenubar`, `GhostNumberInput`, `GhostPagination`, `GhostProgress`, `GhostRadioGroup`, `GhostSeparator`, `GhostSlider`, `GhostSpinner`, `GhostSwitch`, `GhostTextarea`, `GhostToolbar` | The inner root                                                                  | `span.ghost-themed-scope`            | Misses                                                   |
-| `div` around a table     | `GhostTable`, `GhostDataTablePreset`, `GhostDataTableTable`                                                                                                                                                                                                                                                                        | The `<table>`                                                                   | `div.ghost-themed-scope`             | Misses                                                   |
-| Container `div`          | `GhostCalendar`                                                                                                                                                                                                                                                                                                                    | `class` and `style` to the container; other attributes to the headless calendar | The container                        | Matches                                                  |
-| Portal                   | The `*Content` parts of dialog, drawer, popover, hover card, tooltip, dropdown, context and menubar menus, submenus, select, combobox, command palette, and date picker; the dialog, drawer, and command palette overlays; the toast viewport                                                                                      | The content root                                                                | Nothing, even with `:portal="false"` | Misses on the root; matches elements you write inside it |
-| No element               | The roots `GhostCollapsible`, `GhostCombobox`, `GhostCommandPalette`, `GhostContextMenu`, `GhostDatePicker`, `GhostDialog`, `GhostDrawer`, `GhostDropdownMenu`, `GhostHoverCard`, `GhostPopover`, `GhostSelect`, `GhostTabs`, `GhostToastProvider`, `GhostTooltip`                                                                 | Nowhere: put the class on a part                                                | Nothing                              | Not applicable                                           |
+| Wrapper                  | Themed components                                                                                                                                                                                                                                                                                                  | `class` and attributes go to                                                    | Scope attribute goes to              | Scoped `.my-class` rule                                  |
+| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------- | ------------------------------------ | -------------------------------------------------------- |
+| None                     | `GhostAccordion`, `GhostBreadcrumb`, `GhostCard`, `GhostDataTable`, `GhostEmptyState`, `GhostFileUpload`, `GhostInlineAlert`, `GhostScrollArea`, `GhostScrollSpy`, `GhostSegmentedControl`, `GhostSkeleton`, `GhostTagsInput`, `GhostToggleGroup`, `GhostTree`, and parts such as tabs, menu items and radio items | The root                                                                        | The root                             | Matches                                                  |
+| `display: contents` span | `GhostAvatar`, `GhostBadge`, `GhostButton`, `GhostCheckbox`, `GhostCheckboxGroup`, `GhostField`, `GhostInput`, `GhostKbd`, `GhostLink`, `GhostMenubar`, `GhostPagination`, `GhostProgress`, `GhostRadioGroup`, `GhostSeparator`, `GhostSlider`, `GhostSpinner`, `GhostSwitch`, `GhostTextarea`, `GhostToolbar`     | The inner root                                                                  | `span.ghost-themed-scope`            | Misses                                                   |
+| Frame `span`             | `GhostNumberInput`                                                                                                                                                                                                                                                                                                 | `class` and `style` to the frame; other attributes to the text input            | The frame                            | Matches                                                  |
+| `div` around a table     | `GhostTable`, `GhostDataTablePreset`, `GhostDataTableTable`                                                                                                                                                                                                                                                        | The `<table>`                                                                   | `div.ghost-themed-scope`             | Misses                                                   |
+| Container `div`          | `GhostCalendar`                                                                                                                                                                                                                                                                                                    | `class` and `style` to the container; other attributes to the headless calendar | The container                        | Matches                                                  |
+| Portal                   | The `*Content` parts of dialog, drawer, popover, hover card, tooltip, dropdown, context and menubar menus, submenus, select, combobox, command palette, and date picker; the dialog, drawer, and command palette overlays; the toast viewport                                                                      | The content root                                                                | Nothing, even with `:portal="false"` | Misses on the root; matches elements you write inside it |
+| No element               | The roots `GhostCollapsible`, `GhostCombobox`, `GhostCommandPalette`, `GhostContextMenu`, `GhostDatePicker`, `GhostDialog`, `GhostDrawer`, `GhostDropdownMenu`, `GhostHoverCard`, `GhostPopover`, `GhostSelect`, `GhostTabs`, `GhostToastProvider`, `GhostTooltip`                                                 | Nowhere: put the class on a part                                                | Nothing                              | Not applicable                                           |
 
 Two components split their attributes: `GhostTagsInput` puts `class` on its
-root and other attributes on its text input, and `GhostNumberInput` puts both
-on its text input rather than the root.
+root and other attributes on its text input, and `GhostNumberInput` puts
+`class` and `style` on a frame around the whole control and other attributes on
+its text input.
 
 The example below puts four of these side by side in one scoped layout. Each
 cell names the selector that reaches the component, and the source shows why:

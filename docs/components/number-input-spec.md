@@ -100,10 +100,17 @@ locale, labels, disabled/readonly/invalid/required, and model state.
 
 Themed `@ghostvue/themes` `GhostNumberInput` adds:
 
-| Prop    | Type                   | Default | Contract                                    |
-| ------- | ---------------------- | ------- | ------------------------------------------- |
-| `size`  | `'sm' \| 'md' \| 'lg'` | `'md'`  | Control density; default omits `data-size`. |
-| `block` | `boolean`              | `false` | Stretch via `data-block` on the root.       |
+| Prop    | Type                   | Default | Contract                                                 |
+| ------- | ---------------------- | ------- | -------------------------------------------------------- |
+| `size`  | `'sm' \| 'md' \| 'lg'` | `'md'`  | Control density; default omits `data-size`.              |
+| `block` | `boolean`              | `false` | Full inline size via `data-block` on the frame and root. |
+
+The themed wrapper renders a frame (`span.ghost-number-input-frame`) around the
+headless root. It receives the consumer's `class` and `style`; every other
+attribute still falls through to the spinbutton. Width follows the
+[form control width rule](../themes/default.md#form-control-widths): the text
+box fits about eight digits by default, a `GhostField` stretches the frame, and
+`block` fills any container.
 
 ### v-model contracts
 

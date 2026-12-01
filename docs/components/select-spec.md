@@ -297,6 +297,11 @@ Themed CSS uses existing `--ghost-*` tokens only. Content merges consumer
 `class` (string, array, or object) and `style` with `ghost-select-content` and
 its floating position styles, portaled or inline.
 
+Themed `GhostSelectTrigger` follows the
+[form control width rule](../themes/default.md#form-control-widths): content
+width by default, stretched by a `GhostField` or grid cell, and full width with
+its `block` prop (`data-block`).
+
 ## Environment behavior
 
 ### SSR and hydration

@@ -31,7 +31,12 @@ need no unit: the label already says what the number counts.
 <GhostExample id="number-input/themed" />
 
 `size` scales the field and its stepper buttons, and `block` stretches the
-control to the width of its container. The retry delay formats in seconds and
+control to the width of its container. Without `block`, the control fits about
+eight digits in a toolbar or table cell and fills a `GhostField`; see
+[form control widths](../themes/default.md#form-control-widths). `class` and
+`style` go to a frame around the whole control, so an `inline-size` there sizes
+the field and its buttons together. Other attributes, such as `id`, `name` and
+`aria-*`, still reach the text input. The retry delay formats in seconds and
 names its buttons for the action they take.
 
 <!-- @generated docs-api:themes/ghost-number-input begin -->
@@ -40,10 +45,10 @@ names its buttons for the action they take.
 
 `@ghostvue/themes` adds these to the headless `GhostNumberInput` API, which it forwards:
 
-| Prop    | Type                   | Default | Description                                |
-| ------- | ---------------------- | ------- | ------------------------------------------ |
-| `size`  | `'sm' \| 'md' \| 'lg'` | `"md"`  | Control size. Default omits data-size.     |
-| `block` | `boolean`              | `false` | Stretch to available width via data-block. |
+| Prop    | Type                   | Default | Description                                                                                                             |
+| ------- | ---------------------- | ------- | ----------------------------------------------------------------------------------------------------------------------- |
+| `size`  | `'sm' \| 'md' \| 'lg'` | `"md"`  | Control size. Default omits data-size.                                                                                  |
+| `block` | `boolean`              | `false` | Fill the container's inline size via data-block. Without it the control fits about eight digits and fills a GhostField. |
 
 <!-- @generated docs-api:themes/ghost-number-input end -->
 

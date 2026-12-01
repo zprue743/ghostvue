@@ -32,6 +32,27 @@
     touch-action: none;
   }
 
+  /*
+   * Width rule shared with Select and NumberInput. The themed wrapper resets
+   * the headless inline size to auto, so a flex column such as GhostField
+   * stretches the slider to its width. Elsewhere the track has no content
+   * width of its own (rail, track and thumbs are absolutely positioned), so
+   * this empty in-flow box gives the root the headless default length, which
+   * the wrapper passes in, as its content width. Being content rather than a
+   * minimum, it still yields to an explicit `inline-size` from a consumer
+   * class or style, and it stops a crowded flex toolbar from shrinking the
+   * track away.
+   */
+  :where(
+    .ghost-theme .ghost-slider[data-orientation='horizontal'],
+    .ghost-themed-scope .ghost-slider[data-orientation='horizontal']
+  )::before {
+    block-size: 0;
+    content: '';
+    display: block;
+    inline-size: var(--_ghost-slider-content-inline-size);
+  }
+
   :where(
     .ghost-theme .ghost-slider [data-part='track'],
     .ghost-themed-scope .ghost-slider [data-part='track']

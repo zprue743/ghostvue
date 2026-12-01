@@ -89,8 +89,9 @@ and validates `required` when at least one non-empty value is present. Calling
 
 <GhostExample id="select/themed" />
 
-The themed trigger fills its container, so the layout around it sets the width.
-The value takes the free space and ends a long label with an ellipsis; extra
+The themed trigger takes its label's width in a toolbar or table cell, fills a
+`GhostField` or grid cell, and fills any container with `block`; see
+[form control widths](../themes/default.md#form-control-widths). The value takes the free space and ends a long label with an ellipsis; extra
 children such as an icon keep their size. Like a native `<select>`, a long label
 still counts toward the trigger's minimum width, so give a grid track or flex
 item that holds it a zero minimum (`minmax(0, 1fr)` or `min-inline-size: 0`)

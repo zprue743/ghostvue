@@ -1,4 +1,4 @@
-import { defineComponent, h, ref, type PropType } from 'vue'
+import { defineComponent, h, normalizeStyle, ref, type PropType } from 'vue'
 
 import {
   GhostSlider as GhostUnstyledSlider,
@@ -9,6 +9,20 @@ import {
 
 export type GhostSliderSize = 'sm' | 'md' | 'lg'
 export type GhostSliderTone = 'accent' | 'neutral' | 'danger'
+
+/*
+ * The headless root sets an inline `inline-size: 12rem`, which no stylesheet
+ * rule can override, so a horizontal slider could never fill its field. The
+ * themed wrapper resets it to auto ahead of the consumer's own style and hands
+ * the same 12rem to the recipe as a content width (see ghost-slider.css), so a
+ * flex column such as GhostField stretches the slider while other containers
+ * keep the headless default. Keep the length in sync with GhostSlider.vue in
+ * @ghostvue/vue. Vertical sliders keep the headless size.
+ */
+const HORIZONTAL_AUTO_SIZE = {
+  inlineSize: 'auto',
+  '--_ghost-slider-content-inline-size': '12rem',
+} as const
 
 export const GhostSlider = defineComponent({
   name: 'GhostSlider',
@@ -90,6 +104,11 @@ export const GhostSlider = defineComponent({
             ...(props.messages ? { messages: props.messages } : {}),
             'data-size': props.size === 'md' ? undefined : props.size,
             'data-tone': props.tone === 'accent' ? undefined : props.tone,
+            // The headless root reads only object styles; the array form
+            // normalizes a consumer string style into one.
+            ...(props.orientation === 'horizontal'
+              ? { style: normalizeStyle([HORIZONTAL_AUTO_SIZE, attrs.style]) }
+              : {}),
             'onUpdate:modelValue': (next: GhostSliderValue) => {
               emit('update:modelValue', next)
             },
