@@ -37,8 +37,6 @@
    */
   letter-spacing: normal;
   line-height: 1.6;
-  /* Containing block for the background section number's clipping layer. */
-  position: relative;
   width: 100%;
 }
 
@@ -62,9 +60,9 @@
   overflow-x: clip;
   /*
    * Every section is at least one full page: the viewport below the fixed
-   * nav, which is also where `scroll-margin-block-start` parks a section the
-   * rail jumps to. A section whose content is shorter centres it in the
-   * page; a taller one (most of them on a phone) simply grows.
+   * nav, which is also where `scroll-margin-block-start` parks a section a
+   * fragment link jumps to. A section whose content is shorter centres it in
+   * the page; a taller one (most of them on a phone) simply grows.
    */
   min-block-size: calc(var(--_landing-vh) * 100 - var(--_landing-nav));
   padding-block: clamp(4rem, calc(var(--_landing-vh) * 11), 7.5rem);
@@ -77,8 +75,9 @@
 }
 
 /*
- * Sections take programmatic focus from the rail so Tab continues inside
- * them. They are not in the Tab order, so they show no focus ring.
+ * Sections can take focus when a fragment link targets them, so Tab
+ * continues inside. They are not in the Tab order, so they show no focus
+ * ring.
  */
 .ghost-landing__section:focus {
   outline: none;
@@ -93,20 +92,6 @@
   margin-inline: auto;
   max-inline-size: 78rem;
   padding-inline: var(--_landing-gutter);
-  /*
-   * Section content paints above the background section number, which sits
-   * at `z-index: 0` over the section backgrounds
-   * (`landing-section-number.css`).
-   */
-  position: relative;
-  z-index: 1;
-}
-
-/* Leave the right-hand gutter to the section rail once it is visible. */
-@media (min-width: 1100px) {
-  .ghost-landing__inner {
-    padding-inline: 4.5rem;
-  }
 }
 
 .ghost-landing__split {
@@ -147,14 +132,6 @@
   margin: 0;
 }
 
-.ghost-landing__header .ghost-landing__eyebrow {
-  color: var(--ghost-text-primary, var(--_landing-accent));
-  font-size: 0.78rem;
-  font-weight: 700;
-  letter-spacing: 0.09em;
-  text-transform: uppercase;
-}
-
 .ghost-landing :is(.ghost-landing__header, .ghost-landing__tagline) code {
   background: var(--ghost-surface-muted-bg);
   border: 1px solid var(--ghost-border-muted);
@@ -167,7 +144,6 @@
 
 .ghost-landing__section-actions {
   display: flex;
-  justify-content: center;
   margin-block-start: 2rem;
 }
 
@@ -260,34 +236,11 @@
   padding-block-start: clamp(2.5rem, calc(var(--_landing-vh) * 7), 5rem);
 }
 
-.ghost-landing__section--hero::before {
-  background: radial-gradient(
-    42rem circle at 50% 0%,
-    color-mix(in oklch, var(--_landing-accent) 14%, transparent),
-    transparent 70%
-  );
-  content: '';
-  inset: 0;
-  pointer-events: none;
-  position: absolute;
-}
-
-.ghost-landing__section--hero .ghost-landing__inner {
-  /*
-   * Wider than other sections: the cluster examples switch to their roomy
-   * layout at a 24rem canvas, which three columns only reach out here.
-   */
-  max-inline-size: 88rem;
-  position: relative;
-}
-
 .ghost-landing__hero-copy {
   display: grid;
   gap: 1rem;
-  justify-items: center;
-  margin-inline: auto;
+  justify-items: start;
   max-inline-size: 54rem;
-  text-align: center;
 }
 
 .ghost-landing__hero-mark {
@@ -325,7 +278,6 @@
   display: flex;
   flex-wrap: wrap;
   gap: 0.75rem;
-  justify-content: center;
   margin-block-start: 0.5rem;
 }
 
@@ -618,29 +570,14 @@
 
 /* ---------- 7. Closing ---------- */
 
-.ghost-landing__section--closing::before {
-  background: radial-gradient(
-    38rem circle at 50% 100%,
-    color-mix(in oklch, var(--_landing-accent) 13%, transparent),
-    transparent 70%
-  );
-  content: '';
-  inset: 0;
-  pointer-events: none;
-  position: absolute;
-}
-
 .ghost-landing__closing {
   display: grid;
   gap: 2rem;
-  justify-items: center;
-  position: relative;
+  justify-items: start;
 }
 
 .ghost-landing__closing .ghost-landing__header {
-  justify-items: center;
   margin-block-end: 0;
-  text-align: center;
 }
 
 .ghost-landing__closing .ghost-landing__header h2 {
@@ -663,7 +600,6 @@
   flex-wrap: wrap;
   font-size: 0.88rem;
   gap: 0.5rem 1.25rem;
-  justify-content: center;
   margin: 0;
 }
 

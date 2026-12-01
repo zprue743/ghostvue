@@ -32,15 +32,7 @@ async function withLanding(
   }
 }
 
-function rail(page: Page): Locator {
-  return page.getByRole('navigation', { name: 'Page sections' })
-}
-
-function railLink(page: Page, id: SectionId): Locator {
-  return page.getByTestId(`landing-rail-${id}`)
-}
-
-/** Scrolls natively (no rail involved) so a section sits at a chosen offset. */
+/** Scrolls natively so a section sits at a chosen offset. */
 async function scrollSection(
   page: Page,
   id: SectionId,
@@ -77,54 +69,6 @@ async function opacityOf(locator: Locator): Promise<number> {
   return locator.evaluate((element) =>
     Number.parseFloat(getComputedStyle(element).opacity),
   )
-}
-
-async function currentRailIds(page: Page): Promise<string[]> {
-  return rail(page)
-    .locator('[aria-current]')
-    .evaluateAll((links) =>
-      links.map((link) => link.getAttribute('href') ?? ''),
-    )
-}
-
-interface LandingSectionLog {
-  numbers: string[]
-  links: string[]
-}
-
-/** In the page: records each change of section number and current rail link. */
-function trackLandingSections(): void {
-  const log: LandingSectionLog = { numbers: [], links: [] }
-  Object.assign(window, { __landingSections: log })
-  const push = (list: string[], value: string | null | undefined): void => {
-    if (value && list.at(-1) !== value) list.push(value)
-  }
-  const record = (): void => {
-    push(
-      log.numbers,
-      document
-        .querySelector('[data-testid="landing-section-number"]')
-        ?.getAttribute('data-value'),
-    )
-    push(
-      log.links,
-      document
-        .querySelector('.ghost-landing-rail [aria-current]')
-        ?.getAttribute('href'),
-    )
-  }
-  record()
-  new MutationObserver(record).observe(document.body, {
-    attributes: true,
-    attributeFilter: ['data-value', 'aria-current'],
-    subtree: true,
-  })
-}
-
-/** In the page: returns the values recorded so far. */
-function readLandingSections(): LandingSectionLog {
-  return (window as unknown as { __landingSections: LandingSectionLog })
-    .__landingSections
 }
 
 test.describe('docs landing page', () => {
@@ -214,8 +158,9 @@ test.describe('docs landing page', () => {
           ).toBeGreaterThanOrEqual(pageHeight - 0.5)
           expect(contentOverflow, `#${id} contains its content`).toBe(0)
 
-          // Parked under the nav, where the rail leaves it, the section
-          // covers the rest of the viewport: the next one has not started.
+          // Parked under the nav, where a fragment link leaves it, the
+          // section covers the rest of the viewport: the next one has not
+          // started.
           await scrollSectionTopTo(page, id, navBottom)
           const box = await section.evaluate((element) => {
             const rect = element.getBoundingClientRect()
@@ -571,9 +516,7 @@ test.describe('docs landing page', () => {
     const mark = (page: Page): Locator =>
       page.locator('#hero .ghost-landing-mark')
 
-    test('twirls and winks on arrival and replays on return', async ({
-      page,
-    }) => {
+    test('twirls and winks once when the page loads', async ({ page }) => {
       await page.emulateMedia({ reducedMotion: 'no-preference' })
       await withLanding(page, async () => {
         await expect(mark(page)).toHaveAttribute('data-landing-mark', 'playing')
@@ -593,29 +536,22 @@ test.describe('docs landing page', () => {
           'ghost-landing-mark-twirl',
           'ghost-landing-mark-wink',
         ])
-        // Scrolling inside the hero must not restart the sequence.
-        await page.evaluate(() => {
-          window.scrollTo({ top: 60, behavior: 'instant' })
-        })
-        await expect(railLink(page, 'hero')).toHaveAttribute(
-          'aria-current',
-          'location',
+        await mark(page).evaluate((element) =>
+          Promise.all(
+            element
+              .getAnimations({ subtree: true })
+              .map((animation) => animation.finished),
+          ),
         )
-        await expect(mark(page)).toHaveAttribute('data-landing-mark', 'playing')
 
-        // Leaving the hero resets the logo to its resting pose.
+        // Leaving the hero and coming back does not replay it: the page has
+        // one motion moment, on load.
         await scrollSection(page, 'theming', 'start')
-        await expect(mark(page)).not.toHaveAttribute('data-landing-mark')
-        expect(await animationNames()).toEqual([])
-
-        // Coming back starts both animations again from the beginning.
         await page.evaluate(() => {
           window.scrollTo({ top: 0, behavior: 'instant' })
         })
         await expect(mark(page)).toHaveAttribute('data-landing-mark', 'playing')
-        await expect
-          .poll(animationNames)
-          .toEqual(['ghost-landing-mark-twirl', 'ghost-landing-mark-wink'])
+        expect(await animationNames()).toEqual([])
       })
     })
 
@@ -667,186 +603,111 @@ test.describe('docs landing page', () => {
         await page.evaluate(() => {
           window.scrollTo({ top: 0, behavior: 'instant' })
         })
-        await expect(railLink(page, 'hero')).toHaveAttribute(
-          'aria-current',
-          'location',
-        )
         await expect(mark(page)).not.toHaveAttribute('data-landing-mark')
       })
     })
   })
 
-  test.describe('section rail', () => {
+  test.describe('page chrome', () => {
     test.use({ viewport: DESKTOP })
 
-    test('is labelled navigation with one link per section', async ({
+    test('has no section rail, background numerals, or decorative glows', async ({
       page,
     }) => {
       await withLanding(page, async () => {
-        await expect(rail(page)).toBeVisible()
-        const links = rail(page).getByRole('link')
-        await expect(links).toHaveCount(sectionIds.length)
+        await expect(
+          page.getByRole('navigation', { name: 'Page sections' }),
+        ).toHaveCount(0)
+        await expect(
+          page.locator('.ghost-landing-rail, .ghost-landing-number-layer'),
+        ).toHaveCount(0)
+
         for (const id of sectionIds) {
-          await expect(railLink(page, id)).toHaveAttribute('href', `#${id}`)
-          await expect(page.locator(`#${id}`)).toHaveCount(1)
+          const background = await page
+            .locator(`#${id}`)
+            .evaluate((section) => ({
+              before: getComputedStyle(section, '::before').content,
+              image: getComputedStyle(section).backgroundImage,
+            }))
+          expect(background, `#${id} has no decorative layer`).toEqual({
+            before: 'none',
+            image: 'none',
+          })
         }
-        await expect(
-          rail(page).getByRole('link', { name: 'Theming' }),
-        ).toHaveCount(1)
       })
     })
 
-    test('tracks the active section while scrolling in both directions', async ({
+    test('every section headline stands alone, with no eyebrow above it', async ({
       page,
     }) => {
       await withLanding(page, async () => {
-        await expect(railLink(page, 'hero')).toHaveAttribute(
-          'aria-current',
-          'location',
+        const headers = page.locator('.ghost-landing__header')
+        await expect(headers).toHaveCount(sectionIds.length - 1)
+        const firstChildren = await headers.evaluateAll((elements) =>
+          elements.map((header) => header.firstElementChild?.tagName),
         )
-        expect(await currentRailIds(page)).toEqual(['#hero'])
-
-        await scrollSection(page, 'theming', 'start')
-        await expect(railLink(page, 'theming')).toHaveAttribute(
-          'aria-current',
-          'location',
-        )
-        // Exactly one marker is current at a time.
-        await expect.poll(() => currentRailIds(page)).toEqual(['#theming'])
-
-        await page.evaluate(() => {
-          window.scrollTo({
-            top: document.documentElement.scrollHeight,
-            behavior: 'instant',
-          })
-        })
-        await expect.poll(() => currentRailIds(page)).toEqual(['#get-started'])
-
-        await scrollSection(page, 'layers', 'start')
-        await expect.poll(() => currentRailIds(page)).toEqual(['#layers'])
-
-        await page.evaluate(() => {
-          window.scrollTo({ top: 0, behavior: 'instant' })
-        })
-        await expect.poll(() => currentRailIds(page)).toEqual(['#hero'])
+        expect(firstChildren.every((tag) => tag === 'H2')).toBe(true)
       })
     })
 
-    test('clicking a marker scrolls to its section', async ({ page }) => {
-      await withLanding(page, async () => {
-        const components = page.locator('#components')
-        await expect(components).not.toBeInViewport()
-
-        await railLink(page, 'components').click()
-
-        await expect(page).toHaveURL(/#components$/)
-        await expect(components).toBeInViewport()
-        await expect(railLink(page, 'components')).toHaveAttribute(
-          'aria-current',
-          'location',
-        )
-        // The section lands just under the fixed nav, not behind it.
-        await expect
-          .poll(async () => {
-            const box = await components.boundingBox()
-            return Math.round(box?.y ?? -1)
-          })
-          .toBe(64)
-      })
-    })
-
-    test('is keyboard operable: Tab moves between markers and Enter navigates', async ({
+    test('hero and closing call to action are left-aligned', async ({
       page,
     }) => {
+      // Final state: reveal offsets must not shift the boxes being compared.
+      await page.emulateMedia({ reducedMotion: 'reduce' })
       await withLanding(page, async () => {
-        await railLink(page, 'hero').focus()
-        await expect(railLink(page, 'hero')).toBeFocused()
+        for (const id of ['hero', 'get-started'] as const) {
+          const section = page.locator(`#${id}`)
+          const heading = section.getByRole('heading').first()
+          const primary = section.locator('a[data-appearance="button"]').first()
+          const [headingBox, primaryBox] = await Promise.all([
+            heading.boundingBox(),
+            primary.boundingBox(),
+          ])
+          expect(headingBox).not.toBeNull()
+          expect(primaryBox).not.toBeNull()
+          if (!headingBox || !primaryBox) return
+          // The call to action starts on the headline's left edge.
+          expect(Math.abs(primaryBox.x - headingBox.x)).toBeLessThanOrEqual(1)
+          await expect(heading).toHaveCSS('text-align', 'start')
+        }
 
-        await page.keyboard.press('Tab')
-        await expect(railLink(page, 'layers')).toBeFocused()
-        await page.keyboard.press('Tab')
-        await expect(railLink(page, 'progression')).toBeFocused()
-        // Labels are revealed for keyboard users, not only on hover.
-        await expect(
-          railLink(page, 'progression').locator('.ghost-landing-rail__label'),
-        ).toHaveCSS('opacity', '1')
-
-        await page.keyboard.press('Shift+Tab')
-        await expect(railLink(page, 'layers')).toBeFocused()
-
-        await page.keyboard.press('Enter')
-        const layers = page.locator('#layers')
-        // Focus follows the viewport so the next Tab continues in the section.
-        await expect(layers).toBeFocused()
-        await expect(layers).toBeInViewport()
-        await expect(railLink(page, 'layers')).toHaveAttribute(
-          'aria-current',
-          'location',
-        )
-
-        await page.keyboard.press('Tab')
-        await expect(
-          layers.getByRole('button', { name: 'Tabs', exact: true }),
-        ).toBeFocused()
-      })
-    })
-
-    test('ghost leans into the scroll direction and settles when it stops', async ({
-      page,
-    }) => {
-      await page.emulateMedia({ reducedMotion: 'no-preference' })
-      await withLanding(page, async () => {
-        const railRoot = page.locator('.ghost-landing-rail')
-        const lean = page.locator('.ghost-landing-rail__lean')
-        await expect(railRoot).not.toHaveAttribute('data-travel')
-        await expect(lean).toHaveCSS('transform', 'none')
-
-        // The travel mark only lasts while the page moves, so record every
-        // value it takes instead of racing a single read against it.
-        await railRoot.evaluate((element) => {
-          const seen: string[] = []
-          Object.assign(window, { landingTravelLog: seen })
-          new MutationObserver(() => {
-            seen.push(element.getAttribute('data-travel') ?? 'idle')
-          }).observe(element, {
-            attributes: true,
-            attributeFilter: ['data-travel'],
-          })
-        })
-        const travelLog = () =>
-          page.evaluate(
-            () =>
-              (window as unknown as { landingTravelLog: string[] })
-                .landingTravelLog,
+        // Both share the left edge of every other section's headline.
+        const lefts = await page
+          .locator('.ghost-landing h1, .ghost-landing__header h2')
+          .evaluateAll((headings) =>
+            headings.map((heading) =>
+              Math.round(heading.getBoundingClientRect().left),
+            ),
           )
-
-        await page.evaluate(() => {
-          window.scrollTo({ top: 600, behavior: 'instant' })
-        })
-        await expect.poll(travelLog).toEqual(['down', 'idle'])
-        await page.evaluate(() => {
-          window.scrollTo({ top: 200, behavior: 'instant' })
-        })
-        await expect.poll(travelLog).toEqual(['down', 'idle', 'up', 'idle'])
-
-        // While travelling the ghost is tilted; idle, it is upright again.
-        await railRoot.evaluate((element) => {
-          element.setAttribute('data-travel', 'down')
-        })
-        await expect(lean).not.toHaveCSS('transform', 'none')
-        await railRoot.evaluate((element) => {
-          element.removeAttribute('data-travel')
-        })
-        await expect(lean).toHaveCSS('transform', 'none')
+        expect(new Set(lefts).size).toBe(1)
       })
     })
 
-    test('hides on narrow viewports without horizontal overflow', async ({
+    test('page actions use the solid and outline button variants only', async ({
       page,
     }) => {
+      await withLanding(page, async () => {
+        const actions = page.locator(
+          ':is(.ghost-landing__actions, .ghost-landing__section-actions, .ghost-landing__closing-actions) a',
+        )
+        await expect(actions).toHaveCount(5)
+        const variants = await actions.evaluateAll((links) =>
+          links.map((link) => ({
+            appearance: link.getAttribute('data-appearance'),
+            variant: link.getAttribute('data-variant') ?? 'solid',
+          })),
+        )
+        for (const { appearance, variant } of variants) {
+          expect(appearance).toBe('button')
+          expect(['solid', 'outline']).toContain(variant)
+        }
+      })
+    })
+
+    test('has no horizontal overflow on a phone', async ({ page }) => {
       await page.setViewportSize({ width: 390, height: 800 })
       await withLanding(page, async () => {
-        await expect(rail(page)).toBeHidden()
         const overflow = await page.evaluate(
           () =>
             document.documentElement.scrollWidth -
@@ -923,14 +784,6 @@ test.describe('docs landing page', () => {
         // Same at a position where the motion path would be mid-animation.
         await scrollSectionTopTo(page, 'theming', DESKTOP.height - 40)
         expect(await settled()).toBe(true)
-
-        // The rail still navigates, without smooth scrolling.
-        await railLink(page, 'tooling').click()
-        await expect(page.locator('#tooling')).toBeInViewport()
-        await expect(railLink(page, 'tooling')).toHaveAttribute(
-          'aria-current',
-          'location',
-        )
       })
     })
 
@@ -978,157 +831,7 @@ test.describe('docs landing page', () => {
     })
   })
 
-  test.describe('section number', () => {
-    test.use({ viewport: DESKTOP })
-
-    const sectionNumber = (page: Page): Locator =>
-      page.getByTestId('landing-section-number')
-    const flaps = (page: Page): Locator =>
-      page.locator('.ghost-landing-number__flap')
-
-    test('follows the active section down and back up', async ({ page }) => {
-      await page.emulateMedia({ reducedMotion: 'no-preference' })
-      await withLanding(page, async () => {
-        const number = sectionNumber(page)
-        await expect(number).toBeVisible()
-        await expect(number).toHaveAttribute('data-value', '01')
-
-        await scrollSection(page, 'theming', 'start')
-        await expect(railLink(page, 'theming')).toHaveAttribute(
-          'aria-current',
-          'location',
-        )
-        await expect(number).toHaveAttribute('data-value', '04')
-        // The flip finishes on its own and leaves no flaps behind.
-        await expect(number).not.toHaveAttribute('data-flip')
-        await expect(flaps(page)).toHaveCount(0)
-
-        await scrollSection(page, 'layers', 'start')
-        await expect(number).toHaveAttribute('data-value', '02')
-        await expect(number).not.toHaveAttribute('data-flip')
-      })
-    })
-
-    test('flips forward going down and backward going up', async ({ page }) => {
-      await page.emulateMedia({ reducedMotion: 'no-preference' })
-      await withLanding(page, async () => {
-        const number = sectionNumber(page)
-        await expect(page.locator('.ghost-landing')).not.toHaveAttribute(
-          'data-landing-motion',
-          'static',
-        )
-        // Hold every flip at its first frame so the direction can be read.
-        await page.addStyleTag({
-          content:
-            '.ghost-landing-number__flap { animation-play-state: paused !important; }',
-        })
-
-        await scrollSection(page, 'layers', 'start')
-        await expect(number).toHaveAttribute('data-flip', 'forward')
-        // 01 -> 02: only the digit that changes gets flaps.
-        await expect(flaps(page)).toHaveCount(2)
-
-        // Let the held flip finish, then go back up.
-        await page.evaluate(() => {
-          // Only the flaps: section reveals are scroll-driven and never end.
-          for (const animation of document.getAnimations()) {
-            const target =
-              animation.effect instanceof KeyframeEffect
-                ? animation.effect.target
-                : null
-            if (target?.classList.contains('ghost-landing-number__flap')) {
-              animation.finish()
-            }
-          }
-        })
-        await expect(number).not.toHaveAttribute('data-flip')
-        await scrollSection(page, 'hero', 'start')
-        await expect(number).toHaveAttribute('data-flip', 'backward')
-      })
-    })
-
-    test('a rail click flips straight to its section in both directions', async ({
-      page,
-    }) => {
-      await page.emulateMedia({ reducedMotion: 'no-preference' })
-      await withLanding(page, async () => {
-        const number = sectionNumber(page)
-        await expect(number).toHaveAttribute('data-value', '01')
-        await page.evaluate(trackLandingSections)
-
-        await railLink(page, 'get-started').click()
-        await expect(page.locator('#get-started')).toBeInViewport()
-        await expect(number).toHaveAttribute('data-value', '07')
-        await expect(number).not.toHaveAttribute('data-flip')
-        // The smooth scroll passes five sections without showing any of them.
-        expect(await page.evaluate(readLandingSections)).toEqual({
-          numbers: ['01', '07'],
-          links: ['#hero', '#get-started'],
-        })
-
-        await railLink(page, 'hero').click()
-        await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0)
-        await expect(number).toHaveAttribute('data-value', '01')
-        await expect(number).not.toHaveAttribute('data-flip')
-        expect(await page.evaluate(readLandingSections)).toEqual({
-          numbers: ['01', '07', '01'],
-          links: ['#hero', '#get-started', '#hero'],
-        })
-      })
-    })
-
-    test('is decorative: hidden from assistive technology and the pointer', async ({
-      page,
-    }) => {
-      await withLanding(page, async () => {
-        const number = sectionNumber(page)
-        await expect(
-          page.locator('.ghost-landing-number-layer'),
-        ).toHaveAttribute('aria-hidden', 'true')
-        await expect(number).toHaveCSS('pointer-events', 'none')
-        await expect(number).toHaveCSS('position', 'fixed')
-        await expect(
-          number.locator('a, button, input, [tabindex]'),
-        ).toHaveCount(0)
-        // Nothing on the page is hit-tested through to the number.
-        const box = await number.boundingBox()
-        expect(box).not.toBeNull()
-        if (!box) return
-        const hitsNumber = await page.evaluate(
-          ([x, y]) =>
-            document
-              .elementFromPoint(x, y)
-              ?.closest('.ghost-landing-number-layer') !== null,
-          [box.x + box.width / 2, box.y + box.height / 2] as const,
-        )
-        expect(hitsNumber).toBe(false)
-      })
-    })
-
-    test('reduced motion swaps the number with no flip', async ({ page }) => {
-      await page.emulateMedia({ reducedMotion: 'reduce' })
-      await withLanding(page, async () => {
-        const number = sectionNumber(page)
-        await expect(page.locator('.ghost-landing')).toHaveAttribute(
-          'data-landing-motion',
-          'static',
-        )
-        await scrollSection(page, 'components', 'start')
-        await expect(number).toHaveAttribute('data-value', '05')
-        await expect(number).not.toHaveAttribute('data-flip')
-        await expect(flaps(page)).toHaveCount(0)
-      })
-    })
-
-    test('hides where the rail hides', async ({ page }) => {
-      await page.setViewportSize({ width: 1000, height: 900 })
-      await withLanding(page, async () => {
-        await expect(sectionNumber(page)).toBeHidden()
-      })
-    })
-  })
-
-  test('content and section links work without JavaScript', async ({
+  test('content and section fragments work without JavaScript', async ({
     browser,
   }) => {
     const context = await browser.newContext({
@@ -1162,8 +865,7 @@ test.describe('docs landing page', () => {
           .getByText('Sample data', { exact: true }),
       ).toBeVisible()
 
-      await railLink(page, 'tooling').click()
-      await expect(page).toHaveURL(/#tooling$/)
+      await page.goto(`${docs.url}/index.html#tooling`)
       await expect(page.locator('#tooling')).toBeInViewport()
     } finally {
       await context.close()
