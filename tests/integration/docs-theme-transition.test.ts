@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import {
+  createDocsTransitionSetter,
   runDocsViewTransition,
   switchDocsTheme,
 } from '../../apps/docs/.vitepress/theme/docs-theme-transition'
@@ -125,6 +126,35 @@ describe('docs theme transition', () => {
     void updates[1]?.()
     expect(theme()).toBe('mono')
     expect(localStorage.getItem(DOCS_THEME_STORAGE_KEY)).toBe('mono')
+  })
+
+  it('applies only the latest value when setter updates overlap', async () => {
+    stubReducedMotion(false)
+    const { updates } = installDeferredTransitions()
+    const applied: string[] = []
+    const setDensity = createDocsTransitionSetter<string>((value) => {
+      applied.push(value)
+    })
+
+    setDensity('compact')
+    setDensity('spacious')
+    expect(updates).toHaveLength(2)
+    expect(applied).toEqual([])
+
+    // Run the newer update first, then the skipped older one: the older
+    // update must still apply the newer value, never its own.
+    await updates[1]?.()
+    await updates[0]?.()
+    expect(applied).toEqual(['spacious', 'spacious'])
+  })
+
+  it('applies a setter value at once without view transitions', () => {
+    const applied: string[] = []
+    const setAppearance = createDocsTransitionSetter<string>((value) => {
+      applied.push(value)
+    })
+    setAppearance('dark')
+    expect(applied).toEqual(['dark'])
   })
 
   it('still switches when storage is unavailable', () => {

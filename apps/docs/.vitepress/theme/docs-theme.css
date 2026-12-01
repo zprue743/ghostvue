@@ -281,10 +281,13 @@ html[data-ghost-theme='mono'] {
   letter-spacing: var(--ghost-type-letter-tight);
 }
 
-.ghost-docs-theme-switcher {
+/*
+ * Segmented look shared by the docs chrome's own radio groups
+ * (`DocsRadioGroup.vue`): the nav theme switcher and the example toolbar.
+ */
+.ghost-docs-choice {
   display: inline-flex;
   gap: 0.15rem;
-  margin-inline-start: 0.75rem;
   padding: 0.15rem;
   border: 1px solid var(--ghost-border-default);
   border-radius: var(
@@ -294,7 +297,11 @@ html[data-ghost-theme='mono'] {
   background: color-mix(in srgb, var(--ghost-surface-bg) 82%, transparent);
 }
 
-.ghost-docs-theme-switcher__option {
+.ghost-docs-theme-switcher {
+  margin-inline-start: 0.75rem;
+}
+
+.ghost-docs-choice__option {
   appearance: none;
   margin: 0;
   padding: 0.25rem 0.55rem;
@@ -313,17 +320,17 @@ html[data-ghost-theme='mono'] {
   line-height: 1.2;
 }
 
-.ghost-docs-theme-switcher__option:hover,
-.ghost-docs-theme-switcher__option:focus-visible {
+.ghost-docs-choice__option:hover,
+.ghost-docs-choice__option:focus-visible {
   color: var(--ghost-surface-fg);
 }
 
-.ghost-docs-theme-switcher__option:focus-visible {
+.ghost-docs-choice__option:focus-visible {
   outline: 2px solid var(--ghost-focus-ring-color);
   outline-offset: 2px;
 }
 
-.ghost-docs-theme-switcher__option[data-active] {
+.ghost-docs-choice__option[data-active] {
   background: var(--ghost-action-primary-bg);
   color: var(--ghost-action-primary-fg);
 }
@@ -335,7 +342,7 @@ html[data-ghost-theme='mono'] {
  * the user's palette removed.
  */
 @media (forced-colors: active) {
-  .ghost-docs-theme-switcher__option[data-active] {
+  .ghost-docs-choice__option[data-active] {
     forced-color-adjust: none;
     background: SelectedItem;
     color: SelectedItemText;
@@ -452,7 +459,7 @@ html[data-ghost-theme='mono'] {
     padding: 0.1rem;
   }
 
-  .VPNavBar .ghost-docs-theme-switcher__option {
+  .VPNavBar .ghost-docs-choice__option {
     font-size: 0.62rem;
     padding: 0.2rem 0.35rem;
   }

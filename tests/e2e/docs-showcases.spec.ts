@@ -396,11 +396,8 @@ test.describe('Billing & Invoices showcase', () => {
       initial === 'dark' ? 'light' : 'dark',
     )
 
-    await page
-      .locator('summary')
-      .filter({ hasText: 'View source' })
-      .press('Enter')
-    const source = page.locator('.billing-gallery__source')
+    await page.getByRole('button', { name: 'View source' }).press('Enter')
+    const source = page.getByRole('region', { name: 'Source' })
     const workspace = source.getByRole('radio', {
       name: 'BillingWorkspace.vue',
       exact: true,
@@ -435,13 +432,10 @@ test.describe('Billing & Invoices showcase', () => {
     await region.focus()
     await expect(region).toBeFocused()
     await expect(table.getByText('Past due').first()).toBeVisible()
-    await page
-      .locator('summary')
-      .filter({ hasText: 'View source' })
-      .press('Enter')
+    await page.getByRole('button', { name: 'View source' }).press('Enter')
     await expect(
       page
-        .locator('.billing-gallery__source')
+        .getByRole('region', { name: 'Source' })
         .getByRole('button', { name: 'Copy vue code', exact: true }),
     ).toBeVisible()
     expect(
