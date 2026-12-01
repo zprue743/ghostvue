@@ -1,10 +1,9 @@
 # GhostDataTable
 
 `GhostDataTable` adds sorting, filtering, pagination, row selection, and
-expandable detail rows to a native [`GhostTable`](./table.md). Import
-`GhostDataTable` and its `GhostDataTablePreset` renderer from
-`@ghostvue/themes` for a styled table. You own the row data and fetching. The
-table owns the interaction state and accessible markup.
+expandable detail rows to a native [table](./table.md). For a styled table,
+import it and its preset renderer from `@ghostvue/themes`. You own the row data
+and fetching. The table owns the interaction state and accessible markup.
 
 Teams that bring their own design system can compose the same behavior from
 `@ghostvue/vue`; see [Advanced: headless composition](#advanced-headless-composition).
@@ -27,9 +26,10 @@ you compose:
 - [`GhostInput`](./input.md) for search and filter fields.
 - [`GhostEmptyState`](./empty-state.md) for the no-results row.
 
-Every table needs `data`, `columns`, and `getRowId`. `getRowId` is required: it
-keys selection, expansion, and stable rendering. The library never clones,
-deep-watches, or mutates your `data`.
+Every table needs its rows in `data`, its column definitions in `columns`, and
+a `getRowId` function. The row id keys selection, expansion, and stable
+rendering, and there is no index fallback. The library never clones,
+deep-watches, or mutates your rows.
 
 ## Review invoices
 
@@ -53,32 +53,31 @@ detail row. Try it:
 - **Open a detail.** Each row's expand button shows a detail row with its own
   actions.
 
-`defineDataTableColumns<Invoice>()` builds typed columns. `accessorKey` checks
-the key against `Invoice` and infers each column's value type, so renaming a
-row field breaks the column at compile time. Pass the same `columns` array to
-the renderer and each `#<columnId>` slot gets a typed `value`: in the example
-`currency.format(value)` type-checks because `amount` is a number. A cell slot
-wins over the column's `cell` hook, which wins over the plain value.
+`defineDataTableColumns<Invoice>()` builds typed columns. Each column's
+`accessorKey` is checked against the row type and sets the column's value
+type, so renaming a row field breaks the column at compile time. Pass the same
+column array to the renderer, and the cell slot named after each column id
+receives a typed value. In the example, the amount cell formats its value as
+currency because the compiler knows it is a number. A cell slot wins over the
+column's cell renderer, which wins over the plain value.
 
-Use `size="sm"` for compact cells, `variant="card"` for a bordered surface, and
-`sticky-header` to pin headings to the nearest scroll container. Both
-renderers accept `contain-horizontal` and `scroll-label`. The example names its
-horizontal scroll region "Invoice table", so on a phone the wide table scrolls
-inside that region instead of the page.
+The themed table offers a compact size, a bordered card surface, and sticky
+column headings that pin to the nearest scroll container, each set by a prop in
+the table below. Both renderers can also
+keep a wide table inside a named horizontal scroll region. The example names
+its region "Invoice table", so on a phone the table scrolls inside that region
+instead of the page.
 
-`GhostDataTablePreset` renders a labelled global search field, a selection
-column with a select-all checkbox, an expansion column with labelled expand
-buttons and detail rows, sort buttons, and a `GhostEmptyState` row when nothing
-matches.
-
-- Props: `emptyTitle`, `emptyHeadingLevel`, `searchLabel`,
-  `selectionHeaderLabel`, `expansionHeaderLabel`, `showGlobalFilter`, and the
-  localized control names `selectAllLabel`, `rowSelectionLabel`, and
-  `rowExpansionLabel`.
-- Slots: typed `#<columnId>` cells, `#detail="{ row, rowId, rowIndex }"`,
-  `#toolbar`, and `#search` to replace the default search field. The example
-  uses `#search` to keep a ref to the field, so **Clear search** can focus it.
-- `disabled` and `loading` come from the parent `GhostDataTable`.
+The preset renders a labelled global search field, a selection column with a
+select-all checkbox, an expansion column with labelled expand buttons and
+detail rows, sort buttons, and an empty-state row when nothing matches. Its
+props name the empty state, the search field, the selection and expansion
+column headers, and each selection and expand control, so every label can be
+localized. Its slots
+replace a column's cells, the detail row, the toolbar, or the search field.
+The example replaces the search field to keep a ref to it, so **Clear search**
+can focus it. Disabled and loading state come from the parent table. The
+[preset API](#preset-api) lists each prop and slot.
 
 <!-- @generated docs-api:themes/ghost-data-table begin -->
 
@@ -144,37 +143,36 @@ The pieces split ownership as follows:
   The example commits `{ from, to }` as ISO dates, with `null` for an open
   bound, and compares them as strings, which sorts calendar days in order.
 - **The root commits.** **Apply** calls `setColumnFilter('issued', value)` on
-  a template ref to `GhostDataTable`, which updates `columnFilters`. It emits
-  `stateChange` only when `manualFiltering` is on; this example filters
-  locally, so no request is made. When both bounds are empty it commits
-  `undefined`, which removes the filter.
+  the table's [template ref](#template-ref), which updates its column filters.
+  With manual filtering, that change also emits `stateChange`; this example
+  filters locally, so no request is made. When both bounds are empty it
+  commits `undefined`, which removes the filter.
 
-The footer's polite status reads the applied range from
-`v-model:column-filters`, so it announces each applied range, not every draft
-edit. With `manualFiltering`, the same `columnFilters` entry reaches your
-server in the `stateChange` query, and the server applies the range instead of
-`filterFn`.
+The footer's polite status reads the applied range from the table's column
+filters model, so it announces each applied range, not every draft edit. With
+manual filtering, the same filter entry reaches your server in the
+`stateChange` query, and the server applies the range instead of `filterFn`.
 
 ## Paginate long lists {#pagination}
 
-The first example already pages through its `#footer` slot.
-`pagination.pageIndex` is 1-based, like `GhostPagination`. Bind the pager to
-the footer's `pagination`, `pageCount`, and `setPageIndex` bindings, not to
-your own `data.length`. The pager then follows the filtered count (or the
-server `rowCount`) and shows page 1 of 1 when nothing matches.
+The first example already pages through its footer slot. Page indexes are
+1-based, like [`GhostPagination`](./pagination.md). Bind the pager to the
+pagination state, page count, and page setter that the footer slot provides,
+not to the length of your own rows. The pager then follows the filtered count
+(or the server's row count) and shows page 1 of 1 when nothing matches.
 
-When the page count shrinks, the root clamps `pageIndex` to the last page. A
+When the page count shrinks, the root clamps the page index to the last page. A
 local filter keeps the current page and clamps; it does not jump to page 1.
 For a pager outside a renderer, see
 [Pagination in a manual composition](#manual-pagination).
 
 ## Load rows from a server {#server-data}
 
-Set `manualSorting`, `manualFiltering`, and `manualPagination` when the server
-sorts, filters, and pages. Pass one page as `data` and the query-wide total as
-`rowCount`. The root then emits one `stateChange` per user action, with the
-full query: a server filter on page 4 emits a single event that also carries
-`pageIndex: 1`. Fetch from `payload.query` only.
+Turn on manual sorting, filtering, and pagination for each kind of work the
+server does. Pass one page of rows as the data and the query-wide total as the
+row count. The root then emits one `stateChange` event per user action,
+carrying the full query: a server filter on page 4 emits a single event that
+also resets the page index to 1. Fetch from the event's `query` only.
 
 Guard every response with `useGhostDataTableServerRequest()`:
 
@@ -199,13 +197,13 @@ async function onStateChange({
 ```
 
 A stale response, or a stale `finally`, then cannot overwrite a newer one.
-`retry()` on the template ref re-emits the current query with a fresh
-`requestId`. The headless [server example](#server-data-with-url-state)
-also syncs the query to the URL: it reads the query
-string on load, pushes one history entry per committed query, and refetches
-after Back without letting the pending response apply. It uses
-`window.history` so it needs no router; with Vue Router, swap the small URL
-adapter for `route.query` and `router.push`.
+Calling `retry()` on the template ref re-emits the current query with a fresh
+request id. The headless [server example](#server-data-with-url-state) also
+syncs the query to the URL: it reads the query string on load, pushes one
+history entry per committed query, and refetches after Back without letting
+the pending response apply. It uses the browser's history API, so it needs no
+router; with Vue Router, swap the small URL adapter for the route query and
+`router.push`.
 
 ## Sort by several columns {#multi-sort}
 
@@ -236,18 +234,19 @@ primary sort.
   whose `query.sorting` lists the column ids and directions in priority order.
   In a URL, encode them as `?sort=status:asc,amount:desc`.
 
-Only the primary header carries `aria-sort`, because `aria-sort` cannot express
-rank. While more than one column is sorted, each sorted button gets a
+Only the primary header carries `aria-sort`, because that attribute cannot
+express rank. While more than one column is sorted, each sorted button gets a
 description such as "Sorted descending, priority 2 of 2", and a decorative
 rank badge. After each sort change a user makes, a polite live region reads
 the new order, such as "Sorted by Status ascending (1), then Amount descending
-(2).". Mounting, SSR, and a controlled `sorting` update stay silent. Both
-renderers take `sortDescriptionLabel` and `sortAnnouncementLabel` to localize
-the text. A manual composition gets `sortAnnouncement`, `getSortIndex`, and
-`clearSorting` from the default slot, `sortIndex` and `sortPriority` on each
-header, and passes its description id to
-`getSortButtonProps(columnId, { describedById })`. Render the description and
-live region outside the `<table>`.
+(2).". Mounting, SSR, and a controlled sorting update stay silent. Both
+renderers take label props to localize the description and the announcement.
+
+A manual composition renders these pieces itself from the
+[default-slot bindings](#full-composition-b): the announcement text, each
+column's sort rank, and a clear action. Pass the description id to
+`getSortButtonProps(columnId, { describedById })`, and render the description
+and live region outside the `<table>`.
 
 Without `enable-multi-sort`, sorting behaves exactly as before: one column,
 and `Shift` makes no difference.
@@ -322,36 +321,36 @@ Without a renderer child, the root renders no element. Its default slot hands
 you `tableRootProps`, `headers`, `rows`, and getters for every part. Spread
 each getter on the matching element:
 
-| Binding                                         | Spread on                                  |
-| ----------------------------------------------- | ------------------------------------------ |
-| `tableRootProps`                                | `GhostTable`                               |
-| `getHeaderCellProps(columnId)`                  | `GhostTableHeaderCell` (`aria-sort`)       |
-| `getSortButtonProps(columnId)`                  | the sort `<button>` inside the header cell |
-| `getRowProps(rowId)`                            | the data `GhostTableRow`                   |
-| `getBodyCellContext(rowId, columnId)`           | the cell value and `getValue()`            |
-| `getHeaderSelectionCheckboxProps()`             | the select-all `GhostCheckbox`             |
-| `getRowSelectionCheckboxProps(rowId)`           | each row `GhostCheckbox`                   |
-| `getRowExpandButtonProps(rowId)`                | each expand `<button>`                     |
-| `detailRowProps`                                | the detail `GhostTableRow`                 |
-| `pagination`, `pageCount`, `setPageIndex`       | a co-located `GhostPagination`             |
-| `headerSelectionState`, `toggleAllRowsSelected` | the select-all checkbox state              |
+| Binding                                         | Use on                                     | Helper without the root                    |
+| ----------------------------------------------- | ------------------------------------------ | ------------------------------------------ |
+| `tableRootProps`                                | `GhostTable`                               | —                                          |
+| `getHeaderCellProps(columnId)`                  | `GhostTableHeaderCell` (`aria-sort`)       | `getDataTableHeaderCellProps`              |
+| `getSortButtonProps(columnId)`                  | the sort `<button>` inside the header cell | `getDataTableSortButtonProps`              |
+| `getRowProps(rowId)`                            | the data `GhostTableRow`                   | —                                          |
+| `getBodyCellContext(rowId, columnId)`           | the cell value and `getValue()`            | —                                          |
+| `getHeaderSelectionCheckboxProps()`             | the select-all `GhostCheckbox`             | `getDataTableHeaderSelectionCheckboxProps` |
+| `getRowSelectionCheckboxProps(rowId)`           | each row `GhostCheckbox`                   | `getDataTableRowSelectionCheckboxProps`    |
+| `getRowExpandButtonProps(rowId)`                | each expand `<button>`                     | `getDataTableRowExpandButtonProps`         |
+| `detailRowProps`                                | the detail `GhostTableRow`                 | —                                          |
+| `pagination`, `pageCount`, `setPageIndex`       | a co-located `GhostPagination`             | —                                          |
+| `headerSelectionState`, `toggleAllRowsSelected` | the select-all checkbox state              | —                                          |
+| `sortAnnouncement`                              | the polite live region after the table     | —                                          |
+| `getSortIndex(columnId)`                        | a sort rank badge or description           | —                                          |
+| `clearSorting()`                                | a visible **Clear sorting** button         | —                                          |
+| `headers[].sortIndex`, `headers[].sortPriority` | the 0-based and 1-based rank of a header   | —                                          |
 
 Keep the `id` from `getRowExpandButtonProps`. When a detail row collapses
 while focus is inside it, the root moves focus back to that button.
 
-For layouts without the root, the same attributes come from the exported
-helpers `getDataTableHeaderCellProps`, `getDataTableSortButtonProps`,
-`getDataTableRowSelectionCheckboxProps`,
-`getDataTableHeaderSelectionCheckboxProps`, and
-`getDataTableRowExpandButtonProps`. Each takes a `useGhostDataTable` return as
-its first argument.
+For layouts without the root, the helpers in the last column return the same
+attributes. Each takes a `useGhostDataTable` return as its first argument.
 
 ### Pagination in a manual composition {#manual-pagination}
 
 <GhostExample id="data-table/paginated-invoices" />
 
 Without a renderer, bind a co-located `GhostPagination` to the root's
-`pagination`, `pageCount`, and `setPageIndex` default-slot bindings. Searching
+pagination [default-slot bindings](#full-composition-b). Searching
 clamps the page as described in [Paginate long lists](#pagination).
 
 ### Server data with URL state
@@ -375,9 +374,9 @@ hooks plus these attributes:
 - `data-detail-row="true"` on detail rows, which keep `data-part="row"`.
 - `data-ghost-data-table` on the table root.
 
-The themed sort mark follows the active column's `aria-sort` and `data-sort`
-state. With a manually composed `GhostTable` inside the themed root, add
-`data-part="sort-button"` to opt in. The recipe supports the table's optional
+The themed sort mark follows the active column's sort state. With a manually
+composed table inside the themed root, add `data-part="sort-button"` to the
+sort button to opt in. The recipe supports the table's optional
 horizontal scroll region. A decorative child with
 `data-part="sort-indicator"` replaces the mark. During loading the header
 signals progress while body text and enabled controls remain at full contrast.
@@ -440,25 +439,89 @@ and the cell padding.
 
 <!-- @generated docs-api:vue/ghost-data-table end -->
 
-Each state is a `v-model` with a `default*` prop for uncontrolled use:
-`sorting`, `columnFilters`, `globalFilter`, `pagination`, `selectedRowIds`, and
-`expandedRowIds`. `stateChange` carries `{ requestId, trigger, query }` for
-server tables.
+Sorting, column filters, the global filter, pagination, selection, and
+expansion each work as a `v-model`, with a matching `default*` prop for
+uncontrolled use. The `stateChange` payload carries
+`{ requestId, trigger, query }` for server tables.
+
+#### Template ref {#template-ref}
 
 The template ref exposes row, selection, expansion, sorting, filter, and
-pagination actions, including `toggleAllRowsSelected`, `toggleRowSelected`,
-`toggleRowExpanded`, `resetRowSelection`, `toggleSorting(columnId, multi?)`,
-`clearSorting`, `setGlobalFilter`, and `retry()`.
+pagination actions:
+
+- `toggleRowSelected(rowId, value?)` and `toggleAllRowsSelected(value?)`
+  change the selection, and `resetRowSelection()` clears it.
+- `toggleRowExpanded(rowId, value?)` opens or closes a detail row.
+- `toggleSorting(columnId, multi?)`, `setSorting(sorting)`, and
+  `clearSorting()` change the sort.
+- `setGlobalFilter(value)`, `setColumnFilter(columnId, value)`, and
+  `setColumnFilters(filters)` commit filters.
+- `setPageIndex(pageIndex)`, `setPageSize(pageSize)`, and
+  `setPagination(pagination)` move between pages.
+- `getRowModel()`, `getPrePaginationRowModel()`, and `getSelectedRowModel()`
+  read the current rows.
+- `retry()` re-emits the current server query with a fresh request id.
+
+### `GhostDataTablePreset` {#preset-api}
+
+<!-- @generated docs-api:vue/ghost-data-table-preset begin -->
+
+<!-- Source: packages/vue/manifests/ghost-data-table-preset.manifest.json. Run pnpm docs:api:write after it changes. -->
+
+| Prop                    | Type                                                               | Default                                                              | Description                                                                                                                                                                                                                                     |
+| ----------------------- | ------------------------------------------------------------------ | -------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `columns`               | `TColumns`                                                         | —                                                                    | Columns to render, in order, matched to the parent `GhostDataTable` columns by `id` (ids the parent does not have are skipped). Defaults to every parent column. Pass the same array you give `GhostDataTable` to type the `#<columnId>` slots. |
+| `containHorizontal`     | `boolean`                                                          | —                                                                    | When true, wraps the table in a scroll container for explicit horizontal overflow. The table itself never receives implicit overflow.                                                                                                           |
+| `emptyHeadingLevel`     | `GhostEmptyStateHeadingLevel`                                      | `3`                                                                  | Heading level of the empty-state title. Match the page outline (axe `heading-order`): one below the nearest heading above the table.                                                                                                            |
+| `emptyTitle`            | `string`                                                           | `"No results"`                                                       | Visible title of the `GhostEmptyState` shown when no rows render.                                                                                                                                                                               |
+| `expansionHeaderLabel`  | `string`                                                           | `"Details"`                                                          | Accessible name of the expansion column header (visually hidden text in the `<th>`).                                                                                                                                                            |
+| `layoutSlots`           | `readonly TLayout[]`                                               | —                                                                    | Opt into the named layout slots on this preset. Omit to keep all four names available for cells.                                                                                                                                                |
+| `rowExpansionLabel`     | `((rowId: DataTableRowId) => string)`                              | <code>"&#96;Show details for $&#123;String(rowId)&#125;&#96;"</code> | Accessible name of a row's expand button.                                                                                                                                                                                                       |
+| `rowSelectionLabel`     | `((rowId: DataTableRowId) => string)`                              | <code>"&#96;Select row $&#123;String(rowId)&#125;&#96;"</code>       | Accessible name of a row's selection checkbox.                                                                                                                                                                                                  |
+| `scrollLabel`           | `string`                                                           | —                                                                    | Accessible name for the horizontal scroll region. When omitted and a {@link GhostTableCaption } is rendered, the scroll region uses `aria-labelledby` on the caption id.                                                                        |
+| `searchLabel`           | `string`                                                           | `"Search"`                                                           | Visible label of the default search field.                                                                                                                                                                                                      |
+| `selectAllLabel`        | `string`                                                           | `"Select all rows"`                                                  | Accessible name of the select-all checkbox.                                                                                                                                                                                                     |
+| `selectionHeaderLabel`  | `string`                                                           | `"Selection"`                                                        | Accessible name of the selection column header (`aria-label` on the `<th>`, which holds only the select-all checkbox).                                                                                                                          |
+| `showGlobalFilter`      | `boolean`                                                          | —                                                                    | Shows the search field (or `#search` slot). Defaults to `true` when any column takes part in the global filter (an accessor and `enableColumnFilter !== false`).                                                                                |
+| `sortAnnouncementLabel` | `((entries: readonly DataTableSortAnnouncementEntry[]) => string)` | `"defaultSortAnnouncementLabel"`                                     | Localized polite announcement after a user changes the sort, while the parent has `enableMultiSort`. Receives the new sort in priority order.                                                                                                   |
+| `sortDescriptionLabel`  | `((context: DataTableSortDescriptionContext) => string)`           | `"defaultSortDescriptionLabel"`                                      | Localized rank description for each sort button while more than one column is sorted (`aria-describedby`, rendered outside the table).                                                                                                          |
+
+| Slot      | Slot props                                                                                 | Description                                                             |
+| --------- | ------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------- |
+| `detail`  | —                                                                                          | Content of an expanded row's detail `<tr>` (one cell spanning the row). |
+| `search`  | `disabled: boolean`, `label: string`, `setValue: (value: string) => void`, `value: string` | Replaces the default search field (for example to debounce input).      |
+| `toolbar` | —                                                                                          | Rendered before the search field and the table.                         |
+
+<!-- @generated docs-api:vue/ghost-data-table-preset end -->
+
+The preset also takes the layout slots in
+[Preset layout slots](#preset-layout-slots) and a cell slot for each column id.
+The detail slot receives `{ row, rowId, rowIndex }` for the expanded row.
+
+### `GhostDataTableTable`
+
+<!-- @generated docs-api:vue/ghost-data-table-table begin -->
+
+<!-- Source: packages/vue/manifests/ghost-data-table-table.manifest.json. Run pnpm docs:api:write after it changes. -->
+
+| Prop                    | Type                                                               | Default                          | Description                                                                                                                                                                                                                                     |
+| ----------------------- | ------------------------------------------------------------------ | -------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `columns`               | `TColumns`                                                         | —                                | Columns to render, in order, matched to the parent `GhostDataTable` columns by `id` (ids the parent does not have are skipped). Defaults to every parent column. Pass the same array you give `GhostDataTable` to type the `#<columnId>` slots. |
+| `containHorizontal`     | `boolean`                                                          | —                                | When true, wraps the table in a scroll container for explicit horizontal overflow. The table itself never receives implicit overflow.                                                                                                           |
+| `scrollLabel`           | `string`                                                           | —                                | Accessible name for the horizontal scroll region. When omitted and a {@link GhostTableCaption } is rendered, the scroll region uses `aria-labelledby` on the caption id.                                                                        |
+| `sortAnnouncementLabel` | `((entries: readonly DataTableSortAnnouncementEntry[]) => string)` | `"defaultSortAnnouncementLabel"` | Localized polite announcement after a user changes the sort, while the parent has `enableMultiSort`. Receives the new sort in priority order.                                                                                                   |
+| `sortDescriptionLabel`  | `((context: DataTableSortDescriptionContext) => string)`           | `"defaultSortDescriptionLabel"`  | Localized rank description for each sort button while more than one column is sorted (`aria-describedby`, rendered outside the table).                                                                                                          |
+
+<!-- @generated docs-api:vue/ghost-data-table-table end -->
 
 ### Other exports
 
-- `GhostDataTableTable`: the renderer child that draws headers and rows only.
-- `GhostDataTablePreset`: the batteries-included renderer used by the first example.
 - `useGhostDataTable`: the state and row models without the root, for layouts
   that are not tables.
 - `useGhostDataTableServerRequest`: the stale-response guard.
 - `defineDataTableColumns`: the typed column factory.
-- The five `getDataTable*Props` interaction helpers.
+- The five `getDataTable*Props` interaction helpers in the
+  [composition table](#full-composition-b).
 - The `DataTable*` and `GhostDataTable*` types.
 
 Prop, slot, and event details for each component are in the
