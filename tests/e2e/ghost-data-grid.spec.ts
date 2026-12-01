@@ -122,13 +122,17 @@ async function fullyVisibleRows(grid: Locator): Promise<number> {
   return grid.evaluate((table) => {
     let top = 0
     let bottom = window.innerHeight
+    const rootClips =
+      getComputedStyle(document.documentElement).overflowY !== 'visible'
     for (
       let node = table.parentElement;
-      node && node !== document.body;
+      node && node !== document.documentElement;
       node = node.parentElement
     ) {
       const overflow = getComputedStyle(node).overflowY
       if (overflow === 'visible') continue
+      // The body's overflow is the viewport's unless the root clips.
+      if (node === document.body && !rootClips) continue
       const rect = node.getBoundingClientRect()
       top = Math.max(top, rect.top + node.clientTop)
       bottom = Math.min(bottom, rect.top + node.clientTop + node.clientHeight)
@@ -513,6 +517,9 @@ test.describe('GhostDataGrid @component:GhostDataGrid', () => {
 
     await entry(1).click()
     await expect(entry(1)).toBeFocused()
+    await page.getByTestId('data-grid-scroller').evaluate((scroller) => {
+      scroller.scrollIntoView({ block: 'start' })
+    })
     let index = 1
     const unclipped = await fullyVisibleRows(grid)
     expect(unclipped).toBeGreaterThan(2)
@@ -607,6 +614,40 @@ test.describe('GhostDataGrid @component:GhostDataGrid', () => {
       await expect(tallEntry(n)).toBeFocused()
       await expect(tallEntry(n)).toBeInViewport()
     }
+  })
+
+  test('Page keys count only rows inside an independently scrolling body', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    await gotoPlayground(page, playgroundUrl)
+    await page.addStyleTag({
+      content:
+        'html { overflow: hidden; } body { block-size: 300px; overflow: auto; margin: 0; }',
+    })
+    const grid = page.getByTestId('data-grid-page')
+    const entry = (index: number) =>
+      grid.getByRole('rowheader', {
+        name: `Entry ${String(index)}`,
+        exact: true,
+      })
+    await entry(1).click()
+    await grid.evaluate((table) => {
+      table.scrollIntoView({ block: 'start' })
+    })
+    const count = await fullyVisibleRows(grid)
+    const viewportRows = await grid.evaluate(
+      (table) =>
+        [...table.querySelectorAll('tbody tr')].filter((row) => {
+          const rect = row.getBoundingClientRect()
+          return rect.top >= 0 && rect.bottom <= window.innerHeight
+        }).length,
+    )
+    expect(count).toBeGreaterThan(2)
+    expect(count).toBeLessThan(viewportRows)
+    await page.keyboard.press('PageDown')
+    await expect(entry(1 + count - 1)).toBeFocused()
+    await expect(entry(1 + count - 1)).toBeInViewport({ ratio: 0.9 })
   })
 
   test('draft invalidation while editing: insert and reorder keep the draft; removal and value changes discard', async ({
@@ -832,7 +873,11 @@ test.describe('GhostDataGrid @component:GhostDataGrid', () => {
     page,
     playgroundUrl,
   }) => {
+    // Saves wait on a fake clock, so the second proposal is always sent while
+    // the first is still saving.
+    await page.clock.install()
     const grid = await openEstimateEditor(page, playgroundUrl)
+    await page.clock.pauseAt(Date.now() + 60_000)
     const buildEstimate = gridCell(grid, 'Build', 'Estimate')
     await buildEstimate.click()
     // Accepted, then rejected while the first save is pending.
@@ -842,6 +887,10 @@ test.describe('GhostDataGrid @component:GhostDataGrid', () => {
     await page.keyboard.press('Enter')
     await page.keyboard.type('30')
     await page.keyboard.press('Enter')
+    // Each save takes 50 ms and starts only after the one before it settles.
+    await page.clock.runFor(60)
+    await expect(page.getByText('Last saved: Build: 8 days')).toBeVisible()
+    await page.clock.runFor(60)
     await expect(buildEstimate).toHaveAccessibleDescription(
       'Build estimate not saved: a task can take at most 20 days.',
     )
@@ -854,6 +903,9 @@ test.describe('GhostDataGrid @component:GhostDataGrid', () => {
     await page.keyboard.press('Enter')
     await page.keyboard.type('10')
     await page.keyboard.press('Enter')
+    await page.clock.runFor(60)
+    await expect(page.getByText('Last saved: Build: 9 days')).toBeVisible()
+    await page.clock.runFor(60)
     await expect(page.getByText('Last saved: Build: 10 days')).toBeVisible()
     await expect(buildEstimate).toHaveText('10')
     await expect(buildEstimate).not.toHaveAttribute('data-invalid', 'true')

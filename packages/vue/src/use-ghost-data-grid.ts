@@ -425,6 +425,11 @@ export function useDataGridController<TData>(
     ) {
       if (clipsContent(element)) clips.push(innerVerticalRange(element))
     }
+    // The body's overflow clips only when the root's is not visible; otherwise
+    // CSS propagates it to the viewport, which the last clip already covers.
+    if (clipsContent(doc.documentElement) && clipsContent(doc.body)) {
+      clips.push(innerVerticalRange(doc.body))
+    }
     clips.push({ top: 0, bottom: doc.documentElement.clientHeight })
     const visible = intersectDataGridRanges(
       { top: -Infinity, bottom: Infinity },
