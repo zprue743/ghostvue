@@ -102,6 +102,7 @@ describe('DemoPreview copy', () => {
     expect(toolbar.findAll('button').map((button) => button.text())).toEqual([
       'Code',
       'Width',
+      'X-ray',
     ])
     expect(toolbar.find('.ghost-example__copy').exists()).toBe(false)
 
