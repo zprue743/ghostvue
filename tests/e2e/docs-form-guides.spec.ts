@@ -193,9 +193,12 @@ test('the duration recipe rejects 01:75 with a field error and saves 1:30 as 90 
   await expect(bar).toHaveAttribute('aria-valuemax', '300')
   await expect(bar).toHaveAttribute('aria-valuetext', '2 min 10 s of 5 min')
 
+  // Submit from the button so the test sees focus move back to the field.
   await field.fill('01:75')
   await expect(field).not.toHaveAttribute('aria-invalid', 'true')
-  await field.press('Enter')
+  await field.press('Tab')
+  await expect(save).toBeFocused()
+  await save.press('Enter')
   await expect(field).toBeFocused()
   await expect(field).toHaveAttribute('aria-invalid', 'true')
   await expect(field).toHaveAccessibleDescription(
@@ -207,9 +210,7 @@ test('the duration recipe rejects 01:75 with a field error and saves 1:30 as 90 
   await field.fill('1:30')
   await expect(field).not.toHaveAttribute('aria-invalid', 'true')
   await expect(field).toHaveAccessibleDescription(hint)
-  await field.press('Tab')
-  await expect(save).toBeFocused()
-  await save.press('Enter')
+  await field.press('Enter')
   await expect(field).toHaveValue('01:30')
   await expect(status).toHaveText('Saved 90 seconds.')
   await expect(bar).toHaveAttribute('aria-valuemax', '90')

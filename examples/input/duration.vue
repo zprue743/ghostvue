@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, nextTick, ref } from 'vue'
 
 import {
   GhostButton,
@@ -80,12 +80,15 @@ const progressValueText = computed(
     `${speakDuration(elapsed.value)} of ${speakDuration(bakeSeconds.value)}`,
 )
 
-function save(event: SubmitEvent): void {
+async function save(event: SubmitEvent): Promise<void> {
+  // Read the form now: `currentTarget` is cleared once the handler returns.
+  const form = event.currentTarget
   attempted.value = true
   const result = parsed.value
   if ('error' in result) {
     status.value = ''
-    const form = event.currentTarget
+    // `aria-invalid` lands on the next render, so wait before looking for it.
+    await nextTick()
     if (form instanceof HTMLFormElement)
       form.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus()
     return
