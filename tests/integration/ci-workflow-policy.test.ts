@@ -198,8 +198,9 @@ describe('CI workflow', () => {
     const engines = (
       JSON.parse(readRepoFile('package.json')) as { engines: { node: string } }
     ).engines.node
-    // The floor must match the declared engines floor.
-    expect(engines).toBe('>=22.0.0')
+    // CI's Node 22 jobs resolve the latest 22.x, so the declared floor must
+    // stay on that line. 22.12 is the oldest release Vite 8 and axe install on.
+    expect(engines).toBe('>=22.12.0')
 
     for (const jobId of ['verify-static', 'verify-unit']) {
       const block = jobBlock(workflow, jobId)
