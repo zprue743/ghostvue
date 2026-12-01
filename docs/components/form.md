@@ -1,47 +1,51 @@
 # GhostForm
 
-`GhostForm` and `useGhostForm` provide schema-backed form submission,
-progressive field error visibility, async validation race protection, and
-native form reset coordination built on
-[Standard Schema v1](https://standardschema.dev/) (`~standard`). Import
-`GhostForm` and `useGhostForm` from `@ghostvue/vue`.
+`GhostForm` and its composable, `useGhostForm`, add schema-backed submission
+to a native form. Field errors stay hidden until the first submit by default,
+out-of-order async results are discarded, and native form reset is
+coordinated. Validation runs
+through any [Standard Schema v1](https://standardschema.dev/) validator. Import
+both from `@ghostvue/vue`.
 
 ## Schema validation and transformation
 
 <GhostExample id="form/profile-schema" />
 
-Consumers keep ownership of reactive `values` (`v-model` on `GhostInput`,
-`GhostSelect`, `GhostRadioGroup`, and other controls). When validation passes,
-`@submit` receives the transformed schema `output` (`StandardSchemaV1.InferOutput<TSchema>`)
-without mutating `values`. Named `<GhostField name="...">` descendants derive
-`invalid`, `aria-invalid="true"`, `<GhostFieldError />` copy, and
-`aria-describedby` links automatically, while an unnamed `<GhostField>` stays
-purely prop-driven.
+You keep ownership of the reactive form values, bound to inputs, selects,
+radio groups, and other controls with `v-model`. When validation passes, the
+submit event receives the schema's transformed output without mutating your
+values. A [`GhostField`](./field.md) with a `name` reads its errors from the
+form: it marks its control invalid, shows the message in its error part, and
+links the message to the control. A field without a name stays driven by its
+own props.
 
 ## Async checks and server errors
 
 <GhostExample id="form/async-validation" />
 
-When `validate()` returns a Promise, `isValidating` stays `true` only for the
-latest validation epoch; out-of-order resolutions and stale results after
-`reset()` are discarded. Inside `<GhostForm @submit>`, call `waitUntil(promise)`
-to keep `isSubmitting`, `aria-busy="true"`, and duplicate-submit protection
-active until an async save settles, and use `setFieldErrors` / `setFormErrors`
-to map server validation responses back into fields or a `GhostInlineAlert`.
+Validation can be async. The form reports that it is validating only while
+the latest check runs: results that resolve out of order, or after a reset,
+are discarded. In a submit handler, pass an async save to `waitUntil(promise)`.
+The form then stays submitting, busy, and protected from duplicate submits
+until the save settles.
+
+Map server validation errors back to fields with `setFieldErrors`, or to a
+[`GhostInlineAlert`](./inline-alert.md) with `setFormErrors`. Both helpers come
+with the submit event and are also on the [template ref](#template-ref).
 
 ## Nested paths and composite controls
 
 <GhostExample id="form/nested-webhooks" />
 
-Canonical dot-paths (`billing.postalCode`, `endpoints.0.url`) map nested object
-and array issues directly to `<GhostField :name="...">`. Composite popups such
+Dot paths such as `billing.postalCode` and `endpoints.0.url` map nested object
+and array issues straight to the field with that name. Composite popups such
 as `GhostSelect` keep `Enter` inside the open listbox and defer blur validation
 until focus leaves both the field and its controlled popup.
 
 ## Standard Schema v1 compatibility
 
-`GhostForm` accepts any Standard Schema v1 validator (`Zod`, `Valibot`,
-`ArkType`, `Yup`, or an inline `~standard` object) with zero extra runtime
+`GhostForm` accepts any Standard Schema v1 validator, such as Zod, Valibot,
+ArkType, Yup, or an inline `~standard` object, with no extra runtime
 dependencies:
 
 ```ts
@@ -61,10 +65,10 @@ const schema = z.object({
 
 ## SSR and `initialIssues`
 
-Neither `GhostForm` nor `useGhostForm` runs `schema['~standard'].validate()`
-during `setup()` or SSR. Pass `initialIssues` from a server action or loader to
-render seeded field and form errors immediately on the server with deterministic
-hydration and zero `aria-describedby` mismatches.
+Neither the component nor the composable validates during setup or SSR. Pass
+`initialIssues` from a server action or loader to render seeded field and form
+errors on the server, with deterministic hydration and matching
+`aria-describedby` links.
 
 ## Accessibility
 
@@ -118,3 +122,21 @@ state and race invariants.
 | `default` | —          | Form controls, GhostField instances, and action buttons receiving GhostFormSlotProps. |
 
 <!-- @generated docs-api:vue/ghost-form end -->
+
+### Slot props and template ref {#template-ref}
+
+The default slot and the `useGhostForm` return carry the form state and
+actions. The template ref exposes the actions and the native form element.
+
+| Member                                                      | In the slot | On the ref | Description                                                                 |
+| ----------------------------------------------------------- | ----------- | ---------- | --------------------------------------------------------------------------- |
+| `fieldErrors`, `formErrors`, `issues`                       | Yes         | No         | Current errors by field path, form-level errors, and the raw schema issues. |
+| `isValidating`                                              | Yes         | No         | `true` while the latest validation runs.                                    |
+| `isSubmitting`                                              | Yes         | No         | `true` from submit until any `waitUntil` promise settles.                   |
+| `isPending`                                                 | Yes         | No         | `true` while validating or submitting.                                      |
+| `fieldProps(path)`                                          | Yes         | No         | The `name` and `invalid` bindings for a field path.                         |
+| `validate()`, `validateField(path)`                         | Yes         | Yes        | Run the schema for the whole form or one field.                             |
+| `submit(event?)`                                            | Yes         | Yes        | Validate and emit `submit` or `invalid`, as a native submit does.           |
+| `setFieldErrors(path, messages)`, `setFormErrors(messages)` | Yes         | Yes        | Show server errors on a field or on the form.                               |
+| `clearErrors(path?)`, `reset()`                             | Yes         | Yes        | Clear errors, or reset errors, tracking state, and pending validation.      |
+| `element`                                                   | No          | Yes        | The native `<form>`, or `null` before mount.                                |

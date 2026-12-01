@@ -30,13 +30,13 @@ native behavior is intended.
 <GhostExample id="button/refresh-status" />
 
 Focus **Refresh status** and press `Enter`. The first request fails on purpose.
-While it runs, `loading` sets `aria-busy="true"` and `aria-disabled="true"`,
-blocks further activation, and keeps the button focused with the same name.
-When the failure clears `loading`, focus is still on the button, so pressing
-`Enter` again retries from the same place. The status line beside the title is
-a polite `role="status"` region: it reports the pending check, the failure, and
-the recovered result without moving focus. The button does not announce
-results itself; the application owns the request and its message.
+While it runs, the button is busy: it blocks further activation but keeps focus
+and the same name. When the failure ends the loading state, focus is still on
+the button, so pressing `Enter` again retries from the same place. The status
+line beside the title is a polite `role="status"` region: it reports the pending
+check, the failure, and the recovered result without moving focus. The button
+does not announce results itself; the application owns the request and its
+message.
 
 ## Loading and disabled actions
 
@@ -83,10 +83,10 @@ Importing the themed component loads the default stylesheet. Visual props exist
 only on this wrapper; see its [generated reference](/reference/themes/ghost-button).
 
 Themed size, padding, gap, radius, and type come from density, spacing, and
-roundness tokens. Comfortable `md` is 36px tall with a 6px radius at
-`--ghost-roundness: 1` (compact `md` is 32px; spacious `md` is 40px). Compact
-and spacious nest through `data-ghost-density`; coarse pointers floor heights
-to 44px. See [density, type, and roundness](../themes/density.md).
+roundness tokens. A medium button at comfortable density is 36px tall, with a
+6px radius at `--ghost-roundness: 1`; compact density makes it 32px and spacious
+40px. Compact and spacious nest through `data-ghost-density`; coarse pointers
+floor heights to 44px. See [density, type, and roundness](../themes/density.md).
 
 Solid accent (the default), neutral, and danger fills use `--ghost-gradient-action-*`
 (a restrained single-hue fill in `default`, or expressive OKLCH gradients in
@@ -163,16 +163,21 @@ render yourself.
 
 <GhostExample id="button/ref" />
 
-The ref exposes `element`, `focus(options?)`, and `blur()`. Before mount and after
-unmount, `element` is `null` and the methods are safe no-ops. The themed
-wrapper exposes the same members.
+The ref exposes three members, and the themed wrapper exposes the same ones:
+
+- `element`: the native button, or `null` before mount and after unmount.
+- `focus(options?)`: focuses the button when it is mounted and enabled.
+- `blur()`: removes focus from the button.
+
+Before mount and after unmount, the methods are safe no-ops.
 
 ### Styling
 
-The unstyled component renders one native `<button>` with class `ghost-button`,
-`data-part="root"`, `data-state="loading"` while pending, and
-`data-state="disabled"` while disabled and not loading. There is no internal
-wrapper to target.
+The unstyled component renders one native button with class `ghost-button` and
+`data-part="root"`. There is no internal wrapper to target.
+
+While pending, the button sets `data-state="loading"`. While disabled and not
+loading, it sets `data-state="disabled"`.
 
 ```css
 .ghost-button[data-state='loading'] {
@@ -195,9 +200,9 @@ CSS can target them directly. With Tailwind CSS data variants:
 </template>
 ```
 
-The themed wrapper adds `data-variant`, `data-tone`, `data-size`,
-`data-block`, `data-icon-only`, `data-interactive`, and
-`data-interactive-state`; the generated reference lists their values.
+The themed wrapper adds a data attribute for each visual prop, such as
+`data-variant` and `data-size`. The [themed props](#api) below name each one,
+and the generated reference lists their values.
 
 ## API
 
