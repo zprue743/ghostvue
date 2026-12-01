@@ -1,0 +1,122 @@
+/*
+ * X-ray (`DemoXrayLayer.vue`): fades a demo's themed skin and outlines each
+ * `[data-part]` with its part name, so readers can see the headless
+ * structure a recipe styles.
+ *
+ * Unlayered, like `demo-preview.css`, so these rules beat the `.vp-doc` prose
+ * layer. The overlay never reaches into the demo; the only rule that touches
+ * the demo is the fade on its container.
+ */
+
+/*
+ * Skeleton colour: a docs-only pink chosen to sit apart from every flagship's
+ * primary (blue, teal, violet, neutral), so an outline never reads as a
+ * component's own border or focus ring. It does not follow the flagship on
+ * purpose. Label text on it meets 4.5:1 in both modes, and the dashed line
+ * meets 3:1 against the demo canvas.
+ */
+:root {
+  --docs-xray-color: #be185d;
+  --docs-xray-label-fg: #ffffff;
+}
+
+html.dark {
+  --docs-xray-color: #f472b6;
+  --docs-xray-label-fg: #1f0a14;
+}
+
+/*
+ * The fade. `opacity` (not a filter or recipe override) dims every theme the
+ * same way and keeps the demo hit-testable and focusable. 0.15 leaves enough
+ * of the skin to tell which outline belongs to which control.
+ */
+.ghost-example__stage,
+.ghost-example-page__app {
+  transition: opacity 160ms ease;
+}
+
+.ghost-example[data-xray] .ghost-example__stage,
+.ghost-example-page[data-xray] .ghost-example-page__app {
+  opacity: 0.15;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ghost-example__stage,
+  .ghost-example-page__app {
+    transition: none;
+  }
+}
+
+/*
+ * The example page has no positioned box around the app. The stage is a
+ * grid, and an absolutely positioned layer inside it takes no grid cell, so
+ * this changes nothing until X-ray mounts the layer.
+ */
+.ghost-example-page__stage {
+  position: relative;
+}
+
+/* Fills its positioned host; boxes are placed relative to this corner. */
+.ghost-xray {
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  /* Part labels; `--docs-font-mono` is the docs code face where defined. */
+  font-family: var(--docs-font-mono, var(--vp-font-family-mono, monospace));
+}
+
+.ghost-xray__part {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-start: 0;
+  box-sizing: border-box;
+  outline: 1px dashed var(--docs-xray-color);
+  outline-offset: -1px;
+}
+
+/*
+ * The demo's own focus ring is faded with the rest of the skin, so the
+ * overlay redraws the focused part solid and thicker. Without this a
+ * keyboard user in X-ray mode could lose track of focus (WCAG 2.4.7).
+ */
+.ghost-xray__part[data-focused] {
+  outline: 2px solid var(--docs-xray-color);
+  outline-offset: 0;
+}
+
+/*
+ * Sits on the outline's top-left corner inside the part, so it never extends
+ * the overlay past the canvas. The size matches the constants in
+ * `demo-xray.ts` that predict label overlap.
+ */
+.ghost-xray__label {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-start: 0;
+  box-sizing: border-box;
+  block-size: 14px;
+  padding-inline: 4px;
+  border-end-end-radius: 3px;
+  background: var(--docs-xray-color);
+  color: var(--docs-xray-label-fg);
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: 0;
+  line-height: 14px;
+  white-space: nowrap;
+}
+
+@media (forced-colors: active) {
+  .ghost-xray__part,
+  .ghost-xray__part[data-focused] {
+    outline-color: Highlight;
+  }
+
+  .ghost-xray__label {
+    forced-color-adjust: none;
+    background: Highlight;
+    color: HighlightText;
+  }
+}
