@@ -87,6 +87,11 @@ export interface DataGridEditModelOptions<TData> {
   onEditRequest?: (request: DataGridEditRequest) => void
 }
 
+/**
+ * State follows a `data` or `columns` change before the next render (a `pre`
+ * flush) or at the next method call, whichever comes first; it is never
+ * reconciled against a half-applied in-place array mutation.
+ */
 export interface DataGridEditModel<TData> {
   /** Rows in `data` order, wrapped by reference with ID and source index. */
   rows: ComputedRef<readonly DataTableRow<TData>[]>
@@ -153,6 +158,10 @@ function isMissing(value: unknown): boolean {
  */
 function defaultToDraftText(value: unknown): string {
   return isMissing(value) ? '' : String(value)
+}
+
+function sameIds<TId>(a: readonly TId[], b: readonly TId[]): boolean {
+  return a.length === b.length && a.every((id, index) => id === b[index])
 }
 
 function sameCell(a: DataGridCellKey | null, b: DataGridCellKey): boolean {
@@ -274,7 +283,93 @@ export function useDataGridEditModel<TData>(
     draftText.value = ''
   }
 
+  /*
+   * Pre-update orders for recovery. Kept here rather than taken from a
+   * watcher's old value so `reconcile()` is idempotent and can run on demand.
+   */
+  let knownRowIds = rowIds.value
+  let knownColumnIds = columnIds.value
+
+  /** What draft invalidation compares against; `null` in navigation mode. */
+  function readEditedCell(): EditedCellState | null {
+    const current = session.value
+    if (!current) return null
+    if (!hasCell(current.cell)) {
+      return { exists: false, editable: false, text: '' }
+    }
+    return {
+      exists: true,
+      editable: isEditable(current.cell),
+      text: toDraftTextFor(current.cell, getValue(current.cell)),
+    }
+  }
+
+  function reconcile(): void {
+    const nextRowIds = rowIds.value
+    const nextColumnIds = columnIds.value
+    if (
+      !sameIds(knownRowIds, nextRowIds) ||
+      !sameIds(knownColumnIds, nextColumnIds)
+    ) {
+      recoverActiveCell(knownRowIds, knownColumnIds, nextRowIds, nextColumnIds)
+      knownRowIds = nextRowIds
+      knownColumnIds = nextColumnIds
+    }
+    /*
+     * Draft invalidation (spec: Draft invalidation). Comparing draft text
+     * rather than raw values keeps a draft open across a fresh row object
+     * that carries the same value, while a changed source value or a cell
+     * that became read-only discards it without emitting. Insertion and
+     * reorder keep every surviving key, so they never reach this branch.
+     */
+    const current = session.value
+    const state = readEditedCell()
+    if (
+      current &&
+      state &&
+      (!state.exists || !state.editable || state.text !== current.baselineText)
+    ) {
+      closeEditor()
+    }
+  }
+
+  function recoverActiveCell(
+    previousRowIds: readonly DataTableRowId[],
+    previousColumnIds: readonly string[],
+    nextRowIds: readonly DataTableRowId[],
+    nextColumnIds: readonly string[],
+  ): void {
+    const active = activeCell.value
+    if (!active) {
+      // Empty to populated: the first body cell becomes the entry target.
+      activeCell.value = firstCell()
+      return
+    }
+    const rowId = recoverId(
+      active.rowId,
+      previousRowIds,
+      nextRowIds,
+      new Set(nextRowIds),
+    )
+    const columnId = recoverId(
+      active.columnId,
+      previousColumnIds,
+      nextColumnIds,
+      new Set(nextColumnIds),
+    )
+    const next =
+      rowId === null || columnId === null ? null : { rowId, columnId }
+    // Apply the final pair once; never an intermediate cell.
+    if (next === null || !sameCell(active, next)) {
+      // The edited cell is always the active cell, so moving the active cell
+      // means the edited row or column was removed: discard silently.
+      if (session.value) closeEditor()
+      activeCell.value = next
+    }
+  }
+
   const setActiveCell = (cell: DataGridCellKey): boolean => {
+    reconcile()
     if (!hasCell(cell)) return false
     if (session.value) closeEditor()
     // Store a copy so a caller that reuses its key object cannot move the cell.
@@ -283,6 +378,7 @@ export function useDataGridEditModel<TData>(
   }
 
   const openEditor = (cell?: DataGridCellKey): boolean => {
+    reconcile()
     const target = cell ?? activeCell.value
     if (!target || !isEditable(target)) return false
     // Reopening the cell already being edited keeps its draft.
@@ -297,10 +393,12 @@ export function useDataGridEditModel<TData>(
   }
 
   const setDraftText = (text: string) => {
+    reconcile()
     if (session.value) draftText.value = text
   }
 
   const submitEdit = (): DataGridEditRequest | null => {
+    reconcile()
     const current = session.value
     if (!current) return null
     const text = draftText.value
@@ -323,80 +421,17 @@ export function useDataGridEditModel<TData>(
   }
 
   /*
-   * Identity reconciliation. `sync` keeps the model consistent immediately
-   * after each `data` or `columns` change, so the renderer never paints a
-   * stale active cell and a submit in the same tick never sees a removed
-   * cell's draft. Inserting or reordering keeps every surviving key, so it
-   * changes nothing here and an open draft survives.
+   * The model reconciles against a *completed* update. Vue reports each
+   * index write of an in-place `reverse()` or `sort()` on a reactive array,
+   * so a synchronous watcher would see transient states such as
+   * `[test, build, test]` and treat a row that is only moving as removed.
+   * Instead the `pre` watcher below batches each tick's changes, and every
+   * method that reads or changes the editor calls `reconcile()` first, so a
+   * submit in the same tick as a removal still never emits a stale draft.
    */
-  watch(
-    [rowIds, columnIds],
-    ([nextRowIds, nextColumnIds], [previousRowIds, previousColumnIds]) => {
-      const active = activeCell.value
-      if (!active) {
-        // Empty to populated: the first body cell becomes the entry target.
-        activeCell.value = firstCell()
-        return
-      }
-      const rowId = recoverId(
-        active.rowId,
-        previousRowIds,
-        nextRowIds,
-        new Set(nextRowIds),
-      )
-      const columnId = recoverId(
-        active.columnId,
-        previousColumnIds,
-        nextColumnIds,
-        new Set(nextColumnIds),
-      )
-      const next =
-        rowId === null || columnId === null ? null : { rowId, columnId }
-      // Apply the final pair once; never an intermediate cell.
-      if (next === null || !sameCell(active, next)) {
-        // The edited cell is always the active cell, so moving the active
-        // cell means the edited row or column was removed: discard silently.
-        if (session.value) closeEditor()
-        activeCell.value = next
-      }
-    },
-    { flush: 'sync' },
-  )
-
-  /*
-   * Draft invalidation (spec: Draft invalidation). Comparing draft text
-   * rather than raw values keeps a draft open across a fresh row object that
-   * carries the same value, while a changed source value or a cell that
-   * became read-only discards it without emitting. Removal is handled above;
-   * the `exists` check only covers the order in which watchers run.
-   */
-  const editedCellState = computed((): EditedCellState | null => {
-    const current = session.value
-    if (!current) return null
-    if (!hasCell(current.cell))
-      return { exists: false, editable: false, text: '' }
-    return {
-      exists: true,
-      editable: isEditable(current.cell),
-      text: toDraftTextFor(current.cell, getValue(current.cell)),
-    }
+  watch(() => [rowIds.value, columnIds.value, readEditedCell()], reconcile, {
+    flush: 'pre',
   })
-
-  watch(
-    editedCellState,
-    (state) => {
-      const current = session.value
-      if (!state || !current) return
-      if (
-        !state.exists ||
-        !state.editable ||
-        state.text !== current.baselineText
-      ) {
-        closeEditor()
-      }
-    },
-    { flush: 'sync' },
-  )
 
   return {
     rows,

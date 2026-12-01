@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { effectScope, reactive, ref, shallowRef } from 'vue'
+import { effectScope, nextTick, reactive, ref, shallowRef } from 'vue'
 
 import {
   useDataGridEditModel,
@@ -327,7 +327,7 @@ describe('useDataGridEditModel: proposals', () => {
 })
 
 describe('useDataGridEditModel: reorder, insertion and fresh rows', () => {
-  it('follows the accepted cell through a re-sort by the handler', () => {
+  it('follows the accepted cell through a re-sort by the handler', async () => {
     const grid = createGrid(undefined, {
       onEditRequest: (request) => {
         grid.data.value = byEstimate(
@@ -342,6 +342,7 @@ describe('useDataGridEditModel: reorder, insertion and fresh rows', () => {
     grid.model.openEditor(buildEstimate)
     grid.model.setDraftText('8')
     grid.model.submitEdit()
+    await nextTick()
     expect(grid.model.rows.value.map((r) => r.rowId)).toEqual([
       'design',
       'test',
@@ -354,16 +355,20 @@ describe('useDataGridEditModel: reorder, insertion and fresh rows', () => {
     expect(grid.model.draftText.value).toBe('8')
   })
 
-  it('preserves a draft across insertion, reorder and a fresh row object', () => {
+  it('preserves a draft across insertion, reorder and a fresh row object', async () => {
     const { model, data, columns, requests } = createGrid()
     model.openEditor(buildEstimate)
     model.setDraftText('8')
 
     data.value = [{ id: 'plan', name: 'Plan', estimate: 1 }, ...data.value]
+    await nextTick()
     data.value = [...data.value].reverse()
+    await nextTick()
     // Same ID and the same source value in a brand-new object.
     data.value = data.value.map((t) => (t.id === 'build' ? { ...t } : t))
+    await nextTick()
     columns.value = [...columns.value].reverse()
+    await nextTick()
 
     expect(model.editingCell.value).toEqual(buildEstimate)
     expect(model.draftText.value).toBe('8')
@@ -371,17 +376,70 @@ describe('useDataGridEditModel: reorder, insertion and fresh rows', () => {
     expect(requests).toHaveLength(1)
   })
 
-  it('keeps the draft when another cell in the row changes', () => {
+  it('keeps the draft when another cell in the row changes', async () => {
     const { model, data } = createGrid()
     model.openEditor(buildEstimate)
     model.setDraftText('8')
     data.value = data.value.map((t) =>
       t.id === 'build' ? { ...t, name: 'Build v2' } : t,
     )
+    await nextTick()
     expect(model.draftText.value).toBe('8')
   })
 
-  it('observes in-place insertion into a reactive array', () => {
+  it('keeps the draft through an in-place reverse and sort of reactive rows', async () => {
+    const rows = reactive<Task[]>([{ ...design }, { ...build }, { ...test }])
+    const scope = effectScope()
+    const model = scope.run(() =>
+      useDataGridEditModel<Task>({
+        data: rows,
+        columns: taskColumns,
+        getRowId: (row) => row.id,
+      }),
+    )
+    if (!model) throw new Error('effect scope did not run')
+    // Design moves from first to last: index writes briefly drop it.
+    const designEstimate = { rowId: 'design', columnId: 'estimate' }
+    model.openEditor(designEstimate)
+    model.setDraftText('8')
+    rows.reverse()
+    await nextTick()
+    expect(model.editingCell.value).toEqual(designEstimate)
+    expect(model.draftText.value).toBe('8')
+    rows.sort((a, b) => a.name.localeCompare(b.name))
+    await nextTick()
+    expect(model.rows.value.map((r) => r.rowId)).toEqual([
+      'build',
+      'design',
+      'test',
+    ])
+    expect(model.activeCell.value).toEqual(designEstimate)
+    expect(model.submitEdit()?.draftText).toBe('8')
+    scope.stop()
+  })
+
+  it('keeps the draft through an in-place reverse of reactive columns', async () => {
+    const columns = reactive<DataGridColumnDef<Task>[]>([...taskColumns])
+    const scope = effectScope()
+    const model = scope.run(() =>
+      useDataGridEditModel<Task>({
+        data: [design, build, test],
+        columns,
+        getRowId: (row) => row.id,
+      }),
+    )
+    if (!model) throw new Error('effect scope did not run')
+    model.openEditor(buildEstimate)
+    model.setDraftText('8')
+    columns.reverse()
+    await nextTick()
+    expect(model.columns.value.map((c) => c.id)).toEqual(['estimate', 'task'])
+    expect(model.editingCell.value).toEqual(buildEstimate)
+    expect(model.draftText.value).toBe('8')
+    scope.stop()
+  })
+
+  it('observes in-place insertion into a reactive array', async () => {
     const rows = reactive<Task[]>([{ ...design }, { ...build }])
     const scope = effectScope()
     const model = scope.run(() =>
@@ -395,6 +453,7 @@ describe('useDataGridEditModel: reorder, insertion and fresh rows', () => {
     model.openEditor(buildEstimate)
     model.setDraftText('8')
     rows.unshift({ id: 'plan', name: 'Plan', estimate: 1 })
+    await nextTick()
     expect(model.rows.value).toHaveLength(3)
     expect(model.draftText.value).toBe('8')
     scope.stop()
@@ -402,11 +461,12 @@ describe('useDataGridEditModel: reorder, insertion and fresh rows', () => {
 })
 
 describe('useDataGridEditModel: stale input', () => {
-  it('cancels the draft without emitting when the edited row is removed', () => {
+  it('cancels the draft without emitting when the edited row is removed', async () => {
     const { model, data, requests } = createGrid()
     model.openEditor(buildEstimate)
     model.setDraftText('8')
     data.value = data.value.filter((t) => t.id !== 'build')
+    await nextTick()
     expect(model.editingCell.value).toBeNull()
     expect(model.draftText.value).toBe('')
     expect(model.submitEdit()).toBeNull()
@@ -418,31 +478,58 @@ describe('useDataGridEditModel: stale input', () => {
     })
   })
 
-  it('cancels the draft when the edited column is removed', () => {
-    const { model, columns, requests } = createGrid()
+  it('never emits a draft whose row was removed earlier in the same tick', () => {
+    const { model, data, requests } = createGrid()
     model.openEditor(buildEstimate)
     model.setDraftText('8')
-    columns.value = columns.value.filter((c) => c.id !== 'estimate')
-    expect(model.editingCell.value).toBeNull()
-    // No next column, so the previous one in reading order.
-    expect(model.activeCell.value).toEqual({ rowId: 'build', columnId: 'task' })
+    data.value = data.value.filter((t) => t.id !== 'build')
+    // No flush yet: the submit itself reconciles first.
+    expect(model.submitEdit()).toBeNull()
     expect(requests).toEqual([])
+    expect(model.activeCell.value).toEqual({
+      rowId: 'test',
+      columnId: 'estimate',
+    })
   })
 
-  it('cancels the draft when the source value is replaced', () => {
+  it('never emits a draft whose value changed earlier in the same tick', () => {
     const { model, data, requests } = createGrid()
     model.openEditor(buildEstimate)
     model.setDraftText('8')
     data.value = data.value.map((t) =>
       t.id === 'build' ? { ...t, estimate: 4 } : t,
     )
+    expect(model.submitEdit()).toBeNull()
+    expect(requests).toEqual([])
+  })
+
+  it('cancels the draft when the edited column is removed', async () => {
+    const { model, columns, requests } = createGrid()
+    model.openEditor(buildEstimate)
+    model.setDraftText('8')
+    columns.value = columns.value.filter((c) => c.id !== 'estimate')
+    await nextTick()
+    expect(model.editingCell.value).toBeNull()
+    // No next column, so the previous one in reading order.
+    expect(model.activeCell.value).toEqual({ rowId: 'build', columnId: 'task' })
+    expect(requests).toEqual([])
+  })
+
+  it('cancels the draft when the source value is replaced', async () => {
+    const { model, data, requests } = createGrid()
+    model.openEditor(buildEstimate)
+    model.setDraftText('8')
+    data.value = data.value.map((t) =>
+      t.id === 'build' ? { ...t, estimate: 4 } : t,
+    )
+    await nextTick()
     expect(model.editingCell.value).toBeNull()
     expect(model.activeCell.value).toEqual(buildEstimate)
     expect(model.submitEdit()).toBeNull()
     expect(requests).toEqual([])
   })
 
-  it('cancels the draft when a reactive row value changes in place', () => {
+  it('cancels the draft when a reactive row value changes in place', async () => {
     const rows = reactive<Task[]>([{ ...design }, { ...build }])
     const scope = effectScope()
     const model = scope.run(() =>
@@ -458,22 +545,24 @@ describe('useDataGridEditModel: stale input', () => {
     const target = rows[1]
     if (!target) throw new Error('missing row')
     target.estimate = 6
+    await nextTick()
     expect(model.editingCell.value).toBeNull()
     scope.stop()
   })
 
-  it('cancels the draft when the cell becomes read-only', () => {
+  it('cancels the draft when the cell becomes read-only', async () => {
     const { model, data } = createGrid()
     model.openEditor(buildEstimate)
     model.setDraftText('8')
     data.value = data.value.map((t) =>
       t.id === 'build' ? { ...t, locked: true } : t,
     )
+    await nextTick()
     expect(model.editingCell.value).toBeNull()
     expect(model.activeCell.value).toEqual(buildEstimate)
   })
 
-  it('treats fields read by toDraftText as part of the baseline', () => {
+  it('treats fields read by toDraftText as part of the baseline', async () => {
     const { model, data } = createGrid(undefined, {
       columns: [
         {
@@ -489,60 +578,68 @@ describe('useDataGridEditModel: stale input', () => {
     data.value = data.value.map((t) =>
       t.id === 'build' ? { ...t, name: 'Build v2' } : t,
     )
+    await nextTick()
     expect(model.editingCell.value).toBeNull()
   })
 })
 
 describe('useDataGridEditModel: active-cell recovery', () => {
-  it('prefers the next surviving row, then the previous one', () => {
+  it('prefers the next surviving row, then the previous one', async () => {
     const { model, data } = createGrid()
     model.setActiveCell({ rowId: 'build', columnId: 'task' })
     data.value = [design, test]
+    await nextTick()
     expect(model.activeCell.value).toEqual({ rowId: 'test', columnId: 'task' })
     data.value = [design]
+    await nextTick()
     expect(model.activeCell.value).toEqual({
       rowId: 'design',
       columnId: 'task',
     })
   })
 
-  it('recovers the row and the column independently when both are removed in one tick', () => {
+  it('recovers the row and the column independently when both are removed in one tick', async () => {
     const { model, data, columns } = createGrid()
     model.setActiveCell(buildEstimate)
     const owner: DataGridColumnDef<Task> = { id: 'owner', header: 'Owner' }
     columns.value = [taskColumns[0], owner, taskColumns[1]].filter(
       (c): c is DataGridColumnDef<Task> => c !== undefined,
     )
+    await nextTick()
     model.setActiveCell({ rowId: 'build', columnId: 'owner' })
     // The same tick removes both the active row and the active column.
     data.value = [design, test]
     columns.value = columns.value.filter((c) => c.id !== 'owner')
+    await nextTick()
     expect(model.activeCell.value).toEqual({
       rowId: 'test',
       columnId: 'estimate',
     })
   })
 
-  it('takes the first new row when every old row was replaced', () => {
+  it('takes the first new row when every old row was replaced', async () => {
     const { model, data } = createGrid()
     model.setActiveCell({ rowId: 'test', columnId: 'estimate' })
     data.value = [
       { id: 'x', name: 'X', estimate: 1 },
       { id: 'y', name: 'Y', estimate: 2 },
     ]
+    await nextTick()
     expect(model.activeCell.value).toEqual({ rowId: 'x', columnId: 'estimate' })
   })
 
-  it('becomes the empty grid and returns to the first cell when populated', () => {
+  it('becomes the empty grid and returns to the first cell when populated', async () => {
     const { model, data } = createGrid()
     model.openEditor(buildEstimate)
     model.setDraftText('8')
     data.value = []
+    await nextTick()
     expect(model.activeCell.value).toBeNull()
     expect(model.editingCell.value).toBeNull()
     expect(model.openEditor()).toBe(false)
 
     data.value = [test, build]
+    await nextTick()
     expect(model.activeCell.value).toEqual({ rowId: 'test', columnId: 'task' })
   })
 
@@ -565,7 +662,7 @@ describe('useDataGridEditModel: application feedback', () => {
     expect(model.draftText.value).toBe('3')
   })
 
-  it('applies feedback that arrives after focus has moved to another cell', () => {
+  it('applies feedback that arrives after focus has moved to another cell', async () => {
     const { model, data, cellErrors, requests } = createGrid()
     model.openEditor(buildEstimate)
     model.setDraftText('8')
@@ -584,6 +681,7 @@ describe('useDataGridEditModel: application feedback', () => {
           : t,
       ),
     )
+    await nextTick()
     expect(model.editingCell.value).toEqual(testEstimate)
     expect(model.draftText.value).toBe('7')
     expect(model.getValue(buildEstimate)).toBe(8)
@@ -592,26 +690,30 @@ describe('useDataGridEditModel: application feedback', () => {
     cellErrors.value = [
       { ...testEstimate, message: 'Test estimate not saved.' },
     ]
+    await nextTick()
     expect(model.getCellError(testEstimate)).toBe('Test estimate not saved.')
     expect(model.draftText.value).toBe('7')
     expect(model.getCellError(buildEstimate)).toBeUndefined()
   })
 
-  it('ignores errors for cells that no longer exist', () => {
+  it('ignores errors for cells that no longer exist', async () => {
     const { model, data, cellErrors } = createGrid()
     cellErrors.value = [
       { ...buildEstimate, message: 'Build estimate not saved.' },
     ]
+    await nextTick()
     expect(model.getCellError(buildEstimate)).toBe('Build estimate not saved.')
     data.value = [design, test]
+    await nextTick()
     expect(model.getCellError(buildEstimate)).toBeUndefined()
   })
 
-  it('does not react after its effect scope stops', () => {
+  it('does not react after its effect scope stops', async () => {
     const { model, data, scope } = createGrid()
     model.openEditor(buildEstimate)
     scope.stop()
     data.value = []
+    await nextTick()
     expect(model.editingCell.value).toEqual(buildEstimate)
   })
 })
