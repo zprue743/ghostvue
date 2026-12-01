@@ -3,15 +3,14 @@ import { expect, test } from '@playwright/test'
 import { startStaticServer } from './static-server'
 
 /*
- * Full-page baselines for the docs home page (`GhostLanding`). Behavior, the
- * section rail, and axe live in `docs-landing.spec.ts`; this suite only proves
- * the composition: seven full-width sections, their live examples, and the
- * rail, in light and dark at four widths (8 captures).
+ * Full-page baselines for the docs home page (`GhostLanding`). Behavior and
+ * axe live in `docs-landing.spec.ts`; this suite only proves the
+ * composition: seven full-width sections and their live examples, in light
+ * and dark at four widths (8 captures).
  *
  * Every capture runs with reduced motion. That removes the scroll-linked
  * intro and outro, so each section is in its final state wherever the page is
- * scrolled, and it stops the rail ghost's idle animation. A full-page capture
- * without it would record sections mid-fade.
+ * scrolled. A full-page capture without it would record sections mid-fade.
  *
  * The page is captured in a window as tall as the page itself rather than
  * with `fullPage`. A `fullPage` capture renders beyond the viewport, and
@@ -21,12 +20,11 @@ import { startStaticServer } from './static-server'
  * window of the page's height has nothing to emulate.
  *
  * That only works because the landing page routes every viewport-height
- * length (section spacing, each section's full-page minimum, the rail's size and
- * position) through one property, `--_landing-vh`. Each test pins it to the
+ * length (section spacing and each section's full-page minimum) through one
+ * property, `--_landing-vh`. Each test pins it to the
  * pixels it resolves to at the named viewport, proves the page height no
  * longer follows the window, and then grows the window. The capture is
- * therefore the page as laid out for that viewport, with the rail where a
- * reader first sees it.
+ * therefore the page as laid out for that viewport.
  *
  * The docs host is never changed from its first paint (`default`). Apart from
  * that pin, the page is never padded or restyled by the test.
@@ -34,11 +32,6 @@ import { startStaticServer } from './static-server'
 
 const modes = ['light', 'dark'] as const
 
-/**
- * Mobile and tablet sit below the 1100px breakpoint where the rail hides;
- * desktop and wide show it. Wide also crosses the 1500px breakpoint where the
- * current section's label stays visible.
- */
 const viewports = [
   { name: 'mobile', width: 390, height: 844 },
   { name: 'tablet', width: 820, height: 1180 },
@@ -119,13 +112,6 @@ test.describe('docs landing visual baselines', { tag: '@visual' }, () => {
             height: heightAtRest,
           })
           expect(await pageHeight()).toBe(heightAtRest)
-          // Nothing left to scroll, so the rail reports the start of the page.
-          if (viewport.width >= 1100) {
-            await expect(page.getByTestId('landing-rail-hero')).toHaveAttribute(
-              'aria-current',
-              'location',
-            )
-          }
           await page.mouse.move(0, 0)
 
           await expect(page).toHaveScreenshot(

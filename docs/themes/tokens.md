@@ -1,3 +1,7 @@
+---
+outline: [2, 3]
+---
+
 <!-- Generated from packages/themes/tokens. Do not edit by hand. -->
 
 # Design token catalog
@@ -76,6 +80,8 @@ tokens that alias them.
 
 ### action
 
+::: details Show 56 action tokens
+
 | Token | CSS | Type | Light | Dark | Description |
 | --- | --- | --- | --- | --- | --- |
 | `action.danger.bg` | `--ghost-action-danger-bg` | color | `#b91c1c` | `#f87171` | Solid danger action background. |
@@ -135,7 +141,11 @@ tokens that alias them.
 | `action.warning.border` | `--ghost-action-warning-border` | color | `#873b00` | `#fbbf24` | Border on a solid warning action. |
 | `action.warning.fg` | `--ghost-action-warning-fg` | color | `#ffffff` | `#0f172a` | Content color on a solid warning action. |
 
+:::
+
 ### border
+
+::: details Show 11 border tokens
 
 | Token | CSS | Type | Light | Dark | Description |
 | --- | --- | --- | --- | --- | --- |
@@ -151,7 +161,11 @@ tokens that alias them.
 | `border.success` | `--ghost-border-success` | color | `#15803d` | `#4ade80` | Success-accent border. |
 | `border.warning` | `--ghost-border-warning` | color | `#b45309` | `#fbbf24` | Warning-accent border. |
 
+:::
+
 ### control
+
+::: details Show 13 control tokens
 
 | Token | CSS | Type | Light | Dark | Description |
 | --- | --- | --- | --- | --- | --- |
@@ -169,7 +183,11 @@ tokens that alias them.
 | `control.size.sm.padding.inline` | `--ghost-control-size-sm-padding-inline` | dimension | `0.625rem` | `0.625rem` | Small control inline padding. Comfortable 10px; compact 8px; spacious 12px. |
 | `control.touch.min` | `--ghost-control-touch-min` | dimension | `2.75rem` | `2.75rem` | Coarse-pointer floor applied to control heights. |
 
+:::
+
 ### elevation
+
+::: details Show 24 elevation tokens
 
 | Token | CSS | Type | Light | Dark | Description |
 | --- | --- | --- | --- | --- | --- |
@@ -198,7 +216,11 @@ tokens that alias them.
 | `elevation.5.highlight` | `--ghost-elevation-5-highlight` | shadow | `inset 0px 1px 0px 0px transparent` | `inset 0px 1px 0px 0px oklch(1 0.005 258 / 0.12)` | Level 5 inset highlight. Unused in light mode. |
 | `elevation.5.shadow` | `--ghost-elevation-5-shadow` | shadow | `0px 12px 24px 0px oklch(0.254 0.028 257.5 / 0.08), 0px 24px 48px 0px oklch(0.254 0.028 257.5 / 0.14)` | `0px 8px 16px 0px oklch(0.08 0.02 258 / 0.36), 0px 14px 32px 0px oklch(0.08 0.02 258 / 0.24)` | Level 5 layered shadow. Ambient plus key light. |
 
+:::
+
 ### focus
+
+::: details Show 5 focus tokens
 
 | Token | CSS | Type | Light | Dark | Description |
 | --- | --- | --- | --- | --- | --- |
@@ -208,7 +230,11 @@ tokens that alias them.
 | `focus.ring.offset` | `--ghost-focus-ring-offset` | dimension | `2px` | `2px` | Gap between a control and its focus ring. |
 | `focus.ring.width` | `--ghost-focus-ring-width` | dimension | `2px` | `2px` | Focus outline thickness. |
 
+:::
+
 ### gradient
+
+::: details Show 6 gradient tokens
 
 | Token | CSS | Type | Light | Dark | Description |
 | --- | --- | --- | --- | --- | --- |
@@ -219,7 +245,11 @@ tokens that alias them.
 | `gradient.aurora` | `--ghost-gradient-aurora` | gradient | `radial-gradient(in oklch at 14% 18%, #d6e3ff 0%, transparent 52%), radial-gradient(in oklch at 86% 12%, #cfe7fc 0%, transparent 48%), radial-gradient(in oklch at 62% 92%, #e8f6ea 0%, transparent 55%)` | `radial-gradient(in oklch at 14% 18%, #235187 0%, transparent 52%), radial-gradient(in oklch at 86% 12%, #005d80 0%, transparent 48%), radial-gradient(in oklch at 62% 92%, #045227 0%, transparent 55%)` | Layered radial aurora background interpolated in oklch. |
 | `gradient.border` | `--ghost-gradient-border` | gradient | `linear-gradient(135deg in oklch, #356af3 0%, #579dd1 100%)` | `linear-gradient(135deg in oklch, #60a5fa 0%, #38bdf8 100%)` | Gradient used by the gradient-border mask recipe. |
 
+:::
+
 ### interactive
+
+::: details Show 5 interactive tokens
 
 | Token | CSS | Type | Light | Dark | Description |
 | --- | --- | --- | --- | --- | --- |
@@ -229,7 +259,11 @@ tokens that alias them.
 | `interactive.spotlight.opacity` | `--ghost-interactive-spotlight-opacity` | number | `0.28` | `0.28` | Peak spotlight opacity before --ghost-motion-intensity. 0 hides the glow. |
 | `interactive.spotlight.size` | `--ghost-interactive-spotlight-size` | dimension | `10rem` | `10rem` | Spotlight glow diameter. Subtle default; defineTheme interactivity resizes it. |
 
+:::
+
 ### material
+
+::: details Show 11 material tokens
 
 | Token | CSS | Type | Light | Dark | Description |
 | --- | --- | --- | --- | --- | --- |
@@ -245,7 +279,11 @@ tokens that alias them.
 | `material.grain.noise.opacity` | `--ghost-material-grain-noise-opacity` | number | `0.08` | `0.08` | Grain noise overlay opacity. |
 | `material.solid.bg` | `--ghost-material-solid-bg` | color | `#ffffff` | `#0d1219` | Opaque solid material fill. |
 
+:::
+
 ### motion
+
+::: details Show 24 motion tokens
 
 | Token | CSS | Type | Light | Dark | Description |
 | --- | --- | --- | --- | --- | --- |
@@ -274,7 +312,11 @@ tokens that alias them.
 | `motion.stagger` | `--ghost-motion-stagger` | duration | `40ms` | `40ms` | Delay between staggered items. Zero under reduced motion. |
 | `motion.translate` | `--ghost-motion-translate` | dimension | `0.5rem` | `0.5rem` | Enter/exit translation distance. 0 under reduced motion. |
 
+:::
+
 ### radius
+
+::: details Show 6 radius tokens
 
 | Token | CSS | Type | Light | Dark | Description |
 | --- | --- | --- | --- | --- | --- |
@@ -285,19 +327,31 @@ tokens that alias them.
 | `radius.sm` | `--ghost-radius-sm` | dimension | `0.25rem` | `0.25rem` | Small radius. 4px at comfortable density and roundness 1. |
 | `radius.xl` | `--ghost-radius-xl` | dimension | `0.75rem` | `0.75rem` | Extra-large radius. 12px at comfortable density and roundness 1. |
 
+:::
+
 ### roundness
+
+::: details Show 1 roundness token
 
 | Token | CSS | Type | Light | Dark | Description |
 | --- | --- | --- | --- | --- | --- |
 | `roundness.amount` | `--ghost-roundness` | number | `1` | `1` | Unitless 0–1 corner scale compiled as --ghost-roundness. 0 is sharp; 1 is the designed radius. Set on any subtree. |
 
+:::
+
 ### scrim
+
+::: details Show 1 scrim token
 
 | Token | CSS | Type | Light | Dark | Description |
 | --- | --- | --- | --- | --- | --- |
 | `scrim` | `--ghost-scrim` | color | `color-mix(in srgb, #070b11 60%, transparent)` | `color-mix(in srgb, #0c0d0f 60%, transparent)` | Modal backdrop. Darkest neutral at 60% opacity dims the page while leaving it visible; transparent in forced colors. |
 
+:::
+
 ### space
+
+::: details Show 13 space tokens
 
 | Token | CSS | Type | Light | Dark | Description |
 | --- | --- | --- | --- | --- | --- |
@@ -315,7 +369,11 @@ tokens that alias them.
 | `space.stack.md` | `--ghost-space-stack-md` | dimension | `1rem` | `1rem` | Medium stack gap. 16px at comfortable density. |
 | `space.stack.sm` | `--ghost-space-stack-sm` | dimension | `0.5rem` | `0.5rem` | Small stack gap. 8px at comfortable density. |
 
+:::
+
 ### state
+
+::: details Show 6 state tokens
 
 | Token | CSS | Type | Light | Dark | Description |
 | --- | --- | --- | --- | --- | --- |
@@ -326,7 +384,11 @@ tokens that alias them.
 | `state.mix.border` | `--ghost-state-mix-border` | number | `0.4` | `0.4` | Border mix of tone into the surface for soft treatments. |
 | `state.mix.soft` | `--ghost-state-mix-soft` | number | `0.12` | `0.12` | Rest mix of tone into the surface for soft treatments. |
 
+:::
+
 ### status
+
+::: details Show 12 status tokens
 
 | Token | CSS | Type | Light | Dark | Description |
 | --- | --- | --- | --- | --- | --- |
@@ -343,7 +405,11 @@ tokens that alias them.
 | `status.warning.border` | `--ghost-status-warning-border` | color | `#ffdfce` | `#5c4300` | Warning status border. |
 | `status.warning.fg` | `--ghost-status-warning-fg` | color | `#873b00` | `#fed98e` | Warning status foreground. |
 
+:::
+
 ### surface
+
+::: details Show 6 surface tokens
 
 | Token | CSS | Type | Light | Dark | Description |
 | --- | --- | --- | --- | --- | --- |
@@ -354,7 +420,11 @@ tokens that alias them.
 | `surface.muted.bg` | `--ghost-surface-muted-bg` | color | `#eceff3` | `#272c34` | Muted surface fill behind grouped content. |
 | `surface.subtle.bg` | `--ghost-surface-subtle-bg` | color | `#f9fafc` | `#141920` | Subtle surface fill for inset regions. |
 
+:::
+
 ### text
+
+::: details Show 9 text tokens
 
 | Token | CSS | Type | Light | Dark | Description |
 | --- | --- | --- | --- | --- | --- |
@@ -368,7 +438,11 @@ tokens that alias them.
 | `text.success` | `--ghost-text-success` | color | `#15803d` | `#4ade80` | Success-colored text on the canvas. |
 | `text.warning` | `--ghost-text-warning` | color | `#b45309` | `#fbbf24` | Warning-colored text on the canvas. |
 
+:::
+
 ### track
+
+::: details Show 7 track tokens
 
 | Token | CSS | Type | Light | Dark | Description |
 | --- | --- | --- | --- | --- | --- |
@@ -380,7 +454,11 @@ tokens that alias them.
 | `track.thumb.md` | `--ghost-track-thumb-md` | dimension | `1rem` | `1rem` | Painted thumb diameter paired with track.thickness.md. 16px at every density. |
 | `track.thumb.sm` | `--ghost-track-thumb-sm` | dimension | `0.75rem` | `0.75rem` | Painted thumb diameter paired with track.thickness.sm. 12px at every density. |
 
+:::
+
 ### type
+
+::: details Show 22 type tokens
 
 | Token | CSS | Type | Light | Dark | Description |
 | --- | --- | --- | --- | --- | --- |
@@ -407,10 +485,14 @@ tokens that alias them.
 | `type.weight.regular` | `--ghost-type-weight-regular` | fontWeight | `400` | `400` | Regular font weight. |
 | `type.weight.semibold` | `--ghost-type-weight-semibold` | fontWeight | `600` | `600` | Semibold font weight. |
 
+:::
+
 ## Primitive tokens
 
 Primitives are not CSS variables. Color ramps live here so semantic
 tokens can alias a stable OKLCH scale.
+
+::: details Show 252 primitive tokens
 
 | Token | Type | Value | Description |
 | --- | --- | --- | --- |
@@ -666,4 +748,6 @@ tokens can alias a stable OKLCH scale.
 | `spring.bouncy` | spring | `linear(0, 0.0336 1.3841%, 0.1536 3.1142%, 1.0771 11.7647%, 1.2198 14.1869%, 1.2801 16.609%, 1.2822 17.9931%, 1.259 19.7232%, 0.9889 28.7197%, 0.9437 31.1419%, 0.9209 33.91%, 0.9278 37.3702%, 1.0023 46.0208%, 1.0219 50.8651%, 1.0207 54.6713%, 0.9938 68.1661%, 1.0016 84.7751%, 1)` | Underdamped spring that overshoots before settling. |
 | `spring.gentle` | spring | `linear(0, 0.0191 2.1429%, 0.0866 5%, 0.4534 15.7143%, 0.6359 22.1429%, 0.767 28.5714%, 0.8204 32.1429%, 0.8698 36.4286%, 0.9065 40.7143%, 0.9369 45.7143%, 0.9751 57.1429%, 0.9934 72.8571%, 1)` | Critically damped spring. No overshoot. |
 | `spring.snappy` | spring | `linear(0, 0.0043 0.8264%, 0.036 2.4793%, 0.1271 4.9587%, 0.6578 14.876%, 0.8392 19.0083%, 0.9867 23.9669%, 1.0328 26.4463%, 1.063 28.9256%, 1.0832 32.2314%, 1.0853 36.3636%, 1.0164 52.8926%, 0.9952 62.8099%, 1)` | Underdamped spring with a short settle. |
+
+:::
 

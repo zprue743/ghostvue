@@ -1,43 +1,35 @@
-# defineTheme and flagship themes
+# Flagship themes and defineTheme
 
-`defineTheme` is a **Node-only** generator in `@ghostvue/themes/define`. It
-turns a small brand input into a complete token sheet scoped to
-`data-ghost-theme`. It is not re-exported from `@ghostvue/themes`, so application
-bundles cannot pull `culori` by accident. `culori` stays a themes
-`devDependency`, but its code is bundled into `dist/define.js`; see
-`packages/themes/THIRD_PARTY_NOTICES.md` for the MIT license text.
+A flagship is a complete, ready-made theme that ships with `@ghostvue/themes`.
+Each one restyles every themed component through tokens alone: color, corner
+roundness, density, motion, elevation, and gradients. Your markup stays the
+same. GhostVue has four built-in themes: the hand-authored `default` and the
+`calm`, `vibrant`, and `mono` flagships. Pick one with `data-ghost-theme`, or
+generate your own with `defineTheme`.
 
-The signed-off contract is [ADR 0008](../adr/0008-define-theme.md). `default`
-remains hand-authored DTCG; flagships are checked-in `defineTheme` calls
-compiled at package build.
+## Compare the flagships
 
-## Generate a theme
+The same small screen under each built-in theme, in light and dark:
 
-```ts
-import { writeFileSync } from 'node:fs'
-import { defineTheme } from '@ghostvue/themes/define'
+<FlagshipComparison />
 
-const acme = defineTheme({ name: 'acme', primary: '#0f766e', roundness: 0.5 })
-writeFileSync('src/acme.css', acme.css)
-```
+| `data-ghost-theme` | Intent              | Knobs                                                                                                             |
+| ------------------ | ------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| `calm`             | Refined enterprise  | hue 215, compact, roundness 0.5, motion 0.6, elevation subtle, gradient none, interactivity subtle                |
+| `vibrant`          | Striking expressive | hue 292, comfortable, roundness 1, motion 1, elevation dramatic, gradient aurora, interactivity expressive        |
+| `mono`             | Crisp monochrome    | `#171717`, `neutralTint: 'none'`, roundness 0, motion 0.45, elevation subtle, gradient none, interactivity subtle |
 
-A thin CLI wraps the same function:
+`mono` keeps default **status** hues so danger and success stay
+distinguishable. These files are package exports:
 
-```bash
-pnpm --filter @ghostvue/themes define-theme --name acme --primary '#0f766e' --out acme.css
-```
+- `@ghostvue/themes/calm.css`
+- `@ghostvue/themes/vibrant.css`
+- `@ghostvue/themes/mono.css`
 
-`primary` is an OKLCH hue in `[0, 360]` or an absolute CSS color. Hue-only
-inputs keep the library's role lightness and chroma. Color strings become
-the light seed and donate hue/chroma to the independently-tuned dark
-template lightness. Defaults: `neutralTint` from the primary hue at library
-neutral chroma; status seeds from `default`; `roundness = 1`;
-`density = 'comfortable'`; `motionIntensity = 1`; `elevation = 'standard'`;
-`gradient = 'subtle'`; `interactivity = 'subtle'`.
-
-Invalid names, hues, colors, enums, or ranges **throw**. After the generator
-walks `*.fg` / on-color steps (and action fills so white or ink labels can
-meet AA), it throws if any `evaluateContrast` pair still fails WCAG 2 AA.
+`default` remains the published baseline for applications; see
+[the default theme](./default.md). The docs boot into `default` on first paint
+and ship a switcher for `default` \| `calm` \| `vibrant` \| `mono`. A blocking
+inline script restores a persisted choice from `localStorage` before paint.
 
 ## Apply and nest
 
@@ -66,22 +58,51 @@ inside a nested flagship inherits that flagship. `data-ghost-mode` and
 `startThemeTransition` remains mode-only. Theme switches are
 `setAttribute('data-ghost-theme', name)`.
 
-## Flagships
+## Generate a theme
 
-| `data-ghost-theme` | Intent              | Knobs                                                                                                             |
-| ------------------ | ------------------- | ----------------------------------------------------------------------------------------------------------------- |
-| `calm`             | Refined enterprise  | hue 215, compact, roundness 0.5, motion 0.6, elevation subtle, gradient none, interactivity subtle                |
-| `vibrant`          | Striking expressive | hue 292, comfortable, roundness 1, motion 1, elevation dramatic, gradient aurora, interactivity expressive        |
-| `mono`             | Crisp monochrome    | `#171717`, `neutralTint: 'none'`, roundness 0, motion 0.45, elevation subtle, gradient none, interactivity subtle |
+`defineTheme` turns a small brand input into a complete token sheet scoped to
+`data-ghost-theme`. It runs in Node at build time, not in the browser.
 
-`mono` keeps default **status** hues so danger and success stay
-distinguishable. These files are package exports:
+```ts
+import { writeFileSync } from 'node:fs'
+import { defineTheme } from '@ghostvue/themes/define'
 
-- `@ghostvue/themes/calm.css`
-- `@ghostvue/themes/vibrant.css`
-- `@ghostvue/themes/mono.css`
+const acme = defineTheme({ name: 'acme', primary: '#0f766e', roundness: 0.5 })
+writeFileSync('src/acme.css', acme.css)
+```
 
-Docs chrome boots into `default` on first paint and ships a switcher for
-`default` \| `calm` \| `vibrant` \| `mono`. A blocking inline script restores
-a persisted choice from `localStorage` before paint. `default` remains the
-published baseline for applications.
+This is the sheet that call produces, rendered on the same screen as the
+flagships above. The docs build runs the call itself, so the preview always
+matches the current generator.
+
+<DefineThemeResult />
+
+A thin CLI wraps the same function:
+
+```bash
+pnpm --filter @ghostvue/themes define-theme --name acme --primary '#0f766e' --out acme.css
+```
+
+`primary` is an OKLCH hue in `[0, 360]` or an absolute CSS color. Hue-only
+inputs keep the library's role lightness and chroma. Color strings become
+the light seed and donate hue/chroma to the independently-tuned dark
+template lightness. Defaults: `neutralTint` from the primary hue at library
+neutral chroma; status seeds from `default`; `roundness = 1`;
+`density = 'comfortable'`; `motionIntensity = 1`; `elevation = 'standard'`;
+`gradient = 'subtle'`; `interactivity = 'subtle'`.
+
+Invalid names, hues, colors, enums, or ranges **throw**. After the generator
+walks `*.fg` / on-color steps (and action fills so white or ink labels can
+meet AA), it throws if any `evaluateContrast` pair still fails WCAG 2 AA.
+
+## Packaging notes
+
+`defineTheme` is a **Node-only** generator in `@ghostvue/themes/define`. It is
+not re-exported from `@ghostvue/themes`, so application bundles cannot pull
+`culori` by accident. `culori` stays a themes `devDependency`, but its code is
+bundled into `dist/define.js`; see `packages/themes/THIRD_PARTY_NOTICES.md` for
+the MIT license text.
+
+`default` remains hand-authored DTCG; flagships are checked-in `defineTheme`
+calls compiled at package build. The signed-off contract is
+[ADR 0008](../adr/0008-define-theme.md).

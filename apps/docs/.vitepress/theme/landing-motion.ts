@@ -1,47 +1,18 @@
 import { onBeforeUnmount, onMounted, ref, type Ref } from 'vue'
 
-import {
-  isScrollSpyScrollable as isPageScrollable,
-  resolveScrollSpyActiveIndex as resolveActiveSection,
-  resolveScrollSpyProgress as resolveScrollProgress,
-  resolveScrollSpySegmentProgress as resolveRailProgress,
-  resolveScrollSpyTravelDirection as resolveTravelDirection,
-  SCROLL_SPY_DEFAULT_PROBE_OFFSET as LANDING_ACTIVE_PROBE,
-} from '../../../../packages/vue/src/scroll-spy-motion'
-
-export {
-  isPageScrollable,
-  LANDING_ACTIVE_PROBE,
-  resolveActiveSection,
-  resolveRailProgress,
-  resolveScrollProgress,
-  resolveTravelDirection,
-}
-
 /**
- * Ordered landing sections. The page, the section rail, and the e2e spec all
- * read this list, so a section cannot exist without a rail marker.
+ * Ordered landing sections. The motion fallback observes each one by id, so
+ * every section the page renders must be listed here.
  */
 export const landingSections = [
-  { id: 'hero', label: 'Overview' },
-  { id: 'layers', label: 'Headless or themed' },
-  { id: 'progression', label: 'Escape hatches' },
-  { id: 'theming', label: 'Theming' },
-  { id: 'components', label: 'Components' },
-  { id: 'tooling', label: 'Agents and tooling' },
-  { id: 'get-started', label: 'Get started' },
+  { id: 'hero' },
+  { id: 'layers' },
+  { id: 'progression' },
+  { id: 'theming' },
+  { id: 'components' },
+  { id: 'tooling' },
+  { id: 'get-started' },
 ] as const
-
-export type LandingSectionId = (typeof landingSections)[number]['id']
-
-/**
- * Two-digit display number of the section at `index` (`01` for the first).
- * The rail markers and the background section number both print it, so the
- * two can never disagree about which number a section carries.
- */
-export function landingSectionNumber(index: number): string {
-  return String(index + 1).padStart(2, '0')
-}
 
 /** Where a section sits relative to the viewport band that counts as "in view". */
 export type LandingSectionPhase = 'before' | 'active' | 'after'
@@ -89,9 +60,6 @@ export interface LandingScrollState {
 /**
  * Chooses how landing section intro/outro runs: CSS view timelines when
  * supported, otherwise `IntersectionObserver`, or `static` for reduced motion.
- *
- * Section rail position is owned by `GhostScrollSpy` on
- * `LandingSectionRail.vue`, not this helper.
  */
 export function useLandingScroll(): LandingScrollState {
   const motionMode = ref<LandingMotionMode>('static')
