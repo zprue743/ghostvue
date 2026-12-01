@@ -7,9 +7,12 @@ import {
   type GhostScrollSpyActivateDetail,
 } from '@ghostvue/vue'
 
+import { onBeforeUnmount, onMounted, ref } from 'vue'
+
 import {
   landingSectionNumber,
   landingSections,
+  resolveLandingRailProgress,
   type LandingSectionId,
 } from './landing-motion'
 
@@ -20,6 +23,68 @@ function updateActiveId(id: string | undefined): void {
   const section = landingSections.find((candidate) => candidate.id === id)
   if (section) activeId.value = section.id
 }
+
+/*
+ * The ghost and the fill ride `--_rail-progress`, written on the thread.
+ * `GhostScrollSpy`'s own section progress is measured from its reading line
+ * 40% down the viewport, but a rail link parks its section just under the
+ * nav, so after a click the ghost sat part-way past the ring it was sent
+ * to. Measuring from where each link lands puts it on that ring. Which
+ * section is current is still ScrollSpy's call.
+ */
+const thread = ref<HTMLElement | null>(null)
+let frame = 0
+let resizeObserver: ResizeObserver | undefined
+
+function linkTarget(section: HTMLElement): number {
+  const margin = Number.parseFloat(
+    getComputedStyle(section).scrollMarginBlockStart,
+  )
+  return (
+    section.getBoundingClientRect().top +
+    window.scrollY -
+    (Number.isFinite(margin) ? margin : 0)
+  )
+}
+
+function updateProgress(): void {
+  frame = 0
+  const element = thread.value
+  if (!element) return
+  const root = document.documentElement
+  const targets = landingSections.map(({ id }) => {
+    const section = document.getElementById(id)
+    return section ? linkTarget(section) : 0
+  })
+  const progress = resolveLandingRailProgress(
+    targets,
+    window.scrollY,
+    root.scrollHeight - root.clientHeight,
+  )
+  element.style.setProperty('--_rail-progress', progress.toFixed(4))
+}
+
+function scheduleProgress(): void {
+  if (!frame) frame = requestAnimationFrame(updateProgress)
+}
+
+onMounted(() => {
+  updateProgress()
+  window.addEventListener('scroll', scheduleProgress, { passive: true })
+  window.addEventListener('resize', scheduleProgress, { passive: true })
+  // Lazy demos and web fonts move the sections after mount.
+  if (typeof ResizeObserver !== 'undefined') {
+    resizeObserver = new ResizeObserver(scheduleProgress)
+    resizeObserver.observe(document.body)
+  }
+})
+
+onBeforeUnmount(() => {
+  window.removeEventListener('scroll', scheduleProgress)
+  window.removeEventListener('resize', scheduleProgress)
+  resizeObserver?.disconnect()
+  if (frame) cancelAnimationFrame(frame)
+})
 
 function onActivate({ id, element }: GhostScrollSpyActivateDetail): void {
   if (id === landingSections[0].id && element) emit('overview', element)
@@ -39,7 +104,7 @@ function onActivate({ id, element }: GhostScrollSpyActivateDetail): void {
     @update:model-value="updateActiveId"
   >
     <template #default="{ activeId: currentId }">
-      <span class="ghost-landing-rail__thread" aria-hidden="true">
+      <span ref="thread" class="ghost-landing-rail__thread" aria-hidden="true">
         <span class="ghost-landing-rail__fill"></span>
         <span class="ghost-landing-rail__traveller">
           <span class="ghost-landing-rail__lean">

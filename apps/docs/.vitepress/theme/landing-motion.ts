@@ -184,3 +184,33 @@ function supportsScrollTimelines(): boolean {
     CSS.supports('animation-timeline: view()')
   )
 }
+
+/**
+ * How far the rail ghost has travelled, 0 at the first ring and 1 at the
+ * last. Ring `i` stands for the scroll position a link to section `i` lands
+ * on (`targets[i]`), so after a rail click the ghost rests exactly on that
+ * section's ring, and between two landings it moves in proportion to the
+ * scroll. A section the page cannot scroll all the way to (the last ones on
+ * a short page) lands at the end of the scroll range instead.
+ */
+export function resolveLandingRailProgress(
+  targets: readonly number[],
+  scrollTop: number,
+  scrollRange: number,
+): number {
+  const last = targets.length - 1
+  if (last < 1 || !(scrollRange > 0)) return 0
+  const stops: number[] = []
+  for (const [index, target] of targets.entries()) {
+    const clamped = index === 0 ? 0 : Math.min(scrollRange, Math.max(0, target))
+    stops.push(Math.max(clamped, stops[index - 1] ?? 0))
+  }
+  const y = Math.min(scrollRange, Math.max(0, scrollTop))
+  let segment = 0
+  while (segment < last && y >= (stops[segment + 1] ?? Infinity)) segment += 1
+  if (segment >= last) return 1
+  const start = stops[segment] ?? 0
+  const span = (stops[segment + 1] ?? start) - start
+  const within = span > 0 ? (y - start) / span : 1
+  return (segment + Math.min(1, Math.max(0, within))) / last
+}

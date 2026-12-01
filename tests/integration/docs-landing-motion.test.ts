@@ -4,6 +4,7 @@ import { defineComponent, h } from 'vue'
 
 import {
   landingFadeRootMargin,
+  resolveLandingRailProgress,
   resolveLandingMotionMode,
   useLandingMotion,
 } from '../../apps/docs/.vitepress/theme/landing-motion'
@@ -132,5 +133,39 @@ describe('section fade fallback band', () => {
 
   it('never produces a positive margin on a window shorter than the nav', () => {
     expect(landingFadeRootMargin(40, 64)).toBe('-64px 0px -0px 0px')
+  })
+})
+
+describe('rail ghost progress', () => {
+  // Four sections whose links land at 0, 1000, 2000 and 2600 on a page that
+  // scrolls 3000px: one ring per landing.
+  const targets = [0, 1000, 2000, 2600]
+
+  it('rests on a ring exactly where its link lands', () => {
+    expect(resolveLandingRailProgress(targets, 0, 3000)).toBe(0)
+    expect(resolveLandingRailProgress(targets, 1000, 3000)).toBeCloseTo(1 / 3)
+    expect(resolveLandingRailProgress(targets, 2000, 3000)).toBeCloseTo(2 / 3)
+    expect(resolveLandingRailProgress(targets, 2600, 3000)).toBe(1)
+  })
+
+  it('moves in proportion between two landings', () => {
+    expect(resolveLandingRailProgress(targets, 500, 3000)).toBeCloseTo(1 / 6)
+    expect(resolveLandingRailProgress(targets, 2300, 3000)).toBeCloseTo(5 / 6)
+  })
+
+  it('stays on the last ring past its landing', () => {
+    expect(resolveLandingRailProgress(targets, 2900, 3000)).toBe(1)
+  })
+
+  it('lands sections the page cannot reach at the end of the range', () => {
+    // The last link would land at 3400, beyond the 3000px range.
+    const short = [0, 1000, 2000, 3400]
+    expect(resolveLandingRailProgress(short, 2500, 3000)).toBeCloseTo(5 / 6)
+    expect(resolveLandingRailProgress(short, 3000, 3000)).toBe(1)
+  })
+
+  it('is 0 when the page cannot scroll or has one section', () => {
+    expect(resolveLandingRailProgress(targets, 0, 0)).toBe(0)
+    expect(resolveLandingRailProgress([0], 100, 3000)).toBe(0)
   })
 })

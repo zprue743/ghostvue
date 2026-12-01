@@ -878,6 +878,46 @@ test.describe('docs landing page', () => {
       })
     })
 
+    test('the ghost rests on the ring of the section a link scrolled to', async ({
+      page,
+    }) => {
+      await page.emulateMedia({ reducedMotion: 'no-preference' })
+      await withLanding(page, async () => {
+        const rail = sectionRail(page)
+        const traveller = rail.locator('.ghost-landing-rail__traveller')
+        for (const name of [
+          'Headless or themed',
+          'Escape hatches',
+          'Theming',
+          'Components',
+          'Agents and tooling',
+        ]) {
+          const link = rail.getByRole('link', { name })
+          await link.click()
+          await expect(link).toHaveAttribute('aria-current', 'location')
+          const marker = link.locator('.ghost-landing-rail__marker')
+          // The smooth scroll settles first; then the ghost's anchor (the
+          // traveller's top edge) must sit on the ring's centre.
+          await expect
+            .poll(
+              async () => {
+                const [top, box] = await Promise.all([
+                  traveller.evaluate(
+                    (element) => element.getBoundingClientRect().top,
+                  ),
+                  marker.boundingBox(),
+                ])
+                return box
+                  ? Math.abs(top - (box.y + box.height / 2))
+                  : Number.POSITIVE_INFINITY
+              },
+              { message: `ghost on the ${name} ring` },
+            )
+            .toBeLessThanOrEqual(2)
+        }
+      })
+    })
+
     for (const appearance of ['light', 'dark'] as const) {
       test(`the rail ghost has the logo's eye colour (${appearance})`, async ({
         page,
