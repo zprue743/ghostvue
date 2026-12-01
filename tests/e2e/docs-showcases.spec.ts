@@ -330,6 +330,14 @@ test.describe('Billing & Invoices showcase', () => {
     await dialog.getByRole('button', { name: 'Confirm refund' }).press('Enter')
     await expect(dialog).toBeHidden()
     await expect(drawer.getByText('Refunded', { exact: true })).toBeVisible()
+    // The refund removes Issue refund, so focus moves to Close.
+    await expect(refund).toHaveCount(0)
+    await expect(
+      drawer.getByRole('button', { name: 'Close', exact: true }),
+    ).toBeFocused()
+    await expect(
+      drawer.getByRole('listitem').filter({ hasText: 'Duplicate payment' }),
+    ).toHaveText(/Refunded: Duplicate payment\s*Nov 18, 2026/)
     await page.keyboard.press('Escape')
     await expect(drawer).toBeHidden()
     await expect(actions).toBeFocused()
@@ -341,6 +349,154 @@ test.describe('Billing & Invoices showcase', () => {
         .getByRole('region', { name: 'Notifications' })
         .getByText('Refund recorded', { exact: true }),
     ).toBeVisible()
+  })
+
+  test('shows the invoice lines, totals, payment and activity', async ({
+    page,
+    docsUrl,
+  }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    const table = await openBilling(page, docsUrl)
+    await table.getByRole('button', { name: 'INV-1050', exact: true }).click()
+    const drawer = page.getByRole('dialog', { name: 'Invoice INV-1050' })
+    await expect(drawer).toBeVisible()
+    await expect(drawer).toHaveAccessibleDescription(
+      'Issued Nov 18, 2026 · Paid Nov 18, 2026',
+    )
+
+    // The title keeps heading weight although it shares a row with the badge.
+    const title = drawer.getByRole('heading', { name: 'Invoice INV-1050' })
+    expect(
+      Number(await title.evaluate((el) => getComputedStyle(el).fontWeight)),
+    ).toBeGreaterThanOrEqual(600)
+    // The badge sits after the title on the same centre line.
+    const [titleBox, badgeBox] = await Promise.all(
+      [title, drawer.getByText('Paid', { exact: true })].map((locator) =>
+        locator.evaluate((el) => {
+          const { right, left, top, height } = el.getBoundingClientRect()
+          return { right, left, middle: top + height / 2 }
+        }),
+      ),
+    )
+    expect(badgeBox?.left).toBeGreaterThan(titleBox?.right ?? Infinity)
+    expect(
+      Math.abs((badgeBox?.middle ?? 0) - (titleBox?.middle ?? Infinity)),
+    ).toBeLessThanOrEqual(2)
+
+    const billedTo = drawer.getByRole('region', { name: 'Billed to' })
+    await expect(billedTo).toContainText('Northstar Studio')
+    await expect(billedTo).toContainText('Billing contact: Maya Okafor')
+    await expect(billedTo).toContainText('billing@northstar.example')
+
+    const lines = drawer.getByRole('table', { name: 'Invoice line items' })
+    const rows = lines.getByRole('row')
+    await expect(rows).toHaveText([
+      /Description\s*Amount/,
+      /Team plan\s*18 seats × \$90\.00\s*\$1,620\.00/,
+      /Priority support\s*\$250\.00 per month\s*\$250\.00/,
+      /Build minutes\s*\$420\.99/,
+      /Subtotal\s*\$2,290\.99/,
+      /Tax \(8\.25%\)\s*\$189\.01/,
+      /Total\s*\$2,480\.00/,
+    ])
+    // Every amount, from the heading down to the total, ends on one edge
+    // and uses tabular figures.
+    const amounts = lines.locator('.billing-amount')
+    await expect(amounts).toHaveCount(7)
+    const edges = await amounts.evaluateAll((cells) =>
+      cells.map((cell) => {
+        const range = document.createRange()
+        range.selectNodeContents(cell)
+        return {
+          right: Math.round(range.getBoundingClientRect().right),
+          numeric: getComputedStyle(cell).fontVariantNumeric,
+        }
+      }),
+    )
+    expect(new Set(edges.map((edge) => edge.right)).size).toBe(1)
+    for (const edge of edges) expect(edge.numeric).toContain('tabular-nums')
+
+    await expect(
+      drawer.getByRole('region', { name: 'Payment method' }),
+    ).toContainText('Visa ending in 4242')
+    await expect(
+      drawer.getByRole('region', { name: 'Activity' }).getByRole('listitem'),
+    ).toHaveText([
+      /Invoice created\s*Nov 18, 2026/,
+      /Sent to billing@northstar\.example\s*Nov 18, 2026/,
+      /Charged to Visa ending in 4242\s*Nov 18, 2026/,
+    ])
+    await expectNoAxeViolations(page, { include: '.billing-inspector' })
+  })
+
+  test('offers one footer action for each invoice status', async ({
+    page,
+    docsUrl,
+  }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    const table = await openBilling(page, docsUrl)
+    const search = page.getByRole('searchbox', { name: 'Search invoices' })
+    const toasts = page.getByRole('region', { name: 'Notifications' })
+
+    async function open(id: string) {
+      await search.fill(id)
+      await table.getByRole('button', { name: id, exact: true }).click()
+      const drawer = page.getByRole('dialog', { name: `Invoice ${id}` })
+      await expect(drawer).toBeVisible()
+      return drawer
+    }
+    async function close(drawer: ReturnType<typeof page.getByRole>) {
+      await page.keyboard.press('Escape')
+      await expect(drawer).toBeHidden()
+    }
+    const footer = (drawer: ReturnType<typeof page.getByRole>) =>
+      drawer.locator('.billing-inspector__footer').getByRole('button')
+
+    // Paid: refund.
+    let drawer = await open('INV-1050')
+    await expect(footer(drawer)).toHaveText(['Close', 'Issue refund'])
+    await close(drawer)
+
+    // Past due: send a reminder, which is added to the activity.
+    drawer = await open('INV-1038')
+    await expect(footer(drawer)).toHaveText(['Close', 'Send reminder'])
+    const reminders = drawer
+      .getByRole('listitem')
+      .filter({ hasText: 'Payment reminder sent' })
+    await expect(reminders).toHaveCount(0)
+    const remind = drawer.getByRole('button', { name: 'Send reminder' })
+    await remind.press('Enter')
+    await expect(reminders).toHaveText([/Nov 18, 2026/])
+    await expect(remind).toBeFocused()
+    await expect(
+      toasts.getByText('Reminder sent', { exact: true }),
+    ).toBeVisible()
+    await close(drawer)
+
+    // Draft: mark paid, after which the invoice can be refunded.
+    drawer = await open('INV-1049')
+    await expect(footer(drawer)).toHaveText(['Close', 'Mark paid'])
+    await drawer.getByRole('button', { name: 'Mark paid' }).press('Enter')
+    await expect(drawer.getByText('Paid', { exact: true })).toBeVisible()
+    await expect(
+      drawer.getByRole('button', { name: 'Close', exact: true }),
+    ).toBeFocused()
+    await expect(footer(drawer)).toHaveText(['Close', 'Issue refund'])
+    await expect(
+      drawer.getByRole('region', { name: 'Activity' }).getByRole('listitem'),
+    ).toHaveText([/Draft created/, /Marked paid\s*Nov 18, 2026/])
+    await close(drawer)
+    await expect(
+      table.getByRole('row', { name: /INV-1049/ }).getByText('Paid'),
+    ).toBeVisible()
+
+    // Refunded: nothing left to do but close.
+    drawer = await open('INV-1030')
+    await expect(footer(drawer)).toHaveText(['Close'])
+    await expect(
+      drawer.getByRole('listitem').filter({ hasText: 'Refunded:' }),
+    ).toHaveText(/Billed twice for the October region fee/)
+    await close(drawer)
   })
 
   test('returns focus to search when a refund removes the drawer opener', async ({
