@@ -124,6 +124,10 @@ option, a shared `name`, `FormData.getAll(name)`, native `Tab`/`Space`,
   [Post-approval amendments](#post-approval-amendments)).
 - **No change to standalone `GhostCheckbox`.** Its props, boolean v-model,
   `indeterminate`, form reset, and exposed ref are unchanged outside a group.
+- **Card members are a separate part.** A card-shaped member with a whole-card
+  click target is `GhostCheckboxCard`, which wraps a group-member
+  `GhostCheckbox` in a `<label>` (see the
+  [choice cards spec](/specs/choice-card)). It adds no group prop or behavior.
 - **No visual styling in `@ghostvue/vue`.** Spacing and option layout live in
   `@ghostvue/themes` or consumer CSS.
 
@@ -1210,3 +1214,8 @@ not change any other approved decision. They are not a new approval.
   The `name` guarantee is narrowed: without a group `name`, only members
   without their own `name` submit nothing. A member's own `name` is kept, as
   the member table already said.
+- **Choice card cross-reference** (choice cards spec, 0.4.0). A Non-goals
+  bullet now notes that `GhostCheckboxCard`, specified in the
+  [choice cards spec](/specs/choice-card), is a card-shaped member that wraps a
+  group-member `GhostCheckbox`. This is a cross-reference only. No approved
+  decision changes, and it is not a new approval.
