@@ -68,7 +68,12 @@ test.describe('Billing & Invoices showcase', () => {
     await expect(table.getByRole('row')).toHaveCount(2)
     await expect(table.getByText('Canopy Digital')).toBeVisible()
     await search.fill('missing')
-    await expect(table.getByText('No matching invoices')).toBeVisible()
+    // The empty state names every active filter.
+    await expect(
+      table.getByRole('heading', {
+        name: 'No Paid invoices issued Nov 14 to Nov 18 match “missing”',
+      }),
+    ).toBeVisible()
     await page.getByRole('button', { name: 'Clear filters' }).press('Enter')
     await expect(search).toHaveValue('')
     await expect(search).toBeFocused()
@@ -359,6 +364,43 @@ test.describe('Billing & Invoices showcase', () => {
     // Every Harbor & Co. invoice is exported, not only the visible page.
     expect(csv.trim().split('\r\n')).toHaveLength(5)
     expect(csv).not.toContain('INV-1050')
+  })
+
+  test('names the active filters when empty and says when selected rows are hidden', async ({
+    page,
+    docsUrl,
+  }) => {
+    const table = await openBilling(page, docsUrl)
+    const search = page.getByRole('searchbox', { name: 'Search invoices' })
+    await search.fill('zzz')
+    await expect(
+      table.getByRole('heading', { name: 'No invoices match “zzz”' }),
+    ).toBeVisible()
+    const status = page.getByRole('group', { name: 'Invoice status' })
+    await status.getByRole('button', { name: 'Past due', exact: true }).click()
+    await expect(
+      table.getByRole('heading', { name: 'No Past due invoices match “zzz”' }),
+    ).toBeVisible()
+    await expectNoAxeViolations(page, { include: '.billing-gallery' })
+    await page.getByRole('button', { name: 'Clear filters' }).press('Enter')
+    await expect(search).toBeFocused()
+
+    // A filter keeps the selection and the bulk bar says it is out of view.
+    await table.getByRole('checkbox', { name: 'Select row INV-1050' }).check()
+    await search.fill('Harbor')
+    await expect(page.getByText('1 selected, hidden by filters')).toBeVisible()
+    await search.fill('')
+    await expect(page.getByText('1 selected', { exact: true })).toBeVisible()
+    const pages = page.getByRole('navigation', { name: 'Invoice pages' })
+    await pages.getByRole('button', { name: 'Page 2' }).click()
+    await table.getByRole('checkbox', { name: 'Select row INV-1031' }).check()
+    await search.fill('Harbor')
+    await expect(
+      page.getByText('2 selected, 1 hidden by filters'),
+    ).toBeVisible()
+    await search.fill('zzz')
+    await expect(page.getByText('2 selected, hidden by filters')).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Mark paid' })).toBeVisible()
   })
 
   test('restores focus from the inspector and the nested refund dialog @cross-browser', async ({

@@ -127,6 +127,41 @@ const visibleInvoices = computed(() =>
         (invoice) => invoice.status === status.value,
       ),
 )
+/**
+ * Empty-state title that names each active filter, so a zero-result table
+ * says what to undo: "No Past due invoices match “zzz”".
+ */
+const emptyTitle = computed(() => {
+  const statusPart = status.value === 'All' ? '' : `${String(status.value)} `
+  const range = dateRange.value
+  const issuedPart =
+    range && 'start' in range ? ` issued ${dateRangeText.value}` : ''
+  const query = search.value.trim()
+  const searchPart = query ? ` match “${query}”` : ''
+  return `No ${statusPart}invoices${issuedPart}${searchPart}`
+})
+
+/**
+ * Selected invoices that no filter currently shows. The selection is kept
+ * while filters change (clearing it on every keystroke would lose work), so
+ * the bulk bar says how much of it is out of view: Mark paid still acts on
+ * those rows.
+ */
+const hiddenSelectedCount = computed(() => {
+  const shown = new Set(
+    table.value?.getPrePaginationRowModel().map((entry) => entry.rowId) ?? [],
+  )
+  return selectedRowIds.value.filter((id) => !shown.has(id)).length
+})
+
+function selectionSummary(selectedCount: number): string {
+  const hidden = hiddenSelectedCount.value
+  if (!hidden) return `${String(selectedCount)} selected`
+  return hidden === selectedCount
+    ? `${String(selectedCount)} selected, hidden by filters`
+    : `${String(selectedCount)} selected, ${String(hidden)} hidden by filters`
+}
+
 const inspected = computed(() =>
   invoices.value.find((invoice) => invoice.id === inspectedId.value),
 )
@@ -457,7 +492,7 @@ function exportInvoices(): void {
         :layout-slots="['toolbarStart', 'toolbarEnd', 'bulkActions', 'footer']"
         contain-horizontal
         scroll-label="Invoices table scroll region"
-        empty-title="No matching invoices"
+        :empty-title="emptyTitle"
       >
         <template #toolbarStart>
           <GhostSegmentedControl
@@ -542,7 +577,7 @@ function exportInvoices(): void {
           </GhostDatePicker>
         </template>
         <template #bulkActions="{ selectedCount, clearSelection }">
-          <span>{{ selectedCount }} selected</span>
+          <span>{{ selectionSummary(selectedCount) }}</span>
           <GhostButton
             variant="outline"
             size="sm"
