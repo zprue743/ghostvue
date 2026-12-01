@@ -23,6 +23,11 @@ export const GhostMenubarCheckboxItem = defineComponent({
       type: Boolean as PropType<boolean | undefined>,
       default: undefined,
     },
+    /** Same state as `checked`, for plain `v-model`. `checked` wins when both are set. */
+    modelValue: {
+      type: Boolean as PropType<boolean | undefined>,
+      default: undefined,
+    },
     defaultChecked: {
       type: Boolean,
       default: false,
@@ -34,6 +39,7 @@ export const GhostMenubarCheckboxItem = defineComponent({
   },
   emits: {
     'update:checked': (checked: boolean) => typeof checked === 'boolean',
+    'update:modelValue': (checked: boolean) => typeof checked === 'boolean',
   },
   setup(props, { attrs, slots, emit, expose }) {
     const inner = ref<GhostMenubarCheckboxItemExposed | null>(null)
@@ -58,10 +64,14 @@ export const GhostMenubarCheckboxItem = defineComponent({
           ref: inner,
           as: props.as,
           checked: props.checked,
+          modelValue: props.modelValue,
           defaultChecked: props.defaultChecked,
           disabled: props.disabled,
           'onUpdate:checked': (next: boolean) => {
             emit('update:checked', next)
+          },
+          'onUpdate:modelValue': (next: boolean) => {
+            emit('update:modelValue', next)
           },
         },
         slots,

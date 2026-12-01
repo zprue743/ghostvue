@@ -146,7 +146,9 @@ Behavior matches `GhostDropdownMenu` counterparts (roles, `v-model` contracts,
 ### v-model contracts
 
 - `GhostContextMenu`: `open` + `update:open` (`v-model:open`).
-- `GhostContextMenuCheckboxItem`: `checked` + `update:checked`.
+- `GhostContextMenuCheckboxItem`: `checked` + `update:checked`
+  (`v-model:checked`), or `modelValue` + `update:modelValue` (`v-model`).
+  `checked` wins when both are set.
 - `GhostContextMenuRadioGroup`: `modelValue` + `update:modelValue`.
 
 ### Events, slots, and exposed methods

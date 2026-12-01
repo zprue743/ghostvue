@@ -385,6 +385,75 @@ describe.each(families)('$name item parts (shared contract)', (family) => {
     expect(open.value).toBe(true)
   })
 
+  it('toggles checkbox items bound with plain v-model and reports both model names', async () => {
+    const open = ref(true)
+    const model = ref(false)
+    const checkedUpdates: boolean[] = []
+    await mountMenu(family, open, () => [
+      family.CheckboxItem(
+        {
+          modelValue: model.value,
+          'data-testid': 'checkbox',
+          'onUpdate:modelValue': (next: boolean) => {
+            model.value = next
+          },
+          'onUpdate:checked': (next: boolean) => {
+            checkedUpdates.push(next)
+          },
+        },
+        () => 'Checkbox',
+      ),
+    ])
+    const host = byTestId('checkbox')
+    expect(host.getAttribute('aria-checked')).toBe('false')
+    // The model must not leak onto the DOM as a fallthrough attribute.
+    expect(host.hasAttribute('modelvalue')).toBe(false)
+
+    clickEvent(host)
+    await flushPromises()
+    expect(model.value).toBe(true)
+    expect(checkedUpdates).toEqual([true])
+    expect(host.getAttribute('aria-checked')).toBe('true')
+    expect(open.value).toBe(true)
+
+    host.focus()
+    keydown(host, { key: ' ' })
+    await flushPromises()
+    expect(model.value).toBe(false)
+    expect(host.getAttribute('aria-checked')).toBe('false')
+
+    // A parent write is reflected, proving the item is controlled by modelValue.
+    model.value = true
+    await flushPromises()
+    expect(host.getAttribute('aria-checked')).toBe('true')
+  })
+
+  it('lets checked win over modelValue when both are bound', async () => {
+    const open = ref(true)
+    const modelUpdates: boolean[] = []
+    await mountMenu(family, open, () => [
+      family.CheckboxItem(
+        {
+          checked: true,
+          modelValue: false,
+          'data-testid': 'checkbox',
+          'onUpdate:modelValue': (next: boolean) => {
+            modelUpdates.push(next)
+          },
+        },
+        () => 'Checkbox',
+      ),
+    ])
+    const host = byTestId('checkbox')
+    expect(host.getAttribute('aria-checked')).toBe('true')
+
+    clickEvent(host)
+    await flushPromises()
+    expect(modelUpdates).toEqual([false])
+    // Still controlled by the unchanged `checked` prop.
+    expect(host.getAttribute('aria-checked')).toBe('true')
+  })
+
   it('blocks consumer handlers, emits and state changes on disabled items first', async () => {
     const open = ref(true)
     const consumer = vi.fn()

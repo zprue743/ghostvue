@@ -27,21 +27,35 @@ const props = defineProps({
     type: Boolean as PropType<boolean | undefined>,
     default: undefined,
   },
+  /**
+   * Same controlled state as `checked`, so plain `v-model` works like it does
+   * on `GhostCheckbox` and `GhostSwitch`. `checked` wins when both are set.
+   */
+  modelValue: {
+    type: Boolean as PropType<boolean | undefined>,
+    default: undefined,
+  },
   defaultChecked: { type: Boolean, default: false },
   disabled: { type: Boolean, default: false },
 })
 
 const emit = defineEmits<{
   'update:checked': [checked: boolean]
+  'update:modelValue': [checked: boolean]
 }>()
 
 inject(ghostMenubarMenuContextKey, null)
 
 const isChecked = useControllableState<boolean>({
-  prop: () => props.checked,
+  // Both model names drive one state. Without the `modelValue` prop, plain
+  // `v-model` used to fall through `inheritAttrs: false` as an attribute and
+  // silently do nothing. Every change is emitted under both names so either
+  // binding style stays in sync; an unbound emit is a no-op.
+  prop: () => props.checked ?? props.modelValue,
   defaultValue: () => props.defaultChecked,
   onChange: (next) => {
     emit('update:checked', next)
+    emit('update:modelValue', next)
   },
 })
 

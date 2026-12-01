@@ -154,13 +154,18 @@ activation unless the consumer calls `event.preventDefault()` on that event (or 
 
 #### `GhostDropdownMenuCheckboxItem`
 
-| Prop             | Type      | Default     | Contract                                      |
-| ---------------- | --------- | ----------- | --------------------------------------------- |
-| `checked`        | `boolean` | `undefined` | Controlled checked state (`v-model:checked`). |
-| `defaultChecked` | `boolean` | `false`     | Uncontrolled initial checked.                 |
-| `disabled`       | `boolean` | `false`     | Skipped in roving.                            |
+| Prop             | Type      | Default     | Contract                                                   |
+| ---------------- | --------- | ----------- | ---------------------------------------------------------- |
+| `checked`        | `boolean` | `undefined` | Controlled checked state (`v-model:checked`).              |
+| `modelValue`     | `boolean` | `undefined` | Same state as `checked` (plain `v-model`). `checked` wins. |
+| `defaultChecked` | `boolean` | `false`     | Uncontrolled initial checked.                              |
+| `disabled`       | `boolean` | `false`     | Skipped in roving.                                         |
 
-Toggles on click or `Space` / `Enter` without closing the menu.
+Toggles on click or `Space` / `Enter` without closing the menu. Each toggle
+emits `update:checked` and `update:modelValue` with the same value, so
+`v-model:checked` and plain `v-model` both work, matching `GhostCheckbox` and
+`GhostSwitch`. The item is controlled when either prop is defined; when both
+are, `checked` decides the rendered state.
 
 #### `GhostDropdownMenuRadioGroup` / `GhostDropdownMenuRadioItem`
 
@@ -183,7 +188,7 @@ not receive roving focus.
 
 - `GhostDropdownMenu`: `open` + `update:open` (`v-model:open`).
 - `GhostDropdownMenuCheckboxItem`: `checked` + `update:checked`
-  (`v-model:checked`).
+  (`v-model:checked`), or `modelValue` + `update:modelValue` (`v-model`).
 - `GhostDropdownMenuRadioGroup`: `modelValue` + `update:modelValue` (`v-model`).
 
 ### Events, slots, and exposed methods
