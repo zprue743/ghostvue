@@ -232,6 +232,19 @@ describe('npm publish workflow', () => {
       "if: steps.staged.outputs.url != '' && (inputs.release_version != '' || inputs.mode == 'publish-latest' || inputs.mode == 'publish-master')",
     )
   })
+
+  it('promotes through the Vercel REST API and waits for the live domain', () => {
+    const workflow = workflowCode('.github/workflows/deploy-docs.yml')
+    // `vercel promote` 66.6.0 failed with "User not found (404)" for the
+    // docs token after it had staged the 0.3.0 docs.
+    expect(workflow).not.toMatch(/^\s*(run:\s*)?vercel promote\b/m)
+    expect(workflow).toContain(
+      '"$api/v10/projects/$VERCEL_PROJECT_ID/promote/$deployment?$team"',
+    )
+    expect(workflow).toContain(
+      'live="$(vercel_api "$api/v4/aliases/ghostvue.dev?$team" | jq -r .deploymentId)"',
+    )
+  })
 })
 
 /** Pending Changeset bump types keyed by package name. */

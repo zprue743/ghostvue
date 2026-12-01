@@ -109,7 +109,9 @@ the selected browser jobs.
 The `ghost-vue-docs` project serves `ghostvue.dev` on Vercel. GitHub Actions builds
 the docs from the exact verified npm release commit on `master` and uploads a
 prebuilt deployment. The staged deployment must pass clean URL, redirect, and
-`llms.txt` checks before the workflow moves the production domains. Maintenance
+`llms.txt` checks before the workflow moves the production domains. It promotes
+through the Vercel REST API rather than `vercel promote`, and the job passes only
+once `ghostvue.dev` serves the promoted deployment. Maintenance
 releases use their own npm tag and leave the main docs site on `latest`.
 
 In GitHub Actions, use **Deploy GhostVue docs → Run workflow** on `master`.

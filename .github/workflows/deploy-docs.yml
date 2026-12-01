@@ -112,4 +112,29 @@ jobs:
         env:
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
           DEPLOYMENT_URL: ${{ steps.staged.outputs.url }}
-        run: vercel promote "$DEPLOYMENT_URL" --yes
+        # `vercel promote` 66.6.0 failed with "User not found (404)" after this
+        # token had pulled, built, and staged the release docs, so call the
+        # REST promote endpoint it wraps with the team and project IDs above.
+        # The production domains move asynchronously; wait until ghostvue.dev
+        # serves the promoted deployment before reporting success.
+        run: |
+          vercel_api() {
+            curl --fail-with-body --silent --show-error \
+              --header "Authorization: Bearer $VERCEL_TOKEN" "$@"
+          }
+          api=https://api.vercel.com
+          team="teamId=$VERCEL_ORG_ID"
+          deployment="$(vercel_api "$api/v13/deployments/${DEPLOYMENT_URL#https://}?$team" | jq -r .id)"
+          [[ "$deployment" =~ ^dpl_[A-Za-z0-9]+$ ]]
+          vercel_api --request POST --output /dev/null \
+            "$api/v10/projects/$VERCEL_PROJECT_ID/promote/$deployment?$team"
+          for attempt in {1..36}; do
+            live="$(vercel_api "$api/v4/aliases/ghostvue.dev?$team" | jq -r .deploymentId)"
+            if [[ "$live" == "$deployment" ]]; then
+              echo "Promoted $deployment to ghostvue.dev" >> "$GITHUB_STEP_SUMMARY"
+              exit 0
+            fi
+            sleep 5
+          done
+          echo "::error::ghostvue.dev still serves $live, not $deployment, after 3 minutes."
+          exit 1
