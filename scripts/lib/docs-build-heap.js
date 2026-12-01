@@ -41,7 +41,7 @@ export function docsBuildNodeOptions(nodeOptions, defaultHeapMb) {
  * when it runs out of heap, which surfaces as SIGABRT on the process itself or
  * as exit status 134 (128 + SIGABRT) through a wrapper such as `pnpm exec`.
  *
- * @param {{ status?: number | null, signal?: NodeJS.Signals | string | null }} exit
+ * @param {{ status?: number | null, signal?: NodeJS.Signals | null }} exit
  * @returns {boolean}
  */
 export function isHeapAbort({ status, signal }) {

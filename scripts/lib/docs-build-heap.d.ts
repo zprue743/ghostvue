@@ -7,5 +7,5 @@ export function docsBuildNodeOptions(
 
 export function isHeapAbort(exit: {
   status?: number | null
-  signal?: NodeJS.Signals | string | null
+  signal?: NodeJS.Signals | null
 }): boolean
