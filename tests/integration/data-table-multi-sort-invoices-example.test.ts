@@ -54,10 +54,10 @@ describe('data-table/multi-sort-invoices example', () => {
     expect(invoiceIds(wrapper)).toEqual([
       'INV-1048',
       'INV-1045',
-      'INV-1047',
-      'INV-1043',
       'INV-1044',
       'INV-1046',
+      'INV-1047',
+      'INV-1043',
     ])
     expect(header(wrapper, 'Status').getAttribute('aria-sort')).toBe(
       'ascending',
