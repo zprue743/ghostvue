@@ -210,6 +210,28 @@ describe('npm publish workflow', () => {
     expect(release).toContain('run: node scripts/github-release.mjs')
     expect(release).not.toContain('NPM_TOKEN')
   })
+
+  it('deploys docs after a verified mainline release only after cutover', () => {
+    const docs = jobs.get('docs')
+    expect(docs).toContain('needs: github-release')
+    expect(docs).toContain(
+      "if: github.ref == 'refs/heads/master' && vars.VERCEL_DOCS_RELEASE_DEPLOY == 'true'",
+    )
+    expect(docs).toContain('uses: ./.github/workflows/deploy-docs.yml')
+    expect(docs).toContain('release_version: ${{ inputs.expected_version }}')
+  })
+
+  it('stages manual verification without enabling production promotion', () => {
+    const workflow = workflowCode('.github/workflows/deploy-docs.yml')
+    expect(workflow).toContain('default: verify')
+    expect(workflow).toContain('environment: docs-production')
+    expect(workflow).toContain(
+      'vercel deploy --yes --prebuilt --prod --skip-domain',
+    )
+    expect(workflow).toContain(
+      "if: steps.staged.outputs.url != '' && (inputs.release_version != '' || inputs.mode == 'publish-latest' || inputs.mode == 'publish-master')",
+    )
+  })
 })
 
 /** Pending Changeset bump types keyed by package name. */
