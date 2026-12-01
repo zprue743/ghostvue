@@ -37,7 +37,11 @@ import LandingHeroMark from './LandingHeroMark.vue'
 import LandingSectionNumber from './LandingSectionNumber.vue'
 import LandingSectionRail from './LandingSectionRail.vue'
 import { landingConsumerCss } from './landing-consumer-css'
-import { useLandingMotion, type LandingSectionId } from './landing-motion'
+import {
+  useLandingMotion,
+  useLandingSectionFades,
+  type LandingSectionId,
+} from './landing-motion'
 import { landingProgressionStages } from './landing-progression'
 import {
   landingCatalog,
@@ -61,9 +65,13 @@ import {
  * styled only by the consumer CSS printed beside it, and the headless
  * examples bring scoped CSS of their own.
  *
- * The hero logo and the rail's position indicator own the page's motion.
- * Every section renders in its final state so its content stays readable
- * throughout the scroll and in full-page captures.
+ * Motion: the hero logo's load sequence, the rail's position indicator, and
+ * each section's content blocks fading in and out at the viewport edges as
+ * the page scrolls (`landing-page.css`, with `useLandingSectionFades` as the
+ * fallback for engines without scroll-driven animations). Content in the
+ * middle of the viewport is always fully shown, and the server render, the
+ * no-JavaScript page and reduced motion show every section in its final
+ * state.
  */
 
 /** Lazy live demo for an example id; an unknown id fails the docs build. */
@@ -237,22 +245,33 @@ const tooling = [
   },
 ] as const
 
+const root = ref<HTMLElement | null>(null)
 const { motionMode } = useLandingMotion()
+useLandingSectionFades(root, motionMode)
 const activeId = ref<LandingSectionId>('hero')
 const heroReplay = ref(0)
 let cancelPendingReplay: (() => void) | undefined
 
-function replayHeroMark(hero: HTMLElement): void {
+/*
+ * The hero logo twirls and winks again every time Overview becomes the
+ * current section: scrolling back to the top, or activating Overview in the
+ * rail (including when it is already current). Moving around inside the
+ * hero does not replay it, and leaving the hero cancels a replay that has
+ * not started.
+ */
+function replayHeroMark(): void {
   cancelPendingReplay?.()
-  const mark = hero.querySelector('.ghost-landing-mark')
-  if (!mark || motionMode.value !== 'hero') return
+  const hero = root.value?.querySelector<HTMLElement>('#hero')
+  const mark = hero?.querySelector('.ghost-landing-mark')
+  if (!hero || !mark || motionMode.value !== 'hero') return
 
-  // A smooth trip from the last section can outlast the twirl. Wait until
-  // the whole mark clears the fixed navbar before restarting its artwork.
-  const input = new AbortController()
+  // Overview becomes current while part of the mark can still be under the
+  // fixed nav, and a smooth trip from the last section can outlast the
+  // twirl. Wait until the whole mark clears the nav, so the reader sees the
+  // sequence from its start.
   const observer = new IntersectionObserver(
     ([entry]) => {
-      if (entry?.intersectionRatio === 1 && !input.signal.aborted) {
+      if (entry?.intersectionRatio === 1) {
         cancel()
         heroReplay.value += 1
       }
@@ -265,24 +284,20 @@ function replayHeroMark(hero: HTMLElement): void {
 
   function cancel(): void {
     observer.disconnect()
-    input.abort()
     cancelPendingReplay = undefined
   }
 
-  // An interrupted trip must not replay the next time a reader scrolls back.
   cancelPendingReplay = cancel
-  for (const type of ['wheel', 'touchstart', 'keydown', 'pointerdown']) {
-    window.addEventListener(type, cancel, {
-      capture: true,
-      passive: true,
-      signal: input.signal,
-    })
-  }
   observer.observe(mark)
 }
 
-watch([activeId, motionMode], ([section, mode]) => {
-  if (section !== 'hero' || mode === 'static') cancelPendingReplay?.()
+watch(activeId, (section, previous) => {
+  if (section !== 'hero') cancelPendingReplay?.()
+  else if (previous !== 'hero') replayHeroMark()
+})
+
+watch(motionMode, (mode) => {
+  if (mode === 'static') cancelPendingReplay?.()
 })
 
 onMounted(() => {
@@ -316,7 +331,7 @@ onUnmounted(() => {
     data-ghost-density="compact"
     :data-landing-motion="motionMode"
   >
-    <LandingSectionRail v-model="activeId" @overview="replayHeroMark" />
+    <LandingSectionRail v-model="activeId" @overview="replayHeroMark()" />
     <main class="ghost-landing__main">
       <!-- 1. Hero -->
       <section

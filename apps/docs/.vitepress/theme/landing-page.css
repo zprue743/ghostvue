@@ -4,8 +4,8 @@
  * because most of the page is rendered by `Ghost*` components and example
  * SFCs whose elements a scoped block could not address.
  *
- * Contents: canvas and sections, section chrome, then per-section layout.
- * Sections stay in their final state while the decorative elements animate.
+ * Contents: canvas and sections, section chrome, section fades, then
+ * per-section layout.
  */
 .ghost-landing {
   --_landing-gutter: clamp(1.25rem, 4vw, 2.5rem);
@@ -53,6 +53,101 @@
 .ghost-landing *::before,
 .ghost-landing *::after {
   box-sizing: border-box;
+}
+
+/* ---------- Section fades ---------- */
+
+/*
+ * Every content block in a section (its header, each panel and column, the
+ * direct children of `.ghost-landing__inner`) fades and rises in as it
+ * comes up through the bottom 30% of the viewport, and fades and lifts out
+ * as it leaves through the top 30%. Each block runs on its own view
+ * timeline, so a section's header and panels arrive one after another and
+ * scrolling back up plays everything in reverse.
+ *
+ * A block that overlaps the middle 40% of the viewport is always fully
+ * shown: its top has passed the bottom edge band and its bottom has not yet
+ * reached the top one. A capture that shows the whole page at once (the
+ * visual baselines use a window as tall as the page) has nothing to scroll,
+ * so the timelines are inactive and every block is fully shown.
+ *
+ * Hero blocks only fade out: they are on screen at load, where a fade-in
+ * would leave the lower ones part-faded until the reader scrolls.
+ *
+ * Only `opacity` and `transform` change. Only `hero` mode (motion allowed,
+ * after mount) enters this block, so the server render, the page without
+ * JavaScript and reduced motion keep every block in its final state.
+ * Engines without `animation-timeline` use the observer fallback below.
+ */
+@keyframes ghost-landing-block-in {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 3rem, 0);
+  }
+
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes ghost-landing-block-out {
+  from {
+    opacity: 1;
+    transform: none;
+  }
+
+  to {
+    opacity: 0;
+    transform: translate3d(0, -2rem, 0);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    /*
+     * The fade-in fills both ways and the fade-out forwards only, so before
+     * its range the fade-out contributes nothing and, listed second, it
+     * takes over once it starts. The edge bands are lengths of scroll from
+     * the ends of the `cover` range, so a tall block fades over the same
+     * distance as a short one.
+     */
+    .ghost-landing[data-landing-motion='hero']
+      .ghost-landing__section
+      > .ghost-landing__inner
+      > * {
+      --_fade-edge: calc(var(--_landing-vh) * 30);
+
+      animation:
+        ghost-landing-block-in linear both,
+        ghost-landing-block-out linear forwards;
+      animation-range:
+        cover 0% cover var(--_fade-edge),
+        cover calc(100% - var(--_fade-edge)) cover 100%;
+      animation-timeline: view(), view();
+    }
+
+    .ghost-landing[data-landing-motion='hero']
+      .ghost-landing__section--hero
+      > .ghost-landing__inner
+      > * {
+      animation: ghost-landing-block-out linear forwards;
+      animation-range: cover calc(100% - var(--_fade-edge)) cover 100%;
+      animation-timeline: view();
+    }
+  }
+
+  /* Observer fallback (`useLandingSectionFades`). */
+  .ghost-landing[data-landing-motion='hero'] [data-landing-fade] {
+    transition:
+      opacity 0.6s ease,
+      transform 0.6s ease;
+  }
+
+  .ghost-landing[data-landing-motion='hero'] [data-landing-fade='out'] {
+    opacity: 0;
+    transform: translate3d(0, 2rem, 0);
+  }
 }
 
 /* ---------- Sections ---------- */

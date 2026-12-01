@@ -3,9 +3,10 @@
  * ghost that rides the thread as the page scrolls. Only `transform` and
  * `opacity` move, so the rail never causes layout work while scrolling.
  *
- * `--ghost-scroll-spy-section-progress` (0..1) is written on the rail
- * `GhostScrollSpy` root; without JavaScript it stays 0 and the rail is still a
- * working list of fragment links.
+ * `--_rail-progress` (0..1, ring to ring, measured from where each rail link
+ * lands; see `LandingSectionRail.vue`) is written on the thread; without
+ * JavaScript it stays 0 and the rail is still a working list of fragment
+ * links.
  */
 .ghost-landing-rail {
   --_rail-marker: 1.75rem;
@@ -184,7 +185,7 @@
   border-radius: inherit;
   inset: 0;
   position: absolute;
-  transform: scaleY(var(--ghost-scroll-spy-section-progress, 0));
+  transform: scaleY(var(--_rail-progress, 0));
   transform-origin: center top;
 }
 
@@ -196,9 +197,7 @@
 .ghost-landing-rail__traveller {
   inset: 0;
   position: absolute;
-  transform: translateY(
-    calc(var(--ghost-scroll-spy-section-progress, 0) * 100%)
-  );
+  transform: translateY(calc(var(--_rail-progress, 0) * 100%));
 }
 
 /*
@@ -233,8 +232,9 @@
   stroke-width: 4;
 }
 
+/* Same eye colour as the nav logo and the hero mark. */
 .ghost-landing-rail__ghost-eyes {
-  fill: var(--_rail-accent);
+  fill: var(--ghost-surface-fg);
 }
 
 @media (prefers-reduced-motion: no-preference) {

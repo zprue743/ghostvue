@@ -6,7 +6,8 @@ import type { LandingMotionMode } from './landing-motion'
 /*
  * Hero logo for the landing page. Once the page has loaded, the ghost twirls
  * from back to front and then winks one eye. The landing page remounts
- * this mark when a reader activates Overview in the section rail.
+ * this mark, replaying the sequence, every time Overview becomes the
+ * current section again (by scrolling back or through the section rail).
  *
  * The whole animation hangs off one attribute. CSS animations start when
  * `data-landing-mark="playing"` appears, so there are no timers or

@@ -37,6 +37,36 @@ function heroAnimationNames(page: Page): Promise<string[]> {
   )
 }
 
+/** Waits for every running animation on the hero mark to finish. */
+async function settleMark(page: Page): Promise<void> {
+  await mark(page).evaluate((element) =>
+    Promise.all(
+      element
+        .getAnimations({ subtree: true })
+        .map((animation) => animation.finished),
+    ),
+  )
+}
+
+/**
+ * Records every hero mark animation that starts from now on, so a test can
+ * tell whether a replay happened even after it has finished.
+ */
+function traceMarkStarts(page: Page) {
+  return page.evaluateHandle(() => {
+    const starts: string[] = []
+    document.addEventListener('animationstart', (event) => {
+      if (
+        event.target instanceof Element &&
+        event.target.closest('#hero .ghost-landing-mark')
+      ) {
+        starts.push(event.animationName)
+      }
+    })
+    return starts
+  })
+}
+
 /** Opens the built home page and closes its static server afterwards. */
 async function withLanding(
   page: Page,
@@ -848,6 +878,74 @@ test.describe('docs landing page', () => {
       })
     })
 
+    test('the ghost rests on the ring of the section a link scrolled to', async ({
+      page,
+    }) => {
+      await page.emulateMedia({ reducedMotion: 'no-preference' })
+      await withLanding(page, async () => {
+        const rail = sectionRail(page)
+        const traveller = rail.locator('.ghost-landing-rail__traveller')
+        for (const name of [
+          'Headless or themed',
+          'Escape hatches',
+          'Theming',
+          'Components',
+          'Agents and tooling',
+        ]) {
+          const link = rail.getByRole('link', { name })
+          await link.click()
+          await expect(link).toHaveAttribute('aria-current', 'location')
+          const marker = link.locator('.ghost-landing-rail__marker')
+          // The smooth scroll settles first; then the ghost's anchor (the
+          // traveller's top edge) must sit on the ring's centre.
+          await expect
+            .poll(
+              async () => {
+                const [top, box] = await Promise.all([
+                  traveller.evaluate(
+                    (element) => element.getBoundingClientRect().top,
+                  ),
+                  marker.boundingBox(),
+                ])
+                return box
+                  ? Math.abs(top - (box.y + box.height / 2))
+                  : Number.POSITIVE_INFINITY
+              },
+              { message: `ghost on the ${name} ring` },
+            )
+            .toBeLessThanOrEqual(2)
+        }
+      })
+    })
+
+    for (const appearance of ['light', 'dark'] as const) {
+      test(`the rail ghost has the logo's eye colour (${appearance})`, async ({
+        page,
+      }) => {
+        await page.emulateMedia({ colorScheme: appearance })
+        await page.addInitScript((mode) => {
+          localStorage.setItem('vitepress-theme-appearance', mode)
+        }, appearance)
+        await withLanding(page, async () => {
+          for (const flagship of ['default', 'calm', 'vibrant', 'mono']) {
+            const eyes = await page.evaluate((theme) => {
+              document.documentElement.setAttribute('data-ghost-theme', theme)
+              const fill = (selector: string) => {
+                const element = document.querySelector(selector)
+                return element ? getComputedStyle(element).fill : ''
+              }
+              return {
+                logo: fill('.ghost-nav-logo circle'),
+                rail: fill('.ghost-landing-rail__ghost-eyes'),
+              }
+            }, flagship)
+            expect(eyes.logo, flagship).not.toBe('')
+            expect(eyes.rail, flagship).toBe(eyes.logo)
+          }
+        })
+      })
+    }
+
     test('the changed counter digit flips forward and backward', async ({
       page,
     }) => {
@@ -940,36 +1038,30 @@ test.describe('docs landing page', () => {
       })
     })
 
-    test('interrupting the return to Overview cancels its pending replay', async ({
+    test('leaving before the mark clears the nav cancels the pending replay', async ({
       page,
     }) => {
       await page.emulateMedia({ reducedMotion: 'no-preference' })
       await withLanding(page, async () => {
         await expect(mark(page)).toHaveAttribute('data-landing-mark', 'playing')
-        await expect.poll(() => heroAnimationNames(page)).toEqual([])
+        await settleMark(page)
         await scrollSection(page, 'get-started', 'start')
-        const original = await mark(page).evaluateHandle((element) => element)
+        const starts = await traceMarkStarts(page)
         await sectionRail(page).getByRole('link', { name: 'Overview' }).click()
         await page.mouse.wheel(0, 800)
         await expect(mark(page)).not.toBeInViewport()
-        // Returning by ordinary scrolling after the interruption must leave
-        // the resting artwork intact, even after visibility observers run.
+        // Back down in another section: nothing replayed off screen.
+        await scrollSection(page, 'theming', 'start')
+        await expect(
+          sectionRail(page).getByRole('link', { name: 'Theming' }),
+        ).toHaveAttribute('aria-current', 'location')
+        expect(await starts.jsonValue()).toEqual([])
+
+        // Returning by scrolling replays it once the mark is in full view.
         await scrollSection(page, 'hero', 'start')
-        await expect(mark(page)).toBeInViewport({ ratio: 1 })
-        await page.evaluate(
-          () =>
-            new Promise<void>((resolve) => {
-              requestAnimationFrame(() =>
-                requestAnimationFrame(() => {
-                  resolve()
-                }),
-              )
-            }),
-        )
-        expect(await original.evaluate((element) => element.isConnected)).toBe(
-          true,
-        )
-        expect(await heroAnimationNames(page)).toEqual([])
+        await expect
+          .poll(() => starts.jsonValue())
+          .toEqual(['ghost-landing-mark-twirl', 'ghost-landing-mark-wink'])
       })
     })
   })
@@ -977,7 +1069,7 @@ test.describe('docs landing page', () => {
   test.describe('hero mark', () => {
     test.use({ viewport: DESKTOP })
 
-    test('twirls and winks on load and stays at rest during passive scrolling', async ({
+    test('twirls and winks on load and again on every return to Overview', async ({
       page,
     }) => {
       await page.emulateMedia({ reducedMotion: 'no-preference' })
@@ -987,21 +1079,39 @@ test.describe('docs landing page', () => {
           'ghost-landing-mark-twirl',
           'ghost-landing-mark-wink',
         ])
-        await mark(page).evaluate((element) =>
-          Promise.all(
-            element
-              .getAnimations({ subtree: true })
-              .map((animation) => animation.finished),
-          ),
-        )
+        await settleMark(page)
+        const starts = await traceMarkStarts(page)
 
-        // A passive return leaves the artwork at rest.
-        await scrollSection(page, 'theming', 'start')
+        // Scrolling within the hero leaves the artwork at rest.
+        await page.evaluate(() => {
+          window.scrollTo({ top: 120, behavior: 'instant' })
+        })
         await page.evaluate(() => {
           window.scrollTo({ top: 0, behavior: 'instant' })
         })
-        await expect(mark(page)).toHaveAttribute('data-landing-mark', 'playing')
-        expect(await heroAnimationNames(page)).toEqual([])
+        await expect(
+          sectionRail(page).getByRole('link', { name: 'Overview' }),
+        ).toHaveAttribute('aria-current', 'location')
+        expect(await starts.jsonValue()).toEqual([])
+
+        // Each passive return from another section plays it again.
+        for (const [round, away] of (
+          ['theming', 'layers'] as const
+        ).entries()) {
+          await scrollSection(page, away, 'start')
+          await expect(
+            sectionRail(page).getByRole('link', { name: 'Overview' }),
+          ).not.toHaveAttribute('aria-current')
+          await page.evaluate(() => {
+            window.scrollTo({ top: 0, behavior: 'instant' })
+          })
+          const expected = Array.from({ length: round + 1 }).flatMap(() => [
+            'ghost-landing-mark-twirl',
+            'ghost-landing-mark-wink',
+          ])
+          await expect.poll(() => starts.jsonValue()).toEqual(expected)
+          await settleMark(page)
+        }
       })
     })
 
@@ -1239,8 +1349,8 @@ test.describe('docs landing page', () => {
 
     /*
      * Every block of section content, wherever it sits in a section's
-     * layout. Any element with `data-reveal` is included too, so a scroll
-     * reveal added back later is checked by the same rule.
+     * layout. Any element with `data-reveal` is included too, so a per-element
+     * reveal added later is checked by the same rule.
      */
     const CONTENT = [
       '.ghost-landing__section [data-reveal]',
@@ -1250,22 +1360,36 @@ test.describe('docs landing page', () => {
     ].join(', ')
 
     /**
-     * Marks content that intersects the viewport as seen, then returns every
-     * seen element that is not fully shown: transparent through itself or
-     * an ancestor, hidden, or moved by a transform. Also lists any running
-     * animation that reaches section content.
+     * Returns every content element that overlaps the reading band (the
+     * middle fifth of the viewport below the fixed nav) and is not fully
+     * shown: transparent through itself or an ancestor, hidden, or moved by
+     * a transform. Also lists any running animation that reaches section
+     * content other than the two block fades, and the opacity of each
+     * section content block.
      */
-    function auditSeenContent(page: Page) {
+    async function auditReadingBand(page: Page) {
+      // Scroll timelines advance with the next frame, not with `scrollTo`.
+      await page.evaluate(
+        () =>
+          new Promise<void>((resolve) => {
+            requestAnimationFrame(() =>
+              requestAnimationFrame(() => {
+                resolve()
+              }),
+            )
+          }),
+      )
       return page.evaluate((selector) => {
+        const top =
+          document.querySelector('.VPNav')?.getBoundingClientRect().bottom ?? 0
+        const visible = window.innerHeight - top
+        const bandTop = top + visible * 0.4
+        const bandBottom = top + visible * 0.6
         const hidden: string[] = []
         for (const element of document.querySelectorAll(selector)) {
           const rect = element.getBoundingClientRect()
           if (rect.width === 0 || rect.height === 0) continue
-          if (rect.bottom > 0 && rect.top < window.innerHeight) {
-            element.setAttribute('data-test-seen', '')
-          }
-        }
-        for (const element of document.querySelectorAll('[data-test-seen]')) {
+          if (rect.bottom <= bandTop || rect.top >= bandBottom) continue
           let opacity = 1
           let moved = false
           for (
@@ -1275,20 +1399,26 @@ test.describe('docs landing page', () => {
           ) {
             const style = getComputedStyle(node)
             opacity *= Number.parseFloat(style.opacity)
+            // A finished fade leaves an identity matrix, which moves nothing.
             if (
               node.closest('.ghost-landing__section') &&
               !node.closest('.ghost-landing-mark') &&
-              style.transform !== 'none'
+              style.transform !== 'none' &&
+              style.transform !== 'matrix(1, 0, 0, 1, 0, 0)'
             ) {
               moved = true
             }
           }
           const style = getComputedStyle(element)
-          if (opacity < 1 || moved || style.visibility !== 'visible') {
+          if (opacity < 0.999 || moved || style.visibility !== 'visible') {
             const section = element.closest('section')?.id ?? '?'
             hidden.push(`#${section} ${element.tagName.toLowerCase()}`)
           }
         }
+        const fades = new Set([
+          'ghost-landing-block-in',
+          'ghost-landing-block-out',
+        ])
         const animations = document
           .getAnimations()
           .filter((animation) => {
@@ -1296,6 +1426,12 @@ test.describe('docs landing page', () => {
               animation.effect instanceof KeyframeEffect
                 ? animation.effect.target
                 : null
+            if (
+              animation instanceof CSSAnimation &&
+              fades.has(animation.animationName)
+            ) {
+              return false
+            }
             // The artwork, current position, and component demos own their
             // motion. Everything else must stay readable while scrolling.
             return !target?.closest(
@@ -1307,11 +1443,17 @@ test.describe('docs landing page', () => {
               ? animation.animationName
               : 'transition',
           )
-        return { hidden, animations }
+        const opacities = Array.from(
+          document.querySelectorAll(
+            '.ghost-landing__section > .ghost-landing__inner > *',
+          ),
+          (inner) => Number.parseFloat(getComputedStyle(inner).opacity),
+        )
+        return { hidden, animations, opacities }
       }, CONTENT)
     }
 
-    test('nothing hides after it has entered the viewport', async ({
+    test('sections fade at the viewport edges and never in the middle', async ({
       page,
     }) => {
       await page.emulateMedia({ reducedMotion: 'no-preference' })
@@ -1327,34 +1469,74 @@ test.describe('docs landing page', () => {
           page.evaluate(() => document.documentElement.scrollHeight)
         const heightAtRest = await pageHeight()
 
-        // Top to bottom in half-viewport steps, so every element is checked
-        // while it is in view and again after it has scrolled away.
-        const step = DESKTOP.height / 2
+        // Top to bottom in quarter-viewport steps, so every section passes
+        // through the band and through both edges.
+        const step = DESKTOP.height / 4
+        let faded = 0
         for (let top = 0; top < heightAtRest + step; top += step) {
           await page.evaluate((y) => {
             window.scrollTo({ top: y, behavior: 'instant' })
           }, top)
-          expect(await auditSeenContent(page)).toEqual({
+          const { hidden, animations, opacities } = await auditReadingBand(page)
+          expect({ top, hidden, animations }).toEqual({
+            top,
             hidden: [],
             animations: [],
           })
+          if (opacities.some((opacity) => opacity < 0.999)) faded += 1
         }
-        // And back up again: nothing replays or fades on the way back.
+        // The fades are really there: some steps catch a section part-way.
+        expect(faded).toBeGreaterThan(0)
+
+        // And back up again: the hero is fully shown at the top.
         await page.evaluate(() => {
           window.scrollTo({ top: 0, behavior: 'instant' })
         })
-        expect(await auditSeenContent(page)).toEqual({
+        expect(await auditReadingBand(page)).toMatchObject({
           hidden: [],
           animations: [],
         })
-        // Every section was seen on the way down.
-        for (const id of sectionIds) {
-          expect(
-            await page.locator(`#${id} [data-test-seen]`).count(),
-            `#${id} was checked`,
-          ).toBeGreaterThan(0)
+        for (const block of await page
+          .locator('#hero > .ghost-landing__inner > *')
+          .all()) {
+          await expect(block).toHaveCSS('opacity', '1')
         }
         expect(await pageHeight()).toBe(heightAtRest)
+      })
+    })
+
+    test('a block fades in at the bottom and out at the top', async ({
+      page,
+    }) => {
+      await page.emulateMedia({ reducedMotion: 'no-preference' })
+      await withLanding(page, async () => {
+        const block = page.locator(
+          '#theming > .ghost-landing__inner > :first-child',
+        )
+        const opacity = () =>
+          block.evaluate((element) =>
+            Number.parseFloat(getComputedStyle(element).opacity),
+          )
+        /** Scrolls so the block's `edge` sits `offset` px below the top. */
+        const placeBlock = (edge: 'top' | 'bottom', offset: number) =>
+          block.evaluate(
+            (element, [side, at]) => {
+              const rect = element.getBoundingClientRect()
+              const y =
+                (side === 'top' ? rect.top : rect.bottom) + window.scrollY
+              window.scrollTo({ top: y - at, behavior: 'instant' })
+            },
+            [edge, offset] as const,
+          )
+        // Just come up from the bottom: mostly transparent.
+        await placeBlock('top', DESKTOP.height - 40)
+        await expect.poll(opacity).toBeLessThan(0.5)
+        // In the middle of the viewport: fully shown.
+        await placeBlock('top', DESKTOP.height / 2)
+        await expect.poll(opacity).toBe(1)
+        // Leaving under the nav: mostly transparent again.
+        await placeBlock('bottom', 80)
+        await expect.poll(opacity).toBeLessThan(0.5)
       })
     })
 
