@@ -20,12 +20,10 @@ const builtWith = [
   { name: 'GhostButton', slug: 'button' },
   { name: 'GhostDrawer', slug: 'drawer' },
   { name: 'GhostDialog', slug: 'dialog' },
-  { name: 'GhostHoverCard', slug: 'hover-card' },
   { name: 'GhostAvatar', slug: 'avatar' },
   { name: 'GhostTable', slug: 'table' },
   { name: 'GhostField', slug: 'field' },
   { name: 'GhostTextarea', slug: 'textarea' },
-  { name: 'GhostSeparator', slug: 'separator' },
   { name: 'GhostToast', slug: 'toast' },
 ]
 </script>

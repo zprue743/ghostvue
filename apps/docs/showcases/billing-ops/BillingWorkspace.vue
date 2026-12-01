@@ -45,6 +45,9 @@ import {
   invoiceCsv,
   invoiceStatuses,
   invoiceStatusTones,
+  withPayment,
+  withRefund,
+  withReminder,
   type Invoice,
   type InvoiceStatus,
 } from './invoices'
@@ -253,12 +256,20 @@ async function setInspectorOpen(open: boolean): Promise<void> {
   }
 }
 
+/** Replaces the invoices whose ids are in `ids` with `change` applied. */
+function updateInvoices(
+  ids: ReadonlySet<string>,
+  change: (invoice: Invoice) => Invoice,
+): void {
+  invoices.value = invoices.value.map((invoice) =>
+    ids.has(invoice.id) ? change(invoice) : invoice,
+  )
+}
+
 function markPaid(): void {
   const ids = new Set(payableIds.value)
   if (!ids.size) return
-  invoices.value = invoices.value.map((invoice) =>
-    ids.has(invoice.id) ? { ...invoice, status: 'Paid' } : invoice,
-  )
+  updateInvoices(ids, withPayment)
   toast({
     title:
       ids.size === 1
@@ -267,12 +278,26 @@ function markPaid(): void {
   })
 }
 
-function refundInvoice(id: string): void {
-  invoices.value = invoices.value.map((invoice) =>
-    invoice.id === id && invoice.status === 'Paid'
-      ? { ...invoice, status: 'Refunded' }
-      : invoice,
-  )
+function statusOf(id: string): InvoiceStatus | undefined {
+  return invoices.value.find((invoice) => invoice.id === id)?.status
+}
+
+function markInvoicePaid(id: string): void {
+  if (statusOf(id) !== 'Draft') return
+  updateInvoices(new Set([id]), withPayment)
+  toast({ title: 'Invoice marked paid', description: `Invoice ${id}` })
+}
+
+function remindInvoice(id: string): void {
+  const invoice = invoices.value.find((entry) => entry.id === id)
+  if (invoice?.status !== 'Past due') return
+  updateInvoices(new Set([id]), withReminder)
+  toast({ title: 'Reminder sent', description: `To ${invoice.email}` })
+}
+
+function refundInvoice(id: string, reason: string): void {
+  if (statusOf(id) !== 'Paid') return
+  updateInvoices(new Set([id]), (invoice) => withRefund(invoice, reason))
   toast({ title: 'Refund recorded', description: `Invoice ${id}` })
 }
 
@@ -547,6 +572,8 @@ function exportInvoices(): void {
         v-if="inspected"
         :invoice="inspected"
         @refund="refundInvoice"
+        @mark-paid="markInvoicePaid"
+        @remind="remindInvoice"
       />
     </GhostDrawer>
   </section>
