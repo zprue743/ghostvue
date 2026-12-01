@@ -43,13 +43,21 @@ sections:
     applicable: true
   compatibility:
     applicable: true
-unresolvedQuestions: []
+unresolvedQuestions:
+  - question: 'Record the contract decision for the proposed control-size amendment (Q1–Q4). Sections outside the amendment are unaffected until then.'
+    blocking: false
+    reviewer: zprue743
 ---
 
 # GhostTabs specification
 
 **Status:** Proposed for GHO-29. Spec and implementation ship together; Zac
 approves both in PR review.
+
+> **Proposed amendment (not approved):** a `size` prop on the themed
+> `GhostTabsList` is drafted in the
+> [Control size amendment](#control-size-amendment). It awaits its own
+> maintainer contract decision.
 
 ## Purpose and user problems
 
@@ -285,3 +293,134 @@ Additive `minor` Changeset for `@ghostvue/vue` and `@ghostvue/themes`.
 ## Open architectural questions
 
 None.
+
+## Control size amendment (proposed) {#control-size-amendment}
+
+> [!IMPORTANT]
+> **Proposed. Not approved.** This amendment adds a `size` prop to the themed
+> `GhostTabsList`. It needs a maintainer [contract
+> decision](#control-size-contract-decision) before implementation. Until that
+> decision is recorded, the sections above stay authoritative and triggers stay
+> one medium control tall. **Target release:** `0.4.0` if approved (Q4). This
+> revision delivers the contract and acceptance cases only.
+
+### Why a size option
+
+Themed triggers are one medium control tall (`control.size.md.min`). A tab strip
+in a toolbar or compact header beside `size="sm"` buttons and inputs is taller
+than its neighbours, and there is no supported way to match them.
+
+The same gap exists on
+[`GhostSegmentedControl`](/specs/segmented-control#control-size-amendment),
+[`GhostToggleGroup`](/specs/toggle-group#control-size-amendment) and
+[`GhostSelectTrigger`](/specs/select#control-size-amendment). Each spec
+carries a matching amendment, so all four follow `GhostButton` and `GhostInput`,
+which already take `size: 'sm' | 'md' | 'lg'`.
+
+### Proposed public API
+
+Themed `GhostTabsList` in `@ghostvue/themes` only:
+
+| Prop   | Type                   | Default | Contract                                                                                                                                              |
+| ------ | ---------------------- | ------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `size` | `'sm' \| 'md' \| 'lg'` | `'md'`  | Every trigger in the list takes height, label size and padding from `control.size.<size>`, matching a `GhostButton` or `GhostInput` of the same size. |
+
+- The union is exported as `GhostTabsListSize`, following `GhostButtonSize` and
+  `GhostInputSize`.
+- The wrapper renders `data-size="sm"` or `data-size="lg"` on the list and omits
+  it for `md`, as `GhostButton` and `GhostInput` do. The wrapper consumes
+  `size`, so it never reaches the DOM as a `size` attribute.
+- `data-size` on the list is the styling hook. A headless `GhostTabsList` inside
+  `.ghost-theme` that sets `data-size` itself gets the same sizing, as with
+  `GhostButton`.
+- `GhostTabsTrigger` and `GhostTabsContent` take no `size`. Panels keep their
+  current padding at every size.
+- Headless `@ghostvue/vue` does not change: no prop, type or manifest change.
+
+`GhostTabs` is renderless, so it has no element for `data-size`. Putting `size`
+on the list keeps the hook on a real element and needs no new provide/inject.
+
+### Sizing contract
+
+For each size, `S` below means `control.size.<size>`.
+
+- **Height.** Each trigger has `min-block-size: S.min`, so it matches a
+  `GhostInput` or `GhostButton` with the same `size` in the same density. The
+  list has no track or border of its own, so the trigger height is the strip
+  height.
+- **Label and padding.** Font size is `S.font`; block and inline padding are
+  `S.padding.block` and `S.padding.inline`. The gap between triggers does not
+  change.
+- **Tokens only.** No recipe sets its own height, padding or pixel value.
+  Densities change `S.*` and the control follows.
+- **Coarse pointers.** The generated tokens set `sm`, `md` and `lg` to the same
+  44px minimum under `(pointer: coarse)` in every density, so `sm` never shrinks
+  a touch target.
+- **Device scale factor 2.** Triggers have no subtracted minimum, so the
+  hairline rounding seen on the segmented control does not apply. The parity
+  case still runs at 2x.
+
+### Accessibility
+
+Roles, names, states, keyboard and focus do not change. The trigger is the
+activation target and carries the full control height, so `sm` in compact
+density (28px) stays above the 24px WCAG 2.2 target-size minimum (2.5.8). Coarse
+pointers keep the 44px minimum.
+
+### Implementation acceptance cases {#control-size-acceptance-cases}
+
+1. **Size parity (browser).** A playground fixture renders one row per density
+   (`compact`, `comfortable`, `spacious`). Each row holds `GhostButton`,
+   `GhostInput` and a horizontal `GhostTabsList` at `sm`, `md` and `lg`. At
+   every size and density, each trigger's border-box block size equals the
+   `GhostInput` of the same size (difference under 0.5px). One fixture serves
+   all four amended components.
+2. **Device scale factor 2.** The parity comparison also runs in Chromium at
+   `deviceScaleFactor: 2`.
+3. **Vertical.** A vertical list at `sm` gives every trigger the `sm` minimum
+   height.
+4. **Default unchanged.** Omitting `size` renders no `data-size`. The
+   `tabs/themed` example renders as it does today.
+5. **Coarse pointer.** With `isMobile` and `hasTouch`, every activation target
+   is at least 44px tall at every size.
+6. **Wrapper (unit).** `size="sm"` and `size="lg"` render the matching
+   `data-size`; `md` and an omitted `size` render none. No `size` attribute
+   reaches the DOM. A type test rejects `size="xl"` on `GhostTabsList`.
+7. **Manifests and API tables.** `pnpm manifests:write` records the prop in
+   `packages/themes/manifests/ghost-tabs.manifest.json`, and
+   `pnpm docs:api:write` updates the generated API table.
+
+### Documentation plan
+
+- A **Size** section in `docs/components/tabs.md` with one runnable example
+  showing a tab strip at `size="sm"` beside a small `GhostButton` and
+  `GhostInput`.
+- Generated API tables and the themed manifest list the prop.
+- A `@ghostvue/themes` Changeset.
+
+### Compatibility
+
+Additive. The default stays `md`. A `size` attribute passed to the themed list
+today falls through to its root element and has no effect; after the change it
+is a typed prop. Minor Changeset for `@ghostvue/themes`.
+
+### Contract decision (proposed) {#control-size-contract-decision}
+
+Recommended options first. The same Q1, Q2 and Q4 appear in all four amended
+specs and should get one answer.
+
+1. **Q1 — Where `size` lives.** Recommended: on `GhostTabsList`, since
+   `GhostTabs` is renderless and the list is the strip that sits in a toolbar.
+   Alternative: on `GhostTabs`, passed to the list and triggers through
+   injection.
+2. **Q2 — Themed only.** Recommended: `size` belongs to the themed wrappers, as
+   for `GhostButton` and `GhostInput`. Headless components stay unstyled and
+   `data-size` is the styling hook. Alternative: add `size` to the headless
+   props as a data attribute only.
+3. **Q3 — Panels.** Recommended: `size` changes triggers only and leaves
+   `GhostTabsContent` padding alone. Alternative: scale panel padding with the
+   list size.
+4. **Q4 — Release and delivery.** Recommended: `0.4.0`, with all four components
+   in one implementation change so they share the parity fixture. Alternative:
+   one change per component, in the order segmented control, toggle group,
+   select trigger, tabs.
