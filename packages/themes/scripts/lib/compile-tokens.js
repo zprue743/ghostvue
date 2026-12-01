@@ -1038,6 +1038,20 @@ function markdownTable(headers, rows) {
   return [header, divider, ...body].join('\n')
 }
 
+/*
+ * The catalog is one page so search and the outline cover every token, but
+ * fully expanded tables made it tens of thousands of pixels tall. Each group
+ * keeps its heading outside a collapsed VitePress `details` container, so the
+ * outline still links to every group and the table opens in place.
+ */
+function collapsedSection(summary, body) {
+  return [`::: details ${summary}`, '', body, '', ':::', '']
+}
+
+function tokenCountLabel(count, group) {
+  return `Show ${count} ${group} ${count === 1 ? 'token' : 'tokens'}`
+}
+
 function escapeMarkdownCell(value) {
   return value.replaceAll('|', '\\|')
 }
@@ -1078,6 +1092,12 @@ function rampSwatchRow(tokensByName, hue, mode) {
 export function renderTokenDocs(tokens) {
   const tokensByName = new Map(tokens.map((token) => [token.name, token]))
   const lines = [
+    // List each `###` token group in the page outline; the tables are
+    // collapsed, so the outline is how readers jump to a group.
+    '---',
+    'outline: [2, 3]',
+    '---',
+    '',
     '<!-- Generated from packages/themes/tokens. Do not edit by hand. -->',
     '',
     '# Design token catalog',
@@ -1116,18 +1136,20 @@ export function renderTokenDocs(tokens) {
   for (const [role, roleTokens] of groupByRole(semanticTokens(tokens))) {
     lines.push(`### ${role}`, '')
     lines.push(
-      markdownTable(
-        ['Token', 'CSS', 'Type', 'Light', 'Dark', 'Description'],
-        roleTokens.map((token) => [
-          `\`${token.name}\``,
-          `\`${token.cssVar}\``,
-          token.type,
-          `\`${token.value.light}\``,
-          `\`${token.value.dark}\``,
-          escapeMarkdownCell(token.description),
-        ]),
+      ...collapsedSection(
+        tokenCountLabel(roleTokens.length, role),
+        markdownTable(
+          ['Token', 'CSS', 'Type', 'Light', 'Dark', 'Description'],
+          roleTokens.map((token) => [
+            `\`${token.name}\``,
+            `\`${token.cssVar}\``,
+            token.type,
+            `\`${token.value.light}\``,
+            `\`${token.value.dark}\``,
+            escapeMarkdownCell(token.description),
+          ]),
+        ),
       ),
-      '',
     )
   }
 
@@ -1141,16 +1163,18 @@ export function renderTokenDocs(tokens) {
 
   const primitives = tokens.filter((token) => token.tier === 'primitive')
   lines.push(
-    markdownTable(
-      ['Token', 'Type', 'Value', 'Description'],
-      primitives.map((token) => [
-        `\`${token.name}\``,
-        token.type,
-        `\`${token.value.light}\``,
-        escapeMarkdownCell(token.description),
-      ]),
+    ...collapsedSection(
+      tokenCountLabel(primitives.length, 'primitive'),
+      markdownTable(
+        ['Token', 'Type', 'Value', 'Description'],
+        primitives.map((token) => [
+          `\`${token.name}\``,
+          token.type,
+          `\`${token.value.light}\``,
+          escapeMarkdownCell(token.description),
+        ]),
+      ),
     ),
-    '',
   )
 
   return `${lines.join('\n')}\n`

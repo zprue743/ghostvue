@@ -71,7 +71,7 @@
 
 .billing-metrics dt,
 .billing-search,
-.billing-date-filter label,
+.billing-date-filter,
 .billing-footer-count {
   color: var(--ghost-text-muted);
   font-size: var(--ghost-type-size-sm);
@@ -84,13 +84,15 @@
 }
 
 .billing-search,
-.billing-date-filter label {
+.billing-date-filter {
   display: grid;
   gap: var(--ghost-space-gap-xs);
 }
 
 .billing-search {
   max-inline-size: 100%;
+  /* The input's intrinsic width must not hold the column open past the part. */
+  grid-template-columns: minmax(0, 1fr);
 }
 
 .billing-workspace .ghost-data-table-preset > [data-part='header'],
@@ -114,9 +116,27 @@
   > [data-part='header']
   > [data-part='search'] {
   flex: 1 1 12rem;
+  /* Lets the field shrink to its basis so the date button stays on the row. */
+  min-inline-size: 0;
 }
 
-.billing-status-filter {
+/*
+ * The search field already grows into the free space, so the date filter
+ * starts where it wraps instead of being pushed to the far edge of a new row.
+ */
+.billing-workspace
+  .ghost-data-table-preset
+  > [data-part='header']
+  > [data-part='toolbar-end'] {
+  margin-inline-start: 0;
+}
+
+/*
+ * The track is already one medium control tall, like the search field and the
+ * date button. A wrapped "Past due" would make it two lines tall, so labels
+ * stay on one line and the control takes the full row when it cannot fit.
+ */
+.billing-status-filter > [data-part='item'] {
   white-space: nowrap;
 }
 
@@ -131,9 +151,11 @@
     white-space: normal;
   }
 
+  /* Below this width four labels cannot share one line, so they wrap. */
   .billing-status-filter > [data-part='item'] {
     min-inline-size: 0;
     padding-inline: var(--ghost-space-inset-xs);
+    white-space: normal;
   }
 }
 
@@ -148,20 +170,33 @@
   text-underline-offset: 0.2em;
 }
 
-.billing-date-filter {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: end;
+/*
+ * The themed trigger is a square icon button. Here it also shows the range,
+ * so it takes the padding and type of a medium control, which keeps it the
+ * same height as the search field beside it.
+ */
+.billing-date-button {
   gap: var(--ghost-space-gap-xs);
+  justify-content: flex-start;
+  padding-block: 0;
+  padding-inline: var(--ghost-control-size-md-padding-inline);
+  font-family: var(--ghost-type-family-sans);
+  font-feature-settings: var(--ghost-type-feature-default);
+  font-size: var(--ghost-control-size-md-font);
+  line-height: var(--ghost-type-line-normal);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
 }
 
-/*
- * Each label takes the width of its GhostDatePickerInput, which sizes itself
- * to fit a full "YYYY-MM-DD". A fixed label width narrower than the input let
- * the two fields overlap.
- */
-.billing-date-filter label {
-  max-inline-size: 100%;
+.billing-date-button > svg {
+  flex: none;
+  color: var(--ghost-text-muted);
+}
+
+.billing-date-actions {
+  display: flex;
+  justify-content: flex-end;
+  padding-block-start: var(--ghost-space-gap-xs);
 }
 
 .billing-workspace .ghost-data-table-preset > [data-part='footer'] {

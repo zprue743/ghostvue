@@ -4,27 +4,25 @@ import { computed } from 'vue'
 import type { LandingMotionMode } from './landing-motion'
 
 /*
- * Hero logo for the landing page. Each time the reader arrives at the hero
- * the ghost twirls from back to front and then winks one eye.
+ * Hero logo for the landing page. Once the page has loaded, the ghost twirls
+ * from back to front and then winks one eye. It plays once per visit:
+ * nothing on the page removes the attribute below again unless the reader
+ * turns on reduced motion.
  *
  * The whole animation hangs off one attribute. CSS animations start when
- * `data-landing-mark="playing"` appears, so leaving the hero (attribute
- * removed, resting pose) and coming back (attribute added again) replays it
- * with no timers or animation events to clean up, and it cannot retrigger
- * while the hero stays the active section.
+ * `data-landing-mark="playing"` appears, so there are no timers or
+ * animation events to clean up.
  *
  * The server render has `motionMode: 'static'`, so the attribute is absent
  * there and without JavaScript: the resting logo is what ships in the HTML,
- * and the first twirl starts only once the client has measured.
+ * and the twirl starts only once the client has measured.
  */
 const props = defineProps<{
-  /** Whether the hero is the section the reader is on. */
-  active: boolean
   /** `static` (server render, reduced motion) never animates. */
   motionMode: LandingMotionMode
 }>()
 
-const playing = computed(() => props.active && props.motionMode !== 'static')
+const playing = computed(() => props.motionMode !== 'static')
 
 /* The ghost outline; drawn on both faces so the back has the same shape. */
 const BODY_PATH =
