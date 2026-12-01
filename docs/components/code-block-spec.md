@@ -6,7 +6,9 @@ components:
 packages:
   - '@ghostvue/vue'
   - '@ghostvue/themes'
-specStatus: proposed
+specStatus: approved
+approval:
+  evidence: 'zprue743 approved this specification on 2026-12-01 on condition that every change recommended by an independent review was applied; all were applied, recorded in PR #705: https://github.com/zprue743/ghostvue/pull/705. Design approval only; not merge approval of any implementation or release inclusion.'
 manifests: []
 sections:
   purpose:
@@ -41,7 +43,8 @@ unresolvedQuestions: []
 # GhostCodeBlock, clipboard helper, and prose styles specification
 
 > [!IMPORTANT]
-> **Status:** Proposed for `0.4.0`. This specification covers three related
+> **Status:** Approved on 2026-12-01 by zprue743 for `0.4.0` (see
+> [Approval](#approval)). This specification covers three related
 > pieces for documentation-style sites, which ship as two builds:
 >
 > 1. `useGhostClipboard` and `writeClipboardText`, a copy-to-clipboard helper
@@ -1191,5 +1194,17 @@ Recorded before the manifest is promoted past `experimental`, per the
 
 ## Open architectural questions
 
-None blocking. Reviewers may challenge any of D1–D12; a change to one of them
-is recorded here before approval.
+None. D1–D12 are approved with the rest of the specification.
+
+## Approval {#approval}
+
+zprue743 approved this specification on 2026-12-01, on condition that every
+change recommended by an independent review of the first draft was applied.
+All recommended changes were applied before approval, including the two
+choices the review left open: the prose body uses `--ghost-type-size-lg`, and
+untitled overflowing samples keep the `GhostScrollArea` region rule with the
+language in the fallback name. Recorded in
+[PR #705](https://github.com/zprue743/ghostvue/pull/705).
+
+This is design approval only. It is not merge approval of any implementation
+or a release inclusion decision.
