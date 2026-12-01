@@ -44,6 +44,7 @@ import {
   initialInvoices,
   invoiceCsv,
   invoiceStatuses,
+  invoiceStatusTones,
   type Invoice,
   type InvoiceStatus,
 } from './invoices'
@@ -140,8 +141,7 @@ watch([search, status, dateRange], () => {
 })
 
 function tone(value: InvoiceStatus) {
-  if (value === 'Paid') return 'accent'
-  return value === 'Past due' ? 'danger' : 'neutral'
+  return invoiceStatusTones[value]
 }
 
 async function clearFilters(): Promise<void> {

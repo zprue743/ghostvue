@@ -34,7 +34,12 @@ import {
   GhostTableRow,
 } from '@ghostvue/vue'
 
-import { formatAmount, formatIssued, type Invoice } from './invoices'
+import {
+  formatAmount,
+  formatIssued,
+  invoiceStatusTones,
+  type Invoice,
+} from './invoices'
 
 const props = defineProps<{ invoice: Invoice }>()
 const emit = defineEmits<{ refund: [invoiceId: string] }>()
@@ -80,16 +85,7 @@ function refund(): void {
           {{ invoice.email }}
         </GhostHoverCardContent>
       </GhostHoverCard>
-      <GhostBadge
-        :tone="
-          invoice.status === 'Past due'
-            ? 'danger'
-            : invoice.status === 'Paid'
-              ? 'accent'
-              : 'neutral'
-        "
-        variant="soft"
-      >
+      <GhostBadge :tone="invoiceStatusTones[invoice.status]" variant="soft">
         {{ invoice.status }}
       </GhostBadge>
     </div>

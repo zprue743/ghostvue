@@ -8,8 +8,14 @@ import {
 /** Visual treatment for the themed badge. Omitting it selects `soft`. */
 export type GhostBadgeVariant = 'solid' | 'soft' | 'outline' | 'ghost'
 
-/** Semantic color intent, independent of {@link GhostBadgeVariant}. */
-export type GhostBadgeTone = 'accent' | 'neutral' | 'danger'
+/**
+ * Semantic color intent, independent of {@link GhostBadgeVariant}. `success`
+ * and `warning` exist only on Badge: a badge labels state, so it needs colors
+ * that `accent` cannot stand in for. They are color intents, not statuses; the
+ * slot text still names the status.
+ */
+export type GhostBadgeTone =
+  'accent' | 'neutral' | 'danger' | 'success' | 'warning'
 
 /** Compact size. Omitting it selects `sm`. */
 export type GhostBadgeSize = 'sm' | 'md'

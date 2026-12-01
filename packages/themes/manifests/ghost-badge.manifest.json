@@ -16,10 +16,10 @@
     },
     {
       "name": "tone",
-      "type": "'accent' | 'neutral' | 'danger'",
+      "type": "'accent' | 'neutral' | 'danger' | 'success' | 'warning'",
       "default": "neutral",
       "required": false,
-      "description": "Semantic color intent, independent of variant and not a status vocabulary. The default omits data-tone.",
+      "description": "Semantic color intent, independent of variant and not a status vocabulary. success and warning use the status tokens and are Badge-only; Button tones stay accent, neutral, and danger. The default omits data-tone.",
       "deprecated": false
     },
     {
@@ -100,6 +100,30 @@
       {
         "name": "--ghost-action-danger-border",
         "description": "Border color on the solid and outline danger treatments."
+      },
+      {
+        "name": "--ghost-status-success-fg",
+        "description": "Text color of the success tone, plus the fill of solid and the border of solid and outline success badges."
+      },
+      {
+        "name": "--ghost-status-success-bg",
+        "description": "Soft fill of the success tone and text color of solid success badges."
+      },
+      {
+        "name": "--ghost-status-success-border",
+        "description": "Border of the soft success tone."
+      },
+      {
+        "name": "--ghost-status-warning-fg",
+        "description": "Text color of the warning tone, plus the fill of solid and the border of solid and outline warning badges."
+      },
+      {
+        "name": "--ghost-status-warning-bg",
+        "description": "Soft fill of the warning tone and text color of solid warning badges."
+      },
+      {
+        "name": "--ghost-status-warning-border",
+        "description": "Border of the soft warning tone."
       },
       {
         "name": "--ghost-gradient-action-primary",

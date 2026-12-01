@@ -48,4 +48,26 @@ describe('GhostBadge theme CSS tokens', () => {
     expect(css).not.toContain('--ghost-control-size-sm-min')
     expect(findHardcodedVisuals(css)).toEqual([])
   })
+
+  it('maps success and warning to the status tokens with no gradient', async () => {
+    const css = stripComments(await readFile(cssPath, 'utf8'))
+
+    for (const tone of ['success', 'warning']) {
+      const block = new RegExp(
+        String.raw`\.ghost-badge\[data-tone='${tone}'\]\s*\)\s*\{([^}]*)\}`,
+      ).exec(css)?.[1]
+
+      expect(block, `${tone} tone block`).toBeDefined()
+      expect(block).toContain(`var(--ghost-status-${tone}-fg)`)
+      expect(block).toContain(`var(--ghost-status-${tone}-bg)`)
+      expect(block).toContain(`var(--ghost-status-${tone}-border)`)
+      expect(block).not.toContain('--ghost-action-')
+      expect(css).not.toContain(`--ghost-gradient-action-${tone}`)
+      expect(css).toMatch(
+        new RegExp(
+          String.raw`\.ghost-badge\[data-tone='${tone}'\]\[data-variant='solid'\][^{]*\{\s*--_ghost-badge-fill: none;`,
+        ),
+      )
+    }
+  })
 })

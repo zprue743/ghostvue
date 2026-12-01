@@ -27,7 +27,7 @@ function nextStep(): void {
             aria-hidden and pass a label instead.
           -->
           <GhostSpinner v-if="syncing" size="sm" aria-hidden="true" />
-          <GhostBadge v-else tone="accent" variant="soft" size="sm">
+          <GhostBadge v-else tone="success" variant="soft" size="sm">
             Up to date
           </GhostBadge>
           <div class="spinner-showcase__copy">
