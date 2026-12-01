@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "prebuild": "pnpm -w registries:write",
-    "build": "node ../../scripts/write-component-references.mjs && vitepress build .",
+    "build": "node ../../scripts/write-component-references.mjs && node ../../scripts/vitepress-build.mjs",
     "predev": "pnpm -w registries:write",
     "dev": "node ../../scripts/write-component-references.mjs && vitepress dev .",
     "pretypecheck": "pnpm -w registries:write",
