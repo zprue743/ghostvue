@@ -11,14 +11,24 @@ forms, overlays, navigation, feedback, and tables, or try them together in the
 [billing demo](./examples/index.md). The [release notes](https://github.com/zprue743/ghostvue/releases)
 list what shipped in each version.
 
+0.3.0 added multi-column table sorting, a custom date-range filter recipe, and
+the experimental [`GhostDataGrid`](./components/data-grid.md) with keyboard
+navigation and single-cell editing.
+
 ## In development
 
-The focus for 0.3.0 is richer data tables and an editable data grid.
+The focus for 0.4.0 is polish that real apps asked for: consistent sizing and
+widths across form controls, more status tones, and stricter types.
 
-- **Tables** include multi-column sorting and a custom date-range filter recipe.
-- **Data grid**: [`GhostDataGrid`](./components/data-grid.md) (experimental)
-  adds keyboard navigation, single-cell editing, and an accessible
-  estimate-editing workflow.
+- **Sizing and layout**: a shared size option for segmented controls, toggle
+  groups, tabs, and select triggers, and predictable select, slider, and number
+  input widths in toolbars and fields.
+- **Tones**: success and warning tones beyond Badge.
+- **Types and forms**: typings that pass `vueCompilerOptions.strictTemplates`,
+  and date picker validation that follows `GhostForm`.
+- **Fixes**: menu checkbox items with plain `v-model`, themed context menu
+  trigger defaults, the import gaps between `@ghostvue/themes` and
+  `@ghostvue/vue`, and clearer Calendar cell slot docs.
 
 ## Component implementation history
 
