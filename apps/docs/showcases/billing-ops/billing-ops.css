@@ -180,8 +180,10 @@
   justify-content: flex-start;
   padding-block: 0;
   padding-inline: var(--ghost-control-size-md-padding-inline);
-  font: inherit;
+  font-family: var(--ghost-type-family-sans);
+  font-feature-settings: var(--ghost-type-feature-default);
   font-size: var(--ghost-control-size-md-font);
+  line-height: var(--ghost-type-line-normal);
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
 }
