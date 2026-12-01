@@ -34,6 +34,7 @@ import { defineDemoPreview } from './demo-preview-async'
 import { runDocsViewTransition, switchDocsTheme } from './docs-theme-transition'
 import LandingHeadlessPreview from './LandingHeadlessPreview.vue'
 import LandingHeroMark from './LandingHeroMark.vue'
+import LandingSectionRail from './LandingSectionRail.vue'
 import { landingConsumerCss } from './landing-consumer-css'
 import { useLandingMotion } from './landing-motion'
 import { landingProgressionStages } from './landing-progression'
@@ -59,10 +60,9 @@ import {
  * styled only by the consumer CSS printed beside it, and the headless
  * examples bring scoped CSS of their own.
  *
- * The page has one motion moment: the hero logo's load sequence
- * (`LandingHeroMark`, gated by `useLandingMotion`). Every section renders in
- * its final state and stays there, so nothing waits to appear on scroll and
- * nothing fades out once it has been seen.
+ * The hero logo and the rail's position indicator own the page's motion.
+ * Every section renders in its final state so its content stays readable
+ * throughout the scroll and in full-page captures.
  */
 
 /** Lazy live demo for an example id; an unknown id fails the docs build. */
@@ -237,6 +237,15 @@ const tooling = [
 ] as const
 
 const { motionMode } = useLandingMotion()
+const heroReplay = ref(0)
+
+function replayHeroMark(): void {
+  // The mark owns only the artwork. Remounting it replays the CSS sequence
+  // without replacing the hero section or the focused navigation target.
+  if (motionMode.value === 'hero') {
+    heroReplay.value += 1
+  }
+}
 
 onMounted(() => {
   readDocsTheme()
@@ -278,7 +287,7 @@ onUnmounted(() => {
       >
         <div class="ghost-landing__inner ghost-landing__hero-layout">
           <div class="ghost-landing__hero-copy">
-            <LandingHeroMark :motion-mode="motionMode" />
+            <LandingHeroMark :key="heroReplay" :motion-mode="motionMode" />
             <GhostBadge variant="outline" tone="accent" size="md">
               Pre-1.0 · on npm
             </GhostBadge>
@@ -402,6 +411,10 @@ onUnmounted(() => {
           </GhostCard>
         </div>
       </section>
+
+      <div class="ghost-landing__inner">
+        <LandingSectionRail @overview="replayHeroMark" />
+      </div>
 
       <!-- 2. Themed and headless -->
       <section

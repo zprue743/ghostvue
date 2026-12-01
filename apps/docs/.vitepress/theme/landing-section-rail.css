@@ -1,0 +1,122 @@
+.ghost-landing-rail {
+  --_landing-rail-row: 2rem;
+
+  background: var(--ghost-surface-bg);
+  border: 1px solid var(--ghost-border-muted);
+  border-radius: var(--ghost-radius-md);
+  inline-size: min(100%, 17rem);
+  margin-block-end: var(--_landing-gutter);
+  padding: 0.625rem;
+}
+
+.ghost-landing-rail__header {
+  align-items: center;
+  color: var(--ghost-text-muted);
+  display: flex;
+  flex-wrap: wrap;
+  font-size: 0.75rem;
+  font-weight: 650;
+  gap: 0.25rem 0.5rem;
+  justify-content: space-between;
+  padding: 0.25rem 0.375rem 0.5rem;
+}
+
+.ghost-landing-rail__count {
+  align-items: center;
+  display: inline-grid;
+  font-variant-numeric: tabular-nums;
+  gap: 0.2em;
+  grid-template-columns: 2ch auto 2ch;
+  text-align: center;
+}
+
+.ghost-landing-rail__position {
+  display: grid;
+}
+
+.ghost-landing-rail__position > span {
+  grid-area: 1 / 1;
+}
+
+.ghost-landing-rail__track {
+  position: relative;
+}
+
+.ghost-landing-rail__link {
+  align-items: center;
+  block-size: var(--_landing-rail-row);
+  border-radius: var(--ghost-radius-sm);
+  display: flex;
+  font-size: 0.8125rem;
+  line-height: 1.15;
+  padding-inline: 1.625rem 0.25rem;
+}
+
+.ghost-landing-rail__link:hover {
+  text-decoration: underline;
+  text-underline-offset: 0.16em;
+}
+
+.ghost-landing-rail__link[aria-current='location'] {
+  background: var(--ghost-surface-subtle-bg);
+  font-weight: 680;
+}
+
+.ghost-landing-rail__link:focus-visible {
+  outline: 2px solid var(--ghost-focus-ring-color);
+  outline-offset: -2px;
+}
+
+.ghost-landing-rail__ghost {
+  block-size: 1.125rem;
+  color: var(--ghost-action-primary-bg);
+  fill: var(--ghost-action-primary-fg);
+  inline-size: 1.125rem;
+  inset-block-start: calc((var(--_landing-rail-row) - 1.125rem) / 2);
+  inset-inline-start: 0.325rem;
+  pointer-events: none;
+  position: absolute;
+  translate: 0 calc(var(--_landing-rail-index) * var(--_landing-rail-row));
+}
+
+/* A wide gutter fits the names beside the shared 78rem content column. */
+@media (min-width: 96rem) and (min-height: 29rem) {
+  .ghost-landing-rail {
+    inline-size: 9.5rem;
+    inset-block-start: calc(var(--_landing-vh) * 50 + var(--_landing-nav) / 2);
+    inset-inline-end: 0.75rem;
+    margin-block-end: 0;
+    position: fixed;
+    transform: translateY(-50%);
+    z-index: 5;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .ghost-landing-rail__ghost {
+    transition: translate 180ms ease-out;
+  }
+
+  .ghost-landing-rail-digit-enter-active {
+    transition:
+      opacity 150ms ease-out,
+      translate 150ms ease-out;
+  }
+
+  .ghost-landing-rail-digit-enter-from {
+    opacity: 0.55;
+    translate: 0 0.16em;
+  }
+}
+
+@media (forced-colors: active) {
+  .ghost-landing-rail__link[aria-current='location'] {
+    text-decoration: underline;
+  }
+
+  .ghost-landing-rail__ghost {
+    color: Highlight;
+    fill: HighlightText;
+    forced-color-adjust: none;
+  }
+}

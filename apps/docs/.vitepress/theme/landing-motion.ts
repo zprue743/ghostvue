@@ -1,7 +1,7 @@
 import { onBeforeUnmount, onMounted, ref, type Ref } from 'vue'
 
 /**
- * Whether the landing page's one motion moment may play. `static` is the
+ * Whether the landing page's hero sequence may play. `static` is the
  * server render, reduced motion, and every case where nothing should move.
  * `hero` lets the hero logo play its load sequence (`LandingHeroMark`).
  *
@@ -28,9 +28,8 @@ export interface LandingMotionState {
 /**
  * Chooses the landing motion mode after mount and follows reduced-motion
  * changes for the rest of the visit. Turning reduced motion on stops the hero
- * sequence at once. The sequence itself still plays only once per load:
- * `LandingHeroMark` keys it to an attribute whose CSS animations do not
- * repeat, so scrolling back to the hero never replays it.
+ * sequence at once. On the landing page, the mark's animation starts on
+ * load and replays when the reader activates Overview in the section rail.
  */
 export function useLandingMotion(): LandingMotionState {
   const motionMode = ref<LandingMotionMode>('static')

@@ -8,10 +8,9 @@ import { startStaticServer } from './static-server'
  * composition: seven full-width sections and their live examples, in light
  * and dark at four widths (8 captures).
  *
- * Every capture runs with motion enabled. The page's one motion moment is
- * the hero logo's load sequence, which each test lets finish; sections have
- * no scroll motion, so a full-page capture records every one of them fully
- * visible. Reduced motion is covered in `docs-landing.spec.ts`.
+ * Every capture runs with motion enabled and lets the hero logo's load
+ * sequence finish. Sections stay fully visible throughout the scroll and
+ * in the full-page capture. Reduced motion is covered in `docs-landing.spec.ts`.
  *
  * The page is captured in a window as tall as the page itself rather than
  * with `fullPage`. A `fullPage` capture renders beyond the viewport, and

@@ -16,6 +16,23 @@ const sectionIds = [
 type SectionId = (typeof sectionIds)[number]
 
 const DESKTOP = { width: 1440, height: 900 }
+const WIDE = { width: 1600, height: 900 }
+
+const sectionRail = (page: Page): Locator =>
+  page.getByRole('navigation', { name: 'On this page' })
+
+const mark = (page: Page): Locator => page.locator('#hero .ghost-landing-mark')
+
+function heroAnimationNames(page: Page): Promise<string[]> {
+  return mark(page).evaluate((element) =>
+    element
+      .getAnimations({ subtree: true })
+      .map((animation) =>
+        animation instanceof CSSAnimation ? animation.animationName : '',
+      )
+      .sort(),
+  )
+}
 
 /** Opens the built home page and closes its static server afterwards. */
 async function withLanding(
@@ -67,9 +84,8 @@ async function scrollSectionTopTo(
 
 test.describe('docs landing page', () => {
   test('home GhostLanding passes axe', async ({ page }) => {
-    await page.setViewportSize(DESKTOP)
-    // Reduced motion shows every section in its final state, so axe checks
-    // contrast on settled content instead of mid-fade text.
+    await page.setViewportSize(WIDE)
+    // Axe checks the settled hero logo and the side rail.
     await page.emulateMedia({ reducedMotion: 'reduce' })
     await withLanding(page, async () => {
       const axe = await new AxeBuilder({ page })
@@ -754,29 +770,95 @@ test.describe('docs landing page', () => {
     })
   })
 
-  test.describe('hero mark', () => {
-    test.use({ viewport: DESKTOP })
+  test.describe('section rail', () => {
+    test.use({ viewport: WIDE })
 
-    const mark = (page: Page): Locator =>
-      page.locator('#hero .ghost-landing-mark')
+    test('keeps the marker and count on the active link in both directions', async ({
+      page,
+    }) => {
+      await page.emulateMedia({ reducedMotion: 'no-preference' })
+      await withLanding(page, async () => {
+        const rail = sectionRail(page)
+        const count = rail.locator('.ghost-landing-rail__count')
+        const ghost = rail.locator('.ghost-landing-rail__ghost')
+        const overview = rail.getByRole('link', { name: 'Overview' })
+        await expect(rail).toHaveCSS('position', 'fixed')
+        await expect(rail.getByRole('link')).toHaveCount(sectionIds.length)
+        await overview.focus()
 
-    test('twirls and winks once when the page loads', async ({ page }) => {
+        for (const [id, name, position] of [
+          ['hero', 'Overview', /01\s*\/\s*07/],
+          ['theming', 'Theming', /04\s*\/\s*07/],
+          ['progression', 'Escape hatches', /03\s*\/\s*07/],
+        ] as const) {
+          await scrollSection(page, id, 'start')
+          const activeLink = rail.getByRole('link', { name })
+          await expect(activeLink).toHaveAttribute('aria-current', 'location')
+          await expect(count).toHaveText(position)
+          await expect
+            .poll(async () => {
+              const [markerBox, linkBox] = await Promise.all([
+                ghost.boundingBox(),
+                activeLink.boundingBox(),
+              ])
+              if (!markerBox || !linkBox) return Number.POSITIVE_INFINITY
+              return Math.abs(
+                markerBox.y +
+                  markerBox.height / 2 -
+                  linkBox.y -
+                  linkBox.height / 2,
+              )
+            })
+            .toBeLessThan(1)
+        }
+
+        await expect(overview).toBeFocused()
+        await expect(page).toHaveURL(/\/index\.html$/)
+      })
+    })
+
+    test('keyboard navigation focuses the section and replays the hero on Overview', async ({
+      page,
+    }) => {
       await page.emulateMedia({ reducedMotion: 'no-preference' })
       await withLanding(page, async () => {
         await expect(mark(page)).toHaveAttribute('data-landing-mark', 'playing')
-        // The twirl and the wink are both attached to the mark's subtree.
-        const animationNames = () =>
-          mark(page).evaluate((element) =>
-            element
-              .getAnimations({ subtree: true })
-              .map((animation) =>
-                animation instanceof CSSAnimation
-                  ? animation.animationName
-                  : '',
-              )
-              .sort(),
-          )
-        expect(await animationNames()).toEqual([
+        await expect.poll(() => heroAnimationNames(page)).toEqual([])
+
+        const rail = sectionRail(page)
+        const overview = rail.getByRole('link', { name: 'Overview' })
+        const layers = rail.getByRole('link', { name: 'Layers' })
+        await overview.focus()
+        await page.keyboard.press('Tab')
+        await expect(layers).toBeFocused()
+        await page.keyboard.press('Enter')
+        await expect(page.locator('#layers')).toBeFocused()
+        await expect(page).toHaveURL(/#layers$/)
+        await expect(layers).toHaveAttribute('aria-current', 'location')
+        expect(await heroAnimationNames(page)).toEqual([])
+
+        await overview.focus()
+        await page.keyboard.press('Enter')
+        await expect(page.locator('#hero')).toBeFocused()
+        await expect(page).toHaveURL(/#hero$/)
+        await expect(overview).toHaveAttribute('aria-current', 'location')
+        await expect
+          .poll(() => heroAnimationNames(page))
+          .toEqual(['ghost-landing-mark-twirl', 'ghost-landing-mark-wink'])
+      })
+    })
+  })
+
+  test.describe('hero mark', () => {
+    test.use({ viewport: DESKTOP })
+
+    test('twirls and winks on load and stays at rest during passive scrolling', async ({
+      page,
+    }) => {
+      await page.emulateMedia({ reducedMotion: 'no-preference' })
+      await withLanding(page, async () => {
+        await expect(mark(page)).toHaveAttribute('data-landing-mark', 'playing')
+        expect(await heroAnimationNames(page)).toEqual([
           'ghost-landing-mark-twirl',
           'ghost-landing-mark-wink',
         ])
@@ -788,14 +870,13 @@ test.describe('docs landing page', () => {
           ),
         )
 
-        // Leaving the hero and coming back does not replay it: the page has
-        // one motion moment, on load.
+        // A passive return leaves the artwork at rest.
         await scrollSection(page, 'theming', 'start')
         await page.evaluate(() => {
           window.scrollTo({ top: 0, behavior: 'instant' })
         })
         await expect(mark(page)).toHaveAttribute('data-landing-mark', 'playing')
-        expect(await animationNames()).toEqual([])
+        expect(await heroAnimationNames(page)).toEqual([])
       })
     })
 
@@ -843,11 +924,22 @@ test.describe('docs landing page', () => {
           ),
         ).toBe(0)
 
-        await scrollSection(page, 'theming', 'start')
-        await page.evaluate(() => {
-          window.scrollTo({ top: 0, behavior: 'instant' })
-        })
+        const rail = sectionRail(page)
+        const theming = rail.getByRole('link', { name: 'Theming' })
+        await theming.click()
+        await expect(theming).toHaveAttribute('aria-current', 'location')
+        await expect(rail.locator('.ghost-landing-rail__count')).toHaveText(
+          /04\s*\/\s*07/,
+        )
+        expect(
+          await rail.evaluate(
+            (element) => element.getAnimations({ subtree: true }).length,
+          ),
+        ).toBe(0)
+        await rail.getByRole('link', { name: 'Overview' }).click()
+        await expect(page.locator('#hero')).toBeFocused()
         await expect(mark(page)).not.toHaveAttribute('data-landing-mark')
+        expect(await heroAnimationNames(page)).toEqual([])
       })
     })
   })
@@ -855,28 +947,15 @@ test.describe('docs landing page', () => {
   test.describe('page chrome', () => {
     test.use({ viewport: DESKTOP })
 
-    test('has no section rail, background numerals, or decorative glows', async ({
+    test('paints a static glow on the hero and closing backgrounds', async ({
       page,
     }) => {
       await withLanding(page, async () => {
-        await expect(
-          page.getByRole('navigation', { name: 'Page sections' }),
-        ).toHaveCount(0)
-        await expect(
-          page.locator('.ghost-landing-rail, .ghost-landing-number-layer'),
-        ).toHaveCount(0)
-
         for (const id of sectionIds) {
-          const background = await page
-            .locator(`#${id}`)
-            .evaluate((section) => ({
-              before: getComputedStyle(section, '::before').content,
-              image: getComputedStyle(section).backgroundImage,
-            }))
-          expect(background, `#${id} has no decorative layer`).toEqual({
-            before: 'none',
-            image: 'none',
-          })
+          await expect(page.locator(`#${id}`)).toHaveCSS(
+            'background-image',
+            id === 'hero' || id === 'get-started' ? /^radial-gradient/ : 'none',
+          )
         }
       })
     })
@@ -949,9 +1028,15 @@ test.describe('docs landing page', () => {
       })
     })
 
-    test('has no horizontal overflow on a phone', async ({ page }) => {
+    test('keeps section navigation inline on a phone without horizontal overflow', async ({
+      page,
+    }) => {
       await page.setViewportSize({ width: 390, height: 800 })
       await withLanding(page, async () => {
+        const rail = sectionRail(page)
+        await expect(rail).toHaveCSS('position', 'static')
+        await rail.getByRole('link', { name: 'Theming' }).click()
+        await expect(page.locator('#theming')).toBeFocused()
         const overflow = await page.evaluate(
           () =>
             document.documentElement.scrollWidth -
@@ -972,8 +1057,8 @@ test.describe('docs landing page', () => {
      */
     const CONTENT = [
       '.ghost-landing__section [data-reveal]',
-      '.ghost-landing__inner > *',
-      '.ghost-landing__inner > * > *',
+      '.ghost-landing__section .ghost-landing__inner > *',
+      '.ghost-landing__section .ghost-landing__inner > * > *',
       '.ghost-landing__section :is(h1, h2, h3, p, pre, li)',
     ].join(', ')
 
@@ -981,7 +1066,7 @@ test.describe('docs landing page', () => {
      * Marks content that intersects the viewport as seen, then returns every
      * seen element that is not fully shown: transparent through itself or
      * an ancestor, hidden, or moved by a transform. Also lists any running
-     * page-level animation other than the hero logo's.
+     * animation that reaches section content.
      */
     function auditSeenContent(page: Page) {
       return page.evaluate((selector) => {
@@ -1024,11 +1109,10 @@ test.describe('docs landing page', () => {
               animation.effect instanceof KeyframeEffect
                 ? animation.effect.target
                 : null
-            // The hero logo is the one page-level sequence. Live examples
-            // keep their components' own motion (an indeterminate progress
-            // bar, for one), which is not landing page choreography.
+            // The artwork, current position, and component demos own their
+            // motion. Everything else must stay readable while scrolling.
             return !target?.closest(
-              '.ghost-landing-mark, .ghost-example__preview',
+              '.ghost-landing-mark, .ghost-example__preview, .ghost-landing-rail__ghost, .ghost-landing-rail__count',
             )
           })
           .map((animation) =>
@@ -1153,7 +1237,10 @@ test.describe('docs landing page', () => {
         "import { GhostTabs } from '@ghostvue/themes'",
       )
 
-      await page.goto(`${docs.url}/index.html#tooling`)
+      await sectionRail(page)
+        .getByRole('link', { name: 'Agents & tooling' })
+        .click()
+      await expect(page).toHaveURL(/#tooling$/)
       await expect(page.locator('#tooling')).toBeInViewport()
     } finally {
       await context.close()

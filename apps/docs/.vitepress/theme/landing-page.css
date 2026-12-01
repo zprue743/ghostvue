@@ -5,8 +5,8 @@
  * SFCs whose elements a scoped block could not address.
  *
  * Contents: canvas and sections, section chrome, then per-section layout.
- * Sections have no motion of their own; the page's one motion moment, the
- * hero logo, lives in `landing-hero-mark.css`.
+ * Sections stay in their final state. The hero logo and rail styles own
+ * their respective motion effects.
  */
 .ghost-landing {
   --_landing-gutter: clamp(1.25rem, 4vw, 2.5rem);
@@ -78,8 +78,8 @@
   outline: none;
 }
 
-.ghost-landing__section:nth-child(even) {
-  background: var(--ghost-surface-subtle-bg);
+.ghost-landing__section:nth-of-type(even) {
+  background-color: var(--ghost-surface-subtle-bg);
 }
 
 .ghost-landing__inner {
@@ -228,6 +228,11 @@
 /* ---------- 1. Hero ---------- */
 
 .ghost-landing__section--hero {
+  background-image: radial-gradient(
+    circle 42rem at 50% 0%,
+    color-mix(in oklch, var(--_landing-accent) 14%, transparent),
+    transparent 70%
+  );
   padding-block-start: clamp(2.5rem, calc(var(--_landing-vh) * 7), 5rem);
 }
 
@@ -656,6 +661,14 @@
 }
 
 /* ---------- 7. Closing ---------- */
+
+.ghost-landing__section--closing {
+  background-image: radial-gradient(
+    circle 38rem at 50% 100%,
+    color-mix(in oklch, var(--_landing-accent) 13%, transparent),
+    transparent 70%
+  );
+}
 
 .ghost-landing__closing {
   display: grid;

@@ -141,6 +141,9 @@ When enabled, `GhostScrollSpyLink` forwards its default fragment or explicit
 Use the root scoped slot (`activeId`, `scrollTo`, `travelDirection`,
 `itemCount`) or `useGhostScrollSpy` when the default list markup is not enough.
 
+The [docs homepage](/) uses the active section to move a ghost marker and show
+the reader's position in its section rail.
+
 ## API
 
 See the [specification](/specs/scroll-spy).
