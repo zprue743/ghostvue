@@ -108,11 +108,11 @@ because those two are small, separable, and testable on their own.
 
 Headless `@ghostvue/vue` `GhostChatMessage` / `useGhostChatMessage`:
 
-| Prop          | Type                                    | Default      | Contract                                                                                                                                                                        |
-| ------------- | --------------------------------------- | ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `side`        | `'start' \| 'end'`                      | `'start'`    | Which inline side the message sits on. Logical, so `end` is the right side in LTR and the left in RTL. Conventionally `end` is the current user. Sets `data-side`.              |
-| `status`      | `'complete' \| 'typing' \| 'streaming'` | `'complete'` | Arrival state ([CM2](#message-status)). `typing` renders the typing indicator instead of the default slot; `typing` and `streaming` set `aria-busy="true"`. Sets `data-status`. |
-| `typingLabel` | `string`                                | `'Typing'`   | Visually hidden text read in place of the dots while `status` is `typing`. Consumers localize it, usually with the author ("Ada is typing").                                    |
+| Prop          | Type                                    | Default      | Contract                                                                                                                                                                             |
+| ------------- | --------------------------------------- | ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `side`        | `'start' \| 'end'`                      | `'start'`    | Which inline side the message sits on. Logical, so `end` is the right side in LTR and the left in RTL. Conventionally `end` is the current user. Sets `data-side`.                   |
+| `status`      | `'complete' \| 'typing' \| 'streaming'` | `'complete'` | Arrival state ([CM2](#message-status)). `typing` renders the typing indicator instead of the default slot. Sets `data-status`. No `aria-busy` ([CM5](#semantics-and-relationships)). |
+| `typingLabel` | `string`                                | `'Typing'`   | Visually hidden text read in place of the dots while `status` is `typing`. Consumers localize it, usually with the author ("Ada is typing").                                         |
 
 ```ts
 type GhostChatMessageSide = 'start' | 'end'
@@ -128,7 +128,7 @@ spreads `rootProps` and renders the parts.
 
 Native attributes and listeners fall through to the root (`id`, `class`,
 `style`, `data-*`, `lang`, `dir`, `aria-label`, `aria-labelledby`). The
-component owns `class`, `data-part`, `data-side`, `data-status`, `aria-busy`,
+component owns `class`, `data-part`, `data-side`, `data-status`,
 and the default `aria-labelledby` ([CM4](#semantics-and-relationships)). A
 consumer `aria-label` or `aria-labelledby` replaces the default name.
 
@@ -144,12 +144,12 @@ No model. `side` and `status` are consumer-owned configuration.
 
 Slots, all optional:
 
-| Slot      | Part     | Content                                                                                                   |
-| --------- | -------- | --------------------------------------------------------------------------------------------------------- |
-| `avatar`  | `avatar` | Usually a `GhostAvatar`. Decorative when the header names the author; mark it so (`alt=""`) in that case. |
-| `header`  | `header` | Author name and time (`<time datetime>`). Becomes the message's accessible name.                          |
-| `default` | `bubble` | Message content. Not rendered while `status` is `typing`.                                                 |
-| `footer`  | `footer` | Delivery state, actions (copy, retry), reactions.                                                         |
+| Slot      | Part     | Content                                                                                                                                                                     |
+| --------- | -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `avatar`  | `avatar` | Usually a `GhostAvatar`. When the header names the author, mark the avatar `aria-hidden="true"`; `alt=""` alone hides only an image, and initials fallbacks are still read. |
+| `header`  | `header` | Author name and time (`<time datetime>`). Becomes the message's accessible name.                                                                                            |
+| `default` | `bubble` | Message content. Not rendered while `status` is `typing`.                                                                                                                   |
+| `footer`  | `footer` | Delivery state, actions (copy, retry), reactions.                                                                                                                           |
 
 A part's element is rendered only when its slot is provided, except `bubble`,
 which is always rendered so a typing message still has a bubble. No slot
@@ -179,10 +179,10 @@ interface UseGhostChatMessageOptions {
 
 - **CM1. Side is static configuration.** `side` never changes the DOM order or
   the reading order, only `data-side` and the themed layout.
-- **CM2. Status.** `complete` renders the default slot in `bubble` with no
-  `aria-busy`. `typing` renders the typing indicator in `bubble` instead of
-  the default slot and sets `aria-busy="true"`. `streaming` renders the
-  default slot and sets `aria-busy="true"`. Any transition is valid; the
+- **CM2. Status.** `complete` and `streaming` render the default slot in
+  `bubble`. `typing` renders the typing indicator in `bubble` instead of the
+  default slot. Only `data-status` differs between `complete` and
+  `streaming`. Any transition is valid; the
   usual path for a reply is `typing → streaming → complete` on the same
   component instance (same `key`), so the message keeps its place in the log
   and its DOM identity.
@@ -224,10 +224,14 @@ consumer that renders HTML from a model (`v-html`) owns sanitizing it.
   part's generated id (`useGhostId`), so screen-reader article navigation
   reads "Ada, 10:42" for each message. Without a header the article has no
   name, which is valid for `article`.
-- **CM5. Busy messages.** `aria-busy="true"` while `typing` or `streaming`
-  tells assistive technology the article is still changing. The spec does not
-  rely on it to suppress live announcements, because support varies; the log
-  is not a live region at all (see [Announcements](#announcements)).
+- **CM5. No `aria-busy`.** The component does not set `aria-busy` in any
+  status. ARIA lets assistive technology withhold busy content, and some
+  screen readers leave busy subtrees out of their browse buffer, which would
+  hide the typing label and the partial reply exactly when CM6 and CM9 say
+  they can be read. The log is not a live region (see
+  [Announcements](#announcements)), so `aria-busy` has nothing to hold back.
+  Adding it later for `streaming` is additive and needs the manual
+  assistive-technology evidence in the [test plan](#test-plan) first.
 - **CM6. Typing indicator.** The dots are `aria-hidden="true"`. The
   indicator's accessible content is `typingLabel` in a visually hidden span,
   so a reader moving through the log hears "Ada, Typing".
@@ -245,16 +249,19 @@ order.
 ### Focus behavior
 
 The component never moves or traps focus. In the recipe, focus stays in the
-composer while messages arrive, and the "Jump to latest" button moves focus to
-the composer before it hides (see the [trace](#end-to-end-streaming-chat),
-step 7). ScrollArea ST6 keeps a focused control inside an earlier message on
-screen while new content arrives.
+composer while messages arrive. When a keyboard user activates "Jump to
+latest" (the button matches `:focus-visible`), the recipe moves focus to the
+composer before the button hides (see the [trace](#end-to-end-streaming-chat),
+step 7). A pointer or touch activation leaves focus alone, so a phone's
+virtual keyboard does not open and shrink the log. ScrollArea ST6 keeps a
+keyboard-focused control inside an earlier message on screen while new content
+arrives.
 
 ### Assistive technology expectations
 
 A reader moving through the log hears, per message, the list position, the
 article name from the header, the content, and the footer. A message still
-arriving reads its current text and may be reported as busy.
+arriving reads its current text; a typing message reads its `typingLabel`.
 
 ### Announcements
 
@@ -265,17 +272,29 @@ fragments, and `aria-busy` does not reliably hold those back. Instead:
 - **CM7. One status region.** The recipe renders one
   `<GhostVisuallyHidden role="status" aria-atomic="true">` outside the scroll
   area. `role="status"` is a polite live region, so announcements wait for the
-  reader's current speech and never move focus.
-- **CM8. Announce arrivals once.** When a message from someone else becomes
-  `complete`, the app writes one announcement into the region, by default the
-  author and the full text ("Ada: The séance starts at nine."). An app with
-  long replies may announce the author and a summary instead. Messages the
-  user sent are not announced; they just typed them.
-- **CM9. Do not announce typing or chunks.** Typing indicators and streamed
-  chunks are not announced. A reader who wants the partial reply can move
-  into the log and read it.
+  reader's current speech and never move focus. Each announcement is written
+  as a fresh change: the recipe clears the region, sets the new text on a
+  later tick, and clears it again after a few seconds. That way two identical
+  announcements in a row ("Message not sent" twice) are both spoken, and a
+  browse-mode reader does not find a stale copy of the last message after the
+  log.
+- **CM8. Announce arrivals once.** When a message from someone else arrives
+  `complete` in one piece, the app announces the author and the full text
+  ("Ada: The séance starts at nine."). When a streamed reply becomes
+  `complete`, the app announces the author and a short notice or the start of
+  the text ("Assistant replied: The séance starts…"), not the whole reply,
+  which can be long. Messages the user sent are not announced; they just typed
+  them.
+- **CM9. Announce a reply starting, never its chunks.** When someone else's
+  reply starts (`typing` or the first `streaming` chunk), the app may announce
+  it once ("Assistant is replying"), so a screen-reader user is not left in
+  silence until it completes. Streamed chunks and later typing changes are
+  never announced. A reader who wants the partial reply can move into the log
+  and read it.
 - **CM10. Announce failures.** When a send or a stream fails, the app
-  announces it once through the same region ("Message not sent").
+  announces it once through the same region ("Reply failed"). For a message
+  that fails, the failure announcement replaces that message's arrival
+  announcement rather than following it.
 
 Announcements happen whether or not the log is following, so a reader who has
 scrolled up still hears new arrivals. The "Jump to latest" button also counts
@@ -293,7 +312,6 @@ Stable styling hooks:
 - `data-part="root" | "avatar" | "header" | "bubble" | "footer" | "typing" | "typing-dot"`
 - `data-side="start" | "end"` on the root
 - `data-status="complete" | "typing" | "streaming"` on the root
-- `aria-busy="true"` on the root while not complete
 
 The typing indicator is a `typing` part inside `bubble` holding three
 `typing-dot` spans (all under `aria-hidden="true"`) and the visually hidden
@@ -385,7 +403,7 @@ components:
             :typing-label="`${message.author} is typing`"
           >
             <template #avatar>
-              <GhostAvatar :name="message.author" alt="" />
+              <GhostAvatar :name="message.author" aria-hidden="true" />
             </template>
             <template #header>
               {{ message.author }}
@@ -435,49 +453,55 @@ composer growing shrinks the log rather than the page.
    message before the first client paint (ST3). "Jump to latest" is hidden.
    Nothing is announced.
 2. **Send.** The user types and presses `Enter`. SE1 calls `requestSubmit()`;
-   the form's `submit` handler appends the user's message (`side="end"`,
+   the form's `submit` handler ignores an empty or whitespace-only draft, and
+   otherwise appends the user's message (`side="end"`,
    `complete`), clears `draft`, and sets `sending` while the request is in
    flight, which makes a second `Enter` a no-op (SE6). Focus stays in the
    composer. The new message grows the log, and the composer shrinking back to
    one row grows the log's box; both keep the view at the bottom (ST4). The
    user's own message is not announced (CM8).
 3. **Typing.** The app appends the reply as `status="typing"`. The view
-   follows. Nothing is announced (CM9).
+   follows. The status region says "Assistant is replying" once (CM9).
 4. **Streaming.** The first chunk switches the same message to `streaming`
    and each chunk appends text. Every chunk grows the content, and the view
    follows in the same frame (ST4). Nothing is announced (CM9).
-5. **Reader scrolls up.** Mid-stream, the user scrolls up with the wheel. ST5
-   releases before the browser scrolls, `update:stuck(false)` sets
+5. **Reader scrolls up.** Mid-stream, the user scrolls up with the wheel. The
+   wheel starts a hold that pauses following before the browser scrolls, and
+   the resulting upward scroll releases (ST5); `update:stuck(false)` sets
    `following` false, and "Jump to latest" appears. Later chunks grow the
    content below the viewport and the view stays where the reader put it.
-6. **Reply completes.** The app sets `status="complete"` (removing
-   `aria-busy`), writes "Assistant: …" into the status region (CM8), and,
+6. **Reply completes.** The app sets `status="complete"`, writes
+   "Assistant replied: …" with the start of the text into the status region
+   (CM7, CM8), and,
    because `following` is false, increments `unread`. The button reads
    "Jump to latest (1 new)". Screen-reader users hear the reply even though
    the view is not at the bottom.
-7. **Return.** The user activates "Jump to latest". `jumpToLatest` first
-   focuses the composer through its exposed `focus()`, then sets `following`
-   to true and `unread` to 0. Setting the model scrolls to the bottom
-   instantly (ST8), the button disappears, and focus is already somewhere
-   that persists.
+7. **Return.** The user activates "Jump to latest". If the button matches
+   `:focus-visible` (keyboard activation), `jumpToLatest` first focuses the
+   composer through its exposed `focus()`; a tap or click leaves focus alone.
+   It then sets `following` to true and `unread` to 0. Setting the model
+   scrolls to the bottom instantly (ST8) and the button disappears. A
+   keyboard user's focus is already somewhere that persists.
 8. **Keyboard reading.** A keyboard user tabs back from the composer into a
    link in an earlier message. The browser scrolls the link into view, which
-   moves the view up and releases following (ST5 item 3); later chunks do not
-   pull the link away (ST6 covers the case where focus lands without a
-   scroll). In a log with no tabbable content, the root is the tab stop and
+   moves the view up and releases following (ST5 item 2); later chunks do not
+   pull the link away (ST6 covers the case where keyboard focus lands without
+   a scroll). In a log with no tabbable content, the root is the tab stop and
    `ArrowUp` releases, `End` re-engages.
 9. **Failure.** A stream drops. The app sets the reply `complete`, renders the
-   footer alert, and announces "Reply failed" once (CM10).
+   footer alert, and announces "Reply failed" once in place of the arrival
+   announcement (CM10).
 
 ## Test plan
 
 - Composable tests: `rootProps` defaults (`article` attributes,
-  `data-side="start"`, `data-status="complete"`, no `aria-busy`); each status;
+  `data-side="start"`, `data-status="complete"`); each status, none of which
+  sets `aria-busy`;
   `aria-labelledby` only when `hasHeader` and no consumer name; part props.
 - Vue tests: each slot renders its part only when provided, in DOM order
   avatar, header, bubble, footer; `bubble` always present; `typing` renders
   the dots with `aria-hidden` and the `typingLabel` text, and does not render
-  the default slot; `streaming` renders the default slot with `aria-busy`;
+  the default slot; `streaming` renders the default slot;
   `typing → streaming → complete` keeps the same root element; consumer
   `aria-label` and `aria-labelledby` win over the default; attribute and class
   fallthrough; header id stable between SSR and client.
@@ -486,9 +510,12 @@ composer growing shrinks the log rather than the page.
 - Browser (Playwright) on the streaming chat example: steps 1–9 of the trace,
   asserting visible last line while following, release on wheel and on `Home`
   in a text-only log, the button's unread count, focus on the composer after
-  "Jump to latest" (`toBeFocused()`), `Enter` and `Shift+Enter` in the
-  composer, and the status region's text after a reply completes and after a
-  failure. Axe scans with a typing message, a streaming message, and a failed
+  a keyboard activation of "Jump to latest" (`toBeFocused()`) and no focus
+  move after a click, `Enter` and `Shift+Enter` in the composer, an empty
+  draft not sending, and the status region's text after a reply starts, after
+  it completes, after a failure, and for two identical announcements in a row
+  (both written as fresh changes, region cleared afterwards). The avatar is
+  absent from the accessibility tree when the header names the author. Axe scans with a typing message, a streaming message, and a failed
   message, following on and off. RTL run asserting `end` bubbles sit on the
   left.
 - Themed checks: `pnpm contrast` for both bubble pairs; computed bubble
@@ -498,6 +525,13 @@ composer growing shrinks the log rather than the page.
 - Visual baselines: the registered chat examples via
   `pnpm test:visual:docker`.
 - Framework-neutral unit tests: none; the component owns no core logic.
+- Manual assistive-technology matrix (planned for the build, recorded in the
+  manifest's `accessibility.verification` when run): NVDA with Firefox and
+  Chrome, JAWS with Chrome, VoiceOver on macOS Safari and iOS Safari, and
+  TalkBack with Chrome. On the streaming example, check one announcement per
+  reply start and completion, no chunk announcements, the typing label and
+  the partial streaming text readable in browse mode, and article navigation
+  reading the header name.
 
 ## Documentation plan
 
@@ -524,7 +558,7 @@ components and do not change existing behavior.
 
 Public contracts introduced: the three props and their unions, the four
 slots, the part names and `data-*` hooks above, the `article` root, the
-default `aria-labelledby`, and `aria-busy` while not complete. Changing the
+default `aria-labelledby`, and the absence of `aria-busy`. Changing the
 root element, the part order, or the default name later needs a compatibility
 review.
 

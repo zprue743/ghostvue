@@ -225,26 +225,39 @@ field from `aria-invalid`.
 These decisions define `submitOnEnter`. They apply only while the prop is
 true; without it, `Enter` is native and the component adds no key listener.
 
+The handler checks, in this order, and stops at the first match: a consumer
+handler already prevented the default (SE5); an IME composition owns the key
+(SE3); the key is not `Enter` or carries a modifier (SE2); the textarea is
+read-only (SE6); the keydown is a repeat (SE4); there is no form owner (SE7).
+Only a keydown that passes every check submits (SE1).
+
 - **SE1. Plain Enter submits.** A `keydown` of `Enter` with no `Shift`, `Alt`,
   `Control`, or `Meta` modifier calls `preventDefault()` (no newline) and then
   `requestSubmit()` on `element.form`. `requestSubmit()` runs constraint
   validation and fires the form's `submit` event, exactly as a submit button
-  would. The textarea keeps focus.
-- **SE2. Modified Enter is native.** `Shift+Enter` inserts a newline.
-  `Alt+Enter`, `Control+Enter`, and `Meta+Enter` keep the browser's default
-  and do not submit.
+  would. The textarea keeps focus. Whether an empty or whitespace-only value
+  should send is the form's decision; the component submits either way.
+- **SE2. Modified Enter is native.** `Shift+Enter` inserts a newline, including
+  when held. `Alt+Enter`, `Control+Enter`, and `Meta+Enter` keep the
+  browser's default and do not submit.
 - **SE3. IME composition is never a submit.** When `isImeComposing(event)` is
   true (the shared helper GhostVue's other keyboard handlers use), the key
-  belongs to the input method: `Enter` confirms the candidate and nothing is submitted. This
-  covers the WebKit case where the confirming `keydown` reports
-  `isComposing === false` with `keyCode === 229`.
-- **SE4. Held keys do not repeat sends.** A `keydown` with `event.repeat` true
-  calls `preventDefault()` and does not submit, so holding `Enter` sends once
-  and inserts no newlines.
-- **SE5. Consumers can cancel.** The component's handler runs after any
-  consumer `@keydown` passed through fallthrough. If that handler called
-  `preventDefault()`, the component does nothing. This is how an app keeps
-  `Enter` for its own mention or slash-command popup.
+  belongs to the input method: `Enter` confirms the candidate and nothing is
+  submitted. This covers the WebKit case where the confirming `keydown`
+  reports `isComposing === false` with `keyCode === 229`.
+- **SE4. Held Enter does not repeat sends.** A plain `Enter` keydown (one that
+  passed SE2's modifier check) with `event.repeat` true calls
+  `preventDefault()` and does not submit, so holding `Enter` sends once and
+  inserts no newlines. Repeats of `Shift+Enter` and other keys are untouched.
+- **SE5. Consumers can cancel.** The component calls a consumer `@keydown`
+  first and then runs its own handler, which does nothing if the consumer
+  called `preventDefault()`. Vue merges fallthrough listeners after the
+  component's own, so this order is not automatic: the component sets
+  `inheritAttrs: false`, takes `onKeydown` out of the fallthrough attributes,
+  and invokes it before its handler (the existing `invoke-attr-handler`
+  helper). The order must hold through the themed wrapper too. This is how an
+  app keeps `Enter` for its own mention or slash-command popup, for example
+  with `@keydown.enter.prevent` while the popup is open.
 - **SE6. Disabled and read-only.** A disabled textarea receives no keys. A
   read-only textarea with `submitOnEnter` does not submit and does not insert
   a newline. Apps commonly set `readonly` while a send is in flight, and a
@@ -455,7 +468,9 @@ The machine-readable contracts are
   nor inserts; a consumer `@keydown` that prevents default cancels it;
   read-only does not submit; no form owner keeps the newline and warns once;
   invalid `required` content runs constraint validation and does not fire
-  `submit`; `GhostForm` receives its `submit` emit.
+  `submit`; `GhostForm` receives its `submit` emit. The consumer-cancel case
+  (`@keydown.enter.prevent`) and a held `Shift+Enter` (newlines, no submit)
+  run through both the headless and the themed `GhostTextarea`.
 - Browser: in a real form, typing then `Enter` fires the form's `submit`
   with focus still in the textarea, and `Shift+Enter` adds a line. A Chromium
   IME test drives a composition through CDP `Input.imeSetComposition` (as the
