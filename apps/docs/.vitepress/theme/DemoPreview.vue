@@ -12,6 +12,7 @@ import {
 import { GhostButton } from '@ghostvue/themes'
 
 import CopyCodeIcon from './CopyCodeIcon.vue'
+import DemoXrayLayer from './DemoXrayLayer.vue'
 import {
   DEMO_COPY_STATUS_MS,
   DEMO_PREVIEW_MIN_WIDTH,
@@ -81,6 +82,7 @@ const widthRadioName = `ghost-example-width-${uid}`
 const sourceRegion = useTemplateRef<HTMLElement>('sourceRegion')
 const widthRegion = useTemplateRef<HTMLElement>('widthRegion')
 const preview = useTemplateRef<HTMLElement>('preview')
+const stage = useTemplateRef<HTMLElement>('stage')
 
 /*
  * Collapsed by default so the live demo leads and the code stays secondary.
@@ -116,6 +118,13 @@ function toggleWidth(): void {
   if (widthOpen.value) collapseKeepingFocus(widthRegion.value, widthToggleId)
   widthOpen.value = !widthOpen.value
 }
+
+/*
+ * X-ray: fade the demo and outline its `[data-part]` structure. Off on first
+ * render (and in SSR), so the overlay and its observers only exist for frames
+ * a reader switches on. The demo stays mounted and interactive either way.
+ */
+const xrayOn = ref(false)
 
 /*
  * Preview width. This narrows the demo canvas only: it is not viewport or
@@ -243,7 +252,11 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <figure class="ghost-example" :data-example-layer="props.layer">
+  <figure
+    class="ghost-example"
+    :data-example-layer="props.layer"
+    :data-xray="xrayOn ? '' : undefined"
+  >
     <figcaption class="ghost-example__header">
       <div class="ghost-example__intro">
         <div class="ghost-example__heading">
@@ -302,6 +315,44 @@ onBeforeUnmount(() => {
             />
           </svg>
           Code
+        </GhostButton>
+        <!--
+          A toggle button, not a disclosure: it changes how the canvas is
+          drawn rather than revealing a region, so state is aria-pressed and
+          the label stays "X-ray". It sits before Width so Width stays the
+          last toggle: Tab from Width lands in the width band it opens.
+        -->
+        <GhostButton
+          class="ghost-example__toggle ghost-example__xray-toggle"
+          type="button"
+          size="sm"
+          variant="ghost"
+          tone="neutral"
+          :aria-pressed="xrayOn ? 'true' : 'false'"
+          :aria-label="`${title} X-ray`"
+          @click="xrayOn = !xrayOn"
+        >
+          <svg
+            class="ghost-example__xray-icon"
+            aria-hidden="true"
+            viewBox="0 0 16 16"
+            width="12"
+            height="12"
+          >
+            <rect
+              x="2"
+              y="2"
+              width="12"
+              height="12"
+              rx="1.5"
+              fill="none"
+              stroke="currentColor"
+              stroke-dasharray="2.5 2"
+              stroke-width="1.5"
+            />
+            <rect x="5" y="5" width="6" height="6" rx="1" fill="currentColor" />
+          </svg>
+          X-ray
         </GhostButton>
         <GhostButton
           :id="widthToggleId"
@@ -425,10 +476,11 @@ onBeforeUnmount(() => {
             : { '--_demo-preview-width': `${String(requestedWidth)}px` }
         "
       >
-        <div class="ghost-example__stage">
+        <div ref="stage" class="ghost-example__stage">
           <slot />
         </div>
       </div>
+      <DemoXrayLayer v-if="xrayOn" :target="stage" />
     </div>
 
     <div

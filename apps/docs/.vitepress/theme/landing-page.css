@@ -276,16 +276,46 @@
   margin-block-start: 0.5rem;
 }
 
-.ghost-landing__cluster {
-  align-items: start;
+/*
+ * Copy and layer switch stack on narrow screens and sit side by side once
+ * both fit, so the switch is in the first view on a desktop.
+ */
+.ghost-landing__hero-layout {
+  align-items: center;
   display: grid;
-  gap: 1.25rem;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr));
-  margin-block-start: clamp(2.5rem, calc(var(--_landing-vh) * 7), 4.5rem);
+  gap: clamp(2.5rem, calc(var(--_landing-vh) * 7), 4.5rem)
+    clamp(2rem, 5vw, 4rem);
+  grid-template-columns: minmax(0, 1fr);
 }
 
-.ghost-landing .ghost-landing__cluster-item {
-  text-align: start;
+@media (min-width: 1080px) {
+  .ghost-landing__hero-layout {
+    grid-template-columns: minmax(0, 6fr) minmax(0, 5fr);
+  }
+}
+
+.ghost-landing__hero-demo {
+  inline-size: 100%;
+  max-inline-size: 36rem;
+}
+
+/* Two equal segments; never wider than a phone card leaves room for. */
+.ghost-landing__hero-switch {
+  inline-size: min(100%, 14rem);
+}
+
+/*
+ * Both layers get the same stack, so the only difference the reader sees is
+ * the component styling. Tabs renders no element of its own.
+ */
+.ghost-landing__hero-tabs {
+  display: grid;
+  gap: 0.75rem;
+  inline-size: 100%;
+}
+
+.ghost-landing__hero-import {
+  margin: 0;
 }
 
 /* ---------- 2. Headless or themed ---------- */
@@ -325,6 +355,68 @@
   font-family: var(--_landing-code-font);
   font-size: 0.8rem;
   overflow-wrap: anywhere;
+}
+
+/*
+ * The headless stage stands in for the consumer's own app: a fixed light
+ * canvas with no docs grid, so the consumer palette in landing-consumer-css
+ * keeps its contrast whichever docs appearance or theme is active. Only
+ * layout lives here; every visual on the primitives comes from that snippet.
+ */
+.ghost-landing .ghost-landing__stage--consumer {
+  background: #fdf6e3;
+  color: #1d1d1f;
+  color-scheme: light;
+}
+
+.ghost-landing__consumer-stack {
+  display: grid;
+  gap: 1rem;
+  justify-items: start;
+}
+
+.ghost-landing__consumer-settings {
+  align-items: center;
+  display: grid;
+  gap: 0.75rem 1rem;
+  grid-template-columns: max-content max-content;
+}
+
+.ghost-landing__consumer-option {
+  align-items: center;
+  cursor: pointer;
+  display: flex;
+  gap: 0.6rem;
+}
+
+.ghost-landing__consumer-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+}
+
+.ghost-landing__consumer-figure {
+  margin: 1rem 0 0;
+}
+
+.ghost-landing__consumer-label {
+  color: var(--ghost-text-muted);
+  font-size: 0.8rem;
+  font-weight: 600;
+  margin: 0 0 0.4rem;
+}
+
+/* Wraps instead of scrolling, so the snippet never becomes a scroll region. */
+.ghost-landing__consumer-css {
+  background: var(--vp-code-block-bg, var(--ghost-surface-muted-bg));
+  border-radius: calc(0.5rem * var(--ghost-roundness, 1));
+  color: var(--ghost-surface-fg);
+  font-family: var(--_landing-code-font);
+  font-size: 0.75rem;
+  line-height: 1.55;
+  margin: 0;
+  padding: 0.75rem 1rem;
+  white-space: pre-wrap;
 }
 
 /* ---------- 3. Progressive escape hatches ---------- */

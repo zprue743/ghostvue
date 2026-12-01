@@ -710,6 +710,24 @@ describe('useGhostScrollSpy', () => {
     expect(String(hashCall?.[2])).toContain('#beta')
   })
 
+  it('leaves a hash-router route in the URL when historyMode is none', async () => {
+    // A hash-mode router keeps its route in the hash, so any write would replace it.
+    window.history.replaceState(null, '', '/#/theme-lab')
+    const replaceState = vi.spyOn(window.history, 'replaceState')
+    const pushState = vi.spyOn(window.history, 'pushState')
+    const { wrapper } = mountContainerHarness({
+      extraLinks: false,
+      historyMode: 'none',
+    })
+    await flushScrollSpyMeasure()
+    await wrapper.get('a[href="#beta"]').trigger('click')
+    expect(activeLinkText(wrapper)).toBe('Beta')
+    expect(replaceState).not.toHaveBeenCalled()
+    expect(pushState).not.toHaveBeenCalled()
+    expect(window.location.hash).toBe('#/theme-lab')
+    window.history.replaceState(null, '', '/')
+  })
+
   it('skips disabled links when resolving the active section', async () => {
     const wrapper = mount(
       defineComponent({

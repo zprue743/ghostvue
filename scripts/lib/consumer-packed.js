@@ -242,6 +242,28 @@ export function cssTransferSize(stylesheets) {
  *     clearRemoved?: boolean
  *     submits?: string
  *   }
+ *   dataGrid?: {
+ *     role?: string | null
+ *     label?: string | null
+ *     initialRows?: string[][]
+ *     startedOnBuildEstimate?: boolean
+ *     editorLabel?: string | null
+ *     acceptedRows?: string[][]
+ *     focusFollowedRow?: boolean
+ *     editorClosed?: boolean
+ *     rejection?: {
+ *       rows?: string[]
+ *       invalid?: string | null
+ *       description?: string
+ *       focusStayed?: boolean
+ *     }
+ *   }
+ *   multiSort?: {
+ *     order?: string[]
+ *     ariaSort?: Record<string, string | null>
+ *     descriptions?: Record<string, string>
+ *     announcement?: string | null
+ *   }
  *   errors?: string[]
  * }} MountObservation
  */
@@ -357,6 +379,89 @@ function formRecipeMountProblems(result) {
     'Clear search did not empty the input, remove itself, and return focus to the input',
   )
   expect(search?.submits === '0', 'Clear search submitted its form')
+  return problems
+}
+
+/**
+ * Checks for the 0.3.0 data additions in `vite-app/src/DataRecipes.vue`.
+ * GhostDataGrid: keyboard into Build's Estimate, edit it to 8, and let the
+ * parent accept it by re-sorting `data`; focus must follow the row to its new
+ * position, and a rejected 30 must leave the rows alone and describe the
+ * cell. DataTable multi-sort: Status, then Shift+click Amount twice, must
+ * order rows by both columns and expose the rank to assistive technology.
+ *
+ * @param {MountObservation} result
+ * @returns {string[]}
+ */
+function dataRecipeMountProblems(result) {
+  /** @type {string[]} */
+  const problems = []
+  /** @param {boolean} condition @param {string} message */
+  const expect = (condition, message) => {
+    if (!condition) problems.push(message)
+  }
+  const grid = result.dataGrid
+  expect(
+    grid?.role === 'grid' && grid.label === 'Sprint tasks',
+    'GhostDataGrid did not render a named role="grid"',
+  )
+  expect(
+    same(grid?.initialRows, [
+      ['Design', '2'],
+      ['Build', '3'],
+      ['Test', '5'],
+    ]),
+    `GhostDataGrid rendered ${JSON.stringify(grid?.initialRows)} before editing`,
+  )
+  expect(
+    grid?.startedOnBuildEstimate === true,
+    "ArrowDown and ArrowRight from the grid tab stop did not reach Build's Estimate cell",
+  )
+  expect(
+    grid?.editorLabel === 'Estimate, Build',
+    `the GhostDataGrid editor is named ${JSON.stringify(grid?.editorLabel)}, expected "Estimate, Build"`,
+  )
+  expect(
+    same(grid?.acceptedRows, [
+      ['Design', '2'],
+      ['Test', '5'],
+      ['Build', '8'],
+    ]) && grid?.editorClosed === true,
+    `accepting Build = 8 rendered ${JSON.stringify(grid?.acceptedRows)}, expected Build re-sorted last`,
+  )
+  expect(
+    grid?.focusFollowedRow === true,
+    "focus did not follow Build's Estimate cell to its re-sorted row",
+  )
+  const rejection = grid?.rejection
+  expect(
+    same(rejection?.rows, ['Design', 'Test', 'Build']) &&
+      rejection?.invalid === 'true' &&
+      rejection.description ===
+        'Build estimate not saved: enter 1 to 20 days.' &&
+      rejection.focusStayed === true,
+    `rejecting Build = 30 did not keep the rows, mark the cell invalid, describe it, and keep focus (${JSON.stringify(rejection)})`,
+  )
+
+  const sort = result.multiSort
+  expect(
+    same(sort?.order, ['INV-1', 'INV-4', 'INV-5', 'INV-3', 'INV-2']),
+    `DataTable multi-sort by Status ascending then Amount descending ordered ${JSON.stringify(sort?.order)}`,
+  )
+  expect(
+    sort?.ariaSort?.Status === 'ascending' && sort.ariaSort.Amount === null,
+    `aria-sort should sit on the primary Status header only (got ${JSON.stringify(sort?.ariaSort)})`,
+  )
+  expect(
+    sort?.descriptions?.Status === 'Sorted ascending, priority 1 of 2' &&
+      sort.descriptions.Amount === 'Sorted descending, priority 2 of 2',
+    `multi-sort buttons are described as ${JSON.stringify(sort?.descriptions)}`,
+  )
+  expect(
+    sort?.announcement ===
+      'Sorted by Status ascending (1), then Amount descending (2).',
+    `the multi-sort live region read ${JSON.stringify(sort?.announcement)}`,
+  )
   return problems
 }
 
@@ -495,6 +600,7 @@ export function viteAppMountProblems(result) {
   )
   expect(result.toast?.shown === true, 'useGhostToast().toast() showed nothing')
   problems.push(...formRecipeMountProblems(result))
+  problems.push(...dataRecipeMountProblems(result))
   return [...problems, ...runtimeErrorProblems(result)]
 }
 

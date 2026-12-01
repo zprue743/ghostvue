@@ -80,8 +80,8 @@ test.describe('docs landing visual baselines', { tag: '@visual' }, () => {
           // Every live example has loaded; none shows a loading placeholder.
           await expect(landing.locator('.ghost-example__status')).toHaveCount(0)
           await expect(
-            landing.locator('#hero [data-landing-example]').first(),
-          ).toContainText('Release channels')
+            landing.locator('#hero [data-landing-hero-layer]'),
+          ).toContainText("import { GhostTabs } from '@ghostvue/themes'")
           // The theming switch mirrors the appearance only after mount.
           await expect(
             landing.getByRole('switch', { name: 'Dark appearance' }),

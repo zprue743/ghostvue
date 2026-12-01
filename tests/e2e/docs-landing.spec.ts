@@ -211,7 +211,7 @@ test.describe('docs landing page', () => {
           const tablists = layers.getByRole('tablist')
           await expect(tablists).toHaveCount(2)
           await expect(tablists.first()).toHaveAccessibleName('Project')
-          await expect(tablists.last()).toHaveAccessibleName('Account settings')
+          await expect(tablists.last()).toHaveAccessibleName('Project')
 
           await expect
             .poll(async () => {
@@ -234,6 +234,96 @@ test.describe('docs landing page', () => {
         })
       })
     }
+  }
+
+  for (const viewport of [DESKTOP, { width: 390, height: 844 }]) {
+    test(`the hero layer switch keeps focus and tab state at ${String(viewport.width)}px`, async ({
+      page,
+    }) => {
+      await page.setViewportSize(viewport)
+      await withLanding(page, async () => {
+        const hero = page.locator('#hero')
+        const demo = hero.getByRole('region', {
+          name: 'One component, two layers',
+        })
+        const layerSwitch = demo.getByRole('group', { name: 'Component layer' })
+        const themedOption = layerSwitch.getByRole('button', { name: 'Themed' })
+        const headlessOption = layerSwitch.getByRole('button', {
+          name: 'Headless',
+        })
+        const importLine = demo.locator('[aria-live="polite"]')
+        const tabs = demo.getByRole('tablist', { name: 'Project' })
+
+        await expect(themedOption).toHaveAttribute('aria-pressed', 'true')
+        await expect(importLine).toHaveText(
+          "import { GhostTabs } from '@ghostvue/themes'",
+        )
+
+        // Pick a non-default tab by keyboard so there is state to keep.
+        await tabs.getByRole('tab', { name: 'Overview' }).focus()
+        await page.keyboard.press('ArrowRight')
+        await expect(tabs.getByRole('tab', { name: 'Members' })).toBeFocused()
+        await expect(
+          tabs.getByRole('tab', { name: 'Members' }),
+        ).toHaveAttribute('aria-selected', 'true')
+
+        // Switch to the headless layer by keyboard.
+        await themedOption.focus()
+        await page.keyboard.press('ArrowRight')
+        await expect(headlessOption).toBeFocused()
+        await page.keyboard.press('Space')
+        await expect(headlessOption).toHaveAttribute('aria-pressed', 'true')
+        await expect(themedOption).toHaveAttribute('aria-pressed', 'false')
+        await expect(demo).toHaveAttribute(
+          'data-landing-hero-layer',
+          'headless',
+        )
+        await expect(importLine).toHaveText(
+          "import { GhostTabs } from '@ghostvue/vue'",
+        )
+        // Focus stays on the switch, and the selected tab survives the swap.
+        await expect(headlessOption).toBeFocused()
+        await expect(
+          tabs.getByRole('tab', { name: 'Members' }),
+        ).toHaveAttribute('aria-selected', 'true')
+        await expect(demo.getByRole('tabpanel')).toHaveText(
+          'Invite collaborators and manage roles.',
+        )
+
+        // The headless tabs still work from the keyboard.
+        await tabs.getByRole('tab', { name: 'Members' }).focus()
+        await page.keyboard.press('ArrowRight')
+        await expect(
+          tabs.getByRole('tab', { name: 'Audit log' }),
+        ).toHaveAttribute('aria-selected', 'true')
+
+        // And back to themed, keeping the newer selection.
+        await headlessOption.focus()
+        await page.keyboard.press('ArrowLeft')
+        await expect(themedOption).toBeFocused()
+        await page.keyboard.press('Enter')
+        await expect(themedOption).toHaveAttribute('aria-pressed', 'true')
+        await expect(themedOption).toBeFocused()
+        await expect(importLine).toHaveText(
+          "import { GhostTabs } from '@ghostvue/themes'",
+        )
+        await expect(
+          tabs.getByRole('tab', { name: 'Audit log' }),
+        ).toHaveAttribute('aria-selected', 'true')
+
+        // Neither layer makes the page scroll sideways.
+        for (const option of [headlessOption, themedOption]) {
+          await option.click()
+          await expect(option).toHaveAttribute('aria-pressed', 'true')
+          const overflow = await page.evaluate(
+            () =>
+              document.documentElement.scrollWidth -
+              document.documentElement.clientWidth,
+          )
+          expect(overflow).toBeLessThanOrEqual(0)
+        }
+      })
+    })
   }
 
   test('the comparison picker changes both examples and imports by keyboard', async ({
@@ -273,7 +363,9 @@ test.describe('docs landing page', () => {
         themed.getByRole('switch', { name: 'Danger alerts' }),
       ).toBeFocused()
       await page.keyboard.press('Tab')
-      await expect(headless.getByRole('switch')).toBeFocused()
+      await expect(
+        headless.getByRole('switch', { name: 'Dark mode' }),
+      ).toBeFocused()
 
       await switchOption.focus()
       for (const [key, label] of [
@@ -293,6 +385,164 @@ test.describe('docs landing page', () => {
           `import { Ghost${label} } from '@ghostvue/vue'`,
         )
       }
+    })
+  })
+
+  /*
+   * The headless side must read as a team's own design, not as unstyled
+   * markup, and the CSS printed beside it must be the CSS that styles it.
+   * For every tab this reads the injected <style> and the printed snippet
+   * back from the page, requires the snippet verbatim inside the style, and
+   * then proves each printed rule is scoped by a consumer-owned class and
+   * targets the public hooks, matches a real part in the preview, and changes
+   * that part's computed style. The class scope keeps a copied snippet from
+   * restyling other primitives that share parts such as `root`.
+   */
+  test('every headless comparison is styled by the consumer CSS it prints', async ({
+    page,
+  }) => {
+    await page.setViewportSize(DESKTOP)
+    await withLanding(page, async () => {
+      const layers = page.locator('#layers')
+      await layers.scrollIntoViewIfNeeded()
+      const headless = layers.locator('[data-landing-layer="headless"]')
+      const picker = layers.getByRole('group', {
+        name: 'Component to compare',
+      })
+
+      for (const [label, id] of [
+        ['Tabs', 'tabs'],
+        ['Switch', 'switch'],
+        ['Checkbox', 'checkbox'],
+        ['Button', 'button'],
+      ] as const) {
+        await picker.getByRole('button', { name: label, exact: true }).click()
+        const preview = headless.locator(
+          `[data-landing-consumer-preview="${id}"]`,
+        )
+        await expect(preview).toHaveCount(1)
+        await expect(headless).toContainText(
+          `import { Ghost${label} } from '@ghostvue/vue'`,
+        )
+
+        const shown = await headless
+          .locator('[data-landing-consumer-source]')
+          .textContent()
+        const styles = preview.locator('style[data-landing-consumer-css]')
+        await expect(styles).toHaveCount(1)
+        const applied = await styles.textContent()
+        expect(shown, `${label} prints its CSS`).toBeTruthy()
+        expect(applied, `${label} applies the printed CSS`).toContain(shown)
+
+        const rules = await preview.evaluate((root, source) => {
+          const style = root.querySelector('style')
+          const sheet = style?.sheet
+          if (!sheet) throw new Error('consumer <style> has no stylesheet')
+          const printed = new CSSStyleSheet()
+          printed.replaceSync(source)
+          return Array.from(printed.cssRules)
+            .filter((rule) => rule instanceof CSSStyleRule)
+            .map((rule) => {
+              const properties = Array.from(rule.style)
+              const targets = Array.from(
+                root.querySelectorAll(rule.selectorText),
+              )
+              const read = (): string[][] =>
+                targets.map((target) => {
+                  const computed = getComputedStyle(target)
+                  return properties.map((name) =>
+                    computed.getPropertyValue(name),
+                  )
+                })
+              const styled = read()
+              sheet.disabled = true
+              const unstyled = read()
+              sheet.disabled = false
+              return {
+                selector: rule.selectorText,
+                matches: targets.length,
+                changed: styled.some(
+                  (values, index) =>
+                    values.join('|') !== unstyled[index]?.join('|'),
+                ),
+              }
+            })
+        }, shown ?? '')
+
+        expect(rules.length, `${label} prints CSS rules`).toBeGreaterThan(1)
+        expect(
+          rules.some((rule) => rule.selector.includes('data-state')),
+          `${label} styles a data-state`,
+        ).toBe(true)
+        for (const rule of rules) {
+          expect(
+            rule.selector,
+            `${label} is class-scoped and targets public hooks`,
+          ).toMatch(new RegExp(`^\\.my-${id} ?\\[data-(part|state)=`))
+          expect(
+            rule.matches,
+            `${label} ${rule.selector} matches`,
+          ).toBeGreaterThan(0)
+          expect(rule.changed, `${label} ${rule.selector} applies`).toBe(true)
+        }
+      }
+    })
+  })
+
+  /*
+   * Fill- and shadow-only states disappear when forced colors repaint
+   * backgrounds, so the printed Tabs and Checkbox snippets carry a
+   * forced-colors block. Under emulated forced colors the active tab and the
+   * checked and mixed checkboxes must still paint differently from their
+   * resting siblings.
+   */
+  test('consumer-styled states stay distinct in forced colors', async ({
+    page,
+  }) => {
+    await page.setViewportSize(DESKTOP)
+    await page.emulateMedia({ forcedColors: 'active' })
+    await withLanding(page, async () => {
+      const layers = page.locator('#layers')
+      await layers.scrollIntoViewIfNeeded()
+      const picker = layers.getByRole('group', {
+        name: 'Component to compare',
+      })
+      const paint = (selector: string) =>
+        layers.locator(selector).evaluateAll((parts) =>
+          parts.map((part) => {
+            const computed = getComputedStyle(part)
+            return `${computed.backgroundColor} ${computed.backgroundImage}`
+          }),
+        )
+
+      await picker.getByRole('button', { name: 'Tabs', exact: true }).click()
+      const active = await paint(
+        '[data-landing-consumer-preview="tabs"] [data-part="trigger"][data-state="active"]',
+      )
+      const inactive = await paint(
+        '[data-landing-consumer-preview="tabs"] [data-part="trigger"][data-state="inactive"]',
+      )
+      expect(active).toHaveLength(1)
+      expect(inactive.length).toBeGreaterThan(0)
+      for (const resting of inactive) expect(active[0]).not.toBe(resting)
+
+      await picker
+        .getByRole('button', { name: 'Checkbox', exact: true })
+        .click()
+      // An unchecked GhostCheckbox carries no data-state at all.
+      const boxes = (state: string) =>
+        paint(
+          `[data-landing-consumer-preview="checkbox"] [data-part="root"]${state}`,
+        )
+      const [unchecked, checked, mixed] = await Promise.all([
+        boxes(':not([data-state])'),
+        boxes('[data-state="checked"]'),
+        boxes('[data-state="indeterminate"]'),
+      ])
+      expect(unchecked).toHaveLength(1)
+      expect(checked).toHaveLength(1)
+      expect(mixed).toHaveLength(1)
+      expect(new Set([unchecked[0], checked[0], mixed[0]]).size).toBe(3)
     })
   })
 
@@ -890,15 +1140,18 @@ test.describe('docs landing page', () => {
           page.locator(`#${id}`).getByRole('heading').first(),
         ).toBeVisible()
       }
-      // Live examples are server-rendered, not client-only placeholders.
+      // The hero's layer switch is server-rendered in its themed layer.
+      const heroDemo = page.locator('#hero [data-landing-hero-layer]')
+      await expect(heroDemo).toHaveAttribute(
+        'data-landing-hero-layer',
+        'themed',
+      )
       await expect(
-        page.locator('#hero [data-landing-example]').first(),
-      ).toContainText('Release channels')
-      await expect(
-        page
-          .locator('[data-landing-example="badge/release-channels"]')
-          .getByText('Sample data', { exact: true }),
+        heroDemo.getByRole('tab', { name: 'Overview' }),
       ).toBeVisible()
+      await expect(heroDemo).toContainText(
+        "import { GhostTabs } from '@ghostvue/themes'",
+      )
 
       await page.goto(`${docs.url}/index.html#tooling`)
       await expect(page.locator('#tooling')).toBeInViewport()

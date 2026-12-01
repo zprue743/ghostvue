@@ -75,6 +75,7 @@ describe('DemoPreview frame', () => {
     const toolbar = wrapper.get('[role="group"][aria-label="Themed actions"]')
     expect(toolbar.findAll('button').map((b) => b.text())).toEqual([
       'Code',
+      'X-ray',
       'Width',
       'Copy',
     ])
@@ -109,13 +110,13 @@ describe('DemoPreview frame', () => {
       'ghost-example__controls',
       'ghost-example__preview',
     ])
-    // Without source or sourceText the toolbar holds only the Width toggle.
+    // Without source or sourceText the toolbar holds only X-ray and Width.
     expect(
       wrapper
         .get('.ghost-example__toolbar')
         .findAll('button')
         .map((b) => b.text()),
-    ).toEqual(['Width'])
+    ).toEqual(['X-ray', 'Width'])
     expect(wrapper.find('[role="status"]').exists()).toBe(false)
   })
 
@@ -139,6 +140,35 @@ describe('DemoPreview frame', () => {
     await toggle.trigger('click')
     expect(toggle.attributes('aria-expanded')).toBe('false')
     expect(region.isVisible()).toBe(false)
+    expect(wrapper.get('.demo-root').element).toBe(demoNode)
+  })
+
+  it('toggles X-ray as a pressed button without remounting the demo', async () => {
+    const wrapper = mountFrame()
+    const toggle = wrapper.get('button[aria-label="Themed X-ray"]')
+    const figure = wrapper.get('figure')
+    const demoNode = wrapper.get('.demo-root').element
+
+    expect(toggle.attributes('aria-pressed')).toBe('false')
+    expect(figure.attributes('data-xray')).toBeUndefined()
+    expect(wrapper.find('[data-testid="ghost-xray"]').exists()).toBe(false)
+
+    await toggle.trigger('click')
+    expect(toggle.attributes('aria-pressed')).toBe('true')
+    expect(figure.attributes('data-xray')).toBe('')
+    const overlay = wrapper.get('[data-testid="ghost-xray"]')
+    expect(overlay.attributes('aria-hidden')).toBe('true')
+    // The overlay sits beside the demo, never inside the stage it observes.
+    expect(
+      wrapper
+        .get('.ghost-example__stage')
+        .find('[data-testid="ghost-xray"]')
+        .exists(),
+    ).toBe(false)
+
+    await toggle.trigger('click')
+    expect(toggle.attributes('aria-pressed')).toBe('false')
+    expect(wrapper.find('[data-testid="ghost-xray"]').exists()).toBe(false)
     expect(wrapper.get('.demo-root').element).toBe(demoNode)
   })
 

@@ -73,6 +73,39 @@ const passingMount: MountObservation = {
     clearRemoved: true,
     submits: '0',
   },
+  dataGrid: {
+    role: 'grid',
+    label: 'Sprint tasks',
+    initialRows: [
+      ['Design', '2'],
+      ['Build', '3'],
+      ['Test', '5'],
+    ],
+    startedOnBuildEstimate: true,
+    editorLabel: 'Estimate, Build',
+    acceptedRows: [
+      ['Design', '2'],
+      ['Test', '5'],
+      ['Build', '8'],
+    ],
+    focusFollowedRow: true,
+    editorClosed: true,
+    rejection: {
+      rows: ['Design', 'Test', 'Build'],
+      invalid: 'true',
+      description: 'Build estimate not saved: enter 1 to 20 days.',
+      focusStayed: true,
+    },
+  },
+  multiSort: {
+    order: ['INV-1', 'INV-4', 'INV-5', 'INV-3', 'INV-2'],
+    ariaSort: { Status: 'ascending', Amount: null },
+    descriptions: {
+      Status: 'Sorted ascending, priority 1 of 2',
+      Amount: 'Sorted descending, priority 2 of 2',
+    },
+    announcement: 'Sorted by Status ascending (1), then Amount descending (2).',
+  },
   errors: [],
 }
 
@@ -215,6 +248,27 @@ describe('viteAppMountProblems', () => {
       "the input group unit is not the input's first description (got null)",
       'the unit-suffix input group submitted ["timeoutSeconds=30","unit=seconds"], expected only timeoutSeconds=30',
       'Clear search submitted its form',
+    ])
+  })
+
+  it('reports a data grid that loses focus on reorder and a multi-sort that drops its rank', () => {
+    expect(
+      viteAppMountProblems({
+        ...passingMount,
+        // What a packed grid that tracks focus by row index observes: the
+        // parent re-sorts Build last, but focus stays on the second row.
+        dataGrid: { ...passingMount.dataGrid, focusFollowedRow: false },
+        // A packed table that honors only the primary sort entry.
+        multiSort: {
+          ...passingMount.multiSort,
+          order: ['INV-1', 'INV-4', 'INV-3', 'INV-5', 'INV-2'],
+          descriptions: { Status: '', Amount: '' },
+        },
+      }),
+    ).toEqual([
+      "focus did not follow Build's Estimate cell to its re-sorted row",
+      'DataTable multi-sort by Status ascending then Amount descending ordered ["INV-1","INV-4","INV-3","INV-5","INV-2"]',
+      'multi-sort buttons are described as {"Status":"","Amount":""}',
     ])
   })
 

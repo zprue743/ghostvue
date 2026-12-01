@@ -558,6 +558,113 @@ html[data-ghost-theme='mono'] {
 }
 
 /*
+ * Docs callouts (`::: tip` containers and `> [!WARNING]` alerts) read the
+ * selected flagship's status tokens. VitePress fills them with fixed
+ * translucent swatches (`--vp-c-yellow-soft` and friends) that turn into a
+ * muddy olive over dark canvases and ignore the theme, so each kind picks a
+ * status family here instead:
+ *
+ * - tip: success; note, info and important: info; warning: warning;
+ *   danger and caution: danger.
+ * - Body text keeps `--ghost-surface-fg`; the title, links and inline code
+ *   take the status foreground. `pnpm contrast` holds each status `fg` at AA
+ *   on its status `bg` for every flagship; `docs-callouts.spec.ts` measures
+ *   the rendered title, body and link contrast in light and dark.
+ *
+ * Status `bg` values are opaque, so the Vibrant aurora behind the page does
+ * not bleed into the text contrast.
+ */
+.vp-doc .custom-block.tip {
+  --_callout-bg: var(--ghost-status-success-bg);
+  --_callout-border: var(--ghost-status-success-border);
+  --_callout-fg: var(--ghost-status-success-fg);
+}
+
+.vp-doc .custom-block:is(.note, .info, .important) {
+  --_callout-bg: var(--ghost-status-info-bg);
+  --_callout-border: var(--ghost-status-info-border);
+  --_callout-fg: var(--ghost-status-info-fg);
+}
+
+.vp-doc .custom-block.warning {
+  --_callout-bg: var(--ghost-status-warning-bg);
+  --_callout-border: var(--ghost-status-warning-border);
+  --_callout-fg: var(--ghost-status-warning-fg);
+}
+
+.vp-doc .custom-block:is(.danger, .caution) {
+  --_callout-bg: var(--ghost-status-danger-bg);
+  --_callout-border: var(--ghost-status-danger-border);
+  --_callout-fg: var(--ghost-status-danger-fg);
+}
+
+/*
+ * `details` is a disclosure (for example the token tables on
+ * `/themes/tokens`), not a status message, so it stays on the neutral subtle
+ * surface rather than borrowing a status hue.
+ */
+.vp-doc .custom-block.details {
+  --_callout-bg: var(--ghost-surface-subtle-bg);
+  --_callout-border: var(--ghost-border-muted);
+  --_callout-fg: var(--ghost-surface-fg);
+}
+
+.vp-doc
+  .custom-block:is(
+    .tip,
+    .note,
+    .info,
+    .important,
+    .warning,
+    .danger,
+    .caution,
+    .details
+  ) {
+  border-color: var(--_callout-border);
+  border-radius: var(--ghost-radius-lg, 8px);
+  background-color: var(--_callout-bg);
+  color: var(--ghost-surface-fg);
+}
+
+.vp-doc .custom-block .custom-block-title,
+.vp-doc .custom-block.details summary {
+  color: var(--_callout-fg);
+}
+
+.vp-doc
+  .custom-block:is(.tip, .note, .info, .important, .warning, .danger, .caution)
+  :is(a, :not(pre) > code) {
+  color: var(--_callout-fg);
+}
+
+/* Details links follow ordinary prose links on the neutral surface. */
+.vp-doc .custom-block.details a {
+  color: var(--ghost-text-primary);
+}
+
+/*
+ * Inline code sits on a step between the callout fill and its border so it
+ * stays visible without a second hue; the status `fg` keeps AA on it.
+ */
+.vp-doc .custom-block :not(pre) > code {
+  background-color: color-mix(
+    in oklab,
+    var(--_callout-border) 45%,
+    var(--_callout-bg)
+  );
+}
+
+/*
+ * VitePress dims callout links to 75% opacity on hover, which pulls the
+ * status foreground under AA on the tinted fill. Keep full opacity and signal
+ * hover with a heavier underline instead.
+ */
+.vp-doc .custom-block a:hover {
+  opacity: 1;
+  text-decoration-thickness: 2px;
+}
+
+/*
  * Theme and appearance switches crossfade through a view transition (see
  * `docs-theme-transition.ts`). While one runs, its snapshot layer sits over
  * the page and would swallow pointer input, so a second click on the theme

@@ -33,6 +33,14 @@ for (const key of Object.getOwnPropertyNames(window)) {
   })
 }
 
+// Node has its own global Event, so the loop above kept it. Packed code that
+// tests `event instanceof Event` (DataTable's multi-sort check) would then
+// reject every jsdom event, which no browser does.
+Object.defineProperty(globalThis, 'Event', {
+  configurable: true,
+  get: () => window.Event,
+})
+
 const errors = []
 window.addEventListener('error', (event) => {
   errors.push(String(event.error ?? event.message))
@@ -200,6 +208,136 @@ if (smoke('checkbox-form')) {
   result.clearableSearch.focusReturned = document.activeElement === searchInput
   result.clearableSearch.clearRemoved = !smoke('search-clear')
   result.clearableSearch.submits = smoke('search-submits')?.textContent.trim()
+}
+
+// 0.3.0 data additions (DataRecipes.vue), absent on the opt-in page. Like the
+// forms above, they run before the modal Dialog and Drawer trap focus.
+if (smoke('data-grid-host')) {
+  const grid = smoke('data-grid-host').querySelector('[role="grid"]')
+  /** Keydown on whatever has focus, as a keyboard user would send it. */
+  const press = async (key) => {
+    document.activeElement?.dispatchEvent(
+      new window.KeyboardEvent('keydown', {
+        key,
+        bubbles: true,
+        cancelable: true,
+      }),
+    )
+    await settle()
+  }
+  const bodyRows = () =>
+    [...(grid?.querySelectorAll('tbody tr') ?? [])].map((row) =>
+      [...row.querySelectorAll('[data-part="cell"]')].map((cell) =>
+        cell.textContent.replace(/\s+/g, ' ').trim(),
+      ),
+    )
+  /** The Estimate cell in the row whose row header names `task`. */
+  const estimateCell = (task) =>
+    [...(grid?.querySelectorAll('tbody tr') ?? [])]
+      .find(
+        (row) =>
+          row.querySelector('[role="rowheader"]')?.textContent.trim() === task,
+      )
+      ?.querySelectorAll('[data-part="cell"]')[1] ?? null
+  const type = async (text) => {
+    const editor = grid?.querySelector('[data-part="editor"]')
+    if (!editor) return null
+    editor.value = text
+    editor.dispatchEvent(new window.Event('input', { bubbles: true }))
+    await settle()
+    return editor
+  }
+
+  result.dataGrid = {
+    role: grid?.getAttribute('role') ?? null,
+    label: grid?.getAttribute('aria-label') ?? null,
+    initialRows: bodyRows(),
+  }
+  // Tab stop -> first data cell (Design, Task); down to Build, right to its
+  // Estimate. Rows start sorted Design 2, Build 3, Test 5.
+  grid?.querySelector('[tabindex="0"]')?.focus()
+  await settle()
+  await press('ArrowDown')
+  await press('ArrowRight')
+  result.dataGrid.startedOnBuildEstimate =
+    document.activeElement === estimateCell('Build')
+  await press('Enter')
+  const editor = await type('8')
+  result.dataGrid.editorLabel = editor?.getAttribute('aria-label') ?? null
+  await press('Enter')
+  // The parent accepted 8, so Build re-sorts below Test.
+  result.dataGrid.acceptedRows = bodyRows()
+  result.dataGrid.focusFollowedRow =
+    document.activeElement === estimateCell('Build') &&
+    estimateCell('Build')?.closest('tr') ===
+      grid?.querySelector('tbody tr:last-child')
+  result.dataGrid.editorClosed = !grid?.querySelector('[data-part="editor"]')
+
+  // A rejection leaves data alone and describes the cell with the message.
+  await press('Enter')
+  await type('30')
+  await press('Enter')
+  const rejected = estimateCell('Build')
+  const describedBy =
+    rejected?.getAttribute('aria-describedby')?.split(/\s+/) ?? []
+  result.dataGrid.rejection = {
+    rows: bodyRows().map((row) => row[0]),
+    invalid: rejected?.getAttribute('data-invalid') ?? null,
+    description: describedBy
+      .map((id) => document.getElementById(id)?.textContent.trim())
+      .filter(Boolean)
+      .join(' '),
+    focusStayed: document.activeElement === rejected,
+  }
+  // Leave the grid so the remaining checks start from a neutral focus.
+  document.activeElement?.blur()
+
+  const host = smoke('multi-sort-host')
+  const sortButton = (label) =>
+    [...(host?.querySelectorAll('[data-part="sort-button"]') ?? [])].find(
+      (button) => button.textContent.trim().startsWith(label),
+    )
+  const sortClick = async (label, shiftKey) => {
+    sortButton(label)?.dispatchEvent(
+      new window.MouseEvent('click', {
+        bubbles: true,
+        cancelable: true,
+        shiftKey,
+      }),
+    )
+    await settle()
+  }
+  // Status ascending, then Shift+click Amount twice: add it, then flip it to
+  // descending in place.
+  await sortClick('Status', false)
+  await sortClick('Amount', true)
+  await sortClick('Amount', true)
+  const description = (label) =>
+    (sortButton(label)?.getAttribute('aria-describedby') ?? '')
+      .split(/\s+/)
+      .map((id) => document.getElementById(id)?.textContent.trim())
+      .filter(Boolean)
+      .join(' ')
+  result.multiSort = {
+    order: [...(host?.querySelectorAll('tbody tr') ?? [])].map((row) =>
+      row.firstElementChild?.textContent.trim(),
+    ),
+    ariaSort: Object.fromEntries(
+      ['Status', 'Amount'].map((label) => [
+        label,
+        sortButton(label)?.closest('th')?.getAttribute('aria-sort') ?? null,
+      ]),
+    ),
+    descriptions: {
+      Status: description('Status'),
+      Amount: description('Amount'),
+    },
+    announcement:
+      host
+        ?.querySelector('[data-part="sort-status"]')
+        ?.textContent.replace(/\s+/g, ' ')
+        .trim() ?? null,
+  }
 }
 
 smoke('dialog-trigger')?.click()
