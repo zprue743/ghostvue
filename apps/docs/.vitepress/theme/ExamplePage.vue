@@ -1,8 +1,17 @@
 <script setup lang="ts">
 import { useData, withBase } from 'vitepress'
-import { nextTick, onMounted, onUnmounted, ref, useId, watch } from 'vue'
+import {
+  nextTick,
+  onMounted,
+  onUnmounted,
+  ref,
+  useId,
+  useTemplateRef,
+  watch,
+} from 'vue'
 
 import { createDocsTransitionSetter } from './docs-theme-transition'
+import DemoXrayLayer from './DemoXrayLayer.vue'
 import DocsRadioGroup from './DocsRadioGroup.vue'
 import { DOCS_THEME_OPTIONS, type DocsThemeName } from './restore-theme'
 import { useDocsTheme } from './use-docs-theme'
@@ -24,8 +33,8 @@ interface BuiltWithComponent {
  * - The `source` slot holds the example's code, normally a markdown
  *   `::: code-group` so each file is a tab. It opens in a panel beside the app
  *   on wide screens and below it on narrow ones.
- * - The `toolbar` slot appends extra controls (for example a future X-ray
- *   toggle) after the built-in ones, before the source toggle.
+ * - The `toolbar` slot appends extra controls after the built-in ones,
+ *   before the X-ray and source toggles.
  */
 defineProps<{
   builtWith: readonly BuiltWithComponent[]
@@ -127,6 +136,14 @@ watch(density, requestDensity)
  */
 const sourceOpen = ref(false)
 
+/*
+ * X-ray, the same view as on DemoPreview frames: fades the app and outlines
+ * its `[data-part]` structure. Drawers, dialogs and menus teleported to
+ * `<body>` are outside the app column, so they keep their skin.
+ */
+const xrayOn = ref(false)
+const app = useTemplateRef<HTMLElement>('app')
+
 onMounted(() => {
   appearance.value = isDark.value ? 'dark' : 'light'
 })
@@ -141,6 +158,7 @@ onUnmounted(() => {
   <div
     class="ghost-example-page"
     :data-source-open="sourceOpen ? '' : undefined"
+    :data-xray="xrayOn ? '' : undefined"
   >
     <section
       class="ghost-example-page__built-with"
@@ -201,6 +219,14 @@ onUnmounted(() => {
       <slot name="toolbar" />
       <button
         type="button"
+        class="ghost-example-page__xray-toggle"
+        :aria-pressed="xrayOn ? 'true' : 'false'"
+        @click="xrayOn = !xrayOn"
+      >
+        X-ray
+      </button>
+      <button
+        type="button"
         class="ghost-example-page__source-toggle"
         :aria-expanded="sourceOpen ? 'true' : 'false'"
         :aria-controls="sourceId"
@@ -211,9 +237,10 @@ onUnmounted(() => {
     </div>
 
     <div class="ghost-example-page__stage">
-      <div class="ghost-example-page__app">
+      <div ref="app" class="ghost-example-page__app">
         <slot />
       </div>
+      <DemoXrayLayer v-if="xrayOn" :target="app" />
       <!--
         Beside the app the panel scrolls on its own, so it is a focusable,
         named region that keyboard users can scroll.

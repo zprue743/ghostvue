@@ -37,8 +37,48 @@ export default [
 ```
 
 `configs.recommended` registers the plugin under the `ghostvue` namespace and
-enables all three rules as errors for `**/*.vue`. To pick rules yourself,
-register the plugin and set rules directly:
+enables all three rules as errors for `**/*.vue`.
+
+### Contract checks only
+
+`flat/recommended` also turns on eslint-plugin-vue's style and formatting
+rules. If your app already has its own formatting rules, or uses a formatter
+such as Prettier, start from `flat/base` instead. It sets up
+`vue-eslint-parser` for `.vue` files and enables no style rules, so the
+GhostVue rules are the only new reports:
+
+```js
+// eslint.config.js
+import ghostvue from '@ghostvue/eslint-plugin'
+import vue from 'eslint-plugin-vue'
+
+export default [
+  // ...your existing config
+  ...vue.configs['flat/base'],
+  ghostvue.configs.recommended,
+]
+```
+
+With this config, an undeclared prop is reported and nothing else in the file
+is:
+
+```vue
+<script setup lang="ts">
+import { ref } from 'vue'
+import { GhostCollapsible } from '@ghostvue/themes'
+
+const open = ref(false)
+</script>
+
+<template>
+  <!-- Error: 'colour' is not a prop of GhostCollapsible from @ghostvue/themes. -->
+  <GhostCollapsible v-model:open="open" colour="red">…</GhostCollapsible>
+</template>
+```
+
+### Choose rules yourself
+
+To pick rules yourself, register the plugin and set rules directly:
 
 ```js
 export default [
@@ -51,10 +91,32 @@ export default [
 ]
 ```
 
-For `<script setup lang="ts">`, set `languageOptions.parserOptions.parser` to
-the TypeScript parser as eslint-plugin-vue documents. The rules have no
-options. A `.vue` file that is not parsed by `vue-eslint-parser` gets one error
-that names the missing parser instead of passing silently.
+The rules have no options. A `.vue` file that is not parsed by
+`vue-eslint-parser` gets one error that names the missing parser instead of
+passing silently.
+
+### TypeScript
+
+When `<script setup lang="ts">` uses type syntax, such as `ref<boolean>()` or
+`defineProps<Props>()`, set the script parser to the TypeScript parser as
+eslint-plugin-vue documents. This works with `flat/base` or
+`flat/recommended`:
+
+```js
+// eslint.config.js
+import ghostvue from '@ghostvue/eslint-plugin'
+import vue from 'eslint-plugin-vue'
+import tseslint from 'typescript-eslint'
+
+export default [
+  ...vue.configs['flat/base'],
+  {
+    files: ['**/*.vue'],
+    languageOptions: { parserOptions: { parser: tseslint.parser } },
+  },
+  ghostvue.configs.recommended,
+]
+```
 
 ## How components are resolved
 

@@ -24,6 +24,11 @@
 - CI runs full repository verification and browser checks for the PR's scope.
   Require green GitHub `verify` and `browser` checks before merging. Run full
   local `pnpm verify` for cross-stage diagnosis or when explicitly requested.
+- `pnpm docs:build`, which `pnpm test:e2e` runs first, raises Node's heap to at
+  least 4 GiB because the default on a small machine is too low for the docs
+  bundle. If it still runs out of memory, set a larger size for that run, for
+  example `NODE_OPTIONS=--max-old-space-size=6144 pnpm docs:build`. A size set
+  in `NODE_OPTIONS` always wins.
 - A test in another file can still catch a regression introduced by the diff.
   For a suspected baseline failure, reuse a `master` CI result or a linked
   issue or PR that records the same check and diagnostic on the affected

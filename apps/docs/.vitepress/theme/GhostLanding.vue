@@ -32,7 +32,9 @@ import {
 import { exampleLoader, exampleSource } from '../../../../examples/load'
 import { defineDemoPreview } from './demo-preview-async'
 import { runDocsViewTransition, switchDocsTheme } from './docs-theme-transition'
+import LandingHeadlessPreview from './LandingHeadlessPreview.vue'
 import LandingHeroMark from './LandingHeroMark.vue'
+import { landingConsumerCss } from './landing-consumer-css'
 import { useLandingMotion } from './landing-motion'
 import { landingProgressionStages } from './landing-progression'
 import {
@@ -51,8 +53,11 @@ import {
  * Docs home page. Every showcase below the hero mounts a typed example SFC
  * from `examples/` through the same lazy loader as `<GhostExample>`, so the
  * page demonstrates the library with the code the component docs already
- * publish. The hero's layer switch is inline instead: it must hold the tab
- * selection outside both layers, which a self-contained example cannot.
+ * publish. Two layer demos are inline instead. The hero's layer switch must
+ * hold the tab selection outside both layers, which a self-contained example
+ * cannot. The comparison's headless side (`LandingHeadlessPreview`) must be
+ * styled only by the consumer CSS printed beside it, and the headless
+ * examples bring scoped CSS of their own.
  *
  * The page has one motion moment: the hero logo's load sequence
  * (`LandingHeroMark`, gated by `useLandingMotion`). Every section renders in
@@ -108,15 +113,21 @@ const heroTabs = [
   },
 ] as const
 
-/* Themed and headless examples of the same component. */
-const layerPairs = [
-  { id: 'tabs', label: 'Tabs', component: 'GhostTabs' },
-  { id: 'switch', label: 'Switch', component: 'GhostSwitch' },
-  { id: 'checkbox', label: 'Checkbox', component: 'GhostCheckbox' },
-  { id: 'button', label: 'Button', component: 'GhostButton' },
-].map((pair) => ({
+/*
+ * Themed example and consumer-styled headless primitive of the same
+ * component. `css` is the snippet the headless preview injects; the card
+ * prints the same string so the two cannot drift.
+ */
+const layerPairs = (
+  [
+    { id: 'tabs', label: 'Tabs', component: 'GhostTabs' },
+    { id: 'switch', label: 'Switch', component: 'GhostSwitch' },
+    { id: 'checkbox', label: 'Checkbox', component: 'GhostCheckbox' },
+    { id: 'button', label: 'Button', component: 'GhostButton' },
+  ] as const
+).map((pair) => ({
   ...pair,
-  headless: liveExample(`${pair.id}/basic`),
+  css: landingConsumerCss[pair.id],
   themed: liveExample(`${pair.id}/themed`),
 }))
 
@@ -452,16 +463,33 @@ onUnmounted(() => {
               <template #header>
                 <div class="ghost-landing__layer-header">
                   <span class="ghost-landing__layer-title">
-                    Headless primitive
+                    Headless, styled by you
                   </span>
                   <GhostBadge variant="outline" tone="neutral">
                     @ghostvue/vue
                   </GhostBadge>
                 </div>
               </template>
-              <div class="ghost-landing__stage ghost-example__preview">
-                <component :is="activeLayer.headless" :key="activeLayer.id" />
+              <!--
+                A fixed light canvas stands in for the consumer's own app, so
+                its palette reads the same in light and dark docs.
+              -->
+              <div
+                class="ghost-landing__stage ghost-landing__stage--consumer ghost-example__preview"
+              >
+                <LandingHeadlessPreview
+                  :id="activeLayer.id"
+                  :key="activeLayer.id"
+                />
               </div>
+              <figure class="ghost-landing__consumer-figure">
+                <figcaption class="ghost-landing__consumer-label">
+                  Your CSS
+                </figcaption>
+                <pre
+                  class="ghost-landing__consumer-css"
+                ><code data-landing-consumer-source v-text="activeLayer.css" /></pre>
+              </figure>
               <template #footer>
                 <code class="ghost-landing__import">
                   import { {{ activeLayer.component }} } from '@ghostvue/vue'
