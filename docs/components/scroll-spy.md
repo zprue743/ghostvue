@@ -14,7 +14,14 @@ Teams that bring their own design system can compose the same behavior from
 
 The example imports every part from `@ghostvue/themes` and renders the rail
 beside a short feature-flag rollout article. The article scrolls inside its own
-panel, so the example passes that panel's template ref as `container`. Try it:
+panel, so the example passes that panel's template ref as `container`.
+
+The ScrollSpy parts make up the navigation only. Each `GhostScrollSpyItem`
+wraps one `GhostScrollSpyLink`, and the link's `target` names a section's `id`.
+The sections are plain elements with ids, such as
+`<section id="rollout-ramp">`, and need no ScrollSpy part.
+
+Try it:
 
 - **Jump to a section.** `Tab` to a link such as **Ramp up traffic** and press
   `Enter`. The panel scrolls the section to its top, focus moves into the
@@ -76,10 +83,36 @@ the other links stay muted.
 
 - `Tab` / `Shift+Tab` move between section links.
 - `Enter` scrolls to the target, updates the URL hash (`historyMode` defaults to
-  `replace`), and moves focus into the section (`focusTarget` defaults to `true`).
+  `replace`; see [Routers and the URL hash](#routers)), and moves focus into
+  the section (`focusTarget` defaults to `true`).
 
 Link activation and `scrollTo()` jump to the section immediately when reduced
 motion is requested, even if the scroll container uses CSS smooth scrolling.
+
+## Routers and the URL hash {#routers}
+
+Link activation scrolls to the section without following the link, then writes
+the section id to the URL hash. `historyMode` controls that write:
+
+- `replace` (default) swaps the current history entry for the current path and
+  query plus `#section-id`, so Back does not step through sections.
+- `push` adds a history entry for each activation.
+- `none` leaves the URL alone. Scrolling, focus, and the active link work the
+  same.
+
+A hash-mode router, such as vue-router's `createWebHashHistory()`, keeps its
+route in the hash (`/#/settings`). The default write replaces that route with
+the section id, so the app loses its route. In those apps, set
+`history-mode="none"`:
+
+```vue
+<GhostScrollSpy history-mode="none">
+  <!-- list, items, and links as usual -->
+</GhostScrollSpy>
+```
+
+Path-based routing, such as `createWebHistory()`, keeps the route in the path,
+so the default only changes the hash after it.
 
 ## Advanced: custom layout {#custom-layout}
 
