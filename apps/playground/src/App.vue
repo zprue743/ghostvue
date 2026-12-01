@@ -290,6 +290,15 @@ useRovingFocus(vertical, { orientation: 'vertical', loop: true })
 const rtl = useTemplateRef<HTMLElement>('roving-rtl')
 useRovingFocus(rtl, { orientation: 'horizontal', dir: 'rtl', loop: true })
 
+const badgeToneModes = ['light', 'dark'] as const
+const badgeToneVariants = ['soft', 'solid', 'outline', 'ghost'] as const
+const badgeStatusTones = [
+  { tone: 'neutral', label: 'Draft' },
+  { tone: 'success', label: 'Paid' },
+  { tone: 'warning', label: 'Refunded' },
+  { tone: 'danger', label: 'Past due' },
+] as const
+
 function closeNested(): void {
   nestedInnerOpen.value = false
   nestedOpen.value = false
@@ -575,6 +584,16 @@ function submitPlaygroundComment(event: Event): void {
               </GhostBadgeThemed>
             </div>
             <div class="example">
+              <span>Success soft</span>
+              <GhostBadgeThemed tone="success">Paid</GhostBadgeThemed>
+            </div>
+            <div class="example">
+              <span>Warning solid</span>
+              <GhostBadgeThemed variant="solid" tone="warning">
+                Due soon
+              </GhostBadgeThemed>
+            </div>
+            <div class="example">
               <span>Solid md count</span>
               <GhostBadgeThemed variant="solid" size="md">24</GhostBadgeThemed>
             </div>
@@ -605,6 +624,38 @@ function submitPlaygroundComment(event: Event): void {
               </tr>
             </tbody>
           </table>
+        </fieldset>
+      </div>
+      <div class="comparison">
+        <!--
+          Mono has a grey accent, so status badges must stay apart by tone.
+          The browser suite compares these colors and snapshots each block.
+        -->
+        <fieldset
+          v-for="mode in badgeToneModes"
+          :key="mode"
+          class="ghost-theme badge-tone-block"
+          data-ghost-theme="mono"
+          :data-ghost-mode="mode"
+          :data-testid="`badge-tones-mono-${mode}`"
+        >
+          <legend>Mono status tones, {{ mode }}</legend>
+          <div
+            v-for="variant in badgeToneVariants"
+            :key="variant"
+            class="examples"
+            :data-variant-row="variant"
+          >
+            <GhostBadgeThemed
+              v-for="tone in badgeStatusTones"
+              :key="tone.tone"
+              :tone="tone.tone"
+              :variant="variant"
+              :data-tone-sample="tone.tone"
+            >
+              {{ tone.label }}
+            </GhostBadgeThemed>
+          </div>
         </fieldset>
       </div>
     </section>
@@ -2055,6 +2106,11 @@ fieldset {
   display: flex;
   flex-direction: column;
   gap: 0.35rem;
+}
+
+.badge-tone-block {
+  display: grid;
+  gap: 0.75rem;
 }
 
 .block-example {

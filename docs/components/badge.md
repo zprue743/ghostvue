@@ -34,21 +34,35 @@ only on this wrapper:
 
 `@ghostvue/themes` adds these to the headless `GhostBadge` API, which it forwards:
 
-| Prop      | Type                                        | Default     | Description                                                                                                                      |
-| --------- | ------------------------------------------- | ----------- | -------------------------------------------------------------------------------------------------------------------------------- |
-| `variant` | `'solid' \| 'soft' \| 'outline' \| 'ghost'` | `"soft"`    | Visual treatment. The default omits data-variant so CSS can treat a missing hook as soft.                                        |
-| `tone`    | `'accent' \| 'neutral' \| 'danger'`         | `"neutral"` | Semantic color intent, independent of variant and not a status vocabulary. The default omits data-tone.                          |
-| `size`    | `'sm' \| 'md'`                              | `"sm"`      | Compact type and padding. The default omits data-size so CSS can treat a missing hook as sm. Does not use control minimum sizes. |
+| Prop      | Type                                                          | Default     | Description                                                                                                                                                                                                          |
+| --------- | ------------------------------------------------------------- | ----------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `variant` | `'solid' \| 'soft' \| 'outline' \| 'ghost'`                   | `"soft"`    | Visual treatment. The default omits data-variant so CSS can treat a missing hook as soft.                                                                                                                            |
+| `tone`    | `'accent' \| 'neutral' \| 'danger' \| 'success' \| 'warning'` | `"neutral"` | Semantic color intent, independent of variant and not a status vocabulary. success and warning use the status tokens and are Badge-only; Button tones stay accent, neutral, and danger. The default omits data-tone. |
+| `size`    | `'sm' \| 'md'`                                                | `"sm"`      | Compact type and padding. The default omits data-size so CSS can treat a missing hook as sm. Does not use control minimum sizes.                                                                                     |
 
 <!-- @generated docs-api:themes/ghost-badge end -->
 
 Defaults omit the matching `data-*` attribute so CSS can treat a missing hook as
-`soft` / `neutral` / `sm`. `tone` matches themed `GhostButton`. Do not treat
-`danger` as the word "error": put the status in the slot (`Overdue`) and use
-tone only as color intent.
+`soft` / `neutral` / `sm`.
 
-There is no `success` / `warning` / `info` vocabulary. Domain status belongs in
-the text (and in any `data-*` attributes you own).
+`tone` picks a color, not a status. Put the status in the slot (`Paid`,
+`Overdue`) and choose the tone that matches it:
+
+- `neutral` for drafts, counts, and plain metadata.
+- `success` for settled or healthy states, such as paid or published.
+- `warning` for states that need attention soon, such as due soon or refunded.
+- `danger` for failures and overdue items.
+- `accent` for brand emphasis, such as a featured or recommended item.
+
+Do not use `accent` to mean success. It follows the brand color, so it turns
+purple in Vibrant and is close to `neutral` in Mono. `success` and `warning`
+take their colors from the `--ghost-status-success-*` and
+`--ghost-status-warning-*` tokens, so they look the same whatever the accent
+is. They have no gradient in the `solid` variant.
+
+Badge has two tones that themed `GhostButton` does not: `success` and
+`warning`. There is no `info` tone. Domain status belongs in the text (and in
+any `data-*` attributes you own).
 
 Themed badges do not use control minimum sizes. Those minima are touch targets
 and would make table-cell badges too tall. Applications that wrap a badge in a
