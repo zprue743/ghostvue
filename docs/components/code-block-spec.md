@@ -552,7 +552,7 @@ Rendered structure (headless, all parts present, collapsed, overflowing):
 - **Viewport** is the `<pre>`, and it is the horizontal scroll container. It
   carries `dir="ltr"` so code keeps its reading order on right-to-left pages;
   the header follows the page direction. It follows the
-  [`GhostScrollArea` tab-stop rule](./scroll-area-spec.md): it gets
+  [`GhostScrollArea` tab-stop rule](/specs/scroll-area): it gets
   `tabindex="0"` only after mount, only while its content overflows
   horizontally, and only when it holds no tabbable descendants. While it is a
   tab stop it has `role="region"` and a name: `aria-labelledby` the title
