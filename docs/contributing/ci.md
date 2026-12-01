@@ -106,8 +106,27 @@ the selected browser jobs.
 
 ## Docs deployment
 
-The `ghost-vue-docs` project serves `ghostvue.dev` on Vercel. The docs build
-loads Vercel Web Analytics only when the deployment sets `VERCEL_ENV=production`.
+The `ghost-vue-docs` project serves `ghostvue.dev` on Vercel. GitHub Actions builds
+the docs from the exact verified npm release commit on `master` and uploads a
+prebuilt deployment. The staged deployment must pass clean URL, redirect, and
+`llms.txt` checks before the workflow moves the production domains. Maintenance
+releases use their own npm tag and leave the main docs site on `latest`.
+
+In GitHub Actions, use **Deploy GhostVue docs → Run workflow** on `master`.
+
+- `verify` stages the docs for npm `latest` and checks them without assigning
+  the production domains.
+- `publish-latest` publishes the docs for npm `latest`, including after a failed
+  release deployment.
+- `publish-master` publishes the selected `master` commit. Use it for a docs-only
+  correction or when you explicitly want the site to show unreleased work.
+
+The workflow reads `VERCEL_TOKEN` from the `docs-production` environment, which
+allows deployments from `master`. After the first `verify` run passes, set the
+Vercel project's Ignored Build Step to `exit 0` and set the repository Actions
+variable `VERCEL_DOCS_RELEASE_DEPLOY` to `true` to enable release publishing.
+
+The docs build loads Vercel Web Analytics when `VERCEL_ENV=production`.
 Enable Web Analytics on that project before deploying. After deployment, visit
 a docs page and follow an internal link. Check for one `/_vercel/insights/view`
 request per page and confirm both paths appear in the Analytics dashboard.
