@@ -12,6 +12,12 @@ import {
   GhostTabsList,
   GhostTabsTrigger,
 } from '@ghostvue/themes'
+import {
+  GhostTabs as HeadlessTabs,
+  GhostTabsContent as HeadlessTabsContent,
+  GhostTabsList as HeadlessTabsList,
+  GhostTabsTrigger as HeadlessTabsTrigger,
+} from '@ghostvue/vue'
 import { useData, withBase } from 'vitepress'
 import {
   computed,
@@ -42,9 +48,11 @@ import {
 } from './restore-theme'
 
 /*
- * Docs home page. Every showcase mounts a typed example SFC from `examples/`
- * through the same lazy loader as `<GhostExample>`, so the page demonstrates
- * the library with the code the component docs already publish.
+ * Docs home page. Every showcase below the hero mounts a typed example SFC
+ * from `examples/` through the same lazy loader as `<GhostExample>`, so the
+ * page demonstrates the library with the code the component docs already
+ * publish. The hero's layer switch is inline instead: it must hold the tab
+ * selection outside both layers, which a self-contained example cannot.
  *
  * The page has one motion moment: the hero logo's load sequence
  * (`LandingHeroMark`, gated by `useLandingMotion`). Every section renders in
@@ -63,12 +71,42 @@ function liveExample(id: string): Component {
   return defineDemoPreview(loader)
 }
 
-/* Hero: a cluster of themed examples, one per column. */
-const heroCluster = [
-  'badge/release-channels',
-  'segmented-control/analytics-period',
-  'kbd/command-shortcuts',
-].map((id) => ({ id, demo: liveExample(id) }))
+/*
+ * Hero: one Tabs instance shown in either layer. The selected tab lives here
+ * rather than inside either layer, so switching layers remounts the tabs
+ * without losing the reader's place. The Themed / Headless control stays
+ * mounted across the swap, so keyboard focus never leaves it.
+ */
+const heroLayers = [
+  { value: 'themed', label: 'Themed', from: '@ghostvue/themes' },
+  { value: 'headless', label: 'Headless', from: '@ghostvue/vue' },
+] as const
+
+const heroLayer = ref<string>('themed')
+const heroLayerEntry = computed(
+  () =>
+    heroLayers.find((layer) => layer.value === heroLayer.value) ??
+    heroLayers[0],
+)
+const heroTab = ref('overview')
+
+const heroTabs = [
+  {
+    value: 'overview',
+    label: 'Overview',
+    body: 'Workspace summary and usage snapshots.',
+  },
+  {
+    value: 'members',
+    label: 'Members',
+    body: 'Invite collaborators and manage roles.',
+  },
+  {
+    value: 'audit',
+    label: 'Audit log',
+    body: 'Review sign-in events from the past 30 days.',
+  },
+] as const
 
 /* Themed and headless examples of the same component. */
 const layerPairs = [
@@ -227,7 +265,7 @@ onUnmounted(() => {
         aria-labelledby="ghost-landing-title"
         tabindex="-1"
       >
-        <div class="ghost-landing__inner">
+        <div class="ghost-landing__inner ghost-landing__hero-layout">
           <div class="ghost-landing__hero-copy">
             <LandingHeroMark :motion-mode="motionMode" />
             <GhostBadge variant="outline" tone="accent" size="md">
@@ -260,20 +298,97 @@ onUnmounted(() => {
             </div>
           </div>
 
-          <div
-            class="ghost-landing__cluster"
-            role="group"
-            aria-label="Live component examples"
+          <!--
+            The layer switch. One Tabs instance renders from either package;
+            only the styling and the import line change. The import line is a
+            polite live region, so a screen reader hears which package now
+            renders the tabs after the segmented control's pressed state.
+          -->
+          <GhostCard
+            class="ghost-landing__hero-demo"
+            role="region"
+            aria-labelledby="landing-hero-demo-title"
+            :data-landing-hero-layer="heroLayerEntry.value"
           >
+            <template #header>
+              <div class="ghost-landing__layer-header">
+                <span
+                  id="landing-hero-demo-title"
+                  class="ghost-landing__layer-title"
+                >
+                  One component, two layers
+                </span>
+                <GhostSegmentedControl
+                  v-model="heroLayer"
+                  aria-label="Component layer"
+                  class="ghost-landing__hero-switch"
+                >
+                  <GhostSegmentedControlItem
+                    v-for="layer in heroLayers"
+                    :key="layer.value"
+                    :value="layer.value"
+                  >
+                    {{ layer.label }}
+                  </GhostSegmentedControlItem>
+                </GhostSegmentedControl>
+              </div>
+            </template>
             <div
-              v-for="entry in heroCluster"
-              :key="entry.id"
-              class="ghost-landing__cluster-item ghost-example__preview"
-              :data-landing-example="entry.id"
+              class="ghost-landing__stage ghost-landing__stage--fill ghost-example__preview"
             >
-              <component :is="entry.demo" />
+              <GhostTabs
+                v-if="heroLayerEntry.value === 'themed'"
+                v-model="heroTab"
+              >
+                <div class="ghost-landing__hero-tabs">
+                  <GhostTabsList aria-label="Project">
+                    <GhostTabsTrigger
+                      v-for="tab in heroTabs"
+                      :key="tab.value"
+                      :value="tab.value"
+                    >
+                      {{ tab.label }}
+                    </GhostTabsTrigger>
+                  </GhostTabsList>
+                  <GhostTabsContent
+                    v-for="tab in heroTabs"
+                    :key="tab.value"
+                    :value="tab.value"
+                  >
+                    {{ tab.body }}
+                  </GhostTabsContent>
+                </div>
+              </GhostTabs>
+              <!-- Deliberately unstyled: the browser's own buttons and text. -->
+              <HeadlessTabs v-else v-model="heroTab">
+                <div class="ghost-landing__hero-tabs">
+                  <HeadlessTabsList aria-label="Project">
+                    <HeadlessTabsTrigger
+                      v-for="tab in heroTabs"
+                      :key="tab.value"
+                      :value="tab.value"
+                    >
+                      {{ tab.label }}
+                    </HeadlessTabsTrigger>
+                  </HeadlessTabsList>
+                  <HeadlessTabsContent
+                    v-for="tab in heroTabs"
+                    :key="tab.value"
+                    :value="tab.value"
+                  >
+                    {{ tab.body }}
+                  </HeadlessTabsContent>
+                </div>
+              </HeadlessTabs>
             </div>
-          </div>
+            <template #footer>
+              <p class="ghost-landing__hero-import" aria-live="polite">
+                <code class="ghost-landing__import">
+                  import { GhostTabs } from '{{ heroLayerEntry.from }}'
+                </code>
+              </p>
+            </template>
+          </GhostCard>
         </div>
       </section>
 

@@ -236,6 +236,96 @@ test.describe('docs landing page', () => {
     }
   }
 
+  for (const viewport of [DESKTOP, { width: 390, height: 844 }]) {
+    test(`the hero layer switch keeps focus and tab state at ${String(viewport.width)}px`, async ({
+      page,
+    }) => {
+      await page.setViewportSize(viewport)
+      await withLanding(page, async () => {
+        const hero = page.locator('#hero')
+        const demo = hero.getByRole('region', {
+          name: 'One component, two layers',
+        })
+        const layerSwitch = demo.getByRole('group', { name: 'Component layer' })
+        const themedOption = layerSwitch.getByRole('button', { name: 'Themed' })
+        const headlessOption = layerSwitch.getByRole('button', {
+          name: 'Headless',
+        })
+        const importLine = demo.locator('[aria-live="polite"]')
+        const tabs = demo.getByRole('tablist', { name: 'Project' })
+
+        await expect(themedOption).toHaveAttribute('aria-pressed', 'true')
+        await expect(importLine).toHaveText(
+          "import { GhostTabs } from '@ghostvue/themes'",
+        )
+
+        // Pick a non-default tab by keyboard so there is state to keep.
+        await tabs.getByRole('tab', { name: 'Overview' }).focus()
+        await page.keyboard.press('ArrowRight')
+        await expect(tabs.getByRole('tab', { name: 'Members' })).toBeFocused()
+        await expect(
+          tabs.getByRole('tab', { name: 'Members' }),
+        ).toHaveAttribute('aria-selected', 'true')
+
+        // Switch to the headless layer by keyboard.
+        await themedOption.focus()
+        await page.keyboard.press('ArrowRight')
+        await expect(headlessOption).toBeFocused()
+        await page.keyboard.press('Space')
+        await expect(headlessOption).toHaveAttribute('aria-pressed', 'true')
+        await expect(themedOption).toHaveAttribute('aria-pressed', 'false')
+        await expect(demo).toHaveAttribute(
+          'data-landing-hero-layer',
+          'headless',
+        )
+        await expect(importLine).toHaveText(
+          "import { GhostTabs } from '@ghostvue/vue'",
+        )
+        // Focus stays on the switch, and the selected tab survives the swap.
+        await expect(headlessOption).toBeFocused()
+        await expect(
+          tabs.getByRole('tab', { name: 'Members' }),
+        ).toHaveAttribute('aria-selected', 'true')
+        await expect(demo.getByRole('tabpanel')).toHaveText(
+          'Invite collaborators and manage roles.',
+        )
+
+        // The headless tabs still work from the keyboard.
+        await tabs.getByRole('tab', { name: 'Members' }).focus()
+        await page.keyboard.press('ArrowRight')
+        await expect(
+          tabs.getByRole('tab', { name: 'Audit log' }),
+        ).toHaveAttribute('aria-selected', 'true')
+
+        // And back to themed, keeping the newer selection.
+        await headlessOption.focus()
+        await page.keyboard.press('ArrowLeft')
+        await expect(themedOption).toBeFocused()
+        await page.keyboard.press('Enter')
+        await expect(themedOption).toHaveAttribute('aria-pressed', 'true')
+        await expect(themedOption).toBeFocused()
+        await expect(importLine).toHaveText(
+          "import { GhostTabs } from '@ghostvue/themes'",
+        )
+        await expect(
+          tabs.getByRole('tab', { name: 'Audit log' }),
+        ).toHaveAttribute('aria-selected', 'true')
+
+        // Neither layer makes the page scroll sideways.
+        for (const option of [headlessOption, themedOption]) {
+          await option.click()
+          await expect(option).toHaveAttribute('aria-pressed', 'true')
+          const overflow = await page.evaluate(
+            () =>
+              document.documentElement.scrollWidth -
+              document.documentElement.clientWidth,
+          )
+          expect(overflow).toBeLessThanOrEqual(0)
+        }
+      })
+    })
+  }
+
   test('the comparison picker changes both examples and imports by keyboard', async ({
     page,
   }) => {
@@ -890,15 +980,18 @@ test.describe('docs landing page', () => {
           page.locator(`#${id}`).getByRole('heading').first(),
         ).toBeVisible()
       }
-      // Live examples are server-rendered, not client-only placeholders.
+      // The hero's layer switch is server-rendered in its themed layer.
+      const heroDemo = page.locator('#hero [data-landing-hero-layer]')
+      await expect(heroDemo).toHaveAttribute(
+        'data-landing-hero-layer',
+        'themed',
+      )
       await expect(
-        page.locator('#hero [data-landing-example]').first(),
-      ).toContainText('Release channels')
-      await expect(
-        page
-          .locator('[data-landing-example="badge/release-channels"]')
-          .getByText('Sample data', { exact: true }),
+        heroDemo.getByRole('tab', { name: 'Overview' }),
       ).toBeVisible()
+      await expect(heroDemo).toContainText(
+        "import { GhostTabs } from '@ghostvue/themes'",
+      )
 
       await page.goto(`${docs.url}/index.html#tooling`)
       await expect(page.locator('#tooling')).toBeInViewport()
