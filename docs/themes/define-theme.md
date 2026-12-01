@@ -120,8 +120,10 @@ pnpm --filter @ghostvue/themes define-theme --name ledger --primary '#0f766e' \
 | `--ghost-type-family-sans`    | Body text, inputs, menus, dialogs, and other component text   |
 | `--ghost-action-label-family` | Action labels: buttons, badges, checkboxes, and similar parts |
 
-Each entry is a quoted family name (`"JetBrains Mono"`) or plain identifiers
-(`ui-monospace`, `Helvetica Neue`). The generator writes the list verbatim
+Each entry is a quoted family name (`"JetBrains Mono"`, `"Foo, Inc."`) or
+plain identifiers (`ui-monospace`, `Helvetica Neue`). Commas inside quotes stay
+part of the name. Quote a name whose words start with a digit, such as
+`"3270 Mono"`; unquoted, it throws. The generator writes the list verbatim
 into the stylesheet, so `;`, `{`, `}`, `<`, `>`, backslashes, parentheses,
 newlines, unbalanced quotes, empty entries, and CSS-wide keywords such as
 `inherit` throw. `fontFamily` does not load or bundle the font: load it with

@@ -341,6 +341,10 @@ describe('defineTheme fontFamily', () => {
       '   ',
       'inherit',
       'Inter, initial',
+      '123',
+      '-1',
+      'Inter, 9px Sans',
+      '"Foo, Inc.',
     ]) {
       expect(
         () => defineTheme({ name: 'acme', primary: 200, fontFamily: bad }),
@@ -357,6 +361,18 @@ describe('defineTheme fontFamily', () => {
         fontFamily: 'a'.repeat(600),
       }),
     ).toThrow(/at most/)
+  })
+
+  it('keeps commas inside quoted names in one entry', () => {
+    const value = '"Foo, Inc.", \'Bar, Ltd\', sans-serif'
+    const theme = defineTheme({ name: 'acme', primary: 200, fontFamily: value })
+    expect(declarations(theme.css, '--ghost-type-family-sans')[0]).toBe(value)
+  })
+
+  it('accepts unquoted identifiers that start with _, - or --', () => {
+    const value = '_Private Sans, -vendor-face, --custom, Inter'
+    const theme = defineTheme({ name: 'acme', primary: 200, fontFamily: value })
+    expect(declarations(theme.css, '--ghost-type-family-sans')[0]).toBe(value)
   })
 
   it('accepts quoted names with punctuation and non-Latin families', () => {

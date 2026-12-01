@@ -38,13 +38,16 @@ const MAX_FONT_FAMILY_LENGTH = 512
 /**
  * One `font-family` entry: a quoted family name, or unquoted identifiers
  * separated by single spaces (generic families such as `monospace` included).
+ * Each unquoted word must start like a CSS identifier (a letter, `_`, `-`
+ * followed by a letter or `_`, or `--`), so `123` or `-1` are rejected instead
+ * of producing a declaration the browser drops at computed-value time.
  * Allow-listed rather than escaped because the value is written verbatim into
  * a custom property declaration: `;`, braces, `<`, backslashes, newlines,
  * comments, parentheses, and unbalanced quotes could end the declaration or
  * the rule, swallow the rest of the sheet, or close an inline `<style>`.
  */
 const FONT_FAMILY_ENTRY =
-  /^(?:"[^"\\;{}<>\r\n\f]*"|'[^'\\;{}<>\r\n\f]*'|[\p{L}\p{N}_-]+(?: [\p{L}\p{N}_-]+)*)$/u
+  /^(?:"[^"\\;{}<>\r\n\f]*"|'[^'\\;{}<>\r\n\f]*'|(?:-?[\p{L}_]|--)[\p{L}\p{N}_-]*(?: (?:-?[\p{L}_]|--)[\p{L}\p{N}_-]*)*)$/u
 const CSS_WIDE_KEYWORDS = new Set([
   'inherit',
   'initial',
@@ -196,6 +199,31 @@ function parseAbsoluteColor(raw, label) {
 }
 
 /**
+ * Splits a `font-family` list on commas outside quotes, so a quoted name such
+ * as `"Foo, Inc."` stays one entry. Unbalanced quotes leave the remainder in
+ * the last entry, which then fails the entry pattern.
+ */
+function splitFontFamilyList(raw) {
+  const entries = []
+  let current = ''
+  let quote = null
+  for (const char of raw) {
+    if (quote) {
+      if (char === quote) quote = null
+    } else if (char === '"' || char === "'") {
+      quote = char
+    } else if (char === ',') {
+      entries.push(current)
+      current = ''
+      continue
+    }
+    current += char
+  }
+  entries.push(current)
+  return entries
+}
+
+/**
  * Validates `fontFamily` and returns it with whitespace around entries
  * normalized. Throws on anything that is not a plain comma-separated list.
  */
@@ -211,7 +239,7 @@ function normalizeFontFamily(raw) {
   if (/[\r\n\f]/.test(raw)) {
     throw new DefineThemeError('fontFamily must be a single line')
   }
-  const entries = raw.split(',').map((entry) => entry.trim())
+  const entries = splitFontFamilyList(raw).map((entry) => entry.trim())
   if (entries.some((entry) => entry === '')) {
     throw new DefineThemeError(
       'fontFamily must be a non-empty, comma-separated list of family names',
