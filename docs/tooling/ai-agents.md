@@ -41,7 +41,9 @@ examples, or validate your code; use the [ESLint plugin](#eslint-plugin) and
 
 Each host starts the server with `npx`, which downloads the package on first
 use. Pin the same version as the `@ghostvue/vue` and `@ghostvue/themes`
-packages in your app so the manifests match the components you use.
+packages in your app so the manifests match the components you use. On
+Windows, a host that spawns `npx` without a shell cannot start it; see
+[Windows](./mcp-server.md#windows) for a `cmd.exe` or `node` launch.
 
 #### Claude Code
 
@@ -198,6 +200,62 @@ Ask the agent something only the server can answer, such as "Which slots does
 optional `expectedGhostvueVersion`; when it differs from the server version,
 the call fails with `VERSION_MISMATCH` instead of answering for the wrong
 release.
+
+### Discovery sequence
+
+Agents get the right component faster when they call the tools in this
+order: `list_components` to find candidates, `get_component` for the
+contract of the one they pick, then `get_examples` for working source. Here
+is that path for one feature request:
+
+> Add a collapsible "Release notes" section to the settings page. The app
+> uses the themed components.
+
+1. **Find candidates.** Search names and descriptions:
+
+   ```json
+   { "name": "list_components", "arguments": { "query": "collapsible" } }
+   ```
+
+   The rows include `GhostCollapsible` twice, once per package, plus its
+   `GhostCollapsibleTrigger` and `GhostCollapsibleContent` parts. Components
+   that only mention collapsing in their description, such as
+   `GhostAccordion`, match too. The app is themed, so the agent picks the
+   `@ghostvue/themes` row. Its `exampleIds` already name the themed examples.
+
+2. **Read the contract.** Ask for the component from the package the app
+   imports:
+
+   ```json
+   {
+     "name": "get_component",
+     "arguments": { "name": "GhostCollapsible", "package": "@ghostvue/themes" }
+   }
+   ```
+
+   The manifest gives the props (`open`, `defaultOpen`, `disabled`), the
+   `v-model:open` binding, the default slot and its `open` and `toggle` slot
+   props, and the disclosure keyboard and ARIA facts. `importPaths` confirms
+   the import specifier. The same call with `GhostCollapsibleTrigger` or
+   `GhostCollapsibleContent` returns each part's contract.
+
+3. **Read working source.** Fetch every example for the component:
+
+   ```json
+   { "name": "get_examples", "arguments": { "component": "collapsible" } }
+   ```
+
+   `component` is the `examples/` directory name, `collapsible`, not the
+   manifest family `ghost-collapsible`. The result has the headless
+   `collapsible/basic` and the themed `collapsible/themed`,
+   `collapsible/release-notes`, and `collapsible/shipment-history`, each
+   with its `.vue` source. Add `"layer": "themed"` to leave out the headless
+   example.
+
+The agent then writes the section from the example and the contract, and
+runs the [ESLint plugin](#eslint-plugin) to catch any name it got wrong. Use
+`search_docs` for guides, such as theming or SSR, and `get_tokens` when a
+change needs design tokens.
 
 ## `llms.txt` and `llms-full.txt`
 
