@@ -7,13 +7,9 @@ import {
   type GhostScrollSpyActivateDetail,
 } from '@ghostvue/vue'
 
-import { onBeforeUnmount, onMounted, ref } from 'vue'
-
 import {
-  evenMarkerPositions,
   landingSectionNumber,
   landingSections,
-  resolveLandingMarkerPositions,
   type LandingSectionId,
 } from './landing-motion'
 
@@ -24,57 +20,6 @@ function updateActiveId(id: string | undefined): void {
   const section = landingSections.find((candidate) => candidate.id === id)
   if (section) activeId.value = section.id
 }
-
-/*
- * The rail is drawn on the same scale as the browser scrollbar: the ghost
- * and the fill ride the page's overall scroll progress, and each marker sits
- * where its section's fragment target falls in the scroll range. Until the
- * client measures (and on the server), markers are evenly spaced.
- */
-const markerPositions = ref(evenMarkerPositions(landingSections.length))
-let resizeObserver: ResizeObserver | undefined
-let frame = 0
-
-function measureMarkers(): void {
-  frame = 0
-  const root = document.documentElement
-  const targets = landingSections.map(({ id }) => {
-    const section = document.getElementById(id)
-    if (!section) return 0
-    const margin = Number.parseFloat(
-      getComputedStyle(section).scrollMarginBlockStart,
-    )
-    return (
-      section.getBoundingClientRect().top +
-      window.scrollY -
-      (Number.isFinite(margin) ? margin : 0)
-    )
-  })
-  markerPositions.value = resolveLandingMarkerPositions(
-    targets,
-    root.scrollHeight - root.clientHeight,
-  )
-}
-
-function scheduleMeasure(): void {
-  if (!frame) frame = requestAnimationFrame(measureMarkers)
-}
-
-onMounted(() => {
-  measureMarkers()
-  window.addEventListener('resize', scheduleMeasure, { passive: true })
-  // Lazy demos and web fonts change section heights after mount.
-  if (typeof ResizeObserver !== 'undefined') {
-    resizeObserver = new ResizeObserver(scheduleMeasure)
-    resizeObserver.observe(document.body)
-  }
-})
-
-onBeforeUnmount(() => {
-  window.removeEventListener('resize', scheduleMeasure)
-  resizeObserver?.disconnect()
-  if (frame) cancelAnimationFrame(frame)
-})
 
 function onActivate({ id, element }: GhostScrollSpyActivateDetail): void {
   if (id === landingSections[0].id && element) emit('overview', element)
@@ -124,7 +69,6 @@ function onActivate({ id, element }: GhostScrollSpyActivateDetail): void {
           v-for="(section, index) in landingSections"
           :key="section.id"
           class="ghost-landing-rail__item"
-          :style="{ '--_rail-at': markerPositions[index] }"
         >
           <GhostScrollSpyLink
             :target="section.id"

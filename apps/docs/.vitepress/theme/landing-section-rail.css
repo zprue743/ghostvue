@@ -3,14 +3,9 @@
  * ghost that rides the thread as the page scrolls. Only `transform` and
  * `opacity` move, so the rail never causes layout work while scrolling.
  *
- * The rail mirrors the browser scrollbar. It runs the height of the
- * viewport below the nav, beside the scrollbar; the ghost and the fill ride
- * `--ghost-scroll-spy-progress` (0..1 over the whole scroll range, the same
- * fraction as the scrollbar thumb, written on the `GhostScrollSpy` root);
- * and each ring sits at `--_rail-at`, where its section's fragment target
- * falls in that range (measured in `LandingSectionRail.vue`). Without
- * JavaScript, progress stays 0, rings are evenly spaced, and the rail is
- * still a working list of fragment links.
+ * `--ghost-scroll-spy-section-progress` (0..1) is written on the rail
+ * `GhostScrollSpy` root; without JavaScript it stays 0 and the rail is still a
+ * working list of fragment links.
  */
 .ghost-landing-rail {
   --_rail-marker: 1.75rem;
@@ -18,15 +13,17 @@
   --_rail-accent: var(--ghost-action-primary-bg);
 
   /*
-   * The scrollbar's track below the nav, inset by the same gap at both ends.
-   * Inline-end is measured from the edge of the viewport inside a classic
-   * scrollbar, so the gap beside the scrollbar is the same with overlay and
-   * classic scrollbars.
+   * Sized and centred from `--_landing-vh` (set on `.ghost-landing`, one
+   * hundredth of the viewport height) rather than `vh` and `50%`, so the
+   * rail follows the same single viewport-height input as the page.
    */
-  --_rail-gap: 0.75rem;
-
-  inset-block: calc(var(--_landing-nav) + var(--_rail-gap)) var(--_rail-gap);
-  inset-inline-end: var(--_rail-gap);
+  block-size: clamp(
+    calc(7 * var(--_rail-marker)),
+    calc(var(--_landing-vh) * 62),
+    23rem
+  );
+  inset-block-start: calc(var(--_landing-vh) * 50 + var(--_landing-nav) / 2);
+  inset-inline-end: 0.75rem;
   /*
    * The nav box also covers the lane the ghost travels in, which must not
    * swallow clicks meant for the page. Only the marker column takes the
@@ -34,30 +31,26 @@
    */
   pointer-events: none;
   position: fixed;
+  transform: translateY(-50%);
   z-index: 20;
 }
 
 .ghost-landing-rail__list {
   block-size: 100%;
-  /* Every ring is placed absolutely, so the column keeps the ring's width. */
-  inline-size: var(--_rail-marker);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
   list-style: none;
   margin: 0;
   margin-inline-end: var(--_rail-lane);
   padding: 0;
   pointer-events: auto;
-  position: relative;
 }
 
-/*
- * A ring's centre lands `--_rail-at` of the way along the thread, which runs
- * from the first ring's centre to the last one's.
- */
 .ghost-landing-rail__item {
-  inset-block-start: calc(var(--_rail-at, 0) * (100% - var(--_rail-marker)));
-  inset-inline-end: 0;
+  display: flex;
+  justify-content: flex-end;
   margin: 0;
-  position: absolute;
 }
 
 /*
@@ -191,7 +184,7 @@
   border-radius: inherit;
   inset: 0;
   position: absolute;
-  transform: scaleY(var(--ghost-scroll-spy-progress, 0));
+  transform: scaleY(var(--ghost-scroll-spy-section-progress, 0));
   transform-origin: center top;
 }
 
@@ -203,7 +196,9 @@
 .ghost-landing-rail__traveller {
   inset: 0;
   position: absolute;
-  transform: translateY(calc(var(--ghost-scroll-spy-progress, 0) * 100%));
+  transform: translateY(
+    calc(var(--ghost-scroll-spy-section-progress, 0) * 100%)
+  );
 }
 
 /*
@@ -408,23 +403,12 @@
   }
 }
 
-/*
- * Below 1100px the split-flap number moves into this gutter, just under the
- * nav (`landing-section-number.css`), so the track starts below it.
- */
-@media (max-width: 1099px) {
-  .ghost-landing-rail {
-    inset-block-start: calc(var(--_landing-nav) + 3.25rem);
-  }
-}
-
 /* A 24px link and slimmer ghost fit the reserved phone gutter. */
 @media (max-width: 640px) {
   .ghost-landing-rail {
     --_rail-marker: 1.5rem;
-    --_rail-gap: 0.25rem;
     --_rail-lane: 1.125rem;
-    inset-block-start: calc(var(--_landing-nav) + 2.75rem);
+    inset-inline-end: 0.25rem;
   }
 }
 
@@ -433,6 +417,8 @@
   .ghost-landing-rail {
     --_rail-marker: 1.5rem;
     inset-block: calc(var(--_landing-nav) + 2.25rem) 0.25rem;
+    margin-block: auto;
+    transform: none;
   }
 }
 

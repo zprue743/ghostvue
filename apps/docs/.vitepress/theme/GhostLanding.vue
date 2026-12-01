@@ -66,11 +66,12 @@ import {
  * examples bring scoped CSS of their own.
  *
  * Motion: the hero logo's load sequence, the rail's position indicator, and
- * a fade at the viewport edges as each section enters and leaves
- * (`landing-page.css`, with `useLandingSectionFades` as the fallback for
- * engines without scroll-driven animations). Content in the middle of the
- * viewport is always fully shown, and the server render, the no-JavaScript
- * page and reduced motion show every section in its final state.
+ * each section's content blocks fading in and out at the viewport edges as
+ * the page scrolls (`landing-page.css`, with `useLandingSectionFades` as the
+ * fallback for engines without scroll-driven animations). Content in the
+ * middle of the viewport is always fully shown, and the server render, the
+ * no-JavaScript page and reduced motion show every section in its final
+ * state.
  */
 
 /** Lazy live demo for an example id; an unknown id fails the docs build. */

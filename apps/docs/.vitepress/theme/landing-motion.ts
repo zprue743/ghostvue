@@ -64,40 +64,23 @@ export function useLandingMotion(): LandingMotionState {
 }
 
 /**
- * Where each section's marker sits on the rail, as a fraction of the page's
- * scroll range (0 at the top, 1 at the end). It is the same scale the
- * browser scrollbar uses, so the rail ghost, which rides
- * `--ghost-scroll-spy-progress`, reaches a marker exactly when a fragment
- * link to that section has scrolled the page there.
- *
- * `targets` are the scroll positions a fragment link lands on. A section
- * that cannot be scrolled to the top (the last ones on a short page) pins at
- * 1. A page with no scroll range falls back to even spacing, as does the
- * server render, where nothing has been measured.
+ * The blocks the fallback fades: each direct child of a section's content
+ * wrapper (a header, a panel, a column), as in `landing-page.css`. Hero
+ * blocks are left out: they are on screen at load, and the fallback cannot
+ * tell a block that has not arrived yet from one that has already left.
  */
-export function resolveLandingMarkerPositions(
-  targets: readonly number[],
-  scrollRange: number,
-): number[] {
-  if (!(scrollRange > 0)) return evenMarkerPositions(targets.length)
-  return targets.map((target) => Math.min(1, Math.max(0, target / scrollRange)))
-}
-
-/** Evenly spaced positions for `count` markers, first at 0 and last at 1. */
-export function evenMarkerPositions(count: number): number[] {
-  if (count <= 1) return Array.from({ length: count }, () => 0)
-  return Array.from({ length: count }, (_, index) => index / (count - 1))
-}
+export const LANDING_FADE_BLOCKS =
+  '.ghost-landing__section:not(.ghost-landing__section--hero) > .ghost-landing__inner > *'
 
 /**
  * Fallback for engines without CSS scroll-driven animations. Writes
- * `data-landing-fade="out"` on each section that has left the middle band
- * of the viewport, and `in` once it is back, and `landing-page.css` fades
- * the section's content between the two. Engines with `animation-timeline`
- * leave the attribute unset and fade by scroll position instead.
+ * `data-landing-fade="out"` on each content block that is outside the
+ * reading band, and `in` once it is inside, and `landing-page.css` fades the
+ * block between the two. Engines with `animation-timeline` leave the
+ * attribute unset and fade by scroll position instead.
  *
- * Sections start with no attribute, so content is visible until an
- * observer has measured it, and nothing is written in `static` mode.
+ * Blocks start with no attribute, so content is visible until an observer
+ * has measured it, and nothing is written in `static` mode.
  */
 export function useLandingSectionFades(
   root: Ref<HTMLElement | null>,
@@ -106,6 +89,12 @@ export function useLandingSectionFades(
   let observer: IntersectionObserver | undefined
   let stopWatch: (() => void) | undefined
   let frame = 0
+
+  function blocks(): HTMLElement[] {
+    return Array.from(
+      root.value?.querySelectorAll<HTMLElement>(LANDING_FADE_BLOCKS) ?? [],
+    )
+  }
 
   function scheduleSync(): void {
     if (!frame) {
@@ -120,15 +109,7 @@ export function useLandingSectionFades(
     window.removeEventListener('resize', scheduleSync)
     observer?.disconnect()
     observer = undefined
-    for (const section of sections())
-      section.removeAttribute('data-landing-fade')
-  }
-
-  function sections(): HTMLElement[] {
-    return Array.from(
-      root.value?.querySelectorAll<HTMLElement>('.ghost-landing__section') ??
-        [],
-    )
+    for (const block of blocks()) block.removeAttribute('data-landing-fade')
   }
 
   function sync(): void {
@@ -155,7 +136,7 @@ export function useLandingSectionFades(
         rootMargin: landingFadeRootMargin(window.innerHeight, readNavHeight()),
       },
     )
-    for (const section of sections()) observer.observe(section)
+    for (const block of blocks()) observer.observe(block)
   }
 
   onMounted(() => {
@@ -172,18 +153,18 @@ export function useLandingSectionFades(
 }
 
 /**
- * `rootMargin` for the fallback's reading band: the middle fifth of the
- * visible area below the fixed nav, the same band the scroll-driven ranges
- * in `landing-page.css` keep fully shown. Pixels rather than percentages,
- * so the band does not depend on how an engine resolves vertical
- * percentages, and so the nav is left out as the view timeline's inset is.
+ * `rootMargin` for the fallback's reading band: the visible area below the
+ * fixed nav without its top and bottom 30%, the same edges over which the
+ * scroll-driven fades in `landing-page.css` run. Pixels rather than
+ * percentages, so the band does not depend on how an engine resolves
+ * vertical percentages.
  */
 export function landingFadeRootMargin(
   viewportHeight: number,
   navHeight: number,
 ): string {
   const visible = Math.max(0, viewportHeight - navHeight)
-  const edge = Math.floor(visible * 0.4)
+  const edge = Math.floor(visible * 0.3)
   return `-${String(navHeight + edge)}px 0px -${String(edge)}px 0px`
 }
 

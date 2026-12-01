@@ -848,94 +848,6 @@ test.describe('docs landing page', () => {
       })
     })
 
-    test('the ghost follows the page scroll like the scrollbar thumb', async ({
-      page,
-    }) => {
-      await page.emulateMedia({ reducedMotion: 'no-preference' })
-      await withLanding(page, async () => {
-        const rail = sectionRail(page)
-        await expect(rail.locator('.ghost-landing-rail__ghost')).toBeVisible()
-        // How far along the thread the ghost is, and how far the page is.
-        const positions = () =>
-          rail.evaluate((element) => {
-            const thread = element
-              .querySelector('.ghost-landing-rail__thread')
-              ?.getBoundingClientRect()
-            const traveller = element
-              .querySelector('.ghost-landing-rail__traveller')
-              ?.getBoundingClientRect()
-            const root = document.documentElement
-            return {
-              ghost:
-                thread && traveller
-                  ? (traveller.top - thread.top) / thread.height
-                  : Number.NaN,
-              page: window.scrollY / (root.scrollHeight - root.clientHeight),
-            }
-          })
-        for (const fraction of [0, 0.25, 0.5, 0.75, 1]) {
-          await page.evaluate((at) => {
-            const root = document.documentElement
-            window.scrollTo({
-              top: (root.scrollHeight - root.clientHeight) * at,
-              behavior: 'instant',
-            })
-          }, fraction)
-          await expect
-            .poll(async () => {
-              const { ghost, page: scrolled } = await positions()
-              return Math.abs(ghost - scrolled)
-            })
-            .toBeLessThan(0.01)
-        }
-        // The track spans the viewport below the nav, like the scrollbar.
-        const box = await rail.boundingBox()
-        const viewport = page.viewportSize()
-        if (!box || !viewport) throw new Error('Expected a visible rail')
-        expect(box.y).toBeLessThan(100)
-        expect(box.y + box.height).toBeGreaterThan(viewport.height - 20)
-      })
-    })
-
-    test('each marker sits where its section link scrolls the page', async ({
-      page,
-    }) => {
-      await page.emulateMedia({ reducedMotion: 'no-preference' })
-      await withLanding(page, async () => {
-        const rail = sectionRail(page)
-        const traveller = rail.locator('.ghost-landing-rail__traveller')
-        for (const [id, name] of [
-          ['layers', 'Headless or themed'],
-          ['theming', 'Theming'],
-          ['tooling', 'Agents and tooling'],
-        ] as const) {
-          await scrollSection(page, id, 'start')
-          const marker = rail
-            .getByRole('link', { name })
-            .locator('.ghost-landing-rail__marker')
-          await expect
-            .poll(async () => {
-              const [ghostTop, markerBox] = await Promise.all([
-                traveller.evaluate(
-                  (element) => element.getBoundingClientRect().top,
-                ),
-                marker.boundingBox(),
-              ])
-              if (!markerBox) return Number.POSITIVE_INFINITY
-              return Math.abs(ghostTop - (markerBox.y + markerBox.height / 2))
-            }, `ghost on the ${name} marker`)
-            .toBeLessThanOrEqual(2)
-        }
-        // Markers keep the page's order from top to bottom.
-        const centres = await rail
-          .locator('.ghost-landing-rail__marker')
-          .evaluateAll((markers) =>
-            markers.map((marker) => marker.getBoundingClientRect().top),
-          )
-        expect(centres).toEqual([...centres].sort((a, b) => a - b))
-      })
-    })
-
     for (const appearance of ['light', 'dark'] as const) {
       test(`the rail ghost has the logo's eye colour (${appearance})`, async ({
         page,
@@ -1325,12 +1237,7 @@ test.describe('docs landing page', () => {
           expect(railBox.width).toBeLessThan(100)
           expect(numberBox.x + numberBox.width / 2).toBeGreaterThan(width / 2)
           expect(numberBox.y).toBeGreaterThan(0)
-          // The number never sits on the rail: beside its column on wide
-          // screens, above its first marker in the compact gutter.
-          const apart =
-            numberBox.x + numberBox.width <= railBox.x ||
-            numberBox.y + numberBox.height <= railBox.y
-          expect(apart).toBe(true)
+          expect(numberBox.y).toBeLessThan(railBox.y)
           expect(numberBox.height).toBeGreaterThanOrEqual(24)
           expect(
             await number.evaluate((element) =>
@@ -1375,8 +1282,8 @@ test.describe('docs landing page', () => {
      * middle fifth of the viewport below the fixed nav) and is not fully
      * shown: transparent through itself or an ancestor, hidden, or moved by
      * a transform. Also lists any running animation that reaches section
-     * content other than the two section fades, and the opacity of each
-     * section's content wrapper.
+     * content other than the two block fades, and the opacity of each
+     * section content block.
      */
     async function auditReadingBand(page: Page) {
       // Scroll timelines advance with the next frame, not with `scrollTo`.
@@ -1427,8 +1334,8 @@ test.describe('docs landing page', () => {
           }
         }
         const fades = new Set([
-          'ghost-landing-section-in',
-          'ghost-landing-section-out',
+          'ghost-landing-block-in',
+          'ghost-landing-block-out',
         ])
         const animations = document
           .getAnimations()
@@ -1456,7 +1363,7 @@ test.describe('docs landing page', () => {
           )
         const opacities = Array.from(
           document.querySelectorAll(
-            '.ghost-landing__section > .ghost-landing__inner',
+            '.ghost-landing__section > .ghost-landing__inner > *',
           ),
           (inner) => Number.parseFloat(getComputedStyle(inner).opacity),
         )
@@ -1507,33 +1414,46 @@ test.describe('docs landing page', () => {
           hidden: [],
           animations: [],
         })
-        await expect(page.locator('#hero > .ghost-landing__inner')).toHaveCSS(
-          'opacity',
-          '1',
-        )
+        for (const block of await page
+          .locator('#hero > .ghost-landing__inner > *')
+          .all()) {
+          await expect(block).toHaveCSS('opacity', '1')
+        }
         expect(await pageHeight()).toBe(heightAtRest)
       })
     })
 
-    test('a section entering the bottom of the viewport fades in', async ({
+    test('a block fades in at the bottom and out at the top', async ({
       page,
     }) => {
       await page.emulateMedia({ reducedMotion: 'no-preference' })
       await withLanding(page, async () => {
-        const inner = page.locator('#theming > .ghost-landing__inner')
+        const block = page.locator(
+          '#theming > .ghost-landing__inner > :first-child',
+        )
         const opacity = () =>
-          inner.evaluate((element) =>
+          block.evaluate((element) =>
             Number.parseFloat(getComputedStyle(element).opacity),
           )
-        await scrollSectionTopTo(page, 'theming', DESKTOP.height - 40)
+        /** Scrolls so the block's `edge` sits `offset` px below the top. */
+        const placeBlock = (edge: 'top' | 'bottom', offset: number) =>
+          block.evaluate(
+            (element, [side, at]) => {
+              const rect = element.getBoundingClientRect()
+              const y =
+                (side === 'top' ? rect.top : rect.bottom) + window.scrollY
+              window.scrollTo({ top: y - at, behavior: 'instant' })
+            },
+            [edge, offset] as const,
+          )
+        // Just come up from the bottom: mostly transparent.
+        await placeBlock('top', DESKTOP.height - 40)
         await expect.poll(opacity).toBeLessThan(0.5)
-        await scrollSectionTopTo(page, 'theming', DESKTOP.height / 2)
+        // In the middle of the viewport: fully shown.
+        await placeBlock('top', DESKTOP.height / 2)
         await expect.poll(opacity).toBe(1)
-        // Leaving the top: its bottom edge just under the nav.
-        await page.locator('#theming').evaluate((section) => {
-          const bottom = section.getBoundingClientRect().bottom + window.scrollY
-          window.scrollTo({ top: bottom - 80, behavior: 'instant' })
-        })
+        // Leaving under the nav: mostly transparent again.
+        await placeBlock('bottom', 80)
         await expect.poll(opacity).toBeLessThan(0.5)
       })
     })

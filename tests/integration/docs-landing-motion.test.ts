@@ -3,9 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { defineComponent, h } from 'vue'
 
 import {
-  evenMarkerPositions,
   landingFadeRootMargin,
-  resolveLandingMarkerPositions,
   resolveLandingMotionMode,
   useLandingMotion,
 } from '../../apps/docs/.vitepress/theme/landing-motion'
@@ -13,8 +11,8 @@ import LandingHeroMark from '../../apps/docs/.vitepress/theme/LandingHeroMark.vu
 
 /*
  * The motion mode decides whether the hero logo's load sequence and the
- * section fades may play. These tests pin that decision and the rail's
- * marker scale; the animations themselves and the "the middle of the
+ * section fades may play. These tests pin that decision and the fallback's
+ * reading band; the animations themselves and the "the middle of the
  * viewport is never faded" guarantee are covered in
  * `tests/e2e/docs-landing.spec.ts`.
  *
@@ -121,41 +119,15 @@ describe('useLandingMotion', () => {
   })
 })
 
-describe('rail marker positions', () => {
-  it('places markers at their fragment targets on the scroll range', () => {
-    expect(resolveLandingMarkerPositions([0, 250, 500, 1000], 1000)).toEqual([
-      0, 0.25, 0.5, 1,
-    ])
-  })
-
-  it('pins sections the page cannot scroll to the top at the end', () => {
-    expect(resolveLandingMarkerPositions([0, 900, 1200], 1000)).toEqual([
-      0, 0.9, 1,
-    ])
-    expect(resolveLandingMarkerPositions([-5, 10], 100)).toEqual([0, 0.1])
-  })
-
-  it('spaces markers evenly when the page cannot scroll', () => {
-    expect(resolveLandingMarkerPositions([0, 0, 0], 0)).toEqual([0, 0.5, 1])
-    expect(resolveLandingMarkerPositions([0, 0], Number.NaN)).toEqual([0, 1])
-  })
-
-  it('spaces any count evenly from the first to the last marker', () => {
-    expect(evenMarkerPositions(0)).toEqual([])
-    expect(evenMarkerPositions(1)).toEqual([0])
-    expect(evenMarkerPositions(5)).toEqual([0, 0.25, 0.5, 0.75, 1])
-  })
-})
-
 describe('section fade fallback band', () => {
-  it('keeps the middle fifth of the area below the nav, in pixels', () => {
-    // 900px window, 64px nav: 836px visible, 334px trimmed from each end.
-    expect(landingFadeRootMargin(900, 64)).toBe('-398px 0px -334px 0px')
+  it('trims 30% from each end of the area below the nav, in pixels', () => {
+    // 900px window, 64px nav: 836px visible, 250px trimmed from each end.
+    expect(landingFadeRootMargin(900, 64)).toBe('-314px 0px -250px 0px')
   })
 
   it('does not depend on the viewport width', () => {
     // Portrait phone: the band still comes from the height alone.
-    expect(landingFadeRootMargin(844, 64)).toBe('-376px 0px -312px 0px')
+    expect(landingFadeRootMargin(844, 64)).toBe('-298px 0px -234px 0px')
   })
 
   it('never produces a positive margin on a window shorter than the nav', () => {
