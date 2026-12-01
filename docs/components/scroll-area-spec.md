@@ -45,6 +45,13 @@ unresolvedQuestions: []
 **Status:** Proposed for GHO-84. Spec and implementation ship together; Zac
 approves both in PR review.
 
+**Stick-to-bottom amendment (0.4.0).** Adds opt-in following for chat logs and
+other streaming views: the `stickToBottom` prop, the `stuck` model, and the
+`scrollToBottom()` method. The rules are decisions
+[ST1–ST12](#stick-to-bottom). The rest of this contract is unchanged. The chat
+pieces that compose with it, and the end-to-end streaming chat trace, are in the
+[GhostChatMessage specification](/specs/chat-message).
+
 ## Purpose and user problems
 
 `GhostScrollArea` is a constrained overflow container with predictable layout
@@ -63,12 +70,30 @@ and horizontally overflowed table wrappers ahead of `GhostDataTable`. Those need
 native scrolling, stable layout, and axe-clean focus rules
 (`scrollable-region-focusable`).
 
+Chat logs, build output, and other streaming views need one more behavior: the
+view follows new content at the bottom while the reader is at the bottom, and
+stops following as soon as the reader scrolls up to read something earlier.
+Without it, apps set `scrollTop` by hand after every chunk through the exposed
+`element`, and each one handles the reader scrolling up (or fails to) in its
+own way. `stickToBottom` owns that behavior.
+
 ## Non-goals
 
 - Custom scrollbar rendering, drag-to-scroll thumbs, or scrollbar-only styling
   as a requirement. Themed CSS may style native scrollbars where the platform
   allows it; consumers are not forced to replace native scrolling.
 - Virtualization, infinite scroll, or scroll-position persistence.
+- Keeping the reader's place when older history is prepended above. Native
+  scroll anchoring (`overflow-anchor`) handles this where the engine supports
+  it; the component neither enables nor disables it.
+- Sticking to the start or to the inline end. `stickToBottom` follows the
+  physical bottom of a vertical scroller only. Vertical writing modes are not
+  supported.
+- Animated following. Following is always instant; only an explicit
+  `scrollToBottom({ behavior: 'smooth' })` animates.
+- Announcing new content. The scroll area adds no live region; the chat recipe
+  owns announcements (see the
+  [chat specification](/specs/chat-message#announcements)).
 - Sticky rows/columns, scroll syncing, or DataTable-specific orchestration.
 - Window-level scroll locking (`useScrollLock` stays separate).
 - Split panes / window splitters (APG window splitter pattern).
@@ -88,10 +113,39 @@ Headless `@ghostvue/vue` `GhostScrollArea` / `useGhostScrollArea`:
 | `as`          | `'div'`                                | `'div'`      | Host element. Closed union; widened only additively.                                                                                                              |
 | `label`       | `string`                               | `undefined`  | When the root is a tab stop with no tabbable descendants, sets `role="region"` and `aria-label`. Provide whenever case (1) applies so the name is valid for ARIA. |
 
+Stick-to-bottom props (amendment):
+
+| Prop            | Type      | Default | Contract                                                                                                                                                                                          |
+| --------------- | --------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `stickToBottom` | `boolean` | `false` | Opt in to following new content at the bottom ([ST1](#stick-to-bottom)). Applies to `vertical` and `both`. With `horizontal` it is ignored and a development warning is logged once per instance. |
+| `stuck`         | `boolean` | omitted | `v-model:stuck`. Whether the view is following. Omit for uncontrolled mode, which starts `true`. Ignored while `stickToBottom` is not effective. See [v-model contracts](#v-model-contracts).     |
+
 ```ts
 type GhostScrollAreaElement = 'div'
 type GhostScrollAreaOrientation = 'vertical' | 'horizontal' | 'both'
 type GhostScrollAreaOverflowType = 'auto' | 'scroll'
+
+interface GhostScrollAreaScrollToBottomOptions {
+  /** `'smooth'` falls back to `'auto'` under `prefers-reduced-motion: reduce`. */
+  behavior?: 'auto' | 'smooth'
+}
+```
+
+`useGhostScrollArea` gains three options and two return values:
+
+```ts
+interface UseGhostScrollAreaOptions {
+  // existing: as, label, orientation, type
+  stickToBottom?: MaybeRefOrGetter<boolean | undefined>
+  /** Controlled stuck state; `undefined` is uncontrolled (starts `true`). */
+  stuck?: MaybeRefOrGetter<boolean | undefined>
+  /** Called with the next stuck state on every component-caused change. */
+  onStuckChange?: (stuck: boolean) => void
+}
+
+// added to the composable's return value
+stuck: Readonly<Ref<boolean>>
+scrollToBottom: (options?: GhostScrollAreaScrollToBottomOptions) => void
 ```
 
 Named ESM exports: `GhostScrollArea`, `useGhostScrollArea`, and the types above.
@@ -100,9 +154,13 @@ Headless behavior lives in the composable; the SFC is a thin root that merges
 
 Native attributes and listeners fall through to the single root (`id`, `class`,
 `data-*`, `aria-labelledby`, `style`, `dir`, etc.). The component owns `class`,
-`data-part`, `data-orientation`, `data-type`, `data-overflow`, overflow-related
-inline style, conditional `tabindex`, and when `label` is set on an active tab
-stop, `role="region"` with `aria-label`.
+`data-part`, `data-orientation`, `data-type`, `data-overflow`, `data-stuck`,
+overflow-related inline style, conditional `tabindex`, and when `label` is set
+on an active tab stop, `role="region"` with `aria-label`. Consumer `onScroll`,
+`onWheel`, `onKeydown`, `onTouchstart`, `onTouchend`, `onTouchcancel`,
+`onPointerdown`, and `onPointerup` listeners are merged with the component's
+stick-to-bottom listeners, never replaced. The component's listeners never
+call `preventDefault` or stop propagation.
 
 Themed `@ghostvue/themes` `GhostScrollArea` wraps the unstyled component. Same
 behavioral props; no extra visual props. Importing it loads the default
@@ -110,15 +168,44 @@ stylesheet and wraps the instance in `.ghost-themed-scope`.
 
 ### v-model contracts
 
-No model. Overflow detection is internal state exposed via `data-overflow` for
-styling, not for v-model.
+Overflow detection is internal state exposed via `data-overflow` for styling,
+not for v-model.
+
+`v-model:stuck` (`stuck` / `update:stuck`) is the only model. It has meaning
+only while `stickToBottom` is effective. `useControllableState` owns the write
+path:
+
+- Controlled iff `stuck` is not `undefined`. Uncontrolled starts at `true`, so a
+  freshly mounted log opens at its newest content.
+- The component writes the state when the reader releases it
+  ([ST5, ST6](#stick-to-bottom)) or returns to the bottom
+  ([ST7](#stick-to-bottom)), and when `scrollToBottom()` runs. Each write skips
+  when `Object.is(current, next)`, writes local state when uncontrolled, then
+  emits `update:stuck` synchronously inside the DOM event or observer callback
+  that caused it. Mount never emits.
+- A consumer write takes effect when the prop changes. Setting `true` scrolls to
+  the bottom instantly, as `scrollToBottom()` does, and resumes following.
+  Setting `false` stops following and leaves the scroll position where it is.
+- In controlled mode the prop is the truth. A consumer that ignores
+  `update:stuck(false)` keeps the view following, so the reader's next scroll
+  up is undone by the next content change. That is the consumer's choice (for
+  example a kiosk log) and is documented, not prevented.
+- Turning `stickToBottom` off stops all following and removes `data-stuck`.
+  Turning it back on resumes from the current `stuck` value; if that is `true`,
+  the view scrolls to the bottom immediately.
 
 ### Events, callbacks, slots, and exposed methods
 
 - **Default slot:** scrollable content. No nested viewport slot.
-- **Events:** none component-specific; native `scroll` listeners attach via
-  fallthrough.
-- **Exposed:** `element` getter for the root `HTMLElement`.
+- **Events:** `update:stuck` (`boolean`) for the model above. Native `scroll`
+  listeners attach via fallthrough.
+- **Exposed:** `element` getter for the root `HTMLElement`, and
+  `scrollToBottom(options?: GhostScrollAreaScrollToBottomOptions): void`.
+  `scrollToBottom` scrolls the root to its maximum `scrollTop`. It works whether
+  or not `stickToBottom` is set. With `stickToBottom` effective, it first sets
+  `stuck` to `true` (emitting if that changes it), so following continues from
+  there. The default `behavior` is `'auto'` (instant). It is a no-op before
+  mount and after unmount.
 
 ## State model
 
@@ -129,6 +216,7 @@ Runtime state:
 | --------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `data-overflow` | `none` when no enabled axis overflows; otherwise `vertical`, `horizontal`, or `both`.                                                                                             |
 | Tab stop        | Root receives `tabindex="0"` only when at least one enabled axis overflows **and** the subtree has no tabbable descendants (excluding the root). Otherwise `tabindex` is omitted. |
+| `data-stuck`    | Present only while `stickToBottom` is effective (true, and `orientation` is not `horizontal`): `"true"` while following, `"false"` after the reader releases it.                  |
 
 Overflow and focusable-content detection run after mount and on resize or slot
 text/content changes (`ResizeObserver` on the root and added element children;
@@ -136,13 +224,96 @@ text/content changes (`ResizeObserver` on the root and added element children;
 attribute churn on the root). Server render omits `tabindex` and uses
 `data-overflow="none"`.
 
+### Stick to bottom
+
+These decisions define `stickToBottom`. "Distance" means
+`scrollHeight − clientHeight − scrollTop` on the root, and "at the bottom"
+means a distance of 2 CSS pixels or less. The 2px tolerance absorbs fractional
+`scrollTop` values under browser zoom; it is an internal constant, not API.
+
+- **ST1. Opt-in.** Nothing changes unless `stickToBottom` is true and
+  `orientation` is `vertical` or `both`. When it is not effective, the
+  component adds no listeners, renders no `data-stuck`, and never emits
+  `update:stuck`. `scrollToBottom()` still works.
+- **ST2. State.** `stuck` is the following state ([v-model](#v-model-contracts)).
+  `data-stuck` mirrors it. Overflow is not required: a short log that does not
+  overflow stays stuck and starts following as soon as it does.
+- **ST3. Engage on mount.** When the component mounts with `stuck` true, it
+  sets `scrollTop` to the maximum in the mount hook, without waiting for an
+  animation frame, so a client-rendered log never paints at the top. Under SSR
+  the server HTML paints first at the top; the jump happens at hydration (see
+  [SSR and hydration](#ssr-and-hydration)).
+- **ST4. Follow.** While stuck, whenever the content grows or the root's own
+  height shrinks (a composer grows, a virtual keyboard opens), the component
+  sets `scrollTop` to the maximum. It does this inside the `ResizeObserver`
+  callback that saw the change, which runs after layout and before paint, so
+  no frame shows the content cut off. Where `ResizeObserver` is missing, the
+  existing `MutationObserver` path schedules the same step for the next
+  animation frame. Following is always instant (never `smooth`), never moves
+  focus, and never changes the selection.
+- **ST5. Release on reader intent.** While stuck and the root can scroll up
+  (`scrollTop > 0`), any of these sets `stuck` to `false`:
+  1. A `wheel` event on the root or a descendant with `deltaY < 0`.
+  2. A `keydown` whose target is the root itself for `ArrowUp`, `PageUp`,
+     `Home`, or `Shift+Space`. Keys on focused descendants are not inspected;
+     their own scrolling is covered by item 3 and by ST6.
+  3. A `scroll` event in which `scrollTop` is lower than the last value the
+     component recorded and the distance is more than 2px. This covers
+     scrollbar dragging, touch dragging, assistive-technology scrolling,
+     find-in-page, and a consumer's own `scrollIntoView` of earlier content.
+
+  Items 1 and 2 release before the browser scrolls, so a content change that
+  arrives in between cannot snap the reader back. The component never calls
+  `preventDefault` on these events.
+
+- **ST6. Focus is never scrolled away.** While stuck, if a descendant of the
+  root (not the root) has focus and a follow step would move that element
+  entirely out of the root's visible box, the component releases (`stuck`
+  becomes `false`) instead of following, leaving `scrollTop` unchanged. A
+  reader using a button or link in an earlier message keeps it on screen.
+- **ST7. Re-engage at the bottom.** When a `scroll` event leaves the distance at
+  2px or less, and no suspension (ST9) is active, `stuck` becomes `true`.
+  Reaching the bottom by wheel, `End`, a fling, or dragging the scrollbar all
+  resume following.
+- **ST8. Return on request.** `scrollToBottom()` and a consumer write of
+  `stuck = true` both set `stuck` to `true` and scroll to the maximum. With
+  `behavior: 'smooth'` (only from `scrollToBottom`), the intermediate `scroll`
+  events move down and never release. A content change during the animation
+  follows instantly to the new bottom, which ends the animation. A `wheel` up
+  during the animation releases, as in ST5.
+- **ST9. Touch and scrollbar suspension.** While a touch point that started on
+  the root or a descendant is down, or while a primary pointer pressed directly
+  on the root (in practice its scrollbar) is down, the component suspends
+  following without releasing. On `touchend`, `touchcancel`, or `pointerup` it
+  re-evaluates: at the bottom it stays stuck and follows; otherwise ST5 item 3
+  has already released it. This keeps a content change from fighting the
+  reader's finger before the first `scroll` event arrives.
+- **ST10. Shrinking content.** When content shrinks and the browser clamps
+  `scrollTop`, the resulting `scroll` event moves up but leaves the distance at
+  0, so it never releases. A released view that is clamped to the bottom
+  re-engages under ST7.
+- **ST11. No announcements, no focus moves.** Following never moves focus,
+  never adds a live region, and never changes `role`, `tabindex`, or the
+  accessible name. The tab-stop policy in the table above is unchanged.
+  Announcing new chat messages is the consumer's job; the
+  [chat specification](/specs/chat-message#announcements) gives the pattern.
+- **ST12. Reduced motion.** Following is already instant.
+  `scrollToBottom({ behavior: 'smooth' })` checks
+  `prefers-reduced-motion: reduce` when called and scrolls instantly when it
+  matches.
+
 ### Loading, empty, disabled, read-only, and error states
 
-None apply. Empty slot content is valid; overflow stays `none`.
+None apply. Empty slot content is valid; overflow stays `none`. An empty
+stick-to-bottom log is stuck and follows its first content.
 
 ### Async behavior
 
-No async work beyond layout observation debounced to animation frames.
+No async work beyond layout observation debounced to animation frames. The
+stick-to-bottom follow step (ST4) runs inside the `ResizeObserver` callback
+rather than a later frame. Release and re-engage run synchronously inside the
+DOM event that causes them, so the model and `data-stuck` never lag the
+reader's input by a frame.
 
 ## Consumer data
 
@@ -171,10 +342,21 @@ DataTable-adjacent scenario for horizontal overflow.
 
 ### Keyboard interaction
 
-No component key handlers. When the root is focused (`tabindex="0"`) with
-overflow, the user agent scrolls the native overflow container (arrows, Page
-Up/Down, Home/End, Space, and equivalent assistive-technology scroll gestures).
-The component does not call `preventDefault` on keyboard events.
+No component key handlers change scrolling. When the root is focused
+(`tabindex="0"`) with overflow, the user agent scrolls the native overflow
+container (arrows, Page Up/Down, Home/End, Space, and equivalent
+assistive-technology scroll gestures). The component does not call
+`preventDefault` on keyboard events.
+
+With `stickToBottom`, the component observes keys on the focused root only to
+release following before the native scroll (ST5):
+
+| Key on the focused root          | Native result     | Stick-to-bottom effect                      |
+| -------------------------------- | ----------------- | ------------------------------------------- |
+| `ArrowUp`, `PageUp`, `Home`      | Scrolls up        | Releases (`stuck` becomes `false`)          |
+| `Shift+Space`                    | Scrolls up a page | Releases                                    |
+| `ArrowDown`, `PageDown`, `Space` | Scrolls down      | Re-engages if the scroll reaches the bottom |
+| `End`                            | Scrolls to bottom | Re-engages (ST7)                            |
 
 ### Focus behavior
 
@@ -189,6 +371,13 @@ element with its label; scrolling is performed after focus via keyboard or
 assistive-technology scroll gestures. When not focusable, assistive technology
 reads descendants normally.
 
+Stick-to-bottom adds nothing to the accessibility tree. `data-stuck` is a
+styling hook, not state exposed to assistive technology. Screen-reader virtual
+cursors read the DOM in order regardless of scroll position, so following does
+not interrupt reading. A screen reader that scrolls the view to its reading
+position releases following through ST5 item 3, which keeps later content from
+pulling the view away.
+
 ## Rendering and customization
 
 Single root element with a default slot. Stable styling hooks:
@@ -198,6 +387,7 @@ Single root element with a default slot. Stable styling hooks:
 - `data-orientation="vertical" | "horizontal" | "both"`
 - `data-type="auto" | "scroll"`
 - `data-overflow="none" | "vertical" | "horizontal" | "both"`
+- `data-stuck="true" | "false"` (only while `stickToBottom` is effective)
 
 Overflow axes use inline `overflow-x` / `overflow-y` from `orientation` and
 `type`. Consumers size the box (`max-block-size`, `max-inline-size`, flex
@@ -234,11 +424,27 @@ Initial markup uses configuration props and `data-overflow="none"`. Overflow
 measurement and `tabindex` assignment run only in the browser after mount,
 avoiding hydration mismatches. An integration test uses `expectSsrHydration`.
 
+With `stickToBottom`, the server renders `data-stuck` from the initial state
+(`"true"` when uncontrolled), so hydration matches. The server cannot set a
+scroll position, so server-rendered HTML first paints at the top of the
+content and jumps to the bottom when the component mounts during hydration
+(ST3). Apps that cannot accept that jump render the log on the client only.
+The docs say so. A CSS-only bottom start (`flex-direction: column-reverse`)
+is out of scope because it reverses the order that keyboard and assistive
+technology see unless the DOM is reversed too.
+
 ### Mobile and touch
 
 Native touch scrolling on the root. No custom touch handlers. The themed recipe
 may set `-webkit-overflow-scrolling: touch`. Minimum target size is not imposed
 on the root; focusable children keep their own sizes.
+
+With `stickToBottom`, passive `touchstart` / `touchend` / `touchcancel`
+listeners only suspend following while a finger is down (ST9); they never
+change scrolling. When a virtual keyboard opens and the layout shrinks the
+root, ST4 keeps a stuck view at the bottom. iOS momentum scrolling that
+overshoots the bottom and bounces back leaves the distance at 0 and does not
+release.
 
 ## Performance
 
@@ -246,11 +452,26 @@ on the root; focusable children keep their own sizes.
 coalesced with `requestAnimationFrame`. No virtualization. Expected scale is
 modest DOM subtrees (hundreds of nodes), not million-row tables.
 
+Stick-to-bottom reuses the same observers. A follow step reads `scrollHeight`
+and `clientHeight` once and writes `scrollTop` once per observer callback, so
+a stream that appends text every few milliseconds costs one layout read and
+one write per frame. All added listeners are passive and removed on unmount.
+A log of a few thousand messages is the expected ceiling; longer histories
+need virtualization, which stays out of scope.
+
 ## Composition
 
 `useGhostScrollArea` owns orientation/type styles, overflow measurement,
-tabindex policy, and `data-*` hooks. `GhostScrollArea` binds the composable to a
-template ref and slot. Themed wrapper adds scoped stylesheet load only.
+tabindex policy, stick-to-bottom state and listeners, and `data-*` hooks.
+`GhostScrollArea` binds the composable to a template ref and slot. Themed
+wrapper adds scoped stylesheet load only and forwards `stickToBottom`,
+`v-model:stuck`, and `scrollToBottom()`.
+
+Stick-to-bottom stays inside `useGhostScrollArea` rather than a separate
+`useGhostStickToBottom` composable: it needs the same observers, the same root
+element, and the same overflow measurement. A separate export can follow
+additively if a non-ScrollArea scroller needs it. `useControllableState` owns
+the `stuck` model, as it does for other GhostVue models.
 
 Manifests: `packages/vue/manifests/ghost-scroll-area.manifest.json` and
 `packages/themes/manifests/ghost-scroll-area.manifest.json`.
@@ -275,15 +496,52 @@ Manifests: `packages/vue/manifests/ghost-scroll-area.manifest.json` and
 - Visual baselines: registered examples via `pnpm test:visual:docker`.
 - No compile-time consumer fixtures: closed unions only.
 
+Stick-to-bottom additions:
+
+- Composable tests (stubbed metrics and events): ST1 no listeners, no
+  `data-stuck`, and no emit when off or `horizontal` (with the one-time dev
+  warning); mount scroll without emit (ST3); follow on content growth and on
+  root shrink (ST4); release by `wheel` up, by each ST5 key on the root, and by
+  a `scroll` that moves up; no release from keys on a descendant, from a
+  `scroll` that moves down, or from clamping (ST10); ST6 release instead of
+  follow when the focused descendant would leave the box; re-engage at 2px
+  (ST7); `scrollToBottom` sets and emits `stuck` only on change; controlled
+  `stuck` true and false writes; reduced-motion downgrade (ST12); listener
+  cleanup on unmount; consumer `onScroll` / `onWheel` / `onKeydown` still called.
+- Vue tests: `v-model:stuck` round trip, `data-stuck` values, exposed
+  `scrollToBottom`, SSR markup with `data-stuck="true"` and no scroll position.
+- Integration: `expectSsrHydration` with `stickToBottom` and slotted content.
+- Browser (Playwright, real layout): a streaming fixture appends text every
+  50ms. Assert the last line stays visible while stuck; a mouse wheel up
+  releases and the position holds across later chunks; `End` on the focused
+  root re-engages; `scrollToBottom()` returns and resumes; a focused button in
+  an earlier message stays visible while chunks arrive (ST6); a touch drag up
+  releases (ST9). Run once with `reducedMotion: 'reduce'`.
+- Axe scan of the streaming fixture with following on and off.
+
 ## Documentation plan
 
 `docs/components/scroll-area.md` with API reference, vertical, horizontal,
 composable, themed, and accessibility sections; playground gallery section;
 roadmap status update.
 
+The stick-to-bottom amendment adds a "Stick to bottom" section with a
+streaming log example (`examples/scroll-area/stick-to-bottom.vue`) that shows
+`v-model:stuck` driving a "Jump to latest" button, the SSR first-paint note,
+and a link to the chat page for the full chat recipe. The playground gains a
+streaming log exercise.
+
 ## Compatibility and release impact
 
 Additive; minor Changesets for `@ghostvue/vue` and `@ghostvue/themes`.
+
+The stick-to-bottom amendment is additive and opt-in: `stickToBottom`
+defaults to `false`, and an instance without it renders the same markup and
+attaches the same listeners as before. It ships with minor Changesets for
+`@ghostvue/vue` and `@ghostvue/themes`. New public contracts: the
+`stickToBottom` and `stuck` props, `update:stuck`, `scrollToBottom()`, the
+three composable options, `data-stuck`, and the 2px bottom tolerance as
+observable behavior.
 
 ## Open architectural questions
 

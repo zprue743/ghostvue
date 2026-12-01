@@ -45,6 +45,13 @@ unresolvedQuestions: []
 **Status:** Proposed for GHO-87. Spec and implementation ship together; Zac
 approves both in PR review.
 
+**Submit-on-Enter amendment (0.4.0).** Adds the opt-in `submitOnEnter` prop for
+chat composers and comment boxes: `Enter` submits the textarea's form and
+`Shift+Enter` inserts a newline. The rules are decisions
+[SE1–SE7](#submit-on-enter). The rest of this contract is unchanged. The chat
+recipe that uses it is in the
+[GhostChatMessage specification](/specs/chat-message).
+
 ## Purpose and user problems
 
 `GhostTextarea` is the multi-line text control. Authors, comments, and long
@@ -72,6 +79,9 @@ fallthrough.
   shared base. A later Field issue can align both without a new package.
 - It does not implement character counters, markdown, autocomplete
   suggestions, or mention/tag chips.
+- It does not own a send action. `submitOnEnter` asks the textarea's own form
+  to submit; what submitting does belongs to the form (or `GhostForm`). There
+  is no `submit` event on the textarea and no submit button part.
 - The unstyled component ships no visual styles. Size, tone, and chrome
   belong to the consumer or the themed wrapper.
 
@@ -81,17 +91,18 @@ fallthrough.
 
 Headless `@ghostvue/vue` `GhostTextarea` / `useGhostTextarea`:
 
-| Prop           | Type      | Default | Contract                                                                                                                                                           |
-| -------------- | --------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `modelValue`   | `string`  | omitted | Controlled value. `undefined` is uncontrolled; `''` is a defined empty string.                                                                                     |
-| `defaultValue` | `string`  | `''`    | Initial uncontrolled value. Later changes are ignored, matching `useControllableState`.                                                                            |
-| `disabled`     | `boolean` | `false` | Native `disabled`. Not focusable, not editable, omitted from form submit.                                                                                          |
-| `readonly`     | `boolean` | `false` | Native `readonly`. Focusable and submitted; user edits are rejected by the UA.                                                                                     |
-| `invalid`      | `boolean` | `false` | Sets `aria-invalid="true"` and participates in `data-state`. Does not invent error text.                                                                           |
-| `required`     | `boolean` | `false` | Native `required`. Constraint validation stays with the form.                                                                                                      |
-| `rows`         | `number`  | `2`     | Native `rows`. Matches the HTML default so SSR and the UA agree. Auto-resize uses this as the minimum height.                                                      |
-| `maxRows`      | `number`  | omitted | Auto-resize ceiling, in rows. Ignored when `autoResize` is false. When set below `rows`, `rows` wins as both min and max. Consumer CSS `max-height` still applies. |
-| `autoResize`   | `boolean` | `false` | Grow the field with its content after mount. Off by default so native `resize` and a fixed `rows` height remain the ordinary path.                                 |
+| Prop            | Type      | Default | Contract                                                                                                                                                                   |
+| --------------- | --------- | ------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `modelValue`    | `string`  | omitted | Controlled value. `undefined` is uncontrolled; `''` is a defined empty string.                                                                                             |
+| `defaultValue`  | `string`  | `''`    | Initial uncontrolled value. Later changes are ignored, matching `useControllableState`.                                                                                    |
+| `disabled`      | `boolean` | `false` | Native `disabled`. Not focusable, not editable, omitted from form submit.                                                                                                  |
+| `readonly`      | `boolean` | `false` | Native `readonly`. Focusable and submitted; user edits are rejected by the UA.                                                                                             |
+| `invalid`       | `boolean` | `false` | Sets `aria-invalid="true"` and participates in `data-state`. Does not invent error text.                                                                                   |
+| `required`      | `boolean` | `false` | Native `required`. Constraint validation stays with the form.                                                                                                              |
+| `rows`          | `number`  | `2`     | Native `rows`. Matches the HTML default so SSR and the UA agree. Auto-resize uses this as the minimum height.                                                              |
+| `maxRows`       | `number`  | omitted | Auto-resize ceiling, in rows. Ignored when `autoResize` is false. When set below `rows`, `rows` wins as both min and max. Consumer CSS `max-height` still applies.         |
+| `autoResize`    | `boolean` | `false` | Grow the field with its content after mount. Off by default so native `resize` and a fixed `rows` height remain the ordinary path.                                         |
+| `submitOnEnter` | `boolean` | `false` | `Enter` submits the textarea's form owner with `requestSubmit()` instead of inserting a newline; `Shift+Enter` still inserts one. See [Submit on Enter](#submit-on-enter). |
 
 ```ts
 type GhostTextareaSize = 'sm' | 'md' | 'lg' // themed wrapper only
@@ -159,7 +170,10 @@ controlled values, `nextTick` DOM restore when ignored, microtask after full
 ### Events, callbacks, slots, and exposed methods
 
 No content slot: a native `<textarea>`'s value is the model, not children.
-No component-specific events besides `update:modelValue`. Native listeners
+No component-specific events besides `update:modelValue`. `submitOnEnter`
+adds no event: it calls `requestSubmit()` on the form owner, so the form's own
+`submit` event (and `GhostForm`'s `submit` emit) is the single place a send
+happens, whether it came from `Enter` or a submit button. Native listeners
 such as `@input`, `@change`, `@focus`, and `@blur` attach to the textarea
 and receive the native event. Vue merges consumer `@input` with the
 composable's model writer.
@@ -206,6 +220,40 @@ invalid**. Native `disabled` / `readonly` / `aria-invalid` remain the
 semantic source of truth, so themed CSS can still style an invalid readonly
 field from `aria-invalid`.
 
+### Submit on Enter
+
+These decisions define `submitOnEnter`. They apply only while the prop is
+true; without it, `Enter` is native and the component adds no key listener.
+
+- **SE1. Plain Enter submits.** A `keydown` of `Enter` with no `Shift`, `Alt`,
+  `Control`, or `Meta` modifier calls `preventDefault()` (no newline) and then
+  `requestSubmit()` on `element.form`. `requestSubmit()` runs constraint
+  validation and fires the form's `submit` event, exactly as a submit button
+  would. The textarea keeps focus.
+- **SE2. Modified Enter is native.** `Shift+Enter` inserts a newline.
+  `Alt+Enter`, `Control+Enter`, and `Meta+Enter` keep the browser's default
+  and do not submit.
+- **SE3. IME composition is never a submit.** When `isImeComposing(event)` is
+  true (the shared helper GhostVue's other keyboard handlers use), the key
+  belongs to the input method: `Enter` confirms the candidate and nothing is submitted. This
+  covers the WebKit case where the confirming `keydown` reports
+  `isComposing === false` with `keyCode === 229`.
+- **SE4. Held keys do not repeat sends.** A `keydown` with `event.repeat` true
+  calls `preventDefault()` and does not submit, so holding `Enter` sends once
+  and inserts no newlines.
+- **SE5. Consumers can cancel.** The component's handler runs after any
+  consumer `@keydown` passed through fallthrough. If that handler called
+  `preventDefault()`, the component does nothing. This is how an app keeps
+  `Enter` for its own mention or slash-command popup.
+- **SE6. Disabled and read-only.** A disabled textarea receives no keys. A
+  read-only textarea with `submitOnEnter` does not submit and does not insert
+  a newline. Apps commonly set `readonly` while a send is in flight, and a
+  second `Enter` must not resend.
+- **SE7. No form owner.** When `element.form` is `null`, `Enter` keeps its
+  native newline behavior and a development warning is logged once per
+  instance, naming `submitOnEnter` and the missing form. The composer recipe
+  always wraps the textarea in a `<form>` or `GhostForm`.
+
 ### Async behavior
 
 The component performs no asynchronous work. Auto-resize measurement runs
@@ -238,17 +286,19 @@ native host.
 
 Native platform behavior:
 
-| Key                        | Behavior                                    |
-| -------------------------- | ------------------------------------------- |
-| Printable characters       | Insert text when enabled and not readonly.  |
-| `Enter`                    | Insert a newline. Does not submit the form. |
-| `Tab` / `Shift+Tab`        | Leave the field. Native tab order.          |
-| `Escape`                   | No component handling.                      |
-| Arrow keys, Home/End, etc. | Native caret movement.                      |
+| Key                        | Behavior                                                                                                                                              |
+| -------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Printable characters       | Insert text when enabled and not readonly.                                                                                                            |
+| `Enter`                    | Insert a newline. Does not submit the form. With `submitOnEnter`, submits the form owner instead (SE1); not while composing (SE3) or read-only (SE6). |
+| `Shift+Enter`              | Insert a newline, with or without `submitOnEnter`.                                                                                                    |
+| `Tab` / `Shift+Tab`        | Leave the field. Native tab order.                                                                                                                    |
+| `Escape`                   | No component handling.                                                                                                                                |
+| Arrow keys, Home/End, etc. | Native caret movement.                                                                                                                                |
 
 Disabled fields are not in sequential tab order. Readonly fields are.
 
-The component adds no key listeners. Auto-resize must not `preventDefault`
+The component adds no key listeners unless `submitOnEnter` is set; that
+listener handles only `Enter` (SE1–SE7). Auto-resize must not `preventDefault`
 on `input` or keys.
 
 ### Focus behavior
@@ -268,6 +318,12 @@ does not use a live region; announcement of validation belongs to the form.
 
 Unlabeled playground or docs samples are invalid. Every shipped example
 includes a visible `<label>` or `aria-label`.
+
+`submitOnEnter` changes what `Enter` does in a multiline textbox, which a
+screen-reader user cannot see. Every example that sets it also connects a
+short visible hint ("Enter to send, Shift+Enter for a new line") through
+`aria-describedby`. The component does not generate that hint, because its
+wording and language belong to the app.
 
 ## Rendering and customization
 
@@ -345,6 +401,13 @@ wrapper uses control padding tokens; coarse-pointer floors on
 `--ghost-control-touch-min` are already satisfied by two rows. Applications
 remain responsible for adequate tap targets in the surrounding layout.
 
+With `submitOnEnter`, the virtual keyboard's return key submits, and most
+virtual keyboards have no `Shift+Enter`, so touch users cannot insert a
+newline. That is the usual tradeoff in mobile chat apps. The docs show
+passing `enterkeyhint="send"` through fallthrough so the key reads "Send", and
+binding `submitOnEnter` to a fine-pointer media query when an app needs
+newlines on touch devices. The component sets neither automatically.
+
 ## Performance
 
 Value updates are constant-time. Auto-resize measures one element per
@@ -356,7 +419,8 @@ cleaned up on unmount.
 
 `useGhostTextarea` owns the model (`useControllableState`), native
 disabled/readonly/required, `aria-invalid`, `data-part` / `data-state` /
-`data-auto-resize`, and auto-resize measurement. `GhostTextarea` spreads
+`data-auto-resize`, auto-resize measurement, and the `submitOnEnter` key
+handler (reusing `isImeComposing`). `GhostTextarea` spreads
 those onto a native `<textarea>`. Themed `GhostTextarea` wraps that
 component. Behavior stays in `packages/vue` because its component,
 attribute-fallthrough, v-model, and template-ref contracts are Vue-specific.
@@ -384,6 +448,19 @@ The machine-readable contracts are
   component.
 - Compile-time tests cover native textarea attribute types on
   `GhostTextareaProps` and the exposed ref contract.
+- Submit-on-Enter (Vue tests with a real `<form>`): plain `Enter` calls
+  `requestSubmit` once and inserts no newline; `Shift+Enter` inserts a newline;
+  `Alt`, `Control`, and `Meta` with `Enter` do not submit; `isComposing` and
+  `keyCode === 229` keydowns do not submit; a repeated keydown neither submits
+  nor inserts; a consumer `@keydown` that prevents default cancels it;
+  read-only does not submit; no form owner keeps the newline and warns once;
+  invalid `required` content runs constraint validation and does not fire
+  `submit`; `GhostForm` receives its `submit` emit.
+- Browser: in a real form, typing then `Enter` fires the form's `submit`
+  with focus still in the textarea, and `Shift+Enter` adds a line. A Chromium
+  IME test drives a composition through CDP `Input.imeSetComposition` (as the
+  command palette and data grid tests do) and confirms it with `Enter`
+  without submitting.
 - No framework-neutral unit tests: the component owns no core logic.
 - Visual baselines: registered examples, via the existing examples visual
   suite.
@@ -396,10 +473,17 @@ required, auto-resize with `maxRows`, a native form example, component
 refs, themed use, styling hooks, Field-ready `id` / `aria-*` notes, and
 SSR guidance. Mirror the same examples in the playground gallery.
 
+The submit-on-Enter amendment adds a "Submit on Enter" section with a
+composer example (`examples/textarea/submit-on-enter.vue`): a form with an
+auto-resizing textarea, a visible key hint wired through `aria-describedby`,
+`enterkeyhint="send"`, and a submit button. It notes the touch tradeoff and
+the read-only-while-sending pattern.
+
 ## Compatibility and release impact
 
-Additive; minor Changesets for `@ghostvue/vue` and `@ghostvue/themes`. The
-public contract comprises the behavioral props, `useGhostTextarea`,
+Additive; minor Changesets for `@ghostvue/vue` and `@ghostvue/themes`.
+`submitOnEnter` is opt-in and defaults to `false`, so existing textareas keep
+native `Enter`. The public contract comprises the behavioral props, `useGhostTextarea`,
 `v-model` timing, single-root attribute fallthrough, exposed refs,
 `ghost-textarea` / `data-part` / `data-state` / `data-auto-resize`, native
 form semantics, auto-resize measurement rules, and the themed `size` prop
