@@ -72,6 +72,14 @@ async function update(page: Page, name: ReferenceUpdate): Promise<void> {
   }, name)
 }
 
+/** The paging fixtures mount only on this URL (see DataGridReference.vue). */
+async function gotoPagingFixtures(
+  page: Page,
+  playgroundUrl: string,
+): Promise<void> {
+  await page.goto(`${playgroundUrl}/?data-grid-paging`)
+}
+
 async function openReference(page: Page, playgroundUrl: string) {
   await gotoPlayground(page, playgroundUrl)
   const grid = page.getByRole('grid', { name: 'Reference tasks' })
@@ -507,7 +515,7 @@ test.describe('GhostDataGrid @component:GhostDataGrid', () => {
     page,
     playgroundUrl,
   }) => {
-    await gotoPlayground(page, playgroundUrl)
+    await gotoPagingFixtures(page, playgroundUrl)
     const grid = page.getByRole('grid', { name: 'Backlog' })
     const entry = (index: number) =>
       grid.getByRole('rowheader', {
@@ -566,7 +574,7 @@ test.describe('GhostDataGrid @component:GhostDataGrid', () => {
     page,
     playgroundUrl,
   }) => {
-    await gotoPlayground(page, playgroundUrl)
+    await gotoPagingFixtures(page, playgroundUrl)
     const grid = page.getByTestId('data-grid-page')
     const entry = (index: number) =>
       grid.getByRole('rowheader', {
@@ -620,7 +628,7 @@ test.describe('GhostDataGrid @component:GhostDataGrid', () => {
     page,
     playgroundUrl,
   }) => {
-    await gotoPlayground(page, playgroundUrl)
+    await gotoPagingFixtures(page, playgroundUrl)
     await page.addStyleTag({
       content:
         'html { overflow: hidden; } body { block-size: 300px; overflow: auto; margin: 0; }',

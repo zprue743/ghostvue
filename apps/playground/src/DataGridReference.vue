@@ -141,7 +141,12 @@ function onEditRequest(request: DataGridEditRequest) {
   requests.value = [...requests.value, request]
 }
 
-// Paging fixtures: 40 rows, in a scroll container and on the page.
+// Paging fixtures: 40 rows, in a scroll container and on the page. They make
+// the playground much longer and slow every whole-page axe run, so they mount
+// only on `?data-grid-paging`.
+const showPaging =
+  typeof window !== 'undefined' &&
+  new URLSearchParams(window.location.search).has('data-grid-paging')
 interface Entry {
   id: number
   title: string
@@ -201,45 +206,47 @@ const dialogTasks = ref<Task[]>(initialTasks())
       JSON.stringify(requests)
     }}</output>
 
-    <h3 id="data-grid-scroller-heading">Backlog in a scroll container</h3>
-    <div
-      role="region"
-      aria-labelledby="data-grid-scroller-heading"
-      tabindex="0"
-      class="data-grid-reference-scroller"
-      data-testid="data-grid-scroller"
-    >
+    <template v-if="showPaging">
+      <h3 id="data-grid-scroller-heading">Backlog in a scroll container</h3>
+      <div
+        role="region"
+        aria-labelledby="data-grid-scroller-heading"
+        tabindex="0"
+        class="data-grid-reference-scroller"
+        data-testid="data-grid-scroller"
+      >
+        <GhostDataGrid
+          aria-label="Backlog"
+          :data="entries"
+          :columns="entryColumns"
+          :get-row-id="(entry) => entry.id"
+        >
+          <template #empty>No entries.</template>
+        </GhostDataGrid>
+      </div>
+
+      <h3>Changelog on the page</h3>
       <GhostDataGrid
-        aria-label="Backlog"
+        aria-label="Changelog"
+        data-testid="data-grid-page"
         :data="entries"
         :columns="entryColumns"
         :get-row-id="(entry) => entry.id"
       >
         <template #empty>No entries.</template>
       </GhostDataGrid>
-    </div>
 
-    <h3>Changelog on the page</h3>
-    <GhostDataGrid
-      aria-label="Changelog"
-      data-testid="data-grid-page"
-      :data="entries"
-      :columns="entryColumns"
-      :get-row-id="(entry) => entry.id"
-    >
-      <template #empty>No entries.</template>
-    </GhostDataGrid>
-
-    <h3>Tall rows</h3>
-    <GhostDataGrid
-      aria-label="Tall notes"
-      class="data-grid-reference-tall"
-      :data="tallEntries"
-      :columns="entryColumns"
-      :get-row-id="(entry) => entry.id"
-    >
-      <template #empty>No entries.</template>
-    </GhostDataGrid>
+      <h3>Tall rows</h3>
+      <GhostDataGrid
+        aria-label="Tall notes"
+        class="data-grid-reference-tall"
+        :data="tallEntries"
+        :columns="entryColumns"
+        :get-row-id="(entry) => entry.id"
+      >
+        <template #empty>No entries.</template>
+      </GhostDataGrid>
+    </template>
 
     <h3>In a dialog</h3>
     <GhostDialog v-model:open="dialogOpen">
