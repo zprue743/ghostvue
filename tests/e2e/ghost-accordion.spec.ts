@@ -1,7 +1,6 @@
-import AxeBuilder from '@axe-core/playwright'
 import { expect, test } from '@playwright/test'
 
-import { waitForExamplePreview } from '../support'
+import { AxeBuilder, waitForExamplePreview } from '../support'
 
 import { startStaticServer } from './static-server'
 

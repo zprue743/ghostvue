@@ -45,7 +45,7 @@ for editors and coding agents.
 
 Start with [CONTRIBUTING.md](./CONTRIBUTING.md) or browse the
 [roadmap](https://ghostvue.dev/roadmap). To work on the library locally, use
-Node.js 22+ and pnpm 11+:
+Node.js 22.12+ and pnpm 11+:
 
 ```bash
 pnpm install

@@ -1,7 +1,7 @@
-import AxeBuilder from '@axe-core/playwright'
 import { expect, test } from '@playwright/test'
 
 import { startStaticServer } from './static-server'
+import { AxeBuilder } from '../support'
 
 test.describe('GhostTooltip', () => {
   test('shows on hover/focus after delay, hides with grace, and dismisses on Escape', async ({

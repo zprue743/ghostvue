@@ -1,5 +1,3 @@
-import AxeBuilder from '@axe-core/playwright'
-
 import { docsTest as test, expect } from '../support/docs'
 import {
   expectAlignedSelection,
@@ -7,6 +5,7 @@ import {
   selectedSegmentGeometry,
 } from './segmented-control-geometry'
 import { startStaticServer } from './static-server'
+import { AxeBuilder } from '../support'
 
 const tag = '@component:GhostSegmentedControl'
 

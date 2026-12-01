@@ -1,9 +1,9 @@
-import AxeBuilder from '@axe-core/playwright'
 import { expect, test } from '@playwright/test'
 
 import { gotoPlayground, playgroundTest } from '../support/playground'
 
 import { startStaticServer } from './static-server'
+import { AxeBuilder } from '../support'
 
 test.describe('GhostPagination', () => {
   test('navigates pages with buttons and passes axe', async ({ page }) => {

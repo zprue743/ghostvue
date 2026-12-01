@@ -1,7 +1,7 @@
-import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Locator } from '@playwright/test'
 
 import {
+  AxeBuilder,
   expectNoAxeViolations,
   playgroundTest,
   waitForAnimationsToSettle,

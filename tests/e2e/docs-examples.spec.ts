@@ -1,6 +1,5 @@
 import { readFileSync } from 'node:fs'
 
-import AxeBuilder from '@axe-core/playwright'
 import type { Locator, Page } from '@playwright/test'
 
 import { generatedComponentPageLinks } from '../../apps/docs/.vitepress/docs-nav'
@@ -13,6 +12,7 @@ import {
   openPreviewWidth,
   scriptClipboardWrites,
 } from './docs-example-source'
+import { AxeBuilder } from '../support'
 
 const componentPages = [...generatedComponentPageLinks]
 
@@ -23,6 +23,16 @@ function isTransparentColor(value: string): boolean {
 }
 
 /** Rendered inline size of an example's preview-width query container. */
+/**
+ * Full-page scan of a docs page. VitePress's search button shows its shortcut
+ * hint (Ctrl K) beside the "Search" label, which axe's label-in-name rule
+ * counts as part of the visible label. That button belongs to the docs host,
+ * not to a GhostVue component, so it is left out of these scans.
+ */
+function docsPageAxe(page: Page) {
+  return new AxeBuilder({ page }).exclude('.DocSearch-Button').analyze()
+}
+
 async function viewportWidth(example: Locator): Promise<number> {
   return example
     .getByTestId('ghost-example-viewport')
@@ -175,7 +185,7 @@ test.describe('docs example previews', () => {
     expect(Number.parseFloat(themedStyles.borderRadius)).toBeGreaterThan(0)
     expect(themedStyles.boxShadow).not.toBe('none')
 
-    const openDocsAxe = await new AxeBuilder({ page }).analyze()
+    const openDocsAxe = await docsPageAxe(page)
     expect(openDocsAxe.violations).toEqual([])
 
     await themedDialog.getByRole('button', { name: 'Done' }).click()
@@ -200,9 +210,9 @@ test.describe('docs example previews', () => {
     )
 
     const basicTrigger = basicExample.getByRole('button', {
-      name: 'Contributor profile preview',
+      name: '@ghostvue profile preview',
     })
-    const closedAxe = await new AxeBuilder({ page }).analyze()
+    const closedAxe = await docsPageAxe(page)
     expect(closedAxe.violations).toEqual([])
 
     await basicTrigger.hover()
@@ -250,7 +260,7 @@ test.describe('docs example previews', () => {
     const basicTrigger = basicExample.getByRole('button', {
       name: 'Archive row',
     })
-    const closedAxe = await new AxeBuilder({ page }).analyze()
+    const closedAxe = await docsPageAxe(page)
     expect(closedAxe.violations).toEqual([])
 
     await basicTrigger.hover()

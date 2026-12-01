@@ -1,4 +1,3 @@
-import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Locator, type Page } from '@playwright/test'
 
 import {
@@ -7,6 +6,7 @@ import {
   scriptClipboardWrites,
 } from './docs-example-source'
 import { startStaticServer } from './static-server'
+import { AxeBuilder } from '../support'
 
 /*
  * Typed props playgrounds (`demo-playgrounds.ts`) on the Button and Input
@@ -137,9 +137,7 @@ test.describe('docs typed props playground', () => {
       await expect(invalid).toBeChecked()
 
       await choose(frame, 'Size', 'sm')
-      await panel
-        .getByRole('button', { name: 'Copy Search props binding' })
-        .click()
+      await panel.getByRole('button', { name: 'Copy props for Search' }).click()
       await expect(panel.getByRole('status')).toHaveText('Props copied')
       expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(
         '<GhostInput size="sm" invalid />\n',
@@ -167,7 +165,7 @@ test.describe('docs typed props playground', () => {
       await openDocs(page, `${docs.url}/components/input.html`)
       const panel = panelOf(page.locator('[data-example-id="input/search"]'))
       const copy = panel.getByRole('button', {
-        name: 'Copy Search props binding',
+        name: 'Copy props for Search',
       })
       const status = panel.getByRole('status')
 
@@ -245,7 +243,7 @@ test.describe('docs typed props playground', () => {
       for (const control of [
         panel.getByLabel('Size', { exact: true }),
         panel.getByRole('checkbox', { name: 'Disabled' }),
-        panel.getByRole('button', { name: 'Copy Search props binding' }),
+        panel.getByRole('button', { name: 'Copy props for Search' }),
         panel.getByRole('button', { name: 'Reset Search settings' }),
       ]) {
         await control.scrollIntoViewIfNeeded()

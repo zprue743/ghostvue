@@ -15,8 +15,8 @@ importers:
         specifier: 0.18.5
         version: 0.18.5
       '@axe-core/playwright':
-        specifier: 4.13.0
-        version: 4.13.0(playwright-core@1.65.1(patch_hash=352d8d237bd8b41257a2e5d995a4ff712c410bab1b4f68de05a58f24faed2e18))
+        specifier: 4.14.1
+        version: 4.14.1(playwright-core@1.65.1(patch_hash=352d8d237bd8b41257a2e5d995a4ff712c410bab1b4f68de05a58f24faed2e18))
       '@changesets/cli':
         specifier: 3.0.3
         version: 3.0.3
@@ -304,8 +304,9 @@ packages:
     resolution: {integrity: sha512-9ytjzGwxjm9Uz7I9avfbt5vlQt6uk9uRRESzJjqrznl6WKvI6dwYTo+vJ3U02Wrq/mR3iql/PzhvHhKdJIAjDQ==}
     engines: {node: '>=20'}
 
-  '@axe-core/playwright@4.13.0':
-    resolution: {integrity: sha512-6YLx+kxXu5GJceG4ozFg+33a2EMTdjYwWGloJ3sb9Kta5pp+ZNS53uxGVog5JetIY8s++P5UrtX+cri+u0VAVg==}
+  '@axe-core/playwright@4.14.1':
+    resolution: {integrity: sha512-cSN1ijrWLnlOof22sPN4RtWGSoPpt7GzOVyOKomyhnPsy1fPNoRdBiJAUziuCRs8KoK50kKufiMUFt7itAuwOg==}
+    engines: {node: '>=22.12.0'}
     peerDependencies:
       playwright-core: '>= 1.0.0'
 
@@ -2415,8 +2416,8 @@ packages:
     peerDependencies:
       postcss: ^8.1.0
 
-  axe-core@4.13.0:
-    resolution: {integrity: sha512-UzGt8zg7Ny8djbYMhxl2zuEevVa7r2gJjYY5Lwr1xM7+XU2nd6CkIWFTVcCIbAP63vSz71NaVyyuSk9lHKcy0A==}
+  axe-core@4.14.1:
+    resolution: {integrity: sha512-FHfa+lmNjQZfJz1q8wKqIDwC6DExcHt/pkjNQb09a3NPjCKg2rhu5qb2S4r76ASyFNNtuFooJpZe37OgudVGtQ==}
     engines: {node: '>=4'}
 
   b4a@1.9.0:
@@ -5562,9 +5563,9 @@ snapshots:
       typescript: 5.6.1-rc
       validate-npm-package-name: 5.0.1
 
-  '@axe-core/playwright@4.13.0(playwright-core@1.65.1(patch_hash=352d8d237bd8b41257a2e5d995a4ff712c410bab1b4f68de05a58f24faed2e18))':
+  '@axe-core/playwright@4.14.1(playwright-core@1.65.1(patch_hash=352d8d237bd8b41257a2e5d995a4ff712c410bab1b4f68de05a58f24faed2e18))':
     dependencies:
-      axe-core: 4.13.0
+      axe-core: 4.14.1
       playwright-core: 1.65.1(patch_hash=352d8d237bd8b41257a2e5d995a4ff712c410bab1b4f68de05a58f24faed2e18)
 
   '@babel/code-frame@7.29.7':
@@ -7846,7 +7847,7 @@ snapshots:
       postcss: 8.5.34
       postcss-value-parser: 4.2.0
 
-  axe-core@4.13.0: {}
+  axe-core@4.14.1: {}
 
   b4a@1.9.0: {}
 

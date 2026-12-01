@@ -1,7 +1,7 @@
-import AxeBuilder from '@axe-core/playwright'
 import { expect, test } from '@playwright/test'
 
 import { startStaticServer } from './static-server'
+import { AxeBuilder } from '../support'
 
 test.describe('GhostPopover', () => {
   test('opens/closes by click and keyboard, restores focus on Escape, and closes on outside click', async ({

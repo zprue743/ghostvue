@@ -1,7 +1,6 @@
-import AxeBuilder from '@axe-core/playwright'
 import type { Locator, Page } from '@playwright/test'
 
-import { waitForExamplePreview } from '../support'
+import { AxeBuilder, waitForExamplePreview } from '../support'
 import { playgroundTest as test, expect } from '../support/playground'
 
 const tag = '@component:GhostCommandPalette'

@@ -1,8 +1,8 @@
-import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Locator, type Page } from '@playwright/test'
 
 import { exampleSourceBlock, openExampleSource } from './docs-example-source'
 import { startStaticServer } from './static-server'
+import { AxeBuilder } from '../support'
 
 /*
  * The EmptyState, InlineAlert, Spinner and Skeleton guides lead with themed

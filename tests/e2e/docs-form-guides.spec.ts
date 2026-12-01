@@ -1,8 +1,11 @@
 import { readFileSync } from 'node:fs'
 
-import AxeBuilder from '@axe-core/playwright'
-
-import { docsTest as test, expect, waitForExamplePreview } from '../support'
+import {
+  AxeBuilder,
+  docsTest as test,
+  expect,
+  waitForExamplePreview,
+} from '../support'
 import { exampleSourceBlock, openExampleSource } from './docs-example-source'
 
 const guides = [

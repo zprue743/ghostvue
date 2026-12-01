@@ -265,7 +265,7 @@ describe('GhostExample props playground', () => {
     const wrapper = await mountExample('input/search')
     await wrapper.get('[data-testid="ghost-playground"] select').setValue('lg')
     await wrapper
-      .get('button[aria-label="Copy Search props binding"]')
+      .get('button[aria-label="Copy props for Search"]')
       .trigger('click')
     await flushPromises()
 
@@ -277,7 +277,7 @@ describe('GhostExample props playground', () => {
     removeClipboard()
     const wrapper = await mountExample('button/themed')
     await wrapper
-      .get('button[aria-label="Copy Themed props binding"]')
+      .get('button[aria-label="Copy props for Themed"]')
       .trigger('click')
     await flushPromises()
 
