@@ -194,10 +194,16 @@ path:
   from the component's current state. Setting `true` scrolls to the bottom
   instantly, as `scrollToBottom()` does, and resumes following. Setting
   `false` stops following and leaves the scroll position where it is.
-- A prop change that equals the component's current state, or the value it
-  last emitted, is an echo of `update:stuck` and does nothing. In particular,
-  a parent echoing `true` after `scrollToBottom({ behavior: 'smooth' })` does
-  not cut the animation short.
+- Echoes are bounded to the emit they acknowledge. When the component emits
+  `update:stuck(true)` and the prop is not already `true`, it records one
+  pending acknowledgement. The next prop change to `true` consumes it and
+  does not scroll, so a parent echoing `true` after
+  `scrollToBottom({ behavior: 'smooth' })` does not cut the animation short.
+  Any later emit or any other prop change clears the pending acknowledgement.
+  A prop change that equals the component's current state does nothing. A
+  consumer that ignored an earlier `true`, let the reader scroll up again, and
+  later sets `true` gets the scroll, because the reader's release cleared the
+  acknowledgement.
 - In controlled mode the prop is the truth. A consumer that ignores
   `update:stuck(false)` keeps the view following, so the reader's next scroll
   up is undone by the next content change. That is the consumer's choice (for
@@ -352,8 +358,11 @@ Every scroll write the component makes (mount, follow, instant return) uses
   `scrollTop`, the observer callback that sees the shrink refreshes the
   recorded position to the clamped value. The clamp's `scroll` event then
   does not move up, and a clamp followed by growth in the same frame never
-  reads as the reader scrolling up. A released view that is clamped to the
-  bottom re-engages under ST7.
+  reads as the reader scrolling up. Because that `scroll` event matches the
+  recorded position, ST7 does not see it; instead the same observer callback
+  re-engages: if the view is released, no hold or suspension is active, and
+  the distance after the clamp is 2px or less, `stuck` becomes `true`
+  (emitting) and later growth is followed.
 - **ST11. No announcements, no focus moves.** Following never moves focus,
   never adds a live region, and never changes `role`, `tabindex`, or the
   accessible name. Announcing new chat messages is the consumer's job; the
@@ -577,7 +586,11 @@ Stick-to-bottom additions:
   frame does not release (ST10); ST6 release for a `:focus-visible`
   descendant and no release for pointer focus; re-engage at 2px (ST7);
   `scrollToBottom` sets and emits `stuck` only on change; controlled `stuck`
-  true and false writes; a controlled echo after a smooth `scrollToBottom`
+  true and false writes; a controlled consumer that ignores an emitted
+  `true`, lets the reader release, and later writes `true` gets an immediate
+  scroll; a released view clamped to the bottom by shrinking content
+  re-engages from the observer callback and follows the next growth (ST10);
+  a controlled echo after a smooth `scrollToBottom`
   does not cut it short (ST8); ST9 suspension ends from `window`
   `pointerup` outside the root, from `touchend` on a removed target, and on
   unmount, with each of the three end outcomes; reduced-motion downgrade
