@@ -10,7 +10,7 @@ packages:
   - '@ghostvue/themes'
 specStatus: approved
 approval:
-  evidence: 'Zac approved the headless spec in PR #272 and the themed addendum in PR #374 (merge 5fd3fd46). On 2026-11-29 he approved Q1–Q5 for the 0.3.0 multi-sort addendum in chat, recorded in #585.'
+  evidence: 'Zac approved the headless spec in PR #272 and the themed addendum in PR #374 (merge 5fd3fd46). On 2026-11-29 he approved Q1–Q5 for the 0.3.0 multi-sort addendum in chat, recorded in #585. On 2026-12-01 zprue743 approved the recommended Q1–Q3 options for the header filter-control amendment in chat, with no target release yet.'
 manifests:
   - packages/vue/manifests/ghost-data-table.manifest.json
   - packages/vue/manifests/ghost-data-table-preset.manifest.json
@@ -49,7 +49,7 @@ unresolvedQuestions:
   - question: 'Promote informational 10k-row bench thresholds to verify gates after CI variance is known.'
     blocking: false
     reviewer: zprue743
-  - question: 'Record the contract decision for the proposed header filter-control amendment (Q1–Q4). Approved sections are unaffected until then.'
+  - question: 'Assign a target release to the approved header filter-control amendment.'
     blocking: false
     reviewer: zprue743
 ---
@@ -73,10 +73,9 @@ approved in chat on 2026-11-23; recorded in
 > which stays deferred to `0.3.0`). Zac recorded approval in
 > [PR #374](https://github.com/zprue743/ghostvue/pull/374).
 
-> **Proposed amendment (not approved):** an opt-in header control beside the
-> label and sort button of both default renderers is drafted in the
-> [Header filter-control amendment](#header-filter-control-amendment). It awaits
-> its own maintainer contract decision and has no target release.
+> **Approved amendment, no target release yet:** an opt-in header control
+> beside the label and sort button of both default renderers is specified in
+> the [Header filter-control amendment](#header-filter-control-amendment).
 
 ## Purpose and user problems
 
@@ -2046,7 +2045,7 @@ intent, not production bundle performance.
 | **Spec (`0.1.0`):** Themed GhostDataTable addendum ([#316](https://github.com/zprue743/ghostvue/issues/316))         | Single-sort themed contract + preset layout slots (gates `#333`)                      | Medium     |
 | **Wave 2 (`0.1.0`):** Themed GhostDataTable implementation ([#333](https://github.com/zprue743/ghostvue/issues/333)) | `@ghostvue/vue` preset slots + `@ghostvue/themes` wrappers & CSS                      | High       |
 | **Approved:** Multi-column sort spec ([#317](https://github.com/zprue743/ghostvue/issues/317), GHO-250)              | Approved `0.3.0` addendum specifies opt-in multi-column sorting via `enableMultiSort` | Medium     |
-| **Proposed:** [Header filter-control amendment](#header-filter-control-amendment)                                    | Opt-in `headerControls` and `#headerControl` on both renderers                        | Medium     |
+| **Approved:** [Header filter-control amendment](#header-filter-control-amendment)                                    | Opt-in `headerControls` and `#headerControl` on both renderers                        | Medium     |
 | **Deferred:** Virtualization spec                                                                                    | Scroll + a11y                                                                         | High       |
 | **Approved:** Flat grid keyboard spec (GHO-252)                                                                      | [Data grid spec](/specs/data-grid) (approved); treegrid deferred                      | High       |
 
@@ -2447,16 +2446,16 @@ When `enableMultiSort` is `true`:
    every sortable column can participate. Defer the per-column
    `DataTableColumnDef.enableMultiSort` override beyond 0.3.0.
 
-## Header filter-control amendment (proposed) {#header-filter-control-amendment}
+## Header filter-control amendment (approved) {#header-filter-control-amendment}
 
 > [!IMPORTANT]
-> **Proposed. Not approved.** This amendment needs its own maintainer
-> [contract decision](#header-filter-control-contract-decision). Until that
-> decision is recorded, every approved section above stays authoritative and
-> neither renderer changes. **Target release:** unassigned, for maintainer
-> promotion. This revision delivers the contract and its test plan only.
-> Runtime code, a public table context, and exported matcher or comparator
-> functions are out of scope.
+> **Approved, no target release yet.** On 2026-12-01, zprue743 approved the
+> recommended option for each
+> [contract decision](#header-filter-control-contract-decision). Implementation
+> waits for a maintainer to assign a target release. Until it ships, neither
+> renderer changes. The contract and its test plan are below. Runtime code, a
+> public table context, and exported matcher or comparator functions stay out
+> of scope.
 
 ### Why a header control
 
@@ -2503,7 +2502,7 @@ that precedent.
   context, and exported matcher or comparator functions.
 - Changes to unlisted columns, to `aria-sort`, or to sort activation.
 
-### Proposed public API
+### Public API additions {#header-filter-control-public-api}
 
 Both `GhostDataTableTable` and `GhostDataTablePreset`, headless and themed,
 gain one prop and one opted-in scoped slot.
@@ -2760,36 +2759,25 @@ suite in `tests/integration/ghost-data-table-themed.test.ts`.
 - Additive. With `headerControls` omitted or `[]`, markup, slot routing, and
   types are unchanged, including tables with a column named `headerControl`.
 - A Changeset for `@ghostvue/vue` and `@ghostvue/themes` ships with the
-  implementation. This revision is docs-only.
+  implementation. The spec revisions are docs-only.
 
-### Contract decision (proposed) {#header-filter-control-contract-decision}
+### Approved header filter-control decisions {#header-filter-control-contract-decision}
 
-The maintainer records one decision for this amendment. Each question has a
-recommended option.
+zprue743 approved these on 2026-12-01.
 
-1. **Q1 — API shape.**
-   - **(a) Recommended:** a `headerControls` id list plus one
-     `#headerControl` slot. One reserved name, opted in per instance, with
-     the same rule as `layoutSlots`. Consumers write templates.
-   - **(b)** One slot per column, such as `#header:issued`. Template-literal
-     slot types, but many new names, and each one still needs an opt-in because
-     `header:issued` is a legal column id.
-   - **(c)** A `headerControl` render hook on the column definition. No slot
-     collision or new prop, but consumers write render functions instead of
-     templates, and column definitions start carrying header chrome for every
-     renderer.
-2. **Q2 — Header cell name.**
-   - **(a) Recommended:** the renderer sets `aria-label` on listed `<th>`
-     elements to the header label. No ids needed.
-   - **(b)** `aria-labelledby` pointing at the sort button or label. Same
-     result, but needs a `useGhostId` id per listed header.
-   - **(c)** Leave the name to the consumer. Cells in that column then
-     announce "Issued Filter Issued" unless every consumer fixes it.
-3. **Q3 — Slot props.**
-   - **(a) Recommended:** `{ columnId, label, disabled }` only. Filter state
-     stays with the consumer's `v-model:column-filters` and template-ref
-     actions, and no table context becomes public.
-   - **(b)** Also pass the column's filter value and a bound setter. Shorter
-     templates, but it extends the public context this issue keeps out of
-     scope.
-4. **Q4 — Release.** Promote to a target release, or keep it unassigned.
+1. **Q1 — API shape.** Use a `headerControls` id list plus one
+   `#headerControl` slot, opted in per instance with the same reservation
+   rule as `layoutSlots`. Not chosen: one slot per column (such as
+   `#header:issued`), which adds many names that each still need an opt-in,
+   and a render hook on the column definition, which replaces templates with
+   render functions and puts header chrome in column definitions.
+2. **Q2 — Header cell name.** The renderer sets `aria-label` on each listed
+   `<th>` to the header label, so cells in that column keep announcing the
+   clean column name. Not chosen: `aria-labelledby`, which needs an id per
+   listed header, and leaving the name to each consumer.
+3. **Q3 — Slot props.** The slot receives `{ columnId, label, disabled }`
+   only. Filter state stays with the consumer's `v-model:column-filters` and
+   template-ref actions, and no table context becomes public. Not chosen:
+   passing the column's filter value and a bound setter.
+4. **Q4 — Release.** No target release yet. A maintainer assigns one before
+   implementation starts.
