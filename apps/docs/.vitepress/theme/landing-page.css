@@ -276,16 +276,46 @@
   margin-block-start: 0.5rem;
 }
 
-.ghost-landing__cluster {
-  align-items: start;
+/*
+ * Copy and layer switch stack on narrow screens and sit side by side once
+ * both fit, so the switch is in the first view on a desktop.
+ */
+.ghost-landing__hero-layout {
+  align-items: center;
   display: grid;
-  gap: 1.25rem;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr));
-  margin-block-start: clamp(2.5rem, calc(var(--_landing-vh) * 7), 4.5rem);
+  gap: clamp(2.5rem, calc(var(--_landing-vh) * 7), 4.5rem)
+    clamp(2rem, 5vw, 4rem);
+  grid-template-columns: minmax(0, 1fr);
 }
 
-.ghost-landing .ghost-landing__cluster-item {
-  text-align: start;
+@media (min-width: 1080px) {
+  .ghost-landing__hero-layout {
+    grid-template-columns: minmax(0, 6fr) minmax(0, 5fr);
+  }
+}
+
+.ghost-landing__hero-demo {
+  inline-size: 100%;
+  max-inline-size: 36rem;
+}
+
+/* Two equal segments; never wider than a phone card leaves room for. */
+.ghost-landing__hero-switch {
+  inline-size: min(100%, 14rem);
+}
+
+/*
+ * Both layers get the same stack, so the only difference the reader sees is
+ * the component styling. Tabs renders no element of its own.
+ */
+.ghost-landing__hero-tabs {
+  display: grid;
+  gap: 0.75rem;
+  inline-size: 100%;
+}
+
+.ghost-landing__hero-import {
+  margin: 0;
 }
 
 /* ---------- 2. Headless or themed ---------- */
