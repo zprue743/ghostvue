@@ -184,6 +184,16 @@ test.describe('example page layout', () => {
     ).toBeChecked()
     await expect(html).toHaveAttribute('data-ghost-density', 'compact')
 
+    // X-ray is a toggle button between the radio groups and View source.
+    await page.keyboard.press('Tab')
+    const xray = toolbar.getByRole('button', { name: 'X-ray' })
+    await expectFocusVisible(xray)
+    await expect(xray).toHaveAttribute('aria-pressed', 'false')
+    await page.keyboard.press('Enter')
+    await expect(xray).toHaveAttribute('aria-pressed', 'true')
+    await page.keyboard.press('Space')
+    await expect(xray).toHaveAttribute('aria-pressed', 'false')
+
     await page.keyboard.press('Tab')
     const toggle = toolbar.getByRole('button', { name: 'View source' })
     await expectFocusVisible(toggle)
