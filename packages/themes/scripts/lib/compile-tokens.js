@@ -1009,6 +1009,26 @@ ${tokens.map(renderTokenObject).join(',\n')},
 export type TokenName = keyof typeof tokens
 
 export type DesignToken = (typeof tokens)[TokenName]
+
+/**
+ * The semantic entries of \`tokens\`, keyed the same way and sharing the same
+ * objects. Every entry has a \`cssVar\`, so
+ * \`Object.values(semanticTokens).map((token) => token.cssVar)\` type-checks
+ * without narrowing out primitives.
+ */
+export const semanticTokens = {
+${tokens
+  .filter((token) => token.tier === 'semantic')
+  .map(
+    (token) =>
+      `  ${JSON.stringify(token.name)}: tokens[${JSON.stringify(token.name)}]`,
+  )
+  .join(',\n')},
+} as const
+
+export type SemanticTokenName = keyof typeof semanticTokens
+
+export type SemanticToken = (typeof semanticTokens)[SemanticTokenName]
 `
 }
 

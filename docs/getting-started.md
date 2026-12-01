@@ -82,6 +82,95 @@ If your app renders only a few of them and CSS size matters, see
 base, and only the recipes you use, with components from
 `@ghostvue/themes/components`.
 
+## What a themed app imports from `@ghostvue/vue`
+
+`@ghostvue/themes` exports a component only when it has a theme. Parts that
+add behavior but no styles of their own ship from `@ghostvue/vue` only, and a
+themed app imports them from there next to its themed components:
+
+| Import from `@ghostvue/vue`                                                                                                          | Why it is not in `@ghostvue/themes`                                                                  |
+| ------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------- |
+| `GhostTooltipProvider`                                                                                                               | Renders nothing. It shares open and skip delays between the themed tooltips inside it.               |
+| `GhostForm`, `useGhostForm`                                                                                                          | Renders a plain `<form>` and feeds validation errors to the themed fields inside it.                 |
+| `GhostTableCaption`, `GhostTableHead`, `GhostTableBody`, `GhostTableFoot`, `GhostTableRow`, `GhostTableHeaderCell`, `GhostTableCell` | The themed `GhostTable` styles these parts, so they have no wrapper of their own.                    |
+| `GhostVisuallyHidden`, `GhostPortal`, `GhostPresence`                                                                                | Utilities with no visual design: screen-reader-only text, teleporting, and mount and unmount timing. |
+| `GhostDataGrid`, `useGhostDataGrid`                                                                                                  | Headless only for now; style it with its `ghost-*` classes and `data-part` hooks.                    |
+| Most `useGhost*` composables, plus shared ones such as `useGhostId` and `useFloating`                                                | Composables drive your own markup, so they carry no theme.                                           |
+
+Types for these parts, such as `GhostFormSubmitPayload` and
+`StandardSchemaV1`, come from `@ghostvue/vue` too. A few composables that
+themed components need at the call site, such as `useGhostToast`,
+`useGhostSelect`, and `useGhostDataTable`, are exported by both packages; import
+them from either.
+
+An `App.vue` that wraps the app in one tooltip provider and submits a
+validated form imports from both packages:
+
+```vue
+<!-- App.vue -->
+<script setup lang="ts">
+import { reactive } from 'vue'
+import { z } from 'zod'
+
+// Behavior with no theme of its own.
+import {
+  GhostForm,
+  GhostTooltipProvider,
+  type GhostFormSubmitPayload,
+} from '@ghostvue/vue'
+// Styled components.
+import {
+  GhostButton,
+  GhostField,
+  GhostFieldControl,
+  GhostFieldError,
+  GhostFieldLabel,
+  GhostInput,
+  GhostTooltip,
+  GhostTooltipContent,
+  GhostTooltipTrigger,
+} from '@ghostvue/themes'
+
+// Any Standard Schema v1 validator works; Zod is one.
+const schema = z.object({
+  email: z.email('Enter an email address.'),
+})
+type Invite = z.input<typeof schema>
+
+const values = reactive<Invite>({ email: '' })
+
+function invite({
+  output,
+}: GhostFormSubmitPayload<z.output<typeof schema>, Invite>): void {
+  console.log(`Inviting ${output.email}`)
+}
+</script>
+
+<template>
+  <GhostTooltipProvider :delay-duration="300">
+    <GhostForm :schema="schema" :values="values" @submit="invite">
+      <GhostField name="email" required>
+        <GhostFieldLabel>Email</GhostFieldLabel>
+        <GhostFieldControl v-slot="field">
+          <GhostInput v-bind="field" v-model="values.email" type="email" />
+        </GhostFieldControl>
+        <GhostFieldError />
+      </GhostField>
+
+      <GhostTooltip>
+        <GhostTooltipTrigger :as="GhostButton" type="submit">
+          Invite
+        </GhostTooltipTrigger>
+        <GhostTooltipContent>Sends an email invitation</GhostTooltipContent>
+      </GhostTooltip>
+    </GhostForm>
+  </GhostTooltipProvider>
+</template>
+```
+
+See [Form](/components/form), [Tooltip](/components/tooltip), and
+[Table](/components/table) for the full patterns.
+
 ## Choose headless or themed
 
 | You want                        | Import from        | You get                                                                               |

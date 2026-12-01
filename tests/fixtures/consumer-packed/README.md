@@ -11,7 +11,9 @@ workspace build, lint, or typecheck; the consumer's own tools check them.
   additions: CheckboxGroup, a Select with a bare `multiple` attribute, and the
   native fieldset and input group recipes. `src/DataRecipes.vue` adds the 0.3.0
   data additions: a headless GhostDataGrid estimate editor whose parent
-  re-sorts rows on accept, and a themed DataTable with multi-sort. The
+  re-sorts rows on accept, and a themed DataTable with multi-sort.
+  `src/App.vue` also lists each `cssVar` from the 0.4.0 `semanticTokens`
+  export, so the build fails if the packed entry drops it. The
   production bundle is mounted in jsdom by `mount.mjs`, which reads each
   form's `FormData` after selecting, resetting, disabling, or clearing, drives
   the grid with the keyboard to check that focus follows the edited row, and
