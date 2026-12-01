@@ -12,6 +12,16 @@ The preferences panel binds one `string[]` model per group (`project` and `accou
 
 Any `GhostCheckbox` inside `GhostCheckboxGroup` with a string `value` attribute joins the group automatically. A `GhostCheckbox` without `value` stays standalone.
 
+## Choice cards
+
+<GhostExample id="checkbox-group/room-extras" />
+
+`GhostCheckboxCard` is a card-shaped member of `GhostCheckboxGroup`. Its root is a native `<label>` around a group-member `GhostCheckbox`, so a click anywhere on the card toggles it, with no script. The group keeps its array model, form submission, reset, and development warnings, because the input inside the card is an ordinary member. Cards and plain `GhostCheckbox` members can share one group, and each enabled card is its own tab stop.
+
+The default slot is the option's name and the `description` slot is its detail. The card root carries `data-state="checked"` while checked and `data-disabled` when the card or the group is disabled. `indeterminate` is not supported on a card: a mixed "select all" stays a plain `GhostCheckbox`. `GhostCheckboxCard` must sit inside `GhostCheckboxGroup`; a single "I agree" checkbox is a plain `GhostCheckbox` in a label.
+
+`class`, `style`, and `data-visual-state` stay on the card root. Every other attribute and listener goes to the inner checkbox, with the same `name` and `form` rules as any member. Card content must be phrasing content with no links or buttons, because the card is a `<label>`. The card's accessible name is its default slot text, and the `description` slot is its accessible description. A consumer `aria-labelledby` replaces the generated name; a consumer `aria-describedby` is added after the description.
+
 ## Forms and native reset
 
 <GhostExample id="checkbox-group/form" />
@@ -115,4 +125,30 @@ For teams building their own visual layer, import `GhostCheckboxGroup`, `GhostCh
 
 <!-- @generated docs-api:themes/ghost-checkbox-group end -->
 
-See the [GhostCheckboxGroup specification](/specs/checkbox-group) for the full design and compatibility contract.
+### `GhostCheckboxCard`
+
+<!-- @generated docs-api:vue/ghost-checkbox-card begin -->
+
+<!-- Source: packages/vue/manifests/ghost-checkbox-card.manifest.json. Run pnpm docs:api:write after it changes. -->
+
+| Prop       | Type      | Default  | Description                                                                             |
+| ---------- | --------- | -------- | --------------------------------------------------------------------------------------- |
+| `disabled` | `boolean` | `false`  | Disables this card. The card is also disabled when the group is.                        |
+| `value`    | `string`  | Required | Member value, passed to the inner checkbox. An opaque string typed by the owning group. |
+
+| Slot          | Slot props | Description                                                             |
+| ------------- | ---------- | ----------------------------------------------------------------------- |
+| `default`     | —          | The option's accessible name. Phrasing content only.                    |
+| `description` | —          | Supporting detail, announced as the description. Phrasing content only. |
+
+<!-- @generated docs-api:vue/ghost-checkbox-card end -->
+
+<!-- @generated docs-api:themes/ghost-checkbox-card begin -->
+
+<!-- Source: packages/themes/manifests/ghost-checkbox-card.manifest.json. Run pnpm docs:api:write after it changes. -->
+
+`@ghostvue/themes` adds no props, events, or slots to the headless `GhostCheckboxCard` API, which it forwards.
+
+<!-- @generated docs-api:themes/ghost-checkbox-card end -->
+
+See the [GhostCheckboxGroup specification](/specs/checkbox-group) and the [choice cards specification](/specs/choice-card) for the full design and compatibility contracts.

@@ -107,3 +107,8 @@ export const GhostCheckboxGroup = CheckboxGroup as (new <
   Pick<typeof CheckboxGroup, 'props' | 'emits'>
 
 export type { GhostCheckboxGroupExposed }
+
+export {
+  GhostCheckboxCard,
+  type GhostCheckboxCardExposed,
+} from './ghost-checkbox-card'

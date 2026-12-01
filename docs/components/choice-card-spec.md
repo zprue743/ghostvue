@@ -10,7 +10,11 @@ packages:
 specStatus: approved
 approval:
   evidence: 'zprue743 approved the whole specification on 2026-12-01, conditional on applying every change from its first review, which the second commit of PR #704 does; recorded in PR #704: https://github.com/zprue743/ghostvue/pull/704. Design approval only; not merge approval of any implementation or release inclusion.'
-manifests: []
+manifests:
+  - packages/vue/manifests/ghost-radio-card.manifest.json
+  - packages/vue/manifests/ghost-checkbox-card.manifest.json
+  - packages/themes/manifests/ghost-radio-card.manifest.json
+  - packages/themes/manifests/ghost-checkbox-card.manifest.json
 sections:
   purpose:
     applicable: true
@@ -49,9 +53,9 @@ unresolvedQuestions: []
 > first review was applied, recorded in
 > [PR #704](https://github.com/zprue743/ghostvue/pull/704). This is design
 > approval only, not merge approval of any implementation or release
-> inclusion. This is a docs-only specification. No runtime code, manifest, or
-> export exists yet. Implementation stays blocked until this spec is merged
-> into `master`.
+> inclusion. The build ships both cards as `experimental`; see the
+> [radio group](/components/radio-group#choice-cards) and
+> [checkbox group](/components/checkbox-group#choice-cards) pages.
 
 ## Purpose and user problems
 

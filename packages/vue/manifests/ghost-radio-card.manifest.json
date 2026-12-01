@@ -1,0 +1,160 @@
+{
+  "schemaVersion": "1.1.0",
+  "source": "generated",
+  "name": "GhostRadioCard",
+  "package": "@ghostvue/vue",
+  "status": "experimental",
+  "description": "Card-shaped member of GhostRadioGroup. A native label root wraps a GhostRadioGroupItem, so the whole card selects the option, and the root mirrors the selected and disabled state for styling.",
+  "props": [
+    {
+      "name": "disabled",
+      "type": "boolean",
+      "default": false,
+      "required": false,
+      "description": "Disables this card. The card is also disabled when the group is.",
+      "deprecated": false
+    },
+    {
+      "name": "value",
+      "type": "string",
+      "required": true,
+      "description": "Option value, passed to the inner radio. Stable, unique in the group, and the submitted value.",
+      "deprecated": false
+    }
+  ],
+  "models": [],
+  "events": [],
+  "slots": [
+    {
+      "name": "default",
+      "props": [],
+      "description": "The option's accessible name. Phrasing content only."
+    },
+    {
+      "name": "description",
+      "props": [],
+      "description": "Supporting detail, announced as the description. Phrasing content only."
+    }
+  ],
+  "exposed": [
+    {
+      "name": "blur",
+      "kind": "method",
+      "type": "() => void",
+      "description": "Blurs the inner radio."
+    },
+    {
+      "name": "element",
+      "kind": "property",
+      "type": "HTMLLabelElement | null",
+      "description": "The `<label>` card root after mount, or `null` before mount."
+    },
+    {
+      "name": "focus",
+      "kind": "method",
+      "type": "(options?: FocusOptions) => void",
+      "description": "Focuses the inner radio. A disabled radio does not take focus."
+    },
+    {
+      "name": "inputElement",
+      "kind": "property",
+      "type": "HTMLInputElement | null",
+      "description": "The inner radio input after mount, or `null` before mount."
+    }
+  ],
+  "styling": {
+    "parts": [
+      {
+        "name": "root",
+        "description": "Native <label> card root. Carries the selected and disabled state."
+      },
+      {
+        "name": "label",
+        "description": "Span holding the default slot. The input is named by it through aria-labelledby."
+      },
+      {
+        "name": "description",
+        "description": "Span holding the description slot, rendered only when the slot is provided. Joins the input's aria-describedby."
+      }
+    ],
+    "states": [
+      {
+        "name": "checked",
+        "description": "data-state=\"checked\" on the root while the option is selected. Omitted otherwise."
+      },
+      {
+        "name": "disabled",
+        "description": "data-disabled on the root when the card or the group is disabled. A <fieldset disabled> ancestor does not set it; match :has(> input:disabled) for that case."
+      }
+    ],
+    "cssProperties": []
+  },
+  "accessibility": {
+    "role": "radio",
+    "apgPattern": "https://www.w3.org/WAI/ARIA/apg/patterns/radio/",
+    "keyboard": {
+      "Tab": "One tab stop for the group: the selected card's radio, else the native entry point.",
+      "ArrowDown": "Moves to the next enabled card and selects it (native radio group).",
+      "ArrowUp": "Moves to the previous enabled card and selects it (native radio group).",
+      "Space": "Selects the focused card when it is not selected.",
+      "Enter": "Submits the owning form when it has one (native). Does not change the selection."
+    },
+    "requiredAriaAttributes": [],
+    "verification": {
+      "automatedKeyboard": {
+        "status": "passed",
+        "keys": {
+          "Tab": [
+            {
+              "spec": "tests/e2e/choice-cards.spec.ts",
+              "title": "choice cards › room chooser selects from any part of a card and keeps radio keyboard behavior",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "ArrowDown": [
+            {
+              "spec": "tests/e2e/choice-cards.spec.ts",
+              "title": "choice cards › room chooser selects from any part of a card and keeps radio keyboard behavior",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "ArrowUp": [
+            {
+              "spec": "tests/e2e/choice-cards.spec.ts",
+              "title": "choice cards › room chooser selects from any part of a card and keeps radio keyboard behavior",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "Space": [
+            {
+              "spec": "tests/e2e/choice-cards.spec.ts",
+              "title": "choice cards › room chooser selects from any part of a card and keeps radio keyboard behavior",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "Enter": [
+            {
+              "spec": "tests/e2e/choice-cards.spec.ts",
+              "title": "choice cards › room chooser selects from any part of a card and keeps radio keyboard behavior",
+              "package": "@ghostvue/vue"
+            }
+          ]
+        }
+      },
+      "manual": {
+        "status": "not-reviewed",
+        "evidence": []
+      },
+      "assistiveTechnology": {
+        "status": "not-reviewed",
+        "evidence": []
+      }
+    }
+  },
+  "examples": [],
+  "spec": {
+    "path": "docs/components/choice-card-spec.md",
+    "status": "approved",
+    "evidence": "zprue743 approved the whole specification on 2026-12-01, conditional on applying every change from its first review, which the second commit of PR #704 does; recorded in PR #704: https://github.com/zprue743/ghostvue/pull/704. Design approval only; not merge approval of any implementation or release inclusion."
+  }
+}
