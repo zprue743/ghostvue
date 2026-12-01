@@ -2,10 +2,10 @@
 
 `GhostDataGrid` is an editable data grid that follows the
 [APG data grid pattern](https://www.w3.org/WAI/ARIA/apg/patterns/grid/). It
-renders a native table with `role="grid"`, one `Tab` stop, arrow-key movement
-between cells, and a labeled single-line text editor on the cells you mark
-editable. You own the rows: the grid never sorts, clones, or writes `data`. It
-proposes a changed value through `editRequest`, and your app accepts it by
+renders a native table with grid semantics, a single tab stop, arrow-key
+movement between cells, and a labeled single-line text editor on the cells you
+mark editable. You own the rows: the grid never sorts, clones, or writes them.
+It proposes a changed value through `editRequest`, and your app accepts it by
 updating `data` or rejects it through `cellErrors`.
 
 Import it from `@ghostvue/vue`. It is headless: style it through the
@@ -35,15 +35,15 @@ they expect from a plain table.
 
 <GhostExample id="data-grid/basic" />
 
-Every grid needs `data`, `columns`, `getRowId`, and an accessible name
-(`aria-label` or `aria-labelledby`). `getRowId` must return an ID that stays
-the same across saves and reorders: focus and open drafts follow it. Column
-`id` values must be unique too.
+Every grid needs rows, columns, a row ID function, and an accessible name
+from `aria-label` or `aria-labelledby`. The row ID must stay the same across
+saves and reorders, because focus and open drafts follow it. Column IDs must be
+unique too.
 
-Mark one column `rowHeader: true` so each row has a `rowheader` cell. Editors
-are named from it ("Estimate, Build") and screen readers announce it when
-moving down a column. Columns read their value with `accessorKey` or
-`accessorFn`; `cell` renders custom display content.
+Mark one column as the row header so each row starts with a row header cell.
+Editors are named from it ("Estimate, Build"), and screen readers announce it
+when moving down a column. The [column options](#column-options) table lists
+how a column reads, renders, and edits its value.
 
 Provide the `empty` slot. When there are no rows or columns, the grid itself
 becomes the named `Tab` stop and describes itself with that content.
@@ -64,10 +64,10 @@ editor with the whole value selected.
 - Clicking or tapping anywhere else discards the draft and leaves focus where
   the press put it.
 
-`editRequest` carries `{ rowId, columnId, previousValue, draftText }`. Parse
-`draftText` yourself. The editor starts from `toDraftText(value, row)`, which
-defaults to `String(value)`; "changed" means the text differs from that
-starting text.
+The [edit request](#edit-request) names the cell and carries the previous
+value and the draft text, which your app parses. The editor starts from the
+column's `toDraftText` result, the value as a string by default, and "changed"
+means the text differs from that starting text.
 
 ## Accept or reject an edit {#accept-reject}
 
@@ -76,13 +76,14 @@ starting text.
 To accept, replace `data` with a new array that holds the new value. You may
 reorder it; the grid follows the edited cell by its row and column IDs.
 
-To reject, leave `data` alone and add a `cellErrors` entry with
-`{ rowId, columnId, message }`. Write the message as a full sentence that
-names the row, such as "Test estimate not saved: a task can take at most 20
-days." The grid shows it in the cell, links it with `aria-describedby`, sets
-`data-invalid="true"`, and announces new entries once through its polite status
-element. Remove the entry on the next proposal for that cell. Reopening the
-editor starts from the current value in `data`, with `aria-invalid="true"`.
+To reject, leave `data` alone and add a `cellErrors` entry with the row ID,
+column ID, and a message. Write the message as a full sentence that names the
+row, such as "Test estimate not saved: a task can take at most 20 days." The
+grid shows it in the cell, references it from the cell's description, marks
+the cell `data-invalid="true"`, and announces each new entry once through its
+polite status element. Remove the entry on the next proposal for that cell.
+Reopening the editor starts from the current value and marks the editor
+invalid.
 
 Saves can finish out of order. The estimate example above queues saves per
 cell, so the cell always ends with what the server accepted last and a newer
@@ -104,10 +105,10 @@ and keep `toDraftText: (value) => String(value)` for the editor. Set
 
 <GhostExample id="data-grid/rtl" />
 
-The grid reads `dir` from the page. `ArrowLeft` and `ArrowRight` move to the
-physical neighbor, so `ArrowLeft` moves forward in an RTL row. `Home` and
-`End` follow reading order: `Home` is the rightmost cell. In the editor, arrow
-keys move the caret and never the active cell.
+The grid follows the page's direction. Left and right arrows move to the
+physical neighbor, so `ArrowLeft` moves forward in a right-to-left row. `Home`
+and `End` follow reading order, so `Home` reaches the rightmost cell. In the
+editor, arrow keys move the caret and never the active cell.
 
 ## Keyboard
 
@@ -127,9 +128,9 @@ keys move the caret and never the active cell.
 | `Page Up`           | Same column, back by the same step. Clamped to the first row.                                                    |
 | `Enter` / `F2`      | Open the editor on an editable cell. Nothing on a read-only cell.                                                |
 
-Every movement reveals its target. `Space`, letters, `Delete`, `Backspace`,
-`Escape`, `Shift`+arrows, and `Cmd` (Meta) chords are left to the browser:
-they never move the active cell or open an editor.
+Every movement scrolls its target into view. Other keys are left to the
+browser and never move the active cell or open an editor: `Space`, letters,
+delete keys, `Escape`, `Shift` with an arrow, and `Cmd` chords.
 
 ### Edit mode {#keyboard-edit}
 
@@ -154,10 +155,10 @@ never raises the on-screen keyboard by surprise.
 
 ## Jump to a cell {#focus-cell}
 
-The template ref exposes `focusCell({ rowId, columnId })`. It moves focus to
-that cell in navigation mode, discards an open draft without emitting, and
-returns `false` when the cell does not exist. Use it for buttons such as "Go
-to first overrun".
+Call `focusCell` on the template ref from a control such as a "Go to first
+overrun" button. It moves focus to that cell in navigation mode, discards an
+open draft without emitting, and never opens the editor. See the
+[template ref](#template-ref) table.
 
 ## Behavior when data changes {#updates}
 
@@ -217,12 +218,23 @@ the estimate example does.
 ## Custom markup {#use-ghost-data-grid}
 
 `useGhostDataGrid` is the escape hatch for apps that must render their own
-grid markup. Spread `getGridProps()`, `getRowProps(rowId)`,
-`getCellProps(cell)`, and `getEditorProps()` on the matching elements, render
-every row and column in the returned order, mount one input only for
-`editingCell`, and render `statusMessage` in a polite status element outside
-the grid. `GhostDataGrid` is the supported path; custom markup that drops a
-bag or reorders cells is unsupported.
+grid markup. Spread each attribute bag in the table below on its element,
+render every row and column in the returned order, mount one editor input only
+for the editing cell, and render the status message in a polite status element
+outside the grid. `GhostDataGrid` is the supported path; custom markup that
+drops a bag or reorders cells is unsupported.
+
+| Member                      | Use                                                            |
+| --------------------------- | -------------------------------------------------------------- |
+| `rows`, `columns`           | Rows and columns to render, in order.                          |
+| `activeCell`, `editingCell` | The remembered active cell, and the cell whose editor is open. |
+| `isEditable(cell)`          | Whether a cell is editable now.                                |
+| `statusMessage`             | Text for the polite status element.                            |
+| `getGridProps()`            | Attributes for the grid element.                               |
+| `getRowProps(rowId)`        | Attributes for each body row.                                  |
+| `getCellProps(cell)`        | Attributes and handlers for each body cell.                    |
+| `getEditorProps()`          | Attributes and handlers for the editor input.                  |
+| `focusCell(cell)`           | Same as the component's exposed method.                        |
 
 ## API
 
@@ -246,6 +258,36 @@ bag or reorders cells is unsupported.
 | `empty` | —          | Accessible empty-state content shown inside the empty grid. |
 
 <!-- @generated docs-api:vue/ghost-data-grid end -->
+
+### Column options {#column-options}
+
+| Option                       | Description                                                                                           |
+| ---------------------------- | ----------------------------------------------------------------------------------------------------- |
+| `id`                         | Unique column ID, used in edit requests, errors, and `focusCell`.                                     |
+| `header`                     | Column header text.                                                                                   |
+| `accessorKey` / `accessorFn` | Reads the cell value from the row.                                                                    |
+| `cell`                       | Renders display content. Receives the value, row, `editable`, and `error`.                            |
+| `rowHeader`                  | Renders this column's cells as row headers. One column at most.                                       |
+| `editable`                   | `true`, or a function of the row. Defaults to read-only.                                              |
+| `toDraftText`                | Text the editor starts from, and the baseline for "changed". Defaults to the value as text.           |
+| `editorLabel`                | Function returning the editor name. Defaults to the header and row header, such as "Estimate, Build". |
+| `editorInputMode`            | `inputmode` for the editor, such as `numeric`.                                                        |
+| `meta`                       | Your own data, passed through untouched.                                                              |
+
+### Edit request {#edit-request}
+
+| Field           | Description                                           |
+| --------------- | ----------------------------------------------------- |
+| `rowId`         | ID of the edited row.                                 |
+| `columnId`      | ID of the edited column.                              |
+| `previousValue` | The cell value when the editor opened.                |
+| `draftText`     | The editor's text. Parse and validate it in your app. |
+
+### Template ref {#template-ref}
+
+| Member            | Description                                                                                       |
+| ----------------- | ------------------------------------------------------------------------------------------------- |
+| `focusCell(cell)` | Focuses the cell with `{ rowId, columnId }` in navigation mode. Returns `false` if it is missing. |
 
 ## Not in this release
 
