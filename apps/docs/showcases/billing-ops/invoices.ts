@@ -9,6 +9,19 @@ export interface Invoice {
   status: InvoiceStatus
 }
 
+/**
+ * Badge tone for each status. Every status gets its own tone so the column
+ * stays readable in Mono, where accent is close to neutral grey. A refund is
+ * money going back out, so it takes the cautionary tone rather than reading as
+ * settled.
+ */
+export const invoiceStatusTones = {
+  Paid: 'success',
+  'Past due': 'danger',
+  Draft: 'neutral',
+  Refunded: 'warning',
+} as const satisfies Record<InvoiceStatus, string>
+
 export const invoiceStatuses = ['All', 'Paid', 'Past due', 'Draft'] as const
 
 export const initialInvoices: readonly Invoice[] = [

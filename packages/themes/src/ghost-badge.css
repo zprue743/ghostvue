@@ -67,6 +67,34 @@
     --_ghost-badge-tone-border: var(--ghost-action-danger-border);
   }
 
+  /*
+   * success and warning read the status tokens directly instead of mixing a
+   * tone into the surface: status fg/bg is already a required contrast pair in
+   * every flagship, and solid swaps the pair so it keeps the same ratio. The
+   * soft fill and border are set here; the variant rules below replace them.
+   */
+  :where(
+    .ghost-theme .ghost-badge[data-tone='success'],
+    .ghost-themed-scope .ghost-badge[data-tone='success']
+  ) {
+    --_ghost-badge-tone-color: var(--ghost-status-success-fg);
+    --_ghost-badge-tone-contrast: var(--ghost-status-success-bg);
+    --_ghost-badge-tone-border: var(--ghost-status-success-fg);
+    --_ghost-badge-background: var(--ghost-status-success-bg);
+    --_ghost-badge-border-color: var(--ghost-status-success-border);
+  }
+
+  :where(
+    .ghost-theme .ghost-badge[data-tone='warning'],
+    .ghost-themed-scope .ghost-badge[data-tone='warning']
+  ) {
+    --_ghost-badge-tone-color: var(--ghost-status-warning-fg);
+    --_ghost-badge-tone-contrast: var(--ghost-status-warning-bg);
+    --_ghost-badge-tone-border: var(--ghost-status-warning-fg);
+    --_ghost-badge-background: var(--ghost-status-warning-bg);
+    --_ghost-badge-border-color: var(--ghost-status-warning-border);
+  }
+
   :where(
     .ghost-theme .ghost-badge[data-variant='solid'],
     .ghost-themed-scope .ghost-badge[data-variant='solid']
@@ -89,6 +117,16 @@
     .ghost-themed-scope .ghost-badge[data-tone='danger'][data-variant='solid']
   ) {
     --_ghost-badge-fill: var(--ghost-gradient-action-danger);
+  }
+
+  /* Themes define gradients only for action tones, so status tones stay flat. */
+  :where(
+    .ghost-theme .ghost-badge[data-tone='success'][data-variant='solid'],
+    .ghost-themed-scope .ghost-badge[data-tone='success'][data-variant='solid'],
+    .ghost-theme .ghost-badge[data-tone='warning'][data-variant='solid'],
+    .ghost-themed-scope .ghost-badge[data-tone='warning'][data-variant='solid']
+  ) {
+    --_ghost-badge-fill: none;
   }
 
   :where(

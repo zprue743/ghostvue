@@ -29,7 +29,7 @@ const checks = [
               3 verification checks completed
             </span>
           </div>
-          <GhostBadge tone="accent" variant="soft" size="sm">
+          <GhostBadge tone="success" variant="soft" size="sm">
             Ready to promote
           </GhostBadge>
         </div>

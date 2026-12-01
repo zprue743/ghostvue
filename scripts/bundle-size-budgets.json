@@ -243,7 +243,7 @@
   "@ghostvue/themes:GhostContextMenu": 31400,
   "@ghostvue/themes:GhostDataTable": 35300,
   "@ghostvue/themes:GhostDataTablePreset": 35600,
-  "@ghostvue/themes:GhostDataTableTable": 31700,
+  "@ghostvue/themes:GhostDataTableTable": 35000,
   "@ghostvue/themes:GhostDialog": 31600,
   "@ghostvue/themes:GhostDrawer": 31700,
   "@ghostvue/themes:GhostDropdownMenu": 31400,
