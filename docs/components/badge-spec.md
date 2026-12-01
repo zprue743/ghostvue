@@ -44,7 +44,9 @@ unresolvedQuestions: []
 
 **Status:** Proposed for [GHO-75](https://linear.app/ghost-vue/issue/GHO-75)
 implementation scope. Approval is PR review of this spec together with the
-implementation.
+implementation. The `success` and `warning` tones were approved by the
+maintainer `zprue743` on 2026-11-29; see
+[Post-approval amendments](#post-approval-amendments).
 
 ## Purpose and user problems
 
@@ -58,9 +60,11 @@ are supplementary, never the only encoding.
 
 - Interactive, toggle, link, menu, and dismissible behavior. A badge is not a
   button, chip-with-remove, or filter control. Those are later components.
-- A fixed status vocabulary (`success`, `warning`, `info`, `pending`). Headless
-  styling hooks and themed `tone` (color intent, matching `GhostButton`) are
-  the customization API. Domain status strings belong in slot text.
+- A status enum or fixed status vocabulary (`paid`, `overdue`, `pending`).
+  Headless styling hooks and themed `tone` (a closed set of color intents) are
+  the customization API. `success` and `warning` are tones, not statuses: they
+  pick a color, and the slot text still says what the status is. Domain status
+  strings belong in slot text.
 - Live-region announcements. A badge that changes is still ordinary text; the
   consuming workflow owns `aria-live` if an update must be announced.
 - Truncation, overflow tooltips, and max-width policy. Consumers own layout.
@@ -87,11 +91,11 @@ not required for the DataTable cases.
 Themed `@ghostvue/themes` `GhostBadge` wraps the unstyled component and adds
 visual props. Same fallthrough; these exist only on the themed wrapper:
 
-| Prop      | Type                                        | Default     | Contract                                                                         |
-| --------- | ------------------------------------------- | ----------- | -------------------------------------------------------------------------------- |
-| `variant` | `'solid' \| 'soft' \| 'outline' \| 'ghost'` | `'soft'`    | Visual treatment.                                                                |
-| `tone`    | `'accent' \| 'neutral' \| 'danger'`         | `'neutral'` | Semantic color intent, independent of `variant`. Not a status enum.              |
-| `size`    | `'sm' \| 'md'`                              | `'sm'`      | Compact type and padding. No control minimum size; badges are not touch targets. |
+| Prop      | Type                                                          | Default     | Contract                                                                         |
+| --------- | ------------------------------------------------------------- | ----------- | -------------------------------------------------------------------------------- |
+| `variant` | `'solid' \| 'soft' \| 'outline' \| 'ghost'`                   | `'soft'`    | Visual treatment.                                                                |
+| `tone`    | `'accent' \| 'neutral' \| 'danger' \| 'success' \| 'warning'` | `'neutral'` | Semantic color intent, independent of `variant`. Not a status enum.              |
+| `size`    | `'sm' \| 'md'`                                                | `'sm'`      | Compact type and padding. No control minimum size; badges are not touch targets. |
 
 The themed wrapper sets matching `data-variant`, `data-tone`, and `data-size`
 attributes on the inner span. Defaults omit the attribute so CSS can treat a
@@ -99,11 +103,33 @@ missing hook as the default (`soft` / `neutral` / `sm`). It also wraps the
 span in `.ghost-themed-scope` (`display: contents`) so default CSS can style
 that instance without forcing every `.ghost-badge` on the page.
 
-`tone` is the same closed set as themed `GhostButton` (`accent`, `neutral`,
-`danger`). Token ramps for `success`, `warning`, and `info` exist for later
-action surfaces; exposing them here would bake a status vocabulary into the
-first Badge API. Consumers encode domain status in text (and optional
-`data-*` they own).
+`tone` is a closed set of color intents. Badge tones no longer mirror themed
+`GhostButton` tones: Badge adds `success` and `warning`, and Button keeps
+`accent`, `neutral`, and `danger`. A badge labels state rather than starting an
+action, so `accent` cannot stand in for success. In Vibrant it turns purple,
+and in Mono it is hard to tell from `neutral`.
+
+`accent`, `neutral`, and `danger` keep their action-tone colors. `success` and
+`warning` take their colors from the existing status tokens, with no new
+tokens and no per-component tokens:
+
+| Variant   | Text                       | Fill                       | Border                         |
+| --------- | -------------------------- | -------------------------- | ------------------------------ |
+| `soft`    | `--ghost-status-<tone>-fg` | `--ghost-status-<tone>-bg` | `--ghost-status-<tone>-border` |
+| `outline` | `--ghost-status-<tone>-fg` | transparent                | `--ghost-status-<tone>-fg`     |
+| `ghost`   | `--ghost-status-<tone>-fg` | transparent                | transparent                    |
+| `solid`   | `--ghost-status-<tone>-bg` | `--ghost-status-<tone>-fg` | `--ghost-status-<tone>-fg`     |
+
+`<tone>` is `success` or `warning`. The `fg` and `bg` status tokens are already
+a required contrast pair in every flagship theme, and `solid` swaps them, so it
+keeps the same ratio. `solid` has no gradient fill for these tones: the theme
+defines gradients only for action tones. In forced-colors mode the status
+tokens resolve to `CanvasText` and `Canvas`, like the other tones.
+
+`tone` stays a color intent, not a status enum. The slot text carries the
+meaning (`Paid`, `Past due`), and a consumer picks the tone that matches it.
+`info` and other status names remain out of scope. Consumers encode domain
+status in text (and optional `data-*` they own).
 
 ### v-model contracts
 
@@ -216,10 +242,10 @@ loaded. Token values inherit from the nearest `.ghost-theme` /
 `pt` passthrough object.
 
 Themed values come from existing semantic `--ghost-*` tokens (action tones,
-type, space, radius, focus). There are no per-component tokens. Compact
-padding uses space tokens rather than `control-size-*-min`, because those
-minima exist for interactive targets and would make table-cell badges too
-tall. Corner radius uses `--ghost-radius-pill`. Hover, press, and selected
+status tones for `success` and `warning`, type, space, radius, focus). There
+are no per-component tokens. Compact padding uses space tokens rather than
+`control-size-*-min`, because those minima exist for interactive targets and
+would make table-cell badges too tall. Corner radius uses `--ghost-radius-pill`. Hover, press, and selected
 overlays are omitted: those imply an action.
 
 ## Environment behavior
@@ -271,6 +297,16 @@ The machine-readable contracts are
   `data-variant` / `data-tone` / `data-size` (including omitted defaults);
   theme contrast for each tone/variant pair; forced-colors visibility; and an
   axe smoke check on registered examples.
+- Contrast for `success` and `warning`: `pnpm contrast` keeps the
+  `--ghost-status-success-*` and `--ghost-status-warning-*` text and fill pairs
+  at WCAG 2 AA in light and dark for all four flagships (default, Calm,
+  Vibrant, Mono). The browser contrast check measures the rendered text of
+  each new tone in every variant (`solid`, `soft`, `outline`, `ghost`) in
+  light and dark for the same four themes.
+- Distinct tones in Mono: a browser check renders `neutral`, `success`,
+  `warning`, and `danger` side by side in Mono, light and dark, and asserts
+  that each pair of adjacent tones resolves to a different text color and, for
+  `soft` and `solid`, a different fill. A Mono visual baseline records the row.
 - No framework-neutral unit tests: the component owns no core logic.
 - Visual baselines: registered example snapshots, generated with
   `pnpm test:visual:docker` so they match CI.
@@ -294,11 +330,25 @@ Future changes to native semantics, adding `role` or `data-state`, adding a
 status enum, making the root interactive, changing omitted-default attribute
 behavior, or changing styling hooks require compatibility review.
 
-Interactive and dismissible badges, and a richer tone set, are follow-ups
-outside GHO-75.
+Adding `success` and `warning` to `tone` is additive for `@ghostvue/themes`
+(minor Changeset): existing `tone` values, defaults, and omitted-attribute
+behavior are unchanged, and `@ghostvue/vue` is untouched. Removing a tone, or
+adding a tone not listed here, requires compatibility review.
+
+Interactive and dismissible badges are follow-ups outside GHO-75.
 
 ## Open architectural questions
 
 None blocking. GHO-38 (styling-hooks contract) stays undecided; this component
 reuses `data-part` / class / omitted default `data-*` visual hooks from
 `GhostButton` rather than inventing a new one.
+
+## Post-approval amendments
+
+- **`success` and `warning` tones** (approved 2026-11-29 by the maintainer
+  `zprue743`). `tone` gains `success` and `warning`, mapped to the existing
+  status tokens as described in [Props](#props-and-configuration). This ends
+  the rule that Badge tones match `GhostButton` tones. `GhostButton` tones and
+  the `neutral` default are unchanged, and `info` stays out of scope. The
+  contract was amended here first, in a docs-only change, before the recipe,
+  types, manifest, and docs page change.
