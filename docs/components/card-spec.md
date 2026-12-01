@@ -60,7 +60,10 @@ guards for action roots, and token-driven themed defaults.
 ## Non-goals
 
 - Fixed grid layouts, media-object presets, or built-in cover images.
-- Card selection, multi-select, or roving focus across a card list.
+- Card selection, multi-select, or roving focus across a card list. Selectable
+  cards are `GhostRadioCard` and `GhostCheckboxCard` (see the
+  [choice cards spec](/specs/choice-card)), which render a `<label>` root rather
+  than `GhostCard`.
 - Replacing `GhostDialog`, `GhostPopover`, or disclosure primitives.
 - A parallel styling-hooks vocabulary. GHO-38 remains undecided; this uses
   `data-part`, `data-ghost-card`, `data-interactive`, and existing classes from
