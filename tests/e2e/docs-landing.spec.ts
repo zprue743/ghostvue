@@ -393,8 +393,10 @@ test.describe('docs landing page', () => {
    * markup, and the CSS printed beside it must be the CSS that styles it.
    * For every tab this reads the injected <style> and the printed snippet
    * back from the page, requires the snippet verbatim inside the style, and
-   * then proves each printed rule targets the public hooks, matches a real
-   * part in the preview, and changes that part's computed style.
+   * then proves each printed rule is scoped by a consumer-owned class and
+   * targets the public hooks, matches a real part in the preview, and changes
+   * that part's computed style. The class scope keeps a copied snippet from
+   * restyling other primitives that share parts such as `root`.
    */
   test('every headless comparison is styled by the consumer CSS it prints', async ({
     page,
@@ -473,9 +475,10 @@ test.describe('docs landing page', () => {
           `${label} styles a data-state`,
         ).toBe(true)
         for (const rule of rules) {
-          expect(rule.selector, `${label} targets public hooks`).toMatch(
-            /^\[data-(part|state)=/,
-          )
+          expect(
+            rule.selector,
+            `${label} is class-scoped and targets public hooks`,
+          ).toMatch(new RegExp(`^\\.my-${id} ?\\[data-(part|state)=`))
           expect(
             rule.matches,
             `${label} ${rule.selector} matches`,

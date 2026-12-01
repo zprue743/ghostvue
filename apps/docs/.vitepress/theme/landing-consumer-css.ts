@@ -9,48 +9,51 @@
  * shadows, a monospace face and flat yellow and coral fills, the way a team
  * with its own design system would dress the same primitives. Every selector
  * targets the public `data-part` and `data-state` hooks (see
- * docs/architecture/styling.md) rather than classes or element names, so the
- * snippets also show the supported styling contract.
+ * docs/architecture/styling.md), so the snippets also show the supported
+ * styling contract.
  *
- * Selectors are written unscoped, as a consumer would write them; the preview
- * nests them under its own root so they cannot reach the rest of the page.
- * Each selector starts with `[`, which CSS nesting accepts without `&`.
+ * Parts and states such as `root` and `checked` are shared by every
+ * primitive, so each snippet scopes its selectors with a consumer-owned class
+ * (`.my-switch` and so on) set on the component. Copied into an app, the
+ * Switch rules then cannot also restyle its buttons or checkboxes. The
+ * preview additionally nests the snippet under its own root so it cannot
+ * reach the rest of the docs page.
  */
 export const landingConsumerCss = {
-  tabs: `[data-part='list'] {
+  tabs: `.my-tabs[data-part='list'] {
   display: flex;
   gap: 0.5rem;
 }
-[data-part='trigger'] {
+.my-tabs [data-part='trigger'] {
   border: 2px solid #1d1d1f;
   font: 700 0.8rem/1.2 ui-monospace, monospace;
   padding: 0.4rem 0.8rem;
   text-transform: uppercase;
 }
-[data-part='trigger'][data-state='active'] {
+.my-tabs [data-part='trigger'][data-state='active'] {
   background: #ffd23f;
   box-shadow: 3px 3px 0 #1d1d1f;
 }`,
-  switch: `[data-part='root'] {
+  switch: `.my-switch[data-part='root'] {
   background: #fff;
   border: 2px solid #1d1d1f;
   box-shadow: 2px 2px 0 #1d1d1f;
   inline-size: 3rem;
   padding: 0;
 }
-[data-part='thumb'] {
+.my-switch [data-part='thumb'] {
   background: #1d1d1f;
   block-size: 1.25rem;
   display: block;
   inline-size: 1.25rem;
 }
-[data-part='root'][data-state='checked'] {
+.my-switch[data-part='root'][data-state='checked'] {
   background: #ffd23f;
 }
-[data-state='checked'] [data-part='thumb'] {
+.my-switch[data-state='checked'] [data-part='thumb'] {
   margin-inline-start: auto;
 }`,
-  checkbox: `[data-part='root'] {
+  checkbox: `.my-checkbox[data-part='root'] {
   appearance: none;
   background: #fff;
   block-size: 1.25rem;
@@ -59,13 +62,13 @@ export const landingConsumerCss = {
   inline-size: 1.25rem;
   margin: 0;
 }
-[data-part='root'][data-state='checked'] {
+.my-checkbox[data-part='root'][data-state='checked'] {
   background: #ffd23f radial-gradient(#1d1d1f 30%, #0000 34%);
 }
-[data-part='root'][data-state='indeterminate'] {
+.my-checkbox[data-part='root'][data-state='indeterminate'] {
   background: #ffd23f linear-gradient(#1d1d1f 0 0) center / 60% 3px no-repeat;
 }`,
-  button: `[data-part='root'] {
+  button: `.my-button[data-part='root'] {
   background: #ff6b6b;
   border: 2px solid #1d1d1f;
   box-shadow: 3px 3px 0 #1d1d1f;
@@ -74,7 +77,7 @@ export const landingConsumerCss = {
   padding: 0.5rem 1rem;
   text-transform: uppercase;
 }
-[data-part='root'][data-state='disabled'] {
+.my-button[data-part='root'][data-state='disabled'] {
   background: #e4e0d4;
   box-shadow: none;
   cursor: not-allowed;

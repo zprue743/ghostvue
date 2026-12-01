@@ -54,7 +54,7 @@ const isMixed = ref(true)
     <GhostTabs v-if="id === 'tabs'" default-value="overview">
       <!-- GhostTabs renders no element; this block stacks list and panel. -->
       <div class="ghost-landing__consumer-stack">
-        <GhostTabsList aria-label="Project">
+        <GhostTabsList class="my-tabs" aria-label="Project">
           <GhostTabsTrigger value="overview">Overview</GhostTabsTrigger>
           <GhostTabsTrigger value="members">Members</GhostTabsTrigger>
           <GhostTabsTrigger value="audit">Audit log</GhostTabsTrigger>
@@ -73,23 +73,28 @@ const isMixed = ref(true)
 
     <div v-else-if="id === 'switch'" class="ghost-landing__consumer-settings">
       <label for="landing-consumer-dark-mode">Dark mode</label>
-      <GhostSwitch id="landing-consumer-dark-mode" />
+      <GhostSwitch id="landing-consumer-dark-mode" class="my-switch" />
       <label for="landing-consumer-alerts">Danger alerts</label>
-      <GhostSwitch id="landing-consumer-alerts" default-value />
+      <GhostSwitch
+        id="landing-consumer-alerts"
+        class="my-switch"
+        default-value
+      />
     </div>
 
     <div v-else-if="id === 'checkbox'" class="ghost-landing__consumer-stack">
       <label class="ghost-landing__consumer-option">
-        <GhostCheckbox v-model="unchecked" />
+        <GhostCheckbox v-model="unchecked" class="my-checkbox" />
         Unchecked
       </label>
       <label class="ghost-landing__consumer-option">
-        <GhostCheckbox v-model="checked" />
+        <GhostCheckbox v-model="checked" class="my-checkbox" />
         Checked
       </label>
       <label class="ghost-landing__consumer-option">
         <GhostCheckbox
           v-model="mixed"
+          class="my-checkbox"
           :indeterminate="isMixed"
           @update:model-value="isMixed = false"
         />
@@ -98,8 +103,8 @@ const isMixed = ref(true)
     </div>
 
     <div v-else class="ghost-landing__consumer-row">
-      <GhostButton>Delete</GhostButton>
-      <GhostButton disabled>Archive</GhostButton>
+      <GhostButton class="my-button">Delete</GhostButton>
+      <GhostButton class="my-button" disabled>Archive</GhostButton>
     </div>
   </div>
 </template>
