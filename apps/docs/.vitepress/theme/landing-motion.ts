@@ -105,8 +105,19 @@ export function useLandingSectionFades(
 ): void {
   let observer: IntersectionObserver | undefined
   let stopWatch: (() => void) | undefined
+  let frame = 0
+
+  function scheduleSync(): void {
+    if (!frame) {
+      frame = requestAnimationFrame(() => {
+        frame = 0
+        sync()
+      })
+    }
+  }
 
   function stop(): void {
+    window.removeEventListener('resize', scheduleSync)
     observer?.disconnect()
     observer = undefined
     for (const section of sections())
@@ -129,8 +140,8 @@ export function useLandingSectionFades(
     ) {
       return
     }
-    // The band matches the scroll-driven ranges in `landing-page.css`:
-    // content in the middle fifth of the viewport is never faded.
+    // The band is in pixels, so it is rebuilt when the viewport resizes.
+    window.addEventListener('resize', scheduleSync, { passive: true })
     observer = new IntersectionObserver(
       (entries) => {
         for (const entry of entries) {
@@ -140,7 +151,9 @@ export function useLandingSectionFades(
           )
         }
       },
-      { rootMargin: '-40% 0px -40% 0px' },
+      {
+        rootMargin: landingFadeRootMargin(window.innerHeight, readNavHeight()),
+      },
     )
     for (const section of sections()) observer.observe(section)
   }
@@ -152,8 +165,35 @@ export function useLandingSectionFades(
 
   onBeforeUnmount(() => {
     stopWatch?.()
+    if (frame) cancelAnimationFrame(frame)
+    window.removeEventListener('resize', scheduleSync)
     observer?.disconnect()
   })
+}
+
+/**
+ * `rootMargin` for the fallback's reading band: the middle fifth of the
+ * visible area below the fixed nav, the same band the scroll-driven ranges
+ * in `landing-page.css` keep fully shown. Pixels rather than percentages,
+ * so the band does not depend on how an engine resolves vertical
+ * percentages, and so the nav is left out as the view timeline's inset is.
+ */
+export function landingFadeRootMargin(
+  viewportHeight: number,
+  navHeight: number,
+): string {
+  const visible = Math.max(0, viewportHeight - navHeight)
+  const edge = Math.floor(visible * 0.4)
+  return `-${String(navHeight + edge)}px 0px -${String(edge)}px 0px`
+}
+
+function readNavHeight(): number {
+  const value = Number.parseFloat(
+    getComputedStyle(document.documentElement).getPropertyValue(
+      '--vp-nav-height',
+    ),
+  )
+  return Number.isFinite(value) ? value : 64
 }
 
 function supportsScrollTimelines(): boolean {

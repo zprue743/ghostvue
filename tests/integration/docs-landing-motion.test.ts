@@ -4,6 +4,7 @@ import { defineComponent, h } from 'vue'
 
 import {
   evenMarkerPositions,
+  landingFadeRootMargin,
   resolveLandingMarkerPositions,
   resolveLandingMotionMode,
   useLandingMotion,
@@ -143,5 +144,21 @@ describe('rail marker positions', () => {
     expect(evenMarkerPositions(0)).toEqual([])
     expect(evenMarkerPositions(1)).toEqual([0])
     expect(evenMarkerPositions(5)).toEqual([0, 0.25, 0.5, 0.75, 1])
+  })
+})
+
+describe('section fade fallback band', () => {
+  it('keeps the middle fifth of the area below the nav, in pixels', () => {
+    // 900px window, 64px nav: 836px visible, 334px trimmed from each end.
+    expect(landingFadeRootMargin(900, 64)).toBe('-398px 0px -334px 0px')
+  })
+
+  it('does not depend on the viewport width', () => {
+    // Portrait phone: the band still comes from the height alone.
+    expect(landingFadeRootMargin(844, 64)).toBe('-376px 0px -312px 0px')
+  })
+
+  it('never produces a positive margin on a window shorter than the nav', () => {
+    expect(landingFadeRootMargin(40, 64)).toBe('-64px 0px -0px 0px')
   })
 })
