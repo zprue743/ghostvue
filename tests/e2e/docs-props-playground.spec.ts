@@ -91,6 +91,16 @@ test.describe('docs typed props playground', () => {
       const note = frame.getByTestId('ghost-example-source-note')
       await expect(note).toBeVisible()
       await expect(note).toContainText('Original source')
+      // The note sits above the source strip, never over it.
+      const noteBox = await note.boundingBox()
+      const stripBox = await frame
+        .getByTestId('ghost-example-source-strip')
+        .boundingBox()
+      expect(noteBox).not.toBeNull()
+      expect(stripBox).not.toBeNull()
+      if (noteBox && stripBox) {
+        expect(stripBox.y).toBeGreaterThanOrEqual(noteBox.y + noteBox.height)
+      }
       await expect(
         frame.getByTestId('ghost-example-source').locator('pre'),
       ).toContainText("tone = 'danger'")

@@ -46,6 +46,11 @@ const props = defineProps<{
    * clipboard output matches the file on disk. Omit it to hide Copy.
    */
   sourceText?: string | undefined
+  /**
+   * Label at the start of the source strip, usually the example's file name
+   * (`themed.vue`). Defaults to `vue`, the label a plain fence would show.
+   */
+  sourceLabel?: string | undefined
 }>()
 
 const slots = defineSlots<{
@@ -57,6 +62,11 @@ const slots = defineSlots<{
   controls?: () => unknown
   /** Highlighted source, revealed by the toolbar's Code disclosure. */
   source?: () => unknown
+  /**
+   * Optional note shown at the top of the open source panel, above the strip
+   * that holds the file label and Copy.
+   */
+  'source-note'?: () => unknown
 }>()
 
 const uid = useId()
@@ -82,10 +92,11 @@ const sourceOpen = ref(false)
 const widthOpen = ref(false)
 
 /**
- * Hiding a region that holds focus would drop focus to `<body>`. Keyboard
- * users cannot do that (the toggle sits outside the region), but a pointer
- * click in Safari does not move focus to the button, so focus can still be
- * inside the region. Send it to the toggle that collapsed the region.
+ * Hiding a region that holds focus would drop focus to `<body>`. Collapsing
+ * from the keyboard means focus is already on the toggle, but a pointer click
+ * in Safari does not move focus to the button, so focus can still be inside
+ * the region (on Copy in the source strip, for example). Send it to the
+ * toggle that collapsed the region.
  */
 function collapseKeepingFocus(
   region: HTMLElement | null,
@@ -163,9 +174,11 @@ onMounted(() => {
 })
 
 /*
- * Copy. Success and failure go through one polite live region so they are
- * announced without moving focus. The button label stays constant so the
- * toolbar does not reflow under the pointer.
+ * Copy lives in the source strip, the same place as a plain fence's copy
+ * control, so it only copies code the reader can see. Success and failure go
+ * through one polite live region so they are announced without moving focus.
+ * The button label stays constant so its name does not change under the
+ * pointer.
  */
 type CopyState = 'idle' | 'copied' | 'failed'
 const copyState = ref<CopyState>('idle')
@@ -180,7 +193,8 @@ function clearCopyTimer(): void {
 
 /**
  * Without a clipboard (insecure origin, denied permission, embedded frame),
- * open the source and select its text so Ctrl/Cmd+C still works.
+ * select the source text so Ctrl/Cmd+C still works. Copy sits inside the
+ * open source, so opening it is only a guard for a programmatic click.
  */
 async function revealSourceForManualCopy(): Promise<void> {
   sourceOpen.value = true
@@ -244,7 +258,8 @@ onBeforeUnmount(() => {
       </div>
       <!--
         A plain group, not role="toolbar": a toolbar promises arrow-key roving,
-        and a few buttons read fine as ordinary Tab stops.
+        and a few buttons read fine as ordinary Tab stops. Copy is not here; it
+        sits in the source strip with the code it copies.
       -->
       <div
         class="ghost-example__toolbar"
@@ -289,20 +304,6 @@ onBeforeUnmount(() => {
           Code
         </GhostButton>
         <GhostButton
-          v-if="sourceText"
-          class="ghost-example__copy"
-          type="button"
-          size="sm"
-          variant="ghost"
-          tone="neutral"
-          :aria-label="`Copy ${title} source`"
-          :data-copied="copyState === 'copied' ? '' : undefined"
-          :data-state="copyState"
-          @click="copySource"
-        >
-          <CopyCodeIcon />
-        </GhostButton>
-        <GhostButton
           :id="widthToggleId"
           class="ghost-example__toggle"
           type="button"
@@ -333,21 +334,6 @@ onBeforeUnmount(() => {
           Width
         </GhostButton>
         <slot name="actions" />
-        <!--
-          Always rendered (empty when idle) so assistive technology has
-          registered the live region before the first message arrives.
-        -->
-        <span
-          v-if="sourceText"
-          class="ghost-example__copy-status"
-          role="status"
-          :data-state="copyState"
-        >
-          <template v-if="copyState === 'copied'">Copied</template>
-          <template v-else-if="copyState === 'failed'">
-            Copy failed. The source is selected below; press Ctrl+C or ⌘C.
-          </template>
-        </span>
       </div>
     </figcaption>
 
@@ -455,6 +441,48 @@ onBeforeUnmount(() => {
       role="region"
       :aria-label="`${title} source`"
     >
+      <slot name="source-note" />
+      <!--
+        The same header strip as a plain markdown fence: file label at the
+        start, Copy at the end. It sits above the fence rather than over it,
+        so long lines scroll underneath and the first line is never covered.
+        The fence's own label and copy control are hidden in
+        `docs-theme.css`, so each example renders one Copy.
+      -->
+      <div
+        v-if="sourceText"
+        class="ghost-example__source-strip"
+        data-testid="ghost-example-source-strip"
+      >
+        <span class="ghost-example__source-label">
+          {{ sourceLabel ?? 'vue' }}
+        </span>
+        <button
+          class="ghost-example__copy"
+          type="button"
+          :aria-label="`Copy ${title} source`"
+          :data-copied="copyState === 'copied' ? '' : undefined"
+          :data-state="copyState"
+          @click="copySource"
+        >
+          <CopyCodeIcon />
+        </button>
+        <!--
+          Always rendered (empty when idle) so assistive technology has
+          registered the live region before the first message arrives.
+          "Copied" is announced only; the icon's checkmark shows it.
+        -->
+        <span
+          class="ghost-example__copy-status"
+          role="status"
+          :data-state="copyState"
+        >
+          <template v-if="copyState === 'copied'">Copied</template>
+          <template v-else-if="copyState === 'failed'">
+            Copy failed. The source is selected below; press Ctrl+C or ⌘C.
+          </template>
+        </span>
+      </div>
       <slot name="source" />
     </div>
   </figure>

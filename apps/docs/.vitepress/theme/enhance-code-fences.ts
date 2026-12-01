@@ -115,7 +115,8 @@ function onDocumentClickCapture(event: MouseEvent): void {
   if (!(target instanceof Element)) return
   const button = target.closest(FENCE_COPY_SELECTOR)
   if (!(button instanceof HTMLButtonElement)) return
-  // DemoPreview hides VP's button.copy and owns its own header Copy button.
+  // DemoPreview hides VP's button.copy and renders its own Copy in the
+  // source strip, which writes the original SFC instead of this fence's text.
   if (button.closest('.ghost-example__source')) return
 
   // Intercept before VitePress's window-level useCopyCode() listener so we
