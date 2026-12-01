@@ -37,7 +37,7 @@ sections:
 unresolvedQuestions:
   - question: 'GHO-251 (DataTable virtualization; specification track in 0.3.0, no implementation release assigned): maintainer sign-off required on V1–V11 (opt-in surface, pagination opt-out, aria-rowcount scope, scroll reset policy, measured mode in the first virtualization release, in-house windowing vs adapter, document scrolling, viewport tab stop, Tab traversal hint, probe limit and per-press mount bound, probe-result invalidation, and continuation freshness across a capped probe, reverse entry mechanism, positive tabindex inside the viewport) before any implementation.'
     blocking: false
-    reviewer: Zac
+    reviewer: zprue743
 ---
 
 # GhostDataTable virtualization specification
