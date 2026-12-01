@@ -27,10 +27,8 @@ import { exampleLoader, exampleSource } from '../../../../examples/load'
 import { defineDemoPreview } from './demo-preview-async'
 import { runDocsViewTransition, switchDocsTheme } from './docs-theme-transition'
 import LandingHeroMark from './LandingHeroMark.vue'
-import { useLandingScroll, type LandingSectionId } from './landing-motion'
+import { useLandingScroll } from './landing-motion'
 import { landingProgressionStages } from './landing-progression'
-import LandingSectionNumber from './LandingSectionNumber.vue'
-import LandingSectionRail from './LandingSectionRail.vue'
 import {
   landingCatalog,
   landingComponentCount,
@@ -49,9 +47,8 @@ import {
  * the library with the code the component docs already publish.
  *
  * Section motion lives in `landing-page.css` (CSS scroll-driven animations)
- * with `useLandingScroll` as the fallback for section phases; the rail uses
- * `GhostScrollSpy`. The server render and the no-JavaScript page show every
- * section in its final state.
+ * with `useLandingScroll` as the fallback for section phases. The server
+ * render and the no-JavaScript page show every section in its final state.
  */
 
 /** Lazy live demo for an example id; an unknown id fails the docs build. */
@@ -190,7 +187,6 @@ const tooling = [
 ] as const
 
 const { motionMode } = useLandingScroll()
-const activeId = ref<LandingSectionId>('hero')
 
 onMounted(() => {
   readDocsTheme()
@@ -222,8 +218,6 @@ onUnmounted(() => {
     data-ghost-density="compact"
     :data-landing-motion="motionMode"
   >
-    <LandingSectionRail v-model="activeId" />
-
     <main class="ghost-landing__main">
       <!-- 1. Hero -->
       <section
@@ -234,10 +228,7 @@ onUnmounted(() => {
       >
         <div class="ghost-landing__inner">
           <div class="ghost-landing__hero-copy" data-reveal="lift">
-            <LandingHeroMark
-              :active="activeId === 'hero'"
-              :motion-mode="motionMode"
-            />
+            <LandingHeroMark :motion-mode="motionMode" />
             <GhostBadge variant="outline" tone="accent" size="md">
               Pre-1.0 · on npm
             </GhostBadge>
@@ -295,7 +286,6 @@ onUnmounted(() => {
       >
         <div class="ghost-landing__inner">
           <header class="ghost-landing__header" data-reveal="rise">
-            <p class="ghost-landing__eyebrow">Two layers, one API</p>
             <h2 id="landing-layers-title">
               Compare themed and headless components
             </h2>
@@ -381,7 +371,6 @@ onUnmounted(() => {
       >
         <div class="ghost-landing__inner">
           <header class="ghost-landing__header" data-reveal="rise">
-            <p class="ghost-landing__eyebrow">Complexity on demand</p>
             <h2 id="landing-progression-title">Progressive escape hatches</h2>
             <p>
               Simple use should look simple; consumers meet complexity only when
@@ -440,7 +429,6 @@ onUnmounted(() => {
         <div class="ghost-landing__inner ghost-landing__split">
           <div class="ghost-landing__theming-copy">
             <header class="ghost-landing__header" data-reveal="rise">
-              <p class="ghost-landing__eyebrow">Contrast-checked tokens</p>
               <h2 id="landing-theming-title">Retheme without rewrites</h2>
               <p>
                 <code>defineTheme</code> compiles a brand colour into
@@ -531,9 +519,6 @@ onUnmounted(() => {
       >
         <div class="ghost-landing__inner">
           <header class="ghost-landing__header" data-reveal="rise">
-            <p class="ghost-landing__eyebrow">
-              {{ componentCount }} documented components
-            </p>
             <h2 id="landing-components-title">One catalogue, every layer</h2>
             <p>
               Each page documents headless behavior, themed recipes, keyboard
@@ -599,7 +584,7 @@ onUnmounted(() => {
             <GhostLink
               :href="withBase('/components/')"
               appearance="button"
-              variant="soft"
+              variant="outline"
             >
               Browse all {{ componentCount }} components
             </GhostLink>
@@ -617,7 +602,6 @@ onUnmounted(() => {
         <div class="ghost-landing__inner ghost-landing__split">
           <div>
             <header class="ghost-landing__header" data-reveal="rise">
-              <p class="ghost-landing__eyebrow">Machine-readable by design</p>
               <h2 id="landing-tooling-title">Built for agents and tooling</h2>
               <p>
                 The contract people read in the docs is the same one your
@@ -735,12 +719,6 @@ onUnmounted(() => {
         </div>
       </section>
     </main>
-
-    <!--
-      After `<main>` on purpose: source order is what lets this decorative
-      layer paint over the section backgrounds (see its stylesheet).
-    -->
-    <LandingSectionNumber :active-id="activeId" :motion-mode="motionMode" />
   </div>
 </template>
 
