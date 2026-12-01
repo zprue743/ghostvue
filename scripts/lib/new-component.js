@@ -482,7 +482,11 @@ test('${name} scaffold renders accessible content', async ({ page }) => {
       link: `/components/${slug}`,
       specLink: `/specs/${slug}`,
       category: 'utilities',
-      sidebarLabel: suffix.replace(/([a-z])([A-Z])/g, '$1 $2'),
+      // Sentence case ("Scaffold probe"), which `pnpm registries` enforces.
+      sidebarLabel: suffix.replace(
+        /([a-z])([A-Z])/g,
+        (_, lower, upper) => `${lower} ${upper.toLowerCase()}`,
+      ),
     },
     vueBarrel: [
       `export { default as ${name} } from './${name}.vue'`,

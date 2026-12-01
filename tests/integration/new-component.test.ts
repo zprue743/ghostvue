@@ -244,7 +244,7 @@ describe('component scaffolding', () => {
         docs: {
           title: 'GhostScaffoldProbe',
           category: 'utilities',
-          sidebarLabel: 'Scaffold Probe',
+          sidebarLabel: 'Scaffold probe',
           specLink: '/specs/scaffold-probe',
         },
         examples: [{ id: exampleId, layer: 'themed' }],
