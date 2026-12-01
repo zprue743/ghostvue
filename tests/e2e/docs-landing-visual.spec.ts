@@ -122,6 +122,15 @@ test.describe('docs landing visual baselines', { tag: '@visual' }, () => {
             height: heightAtRest,
           })
           expect(await pageHeight()).toBe(heightAtRest)
+          // Resizing can briefly change the spy's activation line. Capture
+          // the settled opening marker and both resting halves of its number.
+          const rail = page.getByRole('navigation', { name: 'On this page' })
+          await expect(
+            rail.getByRole('link', { name: 'Overview' }),
+          ).toHaveAttribute('aria-current', 'location')
+          const number = page.getByTestId('landing-section-number')
+          await expect(number).toHaveAttribute('data-value', '01')
+          await expect(number).not.toHaveAttribute('data-flip')
           await page.mouse.move(0, 0)
 
           await expect(page).toHaveScreenshot(

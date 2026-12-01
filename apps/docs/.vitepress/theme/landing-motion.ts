@@ -1,13 +1,25 @@
 import { onBeforeUnmount, onMounted, ref, type Ref } from 'vue'
 
+/** The rail and the split-flap display share the page's section order. */
+export const landingSections = [
+  { id: 'hero', label: 'Overview' },
+  { id: 'layers', label: 'Headless or themed' },
+  { id: 'progression', label: 'Escape hatches' },
+  { id: 'theming', label: 'Theming' },
+  { id: 'components', label: 'Components' },
+  { id: 'tooling', label: 'Agents and tooling' },
+  { id: 'get-started', label: 'Get started' },
+] as const
+
+export type LandingSectionId = (typeof landingSections)[number]['id']
+
+export function landingSectionNumber(index: number): string {
+  return String(index + 1).padStart(2, '0')
+}
+
 /**
- * Whether the landing page's hero sequence may play. `static` is the
- * server render, reduced motion, and every case where nothing should move.
- * `hero` lets the hero logo play its load sequence (`LandingHeroMark`).
- *
- * The rest of the page has no motion mode on purpose: sections are always in
- * their final state, so a reader (or a full-page capture) never meets content
- * that is still waiting to appear or has faded out behind them.
+ * The hero and section number can animate after mount when the reader allows
+ * motion. Section content stays visible in both modes, including during SSR.
  */
 export type LandingMotionMode = 'static' | 'hero'
 
@@ -27,9 +39,7 @@ export interface LandingMotionState {
 
 /**
  * Chooses the landing motion mode after mount and follows reduced-motion
- * changes for the rest of the visit. Turning reduced motion on stops the hero
- * sequence at once. On the landing page, the mark's animation starts on
- * load and replays when the reader activates Overview in the section rail.
+ * changes for the rest of the visit, including during a replay or a flip.
  */
 export function useLandingMotion(): LandingMotionState {
   const motionMode = ref<LandingMotionMode>('static')

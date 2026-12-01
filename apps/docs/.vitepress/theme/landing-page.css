@@ -5,11 +5,11 @@
  * SFCs whose elements a scoped block could not address.
  *
  * Contents: canvas and sections, section chrome, then per-section layout.
- * Sections stay in their final state. The hero logo and rail styles own
- * their respective motion effects.
+ * Sections stay in their final state while the decorative elements animate.
  */
 .ghost-landing {
   --_landing-gutter: clamp(1.25rem, 4vw, 2.5rem);
+  --_landing-rail-gutter: 4.25rem;
   --_landing-nav: var(--vp-nav-height, 64px);
   /*
    * One hundredth of the viewport height. Every height-relative length on
@@ -38,7 +38,15 @@
    */
   letter-spacing: normal;
   line-height: 1.6;
+  /* Bound the fixed numeral's clipping layer to the landing page. */
+  position: relative;
   width: 100%;
+}
+
+@media (max-width: 640px) {
+  .ghost-landing {
+    --_landing-rail-gutter: 3.125rem;
+  }
 }
 
 .ghost-landing *,
@@ -87,6 +95,10 @@
   margin-inline: auto;
   max-inline-size: 78rem;
   padding-inline: var(--_landing-gutter);
+  padding-inline-end: max(var(--_landing-gutter), var(--_landing-rail-gutter));
+  /* Interactive content paints in front of the decorative numeral. */
+  position: relative;
+  z-index: 1;
 }
 
 .ghost-landing__split {

@@ -1,96 +1,90 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
 import {
   GhostScrollSpy,
   GhostScrollSpyItem,
   GhostScrollSpyLink,
   GhostScrollSpyList,
+  type GhostScrollSpyActivateDetail,
 } from '@ghostvue/vue'
 
-const emit = defineEmits<{ overview: [] }>()
+import {
+  landingSectionNumber,
+  landingSections,
+  type LandingSectionId,
+} from './landing-motion'
 
-const sections = [
-  { id: 'hero', label: 'Overview' },
-  { id: 'layers', label: 'Layers' },
-  { id: 'progression', label: 'Escape hatches' },
-  { id: 'theming', label: 'Theming' },
-  { id: 'components', label: 'Components' },
-  { id: 'tooling', label: 'Agents & tooling' },
-  { id: 'get-started', label: 'Get started' },
-] as const
+const activeId = defineModel<LandingSectionId>({ default: 'hero' })
+const emit = defineEmits<{ overview: [hero: HTMLElement] }>()
 
-const activeId = ref<string | undefined>(sections[0].id)
-const activeIndex = computed(() =>
-  Math.max(
-    0,
-    sections.findIndex((section) => section.id === activeId.value),
-  ),
-)
-const position = computed(() => String(activeIndex.value + 1).padStart(2, '0'))
-const sectionCount = String(sections.length).padStart(2, '0')
+function updateActiveId(id: string | undefined): void {
+  const section = landingSections.find((candidate) => candidate.id === id)
+  if (section) activeId.value = section.id
+}
 
-function onActivate({ id }: { id: string }): void {
-  if (id === sections[0].id) {
-    emit('overview')
-  }
+function onActivate({ id, element }: GhostScrollSpyActivateDetail): void {
+  if (id === landingSections[0].id && element) emit('overview', element)
 }
 </script>
 
 <template>
   <!--
-    Opt out of VitePress fragment handling so ScrollSpy owns target focus.
-    An instant jump places the hero in view before its replay can paint.
+    Opt out of VitePress's fragment handler so ScrollSpy can scroll smoothly,
+    move focus, and switch to instant navigation for reduced motion.
   -->
   <GhostScrollSpy
-    v-model="activeId"
-    aria-labelledby="ghost-landing-rail-title"
+    :model-value="activeId"
     class="ghost-landing-rail vp-raw"
-    scroll-behavior="instant"
+    label="On this page"
     @activate="onActivate"
+    @update:model-value="updateActiveId"
   >
-    <div class="ghost-landing-rail__header">
-      <span id="ghost-landing-rail-title">On this page</span>
-      <!-- The current link conveys this position to assistive technology. -->
-      <span aria-hidden="true" class="ghost-landing-rail__count">
-        <span class="ghost-landing-rail__position">
-          <Transition name="ghost-landing-rail-digit">
-            <span :key="position">{{ position }}</span>
-          </Transition>
+    <template #default="{ activeId: currentId }">
+      <span class="ghost-landing-rail__thread" aria-hidden="true">
+        <span class="ghost-landing-rail__fill"></span>
+        <span class="ghost-landing-rail__traveller">
+          <span class="ghost-landing-rail__lean">
+            <span :key="currentId" class="ghost-landing-rail__arrival">
+              <svg
+                class="ghost-landing-rail__ghost"
+                viewBox="0 0 64 64"
+                width="22"
+                height="22"
+                focusable="false"
+              >
+                <path
+                  class="ghost-landing-rail__ghost-body"
+                  d="M32 8C19.85 8 10 17.85 10 30V54L17.33 47.5L24.67 54L32 47.5L39.33 54L46.67 47.5L54 54V30C54 17.85 44.15 8 32 8Z"
+                />
+                <g class="ghost-landing-rail__ghost-eyes">
+                  <circle cx="24.5" cy="27" r="3.4" />
+                  <circle cx="39.5" cy="27" r="3.4" />
+                </g>
+              </svg>
+            </span>
+          </span>
         </span>
-        <span>/</span>
-        <span>{{ sectionCount }}</span>
       </span>
-    </div>
-    <div
-      class="ghost-landing-rail__track"
-      :style="{ '--_landing-rail-index': activeIndex }"
-    >
-      <svg
-        class="ghost-landing-rail__ghost"
-        viewBox="0 0 64 64"
-        width="18"
-        height="18"
-        aria-hidden="true"
-        focusable="false"
-      >
-        <path
-          d="M32 8C19.85 8 10 17.85 10 30V54L17.33 47.5L24.67 54L32 47.5L39.33 54L46.67 47.5L54 54V30C54 17.85 44.15 8 32 8Z"
-          fill="currentColor"
-        />
-        <circle cx="24.5" cy="28" r="3.4" />
-        <circle cx="39.5" cy="28" r="3.4" />
-      </svg>
-      <GhostScrollSpyList>
-        <GhostScrollSpyItem v-for="section in sections" :key="section.id">
+      <GhostScrollSpyList class="ghost-landing-rail__list">
+        <GhostScrollSpyItem
+          v-for="(section, index) in landingSections"
+          :key="section.id"
+          class="ghost-landing-rail__item"
+        >
           <GhostScrollSpyLink
             :target="section.id"
             class="ghost-landing-rail__link"
           >
-            {{ section.label }}
+            <span class="ghost-landing-rail__label">
+              <span class="ghost-landing-rail__number" aria-hidden="true">{{
+                landingSectionNumber(index)
+              }}</span>
+              {{ section.label }}
+            </span>
+            <span class="ghost-landing-rail__marker" aria-hidden="true"></span>
           </GhostScrollSpyLink>
         </GhostScrollSpyItem>
       </GhostScrollSpyList>
-    </div>
+    </template>
   </GhostScrollSpy>
 </template>
 
