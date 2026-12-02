@@ -16,6 +16,12 @@ export const GhostSelectTrigger = defineComponent({
       default: 'button',
     },
     disabled: { type: Boolean, default: false },
+    /**
+     * Fill the container's inline size. Without it the trigger takes its
+     * content width, except in a flex column such as `GhostField`, which
+     * stretches it.
+     */
+    block: { type: Boolean, default: false },
   },
   setup(props, { attrs, slots, expose }) {
     const inner = ref<GhostSelectTriggerExposed | null>(null)
@@ -42,6 +48,7 @@ export const GhostSelectTrigger = defineComponent({
           disabled: props.disabled,
           class: ['ghost-select-trigger', attrs.class],
           'data-themed': '',
+          'data-block': props.block ? '' : undefined,
         },
         slots,
       )

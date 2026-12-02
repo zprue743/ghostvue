@@ -14,7 +14,7 @@
     "parts": [
       {
         "name": "trigger",
-        "description": "ghost-select-trigger surface aligned to control tokens."
+        "description": "ghost-select-trigger surface aligned to control tokens. Takes its content width, fills a GhostField, and fills any container with the trigger's block prop (data-block)."
       },
       {
         "name": "value",

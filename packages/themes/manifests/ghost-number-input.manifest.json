@@ -4,7 +4,7 @@
   "name": "GhostNumberInput",
   "package": "@ghostvue/themes",
   "status": "experimental",
-  "description": "Themed wrapper around headless GhostNumberInput. Forwards behavioral props and adds size and block layout hooks.",
+  "description": "Themed wrapper around headless GhostNumberInput. Forwards behavioral props and adds size and block layout hooks. class and style go to a frame around the whole control; other attributes reach the text input.",
   "props": [
     {
       "name": "modelValue",
@@ -118,7 +118,7 @@
       "type": "boolean",
       "default": false,
       "required": false,
-      "description": "Stretch to available width via data-block.",
+      "description": "Fill the container's inline size via data-block. Without it the control fits about eight digits and fills a GhostField.",
       "deprecated": false
     }
   ],

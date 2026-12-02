@@ -47,6 +47,14 @@ without changing layout or the focus ring.
 With `orientation="vertical"`, Arrow Up increases the value and Arrow Down
 decreases it.
 
+## Width {#width}
+
+A horizontal themed slider fills a `GhostField` and is 12rem wide elsewhere,
+such as in a toolbar or a table cell, following the
+[form control width rule](../themes/default.md#form-control-widths). Set
+`inline-size` through `class` or `style` to choose another width. A vertical
+slider keeps the headless 12rem height.
+
 ## Accessibility
 
 Provide an accessible name on the root (`aria-label` or `aria-labelledby`).

@@ -66,35 +66,52 @@ export const GhostNumberInput = defineComponent({
       },
     } satisfies GhostNumberInputExposed)
 
-    return () =>
-      h('span', { class: 'ghost-themed-scope' }, [
-        h(GhostUnstyledNumberInput, {
-          ...attrs,
-          ref: inner,
-          ...(props.modelValue !== undefined
-            ? { modelValue: props.modelValue }
-            : {}),
-          defaultValue: props.defaultValue,
-          ...(props.min === undefined ? {} : { min: props.min }),
-          ...(props.max === undefined ? {} : { max: props.max }),
-          step: props.step,
-          ...(props.locale === undefined ? {} : { locale: props.locale }),
-          ...(props.formatOptions === undefined
-            ? {}
-            : { formatOptions: props.formatOptions }),
-          disabled: props.disabled,
-          readonly: props.readonly,
-          invalid: props.invalid,
-          required: props.required,
-          decrementLabel: props.decrementLabel,
-          incrementLabel: props.incrementLabel,
-          'onUpdate:modelValue': (value: number | null) => {
-            emit('update:modelValue', value)
-          },
-          'data-size': props.size === 'md' ? undefined : props.size,
+    return () => {
+      /*
+       * The headless component sends `class` and `style` to its text input,
+       * so the scope span takes them instead and becomes the layout box (see
+       * `.ghost-number-input-frame`). A consumer width then sizes the whole
+       * control, buttons included. Every other attribute still reaches the
+       * text input.
+       */
+      const { class: frameClass, style: frameStyle, ...inputAttrs } = attrs
+      return h(
+        'span',
+        {
+          class: ['ghost-themed-scope', 'ghost-number-input-frame', frameClass],
+          style: frameStyle,
           'data-block': props.block ? '' : undefined,
-        }),
-      ])
+        },
+        [
+          h(GhostUnstyledNumberInput, {
+            ...inputAttrs,
+            ref: inner,
+            ...(props.modelValue !== undefined
+              ? { modelValue: props.modelValue }
+              : {}),
+            defaultValue: props.defaultValue,
+            ...(props.min === undefined ? {} : { min: props.min }),
+            ...(props.max === undefined ? {} : { max: props.max }),
+            step: props.step,
+            ...(props.locale === undefined ? {} : { locale: props.locale }),
+            ...(props.formatOptions === undefined
+              ? {}
+              : { formatOptions: props.formatOptions }),
+            disabled: props.disabled,
+            readonly: props.readonly,
+            invalid: props.invalid,
+            required: props.required,
+            decrementLabel: props.decrementLabel,
+            incrementLabel: props.incrementLabel,
+            'onUpdate:modelValue': (value: number | null) => {
+              emit('update:modelValue', value)
+            },
+            'data-size': props.size === 'md' ? undefined : props.size,
+            'data-block': props.block ? '' : undefined,
+          }),
+        ],
+      )
+    }
   },
 })
 

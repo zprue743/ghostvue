@@ -25,7 +25,21 @@
     padding-block: var(--ghost-control-size-md-padding-block);
     padding-inline: var(--ghost-control-size-md-padding-inline);
     text-align: start;
-    width: 100%;
+  }
+
+  /*
+   * Width rule shared with NumberInput and Slider: the trigger takes its
+   * content width by default. A flex column such as GhostField stretches it
+   * because its inline size stays auto; `block` forces the full inline size of
+   * any container.
+   */
+  :where(
+    .ghost-theme .ghost-select-trigger[data-block],
+    .ghost-themed-scope .ghost-select-trigger[data-block],
+    .ghost-select-trigger[data-themed][data-block]
+  ) {
+    display: flex;
+    inline-size: 100%;
   }
 
   /*
