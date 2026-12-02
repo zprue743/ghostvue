@@ -204,6 +204,19 @@ under the repository's code scanning alerts.
   (`cooldown.default-days: 3`), which gives the registry time to pull a bad or
   compromised version. Dependabot security updates continue immediately without
   delay.
+- Dependabot security updates only work for direct dependencies. For a
+  transitive one, its updater runs `pnpm update <pkg>@<version> -r`, which
+  pnpm 11 does not apply below the top level, so the run fails with
+  `security_update_not_possible` and opens no pull request, even when the fix
+  is inside the parent's range. `.github/workflows/security-lockfile-refresh.yml`
+  covers this: every Monday after Dependabot it re-resolves each package
+  `pnpm audit` flags inside its parents' ranges
+  (`scripts/security-lockfile-refresh.mjs`) and opens or updates one
+  `deps/security-lockfile-refresh` pull request when that clears an advisory.
+  It can also be run by hand from the Actions tab. It needs
+  `DEPENDENCY_REFRESH_TOKEN` (contents and pull requests write on this
+  repository) in the `dependency-refresh` environment, limited to `master`,
+  because pull requests opened with `GITHUB_TOKEN` do not start CI.
 - GitHub Actions are grouped into one `github-actions` pull request and
   Dependabot preserves the full 40-character commit SHA pins and version
   comments enforced by `tests/integration/ci-workflow-policy.test.ts`.

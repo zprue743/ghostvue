@@ -114,7 +114,11 @@ dependency paths, so one advisory can appear many times. Fix in this order:
 
 1. Bump the owning direct dependency to a patched exact version.
 2. Refresh a transitive dependency inside its parent's declared range
-   (`pnpm -r update <pkg>`), which changes only the lockfile.
+   (`pnpm -r update <pkg> --depth Infinity --lockfile-only`, then
+   `pnpm dedupe --lockfile-only`), which changes only the lockfile. Without
+   `--depth Infinity`, pnpm 11 leaves transitive copies alone. The weekly
+   [security lockfile refresh](../contributing/ci.md#automated-dependency-updates)
+   does this for every flagged package and opens a pull request.
 3. Add an `overrides` entry in `pnpm-workspace.yaml` only when no patched
    parent exists, and record the override and its removal condition in this
    section.
@@ -193,6 +197,25 @@ patterns; every remaining path is development-only and absent from
   a lockfile refresh.
 
 Keep alert 12 open until both open paths resolve minimatch 11.0.1+.
+
+### December 2026 refresh
+
+Dependabot security updates failed for every transitive advisory because of
+the pnpm 11 behavior above. A lockfile refresh cleared cross-spawn
+GHSA-ghv9-86vm-4v8m (critical, 7.0.6 to 7.1.2), terser GHSA-6jpm-p5cq-9q44
+(5.51.2 to 5.51.4), and node-forge GHSA-w73w-hhm4-q25p (1.4.3 to 1.4.4). New
+residuals, development-only unless noted:
+
+- **tar GHSA-25mm-r35j-6hgm (high)** through `nuxt` > `nitropack` >
+  `@vercel/nft` > `@mapbox/node-pre-gyp` 2.0.3 (`tar ^7.4.0`). The fix is tar
+  8.0.0 and node-pre-gyp 2.0.3 is the latest release. GitHub scores it as
+  runtime because nitropack is a dependency of `nuxt`, but GhostVue only uses
+  it to build the Nuxt fixture. Upgrade condition: a node-pre-gyp release
+  accepting tar 8 inside `@vercel/nft`'s range, then a lockfile refresh.
+- **glob GHSA-qxr8-q827-836c and minimatch GHSA-c859-jr93-m5j4 (moderate)**
+  through `@vue/test-utils` > `js-beautify` 2.0.3 and the `archiver` path in
+  the minimatch recheck above. Same upgrade conditions as that recheck, with
+  glob 14.0.6+ and minimatch 11.0.8+.
 
 ## `@ghostvue/mcp` (GHO-17)
 

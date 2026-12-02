@@ -1,0 +1,182 @@
+# Weekly lockfile refresh for security advisories.
+#
+# Dependabot security updates cannot fix transitive pnpm dependencies: its
+# updater runs `pnpm update <pkg>@<version> -r`, which pnpm 11 applies only to
+# direct dependencies, so each job ends with `security_update_not_possible`
+# even when the patched version is inside the parent's range. This workflow
+# does step 2 of the security audit triage instead
+# (docs/standards/dependencies.md#security-audit-triage): it re-resolves every
+# package `pnpm audit` flags inside the ranges its parents already declare, and
+# opens or updates one pull request when that clears an advisory. Patched
+# versions outside a parent's range are listed in the PR as still open; they
+# need an upstream release, an override, or a recorded residual.
+#
+# Security model:
+# - Runs only on the default branch (schedule, or a manual dispatch on it).
+# - `refresh` resolves the lockfile with a read-only token and no secret. It
+#   runs `pnpm update --lockfile-only` and `pnpm dedupe --lockfile-only
+#   --ignore-scripts`, so no dependency is installed and no package script
+#   runs. Its output (the lockfile and PR text) is data to `publish`.
+# - `publish` runs no package code. It copies only pnpm-lock.yaml onto a fresh
+#   default-branch checkout, refuses anything else, and pushes one commit to
+#   the bot-owned `deps/security-lockfile-refresh` branch, replacing what was
+#   there.
+# - DEPENDENCY_REFRESH_TOKEN (fine-grained PAT or GitHub App token on this
+#   repository with contents:write and pull-requests:write) is a secret of the
+#   `dependency-refresh` environment, which only the default branch may deploy
+#   to. It is required because a branch pushed or a PR opened with GITHUB_TOKEN
+#   does not start CI. Without it `publish` fails before committing.
+name: Security lockfile refresh
+
+on:
+  schedule:
+    # Mondays, after Dependabot's 05:00 UTC run.
+    - cron: '41 6 * * 1'
+  workflow_dispatch:
+
+concurrency:
+  group: security-lockfile-refresh
+  cancel-in-progress: false
+
+permissions: {}
+
+jobs:
+  refresh:
+    if: github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    outputs:
+      changed: ${{ steps.refresh.outputs.changed }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          run_install: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          # No dependency cache: nothing is installed.
+          node-version: 22
+      - id: refresh
+        env:
+          OUT_DIR: ${{ runner.temp }}/security-refresh
+        run: |
+          node scripts/security-lockfile-refresh.mjs --out "$OUT_DIR"
+          cp pnpm-lock.yaml "$OUT_DIR/pnpm-lock.yaml"
+          cat "$OUT_DIR/body.md" >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: steps.refresh.outputs.changed == 'true'
+        with:
+          name: security-refresh
+          path: ${{ runner.temp }}/security-refresh/
+          retention-days: 7
+          if-no-files-found: error
+
+  publish:
+    needs: refresh
+    if: needs.refresh.outputs.changed == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    # DEPENDENCY_REFRESH_TOKEN is a secret of this environment, which only the
+    # default branch may deploy to.
+    environment: dependency-refresh
+    permissions:
+      contents: read
+    env:
+      BRANCH: deps/security-lockfile-refresh
+      ARTIFACT_DIR: ${{ runner.temp }}/security-refresh
+    steps:
+      - name: Check token
+        env:
+          # Only whether the secret is set; the value stays out of this step.
+          HAS_TOKEN: ${{ secrets.DEPENDENCY_REFRESH_TOKEN != '' }}
+        run: |
+          if [ "$HAS_TOKEN" != 'true' ]; then
+            echo '::error::DEPENDENCY_REFRESH_TOKEN is not set in the dependency-refresh environment. Add a fine-grained token with contents:write and pull-requests:write on this repository; GITHUB_TOKEN pushes would not start CI.'
+            exit 1
+          fi
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: security-refresh
+          path: ${{ runner.temp }}/security-refresh
+      - name: Commit the lockfile
+        run: |
+          if [ ! -f "$ARTIFACT_DIR/pnpm-lock.yaml" ] || [ -L "$ARTIFACT_DIR/pnpm-lock.yaml" ]; then
+            echo '::error::The artifact has no regular pnpm-lock.yaml.'
+            exit 1
+          fi
+          cp "$ARTIFACT_DIR/pnpm-lock.yaml" pnpm-lock.yaml
+          changed="$(git status --porcelain)"
+          if [ "$changed" != ' M pnpm-lock.yaml' ]; then
+            echo "::error::Expected only pnpm-lock.yaml to change, got: $changed"
+            exit 1
+          fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add pnpm-lock.yaml
+          git -c core.hooksPath=/dev/null commit --no-verify \
+            -m 'chore(deps): refresh lockfile for security advisories'
+      - name: Push
+        env:
+          # The only shell step the token enters.
+          DEPENDENCY_REFRESH_TOKEN: ${{ secrets.DEPENDENCY_REFRESH_TOKEN }}
+        run: |
+          # One-shot header, never written to .git/config. Runners mask the
+          # secret but not its base64 form, so mask that too.
+          auth="$(printf 'x-access-token:%s' "$DEPENDENCY_REFRESH_TOKEN" | base64 -w0)"
+          echo "::add-mask::$auth"
+          # The branch belongs to this workflow: each run rebuilds it from the
+          # default branch, so a force push is expected.
+          git -c core.hooksPath=/dev/null \
+            -c "http.$GITHUB_SERVER_URL/.extraheader=AUTHORIZATION: basic $auth" \
+            push --no-verify --force origin "HEAD:refs/heads/$BRANCH"
+      - name: Open or update the pull request
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+        env:
+          BODY_PATH: ${{ runner.temp }}/security-refresh/body.md
+          BASE: ${{ github.event.repository.default_branch }}
+        with:
+          # A PR opened with GITHUB_TOKEN would not start CI.
+          github-token: ${{ secrets.DEPENDENCY_REFRESH_TOKEN }}
+          script: |
+            const fs = require('node:fs')
+            const { owner, repo } = context.repo
+            const { BRANCH: branch, BASE: base, BODY_PATH } = process.env
+            const title = 'chore(deps): refresh lockfile for security advisories'
+            const body = fs.readFileSync(BODY_PATH, 'utf8')
+            const { data: open } = await github.rest.pulls.list({
+              owner,
+              repo,
+              state: 'open',
+              head: `${owner}:${branch}`,
+              per_page: 1,
+            })
+            let number
+            if (open.length > 0) {
+              number = open[0].number
+              await github.rest.pulls.update({ owner, repo, pull_number: number, title, body })
+            } else {
+              const { data: pr } = await github.rest.pulls.create({
+                owner,
+                repo,
+                head: branch,
+                base,
+                title,
+                body,
+              })
+              number = pr.number
+              // Lockfile-only: no publishable behavior changes.
+              await github.rest.issues.addLabels({
+                owner,
+                repo,
+                issue_number: number,
+                labels: ['dependencies', 'no-changeset'],
+              })
+            }
+            core.notice(`Pull request #${number} is up to date.`)
