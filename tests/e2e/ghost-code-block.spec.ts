@@ -1,6 +1,7 @@
-import { mkdtemp, rm, writeFile } from 'node:fs/promises'
+import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
+import { createRequire } from 'node:module'
 import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { dirname, join } from 'node:path'
 
 import type { Locator, Page } from '@playwright/test'
 
@@ -311,6 +312,102 @@ test.describe('GhostCodeBlock @component:GhostCodeBlock', () => {
         document.documentElement.clientWidth,
     )
     expect(overflow).toBeLessThanOrEqual(0)
+  })
+
+  /**
+   * Sets the block's inline size so its widest line fits with `slack` px to
+   * spare at the current density and font (negative overflows). The root's
+   * own style is outside the viewport subtree the MutationObserver watches.
+   */
+  async function sizeBlockAroundCode(
+    block: Locator,
+    slack: number,
+  ): Promise<void> {
+    await block.evaluate((root, extra) => {
+      const viewport = root.querySelector<HTMLElement>(
+        ':scope > [data-part="viewport"]',
+      )
+      const code = viewport?.querySelector<HTMLElement>('[data-part="code"]')
+      if (!viewport || !code) throw new Error('code block parts missing')
+      const viewportStyle = getComputedStyle(viewport)
+      const rootStyle = getComputedStyle(root)
+      const chrome =
+        Number.parseFloat(viewportStyle.paddingInlineStart) +
+        Number.parseFloat(viewportStyle.paddingInlineEnd) +
+        Number.parseFloat(rootStyle.borderInlineStartWidth) +
+        Number.parseFloat(rootStyle.borderInlineEndWidth)
+      root.style.inlineSize = `${String(
+        code.getBoundingClientRect().width + chrome + extra,
+      )}px`
+    }, slack)
+  }
+
+  test('an ancestor density change that only narrows the padding box remeasures overflow', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    const preview = await waitForExamplePreview(page, playgroundUrl, SHELL, {
+      density: 'compact',
+    })
+    const block = preview.locator('.ghost-code-block').first()
+    const { viewport } = parts(block)
+    await sizeBlockAroundCode(block, 8)
+    await expect(viewport).toHaveAttribute('data-overflow', 'none')
+    await expect(viewport).not.toHaveAttribute('tabindex', /.*/)
+
+    // Spacious insets are wider; the block keeps its size, so the viewport's
+    // content box shrinks and the ResizeObserver sees it.
+    await page.evaluate(() => {
+      document.documentElement.setAttribute('data-ghost-density', 'spacious')
+    })
+    await expect(viewport).toHaveAttribute('data-overflow', 'horizontal')
+    await expect(
+      block.getByRole('region', { name: 'Terminal' }),
+    ).toHaveAttribute('tabindex', '0')
+  })
+
+  test('a web font that loads after mount remeasures overflow', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    // Inter is narrower than the monospace fallback for the same text.
+    const require = createRequire(import.meta.url)
+    const font = await readFile(
+      join(
+        dirname(require.resolve('vitepress/package.json')),
+        'dist/client/theme-default/fonts/inter-roman-latin.woff2',
+      ),
+    )
+    const block = await openExample(page, playgroundUrl, SHELL)
+    const { viewport } = parts(block)
+    await sizeBlockAroundCode(block, -4)
+    await expect(viewport).toHaveAttribute('data-overflow', 'horizontal')
+    await expect(
+      block.getByRole('region', { name: 'Terminal' }),
+    ).toHaveAttribute('tabindex', '0')
+
+    // The face is registered but not loaded, so the fallback renders until
+    // the browser fetches it; nothing in the viewport subtree changes and
+    // its box keeps its size when the font swaps in.
+    await block.evaluate((root, base64) => {
+      const face = new FontFace(
+        'GhostE2EWebFont',
+        `url(data:font/woff2;base64,${base64})`,
+      )
+      document.fonts.add(face)
+      root.style.setProperty(
+        '--ghost-type-family-mono',
+        '"GhostE2EWebFont", ui-monospace, monospace',
+      )
+    }, font.toString('base64'))
+    await expect
+      .poll(() =>
+        page.evaluate(() => document.fonts.check('16px "GhostE2EWebFont"')),
+      )
+      .toBe(true)
+    await expect(viewport).toHaveAttribute('data-overflow', 'none')
+    await expect(viewport).not.toHaveAttribute('tabindex', /.*/)
+    await expect(viewport).not.toHaveAttribute('role', /.*/)
   })
 
   test('keyboard: Tab and Shift+Tab visit actions, Copy, the viewport and the fold toggle in order', async ({

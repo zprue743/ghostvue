@@ -380,9 +380,28 @@ export function useGhostCodeBlock(
     }
   }
 
+  /*
+   * A web font that finishes loading after mount changes glyph widths, and
+   * so the viewport's scrollWidth, without resizing anything the observers
+   * see: the viewport keeps its box and `<code>` is an inline box, which
+   * ResizeObserver always reports as zero. FontFaceSet fires `loadingdone`
+   * once per batch of loads, so this costs one measure per batch. Ancestor
+   * density changes need no listener: they change the viewport's padding
+   * or line height, so its content box resizes.
+   */
+  let fontSet: FontFaceSet | undefined
+
+  function listenForFontLoads(): void {
+    const doc = (rootRef.value ?? viewportRef.value)?.ownerDocument ?? document
+    // jsdom and some embedded engines have no FontFaceSet.
+    fontSet = 'fonts' in doc ? doc.fonts : undefined
+    fontSet?.addEventListener('loadingdone', scheduleMeasure)
+  }
+
   onMounted(() => {
     mounted = true
     observeViewport(viewportRef.value)
+    listenForFontLoads()
   })
 
   watch(viewportRef, (viewport) => {
@@ -393,6 +412,8 @@ export function useGhostCodeBlock(
     mounted = false
     if (typeof window !== 'undefined') cancelAnimationFrame(frame)
     disconnectObservers()
+    fontSet?.removeEventListener('loadingdone', scheduleMeasure)
+    fontSet = undefined
     clearFallback()
   })
 

@@ -684,6 +684,83 @@ describe('GhostCodeBlock viewport', () => {
   )
 })
 
+describe('GhostCodeBlock web font loads', () => {
+  /*
+   * jsdom has no FontFaceSet, so a plain EventTarget stands in for
+   * `document.fonts`; the composable only listens for `loadingdone`.
+   */
+  function stubFontSet(): EventTarget {
+    const fonts = new EventTarget()
+    Object.defineProperty(document, 'fonts', {
+      configurable: true,
+      value: fonts,
+    })
+    return fonts
+  }
+
+  afterEach(() => {
+    Reflect.deleteProperty(document, 'fonts')
+  })
+
+  it('remeasures when a font load changes glyph widths without a resize', async () => {
+    vi.useFakeTimers()
+    const fonts = stubFontSet()
+    const wrapper = mountBlock({ title: 'app.ts' })
+    const viewport = wrapper.get('[data-part="viewport"]')
+    await flushFrames()
+    expect(viewport.attributes('data-overflow')).toBe('none')
+    expect(viewport.attributes('role')).toBeUndefined()
+
+    // The wider face now overflows; nothing in the subtree mutated.
+    stubHorizontalOverflow(viewport.element)
+    fonts.dispatchEvent(new Event('loadingdone'))
+    await flushFrames()
+    expect(viewport.attributes('data-overflow')).toBe('horizontal')
+    expect(viewport.attributes('tabindex')).toBe('0')
+    expect(viewport.attributes('role')).toBe('region')
+
+    // And back: a narrower face stops the overflow and drops the tab stop.
+    Object.defineProperty(viewport.element, 'scrollWidth', {
+      configurable: true,
+      value: 300,
+    })
+    fonts.dispatchEvent(new Event('loadingdone'))
+    await flushFrames()
+    expect(viewport.attributes('data-overflow')).toBe('none')
+    expect(viewport.attributes('tabindex')).toBeUndefined()
+    expect(viewport.attributes('role')).toBeUndefined()
+  })
+
+  it('removes the font listener on unmount', async () => {
+    vi.useFakeTimers()
+    const fonts = stubFontSet()
+    const add = vi.spyOn(fonts, 'addEventListener')
+    const remove = vi.spyOn(fonts, 'removeEventListener')
+    const wrapper = mountBlock()
+    await flushFrames()
+    expect(add).toHaveBeenCalledWith('loadingdone', expect.any(Function))
+    const listener = add.mock.calls[0]?.[1]
+
+    wrapper.unmount()
+    mounted.splice(mounted.indexOf(wrapper), 1)
+    expect(remove).toHaveBeenCalledWith('loadingdone', listener)
+
+    const frame = vi.spyOn(window, 'requestAnimationFrame')
+    fonts.dispatchEvent(new Event('loadingdone'))
+    expect(frame).not.toHaveBeenCalled()
+  })
+
+  it('mounts without a FontFaceSet', async () => {
+    vi.useFakeTimers()
+    expect('fonts' in document).toBe(false)
+    const wrapper = mountBlock()
+    await flushFrames()
+    expect(
+      wrapper.get('[data-part="viewport"]').attributes('data-overflow'),
+    ).toBe('none')
+  })
+})
+
 describe('GhostCodeBlock fold', () => {
   const twelve = Array.from(
     { length: 12 },
