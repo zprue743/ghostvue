@@ -509,6 +509,37 @@ zoom, and target size in their full interface.
 `data-ghost-mode` with the View Transitions API when it exists and reduced
 motion is not requested. This is a new public export.
 
+## Print
+
+Theme CSS includes print defaults, so a themed page prints legibly without
+app-specific `@media print` rules:
+
+- A theme host with no `data-ghost-mode` prints the light palette, even when
+  the system prefers dark. Nested theme hosts without their own
+  `data-ghost-mode` follow it.
+- Shadow tokens (`--ghost-elevation-*-shadow`, `--ghost-elevation-*-highlight`,
+  and the `--ghost-action-*` shadows) drop to a transparent zero shadow, so
+  cards, menus, and buttons print without drop shadows.
+- The themed toast viewport and open overlays are hidden. That covers dialog,
+  drawer, and command palette surfaces with their scrims, plus popover,
+  hover card, tooltip, select, combobox, date picker, and dropdown, context,
+  and menubar menus.
+
+To opt out of the light palette, set `data-ghost-mode` explicitly. An
+explicit mode is kept in print, on the root or on any subtree:
+
+```html
+<html class="ghost-theme" data-ghost-mode="dark">
+  <!-- Prints dark, as on screen. -->
+</html>
+```
+
+Browsers leave out background colors and images when printing unless the
+reader enables background graphics, so dark output also depends on that
+print setting. Hidden toasts and overlays and dropped shadows do not change
+with the mode. Pagination, repeated table headers, and page layout are left
+to the app.
+
 ## Override classes directly
 
 The stylesheet is published in the low-priority `ghostvue-theme` cascade layer,

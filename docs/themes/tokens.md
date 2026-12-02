@@ -11,7 +11,8 @@ public CSS custom properties (`--ghost-<role>-<part>-<state>`). Primitive
 tokens are aliases for those values and are not published as CSS.
 Override a semantic custom property on any subtree; `data-ghost-theme`,
 `data-ghost-mode`, and `data-ghost-density` nest. Unset `data-ghost-mode` follows
-`prefers-color-scheme`. Unset `data-ghost-density` is `comfortable`.
+`prefers-color-scheme` on screen and prints light. Unset `data-ghost-density`
+is `comfortable`.
 `--ghost-roundness` (0–1) scales every radius token from sharp to its
 designed value (pill for `radius.pill`).
 

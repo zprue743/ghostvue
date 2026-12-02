@@ -100,7 +100,15 @@ describe('token pipeline', () => {
     expect(compiled.css).not.toMatch(
       /:where\(\.ghost-theme, \.ghost-themed-scope/,
     )
-    expect(compiled.css).toContain('prefers-color-scheme: dark')
+    // Unset mode follows the system only on screen; print stays light and
+    // flattens shadow tokens (docs/themes/default.md#print).
+    expect(compiled.css).toContain(
+      '@media screen and (prefers-color-scheme: dark)',
+    )
+    expect(compiled.css).toContain('@media print')
+    expect(compiled.css).toContain(
+      '--ghost-elevation-3-shadow: 0px 0px 0px 0px transparent;',
+    )
     expect(compiled.css).toContain('forced-colors: active')
     expect(compiled.css).toContain('--ghost-surface-bg: Canvas;')
     expect(compiled.css).toContain('--ghost-scrim: transparent;')
