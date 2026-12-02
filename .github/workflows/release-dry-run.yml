@@ -46,6 +46,12 @@ jobs:
           node-version: 22
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      # npm 10 (bundled with Node 22) crashes on the packed Nuxt consumer's
+      # lockfile-free install ("Cannot read properties of null (reading
+      # 'edgesOut')") with current Nuxt 4 releases; npm 11 resolves it.
+      # `consumer:packed` installs its scratch consumers with this npm.
+      - name: Use npm 11 for packed consumer installs
+        run: npm install --global --no-audit --no-fund npm@11.21.3
       - run: pnpm build
       # GHO-17 M1: the released @ghostvue/mcp must carry the asset bundle the
       # current sources produce (no committed lock hash to compare against).
