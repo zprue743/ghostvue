@@ -135,4 +135,19 @@
       color: CanvasText;
     }
   }
+
+  /*
+   * Print: an open overlay is transient UI layered over the page, so it never
+   * reaches paper (print defaults in docs/themes/default.md). No [data-state]
+   * filter, so a surface kept mounted mid-exit is hidden too.
+   */
+  @media print {
+    :where(
+      :is(.ghost-theme, .ghost-themed-scope)
+        :is(.ghost-context-menu-content, [data-part='sub-content']),
+      :is(.ghost-context-menu-content, [data-part='sub-content'])[data-themed]
+    ) {
+      display: none;
+    }
+  }
 }

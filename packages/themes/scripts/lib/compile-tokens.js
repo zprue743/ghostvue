@@ -11,6 +11,8 @@
  * next to the other outputs. Duration tokens emit
  * `calc(<ms> * var(--ghost-motion-intensity, 1))`. Unset `data-ghost-mode` follows
  * prefers-color-scheme in CSS, so SSR does not need a flash-prevention script.
+ * Print keeps unset hosts on the light palette and flattens shadow tokens; an
+ * explicit `data-ghost-mode` still wins in print (see renderPrintCss).
  */
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
@@ -646,6 +648,57 @@ function renderForcedColors(tokens, indent = '    ') {
     .join('\n')
 }
 
+/*
+ * The token set's own "no shadow" value (see action.shadow.press). A zero,
+ * transparent shadow rather than `none` keeps comma-separated recipe values
+ * such as `var(--ghost-elevation-3-shadow), var(--ghost-elevation-3-highlight)`
+ * valid, so the rest of the declaration (for example a focus ring) survives.
+ */
+const PRINT_SHADOW = '0px 0px 0px 0px transparent'
+
+function renderPrintShadows(tokens, indent = '    ') {
+  return semanticTokens(tokens)
+    .filter((token) => token.type === 'shadow' && token.cssVar)
+    .map((token) => `${indent}${token.cssVar}: ${PRINT_SHADOW};`)
+    .join('\n')
+}
+
+/*
+ * Print defaults (maintainer decision): paper is light, so a host with no
+ * data-ghost-mode prints the light palette even when the system prefers dark.
+ * The dark system block is limited to `screen` for that, and `color-scheme`
+ * drops to light so UA-painted canvas and form controls match. An explicit
+ * data-ghost-mode is the documented opt-out and is left untouched; its mode
+ * rules are not media-gated. Shadows are dropped on every host the mode rules
+ * reach, mirroring the forced-colors block: the theme host, nested mode
+ * hosts, and (through @scope, which wins on proximity over the unscoped host
+ * rule) nested theme hosts that inherit a mode.
+ */
+function renderPrintCss(tokens, systemHost, accessibilityHost, inheritedHost) {
+  const shadows = renderPrintShadows(tokens, '      ')
+  const inheritedShadows = renderPrintShadows(tokens, '        ')
+  const shadowBlock = shadows
+    ? `
+
+    ${accessibilityHost} {
+${shadows}
+    }
+
+    @scope ([${MODE_ATTRIBUTE}]) to ([${MODE_ATTRIBUTE}]) {
+      ${inheritedHost} {
+${inheritedShadows}
+      }
+    }`
+    : ''
+  return `
+  @media print {
+    ${systemHost} {
+      color-scheme: light;
+    }${shadowBlock}
+  }
+`
+}
+
 function renderHighDprProperties(tokens, indent = '    ') {
   return semanticTokens(tokens)
     .filter((token) => token.highDpr && token.cssVar)
@@ -904,6 +957,12 @@ ${inheritedForcedVars}
   }
 `
     : ''
+  const printBlock = renderPrintCss(
+    tokens,
+    systemHost,
+    accessibilityHost,
+    inheritedHost,
+  )
   const densityLabel =
     defaultDensity === DEFAULT_DENSITY
       ? 'comfortable'
@@ -911,8 +970,9 @@ ${inheritedForcedVars}
   return `/*
  * Generated from packages/themes/tokens. Do not edit.
  * Semantic custom properties use --ghost-<role>-<part>-<state>.
- * Theme host: ${themeName}. Unset data-ghost-mode follows prefers-color-scheme;
- * data-ghost-mode overrides on any subtree, including nested theme hosts.
+ * Theme host: ${themeName}. Unset data-ghost-mode follows prefers-color-scheme
+ * on screen and prints light; data-ghost-mode overrides on any subtree,
+ * including nested theme hosts, in every medium. Print drops shadow tokens.
  * Unset data-ghost-density is ${densityLabel}; data-ghost-density and
  * --ghost-roundness nest the same way. Token hosts exclude .ghost-themed-scope
  * so nested data-ghost-theme values inherit into themed wrappers.
@@ -932,7 +992,7 @@ ${lightVars}
 ${descendantLight}
   }
 
-  @media (prefers-color-scheme: dark) {
+  @media screen and (prefers-color-scheme: dark) {
     ${systemHost} {
 ${nestedDarkVars}
     }
@@ -963,7 +1023,7 @@ ${inheritedLightBlock}${inheritedDarkBlock}
   ${systemHost} {
     color-scheme: light dark;
   }
-${densityBlock}${coarseBlock}${highDprBlock}${reducedMotionBlock}${forcedColorsBlock}}
+${densityBlock}${coarseBlock}${highDprBlock}${reducedMotionBlock}${forcedColorsBlock}${printBlock}}
 `
 }
 
@@ -1127,7 +1187,8 @@ export function renderTokenDocs(tokens) {
     'tokens are aliases for those values and are not published as CSS.',
     'Override a semantic custom property on any subtree; `data-ghost-theme`,',
     '`data-ghost-mode`, and `data-ghost-density` nest. Unset `data-ghost-mode` follows',
-    '`prefers-color-scheme`. Unset `data-ghost-density` is `comfortable`.',
+    '`prefers-color-scheme` on screen and prints light. Unset `data-ghost-density`',
+    'is `comfortable`.',
     '`--ghost-roundness` (0–1) scales every radius token from sharp to its',
     'designed value (pill for `radius.pill`).',
     '',

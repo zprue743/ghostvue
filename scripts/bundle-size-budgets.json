@@ -212,7 +212,7 @@
   "@ghostvue/themes/recipes/menubar.css": 1200,
   "@ghostvue/themes/recipes/number-input.css": 1000,
   "@ghostvue/themes/recipes/pagination.css": 800,
-  "@ghostvue/themes/recipes/popover.css": 600,
+  "@ghostvue/themes/recipes/popover.css": 700,
   "@ghostvue/themes/recipes/progress.css": 700,
   "@ghostvue/themes/recipes/radio-group.css": 1000,
   "@ghostvue/themes/recipes/radio-card.css": 1200,
