@@ -772,6 +772,45 @@ describe('GhostScrollArea stickToBottom', () => {
       expect(distance(root)).toBe(0)
     })
 
+    it('keeps an initial controlled false when the content fits', async () => {
+      const { wrapper, root } = mountArea({
+        stuck: false,
+        layout: { scrollHeight: 150, clientHeight: 200 },
+      })
+      observeResize()
+      flushFrame()
+      observeResize()
+      expect(stuckEvents(wrapper.emitted('update:stuck'))).toEqual([])
+      await nextTick()
+      expect(root.getAttribute('data-stuck')).toBe('false')
+    })
+
+    it('keeps a consumer pause at the bottom through an unrelated resize', async () => {
+      const { wrapper, root } = mountArea({ stuck: true })
+      await wrapper.setProps({ stuck: false })
+      expect(distance(root)).toBe(0)
+      // A resize that neither shrinks the content nor clamps scrollTop.
+      observeResize()
+      flushFrame()
+      expect(stuckEvents(wrapper.emitted('update:stuck'))).toEqual([])
+      expect(root.getAttribute('data-stuck')).toBe('false')
+      grow(root)
+      observeResize()
+      expect(distance(root)).toBe(100)
+    })
+
+    it('re-engages a consumer-paused view when content shrinks and clamps it to the bottom', async () => {
+      const { wrapper, root } = mountArea({ stuck: true })
+      await wrapper.setProps({ stuck: false })
+      scroll(root, 600)
+      const layout = layouts.get(root)
+      if (!layout) throw new Error('no layout')
+      layout.scrollHeight = 700
+      clamp(root)
+      observeResize()
+      expect(stuckEvents(wrapper.emitted('update:stuck'))).toEqual([true])
+    })
+
     it('re-engages a released view clamped to the bottom and follows later growth', () => {
       const { wrapper, root } = mountArea()
       scroll(root, 600)

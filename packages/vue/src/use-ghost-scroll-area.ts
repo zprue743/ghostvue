@@ -213,6 +213,11 @@ export function useGhostScrollArea(
   let recordedTop = 0
   /** `scrollHeight` at the last backstop check (ST4 item 2). */
   let checkedScrollHeight = 0
+  /**
+   * `scrollHeight` at the last ResizeObserver delivery, kept apart from the
+   * backstop's value so a backstop frame cannot hide a shrink (ST10).
+   */
+  let observedScrollHeight = 0
   /** Hold from a wheel or key that is about to scroll up (ST5 item 1). */
   let holdActive = false
   let holdFrame = 0
@@ -310,12 +315,19 @@ export function useGhostScrollArea(
   function onLayoutObserved(): void {
     const el = element.value
     if (!el || !effective.value) return
+    const height = el.scrollHeight
+    // ST10 applies only when this delivery saw content shrink or the browser
+    // clamp scrollTop. Any other resize near the bottom (first delivery,
+    // width change) must not undo a released or consumer-paused view.
+    const shrankOrClamped =
+      height < observedScrollHeight || el.scrollTop < recordedTop
     // Refresh first: a shrink clamps scrollTop, and its later `scroll` event
     // must not read as the reader moving up (ST10).
     recordedTop = el.scrollTop
     if (stuckModel.value) {
       followStep(el)
     } else if (
+      shrankOrClamped &&
       !holdActive &&
       !isSuspended() &&
       distanceFromBottom(el) <= BOTTOM_TOLERANCE
@@ -324,6 +336,7 @@ export function useGhostScrollArea(
       // cannot see it; re-engage here instead.
       setStuck(true)
     }
+    observedScrollHeight = el.scrollHeight
     checkedScrollHeight = el.scrollHeight
   }
 
@@ -519,6 +532,7 @@ export function useGhostScrollArea(
       recordedTop = el.scrollTop
     }
     checkedScrollHeight = el.scrollHeight
+    observedScrollHeight = el.scrollHeight
   }
 
   function scrollToBottom(
