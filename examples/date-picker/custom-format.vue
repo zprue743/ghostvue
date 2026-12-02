@@ -18,7 +18,7 @@ const today = new CalendarDate(2026, 11, 17)
 
 const pad = (value: number, length = 2) => String(value).padStart(length, '0')
 
-// Display as TT.MM.JJJJ. Form submission stays ISO YYYY-MM-DD.
+// Display as DD.MM.YYYY. Form submission stays ISO YYYY-MM-DD.
 const format: GhostDatePickerFormat = (date) =>
   `${pad(date.day)}.${pad(date.month)}.${pad(date.year, 4)}`
 
@@ -34,29 +34,29 @@ const parse: GhostDatePickerParse = (text) => {
 </script>
 
 <template>
-  <div class="ghost-theme date-picker-format" lang="de">
-    <label for="date-picker-format-appointment">Termin</label>
+  <div class="ghost-theme date-picker-format">
+    <label for="date-picker-format-appointment">Appointment</label>
     <span class="date-picker-format__row">
       <GhostDatePicker
         v-model="appointment"
-        locale="de-DE"
-        format-hint="TT.MM.JJJJ"
+        locale="en-GB"
+        format-hint="DD.MM.YYYY"
         :today="today"
         :parse="parse"
         :format="format"
         :validation-message="
           (error) =>
             error.code === 'parse'
-              ? 'Datum als TT.MM.JJJJ eingeben'
+              ? 'Enter the date as DD.MM.YYYY'
               : error.message
         "
-        name="termin"
+        name="appointment"
       >
         <GhostDatePickerInput id="date-picker-format-appointment" />
-        <GhostDatePickerTrigger aria-label="Datum wählen" />
+        <GhostDatePickerTrigger aria-label="Choose appointment date" />
         <GhostDatePickerContent
-          aria-label="Datum wählen"
-          close-label="Kalender schließen"
+          aria-label="Choose appointment date"
+          close-label="Close calendar"
         />
       </GhostDatePicker>
     </span>

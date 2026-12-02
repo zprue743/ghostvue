@@ -333,29 +333,33 @@ test.describe('GhostDatePicker', { tag }, () => {
     await expect(page.locator('output')).toHaveText('No date')
   })
 
-  test('custom format keeps display localized and the calendar labels German', async ({
+  test('custom format round-trips DD.MM.YYYY and names the calendar from its props', async ({
     page,
   }) => {
     const { dialog, day, trigger } = await openExample(
       page,
       'date-picker/custom-format',
     )
-    const input = page.getByLabel('Termin')
+    const input = page.getByLabel('Appointment', { exact: true })
     await expect(input).toHaveValue('24.11.2026')
-    await expect(page.locator('input[name="termin"]')).toHaveValue('2026-11-24')
+    await expect(page.locator('input[name="appointment"]')).toHaveValue(
+      '2026-11-24',
+    )
     await input.fill('2026-11-25')
     await input.blur()
     await expect(input).toHaveAttribute('aria-invalid', 'true')
     await input.fill('25.11.2026')
     await input.blur()
-    await expect(page.locator('input[name="termin"]')).toHaveValue('2026-11-25')
+    await expect(page.locator('input[name="appointment"]')).toHaveValue(
+      '2026-11-25',
+    )
 
     await trigger.click()
-    await expect(dialog).toHaveAccessibleName('Datum wählen')
+    await expect(dialog).toHaveAccessibleName('Choose appointment date')
     await expect(dialog.getByRole('heading')).toHaveText('November 2026')
     await expect(day('2026-11-25')).toBeFocused()
     await expect(
-      dialog.getByRole('button', { name: 'Kalender schließen' }),
+      dialog.getByRole('button', { name: 'Close calendar' }),
     ).toBeVisible()
   })
 

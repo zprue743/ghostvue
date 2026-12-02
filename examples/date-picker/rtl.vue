@@ -15,16 +15,18 @@ const today = new CalendarDate(2026, 11, 17)
 </script>
 
 <template>
-  <div class="ghost-theme date-picker-rtl" dir="rtl" lang="he">
-    <label for="date-picker-rtl-date">תאריך</label>
+  <!-- English copy keeps the demo readable; the mirrored calendar and arrow
+       keys come from dir="rtl", not from the locale. -->
+  <div class="ghost-theme date-picker-rtl" dir="rtl">
+    <label for="date-picker-rtl-date">Delivery date</label>
     <span class="date-picker-rtl__row">
-      <GhostDatePicker v-model="date" locale="he-IL" :today="today">
+      <GhostDatePicker v-model="date" locale="en-US" :today="today">
         <GhostDatePickerInput id="date-picker-rtl-date" dir="ltr" />
-        <GhostDatePickerTrigger aria-label="בחירת תאריך" />
+        <GhostDatePickerTrigger aria-label="Choose delivery date" />
         <GhostDatePickerContent
           dir="rtl"
-          aria-label="בחירת תאריך"
-          close-label="סגירה"
+          aria-label="Choose delivery date"
+          close-label="Close calendar"
         />
       </GhostDatePicker>
     </span>

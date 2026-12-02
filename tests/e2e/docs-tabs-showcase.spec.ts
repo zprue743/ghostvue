@@ -6,7 +6,7 @@ import { AxeBuilder } from '../support'
 /*
  * The Tabs page leads with the `tabs/workspace` showcase. These checks cover
  * what a screenshot cannot prove on its own: every documented key with real
- * focus and ARIA state, mirrored arrows in Arabic, long German labels at phone
+ * focus and ARIA state, mirrored arrows right-to-left, long labels at phone
  * width, hover/focus/disabled feedback without layout shifts, forced colors,
  * light and dark surfaces, and no docs prose styles in example text.
  */
@@ -36,7 +36,7 @@ function partsOf(frame: Locator) {
     list: preview.getByRole('tablist'),
     tab: (name: string) => preview.getByRole('tab', { name }),
     panel: preview.getByRole('tabpanel'),
-    language: (name: string) =>
+    layout: (name: string) =>
       preview.getByRole('button', { name, exact: true }),
   }
 }
@@ -51,19 +51,21 @@ async function selectTab(tab: Locator): Promise<void> {
   }).toPass()
 }
 
-async function chooseLanguage(
+async function chooseLayout(
   button: Locator,
   root: Locator,
-  lang: string,
+  layout: string,
 ): Promise<void> {
   await expect(async () => {
     await button.click()
-    await expect(root).toHaveAttribute('lang', lang, { timeout: 500 })
+    await expect(root).toHaveAttribute('data-layout', layout, {
+      timeout: 500,
+    })
   }).toPass()
 }
 
 test.describe('docs Tabs workspace showcase', () => {
-  test('leads the page and passes axe in light, dark, German, and Arabic', async ({
+  test('leads the page and passes axe in light, dark, long labels, and RTL', async ({
     page,
   }) => {
     const docs = await startStaticServer('apps/docs/.vitepress/dist')
@@ -81,13 +83,13 @@ test.describe('docs Tabs workspace showcase', () => {
       }
 
       const frame = await openPage(page, docs.url)
-      const { root, language, tab } = partsOf(frame)
-      for (const [name, lang] of [
-        ['Deutsch', 'de'],
-        ['العربية', 'ar'],
+      const { root, layout, tab } = partsOf(frame)
+      for (const [name, value] of [
+        ['Long', 'long'],
+        ['RTL', 'rtl'],
       ] as const) {
-        await chooseLanguage(language(name), root, lang)
-        if (lang === 'ar') await selectTab(tab('الأعضاء'))
+        await chooseLayout(layout(name), root, value)
+        if (value === 'rtl') await selectTab(tab('Members'))
         const results = await new AxeBuilder({ page })
           .include(`[data-example-id="${id}"]`)
           .analyze()
@@ -115,8 +117,8 @@ test.describe('docs Tabs workspace showcase', () => {
       await selectTab(members)
       await selectTab(overview)
 
-      // Tab from the language switch enters the strip on the selected tab.
-      await frame.getByRole('button', { name: 'العربية' }).focus()
+      // Tab from the layout switch enters the strip on the selected tab.
+      await frame.getByRole('button', { name: 'RTL', exact: true }).focus()
       await page.keyboard.press('Tab')
       await expect(overview).toBeFocused()
 
@@ -159,19 +161,19 @@ test.describe('docs Tabs workspace showcase', () => {
     }
   })
 
-  test('mirrors arrow keys in Arabic and keeps the selection', async ({
+  test('mirrors arrow keys right-to-left and keeps the selection', async ({
     page,
   }) => {
     const docs = await startStaticServer('apps/docs/.vitepress/dist')
     try {
       const frame = await openPage(page, docs.url)
-      const { root, language, tab, list } = partsOf(frame)
-      await chooseLanguage(language('العربية'), root, 'ar')
+      const { root, layout, tab, list } = partsOf(frame)
+      await chooseLayout(layout('RTL'), root, 'rtl')
       await expect(root).toHaveAttribute('dir', 'rtl')
-      await expect(list).toHaveAttribute('aria-label', 'أقسام مساحة العمل')
+      await expect(list).toHaveAttribute('aria-label', 'Workspace sections')
 
-      const overview = tab('نظرة عامة')
-      const members = tab('الأعضاء')
+      const overview = tab('Overview')
+      const members = tab('Members')
       await expect(overview).toHaveAttribute('aria-selected', 'true')
 
       // The first tab sits at the inline start, which is the right edge.
@@ -187,23 +189,23 @@ test.describe('docs Tabs workspace showcase', () => {
       await page.keyboard.press('ArrowRight')
       await expect(overview).toBeFocused()
       await page.keyboard.press('End')
-      await expect(tab('سجل النشاط')).toBeFocused()
+      await expect(tab('Activity')).toBeFocused()
     } finally {
       await docs.close()
     }
   })
 
   for (const width of [320, 390]) {
-    test(`long German labels wrap without overflow at ${String(width)}px`, async ({
+    test(`long labels wrap without overflow at ${String(width)}px`, async ({
       page,
     }) => {
       const docs = await startStaticServer('apps/docs/.vitepress/dist')
       try {
         await page.setViewportSize({ width, height: 800 })
         const frame = await openPage(page, docs.url)
-        const { root, language, list, tab, panel } = partsOf(frame)
-        await chooseLanguage(language('Deutsch'), root, 'de')
-        await expect(tab('Mitglieder und Berechtigungen')).toBeVisible()
+        const { root, layout, list, tab, panel } = partsOf(frame)
+        await chooseLayout(layout('Long'), root, 'long')
+        await expect(tab('Members and permissions')).toBeVisible()
 
         const strip = await list.boundingBox()
         if (!strip) throw new Error('unmeasured strip')

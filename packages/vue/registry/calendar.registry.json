@@ -60,7 +60,7 @@
     {
       "id": "calendar/locale",
       "title": "Locale",
-      "description": "Monday week start with a non-US locale.",
+      "description": "Monday week start with the en-GB locale.",
       "layer": "headless"
     },
     {
@@ -78,7 +78,7 @@
     {
       "id": "calendar/office-locale",
       "title": "Office locale",
-      "description": "Themed calendar that switches locale, week start, and button names per office while the selected date stays the same.",
+      "description": "Themed calendar that switches locale and week start per office while the selected date stays the same.",
       "layer": "themed"
     }
   ]

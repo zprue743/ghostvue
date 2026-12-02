@@ -15,43 +15,21 @@ import {
   GhostSegmentedControlItem,
 } from '@ghostvue/themes'
 
-type OfficeId = 'austin' | 'berlin' | 'tokyo'
+type OfficeId = 'austin' | 'london'
 
 interface Office {
   label: string
   locale: string
   /** 0 = Sunday. Set explicitly: not every browser reports a locale's week start. */
   weekStartsOn: number
-  /** The calendar names its grid with `Intl`; the month buttons need your copy. */
-  previous: string
-  next: string
 }
 
 const offices: Record<OfficeId, Office> = {
-  austin: {
-    label: 'Austin',
-    locale: 'en-US',
-    weekStartsOn: 0,
-    previous: 'Previous month',
-    next: 'Next month',
-  },
-  berlin: {
-    label: 'Berlin',
-    locale: 'de-DE',
-    weekStartsOn: 1,
-    previous: 'Vorheriger Monat',
-    next: 'Nächster Monat',
-  },
-  tokyo: {
-    label: 'Tokyo',
-    locale: 'ja-JP',
-    weekStartsOn: 0,
-    previous: '前の月',
-    next: '次の月',
-  },
+  austin: { label: 'Austin', locale: 'en-US', weekStartsOn: 0 },
+  london: { label: 'London', locale: 'en-GB', weekStartsOn: 1 },
 }
 
-const officeId = shallowRef<OfficeId>('berlin')
+const officeId = shallowRef<OfficeId>('london')
 const office = computed(() => offices[officeId.value])
 
 const today = new CalendarDate(2024, 6, 3)
@@ -100,8 +78,8 @@ function selectOffice(value: string | undefined): void {
     </template>
 
     <!--
-      `lang` lets screen readers pronounce the localized month, weekday, and
-      button names. The themed root forwards other attributes to the headless
+      `lang` tells screen readers which locale the month and weekday names
+      use. The themed root forwards other attributes to the headless
       calendar, so the wrapper element carries it.
     -->
     <div :lang="office.locale">
@@ -114,8 +92,8 @@ function selectOffice(value: string | undefined): void {
       >
         <GhostCalendarHeader class="office-review__nav">
           <GhostCalendarHeading />
-          <GhostCalendarPrevButton :aria-label="office.previous" />
-          <GhostCalendarNextButton :aria-label="office.next" />
+          <GhostCalendarPrevButton />
+          <GhostCalendarNextButton />
         </GhostCalendarHeader>
         <GhostCalendarGrid />
       </GhostCalendar>

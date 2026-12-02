@@ -15,12 +15,13 @@ selected tab is raised on the elevation-2 surface, an unselected tab tints on
 hover, and focus draws an outline ring, so neither hover nor focus moves the
 strip.
 
-The **Interface language** switch exercises long translated labels and
-right-to-left layout with deterministic local copy. German labels such as
-**Mitglieder und Berechtigungen** wrap inside their tab, and the strip wraps
-whole tabs onto a new row in narrow previews. Arabic sets `dir="rtl"` on the
-example root; the tab list reads the nearest `dir`, so `ArrowLeft` moves to
-the next tab and `ArrowRight` to the previous one. Class names passed to
+The **Tab layout** switch exercises long labels and right-to-left layout with
+deterministic local copy. **Long** swaps in labels such as **Members and
+permissions**, which wrap inside their tab, and the strip wraps whole tabs onto
+a new row in narrow previews. **RTL** sets `dir="rtl"` on the example root;
+the tab list reads the nearest `dir`, so `ArrowLeft` moves to the next tab and
+`ArrowRight` to the previous one. The English sentences sit in `<bdi>` so their
+punctuation and leading numbers stay in place inside the mirrored layout. Class names passed to
 `GhostTabsList`, `GhostTabsTrigger`, and `GhostTabsContent` are merged with the
 part classes, so example-owned layout classes sit beside the themed styles.
 

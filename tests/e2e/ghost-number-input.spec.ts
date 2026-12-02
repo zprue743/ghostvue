@@ -21,10 +21,10 @@ test('GhostNumberInput submits the machine value for de-DE display', async ({
   playgroundUrl,
 }) => {
   await page.goto(`${playgroundUrl}/examples.html?id=number-input/form-locale`)
-  const spinbutton = page.getByLabel('Betrag')
+  const spinbutton = page.getByLabel('Amount (de-DE format)')
   await expect(spinbutton).toHaveValue('1.234,5')
   await spinbutton.fill('2.345,6')
-  await page.getByRole('button', { name: 'Senden' }).click()
+  await page.getByRole('button', { name: 'Submit' }).click()
   await expect(page.getByTestId('amount-submitted')).toHaveText(
     'Submitted: 2345.6',
   )

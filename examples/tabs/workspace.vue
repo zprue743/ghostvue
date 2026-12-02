@@ -12,155 +12,62 @@ import {
   GhostTabsTrigger,
 } from '@ghostvue/themes'
 
-type Locale = 'en' | 'de' | 'ar'
+type Layout = 'short' | 'long' | 'rtl'
 type Role = 'owner' | 'admin' | 'editor' | 'viewer'
 
-interface Copy {
-  dir: 'ltr' | 'rtl'
-  title: string
-  lead: string
-  language: string
-  tabs: {
-    label: string
-    overview: string
-    members: string
-    activity: string
-    billing: string
-  }
-  overview: {
-    intro: string
-    stats: readonly { label: string; value: string }[]
-  }
-  members: { intro: string; roles: Record<Role, string> }
-  activity: { intro: string; events: readonly string[] }
+interface TabLabels {
+  overview: string
+  members: string
+  activity: string
   billing: string
 }
 
 /*
- * Deterministic local copy. German labels are deliberately long so the strip
- * wraps; Arabic switches the whole example to right-to-left, where ArrowLeft
- * moves to the next tab. Names, emails, and dates stay fixed so screenshots
- * and tests never depend on the clock or the network.
+ * Deterministic local copy, all in English. The layout switch stresses the
+ * strip without translations: "Long" uses wordy tab names so the
+ * strip wraps, and "RTL" sets `dir="rtl"` on the example, where
+ * ArrowLeft moves to the next tab. Names, emails, and dates stay fixed so
+ * screenshots and tests never depend on the clock or the network.
  */
-const copy: Record<Locale, Copy> = {
-  en: {
-    dir: 'ltr',
-    title: 'Northwind design workspace',
-    lead: 'Plan, people, and recent changes for the design systems team.',
-    language: 'Interface language',
-    tabs: {
-      label: 'Workspace sections',
-      overview: 'Overview',
-      members: 'Members',
-      activity: 'Activity',
-      billing: 'Billing',
-    },
-    overview: {
-      intro: 'Team plan, renewed every November.',
-      stats: [
-        { label: 'Members', value: '4 of 10 seats' },
-        { label: 'Projects', value: '14 active' },
-        { label: 'Storage', value: '18.4 GB of 50 GB' },
-      ],
-    },
-    members: {
-      intro: 'People who can open this workspace.',
-      roles: {
-        owner: 'Owner',
-        admin: 'Admin',
-        editor: 'Editor',
-        viewer: 'Viewer',
-      },
-    },
-    activity: {
-      intro: 'The latest changes, newest first.',
-      events: [
-        'Ada Lovelace published Tokens v4.2',
-        'Grace Hopper invited Alan Turing',
-        'Katherine Johnson archived Legacy icons',
-      ],
-    },
-    billing: 'Only workspace owners can see billing.',
-  },
-  de: {
-    dir: 'ltr',
-    title: 'Northwind-Design-Arbeitsbereich',
-    lead: 'Tarif, Personen und letzte Änderungen des Design-System-Teams.',
-    language: 'Sprache der Oberfläche',
-    tabs: {
-      label: 'Bereiche des Arbeitsbereichs',
-      overview: 'Übersicht',
-      members: 'Mitglieder und Berechtigungen',
-      activity: 'Aktivitätsprotokoll',
-      billing: 'Abrechnung und Rechnungen',
-    },
-    overview: {
-      intro: 'Team-Tarif, jährliche Verlängerung im November.',
-      stats: [
-        { label: 'Mitglieder', value: '4 von 10 Plätzen' },
-        { label: 'Projekte', value: '14 aktiv' },
-        { label: 'Speicher', value: '18,4 GB von 50 GB' },
-      ],
-    },
-    members: {
-      intro: 'Personen, die diesen Arbeitsbereich öffnen können.',
-      roles: {
-        owner: 'Inhaberin',
-        admin: 'Administration',
-        editor: 'Bearbeitung',
-        viewer: 'Nur Lesen',
-      },
-    },
-    activity: {
-      intro: 'Die letzten Änderungen, neueste zuerst.',
-      events: [
-        'Ada Lovelace hat Tokens v4.2 veröffentlicht',
-        'Grace Hopper hat Alan Turing eingeladen',
-        'Katherine Johnson hat Legacy-Symbole archiviert',
-      ],
-    },
-    billing: 'Nur Inhaber des Arbeitsbereichs sehen die Abrechnung.',
-  },
-  ar: {
-    dir: 'rtl',
-    title: 'مساحة عمل تصميم نورثويند',
-    lead: 'الخطة والأشخاص وآخر التغييرات لفريق أنظمة التصميم.',
-    language: 'لغة الواجهة',
-    tabs: {
-      label: 'أقسام مساحة العمل',
-      overview: 'نظرة عامة',
-      members: 'الأعضاء',
-      activity: 'سجل النشاط',
-      billing: 'الفوترة',
-    },
-    overview: {
-      intro: 'خطة الفريق، تتجدد كل نوفمبر.',
-      stats: [
-        { label: 'الأعضاء', value: '4 من 10 مقاعد' },
-        { label: 'المشاريع', value: '14 نشطًا' },
-        { label: 'التخزين', value: '18.4 غيغابايت من 50' },
-      ],
-    },
-    members: {
-      intro: 'الأشخاص الذين يمكنهم فتح مساحة العمل هذه.',
-      roles: {
-        owner: 'المالك',
-        admin: 'مسؤول',
-        editor: 'محرر',
-        viewer: 'مشاهد',
-      },
-    },
-    activity: {
-      intro: 'آخر التغييرات، الأحدث أولًا.',
-      events: [
-        'نشرت Ada Lovelace الرموز v4.2',
-        'دعت Grace Hopper المستخدم Alan Turing',
-        'أرشفت Katherine Johnson الأيقونات القديمة',
-      ],
-    },
-    billing: 'يمكن لمالكي مساحة العمل فقط رؤية الفوترة.',
-  },
+const shortTabs: TabLabels = {
+  overview: 'Overview',
+  members: 'Members',
+  activity: 'Activity',
+  billing: 'Billing',
 }
+
+const layouts: Record<Layout, { dir: 'ltr' | 'rtl'; tabs: TabLabels }> = {
+  short: { dir: 'ltr', tabs: shortTabs },
+  long: {
+    dir: 'ltr',
+    tabs: {
+      overview: 'Overview and plan',
+      members: 'Members and permissions',
+      activity: 'Activity log',
+      billing: 'Billing and invoices',
+    },
+  },
+  rtl: { dir: 'rtl', tabs: shortTabs },
+}
+
+const stats: readonly { label: string; value: string }[] = [
+  { label: 'Members', value: '4 of 10 seats' },
+  { label: 'Projects', value: '14 active' },
+  { label: 'Storage', value: '18.4 GB of 50 GB' },
+]
+
+const roles: Record<Role, string> = {
+  owner: 'Owner',
+  admin: 'Admin',
+  editor: 'Editor',
+  viewer: 'Viewer',
+}
+
+const events: readonly { text: string; date: string }[] = [
+  { text: 'Ada Lovelace published Tokens v4.2', date: '2026-11-18' },
+  { text: 'Grace Hopper invited Alan Turing', date: '2026-11-17' },
+  { text: 'Katherine Johnson archived Legacy icons', date: '2026-11-14' },
+]
 
 const members: readonly { name: string; email: string; role: Role }[] = [
   { name: 'Ada Lovelace', email: 'ada@northwind.example', role: 'owner' },
@@ -173,53 +80,59 @@ const members: readonly { name: string; email: string; role: Role }[] = [
   { name: 'Alan Turing', email: 'alan@northwind.example', role: 'viewer' },
 ]
 
-// ISO dates pair with each translated event by index.
-const eventDates = ['2026-11-18', '2026-11-17', '2026-11-14'] as const
-
-const locale = ref<Locale>('en')
+const layout = ref<Layout>('short')
 const section = ref('overview')
-const text = computed(() => copy[locale.value])
+const current = computed(() => layouts[layout.value])
 
-function isLocale(value: string | undefined): value is Locale {
-  return value === 'en' || value === 'de' || value === 'ar'
+function isLayout(value: string | undefined): value is Layout {
+  return value === 'short' || value === 'long' || value === 'rtl'
 }
 
-function setLocale(value: string | undefined): void {
-  if (isLocale(value)) locale.value = value
+function setLayout(value: string | undefined): void {
+  if (isLayout(value)) layout.value = value
 }
 </script>
 
 <template>
   <!--
-    `lang` and `dir` sit on the example root so the strip, the panels, and the
-    tab list's roving focus all follow the chosen language.
+    `dir` sits on the example root so the strip, the panels, and the tab
+    list's roving focus all follow the chosen layout.
   -->
   <section
     class="workspace"
-    :lang="locale"
-    :dir="text.dir"
+    :dir="current.dir"
+    :data-layout="layout"
     aria-labelledby="workspace-title"
   >
     <header class="workspace__header">
       <div class="workspace__heading">
-        <h2 id="workspace-title" class="workspace__title">{{ text.title }}</h2>
-        <p class="workspace__lead">{{ text.lead }}</p>
+        <h2 id="workspace-title" class="workspace__title">
+          Northwind design workspace
+        </h2>
+        <!--
+          <bdi> keeps English sentences intact in the right-to-left layout:
+          without it, the closing period and leading numbers jump to the
+          wrong edge. Wrap mixed-direction text the same way in your app.
+        -->
+        <p class="workspace__lead">
+          <bdi
+            >Plan, people, and recent changes for the design systems team.</bdi
+          >
+        </p>
       </div>
       <GhostSegmentedControl
-        :model-value="locale"
-        :aria-label="text.language"
-        class="workspace__language"
-        @update:model-value="setLocale"
+        :model-value="layout"
+        aria-label="Tab layout"
+        class="workspace__layout"
+        @update:model-value="setLayout"
       >
-        <GhostSegmentedControlItem value="en" lang="en">
-          English
+        <GhostSegmentedControlItem value="short">
+          Short
         </GhostSegmentedControlItem>
-        <GhostSegmentedControlItem value="de" lang="de">
-          Deutsch
+        <GhostSegmentedControlItem value="long">
+          Long
         </GhostSegmentedControlItem>
-        <GhostSegmentedControlItem value="ar" lang="ar">
-          العربية
-        </GhostSegmentedControlItem>
+        <GhostSegmentedControlItem value="rtl"> RTL </GhostSegmentedControlItem>
       </GhostSegmentedControl>
     </header>
 
@@ -230,39 +143,45 @@ function setLocale(value: string | undefined): void {
         margin is the only gap between them.
       -->
       <div class="workspace__tabs">
-        <GhostTabsList :aria-label="text.tabs.label" class="workspace__strip">
+        <GhostTabsList aria-label="Workspace sections" class="workspace__strip">
           <GhostTabsTrigger value="overview" class="workspace__tab">
-            {{ text.tabs.overview }}
+            {{ current.tabs.overview }}
           </GhostTabsTrigger>
           <GhostTabsTrigger value="members" class="workspace__tab">
-            {{ text.tabs.members }}
+            {{ current.tabs.members }}
             <span class="workspace__count">{{ members.length }}</span>
           </GhostTabsTrigger>
           <GhostTabsTrigger value="activity" class="workspace__tab">
-            {{ text.tabs.activity }}
+            {{ current.tabs.activity }}
           </GhostTabsTrigger>
           <!-- Disabled tabs stay visible but are skipped by arrow keys. -->
           <GhostTabsTrigger value="billing" class="workspace__tab" disabled>
-            {{ text.tabs.billing }}
+            {{ current.tabs.billing }}
           </GhostTabsTrigger>
         </GhostTabsList>
 
         <GhostTabsContent value="overview" class="workspace__panel">
-          <p class="workspace__intro">{{ text.overview.intro }}</p>
+          <p class="workspace__intro">
+            <bdi>Team plan, renewed every November.</bdi>
+          </p>
           <dl class="workspace__stats">
             <div
-              v-for="stat in text.overview.stats"
+              v-for="stat in stats"
               :key="stat.label"
               class="workspace__stat"
             >
               <dt class="workspace__stat-label">{{ stat.label }}</dt>
-              <dd class="workspace__stat-value">{{ stat.value }}</dd>
+              <dd class="workspace__stat-value">
+                <bdi>{{ stat.value }}</bdi>
+              </dd>
             </div>
           </dl>
         </GhostTabsContent>
 
         <GhostTabsContent value="members" class="workspace__panel">
-          <p class="workspace__intro">{{ text.members.intro }}</p>
+          <p class="workspace__intro">
+            <bdi>People who can open this workspace.</bdi>
+          </p>
           <ul class="workspace__list">
             <li
               v-for="member in members"
@@ -272,7 +191,7 @@ function setLocale(value: string | undefined): void {
               <GhostAvatar :name="member.name" size="sm" />
               <span class="workspace__person">
                 <span class="workspace__name">{{ member.name }}</span>
-                <!-- Emails are left-to-right text even inside an Arabic layout. -->
+                <!-- Emails are left-to-right text even inside a right-to-left layout. -->
                 <span class="workspace__meta" dir="ltr">{{
                   member.email
                 }}</span>
@@ -282,30 +201,34 @@ function setLocale(value: string | undefined): void {
                 :variant="member.role === 'owner' ? 'soft' : 'outline'"
                 class="workspace__role"
               >
-                {{ text.members.roles[member.role] }}
+                {{ roles[member.role] }}
               </GhostBadge>
             </li>
           </ul>
         </GhostTabsContent>
 
         <GhostTabsContent value="activity" class="workspace__panel">
-          <p class="workspace__intro">{{ text.activity.intro }}</p>
+          <p class="workspace__intro">
+            <bdi>The latest changes, newest first.</bdi>
+          </p>
           <ol class="workspace__list">
             <li
-              v-for="(event, index) in text.activity.events"
-              :key="eventDates[index]"
+              v-for="event in events"
+              :key="event.date"
               class="workspace__event"
             >
-              <span class="workspace__name">{{ event }}</span>
-              <time class="workspace__meta" :datetime="eventDates[index]">
-                {{ eventDates[index] }}
+              <span class="workspace__name">{{ event.text }}</span>
+              <time class="workspace__meta" :datetime="event.date">
+                {{ event.date }}
               </time>
             </li>
           </ol>
         </GhostTabsContent>
 
         <GhostTabsContent value="billing" class="workspace__panel">
-          <p class="workspace__intro">{{ text.billing }}</p>
+          <p class="workspace__intro">
+            <bdi>Only workspace owners can see billing.</bdi>
+          </p>
         </GhostTabsContent>
       </div>
     </GhostTabs>
@@ -325,7 +248,7 @@ function setLocale(value: string | undefined): void {
   max-inline-size: 40rem;
 }
 
-/* Title and language switch stack on phones and share a row from 34rem. */
+/* Title and layout switch stack on phones and share a row from 34rem. */
 .workspace__header {
   display: grid;
   gap: var(--ghost-space-stack-sm);
@@ -363,8 +286,8 @@ function setLocale(value: string | undefined): void {
   margin: 0;
 }
 
-/* A smaller label keeps all three languages on one row at 320px. */
-.workspace__language {
+/* A smaller label keeps all three layouts on one row at 320px. */
+.workspace__layout {
   font-size: var(--ghost-type-size-sm);
   justify-self: start;
   max-inline-size: 100%;
@@ -377,7 +300,7 @@ function setLocale(value: string | undefined): void {
 }
 
 /*
- * Long translated labels wrap inside their tab instead of widening the
+ * Long labels wrap inside their tab instead of widening the
  * strip; the themed list already wraps whole tabs onto a new row.
  */
 .workspace__tab {

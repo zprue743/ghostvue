@@ -874,8 +874,8 @@ Each task uses the public contract only; none relies on internal markup.
 5. **Jump to a cell from an outside control.** A "Go to first overrun" button
    calls the exposed `focusCell({ rowId, columnId })`. Focus enters the grid in
    navigation mode on that cell, which becomes the `Tab` stop; an open editor
-   is discarded first (E5), and the editor never opens by itself. Localize
-   editor names, for example "Schätzung, Build", with `editorLabel`.
+   is discarded first (E5), and the editor never opens by itself. Rename or
+   localize editor names, for example "Estimate for Build", with `editorLabel`.
 
 ## Environment behavior
 

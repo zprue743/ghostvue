@@ -180,8 +180,8 @@ open draft without emitting, and never opens the editor. See the
 - Name every grid with `aria-label` or `aria-labelledby`. Development builds
   warn (`GHOST020`) when neither is present.
 - Give each row a row header, or set `editorLabel` on editable columns, so
-  every editor has a distinct name. Use `editorLabel` to localize the name,
-  for example "Schätzung, Build".
+  every editor has a distinct name. Use `editorLabel` to rename or localize
+  it, for example "Estimate for Build".
 - Write cell errors as complete sentences that make sense when read alone.
 - If you place the grid in a scroll container, give that wrapper
   `role="region"`, an accessible name, and `tabindex="0"`. `Page Up` and
