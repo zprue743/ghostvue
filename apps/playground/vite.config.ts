@@ -17,6 +17,7 @@ export default defineConfig({
           new URL('./control-widths.html', import.meta.url),
         ),
         listbox: fileURLToPath(new URL('./listbox.html', import.meta.url)),
+        prose: fileURLToPath(new URL('./prose.html', import.meta.url)),
       },
     },
   },

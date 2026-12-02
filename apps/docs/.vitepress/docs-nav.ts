@@ -41,6 +41,7 @@ const themingSidebar: LlmsSidebarGroup['items'] = [
   { text: 'Density, type, roundness', link: '/themes/density' },
   { text: 'Elevation & materials', link: '/themes/elevation' },
   { text: 'Motion', link: '/themes/motion' },
+  { text: 'Prose', link: '/themes/prose' },
 ]
 
 const architectureSidebar: LlmsSidebarGroup['items'] = [

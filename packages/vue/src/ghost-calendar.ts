@@ -64,14 +64,39 @@ export interface GhostCalendarHeadingSlotProps {
   visibleMonth: CalendarDate
 }
 
+/**
+ * Props of the `GhostCalendarGrid` `#cell` slot and the `GhostCalendarCell`
+ * default slot. Slot content replaces the visible day only; the cell keeps its
+ * own `aria-label`, role, and state attributes.
+ */
 export interface GhostCalendarGridCellSlotProps {
+  /** Day this cell represents. Render `date.day` for the visible day number. */
   date: CalendarDate
+  /** The day cannot be selected (out of range, unavailable, or outside the month). */
   disabled: boolean
+  /** The day is selected or is a range start or end. */
   selected: boolean
+  /** The cell is the grid's roving focus target. */
   focused: boolean
+  /** The day matches the calendar's `today`. */
   today: boolean
+  /** The day belongs to an adjacent month that fills the first or last week. */
   outsideMonth: boolean
+  /** Selection state, also exposed as the cell's `data-state` attribute. */
   state: GhostCalendarCellState
+  /**
+   * Localized full date the cell already uses as its accessible name
+   * (`aria-label`), such as "Sunday, November 29, 2026". The cell applies it
+   * itself; use this value only to repeat the name elsewhere, for example in
+   * a tooltip. It is not the visible day number.
+   */
+  accessibleLabel: string
+  /**
+   * Same value as {@link GhostCalendarGridCellSlotProps.accessibleLabel}.
+   *
+   * @deprecated Use `accessibleLabel` for the accessible name, or `date.day`
+   * for the visible day number. Still passed; removal not before 1.0.
+   */
   formattedDate: string
 }
 

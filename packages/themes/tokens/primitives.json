@@ -381,6 +381,11 @@
         "$type": "fontFamily",
         "$value": "ui-sans-serif, system-ui, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\"",
         "$description": "System UI sans stack. No web font."
+      },
+      "mono": {
+        "$type": "fontFamily",
+        "$value": "ui-monospace, SFMono-Regular, Menlo, Consolas, \"Liberation Mono\", monospace",
+        "$description": "System monospace stack for code. No web font."
       }
     },
     "size": {

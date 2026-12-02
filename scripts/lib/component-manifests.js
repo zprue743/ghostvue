@@ -63,8 +63,18 @@ export function componentExamplePrefix(name) {
 }
 
 /**
+ * Example directories for CSS-only theme recipes. They have no component and
+ * therefore no manifest: `examples/prose/*` demonstrates the `.ghost-prose`
+ * class, which the prose docs page (docs/themes/prose.md) owns. Their ids are
+ * still registered in the examples catalog, so the playground, e2e axe scan,
+ * and visual baselines cover them like any other example.
+ */
+export const STYLE_RECIPE_EXAMPLE_DIRECTORIES = Object.freeze(['prose'])
+
+/**
  * Every examples/<component>/<id>.vue file must be listed on a Ghost*
- * manifest, and every manifest example id must exist as that file.
+ * manifest, and every manifest example id must exist as that file. Files under
+ * a {@link STYLE_RECIPE_EXAMPLE_DIRECTORIES} entry have no manifest owner.
  * Skips when the repository has no examples directory so fixture syncs
  * used by unit tests stay isolated.
  */
@@ -79,6 +89,12 @@ export async function validateExampleManifests(repositoryRoot, componentNames) {
   const fileIds = new Set()
   for await (const file of glob('*/*.vue', { cwd: examplesRoot })) {
     const id = file.replaceAll('\\', '/').replace(/\.vue$/, '')
+    if (
+      STYLE_RECIPE_EXAMPLE_DIRECTORIES.some((directory) =>
+        id.startsWith(`${directory}/`),
+      )
+    )
+      continue
     if (!prefixes || prefixes.some((prefix) => id.startsWith(`${prefix}/`)))
       fileIds.add(id)
   }
