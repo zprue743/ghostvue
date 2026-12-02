@@ -261,6 +261,53 @@ describe('GhostListbox tab stop', () => {
     expect(tabStops(listbox())).toEqual([option('cherry')])
   })
 
+  it('gives a duplicate value to the first rendered option after a keyed swap', async () => {
+    const order = ref(['first', 'second'])
+    const wrapper = mount(
+      defineComponent({
+        setup() {
+          return () =>
+            h(
+              GhostListbox,
+              { 'aria-label': 'Duplicates' },
+              {
+                default: () => [
+                  ...order.value.map((key) =>
+                    h(
+                      GhostListboxOption,
+                      { key, value: 'same', 'data-key': key },
+                      { default: () => key },
+                    ),
+                  ),
+                  h(
+                    GhostListboxOption,
+                    { key: 'other', value: 'other' },
+                    { default: () => 'Other' },
+                  ),
+                ],
+              },
+            )
+        },
+      }),
+      { attachTo: document.body },
+    )
+    attached.push(wrapper)
+    await nextTick()
+    const byKey = (key: string) =>
+      wrapper.find(`[data-key="${key}"]`).element as HTMLElement
+    expect(byKey('first').getAttribute('tabindex')).toBe('0')
+    expect(byKey('second').getAttribute('aria-disabled')).toBe('true')
+    const second = byKey('second')
+    order.value = ['second', 'first']
+    await nextTick()
+    await nextTick()
+    expect(byKey('second')).toBe(second)
+    expect(byKey('second').getAttribute('aria-disabled')).toBeNull()
+    expect(byKey('second').getAttribute('tabindex')).toBe('0')
+    expect(byKey('first').getAttribute('aria-disabled')).toBe('true')
+    expect(byKey('first').getAttribute('tabindex')).toBe('-1')
+  })
+
   it('keeps a stop the user chose when options are reordered', async () => {
     const { listbox, option, items } = mountListbox({
       multiple: true,

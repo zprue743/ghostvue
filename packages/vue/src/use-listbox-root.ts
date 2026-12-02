@@ -296,8 +296,41 @@ function createListboxRoot(options: ListboxRootOptions<ListboxModelUnion>) {
   // so nothing above re-reads document order. After each root update, while
   // the entry rule decides the stop, re-check it against the DOM (one linear
   // pass, no sort) and invalidate the stop only when the order changed it.
+  // Duplicate values (a consumer error) are owned by the first option in
+  // rendered order, and keyed moves can change which one that is. Only
+  // values with several options are tracked, so this costs nothing in the
+  // usual case.
+  const duplicateOwners = new Map<string, ListboxOptionRecord>()
+
+  function duplicateOwnershipChanged(): boolean {
+    let changed = false
+    for (const [value, list] of byValue) {
+      if (list.length < 2) {
+        continue
+      }
+      const owner = ownerOf(value)
+      if (owner && duplicateOwners.get(value) !== owner) {
+        duplicateOwners.set(value, owner)
+        changed = true
+      }
+    }
+    for (const value of duplicateOwners.keys()) {
+      if ((byValue.get(value)?.length ?? 0) < 2) {
+        duplicateOwners.delete(value)
+      }
+    }
+    return changed
+  }
+
   onUpdated(() => {
-    if (!mounted.value || disabled.value) {
+    if (!mounted.value) {
+      return
+    }
+    if (duplicateOwnershipChanged()) {
+      registryVersion.value++
+      return
+    }
+    if (disabled.value) {
       return
     }
     const active = activeRef.value
