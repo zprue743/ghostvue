@@ -38,6 +38,7 @@ import CheckboxGroupReference from './CheckboxGroupReference.vue'
 import ChoiceCardReference from './ChoiceCardReference.vue'
 import DataGridReference from './DataGridReference.vue'
 import StepperReference from './StepperReference.vue'
+import StickToBottomReference from './StickToBottomReference.vue'
 import DataTableMultiSortReference from './DataTableMultiSortReference.vue'
 import DataTableReference from './DataTableReference.vue'
 import DensityReference from './DensityReference.vue'
@@ -1658,6 +1659,8 @@ function submitPlaygroundComment(event: Event): void {
         <p v-for="row in 6" :key="row">Row {{ row }}</p>
       </GhostScrollArea>
     </section>
+
+    <StickToBottomReference />
 
     <section
       aria-labelledby="scroll-spy-heading"

@@ -65,6 +65,12 @@
       "title": "Component ref",
       "description": "Template refs expose element, focus, and blur.",
       "layer": "headless"
+    },
+    {
+      "id": "textarea/submit-on-enter",
+      "title": "Submit on Enter",
+      "description": "Comment composer where Enter sends and Shift+Enter adds a line, with a visible key hint and read-only while sending.",
+      "layer": "themed"
     }
   ]
 }

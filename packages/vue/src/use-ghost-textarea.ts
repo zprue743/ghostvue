@@ -8,7 +8,9 @@ import {
   type WritableComputedRef,
 } from 'vue'
 
+import { logGhostCode } from './dev-codes'
 import type { UseGhostTextareaOptions } from './ghost-textarea'
+import { isImeComposing } from './is-ime-composing'
 import { useControllableState } from './use-controllable-state'
 
 export type GhostTextareaDataState = 'disabled' | 'readonly' | 'invalid'
@@ -26,6 +28,8 @@ export interface GhostTextareaRootProps {
   value: string
   defaultValue: string
   onInput: (event: Event) => void
+  /** Present only while `submitOnEnter` is set (SE1–SE7). */
+  onKeydown?: (event: KeyboardEvent) => void
   /**
    * Unitless row count for themed `block-size: N * 1lh`. Native `rows` uses
    * font metrics and rounds 1px differently across fontconfigs.
@@ -93,6 +97,7 @@ export function useGhostTextarea(options: UseGhostTextareaOptions = {}): {
   maxRows: ComputedRef<number | undefined>
   rootProps: ComputedRef<GhostTextareaRootProps>
   onInput: (event: Event) => void
+  onSubmitKeydown: (event: KeyboardEvent) => void
   resize: (element?: HTMLTextAreaElement | null) => void
   applyFormReset: () => void
 } {
@@ -103,6 +108,8 @@ export function useGhostTextarea(options: UseGhostTextareaOptions = {}): {
   const autoResize = computed(() => Boolean(toValue(options.autoResize)))
   const rows = computed(() => toValue(options.rows) ?? DEFAULT_ROWS)
   const maxRows = computed(() => toValue(options.maxRows))
+  const submitOnEnter = computed(() => Boolean(toValue(options.submitOnEnter)))
+  let warnedMissingForm = false
 
   // Captured once so later defaultValue writes cannot retarget form reset.
   const seed = toValue(options.defaultValue) ?? ''
@@ -199,6 +206,57 @@ export function useGhostTextarea(options: UseGhostTextareaOptions = {}): {
     })
   }
 
+  /**
+   * `submitOnEnter` keydown handler. Checks run in the specified order and
+   * stop at the first match; only a keydown that passes all of them submits.
+   */
+  function onSubmitKeydown(event: KeyboardEvent): void {
+    // SE5: a consumer handler that ran first and prevented the default wins,
+    // for example a mention popup that owns Enter while it is open.
+    if (event.defaultPrevented) return
+    // SE3: Enter that confirms an IME candidate belongs to the input method.
+    if (isImeComposing(event)) return
+    // SE2: Shift/Alt/Control/Meta+Enter keep the browser's default.
+    if (
+      event.key !== 'Enter' ||
+      event.shiftKey ||
+      event.altKey ||
+      event.ctrlKey ||
+      event.metaKey
+    ) {
+      return
+    }
+    // SE6: read-only while a send is in flight; a second Enter must not
+    // resend or insert a newline.
+    if (isReadonly.value) {
+      event.preventDefault()
+      return
+    }
+    // SE4: holding Enter sends once.
+    if (event.repeat) {
+      event.preventDefault()
+      return
+    }
+    const target = event.currentTarget
+    const el =
+      target instanceof HTMLTextAreaElement
+        ? target
+        : (toValue(options.element) ?? null)
+    const form = el?.form ?? null
+    // SE7: no form owner keeps the native newline.
+    if (!form) {
+      if (process.env.NODE_ENV !== 'production' && !warnedMissingForm) {
+        warnedMissingForm = true
+        logGhostCode('GHOST029')
+      }
+      return
+    }
+    // SE1: requestSubmit runs constraint validation and fires `submit`, like
+    // a submit button. Focus stays in the textarea.
+    event.preventDefault()
+    form.requestSubmit()
+  }
+
   const rootProps = computed((): GhostTextareaRootProps => ({
     class: 'ghost-textarea',
     rows: rows.value,
@@ -216,6 +274,8 @@ export function useGhostTextarea(options: UseGhostTextareaOptions = {}): {
     value: value.value,
     defaultValue: seed,
     onInput,
+    // No key listener at all unless submitOnEnter is set.
+    ...(submitOnEnter.value ? { onKeydown: onSubmitKeydown } : {}),
     style: {
       '--_ghost-textarea-rows': String(rows.value),
     },
@@ -278,6 +338,7 @@ export function useGhostTextarea(options: UseGhostTextareaOptions = {}): {
     maxRows,
     rootProps,
     onInput,
+    onSubmitKeydown,
     resize,
     applyFormReset,
   }

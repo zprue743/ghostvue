@@ -38,3 +38,20 @@ markUsed(uncontrolled)
 const rejectedModelType = { modelValue: 12 } satisfies GhostTextareaProps
 
 markUsed(rejectedModelType)
+
+const composer = {
+  submitOnEnter: true,
+  enterkeyhint: 'send',
+  onKeydown: (event: KeyboardEvent) => {
+    markUsed(event.key)
+  },
+} satisfies GhostTextareaProps
+
+markUsed(composer)
+
+const rejectedSubmitOnEnter: GhostTextareaProps = {
+  // @ts-expect-error submitOnEnter is a boolean
+  submitOnEnter: 'yes',
+}
+
+markUsed(rejectedSubmitOnEnter)
