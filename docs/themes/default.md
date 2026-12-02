@@ -139,7 +139,7 @@ either way.
   set the part's `portal-to` prop to an element inside that wrapper. The
   all-in setup follows the same rule. Light, dark, density, and nested modes
   work as in the all-in setup. To switch palettes at runtime, import each one
-  you need.
+  you need, or [load them on demand](#load-palettes-on-demand).
 - **Do not mix entries.** A single import from `@ghostvue/themes`, whether in
   your code or in a library you use, loads `default.css` again and removes the
   savings. Nuxt's themed auto-imports resolve to `@ghostvue/themes`, so they
@@ -150,6 +150,97 @@ In a production Vite build of the packed consumer fixture
 393 KB of CSS (27.7 KB gzip). The opt-in setup with the button, dialog,
 field, and input recipes emits about 124 KB (9.0 KB gzip). Most of the opt-in CSS is the
 palette itself; each recipe adds roughly 0.2 to 2 KB gzip.
+
+## Load palettes on demand
+
+Each palette stylesheet is about 95 KB minified (about 5.5 KB gzip), and an
+app that imports every palette its theme picker offers pays for all of them on
+first load. Instead, keep one palette in the initial CSS and import the others
+with `import()` when the user selects them.
+
+Keep these in the initial CSS:
+
+- **The first-paint palette.** This is the palette named by the
+  `data-ghost-theme` value in your HTML. `default.css` already includes the
+  `default` palette. In the opt-in setup, import `tokens.css` or the flagship
+  you start with. Themed components read every color, size, and motion value
+  from palette tokens, so a host whose palette has not loaded renders
+  unstyled.
+- **`base.css` and the recipes.** They are the same for every palette, and
+  palette sheets contain only tokens and `color-scheme`. Load them with the
+  first-paint palette, either through `default.css` or the opt-in imports.
+
+Load a palette before naming it on the palette host. The stylesheet must
+apply before the attribute changes, or the host renders without tokens until
+the sheet arrives:
+
+```ts
+// palettes.ts
+const palettes = {
+  // Already in the initial CSS.
+  default: () => Promise.resolve(),
+  calm: () => import('@ghostvue/themes/calm.css'),
+  vibrant: () => import('@ghostvue/themes/vibrant.css'),
+  mono: () => import('@ghostvue/themes/mono.css'),
+  // A sheet that defineTheme wrote at build time.
+  acme: () => import('./themes/acme.css'),
+} satisfies Record<string, () => Promise<unknown>>
+
+export type PaletteName = keyof typeof palettes
+
+let requested: PaletteName | undefined
+
+export async function switchPalette(name: PaletteName): Promise<void> {
+  requested = name
+  // If the sheet fails to load, this rejects and the current palette stays.
+  await palettes[name]()
+  // A later switch started while this sheet loaded; let it win.
+  if (requested !== name) return
+  document.documentElement.setAttribute('data-ghost-theme', name)
+}
+```
+
+- **Load completion.** In a Vite production build, each `import()` above
+  becomes a separate CSS file, and the promise resolves only after the
+  browser has loaded it. If the file fails to load, the promise rejects and
+  Vite dispatches `vite:preloadError`. In development, the promise resolves
+  once the styles are in the page. With another bundler, check that a
+  dynamic CSS import waits for the stylesheet. Otherwise, add a
+  `<link rel="stylesheet">` yourself and wait for its `load` event.
+- **Repeat switches.** A module loads once, so switching back to a palette
+  resolves immediately. Loaded palettes stay in the page. Their rules match
+  only their own `data-ghost-theme` value, so they do not affect other
+  palettes.
+- **Crossfades.** `startThemeTransition` changes `data-ghost-mode` only. To
+  animate a palette change, await the import first, then set the attribute
+  inside `document.startViewTransition()`. The browser then never takes a
+  snapshot while the stylesheet is still loading.
+- **Nested hosts.** The same order applies to a `data-ghost-theme` on a
+  subtree: await the palette, then set the attribute on that element.
+
+### Server rendering and persisted choices
+
+`switchPalette` uses `document`, so call it only in the browser, for example
+from a click handler or `onMounted`. During server rendering, choose the
+palette and its stylesheet together:
+
+- When the server knows the saved palette, such as from a cookie, render
+  `data-ghost-theme` with that value. Also render a `<link rel="stylesheet">`
+  for its sheet in `<head>`. With Vite, the `?url` suffix gives the sheet's
+  built URL:
+
+  ```ts
+  import calmHref from '@ghostvue/themes/calm.css?url'
+  ```
+
+  A later `switchPalette('calm')` call may load a second copy of the same
+  rules, which changes nothing on screen.
+
+- When a blocking script restores the choice from `localStorage` before
+  paint, only restore a palette that is in the initial CSS. Otherwise keep
+  the first-paint palette and call `switchPalette` after the app mounts. The
+  page then paints the first-paint palette briefly, but never a host without
+  tokens.
 
 ## Button examples
 
