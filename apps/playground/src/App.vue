@@ -35,6 +35,7 @@ import {
 import AmbientReference from './AmbientReference.vue'
 import ButtonStateMatrix from './ButtonStateMatrix.vue'
 import CheckboxGroupReference from './CheckboxGroupReference.vue'
+import ChoiceCardReference from './ChoiceCardReference.vue'
 import DataGridReference from './DataGridReference.vue'
 import StepperReference from './StepperReference.vue'
 import DataTableMultiSortReference from './DataTableMultiSortReference.vue'
@@ -77,6 +78,7 @@ import {
   GhostKbd,
   GhostPagination,
   GhostProgress,
+  GhostRadioCard,
   GhostRadioGroup,
   GhostRadioGroupItem,
   GhostSlider,
@@ -1383,6 +1385,18 @@ function submitPlaygroundComment(event: Event): void {
             RTL second
           </label>
         </GhostRadioGroup>
+        <GhostRadioGroup
+          orientation="horizontal"
+          name="rtl-card-cadence"
+          default-value="first"
+        >
+          <GhostRadioCard value="first" data-testid="radio-card-rtl-first">
+            RTL card first
+          </GhostRadioCard>
+          <GhostRadioCard value="second" data-testid="radio-card-rtl-second">
+            RTL card second
+          </GhostRadioCard>
+        </GhostRadioGroup>
       </div>
       <form class="form-example" @submit="submitDigestCadenceForm">
         <span>Digest cadence submissions: {{ digestCadenceSubmissions }}</span>
@@ -2017,6 +2031,7 @@ function submitPlaygroundComment(event: Event): void {
     </section>
     <CommandPaletteReference />
     <CheckboxGroupReference />
+    <ChoiceCardReference />
     <DataTableReference />
     <DataTableMultiSortReference />
     <DataGridReference />

@@ -34,6 +34,29 @@ label and description are associated.
 restores that mounted value. Try the native reset in the
 [headless form recipe](#headless-field-and-form-recipes).
 
+## Choice cards
+
+<GhostExample id="radio-group/room-chooser" />
+
+`GhostRadioCard` is a card-shaped member of `GhostRadioGroup`. Its root is a
+native `<label>` around a `GhostRadioGroupItem`, so a click anywhere on the card
+(the name, the detail line, or the padding) selects it, with no script. The
+group keeps its model, form submission, reset, and arrow-key behavior, because
+the input inside the card is the same item the group already manages. Cards and
+plain items can share one group.
+
+The default slot is the option's name and the `description` slot is its detail.
+The card root carries `data-state="checked"` while selected and `data-disabled`
+when the card or the group is disabled, so its own styles need no `:has()`. The
+themed card draws a doubled primary border and a light tint when selected, one
+focus ring on the card, and keeps the radio dot as the cue that does not rely on
+color. In forced colors, the selected card keeps the thicker `Highlight` border.
+
+Arrange cards with CSS on the group root, as the example does with a grid.
+`class`, `style`, and `data-visual-state` stay on the card root; every other
+attribute and listener, such as `id`, `aria-*`, `data-*`, or `@change`, goes to
+the inner radio.
+
 ## Themed use
 
 <GhostExample id="radio-group/themed" />
@@ -103,6 +126,32 @@ Use the headless parts from `@ghostvue/vue` when you supply the radio styles.
 
 <!-- @generated docs-api:vue/ghost-radio-group-item end -->
 
+### `GhostRadioCard`
+
+<!-- @generated docs-api:vue/ghost-radio-card begin -->
+
+<!-- Source: packages/vue/manifests/ghost-radio-card.manifest.json. Run pnpm docs:api:write after it changes. -->
+
+| Prop       | Type      | Default  | Description                                                                                    |
+| ---------- | --------- | -------- | ---------------------------------------------------------------------------------------------- |
+| `disabled` | `boolean` | `false`  | Disables this card. The card is also disabled when the group is.                               |
+| `value`    | `string`  | Required | Option value, passed to the inner radio. Stable, unique in the group, and the submitted value. |
+
+| Slot          | Slot props | Description                                                             |
+| ------------- | ---------- | ----------------------------------------------------------------------- |
+| `default`     | —          | The option's accessible name. Phrasing content only.                    |
+| `description` | —          | Supporting detail, announced as the description. Phrasing content only. |
+
+<!-- @generated docs-api:vue/ghost-radio-card end -->
+
+<!-- @generated docs-api:themes/ghost-radio-card begin -->
+
+<!-- Source: packages/themes/manifests/ghost-radio-card.manifest.json. Run pnpm docs:api:write after it changes. -->
+
+`@ghostvue/themes` adds no props, events, or slots to the headless `GhostRadioCard` API, which it forwards.
+
+<!-- @generated docs-api:themes/ghost-radio-card end -->
+
 ## Accessibility
 
 - Default root: `fieldset` (native group). Use `legend` or associate a group
@@ -110,4 +159,15 @@ Use the headless parts from `@ghostvue/vue` when you supply the radio styles.
 - Native group: one tab stop; arrow keys move focus and select among items with a
   shared `name`. RTL follows the root or ancestor `dir`.
 
-See the [specification](/specs/radio-group) for the full contract.
+- Choice cards keep the native radio as the focus target, so keyboard behavior
+  is unchanged. The card's name is only its default slot text, through
+  `aria-labelledby`, and the `description` slot is the accessible description.
+  A consumer `aria-labelledby` replaces the generated one; a consumer
+  `aria-describedby` is added after the description. Name a card with its
+  default slot, not `aria-label`.
+- Card content must be phrasing content (text, `strong`, `em`, `img`, badges),
+  because the card is a `<label>`. Do not put links, buttons, or other controls
+  inside a card; put actions such as "View photos" next to the group.
+
+See the [specification](/specs/radio-group) and the
+[choice cards specification](/specs/choice-card) for the full contracts.

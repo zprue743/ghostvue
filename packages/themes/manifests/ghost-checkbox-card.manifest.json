@@ -1,0 +1,72 @@
+{
+  "schemaVersion": "1.0.0",
+  "source": "handwritten",
+  "name": "GhostCheckboxCard",
+  "package": "@ghostvue/themes",
+  "status": "experimental",
+  "description": "Themed GhostCheckboxCard: a bordered card on the GhostCard surface tokens, with a doubled primary border and selected tint when chosen, one focus ring on the card, and forced-colors cues that do not rely on backgrounds.",
+  "props": [],
+  "models": [],
+  "events": [],
+  "slots": [],
+  "exposed": [
+    {
+      "name": "element",
+      "kind": "property",
+      "type": "HTMLLabelElement | null",
+      "description": "Card root after mount; null before mount."
+    },
+    {
+      "name": "inputElement",
+      "kind": "property",
+      "type": "HTMLInputElement | null",
+      "description": "Inner checkbox input after mount; null before mount."
+    },
+    {
+      "name": "focus",
+      "kind": "method",
+      "type": "(options?: FocusOptions) => void",
+      "description": "Focus the inner checkbox."
+    },
+    {
+      "name": "blur",
+      "kind": "method",
+      "type": "() => void",
+      "description": "Blur the inner checkbox."
+    }
+  ],
+  "styling": {
+    "parts": [
+      {
+        "name": "root",
+        "description": "Native <label> card root. Carries the selected and disabled state."
+      },
+      {
+        "name": "label",
+        "description": "Span holding the default slot. The input is named by it through aria-labelledby."
+      },
+      {
+        "name": "description",
+        "description": "Span holding the description slot, rendered only when the slot is provided. Joins the input's aria-describedby."
+      }
+    ],
+    "states": [
+      {
+        "name": "checked",
+        "description": "data-state=\"checked\" on the root while the option is selected. Omitted otherwise."
+      },
+      {
+        "name": "disabled",
+        "description": "data-disabled on the root when the card or the group is disabled. A <fieldset disabled> ancestor does not set it; match :has(> input:disabled) for that case."
+      }
+    ],
+    "cssProperties": []
+  },
+  "accessibility": {
+    "role": "checkbox",
+    "apgPattern": "https://www.w3.org/WAI/ARIA/apg/patterns/checkbox/",
+    "keyboard": {},
+    "requiredAriaAttributes": []
+  },
+  "examples": []
+}

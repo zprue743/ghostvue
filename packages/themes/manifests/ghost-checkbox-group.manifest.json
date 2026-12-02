@@ -83,6 +83,7 @@
   },
   "examples": [
     "checkbox-group/notification-preferences",
+    "checkbox-group/room-extras",
     "checkbox-group/basic",
     "checkbox-group/form",
     "checkbox-group/field"

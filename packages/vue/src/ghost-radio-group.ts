@@ -52,6 +52,24 @@ export interface GhostRadioGroupItemProps {
   disabled?: boolean
 }
 
+/**
+ * Props for {@link GhostRadioCard}, a card-shaped member of
+ * {@link GhostRadioGroup}. Other attributes go to the inner radio input, except
+ * `class`, `style` and `data-visual-state`, which stay on the `<label>` root.
+ */
+export interface GhostRadioCardProps {
+  /**
+   * Option value, passed to the inner radio. Stable, unique in the group, and
+   * the submitted value.
+   */
+  value: string
+  /**
+   * Disables this card. The card is also disabled when the group is.
+   * @default false
+   */
+  disabled?: boolean
+}
+
 /** Methods exposed by {@link GhostRadioGroup}. */
 export interface GhostRadioGroupExposed {
   readonly element: HTMLElement | null
@@ -63,6 +81,18 @@ export interface GhostRadioGroupExposed {
 export interface GhostRadioGroupItemExposed {
   readonly element: HTMLInputElement | null
   focus(options?: FocusOptions): void
+  blur(): void
+}
+
+/** Members exposed from a template ref to {@link GhostRadioCard}. */
+export interface GhostRadioCardExposed {
+  /** The `<label>` card root after mount, or `null` before mount. */
+  readonly element: HTMLLabelElement | null
+  /** The inner radio input after mount, or `null` before mount. */
+  readonly inputElement: HTMLInputElement | null
+  /** Focuses the inner radio. A disabled radio does not take focus. */
+  focus(options?: FocusOptions): void
+  /** Blurs the inner radio. */
   blur(): void
 }
 

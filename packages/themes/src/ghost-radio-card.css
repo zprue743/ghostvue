@@ -1,0 +1,288 @@
+/*
+ * Themed GhostRadioCard. A card-shaped member of GhostRadioGroup: the root is a
+ * native <label> around the existing GhostRadioGroupItem radio, so the indicator keeps its own
+ * recipe and this file styles only the card surface around it.
+ *
+ * Surface values reuse the GhostCard tokens. Private --_ghost-radio-card-*
+ * properties are per-instance wiring, not a public API. Selected styles read the
+ * root's own data-state; focus and the fieldset-disabled case use :has(), as the
+ * button and collapsible recipes do.
+ */
+@layer ghostvue-theme {
+  :where(
+    .ghost-theme .ghost-radio-card,
+    .ghost-themed-scope .ghost-radio-card
+  ) {
+    --_ghost-radio-card-bg: var(--ghost-elevation-1-bg);
+    --_ghost-radio-card-border: var(--ghost-elevation-1-border);
+    --_ghost-radio-card-border-width: var(--ghost-border-hairline-width);
+    --_ghost-radio-card-padding: var(--ghost-space-inset-md);
+    --_ghost-radio-card-layer: 0;
+    /* One label line, so the indicator centers on the first line, not the block. */
+    --_ghost-radio-card-line: calc(
+      var(--ghost-type-size-md) * var(--ghost-type-line-normal)
+    );
+
+    align-items: start;
+    background-color: color-mix(
+      in oklch,
+      var(--ghost-action-primary-bg) calc(100% * var(--_ghost-radio-card-layer)),
+      var(--_ghost-radio-card-bg)
+    );
+    border: var(--_ghost-radio-card-border-width) solid
+      var(--_ghost-radio-card-border);
+    border-radius: var(--ghost-radius-md);
+    box-sizing: border-box;
+    color: var(--ghost-text-default);
+    column-gap: var(--ghost-space-gap-sm);
+    cursor: pointer;
+    display: grid;
+    font-family: var(--ghost-type-family-sans);
+    font-size: var(--ghost-type-size-md);
+    grid-template-columns: auto minmax(0, 1fr);
+    line-height: var(--ghost-type-line-normal);
+    min-inline-size: 0;
+    /* A thicker selected border eats into the padding so content never shifts. */
+    padding: calc(
+      var(--_ghost-radio-card-padding) -
+        (
+          var(--_ghost-radio-card-border-width) -
+            var(--ghost-border-hairline-width)
+        )
+    );
+    position: relative;
+    transition:
+      background-color var(--ghost-action-duration)
+        var(--ghost-motion-easing-standard),
+      border-color var(--ghost-action-duration)
+        var(--ghost-motion-easing-standard);
+  }
+
+  /*
+   * The indicator keeps its control-size hit box (and the group size) but
+   * overlaps the card padding, so its painted mark lines up with the padding
+   * edge and the center of the first label line.
+   */
+  :where(
+    .ghost-theme .ghost-radio-card > .ghost-radio-group-item,
+    .ghost-themed-scope .ghost-radio-card > .ghost-radio-group-item
+  ) {
+    grid-column: 1;
+    grid-row: 1;
+    margin-block: calc(
+      (
+          var(--_ghost-radio-card-line) -
+            var(--_ghost-radio-hit, var(--ghost-control-size-md-min))
+        ) /
+        2
+    );
+    margin-inline: calc(
+      (
+          var(--ghost-action-icon-size) -
+            var(--_ghost-radio-hit, var(--ghost-control-size-md-min))
+        ) /
+        2
+    );
+  }
+
+  :where(
+    .ghost-theme .ghost-radio-card > [data-part='label'],
+    .ghost-themed-scope .ghost-radio-card > [data-part='label']
+  ) {
+    display: block;
+    font-weight: var(--ghost-type-weight-medium);
+    grid-column: 2;
+    grid-row: 1;
+  }
+
+  :where(
+    .ghost-theme .ghost-radio-card > [data-part='description'],
+    .ghost-themed-scope .ghost-radio-card > [data-part='description']
+  ) {
+    color: var(--ghost-text-muted);
+    display: block;
+    font-size: var(--ghost-type-size-sm);
+    grid-column: 2;
+    grid-row: 2;
+  }
+
+  :where(
+    .ghost-theme
+      .ghost-radio-card:is(:hover, [data-visual-state='hover']):not(
+        [data-disabled],
+        :has(> input:disabled)
+      ),
+    .ghost-themed-scope
+      .ghost-radio-card:is(:hover, [data-visual-state='hover']):not(
+        [data-disabled],
+        :has(> input:disabled)
+      )
+  ) {
+    --_ghost-radio-card-layer: var(--ghost-state-layer-hover);
+  }
+
+  :where(
+    .ghost-theme .ghost-radio-card[data-state='checked'],
+    .ghost-themed-scope .ghost-radio-card[data-state='checked']
+  ) {
+    --_ghost-radio-card-border: var(--ghost-border-primary);
+    --_ghost-radio-card-border-width: calc(
+      var(--ghost-border-hairline-width) * 2
+    );
+    --_ghost-radio-card-layer: var(--ghost-state-layer-selected);
+  }
+
+  :where(
+    .ghost-theme
+      .ghost-radio-card[data-state='checked']:is(
+        :hover,
+        [data-visual-state='hover']
+      ):not([data-disabled], :has(> input:disabled)),
+    .ghost-themed-scope
+      .ghost-radio-card[data-state='checked']:is(
+        :hover,
+        [data-visual-state='hover']
+      ):not([data-disabled], :has(> input:disabled))
+  ) {
+    --_ghost-radio-card-layer: calc(
+      var(--ghost-state-layer-selected) + var(--ghost-state-layer-hover)
+    );
+  }
+
+  /* Unselected cards carry the group error, so it shows on the cards too. */
+  :where(
+    .ghost-theme
+      .ghost-radio-group[data-state='invalid']
+      > .ghost-radio-card:not([data-state='checked']),
+    .ghost-themed-scope
+      .ghost-radio-group[data-state='invalid']
+      > .ghost-radio-card:not([data-state='checked'])
+  ) {
+    --_ghost-radio-card-border: var(--ghost-border-danger);
+  }
+
+  /*
+   * One focus ring: the card draws it, and the same :has() rule hides the
+   * indicator's own ring. Without :has() support neither rule matches, so the
+   * indicator ring stays and focus remains visible.
+   */
+  :where(
+    .ghost-theme
+      .ghost-radio-card:is(
+        :has(> input:focus-visible),
+        [data-visual-state='focus-visible']
+      ),
+    .ghost-themed-scope
+      .ghost-radio-card:is(
+        :has(> input:focus-visible),
+        [data-visual-state='focus-visible']
+      )
+  ) {
+    box-shadow: 0 0 0 var(--ghost-focus-ring-offset)
+      var(--ghost-focus-ring-contrast);
+    outline: var(--ghost-focus-ring-width) solid var(--ghost-focus-ring-color);
+    outline-offset: var(--ghost-focus-ring-offset);
+  }
+
+  :where(
+    .ghost-theme
+      .ghost-radio-card:has(> input:focus-visible)
+      > .ghost-radio-group-item,
+    .ghost-themed-scope
+      .ghost-radio-card:has(> input:focus-visible)
+      > .ghost-radio-group-item
+  )::before {
+    box-shadow: none;
+    outline: none;
+  }
+
+  /*
+   * data-disabled covers the card and group props; :has(> input:disabled) also
+   * covers an ancestor <fieldset disabled>, which sets neither prop.
+   */
+  :where(
+    .ghost-theme .ghost-radio-card:is([data-disabled], :has(> input:disabled)),
+    .ghost-themed-scope
+      .ghost-radio-card:is([data-disabled], :has(> input:disabled))
+  ) {
+    cursor: not-allowed;
+    opacity: var(--ghost-action-disabled-opacity);
+  }
+
+  /* The card already fades; the radio's own fade would compound it. */
+  :where(
+    .ghost-theme .ghost-radio-card > .ghost-radio-group-item:disabled,
+    .ghost-themed-scope .ghost-radio-card > .ghost-radio-group-item:disabled
+  ) {
+    opacity: 1;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    :where(
+      .ghost-theme .ghost-radio-card,
+      .ghost-themed-scope .ghost-radio-card
+    ) {
+      transition-duration: var(--ghost-motion-duration-instant);
+    }
+  }
+
+  /*
+   * Forced colors replace the backgrounds, so selection keeps three other
+   * cues: the doubled border width, a Highlight border, and the indicator's
+   * own Highlight mark. Disabled cards use GrayText at full opacity.
+   */
+  @media (forced-colors: active) {
+    :where(
+      .ghost-theme .ghost-radio-card,
+      .ghost-themed-scope .ghost-radio-card
+    ) {
+      --_ghost-radio-card-border: CanvasText;
+    }
+
+    :where(
+      .ghost-theme .ghost-radio-card[data-state='checked'],
+      .ghost-themed-scope .ghost-radio-card[data-state='checked']
+    ) {
+      --_ghost-radio-card-border: Highlight;
+    }
+
+    :where(
+      .ghost-theme
+        .ghost-radio-card:is(
+          :has(> input:focus-visible),
+          [data-visual-state='focus-visible']
+        ),
+      .ghost-themed-scope
+        .ghost-radio-card:is(
+          :has(> input:focus-visible),
+          [data-visual-state='focus-visible']
+        )
+    ) {
+      box-shadow: none;
+      outline-color: Highlight;
+    }
+
+    :where(
+      .ghost-theme
+        .ghost-radio-card:is([data-disabled], :has(> input:disabled)),
+      .ghost-themed-scope
+        .ghost-radio-card:is([data-disabled], :has(> input:disabled))
+    ) {
+      --_ghost-radio-card-border: GrayText;
+
+      color: GrayText;
+      opacity: 1;
+    }
+
+    :where(
+      .ghost-theme
+        .ghost-radio-card:is([data-disabled], :has(> input:disabled))
+        > [data-part='description'],
+      .ghost-themed-scope
+        .ghost-radio-card:is([data-disabled], :has(> input:disabled))
+        > [data-part='description']
+    ) {
+      color: GrayText;
+    }
+  }
+}

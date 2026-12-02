@@ -61,6 +61,33 @@ export interface GhostCheckboxGroupExposed {
   blur(): void
 }
 
+/**
+ * Props for {@link GhostCheckboxCard}, a card-shaped member of
+ * {@link GhostCheckboxGroup}. Other attributes go to the inner checkbox, except
+ * `class`, `style` and `data-visual-state`, which stay on the `<label>` root.
+ */
+export interface GhostCheckboxCardProps {
+  /** Member value, passed to the inner checkbox. Typed by the owning group. */
+  value: string
+  /**
+   * Disables this card. The card is also disabled when the group is.
+   * @default false
+   */
+  disabled?: boolean
+}
+
+/** Members exposed from a template ref to {@link GhostCheckboxCard}. */
+export interface GhostCheckboxCardExposed {
+  /** The `<label>` card root after mount, or `null` before mount. */
+  readonly element: HTMLLabelElement | null
+  /** The inner checkbox input after mount, or `null` before mount. */
+  readonly inputElement: HTMLInputElement | null
+  /** Focuses the inner checkbox. A disabled checkbox does not take focus. */
+  focus(options?: FocusOptions): void
+  /** Blurs the inner checkbox. */
+  blur(): void
+}
+
 /** Options for {@link useGhostCheckboxGroup}. */
 export interface UseGhostCheckboxGroupOptions<TValue extends string = string> {
   modelValue?: MaybeRefOrGetter<readonly TValue[] | undefined>
