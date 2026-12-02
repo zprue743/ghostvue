@@ -244,6 +244,35 @@ describe('GhostRadioCard', () => {
     wrapper.unmount()
   })
 
+  it('adds and removes aria-describedby when a conditional description slot changes', async () => {
+    const showDetail = ref(false)
+    const wrapper = mountRooms({}, () => [
+      card(
+        showDetail.value
+          ? gardenRoom
+          : { value: gardenRoom.value, name: gardenRoom.name },
+      ),
+    ])
+    const garden = input(wrapper, 'garden')
+    expect(garden.hasAttribute('aria-describedby')).toBe(false)
+
+    showDetail.value = true
+    await nextTick()
+    const descriptionPart = root(wrapper, 'garden').querySelector(
+      '[data-part="description"]',
+    )
+    expect(descriptionPart?.textContent).toBe('Queen bed')
+    expect(garden.getAttribute('aria-describedby')).toBe(descriptionPart?.id)
+
+    showDetail.value = false
+    await nextTick()
+    expect(
+      root(wrapper, 'garden').querySelector('[data-part="description"]'),
+    ).toBeNull()
+    expect(garden.hasAttribute('aria-describedby')).toBe(false)
+    wrapper.unmount()
+  })
+
   it('joins a consumer aria-describedby after the generated id and lets aria-labelledby replace the generated one', () => {
     const wrapper = mountRooms({}, () => [
       card(gardenRoom, {

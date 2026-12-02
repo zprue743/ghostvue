@@ -57,24 +57,29 @@ const selected = computed(() => group.isSelected(props.value))
 // matched in the theme with :has(> input:disabled) instead.
 const disabled = computed(() => props.disabled || group.disabled.value)
 
-const split = computed(() =>
-  splitChoiceCardAttrs(
+// Slot presence is not reactive, so a computed would keep a stale
+// aria-describedby when a conditional description slot is added or removed.
+// The split runs during render instead, where slot changes always land.
+function splitAttrs() {
+  return splitChoiceCardAttrs(
     attrs,
     {
       label: labelId.value,
       description: slots.description ? descriptionId.value : undefined,
     },
     DROPPED,
-  ),
-)
+  )
+}
 
-const rootBindings = computed(() => ({
-  ...split.value.root,
-  class: ['ghost-checkbox-card', split.value.root['class']],
-  'data-part': 'root',
-  'data-state': selected.value ? 'checked' : undefined,
-  'data-disabled': disabled.value ? '' : undefined,
-}))
+function rootBindings(rootAttrs: Record<string, unknown>) {
+  return {
+    ...rootAttrs,
+    class: ['ghost-checkbox-card', rootAttrs['class']],
+    'data-part': 'root',
+    'data-state': selected.value ? 'checked' : undefined,
+    'data-disabled': disabled.value ? '' : undefined,
+  }
+}
 
 defineExpose<GhostCheckboxCardExposed>({
   get element() {
@@ -93,10 +98,10 @@ defineExpose<GhostCheckboxCardExposed>({
 </script>
 
 <template>
-  <label ref="root" v-bind="rootBindings">
+  <label ref="root" v-bind="rootBindings(splitAttrs().root)">
     <GhostCheckbox
       ref="checkbox"
-      v-bind="split.input"
+      v-bind="splitAttrs().input"
       :value="props.value"
       :disabled="props.disabled"
     />

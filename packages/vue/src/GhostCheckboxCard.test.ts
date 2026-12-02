@@ -244,6 +244,35 @@ describe('GhostCheckboxCard', () => {
     wrapper.unmount()
   })
 
+  it('adds and removes aria-describedby when a conditional description slot changes', async () => {
+    const showDetail = ref(false)
+    const wrapper = mountExtras({}, () => [
+      card(
+        showDetail.value
+          ? breakfastOption
+          : { value: breakfastOption.value, name: breakfastOption.name },
+      ),
+    ])
+    const breakfast = input(wrapper, 'breakfast')
+    expect(breakfast.hasAttribute('aria-describedby')).toBe(false)
+
+    showDetail.value = true
+    await nextTick()
+    const descriptionPart = root(wrapper, 'breakfast').querySelector(
+      '[data-part="description"]',
+    )
+    expect(descriptionPart?.textContent).toBe('Served 7 to 10 AM')
+    expect(breakfast.getAttribute('aria-describedby')).toBe(descriptionPart?.id)
+
+    showDetail.value = false
+    await nextTick()
+    expect(
+      root(wrapper, 'breakfast').querySelector('[data-part="description"]'),
+    ).toBeNull()
+    expect(breakfast.hasAttribute('aria-describedby')).toBe(false)
+    wrapper.unmount()
+  })
+
   it('drops indeterminate so the input never shows mixed', async () => {
     const wrapper = mountExtras({}, () => [
       card(breakfastOption, { indeterminate: true }),
