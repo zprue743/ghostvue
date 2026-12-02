@@ -2,6 +2,7 @@
 import {
   computed,
   inject,
+  mergeProps,
   onMounted,
   provide,
   shallowRef,
@@ -20,6 +21,10 @@ import {
   type GhostListboxGroupExposed,
 } from './ghost-listbox'
 import { useGhostId } from './use-ghost-id'
+
+// Fallthrough attributes are merged in `groupAttrs` so a consumer `role` or
+// `data-part` cannot replace the group semantics and styling hook.
+defineOptions({ inheritAttrs: false })
 
 const props = withDefaults(
   defineProps<{
@@ -89,6 +94,26 @@ function resolveLabelledBy(): string | undefined {
   return scanned.id ?? defaultLabelId.value
 }
 
+/**
+ * Called from the template for the same reason as `resolveLabelledBy`.
+ * Consumer attributes come first so the owned `role` and `data-part` win;
+ * `class` and `style` merge. A consumer `aria-label` / `aria-labelledby`
+ * still names the group, so the generated reference is only added when
+ * `resolveLabelledBy` returns one.
+ */
+function groupAttrs(): Record<string, unknown> {
+  const own: Record<string, unknown> = {
+    class: 'ghost-listbox-group',
+    role: 'group',
+    'data-part': 'group',
+  }
+  const labelledBy = resolveLabelledBy()
+  if (labelledBy !== undefined) {
+    own['aria-labelledby'] = labelledBy
+  }
+  return mergeProps(attrs, own)
+}
+
 onMounted(() => {
   if (process.env.NODE_ENV === 'production') {
     return
@@ -113,14 +138,7 @@ defineExpose<GhostListboxGroupExposed>({
 </script>
 
 <template>
-  <component
-    :is="props.as"
-    ref="host"
-    class="ghost-listbox-group"
-    role="group"
-    :aria-labelledby="resolveLabelledBy()"
-    data-part="group"
-  >
+  <component :is="props.as" ref="host" v-bind="groupAttrs()">
     <slot />
   </component>
 </template>

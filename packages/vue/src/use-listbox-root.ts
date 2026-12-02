@@ -638,16 +638,19 @@ function createListboxRoot(options: ListboxRootOptions<ListboxModelUnion>) {
   // ------------------------------------------------------------ keyboard
 
   function handleKeydown(event: KeyboardEvent): void {
-    if (
-      event.defaultPrevented ||
-      disabled.value ||
-      event.altKey ||
-      isImeComposing(event)
-    ) {
+    if (event.defaultPrevented || disabled.value || isImeComposing(event)) {
       return
     }
     if (MODIFIER_KEYS.has(event.key)) {
       // Modifier-only keydowns keep the typeahead buffer.
+      return
+    }
+    if (event.altKey) {
+      // Alt chords are never handled, but a non-printable one (Alt+ArrowDown)
+      // still ends the current query, like any other non-printable key.
+      if (event.key.length !== 1) {
+        clearTypeahead()
+      }
       return
     }
     const record = recordFromTarget(event.target)

@@ -321,7 +321,7 @@
   "@ghostvue/themes:GhostChatMessage": 36000,
   "@ghostvue/themes/recipes/chat-message.css": 1100,
   "@ghostvue/vue:GhostListbox": 4800,
-  "@ghostvue/vue:GhostListboxGroup": 1000,
+  "@ghostvue/vue:GhostListboxGroup": 1200,
   "@ghostvue/vue:GhostListboxLabel": 700,
   "@ghostvue/vue:GhostListboxOption": 1100,
   "@ghostvue/themes/recipes/listbox.css": 800,

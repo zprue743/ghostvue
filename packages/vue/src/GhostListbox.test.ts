@@ -745,6 +745,32 @@ describe('GhostListbox multiple selection', () => {
     expect(document.activeElement).toBe(option('elder'))
   })
 
+  it('clears typeahead on a non-printable Alt chord but not on a lone Alt', async () => {
+    const { option } = mountListbox({ multiple: true })
+    await nextTick()
+    option('apple').focus()
+    key(option('apple'), 'd')
+    expect(document.activeElement).toBe(option('date'))
+    // Alt chords stay unhandled, yet Alt+ArrowDown ends the query, so the
+    // next "e" starts a new one ("de" would match nothing and stay on date).
+    expect(
+      key(option('date'), 'ArrowDown', { altKey: true }).defaultPrevented,
+    ).toBe(false)
+    expect(document.activeElement).toBe(option('date'))
+    key(option('date'), 'e')
+    expect(document.activeElement).toBe(option('elder'))
+
+    // A lone Alt keydown keeps the buffer: "d" then "a" is "da" (date), not
+    // a fresh "a" (apple).
+    // Home is non-printable, so it also starts the next query fresh.
+    key(option('elder'), 'Home')
+    expect(document.activeElement).toBe(option('apple'))
+    key(option('apple'), 'd')
+    key(option('date'), 'Alt', { altKey: true })
+    key(option('date'), 'a')
+    expect(document.activeElement).toBe(option('date'))
+  })
+
   it('puts Space inside an active typeahead query', async () => {
     const items = [
       { value: 'design', label: 'Design review' },
@@ -1190,6 +1216,75 @@ describe('GhostListbox groups and diagnostics', () => {
     const label = wrapper.find('[data-part="label"]')
     expect(first?.attributes('aria-labelledby')).toBe(label.attributes('id'))
     expect(warnedWith('GHOST032')).toBe(true)
+  })
+
+  it('keeps its role, part, and label reference over fallthrough attributes', async () => {
+    const wrapper = mount(
+      defineComponent({
+        setup() {
+          return () =>
+            h(
+              GhostListbox,
+              { 'aria-label': 'Views' },
+              {
+                default: () => [
+                  h(
+                    GhostListboxGroup,
+                    {
+                      role: 'presentation',
+                      'data-part': 'section',
+                      class: 'mine',
+                      style: { color: 'red' },
+                      id: 'own-group',
+                      'data-testid': 'g',
+                    },
+                    {
+                      default: () => [
+                        h(GhostListboxLabel, null, { default: () => 'Mine' }),
+                        h(
+                          GhostListboxOption,
+                          { value: 'a' },
+                          { default: () => 'A' },
+                        ),
+                      ],
+                    },
+                  ),
+                  h(
+                    GhostListboxGroup,
+                    { 'aria-labelledby': 'outside', 'data-testid': 'h' },
+                    {
+                      default: () => [
+                        h(GhostListboxLabel, null, { default: () => 'B' }),
+                        h(
+                          GhostListboxOption,
+                          { value: 'b' },
+                          { default: () => 'B' },
+                        ),
+                      ],
+                    },
+                  ),
+                ],
+              },
+            )
+        },
+      }),
+    )
+    attached.push(wrapper)
+    await nextTick()
+    const group = wrapper.find('[data-testid="g"]')
+    expect(group.attributes('role')).toBe('group')
+    expect(group.attributes('data-part')).toBe('group')
+    expect(group.attributes('id')).toBe('own-group')
+    expect(group.classes()).toEqual(
+      expect.arrayContaining(['ghost-listbox-group', 'mine']),
+    )
+    expect(group.attributes('style')).toContain('color: red')
+    const label = group.find('[data-part="label"]')
+    expect(group.attributes('aria-labelledby')).toBe(label.attributes('id'))
+    // A consumer name still replaces the generated reference.
+    expect(
+      wrapper.find('[data-testid="h"]').attributes('aria-labelledby'),
+    ).toBe('outside')
   })
 
   it('warns about groups in a list root and duplicate option values', () => {
