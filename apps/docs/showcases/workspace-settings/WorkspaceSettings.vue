@@ -87,7 +87,9 @@ const values = reactive<WorkspaceSettings>(cloneSettings(saved.value))
 
 // Logo files are not settings text, so they sit outside the schema; the
 // upload reports its own rejections (wrong type, too large) in the field.
+// The saved logo is kept beside `saved` so Reset restores it too.
 const logo = shallowRef<File[]>([])
+const savedLogo = shallowRef<File[]>([])
 const logoRejections = shallowRef<GhostFileUploadRejection[]>([])
 
 /*
@@ -158,11 +160,14 @@ function onSubmit({
   showSummary.value = false
   announcement.value = ''
   cancelPendingSave()
+  // The file list is replaced, never mutated, so keeping the array is enough.
+  const submittedLogo = logo.value
   waitUntil(
     new Promise<void>((resolve) => {
       const timer = window.setTimeout(() => {
         pendingSave = undefined
         saved.value = cloneSettings(output)
+        savedLogo.value = submittedLogo
         toast({
           title: 'Settings saved',
           description: `${output.name} is up to date.`,
@@ -178,7 +183,7 @@ function onSubmit({
 function onReset(): void {
   cancelPendingSave()
   Object.assign(values, cloneSettings(saved.value))
-  logo.value = []
+  logo.value = savedLogo.value
   logoRejections.value = []
   showSummary.value = false
   void announce('Changes discarded.')

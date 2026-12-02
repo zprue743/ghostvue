@@ -168,6 +168,43 @@ test.describe('Workspace settings showcase', () => {
     await expect(name).toHaveValue('Northstar Studio EU')
   })
 
+  test('reset restores the logo from the last save', async ({
+    page,
+    docsUrl,
+  }) => {
+    const form = await openSettings(page, docsUrl)
+    const picker = form.locator('input[type="file"]')
+    const files = form.getByRole('list', { name: 'Logo file' })
+    const reset = form.getByRole('button', { name: 'Reset' })
+    const png = (name: string) => ({
+      name,
+      mimeType: 'image/png',
+      buffer: Buffer.from('89504e470d0a1a0a', 'hex'),
+    })
+
+    // Before any save, Reset drops an unsaved logo.
+    await picker.setInputFiles(png('draft.png'))
+    await expect(files.getByRole('listitem')).toHaveText([/draft\.png/])
+    await reset.press('Enter')
+    await expect(files.getByRole('listitem')).toHaveCount(0)
+
+    // A saved logo becomes part of what Reset restores.
+    await picker.setInputFiles(png('northstar.png'))
+    await form.getByRole('button', { name: 'Save settings' }).press('Enter')
+    await expect(
+      page
+        .getByRole('region', { name: 'Notifications' })
+        .getByText('Settings saved', { exact: true }),
+    ).toBeVisible()
+    await form
+      .getByRole('button', { name: 'Remove northstar.png' })
+      .press('Enter')
+    await picker.setInputFiles(png('other.png'))
+    await expect(files.getByRole('listitem')).toHaveText([/other\.png/])
+    await reset.press('Enter')
+    await expect(files.getByRole('listitem')).toHaveText([/northstar\.png/])
+  })
+
   test('reset during a save cancels it, so the discarded values never land', async ({
     page,
     docsUrl,
