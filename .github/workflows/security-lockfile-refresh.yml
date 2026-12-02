@@ -87,7 +87,6 @@ jobs:
       contents: read
     env:
       BRANCH: deps/security-lockfile-refresh
-      ARTIFACT_DIR: ${{ runner.temp }}/security-refresh
     steps:
       - name: Check token
         env:
@@ -106,6 +105,9 @@ jobs:
           name: security-refresh
           path: ${{ runner.temp }}/security-refresh
       - name: Commit the lockfile
+        env:
+          # `runner` is not available in job-level env, only in steps.
+          ARTIFACT_DIR: ${{ runner.temp }}/security-refresh
         run: |
           if [ ! -f "$ARTIFACT_DIR/pnpm-lock.yaml" ] || [ -L "$ARTIFACT_DIR/pnpm-lock.yaml" ]; then
             echo '::error::The artifact has no regular pnpm-lock.yaml.'
