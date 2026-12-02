@@ -201,7 +201,10 @@ export const docsSidebar: LlmsSidebarGroup[] = [
   { text: 'Theming', items: themingSidebar },
   {
     text: 'Examples',
-    items: [{ text: 'Billing & Invoices', link: '/examples' }],
+    items: [
+      { text: 'Billing & Invoices', link: '/examples' },
+      { text: 'Workspace settings', link: '/examples/workspace-settings' },
+    ],
   },
   {
     text: 'Contribute',
