@@ -402,19 +402,14 @@ test.describe('docs theme switcher', () => {
     }
   })
 
-  /** The docs brand mark: one colour per appearance, on every flagship. */
-  const brandMark = { light: 'rgb(11, 122, 95)', dark: 'rgb(43, 199, 154)' }
-
   for (const mode of ['light', 'dark'] as const) {
-    test(`navbar and hero ghosts keep the brand mark colour on every flagship (${mode})`, async ({
+    test(`navbar and hero ghosts share the scrolling ghost's theme accent (${mode})`, async ({
       page,
     }) => {
-      // The ghosts are the brand mark, so they no longer take the flagship
-      // accent; the rest of the chrome still does.
       const docs = await startStaticServer('apps/docs/.vitepress/dist')
       try {
         // Skip the theme crossfade so computed colours settle immediately.
-        await page.emulateMedia({ reducedMotion: 'reduce' })
+        await page.emulateMedia({ colorScheme: mode, reducedMotion: 'reduce' })
         await page.addInitScript((appearance) => {
           localStorage.setItem('vitepress-theme-appearance', appearance)
         }, mode)
@@ -427,6 +422,9 @@ test.describe('docs theme switcher', () => {
         await expect(navGhost).toHaveCount(1)
         const heroGhost = page.locator('.ghost-landing-mark__face--front')
         await expect(heroGhost).toBeVisible()
+        const heroBack = page.locator('.ghost-landing-mark__face--back path')
+        // Reduced motion hides the scrolling ghost, but its SVG still resolves its paint.
+        const railOutline = page.locator('.ghost-landing-rail__ghost-body')
 
         /** Outline stroke and V fill, as the browser resolved them. */
         const markParts = (ghost: Locator) =>
@@ -470,16 +468,37 @@ test.describe('docs theme switcher', () => {
             return (Math.max(fg, bg) + 0.05) / (Math.min(fg, bg) + 0.05)
           })
 
-        const expected = brandMark[mode]
+        const checkAccent = async () => {
+          const accent = await railOutline.evaluate(
+            (outline) => getComputedStyle(outline).stroke,
+          )
+          await expect
+            .poll(async () => ({
+              navbar: await markParts(navGhost),
+              hero: await markParts(heroGhost),
+              heroBack: await heroBack.evaluate(
+                (outline) => getComputedStyle(outline).stroke,
+              ),
+            }))
+            .toEqual({
+              navbar: [accent, accent],
+              hero: [accent, accent],
+              heroBack: accent,
+            })
+          expect(await markContrast()).toBeGreaterThanOrEqual(3)
+          return accent
+        }
+
+        const accents = new Set<string>()
         for (const theme of themes) {
           await navSwitcher(page).getByTestId(`docs-theme-${theme}`).click()
           await expect(root).toHaveAttribute('data-ghost-theme', theme)
-          await expect
-            .poll(() => markParts(navGhost))
-            .toEqual([expected, expected])
-          expect(await markParts(heroGhost)).toEqual([expected, expected])
-          expect(await markContrast()).toBeGreaterThanOrEqual(3)
+          accents.add(await checkAccent())
         }
+        expect(accents.size).toBeGreaterThan(1)
+
+        await page.emulateMedia({ forcedColors: 'active' })
+        await checkAccent()
       } finally {
         await docs.close()
       }
