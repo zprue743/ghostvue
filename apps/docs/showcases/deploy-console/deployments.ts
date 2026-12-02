@@ -247,7 +247,8 @@ export type DeploymentAction = 'promote' | 'rollback' | 'redeploy'
 
 /**
  * Whether `action` applies to `entry` now. Promote runs from a Live staging
- * slot whose release production does not already serve; Roll back needs a
+ * slot whose release production does not already serve (a rolled-back
+ * release can be promoted again); Roll back needs a
  * Live production slot with a previous release; Redeploy retries a Failed
  * deployment. Nothing runs while the slot is Building.
  */
@@ -264,7 +265,10 @@ export function canRun(
       return (
         target !== undefined &&
         target.status !== 'Building' &&
-        target.release.version !== entry.release.version
+        // Compare with what production serves, not its latest record: after
+        // a rollback the rolled-back release is still on the record but no
+        // longer serving, so it can be promoted again.
+        (target.serving ?? target.release).version !== entry.release.version
       )
     }
     case 'rollback':

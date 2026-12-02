@@ -122,6 +122,23 @@ test.describe('Deploy console showcase', () => {
     )
     // Nothing is left to roll back to.
     await expect(rollBack).toHaveCount(0)
+
+    // Production no longer serves v2.15.0, so staging can promote it again.
+    await production.focus()
+    await page.keyboard.press('ControlOrMeta+k')
+    await expect(palette.getByRole('combobox')).toBeFocused()
+    await page.keyboard.type('promote checkout')
+    await expect(promote).toBeVisible()
+    await page.keyboard.press('Escape')
+    await expect(palette).toBeHidden()
+    await slotRow(page, 'checkout-api/staging/us-east').press('Shift+F10')
+    const stagingMenu = page.getByRole('menu', {
+      name: 'Actions for checkout-api staging · us-east',
+    })
+    await expect(
+      stagingMenu.getByRole('menuitem', { name: 'Promote to production' }),
+    ).toBeFocused()
+    await page.keyboard.press('Escape')
   })
 
   test('jumps to a service from the palette and opens its context menu', async ({
