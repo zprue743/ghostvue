@@ -12,7 +12,7 @@ packages:
   - '@ghostvue/themes'
 specStatus: approved
 approval:
-  evidence: 'Approved by Zac on 2026-11-17 (GHO-207); see the Status line in this spec.'
+  evidence: 'Approved by zprue743 on 2026-11-17 (GHO-207); field and form error flow amendment (FE1–FE4) approved by zprue743 on 2026-12-02. See the Status line in this spec.'
 manifests:
   - packages/vue/manifests/ghost-date-picker.manifest.json
   - packages/vue/manifests/ghost-date-picker-input.manifest.json
@@ -47,20 +47,17 @@ sections:
     applicable: true
   compatibility:
     applicable: true
-unresolvedQuestions:
-  - question: 'Confirm the detailed contract in the field and form error flow amendment (FE1–FE4). The direction is decided; sections outside the amendment are unaffected until then.'
-    blocking: false
-    reviewer: zprue743
+unresolvedQuestions: []
 ---
 
 # GhostDatePicker specification
 
-**Status:** Approved by Zac on 2026-11-17 ([GHO-207](https://linear.app/ghost-vue/issue/GHO-207)).
+**Status:** Approved by zprue743 on 2026-11-17 ([GHO-207](https://linear.app/ghost-vue/issue/GHO-207)). Field and form error flow amendment approved by zprue743 on 2026-12-02.
 **Parent issue:** [GHO-103](https://linear.app/ghost-vue/issue/GHO-103/component-datepicker).
 **Design plan:** [GHO-103 — DatePicker design plan](https://linear.app/ghost-vue/document/gho-103-datepicker-design-plan-b9c1e8db30cb).
 **Dependencies:** `GhostCalendar`, `GhostDialog`, and `GhostPopover` positioning/overlay infrastructure (already Done); no new runtime dependency.
 
-> **Amendment (direction decided 2026-12-01):** picker errors flow into the
+> **Amendment (approved 2026-12-02):** picker errors flow into the
 > surrounding `GhostField` and `GhostForm` automatically, and the themed root's
 > default slot is typed. The detailed contract is in the
 > [field and form error flow amendment](#field-and-form-error-flow-amendment).
@@ -414,19 +411,19 @@ Parsing and validation are synchronous. Consumers own remote availability loadin
 
 ## Open architectural questions
 
-None. All architectural and behavioral decisions in [GHO-103 — DatePicker design plan](https://linear.app/ghost-vue/document/gho-103-datepicker-design-plan-b9c1e8db30cb) were approved by Zac on 2026-11-17 (GHO-207). Manual assistive-technology review is required before stable release. The
-[field and form error flow amendment](#field-and-form-error-flow-amendment)
-carries its own non-blocking review item (FE1–FE4).
+None. All architectural and behavioral decisions in [GHO-103 — DatePicker design plan](https://linear.app/ghost-vue/document/gho-103-datepicker-design-plan-b9c1e8db30cb) were approved by zprue743 on 2026-11-17 (GHO-207). Manual assistive-technology review is required before stable release. The
+[field and form error flow amendment](#field-and-form-error-flow-amendment),
+including FE1–FE4, was approved by zprue743 on 2026-12-02.
 
 ## Field and form error flow amendment {#field-and-form-error-flow-amendment}
 
 > [!IMPORTANT]
-> **Direction decided on 2026-12-01; detail proposed.** The maintainer chose
-> automatic flow over a documented bridging pattern: picker errors flow into the
+> **Approved on 2026-12-02 by zprue743.** The maintainer chose automatic flow
+> over a documented bridging pattern on 2026-12-01: picker errors flow into the
 > surrounding `GhostField` and `GhostForm` without consumer wiring. The rules
-> below specify that decision. The choices marked FE1–FE4 are confirmed by
-> review of this revision. Implementation, tests, examples, and Changesets
-> follow in separate changes.
+> below specify that decision, and the choices marked FE1–FE4 were confirmed
+> on 2026-12-02. Implementation, tests, examples, and Changesets follow in
+> separate changes.
 
 ### Problem
 

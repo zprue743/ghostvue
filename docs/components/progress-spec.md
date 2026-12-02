@@ -38,9 +38,6 @@ sections:
   compatibility:
     applicable: true
 unresolvedQuestions:
-  - question: 'Approve the proposed status-tone amendment (success and warning tones). Sections outside the amendment are unaffected until then.'
-    blocking: false
-    reviewer: zprue743
   - question: 'The reduced-motion pulse trough (opacity 0.35) leaves accent, neutral, and danger indeterminate fills below 3:1 against the track. Should the existing tones get a higher trough? Separate from the status-tone amendment.'
     blocking: false
     reviewer: zprue743
@@ -48,7 +45,7 @@ unresolvedQuestions:
 
 # GhostProgress specification
 
-**Status:** Proposed for GHO-90. Spec and implementation ship together; Zac
+**Status:** Proposed for GHO-90. Spec and implementation ship together; zprue743
 approves both in PR review.
 
 ## Purpose and user problems
@@ -417,16 +414,17 @@ None blocking.
 - **Circular / vertical.** Deferred. Horizontal track is the smallest complete
   indicator for GHO-90.
 
-## Status tone amendment (proposed) {#status-tone-amendment}
+## Status tone amendment {#status-tone-amendment}
 
 > [!IMPORTANT]
-> **Proposed. Not approved.** This amendment adds `success` and `warning` to
-> the themed `tone`. It reuses the
+> **Approved on 2026-12-02 by zprue743.** This amendment adds `success` and
+> `warning` to the themed `tone`. It reuses the
 > [Badge status-tone mapping](/specs/badge#props-and-configuration) and adds
-> no tokens. The maintainer `zprue743` chose this tone set on 2026-12-01;
-> approval of the amendment text is pending review. Until it is recorded, the
-> sections above stay authoritative and `tone` stays `accent`, `neutral`, or
-> `danger`. This revision delivers the contract and acceptance cases only.
+> no tokens. The maintainer `zprue743` chose this tone set on 2026-12-01 and
+> approved the amendment text on 2026-12-02. It is not implemented yet; until
+> it ships, the sections above describe current behavior and `tone` stays
+> `accent`, `neutral`, or `danger`. Implementation, tests, examples, and
+> Changesets follow in separate changes.
 
 ### Why status tones
 

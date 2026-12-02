@@ -37,10 +37,7 @@ sections:
     applicable: true
   compatibility:
     applicable: true
-unresolvedQuestions:
-  - question: 'Approve the proposed status-tone amendment (success and warning tones). Sections outside the amendment are unaffected until then.'
-    blocking: false
-    reviewer: zprue743
+unresolvedQuestions: []
 ---
 
 # GhostInlineAlert specification
@@ -261,16 +258,17 @@ Additive; minor Changesets for `@ghostvue/vue` and `@ghostvue/themes`.
 None blocking. GHO-38 remains undecided; this reuses existing `data-part` and
 class hooks.
 
-## Status tone amendment (proposed) {#status-tone-amendment}
+## Status tone amendment {#status-tone-amendment}
 
 > [!IMPORTANT]
-> **Proposed. Not approved.** This amendment adds `success` and `warning` to
-> the themed `tone`. It reuses the
+> **Approved on 2026-12-02 by zprue743.** This amendment adds `success` and
+> `warning` to the themed `tone`. It reuses the
 > [Badge status-tone mapping](/specs/badge#props-and-configuration) and adds
-> no tokens. The maintainer `zprue743` chose this tone set on 2026-12-01;
-> approval of the amendment text is pending review. Until it is recorded, the
-> sections above stay authoritative and `tone` stays `accent`, `neutral`, or
-> `danger`. This revision delivers the contract and acceptance cases only.
+> no tokens. The maintainer `zprue743` chose this tone set on 2026-12-01 and
+> approved the amendment text on 2026-12-02. It is not implemented yet; until
+> it ships, the sections above describe current behavior and `tone` stays
+> `accent`, `neutral`, or `danger`. Implementation, tests, examples, and
+> Changesets follow in separate changes.
 
 ### Why status tones
 
