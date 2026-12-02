@@ -62,6 +62,11 @@ test.describe('GhostListbox @component:GhostListbox', () => {
     const design = option(listbox, /^Design review: Header spacing/)
     const receipt = option(listbox, /^Billing: Receipt 4790/)
     const ticket = option(listbox, /^Support: Ticket 311 resolved/)
+    // The full row text names the option, sender and subject first
+    // (see "Accessible name" in the listbox spec).
+    await expect(invoice).toHaveAccessibleName(
+      'Billing: Invoice 4821 Your November invoice is ready to download. Nov 30',
+    )
 
     // Step 1: Tab lands on the selected first message.
     await focusBefore(listbox)
@@ -473,7 +478,7 @@ test.describe('GhostListbox fixtures @component:GhostListbox', () => {
     await expect(option(scroll, 'Row 40')).toBeFocused()
   })
 
-  test('typeahead: single, multi-character, repeated cycling, Space in a query, reset, IME, and a lone Shift', async ({
+  test('typeahead: single, multi-character, repeated cycling, Space in a query, reset, IME, a lone Shift, and an Alt chord', async ({
     page,
   }) => {
     const listbox = fixture(page, 'listbox-typeahead')
@@ -509,8 +514,20 @@ test.describe('GhostListbox fixtures @component:GhostListbox', () => {
     await page.keyboard.press('a')
     await expect(option(listbox, 'Dashboards')).toBeFocused()
 
+    // An unhandled non-printable Alt chord still ends the query, so "b"
+    // starts a new one instead of extending "d" to "db".
+    await page.waitForTimeout(600)
+    await option(listbox, 'Billing').focus()
+    await page.keyboard.press('d')
+    await expect(option(listbox, 'Design review')).toBeFocused()
+    await page.keyboard.press('Alt+ArrowDown')
+    await expect(option(listbox, 'Design review')).toBeFocused()
+    await page.keyboard.press('b')
+    await expect(option(listbox, 'Billing')).toBeFocused()
+
     // IME composition keys are ignored.
     await page.waitForTimeout(600)
+    await option(listbox, 'Dashboards').focus()
     const handled = await option(listbox, 'Dashboards').evaluate((element) => {
       const event = new KeyboardEvent('keydown', {
         key: 'ArrowDown',

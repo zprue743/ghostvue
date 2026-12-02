@@ -11,7 +11,7 @@ packages:
   - '@ghostvue/themes'
 specStatus: approved
 approval:
-  evidence: 'zprue743 approved this specification on 2026-12-01, directing that every change recommended by an independent model review be applied first; all recommended changes were applied before approval was recorded in PR #708: https://github.com/zprue743/ghostvue/pull/708. Covers the composite trigger amendment to the context menu specification. Design approval only; not merge approval of any implementation or release inclusion.'
+  evidence: "zprue743 approved this specification on 2026-12-01, directing that every change recommended by an independent model review be applied first; all recommended changes were applied before approval was recorded in PR #708: https://github.com/zprue743/ghostvue/pull/708. Covers the composite trigger amendment to the context menu specification. The accessible-name guidance for rich option rows (full row text, identifying words first) was amended at zprue743's direction in PR #723: https://github.com/zprue743/ghostvue/pull/723. Design approval only; not merge approval of any implementation or release inclusion."
 manifests:
   - packages/vue/manifests/ghost-listbox.manifest.json
   - packages/vue/manifests/ghost-listbox-option.manifest.json
@@ -355,11 +355,14 @@ data (delete, move) happen in the consumer; the listbox reacts through
 | `GhostListboxLabel`  | `id`, no role. `data-part="label"`.                                                                                                                                                                                                                                                 |
 
 The option's accessible name is its text content unless the consumer passes
-`aria-label` or `aria-labelledby`. A mail row with sender, subject, snippet,
-and date should name the option with sender and subject
-(`aria-labelledby`) and describe it with the snippet and date
-(`aria-describedby`), so screen readers read a short name first. The
-documentation shows this.
+`aria-label` or `aria-labelledby`. A rich row keeps its full text as the
+name, so speech-input users can say any visible word of it. Put the words
+that identify the row first in DOM order (for a mail row, sender and
+subject before the snippet and date), so screen readers start with them,
+and set `textValue` so typeahead matches them. A shorter
+`aria-labelledby` name with an `aria-describedby` description is allowed
+but not required. The documentation and the `mail-list` example show the
+full-text pattern.
 
 ### Keyboard interaction
 
@@ -791,7 +794,8 @@ Every Playwright case presses the documented key and asserts real DOM focus
     emitting rendered order; on macOS key mapping, `Ctrl+click` takes the
     context-menu path and `Cmd+click` toggles.
   - Unlisted chords (`Ctrl+Arrow`, `Shift+Home` in multiple mode) are not
-    default-prevented; a lone `Shift` keydown keeps the typeahead buffer.
+    default-prevented; a lone `Shift` keydown keeps the typeahead buffer,
+    and a non-printable `Alt` chord (`Alt+ArrowDown`) clears it.
   - A disabled list is reachable with `Tab` and scrolls with the keyboard.
   - Scrolled list: keyboard movement keeps the focused option in view.
   - `Escape` inside a dialog closes the dialog.
@@ -831,7 +835,8 @@ the move to `stable`.
   `multiple` (toggle), `mail-list` (single with reading pane,
   `selectionFollowsFocus`, a message toolbar with Archive and Delete acting
   on the selection, the same actions in a context menu, removal recovery,
-  the `aria-describedby` hint, sender and subject as the option name),
+  the `aria-describedby` hint, the full row text as the option name with
+  sender and subject first),
   `mail-list-multiple` (`replace` behavior, selection count live region,
   toolbar actions on the selection, the same actions in a context menu),
   `groups`, and `horizontal`.
