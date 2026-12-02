@@ -64,7 +64,9 @@ test.describe('example keyboard walkthrough', () => {
     for (const step of await steps.all()) {
       await expect(step.locator('kbd').first()).toBeVisible()
     }
-    await expect(steps.nth(0)).toHaveText('Press S to focus Search invoices.')
+    await expect(steps.nth(0)).toHaveText(
+      'Press S to focus Search invoices. To turn off S and M, use the Single-key shortcuts switch in the app header.',
+    )
     await expectNoAxeViolations(page, {
       include: '.ghost-example-page__walkthrough',
     })
@@ -226,6 +228,64 @@ test.describe('example keyboard walkthrough', () => {
     await expect(siteSearch.getByRole('searchbox')).toHaveValue('s')
     await page.keyboard.press('Escape')
     await expect(siteSearch).toBeHidden()
+  })
+
+  test('turns S and M off with the Single-key shortcuts switch and remembers it', async ({
+    page,
+    docsUrl,
+  }) => {
+    const table = await openExamples(page, docsUrl)
+    const search = page.getByRole('searchbox', { name: 'Search invoices' })
+    const toggle = page.getByRole('switch', { name: 'Single-key shortcuts' })
+    await expect(toggle).toBeChecked()
+    await toggle.focus()
+    await page.keyboard.press('Space')
+    await expect(toggle).not.toBeChecked()
+    await expect(toggle).toBeFocused()
+    await expect(search).not.toHaveAttribute('aria-keyshortcuts', /.*/)
+
+    // S does nothing, from inside the app or with nothing focused.
+    await watchDefault(page, 's')
+    await page.keyboard.press('s')
+    expect(await lastPrevented(page)).toBe(false)
+    await expect(toggle).toBeFocused()
+    await page.evaluate(() => {
+      if (document.activeElement instanceof HTMLElement)
+        document.activeElement.blur()
+    })
+    await expect(page.locator('body')).toBeFocused()
+    await page.keyboard.press('s')
+    await expect(search).not.toBeFocused()
+    await expect(page.locator('body')).toBeFocused()
+
+    // M does nothing with a payable invoice selected.
+    const checkbox = table.getByRole('checkbox', {
+      name: 'Select row INV-1049',
+    })
+    await checkbox.focus()
+    await page.keyboard.press('Space')
+    await expect(checkbox).toBeChecked()
+    await expect(
+      page.getByRole('button', { name: 'Mark paid' }),
+    ).not.toHaveAttribute('aria-keyshortcuts', /.*/)
+    await watchDefault(page, 'm')
+    await page.keyboard.press('m')
+    expect(await lastPrevented(page)).toBe(false)
+    const row = table.getByRole('row', { name: /INV-1049/ })
+    await expect(row.getByText('Draft', { exact: true })).toBeVisible()
+    await expect(checkbox).toBeFocused()
+
+    // The choice survives a reload; turning the switch back on restores S.
+    await page.reload()
+    await openExamples(page, docsUrl)
+    await expect(toggle).not.toBeChecked()
+    await page.keyboard.press('s')
+    await expect(search).not.toBeFocused()
+    await toggle.focus()
+    await page.keyboard.press('Space')
+    await expect(toggle).toBeChecked()
+    await page.keyboard.press('s')
+    await expect(search).toBeFocused()
   })
 
   test('moves focus to search when M marks a filtered row out of view', async ({

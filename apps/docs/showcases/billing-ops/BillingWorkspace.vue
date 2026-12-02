@@ -30,6 +30,7 @@ import {
   GhostPagination,
   GhostSegmentedControl,
   GhostSegmentedControlItem,
+  GhostSwitch,
   defineDataTableColumns,
   useGhostToast,
   type DataTableRowId,
@@ -63,6 +64,15 @@ const table =
   useTemplateRef<GhostDataTableThemedExposed<Invoice>>('invoiceTable')
 const searchField = useTemplateRef<GhostInputExposed>('searchField')
 const workspace = useTemplateRef<HTMLElement>('workspace')
+/*
+ * S and M are single-character shortcuts, which speech input and screen
+ * reader quick navigation can trigger by accident (WCAG 2.1.4). The switch in
+ * the header turns them off. The choice is kept in this browser so a reader
+ * who turned them off does not meet them again on the next visit. It starts
+ * on to match the server render and is corrected after mount.
+ */
+const SHORTCUTS_STORAGE_KEY = 'ghostvue:billing-single-key-shortcuts'
+const singleKeyShortcuts = ref(true)
 const search = ref('')
 const sorting = ref<DataTableColumnSort[]>([])
 const status = ref<string | undefined>('All')
@@ -452,6 +462,7 @@ function takesTypedText(target: Element): boolean {
  */
 function onShortcut(event: KeyboardEvent): void {
   if (
+    !singleKeyShortcuts.value ||
     event.defaultPrevented ||
     event.isComposing ||
     event.ctrlKey ||
@@ -486,7 +497,23 @@ async function markPaidFrom(focused: Element): Promise<void> {
 }
 
 onMounted(() => {
+  // Storage can throw (blocked site data); the shortcuts then stay on.
+  try {
+    if (localStorage.getItem(SHORTCUTS_STORAGE_KEY) === 'off')
+      singleKeyShortcuts.value = false
+  } catch {
+    // Keep the default.
+  }
   document.addEventListener('keydown', onShortcut)
+})
+
+watch(singleKeyShortcuts, (on) => {
+  try {
+    if (on) localStorage.removeItem(SHORTCUTS_STORAGE_KEY)
+    else localStorage.setItem(SHORTCUTS_STORAGE_KEY, 'off')
+  } catch {
+    // The setting still applies for this visit.
+  }
 })
 
 onBeforeUnmount(() => {
@@ -526,9 +553,19 @@ function exportInvoices(): void {
         <h2 id="billing-workspace-title">Invoices</h2>
         <p>Review balances, collect payments, and manage refunds.</p>
       </div>
-      <GhostButton variant="outline" size="sm" @click="exportInvoices"
-        >Export CSV</GhostButton
-      >
+      <div class="billing-workspace__actions">
+        <div class="billing-shortcuts">
+          <label :for="`${prefix}-shortcuts`">Single-key shortcuts</label>
+          <GhostSwitch
+            :id="`${prefix}-shortcuts`"
+            v-model="singleKeyShortcuts"
+            size="sm"
+          />
+        </div>
+        <GhostButton variant="outline" size="sm" @click="exportInvoices"
+          >Export CSV</GhostButton
+        >
+      </div>
     </header>
 
     <div
@@ -620,7 +657,7 @@ function exportInvoices(): void {
               :model-value="value"
               :disabled="disabled"
               placeholder="Invoice or customer"
-              aria-keyshortcuts="S"
+              :aria-keyshortcuts="singleKeyShortcuts ? 'S' : undefined"
               @update:model-value="setValue"
               @keydown.enter="focusFirstResult"
             />
@@ -685,7 +722,7 @@ function exportInvoices(): void {
             variant="outline"
             size="sm"
             :aria-disabled="!payableIds.length"
-            aria-keyshortcuts="M"
+            :aria-keyshortcuts="singleKeyShortcuts ? 'M' : undefined"
             @click="markPaid"
             >Mark paid</GhostButton
           >

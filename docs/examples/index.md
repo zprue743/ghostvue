@@ -16,6 +16,7 @@ import BillingWorkspace from '../../apps/docs/showcases/billing-ops/BillingWorks
 const builtWith = [
   { name: 'GhostDataTable', slug: 'data-table' },
   { name: 'GhostSegmentedControl', slug: 'segmented-control' },
+  { name: 'GhostSwitch', slug: 'switch' },
   { name: 'GhostInput', slug: 'input' },
   { name: 'GhostDatePicker', slug: 'date-picker' },
   { name: 'GhostDropdownMenu', slug: 'dropdown-menu' },
@@ -43,7 +44,7 @@ const builtWith = [
       <GhostToastViewport />
     </GhostToastProvider>
     <template v-slot:walkthrough>
-      <li>Press <GhostKbd size="sm" keys="s" /> to focus Search invoices.</li>
+      <li>Press <GhostKbd size="sm" keys="s" /> to focus Search invoices. To turn off <GhostKbd size="sm" keys="s" /> and <GhostKbd size="sm" keys="m" />, use the Single-key shortcuts switch in the app header.</li>
       <li>Type <code>1031</code>, then press <GhostKbd size="sm" keys="enter" /> to jump to the matching invoice ID.</li>
       <li>Press <GhostKbd size="sm" keys="enter" /> to open the invoice drawer, then <GhostKbd size="sm" keys="esc" /> to close it; focus returns to the invoice ID.</li>
       <li>Press <GhostKbd size="sm" :keys="['shift', 'tab']" /> to reach the row’s checkbox, then <GhostKbd size="sm" keys="space" /> to select it.</li>
