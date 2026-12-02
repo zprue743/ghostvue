@@ -1,0 +1,57 @@
+{
+  "schemaVersion": "1.0.0",
+  "source": "generated",
+  "name": "GhostListboxLabel",
+  "package": "@ghostvue/vue",
+  "status": "experimental",
+  "description": "Visible label of a GhostListboxGroup. Renders a div with an SSR-stable id and no role; it is not focusable.",
+  "props": [
+    {
+      "name": "as",
+      "type": "GhostListboxLabelElement",
+      "default": "div",
+      "required": false,
+      "description": "Host element for the group label.",
+      "deprecated": false
+    }
+  ],
+  "models": [],
+  "events": [],
+  "slots": [
+    {
+      "name": "default",
+      "props": [],
+      "description": "Visible group label text."
+    }
+  ],
+  "exposed": [
+    {
+      "name": "element",
+      "kind": "property",
+      "type": "HTMLElement | null",
+      "description": "Exposed property `element`."
+    }
+  ],
+  "styling": {
+    "parts": [
+      {
+        "name": "label",
+        "description": "Group label rendered by GhostListboxLabel."
+      }
+    ],
+    "states": [],
+    "cssProperties": []
+  },
+  "accessibility": {
+    "role": "generic",
+    "apgPattern": "https://www.w3.org/WAI/ARIA/apg/patterns/listbox/",
+    "keyboard": {},
+    "requiredAriaAttributes": []
+  },
+  "examples": [],
+  "spec": {
+    "path": "docs/components/listbox-spec.md",
+    "status": "approved",
+    "evidence": "zprue743 approved this specification on 2026-12-01, directing that every change recommended by an independent model review be applied first; all recommended changes were applied before approval was recorded in PR #708: https://github.com/zprue743/ghostvue/pull/708. Covers the composite trigger amendment to the context menu specification. Design approval only; not merge approval of any implementation or release inclusion."
+  }
+}

@@ -12,6 +12,7 @@ import {
 
 import {
   ghostContextMenuContextKey,
+  ghostContextMenuFocusStateKey,
   resolveContextMenuHtmlElement,
   type GhostContextMenuContentElement,
   type GhostContextMenuContentExposed,
@@ -23,6 +24,7 @@ import {
 } from './ghost-context-menu'
 import type { GhostPortalTarget } from './ghost-portal'
 import GhostPortal from './GhostPortal.vue'
+import { isFocusable } from './get-tabbable-elements'
 import { useFloating } from './use-floating'
 import { useFocusScope } from './use-focus-scope'
 import { useGhostMenuRoot } from './use-ghost-menu-root'
@@ -62,6 +64,10 @@ if (!injected) {
   )
 }
 const context = injected
+const focusState = inject(ghostContextMenuFocusStateKey, null)
+const isDescendant = computed(
+  () => focusState?.focusTarget.value === 'descendant',
+)
 
 const attrs = useAttrs()
 const hostRef = useTemplateRef('host')
@@ -105,7 +111,23 @@ const floating = useFloating(
   },
 )
 
-const { level, shouldRestoreFocus } = useGhostMenuRoot(context, contentElement)
+// In descendant mode (composite trigger amendment) the menu is for an element
+// inside the trigger, such as a listbox option: focus returns there, Tab is
+// measured from there, and the wrapper is not exempt from outside-pointer
+// dismissal, so pressing another row closes the menu.
+const menuHost = {
+  isOpen: context.isOpen,
+  close: context.close,
+  triggerElement: computed(() =>
+    isDescendant.value
+      ? (focusState?.restoreTarget.value ?? null)
+      : context.triggerElement.value,
+  ),
+  dismissIgnore: () =>
+    isDescendant.value ? null : context.triggerElement.value,
+}
+
+const { level, shouldRestoreFocus } = useGhostMenuRoot(menuHost, contentElement)
 
 watch(context.pointerPosition, () => {
   if (context.isOpen.value) {
@@ -161,7 +183,32 @@ useFocusScope(focusTarget, {
   trapped: false,
   autoFocus: false,
   restoreFocus: shouldRestoreFocus,
+  returnFocus: () =>
+    isDescendant.value ? focusState?.restoreTarget.value : undefined,
 })
+
+// Descendant mode: when the action removed the restore target (for example a
+// Delete item), wait for the DOM update and ask the composite to focus its
+// current tab stop instead.
+watch(
+  () => context.isOpen.value,
+  (open) => {
+    if (open || !isDescendant.value || !focusState) {
+      return
+    }
+    void nextTick(() => {
+      if (context.isOpen.value || !shouldRestoreFocus.value) {
+        return
+      }
+      const target = focusState.restoreTarget.value
+      if (target?.isConnected && isFocusable(target)) {
+        return
+      }
+      focusState.restoreDescendant.value?.()
+    })
+  },
+  { flush: 'post' },
+)
 
 const contentAttrs = computed(() => {
   const rest: Record<string, unknown> = {}

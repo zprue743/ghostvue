@@ -39,6 +39,28 @@ Use `GhostContextMenuItem`, checkbox items, or radio items inside
 `GhostSubmenuContent`. The shared parts also support controlled open state
 and custom portal targets. [Shared submenu API](/components/dropdown-menu#nested-actions)
 
+### Menus on list rows {#composite-trigger}
+
+When the rows are items of a composite widget whose items hold focus, such as
+`GhostListbox`, set `focus-target="descendant"` on the trigger. The trigger
+becomes a passive wrapper with no tab stop and no `aria-haspopup`. The menu
+opens for the option under the pointer, or for the focused option on
+`Shift+F10` and the `ContextMenu` key, and focus returns to that option on
+close. A listbox selects the option first when it was not selected, so menu
+items act on the selection. If the action removes the option, focus moves to
+the list's next option. Keep every menu action available in a visible
+control outside the list as well. See the
+[mail list](/components/listbox#read-mail-with-a-reading-pane).
+
+```vue
+<GhostContextMenu>
+  <GhostContextMenuTrigger as="div" focus-target="descendant">
+    <GhostListbox v-model="selected" aria-label="Inbox">…</GhostListbox>
+  </GhostContextMenuTrigger>
+  <GhostContextMenuContent>…</GhostContextMenuContent>
+</GhostContextMenu>
+```
+
 ## Advanced: headless composition
 
 Teams that bring their own design system can import the same parts from

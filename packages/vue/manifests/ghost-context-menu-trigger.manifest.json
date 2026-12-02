@@ -23,6 +23,14 @@
       "deprecated": false
     },
     {
+      "name": "focusTarget",
+      "type": "GhostContextMenuFocusTarget",
+      "default": "self",
+      "required": false,
+      "description": "Declared prop `focusTarget`.",
+      "deprecated": false
+    },
+    {
       "name": "longPressDelay",
       "type": "number",
       "default": 500,

@@ -14,8 +14,15 @@ import { useGhostMenuLevelCollection } from './use-ghost-menu-collection'
 
 interface MenuHost {
   isOpen: Readonly<Ref<boolean>>
+  /** Where focus returns on close and where Tab order is measured from. */
   triggerElement: Readonly<Ref<HTMLElement | null>>
   close: () => void
+  /**
+   * Element exempt from outside-pointer dismissal. Defaults to
+   * `triggerElement`; a context menu wrapping a composite passes `null` so a
+   * pointer down on another row closes the menu.
+   */
+  dismissIgnore?: () => HTMLElement | null
 }
 
 /** One dismissal layer owns the root and all its inline or portaled children. */
@@ -99,7 +106,8 @@ export function useGhostMenuRoot(
   }
 
   useBranchDismissableLayer(surface, {
-    ignore: () => host.triggerElement.value,
+    ignore: () =>
+      host.dismissIgnore ? host.dismissIgnore() : host.triggerElement.value,
     branches: () => branchSurfaces(level).slice(1),
     onPointerInside: (event) =>
       eventMenuLevel(level, event)?.dismissOutsideChild(event),

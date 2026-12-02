@@ -8,10 +8,16 @@ components:
   - GhostListboxLabel
 packages:
   - '@ghostvue/vue'
+  - '@ghostvue/themes'
 specStatus: approved
 approval:
   evidence: 'zprue743 approved this specification on 2026-12-01, directing that every change recommended by an independent model review be applied first; all recommended changes were applied before approval was recorded in PR #708: https://github.com/zprue743/ghostvue/pull/708. Covers the composite trigger amendment to the context menu specification. Design approval only; not merge approval of any implementation or release inclusion.'
-manifests: []
+manifests:
+  - packages/vue/manifests/ghost-listbox.manifest.json
+  - packages/vue/manifests/ghost-listbox-option.manifest.json
+  - packages/vue/manifests/ghost-listbox-group.manifest.json
+  - packages/vue/manifests/ghost-listbox-label.manifest.json
+  - packages/themes/manifests/ghost-listbox.manifest.json
 sections:
   purpose:
     applicable: true

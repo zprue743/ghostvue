@@ -3,14 +3,21 @@ import {
   computed,
   inject,
   onUnmounted,
+  provide,
+  shallowRef,
   useAttrs,
   useTemplateRef,
   watch,
 } from 'vue'
 
 import {
+  ghostContextMenuCompositeKey,
   ghostContextMenuContextKey,
+  ghostContextMenuFocusStateKey,
   resolveContextMenuHtmlElement,
+  type ContextMenuComposite,
+  type ContextMenuOpenSource,
+  type GhostContextMenuFocusTarget,
   type GhostContextMenuTriggerElement,
   type GhostContextMenuTriggerExposed,
 } from './ghost-context-menu'
@@ -25,11 +32,18 @@ const props = withDefaults(
     as?: GhostContextMenuTriggerElement
     disabled?: boolean
     longPressDelay?: number
+    /**
+     * `'self'` makes the trigger the focus target. `'descendant'` makes it a
+     * passive wrapper for a composite (such as a listbox) whose items hold
+     * focus: no tab stop or popup attributes, and focus returns to the item.
+     */
+    focusTarget?: GhostContextMenuFocusTarget
   }>(),
   {
     as: 'span',
     disabled: false,
     longPressDelay: 500,
+    focusTarget: 'self',
   },
 )
 
@@ -40,6 +54,30 @@ if (!injected) {
   )
 }
 const context = injected
+const focusState = inject(ghostContextMenuFocusStateKey, null)
+
+const isDescendant = computed(() => props.focusTarget === 'descendant')
+
+watch(
+  () => props.focusTarget,
+  (mode) => {
+    if (focusState) focusState.focusTarget.value = mode
+  },
+  { immediate: true },
+)
+
+// Before-open handshake (composite trigger amendment): a composite inside the
+// wrapper registers here. The injection key is internal, not public API.
+const composite = shallowRef<ContextMenuComposite | null>(null)
+provide(ghostContextMenuCompositeKey, {
+  focusTarget: () => props.focusTarget,
+  register(entry) {
+    composite.value = entry
+    return () => {
+      if (composite.value === entry) composite.value = null
+    }
+  },
+})
 
 const attrs = useAttrs()
 const hostRef = useTemplateRef('host')
@@ -84,11 +122,84 @@ function clearLongPress(): void {
   longPressPointerId = undefined
 }
 
+function restoreDescendantFocus(): void {
+  const entry = composite.value
+  if (entry) {
+    entry.restoreFocus()
+    return
+  }
+  element.value
+    ?.querySelector<HTMLElement>('[tabindex="0"]')
+    ?.focus({ preventScroll: true })
+}
+
+if (focusState) {
+  focusState.restoreDescendant.value = restoreDescendantFocus
+}
+
 onUnmounted(() => {
+  if (focusState?.restoreDescendant.value === restoreDescendantFocus) {
+    focusState.restoreDescendant.value = null
+    focusState.restoreTarget.value = null
+  }
   clearLongPress()
   context.setTriggerElement(null)
   context.setTriggerId(null)
 })
+
+/**
+ * Descendant mode: asks the registered composite which element the menu is
+ * for, or, without one, accepts a focused element inside the wrapper that is
+ * the event's origin or contains it. `null` vetoes the open.
+ */
+function resolveRestoreTarget(
+  source: ContextMenuOpenSource,
+  origin: Element | null,
+): HTMLElement | null {
+  const entry = composite.value
+  if (entry) {
+    return entry.resolve(source, origin)
+  }
+  const wrapper = element.value
+  const active = document.activeElement
+  if (
+    !wrapper ||
+    !(active instanceof HTMLElement) ||
+    active === wrapper ||
+    !wrapper.contains(active) ||
+    !origin ||
+    !(active === origin || active.contains(origin))
+  ) {
+    return null
+  }
+  return active
+}
+
+function openDescendant(
+  source: ContextMenuOpenSource,
+  origin: Element | null,
+  point: { x: number; y: number } | null,
+): boolean {
+  if (props.disabled) {
+    return false
+  }
+  const target = resolveRestoreTarget(source, origin)
+  if (!target) {
+    return false
+  }
+  if (focusState) focusState.restoreTarget.value = target
+  if (point) {
+    context.openAtPointer(point.x, point.y)
+  } else {
+    // Keyboard opening anchors at the restore target, not the wrapper.
+    const rect = target.getBoundingClientRect()
+    context.openAtPointer(
+      rect.left + rect.width / 2,
+      rect.top + rect.height / 2,
+    )
+  }
+  return true
+}
 
 function openAtClientPoint(clientX: number, clientY: number): boolean {
   if (props.disabled) {
@@ -121,10 +232,19 @@ function handleContextMenu(event: MouseEvent): void {
   if (props.disabled || event.defaultPrevented) {
     return
   }
-  if (openAtClientPoint(event.clientX, event.clientY)) {
+  const opened = isDescendant.value
+    ? openDescendant(
+        'pointer',
+        event.target instanceof Element ? event.target : null,
+        { x: event.clientX, y: event.clientY },
+      )
+    : openAtClientPoint(event.clientX, event.clientY)
+  if (opened) {
     event.preventDefault()
   }
 }
+
+let longPressOrigin: Element | null = null
 
 function handlePointerDown(event: PointerEvent): void {
   if (props.disabled || event.button !== 0) {
@@ -137,12 +257,20 @@ function handlePointerDown(event: PointerEvent): void {
   longPressPointerId = event.pointerId
   longPressStartX = event.clientX
   longPressStartY = event.clientY
+  longPressOrigin = event.target instanceof Element ? event.target : null
   longPressTimer = setTimeout(() => {
     longPressTimer = undefined
     if (longPressPointerId === undefined) {
       return
     }
-    if (openAtClientPoint(longPressStartX, longPressStartY)) {
+    const opened = isDescendant.value
+      ? openDescendant('long-press', longPressOrigin, {
+          x: longPressStartX,
+          y: longPressStartY,
+        })
+      : openAtClientPoint(longPressStartX, longPressStartY)
+    if (opened) {
+      if (isDescendant.value) composite.value?.longPressOpened()
       // Suppress the synthetic contextmenu some platforms emit after long-press.
       const suppressFollowingContextMenu = (menuEvent: Event): void => {
         menuEvent.preventDefault()
@@ -207,6 +335,12 @@ function handleKeydown(event: KeyboardEvent): void {
     return
   }
   if (event.key === 'ContextMenu' || (event.key === 'F10' && event.shiftKey)) {
+    if (isDescendant.value) {
+      if (openDescendant('keyboard', document.activeElement, null)) {
+        event.preventDefault()
+      }
+      return
+    }
     event.preventDefault()
     openAtKeyboard()
   }
@@ -225,6 +359,17 @@ const triggerAttrs = computed(() => {
       key !== 'onPointercancel'
     ) {
       rest[key] = value
+    }
+  }
+
+  if (isDescendant.value) {
+    // A passive wrapper: no tab stop of its own and no popup semantics, which
+    // `listbox` / `option` and a generic wrapper do not support.
+    return {
+      ...rest,
+      id: triggerId.value,
+      'data-part': 'trigger',
+      'data-state': context.isOpen.value ? 'open' : 'closed',
     }
   }
 

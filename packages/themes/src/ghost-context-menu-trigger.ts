@@ -2,6 +2,7 @@ import { defineComponent, h, ref, type PropType } from 'vue'
 
 import {
   GhostContextMenuTrigger as GhostUnstyledContextMenuTrigger,
+  type GhostContextMenuFocusTarget,
   type GhostContextMenuTriggerElement,
   type GhostContextMenuTriggerExposed,
 } from '@ghostvue/vue'
@@ -22,6 +23,10 @@ export const GhostContextMenuTrigger = defineComponent({
     disabled: {
       type: Boolean,
       default: false,
+    },
+    focusTarget: {
+      type: String as PropType<GhostContextMenuFocusTarget>,
+      default: 'self',
     },
   },
   setup(props, { attrs, slots, expose }) {
@@ -47,10 +52,15 @@ export const GhostContextMenuTrigger = defineComponent({
           ref: inner,
           as: props.as,
           disabled: props.disabled,
+          focusTarget: props.focusTarget,
         },
         slots,
       )
   },
 })
 
-export type { GhostContextMenuTriggerElement, GhostContextMenuTriggerExposed }
+export type {
+  GhostContextMenuFocusTarget,
+  GhostContextMenuTriggerElement,
+  GhostContextMenuTriggerExposed,
+}

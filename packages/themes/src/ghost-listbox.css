@@ -1,0 +1,164 @@
+/*
+ * Themed GhostListbox: a bordered surface whose option rows match Select and
+ * menu rows (the `control.size.sm` tokens for the active density). Rich rows,
+ * such as a two-line mail row, grow past the minimum block size. Selected
+ * rows use the GhostSelectOption selected fill and focus uses the shared
+ * ring, drawn inset so a scrolling list never clips it. Semantic --ghost-*
+ * tokens only.
+ */
+@layer ghostvue-theme {
+  :where(
+    .ghost-theme .ghost-listbox,
+    .ghost-themed-scope .ghost-listbox,
+    .ghost-listbox[data-themed]
+  ) {
+    background-color: var(--ghost-surface-bg);
+    border: var(--ghost-border-hairline-width) solid var(--ghost-border-default);
+    border-radius: var(--ghost-radius-lg);
+    box-sizing: border-box;
+    color: var(--ghost-surface-fg);
+    display: flex;
+    flex-direction: column;
+    font-family: var(--ghost-type-family-sans);
+    font-feature-settings: var(--ghost-type-feature-default);
+    gap: var(--ghost-space-inset-2xs);
+    list-style: none;
+    margin: 0;
+    padding: var(--ghost-space-inset-2xs);
+  }
+
+  :where(
+    .ghost-theme .ghost-listbox[aria-orientation='horizontal'],
+    .ghost-themed-scope .ghost-listbox[aria-orientation='horizontal'],
+    .ghost-listbox[data-themed][aria-orientation='horizontal']
+  ) {
+    flex-direction: row;
+    flex-wrap: wrap;
+  }
+
+  /* An empty or disabled list is its own tab stop and shows the ring. */
+  :where(
+    .ghost-theme .ghost-listbox:focus-visible,
+    .ghost-themed-scope .ghost-listbox:focus-visible,
+    .ghost-listbox[data-themed]:focus-visible
+  ) {
+    outline: var(--ghost-focus-ring-width) solid var(--ghost-focus-ring-color);
+    outline-offset: var(--ghost-focus-ring-offset);
+  }
+
+  :where(
+    .ghost-theme .ghost-listbox-group,
+    .ghost-themed-scope .ghost-listbox-group,
+    .ghost-listbox-group[data-themed]
+  ) {
+    display: flex;
+    flex-direction: column;
+    gap: var(--ghost-space-inset-2xs);
+  }
+
+  :where(
+    .ghost-theme .ghost-listbox-label,
+    .ghost-themed-scope .ghost-listbox-label,
+    .ghost-listbox-label[data-themed]
+  ) {
+    color: var(--ghost-text-muted);
+    font-size: var(--ghost-type-size-sm);
+    padding-block: var(--ghost-space-inset-xs);
+    padding-inline: var(--ghost-space-inset-sm);
+  }
+
+  :where(
+    .ghost-theme .ghost-listbox-option,
+    .ghost-themed-scope .ghost-listbox-option,
+    .ghost-listbox-option[data-themed]
+  ) {
+    align-items: center;
+    border-radius: var(--ghost-radius-sm);
+    box-sizing: border-box;
+    cursor: default;
+    display: flex;
+    font-size: var(--ghost-control-size-sm-font);
+    gap: var(--ghost-space-gap-sm);
+    list-style: none;
+    min-block-size: var(--ghost-control-size-sm-min);
+    overflow-wrap: anywhere;
+    padding-block: var(--ghost-control-size-sm-padding-block);
+    padding-inline: var(--ghost-space-inset-sm);
+    user-select: none;
+  }
+
+  /* Pointer feedback only changes color, so rows never shift. */
+  :where(
+    .ghost-theme .ghost-listbox-option:hover:not([aria-disabled='true']),
+    .ghost-themed-scope .ghost-listbox-option:hover:not([aria-disabled='true']),
+    .ghost-listbox-option[data-themed]:hover:not([aria-disabled='true'])
+  ) {
+    background-color: var(--ghost-elevation-2-bg);
+  }
+
+  :where(
+    .ghost-theme .ghost-listbox-option[aria-selected='true'],
+    .ghost-themed-scope .ghost-listbox-option[aria-selected='true'],
+    .ghost-listbox-option[data-themed][aria-selected='true']
+  ) {
+    background-color: var(--ghost-surface-muted-bg);
+    font-weight: var(--ghost-type-weight-medium);
+  }
+
+  :where(
+    .ghost-theme .ghost-listbox-option:focus-visible,
+    .ghost-themed-scope .ghost-listbox-option:focus-visible,
+    .ghost-listbox-option[data-themed]:focus-visible
+  ) {
+    outline: var(--ghost-focus-ring-width) solid var(--ghost-focus-ring-color);
+    outline-offset: calc(var(--ghost-focus-ring-offset) * -1);
+  }
+
+  :where(
+    .ghost-theme .ghost-listbox-option[aria-disabled='true'],
+    .ghost-themed-scope .ghost-listbox-option[aria-disabled='true'],
+    .ghost-listbox-option[data-themed][aria-disabled='true']
+  ) {
+    color: var(--ghost-text-muted);
+    cursor: not-allowed;
+    opacity: 0.6;
+  }
+
+  /* Touch targets: the theme's coarse-pointer floor, as for other controls. */
+  @media (pointer: coarse) {
+    :where(
+      .ghost-theme .ghost-listbox-option,
+      .ghost-themed-scope .ghost-listbox-option,
+      .ghost-listbox-option[data-themed]
+    ) {
+      min-block-size: var(--ghost-control-touch-min);
+    }
+  }
+
+  /*
+   * Forced colors flatten the muted selected fill and the faded disabled
+   * tokens. Paint selected rows as Highlight (HighlightText needs that
+   * background, so they opt out of adjustment) and disabled rows in GrayText.
+   */
+  @media (forced-colors: active) {
+    :where(
+      .ghost-theme .ghost-listbox-option[aria-disabled='true'],
+      .ghost-themed-scope .ghost-listbox-option[aria-disabled='true'],
+      .ghost-listbox-option[data-themed][aria-disabled='true']
+    ) {
+      color: GrayText;
+      opacity: 1;
+    }
+
+    :where(
+      .ghost-theme .ghost-listbox-option[aria-selected='true'],
+      .ghost-themed-scope .ghost-listbox-option[aria-selected='true'],
+      .ghost-listbox-option[data-themed][aria-selected='true']
+    ) {
+      background-color: Highlight;
+      color: HighlightText;
+      forced-color-adjust: none;
+      outline-color: HighlightText;
+    }
+  }
+}

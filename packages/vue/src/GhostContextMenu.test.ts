@@ -1,6 +1,6 @@
 import type * as FloatingDom from '@floating-ui/dom'
 import { flushPromises, mount } from '@vue/test-utils'
-import { defineComponent, h, nextTick, ref } from 'vue'
+import { defineComponent, h, inject, nextTick, onMounted, ref } from 'vue'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import GhostContextMenu from './GhostContextMenu.vue'
@@ -10,6 +10,11 @@ import GhostContextMenuItem from './GhostContextMenuItem.vue'
 import GhostContextMenuRadioGroup from './GhostContextMenuRadioGroup.vue'
 import GhostContextMenuRadioItem from './GhostContextMenuRadioItem.vue'
 import GhostContextMenuTrigger from './GhostContextMenuTrigger.vue'
+import {
+  ghostContextMenuCompositeKey,
+  type ContextMenuComposite,
+  type ContextMenuOpenSource,
+} from './ghost-context-menu'
 
 let computePositionOverride:
   | ((
@@ -1105,5 +1110,254 @@ describe('GhostContextMenu', () => {
     } finally {
       vi.useRealTimers()
     }
+  })
+})
+
+describe('GhostContextMenuTrigger focusTarget="descendant"', () => {
+  interface Fixture {
+    composite?: Partial<ContextMenuComposite>
+    disabled?: boolean
+    showRows?: () => boolean
+    onSelect?: () => void
+    triggerAttrs?: Record<string, unknown>
+  }
+
+  function mountDescendant(fixture: Fixture = {}) {
+    const showRows = fixture.showRows ?? (() => true)
+    const Composite = defineComponent({
+      setup() {
+        const host = inject(ghostContextMenuCompositeKey, null)
+        onMounted(() => {
+          if (fixture.composite && host) {
+            host.register({
+              resolve: () => null,
+              longPressOpened: () => undefined,
+              restoreFocus: () => undefined,
+              ...fixture.composite,
+            })
+          }
+        })
+        return () =>
+          h('div', { class: 'rows' }, [
+            showRows()
+              ? h('button', { type: 'button', id: 'row-a' }, 'Row A')
+              : null,
+            h('button', { type: 'button', id: 'row-b', tabindex: 0 }, 'Row B'),
+            h('span', { id: 'plain' }, 'Plain text'),
+          ])
+      },
+    })
+    return mountAttached(
+      defineComponent({
+        setup() {
+          return () =>
+            h(GhostContextMenu, null, {
+              default: () => [
+                h(
+                  GhostContextMenuTrigger,
+                  {
+                    as: 'div',
+                    focusTarget: 'descendant',
+                    disabled: fixture.disabled ?? false,
+                    ...fixture.triggerAttrs,
+                  },
+                  () => h(Composite),
+                ),
+                h(GhostContextMenuContent, { portal: false }, () =>
+                  h(
+                    GhostContextMenuItem,
+                    { onSelect: () => fixture.onSelect?.() },
+                    () => 'Delete',
+                  ),
+                ),
+              ],
+            })
+        },
+      }),
+    )
+  }
+
+  function byId(id: string): HTMLElement {
+    const element = document.getElementById(id)
+    if (!element) throw new Error(`missing #${id}`)
+    return element
+  }
+
+  it('renders a passive wrapper with no tab stop or popup attributes', () => {
+    const wrapper = mountDescendant()
+    const trigger = getHtmlPart('trigger')
+    expect(trigger.hasAttribute('tabindex')).toBe(false)
+    expect(trigger.hasAttribute('aria-haspopup')).toBe(false)
+    expect(trigger.hasAttribute('aria-controls')).toBe(false)
+    expect(trigger.hasAttribute('aria-expanded')).toBe(false)
+    expect(trigger.getAttribute('data-state')).toBe('closed')
+    wrapper.unmount()
+    attached.length = 0
+    mountDescendant({ triggerAttrs: { tabindex: -1 } })
+    expect(getHtmlPart('trigger').getAttribute('tabindex')).toBe('-1')
+  })
+
+  it('without a composite, opens only on a focused descendant that is the event target', async () => {
+    stubFloatingPosition()
+    mountDescendant()
+    const plain = dispatchContextMenu(byId('plain'))
+    expect(plain.defaultPrevented).toBe(false)
+    byId('row-a').focus()
+    const other = dispatchContextMenu(byId('row-b'))
+    expect(other.defaultPrevented).toBe(false)
+    const opened = dispatchContextMenu(byId('row-a'))
+    expect(opened.defaultPrevented).toBe(true)
+    await flushPromises()
+    expect(document.querySelector('[role="menu"]')).not.toBeNull()
+    pressKey('Escape', document.activeElement ?? document)
+    await flushPromises()
+    expect(document.activeElement).toBe(byId('row-a'))
+  })
+
+  it('calls the handshake on right-click, long-press, and keyboard with the origin', async () => {
+    stubFloatingPosition()
+    vi.useFakeTimers()
+    const calls: [ContextMenuOpenSource, Element | null][] = []
+    const longPressOpened = vi.fn()
+    mountDescendant({
+      composite: {
+        resolve(source, origin) {
+          calls.push([source, origin])
+          return byId('row-b')
+        },
+        longPressOpened,
+      },
+    })
+    dispatchContextMenu(byId('row-a'))
+    await nextTick()
+    pressKey('Escape', document.activeElement ?? document)
+    await nextTick()
+    pointerDownTouch(byId('plain'))
+    vi.advanceTimersByTime(600)
+    await nextTick()
+    expect(longPressOpened).toHaveBeenCalledOnce()
+    pressKey('Escape', document.activeElement ?? document)
+    await nextTick()
+    byId('row-a').focus()
+    pressKey('F10', byId('row-a'))
+    const shiftF10 = new KeyboardEvent('keydown', {
+      key: 'F10',
+      shiftKey: true,
+      bubbles: true,
+      cancelable: true,
+    })
+    byId('row-a').dispatchEvent(shiftF10)
+    expect(shiftF10.defaultPrevented).toBe(true)
+    expect(calls.map(([source]) => source)).toEqual([
+      'pointer',
+      'long-press',
+      'keyboard',
+    ])
+    expect(calls[0]?.[1]).toBe(byId('row-a'))
+    expect(calls[1]?.[1]).toBe(byId('plain'))
+    expect(calls[2]?.[1]).toBe(byId('row-a'))
+  })
+
+  it('skips the handshake when disabled or when a consumer prevents the event', () => {
+    const resolve = vi.fn(() => byId('row-a'))
+    mountDescendant({
+      composite: { resolve },
+      disabled: true,
+    })
+    dispatchContextMenu(byId('row-a'))
+    expect(resolve).not.toHaveBeenCalled()
+    attached.splice(0).forEach((wrapper) => {
+      wrapper.unmount()
+    })
+
+    mountDescendant({
+      composite: { resolve },
+      triggerAttrs: {
+        onContextmenu: (event: Event) => {
+          event.preventDefault()
+        },
+      },
+    })
+    dispatchContextMenu(byId('row-a'))
+    expect(resolve).not.toHaveBeenCalled()
+  })
+
+  it('opens nothing and leaves the browser default when the composite vetoes', async () => {
+    mountDescendant({ composite: { resolve: () => null } })
+    const event = dispatchContextMenu(byId('row-a'))
+    expect(event.defaultPrevented).toBe(false)
+    await nextTick()
+    expect(document.querySelector('[role="menu"]')).toBeNull()
+  })
+
+  it('anchors keyboard opening at the center of the restore target', async () => {
+    const references: { x: number; y: number }[] = []
+    computePositionOverride = (reference) => {
+      const rect = reference.getBoundingClientRect()
+      references.push({ x: rect.x, y: rect.y })
+      return Promise.resolve({
+        x: 0,
+        y: 0,
+        placement: 'bottom-start',
+        strategy: 'fixed',
+        middlewareData: {},
+      } satisfies ComputeResult)
+    }
+    mountDescendant({ composite: { resolve: () => byId('row-b') } })
+    vi.spyOn(byId('row-b'), 'getBoundingClientRect').mockReturnValue(
+      DOMRect.fromRect({ x: 100, y: 200, width: 40, height: 20 }),
+    )
+    byId('row-a').focus()
+    byId('row-a').dispatchEvent(
+      new KeyboardEvent('keydown', {
+        key: 'ContextMenu',
+        bubbles: true,
+        cancelable: true,
+      }),
+    )
+    await flushPromises()
+    expect(references.at(-1)).toEqual({ x: 120, y: 210 })
+  })
+
+  it('closes on a pointer down inside the wrapper and restores focus on Escape', async () => {
+    stubFloatingPosition()
+    mountDescendant({ composite: { resolve: () => byId('row-a') } })
+    byId('row-a').focus()
+    dispatchContextMenu(byId('row-a'))
+    await flushPromises()
+    expect(document.querySelector('[role="menu"]')).not.toBeNull()
+    pointerDownMouse(byId('row-b'))
+    await flushPromises()
+    expect(document.querySelector('[role="menu"]')).toBeNull()
+
+    dispatchContextMenu(byId('row-a'))
+    await flushPromises()
+    expect(document.activeElement?.getAttribute('role')).toBe('menuitem')
+    pressKey('Escape', document.activeElement ?? document)
+    await flushPromises()
+    expect(document.activeElement).toBe(byId('row-a'))
+  })
+
+  it('asks the composite to restore focus after the restore target is removed', async () => {
+    stubFloatingPosition()
+    const rows = ref(true)
+    const restoreFocus = vi.fn(() => {
+      byId('row-b').focus()
+    })
+    mountDescendant({
+      showRows: () => rows.value,
+      composite: { resolve: () => byId('row-a'), restoreFocus },
+      onSelect: () => {
+        rows.value = false
+      },
+    })
+    byId('row-a').focus()
+    dispatchContextMenu(byId('row-a'))
+    await flushPromises()
+    const item = document.querySelector<HTMLElement>('[role="menuitem"]')
+    item?.click()
+    await flushPromises()
+    expect(restoreFocus).toHaveBeenCalledOnce()
+    expect(document.activeElement).toBe(byId('row-b'))
   })
 })
