@@ -224,10 +224,27 @@ watch(
       return
     }
     void nextTick(() => {
-      if (context.isOpen.value || !shouldRestoreFocus.value) {
+      if (context.isOpen.value) {
         return
       }
-      restoreDescendantFocus()
+      if (shouldRestoreFocus.value) {
+        restoreDescendantFocus()
+        return
+      }
+      // An outside pointer on a focusable-looking target skips restoration,
+      // but a target that refuses pointer focus (a disabled listbox option
+      // prevents its mousedown) leaves focus on the removed menu, which
+      // falls to <body>. Check after the pointer's default actions have run
+      // and restore in that case only.
+      setTimeout(() => {
+        const active = document.activeElement
+        if (
+          !context.isOpen.value &&
+          (active === null || active === document.body)
+        ) {
+          restoreDescendantFocus()
+        }
+      }, 0)
     })
   },
   { flush: 'post' },

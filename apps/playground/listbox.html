@@ -13,6 +13,11 @@
     <main id="app"></main>
     <script type="module">
       import { createApp } from 'vue'
+      // Import the shared theme stylesheet first, as every other playground
+      // entry does. Without it the new entry changes how the build splits the
+      // shared chunks, and index.html then links default.css after the
+      // flagship palettes, so default tokens override calm in nested hosts.
+      import '@ghostvue/themes/default.css'
       import ListboxReference from './src/ListboxReference.vue'
 
       createApp(ListboxReference).mount('#app')

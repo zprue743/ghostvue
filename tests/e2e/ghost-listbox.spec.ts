@@ -673,6 +673,22 @@ test.describe('GhostListbox fixtures @component:GhostListbox', () => {
     })
   })
 
+  test('pressing a disabled option while the menu is open closes it and keeps focus on the row', async ({
+    page,
+  }) => {
+    const listbox = fixture(page, 'listbox-menu')
+    const inbox = option(listbox, 'Inbox')
+    await inbox.click({ button: 'right' })
+    await expect(page.getByRole('menu')).toBeVisible()
+    await option(listbox, 'Spam').click({ force: true })
+    await expect(page.getByRole('menu')).toBeHidden()
+    await expect(inbox).toBeFocused()
+    await expect(option(listbox, 'Spam')).toHaveAttribute(
+      'aria-selected',
+      'false',
+    )
+  })
+
   test('closing the menu after its action disables the row moves focus to an enabled row', async ({
     page,
   }) => {

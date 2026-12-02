@@ -672,6 +672,37 @@ describe('GhostContextMenu', () => {
       expect(document.querySelector('[data-part="content"]')).not.toBeNull()
     })
 
+    it('does not start when a consumer prevents the pointerdown', async () => {
+      const onPointerdown = vi.fn((event: Event) => {
+        event.preventDefault()
+      })
+      mountAttached(
+        defineComponent({
+          setup() {
+            return () =>
+              h(GhostContextMenu, null, {
+                default: () => [
+                  h(
+                    GhostContextMenuTrigger,
+                    { longPressDelay: 400, onPointerdown },
+                    () => 'Touch',
+                  ),
+                  h(GhostContextMenuContent, null, () =>
+                    h(GhostContextMenuItem, null, () => 'Action'),
+                  ),
+                ],
+              })
+          },
+        }),
+      )
+
+      pointerDownTouch(getHtmlPart('trigger'), 40, 50)
+      vi.advanceTimersByTime(500)
+      await flushPromises()
+      expect(onPointerdown).toHaveBeenCalledOnce()
+      expect(document.querySelector('[data-part="content"]')).toBeNull()
+    })
+
     it('cancels when the pointer moves beyond the tolerance', async () => {
       mountAttached(
         defineComponent({
@@ -1280,6 +1311,24 @@ describe('GhostContextMenuTrigger focusTarget="descendant"', () => {
     })
     dispatchContextMenu(byId('row-a'))
     expect(resolve).not.toHaveBeenCalled()
+  })
+
+  it('does not start a long press when a consumer prevents the pointerdown', async () => {
+    vi.useFakeTimers()
+    const resolve = vi.fn(() => byId('row-a'))
+    mountDescendant({
+      composite: { resolve },
+      triggerAttrs: {
+        onPointerdown: (event: Event) => {
+          event.preventDefault()
+        },
+      },
+    })
+    pointerDownTouch(byId('row-a'))
+    vi.advanceTimersByTime(600)
+    await nextTick()
+    expect(resolve).not.toHaveBeenCalled()
+    expect(document.querySelector('[role="menu"]')).toBeNull()
   })
 
   it('opens nothing and leaves the browser default when the composite vetoes', async () => {

@@ -145,7 +145,12 @@ defineExpose<GhostListboxExposed>({
     return listbox.focusOption(value, options)
   },
   blur() {
-    element.value?.blur()
+    // DOM focus usually rests on the active option, not the root.
+    const root = element.value
+    const active = root?.ownerDocument.activeElement
+    if (root && active instanceof HTMLElement && root.contains(active)) {
+      active.blur()
+    }
   },
 })
 </script>

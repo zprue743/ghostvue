@@ -852,6 +852,15 @@ describe('GhostListbox exposed methods', () => {
     expect(exposed().focusOption('missing')).toBe(false)
   })
 
+  it('blur() releases focus from the active option', async () => {
+    const { exposed, option } = mountListbox({ defaultValue: 'date' })
+    await nextTick()
+    exposed().focus()
+    expect(document.activeElement).toBe(option('date'))
+    exposed().blur()
+    expect(document.activeElement).toBe(document.body)
+  })
+
   it('focus() focuses the current tab stop', async () => {
     const { exposed, option } = mountListbox({ defaultValue: 'date' })
     await nextTick()
@@ -1296,6 +1305,43 @@ describe('GhostListbox in a context menu', () => {
     expect(document.activeElement).toBe(
       wrapper.find('[role="listbox"]').element,
     )
+  })
+
+  it('restores focus when a pointer down on a disabled option dismisses the menu', async () => {
+    const items = FRUIT.map((item) => ({
+      ...item,
+      disabled: item.value === 'date',
+    }))
+    const wrapper = mount(ContextMenuHost, {
+      props: { items, initial: 'apple' },
+      attachTo: document.body,
+    })
+    attached.push(wrapper)
+    await nextTick()
+    const banana = wrapper.find('[data-value="banana"]').element as HTMLElement
+    contextmenu(banana)
+    await flushTicks()
+    expect(wrapper.find('[role="menu"]').exists()).toBe(true)
+    ;(wrapper.find('[role="menuitem"]').element as HTMLElement).focus()
+    const date = wrapper.find('[data-value="date"]').element as HTMLElement
+    date.dispatchEvent(
+      new PointerEvent('pointerdown', {
+        bubbles: true,
+        cancelable: true,
+        button: 0,
+        pointerType: 'mouse',
+      }),
+    )
+    const mousedown = new MouseEvent('mousedown', {
+      bubbles: true,
+      cancelable: true,
+    })
+    date.dispatchEvent(mousedown)
+    expect(mousedown.defaultPrevented).toBe(true)
+    await flushTicks()
+    await new Promise((resolve) => setTimeout(resolve, 0))
+    expect(wrapper.find('[role="menu"]').exists()).toBe(false)
+    expect(document.activeElement).toBe(banana)
   })
 
   it('warns inside a self-focused trigger', () => {

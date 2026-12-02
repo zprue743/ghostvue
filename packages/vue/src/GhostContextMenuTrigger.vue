@@ -247,7 +247,11 @@ function handleContextMenu(event: MouseEvent): void {
 let longPressOrigin: Element | null = null
 
 function handlePointerDown(event: PointerEvent): void {
-  if (props.disabled || event.button !== 0) {
+  // Consumer listeners run first, and a prevented pointerdown (here, or on a
+  // descendant such as a listbox option) opts out of long-press opening, as
+  // a prevented contextmenu or keydown does.
+  invokeAttrHandler(attrs['onPointerdown'], event)
+  if (props.disabled || event.defaultPrevented || event.button !== 0) {
     return
   }
   if (event.pointerType === 'mouse') {
@@ -291,6 +295,7 @@ function handlePointerDown(event: PointerEvent): void {
 }
 
 function handlePointerMove(event: PointerEvent): void {
+  invokeAttrHandler(attrs['onPointermove'], event)
   if (
     longPressPointerId === undefined ||
     event.pointerId !== longPressPointerId
@@ -308,6 +313,7 @@ function handlePointerMove(event: PointerEvent): void {
 }
 
 function handlePointerUp(event: PointerEvent): void {
+  invokeAttrHandler(attrs['onPointerup'], event)
   if (
     longPressPointerId === undefined ||
     event.pointerId !== longPressPointerId
@@ -318,6 +324,7 @@ function handlePointerUp(event: PointerEvent): void {
 }
 
 function handlePointerCancel(event: PointerEvent): void {
+  invokeAttrHandler(attrs['onPointercancel'], event)
   if (
     longPressPointerId === undefined ||
     event.pointerId !== longPressPointerId
