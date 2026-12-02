@@ -9,7 +9,9 @@ packages:
 specStatus: approved
 approval:
   evidence: 'zprue743 approved this specification on 2026-12-01 on condition that every change recommended by an independent review was applied; all were applied, recorded in PR #705: https://github.com/zprue743/ghostvue/pull/705. Design approval only; not merge approval of any implementation or release inclusion.'
-manifests: []
+manifests:
+  - packages/vue/manifests/ghost-code-block.manifest.json
+  - packages/themes/manifests/ghost-code-block.manifest.json
 sections:
   purpose:
     applicable: true

@@ -268,12 +268,18 @@ describe('defineTheme fontFamily', () => {
   }
 
   it('sets every family token the themed recipes read', async () => {
-    const vars = await recipeFamilyVars()
+    const recipeVars = await recipeFamilyVars()
     // Action labels read their own family token; both must follow the theme.
-    expect([...vars].sort()).toEqual([
+    // The code block's mono token is deliberately left alone: a theme that
+    // changes its text face rarely wants a different code face.
+    expect([...recipeVars].sort()).toEqual([
       '--ghost-action-label-family',
+      '--ghost-type-family-mono',
       '--ghost-type-family-sans',
     ])
+    const vars = [...recipeVars].filter(
+      (cssVar) => cssVar !== '--ghost-type-family-mono',
+    )
 
     const theme = defineTheme({
       name: 'ledger',
@@ -288,6 +294,9 @@ describe('defineTheme fontFamily', () => {
       const token = theme.tokens.find((entry) => entry.cssVar === cssVar)
       expect(token?.value).toEqual({ light: family, dark: family })
     }
+    const mono = declarations(theme.css, '--ghost-type-family-mono')
+    expect(mono.length).toBeGreaterThan(0)
+    expect(mono).not.toContain(family)
   })
 
   it('normalizes spacing between entries', () => {

@@ -233,3 +233,19 @@ GhostStepper value "{value}" matches no step, so no step is current. Set the val
 
 Related: [./components/stepper.md](./components/stepper.md)
 
+## GHOST035
+
+**Warning:** GhostCodeBlock slot contains a pre element
+
+GhostCodeBlock found a pre element inside its code part. The default slot is phrasing content inside the component's own pre and code elements, so render highlighter output without its wrapper (for example Shiki with structure: 'inline').
+
+Related: [./components/code-block.md](./components/code-block.md)
+
+## GHOST036
+
+**Warning:** Invalid GhostCodeBlock foldLines
+
+GhostCodeBlock foldLines is {value}, which is not a positive integer, so the fold is disabled. Pass a whole number of lines greater than 0, or omit foldLines.
+
+Related: [./components/code-block.md](./components/code-block.md)
+

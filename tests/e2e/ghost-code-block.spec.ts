@@ -1,0 +1,532 @@
+import { mkdtemp, rm, writeFile } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+
+import type { Locator, Page } from '@playwright/test'
+
+import type { GhostExampleId } from '../../examples/registry'
+import { expectNoAxeViolations } from '../support/axe'
+import { exampleUrl, waitForExamplePreview } from '../support/examples'
+import {
+  expect,
+  gotoPlayground,
+  playgroundTest as test,
+} from '../support/playground'
+
+import { startStaticServer } from './static-server'
+
+/*
+ * GhostCodeBlock and clipboard browser evidence
+ * (docs/components/code-block-spec.md, "Test plan"). Copy, scroll and fold
+ * run on the registered examples; a link on a clipped line, a tall sample
+ * and RTL run on the playground CodeBlockReference fixture. Tests that
+ * replace the Clipboard API with a script are tagged @cross-browser, so
+ * Firefox and WebKit check the same contract; real clipboard read-back is
+ * Chromium-only.
+ */
+
+const HIGHLIGHTED = 'code-block/highlighted' satisfies GhostExampleId
+const SHELL = 'code-block/shell' satisfies GhostExampleId
+
+const FAILED_TEXT =
+  "Copy failed. The code is now selected; copy it with Ctrl+C, ⌘C, or your device's Copy menu."
+
+interface ClipboardCall {
+  text: string
+  /** `window.event` at call time: `click` when called inside the handler. */
+  event: string | null
+}
+
+interface ClipboardHooks {
+  __clipboardCalls: ClipboardCall[]
+  __realClipboard?: Clipboard
+}
+
+/**
+ * Replaces `navigator.clipboard` with a recorder whose writes settle as
+ * scripted, in call order; calls beyond the script succeed at once.
+ */
+async function scriptClipboard(
+  page: Page,
+  outcomes: readonly { delay: number; ok: boolean }[],
+): Promise<void> {
+  await page.addInitScript((script) => {
+    const pending = [...script]
+    const calls: { text: string; event: string | null }[] = []
+    const hooks = window as unknown as { __clipboardCalls: typeof calls }
+    hooks.__clipboardCalls = calls
+    const clipboard = {
+      writeText: (text: string) => {
+        // eslint-disable-next-line @typescript-eslint/no-deprecated -- window.event is the portable way to see the handler the call runs in.
+        const current = window.event
+        calls.push({ text, event: current ? current.type : null })
+        const next = pending.shift() ?? { delay: 0, ok: true }
+        return new Promise<void>((resolve, reject) => {
+          setTimeout(() => {
+            if (next.ok) resolve()
+            else reject(new DOMException('Denied', 'NotAllowedError'))
+          }, next.delay)
+        })
+      },
+    }
+    Object.defineProperty(Navigator.prototype, 'clipboard', {
+      configurable: true,
+      get: () => clipboard,
+    })
+  }, outcomes)
+}
+
+/** Hides the Clipboard API, as on an insecure origin, keeping a handle for read-back. */
+async function removeClipboard(page: Page): Promise<void> {
+  await page.addInitScript(() => {
+    const hooks = window as unknown as { __realClipboard?: Clipboard }
+    hooks.__realClipboard = navigator.clipboard
+    Object.defineProperty(Navigator.prototype, 'clipboard', {
+      configurable: true,
+      get: () => undefined,
+    })
+  })
+}
+
+function parts(block: Locator) {
+  return {
+    copy: block.locator(':scope > [data-part="header"] > [data-part="copy"]'),
+    status: block.locator(
+      ':scope > [data-part="header"] > [data-part="status"]',
+    ),
+    viewport: block.locator(':scope > [data-part="viewport"]'),
+    code: block.locator(':scope > [data-part="viewport"] > [data-part="code"]'),
+    toggle: block.locator(':scope > [data-part="fold-toggle"]'),
+  }
+}
+
+async function openExample(
+  page: Page,
+  playgroundUrl: string,
+  id: GhostExampleId,
+  mode?: 'light' | 'dark',
+): Promise<Locator> {
+  const preview = await waitForExamplePreview(page, playgroundUrl, id, mode)
+  const block = preview.locator('.ghost-code-block').first()
+  await expect(block).toBeVisible()
+  return block
+}
+
+async function sourceOf(block: Locator): Promise<string> {
+  return parts(block).code.evaluate((code) => code.textContent)
+}
+
+test.describe('GhostCodeBlock @component:GhostCodeBlock', () => {
+  test('Chromium: Copy writes the code, announces, keeps its text and returns to idle', async ({
+    page,
+    context,
+    playgroundUrl,
+  }) => {
+    await context.grantPermissions(['clipboard-read', 'clipboard-write'])
+    const block = await openExample(page, playgroundUrl, HIGHLIGHTED)
+    const { copy, status } = parts(block)
+
+    await expect(copy).toHaveAccessibleName('Copy useCart.ts')
+    await copy.click()
+    await expect(status).toHaveText('Copied')
+    await expect(copy).toHaveAttribute('data-state', 'copied')
+    await expect(copy).toHaveText('Copy')
+    await expect(copy).toHaveAccessibleName('Copy useCart.ts')
+
+    const written = await page.evaluate(() => navigator.clipboard.readText())
+    const expected = `${await sourceOf(block)}\n`
+    expect(written).toBe(expected)
+
+    await expect(copy).toHaveAttribute('data-state', 'idle', { timeout: 4000 })
+    await expect(status).toHaveText('')
+  })
+
+  test('keyboard: Enter and Space on Copy write inside the key handler @cross-browser', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    await scriptClipboard(page, [])
+    const block = await openExample(page, playgroundUrl, SHELL)
+    const { copy, status } = parts(block)
+
+    await copy.focus()
+    await page.keyboard.press('Enter')
+    await expect(status).toHaveText('Copied')
+    await page.keyboard.press('Space')
+    await expect
+      .poll(() =>
+        page.evaluate(
+          () => (window as unknown as ClipboardHooks).__clipboardCalls.length,
+        ),
+      )
+      .toBe(2)
+    await expect(copy).toBeFocused()
+
+    const calls = await page.evaluate(
+      () => (window as unknown as ClipboardHooks).__clipboardCalls,
+    )
+    // copyText leaves the $ prompts out.
+    for (const call of calls) {
+      expect(call.text).toBe(
+        'pnpm add @ghostvue/vue @ghostvue/themes\npnpm dev',
+      )
+      // Keyboard activation of a native button fires click.
+      expect(call.event).toBe('click')
+    }
+    await expect(copy).toHaveAttribute('data-state', 'copied')
+  })
+
+  test('a denied write announces and shows the failure and selects the code @cross-browser', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    await scriptClipboard(page, [{ delay: 0, ok: false }])
+    const block = await openExample(page, playgroundUrl, HIGHLIGHTED)
+    const { copy, status } = parts(block)
+
+    await copy.click()
+    await expect(status).toHaveText(FAILED_TEXT)
+    await expect(status).toBeVisible()
+    await expect(status).toHaveAttribute('data-state', 'failed')
+    await expect(copy).toHaveAttribute('data-state', 'failed')
+    const calls = await page.evaluate(
+      () => (window as unknown as ClipboardHooks).__clipboardCalls,
+    )
+    expect(calls.map((call) => call.event)).toEqual(['click'])
+    const selected = await page.evaluate(() =>
+      window.getSelection()?.toString(),
+    )
+    expect(selected).toBe(await sourceOf(block))
+  })
+
+  test('without the Clipboard API: failure, selection, focus stays, and Ctrl+C copies copyText', async ({
+    page,
+    context,
+    playgroundUrl,
+  }) => {
+    await context.grantPermissions(['clipboard-read', 'clipboard-write'])
+    await removeClipboard(page)
+    const block = await openExample(page, playgroundUrl, SHELL)
+    const { copy, status } = parts(block)
+
+    await copy.focus()
+    await page.keyboard.press('Enter')
+    await expect(status).toHaveText(FAILED_TEXT)
+    await expect(copy).toBeFocused()
+    expect(
+      await page.evaluate(() => window.getSelection()?.toString()),
+    ).toContain('pnpm dev')
+
+    await page.keyboard.press('ControlOrMeta+C')
+    await expect
+      .poll(() =>
+        page.evaluate(() => {
+          const hooks = window as unknown as ClipboardHooks
+          return hooks.__realClipboard?.readText()
+        }),
+      )
+      .toBe('pnpm add @ghostvue/vue @ghostvue/themes\npnpm dev')
+  })
+
+  test('a cross-origin frame without clipboard-write reaches the failure path', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    // The host is a second static server on another port: a different
+    // origin that, like the playground, is on the local network, so
+    // Chromium's private network checks do not block the frame.
+    const hostRoot = await mkdtemp(join(tmpdir(), 'ghost-code-block-frame-'))
+    const frameUrl = exampleUrl(playgroundUrl, HIGHLIGHTED)
+    await writeFile(
+      join(hostRoot, 'index.html'),
+      `<!doctype html><title>Host</title><iframe title="Sample" src="${frameUrl}" style="inline-size: 900px; block-size: 700px"></iframe>`,
+    )
+    const host = await startStaticServer(hostRoot)
+    try {
+      await page.goto(host.url)
+      const frame = page.frameLocator('iframe')
+      const block = frame.locator('.ghost-code-block').first()
+      await expect(block).toBeVisible()
+      const { copy, status } = parts(block)
+      await copy.click()
+      await expect(status).toHaveText(FAILED_TEXT)
+    } finally {
+      await host.close()
+      await rm(hostRoot, { recursive: true, force: true })
+    }
+  })
+
+  test('two rapid copies with a delayed first write end in the second result @cross-browser', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    await scriptClipboard(page, [
+      { delay: 400, ok: false },
+      { delay: 0, ok: true },
+    ])
+    const block = await openExample(page, playgroundUrl, HIGHLIGHTED)
+    const { copy, status } = parts(block)
+
+    await copy.click()
+    await copy.click()
+    await expect(status).toHaveText('Copied')
+    // Let the first, denied write settle late.
+    await page.waitForTimeout(600)
+    await expect(copy).toHaveAttribute('data-state', 'copied')
+    await expect(status).toHaveText('Copied')
+    expect(
+      await page.evaluate(() => window.getSelection()?.toString() ?? ''),
+    ).toBe('')
+  })
+
+  test('long line: the viewport is a named tab stop, arrows scroll it, and the page never scrolls sideways at 320px', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    await page.setViewportSize({ width: 320, height: 800 })
+    const block = await openExample(page, playgroundUrl, HIGHLIGHTED)
+    const { copy, viewport, toggle } = parts(block)
+
+    await expect(viewport).toHaveAttribute('data-overflow', 'horizontal')
+    const region = block.getByRole('region', { name: 'useCart.ts' })
+    await expect(region).toHaveAttribute('tabindex', '0')
+    await expect(region).toHaveAttribute('dir', 'ltr')
+
+    await copy.focus()
+    await page.keyboard.press('Tab')
+    await expect(region).toBeFocused()
+    await page.keyboard.press('ArrowRight')
+    await expect
+      .poll(() => viewport.evaluate((el) => el.scrollLeft))
+      .toBeGreaterThan(0)
+    await page.keyboard.press('End')
+    await page.keyboard.press('ArrowLeft')
+    await page.keyboard.press('Home')
+    await page.keyboard.press('Tab')
+    await expect(toggle).toBeFocused()
+
+    const overflow = await page.evaluate(
+      () =>
+        document.documentElement.scrollWidth -
+        document.documentElement.clientWidth,
+    )
+    expect(overflow).toBeLessThanOrEqual(0)
+  })
+
+  test('keyboard: Tab and Shift+Tab visit actions, Copy, the viewport and the fold toggle in order', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    await page.setViewportSize({ width: 640, height: 900 })
+    const block = await openExample(page, playgroundUrl, HIGHLIGHTED)
+    const { copy, viewport, toggle } = parts(block)
+    await expect(viewport).toHaveAttribute('tabindex', '0')
+
+    await copy.focus()
+    await page.keyboard.press('Tab')
+    await expect(viewport).toBeFocused()
+    await page.keyboard.press('Tab')
+    await expect(toggle).toBeFocused()
+    await page.keyboard.press('Shift+Tab')
+    await expect(viewport).toBeFocused()
+    await page.keyboard.press('Shift+Tab')
+    await expect(copy).toBeFocused()
+
+    const actions = await openExample(page, playgroundUrl, 'code-block/actions')
+    const link = actions.getByRole('link', { name: /Open in playground/ })
+    const customCopy = actions.getByRole('button', {
+      name: 'Copy useCounter.ts',
+    })
+    await link.focus()
+    await page.keyboard.press('Tab')
+    await expect(customCopy).toBeFocused()
+    await page.keyboard.press('Shift+Tab')
+    await expect(link).toBeFocused()
+  })
+
+  test('fold: collapsed height is foldLines lines; Enter and Space toggle; lines stay in the DOM', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    await page.setViewportSize({ width: 640, height: 900 })
+    const block = await openExample(page, playgroundUrl, HIGHLIGHTED)
+    const { code, toggle, viewport } = parts(block)
+
+    await expect(block).toHaveAttribute('data-fold', 'collapsed')
+    await expect(toggle).toHaveText('Show all 13 lines')
+    await expect(toggle).not.toHaveAttribute('aria-expanded')
+    const metrics = await code.evaluate((el) => ({
+      height: el.getBoundingClientRect().height,
+      lineHeight: Number.parseFloat(getComputedStyle(el).lineHeight),
+    }))
+    expect(metrics.height).toBeCloseTo(metrics.lineHeight * 8, 0)
+    await expect(code).toContainText('return { items, subtotal, total }')
+
+    // The fade is pinned while the code scrolls sideways.
+    const fade = await viewport.evaluate((el) => {
+      const style = getComputedStyle(el, '::after')
+      return { content: style.content, position: style.position }
+    })
+    expect(fade).toEqual({ content: '""', position: 'sticky' })
+    await viewport.evaluate((el) => {
+      el.scrollLeft = 120
+    })
+    expect(await viewport.evaluate((el) => el.scrollLeft)).toBeGreaterThan(0)
+
+    await toggle.focus()
+    await page.keyboard.press('Enter')
+    await expect(block).toHaveAttribute('data-fold', 'expanded')
+    await expect(toggle).toHaveText('Show fewer lines')
+    await expect(toggle).toBeFocused()
+    const expanded = await code.evaluate(
+      (el) => el.getBoundingClientRect().height,
+    )
+    expect(expanded).toBeGreaterThan(metrics.height)
+
+    await page.keyboard.press('Space')
+    await expect(block).toHaveAttribute('data-fold', 'collapsed')
+    await expect(toggle).toBeFocused()
+  })
+
+  test('fold: after collapsing a tall sample the toggle is back in view', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    await page.setViewportSize({ width: 900, height: 600 })
+    await gotoPlayground(page, playgroundUrl)
+    const block = page.getByTestId('code-block-tall')
+    const { toggle } = parts(block)
+    await toggle.scrollIntoViewIfNeeded()
+    await toggle.click()
+    await expect(block).toHaveAttribute('data-fold', 'expanded')
+    await toggle.scrollIntoViewIfNeeded()
+    await toggle.click()
+    await expect(block).toHaveAttribute('data-fold', 'collapsed')
+    await expect(toggle).toBeInViewport()
+    await expect(toggle).toBeFocused()
+  })
+
+  test('a link on a clipped line: no viewport tab stop, and tabbing to it expands the fold', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    await gotoPlayground(page, playgroundUrl)
+    const block = page.getByTestId('code-block-link')
+    const { copy, viewport } = parts(block)
+    await expect(block).toHaveAttribute('data-fold', 'collapsed')
+    await expect(viewport).not.toHaveAttribute('tabindex')
+    await expect(viewport).not.toHaveAttribute('role')
+
+    const link = block.getByRole('link', { name: 'docs/releasing.md' })
+    await copy.focus()
+    await page.keyboard.press('Tab')
+    await expect(link).toBeFocused()
+    await expect(block).toHaveAttribute('data-fold', 'expanded')
+    await expect(link).toBeInViewport()
+  })
+
+  test('RTL: the code reads left to right and the header follows the page', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    await gotoPlayground(page, playgroundUrl)
+    const block = page.getByTestId('code-block-rtl')
+    const { viewport, copy } = parts(block)
+    const header = block.locator(':scope > [data-part="header"]')
+    expect(
+      await viewport.evaluate((el) => getComputedStyle(el).direction),
+    ).toBe('ltr')
+    expect(await header.evaluate((el) => getComputedStyle(el).direction)).toBe(
+      'rtl',
+    )
+    // Copy sits at the inline end, which is the left on an RTL page.
+    const headerBox = await header.boundingBox()
+    const copyBox = await copy.boundingBox()
+    expect(copyBox && headerBox && copyBox.x - headerBox.x).toBeLessThan(40)
+  })
+
+  test('forced colors: buttons keep a visible boundary and the fade is removed', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    await page.emulateMedia({ forcedColors: 'active' })
+    const block = await openExample(page, playgroundUrl, HIGHLIGHTED)
+    const { copy, toggle, viewport } = parts(block)
+    for (const button of [copy, toggle]) {
+      const border = await button.evaluate((el) => {
+        const style = getComputedStyle(el)
+        return { width: style.borderTopWidth, style: style.borderTopStyle }
+      })
+      expect(border.style).toBe('solid')
+      expect(Number.parseFloat(border.width)).toBeGreaterThan(0)
+    }
+    const fade = await viewport.evaluate(
+      (el) => getComputedStyle(el, '::after').content,
+    )
+    expect(['none', 'normal']).toContain(fade)
+  })
+
+  for (const mode of ['light', 'dark'] as const) {
+    test(`axe: collapsed, expanded, overflowing, copied and failed states in ${mode} mode`, async ({
+      page,
+      playgroundUrl,
+    }) => {
+      await page.setViewportSize({ width: 640, height: 900 })
+      await scriptClipboard(page, [
+        { delay: 0, ok: true },
+        { delay: 0, ok: false },
+      ])
+      const block = await openExample(page, playgroundUrl, HIGHLIGHTED, mode)
+      const { copy, status, toggle, viewport } = parts(block)
+      await expect(viewport).toHaveAttribute('data-overflow', 'horizontal')
+      await expectNoAxeViolations(page, { exampleId: HIGHLIGHTED, mode })
+
+      await copy.click()
+      await expect(status).toHaveText('Copied')
+      await expectNoAxeViolations(page, { exampleId: HIGHLIGHTED, mode })
+
+      await copy.click()
+      await expect(status).toHaveText(FAILED_TEXT)
+      await expectNoAxeViolations(page, { exampleId: HIGHLIGHTED, mode })
+
+      await toggle.click()
+      await expect(block).toHaveAttribute('data-fold', 'expanded')
+      await expectNoAxeViolations(page, { exampleId: HIGHLIGHTED, mode })
+    })
+  }
+
+  test('density and color mode: the recipe follows the host tokens', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    const paddings: number[] = []
+    for (const density of ['compact', 'comfortable', 'spacious'] as const) {
+      for (const mode of ['light', 'dark'] as const) {
+        const preview = await waitForExamplePreview(
+          page,
+          playgroundUrl,
+          HIGHLIGHTED,
+          { density, mode },
+        )
+        const block = preview.locator('.ghost-code-block').first()
+        const { viewport } = parts(block)
+        const metrics = await viewport.evaluate((el) => {
+          const style = getComputedStyle(el)
+          const root = el.parentElement
+          return {
+            padding: Number.parseFloat(style.paddingInlineStart),
+            background: root ? getComputedStyle(root).backgroundColor : '',
+            color: style.color,
+          }
+        })
+        expect(metrics.background).not.toBe('rgba(0, 0, 0, 0)')
+        expect(metrics.color).not.toBe(metrics.background)
+        if (mode === 'light') paddings.push(metrics.padding)
+        await expectNoAxeViolations(page, { exampleId: HIGHLIGHTED, mode })
+      }
+    }
+    // Inset tokens grow from compact to spacious.
+    expect(paddings[0]).toBeLessThan(paddings[1] ?? 0)
+    expect(paddings[1]).toBeLessThan(paddings[2] ?? 0)
+  })
+})

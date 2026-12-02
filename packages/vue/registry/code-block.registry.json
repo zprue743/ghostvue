@@ -1,0 +1,54 @@
+{
+  "schemaVersion": "1.0.0",
+  "slug": "code-block",
+  "docs": {
+    "title": "GhostCodeBlock",
+    "specStatus": "approved",
+    "link": "/components/code-block",
+    "specLink": "/specs/code-block",
+    "category": "utilities",
+    "sidebarLabel": "Code block"
+  },
+  "vueBarrel": [
+    "export { default as GhostCodeBlock } from './GhostCodeBlock.vue'",
+    "export { useGhostCodeBlock } from './use-ghost-code-block'",
+    "export type {\n  GhostCodeBlockCopySettledEvent,\n  GhostCodeBlockEmits,\n  GhostCodeBlockExposed,\n  GhostCodeBlockMessages,\n  GhostCodeBlockProps,\n  GhostCodeBlockSlots,\n  UseGhostCodeBlockOptions,\n  UseGhostCodeBlockReturn,\n} from './ghost-code-block'",
+    "export { useGhostClipboard, writeClipboardText } from './use-ghost-clipboard'",
+    "export type {\n  GhostClipboardAnnouncement,\n  GhostClipboardMessages,\n  GhostClipboardState,\n  UseGhostClipboardOptions,\n  UseGhostClipboardReturn,\n} from './ghost-clipboard'"
+  ],
+  "themesBarrel": [
+    "export {\n  GhostCodeBlock,\n  type GhostCodeBlockCopySettledEvent,\n  type GhostCodeBlockExposed,\n  type GhostCodeBlockMessages,\n} from './ghost-code-block'"
+  ],
+  "examples": [
+    {
+      "id": "code-block/highlighted",
+      "title": "Highlighted, copyable and foldable",
+      "description": "A TypeScript file rendered from consumer-highlighted tokens with a file name header, Copy, horizontal scroll for a long line, and a fold after eight lines.",
+      "layer": "themed"
+    },
+    {
+      "id": "code-block/shell",
+      "title": "Shell commands",
+      "description": "Install commands whose $ prompts render but are left out of the copied text through copyText, with an icon in the copy slot.",
+      "layer": "themed"
+    },
+    {
+      "id": "code-block/actions",
+      "title": "Header actions",
+      "description": "An Open in playground link and an icon-only custom Copy button in the actions slot, with the built-in button removed and copySettled recording the last result.",
+      "layer": "themed"
+    },
+    {
+      "id": "code-block/copy-invite-link",
+      "title": "Copy an invite link",
+      "description": "useGhostClipboard on an ordinary button outside a code block, announcing the result in GhostVisuallyHidden and showing the failure next to the field.",
+      "layer": "themed"
+    },
+    {
+      "id": "code-block/headless",
+      "title": "Headless with consumer CSS",
+      "description": "The unstyled GhostCodeBlock from @ghostvue/vue styled only through data-part and data-state hooks.",
+      "layer": "headless"
+    }
+  ]
+}

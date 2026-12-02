@@ -59,7 +59,8 @@
     "toast",
     "data-table",
     "data-grid",
-    "stepper"
+    "stepper",
+    "code-block"
   ],
   "vueBarrel": [
     "export { useGhostId } from './use-ghost-id'",
@@ -390,7 +391,8 @@
     "ghost-date-picker.css",
     "ghost-command-palette.css",
     "ghost-toast.css",
-    "ghost-stepper.css"
+    "ghost-stepper.css",
+    "ghost-code-block.css"
   ],
   "docsComponentNavOrder": [
     "accordion",

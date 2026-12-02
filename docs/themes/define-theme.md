@@ -135,6 +135,12 @@ newlines, unbalanced quotes, empty entries, and CSS-wide keywords such as
 `@font-face` or your font provider, and end the list with a generic family as
 a fallback. Leaving `fontFamily` out generates the same CSS as before.
 
+`fontFamily` does not set `--ghost-type-family-mono`, the code face used by
+`GhostCodeBlock`: a theme that changes its text face rarely wants a different
+code face. Override that token on the palette host when you want one. It is
+unrelated to the `mono` flagship theme (`@ghostvue/themes/mono.css`), which
+is a monochrome palette, not a monospace one.
+
 To change the typeface without `defineTheme`, override **both** tokens by
 hand. Setting only `--ghost-type-family-sans` leaves buttons, badges, and
 checkboxes on the system stack. Put the override on the palette host, usually

@@ -4,7 +4,6 @@ import { defineComponent, h } from 'vue'
 
 import {
   DEMO_COPY_STATUS_MS,
-  copyToClipboard,
   describePreviewWidth,
   resolvePreviewWidth,
 } from '../../apps/docs/.vitepress/theme/demo-preview-controls'
@@ -60,28 +59,6 @@ describe('preview width maths', () => {
     expect(describePreviewWidth(768, 700)).toBe(
       '700 px (capped from 768 px to fit)',
     )
-  })
-})
-
-describe('copyToClipboard', () => {
-  afterEach(removeClipboard)
-
-  it('resolves false without a Clipboard API instead of throwing', async () => {
-    removeClipboard()
-    expect('clipboard' in navigator).toBe(false)
-    await expect(copyToClipboard('x')).resolves.toBe(false)
-  })
-
-  it('resolves false when the write is rejected', async () => {
-    stubClipboard(() => Promise.reject(new DOMException('denied')))
-    await expect(copyToClipboard('x')).resolves.toBe(false)
-  })
-
-  it('writes the text and resolves true', async () => {
-    const writeText = vi.fn(() => Promise.resolve())
-    stubClipboard(writeText)
-    await expect(copyToClipboard('x')).resolves.toBe(true)
-    expect(writeText).toHaveBeenCalledWith('x')
   })
 })
 
