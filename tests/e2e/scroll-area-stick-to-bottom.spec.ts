@@ -221,13 +221,19 @@ test.describe('GhostScrollArea stickToBottom', () => {
     await expect(button).toBeVisible()
     expect(await isInside(button, controls)).toBe(true)
 
-    await call(page, 'start', 'controls')
+    // Measure and press before the stream starts, so the press itself is not
+    // racing a follow step; the stream then runs for the whole press.
     const box = await button.boundingBox()
     if (!box) throw new Error('button has no box')
     await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
     await page.mouse.down()
+    const heightBefore = await controls.evaluate((el) => el.scrollHeight)
+    await call(page, 'start', 'controls')
     // Content keeps arriving while the button is pressed.
     await page.waitForTimeout(300)
+    expect(await controls.evaluate((el) => el.scrollHeight)).toBeGreaterThan(
+      heightBefore,
+    )
     await page.mouse.up()
     await expect(page.getByTestId('stick-clicks-12')).toHaveText('1')
 

@@ -772,6 +772,27 @@ describe('GhostScrollArea stickToBottom', () => {
       expect(distance(root)).toBe(0)
     })
 
+    it('stays stuck when a shrink clamp and regrowth reach only the backstop', async () => {
+      const { wrapper, root } = mountArea()
+      expect(root.scrollTop).toBe(800)
+      const layout = layouts.get(root)
+      if (!layout) throw new Error('no layout')
+      // No ResizeObserver delivery: the content shrinks (the browser clamps
+      // scrollTop), then grows back below its previous height in one frame.
+      layout.scrollHeight = 700
+      clamp(root)
+      layout.scrollHeight = 900
+      root.append(document.createTextNode('regrown'))
+      await Promise.resolve()
+      flushFrame()
+      expect(distance(root)).toBe(0)
+      // The clamp's queued scroll event arrives after the backstop.
+      root.dispatchEvent(new Event('scroll'))
+      expect(stuckEvents(wrapper.emitted('update:stuck'))).toEqual([])
+      await nextTick()
+      expect(root.getAttribute('data-stuck')).toBe('true')
+    })
+
     it('keeps an initial controlled false when the content fits', async () => {
       const { wrapper, root } = mountArea({
         stuck: false,

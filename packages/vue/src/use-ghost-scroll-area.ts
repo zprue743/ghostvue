@@ -340,13 +340,29 @@ export function useGhostScrollArea(
     checkedScrollHeight = el.scrollHeight
   }
 
-  /** ST4 item 2: one frame late, for growth no ResizeObserver entry reports. */
+  /**
+   * ST4 item 2: one frame late, for changes no ResizeObserver entry reports.
+   * Reading `scrollHeight` here lays out first, so a shrink that clamped
+   * `scrollTop` shows up as a position below the recorded one, even when the
+   * content grew back in the same frame. That clamp is handled as in the
+   * observer path (ST10), so its later `scroll` event never reads as the
+   * reader moving up.
+   */
   function backstopCheck(): void {
     const el = element.value
     if (!el || !effective.value) return
     const height = el.scrollHeight
-    if (height > checkedScrollHeight) {
-      followStep(el)
+    const clamped = el.scrollTop < recordedTop
+    if (clamped) recordedTop = el.scrollTop
+    if (stuckModel.value) {
+      if (height > checkedScrollHeight || clamped) followStep(el)
+    } else if (
+      clamped &&
+      !holdActive &&
+      !isSuspended() &&
+      distanceFromBottom(el) <= BOTTOM_TOLERANCE
+    ) {
+      setStuck(true)
     }
     checkedScrollHeight = el.scrollHeight
   }
