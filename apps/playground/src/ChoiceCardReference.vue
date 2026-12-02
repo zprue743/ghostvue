@@ -34,13 +34,19 @@ const fieldsetExtras = ref<string[]>(['ferry'])
 
     <!-- Each fixed-width shot scrolls inside its own wrapper, so the gallery
     never widens the page on a narrow viewport. -->
-    <div v-for="mode in modes" :key="mode" class="choice-card-scroll">
+    <div
+      v-for="mode in modes"
+      :key="mode"
+      class="choice-card-scroll"
+      role="region"
+      :aria-labelledby="`choice-card-mode-${mode}`"
+    >
       <div
         class="choice-card-mode ghost-theme"
         :data-ghost-mode="mode"
         :data-testid="`choice-card-shot-${mode}`"
       >
-        <h3>{{ mode }}</h3>
+        <h3 :id="`choice-card-mode-${mode}`">{{ mode }}</h3>
         <div class="choice-card-grid">
           <GhostRadioGroup
             :name="`choice-card-states-${mode}`"
