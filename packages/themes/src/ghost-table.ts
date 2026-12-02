@@ -5,6 +5,8 @@ import {
   type GhostTableExposed,
 } from '@ghostvue/vue'
 
+import { useConsumerScopeAttrs } from './consumer-scope-attrs'
+
 /**
  * Themed {@link GhostTable} root. Sub-parts stay unstyled; recipes target
  * `data-part` under `.ghost-themed-scope`.
@@ -23,6 +25,7 @@ export const GhostTable = defineComponent({
     },
   },
   setup(props, { attrs, slots, expose }) {
+    const scopeAttrs = useConsumerScopeAttrs()
     const inner = ref<GhostTableExposed | null>(null)
 
     expose({
@@ -37,6 +40,7 @@ export const GhostTable = defineComponent({
           GhostUnstyledTable,
           {
             ...attrs,
+            ...scopeAttrs(),
             containHorizontal: props.containHorizontal,
             ...(props.scrollLabel ? { scrollLabel: props.scrollLabel } : {}),
             ref: inner,

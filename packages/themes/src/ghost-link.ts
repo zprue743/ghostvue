@@ -6,6 +6,8 @@ import {
   type GhostLinkExposed,
 } from '@ghostvue/vue'
 
+import { useConsumerScopeAttrs } from './consumer-scope-attrs'
+
 import type {
   GhostButtonSize,
   GhostButtonTone,
@@ -48,6 +50,7 @@ export const GhostLink = defineComponent({
     size: { type: String as PropType<GhostLinkSize>, default: 'md' },
   },
   setup(props, { attrs, slots, expose }) {
+    const scopeAttrs = useConsumerScopeAttrs()
     const inner = ref<GhostLinkExposed | null>(null)
 
     expose({
@@ -72,6 +75,7 @@ export const GhostLink = defineComponent({
           GhostUnstyledLink,
           {
             ...attrs,
+            ...scopeAttrs(),
             ref: inner,
             as: props.as,
             disabled: props.disabled,

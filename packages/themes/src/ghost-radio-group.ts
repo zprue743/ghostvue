@@ -6,6 +6,8 @@ import {
   type GhostRadioGroupOrientation,
 } from '@ghostvue/vue'
 
+import { useConsumerScopeAttrs } from './consumer-scope-attrs'
+
 /** Visual density for radio stacks. */
 export type GhostRadioGroupSize = 'sm' | 'md' | 'lg'
 
@@ -38,6 +40,7 @@ export const GhostRadioGroup = defineComponent({
     'update:modelValue': (value: string) => typeof value === 'string',
   },
   setup(props, { attrs, slots, emit, expose }) {
+    const scopeAttrs = useConsumerScopeAttrs()
     const inner = ref<GhostRadioGroupExposed | null>(null)
 
     expose({
@@ -58,6 +61,7 @@ export const GhostRadioGroup = defineComponent({
           GhostUnstyledRadioGroup,
           {
             ...attrs,
+            ...scopeAttrs(),
             ref: inner,
             ...(props.modelValue !== undefined
               ? { modelValue: props.modelValue }

@@ -16,6 +16,8 @@ import {
   type GhostCheckboxGroupProps,
 } from '@ghostvue/vue'
 
+import { useConsumerScopeAttrs } from './consumer-scope-attrs'
+
 type CheckboxGroupListeners<TValue extends string> = {
   [
     Event in keyof GhostCheckboxGroupEmits<TValue> as `on${Capitalize<Event>}`
@@ -48,6 +50,7 @@ const CheckboxGroup = Object.assign(
       props: GhostCheckboxGroupProps<TValue> & CheckboxGroupListeners<TValue>,
       { attrs, emit, expose, slots }: SetupContext,
     ) => {
+      const scopeAttrs = useConsumerScopeAttrs()
       const inner = shallowRef<GhostCheckboxGroupExposed | null>(null)
 
       expose({
@@ -68,6 +71,7 @@ const CheckboxGroup = Object.assign(
             resolveDynamicComponent(GhostUnstyledCheckboxGroup),
             {
               ...attrs,
+              ...scopeAttrs(),
               ref: inner,
               ...(props.modelValue !== undefined
                 ? { modelValue: props.modelValue }

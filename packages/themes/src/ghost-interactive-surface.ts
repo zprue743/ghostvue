@@ -7,6 +7,8 @@ import {
   type GhostInteractiveSurfaceExposed,
 } from '@ghostvue/vue'
 
+import { useConsumerScopeAttrs } from './consumer-scope-attrs'
+
 /**
  * Themed wrapper: instance-scoped CSS. Behavior stays on the unstyled
  * primitive; native attrs fall through.
@@ -25,6 +27,7 @@ export const GhostInteractiveSurface = defineComponent({
     },
   },
   setup(props, { attrs, slots, expose }) {
+    const scopeAttrs = useConsumerScopeAttrs()
     const inner = ref<GhostInteractiveSurfaceExposed | null>(null)
 
     expose({
@@ -39,6 +42,7 @@ export const GhostInteractiveSurface = defineComponent({
           GhostUnstyledInteractiveSurface,
           {
             ...attrs,
+            ...scopeAttrs(),
             ref: inner,
             as: props.as,
             effects: props.effects,

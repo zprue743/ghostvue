@@ -5,6 +5,8 @@ import {
   type GhostAvatarExposed,
 } from '@ghostvue/vue'
 
+import { useConsumerScopeAttrs } from './consumer-scope-attrs'
+
 /** Square avatar dimensions. Omitting selects `md`. */
 export type GhostAvatarSize = 'sm' | 'md' | 'lg'
 
@@ -23,6 +25,7 @@ export const GhostAvatar = defineComponent({
     size: { type: String as PropType<GhostAvatarSize>, default: 'md' },
   },
   setup(props, { attrs, slots, expose }) {
+    const scopeAttrs = useConsumerScopeAttrs()
     const inner = ref<GhostAvatarExposed | null>(null)
 
     expose({
@@ -34,6 +37,7 @@ export const GhostAvatar = defineComponent({
     return () => {
       const avatarProps = {
         ...attrs,
+        ...scopeAttrs(),
         ref: inner,
         as: props.as,
         'data-size': props.size === 'md' ? undefined : props.size,

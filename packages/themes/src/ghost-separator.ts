@@ -6,6 +6,8 @@ import {
   type GhostSeparatorOrientation,
 } from '@ghostvue/vue'
 
+import { useConsumerScopeAttrs } from './consumer-scope-attrs'
+
 /**
  * Themed wrapper: instance-scoped CSS. Behavior stays on the unstyled
  * primitive; native attrs fall through. `as` has no static default — the
@@ -26,10 +28,12 @@ export const GhostSeparator = defineComponent({
     },
   },
   setup(props, { attrs }) {
+    const scopeAttrs = useConsumerScopeAttrs()
     return () =>
       h('span', { class: 'ghost-themed-scope' }, [
         h(GhostUnstyledSeparator, {
           ...attrs,
+          ...scopeAttrs(),
           // Omit `as` when unset so exactOptionalPropertyTypes stays satisfied
           // and the unstyled default (hr vs div) still applies.
           ...(props.as ? { as: props.as } : {}),

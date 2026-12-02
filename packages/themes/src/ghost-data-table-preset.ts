@@ -9,6 +9,8 @@ import {
   type GhostDataTablePresetSlots,
 } from '@ghostvue/vue'
 
+import { useConsumerScopeAttrs } from './consumer-scope-attrs'
+
 const DataTablePreset = Object.assign(
   defineComponent(
     <
@@ -18,16 +20,24 @@ const DataTablePreset = Object.assign(
     >(
       props: GhostDataTablePresetProps<TColumns, TLayout>,
       { attrs, slots }: SetupContext,
-    ) =>
-      () =>
+    ) => {
+      const scopeAttrs = useConsumerScopeAttrs()
+      return () =>
         h(
           'div',
           {
             class: 'ghost-data-table-preset ghost-themed-scope',
             'data-themed': '',
           },
-          [h(UnstyledDataTablePreset, { ...attrs, ...props }, slots)],
-        ),
+          [
+            h(
+              UnstyledDataTablePreset,
+              { ...attrs, ...scopeAttrs(), ...props },
+              slots,
+            ),
+          ],
+        )
+    },
     {
       name: 'GhostDataTablePreset',
       inheritAttrs: false,
