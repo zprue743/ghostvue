@@ -41,6 +41,9 @@ unresolvedQuestions:
   - question: 'Approve the proposed status-tone amendment (success and warning tones). Sections outside the amendment are unaffected until then.'
     blocking: false
     reviewer: zprue743
+  - question: 'The reduced-motion pulse trough (opacity 0.35) leaves accent, neutral, and danger indeterminate fills below 3:1 against the track. Should the existing tones get a higher trough? Separate from the status-tone amendment.'
+    blocking: false
+    reviewer: zprue743
 ---
 
 # GhostProgress specification
@@ -481,7 +484,12 @@ It takes the color that `GhostBadge` `solid` uses as its fill:
   so 0.8 leaves a margin. The value is a private recipe property with a comment
   that gives this reason, not a new public token. The pulse keeps the same
   period, easing, and full-opacity peak, so it still pulses in step with
-  `GhostSpinner`. `accent`, `neutral`, and `danger` keep the current trough.
+  `GhostSpinner`.
+- **Existing tones are out of scope.** `accent`, `neutral`, and `danger` keep
+  the current 0.35 trough. At that trough their fills are only about 1.3 to
+  2.0:1 against the track in the four flagships. That is an existing gap, not
+  something this amendment introduces or fixes. It is recorded as a separate
+  non-blocking question in this spec's frontmatter.
 - Forced colors are unchanged: the track is `Canvas` and the fill is
   `Highlight` for every tone.
 
@@ -489,9 +497,11 @@ It takes the color that `GhostBadge` `solid` uses as its fill:
 
 Roles, names, value attributes, and focus do not change. Color stays a
 supplementary encoding: the accessible name and value text still describe the
-task and its progress. The fill is a graphical object, so it needs at least
-3:1 against the track (WCAG 2.2 SC 1.4.11) on every frame, including the
-trough of the reduced-motion pulse.
+task and its progress. The fill is a graphical object (WCAG 2.2 SC 1.4.11).
+For `success` and `warning`, this amendment guarantees at least 3:1 against
+the track on every frame, including the trough of the reduced-motion pulse.
+The guarantee does not cover `accent`, `neutral`, or `danger`; see the token
+mapping above.
 
 ### Implementation acceptance cases {#status-tone-acceptance-cases}
 

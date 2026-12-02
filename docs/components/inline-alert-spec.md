@@ -318,9 +318,12 @@ title, and the message:
   required contrast pair is `status.<tone>.fg` on `status.<tone>.bg`.
 - **Solid.** `solid` swaps the `fg` and `bg` pair, so it keeps the same ratio.
   There is no gradient fill: themes define gradients only for action tones.
-- **Actions.** Transparent action controls in `#actions` take the alert's
-  text color, as they already do for `danger`. Filled action buttons keep
-  their own tone.
+- **Actions.** Transparent action controls in `#actions` (`outline` and
+  `ghost` `GhostButton`) take the alert's text color in every variant. Today
+  the recipe rule that does this matches only `data-tone="danger"`. The
+  implementation must extend it to `success` and `warning`. Without it, those
+  buttons keep their default accent color, which can fall far below 3:1 on a
+  solid status fill. Filled action buttons keep their own tone.
 - **Forced colors.** Unchanged: every tone resolves to `CanvasText` on
   `Canvas`.
 
@@ -343,12 +346,21 @@ happened.
    dark for all four flagships (default, Calm, Vibrant, Mono). A browser check
    measures the rendered title and message text of each new tone in every
    variant, in light and dark, for the same four themes (at least 4.5:1).
-4. **Distinct tones in Mono.** In Mono, light and dark, a browser check renders
+4. **Transparent actions.** The existing danger-action contrast matrix in
+   `tests/e2e/ghost-inline-alert.spec.ts` also covers `success` and `warning`.
+   For each new tone, every alert variant (`solid`, `soft`, `outline`,
+   `ghost`), `outline` and `ghost` action buttons, light and dark, and all four
+   flagships, it requires the following. The button label is at least 4.5:1
+   against the alert fill. The focus ring of the focused button is at least
+   3:1. The `outline` button border is opaque and at least 3:1. The `ghost`
+   button border stays transparent. A registered example or playground fixture
+   provides one alert per new tone with a transparent action.
+5. **Distinct tones in Mono.** In Mono, light and dark, a browser check renders
    `neutral`, `success`, `warning`, and `danger` soft alerts side by side and
    asserts that adjacent tones resolve to different text colors and fills.
-5. **Defaults unchanged.** Existing tones, the `neutral` default, and the
+6. **Defaults unchanged.** Existing tones, the `neutral` default, and the
    registered examples render as before.
-6. **Manifests and API tables.** `pnpm manifests:write` records the tones in
+7. **Manifests and API tables.** `pnpm manifests:write` records the tones in
    `packages/themes/manifests/ghost-inline-alert.manifest.json`, and
    `pnpm docs:api:write` updates the generated API table.
 
