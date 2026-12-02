@@ -427,11 +427,17 @@ None blocking.
 
 ### Why status tones
 
-A bar that shows a healthy quota, or a job that is running behind, has no
-tone for it. `accent` follows the brand color, so "healthy" turns purple in
-Vibrant and is close to `neutral` in Mono, and `neutral` reads as inactive.
-`GhostBadge` already takes `success` and `warning`; a bar next to a status
-badge should be able to match it.
+A bar for a task that is on track, such as a sync or backup job running
+cleanly, or one that is running behind or retrying, has no tone for it.
+`accent` follows the brand color, so "on track" turns purple in Vibrant and is
+close to `neutral` in Mono, and `neutral` reads as inactive. `GhostBadge`
+already takes `success` and `warning`; a bar next to a status badge should be
+able to match it.
+
+The amendment stays within task progress. A bounded quantity such as storage
+used against a quota is a meter, not a progressbar, and stays with the
+deferred `GhostMeter` (see
+[Open architectural questions](#open-architectural-questions)).
 
 ### Proposed public API
 
@@ -464,8 +470,18 @@ It takes the color that `GhostBadge` `solid` uses as its fill:
   keep their action-tone fills.
 - `--ghost-status-<tone>-bg` is not used: it is a pale tint for text
   backgrounds and does not stand out from the track.
-- The track, thickness, motion, and reduced-motion pulse do not change. The
-  indeterminate bar and the pulse use the same tone fill.
+- The track, thickness, and indeterminate translation do not change. The
+  indeterminate bar uses the same tone fill.
+- **Reduced-motion pulse.** The pulse lowers the indicator's opacity to
+  `--ghost-action-spinner-opacity` (0.35) at its trough. A status fill at that
+  opacity over `--ghost-border-default` is only about 1.6 to 1.8:1 in the four
+  flagships, below the 3:1 this amendment requires. For `success` and
+  `warning`, the pulse trough is raised to an opacity of 0.8, so every frame
+  stays at least 3:1. In the four flagships, 3:1 needs at least 0.71 to 0.76,
+  so 0.8 leaves a margin. The value is a private recipe property with a comment
+  that gives this reason, not a new public token. The pulse keeps the same
+  period, easing, and full-opacity peak, so it still pulses in step with
+  `GhostSpinner`. `accent`, `neutral`, and `danger` keep the current trough.
 - Forced colors are unchanged: the track is `Canvas` and the fill is
   `Highlight` for every tone.
 
@@ -474,7 +490,8 @@ It takes the color that `GhostBadge` `solid` uses as its fill:
 Roles, names, value attributes, and focus do not change. Color stays a
 supplementary encoding: the accessible name and value text still describe the
 task and its progress. The fill is a graphical object, so it needs at least
-3:1 against the track (WCAG 2.2 SC 1.4.11).
+3:1 against the track (WCAG 2.2 SC 1.4.11) on every frame, including the
+trough of the reduced-motion pulse.
 
 ### Implementation acceptance cases {#status-tone-acceptance-cases}
 
@@ -487,7 +504,11 @@ task and its progress. The fill is a graphical object, so it needs at least
 3. **Fill contrast.** A browser check measures each new tone's rendered
    indicator against the rendered track, in light and dark, for all four
    flagships (default, Calm, Vibrant, Mono), and requires at least 3:1.
-   `pnpm contrast` keeps the status token pairs passing.
+   It checks a determinate bar and, under `prefers-reduced-motion: reduce`, an
+   indeterminate bar with the pulse paused at its trough (50% of the cycle).
+   It composites the fill at the computed trough opacity over the track, so a
+   sample taken at the full-opacity peak cannot pass it. `pnpm contrast` keeps
+   the status token pairs passing.
 4. **Distinct tones in Mono.** In Mono, light and dark, a browser check renders
    `neutral`, `success`, `warning`, and `danger` bars side by side and asserts
    that adjacent tones resolve to different indicator fills.
@@ -500,8 +521,9 @@ task and its progress. The fill is a graphical object, so it needs at least
 ### Documentation plan
 
 - `docs/components/progress.md` explains which tone to pick (`success` for a
-  healthy or on-track value, `warning` for one that needs attention soon,
-  `danger` for a failure) and that `accent` does not mean success.
+  task that is on track, `warning` for one that is behind or retrying,
+  `danger` for one that failed) and that `accent` does not mean success. It
+  also says that quotas and other measurements are not progress.
 - One runnable example shows the status tones side by side.
 - A `@ghostvue/themes` Changeset.
 
