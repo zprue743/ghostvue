@@ -149,6 +149,16 @@ button and wraps the instance in `.ghost-themed-scope` (`display: contents`)
 so default CSS can style that instance without forcing every `.ghost-switch`
 on the page.
 
+`tone` stays `accent`, `neutral`, or `danger`; there is no `success`,
+`warning`, or `info` tone. The track color shows that the switch is on, not
+whether the setting is good or bad. A green or amber on track would suggest a
+healthy or risky setting whatever the setting does. The status tokens also
+have no hover or active values for an interactive control. Status tones belong
+to components that report state:
+[`GhostBadge`](/specs/badge#props-and-configuration),
+[`GhostInlineAlert`](/specs/inline-alert#status-tone-amendment), and
+[`GhostProgress`](/specs/progress#status-tone-amendment).
+
 ### v-model contracts
 
 `v-model` binds `modelValue` / `update:modelValue` with a `boolean` value.

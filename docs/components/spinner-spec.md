@@ -109,6 +109,14 @@ The themed wrapper sets matching `data-tone` and `data-size` on the inner
 spinner and wraps it in `.ghost-themed-scope` (`display: contents`) so default
 CSS can style that instance without forcing every `.ghost-spinner` on the page.
 
+`tone` stays `accent`, `neutral`, or `danger`; there is no `success`,
+`warning`, or `info` tone. A spinner shows work that has not finished, so it
+has no outcome to color yet. When the work ends, the consumer replaces the
+spinner with copy or a component that reports the result, such as
+[`GhostBadge`](/specs/badge#props-and-configuration) or
+[`GhostInlineAlert`](/specs/inline-alert#status-tone-amendment), which take
+`success` and `warning`.
+
 ### v-model contracts
 
 There is no model. Presence of the spinner is consumer-owned (`v-if` / `v-show`).

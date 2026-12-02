@@ -99,6 +99,16 @@ as the default. It also wraps the
 button in `.ghost-themed-scope` (`display: contents`) so default CSS can style
 that instance without forcing every `.ghost-button` on the page.
 
+`tone` stays `accent`, `neutral`, or `danger`; there is no `success`,
+`warning`, or `info` tone. A button tone names the intent of the action it
+starts (primary, secondary, or destructive), not the state of something. A
+"success" button has no clear meaning, and the status tokens have no hover,
+active, or gradient values, so interactive states would need new tokens.
+Status tones belong to components that report state:
+[`GhostBadge`](/specs/badge#props-and-configuration),
+[`GhostInlineAlert`](/specs/inline-alert#status-tone-amendment), and
+[`GhostProgress`](/specs/progress#status-tone-amendment).
+
 ### v-model contracts
 
 There is no model. Pending and disabled state remain consumer-owned props.
