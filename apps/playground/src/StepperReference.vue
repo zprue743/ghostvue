@@ -12,7 +12,7 @@ import { GhostStepper } from '@ghostvue/vue'
  * one while focus stays on a trigger.
  */
 
-const packing = ['Passport', 'Chargers', 'Snacks', 'Headphones'] as const
+const packing = ['Passport', 'Chargers', 'Snacks', 'Earbuds'] as const
 type Item = (typeof packing)[number]
 
 const packed = ref(new Set<Item>(['Passport', 'Chargers']))
