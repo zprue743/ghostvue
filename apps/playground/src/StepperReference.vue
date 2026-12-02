@@ -87,6 +87,7 @@ const rtlCurrent = ref('shipping')
 
 <style scoped>
 .playground-stepper :deep([data-part='list']) {
+  flex-wrap: wrap;
   gap: 0.5rem;
 }
 
