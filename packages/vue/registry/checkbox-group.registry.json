@@ -11,17 +11,24 @@
   },
   "vueBarrel": [
     "export { default as GhostCheckboxGroup } from './GhostCheckboxGroup.vue'",
+    "export { default as GhostCheckboxCard } from './GhostCheckboxCard.vue'",
     "export { useGhostCheckboxGroup } from './use-ghost-checkbox-group'",
-    "export type {\n  GhostCheckboxGroupContext,\n  GhostCheckboxGroupElement,\n  GhostCheckboxGroupEmits,\n  GhostCheckboxGroupExposed,\n  GhostCheckboxGroupProps,\n  UseGhostCheckboxGroupOptions,\n} from './ghost-checkbox-group'"
+    "export type {\n  GhostCheckboxCardExposed,\n  GhostCheckboxCardProps,\n  GhostCheckboxGroupContext,\n  GhostCheckboxGroupElement,\n  GhostCheckboxGroupEmits,\n  GhostCheckboxGroupExposed,\n  GhostCheckboxGroupProps,\n  UseGhostCheckboxGroupOptions,\n} from './ghost-checkbox-group'"
   ],
   "themesBarrel": [
-    "export {\n  GhostCheckboxGroup,\n  type GhostCheckboxGroupExposed,\n} from './ghost-checkbox-group'"
+    "export {\n  GhostCheckboxCard,\n  GhostCheckboxGroup,\n  type GhostCheckboxCardExposed,\n  type GhostCheckboxGroupExposed,\n} from './ghost-checkbox-group'"
   ],
   "examples": [
     {
       "id": "checkbox-group/notification-preferences",
       "title": "Notification preferences",
       "description": "Themed notification preferences with array v-model, mixed select-all, locked choice, and FormData.getAll readout.",
+      "layer": "themed"
+    },
+    {
+      "id": "checkbox-group/room-extras",
+      "title": "Room extras",
+      "description": "Booking extras as GhostCheckboxCard choices, each its own tab stop, with the array model.",
       "layer": "themed"
     },
     {

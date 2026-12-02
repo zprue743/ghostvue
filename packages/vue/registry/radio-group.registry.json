@@ -12,17 +12,24 @@
   "vueBarrel": [
     "export { default as GhostRadioGroup } from './GhostRadioGroup.vue'",
     "export { default as GhostRadioGroupItem } from './GhostRadioGroupItem.vue'",
+    "export { default as GhostRadioCard } from './GhostRadioCard.vue'",
     "export { useGhostRadioGroup } from './use-ghost-radio-group'",
-    "export type {\n  GhostRadioGroupExposed,\n  GhostRadioGroupItemExposed,\n  GhostRadioGroupElement,\n  GhostRadioGroupItemProps,\n  GhostRadioGroupOrientation,\n  GhostRadioGroupProps,\n  UseGhostRadioGroupOptions,\n  UseGhostRadioGroupReturn,\n} from './ghost-radio-group'"
+    "export type {\n  GhostRadioCardExposed,\n  GhostRadioCardProps,\n  GhostRadioGroupExposed,\n  GhostRadioGroupItemExposed,\n  GhostRadioGroupElement,\n  GhostRadioGroupItemProps,\n  GhostRadioGroupOrientation,\n  GhostRadioGroupProps,\n  UseGhostRadioGroupOptions,\n  UseGhostRadioGroupReturn,\n} from './ghost-radio-group'"
   ],
   "themesBarrel": [
-    "export {\n  GhostRadioGroup,\n  GhostRadioGroupItem,\n  type GhostRadioGroupExposed,\n  type GhostRadioGroupItemExposed,\n  type GhostRadioGroupSize,\n} from './ghost-radio-group'"
+    "export {\n  GhostRadioCard,\n  GhostRadioGroup,\n  GhostRadioGroupItem,\n  type GhostRadioCardExposed,\n  type GhostRadioGroupExposed,\n  type GhostRadioGroupItemExposed,\n  type GhostRadioGroupSize,\n} from './ghost-radio-group'"
   ],
   "examples": [
     {
       "id": "radio-group/deployment-tier",
       "title": "Deployment tier",
       "description": "Vertical tier cards and compact horizontal billing cadence with GhostRadioGroup.",
+      "layer": "themed"
+    },
+    {
+      "id": "radio-group/room-chooser",
+      "title": "Room chooser",
+      "description": "Whole-card room choices with GhostRadioCard: a selected default, a sold-out card, and the submitted value.",
       "layer": "themed"
     },
     {

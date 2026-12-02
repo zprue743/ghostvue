@@ -79,6 +79,8 @@ export const GhostRadioGroup = defineComponent({
   },
 })
 
+export { GhostRadioCard, type GhostRadioCardExposed } from './ghost-radio-card'
+
 export {
   GhostRadioGroupItem,
   type GhostRadioGroupItemExposed,

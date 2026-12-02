@@ -116,6 +116,21 @@ const inputBindings = computed(() => {
 })
 
 function onChange(event: Event): void {
+  handleChange(event)
+  // The radio group spec attaches listeners to the input. A consumer @change
+  // runs after the item has updated the group, so it reads the new selection.
+  const consumer: unknown = attrs['onChange']
+  const listeners: readonly unknown[] = Array.isArray(consumer)
+    ? consumer
+    : [consumer]
+  for (const listener of listeners) {
+    if (typeof listener === 'function') {
+      ;(listener as (event: Event) => void)(event)
+    }
+  }
+}
+
+function handleChange(event: Event): void {
   const input = event.target
   if (!(input instanceof HTMLInputElement) || isDisabled.value) {
     return

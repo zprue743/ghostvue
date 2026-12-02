@@ -48,6 +48,17 @@ test.describe('GhostRadioGroup', () => {
       await expect(rtlSecond).toBeFocused()
       await expect(rtlSecond).toBeChecked()
 
+      // A GhostRadioCard input is the same native radio, so RTL arrows match.
+      const rtlCardFirst = page.getByTestId('radio-card-rtl-first')
+      const rtlCardSecond = page.getByTestId('radio-card-rtl-second')
+      await rtlCardFirst.focus()
+      await page.keyboard.press('ArrowLeft')
+      await expect(rtlCardSecond).toBeFocused()
+      await expect(rtlCardSecond).toBeChecked()
+      await expect(
+        rtlCardSecond.locator('xpath=ancestor::label[1]'),
+      ).toHaveAttribute('data-state', 'checked')
+
       const results = await new AxeBuilder({ page })
         .include('[data-testid="radio-group-section"]')
         .analyze()
