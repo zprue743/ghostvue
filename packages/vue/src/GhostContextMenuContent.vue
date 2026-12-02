@@ -125,6 +125,34 @@ const menuHost = {
   ),
   dismissIgnore: () =>
     isDescendant.value ? null : context.triggerElement.value,
+  restoreFocus: () => {
+    if (isDescendant.value) {
+      restoreDescendantFocus()
+    } else {
+      context.triggerElement.value?.focus({ preventScroll: true })
+    }
+  },
+}
+
+/**
+ * Descendant mode: focus returns to the element the menu was opened for only
+ * while it is still a usable target. A target that was removed, or that
+ * became disabled while the menu was open (an `aria-disabled` option, or one
+ * inside a disabled listbox, keeps a `tabindex` and so still counts as
+ * focusable), hands restoration to the composite, which focuses its current
+ * tab stop.
+ */
+function restoreDescendantFocus(): void {
+  const target = focusState?.restoreTarget.value
+  if (
+    target?.isConnected &&
+    isFocusable(target) &&
+    !target.closest('[aria-disabled="true"]')
+  ) {
+    target.focus({ preventScroll: true })
+    return
+  }
+  focusState?.restoreDescendant.value?.()
 }
 
 const { level, shouldRestoreFocus } = useGhostMenuRoot(menuHost, contentElement)
@@ -182,14 +210,13 @@ watch(
 useFocusScope(focusTarget, {
   trapped: false,
   autoFocus: false,
-  restoreFocus: shouldRestoreFocus,
-  returnFocus: () =>
-    isDescendant.value ? focusState?.restoreTarget.value : undefined,
+  // Descendant mode restores through restoreDescendantFocus below, which
+  // validates the target first.
+  restoreFocus: () => shouldRestoreFocus.value && !isDescendant.value,
 })
 
-// Descendant mode: when the action removed the restore target (for example a
-// Delete item), wait for the DOM update and ask the composite to focus its
-// current tab stop instead.
+// Descendant mode: restore after the DOM update, so a removing action (for
+// example a Delete item) has taken effect before the target is checked.
 watch(
   () => context.isOpen.value,
   (open) => {
@@ -200,11 +227,7 @@ watch(
       if (context.isOpen.value || !shouldRestoreFocus.value) {
         return
       }
-      const target = focusState.restoreTarget.value
-      if (target?.isConnected && isFocusable(target)) {
-        return
-      }
-      focusState.restoreDescendant.value?.()
+      restoreDescendantFocus()
     })
   },
   { flush: 'post' },

@@ -16,6 +16,7 @@ export default defineConfig({
         controlWidths: fileURLToPath(
           new URL('./control-widths.html', import.meta.url),
         ),
+        listbox: fileURLToPath(new URL('./listbox.html', import.meta.url)),
       },
     },
   },

@@ -38,7 +38,6 @@ import CheckboxGroupReference from './CheckboxGroupReference.vue'
 import ChoiceCardReference from './ChoiceCardReference.vue'
 import DataGridReference from './DataGridReference.vue'
 import StepperReference from './StepperReference.vue'
-import ListboxReference from './ListboxReference.vue'
 import DataTableMultiSortReference from './DataTableMultiSortReference.vue'
 import DataTableReference from './DataTableReference.vue'
 import DensityReference from './DensityReference.vue'
@@ -2037,7 +2036,6 @@ function submitPlaygroundComment(event: Event): void {
     <DataTableMultiSortReference />
     <DataGridReference />
     <StepperReference />
-    <ListboxReference />
     <FormReference />
   </main>
 </template>

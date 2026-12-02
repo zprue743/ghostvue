@@ -803,29 +803,45 @@ function createListboxRoot(options: ListboxRootOptions<ListboxModelUnion>) {
     }
   }
 
-  // An empty list that gains its first enabled option hands the stop (and
-  // focus, if the root had it) to that option. The check runs before the
-  // render: dropping the root's tabindex would blur it first.
-  let handOffRootFocus = false
+  // Focus follows the tab stop when the element that held focus stops being
+  // a valid stop: an empty list that gains its first enabled option hands
+  // focus from the root to that option, and an option that becomes disabled
+  // (its own flag or the root's) hands focus to the new active option, or to
+  // the root of a list that is now disabled or has no enabled option, since
+  // disabled options never hold focus (spec: Focus behavior). Removal is left
+  // to the recovery rule above. Focus is read before the render, because
+  // dropping the root's tabindex would blur it first.
+  let handOffFocus = false
   watch(
     activeValue,
     (value, previous) => {
-      const root = toValue(options.rootElement)
-      handOffRootFocus =
-        value !== undefined &&
-        previous === undefined &&
-        root !== null &&
-        document.activeElement === root
+      handOffFocus = false
+      const active = document.activeElement
+      if (previous === undefined && value !== undefined) {
+        const root = toValue(options.rootElement)
+        handOffFocus = root !== null && active === root
+        return
+      }
+      // Read the focused option from the DOM rather than `previous`: the
+      // option and the disabling change can land in the same tick.
+      const focused = recordFromTarget(active)
+      handOffFocus =
+        focused !== undefined &&
+        ownerOf(focused.value) === focused &&
+        !isEligible(focused.value)
     },
     { flush: 'pre' },
   )
   watch(
     activeValue,
     (value) => {
-      if (handOffRootFocus && value !== undefined) {
-        elementOf(value)?.focus({ preventScroll: true })
+      if (!handOffFocus) {
+        return
       }
-      handOffRootFocus = false
+      handOffFocus = false
+      const target =
+        value === undefined ? toValue(options.rootElement) : elementOf(value)
+      target?.focus({ preventScroll: true })
     },
     { flush: 'post' },
   )

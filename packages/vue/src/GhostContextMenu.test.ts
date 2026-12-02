@@ -1338,6 +1338,24 @@ describe('GhostContextMenuTrigger focusTarget="descendant"', () => {
     expect(document.activeElement).toBe(byId('row-a'))
   })
 
+  it('asks the composite to restore focus when the restore target became disabled', async () => {
+    stubFloatingPosition()
+    const restoreFocus = vi.fn(() => {
+      byId('row-b').focus()
+    })
+    mountDescendant({
+      composite: { resolve: () => byId('row-a'), restoreFocus },
+    })
+    byId('row-a').focus()
+    dispatchContextMenu(byId('row-a'))
+    await flushPromises()
+    byId('row-a').setAttribute('aria-disabled', 'true')
+    pressKey('Escape', document.activeElement ?? document)
+    await flushPromises()
+    expect(restoreFocus).toHaveBeenCalled()
+    expect(document.activeElement).toBe(byId('row-b'))
+  })
+
   it('asks the composite to restore focus after the restore target is removed', async () => {
     stubFloatingPosition()
     const rows = ref(true)

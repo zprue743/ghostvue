@@ -61,6 +61,9 @@ const emptyItems = ref<string[]>([])
 const triggerDisabled = ref(false)
 const groupedPick = ref<string | undefined>('inbox')
 const menuLog = ref('')
+// A menu action that disables the row it was opened on: closing the menu must
+// not return focus to the now-disabled row.
+const mutedFolders = ref<string[]>([])
 
 const perfRows = ref<{ value: string; label: string }[]>([])
 function renderPerfRows(): void {
@@ -74,9 +77,9 @@ const perfPick = ref<string[]>([])
 
 <template>
   <section class="listbox-reference" aria-labelledby="listbox-reference-title">
-    <h2 id="listbox-reference-title">Listbox fixtures</h2>
+    <h1 id="listbox-reference-title">Listbox fixtures</h1>
 
-    <h3 id="listbox-loop-label">Loop and disabled</h3>
+    <h2 id="listbox-loop-label">Loop and disabled</h2>
     <GhostListbox
       v-model="letter"
       class="listbox-reference__list"
@@ -95,7 +98,7 @@ const perfPick = ref<string[]>([])
       </GhostListboxOption>
     </GhostListbox>
 
-    <h3 id="listbox-typeahead-label">Typeahead</h3>
+    <h2 id="listbox-typeahead-label">Typeahead</h2>
     <GhostListbox
       v-model="picked"
       multiple
@@ -108,7 +111,7 @@ const perfPick = ref<string[]>([])
       </GhostListboxOption>
     </GhostListbox>
 
-    <h3 id="listbox-scroll-label">Scrolled</h3>
+    <h2 id="listbox-scroll-label">Scrolled</h2>
     <GhostListbox
       class="listbox-reference__list listbox-reference__list--scroll"
       data-testid="listbox-scroll"
@@ -123,7 +126,7 @@ const perfPick = ref<string[]>([])
       </GhostListboxOption>
     </GhostListbox>
 
-    <h3 id="listbox-disabled-label">Disabled</h3>
+    <h2 id="listbox-disabled-label">Disabled</h2>
     <GhostListbox
       class="listbox-reference__list listbox-reference__list--scroll"
       data-testid="listbox-disabled"
@@ -140,7 +143,7 @@ const perfPick = ref<string[]>([])
       </GhostListboxOption>
     </GhostListbox>
 
-    <h3 id="listbox-empty-label">Empty</h3>
+    <h2 id="listbox-empty-label">Empty</h2>
     <button
       type="button"
       data-testid="listbox-empty-add"
@@ -173,7 +176,7 @@ const perfPick = ref<string[]>([])
     </GhostContextMenu>
     <p v-if="emptyItems.length === 0" id="listbox-empty-text">No items yet.</p>
 
-    <h3 id="listbox-menu-label">Context menu vetoes</h3>
+    <h2 id="listbox-menu-label">Context menu vetoes</h2>
     <label>
       <input
         v-model="triggerDisabled"
@@ -197,7 +200,12 @@ const perfPick = ref<string[]>([])
           <GhostListboxGroup>
             <GhostListboxLabel>Folders</GhostListboxLabel>
             <GhostListboxOption value="inbox">Inbox</GhostListboxOption>
-            <GhostListboxOption value="drafts">Drafts</GhostListboxOption>
+            <GhostListboxOption
+              value="drafts"
+              :disabled="mutedFolders.includes('drafts')"
+            >
+              Drafts
+            </GhostListboxOption>
             <GhostListboxOption value="spam" disabled>Spam</GhostListboxOption>
           </GhostListboxGroup>
         </GhostListbox>
@@ -207,6 +215,15 @@ const perfPick = ref<string[]>([])
           @select="menuLog = `Opened ${String(groupedPick)}`"
         >
           Open
+        </GhostContextMenuItem>
+        <GhostContextMenuItem
+          @select="
+            mutedFolders = groupedPick
+              ? [...mutedFolders, groupedPick]
+              : mutedFolders
+          "
+        >
+          Mute
         </GhostContextMenuItem>
       </GhostContextMenuContent>
     </GhostContextMenu>
@@ -228,7 +245,7 @@ const perfPick = ref<string[]>([])
       </GhostContextMenuContent>
     </GhostContextMenu>
 
-    <h3>Dialog</h3>
+    <h2>Dialog</h2>
     <GhostDialog>
       <GhostDialogTrigger data-testid="listbox-dialog-open">
         Choose a letter
@@ -242,7 +259,7 @@ const perfPick = ref<string[]>([])
       </GhostDialogContent>
     </GhostDialog>
 
-    <h3 id="listbox-perf-label">Performance</h3>
+    <h2 id="listbox-perf-label">Performance</h2>
     <button
       type="button"
       data-testid="listbox-perf-render"
@@ -289,8 +306,8 @@ const perfPick = ref<string[]>([])
 }
 
 .listbox-reference__list [role='option'][aria-selected='true'] {
-  background: Highlight;
-  color: HighlightText;
+  background: CanvasText;
+  color: Canvas;
 }
 
 .listbox-reference__menu {
@@ -302,8 +319,8 @@ const perfPick = ref<string[]>([])
 }
 
 .listbox-reference__menu [role='menuitem']:focus {
-  background: Highlight;
-  color: HighlightText;
+  background: CanvasText;
+  color: Canvas;
 }
 
 .listbox-reference__dialog {

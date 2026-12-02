@@ -174,6 +174,10 @@ function selectedValues(root: HTMLElement): string[] {
   )
 }
 
+async function flushTicks(): Promise<void> {
+  for (let index = 0; index < 4; index += 1) await nextTick()
+}
+
 function warnedWith(code: string): boolean {
   return warn.mock.calls.some((call) => String(call[0]).includes(code))
 }
@@ -826,6 +830,84 @@ describe('GhostListbox exposed methods', () => {
 })
 
 describe('GhostListbox focus recovery', () => {
+  it('moves focus off an option that becomes disabled while focused', async () => {
+    const { items, option, listbox } = mountListbox({ defaultValue: 'apple' })
+    await nextTick()
+    option('cherry').focus()
+    await nextTick()
+    items.value = FRUIT.map((item) => ({
+      ...item,
+      disabled: item.value === 'cherry',
+    }))
+    await nextTick()
+    await nextTick()
+    expect(option('cherry').getAttribute('aria-disabled')).toBe('true')
+    // The entry rule makes the selected option the stop, and focus follows.
+    expect(document.activeElement).toBe(option('apple'))
+    expect(tabStops(listbox())).toEqual([option('apple')])
+  })
+
+  it('moves focus to the root when the focused option is the last enabled one', async () => {
+    const items = [{ value: 'solo', label: 'Solo' }]
+    const harness = mountListbox({}, { items })
+    await nextTick()
+    harness.option('solo').focus()
+    harness.items.value = [{ value: 'solo', label: 'Solo', disabled: true }]
+    await nextTick()
+    await nextTick()
+    expect(document.activeElement).toBe(harness.listbox())
+    expect(tabStops(harness.listbox())).toEqual([harness.listbox()])
+  })
+
+  it('moves focus to the root when the listbox becomes disabled', async () => {
+    const disabled = ref(false)
+    const wrapper = mount(
+      defineComponent({
+        setup() {
+          return () =>
+            h(
+              GhostListbox,
+              { 'aria-label': 'Fruit', disabled: disabled.value },
+              {
+                default: () =>
+                  FRUIT.map((item) =>
+                    h(
+                      GhostListboxOption,
+                      { key: item.value, value: item.value },
+                      { default: () => item.label },
+                    ),
+                  ),
+              },
+            )
+        },
+      }),
+      { attachTo: document.body },
+    )
+    attached.push(wrapper)
+    await nextTick()
+    const banana = wrapper.find('[data-value="banana"]').element as HTMLElement
+    banana.focus()
+    disabled.value = true
+    await nextTick()
+    await nextTick()
+    const root = wrapper.find('[role="listbox"]').element
+    expect(document.activeElement).toBe(root)
+    expect(root.getAttribute('tabindex')).toBe('0')
+  })
+
+  it('leaves focus alone when an option it is not on becomes disabled', async () => {
+    const { items, option } = mountListbox()
+    await nextTick()
+    option('banana').focus()
+    items.value = FRUIT.map((item) => ({
+      ...item,
+      disabled: item.value === 'date',
+    }))
+    await nextTick()
+    await nextTick()
+    expect(document.activeElement).toBe(option('banana'))
+  })
+
   it('moves focus to the next option when the focused option is removed', async () => {
     const { items, option, listbox } = mountListbox()
     await nextTick()
@@ -977,6 +1059,7 @@ describe('GhostListbox in a context menu', () => {
         default: 'descendant',
       },
       triggerDisabled: { type: Boolean, default: false },
+      listboxDisabled: { type: Boolean, default: false },
       items: { type: Array as PropType<Item[]>, default: () => FRUIT },
       initial: { type: null, default: undefined },
     },
@@ -1000,6 +1083,7 @@ describe('GhostListbox in a context menu', () => {
                     {
                       'aria-label': 'Inbox',
                       multiple: props.multiple,
+                      disabled: props.listboxDisabled,
                       modelValue: model.value as string,
                       'onUpdate:modelValue': (value: unknown) => {
                         model.value = value
@@ -1128,6 +1212,59 @@ describe('GhostListbox in a context menu', () => {
     expect(wrapper.emitted('update')).toBeUndefined()
     await nextTick()
     expect(wrapper.find('[role="menu"]').exists()).toBe(false)
+  })
+
+  it('does not restore focus to an option disabled while the menu was open', async () => {
+    const wrapper = mount(ContextMenuHost, {
+      props: { initial: 'apple' },
+      attachTo: document.body,
+    })
+    attached.push(wrapper)
+    await nextTick()
+    const cherry = wrapper.find('[data-value="cherry"]').element as HTMLElement
+    cherry.focus()
+    key(cherry, 'F10', { shiftKey: true })
+    await nextTick()
+    await nextTick()
+    expect(wrapper.find('[role="menu"]').exists()).toBe(true)
+    await wrapper.setProps({
+      items: FRUIT.map((item) => ({
+        ...item,
+        disabled: item.value === 'cherry',
+      })),
+    })
+    const item = wrapper.find('[role="menuitem"]').element as HTMLElement
+    item.focus()
+    key(item, 'Escape')
+    await flushTicks()
+    expect(wrapper.find('[role="menu"]').exists()).toBe(false)
+    expect(document.activeElement).not.toBe(cherry)
+    // The listbox's current tab stop: the first enabled option after cherry
+    // stopped being eligible (the selection moved to cherry on open).
+    const active = document.activeElement as HTMLElement
+    expect(active.getAttribute('role')).toBe('option')
+    expect(active.getAttribute('aria-disabled')).toBeNull()
+    expect(active.getAttribute('tabindex')).toBe('0')
+  })
+
+  it('restores focus to the root when the listbox was disabled while the menu was open', async () => {
+    const wrapper = mount(ContextMenuHost, {
+      props: { initial: 'apple' },
+      attachTo: document.body,
+    })
+    attached.push(wrapper)
+    await nextTick()
+    contextmenu(wrapper.find('[data-value="banana"]').element as HTMLElement)
+    await nextTick()
+    await nextTick()
+    await wrapper.setProps({ listboxDisabled: true })
+    const item = wrapper.find('[role="menuitem"]').element as HTMLElement
+    item.focus()
+    key(item, 'Escape')
+    await flushTicks()
+    expect(document.activeElement).toBe(
+      wrapper.find('[role="listbox"]').element,
+    )
   })
 
   it('warns inside a self-focused trigger', () => {

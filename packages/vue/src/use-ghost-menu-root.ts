@@ -23,6 +23,12 @@ interface MenuHost {
    * pointer down on another row closes the menu.
    */
   dismissIgnore?: () => HTMLElement | null
+  /**
+   * Restores focus after an Escape or outside-pointer dismissal. Defaults to
+   * focusing `triggerElement`; a context menu wrapping a composite validates
+   * its restore target first.
+   */
+  restoreFocus?: () => void
 }
 
 /** One dismissal layer owns the root and all its inline or portaled children. */
@@ -126,8 +132,10 @@ export function useGhostMenuRoot(
       host.close()
       void nextTick(() => {
         if (host.isOpen.value) shouldRestoreFocus.value = true
-        else if (restore)
-          host.triggerElement.value?.focus({ preventScroll: true })
+        else if (restore) {
+          if (host.restoreFocus) host.restoreFocus()
+          else host.triggerElement.value?.focus({ preventScroll: true })
+        }
       })
     },
   })

@@ -2,17 +2,13 @@ import type { Locator, Page } from '@playwright/test'
 
 import { expectNoAxeViolations } from '../support/axe'
 import { waitForExamplePreview } from '../support/examples'
-import {
-  expect,
-  gotoPlayground,
-  playgroundTest as test,
-} from '../support/playground'
+import { expect, playgroundTest as test } from '../support/playground'
 
 /*
  * GhostListbox keyboard, pointer, focus and context-menu evidence
  * (docs/components/listbox-spec.md, "Test plan"). The two mail walkthroughs
  * run on examples/listbox/mail-list and mail-list-multiple; edge cases run on
- * the playground ListboxReference fixture. Every case presses the documented
+ * the playground ListboxReference fixture (/listbox.html). Every case presses the documented
  * key and asserts real focus and accessibility state.
  */
 
@@ -430,7 +426,9 @@ test.describe('GhostListbox @component:GhostListbox', () => {
 
 test.describe('GhostListbox fixtures @component:GhostListbox', () => {
   test.beforeEach(async ({ page, playgroundUrl }) => {
-    await gotoPlayground(page, playgroundUrl)
+    // The fixture has its own page so its listboxes and tab stops stay out
+    // of the shared playground page.
+    await page.goto(new URL('/listbox.html', playgroundUrl).href)
     await expect(
       page.getByRole('heading', { name: 'Listbox fixtures' }),
     ).toBeAttached()
@@ -673,6 +671,27 @@ test.describe('GhostListbox fixtures @component:GhostListbox', () => {
         '[data-testid="listbox-empty"]',
       ],
     })
+  })
+
+  test('closing the menu after its action disables the row moves focus to an enabled row', async ({
+    page,
+  }) => {
+    const listbox = fixture(page, 'listbox-menu')
+    const inbox = option(listbox, 'Inbox')
+    const drafts = option(listbox, 'Drafts')
+    await drafts.focus()
+    await page.keyboard.press('Shift+F10')
+    await expect(page.getByRole('menu')).toBeVisible()
+    await expect(drafts).toHaveAttribute('aria-selected', 'true')
+    await page.keyboard.press('ArrowDown')
+    await expect(page.getByRole('menuitem', { name: 'Mute' })).toBeFocused()
+    await page.keyboard.press('Enter')
+    await expect(page.getByRole('menu')).toBeHidden()
+    await expect(drafts).toHaveAttribute('aria-disabled', 'true')
+    await expect(drafts).not.toBeFocused()
+    await expect(inbox).toBeFocused()
+    await expect(listbox.locator('[tabindex="0"]')).toHaveCount(1)
+    await expect(inbox).toHaveAttribute('tabindex', '0')
   })
 
   test('1,000 options: arrow keys and Ctrl+A stay responsive', async ({
