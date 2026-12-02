@@ -25,6 +25,24 @@ async function openSettings(page: Page, docsUrl: string) {
 }
 
 test.describe('Workspace settings showcase', () => {
+  test('is reachable from the Examples sidebar', async ({ page, docsUrl }) => {
+    await page.goto(`${docsUrl}/examples`)
+    const sidebar = page.locator('.VPSidebar')
+    await sidebar
+      .getByRole('link', { name: 'Workspace settings', exact: true })
+      .click()
+    await expect(page).toHaveURL(/\/examples\/workspace-settings$/)
+    await expect(
+      page.getByRole('form', { name: 'Workspace settings' }),
+    ).toBeVisible()
+    await sidebar
+      .getByRole('link', { name: 'Billing & Invoices', exact: true })
+      .click()
+    await expect(
+      page.getByRole('table', { name: 'Invoices', exact: true }),
+    ).toBeVisible()
+  })
+
   test('moves focus to the first invalid field and announces the error count', async ({
     page,
     docsUrl,

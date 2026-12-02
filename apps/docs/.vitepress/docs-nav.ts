@@ -178,12 +178,18 @@ const contributeSidebar: LlmsSidebarGroup[] = [
   },
 ]
 
+/** Example apps, one entry per page under `docs/examples/`. */
+const examplesSidebar: LlmsSidebarGroup['items'] = [
+  { text: 'Billing & Invoices', link: '/examples' },
+  { text: 'Workspace settings', link: '/examples/workspace-settings' },
+]
+
 /** Path-keyed VitePress sidebars aligned with top nav sections. */
 export const docsSidebars: Record<string, LlmsSidebarGroup[] | undefined> = {
   '/': [{ text: 'Docs', items: docsMainSidebar }],
   '/components/': [{ text: 'Components', items: generatedComponentSidebar }],
   '/themes/': [{ text: 'Theming', items: themingSidebar }],
-  '/examples/': [],
+  '/examples/': [{ text: 'Examples', items: examplesSidebar }],
   '/contributing/': contributeSidebar,
   '/architecture/': contributeSidebar,
   '/standards/': contributeSidebar,
@@ -199,13 +205,7 @@ export const docsSidebar: LlmsSidebarGroup[] = [
   { text: 'Docs', items: docsMainSidebar },
   { text: 'Components', items: generatedComponentSidebar },
   { text: 'Theming', items: themingSidebar },
-  {
-    text: 'Examples',
-    items: [
-      { text: 'Billing & Invoices', link: '/examples' },
-      { text: 'Workspace settings', link: '/examples/workspace-settings' },
-    ],
-  },
+  { text: 'Examples', items: examplesSidebar },
   {
     text: 'Contribute',
     items: contributeSidebar.map((group) => ({
