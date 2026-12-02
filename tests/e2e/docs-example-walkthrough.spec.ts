@@ -65,7 +65,7 @@ test.describe('example keyboard walkthrough', () => {
       await expect(step.locator('kbd').first()).toBeVisible()
     }
     await expect(steps.nth(0)).toHaveText(
-      'Press S to focus Search invoices. To turn off S and M, use the Single-key shortcuts switch in the app header.',
+      'Make sure the Single-key shortcuts switch in the app header is on (it turns S and M off, and remembers your choice). Then press S to focus Search invoices.',
     )
     await expectNoAxeViolations(page, {
       include: '.ghost-example-page__walkthrough',
@@ -275,10 +275,15 @@ test.describe('example keyboard walkthrough', () => {
     await expect(row.getByText('Draft', { exact: true })).toBeVisible()
     await expect(checkbox).toBeFocused()
 
-    // The choice survives a reload; turning the switch back on restores S.
+    // The choice survives a reload. Step 1 tells a returning reader to turn
+    // the switch back on first; following it restores S, and the rest of the
+    // walkthrough starts from search as written.
     await page.reload()
     await openExamples(page, docsUrl)
     await expect(toggle).not.toBeChecked()
+    await expect(walkthroughSteps(page).nth(0)).toContainText(
+      'Make sure the Single-key shortcuts switch in the app header is on',
+    )
     await page.keyboard.press('s')
     await expect(search).not.toBeFocused()
     await toggle.focus()
@@ -286,6 +291,11 @@ test.describe('example keyboard walkthrough', () => {
     await expect(toggle).toBeChecked()
     await page.keyboard.press('s')
     await expect(search).toBeFocused()
+    await page.keyboard.type('1031')
+    await page.keyboard.press('Enter')
+    await expect(
+      table.getByRole('button', { name: 'INV-1031', exact: true }),
+    ).toBeFocused()
   })
 
   test('moves focus to search when M marks a filtered row out of view', async ({

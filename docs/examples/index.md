@@ -44,7 +44,7 @@ const builtWith = [
       <GhostToastViewport />
     </GhostToastProvider>
     <template v-slot:walkthrough>
-      <li>Press <GhostKbd size="sm" keys="s" /> to focus Search invoices. To turn off <GhostKbd size="sm" keys="s" /> and <GhostKbd size="sm" keys="m" />, use the Single-key shortcuts switch in the app header.</li>
+      <li>Make sure the Single-key shortcuts switch in the app header is on (it turns <GhostKbd size="sm" keys="s" /> and <GhostKbd size="sm" keys="m" /> off, and remembers your choice). Then press <GhostKbd size="sm" keys="s" /> to focus Search invoices.</li>
       <li>Type <code>1031</code>, then press <GhostKbd size="sm" keys="enter" /> to jump to the matching invoice ID.</li>
       <li>Press <GhostKbd size="sm" keys="enter" /> to open the invoice drawer, then <GhostKbd size="sm" keys="esc" /> to close it; focus returns to the invoice ID.</li>
       <li>Press <GhostKbd size="sm" :keys="['shift', 'tab']" /> to reach the row’s checkbox, then <GhostKbd size="sm" keys="space" /> to select it.</li>
