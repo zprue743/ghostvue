@@ -47,6 +47,7 @@
   "examples": [
     "calendar/themed",
     "calendar/availability",
-    "calendar/office-locale"
+    "calendar/office-locale",
+    "calendar/deadlines"
   ]
 }

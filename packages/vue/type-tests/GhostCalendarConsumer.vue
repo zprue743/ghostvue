@@ -3,6 +3,7 @@ import { shallowRef } from 'vue'
 
 import {
   GhostCalendar,
+  GhostCalendarCell,
   GhostCalendarGrid,
   type CalendarDate,
   type GhostCalendarValue,
@@ -19,6 +20,10 @@ function onSelect(date: CalendarDate) {
   anchor.value = date
 }
 
+function checkCellName(name: string): string {
+  return name
+}
+
 function onProposal(value: GhostCalendarValue) {
   markUsed(value)
 }
@@ -33,7 +38,18 @@ function onProposal(value: GhostCalendarValue) {
   >
     <template #default="{ modelValue }">
       {{ modelValue?.toString() ?? 'empty' }}
-      <GhostCalendarGrid />
+      <GhostCalendarGrid>
+        <!-- Grid #cell slot props infer the shared cell slot type. -->
+        <template #cell="{ date, accessibleLabel, today }">
+          <span :title="accessibleLabel">{{ date.day }}</span>
+          <span v-if="today" aria-hidden="true">•</span>
+        </template>
+      </GhostCalendarGrid>
+      <GhostCalendarCell v-if="anchor" :date="anchor">
+        <template #default="{ date, accessibleLabel }">
+          {{ checkCellName(accessibleLabel) }}{{ date.day }}
+        </template>
+      </GhostCalendarCell>
     </template>
   </GhostCalendar>
 </template>

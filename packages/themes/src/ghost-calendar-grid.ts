@@ -1,13 +1,21 @@
-import { defineComponent, h, ref } from 'vue'
+import { defineComponent, h, ref, type SlotsType } from 'vue'
 
 import {
   GhostCalendarGrid as GhostUnstyledCalendarGrid,
+  type GhostCalendarGridCellSlotProps,
   type GhostCalendarPartExposed,
 } from '@ghostvue/vue'
 
 export const GhostCalendarGrid = defineComponent({
   name: 'GhostCalendarGrid',
   inheritAttrs: false,
+  // Mirrors the headless grid's slots so themed `#cell` templates infer the
+  // same props, including the deprecated `formattedDate` alias.
+  slots: Object as SlotsType<{
+    default?: () => unknown
+    /** Content of one day cell; the cell keeps its own accessible name. */
+    cell?: (slotProps: GhostCalendarGridCellSlotProps) => unknown
+  }>,
   setup(_props, { attrs, slots, expose }) {
     const inner = ref<GhostCalendarPartExposed | null>(null)
 
@@ -32,4 +40,7 @@ export const GhostCalendarGrid = defineComponent({
   },
 })
 
-export type { GhostCalendarPartExposed as GhostCalendarGridExposed }
+export type {
+  GhostCalendarGridCellSlotProps,
+  GhostCalendarPartExposed as GhostCalendarGridExposed,
+}
