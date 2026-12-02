@@ -1,5 +1,13 @@
 <script setup lang="ts">
-import { computed, nextTick, reactive, ref, shallowRef, useId } from 'vue'
+import {
+  computed,
+  nextTick,
+  onBeforeUnmount,
+  reactive,
+  ref,
+  shallowRef,
+  useId,
+} from 'vue'
 import {
   GhostForm,
   type GhostFormInvalidPayload,
@@ -122,10 +130,26 @@ function onInvalid({
   void announce(`Settings not saved. ${fieldCount(count)}.`)
 }
 
+/*
+ * The simulated save in flight, if any. Reset and leaving the page cancel
+ * it, so a save the reader discarded can never land afterwards and
+ * overwrite the restored values or announce "Settings saved".
+ */
+let pendingSave: { timer: number; settle: () => void } | undefined
+
+function cancelPendingSave(): void {
+  if (!pendingSave) return
+  window.clearTimeout(pendingSave.timer)
+  // Settle the waitUntil promise so nothing is left hanging on it.
+  pendingSave.settle()
+  pendingSave = undefined
+}
+
 /**
  * Simulated save: no network. `waitUntil` keeps the form submitting (and
  * the Save button in its loading state) until the timer settles, and blocks
- * a second submit meanwhile.
+ * a second submit meanwhile. It stores the validated `output` captured at
+ * submit, not whatever is typed while the save runs.
  */
 function onSubmit({
   output,
@@ -133,28 +157,34 @@ function onSubmit({
 }: GhostFormSubmitPayload<SavedWorkspaceSettings, WorkspaceSettings>): void {
   showSummary.value = false
   announcement.value = ''
+  cancelPendingSave()
   waitUntil(
     new Promise<void>((resolve) => {
-      window.setTimeout(() => {
-        saved.value = cloneSettings({ ...values, ...output })
+      const timer = window.setTimeout(() => {
+        pendingSave = undefined
+        saved.value = cloneSettings(output)
         toast({
           title: 'Settings saved',
           description: `${output.name} is up to date.`,
         })
         resolve()
       }, saveDelayMs)
+      pendingSave = { timer, settle: resolve }
     }),
   )
 }
 
 /** Runs after `reset()` clears the form's errors and tracking state. */
 function onReset(): void {
+  cancelPendingSave()
   Object.assign(values, cloneSettings(saved.value))
   logo.value = []
   logoRejections.value = []
   showSummary.value = false
   void announce('Changes discarded.')
 }
+
+onBeforeUnmount(cancelPendingSave)
 
 function onLogoChange(next: File[]): void {
   logo.value = next

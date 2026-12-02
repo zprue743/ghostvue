@@ -168,6 +168,37 @@ test.describe('Workspace settings showcase', () => {
     await expect(name).toHaveValue('Northstar Studio EU')
   })
 
+  test('reset during a save cancels it, so the discarded values never land', async ({
+    page,
+    docsUrl,
+  }) => {
+    const form = await openSettings(page, docsUrl)
+    const name = form.getByRole('textbox', { name: 'Workspace name' })
+    const save = form.getByRole('button', { name: 'Save settings' })
+    const toasts = page.getByRole('region', { name: 'Notifications' })
+
+    await name.fill('Discarded name')
+    await save.press('Enter')
+    await expect(save).toHaveAttribute('aria-busy', 'true')
+    await form.getByRole('button', { name: 'Reset' }).press('Enter')
+    await expect(name).toHaveValue('Northstar Studio')
+    await expect(save).not.toHaveAttribute('aria-busy', 'true')
+
+    // Outlast the simulated save: nothing may be stored or announced.
+    await page.waitForTimeout(1500)
+    await expect(
+      toasts.getByText('Settings saved', { exact: true }),
+    ).toHaveCount(0)
+    await expect(name).toHaveValue('Northstar Studio')
+    // Reset again: the baseline is still the old save, not the discarded one.
+    await name.fill('Another edit')
+    await form.getByRole('button', { name: 'Reset' }).press('Enter')
+    await expect(name).toHaveValue('Northstar Studio')
+    await expect(form.getByRole('status').filter({ hasText: /\S/ })).toHaveText(
+      'Changes discarded.',
+    )
+  })
+
   test('confirms Delete workspace in a dialog without deleting anything', async ({
     page,
     docsUrl,
