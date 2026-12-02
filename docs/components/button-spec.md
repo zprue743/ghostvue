@@ -102,9 +102,9 @@ that instance without forcing every `.ghost-button` on the page.
 `tone` stays `accent`, `neutral`, or `danger`; there is no `success`,
 `warning`, or `info` tone. A button tone names the intent of the action it
 starts (primary, secondary, or destructive), not the state of something. A
-"success" button has no clear meaning, and the status tokens have no hover,
-active, or gradient values, so interactive states would need new tokens.
-Status tones belong to components that report state:
+"success" button has no clear meaning. The reason is semantic, not a missing
+token: `action.success` and `action.warning` already publish hover and active
+values. Status tones belong to components that report state:
 [`GhostBadge`](/specs/badge#props-and-configuration),
 [`GhostInlineAlert`](/specs/inline-alert#status-tone-amendment), and
 [`GhostProgress`](/specs/progress#status-tone-amendment).
