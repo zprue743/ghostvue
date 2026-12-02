@@ -1,0 +1,91 @@
+{
+  "schemaVersion": "1.0.0",
+  "source": "handwritten",
+  "name": "GhostStepper",
+  "package": "@ghostvue/themes",
+  "status": "experimental",
+  "description": "Themed step indicator around @ghostvue/vue GhostStepper: indicator circles in the success, primary and danger tones, connector lines, a focus ring, and labels that collapse to indicators in narrow containers while every trigger keeps its full accessible name. Adds size styling via data-size; behavior, slots and accessibility come from the headless component.",
+  "props": [
+    {
+      "name": "size",
+      "type": "'sm' | 'md' | 'lg'",
+      "default": "md",
+      "required": false,
+      "description": "Trigger min height, label size and indicator size from control.size tokens. Default omits data-size.",
+      "deprecated": false
+    }
+  ],
+  "models": [
+    {
+      "prop": "modelValue",
+      "event": "update:modelValue",
+      "type": "GhostStepperValue<TStep>",
+      "description": "v-model binding for the current step value."
+    }
+  ],
+  "events": [],
+  "slots": [
+    {
+      "name": "indicator",
+      "props": [],
+      "description": "Forwarded indicator slot."
+    },
+    {
+      "name": "label",
+      "props": [],
+      "description": "Forwarded label slot."
+    },
+    {
+      "name": "description",
+      "props": [],
+      "description": "Forwarded description slot."
+    },
+    {
+      "name": "separator",
+      "props": [],
+      "description": "Forwarded separator slot."
+    }
+  ],
+  "exposed": [
+    {
+      "name": "element",
+      "kind": "property",
+      "type": "HTMLElement | null",
+      "description": "Root of the inner headless component."
+    },
+    {
+      "name": "focus",
+      "kind": "method",
+      "type": "(options?: FocusOptions) => void",
+      "description": "Delegate focus to the inner stepper."
+    },
+    {
+      "name": "blur",
+      "kind": "method",
+      "type": "() => void",
+      "description": "Blur the inner stepper."
+    }
+  ],
+  "styling": {
+    "parts": [
+      {
+        "name": "root",
+        "description": "Themed root (headless ghost-stepper). A horizontal stepper is an inline-size query container named ghost-stepper."
+      }
+    ],
+    "states": [],
+    "cssProperties": []
+  },
+  "accessibility": {
+    "role": "navigation",
+    "apgPattern": "https://www.w3.org/WAI/ARIA/apg/practices/landmark-regions/",
+    "keyboard": {},
+    "requiredAriaAttributes": []
+  },
+  "examples": [
+    "stepper/booking-wizard",
+    "stepper/basic",
+    "stepper/vertical",
+    "stepper/status-only"
+  ]
+}

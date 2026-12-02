@@ -209,3 +209,27 @@ GhostDataGrid has no data cells and no #empty slot. Provide empty-state content 
 
 Related: [./components/data-grid.md](./components/data-grid.md)
 
+## GHOST025
+
+**Warning:** GhostStepper without steps
+
+GhostStepper has no steps, but its current value is "{value}". Pass the ordered steps array. An uncontrolled stepper with no defaultValue stays silent while its steps load.
+
+Related: [./components/stepper.md](./components/stepper.md)
+
+## GHOST026
+
+**Warning:** Duplicate GhostStepper step value
+
+GhostStepper has more than one step with the value "{value}". Values must be unique; the first step with that value is used for the current step and for moves.
+
+Related: [./components/stepper.md](./components/stepper.md)
+
+## GHOST027
+
+**Warning:** GhostStepper value matches no step
+
+GhostStepper value "{value}" matches no step, so no step is current. Set the value to a step that exists; the stepper does not repair it.
+
+Related: [./components/stepper.md](./components/stepper.md)
+

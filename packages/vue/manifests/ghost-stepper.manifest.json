@@ -1,0 +1,315 @@
+{
+  "schemaVersion": "1.1.0",
+  "source": "generated",
+  "name": "GhostStepper",
+  "package": "@ghostvue/vue",
+  "status": "experimental",
+  "description": "Data-driven step indicator for multi-step tasks such as a booking wizard: a nav landmark with an ordered list of native buttons, \"Step N of M\", label and status text in each trigger's accessible name, aria-current=\"step\" on the current step, and a linear reachability rule (earlier steps, completed steps, and the first step that is neither completed nor disabled). navigation=\"none\" renders a status display with nothing focusable. The app owns step content, validation and what complete means; useGhostStepper exposes the resolved step model for custom markup.",
+  "props": [
+    {
+      "name": "ariaLabel",
+      "type": "string",
+      "default": "Steps",
+      "required": false,
+      "description": "Accessible name of the `nav` root, or of the list when `navigation` is\n`none`.",
+      "deprecated": false
+    },
+    {
+      "name": "completeLabel",
+      "type": "string",
+      "default": "Completed",
+      "required": false,
+      "description": "Visually hidden status text for a complete, valid step that is not current.",
+      "deprecated": false
+    },
+    {
+      "name": "defaultValue",
+      "type": "GhostStepperValue<TStep>",
+      "required": false,
+      "description": "Initial current step when `modelValue` is omitted. Read once at setup.\nOmitted, the first step of the current `steps` is current until the user\nmoves.",
+      "deprecated": false
+    },
+    {
+      "name": "disabled",
+      "type": "boolean",
+      "default": false,
+      "required": false,
+      "description": "No trigger is navigable; states and the current step stay announced. For a\nstepper unavailable for the whole task, not for a pending move.",
+      "deprecated": false
+    },
+    {
+      "name": "getPositionLabel",
+      "type": "((position: number, count: number) => string)",
+      "required": false,
+      "description": "Visually hidden text that starts each trigger's accessible name. Return\ntext without trailing punctuation; the stepper adds the separator.",
+      "deprecated": false
+    },
+    {
+      "name": "invalidLabel",
+      "type": "string",
+      "default": "Has errors",
+      "required": false,
+      "description": "Visually hidden status text for any invalid step, including the current\none. Takes precedence over `completeLabel`.",
+      "deprecated": false
+    },
+    {
+      "name": "modelValue",
+      "type": "GhostStepperValue<TStep>",
+      "required": false,
+      "description": "Controlled current step `value`. Omit for uncontrolled mode.",
+      "deprecated": false
+    },
+    {
+      "name": "navigation",
+      "type": "GhostStepperNavigation",
+      "default": "linear",
+      "required": false,
+      "description": "`linear`: back to any earlier step, to completed steps, and to the first\nstep that is neither completed nor disabled. `free`: every enabled step.\n`none`: status only; nothing is interactive.",
+      "deprecated": false
+    },
+    {
+      "name": "orientation",
+      "type": "GhostStepperOrientation",
+      "default": "horizontal",
+      "required": false,
+      "description": "Layout only. Sets `data-orientation`.",
+      "deprecated": false
+    },
+    {
+      "name": "steps",
+      "type": "readonly TStep[]",
+      "required": true,
+      "description": "Ordered steps. `value` must be unique and non-empty. Read, never mutated.",
+      "deprecated": false
+    }
+  ],
+  "models": [
+    {
+      "prop": "modelValue",
+      "event": "update:modelValue",
+      "type": "GhostStepperValue<TStep>",
+      "description": "v-model binding for `modelValue`."
+    }
+  ],
+  "events": [],
+  "slots": [
+    {
+      "name": "description",
+      "props": [],
+      "description": "Supporting text outside the trigger, referenced by `aria-describedby`. Defaults to `step.description`. When provided, it renders for every step. Receives the step context."
+    },
+    {
+      "name": "indicator",
+      "props": [],
+      "description": "Decoration inside the trigger's `aria-hidden` indicator part. Defaults to the position, `✓` for a complete valid step, and `!` for an invalid one. Receives the step context (`step`, `position`, `state`, `navigable`, …)."
+    },
+    {
+      "name": "label",
+      "props": [],
+      "description": "Visible label inside the trigger. Must render text: it is part of the trigger's accessible name. Receives the step context."
+    },
+    {
+      "name": "separator",
+      "props": [],
+      "description": "Decoration after every item except the last, `aria-hidden`. The theme draws the connector line on this part. Receives the step context."
+    }
+  ],
+  "exposed": [
+    {
+      "name": "blur",
+      "kind": "method",
+      "type": "() => void",
+      "description": "Blurs the focused trigger."
+    },
+    {
+      "name": "element",
+      "kind": "property",
+      "type": "HTMLElement | null",
+      "description": "Root element after mount; `null` before mount."
+    },
+    {
+      "name": "focus",
+      "kind": "method",
+      "type": "(options?: FocusOptions) => void",
+      "description": "Focuses the current step's trigger when it is enabled, otherwise the first\nenabled trigger. Does nothing when no trigger is enabled."
+    }
+  ],
+  "styling": {
+    "parts": [
+      {
+        "name": "root",
+        "description": "nav landmark named by ariaLabel; a div when navigation is none. Consumer class, style and attributes land here."
+      },
+      {
+        "name": "list",
+        "description": "Ordered list of steps (ol). Named by ariaLabel when navigation is none. Flex row or column with no markers."
+      },
+      {
+        "name": "item",
+        "description": "List item for one step. Carries the step's state attributes."
+      },
+      {
+        "name": "trigger",
+        "description": "Native button (a span when navigation is none) whose accessible name is the position, label and status text."
+      },
+      {
+        "name": "indicator",
+        "description": "aria-hidden decoration inside the trigger: the position, a check for a complete step, ! for an invalid one, or the indicator slot."
+      },
+      {
+        "name": "position",
+        "description": "Visually hidden \"Step N of M, \" text that starts the trigger's accessible name."
+      },
+      {
+        "name": "label",
+        "description": "Visible step label inside the trigger, or the label slot."
+      },
+      {
+        "name": "status",
+        "description": "Visually hidden \", Completed\" or \", Has errors\" text after the label. Absent for a current valid step and for incomplete steps."
+      },
+      {
+        "name": "description",
+        "description": "Supporting text after the trigger, referenced by aria-describedby. Not rendered when the step has none and no description slot is given."
+      },
+      {
+        "name": "separator",
+        "description": "aria-hidden part after every item except the last; themes draw the connector line here."
+      }
+    ],
+    "states": [
+      {
+        "name": "complete",
+        "description": "data-state on an item and trigger whose step is completed and not current."
+      },
+      {
+        "name": "current",
+        "description": "data-state on the current step's item and trigger."
+      },
+      {
+        "name": "incomplete",
+        "description": "data-state on every other step: upcoming steps and earlier steps not marked complete."
+      }
+    ],
+    "cssProperties": [],
+    "attributes": [
+      {
+        "name": "data-orientation",
+        "values": [
+          "horizontal",
+          "vertical"
+        ],
+        "description": "On the root. Layout only."
+      },
+      {
+        "name": "data-navigation",
+        "values": [
+          "linear",
+          "free",
+          "none"
+        ],
+        "description": "On the root."
+      },
+      {
+        "name": "data-disabled",
+        "values": [],
+        "description": "On the root when disabled; on an item and its trigger when the step or the root is disabled."
+      },
+      {
+        "name": "data-completed",
+        "values": [],
+        "description": "On an item and trigger whose step is completed, including a current step the user finished before going back."
+      },
+      {
+        "name": "data-invalid",
+        "values": [],
+        "description": "On an item and trigger whose step holds errors."
+      },
+      {
+        "name": "data-navigable",
+        "values": [],
+        "description": "On an item and trigger the user can move to right now."
+      }
+    ]
+  },
+  "accessibility": {
+    "role": "navigation",
+    "apgPattern": "https://www.w3.org/WAI/ARIA/apg/practices/landmark-regions/",
+    "keyboard": {
+      "Tab": "Moves to the next enabled trigger, then on through the page. Disabled (unreachable) steps are skipped. No roving tabindex or arrow keys.",
+      "Shift+Tab": "Moves to the previous enabled trigger, then back through the page.",
+      "Enter": "Activates the focused trigger (native button): emits update:modelValue for a navigable step that is not current. No-op on the current step. Focus stays on the trigger.",
+      "Space": "Same as Enter."
+    },
+    "requiredAriaAttributes": [
+      "aria-label",
+      "aria-current"
+    ],
+    "verification": {
+      "automatedKeyboard": {
+        "status": "passed",
+        "keys": {
+          "Tab": [
+            {
+              "spec": "tests/e2e/ghost-stepper.spec.ts",
+              "title": "GhostStepper @component:GhostStepper › keyboard: Tab and Shift+Tab visit the enabled triggers in order; Enter and Space activate",
+              "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/ghost-stepper.spec.ts",
+              "title": "GhostStepper @component:GhostStepper › RTL: the horizontal layout mirrors and Tab follows DOM order",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "Shift+Tab": [
+            {
+              "spec": "tests/e2e/ghost-stepper.spec.ts",
+              "title": "GhostStepper @component:GhostStepper › keyboard: Tab and Shift+Tab visit the enabled triggers in order; Enter and Space activate",
+              "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/ghost-stepper.spec.ts",
+              "title": "GhostStepper @component:GhostStepper › RTL: the horizontal layout mirrors and Tab follows DOM order",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "Enter": [
+            {
+              "spec": "tests/e2e/ghost-stepper.spec.ts",
+              "title": "GhostStepper @component:GhostStepper › keyboard: Tab and Shift+Tab visit the enabled triggers in order; Enter and Space activate",
+              "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/ghost-stepper.spec.ts",
+              "title": "GhostStepper @component:GhostStepper › booking wizard: focus stays on the activated trigger while an async move is pending",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "Space": [
+            {
+              "spec": "tests/e2e/ghost-stepper.spec.ts",
+              "title": "GhostStepper @component:GhostStepper › keyboard: Tab and Shift+Tab visit the enabled triggers in order; Enter and Space activate",
+              "package": "@ghostvue/vue"
+            }
+          ]
+        }
+      },
+      "manual": {
+        "status": "not-reviewed",
+        "evidence": []
+      },
+      "assistiveTechnology": {
+        "status": "not-reviewed",
+        "evidence": []
+      }
+    }
+  },
+  "examples": [
+    "stepper/custom-indicator"
+  ],
+  "spec": {
+    "path": "docs/components/stepper-spec.md",
+    "status": "approved",
+    "evidence": "zprue743 approved the whole specification on 2026-12-01, on the condition that every change recommended by the first spec review is applied; this PR applies all of them, including the three review decisions (value type `TStep['value']`, no uncontrolled programmatic move in 0.4.0, the GhostForm superseded-result follow-up as non-blocking). Recorded in PR #707: https://github.com/zprue743/ghostvue/pull/707. Design approval only; not merge approval of any implementation."
+  }
+}

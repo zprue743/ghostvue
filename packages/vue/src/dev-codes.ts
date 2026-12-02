@@ -197,6 +197,27 @@ export const ghostCodes = {
       'GhostDataGrid has no data cells and no #empty slot. Provide empty-state content so the focusable empty grid explains why it is empty.',
     relatedDocs: './components/data-grid.md',
   },
+  GHOST025: {
+    level: 'warn',
+    title: 'GhostStepper without steps',
+    message:
+      'GhostStepper has no steps, but its current value is "{value}". Pass the ordered steps array. An uncontrolled stepper with no defaultValue stays silent while its steps load.',
+    relatedDocs: './components/stepper.md',
+  },
+  GHOST026: {
+    level: 'warn',
+    title: 'Duplicate GhostStepper step value',
+    message:
+      'GhostStepper has more than one step with the value "{value}". Values must be unique; the first step with that value is used for the current step and for moves.',
+    relatedDocs: './components/stepper.md',
+  },
+  GHOST027: {
+    level: 'warn',
+    title: 'GhostStepper value matches no step',
+    message:
+      'GhostStepper value "{value}" matches no step, so no step is current. Set the value to a step that exists; the stepper does not repair it.',
+    relatedDocs: './components/stepper.md',
+  },
 } as const satisfies Record<string, GhostCodeEntry>
 
 /**

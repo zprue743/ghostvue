@@ -1,0 +1,52 @@
+{
+  "schemaVersion": "1.0.0",
+  "slug": "stepper",
+  "docs": {
+    "title": "GhostStepper",
+    "specStatus": "approved",
+    "link": "/components/stepper",
+    "specLink": "/specs/stepper",
+    "category": "navigation-disclosure",
+    "sidebarLabel": "Stepper"
+  },
+  "vueBarrel": [
+    "export { default as GhostStepper } from './GhostStepper.vue'",
+    "export { useGhostStepper } from './use-ghost-stepper'",
+    "export type {\n  GhostStepperEmits,\n  GhostStepperExposed,\n  GhostStepperNavigation,\n  GhostStepperOrientation,\n  GhostStepperProps,\n  GhostStepperSlots,\n  GhostStepperStep,\n  GhostStepperStepContext,\n  GhostStepperStepState,\n  GhostStepperValue,\n  UseGhostStepperOptions,\n  UseGhostStepperReturn,\n} from './ghost-stepper'"
+  ],
+  "themesBarrel": [
+    "export {\n  GhostStepper,\n  type GhostStepperExposed,\n  type GhostStepperSize,\n} from './ghost-stepper'"
+  ],
+  "examples": [
+    {
+      "id": "stepper/booking-wizard",
+      "title": "Booking wizard",
+      "description": "Five-step hotel booking on one useGhostForm: each step validates before moving forward, completed steps stay reachable, and a server error marks the Contact step.",
+      "layer": "themed"
+    },
+    {
+      "id": "stepper/basic",
+      "title": "Next and Back",
+      "description": "Controlled three-step account setup where the stepper, Next and Back all call one goTo function.",
+      "layer": "themed"
+    },
+    {
+      "id": "stepper/vertical",
+      "title": "Vertical with descriptions",
+      "description": "Vertical onboarding checklist with a description under each step and free navigation.",
+      "layer": "themed"
+    },
+    {
+      "id": "stepper/status-only",
+      "title": "Status only",
+      "description": "Checkout progress header with navigation set to none: the steps are announced but nothing is interactive.",
+      "layer": "themed"
+    },
+    {
+      "id": "stepper/custom-indicator",
+      "title": "Custom indicator",
+      "description": "Headless stepper with icon indicators and two-line labels from the indicator and label slots, styled with data-part hooks.",
+      "layer": "headless"
+    }
+  ]
+}
