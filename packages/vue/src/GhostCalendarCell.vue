@@ -54,6 +54,8 @@ const isToday = computed(() => {
 })
 
 // The cell's accessible name: a full localized date, never the visible day.
+// The slot also passes it as `formattedDate`, a deprecated alias kept until
+// at least 1.0 so existing #cell templates keep compiling.
 const accessibleLabel = computed(() =>
   formatCalendarDateLabel(props.date, context.locale.value),
 )
@@ -162,10 +164,6 @@ defineExpose<GhostCalendarPartExposed>({
     @focus="onFocus"
     @keydown="onKeydown"
   >
-    <!--
-      formattedDate is the deprecated alias of accessibleLabel. It stays bound
-      until 1.0 so existing #cell templates keep compiling.
-    -->
     <slot
       :date="date"
       :disabled="selectionDisabled"
