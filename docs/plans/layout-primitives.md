@@ -1,0 +1,248 @@
+# Layout primitives: components, `data-layout` utilities, or recipes (exploration)
+
+**Status:** exploration for maintainer decision. Nothing here is approved
+public API. No production code, token, or stylesheet changes ship with this
+document.
+
+**Related:** [ADR 0004](../adr/0004-headless-styled-layering.md),
+[ADR 0005](../adr/0005-design-token-taxonomy.md),
+[ADR 0009](../adr/0009-ambient-interactivity.md),
+[density and spacing](../themes/density.md),
+[elevation and materials](../themes/elevation.md),
+[package boundaries](../architecture/package-boundaries.md),
+[component gate](../contributing/component-gate.md).
+
+## 1. Question
+
+Apps built on GhostVue repeatedly hand-write the same five layouts with theme
+tokens:
+
+1. a vertical **stack** with a token gap,
+2. a wrapping **row** (inline cluster),
+3. a responsive **auto-fill grid**,
+4. a **sticky-sidebar app shell**,
+5. a **three-pane** layout (list, detail, inspector).
+
+GhostVue has no layout component or layout utility today. The existing
+`data-elevation`, `data-material`, `data-gradient` and `data-motion`
+attributes in `@ghostvue/themes` show a second possible shape. This document
+writes each layout as a consumer writes it now, sketches it as a component
+and as a `data-layout` attribute, compares the options, and recommends the
+smallest useful set.
+
+A resizable split-pane component is out of scope and needs its own
+assessment.
+
+## 2. What a consumer writes today
+
+Every value below is an existing semantic token, so density
+(`data-ghost-density`) and palette changes already apply. The rules were
+rendered in Chromium at 1024px and 375px against the generated default
+tokens: the stack gap resolved to 16px (12px under compact density), the
+grid filled two 292px columns in a 600px box, and the shell switched from one
+column to `256px 1fr` with a sticky sidebar at the breakpoint.
+
+```css
+/* 1. Stack */
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ghost-space-stack-md);
+}
+
+/* 2. Wrapping row */
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ghost-space-gap-md);
+}
+
+/* 3. Auto-fill grid. min() keeps one column on a container narrower
+   than the track minimum instead of overflowing. */
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(16rem, 100%), 1fr));
+  gap: var(--ghost-space-gap-lg);
+}
+
+/* 4. Sticky-sidebar app shell */
+.shell {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-height: 100dvh;
+}
+.shell > aside {
+  padding: var(--ghost-space-inset-md);
+}
+@media (min-width: 48rem) {
+  .shell {
+    grid-template-columns: 16rem minmax(0, 1fr);
+  }
+  .shell > aside {
+    position: sticky;
+    top: 0;
+    align-self: start;
+    max-height: 100dvh;
+    overflow-y: auto;
+  }
+}
+
+/* 5. Three panes, widths owned by the app */
+.panes {
+  display: grid;
+  grid-template-columns: var(--left, 16rem) minmax(0, 1fr) var(--right, 20rem);
+  height: 100dvh;
+}
+.panes > * {
+  min-width: 0;
+  overflow: auto;
+}
+```
+
+All five together are about 360 bytes gzipped. Layouts 1–3 are a handful of
+declarations whose only GhostVue-specific part is the gap token. Layouts 4 and
+5 carry app decisions: the breakpoint, the sidebar and pane widths, which
+region scrolls, and what collapses on a narrow screen. At 375px the fixed
+three-pane grid leaves the center pane 0px wide, so every app must choose its
+own narrow-screen behavior (drawer, tabs, or a stacked route).
+
+The scroll regions in layouts 4 and 5 still need a role and accessible name
+when they hold interactive content, as the repository rules already require.
+
+## 3. Option A: components
+
+```vue
+<GhostStack gap="md">…</GhostStack>
+<GhostInline gap="sm" align="center">…</GhostInline>
+<GhostGrid min="16rem" gap="lg">…</GhostGrid>
+```
+
+Each would be a thin headless component in `@ghostvue/vue` that renders one
+element (`as`, default `div`) and maps props to inline styles or `data-*`
+attributes, with a themed wrapper in `@ghostvue/themes` supplying the token
+values.
+
+- **Bundle cost.** A one-element headless component is in the same range as
+  `@ghostvue/vue:GhostSeparator` (600-byte budget) per component, plus a themed
+  wrapper and a CSS recipe each. Three components cost more than the CSS they
+  replace.
+- **SSR.** Fine. No browser APIs are needed.
+- **Responsive behavior.** Props cannot express media or container queries
+  without a breakpoint vocabulary GhostVue does not have. Responsive changes
+  stay in CSS, so the component covers only the static case.
+- **Tokens and density.** Works, but a `gap` prop restates the token scale as a
+  second public vocabulary that must track `space.*` roles.
+- **Layering (ADR 0004).** There is no behavior or accessibility to put in a
+  composable, so the headless layer would be markup with props. Themed
+  wrappers render `span.ghost-themed-scope`, so a consumer's
+  `<style scoped>` rule on the component does not reach the element that
+  gets `class`. That is the existing wrapper-root scoping gap described in
+  [styling themed components from your app](../themes/default.md#styling-themed-components-from-your-app),
+  and layout elements are the ones consumers style most.
+- **Gate cost.** Each component needs a spec, manifest, tests, docs and an
+  example.
+
+## 4. Option B: `data-layout` attributes
+
+```html
+<section data-layout="stack" data-gap="lg">…</section>
+<div data-layout="inline">…</div>
+<ul data-layout="grid" style="--ghost-layout-min: 12rem">
+  …
+</ul>
+```
+
+A prototype covering stack, inline and grid with three gap steps is about
+280 bytes gzipped:
+
+```css
+@layer ghostvue-theme {
+  :where([data-layout='stack']) {
+    display: flex;
+    flex-direction: column;
+    gap: var(--ghost-layout-gap, var(--ghost-space-stack-md));
+  }
+  :where([data-layout='inline']) {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--ghost-layout-gap, var(--ghost-space-gap-md));
+  }
+  :where([data-layout='grid']) {
+    display: grid;
+    grid-template-columns: repeat(
+      auto-fill,
+      minmax(min(var(--ghost-layout-min, 16rem), 100%), 1fr)
+    );
+    gap: var(--ghost-layout-gap, var(--ghost-space-gap-lg));
+  }
+  :where([data-gap='sm']) {
+    --ghost-layout-gap: var(--ghost-space-stack-sm);
+  }
+  :where([data-gap='md']) {
+    --ghost-layout-gap: var(--ghost-space-stack-md);
+  }
+  :where([data-gap='lg']) {
+    --ghost-layout-gap: var(--ghost-space-stack-lg);
+  }
+}
+```
+
+- **Bundle cost.** Zero JavaScript, a few hundred bytes of CSS.
+- **SSR.** Fine. Plain attributes.
+- **Responsive behavior.** Grid is intrinsically responsive. Consumers change
+  a stack into a row with their own media or container query, because the
+  zero-specificity layer lets any consumer rule win.
+- **Tokens and density.** Gaps read existing `space.*` roles, so density and
+  themes apply with no new tokens.
+- **Layering.** Matches how elevation, materials, gradients and motion already
+  ship: documented utilities in `@ghostvue/themes`, not components. Works on
+  any element, including headless and themed component roots, and
+  `<style scoped>` rules apply because there is no wrapper.
+- **Gate cost.** A recipe, docs page, visual test and Changeset. No component
+  gate.
+
+## 5. Comparison
+
+| Concern                | Components                                     | `data-layout` attributes              | Docs recipe only            |
+| ---------------------- | ---------------------------------------------- | ------------------------------------- | --------------------------- |
+| Shipped cost           | JS per component + wrapper + CSS               | ~280 B gzipped CSS                    | None                        |
+| SSR                    | Fine                                           | Fine                                  | Fine                        |
+| Responsive             | Static only; queries stay in CSS               | Grid intrinsic; queries in app CSS    | App CSS                     |
+| Density and themes     | Yes, through a second prop vocabulary          | Yes, through existing `space.*`       | Yes, if the app uses tokens |
+| ADR 0004 fit           | Weak: no behavior to put in the headless layer | Same shape as existing recipes        | n/a                         |
+| Scoped consumer styles | Miss on themed wrapper roots today             | Apply                                 | Apply                       |
+| Removes duplicated CSS | Layouts 1–3                                    | Layouts 1–3                           | None, but documents it once |
+| New public API         | Three components                               | Two attributes, two custom properties | None                        |
+
+## 6. Recommendation
+
+1. **Do not ship layout components.** They have no behavior or accessibility
+   to own, cost more than the CSS they replace, and repeat the wrapper-root
+   scoping gap.
+2. **Ship `data-layout="stack | inline | grid"` in `@ghostvue/themes`**, next
+   to the other semantic recipes, with `data-gap="sm | md | lg"` and the
+   `--ghost-layout-min` custom property for the grid track minimum. This is
+   the smallest set that removes the CSS every app repeats.
+3. **Keep the app shell and three-pane layout as documented recipes**, not
+   utilities. Their breakpoints, widths and narrow-screen behavior are app
+   decisions, and a shipped version would either hard-code them or grow a
+   breakpoint API. Section 2 is the starting text for that recipe.
+4. **No component is chosen**, so no component spec follows from this
+   exploration.
+
+### Decisions needed before implementation
+
+- **Names.** `data-layout` plus `data-gap`, or a namespaced
+  `data-layout-gap` to avoid colliding with consumer `data-gap` attributes.
+- **Gap scale.** Whether `data-gap` reads `space.stack.*` for every layout (as
+  in the prototype) or `space.gap.*` for inline and grid, which would need
+  `xs` and a fourth step.
+- **Where it loads.** In `base.css` (always present, like elevation) or an
+  opt-in `@ghostvue/themes/recipes/layout.css`.
+- **Release.** New public attributes need a Changeset and a minor release.
+
+If approved, the implementation is a recipe, a docs page under
+`docs/themes/`, a visual reference test at each density, a bundle budget
+entry, and a Changeset.
