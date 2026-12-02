@@ -154,20 +154,20 @@ values.
 ```
 
 A prototype covering stack, inline and grid with three gap steps is about
-280 bytes gzipped:
+290 bytes gzipped:
 
 ```css
 @layer ghostvue-theme {
   :where([data-layout='stack']) {
     display: flex;
     flex-direction: column;
-    gap: var(--ghost-layout-gap, var(--ghost-space-stack-md));
+    gap: var(--ghost-space-stack-md);
   }
   :where([data-layout='inline']) {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: var(--ghost-layout-gap, var(--ghost-space-gap-md));
+    gap: var(--ghost-space-gap-md);
   }
   :where([data-layout='grid']) {
     display: grid;
@@ -175,19 +175,32 @@ A prototype covering stack, inline and grid with three gap steps is about
       auto-fill,
       minmax(min(var(--ghost-layout-min, 16rem), 100%), 1fr)
     );
-    gap: var(--ghost-layout-gap, var(--ghost-space-gap-lg));
+    gap: var(--ghost-space-gap-lg);
   }
-  :where([data-gap='sm']) {
-    --ghost-layout-gap: var(--ghost-space-stack-sm);
+  /* Custom properties inherit. Reset the track minimum on every child of a
+     layout so a nested grid gets its own default, not its ancestor's. */
+  :where([data-layout]) > * {
+    --ghost-layout-min: initial;
   }
-  :where([data-gap='md']) {
-    --ghost-layout-gap: var(--ghost-space-stack-md);
+  /* Set gap directly rather than through an inherited custom property, so a
+     nested layout without data-gap keeps its own default and a nested
+     data-ghost-density change resolves the token on that element. */
+  :where([data-layout][data-gap='sm']) {
+    gap: var(--ghost-space-stack-sm);
   }
-  :where([data-gap='lg']) {
-    --ghost-layout-gap: var(--ghost-space-stack-lg);
+  :where([data-layout][data-gap='md']) {
+    gap: var(--ghost-space-stack-md);
+  }
+  :where([data-layout][data-gap='lg']) {
+    gap: var(--ghost-space-stack-lg);
   }
 }
 ```
+
+In Chromium, an `inline` layout nested in a `data-gap="lg"` stack kept its
+12px default, `data-gap="lg"` under nested compact density resolved to 16px,
+and a grid nested in a parent that set `--ghost-layout-min: 8rem` kept the
+16rem default while a grid that set it on itself used 8rem.
 
 - **Bundle cost.** Zero JavaScript, a few hundred bytes of CSS.
 - **SSR.** Fine. Plain attributes.
@@ -207,7 +220,7 @@ A prototype covering stack, inline and grid with three gap steps is about
 
 | Concern                | Components                                     | `data-layout` attributes              | Docs recipe only            |
 | ---------------------- | ---------------------------------------------- | ------------------------------------- | --------------------------- |
-| Shipped cost           | JS per component + wrapper + CSS               | ~280 B gzipped CSS                    | None                        |
+| Shipped cost           | JS per component + wrapper + CSS               | ~290 B gzipped CSS                    | None                        |
 | SSR                    | Fine                                           | Fine                                  | Fine                        |
 | Responsive             | Static only; queries stay in CSS               | Grid intrinsic; queries in app CSS    | App CSS                     |
 | Density and themes     | Yes, through a second prop vocabulary          | Yes, through existing `space.*`       | Yes, if the app uses tokens |
@@ -223,7 +236,8 @@ A prototype covering stack, inline and grid with three gap steps is about
    scoping gap.
 2. **Ship `data-layout="stack | inline | grid"` in `@ghostvue/themes`**, next
    to the other semantic recipes, with `data-gap="sm | md | lg"` and the
-   `--ghost-layout-min` custom property for the grid track minimum. This is
+   `--ghost-layout-min` custom property for the grid track minimum, set on the
+   grid itself. This is
    the smallest set that removes the CSS every app repeats.
 3. **Keep the app shell and three-pane layout as documented recipes**, not
    utilities. Their breakpoints, widths and narrow-screen behavior are app
