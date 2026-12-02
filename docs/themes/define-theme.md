@@ -125,6 +125,13 @@ pnpm --filter @ghostvue/themes define-theme --name ledger --primary '#0f766e' \
 | `--ghost-type-family-sans`    | Body text, inputs, menus, dialogs, and other component text   |
 | `--ghost-action-label-family` | Action labels: buttons, badges, checkboxes, and similar parts |
 
+`fontFamily` does not set `--ghost-type-family-mono`, the code face that
+[prose](./prose.md) inline code, bare `pre`, and `kbd` read. A theme that
+changes its text face rarely wants to change its code face. To change the code
+face, override `--ghost-type-family-mono` on the palette host. The token is
+unrelated to the `mono` flagship theme (`@ghostvue/themes/mono.css`), which is
+a palette, not a typeface.
+
 Each entry is a quoted family name (`"JetBrains Mono"`, `"Foo, Inc."`) or
 plain identifiers (`ui-monospace`, `Helvetica Neue`). Commas inside quotes stay
 part of the name. Quote a name whose words start with a digit, such as

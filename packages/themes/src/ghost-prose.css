@@ -1,0 +1,352 @@
+/*
+ * Prose styles: `.ghost-prose` themes the long-form HTML inside it (headings,
+ * lists, inline code, tables, quotes, media). There is no component; this is
+ * pure styling of the consumer's own elements, published as
+ * `@ghostvue/themes/recipes/prose.css` and included in `default.css`.
+ * Contract: docs/components/code-block-spec.md#prose-styles.
+ *
+ * Cascade rules this file depends on:
+ *
+ * - Every rule sits in the `ghostvue-theme` layer and every complete selector
+ *   is wrapped in `:where()`, so any consumer rule, even a bare `h2 { … }`,
+ *   wins over prose.
+ * - `@scope` proximity ranks before source order. A scoped prose rule would
+ *   therefore beat an unscoped, zero-specificity component recipe on any
+ *   element it reaches, regardless of where the recipe loads. The scope stops
+ *   at `[data-part]` (every GhostVue component root carries one) and at
+ *   `.ghost-not-prose`, so embedded components keep their own recipes (D11).
+ *   Limits are excluded from the scope, so element rules never reach them.
+ * - A scoping root that itself matches a limit stays in scope, so
+ *   `.ghost-prose` placed on a component part, or on an element inside one,
+ *   restores prose there. Some parts wrap their content in a layout shell
+ *   that is itself a part (themed collapsible and accordion content render
+ *   `[data-part='content-inner']`, tree groups `group-inner`, scroll areas
+ *   `viewport`). Such a shell, as a direct child of a `.ghost-prose` part, is
+ *   a second scoping root; otherwise the class on the part would stop at its
+ *   own shell. Component roots elsewhere inside the part still stop prose.
+ * - Block spacing around embedded components comes from a separate,
+ *   unscoped rule at the end of this file, because the scope cannot reach
+ *   them by design.
+ *
+ * Spacing reads `--ghost-space-stack-*` / `--ghost-space-inset-*` so
+ * `data-ghost-density` changes the rhythm; type sizes do not change with
+ * density. Colors read semantic tokens only, so color modes and every
+ * `defineTheme` palette apply without mode branches, and the forced-colors
+ * token mapping already keeps text, links, and borders distinct. Every inset,
+ * indent, and border is a logical property so `dir="rtl"` mirrors; bare `pre`
+ * stays left to right because code reads left to right.
+ *
+ * The scope sets no `max-inline-size`: line length is the app's layout call.
+ */
+@layer ghostvue-theme {
+  @scope (
+    .ghost-prose,
+    .ghost-prose[data-part]
+      > :is([data-part$='-inner'], [data-part='viewport'])
+  ) to (.ghost-not-prose, [data-part]) {
+    :where(:scope) {
+      color: var(--ghost-text-default);
+      font-family: var(--ghost-type-family-sans);
+      font-feature-settings: var(--ghost-type-feature-default);
+      /* One step above 14px component text: long-form reading needs it. */
+      font-size: var(--ghost-type-size-lg);
+      line-height: var(--ghost-type-line-normal);
+    }
+
+    /* Flow content: adjacent blocks collapse to one stack-md gap. */
+    :where(p, ul, ol, dl, blockquote, pre, table, figure) {
+      margin-block: var(--ghost-space-stack-md);
+      margin-inline: 0;
+    }
+
+    :where(h1, h2, h3, h4, h5, h6) {
+      color: var(--ghost-text-default);
+      font-weight: var(--ghost-type-weight-semibold);
+      margin-block: calc(var(--ghost-space-stack-lg) * 1.5)
+        var(--ghost-space-stack-sm);
+      margin-inline: 0;
+      /* An app with a sticky header sets this one property. */
+      scroll-margin-block-start: var(--ghost-prose-scroll-margin, 0);
+    }
+
+    :where(h1, h2, h3) {
+      letter-spacing: var(--ghost-type-letter-tight);
+      line-height: var(--ghost-type-line-tight);
+    }
+
+    :where(h4, h5, h6) {
+      letter-spacing: var(--ghost-type-letter-normal);
+      line-height: var(--ghost-type-line-snug);
+    }
+
+    :where(h1, h2) {
+      margin-block-start: calc(var(--ghost-space-stack-lg) * 2);
+    }
+
+    :where(h1) {
+      font-size: var(--ghost-type-size-3xl);
+    }
+
+    :where(h2) {
+      font-size: var(--ghost-type-size-2xl);
+    }
+
+    :where(h3) {
+      font-size: var(--ghost-type-size-xl);
+    }
+
+    :where(h4, h5) {
+      font-size: var(--ghost-type-size-lg);
+    }
+
+    :where(h6) {
+      color: var(--ghost-text-muted);
+      font-size: var(--ghost-type-size-md);
+    }
+
+    /*
+     * A heading binds to the text after it: its block-start margin is larger
+     * than the gap that follows. Margins collapse, so the next block's own
+     * stack-md start margin is lowered too.
+     */
+    :where(:is(h1, h2, h3, h4, h5, h6) + :not(h1, h2, h3, h4, h5, h6)) {
+      margin-block-start: var(--ghost-space-stack-sm);
+    }
+
+    :where(ul, ol) {
+      padding-inline-start: var(--ghost-space-inset-lg);
+    }
+
+    /* `ol` keeps native numbering, so `start` and `reversed` still work. */
+    :where(ul) {
+      list-style-type: disc;
+    }
+
+    :where(li) {
+      margin-block: var(--ghost-space-stack-sm);
+      padding-inline-start: var(--ghost-space-inset-2xs);
+    }
+
+    :where(li)::marker {
+      color: var(--ghost-text-muted);
+    }
+
+    /* Nested lists and paragraphs in loose lists tighten the rhythm. */
+    :where(li > :is(ul, ol, p)) {
+      margin-block: var(--ghost-space-stack-sm);
+    }
+
+    /* Task lists from markdown renderers: the box sits on the first line. */
+    :where(li > input[type='checkbox']) {
+      margin-block: 0;
+      margin-inline: 0 var(--ghost-space-gap-sm);
+      vertical-align: middle;
+    }
+
+    :where(dd) {
+      margin-block: 0 var(--ghost-space-stack-sm);
+      margin-inline: var(--ghost-space-inset-lg) 0;
+    }
+
+    /* Visited links are deliberately not restyled. */
+    :where(a) {
+      color: var(--ghost-text-primary);
+      text-decoration: underline;
+      text-decoration-thickness: var(--ghost-border-hairline-width);
+      text-underline-offset: 0.2em;
+    }
+
+    :where(a:focus-visible) {
+      border-radius: var(--ghost-radius-sm);
+      outline: var(--ghost-focus-ring-width) solid var(--ghost-focus-ring-color);
+      outline-offset: var(--ghost-focus-ring-offset);
+    }
+
+    :where(strong, b, dt, th) {
+      font-weight: var(--ghost-type-weight-semibold);
+    }
+
+    :where(small, del) {
+      color: var(--ghost-text-muted);
+    }
+
+    :where(mark) {
+      background-color: var(--ghost-status-warning-bg);
+      color: var(--ghost-status-warning-fg);
+    }
+
+    :where(abbr[title]) {
+      text-decoration: underline dotted;
+    }
+
+    /*
+     * Inline code only. `overflow-wrap: anywhere` lets a long identifier wrap
+     * instead of scrolling a phone page sideways. The em size keeps inline
+     * code proportional to whatever text it sits in (about 13px in body text).
+     */
+    :where(code:not(pre code)) {
+      background-color: var(--ghost-surface-muted-bg);
+      border-radius: var(--ghost-radius-sm);
+      font-family: var(--ghost-type-family-mono);
+      font-size: 0.875em;
+      overflow-wrap: anywhere;
+      padding-inline: var(--ghost-space-inset-2xs);
+    }
+
+    /*
+     * Keys match the themed GhostKbd at `sm` size, for markdown output that
+     * cannot render the component, but read the mono family like the other
+     * code faces in prose. A combination root (`<kbd><kbd>`) drops its own
+     * chrome so each nested key paints one cap, as GhostKbd does.
+     */
+    :where(kbd) {
+      background-color: var(--ghost-elevation-0-bg);
+      border: var(--ghost-border-hairline-width) solid
+        var(--ghost-elevation-0-border);
+      border-radius: var(--ghost-radius-sm);
+      box-shadow:
+        var(--ghost-elevation-0-shadow), var(--ghost-elevation-0-highlight);
+      color: var(--ghost-surface-fg);
+      font-family: var(--ghost-type-family-mono);
+      font-size: var(--ghost-type-size-xs);
+      font-weight: var(--ghost-type-weight-medium);
+      line-height: var(--ghost-type-line-tight);
+      padding-block: var(--ghost-space-gap-xs);
+      padding-inline: var(--ghost-space-gap-xs);
+      white-space: nowrap;
+    }
+
+    :where(kbd:has(> kbd)) {
+      background-color: transparent;
+      border-color: transparent;
+      box-shadow: none;
+      padding: 0;
+    }
+
+    /*
+     * Bare `pre` matches the code block surface without its header, copy
+     * action, or fold. A GhostCodeBlock inside prose is a `[data-part]` limit
+     * and keeps its own recipe. Code reads left to right in RTL pages too.
+     */
+    :where(pre) {
+      background-color: var(--ghost-surface-subtle-bg);
+      border: var(--ghost-border-hairline-width) solid
+        var(--ghost-border-default);
+      border-radius: var(--ghost-radius-md);
+      color: var(--ghost-text-default);
+      direction: ltr;
+      font-family: var(--ghost-type-family-mono);
+      font-size: var(--ghost-type-size-sm);
+      line-height: var(--ghost-type-line-normal);
+      overflow-x: auto;
+      padding: var(--ghost-space-inset-md);
+      tab-size: 2;
+      text-align: start;
+    }
+
+    :where(pre code) {
+      background-color: transparent;
+      border-radius: 0;
+      font-family: inherit;
+      font-size: inherit;
+      padding: 0;
+    }
+
+    :where(blockquote) {
+      border-inline-start: calc(var(--ghost-border-hairline-width) * 3) solid
+        var(--ghost-border-strong);
+      color: var(--ghost-text-muted);
+      padding-inline-start: var(--ghost-space-inset-md);
+    }
+
+    :where(hr) {
+      border: 0;
+      border-block-start: var(--ghost-border-hairline-width) solid
+        var(--ghost-border-default);
+      margin-block: var(--ghost-space-stack-lg);
+      margin-inline: 0;
+    }
+
+    /*
+     * Numeric columns are not guessed. A wide table scrolls only when the
+     * consumer wraps it (the docs show a GhostScrollArea wrapper).
+     */
+    :where(table) {
+      border-collapse: collapse;
+      border-spacing: 0;
+      inline-size: 100%;
+    }
+
+    :where(caption) {
+      caption-side: top;
+      color: var(--ghost-text-muted);
+      padding-block-end: var(--ghost-space-stack-sm);
+      text-align: start;
+    }
+
+    :where(tr) {
+      border-block-end: var(--ghost-border-hairline-width) solid
+        var(--ghost-border-default);
+    }
+
+    /* Cells draw no borders of their own: the row hairline is the only rule. */
+    :where(th, td) {
+      border: 0;
+      padding: var(--ghost-space-inset-sm);
+      text-align: start;
+      vertical-align: top;
+    }
+
+    :where(img, video, svg) {
+      block-size: auto;
+      max-inline-size: 100%;
+    }
+
+    :where(figcaption) {
+      color: var(--ghost-text-muted);
+      font-size: var(--ghost-type-size-sm);
+      margin-block-start: var(--ghost-space-stack-sm);
+    }
+
+    /* Last in the scope so it beats every margin above at equal proximity. */
+    :where(:scope > :first-child) {
+      margin-block-start: 0;
+    }
+
+    :where(:scope > :last-child) {
+      margin-block-end: 0;
+    }
+  }
+
+  /*
+   * Embedded components (outside the scope on purpose): direct children of
+   * the prose root that are component roots or block themed wrappers, and
+   * component roots inside a direct `display: contents` themed wrapper, get
+   * the same stack-md block spacing as flow content and nothing else. A
+   * `div.ghost-themed-scope` that is itself `display: contents` (GhostTable)
+   * generates no box, so its component root child is matched as well.
+   */
+  :where(
+    .ghost-prose > [data-part],
+    .ghost-prose > div.ghost-themed-scope,
+    .ghost-prose > .ghost-themed-scope > [data-part]
+  ) {
+    margin-block: var(--ghost-space-stack-md);
+  }
+
+  :where(
+    .ghost-prose > [data-part]:first-child,
+    .ghost-prose > div.ghost-themed-scope:first-child,
+    .ghost-prose > .ghost-themed-scope:first-child > [data-part]
+  ) {
+    margin-block-start: 0;
+  }
+
+  :where(
+    .ghost-prose > [data-part]:last-child,
+    .ghost-prose > div.ghost-themed-scope:last-child,
+    .ghost-prose > .ghost-themed-scope:last-child > [data-part]
+  ) {
+    margin-block-end: 0;
+  }
+}

@@ -392,7 +392,8 @@
     "ghost-command-palette.css",
     "ghost-toast.css",
     "ghost-stepper.css",
-    "ghost-chat-message.css"
+    "ghost-chat-message.css",
+    "ghost-prose.css"
   ],
   "docsComponentNavOrder": [
     "accordion",
@@ -1491,6 +1492,12 @@
       "id": "toggle-group/themed",
       "title": "Toggle group themed",
       "description": "Segmented layout switcher with default styles.",
+      "layer": "themed"
+    },
+    {
+      "id": "prose/release-notes",
+      "title": "Release notes article",
+      "description": "Plain article HTML with headings, nested lists, inline code, keys, a table, a code sample, and a quote, styled by the .ghost-prose class from @ghostvue/themes.",
       "layer": "themed"
     }
   ]

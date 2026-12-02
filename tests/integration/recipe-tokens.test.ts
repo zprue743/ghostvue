@@ -11,8 +11,8 @@ const themesSrcDir = resolve(process.cwd(), 'packages/themes/src')
 const tokensCssPath = join(themesSrcDir, 'generated', 'tokens.css')
 
 /**
- * Runtime CSS custom properties set imperatively on elements rather than
- * emitted by the design-token compiler.
+ * Runtime CSS custom properties set imperatively on elements, or documented
+ * consumer-set properties, rather than emitted by the design-token compiler.
  */
 const RUNTIME_GHOST_VARS = new Set([
   '--ghost-pointer-x',
@@ -21,6 +21,8 @@ const RUNTIME_GHOST_VARS = new Set([
   '--ghost-segmented-selected-index',
   // Set inline on each GhostTreeItem from its depth.
   '--ghost-tree-level',
+  // Consumer-set offset for prose heading targets; read with a `0` fallback.
+  '--ghost-prose-scroll-margin',
 ])
 
 function collectEmittedTokens(): Set<string> {

@@ -74,8 +74,9 @@ test.describe('registered examples accessibility and host boundary', () => {
           hostDensity: root.getAttribute('data-ghost-density'),
           globalRecipes: element.closest('.ghost-theme') !== null,
           // Document-wide so portaled overlay content counts too.
+          // `.ghost-prose` is the opt-in scope of the CSS-only prose recipe.
           recipeScopes: document.querySelectorAll(
-            '.ghost-theme, .ghost-themed-scope, [data-themed]',
+            '.ghost-theme, .ghost-themed-scope, [data-themed], .ghost-prose',
           ).length,
           paddingTop: Number.parseFloat(getComputedStyle(element).paddingTop),
           zeroSized,

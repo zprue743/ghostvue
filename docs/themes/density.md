@@ -74,6 +74,7 @@ fluid `clamp()` from 320px–1280px viewports. The stack is system UI only
 | Token                  | CSS                            | Use                          |
 | ---------------------- | ------------------------------ | ---------------------------- |
 | `type.family.sans`     | `--ghost-type-family-sans`     | System sans                  |
+| `type.family.mono`     | `--ghost-type-family-mono`     | System monospace (code)      |
 | `type.size.xs`–`lg`    | `--ghost-type-size-*`          | Crisp UI `rem` scale (12–15) |
 | `type.size.xl`–`3xl`   | `--ghost-type-size-*`          | Fluid display scale          |
 | `type.letter.tight`    | `--ghost-type-letter-tight`    | `-0.02em`                    |

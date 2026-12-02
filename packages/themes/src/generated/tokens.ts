@@ -3049,6 +3049,16 @@ export const tokens = {
       dark: "2px",
     },
   },
+  "font.family.mono": {
+    name: "font.family.mono",
+    type: "fontFamily",
+    tier: "primitive",
+    description: "System monospace stack for code. No web font.",
+    value: {
+      light: "ui-monospace, SFMono-Regular, Menlo, Consolas, \"Liberation Mono\", monospace",
+      dark: "ui-monospace, SFMono-Regular, Menlo, Consolas, \"Liberation Mono\", monospace",
+    },
+  },
   "font.family.sans": {
     name: "font.family.sans",
     type: "fontFamily",
@@ -5042,6 +5052,17 @@ export const tokens = {
       dark: "0.75rem",
     },
   },
+  "type.family.mono": {
+    name: "type.family.mono",
+    cssVar: "--ghost-type-family-mono",
+    type: "fontFamily",
+    tier: "semantic",
+    description: "Monospace stack for code samples, inline code, and keys in prose. defineTheme fontFamily does not set it; unrelated to the mono flagship theme.",
+    value: {
+      light: "ui-monospace, SFMono-Regular, Menlo, Consolas, \"Liberation Mono\", monospace",
+      dark: "ui-monospace, SFMono-Regular, Menlo, Consolas, \"Liberation Mono\", monospace",
+    },
+  },
   "type.family.sans": {
     name: "type.family.sans",
     cssVar: "--ghost-type-family-sans",
@@ -5513,6 +5534,7 @@ export const semanticTokens = {
   "track.thumb.lg": tokens["track.thumb.lg"],
   "track.thumb.md": tokens["track.thumb.md"],
   "track.thumb.sm": tokens["track.thumb.sm"],
+  "type.family.mono": tokens["type.family.mono"],
   "type.family.sans": tokens["type.family.sans"],
   "type.feature.default": tokens["type.feature.default"],
   "type.feature.tabular": tokens["type.feature.tabular"],
