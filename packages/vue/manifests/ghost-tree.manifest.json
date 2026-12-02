@@ -1,10 +1,11 @@
 {
-  "schemaVersion": "1.1.0",
+  "schemaVersion": "1.2.0",
   "source": "generated",
   "name": "GhostTree",
   "package": "@ghostvue/vue",
   "status": "experimental",
   "description": "Headless APG Tree View root (role=\"tree\", default <ul>). Owns controlled/uncontrolled single or multiple selection (v-model) and expansion (v-model:expanded) through useControllableState, a single roving tab stop over visible enabled items in rendered DOM order, RTL-aware hierarchical arrow keys, Home/End, * sibling expansion, 500ms IME-safe typeahead, and focus recovery when an ancestor collapses or the focused item unmounts. Never mutates consumer data.",
+  "summary": "Expandable hierarchy, like folders and files, with keyboard navigation.",
   "props": [
     {
       "name": "allowDeselect",

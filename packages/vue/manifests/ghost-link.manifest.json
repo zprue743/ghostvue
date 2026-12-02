@@ -1,10 +1,11 @@
 {
-  "schemaVersion": "1.0.0",
+  "schemaVersion": "1.2.0",
   "source": "generated",
   "name": "GhostLink",
   "package": "@ghostvue/vue",
   "status": "experimental",
   "description": "Headless styled anchor with external and disabled contracts. useGhostLink owns behavior; GhostLink is the thin host. Themed visual props live on @ghostvue/themes.",
+  "summary": "Link with clear handling for external and disabled links.",
   "props": [
     {
       "name": "as",

@@ -1,10 +1,11 @@
 {
-  "schemaVersion": "1.0.0",
+  "schemaVersion": "1.2.0",
   "source": "handwritten",
   "name": "GhostStepper",
   "package": "@ghostvue/themes",
   "status": "experimental",
   "description": "Themed step indicator around @ghostvue/vue GhostStepper: indicator circles in the success, primary and danger tones, connector lines, a focus ring, and labels that collapse to indicators in narrow containers while every trigger keeps its full accessible name. Adds size styling via data-size; behavior, slots and accessibility come from the headless component.",
+  "summary": "Styled step indicator that adapts to narrow spaces.",
   "props": [
     {
       "name": "size",

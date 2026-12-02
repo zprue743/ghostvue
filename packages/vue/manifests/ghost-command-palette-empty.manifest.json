@@ -1,10 +1,11 @@
 {
-  "schemaVersion": "1.0.0",
+  "schemaVersion": "1.2.0",
   "source": "generated",
   "name": "GhostCommandPaletteEmpty",
   "package": "@ghostvue/vue",
   "status": "experimental",
   "description": "Plain message shown while the palette is open, not loading, and no items are registered. No role; the live region announces the empty result.",
+  "summary": "Message shown when the palette has no commands.",
   "props": [
     {
       "name": "as",

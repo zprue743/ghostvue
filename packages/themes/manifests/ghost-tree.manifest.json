@@ -1,10 +1,11 @@
 {
-  "schemaVersion": "1.0.0",
+  "schemaVersion": "1.2.0",
   "source": "handwritten",
   "name": "GhostTree",
   "package": "@ghostvue/themes",
   "status": "experimental",
   "description": "Themed wrappers around headless GhostTree, GhostTreeItem, GhostTreeTrigger, and GhostTreeGroup. Importing from @ghostvue/themes loads ghost-tree.css: token-based rows indented from --ghost-tree-level with logical padding, selected and hover row states, a focus ring on the focused item row only, reduced-motion-aware group height transitions, and forced-colors support.",
+  "summary": "Styled tree with indented rows and selection highlight.",
   "props": [
     {
       "name": "allowDeselect",

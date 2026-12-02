@@ -1,10 +1,11 @@
 {
-  "schemaVersion": "1.0.0",
+  "schemaVersion": "1.2.0",
   "source": "handwritten",
   "name": "GhostPopover",
   "package": "@ghostvue/themes",
   "status": "experimental",
   "description": "Themed wrapper around headless GhostPopover, GhostPopoverTrigger, GhostPopoverContent, and GhostPopoverClose. Importing from @ghostvue/themes loads the default elevation-3 surface stylesheet.",
+  "summary": "Styled floating popover panel.",
   "props": [
     {
       "name": "open",

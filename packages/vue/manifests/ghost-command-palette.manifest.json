@@ -1,10 +1,11 @@
 {
-  "schemaVersion": "1.1.0",
+  "schemaVersion": "1.2.0",
   "source": "generated",
   "name": "GhostCommandPalette",
   "package": "@ghostvue/vue",
   "status": "experimental",
   "description": "Headless command palette root: a GhostDialog shell composed with useGhostCombobox for grouped, consumer-filtered commands, keyboard highlight, loading and empty announcements, and a command event carrying the activated item id. Renders no element.",
+  "summary": "Searchable dialog for finding and running commands from the keyboard.",
   "props": [
     {
       "name": "closeOnEscape",

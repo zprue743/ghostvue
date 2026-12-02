@@ -1,10 +1,11 @@
 {
-  "schemaVersion": "1.0.0",
+  "schemaVersion": "1.2.0",
   "source": "generated",
   "name": "GhostCollapsibleTrigger",
   "package": "@ghostvue/vue",
   "status": "experimental",
   "description": "Disclosure trigger button linked to GhostCollapsibleContent via aria-controls.",
+  "summary": "Button that shows or hides the collapsible content.",
   "props": [
     {
       "name": "as",

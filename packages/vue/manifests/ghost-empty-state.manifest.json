@@ -1,10 +1,11 @@
 {
-  "schemaVersion": "1.0.0",
+  "schemaVersion": "1.2.0",
   "source": "generated",
   "name": "GhostEmptyState",
   "package": "@ghostvue/vue",
   "status": "experimental",
   "description": "Presentational empty region with title, description, visual, and actions slots. useGhostEmptyState supplies root and heading bindings.",
+  "summary": "Friendly message and next steps when there is nothing to show.",
   "props": [
     {
       "name": "as",

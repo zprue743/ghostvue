@@ -1,10 +1,11 @@
 {
-  "schemaVersion": "1.0.0",
+  "schemaVersion": "1.2.0",
   "source": "generated",
   "name": "GhostAccordionTrigger",
   "package": "@ghostvue/vue",
   "status": "experimental",
   "description": "Public GhostAccordionTrigger component.",
+  "summary": "Button that opens and closes an accordion section.",
   "props": [
     {
       "name": "as",

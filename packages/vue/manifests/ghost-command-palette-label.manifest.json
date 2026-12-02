@@ -1,10 +1,11 @@
 {
-  "schemaVersion": "1.0.0",
+  "schemaVersion": "1.2.0",
   "source": "generated",
   "name": "GhostCommandPaletteLabel",
   "package": "@ghostvue/vue",
   "status": "experimental",
   "description": "Group label whose id names the enclosing GhostCommandPaletteGroup.",
+  "summary": "Heading for a group of commands.",
   "props": [
     {
       "name": "as",

@@ -1,10 +1,11 @@
 {
-  "schemaVersion": "1.0.0",
+  "schemaVersion": "1.2.0",
   "source": "generated",
   "name": "GhostField",
   "package": "@ghostvue/vue",
   "status": "experimental",
   "description": "Compound field primitive connecting GhostFieldLabel, GhostFieldDescription, GhostFieldError, and GhostFieldControl to a single control via useGhostId and scoped slot props. Composes with GhostInput, GhostTextarea, and GhostCheckbox without API changes.",
+  "summary": "Ties a form control to its label, hint, and error message.",
   "props": [
     {
       "name": "disabled",

@@ -648,6 +648,8 @@ html[data-ghost-theme='mono'] {
 }
 
 .ghost-component-catalog__card {
+  /* Contains the absolutely positioned GhostVisuallyHidden punctuation. */
+  position: relative;
   box-sizing: border-box;
   display: flex;
   flex-direction: column;
@@ -673,11 +675,47 @@ html[data-ghost-theme='mono'] {
   outline-offset: 2px;
 }
 
+.ghost-component-catalog__card-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.25rem 0.5rem;
+}
+
 .ghost-component-catalog__card-title {
   font-weight: 600;
 }
 
-.ghost-component-catalog__card-description {
+/*
+ * Stability status (manifest `status`). A word in a bordered pill rather
+ * than a colour swatch, so it holds up in forced colours; only `deprecated`
+ * takes a status colour because it is the one that asks readers to act.
+ */
+.ghost-component-catalog__card-status {
+  padding: 0 0.45rem;
+  border: 1px solid var(--vp-c-divider);
+  border-radius: 999px;
+  color: var(--vp-c-text-2);
+  font-size: 0.75rem;
+  font-weight: 500;
+  line-height: 1.5;
+  white-space: nowrap;
+}
+
+.ghost-component-catalog__card-status[data-status='deprecated'] {
+  border-color: var(--vp-c-danger-1);
+  color: var(--vp-c-danger-1);
+}
+
+/*
+ * Summaries are 12 words or fewer (`pnpm manifests`), which wraps to at most
+ * two lines at the 16rem minimum card width. Reserving two lines keeps
+ * one-line and two-line cards the same height across rows and categories,
+ * not only within a grid row (where the grid already stretches them).
+ */
+.ghost-component-catalog__card-summary {
+  min-block-size: calc(2 * 1.45em);
   font-size: 0.875rem;
   line-height: 1.45;
   color: var(--vp-c-text-2);

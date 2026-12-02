@@ -1,10 +1,11 @@
 {
-  "schemaVersion": "1.0.0",
+  "schemaVersion": "1.2.0",
   "source": "generated",
   "name": "GhostTable",
   "package": "@ghostvue/vue",
   "status": "experimental",
   "description": "Headless native table root. Optional horizontal scroll containment; sub-parts supply caption, sections, rows, and cells. Themed styles live on @ghostvue/themes GhostTable.",
+  "summary": "Table for rows and columns of data.",
   "props": [
     {
       "name": "containHorizontal",

@@ -1,10 +1,11 @@
 {
-  "schemaVersion": "1.0.0",
+  "schemaVersion": "1.2.0",
   "source": "generated",
   "name": "GhostTableBody",
   "package": "@ghostvue/vue",
   "status": "experimental",
   "description": "Public GhostTableBody component.",
+  "summary": "Body section that holds a table's data rows.",
   "props": [],
   "models": [],
   "events": [],

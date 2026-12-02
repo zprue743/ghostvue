@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 
+import { generatedComponentCatalog } from '../../apps/docs/.vitepress/docs-nav'
 import { startStaticServer } from './static-server'
 
 interface CardBox {
@@ -116,6 +117,43 @@ test.describe('docs component catalog layout', () => {
       })
     }
   }
+
+  test('every card shows its manifest status and short summary', async ({
+    page,
+  }) => {
+    const docs = await startStaticServer('apps/docs/.vitepress/dist')
+    try {
+      await page.goto(`${docs.url}/components/`)
+      const items = generatedComponentCatalog.flatMap((group) => group.items)
+      const cards = page.locator('.ghost-component-catalog__card')
+      await expect(cards).toHaveCount(items.length)
+      for (const item of items) {
+        const card = page.locator(
+          `.ghost-component-catalog__card[href="${item.link}"]`,
+        )
+        // The stability level is visible text, not only a colour.
+        const status = card.locator('.ghost-component-catalog__card-status')
+        await expect(status).toBeVisible()
+        await expect(status).toHaveAttribute('data-status', item.status)
+        await expect(status).toContainText(new RegExp(item.status, 'i'))
+        await expect(
+          card.locator('.ghost-component-catalog__card-summary'),
+        ).toHaveText(item.summary)
+        expect(item.summary.split(/\s+/).length).toBeLessThanOrEqual(12)
+        // Hidden punctuation keeps title, status, and summary apart in the
+        // link's accessible name. Chromium also inserts a space at each flex
+        // item boundary, so whitespace around the punctuation may vary.
+        await expect(card).toHaveAccessibleName(
+          new RegExp(
+            `^${item.label}\\s*,\\s*${item.status}\\s*\\.\\s+${item.summary.slice(0, 6)}`,
+            'i',
+          ),
+        )
+      }
+    } finally {
+      await docs.close()
+    }
+  })
 
   test('hover and focus-visible do not move or resize cards', async ({
     page,

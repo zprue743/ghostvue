@@ -1,10 +1,11 @@
 {
-  "schemaVersion": "1.0.0",
+  "schemaVersion": "1.2.0",
   "source": "generated",
   "name": "GhostTableCaption",
   "package": "@ghostvue/vue",
   "status": "experimental",
   "description": "Public GhostTableCaption component.",
+  "summary": "Title that describes the table.",
   "props": [],
   "models": [],
   "events": [],

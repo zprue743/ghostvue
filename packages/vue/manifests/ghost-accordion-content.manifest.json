@@ -1,10 +1,11 @@
 {
-  "schemaVersion": "1.0.0",
+  "schemaVersion": "1.2.0",
   "source": "generated",
   "name": "GhostAccordionContent",
   "package": "@ghostvue/vue",
   "status": "experimental",
   "description": "Public GhostAccordionContent component.",
+  "summary": "Panel that shows an accordion section's content when open.",
   "props": [
     {
       "name": "as",

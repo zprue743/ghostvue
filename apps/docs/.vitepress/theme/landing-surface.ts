@@ -22,8 +22,10 @@ const vueManifestModules = import.meta.glob<ComponentManifest>(
 export interface LandingCatalogItem {
   label: string
   link: string
-  /** First sentence of the catalog description; tiles have room for one. */
+  /** Manifest `summary`, the same short line the `/components/` cards show. */
   summary: string
+  /** Manifest `status` (`experimental`, `beta`, `stable`, `deprecated`). */
+  status: string
 }
 
 export interface LandingCatalogGroup {
@@ -52,11 +54,6 @@ function isFeaturedKey(key: string): key is keyof typeof featuredExamples {
   return key in featuredExamples
 }
 
-function firstSentence(text: string): string {
-  const end = text.indexOf('. ')
-  return end === -1 ? text : text.slice(0, end + 1)
-}
-
 /**
  * Component catalog for the landing showcase. Reads the same generated
  * catalog as `/components/`, so the home page cannot list a component the
@@ -76,7 +73,8 @@ export function landingCatalog(): LandingCatalogGroup[] {
       items: group.items.map((item) => ({
         label: item.label,
         link: item.link,
-        summary: firstSentence(item.description),
+        summary: item.summary,
+        status: item.status,
       })),
     }
   })

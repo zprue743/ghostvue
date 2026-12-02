@@ -27,6 +27,29 @@ describe('component registries', () => {
     expect(check.violations).toEqual([])
   })
 
+  it('gives each catalog card its manifest summary and status, not the description', async () => {
+    const { generatedComponentCatalog } =
+      await import('../../apps/docs/.vitepress/.registries/docs-nav.catalog.generated')
+    const items = generatedComponentCatalog.flatMap((group) => group.items)
+    expect(items.length).toBeGreaterThan(0)
+    for (const item of items) {
+      const slug = item.link.replace('/components/', '')
+      const manifest = JSON.parse(
+        await readFile(
+          join(
+            repositoryRoot,
+            `packages/vue/manifests/ghost-${slug}.manifest.json`,
+          ),
+          'utf8',
+        ),
+      )
+      expect(item.summary, item.link).toBe(manifest.summary)
+      expect(item.status, item.link).toBe(manifest.status)
+      expect(item.summary, item.link).not.toBe('')
+      expect(item).not.toHaveProperty('description')
+    }
+  })
+
   it('flags title-cased multi-word sidebar labels', () => {
     const family = (slug: string, sidebarLabel: string) => ({
       schemaVersion: '1.0.0',

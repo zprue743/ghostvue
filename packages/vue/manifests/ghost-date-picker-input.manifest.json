@@ -1,10 +1,11 @@
 {
-  "schemaVersion": "1.0.0",
+  "schemaVersion": "1.2.0",
   "source": "generated",
   "name": "GhostDatePickerInput",
   "package": "@ghostvue/vue",
   "status": "experimental",
   "description": "Native text input for one picker value (single, start, or end). Preserves draft text, commits on Enter or blur, and links the format hint and errors.",
+  "summary": "Text field for typing a date.",
   "props": [
     {
       "name": "disabled",

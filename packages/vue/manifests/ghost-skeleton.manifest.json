@@ -1,10 +1,11 @@
 {
-  "schemaVersion": "1.0.0",
+  "schemaVersion": "1.2.0",
   "source": "generated",
   "name": "GhostSkeleton",
   "package": "@ghostvue/vue",
   "status": "experimental",
   "description": "Non-interactive loading placeholder. useGhostSkeleton owns aria-hidden and inert; GhostSkeleton is the thin unstyled element. Themed shape lives on @ghostvue/themes.",
+  "summary": "Placeholder shape shown while content loads.",
   "props": [
     {
       "name": "as",
