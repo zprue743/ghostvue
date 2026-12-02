@@ -781,7 +781,7 @@ function createListboxRoot(options: ListboxRootOptions<ListboxModelUnion>) {
   }
 
   function handleMousedown(event: MouseEvent): void {
-    if (event.defaultPrevented || event.button !== 0) {
+    if (event.defaultPrevented) {
       return
     }
     const record = recordFromTarget(event.target)
@@ -789,11 +789,12 @@ function createListboxRoot(options: ListboxRootOptions<ListboxModelUnion>) {
       return
     }
     if (isOptionDisabled(record.value, record)) {
-      // A disabled option never takes focus from the pointer.
+      // A disabled option never takes focus from the pointer, including a
+      // secondary button (browsers focus on that mousedown too).
       event.preventDefault()
       return
     }
-    if (event.shiftKey) {
+    if (event.button === 0 && event.shiftKey) {
       // Keep Shift+click from extending the page's text selection; the
       // default would also have focused the option, so focus it here.
       event.preventDefault()

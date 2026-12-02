@@ -773,6 +773,14 @@ describe('GhostListbox multiple selection', () => {
       })
       option('date').dispatchEvent(disabled)
       expect(disabled.defaultPrevented).toBe(true)
+      // A secondary-button press must not focus a disabled option either.
+      const secondary = new MouseEvent('mousedown', {
+        bubbles: true,
+        cancelable: true,
+        button: 2,
+      })
+      option('date').dispatchEvent(secondary)
+      expect(secondary.defaultPrevented).toBe(true)
       option('date').dispatchEvent(
         new MouseEvent('click', { bubbles: true, cancelable: true }),
       )

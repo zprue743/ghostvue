@@ -673,6 +673,19 @@ test.describe('GhostListbox fixtures @component:GhostListbox', () => {
     })
   })
 
+  test('right-clicking a disabled option moves no focus and opens no menu', async ({
+    page,
+  }) => {
+    const listbox = fixture(page, 'listbox-menu')
+    const inbox = option(listbox, 'Inbox')
+    const spam = option(listbox, 'Spam')
+    await inbox.focus()
+    await spam.click({ button: 'right', force: true })
+    await expect(page.getByRole('menu')).toBeHidden()
+    await expect(spam).not.toBeFocused()
+    await expect(inbox).toBeFocused()
+  })
+
   test('pressing a disabled option while the menu is open closes it and keeps focus on the row', async ({
     page,
   }) => {
