@@ -709,12 +709,20 @@ html[data-ghost-theme='mono'] {
 }
 
 /*
- * Summaries are 12 words or fewer (`pnpm manifests`), which wraps to at most
- * two lines at the 16rem minimum card width. Reserving two lines keeps
- * one-line and two-line cards the same height across rows and categories,
- * not only within a grid row (where the grid already stretches them).
+ * Summaries are 12 words or fewer (`pnpm manifests`), but the longest still
+ * wrap to three lines as columns approach the 16rem minimum, so the word
+ * limit alone cannot bound the height. Clamping to two lines and reserving
+ * two keeps every card the same height across rows and categories, not only
+ * within a grid row (where the grid already stretches them). The clamp is
+ * visual only: the full summary stays in the DOM and in the link's
+ * accessible name, and the component page carries the full description.
  */
 .ghost-component-catalog__card-summary {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
   min-block-size: calc(2 * 1.45em);
   font-size: 0.875rem;
   line-height: 1.45;

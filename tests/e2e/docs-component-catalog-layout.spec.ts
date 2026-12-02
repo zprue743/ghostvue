@@ -155,6 +155,38 @@ test.describe('docs component catalog layout', () => {
     }
   })
 
+  // At these widths the grid columns sit near the 16rem minimum, where the
+  // longest 12-word summaries would wrap to a third line without the clamp.
+  for (const width of [960, 1280] as const) {
+    test(`summaries take exactly two lines at ${String(width)}px`, async ({
+      page,
+    }) => {
+      const docs = await startStaticServer('apps/docs/.vitepress/dist')
+      try {
+        await page.setViewportSize({ width, height: 900 })
+        await page.goto(`${docs.url}/components/`)
+        const summaries = page.locator('.ghost-component-catalog__card-summary')
+        await expect(summaries.first()).toBeVisible()
+        const lines = await summaries.evaluateAll((elements) =>
+          elements.map((element) => ({
+            text: element.textContent.slice(0, 40),
+            lines:
+              element.getBoundingClientRect().height /
+              Number.parseFloat(getComputedStyle(element).lineHeight),
+          })),
+        )
+        for (const summary of lines) {
+          expect(
+            Math.abs(summary.lines - 2),
+            `${summary.text} renders ${String(summary.lines)} lines`,
+          ).toBeLessThanOrEqual(0.05)
+        }
+      } finally {
+        await docs.close()
+      }
+    })
+  }
+
   test('hover and focus-visible do not move or resize cards', async ({
     page,
   }) => {
