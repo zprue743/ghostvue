@@ -32,83 +32,85 @@ const fieldsetExtras = ref<string[]>(['ferry'])
       state. Hover and focus are frozen with <code>data-visual-state</code>.
     </p>
 
-    <div
-      v-for="mode in modes"
-      :key="mode"
-      class="choice-card-mode ghost-theme"
-      :data-ghost-mode="mode"
-      :data-testid="`choice-card-shot-${mode}`"
-    >
-      <h3>{{ mode }}</h3>
-      <div class="choice-card-grid">
-        <GhostRadioGroup
-          :name="`choice-card-states-${mode}`"
-          default-value="selected"
-          class="choice-card-states"
-        >
-          <legend>Shipping speed ({{ mode }})</legend>
-          <GhostRadioCard value="rest">
-            Ground
-            <template #description>Five to seven days · Free</template>
-          </GhostRadioCard>
-          <GhostRadioCard value="hover" data-visual-state="hover">
-            Two-day
-            <template #description>Hover state · $9</template>
-          </GhostRadioCard>
-          <GhostRadioCard value="selected">
-            Overnight
-            <template #description>Selected · $24</template>
-          </GhostRadioCard>
-          <GhostRadioCard value="focus" data-visual-state="focus-visible">
-            Same day
-            <template #description>Focus state · $40</template>
-          </GhostRadioCard>
-          <GhostRadioCard value="disabled" disabled>
-            Drone drop
-            <template #description>Disabled · Not in your area</template>
-          </GhostRadioCard>
-        </GhostRadioGroup>
+    <!-- Each fixed-width shot scrolls inside its own wrapper, so the gallery
+    never widens the page on a narrow viewport. -->
+    <div v-for="mode in modes" :key="mode" class="choice-card-scroll">
+      <div
+        class="choice-card-mode ghost-theme"
+        :data-ghost-mode="mode"
+        :data-testid="`choice-card-shot-${mode}`"
+      >
+        <h3>{{ mode }}</h3>
+        <div class="choice-card-grid">
+          <GhostRadioGroup
+            :name="`choice-card-states-${mode}`"
+            default-value="selected"
+            class="choice-card-states"
+          >
+            <legend>Shipping speed ({{ mode }})</legend>
+            <GhostRadioCard value="rest">
+              Ground
+              <template #description>Five to seven days · Free</template>
+            </GhostRadioCard>
+            <GhostRadioCard value="hover" data-visual-state="hover">
+              Two-day
+              <template #description>Hover state · $9</template>
+            </GhostRadioCard>
+            <GhostRadioCard value="selected">
+              Overnight
+              <template #description>Selected · $24</template>
+            </GhostRadioCard>
+            <GhostRadioCard value="focus" data-visual-state="focus-visible">
+              Same day
+              <template #description>Focus state · $40</template>
+            </GhostRadioCard>
+            <GhostRadioCard value="disabled" disabled>
+              Drone drop
+              <template #description>Disabled · Not in your area</template>
+            </GhostRadioCard>
+          </GhostRadioGroup>
 
-        <GhostRadioGroup
-          :name="`choice-card-invalid-${mode}`"
-          default-value="annual"
-          invalid
-          class="choice-card-states"
-        >
-          <legend>Billing plan, invalid group ({{ mode }})</legend>
-          <GhostRadioCard value="monthly">
-            Monthly
-            <template #description>Card on file expired</template>
-          </GhostRadioCard>
-          <GhostRadioCard value="annual">
-            Annual
-            <template #description>Selected in an invalid group</template>
-          </GhostRadioCard>
-        </GhostRadioGroup>
+          <GhostRadioGroup
+            :name="`choice-card-invalid-${mode}`"
+            default-value="annual"
+            invalid
+            class="choice-card-states"
+          >
+            <legend>Billing plan, invalid group ({{ mode }})</legend>
+            <GhostRadioCard value="monthly">
+              Monthly
+              <template #description>Card on file expired</template>
+            </GhostRadioCard>
+            <GhostRadioCard value="annual">
+              Annual
+              <template #description>Selected in an invalid group</template>
+            </GhostRadioCard>
+          </GhostRadioGroup>
 
-        <GhostCheckboxGroup
-          :name="`choice-card-checkbox-${mode}`"
-          :default-value="['checked', 'locked']"
-          class="choice-card-states"
-        >
-          <legend>Workspace add-ons ({{ mode }})</legend>
-          <GhostCheckboxCard value="rest">
-            Audit log
-            <template #description>Unchecked · $4 a seat</template>
-          </GhostCheckboxCard>
-          <GhostCheckboxCard value="checked">
-            Single sign-on
-            <template #description>Checked · $6 a seat</template>
-          </GhostCheckboxCard>
-          <GhostCheckboxCard value="focus" data-visual-state="focus-visible">
-            Data residency
-            <template #description>Focus state · $8 a seat</template>
-          </GhostCheckboxCard>
-          <GhostCheckboxCard value="locked" disabled>
-            Priority support
-            <template #description>Checked and disabled · Included</template>
-          </GhostCheckboxCard>
-        </GhostCheckboxGroup>
+          <GhostCheckboxGroup
+            :name="`choice-card-checkbox-${mode}`"
+            :default-value="['checked', 'locked']"
+            class="choice-card-states"
+          >
+            <legend>Workspace add-ons ({{ mode }})</legend>
+            <GhostCheckboxCard value="rest">
+              Audit log
+              <template #description>Unchecked · $4 a seat</template>
+            </GhostCheckboxCard>
+            <GhostCheckboxCard value="checked">
+              Single sign-on
+              <template #description>Checked · $6 a seat</template>
+            </GhostCheckboxCard>
+            <GhostCheckboxCard value="focus" data-visual-state="focus-visible">
+              Data residency
+              <template #description>Focus state · $8 a seat</template>
+            </GhostCheckboxCard>
+            <GhostCheckboxCard value="locked" disabled>
+              Priority support
+              <template #description>Checked and disabled · Included</template>
+            </GhostCheckboxCard>
+          </GhostCheckboxGroup>
+        </div>
       </div>
     </div>
 
@@ -156,6 +158,11 @@ const fieldsetExtras = ref<string[]>(['ferry'])
 </template>
 
 <style scoped>
+.choice-card-scroll {
+  max-inline-size: 100%;
+  overflow-x: auto;
+}
+
 .choice-card-mode {
   background: var(--ghost-surface-bg);
   color: var(--ghost-surface-fg);
