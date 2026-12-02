@@ -1660,8 +1660,6 @@ function submitPlaygroundComment(event: Event): void {
       </GhostScrollArea>
     </section>
 
-    <StickToBottomReference />
-
     <section
       aria-labelledby="scroll-spy-heading"
       data-testid="scroll-spy-playground"
@@ -2040,6 +2038,10 @@ function submitPlaygroundComment(event: Event): void {
     <DataGridReference />
     <StepperReference />
     <FormReference />
+    <!-- Last on purpose: sections above keep their page offsets, which the
+         playground visual baselines (for example the choice-card gallery,
+         whose shot is wider than its scroll container) are sensitive to. -->
+    <StickToBottomReference />
   </main>
 </template>
 
