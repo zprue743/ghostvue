@@ -58,6 +58,11 @@ inside a nested flagship inherits that flagship. `data-ghost-mode` and
 `startThemeTransition` remains mode-only. Theme switches are
 `setAttribute('data-ghost-theme', name)`.
 
+To avoid shipping every palette up front, keep the first-paint palette in the
+initial CSS and `import()` the others, including sheets that `defineTheme`
+wrote, when the user selects them. See
+[load palettes on demand](./default.md#load-palettes-on-demand).
+
 ## Generate a theme
 
 `defineTheme` turns a small brand input into a complete token sheet scoped to
