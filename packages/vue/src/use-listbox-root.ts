@@ -328,6 +328,13 @@ function createListboxRoot(options: ListboxRootOptions<ListboxModelUnion>) {
     }
     if (duplicateOwnershipChanged()) {
       registryVersion.value++
+      // The value is unchanged, so the `activeValue` focus hand-off never
+      // runs; a focused option that lost ownership is now disabled, and
+      // disabled options never hold focus, so move focus to the tab stop.
+      const focused = recordFromTarget(document.activeElement)
+      if (focused && ownerOf(focused.value) !== focused) {
+        focusTabStop({ preventScroll: true })
+      }
       return
     }
     if (disabled.value) {

@@ -308,6 +308,46 @@ describe('GhostListbox tab stop', () => {
     expect(byKey('first').getAttribute('tabindex')).toBe('-1')
   })
 
+  it('moves focus to the new owner when a keyed swap moves the focused duplicate behind its twin', async () => {
+    const order = ref(['first', 'second'])
+    const wrapper = mount(
+      defineComponent({
+        setup() {
+          return () =>
+            h(
+              GhostListbox,
+              { 'aria-label': 'Duplicates' },
+              {
+                default: () =>
+                  order.value.map((key) =>
+                    h(
+                      GhostListboxOption,
+                      { key, value: 'same', 'data-key': key },
+                      { default: () => key },
+                    ),
+                  ),
+              },
+            )
+        },
+      }),
+      { attachTo: document.body },
+    )
+    attached.push(wrapper)
+    await nextTick()
+    const byKey = (key: string) =>
+      wrapper.find(`[data-key="${key}"]`).element as HTMLElement
+    const first = byKey('first')
+    const second = byKey('second')
+    first.focus()
+    expect(document.activeElement).toBe(first)
+    order.value = ['second', 'first']
+    await nextTick()
+    await nextTick()
+    expect(first.getAttribute('aria-disabled')).toBe('true')
+    expect(document.activeElement).toBe(second)
+    expect(second.getAttribute('tabindex')).toBe('0')
+  })
+
   it('keeps a stop the user chose when options are reordered', async () => {
     const { listbox, option, items } = mountListbox({
       multiple: true,
