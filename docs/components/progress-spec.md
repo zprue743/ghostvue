@@ -455,8 +455,8 @@ Themed `GhostProgress` in `@ghostvue/themes` only:
   `data-tone="warning"`.
 - `info` is not added, as on `GhostBadge`.
 - `tone` stays a color intent. It does not change `role`, the ARIA value
-  attributes, `valueText`, or `data-state`. The label and value text carry the
-  meaning.
+  attributes, `valueText`, or `data-state`, and it adds no text. The consumer
+  must say the status in text (see [Status in text](#status-tone-text)).
 - Headless `@ghostvue/vue` does not change: no prop, type, or manifest change.
 
 ### Token mapping
@@ -495,13 +495,34 @@ It takes the color that `GhostBadge` `solid` uses as its fill:
 
 ### Accessibility
 
-Roles, names, value attributes, and focus do not change. Color stays a
-supplementary encoding: the accessible name and value text still describe the
-task and its progress. The fill is a graphical object (WCAG 2.2 SC 1.4.11).
+Roles, names, value attributes, and focus do not change. The fill is a
+graphical object (WCAG 2.2 SC 1.4.11).
 For `success` and `warning`, this amendment guarantees at least 3:1 against
 the track on every frame, including the trough of the reduced-motion pulse.
 The guarantee does not cover `accent`, `neutral`, or `danger`; see the token
 mapping above.
+
+#### Status in text {#status-tone-text}
+
+Color must not be the only way to tell the status (WCAG 2.2 SC 1.4.1). The
+component cannot supply that text: an indeterminate bar has no
+`aria-valuetext`, and a determinate bar defaults to a percent. So a consumer
+who sets `tone="success"` or `tone="warning"` must also say the status in text,
+in at least one of these places:
+
+- the accessible name (`label`, or `aria-labelledby` pointing at a visible
+  heading), for example `"Syncing files, retrying"`;
+- `valueText` on a determinate bar, for example `"40%, behind schedule"`;
+- visible copy next to the bar, linked with `aria-describedby` so assistive
+  technology reads it with the bar.
+
+A label that names only the task (`"Syncing files"`) is not enough for these
+tones. This is a consumer requirement, stated in the docs and shown in every
+status-tone example. There is no development warning. The component cannot
+tell whether nearby copy states the status, so a warning would fire on correct
+use or miss incorrect use. The repo's diagnostic codes (`docs/warnings.md`)
+cover conditions the component can detect, such as a dialog with no
+accessible name.
 
 ### Implementation acceptance cases {#status-tone-acceptance-cases}
 
@@ -522,10 +543,16 @@ mapping above.
 4. **Distinct tones in Mono.** In Mono, light and dark, a browser check renders
    `neutral`, `success`, `warning`, and `danger` bars side by side and asserts
    that adjacent tones resolve to different indicator fills.
-5. **Defaults unchanged.** Existing tones, the `accent` default, the
+5. **Status in text (browser).** Each registered status-tone example, in
+   determinate and indeterminate form, exposes the status word in the
+   progressbar's accessible name, `aria-valuetext`, or `aria-describedby`
+   description. The test reads these from the accessibility tree, not from
+   the fill color.
+6. **Defaults unchanged.** Existing tones, the `accent` default, the
    indeterminate fallback, and the registered examples render as before.
-6. **Manifests and API tables.** `pnpm manifests:write` records the tones in
-   `packages/themes/manifests/ghost-progress.manifest.json`, and
+7. **Manifests and API tables.** `pnpm manifests:write` records the tones in
+   `packages/themes/manifests/ghost-progress.manifest.json`. The themed
+   manifest's `tone` description states the status-in-text requirement, and
    `pnpm docs:api:write` updates the generated API table.
 
 ### Documentation plan
@@ -534,7 +561,10 @@ mapping above.
   task that is on track, `warning` for one that is behind or retrying,
   `danger` for one that failed) and that `accent` does not mean success. It
   also says that quotas and other measurements are not progress.
-- One runnable example shows the status tones side by side.
+- The page states the [status-in-text](#status-tone-text) requirement next to
+  the tone guidance, with a correct and an incorrect label.
+- One runnable example shows the status tones side by side. Each bar says its
+  status in text, including an indeterminate `warning` bar.
 - A `@ghostvue/themes` Changeset.
 
 ### Compatibility
