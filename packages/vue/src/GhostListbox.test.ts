@@ -298,6 +298,53 @@ describe('GhostListbox tab stop', () => {
     expect(byKey('second').textContent).toBe('second')
   })
 
+  it('recovers to the duplicate that inherits the value when its focused owner is removed', async () => {
+    const keys = ref(['first', 'second'])
+    const wrapper = mount(
+      defineComponent({
+        setup() {
+          return () =>
+            h(
+              GhostListbox,
+              { 'aria-label': 'Duplicates' },
+              {
+                default: () => [
+                  ...keys.value.map((key) =>
+                    h(
+                      GhostListboxOption,
+                      { key, value: 'same', 'data-key': key },
+                      { default: () => key },
+                    ),
+                  ),
+                  h(
+                    GhostListboxOption,
+                    { key: 'other', value: 'other', 'data-key': 'other' },
+                    { default: () => 'Other' },
+                  ),
+                ],
+              },
+            )
+        },
+      }),
+      { attachTo: document.body },
+    )
+    attached.push(wrapper)
+    await nextTick()
+    const byKey = (key: string) =>
+      wrapper.find(`[data-key="${key}"]`).element as HTMLElement
+    byKey('first').focus()
+    expect(document.activeElement).toBe(byKey('first'))
+    // The second duplicate directly follows the removed owner and takes over
+    // its value, so it is the first enabled option after it.
+    keys.value = ['second']
+    await nextTick()
+    await nextTick()
+    expect(byKey('second').getAttribute('aria-disabled')).toBeNull()
+    expect(byKey('second').getAttribute('tabindex')).toBe('0')
+    expect(byKey('other').getAttribute('tabindex')).toBe('-1')
+    expect(document.activeElement).toBe(byKey('second'))
+  })
+
   it('gives a duplicate value to the first rendered option after a keyed swap', async () => {
     const order = ref(['first', 'second'])
     const wrapper = mount(

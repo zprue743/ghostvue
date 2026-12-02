@@ -102,12 +102,14 @@ export function sameValues(
  * order captured before removal), else the nearest available one before it,
  * else `undefined` (the root becomes the tab stop). Removing several options
  * at once is covered because `isAvailable` is evaluated after the DOM update.
+ * Entries are option records in the listbox, so a duplicate value that only
+ * gains ownership when the removed option leaves is still a candidate.
  */
-export function findRecoveryTarget(
-  snapshot: readonly string[],
+export function findRecoveryTarget<T>(
+  snapshot: readonly T[],
   removedIndex: number,
-  isAvailable: (value: string) => boolean,
-): string | undefined {
+  isAvailable: (entry: T) => boolean,
+): T | undefined {
   for (let index = removedIndex + 1; index < snapshot.length; index++) {
     const value = snapshot[index]
     if (value !== undefined && isAvailable(value)) {

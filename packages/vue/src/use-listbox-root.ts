@@ -393,7 +393,12 @@ function createListboxRoot(options: ListboxRootOptions<ListboxModelUnion>) {
   // ---------------------------------------------------- removal recovery
 
   interface PendingRecovery {
-    snapshot: string[]
+    /**
+     * Every connected record in rendered order, duplicates included: a later
+     * duplicate of the removed owner inherits its value and may be the
+     * first option after it.
+     */
+    snapshot: ListboxOptionRecord[]
     index: number
     hadFocus: boolean
   }
@@ -413,8 +418,12 @@ function createListboxRoot(options: ListboxRootOptions<ListboxModelUnion>) {
     activeRef.value = findRecoveryTarget(
       pending.snapshot,
       pending.index,
-      (value) => isEligible(value) && elementOf(value)?.isConnected === true,
-    )
+      (record) =>
+        records.has(record) &&
+        ownerOf(record.value) === record &&
+        isEligible(record.value) &&
+        record.getElement()?.isConnected === true,
+    )?.value
     return pending.hadFocus
   }
 
@@ -423,11 +432,14 @@ function createListboxRoot(options: ListboxRootOptions<ListboxModelUnion>) {
       return
     }
     const element = record.getElement()
-    const snapshot = orderedValues()
+    const snapshot = sortByDocumentOrder(
+      [...records].filter((entry) => entry.getElement()?.isConnected === true),
+      (entry) => entry.getElement(),
+    )
     const active = document.activeElement
     pendingRecovery = {
       snapshot,
-      index: snapshot.indexOf(record.value),
+      index: snapshot.indexOf(record),
       hadFocus: element !== null && active !== null && element.contains(active),
     }
     void nextTick(() => {
