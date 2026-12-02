@@ -298,6 +298,26 @@ describe('GhostListbox tab stop', () => {
     expect(byKey('second').textContent).toBe('second')
   })
 
+  it('recovers to a replacement inserted at the removed position in the same update', async () => {
+    const { items, option } = mountListbox()
+    await nextTick()
+    option('banana').focus()
+    expect(document.activeElement).toBe(option('banana'))
+    // [apple, banana, cherry, ...] -> [apple, blueberry, cherry, ...]
+    items.value = items.value.map((item) =>
+      item.value === 'banana'
+        ? { value: 'blueberry', label: 'Blueberry' }
+        : item,
+    )
+    // Update, recovery after it, then the re-render of the new tab stop.
+    await nextTick()
+    await nextTick()
+    await nextTick()
+    expect(option('blueberry').getAttribute('tabindex')).toBe('0')
+    expect(option('cherry').getAttribute('tabindex')).toBe('-1')
+    expect(document.activeElement).toBe(option('blueberry'))
+  })
+
   it('recovers to the duplicate that inherits the value when its focused owner is removed', async () => {
     const keys = ref(['first', 'second'])
     const wrapper = mount(

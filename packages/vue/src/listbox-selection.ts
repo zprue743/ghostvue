@@ -98,26 +98,28 @@ export function sameValues(
 
 /**
  * Focus recovery target after the active option was removed: the first
- * still-available option after its former position in `snapshot` (rendered
- * order captured before removal), else the nearest available one before it,
- * else `undefined` (the root becomes the tab stop). Removing several options
- * at once is covered because `isAvailable` is evaluated after the DOM update.
- * Entries are option records in the listbox, so a duplicate value that only
- * gains ownership when the removed option leaves is still a candidate.
+ * available entry at or after `position` in `ordered`, else the nearest
+ * available one before it, else `undefined` (the root becomes the tab stop).
+ * `ordered` is the rendered order after the update, so options inserted in
+ * the same update (a replacement at the removed slot) are candidates, and
+ * `position` is where the removed option used to sit in it. Removing several
+ * options at once is covered because `isAvailable` is evaluated after the
+ * DOM update. Entries are option records in the listbox, so a duplicate value
+ * that only gains ownership when the removed option leaves is a candidate.
  */
 export function findRecoveryTarget<T>(
-  snapshot: readonly T[],
-  removedIndex: number,
+  ordered: readonly T[],
+  position: number,
   isAvailable: (entry: T) => boolean,
 ): T | undefined {
-  for (let index = removedIndex + 1; index < snapshot.length; index++) {
-    const value = snapshot[index]
+  for (let index = position; index < ordered.length; index++) {
+    const value = ordered[index]
     if (value !== undefined && isAvailable(value)) {
       return value
     }
   }
-  for (let index = removedIndex - 1; index >= 0; index--) {
-    const value = snapshot[index]
+  for (let index = position - 1; index >= 0; index--) {
+    const value = ordered[index]
     if (value !== undefined && isAvailable(value)) {
       return value
     }

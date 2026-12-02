@@ -394,9 +394,9 @@ function createListboxRoot(options: ListboxRootOptions<ListboxModelUnion>) {
 
   interface PendingRecovery {
     /**
-     * Every connected record in rendered order, duplicates included: a later
-     * duplicate of the removed owner inherits its value and may be the
-     * first option after it.
+     * Every connected record in rendered order before the update, duplicates
+     * included. Used to find the removed option's slot in the new order from
+     * the records that preceded it.
      */
     snapshot: ListboxOptionRecord[]
     index: number
@@ -414,10 +414,26 @@ function createListboxRoot(options: ListboxRootOptions<ListboxModelUnion>) {
       return false
     }
     pendingRecovery = null
+    const ordered = sortByDocumentOrder(
+      [...records].filter((entry) => entry.getElement()?.isConnected === true),
+      (entry) => entry.getElement(),
+    )
+    // The removed slot in the new order is just after the nearest option
+    // that preceded it and is still rendered, so a replacement inserted
+    // there in the same update is the first candidate.
+    let position = 0
+    for (let index = pending.index - 1; index >= 0; index--) {
+      const before = pending.snapshot[index]
+      const found = before === undefined ? -1 : ordered.indexOf(before)
+      if (found >= 0) {
+        position = found + 1
+        break
+      }
+    }
     // Recovery moves only the tab stop, never the selection.
     activeRef.value = findRecoveryTarget(
-      pending.snapshot,
-      pending.index,
+      ordered,
+      position,
       (record) =>
         records.has(record) &&
         ownerOf(record.value) === record &&
