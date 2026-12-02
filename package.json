@@ -43,6 +43,7 @@
     "size": "node scripts/check-bundle-size.mjs",
     "size:write": "node scripts/check-bundle-size.mjs --write",
     "specs:check": "node scripts/check-component-specs.mjs",
+    "types:strict-templates": "node scripts/strict-templates-baseline.mjs",
     "prepare": "pnpm registries:write",
     "contrast": "node packages/themes/scripts/check-contrast.mjs",
     "pretest": "pnpm registries:write",

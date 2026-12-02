@@ -88,6 +88,14 @@ stay in `examples-visual.spec.ts` (`@visual`).
   vue-tsc pass and fails when those diagnostics disappear. Add or extend a
   `*Consumer.ts` / `*Consumer.vue` pair when a component's public inference
   contract changes.
+- **strictTemplates baseline:** `packages/themes/type-tests-strict/` holds
+  ordinary consumer templates compiled with
+  `vueCompilerOptions.strictTemplates` (`tsconfig.strict-templates.json`).
+  GhostVue does not pass that mode yet, so `pnpm types:strict-templates` only
+  reports diagnostics per fixture and in library source; it is not part of
+  `pnpm verify`. `--check` exits non-zero on any fixture diagnostic and is meant
+  for CI once the typings are fixed. See
+  [strictTemplates](./typescript.md#stricttemplates).
 
 Name tests after observable behavior. Avoid reaching into component internals or
 asserting exact implementation markup unless that markup is itself a semantic

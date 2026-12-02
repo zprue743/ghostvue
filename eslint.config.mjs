@@ -20,6 +20,7 @@ export default tseslint.config(
       '**/.declaration-build/**',
       '**/.cache/declaration-build/**',
       'packages/vue/type-tests-negative/**',
+      'packages/themes/type-tests-strict/**',
       // Opaque bytes the MCP get_examples tests serve as text; never compiled.
       'packages/mcp/test/fixtures/**/*.vue',
       // Plain-JS consumer projects that `pnpm consumer:packed` installs and
