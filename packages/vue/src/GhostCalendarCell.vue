@@ -9,6 +9,7 @@ import {
   resolveCalendarHtmlElement,
   type GhostCalendarCellElement,
   type GhostCalendarContext,
+  type GhostCalendarGridCellSlotProps,
   type GhostCalendarPartExposed,
 } from './ghost-calendar'
 
@@ -21,6 +22,10 @@ const props = withDefaults(
   }>(),
   { as: 'button' },
 )
+
+defineSlots<{
+  default?(props: GhostCalendarGridCellSlotProps): unknown
+}>()
 
 const injected = inject(ghostCalendarContextKey)
 if (!injected) {
@@ -48,7 +53,8 @@ const isToday = computed(() => {
   return today ? props.date.compare(today) === 0 : false
 })
 
-const formattedDate = computed(() =>
+// The cell's accessible name: a full localized date, never the visible day.
+const accessibleLabel = computed(() =>
   formatCalendarDateLabel(props.date, context.locale.value),
 )
 
@@ -75,7 +81,7 @@ const cellAttrs = computed(() => {
     'aria-current': isToday.value ? 'date' : undefined,
     'data-state': state.value,
     tabindex: receivesTabStop.value ? 0 : -1,
-    'aria-label': formattedDate.value,
+    'aria-label': accessibleLabel.value,
     'aria-selected': state.value === 'none' ? 'false' : 'true',
   }
 
@@ -156,6 +162,10 @@ defineExpose<GhostCalendarPartExposed>({
     @focus="onFocus"
     @keydown="onKeydown"
   >
+    <!--
+      formattedDate is the deprecated alias of accessibleLabel. It stays bound
+      until 1.0 so existing #cell templates keep compiling.
+    -->
     <slot
       :date="date"
       :disabled="selectionDisabled"
@@ -164,7 +174,8 @@ defineExpose<GhostCalendarPartExposed>({
       :today="isToday"
       :outside-month="outsideMonth"
       :state="state"
-      :formatted-date="formattedDate"
+      :accessible-label="accessibleLabel"
+      :formatted-date="accessibleLabel"
     >
       {{ date.day }}
     </slot>

@@ -9,6 +9,7 @@ import { renderToString } from 'vue/server-renderer'
 import {
   ghostCalendarContextKey,
   type GhostCalendarContext,
+  type GhostCalendarGridCellSlotProps,
 } from './ghost-calendar'
 import GhostCalendar from './GhostCalendar.vue'
 import GhostCalendarGrid from './GhostCalendarGrid.vue'
@@ -167,6 +168,44 @@ describe('GhostCalendar', () => {
       'ghost-calendar-heading',
       'title',
     ])
+  })
+
+  it('passes the accessible name to #cell without changing the visible day', () => {
+    const seen = new Map<string, GhostCalendarGridCellSlotProps>()
+    const wrapper = mountCalendar(
+      () => ({ defaultVisibleMonth: JUNE_2024, today: FIXED_TODAY }),
+      {
+        default: () => [
+          h(GhostCalendarGrid, null, {
+            cell: (props: GhostCalendarGridCellSlotProps) => {
+              seen.set(props.date.toString(), props)
+              return [
+                h('span', { class: 'day' }, String(props.date.day)),
+                h('span', { class: 'marker', 'aria-hidden': 'true' }),
+              ]
+            },
+          }),
+        ],
+      },
+    )
+
+    const cell = wrapper.get('[data-ghost-calendar-date="2024-06-15"]')
+    // Slot content is the visible day; the full date stays the cell's name.
+    expect(cell.get('.day').text()).toBe('15')
+    expect(cell.find('.marker').exists()).toBe(true)
+    expect(cell.attributes('aria-label')).toBe('Saturday, June 15, 2024')
+
+    const props = seen.get('2024-06-15')
+    expect(props?.accessibleLabel).toBe(cell.attributes('aria-label'))
+    // eslint-disable-next-line @typescript-eslint/no-deprecated -- the deprecated alias must keep its value until removal.
+    expect(props?.formattedDate).toBe(props?.accessibleLabel)
+  })
+
+  it('keeps the day number as the default cell content', () => {
+    const wrapper = mountCalendar(() => ({ defaultVisibleMonth: JUNE_2024 }))
+    const cell = wrapper.get('[data-ghost-calendar-date="2024-06-15"]')
+    expect(cell.text()).toBe('15')
+    expect(cell.attributes('aria-label')).toBe('Saturday, June 15, 2024')
   })
 
   it('supports inclusive range selection', async () => {

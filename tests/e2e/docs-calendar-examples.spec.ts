@@ -16,6 +16,7 @@ import { AxeBuilder } from '../support'
 
 const RANGE_ID = 'calendar/availability'
 const LOCALE_ID = 'calendar/office-locale'
+const CELL_ID = 'calendar/deadlines'
 const HEADLESS_IDS = [
   'calendar/basic',
   'calendar/range',
@@ -185,6 +186,44 @@ async function walkOfficeLocale(root: Locator) {
   await expect(status).toContainText('2024-06-14')
 }
 
+/**
+ * The `#cell` template keeps the day number and adds a marker, while each
+ * cell keeps the full date as its accessible name. Picking a day with the
+ * keyboard writes its deadlines into the status line.
+ */
+async function walkDeadlines(page: Page, root: Locator) {
+  const status = root.getByRole('status')
+  const marked = cell(root, '2024-06-14')
+  const plain = cell(root, '2024-06-13')
+
+  // The visible content is the day number, never the full date label.
+  await expect(marked).toHaveText('14')
+  await expect(plain).toHaveText('13')
+  await expect(marked).toHaveAccessibleName('Friday, June 14, 2024')
+  await expect(plain).toHaveAccessibleName('Thursday, June 13, 2024')
+  await expect(marked.locator('[aria-hidden="true"]')).toHaveCount(1)
+  await expect(plain.locator('[aria-hidden="true"]')).toHaveCount(0)
+  await expect(marked).toHaveAttribute('aria-selected', 'true')
+  await expect(status).toHaveText('Fri, Jun 14: Copy freeze, Beta build.')
+
+  // Roving focus starts on the selected day; arrow keys move real focus.
+  await marked.focus()
+  await page.keyboard.press('ArrowLeft')
+  await expectVisibleFocus(plain)
+  await page.keyboard.press('Enter')
+  await expect(plain).toHaveAttribute('aria-selected', 'true')
+  await expect(status).toHaveText('Thu, Jun 13: no deadlines.')
+
+  await page.keyboard.press('ArrowDown')
+  const nextWeek = cell(root, '2024-06-20')
+  await expectVisibleFocus(nextWeek)
+  await page.keyboard.press('ArrowRight')
+  const releaseNotes = cell(root, '2024-06-21')
+  await expectVisibleFocus(releaseNotes)
+  await page.keyboard.press('Space')
+  await expect(status).toHaveText('Fri, Jun 21: Release notes.')
+}
+
 test.describe('docs Calendar guide', () => {
   test('leads with themed range and locale examples, moves headless samples to Advanced, and keeps anchors', async ({
     page,
@@ -205,6 +244,7 @@ test.describe('docs Calendar guide', () => {
         ['calendar/themed', 'themed'],
         [RANGE_ID, 'themed'],
         [LOCALE_ID, 'themed'],
+        [CELL_ID, 'themed'],
         ...HEADLESS_IDS.map((id) => [id, 'headless']),
       ])
 
@@ -232,6 +272,7 @@ test.describe('docs Calendar guide', () => {
         'activation-events-and-controlled-empty',
         'controlled-month',
         'locale',
+        'custom-day-cells',
         'advanced-headless-composition',
         'api',
         'accessibility',
@@ -248,7 +289,7 @@ test.describe('docs Calendar guide', () => {
       { width: 320, height: 900 },
       { width: 1280, height: 900 },
     ]) {
-      test(`books a range and switches office locale in ${mode} mode at ${String(width)}px`, async ({
+      test(`books a range, switches office locale, and marks custom day cells in ${mode} mode at ${String(width)}px`, async ({
         page,
       }) => {
         const docs = await startStaticServer('apps/docs/.vitepress/dist')
@@ -264,6 +305,10 @@ test.describe('docs Calendar guide', () => {
           await locale.scrollIntoViewIfNeeded()
           await walkOfficeLocale(locale)
 
+          const cells = preview(page, CELL_ID)
+          await cells.scrollIntoViewIfNeeded()
+          await walkDeadlines(page, cells)
+
           // The month grid fits the phone width without page overflow.
           const pageOverflow = await page.evaluate(
             () =>
@@ -271,7 +316,7 @@ test.describe('docs Calendar guide', () => {
               document.documentElement.clientWidth,
           )
           expect(pageOverflow).toBeLessThanOrEqual(1)
-          for (const root of [range, locale]) {
+          for (const root of [range, locale, cells]) {
             const [grid, frame] = await Promise.all([
               root.getByRole('grid').boundingBox(),
               root.boundingBox(),
@@ -285,7 +330,7 @@ test.describe('docs Calendar guide', () => {
             }
           }
 
-          for (const id of [RANGE_ID, LOCALE_ID]) {
+          for (const id of [RANGE_ID, LOCALE_ID, CELL_ID]) {
             const results = await new AxeBuilder({ page })
               .include(
                 `[data-example-id="${id}"] [data-testid="ghost-example-preview"]`,
@@ -315,6 +360,11 @@ test.describe('docs Calendar guide', () => {
         `${playground.url}/examples.html?id=${encodeURIComponent(LOCALE_ID)}`,
       )
       await walkOfficeLocale(page.getByTestId('ghost-example-preview'))
+
+      await page.goto(
+        `${playground.url}/examples.html?id=${encodeURIComponent(CELL_ID)}`,
+      )
+      await walkDeadlines(page, page.getByTestId('ghost-example-preview'))
     } finally {
       await playground.close()
     }
@@ -345,6 +395,15 @@ test.describe('docs Calendar guide', () => {
         ':week-starts-on="office.weekStartsOn"',
       )
       await expect(locale).not.toContainText('@ghostvue/vue')
+
+      await openExampleSource(page, CELL_ID)
+      const cells = exampleSourceBlock(page, CELL_ID)
+      await expect(cells).toBeVisible()
+      await expect(cells).toContainText("from '@ghostvue/themes'")
+      await expect(cells).toContainText('#cell="{ date }"')
+      await expect(cells).toContainText('date.day')
+      await expect(cells).not.toContainText('formattedDate')
+      await expect(cells).not.toContainText('@ghostvue/vue')
     } finally {
       await docs.close()
     }

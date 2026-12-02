@@ -100,6 +100,35 @@ screen readers pronounce the localized names. The selected `CalendarDate`
 carries no locale: switching offices relabels the grid, but the selected day
 and its ISO string stay the same.
 
+## Custom day cells {#custom-day-cells}
+
+<GhostExample id="calendar/deadlines" />
+
+Pass a `#cell` template to `GhostCalendarGrid` to change what each day shows.
+The template replaces the cell's content only: the cell keeps its `gridcell`
+role, state attributes, keyboard behavior, and accessible name. Render
+`date.day` yourself when you still want the day number, then add markers next
+to or under it.
+
+```vue
+<GhostCalendarGrid>
+  <template #cell="{ date }">
+    {{ date.day }}
+    <span v-if="hasDeadline(date)" class="marker" aria-hidden="true" />
+  </template>
+</GhostCalendarGrid>
+```
+
+The `accessibleLabel` slot prop is the full localized date, such as “Saturday,
+June 15, 2024”, that the cell already uses as its `aria-label`. It is not the
+visible day, and the cell applies it for you; use it only to repeat the name
+elsewhere, such as in a tooltip. Because that label names the cell, a screen
+reader does not announce text inside the template. Keep markers
+`aria-hidden` and write the information they stand for somewhere readable, as
+the example does in its status line. The older `formattedDate` slot prop is a
+deprecated alias of `accessibleLabel`: it is still passed, and it will not be
+removed before 1.0. See the [slot tables](#api) for every slot prop.
+
 ## Advanced: headless composition {#advanced-headless-composition}
 
 The examples in this section are headless: they import the parts from
@@ -170,6 +199,42 @@ See the [specification](/specs/calendar). Generated manifest data lives under
 `@ghostvue/themes` adds no props, events, or slots to the headless `GhostCalendar` API, which it forwards.
 
 <!-- @generated docs-api:themes/ghost-calendar end -->
+
+### GhostCalendarGrid
+
+<!-- @generated docs-api:vue/ghost-calendar-grid begin -->
+
+<!-- Source: packages/vue/manifests/ghost-calendar-grid.manifest.json. Run pnpm docs:api:write after it changes. -->
+
+| Prop | Type                       | Default | Description         |
+| ---- | -------------------------- | ------- | ------------------- |
+| `as` | `GhostCalendarGridElement` | `"div"` | Declared prop `as`. |
+
+| Slot      | Slot props                                                                                                                                                                                                         | Description                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `cell`    | `accessibleLabel: string`, `date: CalendarDate`, `disabled: boolean`, `focused: boolean`, `formattedDate: string`, `outsideMonth: boolean`, `selected: boolean`, `state: GhostCalendarCellState`, `today: boolean` | Replaces the content of every day cell; the cell keeps its role, state attributes, and accessible name. Without it, the cell shows `date.day`. Props: `date` is the day (render `date.day` for the number); `accessibleLabel` is the full localized date already used as the cell's `aria-label`, not the visible day; `disabled`, `selected`, `focused`, `today`, and `outsideMonth` report the cell's state, and `state` is its `data-state` value. `formattedDate` is a deprecated alias of `accessibleLabel`. |
+| `default` | —                                                                                                                                                                                                                  | Primary content.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+
+<!-- @generated docs-api:vue/ghost-calendar-grid end -->
+
+### GhostCalendarCell
+
+<!-- @generated docs-api:vue/ghost-calendar-cell begin -->
+
+<!-- Source: packages/vue/manifests/ghost-calendar-cell.manifest.json. Run pnpm docs:api:write after it changes. -->
+
+| Prop   | Type                       | Default    | Description           |
+| ------ | -------------------------- | ---------- | --------------------- |
+| `as`   | `GhostCalendarCellElement` | `"button"` | Declared prop `as`.   |
+| `date` | `CalendarDate`             | Required   | Declared prop `date`. |
+
+| Slot      | Slot props                                                                                                                                                                                                         | Description                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `default` | `accessibleLabel: string`, `date: CalendarDate`, `disabled: boolean`, `focused: boolean`, `formattedDate: string`, `outsideMonth: boolean`, `selected: boolean`, `state: GhostCalendarCellState`, `today: boolean` | Content of this day cell; the cell keeps its role, state attributes, and accessible name. Without it, the cell shows `date.day`. Props: `date` is the day (render `date.day` for the number); `accessibleLabel` is the full localized date already used as the cell's `aria-label`, not the visible day; `disabled`, `selected`, `focused`, `today`, and `outsideMonth` report the cell's state, and `state` is its `data-state` value. `formattedDate` is a deprecated alias of `accessibleLabel`. |
+
+<!-- @generated docs-api:vue/ghost-calendar-cell end -->
+
+### Parts
 
 | Part                      | Role       | Key attributes                         |
 | ------------------------- | ---------- | -------------------------------------- |
