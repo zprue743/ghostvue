@@ -1,0 +1,482 @@
+/*
+ * Themed GhostStepper (docs/components/stepper-spec.md, "Rendering and
+ * customization"). Height, label size and indicator size come from the
+ * `control.size.<size>` tokens, so coarse pointers get the 44px minimum from
+ * the generated tokens. Logical properties throughout, so `dir="rtl"` mirrors
+ * the horizontal layout with no extra rules.
+ */
+@layer ghostvue-theme {
+  :where(:is(.ghost-theme, .ghost-themed-scope) .ghost-stepper) {
+    --_ghost-stepper-min-size: var(--ghost-control-size-md-min);
+    --_ghost-stepper-font-size: var(--ghost-control-size-md-font);
+    --_ghost-stepper-indicator-size: calc(
+      var(--_ghost-stepper-min-size) * 2 / 3
+    );
+    --_ghost-stepper-trigger-padding: var(--ghost-space-gap-xs);
+    --_ghost-stepper-gap: var(--ghost-space-gap-sm);
+    --_ghost-stepper-line: var(--ghost-border-default);
+    --_ghost-stepper-line-width: calc(var(--ghost-border-hairline-width) * 2);
+
+    color: var(--ghost-text-default);
+    font-family: var(--ghost-action-label-family);
+  }
+
+  /*
+   * A horizontal stepper hides labels when its own width is too small for
+   * them (see the container queries below), so it measures itself.
+   */
+  :where(
+    :is(.ghost-theme, .ghost-themed-scope)
+      .ghost-stepper[data-orientation='horizontal']
+  ) {
+    container: ghost-stepper / inline-size;
+  }
+
+  :where(
+    :is(.ghost-theme, .ghost-themed-scope) .ghost-stepper[data-size='sm']
+  ) {
+    --_ghost-stepper-min-size: var(--ghost-control-size-sm-min);
+    --_ghost-stepper-font-size: var(--ghost-control-size-sm-font);
+  }
+
+  :where(
+    :is(.ghost-theme, .ghost-themed-scope) .ghost-stepper[data-size='lg']
+  ) {
+    --_ghost-stepper-min-size: var(--ghost-control-size-lg-min);
+    --_ghost-stepper-font-size: var(--ghost-control-size-lg-font);
+  }
+
+  :where(
+    :is(.ghost-theme, .ghost-themed-scope) .ghost-stepper > .ghost-stepper-list
+  ) {
+    align-items: flex-start;
+  }
+
+  /* Item: trigger and connector on one row, description under the label. */
+  :where(
+    :is(.ghost-theme, .ghost-themed-scope)
+      .ghost-stepper-list
+      > .ghost-stepper-item
+  ) {
+    column-gap: var(--_ghost-stepper-gap);
+    display: grid;
+    flex: 1 1 auto;
+    grid-template-areas:
+      'trigger separator'
+      'description .';
+    grid-template-columns: auto minmax(var(--ghost-space-gap-md), 1fr);
+  }
+
+  :where(
+    :is(.ghost-theme, .ghost-themed-scope)
+      .ghost-stepper-list
+      > .ghost-stepper-item:last-child
+  ) {
+    flex: 0 1 auto;
+    grid-template-areas:
+      'trigger'
+      'description';
+    grid-template-columns: auto;
+  }
+
+  :where(
+    :is(.ghost-theme, .ghost-themed-scope)
+      .ghost-stepper-item
+      > .ghost-stepper-trigger
+  ) {
+    align-items: center;
+    appearance: none;
+    background: transparent;
+    border: 0;
+    border-radius: var(--ghost-action-radius);
+    box-sizing: border-box;
+    color: inherit;
+    display: inline-flex;
+    font: inherit;
+    font-size: var(--_ghost-stepper-font-size);
+    gap: var(--_ghost-stepper-gap);
+    grid-area: trigger;
+    line-height: var(--ghost-action-label-line);
+    margin: 0;
+    min-block-size: var(--_ghost-stepper-min-size);
+    padding-block: 0;
+    padding-inline: var(--_ghost-stepper-trigger-padding);
+    /* Anchors the visually hidden position and status text. */
+    position: relative;
+    text-align: start;
+  }
+
+  :where(
+    :is(.ghost-theme, .ghost-themed-scope)
+      .ghost-stepper-item
+      > button.ghost-stepper-trigger
+  ) {
+    cursor: pointer;
+  }
+
+  :where(
+    :is(.ghost-theme, .ghost-themed-scope)
+      .ghost-stepper-item
+      > button.ghost-stepper-trigger:not(:disabled, [aria-current]):hover
+  ) {
+    background-color: var(--ghost-surface-muted-bg);
+  }
+
+  :where(
+    :is(.ghost-theme, .ghost-themed-scope)
+      .ghost-stepper-item
+      > .ghost-stepper-trigger[aria-current]
+  ) {
+    cursor: default;
+  }
+
+  :where(
+    :is(.ghost-theme, .ghost-themed-scope)
+      .ghost-stepper-item
+      > .ghost-stepper-trigger:focus-visible
+  ) {
+    outline: var(--ghost-focus-ring-width) solid var(--ghost-focus-ring-color);
+    outline-offset: var(--ghost-focus-ring-offset);
+  }
+
+  :where(
+    :is(.ghost-theme, .ghost-themed-scope)
+      .ghost-stepper-item
+      > .ghost-stepper-trigger:disabled
+  ) {
+    cursor: not-allowed;
+    opacity: var(--ghost-action-disabled-opacity);
+  }
+
+  /* The current step keeps full strength even when the step is disabled. */
+  :where(
+    :is(.ghost-theme, .ghost-themed-scope)
+      .ghost-stepper-item
+      > .ghost-stepper-trigger[aria-current]:disabled
+  ) {
+    opacity: 1;
+  }
+
+  :where(
+    :is(.ghost-theme, .ghost-themed-scope)
+      .ghost-stepper-trigger
+      > .ghost-stepper-indicator
+  ) {
+    align-items: center;
+    background-color: var(--ghost-surface-bg);
+    block-size: var(--_ghost-stepper-indicator-size);
+    border: var(--ghost-border-hairline-width) solid var(--ghost-border-strong);
+    border-radius: var(--ghost-radius-pill);
+    box-sizing: border-box;
+    color: var(--ghost-text-muted);
+    display: inline-flex;
+    flex: none;
+    font-size: 0.8125em;
+    font-variant-numeric: tabular-nums;
+    font-weight: var(--ghost-action-label-weight);
+    inline-size: var(--_ghost-stepper-indicator-size);
+    justify-content: center;
+    line-height: 1;
+  }
+
+  :where(
+    :is(.ghost-theme, .ghost-themed-scope)
+      .ghost-stepper-trigger[data-state='complete']
+      > .ghost-stepper-indicator
+  ) {
+    background-color: var(--ghost-status-success-bg);
+    border-color: var(--ghost-status-success-border);
+    color: var(--ghost-status-success-fg);
+  }
+
+  :where(
+    :is(.ghost-theme, .ghost-themed-scope)
+      .ghost-stepper-trigger[data-state='current']
+      > .ghost-stepper-indicator
+  ) {
+    background-color: var(--ghost-action-primary-bg);
+    border-color: var(--ghost-action-primary-border);
+    color: var(--ghost-action-primary-fg);
+  }
+
+  /* Invalid wins over complete and current for the indicator color. */
+  :where(
+    :is(.ghost-theme, .ghost-themed-scope)
+      .ghost-stepper-trigger[data-invalid]
+      > .ghost-stepper-indicator
+  ) {
+    background-color: var(--ghost-action-danger-bg);
+    border-color: var(--ghost-action-danger-border);
+    color: var(--ghost-action-danger-fg);
+  }
+
+  :where(
+    :is(.ghost-theme, .ghost-themed-scope)
+      .ghost-stepper-trigger
+      > .ghost-stepper-label
+  ) {
+    overflow-wrap: break-word;
+  }
+
+  :where(
+    :is(.ghost-theme, .ghost-themed-scope)
+      .ghost-stepper-trigger[data-state='current']
+      > .ghost-stepper-label
+  ) {
+    font-weight: var(--ghost-type-weight-semibold);
+  }
+
+  :where(
+    :is(.ghost-theme, .ghost-themed-scope)
+      .ghost-stepper-item
+      > .ghost-stepper-description
+  ) {
+    color: var(--ghost-text-muted);
+    font-size: var(--ghost-control-size-sm-font);
+    grid-area: description;
+    line-height: var(--ghost-action-label-line);
+    padding-inline-start: calc(
+      var(--_ghost-stepper-trigger-padding) +
+        var(--_ghost-stepper-indicator-size) + var(--_ghost-stepper-gap)
+    );
+  }
+
+  /* Connector line between indicators. */
+  :where(
+    :is(.ghost-theme, .ghost-themed-scope)
+      .ghost-stepper-item
+      > .ghost-stepper-separator
+  ) {
+    align-self: center;
+    background-color: var(--_ghost-stepper-line);
+    block-size: var(--_ghost-stepper-line-width);
+    border-radius: var(--ghost-radius-pill);
+    grid-area: separator;
+    min-inline-size: var(--ghost-space-gap-md);
+  }
+
+  /* A complete step colors the connector after it. */
+  :where(
+    :is(.ghost-theme, .ghost-themed-scope)
+      .ghost-stepper-item[data-completed]
+      > .ghost-stepper-separator
+  ) {
+    --_ghost-stepper-line: var(--ghost-status-success-border);
+  }
+
+  /* Vertical: the connector runs down from the indicator. */
+  :where(
+    :is(.ghost-theme, .ghost-themed-scope)
+      .ghost-stepper[data-orientation='vertical']
+      > .ghost-stepper-list
+      > .ghost-stepper-item
+  ) {
+    flex: none;
+    grid-template-areas:
+      'trigger'
+      'description'
+      'separator';
+    grid-template-columns: auto;
+    justify-items: start;
+  }
+
+  :where(
+    :is(.ghost-theme, .ghost-themed-scope)
+      .ghost-stepper[data-orientation='vertical']
+      > .ghost-stepper-list
+      > .ghost-stepper-item
+      > .ghost-stepper-separator
+  ) {
+    align-self: auto;
+    block-size: auto;
+    inline-size: var(--_ghost-stepper-line-width);
+    margin-block: var(--ghost-space-gap-xs);
+    margin-inline-start: calc(
+      var(--_ghost-stepper-trigger-padding) +
+        var(--_ghost-stepper-indicator-size) / 2 -
+        var(--_ghost-stepper-line-width) / 2
+    );
+    min-block-size: var(--ghost-space-gap-lg);
+    min-inline-size: 0;
+  }
+
+  /*
+   * Narrow containers: below the width where the labels fit, non-current
+   * labels and every description are clipped (not `display: none`), so each
+   * trigger keeps its full accessible name and only the indicators and the
+   * current label show. No horizontal scrolling. Longer lists need more
+   * room, so the breakpoint grows with the step count.
+   */
+  /* Five or more steps. */
+  @container ghost-stepper (max-width: 36rem) {
+    :where(
+      .ghost-theme
+        .ghost-stepper
+        > .ghost-stepper-list:has(> :nth-child(5))
+        > .ghost-stepper-item:not([data-state='current'])
+        > .ghost-stepper-trigger
+        > .ghost-stepper-label,
+      .ghost-theme
+        .ghost-stepper
+        > .ghost-stepper-list:has(> :nth-child(5))
+        > .ghost-stepper-item
+        > .ghost-stepper-description,
+      .ghost-themed-scope
+        .ghost-stepper
+        > .ghost-stepper-list:has(> :nth-child(5))
+        > .ghost-stepper-item:not([data-state='current'])
+        > .ghost-stepper-trigger
+        > .ghost-stepper-label,
+      .ghost-themed-scope
+        .ghost-stepper
+        > .ghost-stepper-list:has(> :nth-child(5))
+        > .ghost-stepper-item
+        > .ghost-stepper-description
+    ) {
+      block-size: 1px;
+      clip-path: inset(50%);
+      inline-size: 1px;
+      margin: -1px;
+      overflow: hidden;
+      padding: 0;
+      position: absolute;
+      white-space: nowrap;
+    }
+
+    :where(
+      :is(.ghost-theme, .ghost-themed-scope)
+        .ghost-stepper
+        > .ghost-stepper-list:has(> :nth-child(5))
+        > .ghost-stepper-item
+    ) {
+      grid-template-areas: 'trigger separator';
+    }
+  }
+
+  /* Four steps (and more, at this width). */
+  @container ghost-stepper (max-width: 28rem) {
+    :where(
+      .ghost-theme
+        .ghost-stepper
+        > .ghost-stepper-list:has(> :nth-child(4))
+        > .ghost-stepper-item:not([data-state='current'])
+        > .ghost-stepper-trigger
+        > .ghost-stepper-label,
+      .ghost-theme
+        .ghost-stepper
+        > .ghost-stepper-list:has(> :nth-child(4))
+        > .ghost-stepper-item
+        > .ghost-stepper-description,
+      .ghost-themed-scope
+        .ghost-stepper
+        > .ghost-stepper-list:has(> :nth-child(4))
+        > .ghost-stepper-item:not([data-state='current'])
+        > .ghost-stepper-trigger
+        > .ghost-stepper-label,
+      .ghost-themed-scope
+        .ghost-stepper
+        > .ghost-stepper-list:has(> :nth-child(4))
+        > .ghost-stepper-item
+        > .ghost-stepper-description
+    ) {
+      block-size: 1px;
+      clip-path: inset(50%);
+      inline-size: 1px;
+      margin: -1px;
+      overflow: hidden;
+      padding: 0;
+      position: absolute;
+      white-space: nowrap;
+    }
+
+    :where(
+      :is(.ghost-theme, .ghost-themed-scope)
+        .ghost-stepper
+        > .ghost-stepper-list:has(> :nth-child(4))
+        > .ghost-stepper-item
+    ) {
+      grid-template-areas: 'trigger separator';
+    }
+  }
+
+  /* Any number of steps. */
+  @container ghost-stepper (max-width: 22rem) {
+    :where(
+      .ghost-theme
+        .ghost-stepper
+        > .ghost-stepper-list
+        > .ghost-stepper-item:not([data-state='current'])
+        > .ghost-stepper-trigger
+        > .ghost-stepper-label,
+      .ghost-theme
+        .ghost-stepper
+        > .ghost-stepper-list
+        > .ghost-stepper-item
+        > .ghost-stepper-description,
+      .ghost-themed-scope
+        .ghost-stepper
+        > .ghost-stepper-list
+        > .ghost-stepper-item:not([data-state='current'])
+        > .ghost-stepper-trigger
+        > .ghost-stepper-label,
+      .ghost-themed-scope
+        .ghost-stepper
+        > .ghost-stepper-list
+        > .ghost-stepper-item
+        > .ghost-stepper-description
+    ) {
+      block-size: 1px;
+      clip-path: inset(50%);
+      inline-size: 1px;
+      margin: -1px;
+      overflow: hidden;
+      padding: 0;
+      position: absolute;
+      white-space: nowrap;
+    }
+
+    :where(
+      :is(.ghost-theme, .ghost-themed-scope)
+        .ghost-stepper
+        > .ghost-stepper-list
+        > .ghost-stepper-item
+    ) {
+      grid-template-areas: 'trigger separator';
+    }
+  }
+
+  /*
+   * In forced colors the indicator fills are discarded, so the current step
+   * is painted Highlight (opted out of adjustment) and disabled triggers use
+   * GrayText instead of opacity.
+   */
+  @media (forced-colors: active) {
+    :where(
+      :is(.ghost-theme, .ghost-themed-scope)
+        .ghost-stepper-trigger[data-state='current']
+        > .ghost-stepper-indicator
+    ) {
+      background-color: Highlight;
+      border-color: Highlight;
+      color: HighlightText;
+      forced-color-adjust: none;
+    }
+
+    :where(
+      :is(.ghost-theme, .ghost-themed-scope)
+        .ghost-stepper-item
+        > .ghost-stepper-separator
+    ) {
+      background-color: CanvasText;
+    }
+
+    :where(
+      :is(.ghost-theme, .ghost-themed-scope)
+        .ghost-stepper-item
+        > .ghost-stepper-trigger:disabled
+    ) {
+      color: GrayText;
+      opacity: 1;
+    }
+  }
+}
