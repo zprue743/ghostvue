@@ -446,6 +446,30 @@ describe('GhostCodeBlock copy', () => {
     expect(copied).toEqual({ data: 'make', prevented: true })
   })
 
+  it('removes a settled fallback and its failure state when copyText changes', async () => {
+    const wrapper = mountBlock({ code: '$ make', copyText: 'make' })
+    const button = wrapper.get('[data-part="copy"]')
+    await button.trigger('click')
+    await flush()
+    expect(dispatchCopy(button.element).data).toBe('make')
+
+    // The selection still covers the same rendered code, but the copy text
+    // is new: Ctrl+C must not answer with the old value.
+    await wrapper.setProps({ copyText: 'make all' })
+    expect(window.getSelection()?.toString()).toBe('$ make')
+    expect(dispatchCopy(button.element)).toEqual({
+      data: undefined,
+      prevented: false,
+    })
+    expect(button.attributes('data-state')).toBe('idle')
+    expect(wrapper.get('[data-part="status"]').text()).toBe('')
+
+    // The next failed copy falls back with the current text.
+    await button.trigger('click')
+    await flush()
+    expect(dispatchCopy(button.element).data).toBe('make all')
+  })
+
   it('leaves a copy event alone when the selection no longer covers the code', async () => {
     const wrapper = mountBlock({ title: 'notes.txt' })
     const button = wrapper.get('[data-part="copy"]')
@@ -625,6 +649,39 @@ describe('GhostCodeBlock viewport', () => {
     expect(viewport.attributes('tabindex')).toBeUndefined()
     expect(viewport.attributes('role')).toBeUndefined()
   })
+
+  it.each([
+    [
+      'class',
+      (token: HTMLElement) => {
+        token.classList.add('wide')
+      },
+    ],
+    [
+      'style',
+      (token: HTMLElement) => {
+        token.style.paddingInlineEnd = '40em'
+      },
+    ],
+  ])(
+    'remeasures when a slot token %s changes without a resize',
+    async (_attribute, restyle) => {
+      vi.useFakeTimers()
+      const wrapper = mountBlock(
+        {},
+        { slots: { default: () => h('span', { class: 'token' }, 'const') } },
+      )
+      const viewport = wrapper.get('[data-part="viewport"]')
+      await flushFrames()
+      expect(viewport.attributes('data-overflow')).toBe('none')
+
+      stubHorizontalOverflow(viewport.element)
+      restyle(wrapper.get('.token').element as HTMLElement)
+      await flushFrames()
+      expect(viewport.attributes('data-overflow')).toBe('horizontal')
+      expect(viewport.attributes('tabindex')).toBe('0')
+    },
+  )
 })
 
 describe('GhostCodeBlock fold', () => {

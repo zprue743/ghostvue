@@ -67,6 +67,14 @@ const FOCUSABILITY_ATTRIBUTES = [
   'type',
 ]
 
+/*
+ * Focusability attributes re-run the tab-stop rule; `class` and `style` can
+ * change a token's width (and so the viewport's scrollWidth) without resizing
+ * the viewport or the code element, which the ResizeObserver would miss.
+ * Measuring writes neither, so observing them cannot loop.
+ */
+const OBSERVED_ATTRIBUTES = [...FOCUSABILITY_ATTRIBUTES, 'class', 'style']
+
 // The viewport must scroll on its own even without a theme, or a long line
 // would widen the page.
 const VIEWPORT_STYLE: CSSProperties = Object.freeze({ overflowX: 'auto' })
@@ -177,10 +185,13 @@ export function useGhostCodeBlock(
   let mounted = false
   let latestCopy = 0
   let removeFallback: (() => void) | undefined
+  // The text the active failure fallback supplies; `null` when none is active.
+  let fallbackText: string | null = null
 
   function clearFallback(): void {
     removeFallback?.()
     removeFallback = undefined
+    fallbackText = null
   }
 
   function selectionCoversCode(
@@ -229,6 +240,7 @@ export function useGhostCodeBlock(
     }
     doc.addEventListener('copy', onCopy)
     doc.addEventListener('selectionchange', onSelectionChange)
+    fallbackText = text
     removeFallback = () => {
       doc.removeEventListener('copy', onCopy)
       doc.removeEventListener('selectionchange', onSelectionChange)
@@ -264,11 +276,17 @@ export function useGhostCodeBlock(
    * captured, not "did the source change": this watcher runs after the
    * handler that triggered it, so a consumer that updates `code` and calls
    * `copy()` in the same handler has already started a request for the new
-   * text, which must stay. A settled result stays as it is.
+   * text, which must stay. A settled failure whose fallback still supplies
+   * other text is stale the same way: remove the fallback, so Ctrl+C no
+   * longer answers with the old text, and clear the failure state.
    */
   watch(
     () => toValue(options.copyText) ?? toValue(options.code),
     (source) => {
+      if (fallbackText !== null && fallbackText !== source) {
+        clearFallback()
+        clipboard.reset()
+      }
       if (pendingText === null || pendingText === source) return
       pendingText = null
       latestCopy += 1
@@ -325,8 +343,8 @@ export function useGhostCodeBlock(
   /*
    * Same observer setup as useGhostScrollArea: a ResizeObserver for size
    * changes of the viewport and the code element, and a subtree
-   * MutationObserver that re-runs the tab-stop rule when slot markup
-   * changes (for example when an async highlighter fills the slot).
+   * MutationObserver that remeasures when slot markup or its classes and
+   * styles change (for example when an async highlighter fills the slot).
    */
   function observeViewport(viewport: HTMLElement | null): void {
     if (viewport === observedViewport) return
@@ -354,7 +372,7 @@ export function useGhostCodeBlock(
       })
       mutationObserver.observe(viewport, {
         attributes: true,
-        attributeFilter: FOCUSABILITY_ATTRIBUTES,
+        attributeFilter: OBSERVED_ATTRIBUTES,
         characterData: true,
         childList: true,
         subtree: true,
