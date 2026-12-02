@@ -129,6 +129,38 @@ describe('useGhostCodeBlock', () => {
     wrapper.unmount()
   })
 
+  it('keeps a copy started in the same handler that updated the source', async () => {
+    const pending: ((error: unknown) => void)[] = []
+    Object.defineProperty(navigator, 'clipboard', {
+      configurable: true,
+      value: {
+        writeText: () =>
+          new Promise<void>((_resolve, reject) => {
+            pending.push(reject)
+          }),
+      },
+    })
+    const code = ref('first')
+    const host = customHost(() => code.value)
+    const wrapper = mount(host.Host, { attachTo: document.body })
+    const api = host.api()
+
+    // One handler: update the source, then copy before Vue flushes.
+    code.value = 'second'
+    void api.copy()
+    await nextTick()
+
+    pending[0]?.(new Error('denied'))
+    for (let index = 0; index < 5; index += 1) await Promise.resolve()
+    await nextTick()
+    expect(api.clipboardState.value).toBe('failed')
+    expect(host.onCopySettled).toHaveBeenCalledWith({
+      text: 'second',
+      ok: false,
+    })
+    wrapper.unmount()
+  })
+
   it('clears template refs on unmount', () => {
     const host = customHost(() => 'x')
     const wrapper = mount(host.Host)

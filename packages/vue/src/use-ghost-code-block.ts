@@ -235,20 +235,21 @@ export function useGhostCodeBlock(
     }
   }
 
-  let pendingCopy = false
+  // The text the latest pending write captured; `null` when none is pending.
+  let pendingText: string | null = null
 
   function copy(): Promise<boolean> {
     clearFallback()
     latestCopy += 1
     const request = latestCopy
-    pendingCopy = true
     const text = toValue(options.copyText) ?? toValue(options.code)
+    pendingText = text
     // clipboard.copy() starts the write synchronously, inside the gesture.
     return clipboard.copy(text).then((ok) => {
       // Same latest-request rule as the clipboard state (D4); nothing runs
       // after unmount.
       if (request !== latestCopy || !mounted) return ok
-      pendingCopy = false
+      pendingText = null
       if (!ok) selectForManualCopy(text)
       options.onCopySettled?.({ text, ok })
       return ok
@@ -259,13 +260,17 @@ export function useGhostCodeBlock(
    * A write that is still pending when the copy source changes is about
    * text the block no longer shows. Retire it, so it cannot select the new
    * code and then answer Ctrl+C with the old text, nor announce a result
-   * for a sample that is gone. A settled result stays as it is.
+   * for a sample that is gone. The comparison is with the text the request
+   * captured, not "did the source change": this watcher runs after the
+   * handler that triggered it, so a consumer that updates `code` and calls
+   * `copy()` in the same handler has already started a request for the new
+   * text, which must stay. A settled result stays as it is.
    */
   watch(
     () => toValue(options.copyText) ?? toValue(options.code),
-    () => {
-      if (!pendingCopy) return
-      pendingCopy = false
+    (source) => {
+      if (pendingText === null || pendingText === source) return
+      pendingText = null
       latestCopy += 1
       clipboard.reset()
     },
