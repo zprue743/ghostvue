@@ -98,7 +98,10 @@
     grid-area: trigger;
     line-height: var(--ghost-action-label-line);
     margin: 0;
+    /* Both dimensions, so a trigger clipped to its indicator stays a full target. */
+    justify-content: center;
     min-block-size: var(--_ghost-stepper-min-size);
+    min-inline-size: var(--_ghost-stepper-min-size);
     padding-block: 0;
     padding-inline: var(--_ghost-stepper-trigger-padding);
     /* Anchors the visually hidden position and status text. */

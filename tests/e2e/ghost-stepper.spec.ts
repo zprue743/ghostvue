@@ -393,10 +393,12 @@ test.describe('GhostStepper on a phone @component:GhostStepper', () => {
       step(stepper, 1, 'Dates').locator('[data-part="label"]'),
     ).toBeVisible()
 
+    // Every trigger, including ones whose label is clipped down to the
+    // indicator, keeps a 44px target in both dimensions.
     for (const trigger of await triggers(stepper).all()) {
-      if (await trigger.isDisabled()) continue
       const box = await trigger.boundingBox()
       expect(box?.height ?? 0).toBeGreaterThanOrEqual(44)
+      expect(box?.width ?? 0).toBeGreaterThanOrEqual(44)
     }
   })
 })
