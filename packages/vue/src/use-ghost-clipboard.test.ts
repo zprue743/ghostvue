@@ -192,6 +192,33 @@ describe('useGhostClipboard', () => {
     scope.stop()
   })
 
+  it('reset() retires a pending write, whose late result changes nothing', async () => {
+    const { writeText, pending } = deferredClipboard()
+    installClipboard({ writeText })
+    const { result, scope } = inScope(() => useGhostClipboard())
+
+    const succeeding = result.copy('x')
+    result.reset()
+    pending[0]?.resolve()
+    await expect(succeeding).resolves.toBe(true)
+    expect(result.state.value).toBe('idle')
+    expect(result.announcement.value).toEqual({ key: 0, text: '' })
+
+    const failing = result.copy('y')
+    result.reset()
+    pending[1]?.reject(new Error('denied'))
+    await expect(failing).resolves.toBe(false)
+    expect(result.state.value).toBe('idle')
+    expect(result.announcement.value.text).toBe('')
+
+    // A copy after reset() still settles normally.
+    const next = result.copy('z')
+    pending[2]?.resolve()
+    await next
+    expect(result.state.value).toBe('copied')
+    scope.stop()
+  })
+
   it('increments the announcement key for equal consecutive texts', async () => {
     installClipboard({ writeText: () => Promise.resolve() })
     const { result, scope } = inScope(() => useGhostClipboard())

@@ -183,7 +183,7 @@ const { state, announcement, liveRegionProps, copy } = useGhostClipboard({
   announcement, not by renaming the button.
 - **Only the latest copy counts.** A permission prompt can hold one write
   back; an older write that settles late resolves its own boolean but changes
-  nothing.
+  nothing. `reset()` retires pending writes the same way.
 - **Failure is yours to finish.** The helper does not select text or show
   anything. The example selects the link and shows the message next to it.
 - `copiedDuration` (default 2000 ms) sets how long `copied` lasts; `0` keeps it

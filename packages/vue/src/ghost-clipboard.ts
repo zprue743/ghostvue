@@ -54,6 +54,9 @@ export interface UseGhostClipboardReturn {
    * the user gesture.
    */
   copy: (text: string) => Promise<boolean>
-  /** Returns to `idle`, clears the timer and the announcement text. */
+  /**
+   * Returns to `idle`, clears the timer and the announcement text. Writes
+   * still pending resolve their own result but change nothing.
+   */
   reset: () => void
 }

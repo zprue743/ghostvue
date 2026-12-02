@@ -117,10 +117,17 @@ export function useGhostClipboard(
     return toValue(options.messages)?.[name] ?? DEFAULT_MESSAGES[name]
   }
 
-  function reset(): void {
+  function clearState(): void {
     clearTimer()
     state.value = 'idle'
     clearAnnouncement()
+  }
+
+  // A pending write that settles after reset() must not bring back copied or
+  // failed: reset() retires every outstanding request.
+  function reset(): void {
+    latestRequest += 1
+    clearState()
   }
 
   function settle(request: number, ok: boolean): void {
@@ -145,7 +152,7 @@ export function useGhostClipboard(
   function copy(text: string): Promise<boolean> {
     latestRequest += 1
     const request = latestRequest
-    reset()
+    clearState()
     // No await before this call: the write must start inside the gesture.
     return writeClipboardText(text).then((ok) => {
       settle(request, ok)
