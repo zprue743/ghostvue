@@ -243,6 +243,37 @@ describe('GhostListbox tab stop', () => {
     expect(tabStops(listbox())).toEqual([option('banana')])
   })
 
+  it('moves the entry stop when keyed options are reordered', async () => {
+    const { listbox, option, items } = mountListbox({
+      multiple: true,
+      defaultValue: ['banana', 'cherry'],
+    })
+    await nextTick()
+    expect(tabStops(listbox())).toEqual([option('banana')])
+    const banana = option('banana')
+    // Reverse the two selected options; keys keep the same elements.
+    items.value = [FRUIT[0], FRUIT[2], FRUIT[1], FRUIT[3], FRUIT[4]].filter(
+      (item): item is Item => item !== undefined,
+    )
+    await nextTick()
+    await nextTick()
+    expect(option('banana')).toBe(banana)
+    expect(tabStops(listbox())).toEqual([option('cherry')])
+  })
+
+  it('keeps a stop the user chose when options are reordered', async () => {
+    const { listbox, option, items } = mountListbox({
+      multiple: true,
+      defaultValue: ['banana', 'cherry'],
+    })
+    await nextTick()
+    option('banana').focus()
+    items.value = [...FRUIT].reverse()
+    await nextTick()
+    await nextTick()
+    expect(tabStops(listbox())).toEqual([option('banana')])
+  })
+
   it('falls back to the first enabled option', async () => {
     const items = [{ value: 'a', label: 'A', disabled: true }, ...FRUIT]
     const { listbox, option } = mountListbox({}, { items })

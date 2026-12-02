@@ -5,6 +5,7 @@ import {
   onMounted,
   onScopeDispose,
   onUnmounted,
+  onUpdated,
   shallowRef,
   toValue,
   watch,
@@ -159,6 +160,8 @@ function createListboxRoot(options: ListboxRootOptions<ListboxModelUnion>) {
   const records = new Set<ListboxOptionRecord>()
   const byValue = new Map<string, ListboxOptionRecord[]>()
   const registryVersion = shallowRef(0)
+  /** Bumped when a keyed reorder changes the entry tab stop. */
+  const orderVersion = shallowRef(0)
   const mounted = shallowRef(false)
 
   /**
@@ -259,7 +262,7 @@ function createListboxRoot(options: ListboxRootOptions<ListboxModelUnion>) {
    * hydration render agree (spec: SSR and hydration).
    */
   const activeValue = computed<string | undefined>(() => {
-    trackReactiveReads(registryVersion)
+    trackReactiveReads(registryVersion, orderVersion)
     if (disabled.value) {
       return undefined
     }
@@ -267,6 +270,11 @@ function createListboxRoot(options: ListboxRootOptions<ListboxModelUnion>) {
     if (active !== undefined && isEligible(active)) {
       return active
     }
+    return entryValue()
+  })
+
+  /** The entry rule alone (no active option). */
+  function entryValue(): string | undefined {
     const eligible = [...records].filter(
       (record) => isOwner(record) && !record.isDisabled(),
     )
@@ -282,6 +290,23 @@ function createListboxRoot(options: ListboxRootOptions<ListboxModelUnion>) {
       }
     }
     return earliest(eligible)?.value
+  }
+
+  // Keyed reorders move option nodes without registering or mounting them,
+  // so nothing above re-reads document order. After each root update, while
+  // the entry rule decides the stop, re-check it against the DOM (one linear
+  // pass, no sort) and invalidate the stop only when the order changed it.
+  onUpdated(() => {
+    if (!mounted.value || disabled.value) {
+      return
+    }
+    const active = activeRef.value
+    if (active !== undefined && isEligible(active)) {
+      return
+    }
+    if (entryValue() !== activeValue.value) {
+      orderVersion.value++
+    }
   })
 
   /** The root is the stop for a disabled list, and for an empty one after mount. */
