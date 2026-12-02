@@ -13,6 +13,9 @@ export default defineConfig({
         fieldsetLegend: fileURLToPath(
           new URL('./fieldset-legend.html', import.meta.url),
         ),
+        controlWidths: fileURLToPath(
+          new URL('./control-widths.html', import.meta.url),
+        ),
       },
     },
   },

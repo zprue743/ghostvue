@@ -2,6 +2,33 @@
  * Themed GhostNumberInput layout and control chrome aligned with ghost-input.
  */
 @layer ghostvue-theme {
+  /*
+   * Width rule shared with Select and Slider: intrinsic by default, fill
+   * inside a flex column such as GhostField, `block` forces full width.
+   *
+   * The themed wrapper's scope span is a real box here, not `display:
+   * contents`: it receives the consumer's `class` and `style`, which the
+   * headless component would otherwise put on the text input. It shrinks to
+   * the control, so a consumer `inline-size` sizes the whole control. The
+   * compound selector outranks the shared `:where(.ghost-themed-scope)` rule
+   * in base.css regardless of load order.
+   */
+  .ghost-themed-scope:where(.ghost-number-input-frame) {
+    display: inline-flex;
+    max-inline-size: 100%;
+    min-inline-size: 0;
+  }
+
+  .ghost-themed-scope:where(.ghost-number-input-frame[data-block]) {
+    display: flex;
+    inline-size: 100%;
+  }
+
+  :where(.ghost-number-input-frame > .ghost-number-input) {
+    flex: 1 1 auto;
+    min-inline-size: 0;
+  }
+
   :where(
     .ghost-theme .ghost-number-input,
     .ghost-themed-scope .ghost-number-input
@@ -85,6 +112,12 @@
     padding-block: var(--_ghost-number-input-padding-block);
     padding-inline: var(--_ghost-number-input-padding-inline);
     text-align: end;
+    /*
+     * Replaces the native 20-character default, which made every number input
+     * wider than most tables and toolbars can afford. Eight digits fit; the
+     * input still grows when its flex container gives it more room.
+     */
+    inline-size: calc(8ch + 2 * var(--_ghost-number-input-padding-inline));
   }
 
   :where(

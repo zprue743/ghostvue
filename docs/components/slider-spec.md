@@ -235,6 +235,13 @@ reacting to `dir` changes on the root or ancestors). Vertical sliders use block
 axis percentage on the thumb and apply the same direction-aware inline
 centering to both the rail and thumb.
 
+Themed width: a horizontal `@ghostvue/themes` `GhostSlider` follows the
+[form control width rule](../themes/default.md#form-control-widths). The
+wrapper removes the headless inline `inline-size: 12rem`, so a `GhostField`
+stretches the slider, and the recipe keeps 12rem as the root's content width
+elsewhere. Because no inline size remains, a consumer `inline-size` from
+`class` or `style` applies. Vertical sliders keep the headless size.
+
 ## Environment behavior
 
 ### SSR and hydration
