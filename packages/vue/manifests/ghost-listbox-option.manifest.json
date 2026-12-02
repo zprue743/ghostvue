@@ -126,6 +126,6 @@
   "spec": {
     "path": "docs/components/listbox-spec.md",
     "status": "approved",
-    "evidence": "zprue743 approved this specification on 2026-12-01, directing that every change recommended by an independent model review be applied first; all recommended changes were applied before approval was recorded in PR #708: https://github.com/zprue743/ghostvue/pull/708. Covers the composite trigger amendment to the context menu specification. Design approval only; not merge approval of any implementation or release inclusion."
+    "evidence": "zprue743 approved this specification on 2026-12-01, directing that every change recommended by an independent model review be applied first; all recommended changes were applied before approval was recorded in PR #708: https://github.com/zprue743/ghostvue/pull/708. Covers the composite trigger amendment to the context menu specification. The accessible-name guidance for rich option rows (full row text, identifying words first) was amended at zprue743's direction in PR #723: https://github.com/zprue743/ghostvue/pull/723. Design approval only; not merge approval of any implementation or release inclusion."
   }
 }
