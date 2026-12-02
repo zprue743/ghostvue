@@ -18,7 +18,8 @@ navigation and single-cell editing.
 ## In development
 
 The focus for 0.4.0 is polish that real apps asked for: consistent sizing and
-widths across form controls, more status tones, and stricter types.
+widths across form controls, more status tones, and stricter types. It also
+adds a handful of new components.
 
 - **Sizing and layout**: a shared size option for segmented controls, toggle
   groups, tabs, and select triggers, and predictable select, slider, and number
@@ -29,6 +30,9 @@ widths across form controls, more status tones, and stricter types.
 - **Fixes**: menu checkbox items with plain `v-model`, themed context menu
   trigger defaults, the import gaps between `@ghostvue/themes` and
   `@ghostvue/vue`, and clearer Calendar cell slot docs.
+- **New components**: Listbox, Stepper, radio and checkbox choice cards, chat
+  building blocks (a chat message part and stick-to-bottom scrolling for
+  ScrollArea), and a code block with a clipboard helper and prose styles.
 
 ## Component implementation history
 
