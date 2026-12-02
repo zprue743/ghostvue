@@ -318,4 +318,19 @@
       outline-color: Highlight;
     }
   }
+
+  /*
+   * Print: toasts are transient status, not page content, so the whole
+   * viewport (inline ones included) never reaches paper. See the print
+   * defaults in docs/themes/default.md.
+   */
+  @media print {
+    :where(
+      .ghost-theme .ghost-toast-viewport,
+      .ghost-themed-scope .ghost-toast-viewport,
+      .ghost-toast-viewport[data-themed]
+    ) {
+      display: none;
+    }
+  }
 }

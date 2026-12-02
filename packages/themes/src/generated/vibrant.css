@@ -1,8 +1,9 @@
 /*
  * Generated from packages/themes/tokens. Do not edit.
  * Semantic custom properties use --ghost-<role>-<part>-<state>.
- * Theme host: vibrant. Unset data-ghost-mode follows prefers-color-scheme;
- * data-ghost-mode overrides on any subtree, including nested theme hosts.
+ * Theme host: vibrant. Unset data-ghost-mode follows prefers-color-scheme
+ * on screen and prints light; data-ghost-mode overrides on any subtree,
+ * including nested theme hosts, in every medium. Print drops shadow tokens.
  * Unset data-ghost-density is comfortable; data-ghost-density and
  * --ghost-roundness nest the same way. Token hosts exclude .ghost-themed-scope
  * so nested data-ghost-theme values inherit into themed wrappers.
@@ -259,7 +260,7 @@
     --ghost-radius-xl: calc(0.75rem * var(--ghost-roundness, 1));
   }
 
-  @media (prefers-color-scheme: dark) {
+  @media screen and (prefers-color-scheme: dark) {
     :where(:where([data-ghost-theme='vibrant']):not([data-ghost-mode]):not(:where([data-ghost-mode] *))) {
       --ghost-action-danger-bg: #f87171;
       --ghost-action-danger-bg-active: #ffb4b0;
@@ -1874,6 +1875,50 @@
         --ghost-text-subtle: GrayText;
         --ghost-text-success: CanvasText;
         --ghost-text-warning: CanvasText;
+      }
+    }
+  }
+
+  @media print {
+    :where(:where([data-ghost-theme='vibrant']):not([data-ghost-mode]):not(:where([data-ghost-mode] *))) {
+      color-scheme: light;
+    }
+
+    :where(:where([data-ghost-theme='vibrant']), :where([data-ghost-theme='vibrant']) :where([data-ghost-mode])) {
+      --ghost-action-highlight: 0px 0px 0px 0px transparent;
+      --ghost-action-shadow: 0px 0px 0px 0px transparent;
+      --ghost-action-shadow-press: 0px 0px 0px 0px transparent;
+      --ghost-elevation-0-highlight: 0px 0px 0px 0px transparent;
+      --ghost-elevation-0-shadow: 0px 0px 0px 0px transparent;
+      --ghost-elevation-1-highlight: 0px 0px 0px 0px transparent;
+      --ghost-elevation-1-shadow: 0px 0px 0px 0px transparent;
+      --ghost-elevation-2-highlight: 0px 0px 0px 0px transparent;
+      --ghost-elevation-2-shadow: 0px 0px 0px 0px transparent;
+      --ghost-elevation-3-highlight: 0px 0px 0px 0px transparent;
+      --ghost-elevation-3-shadow: 0px 0px 0px 0px transparent;
+      --ghost-elevation-4-highlight: 0px 0px 0px 0px transparent;
+      --ghost-elevation-4-shadow: 0px 0px 0px 0px transparent;
+      --ghost-elevation-5-highlight: 0px 0px 0px 0px transparent;
+      --ghost-elevation-5-shadow: 0px 0px 0px 0px transparent;
+    }
+
+    @scope ([data-ghost-mode]) to ([data-ghost-mode]) {
+      :where(:where([data-ghost-theme='vibrant']):not([data-ghost-mode])) {
+        --ghost-action-highlight: 0px 0px 0px 0px transparent;
+        --ghost-action-shadow: 0px 0px 0px 0px transparent;
+        --ghost-action-shadow-press: 0px 0px 0px 0px transparent;
+        --ghost-elevation-0-highlight: 0px 0px 0px 0px transparent;
+        --ghost-elevation-0-shadow: 0px 0px 0px 0px transparent;
+        --ghost-elevation-1-highlight: 0px 0px 0px 0px transparent;
+        --ghost-elevation-1-shadow: 0px 0px 0px 0px transparent;
+        --ghost-elevation-2-highlight: 0px 0px 0px 0px transparent;
+        --ghost-elevation-2-shadow: 0px 0px 0px 0px transparent;
+        --ghost-elevation-3-highlight: 0px 0px 0px 0px transparent;
+        --ghost-elevation-3-shadow: 0px 0px 0px 0px transparent;
+        --ghost-elevation-4-highlight: 0px 0px 0px 0px transparent;
+        --ghost-elevation-4-shadow: 0px 0px 0px 0px transparent;
+        --ghost-elevation-5-highlight: 0px 0px 0px 0px transparent;
+        --ghost-elevation-5-shadow: 0px 0px 0px 0px transparent;
       }
     }
   }

@@ -106,6 +106,7 @@ export const PLACEHOLDER_DESCRIPTIONS: Readonly<{
   exposed: (kind: string, name: string) => string
 }>
 export function pascalToKebab(name: string): string
+export const STYLE_RECIPE_EXAMPLE_DIRECTORIES: readonly string[]
 export function componentExamplePrefix(name: string): string
 export function validateExampleManifests(
   repositoryRoot: string,

@@ -5057,7 +5057,7 @@ export const tokens = {
     cssVar: "--ghost-type-family-mono",
     type: "fontFamily",
     tier: "semantic",
-    description: "Monospace stack for code samples, inline code and kbd in prose. Not set by defineTheme's fontFamily, and unrelated to the mono flagship theme.",
+    description: "Monospace stack for code samples, inline code, and keys in prose. defineTheme fontFamily does not set it; unrelated to the mono flagship theme.",
     value: {
       light: "ui-monospace, SFMono-Regular, Menlo, Consolas, \"Liberation Mono\", monospace",
       dark: "ui-monospace, SFMono-Regular, Menlo, Consolas, \"Liberation Mono\", monospace",

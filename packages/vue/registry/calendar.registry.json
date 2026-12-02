@@ -29,7 +29,7 @@
     "export { GhostCalendarHeading } from './ghost-calendar-heading'",
     "export { GhostCalendarPrevButton } from './ghost-calendar-prev-button'",
     "export { GhostCalendarNextButton } from './ghost-calendar-next-button'",
-    "export { GhostCalendarGrid } from './ghost-calendar-grid'",
+    "export {\n  GhostCalendarGrid,\n  type GhostCalendarGridCellSlotProps,\n} from './ghost-calendar-grid'",
     "export { GhostCalendarCell } from './ghost-calendar-cell'"
   ],
   "examples": [
@@ -79,6 +79,12 @@
       "id": "calendar/office-locale",
       "title": "Office locale",
       "description": "Themed calendar that switches locale and week start per office while the selected date stays the same.",
+      "layer": "themed"
+    },
+    {
+      "id": "calendar/deadlines",
+      "title": "Release deadlines",
+      "description": "Themed #cell slot that keeps the day number and marks days with a deadline.",
       "layer": "themed"
     }
   ]

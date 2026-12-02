@@ -39,6 +39,23 @@
   gap: var(--ghost-space-gap-sm);
 }
 
+.billing-workspace__actions,
+.billing-shortcuts {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--ghost-space-gap-sm);
+}
+
+.billing-workspace__actions {
+  column-gap: var(--ghost-space-gap-md);
+}
+
+.billing-shortcuts label {
+  color: var(--ghost-text-muted);
+  font-size: 0.875rem;
+}
+
 .billing-workspace__heading h2 {
   font-size: 1.25rem;
   font-weight: 650;

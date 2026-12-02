@@ -1,6 +1,6 @@
 /*
- * Example page layout (`ExamplePage.vue`): Built with list, preview toolbar,
- * and the app with its source panel. Docs chrome, so it reads semantic
+ * Example page layout (`ExamplePage.vue`): Built with list, keyboard
+ * walkthrough, preview toolbar, and the app with its source panel. Docs chrome, so it reads semantic
  * `--ghost-*` tokens and follows the flagship, but nothing here is part of a
  * component recipe. Spacing is fixed rem, not density tokens, so the chrome
  * stays put while the reader changes the example's density.
@@ -54,6 +54,31 @@
 
 .ghost-example-page__components a:hover {
   text-decoration-thickness: 2px;
+}
+
+.ghost-example-page__walkthrough {
+  display: grid;
+  gap: 0.35rem;
+}
+
+/*
+ * The page layout drops VitePress list styles, so the numbers come back here:
+ * the steps are a sequence and the numbers say where to start.
+ */
+.ghost-example-page__steps {
+  display: grid;
+  gap: 0.25rem;
+  margin: 0;
+  padding-inline-start: 1.5rem;
+  list-style: decimal;
+  color: var(--ghost-surface-fg);
+  font-size: 0.875rem;
+  line-height: 1.7;
+}
+
+.ghost-example-page__steps li::marker {
+  color: var(--ghost-text-muted);
+  font-variant-numeric: tabular-nums;
 }
 
 .ghost-example-page__components a:focus-visible,

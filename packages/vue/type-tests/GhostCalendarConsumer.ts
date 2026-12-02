@@ -4,6 +4,7 @@ import {
   CalendarDate,
   useGhostCalendar,
   type GhostCalendar,
+  type GhostCalendarGridCellSlotProps,
   type GhostCalendarProps,
   type GhostCalendarRangeValue,
   type GhostCalendarSlotProps,
@@ -63,6 +64,23 @@ function useSlot(slot: GhostCalendarSlotProps) {
   markUsed(asNull)
 }
 
+// `#cell` slot props: `accessibleLabel` names the cell; `formattedDate` is its
+// deprecated alias and still typed as a string until removal.
+function useCellSlot(slot: GhostCalendarGridCellSlotProps) {
+  const name: string = slot.accessibleLabel
+  const day: number = slot.date.day
+  // The disable directive doubles as the deprecation check: lint reports it
+  // as unused if `formattedDate` ever loses its `@deprecated` tag.
+  // eslint-disable-next-line @typescript-eslint/no-deprecated -- asserts the alias stays deprecated but typed.
+  const legacy: string = slot.formattedDate
+  // @ts-expect-error the accessible name is a string, not the day number
+  const asDay: number = slot.accessibleLabel
+  markUsed(name)
+  markUsed(day)
+  markUsed(legacy)
+  markUsed(asDay)
+}
+
 // @ts-expect-error GhostCalendarValue itself stays null-free
 const nullValue: GhostCalendarValue = null
 
@@ -85,6 +103,7 @@ markUsed(controlledDay)
 markUsed(componentProps)
 markUsed(current)
 markUsed(useSlot)
+markUsed(useCellSlot)
 markUsed(nullValue)
 markUsed(nullDefault)
 markUsed(stringModel)
