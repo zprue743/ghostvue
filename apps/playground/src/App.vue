@@ -2074,14 +2074,21 @@ td {
   text-align: start;
 }
 
-/* Headless buttons get a playground-owned target; themed instances size themselves. */
-button {
+/*
+ * Headless buttons get a playground-owned target; themed instances size
+ * themselves. Themed wrappers copy this block's scope attribute to their inner
+ * root, so exclude the direct children of `.ghost-themed-scope`.
+ */
+button:not(.ghost-themed-scope > *) {
   min-block-size: 2.75rem;
   min-inline-size: 2.75rem;
 }
 
-/* The library ships no styling, so the playground owns visible focus. */
-:focus-visible {
+/*
+ * The library ships no styling, so the playground owns visible focus for
+ * headless controls. Themed controls keep the theme's focus ring.
+ */
+:focus-visible:not(.ghost-themed-scope > *) {
   outline: 0.2rem solid Highlight;
   outline-offset: 0.15rem;
 }
