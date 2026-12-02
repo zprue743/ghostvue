@@ -174,6 +174,44 @@ describe('DemoPreview copy', () => {
     expect(status.attributes('data-state')).toBe('failed')
   })
 
+  it('ignores an older failure that settles after a newer one', async () => {
+    const pending: ((error: unknown) => void)[] = []
+    stubClipboard(
+      () =>
+        new Promise<void>((_resolve, reject) => {
+          pending.push(reject)
+        }),
+    )
+    const wrapper = mountFrame()
+    await wrapper
+      .get('button[aria-label="Themed source code"]')
+      .trigger('click')
+    const copy = wrapper.get('button[aria-label="Copy Themed source"]')
+    await copy.trigger('click')
+    await copy.trigger('click')
+
+    // The newer write fails first and selects the source.
+    pending[1]?.(new DOMException('denied'))
+    await flushPromises()
+    expect(String(window.getSelection())).toBe(SOURCE)
+
+    // The reader selects something else; the older write then fails late.
+    const elsewhere = document.createElement('p')
+    elsewhere.textContent = 'Reader selection'
+    document.body.append(elsewhere)
+    const range = document.createRange()
+    range.selectNodeContents(elsewhere)
+    window.getSelection()?.removeAllRanges()
+    window.getSelection()?.addRange(range)
+
+    pending[0]?.(new DOMException('denied'))
+    await flushPromises()
+    expect(String(window.getSelection())).toBe('Reader selection')
+    expect(wrapper.get('[role="status"]').attributes('data-state')).toBe(
+      'failed',
+    )
+  })
+
   it('hides Copy and its status without sourceText', () => {
     const wrapper = mount(DemoPreview, {
       props: { title: 'Themed' },

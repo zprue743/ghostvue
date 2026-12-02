@@ -23,11 +23,16 @@ const { state, announcement, liveRegionProps, copy } = useGhostClipboard({
 
 const field = useTemplateRef<{ element: HTMLInputElement | null }>('field')
 
+// Only the latest attempt may select the link: an older write that fails
+// late must not take over a selection the reader made since.
+let latestAttempt = 0
+
 function copyInvite(): void {
+  const attempt = ++latestAttempt
   // Called straight from the click handler, so the write starts inside the
   // user gesture.
   void copy(inviteLink).then((ok) => {
-    if (!ok) field.value?.element?.select()
+    if (!ok && attempt === latestAttempt) field.value?.element?.select()
   })
 }
 </script>

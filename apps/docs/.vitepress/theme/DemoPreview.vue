@@ -223,12 +223,19 @@ async function revealSourceForManualCopy(): Promise<void> {
   selection.addRange(range)
 }
 
+/*
+ * The clipboard state only says the latest write failed, not which one this
+ * is, so the frame keeps its own request counter: an older failure that
+ * settles after a newer write must not reopen the source or replace the
+ * reader's selection.
+ */
+let copyRequest = 0
+
 function copySource(): void {
+  const request = ++copyRequest
   // No await before the write, so it stays inside the click.
   void copyText(`${props.sourceText ?? ''}\n`).then(async (copied) => {
-    // `failed` is only set for the latest request, so a stale failure that
-    // settles after a newer copy selects nothing.
-    if (!copied && copyState.value === 'failed') {
+    if (!copied && request === copyRequest) {
       await revealSourceForManualCopy()
     }
   })
