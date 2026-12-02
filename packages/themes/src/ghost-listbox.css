@@ -47,8 +47,9 @@
   }
 
   :where(
-    .ghost-theme .ghost-listbox-group,
-    .ghost-themed-scope .ghost-listbox-group,
+    :is(.ghost-theme, .ghost-themed-scope)
+      .ghost-listbox
+      > .ghost-listbox-group,
     .ghost-listbox-group[data-themed]
   ) {
     display: flex;
@@ -57,8 +58,10 @@
   }
 
   :where(
-    .ghost-theme .ghost-listbox-label,
-    .ghost-themed-scope .ghost-listbox-label,
+    :is(.ghost-theme, .ghost-themed-scope)
+      .ghost-listbox
+      > .ghost-listbox-group
+      > .ghost-listbox-label,
     .ghost-listbox-label[data-themed]
   ) {
     color: var(--ghost-text-muted);
@@ -68,8 +71,9 @@
   }
 
   :where(
-    .ghost-theme .ghost-listbox-option,
-    .ghost-themed-scope .ghost-listbox-option,
+    :is(.ghost-theme, .ghost-themed-scope)
+      :is(.ghost-listbox, .ghost-listbox > .ghost-listbox-group)
+      > .ghost-listbox-option,
     .ghost-listbox-option[data-themed]
   ) {
     align-items: center;
@@ -89,16 +93,18 @@
 
   /* Pointer feedback only changes color, so rows never shift. */
   :where(
-    .ghost-theme .ghost-listbox-option:hover:not([aria-disabled='true']),
-    .ghost-themed-scope .ghost-listbox-option:hover:not([aria-disabled='true']),
+    :is(.ghost-theme, .ghost-themed-scope)
+      :is(.ghost-listbox, .ghost-listbox > .ghost-listbox-group)
+      > .ghost-listbox-option:hover:not([aria-disabled='true']),
     .ghost-listbox-option[data-themed]:hover:not([aria-disabled='true'])
   ) {
     background-color: var(--ghost-elevation-2-bg);
   }
 
   :where(
-    .ghost-theme .ghost-listbox-option[aria-selected='true'],
-    .ghost-themed-scope .ghost-listbox-option[aria-selected='true'],
+    :is(.ghost-theme, .ghost-themed-scope)
+      :is(.ghost-listbox, .ghost-listbox > .ghost-listbox-group)
+      > .ghost-listbox-option[aria-selected='true'],
     .ghost-listbox-option[data-themed][aria-selected='true']
   ) {
     background-color: var(--ghost-surface-muted-bg);
@@ -106,8 +112,9 @@
   }
 
   :where(
-    .ghost-theme .ghost-listbox-option:focus-visible,
-    .ghost-themed-scope .ghost-listbox-option:focus-visible,
+    :is(.ghost-theme, .ghost-themed-scope)
+      :is(.ghost-listbox, .ghost-listbox > .ghost-listbox-group)
+      > .ghost-listbox-option:focus-visible,
     .ghost-listbox-option[data-themed]:focus-visible
   ) {
     outline: var(--ghost-focus-ring-width) solid var(--ghost-focus-ring-color);
@@ -115,8 +122,9 @@
   }
 
   :where(
-    .ghost-theme .ghost-listbox-option[aria-disabled='true'],
-    .ghost-themed-scope .ghost-listbox-option[aria-disabled='true'],
+    :is(.ghost-theme, .ghost-themed-scope)
+      :is(.ghost-listbox, .ghost-listbox > .ghost-listbox-group)
+      > .ghost-listbox-option[aria-disabled='true'],
     .ghost-listbox-option[data-themed][aria-disabled='true']
   ) {
     color: var(--ghost-text-muted);
@@ -127,8 +135,9 @@
   /* Touch targets: the theme's coarse-pointer floor, as for other controls. */
   @media (pointer: coarse) {
     :where(
-      .ghost-theme .ghost-listbox-option,
-      .ghost-themed-scope .ghost-listbox-option,
+      :is(.ghost-theme, .ghost-themed-scope)
+        :is(.ghost-listbox, .ghost-listbox > .ghost-listbox-group)
+        > .ghost-listbox-option,
       .ghost-listbox-option[data-themed]
     ) {
       min-block-size: var(--ghost-control-touch-min);
@@ -142,8 +151,9 @@
    */
   @media (forced-colors: active) {
     :where(
-      .ghost-theme .ghost-listbox-option[aria-disabled='true'],
-      .ghost-themed-scope .ghost-listbox-option[aria-disabled='true'],
+      :is(.ghost-theme, .ghost-themed-scope)
+        :is(.ghost-listbox, .ghost-listbox > .ghost-listbox-group)
+        > .ghost-listbox-option[aria-disabled='true'],
       .ghost-listbox-option[data-themed][aria-disabled='true']
     ) {
       color: GrayText;
@@ -151,8 +161,9 @@
     }
 
     :where(
-      .ghost-theme .ghost-listbox-option[aria-selected='true'],
-      .ghost-themed-scope .ghost-listbox-option[aria-selected='true'],
+      :is(.ghost-theme, .ghost-themed-scope)
+        :is(.ghost-listbox, .ghost-listbox > .ghost-listbox-group)
+        > .ghost-listbox-option[aria-selected='true'],
       .ghost-listbox-option[data-themed][aria-selected='true']
     ) {
       background-color: Highlight;
