@@ -450,7 +450,7 @@ function createListboxRoot(options: ListboxRootOptions<ListboxModelUnion>) {
     const list = byValue.get(record.value)
     if (list && list.length > 0) {
       if (process.env.NODE_ENV !== 'production') {
-        logGhostCode('GHOST029', { value: record.value })
+        logGhostCode('GHOST031', { value: record.value })
       }
       list.push(record)
     } else {
@@ -957,7 +957,7 @@ function createListboxRoot(options: ListboxRootOptions<ListboxModelUnion>) {
       process.env.NODE_ENV !== 'production' &&
       compositeHost.focusTarget() === 'self'
     ) {
-      logGhostCode('GHOST034')
+      logGhostCode('GHOST036')
     }
     unregisterComposite = compositeHost.register({
       resolve: resolveContextMenu,
@@ -977,12 +977,12 @@ function createListboxRoot(options: ListboxRootOptions<ListboxModelUnion>) {
 
   if (process.env.NODE_ENV !== 'production') {
     if (multiple && toValue(options.selectionFollowsFocus)) {
-      logGhostCode('GHOST033')
+      logGhostCode('GHOST035')
     }
     watch(
       () => toValue(options.selectionFollowsFocus),
       (next) => {
-        if (multiple && next) logGhostCode('GHOST033')
+        if (multiple && next) logGhostCode('GHOST035')
       },
     )
   }

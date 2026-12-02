@@ -75,6 +75,14 @@
       "required": false,
       "description": "Native rows. Matches the HTML default. Auto-resize uses this as the minimum height.",
       "deprecated": false
+    },
+    {
+      "name": "submitOnEnter",
+      "type": "boolean",
+      "default": false,
+      "required": false,
+      "description": "Enter submits the textarea's form owner with requestSubmit() instead of inserting a newline; Shift+Enter still inserts one. Ignored during IME composition, while read-only, and for held-key repeats. Without a form owner, Enter stays native and a development warning (GHOST029) is logged once.",
+      "deprecated": false
     }
   ],
   "models": [
@@ -134,8 +142,9 @@
     "role": "textbox",
     "apgPattern": "https://www.w3.org/WAI/ARIA/apg/patterns/textbox/",
     "keyboard": {
-      "Enter": "Insert a newline. Does not submit the form.",
-      "Tab": "Leave the field. Native tab order."
+      "Enter": "Insert a newline. Does not submit the form. With submitOnEnter, submits the form owner instead; not while composing or read-only.",
+      "Tab": "Leave the field. Native tab order.",
+      "Shift+Enter": "Insert a newline, with or without submitOnEnter."
     },
     "requiredAriaAttributes": []
   },

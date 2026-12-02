@@ -235,13 +235,29 @@ Related: [./components/stepper.md](./components/stepper.md)
 
 ## GHOST028
 
+**Warning:** stickToBottom ignored on a horizontal GhostScrollArea
+
+GhostScrollArea has stickToBottom with orientation="horizontal". Stick-to-bottom follows the bottom of a vertical scroller only, so it is ignored. Use orientation="vertical" or "both", or remove stickToBottom.
+
+Related: [./components/scroll-area.md](./components/scroll-area.md)
+
+## GHOST029
+
+**Warning:** submitOnEnter without a form
+
+GhostTextarea has submitOnEnter but no form owner, so Enter inserts a newline instead of submitting. Place the textarea inside a form element or GhostForm, or remove submitOnEnter.
+
+Related: [./components/textarea.md](./components/textarea.md)
+
+## GHOST030
+
 **Warning:** GhostListbox without an accessible name
 
 GhostListbox has neither aria-label nor aria-labelledby. Name the listbox so screen readers announce what its options are.
 
 Related: [./components/listbox.md](./components/listbox.md)
 
-## GHOST029
+## GHOST031
 
 **Warning:** Duplicate GhostListbox option value
 
@@ -249,7 +265,7 @@ More than one GhostListboxOption in one GhostListbox has the value "{value}". Va
 
 Related: [./components/listbox.md](./components/listbox.md)
 
-## GHOST030
+## GHOST032
 
 **Warning:** GhostListboxGroup without a label
 
@@ -257,7 +273,7 @@ GhostListboxGroup has no GhostListboxLabel and no aria-label or aria-labelledby.
 
 Related: [./components/listbox.md](./components/listbox.md)
 
-## GHOST031
+## GHOST033
 
 **Warning:** GhostListboxGroup inside a list element
 
@@ -265,7 +281,7 @@ GhostListboxGroup is inside a GhostListbox rendered as a {tag} element, which wo
 
 Related: [./components/listbox.md](./components/listbox.md)
 
-## GHOST032
+## GHOST034
 
 **Warning:** GhostListbox multiple mode changed after setup
 
@@ -273,7 +289,7 @@ GhostListbox "multiple" was read at setup as {initial} and changed to {next}. Th
 
 Related: [./components/listbox.md](./components/listbox.md)
 
-## GHOST033
+## GHOST035
 
 **Warning:** GhostListbox selectionFollowsFocus with multiple
 
@@ -281,7 +297,7 @@ GhostListbox selectionFollowsFocus applies to single selection only and is ignor
 
 Related: [./components/listbox.md](./components/listbox.md)
 
-## GHOST034
+## GHOST036
 
 **Warning:** GhostListbox inside a self-focused context menu trigger
 

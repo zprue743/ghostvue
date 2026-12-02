@@ -229,7 +229,7 @@ describe('GhostListbox semantics', () => {
 
   it('warns when the listbox has no accessible name', () => {
     mountListbox({}, { rootAttrs: { 'aria-label': undefined } })
-    expect(warnedWith('GHOST028')).toBe(true)
+    expect(warnedWith('GHOST030')).toBe(true)
   })
 })
 
@@ -848,7 +848,7 @@ describe('GhostListbox multiple selection', () => {
       multiple: true,
       selectionFollowsFocus: true,
     })
-    expect(warnedWith('GHOST033')).toBe(true)
+    expect(warnedWith('GHOST035')).toBe(true)
     await nextTick()
     option('apple').focus()
     key(option('apple'), 'ArrowDown')
@@ -875,7 +875,7 @@ describe('GhostListbox multiple selection', () => {
     attached.push(wrapper)
     multiple.value = true
     await nextTick()
-    expect(warnedWith('GHOST032')).toBe(true)
+    expect(warnedWith('GHOST034')).toBe(true)
     expect(
       wrapper.find('[role="listbox"]').attributes('aria-multiselectable'),
     ).toBeUndefined()
@@ -1132,7 +1132,7 @@ describe('GhostListbox groups and diagnostics', () => {
     const [first] = wrapper.findAll('[role="group"]')
     const label = wrapper.find('[data-part="label"]')
     expect(first?.attributes('aria-labelledby')).toBe(label.attributes('id'))
-    expect(warnedWith('GHOST030')).toBe(true)
+    expect(warnedWith('GHOST032')).toBe(true)
   })
 
   it('warns about groups in a list root and duplicate option values', () => {
@@ -1170,8 +1170,8 @@ describe('GhostListbox groups and diagnostics', () => {
       }),
     )
     attached.push(wrapper)
+    expect(warnedWith('GHOST033')).toBe(true)
     expect(warnedWith('GHOST031')).toBe(true)
-    expect(warnedWith('GHOST029')).toBe(true)
     const duplicates = wrapper.findAll('[data-value="a"]')
     expect(duplicates[1]?.attributes('aria-disabled')).toBe('true')
   })
@@ -1436,6 +1436,6 @@ describe('GhostListbox in a context menu', () => {
       props: { focusTarget: 'self' },
     })
     attached.push(wrapper)
-    expect(warnedWith('GHOST034')).toBe(true)
+    expect(warnedWith('GHOST036')).toBe(true)
   })
 })

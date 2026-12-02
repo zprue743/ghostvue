@@ -9,7 +9,9 @@ packages:
 specStatus: approved
 approval:
   evidence: 'zprue743 approved the GhostChatMessage specification and the chat building blocks it defines (CM1–CM10 and the streaming chat trace) on 2026-12-01, directing that every change recommended by the independent first review be applied and then approved; those changes are in PR #706: https://github.com/zprue743/ghostvue/pull/706. Design approval only; not merge approval of any implementation or release inclusion.'
-manifests: []
+manifests:
+  - packages/vue/manifests/ghost-chat-message.manifest.json
+  - packages/themes/manifests/ghost-chat-message.manifest.json
 sections:
   purpose:
     applicable: true

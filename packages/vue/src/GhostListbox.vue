@@ -48,7 +48,7 @@ const element = computed<HTMLElement | null>(() =>
 )
 
 // The selection shape is fixed at setup, as in GhostSelect: a later change
-// logs GHOST032 and is ignored.
+// logs GHOST034 and is ignored.
 // Vue casts a present Boolean attribute before setup; only omission is unset.
 function isMultiple(flag: boolean | undefined): boolean {
   return flag === true
@@ -60,7 +60,7 @@ if (process.env.NODE_ENV !== 'production') {
     () => isMultiple(props.multiple),
     (next) => {
       if (next !== initialMultiple) {
-        logGhostCode('GHOST032', {
+        logGhostCode('GHOST034', {
           initial: String(initialMultiple),
           next: String(next),
         })
@@ -98,7 +98,7 @@ onMounted(() => {
     attrs['aria-label'] === undefined &&
     attrs['aria-labelledby'] === undefined
   ) {
-    logGhostCode('GHOST028')
+    logGhostCode('GHOST030')
   }
   stopListenerWatch = watch(
     element,

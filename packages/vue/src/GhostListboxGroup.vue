@@ -94,14 +94,14 @@ onMounted(() => {
     return
   }
   if (hostTag.value === 'ul' || hostTag.value === 'ol') {
-    logGhostCode('GHOST031', { tag: hostTag.value })
+    logGhostCode('GHOST033', { tag: hostTag.value })
   }
   if (
     labels.value.length === 0 &&
     attrs['aria-label'] === undefined &&
     attrs['aria-labelledby'] === undefined
   ) {
-    logGhostCode('GHOST030')
+    logGhostCode('GHOST032')
   }
 })
 

@@ -220,47 +220,61 @@ export const ghostCodes = {
   },
   GHOST028: {
     level: 'warn',
+    title: 'stickToBottom ignored on a horizontal GhostScrollArea',
+    message:
+      'GhostScrollArea has stickToBottom with orientation="horizontal". Stick-to-bottom follows the bottom of a vertical scroller only, so it is ignored. Use orientation="vertical" or "both", or remove stickToBottom.',
+    relatedDocs: './components/scroll-area.md',
+  },
+  GHOST029: {
+    level: 'warn',
+    title: 'submitOnEnter without a form',
+    message:
+      'GhostTextarea has submitOnEnter but no form owner, so Enter inserts a newline instead of submitting. Place the textarea inside a form element or GhostForm, or remove submitOnEnter.',
+    relatedDocs: './components/textarea.md',
+  },
+  GHOST030: {
+    level: 'warn',
     title: 'GhostListbox without an accessible name',
     message:
       'GhostListbox has neither aria-label nor aria-labelledby. Name the listbox so screen readers announce what its options are.',
     relatedDocs: './components/listbox.md',
   },
-  GHOST029: {
+  GHOST031: {
     level: 'warn',
     title: 'Duplicate GhostListbox option value',
     message:
       'More than one GhostListboxOption in one GhostListbox has the value "{value}". Values must be unique; the first option in rendered order owns the value and the others cannot be selected.',
     relatedDocs: './components/listbox.md',
   },
-  GHOST030: {
+  GHOST032: {
     level: 'warn',
     title: 'GhostListboxGroup without a label',
     message:
       'GhostListboxGroup has no GhostListboxLabel and no aria-label or aria-labelledby. Render a GhostListboxLabel inside the group, or pass aria-label.',
     relatedDocs: './components/listbox.md',
   },
-  GHOST031: {
+  GHOST033: {
     level: 'warn',
     title: 'GhostListboxGroup inside a list element',
     message:
       'GhostListboxGroup is inside a GhostListbox rendered as a {tag} element, which would put a div directly inside a list. Use the default div root for grouped listboxes.',
     relatedDocs: './components/listbox.md',
   },
-  GHOST032: {
+  GHOST034: {
     level: 'warn',
     title: 'GhostListbox multiple mode changed after setup',
     message:
       'GhostListbox "multiple" was read at setup as {initial} and changed to {next}. The change is ignored; keep the mode fixed for the lifetime of the instance.',
     relatedDocs: './components/listbox.md',
   },
-  GHOST033: {
+  GHOST035: {
     level: 'warn',
     title: 'GhostListbox selectionFollowsFocus with multiple',
     message:
       'GhostListbox selectionFollowsFocus applies to single selection only and is ignored with multiple. Remove it, or use Shift with the arrow keys to extend a multiple selection.',
     relatedDocs: './components/listbox.md',
   },
-  GHOST034: {
+  GHOST036: {
     level: 'warn',
     title: 'GhostListbox inside a self-focused context menu trigger',
     message:
