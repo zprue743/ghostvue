@@ -88,8 +88,10 @@ function assertNoProblems(message, problems) {
  * @param {string} temporary
  * @param {string} fixture Directory name under `tests/fixtures/consumer-packed/`.
  * @param {Record<string, string>} dependencies
+ * @param {Record<string, string>} [overrides] npm `overrides` for transitive
+ *   packages that a fresh install cannot resolve on its own.
  */
-async function installConsumer(temporary, fixture, dependencies) {
+async function installConsumer(temporary, fixture, dependencies, overrides) {
   const directory = join(temporary, fixture)
   await cp(join(fixtures, fixture), directory, { recursive: true })
   await writeFile(
@@ -100,6 +102,7 @@ async function installConsumer(temporary, fixture, dependencies) {
         private: true,
         type: 'module',
         dependencies,
+        ...(overrides ? { overrides } : {}),
       },
       null,
       2,
@@ -344,13 +347,27 @@ async function readNuxtAutoImports(app, variant) {
  * @param {Record<string, string>} pins
  */
 async function checkNuxtApp(temporary, tarballs, pins) {
-  const app = await installConsumer(temporary, 'nuxt-app', {
-    '@ghostvue/nuxt': `file:${tarballs['@ghostvue/nuxt']}`,
-    '@ghostvue/vue': `file:${tarballs['@ghostvue/vue']}`,
-    '@ghostvue/themes': `file:${tarballs['@ghostvue/themes']}`,
-    nuxt: pins.nuxt,
-    vue: pins.vue,
-  })
+  const app = await installConsumer(
+    temporary,
+    'nuxt-app',
+    {
+      '@ghostvue/nuxt': `file:${tarballs['@ghostvue/nuxt']}`,
+      '@ghostvue/vue': `file:${tarballs['@ghostvue/vue']}`,
+      '@ghostvue/themes': `file:${tarballs['@ghostvue/themes']}`,
+      nuxt: pins.nuxt,
+      vue: pins.vue,
+    },
+    {
+      // Nothing installs `@vitejs/devtools`; it is an optional peer twice.
+      // `@nuxt/devtools` accepts `*` (latest 0.9.x) while Vite 8 accepts only
+      // `^0.7.1 || ^0.8.0`, and npm 10's arborist crashes on that optional
+      // peer conflict ("Cannot read properties of null (reading 'edgesOut')")
+      // instead of skipping it. npm 11 resolves it. Holding the peer on the
+      // range Vite accepts keeps the install on the npm that ships with
+      // Node 22. Drop this once Vite accepts 0.9 or CI runs npm 11.
+      '@vitejs/devtools': '0.8.3',
+    },
+  )
   const nuxtBin = 'node_modules/nuxt/bin/nuxt.mjs'
   const env = { ...process.env, NUXT_TELEMETRY_DISABLED: '1' }
 
