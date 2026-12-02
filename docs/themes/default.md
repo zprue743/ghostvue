@@ -542,8 +542,16 @@ To reach teleported parts too, do one of these:
   :root {
     --ghost-roundness: 0.5;
     --ghost-type-family-sans: 'Inter', system-ui, sans-serif;
+    --ghost-action-label-family: 'Inter', system-ui, sans-serif;
   }
   ```
+
+  A typeface change needs both family tokens. `--ghost-type-family-sans`
+  covers component text, but badge, button, checkbox, pagination, and toast
+  labels read `--ghost-action-label-family`, which has its own value and keeps
+  the system font if you leave it out. A theme generated with `defineTheme()`
+  sets both from one `fontFamily` input; see
+  [Set the typeface](./define-theme.md#set-the-typeface).
 
 - **Keep the content inside the wrapper.** Set the part's `portal-to` prop to
   an element inside the wrapper so the content stays in the subtree that holds
