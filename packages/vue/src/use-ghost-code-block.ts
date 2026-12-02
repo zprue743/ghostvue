@@ -235,21 +235,41 @@ export function useGhostCodeBlock(
     }
   }
 
+  let pendingCopy = false
+
   function copy(): Promise<boolean> {
     clearFallback()
     latestCopy += 1
     const request = latestCopy
+    pendingCopy = true
     const text = toValue(options.copyText) ?? toValue(options.code)
     // clipboard.copy() starts the write synchronously, inside the gesture.
     return clipboard.copy(text).then((ok) => {
       // Same latest-request rule as the clipboard state (D4); nothing runs
       // after unmount.
       if (request !== latestCopy || !mounted) return ok
+      pendingCopy = false
       if (!ok) selectForManualCopy(text)
       options.onCopySettled?.({ text, ok })
       return ok
     })
   }
+
+  /*
+   * A write that is still pending when the copy source changes is about
+   * text the block no longer shows. Retire it, so it cannot select the new
+   * code and then answer Ctrl+C with the old text, nor announce a result
+   * for a sample that is gone. A settled result stays as it is.
+   */
+  watch(
+    () => toValue(options.copyText) ?? toValue(options.code),
+    () => {
+      if (!pendingCopy) return
+      pendingCopy = false
+      latestCopy += 1
+      clipboard.reset()
+    },
+  )
 
   // ------------------------------------------------------------ viewport
 

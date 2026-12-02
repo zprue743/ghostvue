@@ -366,6 +366,41 @@ describe('GhostCodeBlock copy', () => {
     expect(button.attributes('data-state')).toBe('copied')
   })
 
+  it('retires a pending write when code or copyText changes', async () => {
+    const { pending } = deferredClipboard()
+    const wrapper = mountBlock({ code: 'old source' })
+    const button = wrapper.get('[data-part="copy"]')
+
+    await button.trigger('click')
+    await wrapper.setProps({ code: 'new source' })
+    pending[0]?.reject(new Error('denied'))
+    await flush()
+
+    // No selection, no listener answering Ctrl+C with the old text, no
+    // failure announced for a sample that is gone.
+    expect(window.getSelection()?.toString()).toBe('')
+    expect(dispatchCopy(button.element)).toEqual({
+      data: undefined,
+      prevented: false,
+    })
+    expect(button.attributes('data-state')).toBe('idle')
+    expect(wrapper.get('[data-part="status"]').text()).toBe('')
+    expect(wrapper.emitted('copySettled')).toBeUndefined()
+
+    // copyText changing while a write is pending retires it too.
+    await button.trigger('click')
+    await wrapper.setProps({ copyText: 'new copy text' })
+    pending[1]?.reject(new Error('denied'))
+    await flush()
+    expect(dispatchCopy(button.element).data).toBeUndefined()
+
+    await button.trigger('click')
+    pending[2]?.reject(new Error('denied'))
+    await flush()
+    // The next failed copy falls back with the current text.
+    expect(dispatchCopy(button.element).data).toBe('new copy text')
+  })
+
   it('keeps a native @copy listener for the DOM event on the root', () => {
     const onCopy = vi.fn()
     const wrapper = mountBlock({}, { attrs: { onCopy } })
