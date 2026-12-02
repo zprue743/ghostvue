@@ -2,6 +2,8 @@
 import {
   computed,
   nextTick,
+  onBeforeUnmount,
+  onMounted,
   ref,
   shallowRef,
   useId,
@@ -60,6 +62,7 @@ const invoices = shallowRef(initialInvoices)
 const table =
   useTemplateRef<GhostDataTableThemedExposed<Invoice>>('invoiceTable')
 const searchField = useTemplateRef<GhostInputExposed>('searchField')
+const workspace = useTemplateRef<HTMLElement>('workspace')
 const search = ref('')
 const sorting = ref<DataTableColumnSort[]>([])
 const status = ref<string | undefined>('All')
@@ -396,6 +399,100 @@ function confirmRefund(): void {
   refundOpen.value = false
 }
 
+/**
+ * Enter in search moves to the first result's invoice ID, so a match is one
+ * key away instead of a dozen Tab stops past the filters and sort buttons.
+ * A search field outside a form has no Enter default to replace; Enter that
+ * confirms an IME composition is left to the IME.
+ */
+function focusFirstResult(event: KeyboardEvent): void {
+  if (event.isComposing) return
+  const first = workspace.value?.querySelector<HTMLElement>(
+    '.billing-invoice-id',
+  )
+  if (!first) return
+  event.preventDefault()
+  first.focus()
+}
+
+/** Inputs that take typed characters. Checkboxes and buttons do not. */
+const nonTextInputTypes = new Set([
+  'button',
+  'checkbox',
+  'color',
+  'file',
+  'image',
+  'radio',
+  'range',
+  'reset',
+  'submit',
+])
+
+function takesTypedText(target: Element): boolean {
+  if (target instanceof HTMLInputElement)
+    return !nonTextInputTypes.has(target.type)
+  return (
+    target instanceof HTMLTextAreaElement ||
+    target instanceof HTMLSelectElement ||
+    (target instanceof HTMLElement && target.isContentEditable)
+  )
+}
+
+/**
+ * App shortcuts: S focuses search and M marks the selected invoices paid.
+ *
+ * The listener is on the document so S also works before anything has focus,
+ * as when a reader has just arrived. A press only counts when focus is inside
+ * this app or on no element at all (the body), so the docs nav, docs search,
+ * example toolbar and source panel keep their keys, and so do this app's
+ * drawer, dialog and menus: they render outside the app root, and menus use
+ * letters for typeahead. Letters typed into a text field stay text, and any
+ * press with Ctrl, Command or Alt stays with the browser and the docs, which
+ * own Ctrl/⌘+K and / for site search, so neither is bound here.
+ */
+function onShortcut(event: KeyboardEvent): void {
+  if (
+    event.defaultPrevented ||
+    event.isComposing ||
+    event.ctrlKey ||
+    event.metaKey ||
+    event.altKey
+  )
+    return
+  const root = workspace.value
+  const target = event.target
+  if (!root || !(target instanceof Element)) return
+  if (target !== document.body && !root.contains(target)) return
+  if (takesTypedText(target)) return
+
+  const key = event.key.toLowerCase()
+  if (key === 's') {
+    event.preventDefault()
+    searchField.value?.focus()
+  } else if (key === 'm' && payableIds.value.length) {
+    event.preventDefault()
+    void markPaidFrom(target)
+  }
+}
+
+/**
+ * Under a status filter the paid rows leave the table, and the focused
+ * checkbox can go with them; search is the nearest stable control.
+ */
+async function markPaidFrom(focused: Element): Promise<void> {
+  markPaid()
+  await nextTick()
+  if (!focused.isConnected) searchField.value?.focus()
+}
+
+onMounted(() => {
+  document.addEventListener('keydown', onShortcut)
+})
+
+onBeforeUnmount(() => {
+  document.removeEventListener('keydown', onShortcut)
+})
+
 function exportInvoices(): void {
   const rows =
     table.value?.getPrePaginationRowModel().map((entry) => entry.row) ?? []
@@ -419,7 +516,11 @@ function exportInvoices(): void {
 </script>
 
 <template>
-  <section class="billing-workspace" aria-labelledby="billing-workspace-title">
+  <section
+    ref="workspace"
+    class="billing-workspace"
+    aria-labelledby="billing-workspace-title"
+  >
     <header class="billing-workspace__heading">
       <div>
         <h2 id="billing-workspace-title">Invoices</h2>
@@ -519,7 +620,9 @@ function exportInvoices(): void {
               :model-value="value"
               :disabled="disabled"
               placeholder="Invoice or customer"
+              aria-keyshortcuts="S"
               @update:model-value="setValue"
+              @keydown.enter="focusFirstResult"
             />
           </label>
         </template>
@@ -582,6 +685,7 @@ function exportInvoices(): void {
             variant="outline"
             size="sm"
             :aria-disabled="!payableIds.length"
+            aria-keyshortcuts="M"
             @click="markPaid"
             >Mark paid</GhostButton
           >
