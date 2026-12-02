@@ -261,6 +261,43 @@ describe('GhostListbox tab stop', () => {
     expect(tabStops(listbox())).toEqual([option('cherry')])
   })
 
+  it('reports focused only on the duplicate that owns the value and holds focus', async () => {
+    const wrapper = mount(
+      defineComponent({
+        setup() {
+          return () =>
+            h(
+              GhostListbox,
+              { 'aria-label': 'Duplicates' },
+              {
+                default: () =>
+                  ['first', 'second'].map((key) =>
+                    h(
+                      GhostListboxOption,
+                      { key, value: 'same', 'data-key': key },
+                      {
+                        default: (slot: GhostListboxOptionSlotProps) =>
+                          slot.focused ? `${key} focused` : key,
+                      },
+                    ),
+                  ),
+              },
+            )
+        },
+      }),
+      { attachTo: document.body },
+    )
+    attached.push(wrapper)
+    await nextTick()
+    const byKey = (key: string) =>
+      wrapper.find(`[data-key="${key}"]`).element as HTMLElement
+    byKey('first').focus()
+    await nextTick()
+    expect(document.activeElement).toBe(byKey('first'))
+    expect(byKey('first').textContent).toBe('first focused')
+    expect(byKey('second').textContent).toBe('second')
+  })
+
   it('gives a duplicate value to the first rendered option after a keyed swap', async () => {
     const order = ref(['first', 'second'])
     const wrapper = mount(
@@ -1285,6 +1322,76 @@ describe('GhostListbox groups and diagnostics', () => {
     expect(
       wrapper.find('[data-testid="h"]').attributes('aria-labelledby'),
     ).toBe('outside')
+  })
+
+  it('keeps the label part and id over fallthrough attributes', async () => {
+    const wrapper = mount(
+      defineComponent({
+        setup() {
+          return () =>
+            h(
+              GhostListbox,
+              { 'aria-label': 'Views' },
+              {
+                default: () => [
+                  h(GhostListboxGroup, null, {
+                    default: () => [
+                      h(
+                        GhostListboxLabel,
+                        {
+                          'data-part': 'heading',
+                          class: 'mine',
+                          style: { color: 'red' },
+                          'data-testid': 'label',
+                        },
+                        { default: () => 'Mine' },
+                      ),
+                      h(
+                        GhostListboxOption,
+                        { value: 'a' },
+                        { default: () => 'A' },
+                      ),
+                    ],
+                  }),
+                  h(
+                    GhostListboxGroup,
+                    { 'data-testid': 'custom' },
+                    {
+                      default: () => [
+                        h(
+                          GhostListboxLabel,
+                          { id: 'custom-label' },
+                          { default: () => 'Custom' },
+                        ),
+                        h(
+                          GhostListboxOption,
+                          { value: 'b' },
+                          { default: () => 'B' },
+                        ),
+                      ],
+                    },
+                  ),
+                ],
+              },
+            )
+        },
+      }),
+    )
+    attached.push(wrapper)
+    await nextTick()
+    const label = wrapper.find('[data-testid="label"]')
+    expect(label.attributes('data-part')).toBe('label')
+    expect(label.classes()).toEqual(
+      expect.arrayContaining(['ghost-listbox-label', 'mine']),
+    )
+    expect(label.attributes('style')).toContain('color: red')
+    const group = wrapper.find('[role="group"]')
+    expect(group.attributes('aria-labelledby')).toBe(label.attributes('id'))
+    // A consumer id stays the label's id and the group's reference.
+    expect(
+      wrapper.find('[data-testid="custom"]').attributes('aria-labelledby'),
+    ).toBe('custom-label')
+    expect(wrapper.find('#custom-label').attributes('data-part')).toBe('label')
   })
 
   it('warns about groups in a list root and duplicate option values', () => {

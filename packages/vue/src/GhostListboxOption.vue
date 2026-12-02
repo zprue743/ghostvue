@@ -99,7 +99,11 @@ const disabled = computed(() => listbox.isOptionDisabled(props.value, record))
 const active = computed(
   () => !disabled.value && listbox.activeValue.value === props.value,
 )
-const focused = computed(() => listbox.focusedValue.value === props.value)
+// focusedValue is only a string, so a later duplicate (disabled, never the
+// owner) must not read it as its own focus.
+const focused = computed(
+  () => !disabled.value && listbox.focusedValue.value === props.value,
+)
 
 const slotProps = computed<GhostListboxOptionSlotProps>(() => ({
   selected: selected.value,

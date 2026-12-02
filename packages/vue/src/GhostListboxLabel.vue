@@ -2,6 +2,7 @@
 import {
   computed,
   inject,
+  mergeProps,
   onBeforeUnmount,
   useAttrs,
   useTemplateRef,
@@ -14,6 +15,10 @@ import {
   type GhostListboxLabelExposed,
 } from './ghost-listbox'
 import { useGhostId } from './use-ghost-id'
+
+// Fallthrough attributes are merged in `labelAttrs` so a consumer
+// `data-part` cannot replace the label's styling hook.
+defineOptions({ inheritAttrs: false })
 
 const props = withDefaults(
   defineProps<{
@@ -46,6 +51,16 @@ const labelId = computed(() => {
   return group ? group.defaultLabelId.value : fallbackId.value
 })
 
+// Consumer attributes first so the owned id and data-part win; class and
+// style merge. A consumer id is already honored through labelId.
+const labelAttrs = computed(() =>
+  mergeProps(attrs, {
+    id: labelId.value,
+    class: 'ghost-listbox-label',
+    'data-part': 'label',
+  }),
+)
+
 // Registered in setup so the group's `aria-labelledby` is in server HTML.
 const unregister = group?.registerLabel(() => labelId.value)
 onBeforeUnmount(() => {
@@ -60,13 +75,7 @@ defineExpose<GhostListboxLabelExposed>({
 </script>
 
 <template>
-  <component
-    :is="props.as"
-    :id="labelId"
-    ref="host"
-    class="ghost-listbox-label"
-    data-part="label"
-  >
+  <component :is="props.as" ref="host" v-bind="labelAttrs">
     <slot />
   </component>
 </template>
