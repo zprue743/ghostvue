@@ -246,7 +246,7 @@
             },
             {
               "spec": "tests/e2e/ghost-listbox.spec.ts",
-              "title": "GhostListbox fixtures @component:GhostListbox › typeahead: single, multi-character, repeated cycling, Space in a query, reset, IME, and a lone Shift",
+              "title": "GhostListbox fixtures @component:GhostListbox › typeahead: single, multi-character, repeated cycling, Space in a query, reset, IME, a lone Shift, and an Alt chord",
               "package": "@ghostvue/vue"
             }
           ],
