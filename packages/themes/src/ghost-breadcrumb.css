@@ -146,4 +146,20 @@
     border-radius: var(--ghost-radius-sm);
     padding: var(--ghost-space-inset-xs);
   }
+
+  /*
+   * Print: the ellipsis menu is a popover surface, but the display: flex
+   * above has the same specificity and layer as ghost-popover.css's print
+   * rule, so whichever recipe loads last would win. Repeating the hide here
+   * keeps an open menu off paper in any import order.
+   */
+  @media print {
+    :where(
+      .ghost-theme .ghost-breadcrumb-ellipsis-content,
+      .ghost-themed-scope .ghost-breadcrumb-ellipsis-content,
+      .ghost-breadcrumb-ellipsis-content[data-themed]
+    ) {
+      display: none;
+    }
+  }
 }

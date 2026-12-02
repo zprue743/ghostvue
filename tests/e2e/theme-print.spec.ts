@@ -24,6 +24,10 @@ const sheets = [
   'base.css',
   'ghost-toast.css',
   'ghost-dialog.css',
+  // Popover before breadcrumb: the opt-in order where the breadcrumb menu's
+  // display: flex would otherwise override the popover's print hide.
+  'ghost-popover.css',
+  'ghost-breadcrumb.css',
 ]
 
 const fixture = `<!doctype html>
@@ -56,6 +60,13 @@ const fixture = `<!doctype html>
       aria-label="Edit invoice"
     >
       Dialog
+    </div>
+    <div
+      class="ghost-popover-content ghost-breadcrumb-ellipsis-content"
+      data-testid="breadcrumb-menu"
+      data-state="open"
+    >
+      <a class="ghost-breadcrumb-link" href="#">Projects</a>
     </div>
   </body>
 </html>`
@@ -119,6 +130,7 @@ test.describe('theme print defaults', () => {
       false,
     )
     await expect(page.getByTestId('toast-viewport')).toBeVisible()
+    await expect(page.getByTestId('breadcrumb-menu')).toBeVisible()
 
     await page.emulateMedia({ media: 'print', colorScheme: 'dark' })
 
@@ -135,6 +147,7 @@ test.describe('theme print defaults', () => {
     await expect(page.getByTestId('toast-viewport')).toBeHidden()
     await expect(page.getByTestId('dialog-overlay')).toBeHidden()
     await expect(page.getByTestId('dialog-content')).toBeHidden()
+    await expect(page.getByTestId('breadcrumb-menu')).toBeHidden()
     expect(paintsNoShadow(await boxShadow(page.getByTestId('card')))).toBe(true)
     expect(paintsNoShadow(await boxShadow(page.getByTestId('dark-card')))).toBe(
       true,
