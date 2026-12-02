@@ -388,6 +388,55 @@ describe('GhostListbox tab stop', () => {
     expect(document.activeElement).toBe(option('x'))
   })
 
+  it.each(['0', '-1'])(
+    'keeps the owned roving tab stop over a consumer tabindex="%s"',
+    async (tabindex) => {
+      const populated = mountListbox(
+        {},
+        {
+          rootAttrs: {
+            tabindex,
+            class: 'extra',
+            style: 'color: red',
+            'data-test': 'root',
+            'aria-describedby': 'hint',
+          },
+        },
+      )
+      await nextTick()
+      const root = populated.listbox()
+      expect(root.hasAttribute('tabindex')).toBe(false)
+      expect(tabStops(root)).toEqual([populated.option('apple')])
+      expect(root.classList).toContain('ghost-listbox')
+      expect(root.classList).toContain('extra')
+      expect(root.style.color).toBe('red')
+      expect(root.getAttribute('data-test')).toBe('root')
+      expect(root.getAttribute('aria-describedby')).toBe('hint')
+      populated.wrapper.unmount()
+      attached.splice(attached.indexOf(populated.wrapper), 1)
+
+      for (const props of [{}, { disabled: true }]) {
+        const { listbox, wrapper } = mountListbox(props, {
+          items: props.disabled ? FRUIT : [],
+          rootAttrs: { tabindex },
+        })
+        await nextTick()
+        expect(listbox().getAttribute('tabindex')).toBe('0')
+        expect(tabStops(listbox())).toEqual([listbox()])
+        wrapper.unmount()
+        attached.splice(attached.indexOf(wrapper), 1)
+      }
+    },
+  )
+
+  it('runs consumer root listeners that fall through', async () => {
+    const onFocusin = vi.fn()
+    const { option } = mountListbox({}, { rootAttrs: { onFocusin } })
+    await nextTick()
+    option('apple').focus()
+    expect(onFocusin).toHaveBeenCalledTimes(1)
+  })
+
   it('exposes activeValue and the option active / focused slot props', async () => {
     const seen: GhostListboxSlotProps[] = []
     const optionProps = new Map<string, GhostListboxOptionSlotProps>()

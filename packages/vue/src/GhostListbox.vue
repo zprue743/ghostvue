@@ -20,6 +20,10 @@ import {
 } from './ghost-listbox'
 import { useListboxRoot } from './use-listbox-root'
 
+// Fallthrough attrs bind before the owned attributes in the template so the
+// roving `tabindex` and ARIA state win; class, style, and listeners merge.
+defineOptions({ inheritAttrs: false })
+
 const props = withDefaults(defineProps<GhostListboxProps<Multiple>>(), {
   as: 'div',
   modelValue: undefined,
@@ -160,6 +164,7 @@ defineExpose<GhostListboxExposed>({
     :is="as"
     ref="host"
     class="ghost-listbox"
+    v-bind="attrs"
     role="listbox"
     :aria-orientation="orientation"
     :aria-multiselectable="initialMultiple ? 'true' : undefined"
