@@ -130,6 +130,8 @@ either way.
   `GhostLink` with `appearance="button"` uses the button recipe, so import
   `button.css` as well as `link.css`. `GhostInteractiveSurface` needs only
   `base.css`.
+- **Prose.** `recipes/prose.css` styles long-form HTML inside a
+  `.ghost-prose` element; it has no component. See [Prose](./prose.md).
 - **Palette host.** Name the palette you imported with `data-ghost-theme`
   (for `tokens.css`, `class="ghost-theme"` or `data-ghost-theme="default"`).
   Put it on `<html>` or `<body>` when the app renders overlays: dialog,

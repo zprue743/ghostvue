@@ -209,6 +209,7 @@
     --ghost-track-thumb-lg: 1.25rem;
     --ghost-track-thumb-md: 1rem;
     --ghost-track-thumb-sm: 0.75rem;
+    --ghost-type-family-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
     --ghost-type-family-sans: ui-sans-serif, system-ui, sans-serif, "Apple Color Emoji", "Segoe UI Emoji";
     --ghost-type-feature-default: "kern" 1, "liga" 1, "calt" 1;
     --ghost-type-feature-tabular: "tnum" 1, "kern" 1, "liga" 1;
@@ -454,6 +455,7 @@
       --ghost-track-thumb-lg: 1.25rem;
       --ghost-track-thumb-md: 1rem;
       --ghost-track-thumb-sm: 0.75rem;
+      --ghost-type-family-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
       --ghost-type-family-sans: ui-sans-serif, system-ui, sans-serif, "Apple Color Emoji", "Segoe UI Emoji";
       --ghost-type-feature-default: "kern" 1, "liga" 1, "calt" 1;
       --ghost-type-feature-tabular: "tnum" 1, "kern" 1, "liga" 1;
@@ -700,6 +702,7 @@
     --ghost-track-thumb-lg: 1.25rem;
     --ghost-track-thumb-md: 1rem;
     --ghost-track-thumb-sm: 0.75rem;
+    --ghost-type-family-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
     --ghost-type-family-sans: ui-sans-serif, system-ui, sans-serif, "Apple Color Emoji", "Segoe UI Emoji";
     --ghost-type-feature-default: "kern" 1, "liga" 1, "calt" 1;
     --ghost-type-feature-tabular: "tnum" 1, "kern" 1, "liga" 1;
@@ -945,6 +948,7 @@
     --ghost-track-thumb-lg: 1.25rem;
     --ghost-track-thumb-md: 1rem;
     --ghost-track-thumb-sm: 0.75rem;
+    --ghost-type-family-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
     --ghost-type-family-sans: ui-sans-serif, system-ui, sans-serif, "Apple Color Emoji", "Segoe UI Emoji";
     --ghost-type-feature-default: "kern" 1, "liga" 1, "calt" 1;
     --ghost-type-feature-tabular: "tnum" 1, "kern" 1, "liga" 1;
@@ -1191,6 +1195,7 @@
       --ghost-track-thumb-lg: 1.25rem;
       --ghost-track-thumb-md: 1rem;
       --ghost-track-thumb-sm: 0.75rem;
+      --ghost-type-family-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
       --ghost-type-family-sans: ui-sans-serif, system-ui, sans-serif, "Apple Color Emoji", "Segoe UI Emoji";
       --ghost-type-feature-default: "kern" 1, "liga" 1, "calt" 1;
       --ghost-type-feature-tabular: "tnum" 1, "kern" 1, "liga" 1;
@@ -1438,6 +1443,7 @@
       --ghost-track-thumb-lg: 1.25rem;
       --ghost-track-thumb-md: 1rem;
       --ghost-track-thumb-sm: 0.75rem;
+      --ghost-type-family-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
       --ghost-type-family-sans: ui-sans-serif, system-ui, sans-serif, "Apple Color Emoji", "Segoe UI Emoji";
       --ghost-type-feature-default: "kern" 1, "liga" 1, "calt" 1;
       --ghost-type-feature-tabular: "tnum" 1, "kern" 1, "liga" 1;

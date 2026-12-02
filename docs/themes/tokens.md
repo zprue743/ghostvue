@@ -459,10 +459,11 @@ tokens that alias them.
 
 ### type
 
-::: details Show 22 type tokens
+::: details Show 23 type tokens
 
 | Token | CSS | Type | Light | Dark | Description |
 | --- | --- | --- | --- | --- | --- |
+| `type.family.mono` | `--ghost-type-family-mono` | fontFamily | `ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace` | `ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace` | Monospace stack for code samples, inline code, and keys in prose. defineTheme fontFamily does not set it; unrelated to the mono flagship theme. |
 | `type.family.sans` | `--ghost-type-family-sans` | fontFamily | `ui-sans-serif, system-ui, sans-serif, "Apple Color Emoji", "Segoe UI Emoji"` | `ui-sans-serif, system-ui, sans-serif, "Apple Color Emoji", "Segoe UI Emoji"` | System UI sans stack. No web font. |
 | `type.feature.default` | `--ghost-type-feature-default` | fontFeature | `"kern" 1, "liga" 1, "calt" 1` | `"kern" 1, "liga" 1, "calt" 1` | Default OpenType features. |
 | `type.feature.tabular` | `--ghost-type-feature-tabular` | fontFeature | `"tnum" 1, "kern" 1, "liga" 1` | `"tnum" 1, "kern" 1, "liga" 1` | Tabular-number OpenType features. |
@@ -493,7 +494,7 @@ tokens that alias them.
 Primitives are not CSS variables. Color ramps live here so semantic
 tokens can alias a stable OKLCH scale.
 
-::: details Show 252 primitive tokens
+::: details Show 253 primitive tokens
 
 | Token | Type | Value | Description |
 | --- | --- | --- | --- |
@@ -675,6 +676,7 @@ tokens can alias a stable OKLCH scale.
 | `easing.accelerate` | cubicBezier | `cubic-bezier(0.3, 0, 1, 1)` | Ease-in. Use for exits. |
 | `easing.decelerate` | cubicBezier | `cubic-bezier(0, 0, 0, 1)` | Ease-out. Use for enters. |
 | `easing.standard` | cubicBezier | `cubic-bezier(0.2, 0, 0, 1)` | Default symmetric easing. |
+| `font.family.mono` | fontFamily | `ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace` | System monospace stack for code. No web font. |
 | `font.family.sans` | fontFamily | `ui-sans-serif, system-ui, sans-serif, "Apple Color Emoji", "Segoe UI Emoji"` | System UI sans stack. No web font. |
 | `font.feature.default` | fontFeature | `"kern" 1, "liga" 1, "calt" 1` | Default OpenType features. Kerning, ligatures, contextual alternates. |
 | `font.feature.none` | fontFeature | `normal` | No OpenType feature settings. |
