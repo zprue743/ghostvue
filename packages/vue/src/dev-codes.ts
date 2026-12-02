@@ -218,6 +218,20 @@ export const ghostCodes = {
       'GhostStepper value "{value}" matches no step, so no step is current. Set the value to a step that exists; the stepper does not repair it.',
     relatedDocs: './components/stepper.md',
   },
+  GHOST028: {
+    level: 'warn',
+    title: 'stickToBottom ignored on a horizontal GhostScrollArea',
+    message:
+      'GhostScrollArea has stickToBottom with orientation="horizontal". Stick-to-bottom follows the bottom of a vertical scroller only, so it is ignored. Use orientation="vertical" or "both", or remove stickToBottom.',
+    relatedDocs: './components/scroll-area.md',
+  },
+  GHOST029: {
+    level: 'warn',
+    title: 'submitOnEnter without a form',
+    message:
+      'GhostTextarea has submitOnEnter but no form owner, so Enter inserts a newline instead of submitting. Place the textarea inside a form element or GhostForm, or remove submitOnEnter.',
+    relatedDocs: './components/textarea.md',
+  },
   GHOST035: {
     level: 'warn',
     title: 'GhostCodeBlock slot contains a pre element',

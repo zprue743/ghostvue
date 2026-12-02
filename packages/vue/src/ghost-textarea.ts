@@ -60,6 +60,15 @@ export interface GhostTextareaProps extends /* @vue-ignore */ TextareaHTMLAttrib
    * @default false
    */
   autoResize?: boolean
+
+  /**
+   * `Enter` submits the textarea's form owner with `requestSubmit()` instead
+   * of inserting a newline; `Shift+Enter` still inserts one. Ignored during
+   * IME composition, while read-only, and for held-key repeats. Without a
+   * form owner, `Enter` stays native and a development warning is logged.
+   * @default false
+   */
+  submitOnEnter?: boolean
 }
 
 /** Options for {@link useGhostTextarea}. */
@@ -73,6 +82,8 @@ export interface UseGhostTextareaOptions {
   rows?: MaybeRefOrGetter<number | undefined>
   maxRows?: MaybeRefOrGetter<number | undefined>
   autoResize?: MaybeRefOrGetter<boolean | undefined>
+  /** `Enter` submits the form owner; adds `onKeydown` to `rootProps`. */
+  submitOnEnter?: MaybeRefOrGetter<boolean | undefined>
   /** Host used for auto-resize measurement. Omit when calling `resize()` yourself. */
   element?: MaybeRefOrGetter<HTMLTextAreaElement | null | undefined>
   onValueChange?: (value: string) => void

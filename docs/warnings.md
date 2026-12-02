@@ -233,6 +233,22 @@ GhostStepper value "{value}" matches no step, so no step is current. Set the val
 
 Related: [./components/stepper.md](./components/stepper.md)
 
+## GHOST028
+
+**Warning:** stickToBottom ignored on a horizontal GhostScrollArea
+
+GhostScrollArea has stickToBottom with orientation="horizontal". Stick-to-bottom follows the bottom of a vertical scroller only, so it is ignored. Use orientation="vertical" or "both", or remove stickToBottom.
+
+Related: [./components/scroll-area.md](./components/scroll-area.md)
+
+## GHOST029
+
+**Warning:** submitOnEnter without a form
+
+GhostTextarea has submitOnEnter but no form owner, so Enter inserts a newline instead of submitting. Place the textarea inside a form element or GhostForm, or remove submitOnEnter.
+
+Related: [./components/textarea.md](./components/textarea.md)
+
 ## GHOST035
 
 **Warning:** GhostCodeBlock slot contains a pre element

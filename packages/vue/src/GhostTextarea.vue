@@ -1,9 +1,16 @@
 <script setup lang="ts">
-import { useTemplateRef } from 'vue'
+import { computed, mergeProps, useAttrs, useTemplateRef } from 'vue'
 
 import type { GhostTextareaExposed } from './ghost-textarea'
 import { useNativeFormReset } from './form-reset'
+import { invokeAttrHandler } from './invoke-attr-handler'
 import { useGhostTextarea } from './use-ghost-textarea'
+
+// Attributes are bound by hand so a consumer `@keydown` runs before the
+// submitOnEnter handler (SE5). Vue's own fallthrough would call it after.
+defineOptions({
+  inheritAttrs: false,
+})
 
 // Declared props only; native HTML/ARIA stay fallthrough so Field can wire id.
 // Explicit `modelValue: undefined` preserves uncontrolled mode in useControllableState.
@@ -18,6 +25,7 @@ const props = withDefaults(
     rows?: number
     maxRows?: number | undefined
     autoResize?: boolean
+    submitOnEnter?: boolean
   }>(),
   {
     modelValue: undefined,
@@ -29,6 +37,7 @@ const props = withDefaults(
     rows: 2,
     maxRows: undefined,
     autoResize: false,
+    submitOnEnter: false,
   },
 )
 
@@ -48,10 +57,29 @@ const { rootProps, applyFormReset } = useGhostTextarea({
   rows: () => props.rows,
   maxRows: () => props.maxRows,
   autoResize: () => props.autoResize,
+  submitOnEnter: () => props.submitOnEnter,
   element,
   onValueChange: (value) => {
     emit('update:modelValue', value)
   },
+})
+
+const attrs = useAttrs()
+
+const hostAttrs = computed(() => {
+  const { onKeydown: submitKeydown, ...ownProps } = rootProps.value
+  if (!submitKeydown) {
+    // Same merge order Vue's fallthrough used: component listeners first.
+    return mergeProps(ownProps, attrs)
+  }
+  const { onKeydown: consumerKeydown, ...rest } = attrs
+  return {
+    ...mergeProps(ownProps, rest),
+    onKeydown: (event: KeyboardEvent) => {
+      invokeAttrHandler(consumerKeydown, event)
+      submitKeydown(event)
+    },
+  }
 })
 
 useNativeFormReset(() => element.value, applyFormReset)
@@ -70,5 +98,5 @@ defineExpose<GhostTextareaExposed>({
 </script>
 
 <template>
-  <textarea ref="element" v-bind="rootProps" />
+  <textarea ref="element" v-bind="hostAttrs" />
 </template>

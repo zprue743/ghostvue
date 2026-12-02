@@ -4,7 +4,7 @@
   "name": "GhostScrollArea",
   "package": "@ghostvue/themes",
   "status": "experimental",
-  "description": "Themed native scroll container. Adds data-themed, scrollbar containment, and scrollbar clearance (inline-end padding for vertical, block-end for horizontal, both for both) so overlay scrollbars never cover content; behavior matches @ghostvue/vue GhostScrollArea.",
+  "description": "Themed native scroll container. Adds data-themed, scrollbar containment, and scrollbar clearance (inline-end padding for vertical, block-end for horizontal, both for both) so overlay scrollbars never cover content; behavior matches @ghostvue/vue GhostScrollArea, including stickToBottom, v-model:stuck, and the exposed element and scrollToBottom().",
   "props": [
     {
       "name": "as",
@@ -36,9 +36,31 @@
       "required": false,
       "description": "Forwarded overflow mode.",
       "deprecated": false
+    },
+    {
+      "name": "stickToBottom",
+      "type": "boolean",
+      "default": false,
+      "required": false,
+      "description": "Forwarded opt-in to follow new content at the bottom. Applies to vertical and both.",
+      "deprecated": false
+    },
+    {
+      "name": "stuck",
+      "type": "boolean",
+      "required": false,
+      "description": "Forwarded controlled following state (v-model:stuck). Omit for uncontrolled mode, which starts true.",
+      "deprecated": false
     }
   ],
-  "models": [],
+  "models": [
+    {
+      "prop": "stuck",
+      "event": "update:stuck",
+      "type": "boolean",
+      "description": "v-model:stuck re-emitted from the unstyled GhostScrollArea."
+    }
+  ],
   "events": [],
   "slots": [
     {
@@ -47,7 +69,20 @@
       "description": "Scrollable content."
     }
   ],
-  "exposed": [],
+  "exposed": [
+    {
+      "name": "element",
+      "kind": "property",
+      "type": "HTMLElement | undefined",
+      "description": "Scroll root element. Delegates to the unstyled GhostScrollArea."
+    },
+    {
+      "name": "scrollToBottom",
+      "kind": "method",
+      "type": "(options?: GhostScrollAreaScrollToBottomOptions) => void",
+      "description": "Scrolls to the bottom and, with stickToBottom, resumes following. Delegates to the unstyled GhostScrollArea."
+    }
+  ],
   "styling": {
     "parts": [],
     "states": [],
@@ -65,12 +100,19 @@
   "accessibility": {
     "role": "native scrolling",
     "apgPattern": "https://www.w3.org/WAI/ARIA/apg/",
-    "keyboard": {},
+    "keyboard": {
+      "ArrowUp": "Native scroll up on the focused root. With stickToBottom, holds following and releases on the resulting scroll.",
+      "PageUp": "Native page up on the focused root. With stickToBottom, holds following and releases on the resulting scroll.",
+      "Home": "Native scroll to top on the focused root. With stickToBottom, holds following and releases on the resulting scroll.",
+      "Shift+Space": "Native page up on the focused root. With stickToBottom, holds following and releases on the resulting scroll.",
+      "End": "Native scroll to bottom on the focused root. With stickToBottom, re-engages following."
+    },
     "requiredAriaAttributes": []
   },
   "examples": [
     "scroll-area/activity-feed",
     "scroll-area/horizontal",
-    "scroll-area/themed"
+    "scroll-area/themed",
+    "scroll-area/stick-to-bottom"
   ]
 }

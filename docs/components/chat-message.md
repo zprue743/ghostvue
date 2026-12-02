@@ -1,0 +1,177 @@
+# GhostChatMessage
+
+`GhostChatMessage` is one message in a conversation: who sent it, which side
+it sits on, its content, and whether it is still arriving. Import it from
+`@ghostvue/themes` for chat bubbles. A whole chat view is composed from it,
+[`GhostScrollArea`](./scroll-area.md#stick-to-bottom) with `stickToBottom`,
+and [`GhostTextarea`](./textarea.md#submit-on-enter) with `submitOnEnter`, as
+the next example shows. To style messages yourself, see
+[Advanced: headless composition](#advanced-headless-composition).
+
+## Build a chat {#build-a-chat}
+
+<GhostExample id="chat-message/streaming-chat" />
+
+Type a message and press `Enter`. The assistant's reply arrives as a typing
+indicator, then streams in word by word, and the log follows it. Scroll up
+while it streams: the log stops following and **Jump to latest** appears with
+a count of replies that finished while you were away. Check **Simulate a
+dropped connection** to see a failed reply.
+
+The example puts the pieces together like this:
+
+- **Log.** A themed `GhostScrollArea` with `stick-to-bottom`, a `label`, and
+  `v-model:stuck="following"` wraps an `<ol role="list">` with one `<li>` per
+  message, keyed by message id. The explicit `role="list"` keeps list
+  semantics in WebKit after the bullets are removed. The log is a flex child
+  with `min-block-size: 0; flex: 1`, so the composer growing shrinks the log
+  instead of the page.
+- **Messages.** `side="end"` for the current user, `status` for arrival, and
+  `typing-label` with the author's name. The reply is one message that goes
+  `typing → streaming → complete` on the same component instance, so it keeps
+  its place and DOM identity.
+- **Jump to latest.** A button shown while `following` is `false`. Clicking it
+  sets `following` to `true`, which scrolls to the bottom instantly. When it
+  was activated from the keyboard (the button matches `:focus-visible`), focus
+  moves to the composer first; a click or tap leaves focus alone so a phone's
+  keyboard does not open.
+- **Composer.** A `<form>` with a `GhostTextarea` (`submit-on-enter`,
+  `auto-resize`, `max-rows`, `readonly` while sending,
+  `enterkeyhint="send"`) and a visible key hint wired through
+  `aria-describedby`. The form's `submit` handler ignores an empty draft.
+- **Announcements.** One status region, described below.
+
+## Sides {#sides}
+
+<GhostExample id="chat-message/sides" />
+
+`side` is `start` (the default) or `end`. It is logical: in a right-to-left
+layout `end` sits on the left. It only changes `data-side` and the themed
+layout, never the DOM order or reading order. Conventionally `end` is the
+current user. The themed recipe colors `start` bubbles with the muted surface
+and `end` bubbles with the primary action colors; links in an `end` bubble use
+the text color and stay underlined.
+
+## Typing and streaming {#statuses}
+
+<GhostExample id="chat-message/typing" />
+
+`status` describes arrival only:
+
+| `status`    | Bubble shows                                  |
+| ----------- | --------------------------------------------- |
+| `complete`  | The default slot. The default status.         |
+| `typing`    | Three dots and the visually hidden label.     |
+| `streaming` | The default slot as it grows, chunk by chunk. |
+
+The dots are hidden from assistive technology; a screen reader reads
+`typingLabel` instead ("Grace Hopper is typing"). The themed dots pulse, and
+are static under `prefers-reduced-motion: reduce`. The component never changes
+`status` on its own and never times out; when a stream stops, set `complete`
+and show the error in the `footer` slot. Delivery state (sent, failed, read)
+is your data and also goes in the `footer`.
+
+## Slots
+
+| Slot      | Part     | Use for                                                                       |
+| --------- | -------- | ----------------------------------------------------------------------------- |
+| `avatar`  | `avatar` | A `GhostAvatar`. Add `aria-hidden="true"` when the header names the author.   |
+| `header`  | `header` | Author and `<time datetime>`. Names the message.                              |
+| `default` | `bubble` | Message content. Not rendered while `status` is `typing`.                     |
+| `footer`  | `footer` | Delivery state, errors (`GhostInlineAlert`), and actions such as Copy, Retry. |
+
+Each part is rendered only when its slot is provided, except `bubble`, which
+is always there. Message text is rendered by your slot markup, so Vue escapes
+it; if you render HTML from a model with `v-html`, sanitize it yourself.
+
+## Accessibility
+
+- **One article per message.** The root is an `<article>`. With a `header`
+  slot it is named by the header (`aria-labelledby`), so screen-reader article
+  navigation reads "Ada, 10:42" for each message. A consumer `aria-label` or
+  `aria-labelledby` replaces that name. Without a header the article has no
+  name, which is valid.
+- **No `aria-busy`.** Some screen readers leave busy content out of browse
+  mode, which would hide the typing label and the partial reply.
+- **Not a live region.** Do not put `role="log"` or `aria-live` on the log: it
+  would read a streamed reply as a burst of fragments. Use one status region.
+- **Focus.** The message is not focusable and adds no key handlers. Links and
+  buttons in slots keep their own tab order. `GhostScrollArea` never scrolls a
+  keyboard-focused control in an earlier message out of view.
+
+### Announcements {#announcements}
+
+Render one `<GhostVisuallyHidden role="status" aria-atomic="true">` outside the
+log. `role="status"` is polite, so announcements wait for current speech and
+never move focus. Write each announcement as a fresh change: clear the
+region, set the text on a later tick, and clear it again after a few seconds.
+Then two identical announcements in a row are both spoken, and browse mode
+does not find a stale copy after the log.
+
+| When                                         | Announce                                        |
+| -------------------------------------------- | ----------------------------------------------- |
+| Someone else's message arrives complete      | Author and full text ("Ada: The standup…")      |
+| Someone else's reply starts typing/streaming | Once: "Assistant is replying"                   |
+| A streamed reply completes                   | Author and the start of the text, not all of it |
+| A send or stream fails                       | Once: "Reply failed", instead of the arrival    |
+| Your own message, each streamed chunk        | Nothing                                         |
+
+Announcements happen whether or not the log is following, so a reader who has
+scrolled up still hears new replies.
+
+## Advanced: headless composition {#advanced-headless-composition}
+
+For teams that bring their own design system, the headless `GhostChatMessage`
+from `@ghostvue/vue` renders the same article and parts with no styles.
+`useGhostChatMessage({ side, status, hasHeader })` returns `rootProps`,
+`avatarProps`, `headerProps` (with the generated header id), `bubbleProps`,
+`footerProps`, and `typingProps` so a fully custom template can reproduce the
+same structure.
+
+### Styling hooks
+
+Parts are direct children of the root in the order `avatar`, `header`,
+`bubble`, `footer`, so place them with grid areas on the root; there are no
+wrapper elements. Hooks:
+
+- class `ghost-chat-message` on the root
+- `data-part="root" | "avatar" | "header" | "bubble" | "footer" | "typing" | "typing-dot"`
+- `data-side="start" | "end"` and `data-status="complete" | "typing" | "streaming"` on the root
+
+```css
+.ghost-chat-message[data-side='end'] > [data-part='bubble'] {
+  background: var(--brand-bubble-bg);
+}
+```
+
+## API
+
+<!-- @generated docs-api:vue/ghost-chat-message begin -->
+
+<!-- Source: packages/vue/manifests/ghost-chat-message.manifest.json. Run pnpm docs:api:write after it changes. -->
+
+| Prop          | Type                     | Default      | Description                                                                                                                               |
+| ------------- | ------------------------ | ------------ | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| `side`        | `GhostChatMessageSide`   | `"start"`    | Which inline side the message sits on. Never changes DOM or reading order, only `data-side` and the themed layout.                        |
+| `status`      | `GhostChatMessageStatus` | `"complete"` | Arrival state. `typing` renders the typing indicator instead of the default slot. The component never sets `aria-busy`.                   |
+| `typingLabel` | `string`                 | `"Typing"`   | Visually hidden text read in place of the typing dots while `status` is `typing`. Localize it, usually with the author ("Ada is typing"). |
+
+| Slot      | Slot props | Description                                                                               |
+| --------- | ---------- | ----------------------------------------------------------------------------------------- |
+| `avatar`  | —          | Avatar part, usually a GhostAvatar. Mark it aria-hidden when the header names the author. |
+| `default` | —          | Bubble content. Not rendered while status is typing.                                      |
+| `footer`  | —          | Footer part for delivery state, errors, actions, and reactions.                           |
+| `header`  | —          | Header part with author and time. Becomes the article's accessible name.                  |
+
+<!-- @generated docs-api:vue/ghost-chat-message end -->
+
+<!-- @generated docs-api:themes/ghost-chat-message begin -->
+
+<!-- Source: packages/themes/manifests/ghost-chat-message.manifest.json. Run pnpm docs:api:write after it changes. -->
+
+`@ghostvue/themes` adds no props, events, or slots to the headless `GhostChatMessage` API, which it forwards.
+
+<!-- @generated docs-api:themes/ghost-chat-message end -->
+
+See the [GhostChatMessage specification](/specs/chat-message) for the
+complete behavior and compatibility contract.

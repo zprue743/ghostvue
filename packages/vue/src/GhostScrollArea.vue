@@ -11,11 +11,20 @@ defineOptions({
   inheritAttrs: false,
 })
 
+// Explicit `stuck: undefined` prevents Vue from coercing an omitted boolean
+// prop to `false`, preserving uncontrolled mode in useControllableState.
 const props = withDefaults(defineProps<GhostScrollAreaProps>(), {
   as: 'div',
   orientation: 'vertical',
   type: 'auto',
+  stickToBottom: false,
+  stuck: undefined,
 })
+
+const emit = defineEmits<{
+  /** Emitted when the component changes whether the view is following. */
+  'update:stuck': [stuck: boolean]
+}>()
 
 defineSlots<{
   default(): unknown
@@ -24,15 +33,21 @@ defineSlots<{
 const attrs = useAttrs()
 const element = useTemplateRef<HTMLElement>('element')
 
-const { as, rootProps, scheduleOverflowMeasure } = useGhostScrollArea(
-  {
-    as: () => props.as,
-    label: () => props.label,
-    orientation: () => props.orientation,
-    type: () => props.type,
-  },
-  element,
-)
+const { as, rootProps, scheduleOverflowMeasure, scrollToBottom } =
+  useGhostScrollArea(
+    {
+      as: () => props.as,
+      label: () => props.label,
+      orientation: () => props.orientation,
+      type: () => props.type,
+      stickToBottom: () => props.stickToBottom,
+      stuck: () => props.stuck,
+      onStuckChange: (next) => {
+        emit('update:stuck', next)
+      },
+    },
+    element,
+  )
 
 const hostAttrs = computed(() => ({
   ...attrs,
@@ -52,6 +67,7 @@ defineExpose<GhostScrollAreaExposed>({
   get element() {
     return element.value ?? undefined
   },
+  scrollToBottom,
 })
 </script>
 

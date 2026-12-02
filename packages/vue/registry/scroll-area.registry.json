@@ -12,10 +12,10 @@
   "vueBarrel": [
     "export { default as GhostScrollArea } from './GhostScrollArea.vue'",
     "export {\n  useGhostScrollArea,\n  type GhostScrollAreaRootProps,\n} from './use-ghost-scroll-area'",
-    "export type {\n  GhostScrollAreaElement,\n  GhostScrollAreaExposed,\n  GhostScrollAreaOrientation,\n  GhostScrollAreaOverflowState,\n  GhostScrollAreaOverflowType,\n  GhostScrollAreaProps,\n  UseGhostScrollAreaOptions,\n} from './ghost-scroll-area'"
+    "export type {\n  GhostScrollAreaElement,\n  GhostScrollAreaExposed,\n  GhostScrollAreaOrientation,\n  GhostScrollAreaOverflowState,\n  GhostScrollAreaOverflowType,\n  GhostScrollAreaProps,\n  GhostScrollAreaScrollToBottomOptions,\n  UseGhostScrollAreaOptions,\n} from './ghost-scroll-area'"
   ],
   "themesBarrel": [
-    "export {\n  GhostScrollArea,\n  type GhostScrollAreaOrientation,\n  type GhostScrollAreaOverflowType,\n} from './ghost-scroll-area'"
+    "export {\n  GhostScrollArea,\n  type GhostScrollAreaExposed,\n  type GhostScrollAreaOrientation,\n  type GhostScrollAreaOverflowType,\n  type GhostScrollAreaScrollToBottomOptions,\n} from './ghost-scroll-area'"
   ],
   "examples": [
     {
@@ -46,6 +46,12 @@
       "id": "scroll-area/themed",
       "title": "Themed",
       "description": "Inbox region sized by its layout, with native scrollbar containment on @ghostvue/themes.",
+      "layer": "themed"
+    },
+    {
+      "id": "scroll-area/stick-to-bottom",
+      "title": "Stick to bottom",
+      "description": "Build output that follows new lines, pauses when the reader scrolls up, and returns with a Jump to latest button bound to v-model:stuck.",
       "layer": "themed"
     }
   ]

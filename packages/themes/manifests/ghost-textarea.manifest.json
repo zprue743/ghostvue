@@ -77,6 +77,14 @@
       "deprecated": false
     },
     {
+      "name": "submitOnEnter",
+      "type": "boolean",
+      "default": false,
+      "required": false,
+      "description": "Forwards submit-on-Enter to the unstyled GhostTextarea. A consumer @keydown still runs first and can cancel it.",
+      "deprecated": false
+    },
+    {
       "name": "size",
       "type": "'sm' | 'md' | 'lg'",
       "default": "md",
@@ -223,8 +231,9 @@
     "role": "textbox",
     "apgPattern": "https://www.w3.org/WAI/ARIA/apg/patterns/textbox/",
     "keyboard": {
-      "Enter": "Insert a newline. Does not submit the form.",
-      "Tab": "Leave the field. Native tab order."
+      "Enter": "Insert a newline. With submitOnEnter, submits the form owner instead; not while composing or read-only.",
+      "Tab": "Leave the field. Native tab order.",
+      "Shift+Enter": "Insert a newline, with or without submitOnEnter."
     },
     "requiredAriaAttributes": []
   },
@@ -233,6 +242,7 @@
     "textarea/themed",
     "textarea/states",
     "textarea/auto-resize",
-    "textarea/form"
+    "textarea/form",
+    "textarea/submit-on-enter"
   ]
 }

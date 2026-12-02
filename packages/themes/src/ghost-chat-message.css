@@ -1,0 +1,255 @@
+/*
+ * Themed GhostChatMessage. Visual values come from semantic --ghost-* tokens;
+ * there are no component tokens. Parts are direct children of the article
+ * root and are placed with grid areas, so there are no wrapper elements.
+ * Logical properties only: RTL mirrors sides without extra rules.
+ * Private --_ghost-chat-message-* properties are per-instance wiring.
+ */
+@layer ghostvue-theme {
+  :where(
+    .ghost-theme .ghost-chat-message,
+    .ghost-themed-scope .ghost-chat-message,
+    .ghost-chat-message[data-themed]
+  ) {
+    --_ghost-chat-message-bubble-bg: var(--ghost-surface-muted-bg);
+    --_ghost-chat-message-bubble-fg: var(--ghost-surface-fg);
+
+    box-sizing: border-box;
+    color: var(--ghost-surface-fg);
+    display: grid;
+    font-family: var(--ghost-type-family-sans);
+    grid-template-areas:
+      'avatar header'
+      'avatar bubble'
+      'avatar footer';
+    /* The avatar track collapses when no avatar part is rendered. */
+    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-rows: auto auto auto;
+    justify-items: start;
+    row-gap: var(--ghost-space-gap-xs);
+  }
+
+  /* End messages: avatar column on the inline end, parts aligned to it. */
+  :where(
+    .ghost-theme .ghost-chat-message[data-side='end'],
+    .ghost-themed-scope .ghost-chat-message[data-side='end'],
+    .ghost-chat-message[data-themed][data-side='end']
+  ) {
+    --_ghost-chat-message-bubble-bg: var(--ghost-action-primary-bg);
+    --_ghost-chat-message-bubble-fg: var(--ghost-action-primary-fg);
+
+    grid-template-areas:
+      'header avatar'
+      'bubble avatar'
+      'footer avatar';
+    grid-template-columns: minmax(0, 1fr) auto;
+    justify-items: end;
+  }
+
+  :where(
+    .ghost-theme .ghost-chat-message > [data-part='avatar'],
+    .ghost-themed-scope .ghost-chat-message > [data-part='avatar'],
+    .ghost-chat-message[data-themed] > [data-part='avatar']
+  ) {
+    align-self: end;
+    grid-area: avatar;
+    /* Spacing lives on the avatar so a message without one has no gap. */
+    margin-inline-end: var(--ghost-space-gap-sm);
+  }
+
+  :where(
+    .ghost-theme .ghost-chat-message[data-side='end'] > [data-part='avatar'],
+    .ghost-themed-scope
+      .ghost-chat-message[data-side='end']
+      > [data-part='avatar'],
+    .ghost-chat-message[data-themed][data-side='end'] > [data-part='avatar']
+  ) {
+    margin-inline: var(--ghost-space-gap-sm) 0;
+  }
+
+  :where(
+    .ghost-theme .ghost-chat-message > [data-part='header'],
+    .ghost-themed-scope .ghost-chat-message > [data-part='header'],
+    .ghost-chat-message[data-themed] > [data-part='header']
+  ) {
+    color: var(--ghost-text-muted);
+    display: flex;
+    flex-wrap: wrap;
+    font-size: var(--ghost-type-size-sm);
+    gap: var(--ghost-space-gap-xs);
+    grid-area: header;
+    line-height: var(--ghost-type-line-snug);
+  }
+
+  :where(
+    .ghost-theme .ghost-chat-message > [data-part='bubble'],
+    .ghost-themed-scope .ghost-chat-message > [data-part='bubble'],
+    .ghost-chat-message[data-themed] > [data-part='bubble']
+  ) {
+    background-color: var(--_ghost-chat-message-bubble-bg);
+    /* Transparent until forced colors repaint it, so bubbles stay outlined. */
+    border: 1px solid transparent;
+    border-radius: var(--ghost-radius-lg);
+    box-sizing: border-box;
+    color: var(--_ghost-chat-message-bubble-fg);
+    font-size: var(--ghost-type-size-md);
+    grid-area: bubble;
+    line-height: var(--ghost-type-line-normal);
+    max-inline-size: min(80%, 40rem);
+    min-inline-size: 0;
+    overflow-wrap: anywhere;
+    padding-block: var(--ghost-space-inset-xs);
+    padding-inline: var(--ghost-space-inset-sm);
+  }
+
+  /* Links keep contrast on the primary background by using the text color. */
+  :where(
+    .ghost-theme .ghost-chat-message[data-side='end'] > [data-part='bubble'] a,
+    .ghost-themed-scope
+      .ghost-chat-message[data-side='end']
+      > [data-part='bubble']
+      a,
+    .ghost-chat-message[data-themed][data-side='end'] > [data-part='bubble'] a
+  ) {
+    color: currentColor;
+    text-decoration: underline;
+  }
+
+  :where(
+    .ghost-theme .ghost-chat-message > [data-part='footer'],
+    .ghost-themed-scope .ghost-chat-message > [data-part='footer'],
+    .ghost-chat-message[data-themed] > [data-part='footer']
+  ) {
+    font-size: var(--ghost-type-size-sm);
+    grid-area: footer;
+    max-inline-size: 100%;
+  }
+
+  :where(
+    .ghost-theme
+      .ghost-chat-message
+      > [data-part='bubble']
+      > [data-part='typing'],
+    .ghost-themed-scope
+      .ghost-chat-message
+      > [data-part='bubble']
+      > [data-part='typing'],
+    .ghost-chat-message[data-themed]
+      > [data-part='bubble']
+      > [data-part='typing']
+  ) {
+    align-items: center;
+    block-size: 1lh;
+    display: inline-flex;
+    gap: 0.25em;
+  }
+
+  :where(
+    .ghost-theme
+      .ghost-chat-message
+      > [data-part='bubble']
+      > [data-part='typing']
+      > [data-part='typing-dot'],
+    .ghost-themed-scope
+      .ghost-chat-message
+      > [data-part='bubble']
+      > [data-part='typing']
+      > [data-part='typing-dot'],
+    .ghost-chat-message[data-themed]
+      > [data-part='bubble']
+      > [data-part='typing']
+      > [data-part='typing-dot']
+  ) {
+    animation: ghost-chat-message-typing
+      calc(var(--ghost-motion-duration-slow) * 3)
+      var(--ghost-motion-easing-standard) infinite;
+    background-color: currentColor;
+    block-size: 0.5em;
+    border-radius: 50%;
+    display: block;
+    inline-size: 0.5em;
+    opacity: 0.4;
+  }
+
+  :where(
+    .ghost-theme
+      .ghost-chat-message
+      > [data-part='bubble']
+      > [data-part='typing']
+      > [data-part='typing-dot']:nth-child(2),
+    .ghost-themed-scope
+      .ghost-chat-message
+      > [data-part='bubble']
+      > [data-part='typing']
+      > [data-part='typing-dot']:nth-child(2),
+    .ghost-chat-message[data-themed]
+      > [data-part='bubble']
+      > [data-part='typing']
+      > [data-part='typing-dot']:nth-child(2)
+  ) {
+    animation-delay: var(--ghost-motion-duration-slow);
+  }
+
+  :where(
+    .ghost-theme
+      .ghost-chat-message
+      > [data-part='bubble']
+      > [data-part='typing']
+      > [data-part='typing-dot']:nth-child(3),
+    .ghost-themed-scope
+      .ghost-chat-message
+      > [data-part='bubble']
+      > [data-part='typing']
+      > [data-part='typing-dot']:nth-child(3),
+    .ghost-chat-message[data-themed]
+      > [data-part='bubble']
+      > [data-part='typing']
+      > [data-part='typing-dot']:nth-child(3)
+  ) {
+    animation-delay: calc(var(--ghost-motion-duration-slow) * 2);
+  }
+
+  /* Static dots under reduced motion, as GhostSpinner stops rotating. */
+  @media (prefers-reduced-motion: reduce) {
+    :where(
+      .ghost-theme
+        .ghost-chat-message
+        > [data-part='bubble']
+        > [data-part='typing']
+        > [data-part='typing-dot'],
+      .ghost-themed-scope
+        .ghost-chat-message
+        > [data-part='bubble']
+        > [data-part='typing']
+        > [data-part='typing-dot'],
+      .ghost-chat-message[data-themed]
+        > [data-part='bubble']
+        > [data-part='typing']
+        > [data-part='typing-dot']
+    ) {
+      animation: none;
+      opacity: 1;
+    }
+  }
+
+  @media (forced-colors: active) {
+    :where(
+      .ghost-theme .ghost-chat-message > [data-part='bubble'],
+      .ghost-themed-scope .ghost-chat-message > [data-part='bubble'],
+      .ghost-chat-message[data-themed] > [data-part='bubble']
+    ) {
+      border-color: CanvasText;
+    }
+  }
+
+  @keyframes ghost-chat-message-typing {
+    0%,
+    100% {
+      opacity: 0.4;
+    }
+
+    33% {
+      opacity: 1;
+    }
+  }
+}

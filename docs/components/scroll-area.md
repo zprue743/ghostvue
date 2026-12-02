@@ -60,6 +60,50 @@ side in right-to-left layouts. Do not add your own padding for the scrollbar.
 If you set `padding` on the root, your value replaces the reserved space, so
 include `var(--ghost-space-inset-scrollbar)` on those edges.
 
+## Stick to bottom {#stick-to-bottom}
+
+<GhostExample id="scroll-area/stick-to-bottom" />
+
+Set `stick-to-bottom` on a log, build output, or chat so the view follows new
+content while the reader is at the bottom. Press **Run build**, then scroll up
+with the wheel, a scrollbar drag, a touch drag, or `ArrowUp` / `PageUp` /
+`Home` on the focused region: following stops at once and later lines arrive
+below the view without pulling the reader back. Scrolling back to the bottom
+(or pressing `End`) resumes following.
+
+- **`v-model:stuck`** is `true` while the view follows and `false` after the
+  reader scrolls up. Bind it to show a "Jump to latest" button, as above.
+  Setting it to `true` scrolls to the bottom instantly and resumes following;
+  setting it to `false` stops following and leaves the position alone. Omit it
+  for uncontrolled mode, which starts `true`. A parent that ignores
+  `update:stuck(false)` keeps the view following, so the reader's next scroll
+  is undone by the next content change. Only do that on purpose, for example
+  for a kiosk log.
+- **`scrollToBottom(options?)`** on a template ref scrolls to the bottom and
+  resumes following. `{ behavior: 'smooth' }` animates, except under
+  `prefers-reduced-motion: reduce`. It also works without `stickToBottom`.
+- **Following is always instant** and ignores `scroll-behavior: smooth` on the
+  root. It never moves focus, never changes the selection, and adds no live
+  region. Announcing new messages is up to you; the
+  [chat recipe](./chat-message.md#build-a-chat) shows the pattern.
+- **Focus and pointers win.** A keyboard-focused control inside the log is
+  never scrolled out of view: following stops instead. While a mouse button or
+  finger is down inside the log, following pauses, so a click lands on what
+  you pressed; it catches up when you let go.
+- **Keep one growing child.** Put the content in one direct element child,
+  such as the example's `<ol>`, so growth is followed before the next paint.
+  Text placed directly in the root is still followed, one frame later.
+- `data-stuck` (`"true"` or `"false"`) is on the root only while
+  `stickToBottom` is active. `stickToBottom` applies to `vertical` and `both`;
+  with `horizontal` it is ignored and a development warning (`GHOST028`) is
+  logged.
+
+With server rendering, the HTML first paints at the top of the content and
+jumps to the bottom when the component hydrates, because the server cannot set
+a scroll position. Render the log on the client only if that jump is not
+acceptable. For a full chat view with message bubbles, a composer, and
+announcements, see [GhostChatMessage](./chat-message.md#build-a-chat).
+
 ## When native scrolling is enough
 
 `GhostScrollArea` is native scrolling with the bookkeeping done for you. It
@@ -84,12 +128,14 @@ and the content is static text or media, as in the examples above.
 
 <!-- Source: packages/vue/manifests/ghost-scroll-area.manifest.json. Run pnpm docs:api:write after it changes. -->
 
-| Prop          | Type                          | Default      | Description                                                                            |
-| ------------- | ----------------------------- | ------------ | -------------------------------------------------------------------------------------- |
-| `as`          | `'div'`                       | `"div"`      | Scroll root host. Closed union; only div is supported initially.                       |
-| `label`       | `string`                      | —            | When the root is a tab stop with no inner focusables, sets role=region and aria-label. |
-| `orientation` | `GhostScrollAreaOrientation`  | `"vertical"` | Which axes may scroll when content exceeds the box.                                    |
-| `type`        | `GhostScrollAreaOverflowType` | `"auto"`     | Native overflow mode on enabled axes: auto or scroll.                                  |
+| Prop            | Type                          | Default      | Description                                                                                                                                                                                               |
+| --------------- | ----------------------------- | ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `as`            | `'div'`                       | `"div"`      | Scroll root host. Closed union; only div is supported initially.                                                                                                                                          |
+| `label`         | `string`                      | —            | When the root is a tab stop with no inner focusables, sets role=region and aria-label.                                                                                                                    |
+| `orientation`   | `GhostScrollAreaOrientation`  | `"vertical"` | Which axes may scroll when content exceeds the box.                                                                                                                                                       |
+| `stickToBottom` | `boolean`                     | `false`      | Follow new content at the bottom while the reader is at the bottom, and stop following when the reader scrolls up. Applies to `vertical` and `both`; ignored with a development warning for `horizontal`. |
+| `stuck`         | `boolean`                     | —            | Whether the view is following new content (`v-model:stuck`). Omit for uncontrolled mode, which starts `true`. Ignored while `stickToBottom` is not effective.                                             |
+| `type`          | `GhostScrollAreaOverflowType` | `"auto"`     | Native overflow mode on enabled axes: auto or scroll.                                                                                                                                                     |
 
 | Slot      | Slot props | Description                                         |
 | --------- | ---------- | --------------------------------------------------- |
@@ -106,7 +152,8 @@ and the content is static text or media, as in the examples above.
 <!-- @generated docs-api:themes/ghost-scroll-area end -->
 
 Native attributes fall through to the scroll root (`id`, `class`, `dir`,
-`aria-labelledby`, sizing styles). There is no v-model.
+`aria-labelledby`, sizing styles). The only model is `v-model:stuck`, used with
+[`stickToBottom`](#stick-to-bottom).
 
 ### Focus and naming
 
@@ -116,12 +163,17 @@ receives `tabindex="0"`. Provide `label` then so the tab stop is named
 fallthrough `aria-labelledby` together with an explicit `role` when you need a
 custom pattern. When buttons, links, or
 fields live inside, the root stays out of the tab order and keyboard users scroll
-via those controls or pointer.
+via those controls or pointer. If such content arrives while the root itself
+has focus, the root keeps its `tabindex`, role, and name until it loses focus,
+so focus never drops to the page.
 
 ## Accessibility
 
 A focused native overflow root scrolls with platform keys (arrows, Page Up/Down,
-Home/End, Space). The component does not install key handlers. RTL layouts
+Home/End, Space). The component never handles or cancels keys. With
+`stickToBottom`, it only observes `ArrowUp`, `PageUp`, `Home`, and
+`Shift+Space` on the focused root to stop following before the browser
+scrolls; `End` (or any scroll that reaches the bottom) resumes it. RTL layouts
 inherit native horizontal scroll direction from `dir` on the root or document.
 
 The root has no focus style of its own. Keyboard focus shows the browser's
@@ -150,13 +202,16 @@ scrollbar, comes from the browser.
 
 `useGhostScrollArea(options, element)` returns `rootProps` to bind on your own
 host element. The returned props carry the same `role`, `aria-label`,
-`tabindex`, and `data-*` attributes as `GhostScrollArea`.
+`tabindex`, and `data-*` attributes as `GhostScrollArea`. Pass
+`stickToBottom`, `stuck`, and `onStuckChange` to opt in to following; the
+composable also returns a read-only `stuck` ref and `scrollToBottom()`.
 
 ### Styling hooks
 
 The scroll root uses class `ghost-scroll-area`, `data-part="root"`,
-`data-orientation`, `data-type` (`auto` or `scroll`), and runtime
-`data-overflow` (`none`, `vertical`, `horizontal`, or `both`). Target overflow
+`data-orientation`, `data-type` (`auto` or `scroll`), runtime
+`data-overflow` (`none`, `vertical`, `horizontal`, or `both`), and, with
+`stickToBottom`, `data-stuck` (`true` or `false`). Target overflow
 affordances without replacing native scrollbars:
 
 ```css
