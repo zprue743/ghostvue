@@ -1,0 +1,124 @@
+{
+  "schemaVersion": "1.0.0",
+  "source": "generated",
+  "name": "GhostChatMessage",
+  "package": "@ghostvue/vue",
+  "status": "experimental",
+  "description": "Headless chat message: one <article> per message with avatar, header, bubble, and footer parts in that DOM order. side and status are configuration; status typing renders a typing indicator with a visually hidden label in the bubble. The header names the article through aria-labelledby. No aria-busy, no live region, no focus management. useGhostChatMessage returns the root and part props for custom templates.",
+  "props": [
+    {
+      "name": "side",
+      "type": "GhostChatMessageSide",
+      "default": "start",
+      "required": false,
+      "description": "Which inline side the message sits on. Never changes DOM or reading\norder, only `data-side` and the themed layout.",
+      "deprecated": false
+    },
+    {
+      "name": "status",
+      "type": "GhostChatMessageStatus",
+      "default": "complete",
+      "required": false,
+      "description": "Arrival state. `typing` renders the typing indicator instead of the\ndefault slot. The component never sets `aria-busy`.",
+      "deprecated": false
+    },
+    {
+      "name": "typingLabel",
+      "type": "string",
+      "default": "Typing",
+      "required": false,
+      "description": "Visually hidden text read in place of the typing dots while `status` is\n`typing`. Localize it, usually with the author (\"Ada is typing\").",
+      "deprecated": false
+    }
+  ],
+  "models": [],
+  "events": [],
+  "slots": [
+    {
+      "name": "avatar",
+      "props": [],
+      "description": "Avatar part, usually a GhostAvatar. Mark it aria-hidden when the header names the author."
+    },
+    {
+      "name": "default",
+      "props": [],
+      "description": "Bubble content. Not rendered while status is typing."
+    },
+    {
+      "name": "footer",
+      "props": [],
+      "description": "Footer part for delivery state, errors, actions, and reactions."
+    },
+    {
+      "name": "header",
+      "props": [],
+      "description": "Header part with author and time. Becomes the article's accessible name."
+    }
+  ],
+  "exposed": [],
+  "styling": {
+    "parts": [
+      {
+        "name": "root",
+        "description": "The <article> root with data-side and data-status."
+      },
+      {
+        "name": "avatar",
+        "description": "Avatar slot wrapper. Rendered only when the avatar slot is provided."
+      },
+      {
+        "name": "header",
+        "description": "Header slot wrapper with a generated id. Rendered only when the header slot is provided."
+      },
+      {
+        "name": "bubble",
+        "description": "Message content. Always rendered, including while typing."
+      },
+      {
+        "name": "footer",
+        "description": "Footer slot wrapper. Rendered only when the footer slot is provided."
+      },
+      {
+        "name": "typing",
+        "description": "Typing indicator inside the bubble while status is typing."
+      },
+      {
+        "name": "typing-dot",
+        "description": "One of three aria-hidden dots inside the typing part."
+      }
+    ],
+    "states": [],
+    "cssProperties": [],
+    "attributes": [
+      {
+        "name": "data-side",
+        "values": [
+          "start",
+          "end"
+        ],
+        "description": "Inline side on the root. Logical, so end sits on the left in RTL."
+      },
+      {
+        "name": "data-status",
+        "values": [
+          "complete",
+          "typing",
+          "streaming"
+        ],
+        "description": "Arrival state on the root."
+      }
+    ]
+  },
+  "accessibility": {
+    "role": "article",
+    "apgPattern": "https://www.w3.org/WAI/ARIA/apg/patterns/feed/",
+    "keyboard": {},
+    "requiredAriaAttributes": []
+  },
+  "examples": [],
+  "spec": {
+    "path": "docs/components/chat-message-spec.md",
+    "status": "approved",
+    "evidence": "zprue743 approved the GhostChatMessage specification and the chat building blocks it defines (CM1–CM10 and the streaming chat trace) on 2026-12-01, directing that every change recommended by the independent first review be applied and then approved; those changes are in PR #706: https://github.com/zprue743/ghostvue/pull/706. Design approval only; not merge approval of any implementation or release inclusion."
+  }
+}

@@ -32,6 +32,8 @@ export function contrastPairs(tokens) {
 
   add('surface.fg', 'surface.bg', 'surface')
   add('surface.inverse.fg', 'surface.inverse.bg', 'surface')
+  // Start-side chat bubbles; end-side bubbles are action.primary.fg/bg below.
+  add('surface.fg', 'surface.muted.bg', 'chat bubble')
 
   for (const token of tokens) {
     if (token.tier === 'semantic' && token.type === 'gradient') {

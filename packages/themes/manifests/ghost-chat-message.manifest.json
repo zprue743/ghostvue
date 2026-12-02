@@ -1,0 +1,109 @@
+{
+  "schemaVersion": "1.0.0",
+  "source": "handwritten",
+  "name": "GhostChatMessage",
+  "package": "@ghostvue/themes",
+  "status": "experimental",
+  "description": "Themed chat message. Adds data-themed on the article root and a grid recipe: avatar column on the message's side, header above the bubble, footer below it. Start bubbles use the muted surface, end bubbles the primary action colors, with a transparent border for forced colors and static typing dots under reduced motion. Behavior matches @ghostvue/vue GhostChatMessage.",
+  "props": [
+    {
+      "name": "side",
+      "type": "GhostChatMessageSide",
+      "default": "start",
+      "required": false,
+      "description": "Forwarded inline side; end aligns the message to the inline end.",
+      "deprecated": false
+    },
+    {
+      "name": "status",
+      "type": "GhostChatMessageStatus",
+      "default": "complete",
+      "required": false,
+      "description": "Forwarded arrival state; typing shows animated dots.",
+      "deprecated": false
+    },
+    {
+      "name": "typingLabel",
+      "type": "string",
+      "default": "Typing",
+      "required": false,
+      "description": "Forwarded visually hidden typing label.",
+      "deprecated": false
+    }
+  ],
+  "models": [],
+  "events": [],
+  "slots": [
+    {
+      "name": "avatar",
+      "props": [],
+      "description": "Avatar part, usually a GhostAvatar with aria-hidden."
+    },
+    {
+      "name": "header",
+      "props": [],
+      "description": "Author and time; names the article."
+    },
+    {
+      "name": "default",
+      "props": [],
+      "description": "Bubble content."
+    },
+    {
+      "name": "footer",
+      "props": [],
+      "description": "Delivery state, errors, and actions."
+    }
+  ],
+  "exposed": [],
+  "styling": {
+    "parts": [
+      {
+        "name": "root",
+        "description": "Grid container with avatar, header, bubble, and footer areas."
+      },
+      {
+        "name": "bubble",
+        "description": "Rounded bubble, capped at about 80% of the log width and 40rem."
+      }
+    ],
+    "states": [],
+    "cssProperties": [
+      {
+        "name": "--ghost-surface-muted-bg",
+        "description": "Start bubble background."
+      },
+      {
+        "name": "--ghost-surface-fg",
+        "description": "Start bubble text."
+      },
+      {
+        "name": "--ghost-action-primary-bg",
+        "description": "End bubble background."
+      },
+      {
+        "name": "--ghost-action-primary-fg",
+        "description": "End bubble text and link color."
+      },
+      {
+        "name": "--ghost-radius-lg",
+        "description": "Bubble corner radius."
+      },
+      {
+        "name": "--ghost-motion-duration-slow",
+        "description": "Typing dot pulse timing."
+      }
+    ]
+  },
+  "accessibility": {
+    "role": "article",
+    "apgPattern": "https://www.w3.org/WAI/ARIA/apg/patterns/feed/",
+    "keyboard": {},
+    "requiredAriaAttributes": []
+  },
+  "examples": [
+    "chat-message/streaming-chat",
+    "chat-message/sides",
+    "chat-message/typing"
+  ]
+}
