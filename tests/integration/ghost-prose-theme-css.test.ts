@@ -140,8 +140,18 @@ describe('.ghost-prose theme CSS', () => {
     expect(scope?.prelude).toMatch(
       /\) to \(\.ghost-not-prose, \[data-part\]\)$/,
     )
-    // The prose root, plus part layout shells under a `.ghost-prose` part.
+    // The prose root, plus GhostVue's two part animation shells, each tied
+    // to its owning part class. No part-name patterns: another library's
+    // `data-part` must keep stopping prose.
     expect(scope?.prelude).toMatch(/^@scope \( ?\.ghost-prose,/)
+    expect(scope?.prelude).toContain(
+      ".ghost-collapsible-content.ghost-prose > [data-part='content-inner']",
+    )
+    expect(scope?.prelude).toContain(
+      ".ghost-tree-group.ghost-prose > [data-part='group-inner']",
+    )
+    expect(scope?.prelude).not.toMatch(/\[data-part[$^*~|]=/)
+    expect(scope?.prelude).not.toContain('viewport')
 
     const scoped = all.filter((block) =>
       block.ancestors.some((ancestor) => ancestor.startsWith('@scope')),

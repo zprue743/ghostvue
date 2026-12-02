@@ -351,6 +351,13 @@ test.describe('.ghost-prose', () => {
     )
     await expect(id('prose-on-scroll-area-h2')).toHaveCSS('font-size', h2Size)
 
+    // Only GhostVue's own part shells continue prose; another library's
+    // `data-part` children inside a `.ghost-prose` part still stop it.
+    for (const testId of ['third-party-inner-h2', 'third-party-viewport-h2']) {
+      await expect(id(testId)).toHaveCSS('font-weight', '700')
+      expect(await style(id(testId), 'font-size')).not.toBe(h2Size)
+    }
+
     await expect(id('prose-in-part-h2')).toHaveCSS('font-size', h2Size)
     await expect(id('prose-in-part-code')).toHaveCSS('font-family', mono)
   })

@@ -18,12 +18,15 @@
  *   Limits are excluded from the scope, so element rules never reach them.
  * - A scoping root that itself matches a limit stays in scope, so
  *   `.ghost-prose` placed on a component part, or on an element inside one,
- *   restores prose there. Some parts wrap their content in a layout shell
- *   that is itself a part (themed collapsible and accordion content render
- *   `[data-part='content-inner']`, tree groups `group-inner`, scroll areas
- *   `viewport`). Such a shell, as a direct child of a `.ghost-prose` part, is
- *   a second scoping root; otherwise the class on the part would stop at its
- *   own shell. Component roots elsewhere inside the part still stop prose.
+ *   restores prose there. Two GhostVue parts wrap their content in a themed
+ *   animation shell that is itself a part: collapsible (and accordion)
+ *   content renders `[data-part='content-inner']` and tree groups render
+ *   `[data-part='group-inner']`. Those exact shells, matched with their
+ *   owning part class, are a second scoping root; otherwise the class on the
+ *   part would stop at its own shell. The match is deliberately not a
+ *   part-name pattern, so any other `[data-part]` child (another library's
+ *   `editor-inner`, a toast `viewport`) still stops prose, and component
+ *   roots elsewhere inside the part do too.
  * - Block spacing around embedded components comes from a separate,
  *   unscoped rule at the end of this file, because the scope cannot reach
  *   them by design.
@@ -41,8 +44,8 @@
 @layer ghostvue-theme {
   @scope (
     .ghost-prose,
-    .ghost-prose[data-part]
-      > :is([data-part$='-inner'], [data-part='viewport'])
+    .ghost-collapsible-content.ghost-prose > [data-part='content-inner'],
+    .ghost-tree-group.ghost-prose > [data-part='group-inner']
   ) to (.ghost-not-prose, [data-part]) {
     :where(:scope) {
       color: var(--ghost-text-default);

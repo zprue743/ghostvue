@@ -191,6 +191,15 @@ const swatch =
     >
       <h2 data-testid="prose-on-scroll-area-h2">On a scroll area</h2>
     </GhostScrollArea>
+    <!-- Third-party parts: only GhostVue's own shells continue prose. -->
+    <div class="ghost-prose" data-part="root" data-testid="third-party-part">
+      <div data-part="editor-inner">
+        <h2 data-testid="third-party-inner-h2">Editor heading</h2>
+      </div>
+      <div data-part="viewport">
+        <h2 data-testid="third-party-viewport-h2">Viewport heading</h2>
+      </div>
+    </div>
     <GhostCard>
       <div class="ghost-prose" data-testid="prose-in-part">
         <h2 data-testid="prose-in-part-h2">Inside a part</h2>

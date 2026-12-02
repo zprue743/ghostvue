@@ -101,9 +101,10 @@ scroll area:
 </GhostCollapsibleContent>
 ```
 
-When a part wraps its content in an inner layout part (themed collapsible and
-accordion content, tree groups, and scroll area viewports do), prose continues
-into that wrapper. Other components inside the part still stop prose.
+Themed collapsible and accordion content, and tree groups, wrap their content
+in an inner animation part. Prose continues into that GhostVue wrapper when the
+class is on the owning part. Any other `data-part` element inside the part,
+including another library's, and any other component still stops prose.
 
 ## Density and color modes
 
