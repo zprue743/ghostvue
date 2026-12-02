@@ -200,4 +200,34 @@ describe('themed GhostContextMenu', () => {
     expect(triggerRef.value?.element ?? null).toBeNull()
     expect(contentRef.value?.element ?? null).toBeNull()
   })
+
+  it.each([
+    [{}, 'BUTTON'],
+    [{ focusTarget: 'descendant' }, 'DIV'],
+    [{ focusTarget: 'descendant', as: 'section' }, 'SECTION'],
+    [{ as: 'span' }, 'SPAN'],
+  ] as const)(
+    'renders the trigger host for %o as %s',
+    (triggerProps, tagName) => {
+      const wrapper = mount(
+        defineComponent({
+          setup: () => () =>
+            h(GhostContextMenu, null, {
+              default: () => [
+                h(GhostContextMenuTrigger, triggerProps, () => 'Rows'),
+                h(GhostContextMenuContent, { portal: false }, () =>
+                  h(GhostContextMenuItem, null, () => 'Open'),
+                ),
+              ],
+            }),
+        }),
+      )
+      const trigger = wrapper.get('[data-part="trigger"]').element
+      expect(trigger.tagName).toBe(tagName)
+      if (triggerProps.focusTarget === 'descendant') {
+        expect(trigger.hasAttribute('tabindex')).toBe(false)
+      }
+      wrapper.unmount()
+    },
+  )
 })

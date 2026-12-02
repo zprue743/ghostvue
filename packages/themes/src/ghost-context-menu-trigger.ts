@@ -18,7 +18,9 @@ export const GhostContextMenuTrigger = defineComponent({
         Object,
         Function,
       ] as PropType<GhostContextMenuTriggerElement>,
-      default: 'button',
+      // Resolved in render: a native button stays focusable without a
+      // tabindex, so descendant mode defaults to a passive `div` instead.
+      default: undefined,
     },
     disabled: {
       type: Boolean,
@@ -50,7 +52,8 @@ export const GhostContextMenuTrigger = defineComponent({
         {
           ...attrs,
           ref: inner,
-          as: props.as,
+          as:
+            props.as ?? (props.focusTarget === 'descendant' ? 'div' : 'button'),
           disabled: props.disabled,
           focusTarget: props.focusTarget,
         },
