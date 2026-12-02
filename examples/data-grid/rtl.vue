@@ -15,17 +15,17 @@ interface Task {
 }
 
 const tasks = ref<Task[]>([
-  { id: 'design', name: 'تصميم', owner: 'آنا', estimate: 2 },
-  { id: 'build', name: 'بناء', owner: 'بن', estimate: 3 },
-  { id: 'test', name: 'اختبار', owner: 'سي', estimate: 5 },
+  { id: 'design', name: 'Design', owner: 'Ana', estimate: 2 },
+  { id: 'build', name: 'Build', owner: 'Ben', estimate: 3 },
+  { id: 'test', name: 'Test', owner: 'Cy', estimate: 5 },
 ])
 
 const columns: DataGridColumnDef<Task>[] = [
-  { id: 'task', header: 'المهمة', accessorKey: 'name', rowHeader: true },
-  { id: 'owner', header: 'المسؤول', accessorKey: 'owner' },
+  { id: 'task', header: 'Task', accessorKey: 'name', rowHeader: true },
+  { id: 'owner', header: 'Owner', accessorKey: 'owner' },
   {
     id: 'estimate',
-    header: 'التقدير',
+    header: 'Estimate',
     accessorKey: 'estimate',
     editable: true,
     editorInputMode: 'numeric',
@@ -43,16 +43,18 @@ function onEditRequest(request: DataGridEditRequest) {
 
 <template>
   <!-- The grid inherits dir: ArrowLeft and ArrowRight follow the physical
-       neighbor, and Home and End follow reading order. -->
-  <div dir="rtl" lang="ar">
+       neighbor, and Home and End follow reading order. The copy is English
+       so the mirrored layout is easy to follow; real RTL content behaves the
+       same way. -->
+  <div dir="rtl">
     <GhostDataGrid
-      aria-label="مهام السباق"
+      aria-label="Sprint tasks"
       :data="tasks"
       :columns="columns"
       :get-row-id="(task) => task.id"
       @edit-request="onEditRequest"
     >
-      <template #empty>لا توجد مهام.</template>
+      <template #empty>No tasks.</template>
     </GhostDataGrid>
   </div>
 </template>

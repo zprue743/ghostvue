@@ -282,9 +282,9 @@ fragments, and `aria-busy` does not reliably hold those back. Instead:
   log.
 - **CM8. Announce arrivals once.** When a message from someone else arrives
   `complete` in one piece, the app announces the author and the full text
-  ("Ada: The séance starts at nine."). When a streamed reply becomes
+  ("Ada: The standup starts at nine."). When a streamed reply becomes
   `complete`, the app announces the author and a short notice or the start of
-  the text ("Assistant replied: The séance starts…"), not the whole reply,
+  the text ("Assistant replied: The standup starts…"), not the whole reply,
   which can be long. Messages the user sent are not announced; they just typed
   them.
 - **CM9. Announce a reply starting, never its chunks.** When someone else's

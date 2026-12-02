@@ -158,32 +158,23 @@ async function walkOfficeLocale(root: Locator) {
   const reviewDay = cell(root, '2024-06-14')
   const status = root.getByRole('status')
 
-  // Berlin leads: German labels, Monday first, localized month buttons.
-  await expect(heading).toHaveText('Juni 2024')
-  await expect(firstWeekday).toHaveText(/^Mo/)
-  await expect(root.locator('[lang="de-DE"]').first()).toBeVisible()
+  // London leads: en-GB labels, Monday first, day-month date order.
+  await expect(heading).toHaveText('June 2024')
+  await expect(firstWeekday).toHaveText(/^Mon/)
+  await expect(root.locator('[lang="en-GB"]').first()).toBeVisible()
   await expect(
-    root.getByRole('button', { name: 'Vorheriger Monat' }),
+    root.getByRole('button', { name: 'Previous month' }),
   ).toBeVisible()
-  await expect(reviewDay).toHaveAccessibleName(/Freitag, 14\. Juni 2024/)
+  // Newer ICU data drops the comma after the weekday in en-GB.
+  await expect(reviewDay).toHaveAccessibleName(/Friday,? 14 June 2024/)
   await expect(reviewDay).toHaveAttribute('aria-selected', 'true')
-  await expect(status).toContainText('Freitag, 14. Juni 2024')
+  await expect(status).toContainText(/Friday,? 14 June 2024/)
   await expect(status).toContainText('2024-06-14')
 
-  await expect(root.getByRole('button', { name: 'Berlin' })).toHaveAttribute(
+  await expect(root.getByRole('button', { name: 'London' })).toHaveAttribute(
     'aria-pressed',
     'true',
   )
-  const tokyo = root.getByRole('button', { name: 'Tokyo' })
-  await tokyo.click()
-  await expect(tokyo).toHaveAttribute('aria-pressed', 'true')
-  await expect(heading).toHaveText('2024年6月')
-  await expect(firstWeekday).toHaveText('日')
-  await expect(root.getByRole('button', { name: '次の月' })).toBeVisible()
-  await expect(reviewDay).toHaveAttribute('aria-selected', 'true')
-  await expect(status).toContainText('2024年6月14日')
-  await expect(status).toContainText('2024-06-14')
-
   await root.getByRole('button', { name: 'Austin' }).click()
   await expect(heading).toHaveText('June 2024')
   await expect(firstWeekday).toHaveText('Sun')

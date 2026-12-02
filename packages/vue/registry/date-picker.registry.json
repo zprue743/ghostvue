@@ -53,13 +53,13 @@
     {
       "id": "date-picker/custom-format",
       "title": "Custom format and locale",
-      "description": "Consumer parse and format callbacks with a German calendar.",
+      "description": "Consumer parse and format callbacks for DD.MM.YYYY with an en-GB calendar.",
       "layer": "themed"
     },
     {
       "id": "date-picker/rtl",
       "title": "Right-to-left",
-      "description": "Hebrew locale in an RTL container; arrow keys follow reading direction.",
+      "description": "Date picker in an RTL container; arrow keys follow reading direction.",
       "layer": "themed"
     },
     {

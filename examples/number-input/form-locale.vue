@@ -15,7 +15,8 @@ function onSubmit(event: Event): void {
 
 <template>
   <form data-testid="amount-form" @submit="onSubmit">
-    <label for="amount-de">Betrag</label>
+    <!-- The display follows de-DE grouping (1.234,5); the labels stay English. -->
+    <label for="amount-de">Amount (de-DE format)</label>
     <GhostNumberInput
       id="amount-de"
       :default-value="1234.5"
@@ -23,7 +24,7 @@ function onSubmit(event: Event): void {
       :format-options="{ minimumFractionDigits: 1, maximumFractionDigits: 1 }"
       name="amount"
     />
-    <button type="submit">Senden</button>
+    <button type="submit">Submit</button>
   </form>
   <p data-testid="amount-submitted">Submitted: {{ submitted }}</p>
 </template>

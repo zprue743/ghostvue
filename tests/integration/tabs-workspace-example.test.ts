@@ -4,9 +4,9 @@ import { afterEach, describe, expect, it } from 'vitest'
 import Workspace from '../../examples/tabs/workspace.vue'
 
 /*
- * tabs/workspace switches workspace panels and the interface language. These
- * checks cover what a screenshot cannot: the tab/panel wiring, the disabled
- * tab, the translated labels, and the direction the roving focus follows.
+ * tabs/workspace switches workspace panels and the tab layout. These checks
+ * cover what a screenshot cannot: the tab/panel wiring, the disabled tab, the
+ * long labels, and the direction the roving focus follows.
  */
 const attached: ReturnType<typeof mount>[] = []
 
@@ -50,13 +50,13 @@ function press(target: HTMLElement, key: string): void {
   )
 }
 
-async function chooseLanguage(name: string): Promise<void> {
+async function chooseLayout(name: string): Promise<void> {
   const item = [
     ...document.querySelectorAll<HTMLElement>(
       '[role="group"] [data-part="item"]',
     ),
   ].find((candidate) => candidate.textContent.trim() === name)
-  if (!item) throw new Error(`No language ${name}`)
+  if (!item) throw new Error(`No layout ${name}`)
   item.click()
   await flushPromises()
 }
@@ -118,33 +118,33 @@ describe('tabs/workspace example', () => {
     expect(document.activeElement).toBe(tab('Activity'))
   })
 
-  it('translates labels and mirrors arrow keys in Arabic', async () => {
+  it('swaps in long labels and mirrors arrow keys right-to-left', async () => {
     const wrapper = mountExample()
-    await chooseLanguage('Deutsch')
+    await chooseLayout('Long')
     const root = wrapper.get('section').element
-    expect(root.getAttribute('lang')).toBe('de')
+    expect(root.getAttribute('data-layout')).toBe('long')
     expect(root.getAttribute('dir')).toBe('ltr')
     expect(tabs().map((element) => element.textContent.trim())).toEqual([
-      'Übersicht',
-      'Mitglieder und Berechtigungen 4',
-      'Aktivitätsprotokoll',
-      'Abrechnung und Rechnungen',
+      'Overview and plan',
+      'Members and permissions 4',
+      'Activity log',
+      'Billing and invoices',
     ])
 
-    await chooseLanguage('العربية')
+    await chooseLayout('RTL')
     expect(root.getAttribute('dir')).toBe('rtl')
     expect(
       document.querySelector('[role="tablist"]')?.getAttribute('aria-label'),
-    ).toBe('أقسام مساحة العمل')
+    ).toBe('Workspace sections')
 
-    // Selection survives the language change; ArrowLeft is "next" in RTL.
-    const first = tab('نظرة عامة')
+    // Selection survives the layout change; ArrowLeft is "next" in RTL.
+    const first = tab('Overview')
     expect(first.getAttribute('aria-selected')).toBe('true')
     first.focus()
     press(first, 'ArrowLeft')
     await flushPromises()
-    expect(document.activeElement).toBe(tab('الأعضاء'))
-    press(tab('الأعضاء'), 'ArrowRight')
+    expect(document.activeElement).toBe(tab('Members'))
+    press(tab('Members'), 'ArrowRight')
     await flushPromises()
     expect(document.activeElement).toBe(first)
   })

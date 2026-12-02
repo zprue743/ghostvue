@@ -33,18 +33,21 @@ const sides: readonly GhostDrawerSide[] = ['start', 'end', 'top', 'bottom']
 
     <!-- The portaled drawer resolves RTL from this subtree, so start opens
          from the right edge. -->
-    <div dir="rtl" lang="ar" class="drawer-sides__rtl">
+    <div dir="rtl" class="drawer-sides__rtl">
       <GhostDrawer side="start">
         <GhostDrawerTrigger :as="GhostButton" variant="soft">
-          البداية (RTL)
+          Open start (RTL)
         </GhostDrawerTrigger>
         <GhostDrawerOverlay />
         <GhostDrawerContent>
-          <GhostDrawerTitle>درج البداية</GhostDrawerTitle>
+          <GhostDrawerTitle>Side: start (RTL)</GhostDrawerTitle>
           <GhostDrawerDescription>
-            يفتح من الحافة اليمنى في الاتجاه من اليمين إلى اليسار.
+            <!-- <bdi> keeps the English sentence's period at its end. -->
+            <bdi
+              >In a right-to-left subtree, start opens from the right edge.</bdi
+            >
           </GhostDrawerDescription>
-          <GhostDrawerClose :as="GhostButton" size="sm">إغلاق</GhostDrawerClose>
+          <GhostDrawerClose :as="GhostButton" size="sm">Close</GhostDrawerClose>
         </GhostDrawerContent>
       </GhostDrawer>
     </div>

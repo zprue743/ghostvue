@@ -21,7 +21,7 @@ const today = new CalendarDate(2024, 6, 3)
   <div class="calendar-demo">
     <GhostCalendar
       v-model="selected"
-      locale="de-DE"
+      locale="en-GB"
       :week-starts-on="1"
       :default-visible-month="visibleMonth"
       :today="today"

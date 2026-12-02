@@ -338,7 +338,7 @@ test.describe('GhostDataGrid @component:GhostDataGrid', () => {
     await page.goto(
       `${playgroundUrl}/examples.html?id=${encodeURIComponent('data-grid/rtl')}`,
     )
-    const grid = page.getByRole('grid', { name: 'مهام السباق' })
+    const grid = page.getByRole('grid', { name: 'Sprint tasks' })
     const row = grid.getByRole('row').nth(2)
     const task = row.getByRole('rowheader')
     const owner = row.getByRole('gridcell').nth(0)
