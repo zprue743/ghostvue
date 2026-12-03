@@ -90,11 +90,14 @@ export function rewriteUnbundledDocsLinks(pages, references) {
       if (reference) {
         return `${text} (\`get_component\` with \`name: "${reference.name}"\`, \`package: "${reference.package}"\`)`
       }
-      // Percent-encode what would end a bare destination, so a target written
-      // as `<../plans/working notes.md>` stays one link once rewritten.
+      // Percent-encode what could end a bare destination early (whitespace,
+      // angle brackets, parentheses), so a target written as
+      // `<../plans/working notes.md>` or `<../plans/foo).md>` stays one link
+      // once rewritten. `encodeURIComponent` leaves `(` and `)` alone.
       const url = `${DOCS_SITE_ORIGIN}${link.sitePath}${link.fragment}`.replace(
-        /[\s<>]/gu,
-        encodeURIComponent,
+        /[\s<>()]/gu,
+        (character) =>
+          `%${character.charCodeAt(0).toString(16).toUpperCase().padStart(2, '0')}`,
       )
       return `[${text}](${url})`
     }),
