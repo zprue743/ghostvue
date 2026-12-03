@@ -592,7 +592,15 @@ export interface GhostDataTableProps<TData> {
   defaultColumnFilters?: DataTableColumnFilter[]
   globalFilter?: unknown
   defaultGlobalFilter?: unknown
+  /**
+   * Controlled pagination. `pageIndex` is 1-based, like `GhostPagination`:
+   * the first page is `1`.
+   */
   pagination?: DataTablePaginationState
+  /**
+   * Initial uncontrolled pagination. `pageIndex` is 1-based.
+   * @default { pageIndex: 1, pageSize: 10 }
+   */
   defaultPagination?: DataTablePaginationState
   selectedRowIds?: DataTableRowId[]
   defaultSelectedRowIds?: DataTableRowId[]
