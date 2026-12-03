@@ -10,7 +10,7 @@ packages:
   - '@ghostvue/themes'
 specStatus: approved
 approval:
-  evidence: 'Zac approved the headless spec in PR #272 and the themed addendum in PR #374 (merge 5fd3fd46). On 2026-11-29 he approved Q1–Q5 for the 0.3.0 multi-sort addendum in chat, recorded in #585. On 2026-12-01 zprue743 approved the recommended Q1–Q3 options for the header filter-control amendment in chat, with no target release yet. On 2026-12-03 zprue743 approved the empty-state layout slots amendment (`emptyDescription`, `emptyActions`) in PR review.'
+  evidence: 'Zac approved the headless spec in PR #272 and the themed addendum in PR #374 (merge 5fd3fd46). On 2026-11-29 he approved Q1–Q5 for the 0.3.0 multi-sort addendum in chat, recorded in #585. On 2026-12-01 zprue743 approved the recommended Q1–Q3 options for the header filter-control amendment in chat, with no target release yet. On 2026-12-03 zprue743 approved the empty-state layout slots amendment (`emptyDescription`, `emptyActions`) in PR review. On 2026-12-01 zprue743 decided to keep the preset toolbar slots and the 1-based `pageIndex` as specified (see Naming decisions kept before 1.0).'
 manifests:
   - packages/vue/manifests/ghost-data-table.manifest.json
   - packages/vue/manifests/ghost-data-table-preset.manifest.json
@@ -2033,6 +2033,18 @@ desc → none`) while focus stays on the sort `<button>` and `aria-sort` /
 | Server clamp fetch      | When server `pageCount` forces `pageIndex` down, **one** `stateChange` with clamped pagination                            |
 | Preset LOC              | `GhostDataTablePreset` keeps invoice-parity apps **≤ 95** non-blank consumer lines with typed columns                     |
 | Reference axe           | **Zero** violations on reference fixture table scope (implementation acceptance)                                          |
+
+### Naming decisions kept before 1.0 (zprue743, 2026-12-01)
+
+App-builder feedback on 0.2.0 flagged two names that work as specified but
+surprised a first-time user. Both are **kept as specified**, with no rename and
+no deprecation path. The DataTable page explains each where a reader first
+meets it.
+
+| Topic                  | Decision                                                                                                                                                                                                                                                                                                                                                                                         |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Preset toolbar slots   | **Kept.** `#toolbar` stays always on; `#toolbarStart` and `#toolbarEnd` stay opt-in through `layoutSlots` so a column id can never collide with a layout region. A single toolbar API with namespaced column slots (`#cell:status`) was considered and not adopted. The [preset layout slots](./data-table.md#preset-layout-slots) section explains the opt-in before the first toolbar example. |
+| `pageIndex` is 1-based | **Kept.** `pagination.pageIndex` stays 1-based to match `GhostPagination`, and is not renamed to `page` or `pageNumber`. The guide states "1-based" where `pageIndex` first appears and in the `pagination` and `defaultPagination` prop descriptions.                                                                                                                                           |
 
 ## Open architectural questions
 
