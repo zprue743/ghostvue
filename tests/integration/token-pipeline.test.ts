@@ -457,22 +457,89 @@ describe('token pipeline', () => {
       { themeName: 'calm' },
     )
 
-    const accessibilityHost =
-      ":where(:where([data-ghost-theme='calm']), :where([data-ghost-theme='calm']) :where([data-ghost-mode]))"
+    const host = ":where([data-ghost-theme='calm'])"
+    const nearestHostScope = `@scope (${host}) to (.ghost-theme, [data-ghost-theme]) {`
     expect(compiled.css).toContain(
-      `:where(:where([data-ghost-theme='calm']):not([data-ghost-mode]):not(:where([data-ghost-mode] *)))`,
+      `:where(${host}:not([data-ghost-mode]):not(:where([data-ghost-mode] *)))`,
     )
     expect(compiled.css).toContain(
-      `@media (prefers-reduced-motion: reduce) {\n    ${accessibilityHost} {`,
+      `@media (prefers-reduced-motion: reduce) {\n    :where(${host}) {`,
     )
     expect(compiled.css).toContain(
-      `${accessibilityHost}, ${accessibilityHost} :where(*) {`,
+      `${nearestHostScope}\n      :where([data-ghost-mode]) {\n        --ghost-motion-translate: 0px;`,
+    )
+    expect(compiled.css).toContain(`${nearestHostScope}\n      :where(*) {`)
+    expect(compiled.css).toContain(
+      `@media (forced-colors: active) {\n    :where(${host}) {`,
     )
     expect(compiled.css).toContain(
-      `@media (forced-colors: active) {\n    ${accessibilityHost} {`,
+      `${nearestHostScope}\n      :where([data-ghost-mode]) {\n        --ghost-surface-bg: Canvas;`,
     )
     expect(compiled.css).toContain(
-      `@scope ([data-ghost-mode]) to ([data-ghost-mode]) {\n      :where(:where([data-ghost-theme='calm']):not([data-ghost-mode])) {`,
+      `@scope ([data-ghost-mode]) to ([data-ghost-mode]) {\n      :where(${host}:not([data-ghost-mode])) {`,
+    )
+  })
+
+  it('stops descendant mode and density rules at the nearest theme host', () => {
+    const compiled = compileTokenDocuments(
+      [
+        {
+          file: 'semantic.json',
+          tier: 'semantic',
+          tree: {
+            action: { primary: { bg: { $type: 'color', $value: '#006c7e' } } },
+            space: {
+              inset: { md: { $type: 'dimension', $value: '1rem' } },
+            },
+          },
+        },
+        {
+          file: 'semantic.dark.json',
+          tier: 'semantic',
+          overlayMode: 'dark',
+          tree: {
+            action: { primary: { bg: { $type: 'color', $value: '#00b6d4' } } },
+          },
+        },
+        {
+          file: 'semantic.compact.json',
+          tier: 'semantic',
+          overlayDensity: 'compact',
+          tree: {
+            space: {
+              inset: { md: { $type: 'dimension', $value: '0.75rem' } },
+            },
+          },
+        },
+      ],
+      { themeName: 'calm' },
+    )
+
+    const host = ":where([data-ghost-theme='calm'])"
+    const nearestHostScope = `@scope (${host}) to (.ghost-theme, [data-ghost-theme]) {`
+    // The host rule stays unscoped; the descendant branch is scoped, so it
+    // cannot match a nested host of another theme.
+    expect(compiled.css).toContain(
+      `  :where(${host}:where([data-ghost-mode='light'])) {\n    color-scheme: light;`,
+    )
+    expect(compiled.css).toContain(
+      `  ${nearestHostScope}\n    :where([data-ghost-mode='light']) {\n      color-scheme: light;\n      --ghost-action-primary-bg: #006c7e;`,
+    )
+    expect(compiled.css).toContain(
+      `  ${nearestHostScope}\n    :where([data-ghost-density='compact']) {\n      --ghost-space-inset-md: 0.75rem;`,
+    )
+    // No unscoped descendant combinator from the host remains.
+    expect(compiled.css).not.toMatch(
+      /\n {2}[^@\n]*:where\(\[data-ghost-theme='calm'\]\) :where\(\[data-ghost-(mode|density)/,
+    )
+    // A nested host under a forced mode restates its density after the
+    // inherited-mode blocks, in the same scope.
+    const inheritedDensity = `  @scope ([data-ghost-mode]) to ([data-ghost-mode]) {\n    :where(${host}:not([data-ghost-mode]):where([data-ghost-density='compact'])) {\n      --ghost-space-inset-md: 0.75rem;`
+    expect(compiled.css).toContain(inheritedDensity)
+    expect(compiled.css.indexOf(inheritedDensity)).toBeGreaterThan(
+      compiled.css.indexOf(
+        "@scope ([data-ghost-mode='dark']) to ([data-ghost-mode]) {",
+      ),
     )
   })
 })
