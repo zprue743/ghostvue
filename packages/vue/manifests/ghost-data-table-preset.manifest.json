@@ -183,6 +183,6 @@
   "spec": {
     "path": "docs/components/data-table-spec.md",
     "status": "approved",
-    "evidence": "Zac approved the headless spec in PR #272 and the themed addendum in PR #374 (merge 5fd3fd46). On 2026-11-29 he approved Q1–Q5 for the 0.3.0 multi-sort addendum in chat, recorded in #585. On 2026-12-01 zprue743 approved the recommended Q1–Q3 options for the header filter-control amendment in chat, with no target release yet."
+    "evidence": "Zac approved the headless spec in PR #272 and the themed addendum in PR #374 (merge 5fd3fd46). On 2026-11-29 he approved Q1–Q5 for the 0.3.0 multi-sort addendum in chat, recorded in #585. On 2026-12-01 zprue743 approved the recommended Q1–Q3 options for the header filter-control amendment in chat, with no target release yet. On 2026-12-03 zprue743 approved the empty-state layout slots amendment (`emptyDescription`, `emptyActions`) in PR review."
   }
 }

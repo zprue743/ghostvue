@@ -10,7 +10,7 @@ packages:
   - '@ghostvue/themes'
 specStatus: approved
 approval:
-  evidence: 'Zac approved the headless spec in PR #272 and the themed addendum in PR #374 (merge 5fd3fd46). On 2026-11-29 he approved Q1–Q5 for the 0.3.0 multi-sort addendum in chat, recorded in #585. On 2026-12-01 zprue743 approved the recommended Q1–Q3 options for the header filter-control amendment in chat, with no target release yet.'
+  evidence: 'Zac approved the headless spec in PR #272 and the themed addendum in PR #374 (merge 5fd3fd46). On 2026-11-29 he approved Q1–Q5 for the 0.3.0 multi-sort addendum in chat, recorded in #585. On 2026-12-01 zprue743 approved the recommended Q1–Q3 options for the header filter-control amendment in chat, with no target release yet. On 2026-12-03 zprue743 approved the empty-state layout slots amendment (`emptyDescription`, `emptyActions`) in PR review.'
 manifests:
   - packages/vue/manifests/ghost-data-table.manifest.json
   - packages/vue/manifests/ghost-data-table-preset.manifest.json
@@ -1477,12 +1477,12 @@ selected by `layoutSlots` and supplied by the consumer:
    rendered iff `layout.footer` is present, wrapping
    `<slot name="footer" v-bind="footerSlotProps" />`.
 
-#### Empty-state layout slots (amendment, pending maintainer approval) {#preset-empty-state-layout-slots}
+#### Empty-state layout slots (amendment, approved) {#preset-empty-state-layout-slots}
 
 > [!IMPORTANT]
-> **Proposed amendment.** This subsection adds `emptyDescription` and
-> `emptyActions` to the layout slots above. It needs maintainer approval
-> before the implementing change merges.
+> **Approved amendment.** This subsection adds `emptyDescription` and
+> `emptyActions` to the layout slots above. The maintainer @zprue743 approved
+> it in PR review on 2026-12-03.
 
 Apps need to put a description and recovery actions, such as **Clear
 filters**, in the preset's empty row, not only the `emptyTitle` string. Column
