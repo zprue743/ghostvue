@@ -227,7 +227,7 @@ values back, so each rule sets all three variables:
 }
 
 [data-ghost-theme='acme'][data-ghost-mode='dark'],
-[data-ghost-mode='dark'] [data-ghost-theme='acme'],
+[data-ghost-mode='dark'] [data-ghost-theme='acme']:not([data-ghost-mode]),
 [data-ghost-theme='acme'] [data-ghost-mode='dark'] {
   --ghost-gradient-accent: linear-gradient(135deg in oklch, #fb923c, #fde047);
   --ghost-gradient-border: var(--ghost-gradient-accent);
@@ -237,7 +237,7 @@ values back, so each rule sets all three variables:
 }
 
 [data-ghost-theme='acme'][data-ghost-mode='light'],
-[data-ghost-mode='light'] [data-ghost-theme='acme'],
+[data-ghost-mode='light'] [data-ghost-theme='acme']:not([data-ghost-mode]),
 [data-ghost-theme='acme'] [data-ghost-mode='light'] {
   --ghost-gradient-accent: linear-gradient(135deg in oklch, #c2410c, #f59e0b);
   --ghost-gradient-border: var(--ghost-gradient-accent);
@@ -248,10 +248,10 @@ values back, so each rule sets all three variables:
 ```
 
 Keep the rules in this order. Leave out the media rule only when every themed
-region pins its mode with `data-ghost-mode`. One case is not covered: when
-both modes are set on ancestors above the theme host, the forced-light rule
-wins even if dark is the nearer one. Put the mode on the theme host itself in
-that layout.
+region pins its mode with `data-ghost-mode`. A mode on the theme host itself always wins over one
+on an ancestor. One case is not covered: when both modes are set on ancestors
+above the theme host, the forced-light rule wins even if dark is the nearer
+one. Put the mode on the theme host itself in that layout.
 
 `gradient: 'none'` makes the accent and border gradients a flat primary fill
 and the aurora gradient the plain surface color, so `data-gradient="aurora"`
