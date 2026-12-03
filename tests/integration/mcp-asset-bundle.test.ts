@@ -20,6 +20,7 @@ import {
   type ComponentExportNames,
   computeAssetBundleId,
   findUnbundledDocsLinks,
+  mapDocsLinks,
   readAssetBundle,
   writeAssetBundle,
 } from '../../packages/mcp/scripts/lib/asset-bundle.js'
@@ -434,6 +435,34 @@ describe('@ghostvue/mcp docs bundle links', () => {
       collect(await createWorkspace(), { pages: [page] }),
     ).rejects.toThrow(
       'docs/pages.json: /reference/ links to ./vue/ghost-button.md, which is not a bundled docs page',
+    )
+  })
+
+  it('reads a link target with balanced or escaped parentheses as one target', () => {
+    const index = docsPage(
+      '/reference/',
+      'docs/reference/index.md',
+      [
+        'See [the draft](../plans/foo_(draft).md#scope) and',
+        '[the copy](../plans/foo\\(1\\).md "Copy"), then [Field](../components/field.md).',
+      ].join('\n'),
+    )
+    const targets: string[] = []
+    mapDocsLinks(index.body, ({ target, source }) => {
+      targets.push(target)
+      return source
+    })
+    expect(targets).toEqual([
+      '../plans/foo_(draft).md#scope',
+      '../plans/foo(1).md',
+      '../components/field.md',
+    ])
+
+    expect(rewriteUnbundledDocsLinks([index, field], [])[0]?.body).toBe(
+      [
+        'See [the draft](https://ghostvue.dev/plans/foo_(draft)#scope) and',
+        '[the copy](https://ghostvue.dev/plans/foo(1)), then [Field](../components/field.md).',
+      ].join('\n'),
     )
   })
 

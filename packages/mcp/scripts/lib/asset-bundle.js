@@ -128,11 +128,13 @@ function comparePaths(left, right) {
 
 /**
  * An inline markdown link or image: `[text](target "title")`. Link text may
- * hold one level of nested brackets. Reference-style links are not used in
- * the docs, so they are not recognized.
+ * hold one level of nested brackets. A bare target may hold backslash escapes
+ * and one level of balanced parentheses, as CommonMark allows, so
+ * `./foo_(draft).md` is one target rather than `./foo_(draft`.
+ * Reference-style links are not used in the docs, so they are not recognized.
  */
 const INLINE_LINK =
-  /(!?)\[((?:[^[\]]|\[[^\]]*\])*)\]\(\s*(<[^>]*>|[^\s)]+)(?:\s+(?:"[^"]*"|'[^']*'))?\s*\)/gu
+  /(!?)\[((?:[^[\]]|\[[^\]]*\])*)\]\(\s*(<[^>]*>|(?:\\.|[^\s()\\]|\((?:\\.|[^\s()\\])*\))+)(?:\s+(?:"[^"]*"|'[^']*'))?\s*\)/gu
 
 /** Inline code spans, matched first so links quoted in code are skipped. */
 const INLINE_CODE_OR_LINK = new RegExp(
@@ -186,7 +188,11 @@ export function mapDocsLinks(markdown, visit) {
           code === undefined
             ? visit({
                 text,
-                target: target.replace(/^<|>$/gu, ''),
+                // CommonMark drops the backslash from an escaped punctuation
+                // character, so `foo\(1\).md` names `foo(1).md`.
+                target: target
+                  .replace(/^<|>$/gu, '')
+                  .replace(/\\([!-/:-@[-`{-~])/gu, '$1'),
                 image: image === '!',
                 source,
               })
