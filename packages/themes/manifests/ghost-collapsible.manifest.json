@@ -108,6 +108,7 @@
     ]
   },
   "examples": [
+    "collapsible/build-output",
     "collapsible/release-notes",
     "collapsible/shipment-history",
     "collapsible/themed"

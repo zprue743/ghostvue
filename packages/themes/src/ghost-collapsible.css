@@ -2,6 +2,19 @@
  * Themed GhostCollapsible disclosure panel. Optional height transition uses
  * semantic motion tokens and respects prefers-reduced-motion.
  */
+
+/*
+ * Private wiring for the plain panel's clip margin (see `variant="plain"`
+ * below). Chromium rejects math functions in `overflow-clip-margin`, so the
+ * focus ring width plus offset is summed into a registered `<length>`, whose
+ * var() substitutes as an absolute length the property accepts.
+ */
+@property --_ghost-collapsible-focus-room {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
+
 @layer ghostvue-theme {
   :where(
     .ghost-theme .ghost-collapsible-trigger,
@@ -272,6 +285,57 @@
         padding-block: 0;
       }
     }
+  }
+
+  /*
+   * `variant="plain"` drops the panel frame so the disclosure can sit inside a
+   * surface that already draws one (a card, a code block). Only the frame goes:
+   * the row and block-size motion, `data-state`, and the deferred `hidden`
+   * above are unchanged. These rules follow every framed rule so they win at
+   * the same zero specificity, including the open-state `padding-block` in the
+   * `interpolate-size` block.
+   *
+   * The framed panel's inset padding is what kept descendant focus rings
+   * inside its clip box. Without it, `overflow: hidden` would cut the ring of
+   * a control flush with the panel edge, so the plain panel clips with
+   * `overflow: clip` and lets the ring's width and offset paint past the edge.
+   * Engines without `@property` or `overflow-clip-margin` clip at the edge as
+   * before; the motion still needs the clip, so overflow cannot be visible.
+   */
+  :where(
+    .ghost-theme .ghost-collapsible-content[data-variant='plain'],
+    .ghost-themed-scope .ghost-collapsible-content[data-variant='plain'],
+    .ghost-collapsible-content[data-themed][data-variant='plain']
+  ) {
+    background: transparent;
+    border: 0;
+    border-radius: 0;
+    --_ghost-collapsible-focus-room: calc(
+      var(--ghost-focus-ring-width) + var(--ghost-focus-ring-offset)
+    );
+
+    overflow: clip;
+    overflow-clip-margin: var(--_ghost-collapsible-focus-room);
+    padding: 0;
+  }
+
+  :where(
+    .ghost-theme
+      .ghost-collapsible-content[data-variant='plain']
+      > [data-part='content-inner'],
+    .ghost-themed-scope
+      .ghost-collapsible-content[data-variant='plain']
+      > [data-part='content-inner'],
+    .ghost-collapsible-content[data-themed][data-variant='plain']
+      > [data-part='content-inner']
+  ) {
+    --_ghost-collapsible-focus-room: calc(
+      var(--ghost-focus-ring-width) + var(--ghost-focus-ring-offset)
+    );
+
+    overflow: clip;
+    overflow-clip-margin: var(--_ghost-collapsible-focus-room);
+    padding: 0;
   }
 
   /* Author `display` declarations (the animation shell's `display: grid`)

@@ -66,4 +66,64 @@ test.describe('GhostTabs', { tag }, () => {
       await playground.close()
     }
   })
+
+  test('plain variant drops the panel frame inside a card and keeps the panel focus ring', async ({
+    page,
+  }) => {
+    const playground = await startStaticServer('apps/playground/dist')
+    try {
+      await page.goto(
+        `${playground.url}/examples.html?id=tabs/install-commands`,
+      )
+
+      const pnpmTab = page.getByRole('tab', { name: 'pnpm' })
+      const npmTab = page.getByRole('tab', { name: 'npm', exact: true })
+      const panel = page.getByRole('tabpanel', { name: 'pnpm' })
+
+      await expect(panel).toHaveAttribute('data-variant', 'plain')
+      await expect(panel).toHaveCSS('border-top-width', '0px')
+      await expect(panel).toHaveCSS('border-left-width', '0px')
+      await expect(panel).toHaveCSS('border-top-left-radius', '0px')
+      await expect(panel).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)')
+      await expect(panel).toHaveCSS('padding', '0px')
+      // The gap between the strip and the panel is not part of the frame.
+      await expect(panel).not.toHaveCSS('margin-top', '0px')
+
+      // The plain panel is still the APG panel tab stop with a visible ring.
+      await pnpmTab.focus()
+      await page.keyboard.press('Tab')
+      await expect(panel).toBeFocused()
+      await expect(panel).toHaveCSS('outline-style', 'solid')
+      await expect(panel).not.toHaveCSS('outline-width', '0px')
+
+      await pnpmTab.focus()
+      await page.keyboard.press('ArrowRight')
+      await expect(npmTab).toBeFocused()
+      await expect(npmTab).toHaveAttribute('aria-selected', 'true')
+      const npmPanel = page.getByRole('tabpanel', { name: 'npm', exact: true })
+      await expect(npmPanel).toBeVisible()
+      await expect(npmPanel).toHaveAttribute('data-variant', 'plain')
+      await expect(panel).toBeHidden()
+
+      const results = await new AxeBuilder({ page }).analyze()
+      expect(results.violations).toEqual([])
+    } finally {
+      await playground.close()
+    }
+  })
+
+  test('framed default keeps the panel frame', async ({ page }) => {
+    const playground = await startStaticServer('apps/playground/dist')
+    try {
+      await page.goto(`${playground.url}/examples.html?id=tabs/themed`)
+
+      const panel = page.getByRole('tabpanel', { name: 'Overview' })
+      await expect(panel).not.toHaveAttribute('data-variant')
+      await expect(panel).not.toHaveCSS('border-top-width', '0px')
+      await expect(panel).not.toHaveCSS('padding-left', '0px')
+      await expect(panel).not.toHaveCSS('background-color', 'rgba(0, 0, 0, 0)')
+    } finally {
+      await playground.close()
+    }
+  })
 })

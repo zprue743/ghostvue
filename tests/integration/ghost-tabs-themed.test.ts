@@ -146,4 +146,61 @@ describe('themed GhostTabs', () => {
     expect(panel.attributes('data-themed')).toBe('')
     wrapper.unmount()
   })
+
+  describe('variant', () => {
+    function mountPanel(panelProps: Record<string, unknown>) {
+      return mount(
+        defineComponent({
+          setup: () => () =>
+            h(
+              GhostTabs,
+              { defaultValue: 'pnpm' },
+              {
+                default: () => [
+                  h(GhostTabsList, { 'aria-label': 'Package manager' }, () =>
+                    h(GhostTabsTrigger, { value: 'pnpm' }, () => 'pnpm'),
+                  ),
+                  h(
+                    GhostTabsContent,
+                    { value: 'pnpm', ...panelProps },
+                    () => 'pnpm add @ghostvue/themes',
+                  ),
+                ],
+              },
+            ),
+        }),
+      )
+    }
+
+    it('defaults to framed and renders no data-variant hook', () => {
+      const wrapper = mountPanel({})
+      const panel = wrapper.get('[role="tabpanel"]')
+      expect(panel.attributes('data-variant')).toBeUndefined()
+      expect(panel.attributes('variant')).toBeUndefined()
+      expect(panel.attributes('data-themed')).toBe('')
+      wrapper.unmount()
+    })
+
+    it('renders no data-variant hook for an explicit framed panel', () => {
+      const wrapper = mountPanel({ variant: 'framed' })
+      const panel = wrapper.get('[role="tabpanel"]')
+      expect(panel.attributes('data-variant')).toBeUndefined()
+      expect(panel.attributes('variant')).toBeUndefined()
+      wrapper.unmount()
+    })
+
+    it('marks a plain panel with data-variant and keeps the tabpanel contract', () => {
+      const wrapper = mountPanel({ variant: 'plain', class: 'panel' })
+      const panel = wrapper.get('[role="tabpanel"]')
+      const tab = wrapper.get('[role="tab"]')
+      expect(panel.attributes('data-variant')).toBe('plain')
+      expect(panel.attributes('variant')).toBeUndefined()
+      expect(panel.attributes('data-themed')).toBe('')
+      expect(panel.classes()).toEqual(['ghost-tabs-content', 'panel'])
+      // The plain panel is still the APG panel tab stop.
+      expect(panel.attributes('tabindex')).toBe('0')
+      expect(panel.attributes('aria-labelledby')).toBe(tab.attributes('id'))
+      wrapper.unmount()
+    })
+  })
 })

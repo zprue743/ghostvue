@@ -21,7 +21,7 @@
     "export { GhostTabs, type GhostTabsSlotProps } from './ghost-tabs'",
     "export {\n  GhostTabsList,\n  type GhostTabsListElement,\n  type GhostTabsListExposed,\n} from './ghost-tabs-list'",
     "export {\n  GhostTabsTrigger,\n  type GhostTabsTriggerElement,\n  type GhostTabsTriggerExposed,\n} from './ghost-tabs-trigger'",
-    "export {\n  GhostTabsContent,\n  type GhostTabsContentElement,\n  type GhostTabsContentExposed,\n} from './ghost-tabs-content'"
+    "export {\n  GhostTabsContent,\n  type GhostTabsContentElement,\n  type GhostTabsContentExposed,\n  type GhostTabsContentVariant,\n} from './ghost-tabs-content'"
   ],
   "examples": [
     {
@@ -34,6 +34,12 @@
       "id": "tabs/review-sections",
       "title": "Release review sections",
       "description": "Themed vertical workspace tabs with manual activation and a responsive list and panel layout.",
+      "layer": "themed"
+    },
+    {
+      "id": "tabs/install-commands",
+      "title": "Install commands in a card",
+      "description": "Plain themed tab panels inside a card, switching the install command per package manager.",
       "layer": "themed"
     },
     {

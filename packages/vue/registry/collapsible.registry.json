@@ -19,7 +19,7 @@
   "themesBarrel": [
     "export {\n  GhostCollapsible,\n  type GhostCollapsibleSlotProps,\n} from './ghost-collapsible'",
     "export {\n  GhostCollapsibleTrigger,\n  type GhostCollapsibleTriggerElement,\n  type GhostCollapsibleTriggerExposed,\n} from './ghost-collapsible-trigger'",
-    "export {\n  GhostCollapsibleContent,\n  type GhostCollapsibleContentElement,\n  type GhostCollapsibleContentExposed,\n} from './ghost-collapsible-content'"
+    "export {\n  GhostCollapsibleContent,\n  type GhostCollapsibleContentElement,\n  type GhostCollapsibleContentExposed,\n  type GhostCollapsibleContentVariant,\n} from './ghost-collapsible-content'"
   ],
   "examples": [
     {
@@ -38,6 +38,12 @@
       "id": "collapsible/shipment-history",
       "title": "Shipment scan history",
       "description": "In-flow themed disclosure that reveals a carrier scan table and hides it after the close motion.",
+      "layer": "themed"
+    },
+    {
+      "id": "collapsible/build-output",
+      "title": "Build steps in a card",
+      "description": "Plain themed disclosure panel inside a build summary card, so the card draws the only frame.",
       "layer": "themed"
     },
     {

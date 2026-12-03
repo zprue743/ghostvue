@@ -14,6 +14,7 @@ manifests:
   - packages/vue/manifests/ghost-collapsible-trigger.manifest.json
   - packages/vue/manifests/ghost-collapsible-content.manifest.json
   - packages/themes/manifests/ghost-collapsible.manifest.json
+  - packages/themes/manifests/ghost-collapsible-content.manifest.json
 sections:
   purpose:
     applicable: true
@@ -41,13 +42,21 @@ sections:
     applicable: true
   compatibility:
     applicable: true
-unresolvedQuestions: []
+unresolvedQuestions:
+  - question: 'Approve the content variant amendment (`variant` on themed GhostCollapsibleContent). Sections outside the amendment are unaffected.'
+    blocking: false
+    reviewer: zprue743
 ---
 
 # GhostCollapsible specification
 
 **Status:** Proposed for `GhostCollapsible` (GHO-86). Spec and implementation
 ship together; Zac approves both in PR review.
+
+> **Amendment (awaiting approval):** a `variant` prop on the themed
+> `GhostCollapsibleContent` is recorded in the
+> [Content variant amendment](#content-variant-amendment). It needs maintainer
+> approval in PR review.
 
 ## Purpose and user problems
 
@@ -239,3 +248,68 @@ New minor export from `@ghostvue/vue` and `@ghostvue/themes`. Requires Changeset
 
 None for the minimal disclosure scope; accordion coordination is explicitly
 out of scope (GHO-34).
+
+## Content variant amendment {#content-variant-amendment}
+
+> [!IMPORTANT]
+> **Maintainer decision recorded 2026-12-01; spec amendment awaiting
+> approval.** Themed `GhostCollapsibleContent` and `GhostTabsContent` take the
+> same `variant` prop with the same values. This section records it for
+> `GhostCollapsibleContent`; the [tabs spec](/specs/tabs#content-variant-amendment) carries the
+> matching amendment.
+
+### Why a variant
+
+The themed panel draws a hairline border (open at the top, under its trigger), rounded lower corners, and inset padding. Placed inside another framed surface, such as a `GhostCard` or a code
+block, the panel draws a second border and inset padding inside the first.
+There is no supported way to turn that frame off.
+
+### Public API
+
+Themed `GhostCollapsibleContent` in `@ghostvue/themes` only:
+
+| Prop      | Type                  | Default    | Contract                                                                                              |
+| --------- | --------------------- | ---------- | ----------------------------------------------------------------------------------------------------- |
+| `variant` | `'framed' \| 'plain'` | `'framed'` | `framed` is today's panel. `plain` removes the panel's border, corner radius, background and padding. |
+
+- The union is exported as `GhostCollapsibleContentVariant`, following `GhostInlineAlertVariant`
+  and `GhostBadgeVariant`.
+- The wrapper renders `data-variant="plain"` on the panel and omits
+  `data-variant` for `framed`, as `GhostInlineAlert` and `GhostBadge` omit
+  their default. The wrapper consumes `variant`, so it never reaches the DOM
+  as a `variant` attribute.
+- `data-variant="plain"` on the `ghost-collapsible-content` panel is the styling hook, under the same
+  `.ghost-theme`, `.ghost-themed-scope`, or `[data-themed]` scopes as the
+  framed recipe.
+- Headless `@ghostvue/vue` does not change: no prop, type, or manifest change.
+  `GhostCollapsible` and `GhostCollapsibleTrigger` take no `variant`. Accordion content is out of scope.
+
+### Styling contract
+
+- **Removed by `plain`:** border, border radius, background, and padding on
+  the panel, including the inner animation shell's padding.
+- **Kept:** text color and type, `data-state`, the `grid-template-rows` and `block-size` height transitions, the deferred `hidden` on close, `disableAnimation`, and `prefers-reduced-motion` handling. The trigger keeps its own frame.
+- **Tokens only.** The plain rules reset properties to `0` or `transparent`
+  and add no literal sizes or colors.
+
+### Accessibility and motion
+
+Roles, names, states, keyboard, and focus order do not change. The plain panel opens and closes with the same transition and `hidden` timing as the framed one. Because it has no inset padding, it clips with `overflow: clip` and an `overflow-clip-margin` of the focus ring width plus offset, so a focus ring on a control at the panel edge stays visible where the engine supports `overflow-clip-margin`; elsewhere it clips at the edge.
+
+### Implementation acceptance cases
+
+1. **Wrapper (integration).** Omitting `variant` and `variant="framed"`
+   render no `data-variant`; `variant="plain"` renders `data-variant="plain"`;
+   no `variant` attribute reaches the DOM.
+2. **Computed styles (browser).** In a themed host, a plain open panel has zero border width, zero radius, a transparent background, and zero padding on the panel and its inner shell; a framed panel keeps its border and padding. With motion allowed, closing a plain panel still defers `hidden` until the transition ends.
+3. **Example and baseline.** `collapsible/build-output` shows the plain panel inside a
+   `GhostCard` and has visual baselines in light and dark.
+4. **Manifests and API tables.** The themed manifest `packages/themes/manifests/ghost-collapsible-content.manifest.json` records the
+   prop, and `pnpm docs:api:write` updates the table on `docs/components/collapsible.md`.
+
+### Compatibility
+
+Additive. The default stays `framed`, so existing panels render as before. A
+`variant` attribute passed to the themed panel today falls through to the DOM
+and has no effect; after the change it is a typed prop. Minor Changeset for
+`@ghostvue/themes`.
