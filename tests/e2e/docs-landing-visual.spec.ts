@@ -81,10 +81,12 @@ test.describe('docs landing visual baselines', { tag: '@visual' }, () => {
           await expect(
             landing.locator('#hero [data-landing-hero-layer]'),
           ).toContainText("import { GhostTabs } from '@ghostvue/themes'")
-          // The theming switch mirrors the appearance only after mount.
-          await expect(
-            landing.getByRole('switch', { name: 'Dark appearance' }),
-          ).toHaveAttribute('aria-checked', mode === 'dark' ? 'true' : 'false')
+          // Both flagship panes in the theming section follow the page mode.
+          const panes = landing.getByTestId('landing-retheme-pane')
+          await expect(panes).toHaveCount(2)
+          for (const pane of await panes.all()) {
+            await expect(pane).toHaveCSS('color-scheme', mode)
+          }
 
           await page.evaluate(() => document.fonts.ready)
           // Keep the pointer off every control so no capture records hover.
