@@ -1,9 +1,11 @@
 <script setup lang="ts">
 import {
   GhostBadge,
+  GhostButton,
   GhostCard,
   GhostInlineAlert,
   GhostLink,
+  GhostProgress,
   GhostSegmentedControl,
   GhostSegmentedControlItem,
   GhostSwitch,
@@ -19,10 +21,9 @@ import {
   GhostTabsTrigger as HeadlessTabsTrigger,
   GhostVisuallyHidden,
 } from '@ghostvue/vue'
-import { useData, withBase } from 'vitepress'
+import { withBase } from 'vitepress'
 import {
   computed,
-  nextTick,
   onMounted,
   onUnmounted,
   ref,
@@ -32,7 +33,6 @@ import {
 
 import { exampleLoader, exampleSource } from '../../../../examples/load'
 import { defineDemoPreview } from './demo-preview-async'
-import { runDocsViewTransition, switchDocsTheme } from './docs-theme-transition'
 import { catalogStatusLabel } from './catalog-status'
 import LandingHeadlessPreview from './LandingHeadlessPreview.vue'
 import LandingHeroMark from './LandingHeroMark.vue'
@@ -52,7 +52,6 @@ import {
 } from './landing-surface'
 import {
   DOCS_DEFAULT_THEME,
-  DOCS_THEME_OPTIONS,
   isDocsThemeName,
   type DocsThemeName,
 } from './restore-theme'
@@ -65,7 +64,8 @@ import {
  * hold the tab selection outside both layers, which a self-contained example
  * cannot. The comparison's headless side (`LandingHeadlessPreview`) must be
  * styled only by the consumer CSS printed beside it, and the headless
- * examples bring scoped CSS of their own.
+ * examples bring scoped CSS of their own. The theming section's product
+ * screen is inline too: it renders twice, once per flagship host.
  *
  * Motion: the hero logo's load sequence, the rail's position indicator, and
  * each section's content blocks fading in and out at the viewport edges as
@@ -152,62 +152,47 @@ const stages = landingProgressionStages
 
 const progressionStage = ref<(typeof stages)[number]['id']>('props')
 
-/* Theming: the flagship switch drives the same state as the nav switcher. */
-const themeLabels: Record<DocsThemeName, string> = {
-  default: 'Default',
-  calm: 'Calm',
-  vibrant: 'Vibrant',
-  mono: 'Mono',
-}
-
-const themeSwatches = [
-  { token: '--ghost-action-primary-bg', label: 'Primary action' },
-  { token: '--ghost-surface-subtle-bg', label: 'Subtle surface' },
-  { token: '--ghost-border-strong', label: 'Strong border' },
-  { token: '--ghost-status-success-fg', label: 'Success' },
-  { token: '--ghost-status-warning-fg', label: 'Warning' },
-  { token: '--ghost-action-danger-bg', label: 'Danger action' },
+/*
+ * Theming: one small Tideline screen (docs/contributing/demo-world.md),
+ * rendered once per flagship at the same time. Each pane is a nested
+ * `.ghost-theme` host that sets `data-ghost-theme` only. Its mode is left
+ * unset on purpose, so it inherits the page's `data-ghost-mode` and both
+ * panes follow the docs appearance toggle. Pinning `data-ghost-mode` on a
+ * nested host (as `ThemePreviewPair` does) can let the page flagship's
+ * palette win over the pane's, depending on stylesheet order.
+ *
+ * The section deliberately has no theme picker or appearance switch: the
+ * site header already owns both. The two flagships are fixed, so the panes
+ * show two different palettes whichever theme the reader picks there.
+ */
+const retheme = [
+  { theme: 'calm', intent: 'Refined enterprise' },
+  { theme: 'vibrant', intent: 'Striking expressive' },
 ] as const
 
-const themeDemos = ['slider/audio-mixer', 'progress/upload-queue'].map(
-  (id) => ({ id, demo: liveExample(id) }),
-)
+/* Tideline deployments for one project. Keep stable: visual baselines. */
+const rethemeDeployments = [
+  { channel: 'production', region: 'us-east', status: 'Live', tone: 'success' },
+  {
+    channel: 'staging',
+    region: 'eu-west',
+    status: 'Building',
+    tone: 'accent',
+  },
+  { channel: 'preview', region: 'eu-west', status: 'Failed', tone: 'danger' },
+] as const
 
-const { isDark } = useData()
-const themeName = ref<DocsThemeName>(DOCS_DEFAULT_THEME)
 /*
- * Mirrors VitePress appearance. It starts `false` to match the server render
- * and is corrected after mount, so the switch never hydrates with a mismatch.
+ * The page's flagship, for the themed layer's badge in section 2. The nav
+ * switcher writes `data-ghost-theme` on `<html>`; this mirrors it.
  */
-const darkMode = ref(false)
+const themeName = ref<DocsThemeName>(DOCS_DEFAULT_THEME)
 let themeObserver: MutationObserver | undefined
 
 function readDocsTheme(): void {
   const value = document.documentElement.getAttribute('data-ghost-theme')
   themeName.value = value && isDocsThemeName(value) ? value : DOCS_DEFAULT_THEME
 }
-
-function applyDocsTheme(next: string): void {
-  if (!isDocsThemeName(next)) return
-  // The control follows the choice at once. The attribute itself is written
-  // a frame later, inside the crossfade.
-  themeName.value = next
-  switchDocsTheme(next)
-}
-
-function setDarkMode(next: boolean): void {
-  runDocsViewTransition(async () => {
-    isDark.value = next
-    // VitePress applies the appearance class when Vue flushes, and the docs
-    // theme mirrors it to `data-ghost-mode` from there. The transition must
-    // not take its "after" snapshot before both have landed.
-    await nextTick()
-  })
-}
-
-watch(isDark, (next) => {
-  darkMode.value = next
-})
 
 /* Component surface: the published catalog, one tab per category. */
 const catalog = landingCatalog().map((group) => ({
@@ -304,7 +289,6 @@ watch(motionMode, (mode) => {
 
 onMounted(() => {
   readDocsTheme()
-  darkMode.value = isDark.value
   // The nav theme switcher writes the same attribute; stay in step with it.
   themeObserver = new MutationObserver(readDocsTheme)
   themeObserver.observe(document.documentElement, {
@@ -324,7 +308,7 @@ onUnmounted(() => {
     Density is pinned for the whole page. `calm`, the docs default, is the
     only flagship whose unset density is compact, so without the pin every
     themed component on the page changed size when the reader switched theme
-    in the theming section, and the page moved under them. Compact keeps the
+    from the header, and the page moved under them. Compact keeps the
     first view (calm) exactly as it was.
   -->
   <div
@@ -638,76 +622,86 @@ onUnmounted(() => {
                 <code>defineTheme</code> compiles a brand colour into
                 independently tuned light and dark OKLCH ramps and fails the
                 build if a text pair misses WCAG 2 AA. Recipes sit in
-                <code>@layer ghostvue-theme</code> behind zero-specificity
-                selectors, so your CSS always wins.
+                <code class="ghost-landing__code-nowrap"
+                  >@layer ghostvue-theme</code
+                >
+                behind zero-specificity selectors, so your CSS always wins.
+              </p>
+              <p>
+                The same Tideline screen appears twice here. Only the
+                <code>data-ghost-theme</code> value on each wrapper differs, and
+                both follow the light or dark appearance set in the site header.
               </p>
             </header>
-
-            <GhostCard>
-              <div class="ghost-landing__theme-controls">
-                <div class="ghost-landing__theme-control">
-                  <span id="landing-theme-label">Flagship theme</span>
-                  <GhostSegmentedControl
-                    :model-value="themeName"
-                    aria-labelledby="landing-theme-label"
-                    @update:model-value="applyDocsTheme"
-                  >
-                    <GhostSegmentedControlItem
-                      v-for="name in DOCS_THEME_OPTIONS"
-                      :key="name"
-                      :value="name"
-                    >
-                      {{ themeLabels[name] }}
-                    </GhostSegmentedControlItem>
-                  </GhostSegmentedControl>
-                </div>
-                <div
-                  class="ghost-landing__theme-control ghost-landing__theme-control--inline"
-                >
-                  <label for="landing-dark-mode">Dark appearance</label>
-                  <GhostSwitch
-                    id="landing-dark-mode"
-                    :model-value="darkMode"
-                    @update:model-value="setDarkMode"
-                  />
-                </div>
-                <ul
-                  class="ghost-landing__swatches"
-                  aria-label="Semantic colour tokens in the current theme"
-                >
-                  <li
-                    v-for="swatch in themeSwatches"
-                    :key="swatch.token"
-                    class="ghost-landing__swatch"
-                  >
-                    <!--
-                      Bespoke: a colour chip has no GhostVue component. The
-                      label carries the meaning; the chip is decorative.
-                    -->
-                    <span
-                      class="ghost-landing__swatch-chip"
-                      aria-hidden="true"
-                      :style="{ background: `var(${swatch.token})` }"
-                    ></span>
-                    <span>{{ swatch.label }}</span>
-                  </li>
-                </ul>
-                <GhostLink href="/themes/define-theme">
-                  Flagships and defineTheme
-                </GhostLink>
-              </div>
-            </GhostCard>
+            <GhostLink href="/themes/define-theme">
+              Flagships and defineTheme
+            </GhostLink>
           </div>
 
-          <div class="ghost-landing__theme-demos">
-            <div
-              v-for="entry in themeDemos"
-              :key="entry.id"
-              class="ghost-landing__stage ghost-landing__stage--bare ghost-example__preview"
-              :data-landing-example="entry.id"
+          <div class="ghost-landing__retheme" data-testid="landing-retheme">
+            <figure
+              v-for="flagship in retheme"
+              :key="flagship.theme"
+              class="ghost-landing__retheme-pair"
             >
-              <component :is="entry.demo" />
-            </div>
+              <figcaption class="ghost-landing__retheme-caption">
+                <code>{{ flagship.theme }}</code>
+                <span>{{ flagship.intent }}</span>
+              </figcaption>
+              <!--
+                Theme only, no mode: see the note on `retheme` in the script.
+                `ghost-example__preview` opts the pane into the docs demo
+                reset so VitePress prose styles stay out of the components.
+              -->
+              <div
+                class="ghost-theme ghost-example__preview ghost-landing__retheme-pane"
+                role="group"
+                :aria-label="`Tideline deployments, ${flagship.theme} theme`"
+                :data-ghost-theme="flagship.theme"
+                data-testid="landing-retheme-pane"
+              >
+                <div>
+                  <p class="ghost-landing__retheme-title">checkout-api</p>
+                  <p class="ghost-landing__retheme-meta">Northstar Studio</p>
+                </div>
+                <ul
+                  class="ghost-landing__retheme-list"
+                  aria-label="Recent deployments"
+                >
+                  <li
+                    v-for="deployment in rethemeDeployments"
+                    :key="deployment.channel"
+                  >
+                    <span>
+                      <span class="ghost-landing__retheme-channel">{{
+                        deployment.channel
+                      }}</span>
+                      {{ deployment.region }}
+                    </span>
+                    <GhostBadge :tone="deployment.tone" variant="soft">
+                      {{ deployment.status }}
+                    </GhostBadge>
+                  </li>
+                </ul>
+                <GhostProgress label="staging rollout" size="sm" :value="60" />
+                <div class="ghost-landing__retheme-option">
+                  <label :for="`landing-retheme-${flagship.theme}-rollback`">
+                    Roll back on failed health check
+                  </label>
+                  <GhostSwitch
+                    :id="`landing-retheme-${flagship.theme}-rollback`"
+                    size="sm"
+                    default-value
+                  />
+                </div>
+                <div class="ghost-landing__retheme-actions">
+                  <GhostButton variant="ghost" tone="neutral" size="sm">
+                    View logs
+                  </GhostButton>
+                  <GhostButton size="sm">Promote to production</GhostButton>
+                </div>
+              </div>
+            </figure>
           </div>
         </div>
       </section>

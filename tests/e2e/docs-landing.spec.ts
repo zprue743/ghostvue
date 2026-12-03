@@ -597,12 +597,6 @@ test.describe('docs landing page', () => {
 
   test.describe('theme switching', () => {
     const themes = ['default', 'calm', 'vibrant', 'mono'] as const
-    const themeLabels = {
-      default: 'Default',
-      calm: 'Calm',
-      vibrant: 'Vibrant',
-      mono: 'Mono',
-    } as const
 
     /**
      * Counts `document.startViewTransition` calls on `<html>`, so a test can
@@ -623,32 +617,33 @@ test.describe('docs landing page', () => {
       })
     }
 
-    test('flagship and appearance switches crossfade', async ({ page }) => {
+    /** The header's flagship switcher; the landing page has no other. */
+    const navTheme = (page: Page, theme: string): Locator =>
+      page.getByTestId(`docs-theme-${theme}`).first()
+
+    test('header flagship switches crossfade on the home page', async ({
+      page,
+    }) => {
       await page.setViewportSize(DESKTOP)
       await page.emulateMedia({ colorScheme: 'light' })
       await countViewTransitions(page)
       await withLanding(page, async () => {
-        const theming = page.locator('#theming')
-        await theming.scrollIntoViewIfNeeded()
+        await page.locator('#theming').scrollIntoViewIfNeeded()
         const root = page.locator('html')
         // Restoring the theme on load is not a switch and must not animate.
         await expect(root).not.toHaveAttribute('data-view-transitions')
 
-        await theming
-          .getByRole('group', { name: 'Flagship theme' })
-          .getByRole('button', { name: 'Vibrant' })
-          .click()
+        await navTheme(page, 'vibrant').click()
         await expect(root).toHaveAttribute('data-ghost-theme', 'vibrant')
         await expect(root).toHaveAttribute('data-view-transitions', '1')
 
-        // The nav switcher shares the helper, so it crossfades too.
-        await page.getByTestId('docs-theme-mono').first().click()
+        await navTheme(page, 'mono').click()
         await expect(root).toHaveAttribute('data-ghost-theme', 'mono')
         await expect(root).toHaveAttribute('data-view-transitions', '2')
-
-        await theming.getByRole('switch', { name: 'Dark appearance' }).click()
-        await expect(root).toHaveAttribute('data-ghost-mode', 'dark')
-        await expect(root).toHaveAttribute('data-view-transitions', '3')
+        // The themed layer's badge follows the header's choice.
+        await expect(
+          page.locator('#layers [data-landing-layer="themed"]'),
+        ).toContainText('@ghostvue/themes · mono')
       })
     })
 
@@ -657,20 +652,19 @@ test.describe('docs landing page', () => {
     }) => {
       await page.setViewportSize(DESKTOP)
       await withLanding(page, async () => {
-        const theming = page.locator('#theming')
-        await theming.scrollIntoViewIfNeeded()
-        const group = theming.getByRole('group', { name: 'Flagship theme' })
+        await page.locator('#theming').scrollIntoViewIfNeeded()
         // No waiting between clicks: each lands while the previous crossfade
         // is still running, which only works if the page stays clickable.
-        await group.getByRole('button', { name: 'Vibrant' }).click()
-        await group.getByRole('button', { name: 'Mono' }).click()
-        await group.getByRole('button', { name: 'Default' }).click()
+        await navTheme(page, 'vibrant').click()
+        await navTheme(page, 'mono').click()
+        await navTheme(page, 'default').click()
 
         const root = page.locator('html')
         await expect(root).toHaveAttribute('data-ghost-theme', 'default')
-        await expect(
-          group.getByRole('button', { name: 'Default' }),
-        ).toHaveAttribute('aria-pressed', 'true')
+        await expect(navTheme(page, 'default')).toHaveAttribute(
+          'aria-checked',
+          'true',
+        )
         expect(
           await page.evaluate(() => localStorage.getItem('ghost-docs-theme')),
         ).toBe('default')
@@ -706,13 +700,18 @@ test.describe('docs landing page', () => {
       await withLanding(page, async () => {
         const theming = page.locator('#theming')
         await theming.scrollIntoViewIfNeeded()
-        await theming
-          .getByRole('group', { name: 'Flagship theme' })
-          .getByRole('button', { name: 'Vibrant' })
-          .click()
+        await navTheme(page, 'vibrant').click()
         const root = page.locator('html')
         await expect(root).toHaveAttribute('data-ghost-theme', 'vibrant')
         await expect(root).not.toHaveAttribute('data-view-transitions')
+        // Nothing in the theming section animates under reduced motion:
+        // the panes have no transitions of their own and the section's
+        // scroll fades are off.
+        expect(
+          await theming.evaluate(
+            (section) => section.getAnimations({ subtree: true }).length,
+          ),
+        ).toBe(0)
       })
     })
 
@@ -723,21 +722,20 @@ test.describe('docs landing page', () => {
       // Instant switches: this measures layout, not the crossfade.
       await page.emulateMedia({ reducedMotion: 'reduce' })
       await withLanding(page, async () => {
-        const theming = page.locator('#theming')
-        await theming.scrollIntoViewIfNeeded()
-        await expect(theming.locator('.ghost-example__status')).toHaveCount(0)
-        const group = theming.getByRole('group', { name: 'Flagship theme' })
+        await page.locator('#theming').scrollIntoViewIfNeeded()
 
         /*
-         * Size and document position of both theming demos, plus the page
+         * Size and document position of both retheme panes, plus the page
          * height. `calm` defaults to compact density and the other flagships
          * to comfortable, so without the page's density pin all of these
          * changed with the theme.
          */
         const measure = () =>
           page.evaluate(() => ({
-            demos: Array.from(
-              document.querySelectorAll('#theming [data-landing-example]'),
+            panes: Array.from(
+              document.querySelectorAll(
+                '#theming [data-testid="landing-retheme-pane"]',
+              ),
             ).map((element) => {
               const box = element.getBoundingClientRect()
               return {
@@ -750,16 +748,16 @@ test.describe('docs landing page', () => {
             pageHeight: document.documentElement.scrollHeight,
           }))
 
-        await group.getByRole('button', { name: themeLabels.calm }).click()
+        await navTheme(page, 'calm').click()
         await expect(page.locator('html')).toHaveAttribute(
           'data-ghost-theme',
           'calm',
         )
         const atCalm = await measure()
-        expect(atCalm.demos).toHaveLength(2)
+        expect(atCalm.panes).toHaveLength(2)
 
         for (const theme of themes) {
-          await group.getByRole('button', { name: themeLabels[theme] }).click()
+          await navTheme(page, theme).click()
           await expect(page.locator('html')).toHaveAttribute(
             'data-ghost-theme',
             theme,
@@ -770,37 +768,206 @@ test.describe('docs landing page', () => {
     })
   })
 
-  test('theming controls switch the flagship theme and appearance', async ({
-    page,
-  }) => {
-    await page.setViewportSize(DESKTOP)
-    await page.emulateMedia({ colorScheme: 'light' })
-    await withLanding(page, async () => {
-      const theming = page.locator('#theming')
-      await theming.scrollIntoViewIfNeeded()
-      const root = page.locator('html')
+  test.describe('theming section', () => {
+    interface Palette {
+      scheme: string
+      tokens: string[]
+    }
 
-      const vibrant = theming
-        .getByRole('group', { name: 'Flagship theme' })
-        .getByRole('button', { name: 'Vibrant' })
-      await vibrant.click()
-      await expect(vibrant).toHaveAttribute('aria-pressed', 'true')
-      await expect(root).toHaveAttribute('data-ghost-theme', 'vibrant')
-      await expect(
-        page.locator('#layers [data-landing-layer="themed"]'),
-      ).toContainText('@ghostvue/themes · vibrant')
-      // The nav switcher reads the same state.
-      await expect(
-        page.getByTestId('docs-theme-vibrant').first(),
-      ).toHaveAttribute('aria-checked', 'true')
+    interface PaletteReading {
+      page: Palette
+      panes: Record<string, Palette | undefined>
+    }
 
-      const dark = theming.getByRole('switch', { name: 'Dark appearance' })
-      await expect(dark).toHaveAttribute('aria-checked', 'false')
-      await dark.click()
-      await expect(root).toHaveClass(/dark/)
-      await expect(root).toHaveAttribute('data-ghost-mode', 'dark')
-      await expect(dark).toHaveAttribute('aria-checked', 'true')
+    const panes = (page: Page): Locator =>
+      page.locator('#theming').getByTestId('landing-retheme-pane')
+
+    /**
+     * What each pane resolves for a few semantic tokens, plus the page's
+     * own values, read from computed styles rather than attributes.
+     */
+    function readPalettes(page: Page): Promise<PaletteReading> {
+      return page.evaluate((): PaletteReading => {
+        const tokens = [
+          '--ghost-action-primary-bg',
+          '--ghost-surface-bg',
+          '--ghost-text-default',
+        ]
+        const read = (element: Element): Palette => {
+          const style = getComputedStyle(element)
+          return {
+            scheme: style.colorScheme,
+            tokens: tokens.map((token) => style.getPropertyValue(token).trim()),
+          }
+        }
+        const host = document.querySelector('#theming .ghost-landing__inner')
+        if (!host) throw new Error('missing theming section')
+        const panes: Record<string, Palette> = {}
+        for (const pane of document.querySelectorAll(
+          '#theming [data-testid="landing-retheme-pane"]',
+        )) {
+          panes[pane.getAttribute('data-ghost-theme') ?? ''] = read(pane)
+        }
+        return { page: read(host), panes }
+      })
+    }
+
+    test('shows one product screen in two flagships and no controls of its own', async ({
+      page,
+    }) => {
+      await page.setViewportSize(DESKTOP)
+      await withLanding(page, async () => {
+        const theming = page.locator('#theming')
+        await theming.scrollIntoViewIfNeeded()
+
+        // The old mixer and upload demos are gone from this section.
+        await expect(
+          theming.locator(
+            '[data-landing-example="slider/audio-mixer"], [data-landing-example="progress/upload-queue"]',
+          ),
+        ).toHaveCount(0)
+        await expect(theming).not.toContainText('Export mastering')
+        await expect(theming).not.toContainText('Artifact uploads')
+        // The site header owns the flagship picker and the appearance toggle.
+        await expect(
+          theming.getByRole('group', { name: 'Flagship theme' }),
+        ).toHaveCount(0)
+        await expect(theming.getByRole('radiogroup')).toHaveCount(0)
+        await expect(
+          theming.getByRole('switch', { name: /dark|appearance/i }),
+        ).toHaveCount(0)
+
+        await expect(panes(page)).toHaveCount(2)
+        await expect(
+          theming.getByRole('group', {
+            name: 'Tideline deployments, calm theme',
+          }),
+        ).toBeVisible()
+        await expect(
+          theming.getByRole('group', {
+            name: 'Tideline deployments, vibrant theme',
+          }),
+        ).toBeVisible()
+        // Same screen in both panes: only the flagship differs.
+        const [first, second] = await panes(page).allInnerTexts()
+        expect(first).toBe(second)
+        expect(first).toContain('checkout-api')
+        // Mode is inherited from the page, never pinned on a pane.
+        for (const pane of await panes(page).all()) {
+          await expect(pane).not.toHaveAttribute('data-ghost-mode')
+        }
+
+        // Side by side on a desktop width.
+        const [calmBox, vibrantBox] = await Promise.all(
+          (await panes(page).all()).map((pane) => pane.boundingBox()),
+        )
+        expect(calmBox && vibrantBox).toBeTruthy()
+        if (calmBox && vibrantBox) {
+          expect(Math.round(calmBox.y)).toBe(Math.round(vibrantBox.y))
+          expect(vibrantBox.x).toBeGreaterThan(calmBox.x + calmBox.width - 1)
+        }
+      })
     })
+
+    for (const mode of ['light', 'dark'] as const) {
+      test(`both flagships render their own palettes under every site theme in ${mode}`, async ({
+        page,
+      }) => {
+        await page.setViewportSize(DESKTOP)
+        await page.emulateMedia({ reducedMotion: 'reduce' })
+        await page.addInitScript((appearance) => {
+          localStorage.setItem('vitepress-theme-appearance', appearance)
+        }, mode)
+        await withLanding(page, async () => {
+          await expect(page.locator('html')).toHaveAttribute(
+            'data-ghost-mode',
+            mode,
+          )
+          await page.locator('#theming').scrollIntoViewIfNeeded()
+
+          const readings = new Map<string, PaletteReading>()
+          for (const theme of ['default', 'calm', 'vibrant', 'mono']) {
+            await page.getByTestId(`docs-theme-${theme}`).first().click()
+            await expect(page.locator('html')).toHaveAttribute(
+              'data-ghost-theme',
+              theme,
+            )
+            readings.set(theme, await readPalettes(page))
+          }
+
+          const atDefault = readings.get('default')
+          if (!atDefault) throw new Error('missing default reading')
+          const calm = atDefault.panes.calm
+          const vibrant = atDefault.panes.vibrant
+          expect(calm, 'calm pane').toBeDefined()
+          expect(vibrant, 'vibrant pane').toBeDefined()
+          // Two different flagships at the same time.
+          expect(calm?.tokens[0]).not.toBe(vibrant?.tokens[0])
+          // Both follow the page's appearance.
+          expect(calm?.scheme).toBe(mode)
+          expect(vibrant?.scheme).toBe(mode)
+
+          for (const [theme, reading] of readings) {
+            // A pane never picks up the page flagship's palette...
+            expect(reading.panes, `panes under site ${theme}`).toEqual(
+              atDefault.panes,
+            )
+          }
+          // ...and each pane matches its flagship as the page renders it.
+          expect(readings.get('calm')?.page).toEqual(calm)
+          expect(readings.get('vibrant')?.page).toEqual(vibrant)
+        })
+      })
+    }
+
+    test('panes switch with the header appearance toggle', async ({ page }) => {
+      await page.setViewportSize(DESKTOP)
+      await page.emulateMedia({ colorScheme: 'light', reducedMotion: 'reduce' })
+      await withLanding(page, async () => {
+        await page.locator('#theming').scrollIntoViewIfNeeded()
+        const root = page.locator('html')
+        await expect(root).toHaveAttribute('data-ghost-mode', 'light')
+        const light = await readPalettes(page)
+        expect(light.panes.calm?.scheme).toBe('light')
+
+        await page.locator('.VPNavBar .VPSwitchAppearance').first().click()
+        await expect(root).toHaveAttribute('data-ghost-mode', 'dark')
+        const dark = await readPalettes(page)
+        for (const theme of ['calm', 'vibrant']) {
+          expect(dark.panes[theme]?.scheme, theme).toBe('dark')
+          expect(dark.panes[theme]?.tokens, theme).not.toEqual(
+            light.panes[theme]?.tokens,
+          )
+        }
+      })
+    })
+
+    for (const width of [390, 1440]) {
+      test(`keeps @layer ghostvue-theme on one line at ${String(width)}px`, async ({
+        page,
+      }) => {
+        await page.setViewportSize({ width, height: 900 })
+        await withLanding(page, async () => {
+          const code = page
+            .locator('#theming p code')
+            .filter({ hasText: '@layer ghostvue-theme' })
+          await expect(code).toHaveCount(1)
+          await code.scrollIntoViewIfNeeded()
+          // One line box: an inline element broken across lines has one
+          // client rect per line.
+          expect(
+            await code.evaluate((element) => element.getClientRects().length),
+          ).toBe(1)
+          expect(
+            await page.evaluate(
+              () =>
+                document.documentElement.scrollWidth -
+                document.documentElement.clientWidth,
+            ),
+          ).toBeLessThanOrEqual(0)
+        })
+      })
+    }
   })
 
   test.describe('section rail', () => {

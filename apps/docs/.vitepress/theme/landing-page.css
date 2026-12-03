@@ -615,60 +615,131 @@
 
 /* ---------- 4. Theming ---------- */
 
-.ghost-landing__theme-controls {
+/*
+ * Inline code in the body copy keeps a token or layer name on one line.
+ * `@layer ghostvue-theme` used to break after `@layer`, leaving a lone
+ * keyword at a line end at both phone and desktop widths.
+ */
+.ghost-landing .ghost-landing__code-nowrap {
+  white-space: nowrap;
+}
+
+.ghost-landing__theming-copy {
   display: grid;
-  gap: 1.1rem;
   justify-items: start;
+  min-inline-size: 0;
 }
 
-.ghost-landing__theme-control {
+/*
+ * Two flagships side by side wherever two ~15rem panes fit, stacked
+ * otherwise. The panes sit in a container sized by the split column, not
+ * the viewport, so the breakpoint is the grid's own track minimum.
+ */
+.ghost-landing__retheme {
   display: grid;
-  font-size: 0.9rem;
-  font-weight: 600;
-  gap: 0.45rem;
-  justify-items: start;
-  max-inline-size: 100%;
+  gap: 1rem;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+  min-inline-size: 0;
 }
 
-.ghost-landing__theme-control--inline {
-  align-items: center;
-  grid-auto-flow: column;
-  gap: 0.75rem;
-}
-
-.ghost-landing__swatches {
+.ghost-landing__retheme-pair {
+  border: 1px solid var(--ghost-border-muted);
+  border-radius: calc(0.6rem * var(--ghost-roundness, 1));
   display: grid;
-  gap: 0.5rem 1rem;
-  grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr));
-  inline-size: 100%;
+  grid-template-rows: auto 1fr;
+  margin: 0;
+  min-inline-size: 0;
+  overflow: hidden;
+}
+
+/* The caption belongs to the page, not the pane: it uses page tokens. */
+.ghost-landing__retheme-caption {
+  align-items: baseline;
+  color: var(--ghost-text-muted);
+  display: flex;
+  flex-wrap: wrap;
+  font-size: 0.85rem;
+  gap: 0.25rem 0.5rem;
+  line-height: 1.4;
+  padding: 0.6rem 0.875rem;
+}
+
+.ghost-landing__retheme-caption code {
+  color: var(--ghost-surface-fg);
+  font-family: var(--_landing-code-font);
+}
+
+/*
+ * Everything inside the pane reads its own host's tokens, so the two
+ * panes differ only by flagship. Compound with `.ghost-example__preview`
+ * to override the landing's transparent, zero-padding canvas reset.
+ */
+.ghost-landing .ghost-landing__retheme-pane.ghost-example__preview {
+  align-content: start;
+  background: var(--ghost-surface-bg);
+  border-block-start: 1px solid var(--ghost-border-muted);
+  color: var(--ghost-text-default);
+  display: grid;
+  font-size: var(--ghost-type-size-sm);
+  gap: var(--ghost-space-stack-sm);
+  line-height: var(--ghost-type-line-normal);
+  padding: 1rem 0.875rem;
+}
+
+.ghost-landing__retheme-title {
+  color: var(--ghost-text-default);
+  font-family: var(--_landing-code-font);
+  font-size: var(--ghost-type-size-md);
+  font-weight: var(--ghost-type-weight-semibold);
+  line-height: var(--ghost-type-line-snug);
+  margin: 0;
+}
+
+.ghost-landing__retheme-meta {
+  color: var(--ghost-text-muted);
+  font-size: var(--ghost-type-size-xs);
+  margin: 0;
+}
+
+.ghost-landing__retheme-list {
+  display: grid;
   list-style: none;
   margin: 0;
   padding: 0;
 }
 
-.ghost-landing__swatch {
+.ghost-landing__retheme-list li {
   align-items: center;
-  color: var(--ghost-text-muted);
+  border-block-end: 1px solid var(--ghost-border-muted);
   display: flex;
-  font-size: 0.85rem;
-  gap: 0.55rem;
+  gap: var(--ghost-space-gap-xs);
+  justify-content: space-between;
   margin: 0;
+  padding-block: 0.4rem;
 }
 
-.ghost-landing__swatch-chip {
-  block-size: 1.35rem;
-  border: 1px solid var(--ghost-border-default);
-  border-radius: calc(0.4rem * var(--ghost-roundness, 1));
-  flex: none;
-  /* Keep the token colour itself visible when forced colors is on. */
-  forced-color-adjust: none;
-  inline-size: 1.35rem;
+.ghost-landing__retheme-channel {
+  color: var(--ghost-text-default);
+  font-weight: var(--ghost-type-weight-semibold);
+  margin-inline-end: 0.35em;
 }
 
-.ghost-landing__theme-demos {
-  display: grid;
-  gap: 1.25rem;
-  min-inline-size: 0;
+.ghost-landing__retheme-list li > span {
+  color: var(--ghost-text-muted);
+}
+
+.ghost-landing__retheme-option {
+  align-items: center;
+  display: flex;
+  gap: var(--ghost-space-gap-xs);
+  justify-content: space-between;
+}
+
+.ghost-landing__retheme-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ghost-space-gap-xs);
+  justify-content: flex-end;
 }
 
 /* ---------- 5. Component surface ---------- */
