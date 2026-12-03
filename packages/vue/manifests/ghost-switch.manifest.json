@@ -1,10 +1,11 @@
 {
-  "schemaVersion": "1.1.0",
+  "schemaVersion": "1.2.0",
   "source": "generated",
   "name": "GhostSwitch",
   "package": "@ghostvue/vue",
   "status": "experimental",
   "description": "Headless on/off switch. useGhostSwitch owns v-model, APG switch semantics, disabled/readonly, and form submit/reset; GhostSwitch is the thin unstyled button. Themed visual props live on @ghostvue/themes.",
+  "summary": "Toggle for turning a setting on or off.",
   "props": [
     {
       "name": "defaultValue",

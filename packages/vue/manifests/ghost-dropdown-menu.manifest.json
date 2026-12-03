@@ -1,10 +1,11 @@
 {
-  "schemaVersion": "1.0.0",
+  "schemaVersion": "1.2.0",
   "source": "generated",
   "name": "GhostDropdownMenu",
   "package": "@ghostvue/vue",
   "status": "experimental",
   "description": "Public GhostDropdownMenu component.",
+  "summary": "Button that opens a list of actions.",
   "props": [
     {
       "name": "defaultOpen",

@@ -1,10 +1,11 @@
 {
-  "schemaVersion": "1.0.0",
+  "schemaVersion": "1.2.0",
   "source": "generated",
   "name": "GhostInput",
   "package": "@ghostvue/vue",
   "status": "experimental",
   "description": "Headless native text field. useGhostInput owns the string model and disabled/readonly/invalid/required; GhostInput is the thin unstyled element. Themed visual props live on @ghostvue/themes.",
+  "summary": "Single-line text field.",
   "props": [
     {
       "name": "defaultValue",

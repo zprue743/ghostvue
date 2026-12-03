@@ -1,10 +1,11 @@
 {
-  "schemaVersion": "1.0.0",
+  "schemaVersion": "1.2.0",
   "source": "generated",
   "name": "GhostBreadcrumb",
   "package": "@ghostvue/vue",
   "status": "experimental",
   "description": "Headless breadcrumb navigation landmark (`nav`) providing context for compound trail parts.",
+  "summary": "Trail of links showing where a page sits in the site.",
   "props": [
     {
       "name": "ariaLabel",

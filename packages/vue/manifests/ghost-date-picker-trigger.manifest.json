@@ -1,10 +1,11 @@
 {
-  "schemaVersion": "1.0.0",
+  "schemaVersion": "1.2.0",
   "source": "generated",
   "name": "GhostDatePickerTrigger",
   "package": "@ghostvue/vue",
   "status": "experimental",
   "description": "Native button that commits pending text and opens the calendar dialog. Its default accessible name includes the selected date or range.",
+  "summary": "Button that opens the date picker calendar.",
   "props": [],
   "models": [],
   "events": [],

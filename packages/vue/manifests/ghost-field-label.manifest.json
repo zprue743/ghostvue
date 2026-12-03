@@ -1,10 +1,11 @@
 {
-  "schemaVersion": "1.0.0",
+  "schemaVersion": "1.2.0",
   "source": "generated",
   "name": "GhostFieldLabel",
   "package": "@ghostvue/vue",
   "status": "experimental",
   "description": "Public GhostFieldLabel component.",
+  "summary": "Label that names a form field.",
   "props": [
     {
       "name": "as",

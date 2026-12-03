@@ -1,10 +1,11 @@
 {
-  "schemaVersion": "1.0.0",
+  "schemaVersion": "1.2.0",
   "source": "generated",
   "name": "GhostComboboxEmpty",
   "package": "@ghostvue/vue",
   "status": "experimental",
   "description": "Public GhostComboboxEmpty component.",
+  "summary": "Message shown when no suggestions match.",
   "props": [
     {
       "name": "as",

@@ -1,10 +1,11 @@
 {
-  "schemaVersion": "1.0.0",
+  "schemaVersion": "1.2.0",
   "source": "generated",
   "name": "GhostToolbar",
   "package": "@ghostvue/vue",
   "status": "experimental",
   "description": "Headless APG toolbar container. useGhostToolbar owns role and orientation semantics; useRovingFocus moves among focusable slot children. Themed flex layout lives on @ghostvue/themes.",
+  "summary": "Row of related controls reached with one Tab press.",
   "props": [
     {
       "name": "as",

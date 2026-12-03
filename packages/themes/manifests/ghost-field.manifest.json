@@ -1,10 +1,11 @@
 {
-  "schemaVersion": "1.0.0",
+  "schemaVersion": "1.2.0",
   "source": "handwritten",
   "name": "GhostField",
   "package": "@ghostvue/themes",
   "status": "experimental",
   "description": "Themed GhostField wrapper and re-exported field parts. Adds default vertical stack spacing for label, control, hint, and error under ghost-theme or ghost-themed-scope.",
+  "summary": "Styled form field with spacing for label, hint, and error.",
   "props": [
     {
       "name": "id",

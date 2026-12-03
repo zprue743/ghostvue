@@ -1,6 +1,7 @@
 export const KEYBOARD_EVIDENCE_PROJECT: 'chromium-e2e'
 export const KEYBOARD_EVIDENCE_TEST_DIR: 'tests/e2e'
 export const VERIFICATION_SCHEMA_VERSION: string
+export function atLeast(version: unknown, minimum: string): boolean
 export const VERIFICATION_CATEGORIES: readonly [
   'automatedKeyboard',
   'manual',

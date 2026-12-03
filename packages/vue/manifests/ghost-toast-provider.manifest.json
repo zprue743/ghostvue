@@ -1,10 +1,11 @@
 {
-  "schemaVersion": "1.0.0",
+  "schemaVersion": "1.2.0",
   "source": "generated",
   "name": "GhostToastProvider",
   "package": "@ghostvue/vue",
   "status": "experimental",
   "description": "Renderless owner of one provider-scoped toast store (no module-global queue). Descendants publish with useGhostToast(); a descendant GhostToastViewport renders the stack. At most `limit` toasts are visible and later ones wait in FIFO order. Informational toasts auto-dismiss after `duration` ms (8000 by default); error and action toasts persist. During SSR toast() is a no-op with a development warning; on the client, toasts created before the viewport mounts wait and are shown when it mounts. Unmounting the provider dismisses every toast and calls each onDismiss once.",
+  "summary": "Manages the notifications shown inside an app or section.",
   "props": [
     {
       "name": "duration",

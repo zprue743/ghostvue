@@ -1,10 +1,11 @@
 {
-  "schemaVersion": "1.0.0",
+  "schemaVersion": "1.2.0",
   "source": "generated",
   "name": "GhostTooltipProvider",
   "package": "@ghostvue/vue",
   "status": "experimental",
   "description": "Groups adjacent GhostTooltip instances so pointer moves between triggers can skip the open delay within skipDelayDuration.",
+  "summary": "Lets tooltips open instantly when moving between nearby triggers.",
   "props": [
     {
       "name": "delayDuration",

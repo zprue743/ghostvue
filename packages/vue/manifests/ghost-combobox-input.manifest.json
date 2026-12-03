@@ -1,10 +1,11 @@
 {
-  "schemaVersion": "1.0.0",
+  "schemaVersion": "1.2.0",
   "source": "generated",
   "name": "GhostComboboxInput",
   "package": "@ghostvue/vue",
   "status": "experimental",
   "description": "Public GhostComboboxInput component.",
+  "summary": "Text field where people type to filter suggestions.",
   "props": [
     {
       "name": "as",

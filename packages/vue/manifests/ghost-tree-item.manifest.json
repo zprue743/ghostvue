@@ -1,10 +1,11 @@
 {
-  "schemaVersion": "1.1.0",
+  "schemaVersion": "1.2.0",
   "source": "generated",
   "name": "GhostTreeItem",
   "package": "@ghostvue/vue",
   "status": "experimental",
   "description": "Keyed role=\"treeitem\" node (default <li>) and roving focus target. Sets aria-selected, aria-disabled, and for branches (a GhostTreeGroup inside) aria-expanded and aria-controls; links aria-labelledby to its first labelling GhostTreeTrigger so the name excludes child items. Row clicks select and, with expandOnClick, toggle; clicks bubbling from nested items are ignored.",
+  "summary": "One item or folder in the tree.",
   "props": [
     {
       "name": "as",

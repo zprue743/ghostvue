@@ -1,10 +1,11 @@
 {
-  "schemaVersion": "1.0.0",
+  "schemaVersion": "1.2.0",
   "source": "handwritten",
   "name": "GhostEmptyState",
   "package": "@ghostvue/themes",
   "status": "experimental",
   "description": "Themed GhostEmptyState with centered layout and token typography. Sets data-themed on the inner root.",
+  "summary": "Styled empty state with centered layout.",
   "props": [
     {
       "name": "as",

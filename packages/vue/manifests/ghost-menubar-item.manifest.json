@@ -1,10 +1,11 @@
 {
-  "schemaVersion": "1.0.0",
+  "schemaVersion": "1.2.0",
   "source": "generated",
   "name": "GhostMenubarItem",
   "package": "@ghostvue/vue",
   "status": "experimental",
   "description": "Public GhostMenubarItem component.",
+  "summary": "One action in a menubar menu.",
   "props": [
     {
       "name": "as",

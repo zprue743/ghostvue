@@ -19,9 +19,10 @@ import schema from '@ghostvue/core/manifest.schema.json'
 ```
 
 JSON Schema draft 2020-12. `$id` includes major version `@1`. Each manifest
-sets `schemaVersion`: `1.0.0`, or `1.1.0` when it records
-[`accessibility.verification`](#accessibility-verification). Version `1.1.0`
-is additive, so every `1.0.0` document stays valid. Validate with Ajv's 2020 build
+sets `schemaVersion`: `1.0.0`, `1.1.0` when it records
+[`accessibility.verification`](#accessibility-verification), or `1.2.0` when
+it has a [`summary`](#summary). Versions `1.1.0` and `1.2.0` are additive, so
+every `1.0.0` document stays valid. Validate with Ajv's 2020 build
 (`ajv/dist/2020`); CI does this in `pnpm test`.
 
 This is not the [token JSON catalog](./tokens.md) from ADR 0005.
@@ -45,13 +46,14 @@ a generated file is stale versus the SFC.
 Machine-derived fields are names and TypeScript types for `props`, `models`
 (`update:*` emits paired with a prop), `events`, `slots`, and `exposed`. Native
 HTML/ARIA fallthrough (`global` props such as `class` and `key`) is omitted.
-Humans maintain prose in the same JSON file: component `description`, `status`,
+Humans maintain prose in the same JSON file: component `description`,
+`summary`, `status`,
 member descriptions, `styling`, `accessibility`, and `examples`. Regeneration
 overwrites types and membership from source and keeps that prose. JSDoc on the
 SFC fills a description only when the manifest does not already have one.
 
 Every `description` is public copy. It ships to npm in each package's
-`manifest.json` and renders on the docs catalog cards and reference pages.
+`manifest.json` and renders on component and reference pages.
 `pnpm manifests` fails when a description contains contributor workflow wording
 such as scaffolding notes (`scripts/lib/manifest-descriptions.js`).
 
@@ -63,7 +65,7 @@ manifest stays handwritten until it is a `Ghost*.vue` file.
 
 Every manifest lists:
 
-- `name` (`GhostButton`), `package`, `status`, `description`
+- `name` (`GhostButton`), `package`, `status`, `description`, `summary`
 - `props` — name, TypeScript type string, default, required, description,
   deprecated
 - `models` — v-model prop plus `update:*` event
@@ -91,6 +93,24 @@ Every manifest lists:
 
 Unknown keys are invalid. Native HTML/ARIA fallthrough is not duplicated into
 `props`. Native listeners on a native root are not duplicated into `events`.
+
+## Summary
+
+`summary` is one plain-language line of 12 words or fewer that says what the
+component is for, written for someone browsing the catalog
+(`"Button for actions, with loading and disabled states."`). The docs
+catalog cards on `/components/` and the landing page show it; `description`
+stays the full explanation for the component page, reference page, and MCP.
+
+The schema defines `summary` as optional (schemaVersion `1.2.0`) and limits it
+to 12 whitespace-separated words, so `1.0.0` and `1.1.0` documents written
+before it stay valid under the v1 `$id`. Consumers reading older documents
+fall back to `description`. In this repository it is required:
+`pnpm manifests` (`scripts/lib/manifest-descriptions.js`) fails when a
+manifest has no summary, when it is over 12 words, when it names code
+(`Ghost*`, `useGhost*`, `@ghostvue/`, inline code) or contributor workflow, or
+when `schemaVersion` is below `1.2.0`. `pnpm manifests:write` preserves the
+summary and never derives one from `description`.
 
 ## Status
 

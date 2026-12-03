@@ -1,10 +1,11 @@
 {
-  "schemaVersion": "1.0.0",
+  "schemaVersion": "1.2.0",
   "source": "generated",
   "name": "GhostTabs",
   "package": "@ghostvue/vue",
   "status": "experimental",
   "description": "Headless tabs root provider. Manages controlled/uncontrolled selection, activation mode, and orientation for APG tab composites.",
+  "summary": "Switch between panels of related content in one place.",
   "props": [
     {
       "name": "activationMode",

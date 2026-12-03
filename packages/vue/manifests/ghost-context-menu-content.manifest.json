@@ -1,10 +1,11 @@
 {
-  "schemaVersion": "1.0.0",
+  "schemaVersion": "1.2.0",
   "source": "generated",
   "name": "GhostContextMenuContent",
   "package": "@ghostvue/vue",
   "status": "experimental",
   "description": "Menu surface anchored to the invoking target, with local item navigation and shared submenu support.",
+  "summary": "Menu that opens where the right-click happened.",
   "props": [
     {
       "name": "as",

@@ -1,10 +1,11 @@
 {
-  "schemaVersion": "1.0.0",
+  "schemaVersion": "1.2.0",
   "source": "handwritten",
   "name": "GhostCombobox",
   "package": "@ghostvue/themes",
   "status": "experimental",
   "description": "Themed GhostCombobox root, input, trigger, and list surfaces using --ghost-* tokens.",
+  "summary": "Styled combobox with input and suggestion list.",
   "props": [],
   "models": [],
   "events": [],

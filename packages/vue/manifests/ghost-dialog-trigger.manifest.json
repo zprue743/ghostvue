@@ -1,10 +1,11 @@
 {
-  "schemaVersion": "1.0.0",
+  "schemaVersion": "1.2.0",
   "source": "generated",
   "name": "GhostDialogTrigger",
   "package": "@ghostvue/vue",
   "status": "experimental",
   "description": "Headless trigger control for GhostDialog. Sets aria-haspopup=\"dialog\", aria-expanded, aria-controls, and data-state.",
+  "summary": "Button that opens the dialog.",
   "props": [
     {
       "name": "as",

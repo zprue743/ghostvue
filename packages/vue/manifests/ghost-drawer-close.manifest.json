@@ -1,10 +1,11 @@
 {
-  "schemaVersion": "1.0.0",
+  "schemaVersion": "1.2.0",
   "source": "generated",
   "name": "GhostDrawerClose",
   "package": "@ghostvue/vue",
   "status": "experimental",
   "description": "Headless close control rendered inside GhostDrawerContent. Closes the nearest enclosing GhostDrawer on click or keyboard activation.",
+  "summary": "Button that closes the drawer.",
   "props": [
     {
       "name": "as",

@@ -1,10 +1,11 @@
 {
-  "schemaVersion": "1.0.0",
+  "schemaVersion": "1.2.0",
   "source": "generated",
   "name": "GhostPopoverTrigger",
   "package": "@ghostvue/vue",
   "status": "experimental",
   "description": "Headless anchor and toggle button for GhostPopover. Sets aria-haspopup=\"dialog\", aria-expanded, aria-controls, and data-state.",
+  "summary": "Button that opens and closes the popover.",
   "props": [
     {
       "name": "as",

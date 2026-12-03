@@ -1,10 +1,11 @@
 {
-  "schemaVersion": "1.0.0",
+  "schemaVersion": "1.2.0",
   "source": "generated",
   "name": "GhostToggleGroup",
   "package": "@ghostvue/vue",
   "status": "experimental",
   "description": "Headless toggle group root with role=group, single/multiple aria-pressed selection, and roving focus among items.",
+  "summary": "Set of toggle buttons for one or many choices.",
   "props": [
     {
       "name": "as",

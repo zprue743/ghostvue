@@ -1,10 +1,11 @@
 {
-  "schemaVersion": "1.0.0",
+  "schemaVersion": "1.2.0",
   "source": "generated",
   "name": "GhostDrawerTrigger",
   "package": "@ghostvue/vue",
   "status": "experimental",
   "description": "Headless trigger control for GhostDrawer. Sets aria-haspopup=\"dialog\", aria-expanded, aria-controls, data-state, and data-side.",
+  "summary": "Button that opens the drawer.",
   "props": [
     {
       "name": "as",

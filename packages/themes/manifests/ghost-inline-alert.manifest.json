@@ -1,10 +1,11 @@
 {
-  "schemaVersion": "1.0.0",
+  "schemaVersion": "1.2.0",
   "source": "handwritten",
   "name": "GhostInlineAlert",
   "package": "@ghostvue/themes",
   "status": "experimental",
   "description": "Themed wrapper around headless GhostInlineAlert. Adds variant and tone visual props plus data-themed scoping.",
+  "summary": "Styled inline alert with variants and tones.",
   "props": [
     {
       "name": "variant",

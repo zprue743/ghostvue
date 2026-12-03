@@ -1,10 +1,11 @@
 {
-  "schemaVersion": "1.1.0",
+  "schemaVersion": "1.2.0",
   "source": "generated",
   "name": "GhostCheckbox",
   "package": "@ghostvue/vue",
   "status": "experimental",
   "description": "Headless native checkbox. useGhostCheckbox owns boolean v-model and mixed state; GhostCheckbox is the thin unstyled input. Themed visual props live on @ghostvue/themes.",
+  "summary": "Checkbox for yes or no choices, with a mixed state.",
   "props": [
     {
       "name": "defaultValue",

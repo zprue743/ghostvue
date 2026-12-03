@@ -1,5 +1,14 @@
 <script setup lang="ts">
+import { GhostVisuallyHidden } from '@ghostvue/vue'
+
 import { generatedComponentCatalog } from '../.registries/docs-nav.catalog.generated'
+import { catalogStatusLabel } from './catalog-status'
+
+/*
+ * Visually hidden punctuation around the status keeps the link's accessible
+ * name readable ("Button, Experimental. Button for actions, ...") instead of
+ * running title, status, and summary together.
+ */
 </script>
 
 <template>
@@ -28,11 +37,21 @@ import { generatedComponentCatalog } from '../.registries/docs-nav.catalog.gener
         <ul class="ghost-component-catalog__cards">
           <li v-for="item in group.items" :key="item.link">
             <a class="ghost-component-catalog__card" :href="item.link">
-              <span class="ghost-component-catalog__card-title">{{
-                item.label
-              }}</span>
-              <span class="ghost-component-catalog__card-description">{{
-                item.description
+              <span class="ghost-component-catalog__card-header">
+                <span class="ghost-component-catalog__card-title">{{
+                  item.label
+                }}</span>
+                <span
+                  v-if="item.status"
+                  class="ghost-component-catalog__card-status"
+                  :data-status="item.status"
+                  ><GhostVisuallyHidden>, </GhostVisuallyHidden
+                  >{{ catalogStatusLabel(item.status)
+                  }}<GhostVisuallyHidden>. </GhostVisuallyHidden></span
+                >
+              </span>
+              <span class="ghost-component-catalog__card-summary">{{
+                item.summary
               }}</span>
             </a>
           </li>

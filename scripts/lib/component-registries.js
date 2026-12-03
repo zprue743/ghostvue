@@ -522,20 +522,26 @@ async function buildDocsNavCatalog(repositoryRoot, families) {
         repositoryRoot,
         `packages/vue/manifests/ghost-${family.slug}.manifest.json`,
       )
-      let description = ''
+      // Cards show the short public `summary` and the stability `status`;
+      // the long `description` stays on the component page. `pnpm manifests`
+      // fails when a manifest has no summary, so the empty fallbacks only
+      // keep `registries:write` (run on install) from crashing mid-change.
+      let summary = ''
+      let status = ''
       try {
         const manifest = JSON.parse(await readFile(manifestPath, 'utf8'))
-        if (typeof manifest.description === 'string') {
-          description = manifest.description
-        }
+        if (typeof manifest.summary === 'string') summary = manifest.summary
+        if (typeof manifest.status === 'string') status = manifest.status
       } catch {
-        description = ''
+        summary = ''
+        status = ''
       }
       itemLines.push(
         '        {',
         `          label: '${escapeTsString(family.docs.sidebarLabel)}',`,
         `          link: '${family.docs.link}',`,
-        `          description: '${escapeTsString(description)}',`,
+        `          summary: '${escapeTsString(summary)}',`,
+        `          status: '${escapeTsString(status)}',`,
         '        },',
       )
     }
@@ -553,7 +559,10 @@ async function buildDocsNavCatalog(repositoryRoot, families) {
 export interface GeneratedComponentCatalogEntry {
   label: string
   link: string
-  description: string
+  /** Manifest \`summary\`: card copy of 12 words or fewer. */
+  summary: string
+  /** Manifest \`status\` (\`experimental\`, \`beta\`, \`stable\`, \`deprecated\`). */
+  status: string
 }
 
 export interface GeneratedComponentCatalogGroup {

@@ -1,10 +1,11 @@
 {
-  "schemaVersion": "1.0.0",
+  "schemaVersion": "1.2.0",
   "source": "generated",
   "name": "GhostCommandPaletteContent",
   "package": "@ghostvue/vue",
   "status": "experimental",
   "description": "Dialog surface (role=\"dialog\") composing the shared dialog focus scope, scroll lock, inert background, and dismissal. Focuses the command input on open by default and hosts the polite live region. Unmounted while closed. After logical close it stays mounted with data-state=\"closed\", inert, and pointer-events: none only while its own CSS exit transition or animation runs (useGhostPresence), then unmounts; focus, dismissal, scroll lock, and background inert release immediately.",
+  "summary": "Dialog window that holds the search field and command list.",
   "props": [
     {
       "name": "as",

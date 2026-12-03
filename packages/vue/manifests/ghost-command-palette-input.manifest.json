@@ -1,10 +1,11 @@
 {
-  "schemaVersion": "1.0.0",
+  "schemaVersion": "1.2.0",
   "source": "generated",
   "name": "GhostCommandPaletteInput",
   "package": "@ghostvue/vue",
   "status": "experimental",
   "description": "Combobox query field. Its keyboard handling mirrors GhostComboboxInput, except that Enter activates the highlighted command instead of selecting it. Typing writes the root search and emits search.",
+  "summary": "Search field for finding a command.",
   "props": [
     {
       "name": "as",

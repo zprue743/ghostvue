@@ -1,10 +1,11 @@
 {
-  "schemaVersion": "1.0.0",
+  "schemaVersion": "1.2.0",
   "source": "handwritten",
   "name": "GhostCheckbox",
   "package": "@ghostvue/themes",
   "status": "experimental",
   "description": "Themed wrapper around headless GhostCheckbox. Same behavioral props plus size and tone. Importing it loads the default stylesheet and scopes styles to this instance. Hand-written until GHO-13 generates manifests.",
+  "summary": "Styled checkbox with sizes and tones.",
   "props": [
     {
       "name": "modelValue",
@@ -237,5 +238,8 @@
     },
     "requiredAriaAttributes": []
   },
-  "examples": ["checkbox/notification-preferences", "checkbox/themed"]
+  "examples": [
+    "checkbox/notification-preferences",
+    "checkbox/themed"
+  ]
 }

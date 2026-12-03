@@ -1,10 +1,11 @@
 {
-  "schemaVersion": "1.0.0",
+  "schemaVersion": "1.2.0",
   "source": "generated",
   "name": "GhostCalendar",
   "package": "@ghostvue/vue",
   "status": "experimental",
   "description": "Headless calendar root for a locale-aware month grid. Manages single-date or range selection of CalendarDate values, the visible month, and min, max, and unavailable dates.",
+  "summary": "Month grid for picking a date or a date range.",
   "props": [
     {
       "name": "defaultValue",
