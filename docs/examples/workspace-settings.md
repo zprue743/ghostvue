@@ -11,26 +11,10 @@ import {
   GhostToastViewport,
 } from '@ghostvue/themes'
 import WorkspaceSettings from '../../apps/docs/showcases/workspace-settings/WorkspaceSettings.vue'
+import { workspaceSettingsScreen } from '../../apps/docs/showcases/catalog'
 
-// Every component the example renders, in reading order of the source files.
-const builtWith = [
-  { name: 'GhostForm', slug: 'form' },
-  { name: 'GhostField', slug: 'field' },
-  { name: 'GhostInput', slug: 'input' },
-  { name: 'GhostTextarea', slug: 'textarea' },
-  { name: 'GhostFileUpload', slug: 'file-upload' },
-  { name: 'GhostCombobox', slug: 'combobox' },
-  { name: 'GhostSelect', slug: 'select' },
-  { name: 'GhostTagsInput', slug: 'tags-input' },
-  { name: 'GhostRadioGroup', slug: 'radio-group' },
-  { name: 'GhostNumberInput', slug: 'number-input' },
-  { name: 'GhostSwitch', slug: 'switch' },
-  { name: 'GhostCheckboxGroup', slug: 'checkbox-group' },
-  { name: 'GhostInlineAlert', slug: 'inline-alert' },
-  { name: 'GhostButton', slug: 'button' },
-  { name: 'GhostDialog', slug: 'dialog' },
-  { name: 'GhostToast', slug: 'toast' },
-]
+// Shared with the examples index card (`apps/docs/showcases/catalog.ts`).
+const builtWith = workspaceSettingsScreen.builtWith
 </script>
 
 <main class="settings-gallery">

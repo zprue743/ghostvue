@@ -11,7 +11,7 @@ import { docsTest as test, expect } from '../support/docs'
  */
 
 async function openExamples(page: Page, docsUrl: string) {
-  await page.goto(`${docsUrl}/examples`)
+  await page.goto(`${docsUrl}/examples/billing`)
   await expect(
     page.getByRole('table', { name: 'Invoices', exact: true }),
   ).toBeVisible()

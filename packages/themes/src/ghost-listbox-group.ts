@@ -1,0 +1,37 @@
+import { defineComponent, h, ref, type PropType } from 'vue'
+
+import {
+  GhostListboxGroup as GhostUnstyledListboxGroup,
+  type GhostListboxGroupElement,
+  type GhostListboxGroupExposed,
+} from '@ghostvue/vue'
+
+/** Themed {@link GhostListboxGroup} wrapper. */
+export const GhostListboxGroup = defineComponent({
+  name: 'GhostListboxGroup',
+  inheritAttrs: false,
+  props: {
+    as: {
+      type: [String, Object, Function] as PropType<GhostListboxGroupElement>,
+      default: 'div',
+    },
+  },
+  setup(props, { attrs, slots, expose }) {
+    const inner = ref<GhostListboxGroupExposed | null>(null)
+
+    expose({
+      get element() {
+        return inner.value?.element ?? null
+      },
+    } satisfies GhostListboxGroupExposed)
+
+    return () =>
+      h(
+        GhostUnstyledListboxGroup,
+        { ...attrs, ref: inner, as: props.as, 'data-themed': '' },
+        slots,
+      )
+  },
+})
+
+export type { GhostListboxGroupElement, GhostListboxGroupExposed }

@@ -218,3 +218,41 @@
     overscroll-behavior: contain;
   }
 }
+
+/*
+ * Examples index (`docs/examples/index.md`): the page header, the preview
+ * controls and a grid of `ExampleCard`s. Same column as each example page.
+ */
+.ghost-example-gallery {
+  display: grid;
+  gap: 1.25rem;
+  inline-size: min(100% - 2rem, 72rem);
+  margin-inline: auto;
+  padding-block: clamp(1.75rem, 5vw, 4rem) 4rem;
+  color: var(--ghost-surface-fg);
+}
+
+.ghost-example-gallery__header {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.ghost-example-gallery__header p {
+  margin: 0;
+  max-inline-size: 60ch;
+  color: var(--ghost-text-muted);
+}
+
+.ghost-example-gallery__cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 20rem), 1fr));
+  gap: 1.25rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ghost-example-gallery__cards > li {
+  display: grid;
+  min-inline-size: 0;
+}

@@ -196,7 +196,7 @@ test.describe('GhostSegmentedControl', { tag }, () => {
         // for a select (PR 740), so only wider viewports still render it there.
         // docs-showcases.spec.ts covers the phone select.
         if (width >= 1440) {
-          await page.goto(`${docsUrl}/examples`)
+          await page.goto(`${docsUrl}/examples/billing`)
           const status = page.getByRole('group', { name: 'Invoice status' })
           const pastDue = status.getByRole('button', { name: 'Past due' })
           await pastDue.click()
@@ -252,11 +252,23 @@ test.describe('GhostSegmentedControl', { tag }, () => {
       await page.goto(`${docs.url}/index.html`)
 
       // Each flagship swaps fonts and spacing, so measure after every switch.
-      const themes = page.getByRole('group', { name: 'Flagship theme' })
-      await themes.scrollIntoViewIfNeeded()
-      for (const name of ['Vibrant', 'Calm', 'Mono', 'Default']) {
-        await themes.getByRole('button', { name }).click()
-        await expect(themes.getByRole('button', { name })).toHaveAttribute(
+      // The header owns the flagship switcher; the comparison picker has
+      // unequal labels ("Tabs" vs "Checkbox") on the same page.
+      const picker = page.getByRole('group', { name: 'Component to compare' })
+      await picker.scrollIntoViewIfNeeded()
+      for (const [theme, name] of [
+        ['vibrant', 'Checkbox'],
+        ['calm', 'Tabs'],
+        ['mono', 'Button'],
+        ['default', 'Switch'],
+      ] as const) {
+        await page.getByTestId(`docs-theme-${theme}`).first().click()
+        await expect(page.locator('html')).toHaveAttribute(
+          'data-ghost-theme',
+          theme,
+        )
+        await picker.getByRole('button', { name }).click()
+        await expect(picker.getByRole('button', { name })).toHaveAttribute(
           'aria-pressed',
           'true',
         )
@@ -264,8 +276,8 @@ test.describe('GhostSegmentedControl', { tag }, () => {
           .poll(async () => {
             try {
               expectAlignedSelection(
-                await selectedSegmentGeometry(themes),
-                name,
+                await selectedSegmentGeometry(picker),
+                `${theme} ${name}`,
               )
               return true
             } catch {
@@ -273,7 +285,10 @@ test.describe('GhostSegmentedControl', { tag }, () => {
             }
           })
           .toBe(true)
-        expectAlignedSelection(await selectedSegmentGeometry(themes), name)
+        expectAlignedSelection(
+          await selectedSegmentGeometry(picker),
+          `${theme} ${name}`,
+        )
       }
     } finally {
       await docs.close()

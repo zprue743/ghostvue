@@ -2,6 +2,7 @@ import { defineComponent, h, ref, type PropType } from 'vue'
 
 import {
   GhostContextMenuTrigger as GhostUnstyledContextMenuTrigger,
+  type GhostContextMenuFocusTarget,
   type GhostContextMenuTriggerElement,
   type GhostContextMenuTriggerExposed,
 } from '@ghostvue/vue'
@@ -17,11 +18,17 @@ export const GhostContextMenuTrigger = defineComponent({
         Object,
         Function,
       ] as PropType<GhostContextMenuTriggerElement>,
-      default: 'button',
+      // Resolved in render: a native button stays focusable without a
+      // tabindex, so descendant mode defaults to a passive `div` instead.
+      default: undefined,
     },
     disabled: {
       type: Boolean,
       default: false,
+    },
+    focusTarget: {
+      type: String as PropType<GhostContextMenuFocusTarget>,
+      default: 'self',
     },
   },
   setup(props, { attrs, slots, expose }) {
@@ -45,12 +52,18 @@ export const GhostContextMenuTrigger = defineComponent({
         {
           ...attrs,
           ref: inner,
-          as: props.as,
+          as:
+            props.as ?? (props.focusTarget === 'descendant' ? 'div' : 'button'),
           disabled: props.disabled,
+          focusTarget: props.focusTarget,
         },
         slots,
       )
   },
 })
 
-export type { GhostContextMenuTriggerElement, GhostContextMenuTriggerExposed }
+export type {
+  GhostContextMenuFocusTarget,
+  GhostContextMenuTriggerElement,
+  GhostContextMenuTriggerExposed,
+}
