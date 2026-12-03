@@ -369,6 +369,13 @@ element. Flagship sheets (`calm`, `vibrant`, `mono`) match
 `data-ghost-theme` only — see
 [flagship themes and defineTheme](./define-theme.md).
 
+Theme hosts nest too. Each element takes its palette from its nearest
+`.ghost-theme` or `data-ghost-theme` host, so a nested host keeps its own
+palette when it also sets `data-ghost-mode`, and its own `data-ghost-density`
+applies even under an ancestor that pins a mode. The order the theme
+stylesheets load in does not matter. The generated rules that reach below a
+host use CSS `@scope` (Chrome and Edge 118, Safari 17.4, Firefox 146).
+
 ```vue
 <div class="ghost-theme">Uses the operating-system preference.</div>
 <div class="ghost-theme" data-ghost-mode="dark">Forced dark.</div>
