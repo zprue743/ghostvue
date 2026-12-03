@@ -290,17 +290,22 @@ The report names what needs attention:
   conflict) and add a patch Changeset in that backport PR.
 - **Already applied.** `release/X.Y.x` already holds the change. Nothing was
   pushed.
-- **Conflict.** The report names the target, the source commit, the
-  conflicting files, and the failed run. Nothing is pushed and the target is
-  unchanged. Finish the backport by hand on the same branch name, so that a
-  later rerun reuses your pull request:
+- **Conflict.** The report names the target, the source commits, the
+  conflicting files, and the failed run, and lists commits the line already
+  has. Nothing is pushed and the target is unchanged. Finish the backport by
+  hand on the same branch name, so that a later rerun reuses your pull
+  request:
 
   ```bash
   git fetch origin
   git switch -c backport/<pr>-to-X.Y.x origin/release/X.Y.x
-  git cherry-pick -x <source commit>  # add -m 1 for a merge commit
-  # Resolve the conflicts. Keep the Changeset unchanged.
+  # One pick per source commit listed in the report, in order. Add -m 1
+  # for a merge commit.
+  git cherry-pick -x <source commit>
+  # On a conflict: resolve it, keep the Changeset unchanged, then
   git cherry-pick --continue
+  # If git reports the pick is empty, the line already has that commit:
+  git cherry-pick --skip
   git push -u origin backport/<pr>-to-X.Y.x
   ```
 

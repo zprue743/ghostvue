@@ -225,7 +225,7 @@ function cherryPick(cwd, { remote, target, source, changesets }) {
     // a clean index, which must not hide the commits after it. Such a
     // commit is skipped; the line is only "already applied" when every
     // commit was.
-    let skipped = 0
+    const skipped = []
     for (const sha of source.commits) {
       const pick = source.mainline
         ? ['cherry-pick', '-x', '-m', '1', sha]
@@ -235,7 +235,7 @@ function cherryPick(cwd, { remote, target, source, changesets }) {
       const files = lines(
         gitOutput(dir, ['diff', '--name-only', '--diff-filter=U']),
       )
-      if (files.length > 0) return { status: 'conflict', files }
+      if (files.length > 0) return { status: 'conflict', files, skipped }
       const staged = runGit(dir, ['diff', '--cached', '--quiet'], {
         allowFailure: true,
       })
@@ -243,15 +243,16 @@ function cherryPick(cwd, { remote, target, source, changesets }) {
         throw new Error(`git cherry-pick failed: ${result.stderr.trim()}`)
       }
       runGit(dir, ['cherry-pick', '--skip'])
-      skipped += 1
+      skipped.push(sha)
     }
-    if (skipped === source.commits.length) return { status: 'already-applied' }
+    if (skipped.length === source.commits.length)
+      return { status: 'already-applied' }
     const picked = Number(
       gitOutput(dir, ['rev-list', '--count', `${targetRef}..HEAD`]),
     )
-    if (picked !== source.commits.length - skipped) {
+    if (picked !== source.commits.length - skipped.length) {
       throw new Error(
-        `Expected ${source.commits.length - skipped} backported commit(s) on ${target}, found ${picked}`,
+        `Expected ${source.commits.length - skipped.length} backported commit(s) on ${target}, found ${picked}`,
       )
     }
     // The Changeset must reach the line exactly as it was merged: its path
@@ -286,20 +287,29 @@ export function buildPullBody({ pr, parsed, source, changesets, runUrl }) {
   ].join('\n')
 }
 
-function manualSteps({ pr, parsed, source }) {
+/**
+ * Recovery commands that match the automatic replay: one pick per commit,
+ * leaving out commits the run found already on the line. A range pick would
+ * stop at such a commit with a clean index, where `--continue` cannot go on.
+ */
+function manualSteps({ pr, parsed, source, skipped = [] }) {
   const branch = backportBranch(pr.number, parsed.line)
-  const pick = source.mainline
-    ? `git cherry-pick -x -m 1 ${source.commits[0]}`
-    : source.commits.length > 1
-      ? `git cherry-pick -x ${source.base}..${source.commits.at(-1)}`
-      : `git cherry-pick -x ${source.commits[0]}`
+  const picks = source.commits
+    .filter((sha) => !skipped.includes(sha))
+    .map((sha) =>
+      source.mainline
+        ? `git cherry-pick -x -m 1 ${sha}`
+        : `git cherry-pick -x ${sha}`,
+    )
   return [
     '```bash',
     'git fetch origin',
     `git switch -c ${branch} origin/${parsed.target}`,
-    pick,
-    '# Resolve the conflicts. Keep the Changeset unchanged, then:',
-    'git cherry-pick --continue',
+    '# Run each pick in order. When one stops on a conflict, resolve it,',
+    '# keep the Changeset unchanged, and run `git cherry-pick --continue`.',
+    '# When git reports a pick is empty, the line already has that commit:',
+    '# run `git cherry-pick --skip`.',
+    ...picks,
     `git push -u origin ${branch}`,
     '```',
   ]
@@ -359,6 +369,10 @@ export function buildReport({ pr, results, runUrl }) {
         out.push(
           `- ${label}: cherry-picking ${result.source.commits.map((sha) => `\`${sha}\``).join(', ')} onto \`${parsed.target}\` conflicts in:`,
           ...result.files.map((file) => `  - \`${file}\``),
+          ...result.skipped.map(
+            (sha) =>
+              `  \`${sha}\` is already on \`${parsed.target}\` and was skipped.`,
+          ),
           `  Nothing was pushed and \`${parsed.target}\` is unchanged.`,
         )
         break
@@ -371,7 +385,12 @@ export function buildReport({ pr, results, runUrl }) {
       '',
       `To finish a conflicting backport by hand (shown for \`${conflict.label}\`), then open a pull request against the release branch. A rerun reuses it.`,
       '',
-      ...manualSteps({ pr, parsed: conflict.parsed, source: conflict.source }),
+      ...manualSteps({
+        pr,
+        parsed: conflict.parsed,
+        source: conflict.source,
+        skipped: conflict.skipped,
+      }),
     )
   }
   return `${out.join('\n')}\n`

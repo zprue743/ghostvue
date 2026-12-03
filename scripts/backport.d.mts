@@ -71,6 +71,8 @@ export interface BackportResult {
   reasons?: ('missing-branch' | 'missing-changeset' | 'not-patch')[]
   changesets?: ChangesetFile[]
   files?: string[]
+  /** For a conflict: source commits already on the line, skipped. */
+  skipped?: string[]
   message?: string
 }
 

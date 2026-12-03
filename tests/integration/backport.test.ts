@@ -659,6 +659,55 @@ describe('backport runs', () => {
     ])
   })
 
+  it('gives per-commit recovery steps when a rebase merge conflicts after a commit the line already has', async () => {
+    const repo = setupRepository()
+    const first = commit(repo.dev, 'fix: correct the value', {
+      'src/value.ts': 'export const value = 2\n',
+    })
+    const second = commit(repo.dev, 'test: cover the value', {
+      'tests/value.test.ts': 'expect(value).toBe(2)\n',
+      [CHANGESET_PATH]: CHANGESET,
+    })
+    git(repo.dev, ['push', '--quiet', 'origin', 'master'])
+    // The line has the first commit and its own version of the test file.
+    git(repo.dev, ['checkout', '--quiet', 'release/0.2.x'])
+    git(repo.dev, ['cherry-pick', first])
+    commit(repo.dev, 'test: line-specific value test', {
+      'tests/value.test.ts': 'expect(value).toBe(20)\n',
+    })
+    git(repo.dev, ['push', '--quiet', 'origin', 'release/0.2.x'])
+    cloneRunner(repo)
+    const commits = [first, second].map((sha) => ({
+      sha: `pr-${sha}`,
+      commit: {
+        message: git(repo.dev, ['log', '-1', '--format=%B', sha]),
+        author: { date: git(repo.dev, ['log', '-1', '--format=%aI', sha]) },
+      },
+    }))
+    const github = fakeGitHub({
+      labels: ['backport:0.2.x'],
+      mergeSha: second,
+      commits,
+    })
+    const outcome = await runBackport({
+      cwd: repo.runner,
+      api: github.api,
+      prNumber: 12,
+      runUrl: RUN_URL,
+    })
+    expect(outcome.results).toMatchObject([
+      { status: 'conflict', files: ['tests/value.test.ts'] },
+    ])
+    const body = github.comments[0]?.body ?? ''
+    // A range pick would stop at the redundant first commit with a clean
+    // index, where `git cherry-pick --continue` cannot proceed.
+    expect(body).not.toMatch(/git cherry-pick -x \S+\.\./)
+    expect(body).not.toContain(`git cherry-pick -x ${first}`)
+    expect(body).toContain(`git cherry-pick -x ${second}`)
+    expect(body).toContain(`\`${first}\` is already on \`release/0.2.x\``)
+    expect(body).toContain('git cherry-pick --skip')
+  })
+
   it('ignores a label that was removed before the run and unrelated labels', async () => {
     const repo = setupRepository()
     const mergeSha = squashFix(repo.dev)
