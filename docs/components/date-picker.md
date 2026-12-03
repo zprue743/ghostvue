@@ -104,6 +104,12 @@ inputs.
 `disabled`, `invalid`, and `required` from `GhostFieldControl` combine with
 the root's own state.
 
+Picker errors flow into the field that holds each input, so a
+`GhostFieldError` shows them without extra wiring. An error about one
+endpoint goes to that endpoint's field. An error about the whole range, such as
+a `validate-range` rejection, goes to the start field only, so it is announced
+once. See [Use with `GhostForm`](#use-with-ghostform).
+
 ## Controlled value and open state
 
 <GhostExample id="date-picker/controlled" />
@@ -191,6 +197,49 @@ Each error carries a stable code. Localize the messages with
 The picker never infers the selection mode from the value, so a range value
 in single mode, or the reverse, is a configuration error.
 
+## Use with `GhostForm` {#use-with-ghostform}
+
+<GhostExample id="date-picker/form" />
+
+Put each input in a `GhostField`, as in
+[Range inputs with `GhostField`](#range-inputs-with-ghostfield). Picker errors
+then flow into those fields and the surrounding `GhostForm` automatically. You
+don't need to render slot `errors` beside the field; if you already do, remove
+that copy so the message is not shown twice.
+
+- **One message per field.** While the picker rejects the text on screen (an
+  unparsable date, a date out of bounds, a rejected range, an uncommitted
+  draft), the field shows the picker's reason, for example "Stays are limited
+  to 14 nights", instead of the schema's message for an empty value. Once the
+  text is fixed or `Escape` restores it, the form's message returns if it
+  still applies. For `required` and `invalid`, the form's own message wins
+  when it has one.
+- **Routing.** An endpoint error goes to the field holding that input. A
+  range error goes to the start field, or to the end field when the start
+  input is not in a field. Errors shown only inside the open calendar stay
+  there. Disabled and readonly pickers report nothing.
+- **Announcements.** The field's `GhostFieldError` is the only live region.
+  An input whose field shows its error links that error instead of the
+  picker's own description. Without a `GhostFieldError`, or with
+  `:invalid="false"` on the field, the input keeps the picker's description.
+- **Submit.** Picker errors block submit and count in `isInvalid`,
+  `fieldErrors`, `getFieldError`, and `issues` (after schema issues, with the
+  field's name as `path`). A submit attempt, `validate()`, or
+  `validateField()` reveals an uncommitted draft ("Confirm this date") and
+  `required`, and `focusInvalidOnSubmit` moves focus to the first invalid
+  input.
+- **Ownership.** The picker owns its errors: `clearErrors` and
+  `setFieldErrors` do not remove them. An imperative `reset()` keeps typed
+  drafts, so an error about visible text stays; a native reset clears both.
+
+The schema still sees only committed values. Keep date values in
+`shallowReactive` (or `shallowRef`): `CalendarDate` has private fields, so a
+deep `reactive` proxy breaks it.
+
+Errors also flow into a `GhostField` without a form, or without a `name`,
+which makes the field invalid and shows the message in `GhostFieldError`. A
+picker outside any `GhostField` behaves as before.
+
 ## Custom formats and locale
 
 <GhostExample id="date-picker/custom-format" />
@@ -242,7 +291,9 @@ slot to add help text, or pass `GhostCalendar*` parts to
 ## Accessibility
 
 - Inputs are native text fields (not combobox or spinbutton) linked to the
-  format hint and current errors with `aria-describedby`.
+  format hint and current errors with `aria-describedby`. Inside a
+  `GhostField` with a `GhostFieldError`, the input links the field's error
+  for the errors that field shows, so each message is announced once.
 - The trigger is a native button with `aria-haspopup="dialog"` that reports
   whether the calendar is expanded and which dialog it controls. Its default
   name includes the selected date or range; override it with `aria-label` or

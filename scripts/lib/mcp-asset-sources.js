@@ -15,7 +15,14 @@ import { join } from 'node:path'
 
 import { runnerImport } from 'vite'
 
-import { writeComponentReferences } from './component-reference.js'
+import {
+  createDocsLinkResolver,
+  mapDocsLinks,
+} from '../../packages/mcp/scripts/lib/asset-bundle.js'
+import {
+  listComponentReferences,
+  writeComponentReferences,
+} from './component-reference.js'
 
 /**
  * Imports one repository TypeScript module through Vite's module runner.
@@ -46,10 +53,63 @@ export async function importTypeScriptModule(repositoryRoot, relativePath) {
 const EXCLUDED_SOURCE_PREFIX = 'docs/plans/'
 
 /**
+ * Published docs site. Links to site pages the bundle does not carry point
+ * here, so an agent can still fetch them when it has network access.
+ */
+const DOCS_SITE_ORIGIN = 'https://ghostvue.dev'
+
+/**
+ * Rewrites every link in `pages` that targets a docs page outside `pages`, so
+ * each remaining in-site link resolves inside the bundle:
+ *
+ * - A generated component reference page (`/reference/<package>/<slug>`) is
+ *   replaced by a `get_component` call for the manifest it renders. The bundle
+ *   ships those manifests rather than the ~250 generated pages, which would
+ *   repeat the manifest data and crowd component guides out of search.
+ * - Any other page (working drafts under `docs/plans/`, specs outside the
+ *   sidebar) keeps its link, made absolute on the published docs site.
+ *
+ * Links between bundled pages are left as written. Returns new page objects;
+ * `pages` is not modified.
+ *
+ * @param {readonly import('./mcp-asset-sources.js').DocsCorpusPage[]} pages
+ * @param {readonly import('./component-reference.js').ComponentReferenceEntry[]} references
+ * @returns {import('./mcp-asset-sources.js').DocsCorpusPage[]}
+ */
+export function rewriteUnbundledDocsLinks(pages, references) {
+  const resolveDocsLink = createDocsLinkResolver(pages)
+  const referencesByLink = new Map(
+    references.map((reference) => [reference.link, reference]),
+  )
+  return pages.map((page) => ({
+    ...page,
+    body: mapDocsLinks(page.body, ({ text, target, image, source }) => {
+      const link = image ? undefined : resolveDocsLink(page, target)
+      if (!link || link.inBundle) return source
+      const reference = referencesByLink.get(link.sitePath)
+      if (reference) {
+        return `${text} (\`get_component\` with \`name: "${reference.name}"\`, \`package: "${reference.package}"\`)`
+      }
+      // Percent-encode what could end a bare destination early (whitespace,
+      // angle brackets, parentheses), so a target written as
+      // `<../plans/working notes.md>` or `<../plans/foo).md>` stays one link
+      // once rewritten. `encodeURIComponent` leaves `(` and `)` alone.
+      const url = `${DOCS_SITE_ORIGIN}${link.sitePath}${link.fragment}`.replace(
+        /[\s<>()]/gu,
+        (character) =>
+          `%${character.charCodeAt(0).toString(16).toUpperCase().padStart(2, '0')}`,
+      )
+      return `[${text}](${url})`
+    }),
+  }))
+}
+
+/**
  * Builds the docs corpus pages with the same page set and transforms as
  * `llms-full.txt`: the pages linked from `docsSidebar`, in sidebar order,
- * minus `docs/plans/*` (GHO-17 plan §3.4). Expects `docs/reference/` to
- * exist already.
+ * minus `docs/plans/*` (GHO-17 plan §3.4). Links to pages outside that set
+ * are then rewritten by {@link rewriteUnbundledDocsLinks}. Expects
+ * `docs/reference/` to exist already.
  *
  * @param {string} repositoryRoot
  * @returns {Promise<import('./mcp-asset-sources.js').DocsCorpusPage[]>}
@@ -71,8 +131,9 @@ export async function buildDocsCorpusPages(repositoryRoot) {
     description: nav.docsDescription,
     sidebar: nav.docsSidebar,
   })
-  return pages.filter(
-    (page) => !page.sourcePath.startsWith(EXCLUDED_SOURCE_PREFIX),
+  return rewriteUnbundledDocsLinks(
+    pages.filter((page) => !page.sourcePath.startsWith(EXCLUDED_SOURCE_PREFIX)),
+    await listComponentReferences(repositoryRoot),
   )
 }
 

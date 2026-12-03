@@ -52,6 +52,9 @@ unresolvedQuestions:
   - question: 'Assign a target release to the approved header filter-control amendment.'
     blocking: false
     reviewer: zprue743
+  - question: 'Approve the proposed default expand mark amendment, including the one-attribute `data-part="expand-glyph"` hook on the headless preset glyph and the opt-in `#expandIndicator` preset layout slot. Sections outside the amendment are unaffected until then.'
+    blocking: false
+    reviewer: zprue743
 ---
 
 # GhostDataTable specification
@@ -2830,3 +2833,179 @@ zprue743 approved these on 2026-12-01.
    passing the column's filter value and a bound setter.
 4. **Q4 — Release.** No target release yet. A maintainer assigns one before
    implementation starts.
+
+## Default expand mark amendment (proposed) {#default-expand-mark-amendment}
+
+> [!IMPORTANT]
+> **Proposed. Not approved.** This amendment replaces the text glyph on the
+> themed preset's row expand button with a CSS-painted mark, under
+> [ADR 0013](../adr/0013-icon-strategy.md) rules 2 and 3. Rule 6 makes a new
+> default mark a contract change, so it needs approval before any CSS ships.
+> Until approval is recorded, the sections above stay authoritative and the
+> expand button keeps the `▸` / `▾` glyph. This revision delivers the contract
+> and acceptance cases only. The
+> [accordion disclosure mark](/specs/accordion#default-disclosure-mark-amendment)
+> is proposed alongside it and uses the same technique.
+
+### Why a painted mark
+
+Consumer feedback: next to the painted sort chevrons, the expand button's
+`▸` / `▾` looks unfinished. It is a font glyph inside
+`GhostDataTablePreset.vue`, so its size, weight, and baseline depend on the
+font in use. It also ignores `--ghost-action-icon-size` and does not match
+the sort mark in the same table. The
+[single-sort header indicator](#single-sort-header-button-indicator-0-1-0)
+already sets the pattern for a themed mark in this component. This amendment
+applies the same pattern to the expand button.
+
+### Proposed contract
+
+- **Where it applies.** A `button[data-part="expand-button"]` in a direct
+  body cell of a themed table, which is the selector the existing
+  expand-button rule in `ghost-data-table.css` already uses. That covers the
+  themed `GhostDataTablePreset` and manual compositions under themed
+  `GhostDataTable` that put `data-part="expand-button"` on their own button.
+  The rule uses child combinators, so a nested table in a `#detail` row is not
+  matched. Bare headless renderers are unchanged.
+- **Headless glyph.** Headless `GhostDataTablePreset` keeps rendering the
+  `aria-hidden` `▸` / `▾` span. Removing it would change headless output (ADR
+  0013, Existing exceptions). The span gains one styling hook,
+  `data-part="expand-glyph"`, and its text and `aria-hidden` do not change.
+  The themed rule hides `> [data-part='expand-glyph']` with `display: none`
+  and paints the mark. The hook is needed because the themed preset passes
+  slots through and cannot change the inner button content, and selecting a
+  bare `span` would make internal DOM structure the styling contract.
+- **How it is painted.** The button's `::after` with `content: ''`, an
+  `--ghost-action-icon-size` square (`1.1em`), `background: currentColor`, and
+  the same `clip-path` chevron as the descending sort mark. It uses no SVG, no
+  new token, and no per-component color. The button's existing
+  `display: inline-grid; place-items: center` centers it, and the
+  `--ghost-control-size-sm-min` and `--ghost-control-touch-min` target sizes
+  do not change.
+- **State.** The button has no `data-state`. The existing themed rule already
+  reads `aria-expanded`, and the mark does the same, because
+  `getRowExpandButtonProps` always sets it. `aria-expanded="false"` points
+  the mark to the inline end (rotated -90°, or 90° under `:dir(rtl)`), the
+  same direction as `▸`. `aria-expanded="true"` points it down (0°), like `▾`.
+  `data-expanded` on the row is not used, so manual compositions that bind
+  only the button props still work.
+- **Motion.** The 90° turn transitions `rotate` with
+  `--ghost-motion-duration-fast` and `--ghost-motion-easing-standard` only
+  under `@media (prefers-reduced-motion: no-preference)`. With reduced motion
+  the mark changes at once, as the motion rules in
+  [Keyboard, focus parity, RTL, touch, and motion](#keyboard-focus-parity-rtl-touch-and-motion)
+  require.
+- **Forced colors.** As for the sort mark, the `::after` sets
+  `forced-color-adjust: none` under `@media (forced-colors: active)` and
+  paints in `ButtonText`, or `GrayText` when the button is `:disabled`. In a
+  selected row, the cell's `forced-color-adjust: auto` reset already returns
+  the button to `ButtonFace`, so `ButtonText` stays visible against it.
+
+### Replacing or removing the mark
+
+- **Manual compositions.** A decorative direct child of the expand button
+  marked `data-part="expand-indicator"` turns the default off for that button:
+  `:not(:has(> [data-part='expand-indicator']))`. This works like
+  `data-part="sort-indicator"`. The consumer marks it `aria-hidden="true"`
+  (and `focusable="false"` on SVG). A manual composition that does not want
+  the default mark can leave `data-part="expand-button"` off its button.
+- **Preset.** ADR 0013 rule 2 requires every themed default to be
+  replaceable by consumer content through a slot or `data-part` opt-in, and
+  CSS alone can only restyle or remove a pseudo-element. So this amendment
+  adds one preset layout slot, `#expandIndicator`, with slot props
+  `{ expanded: boolean }`. Like the other layout slots it is reserved per
+  instance through `layoutSlots`, so a column with id `expandIndicator` keeps
+  its cell slot unless the instance opts in. When the slot is enabled and
+  supplied, the preset renders the consumer content inside
+  `<span data-part="expand-indicator" aria-hidden="true">` in place of the
+  `expand-glyph` span. That span is a direct child of the button, so the
+  replacement rule above turns the painted mark off in the themed preset with
+  no extra CSS, and in a headless preset the consumer artwork simply replaces
+  the glyph. The wrapper is `aria-hidden`, so the button's accessible name
+  still comes only from `aria-label`. Without the opt-in, output is exactly as
+  described under Headless glyph.
+- **Styling only.** The rule has zero specificity in `@layer ghostvue-theme`,
+  so a consumer rule can also restyle or remove the `::after`
+  (`content: none`) without `!important`. Removing the mark this way does not
+  bring back the hidden glyph.
+
+### Accessibility
+
+- The button's accessible name does not change. It comes from `aria-label`
+  (`rowExpansionLabel(rowId)`, default `Show details for <rowId>`), set by
+  `getRowExpandButtonProps`. Today the glyph span is already `aria-hidden` and
+  `aria-label` overrides content, so the glyph is not announced. The painted
+  mark has no text (`content: ''`), so this stays true.
+- `aria-expanded` and `aria-controls` still carry the state and relationship.
+  The mark is never the only cue (ADR 0013 rule 5). Keyboard, focus, and focus
+  return on collapse (`useDataTableDetailRowFocus`) do not change.
+- The mark uses the button's text color (`--ghost-surface-fg`, or
+  `--ghost-action-disabled-fg` when disabled), so the enabled mark meets the
+  3:1 non-text contrast minimum in every theme and mode.
+
+### Implementation acceptance cases {#default-expand-mark-acceptance-cases}
+
+1. **Headless hook (unit).** `GhostDataTablePreset` renders the glyph span
+   with `data-part="expand-glyph"`, `aria-hidden="true"`, and the same `▸` /
+   `▾` text as before.
+2. **Painted (browser).** In the themed preset, the glyph span is not
+   displayed. The button's `::after` has computed `content` `""`, a size equal
+   to the resolved `--ghost-action-icon-size`, and a background equal to the
+   button's `color`. A headless preset on the same page still shows the glyph
+   and has no painted `::after`.
+3. **State and RTL (browser).** `Enter`, `Space`, and click flip the mark's
+   computed `rotate` in step with `aria-expanded`. Under `dir="rtl"` the
+   collapsed mark points the other way, and the expanded mark points down.
+4. **Reduced motion (browser).** With `reducedMotion: 'reduce'` emulated, the
+   mark's transition duration is `0s`.
+5. **Forced colors (browser).** With `forcedColors: 'active'` emulated, the
+   mark is painted in `ButtonText` in an unselected and a selected row, and in
+   `GrayText` when the table is disabled.
+6. **Replacement (browser).** In a manual composition, a direct child with
+   `data-part="expand-indicator"` turns the default off, and a button without
+   `data-part="expand-button"` gets no mark.
+7. **Preset slot (unit and browser).** With `layoutSlots` including
+   `expandIndicator` and the slot supplied, the button contains one
+   `aria-hidden` `data-part="expand-indicator"` span with the consumer
+   content and no `expand-glyph` span, the slot receives `expanded` in step
+   with `aria-expanded`, and the themed button paints no `::after` mark.
+   Without the opt-in, a column with id `expandIndicator` still receives its
+   cell slot and the button output matches case 1.
+8. **Slot types (`vue-tsc`).** Positive and negative type fixtures, in the
+   same style as the existing preset slot type tests, cover the generic
+   `GhostDataTablePresetSlots<TColumns, TLayout>` contract on both the
+   headless preset and the themed wrapper: `#expandIndicator` is accepted
+   with `{ expanded: boolean }` only when `layoutSlots` includes it; without
+   the opt-in a column with id `expandIndicator` keeps its cell-slot
+   signature and the layout signature is rejected; and `expanded` is typed
+   `boolean` through the themed pass-through.
+9. **Name and axe (browser).** The expand button's accessible name equals
+   `rowExpansionLabel(rowId)` before and after toggling. The existing
+   keyboard and axe run in `tests/e2e/ghost-data-table.spec.ts` still passes.
+10. **Baselines.** The data table `examples-visual` baselines with expandable
+    rows are updated with `pnpm test:visual:docker`.
+
+### Documentation plan
+
+- `docs/components/data-table.md` [Styling hooks](./data-table.md#styling)
+  lists the painted expand mark, `data-part="expand-glyph"`, and the
+  `expand-indicator` opt-out, with a manual-composition example.
+- The [preset layout slots](./data-table.md#preset-layout-slots) section adds
+  `#expandIndicator` with its `{ expanded }` props and a short example that
+  supplies replacement artwork.
+- The themed manifests' styling hooks list the expand-button `::after`
+  default.
+- A `@ghostvue/themes` Changeset for the mark and a `@ghostvue/vue` minor
+  Changeset for the added attribute and the opt-in slot.
+
+### Compatibility
+
+- `@ghostvue/themes` changes how it renders (minor Changeset). The themed
+  preset shows the painted chevron instead of the glyph. A manual composition
+  that already marks its expand button `data-part="expand-button"` gains the
+  mark next to its own content. It can add `data-part="expand-indicator"` to
+  its artwork or drop the hook. The Changeset says this.
+- `@ghostvue/vue` gains one attribute on an existing `aria-hidden` span and
+  one opt-in layout slot, `#expandIndicator` (minor Changeset). Without the
+  opt-in, the span's text, the accessible name, and DOM order do not change,
+  and a column with id `expandIndicator` keeps its cell slot.

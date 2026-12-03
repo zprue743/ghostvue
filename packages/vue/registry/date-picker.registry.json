@@ -51,6 +51,12 @@
       "layer": "themed"
     },
     {
+      "id": "date-picker/form",
+      "title": "Stay in a form",
+      "description": "Date range inside GhostForm with a maximum stay; the picker's reason shows in the field error and blocks submit.",
+      "layer": "themed"
+    },
+    {
       "id": "date-picker/custom-format",
       "title": "Custom format and locale",
       "description": "Consumer parse and format callbacks for DD.MM.YYYY with an en-GB calendar.",

@@ -265,11 +265,13 @@ export function manifestToMarkdown(manifest) {
   ].join('\n')
 }
 
-/** Rebuild the exclusively generated directory, removing obsolete pages too. */
-export async function writeComponentReferences(repositoryRoot) {
-  const output = join(repositoryRoot, 'docs/reference')
-  await rm(output, { recursive: true, force: true })
-  const links = []
+/**
+ * Every manifest that gets a generated reference page, in index order.
+ *
+ * @param {string} repositoryRoot
+ */
+async function readReferenceManifests(repositoryRoot) {
+  const entries = []
   for (const spec of MANIFEST_PACKAGES) {
     const directory = join(
       repositoryRoot,
@@ -280,18 +282,53 @@ export async function writeComponentReferences(repositoryRoot) {
     const files = (await readdir(directory))
       .filter((file) => file.endsWith('.manifest.json'))
       .sort()
-    await mkdir(join(output, spec.directory), { recursive: true })
     for (const file of files) {
       const manifest = JSON.parse(await readFile(join(directory, file), 'utf8'))
-      const slug = pascalToKebab(manifest.name)
-      await writeFile(
-        join(output, spec.directory, `${slug}.md`),
-        manifestToMarkdown(manifest),
-      )
-      links.push(
-        `- [${manifest.name} (${manifest.package})](./${spec.directory}/${slug}.md) ${stabilityBadge(manifest.status)}`,
-      )
+      entries.push({
+        directory: spec.directory,
+        slug: pascalToKebab(manifest.name),
+        manifest,
+      })
     }
+  }
+  return entries
+}
+
+/**
+ * Site path, component name, and package of every generated reference page,
+ * without writing them. The MCP docs bundle ships manifests instead of these
+ * pages, so it uses this list to point their links at `get_component`.
+ *
+ * @param {string} repositoryRoot
+ */
+export async function listComponentReferences(repositoryRoot) {
+  return (await readReferenceManifests(repositoryRoot)).map(
+    ({ directory, slug, manifest }) => ({
+      link: `/reference/${directory}/${slug}`,
+      name: manifest.name,
+      package: manifest.package,
+    }),
+  )
+}
+
+/** Rebuild the exclusively generated directory, removing obsolete pages too. */
+export async function writeComponentReferences(repositoryRoot) {
+  const output = join(repositoryRoot, 'docs/reference')
+  await rm(output, { recursive: true, force: true })
+  const links = []
+  for (const spec of MANIFEST_PACKAGES) {
+    await mkdir(join(output, spec.directory), { recursive: true })
+  }
+  for (const { directory, slug, manifest } of await readReferenceManifests(
+    repositoryRoot,
+  )) {
+    await writeFile(
+      join(output, directory, `${slug}.md`),
+      manifestToMarkdown(manifest),
+    )
+    links.push(
+      `- [${manifest.name} (${manifest.package})](./${directory}/${slug}.md) ${stabilityBadge(manifest.status)}`,
+    )
   }
   await writeFile(
     join(output, 'index.md'),

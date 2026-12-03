@@ -14,6 +14,7 @@ import type {
   GhostPopoverShiftOptions,
   GhostPopoverStrategy,
 } from './ghost-popover'
+import type { GhostFieldErrorBridge } from './control-error-bridge'
 import type { GhostPortalTarget } from './ghost-portal'
 
 /** Inclusive date range. Equal endpoints are a valid one-day range. */
@@ -353,6 +354,20 @@ export interface GhostDatePickerContext extends UseGhostDatePickerReturn {
   setSummaryElement: (element: HTMLElement | null) => void
   /** Called by an input's native `invalid` event. */
   onInputInvalid: (event: Event) => void
+  /**
+   * Records the `GhostField` that hosts `part`'s input (`null` when none), so
+   * the root can route that part's errors into the field (spec FE1).
+   */
+  setHostField: (
+    part: GhostDatePickerPart,
+    bridge: GhostFieldErrorBridge | null,
+  ) => void
+  /**
+   * Errors `part`'s own error description still carries: those not shown by
+   * the input's host field. The input links the description only when this
+   * is non-empty (spec FE2).
+   */
+  describedErrorsFor: (part: GhostDatePickerPart) => GhostDatePickerError[]
   /** Registered by `GhostDatePickerCalendar` while mounted. */
   calendarFocus: Ref<{
     ready: ComputedRef<boolean>
