@@ -376,13 +376,15 @@ browser (`node22` for the baseline). It exports `defineTheme` and
 `DefineThemeError` from `packages/themes/scripts/lib/define-theme.js`. Gzip is
 `zlib.gzipSync` level 9, as in `scripts/lib/bundle-size.js`.
 
-| Bundle                                                                              | Min (B) | Gzip (B) | culori in min (B) | Token templates in min (B) |
-| ----------------------------------------------------------------------------------- | ------: | -------: | ----------------: | -------------------------: |
-| Today's Node `dist/define.js` (reads templates from disk at runtime)                |  87,766 |   30,444 |            44,790 |                          0 |
-| Browser, `import … from 'culori'` (all modes registered)                            | 143,222 |   40,007 |            44,788 |                     56,193 |
-| Browser, `culori/fn` plus the CSS Color 4 modes `culori/css` registers              | 127,811 |   34,423 |            29,398 |                     56,193 |
-| Browser, `culori/fn` plus only `rgb`, `lrgb`, `hsl`, `oklab`, `oklch`               | 118,950 |   31,632 |            20,578 |                     56,193 |
-| `renderTokenCss` alone (the most a token-map-only function could drop; shared code) |   7,492 |    2,746 |                 0 |                          0 |
+| Bundle                                                                               | Min (B) | Gzip (B) | culori in min (B) | Token templates in min (B) |
+| ------------------------------------------------------------------------------------ | ------: | -------: | ----------------: | -------------------------: |
+| Today's Node `dist/define.js` (reads templates from disk at runtime)                 |  87,766 |   30,444 |            44,790 |                          0 |
+| Browser, `import … from 'culori'` (all modes registered)                             | 143,222 |   40,007 |            44,788 |                     56,193 |
+| Browser, `culori/fn` plus the CSS Color 4 modes `culori/css` registers               | 127,811 |   34,423 |            29,398 |                     56,193 |
+| Browser, `culori/fn` plus only `rgb`, `lrgb`, `hsl`, `oklab`, `oklch`                | 118,950 |   31,632 |            20,578 |                     56,193 |
+| `renderTokenCss` alone (shared code, for reference)                                  |   7,492 |    2,746 |                 0 |                          0 |
+| Token-map-only path: CSS bundle above without the CSS, TypeScript and docs renderers | 115,707 |   30,493 |            29,382 |                     56,193 |
+| Token-map-only path that also drops the manifest renderer                            | 115,333 |   30,331 |            29,382 |                     56,193 |
 
 Other figures from the same run:
 
@@ -466,9 +468,12 @@ exports the same `defineTheme`, `DefineThemeError`, and types as `./define`.
   "inject `<style>` at runtime" apply API.
 
 **Do not add a token-map-only function.** `defineTheme` already returns
-`tokens` and `manifest` beside `css`. Dropping the CSS writer saves at most
-7.5 KB min and 2.7 KB gzip, while culori and the templates make up nearly all
-of the cost. A playground also needs CSS to preview, so it would have to write
+`tokens` and `manifest` beside `css`. A real token-only path, measured by
+having `compileTokenDocuments` skip `renderTokenCss`, `renderTokenTypescript`
+and `renderTokenDocs` in the CSS Color 4 browser bundle, is 115,707 B min and
+30,493 B gzip: about 12.1 KB min and 3.9 KB gzip (11%) less. Dropping the
+manifest renderer as well saves only 0.2 KB gzip more. culori and the
+templates still make up most of the cost. A playground also needs CSS to preview, so it would have to write
 its own CSS from the map, a second CSS writer that would drift from the
 selectors, print, and forced-colors rules in `renderTokenCss`.
 
@@ -502,11 +507,11 @@ helper lacks:
 
 ```ts
 type ThemeTransitionTarget = {
-  /** `data-ghost-theme`. `null` removes it, so the element inherits. */
+  /** `data-ghost-theme`. `null` removes the attribute. */
   theme?: string | null
-  /** `data-ghost-mode`. `null` removes it, so mode follows `prefers-color-scheme`. */
+  /** `data-ghost-mode`. `null` removes the attribute. */
   mode?: 'light' | 'dark' | null
-  /** `data-ghost-density`. `null` removes it, so the theme default applies. */
+  /** `data-ghost-density`. `null` removes the attribute. */
   density?: ThemeDensity | null
 }
 
@@ -516,6 +521,14 @@ export function startThemeTransition(
 ): Promise<void>
 ```
 
+- `null` only removes the attribute from `element`. What applies afterwards
+  depends on context, not on the helper: a removed `data-ghost-mode` or
+  `data-ghost-density` resumes inheritance from the nearest ancestor that sets
+  it, and only with no such ancestor does mode follow `prefers-color-scheme`
+  and density fall back to the theme default. Removing `data-ghost-theme` from
+  an element that also carries `.ghost-theme` makes that host use the
+  `default` palette rather than inherit an ancestor's theme. The docs must say
+  this, with a nested-scope example.
 - An omitted key leaves its attribute alone. All requested attributes are
   written in **one** update, so switching theme and mode together is one
   crossfade, not two.
@@ -566,7 +579,8 @@ Recommended options first.
 4. **Q4 — Transition helper.** Recommended: the options form of
    `startThemeTransition` above, keeping the positional `mode` form.
    Alternatives: stay mode-only and document the pattern; add a separate helper.
-5. **Q5 — `null` means remove.** Recommended: yes, for all three keys.
+5. **Q5 — `null` means remove.** Recommended: yes, for all three keys, as
+   plain attribute removal with the context-dependent result described above.
    Alternative: no removal, which keeps today's inability to return mode to
    the system preference.
 
