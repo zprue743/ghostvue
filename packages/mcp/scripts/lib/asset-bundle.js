@@ -253,10 +253,11 @@ export function createDocsLinkResolver(pages) {
     const path = split?.[1] ?? ''
     const fragment = split?.[2] ?? ''
     // A page target ends in `.md` or `.html` (its name may hold more dots, as
-    // in `catalogue-review-0.1.0.md`), or has an extensionless last segment.
+    // in `catalogue-review-0.1.0.md`), has an extensionless last segment, or
+    // is a directory reference such as `..`.
     if (
       path === '' ||
-      !/(?:^|\/)(?:[^/.]*|[^/]*\.(?:md|html))\/?$/u.test(path)
+      !/(?:^|\/)(?:[^/.]*|\.\.?|[^/]*\.(?:md|html))\/?$/u.test(path)
     ) {
       return
     }
@@ -265,11 +266,19 @@ export function createDocsLinkResolver(pages) {
       return { sitePath, fragment, inBundle: sitePaths.has(sitePath) }
     }
     const resolved = posix.join(posix.dirname(page.sourcePath), path)
-    if (!resolved.startsWith('docs/')) return
+    if (resolved !== 'docs' && !resolved.startsWith('docs/')) return
+    // A directory link (`./`, `..`, or the docs root itself) can only name that
+    // directory's index page, never a sibling `<name>.md`.
+    const directory =
+      resolved.endsWith('/') ||
+      resolved === 'docs' ||
+      /(?:^|\/)\.\.?$/u.test(path)
     const base = resolved.replace(/\.html$/u, '.md').replace(/\/$/u, '')
     const candidates = base.endsWith('.md')
       ? [base]
-      : [`${base}.md`, `${base}/index.md`, `${base}/README.md`]
+      : directory
+        ? [`${base}/index.md`, `${base}/README.md`]
+        : [`${base}.md`, `${base}/index.md`, `${base}/README.md`]
     const source = candidates.find((candidate) => sourcePaths.has(candidate))
     return {
       sitePath: sitePathOfSource(source ?? candidates[0] ?? base),
