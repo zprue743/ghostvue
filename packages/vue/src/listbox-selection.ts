@@ -97,32 +97,82 @@ export function sameValues(
 }
 
 /**
- * Focus recovery target after the active option was removed: the first
- * available entry at or after `position` in `ordered`, else the nearest
- * available one before it, else `undefined` (the root becomes the tab stop).
- * `ordered` is the rendered order after the update, so options inserted in
- * the same update (a replacement at the removed slot) are candidates, and
- * `position` is where the removed option used to sit in it. Removing several
- * options at once is covered because `isAvailable` is evaluated after the
- * DOM update. Entries are option records in the listbox, so a duplicate value
- * that only gains ownership when the removed option leaves is a candidate.
+ * Focus recovery target after the active option was removed (spec: Focus
+ * behavior, Removal). `previous` is the rendered order before the update,
+ * `removedIndex` the removed option's index in it, and `ordered` the rendered
+ * order after the update. An entry missing from `previous` is new in this
+ * update, which is how a keyed replacement at the removed slot is recognized.
+ *
+ * The rule is anchored on identity rather than on an index, so a removal that
+ * also reorders survivors still lands where the user was heading:
+ *
+ * 1. S is the first entry that followed the removed one in `previous` and is
+ *    still in `ordered`. New entries sitting contiguously just before S are
+ *    tried first, then S, then the entries after it. Only when all of those
+ *    are unavailable does it fall back to the nearest available entry before
+ *    them.
+ * 2. With no surviving successor, P is the nearest surviving predecessor. New
+ *    entries directly after P are tried first, then P and the entries before
+ *    it, then the rest after the new block.
+ * 3. With neither (nothing from before the update survives), `undefined`: no
+ *    option is made active and the entry rule picks the tab stop, which is the
+ *    root when no option is enabled.
+ *
+ * `isAvailable` is evaluated after the DOM update, so removing several
+ * options at once is covered. Entries are option records, so a duplicate
+ * value that only gains ownership when the removed option leaves is a
+ * candidate.
  */
 export function findRecoveryTarget<T>(
+  previous: readonly T[],
+  removedIndex: number,
   ordered: readonly T[],
-  position: number,
   isAvailable: (entry: T) => boolean,
 ): T | undefined {
-  for (let index = position; index < ordered.length; index++) {
-    const value = ordered[index]
-    if (value !== undefined && isAvailable(value)) {
-      return value
-    }
+  const before = new Set(previous)
+  const isNew = (index: number): boolean => {
+    const entry = ordered[index]
+    return entry !== undefined && !before.has(entry)
   }
-  for (let index = position - 1; index >= 0; index--) {
-    const value = ordered[index]
-    if (value !== undefined && isAvailable(value)) {
-      return value
+  const firstAvailable = (from: number, to: number): T | undefined => {
+    const step = from <= to ? 1 : -1
+    for (let index = from; index !== to; index += step) {
+      const entry = ordered[index]
+      if (entry !== undefined && isAvailable(entry)) {
+        return entry
+      }
     }
+    return undefined
+  }
+  for (let index = removedIndex + 1; index < previous.length; index++) {
+    const successor = previous[index]
+    const found = successor === undefined ? -1 : ordered.indexOf(successor)
+    if (found < 0) {
+      continue
+    }
+    let start = found
+    while (start > 0 && isNew(start - 1)) {
+      start--
+    }
+    return (
+      firstAvailable(start, ordered.length) ?? firstAvailable(start - 1, -1)
+    )
+  }
+  for (let index = removedIndex - 1; index >= 0; index--) {
+    const predecessor = previous[index]
+    const found = predecessor === undefined ? -1 : ordered.indexOf(predecessor)
+    if (found < 0) {
+      continue
+    }
+    let end = found + 1
+    while (end < ordered.length && isNew(end)) {
+      end++
+    }
+    return (
+      firstAvailable(found + 1, end) ??
+      firstAvailable(found, -1) ??
+      firstAvailable(end, ordered.length)
+    )
   }
   return undefined
 }

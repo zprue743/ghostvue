@@ -71,23 +71,49 @@ describe('listbox selection math', () => {
   })
 
   describe('focus recovery target', () => {
-    it('picks the first survivor after the removed position', () => {
-      const available = new Set(['a', 'b', 'd', 'e'])
-      expect(findRecoveryTarget(ORDER, 2, (v) => available.has(v))).toBe('d')
+    const all = () => true
+
+    it('picks the first survivor after the removed option', () => {
+      const ordered = ['a', 'b', 'd', 'e']
+      expect(findRecoveryTarget(ORDER, 2, ordered, all)).toBe('d')
     })
 
     it('skips several removed options at once', () => {
-      const available = new Set(['a', 'e'])
-      expect(findRecoveryTarget(ORDER, 1, (v) => available.has(v))).toBe('e')
+      expect(findRecoveryTarget(ORDER, 1, ['a', 'e'], all)).toBe('e')
+    })
+
+    it('skips an unavailable successor to the next one after it', () => {
+      const ordered = ['a', 'b', 'd', 'e']
+      expect(findRecoveryTarget(ORDER, 2, ordered, (v) => v !== 'd')).toBe('e')
     })
 
     it('falls back to the nearest survivor before it', () => {
-      const available = new Set(['a', 'b'])
-      expect(findRecoveryTarget(ORDER, 3, (v) => available.has(v))).toBe('b')
+      expect(findRecoveryTarget(ORDER, 3, ['a', 'b'], all)).toBe('b')
     })
 
-    it('returns undefined (the root) when nothing survives', () => {
-      expect(findRecoveryTarget(ORDER, 0, () => false)).toBeUndefined()
+    it('prefers new entries contiguously before the successor', () => {
+      expect(findRecoveryTarget(['a', 'b', 'd'], 1, ['a', 'c', 'd'], all)).toBe(
+        'c',
+      )
+      expect(
+        findRecoveryTarget(['a', 'b', 'd'], 1, ['a', 'x', 'c', 'd'], all),
+      ).toBe('x')
+    })
+
+    it('follows the successor when survivors are reordered', () => {
+      expect(findRecoveryTarget(['a', 'b', 'c'], 1, ['c', 'a'], all)).toBe('c')
+    })
+
+    it('prefers new entries directly after the predecessor when no successor survives', () => {
+      expect(findRecoveryTarget(['a', 'b'], 1, ['a', 'c'], all)).toBe('c')
+      expect(
+        findRecoveryTarget(['a', 'b'], 1, ['a', 'c'], (v) => v !== 'c'),
+      ).toBe('a')
+    })
+
+    it('returns undefined (entry rule, else the root) when nothing from before survives', () => {
+      expect(findRecoveryTarget(['b'], 0, ['c'], all)).toBeUndefined()
+      expect(findRecoveryTarget(ORDER, 0, [], all)).toBeUndefined()
     })
   })
 })

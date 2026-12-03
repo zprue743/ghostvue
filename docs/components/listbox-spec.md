@@ -11,7 +11,7 @@ packages:
   - '@ghostvue/themes'
 specStatus: approved
 approval:
-  evidence: "zprue743 approved this specification on 2026-12-01, directing that every change recommended by an independent model review be applied first; all recommended changes were applied before approval was recorded in PR #708: https://github.com/zprue743/ghostvue/pull/708. Covers the composite trigger amendment to the context menu specification. The accessible-name guidance for rich option rows (full row text, identifying words first) was amended at zprue743's direction in PR #723: https://github.com/zprue743/ghostvue/pull/723. Design approval only; not merge approval of any implementation or release inclusion."
+  evidence: "zprue743 approved this specification on 2026-12-01, directing that every change recommended by an independent model review be applied first; all recommended changes were applied before approval was recorded in PR #708: https://github.com/zprue743/ghostvue/pull/708. Covers the composite trigger amendment to the context menu specification. The accessible-name guidance for rich option rows (full row text, identifying words first) was amended at zprue743's direction in PR #723: https://github.com/zprue743/ghostvue/pull/723. The removal recovery rule (anchored on the removed option's surviving successor, with options inserted at the slot in the same update first) was amended at zprue743's direction in the same PR. Design approval only; not merge approval of any implementation or release inclusion."
 manifests:
   - packages/vue/manifests/ghost-listbox.manifest.json
   - packages/vue/manifests/ghost-listbox-option.manifest.json
@@ -521,14 +521,31 @@ focus from the option. Outside any context menu trigger, the listbox ignores
   [SSR and hydration](#ssr-and-hydration) for which element carries
   `tabindex="0"` before mount.
 - **Removal.** When options unmount, the active option is recomputed after
-  the DOM update (`nextTick`): if it is gone, the new active option is the
-  first still-mounted enabled option after the removed option's former
-  position in rendered order, else the nearest one before it, else the root.
+  the DOM update (`nextTick`). If it is gone, the new active option is
+  anchored on the removed option's neighbors by identity, not by index, so a
+  single update that also inserts or reorders options lands where the user
+  was heading. An option is _new_ when it was not rendered before the update;
+  a keyed replacement in place counts as a new option at that slot. Let S be
+  the first option that followed the removed one in the previous rendered
+  order and is still mounted.
+  1. If new options sit contiguously just before S in the new order, the
+     first enabled one of them. Otherwise S, then the options after it if S
+     is disabled (and, if none of those is enabled, the nearest enabled
+     option before them).
+  2. If no successor survives, the same rule after the nearest surviving
+     predecessor P: the first enabled new option directly after P, otherwise
+     P (then the nearest enabled option before it).
+  3. Otherwise no option is made active, so the entry rule picks the tab
+     stop, which is the root when no option is enabled.
+
+  For example, with `b` focused: `[a, b, d]` → `[a, c, d]` lands on `c`,
+  `[a, b, c]` → `[c, a]` lands on `c`, and `[a, b]` → `[a, c]` lands on `c`.
   This covers removing several options at once, such as a bulk delete of the
   selection. If the removed option held DOM focus, focus moves to the new
   active option in that same tick. Recovery never changes the selection, even
   with `selectionFollowsFocus`. If focus was elsewhere, only the tab stop
   moves.
+
 - **Return from a context menu.** The menu returns focus to the option it was
   opened on. If that option was removed by the menu action, the trigger
   waits for the DOM update and then asks the listbox, through the same
@@ -659,8 +676,10 @@ selected):
 ### Right-to-left
 
 In horizontal orientation `ArrowLeft` / `ArrowRight` follow reading order
-from `dir` on the nearest ancestor or the document, as `useRovingFocus` does.
-Vertical keys are unaffected.
+from `dir` on the nearest ancestor or the document, as `useRovingFocus` does:
+only `ltr` or `rtl` on the nearest element with `dir` counts, and `auto` or an
+invalid value there falls through to the document's `dir`. Vertical keys are
+unaffected.
 
 ### Mobile and touch
 
@@ -742,8 +761,9 @@ Every Playwright case presses the documented key and asserts real DOM focus
   both directions, skipping disabled options; `Ctrl+A` select and deselect
   rules with unmounted members kept; selection-order updates for toggle,
   range, and select-all (appends in rendered order, no duplicates); focus
-  recovery target after removal of one and of several options (first
-  survivor after the former position, else nearest before, else root).
+  recovery target after removal of one and of several options, including
+  removal combined with insertion and reordering in the same update (the
+  anchored rule in [Focus behavior](#focus-behavior)).
 - **Vue component tests:**
   - Controlled and uncontrolled single and multiple modes; `defaultValue`
     copied at setup; frozen arrays; controlled rejection; one emit per

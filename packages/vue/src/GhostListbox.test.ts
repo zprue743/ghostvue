@@ -687,6 +687,24 @@ describe('GhostListbox single selection', () => {
     expect(document.activeElement).toBe(option('apple'))
   })
 
+  it('skips dir="auto" on the nearest ancestor and uses the document direction', async () => {
+    document.documentElement.setAttribute('dir', 'rtl')
+    try {
+      const { option } = mountListbox(
+        { orientation: 'horizontal' },
+        { rootAttrs: { dir: 'auto' } },
+      )
+      await nextTick()
+      option('banana').focus()
+      key(option('banana'), 'ArrowRight')
+      expect(document.activeElement).toBe(option('apple'))
+      key(option('apple'), 'ArrowLeft')
+      expect(document.activeElement).toBe(option('banana'))
+    } finally {
+      document.documentElement.removeAttribute('dir')
+    }
+  })
+
   it('treats Ctrl+A as unhandled in single mode', async () => {
     const { option, emits } = mountListbox()
     await nextTick()
@@ -1247,6 +1265,58 @@ describe('GhostListbox focus recovery', () => {
     await nextTick()
     expect(document.activeElement).toBe(option('banana'))
     expect(emits).toEqual([])
+  })
+
+  describe('anchored removal rule', () => {
+    const A = { value: 'a', label: 'A' }
+    const B = { value: 'b', label: 'B' }
+    const C = { value: 'c', label: 'C' }
+    const D = { value: 'd', label: 'D' }
+
+    async function removeFocusedB(before: Item[], after: Item[]) {
+      const harness = mountListbox({}, { items: before })
+      await nextTick()
+      harness.option('b').focus()
+      expect(document.activeElement).toBe(harness.option('b'))
+      harness.items.value = after
+      // Update, recovery after it, then the re-render of the new tab stop.
+      await nextTick()
+      await nextTick()
+      await nextTick()
+      return harness
+    }
+
+    it('remove + insert at the slot: [a, b*, d] -> [a, c, d] lands on c', async () => {
+      const { option, listbox } = await removeFocusedB([A, B, D], [A, C, D])
+      expect(document.activeElement).toBe(option('c'))
+      expect(tabStops(listbox())).toEqual([option('c')])
+    })
+
+    it('remove + reorder: [a, b*, c] -> [c, a] lands on the old successor c', async () => {
+      const { option, listbox } = await removeFocusedB([A, B, C], [C, A])
+      expect(document.activeElement).toBe(option('c'))
+      expect(tabStops(listbox())).toEqual([option('c')])
+    })
+
+    it('remove last + append: [a, b*] -> [a, c] lands on the new c after a', async () => {
+      const { option, listbox } = await removeFocusedB([A, B], [A, C])
+      expect(document.activeElement).toBe(option('c'))
+      expect(tabStops(listbox())).toEqual([option('c')])
+    })
+
+    it('skips a disabled insertion at the slot and lands on the old successor', async () => {
+      const { option } = await removeFocusedB(
+        [A, B, D],
+        [A, { ...C, disabled: true }, D],
+      )
+      expect(document.activeElement).toBe(option('d'))
+    })
+
+    it('ignores a new option that is not directly before the successor', async () => {
+      // [a, b*, d] -> [c, a, d]: c is new but a separates it from d.
+      const { option } = await removeFocusedB([A, B, D], [C, A, D])
+      expect(document.activeElement).toBe(option('d'))
+    })
   })
 
   it('moves only the tab stop when focus was elsewhere', async () => {

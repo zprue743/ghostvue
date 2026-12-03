@@ -39,6 +39,7 @@ import { trackReactiveReads } from './track-reactive-reads'
 import { findTypeaheadMatch } from './typeahead-match'
 import { useControllableState } from './use-controllable-state'
 import { ghostKbdNavigator, isAppleNavigator } from './use-ghost-kbd'
+import { resolveDir, type TextDirection } from './use-roving-focus'
 
 /** APG typeahead window; matches Select, menus, and trees. */
 const TYPEAHEAD_MS = 500
@@ -395,8 +396,8 @@ function createListboxRoot(options: ListboxRootOptions<ListboxModelUnion>) {
   interface PendingRecovery {
     /**
      * Every connected record in rendered order before the update, duplicates
-     * included. Used to find the removed option's slot in the new order from
-     * the records that preceded it.
+     * included. Recovery anchors on the removed option's surviving neighbors
+     * in it, and a record missing from it is new in this update.
      */
     snapshot: ListboxOptionRecord[]
     index: number
@@ -418,22 +419,11 @@ function createListboxRoot(options: ListboxRootOptions<ListboxModelUnion>) {
       [...records].filter((entry) => entry.getElement()?.isConnected === true),
       (entry) => entry.getElement(),
     )
-    // The removed slot in the new order is just after the nearest option
-    // that preceded it and is still rendered, so a replacement inserted
-    // there in the same update is the first candidate.
-    let position = 0
-    for (let index = pending.index - 1; index >= 0; index--) {
-      const before = pending.snapshot[index]
-      const found = before === undefined ? -1 : ordered.indexOf(before)
-      if (found >= 0) {
-        position = found + 1
-        break
-      }
-    }
     // Recovery moves only the tab stop, never the selection.
     activeRef.value = findRecoveryTarget(
+      pending.snapshot,
+      pending.index,
       ordered,
-      position,
       (record) =>
         records.has(record) &&
         ownerOf(record.value) === record &&
@@ -623,15 +613,10 @@ function createListboxRoot(options: ListboxRootOptions<ListboxModelUnion>) {
     return undefined
   }
 
-  function readDirection(): 'ltr' | 'rtl' {
+  /** Attribute-based, matching `useRovingFocus` (spec: Right-to-left). */
+  function readDirection(): TextDirection {
     const root = toValue(options.rootElement)
-    const host = root?.closest('[dir]')
-    const value = (
-      host?.getAttribute('dir') ??
-      root?.ownerDocument.documentElement.getAttribute('dir') ??
-      ''
-    ).toLowerCase()
-    return value === 'rtl' ? 'rtl' : 'ltr'
+    return root ? resolveDir(root, undefined) : 'ltr'
   }
 
   /** `1` / `-1` for a movement arrow in the current orientation, else 0. */

@@ -188,9 +188,10 @@ A click or tap focuses the option without a visible ring and then:
 Before the user moves in the list, the tab stop is the first selected
 enabled option, else the first enabled option. An empty or disabled list is
 itself the tab stop, so <kbd>Tab</kbd> still reaches its name. When options
-are removed, the tab stop moves to the next remaining option after the
-removed one, else the previous one; if the removed option had focus, focus
-moves too. Recovery never changes the selection.
+are removed, the tab stop moves to the option that followed the removed one
+(even if the same update moved it), else the one before it; an option
+inserted in its place in the same update comes first. If the removed option
+had focus, focus moves too. Recovery never changes the selection.
 
 `focusOption(value)` on a template ref moves the tab stop and focus to an
 option without selecting it, and returns `false` for a missing or disabled
