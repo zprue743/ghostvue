@@ -57,12 +57,11 @@ unresolvedQuestions: []
 **Design plan:** [GHO-103 — DatePicker design plan](https://linear.app/ghost-vue/document/gho-103-datepicker-design-plan-b9c1e8db30cb).
 **Dependencies:** `GhostCalendar`, `GhostDialog`, and `GhostPopover` positioning/overlay infrastructure (already Done); no new runtime dependency.
 
-> **Amendment (approved 2026-12-02):** picker errors flow into the
-> surrounding `GhostField` and `GhostForm` automatically, and the themed root's
-> default slot is typed. The detailed contract is in the
-> [field and form error flow amendment](#field-and-form-error-flow-amendment).
-> It is not implemented yet; until it ships, the other sections describe
-> current behavior.
+> **Amendment (approved 2026-12-02, implemented):** picker errors flow into
+> the surrounding `GhostField` and `GhostForm` automatically, and the themed
+> root's default slot is typed. The detailed contract is in the
+> [field and form error flow amendment](#field-and-form-error-flow-amendment),
+> which takes precedence over the other sections where they differ.
 
 > **Anchored-modal interpretation:** GHO-103's "built on Popover" requirement is satisfied by reusing `GhostPopover`'s floating positioning and overlay infrastructure (`useFloating`, portal, dismissable layer) on `GhostDialog`/`GhostDialogContent`, while preserving `GhostPopover`'s existing non-modal public contract.
 
@@ -422,8 +421,8 @@ including FE1–FE4, was approved by zprue743 on 2026-12-02.
 > over a documented bridging pattern on 2026-12-01: picker errors flow into the
 > surrounding `GhostField` and `GhostForm` without consumer wiring. The rules
 > below specify that decision, and the choices marked FE1–FE4 were confirmed
-> on 2026-12-02. Implementation, tests, examples, and Changesets follow in
-> separate changes.
+> on 2026-12-02. The implementation shipped with its tests, the
+> `date-picker/form` example, and Changesets.
 
 ### Problem
 

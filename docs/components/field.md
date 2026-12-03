@@ -66,6 +66,11 @@ and blur/change tracking wire automatically while standalone fields (outside
 `:invalid="true"` or `:invalid="false"` on `GhostField` always overrides form
 state.
 
+A [`GhostDatePickerInput`](/components/date-picker#use-with-ghostform) inside a
+field also reports its own errors there, with or without a form: a rejected
+date marks the field invalid and shows the picker's reason in
+`<GhostFieldError />`.
+
 ## Customize with headless fields
 
 Import the field parts from `@ghostvue/vue` for your own layout or styles.

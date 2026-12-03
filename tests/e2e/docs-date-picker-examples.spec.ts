@@ -34,6 +34,7 @@ const cases: readonly PickerCase[] = [
   { id: 'date-picker/range', layer: 'headless' },
   { id: 'date-picker/controlled', layer: 'themed' },
   { id: 'date-picker/validation', layer: 'themed' },
+  { id: 'date-picker/form', layer: 'themed' },
   { id: 'date-picker/custom-format', layer: 'themed' },
   { id: 'date-picker/rtl', layer: 'themed' },
   {
@@ -266,6 +267,75 @@ test.describe('docs DatePicker examples', () => {
       await expect(trigger).toBeFocused()
       await expect(departure).toHaveValue('2026-12-05')
       await expect(returnDate).toHaveValue('2026-12-06')
+    } finally {
+      await docs.close()
+    }
+  })
+
+  test('date-picker/form shows a rejected stay in the field and blocks submit', async ({
+    page,
+  }) => {
+    // Spec amendment FE1-FE4: the picker's reason reaches the field error,
+    // one alert per field, and a failed submit focuses the start input.
+    const docs = await startStaticServer('apps/docs/.vitepress/dist')
+    try {
+      await page.goto(docs.url + '/components/date-picker.html')
+      const frame = page.locator('[data-example-id="date-picker/form"]')
+      await expect(frame).toHaveAttribute('data-example-layer', 'themed')
+      // The frame also holds the SFC source, so read text from the preview.
+      const preview = frame.getByTestId('ghost-example-preview')
+      const checkIn = frame.getByRole('textbox', { name: 'Check-in' })
+      const checkOut = frame.getByRole('textbox', { name: 'Check-out' })
+      const fieldErrors = frame.locator('[data-part="error"]')
+
+      await checkIn.fill('2026-11-20')
+      await checkOut.fill('2026-12-10')
+      await frame.getByRole('button', { name: 'Book' }).focus()
+      await expect(fieldErrors.first()).toHaveText(
+        'Stays are limited to 14 nights',
+      )
+      await expect(checkIn).toHaveAttribute('aria-invalid', 'true')
+      await expect(checkIn).toHaveAccessibleDescription(
+        /Stays are limited to 14 nights/,
+      )
+      await expect(frame.locator('[role="alert"]:not([hidden])')).toHaveCount(1)
+      await expect(preview).not.toContainText(
+        'Choose check-in and check-out dates',
+      )
+
+      await frame.getByRole('button', { name: 'Book' }).click()
+      await expect(checkIn).toBeFocused()
+      await expect(preview.locator('output')).toHaveText('Not booked yet')
+      await expect(fieldErrors.first()).toHaveText(
+        'Stays are limited to 14 nights',
+      )
+      const closed = await new AxeBuilder({ page })
+        .include('[data-example-id="date-picker/form"]')
+        .analyze()
+      expect(closed.violations).toEqual([])
+
+      const trigger = frame.getByRole('button', { name: 'Choose stay dates' })
+      const dialog = page.getByRole('dialog', { name: 'Choose dates' })
+      await expect(async () => {
+        if (!(await dialog.isVisible())) await trigger.click()
+        await expect(dialog).toBeVisible({ timeout: 500 })
+      }).toPass()
+      const opened = await new AxeBuilder({ page })
+        .include('[role="dialog"]')
+        .analyze()
+      expect(opened.violations).toEqual([])
+      await page.keyboard.press('Escape')
+      await expect(dialog).toBeHidden()
+
+      // A valid stay clears the picker's message and books.
+      await checkOut.fill('2026-11-25')
+      await checkOut.press('Enter')
+      await expect(fieldErrors.first()).toBeHidden()
+      await expect(checkIn).not.toHaveAttribute('aria-invalid', 'true')
+      await frame.getByRole('button', { name: 'Book' }).click()
+      await expect(preview.locator('output')).toHaveText(
+        'Booked 2026-11-20 to 2026-11-25',
+      )
     } finally {
       await docs.close()
     }
