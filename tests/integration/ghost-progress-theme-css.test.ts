@@ -50,4 +50,32 @@ describe('GhostProgress theme CSS tokens', () => {
     expect(css).toContain('prefers-reduced-motion')
     expect(findHardcodedVisuals(css)).toEqual([])
   })
+
+  it.each(['success', 'warning'] as const)(
+    'fills the %s tone with its status fg and raises its pulse trough',
+    async (tone) => {
+      const css = stripComments(await readFile(cssPath, 'utf8'))
+      const match = new RegExp(
+        String.raw`\.ghost-theme \.ghost-progress\[data-tone='${tone}'\],[^{]*\{([^}]*)\}`,
+      ).exec(css)
+      const block = match?.[1] ?? ''
+
+      expect(block).toContain(
+        `--_ghost-progress-fill: var(--ghost-status-${tone}-fg);`,
+      )
+      expect(block).not.toContain('--ghost-action-')
+      expect(block).not.toContain(`--ghost-status-${tone}-bg`)
+      // 3:1 against the track needs 0.71 to 0.76 in the flagships.
+      expect(block).toContain('--_ghost-progress-pulse-trough: 0.8;')
+    },
+  )
+
+  it('keeps the shared spinner trough for action tones', async () => {
+    const css = stripComments(await readFile(cssPath, 'utf8'))
+    expect(css).toMatch(
+      /@keyframes ghost-progress-pulse\s*\{\s*50%\s*\{\s*opacity: var\(\s*--_ghost-progress-pulse-trough,\s*var\(--ghost-action-spinner-opacity\)\s*\);/,
+    )
+    const pulseSetters = css.match(/--_ghost-progress-pulse-trough:/g) ?? []
+    expect(pulseSetters).toHaveLength(2)
+  })
 })

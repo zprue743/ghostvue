@@ -13,6 +13,15 @@ import {
   type WatchStopHandle,
 } from 'vue'
 
+import {
+  attachFormErrorBridge,
+  collectControlErrors,
+  resolveFieldMessages,
+  sameControlErrors,
+  type GhostControlError,
+  type GhostControlErrorSource,
+  type GhostFormErrorBridge,
+} from './control-error-bridge'
 import { afterNativeFormReset, afterNativeFormResetSettled } from './form-reset'
 import {
   isDisabledElement,
@@ -327,6 +336,97 @@ export function useGhostForm<
   const committedFormIssues = shallowRef<readonly StandardSchemaV1.Issue[]>([])
   const committedIssues = shallowRef<readonly StandardSchemaV1.Issue[]>([])
 
+  // Control errors (date picker spec FE4) are a separate layer from schema and
+  // imperative errors: the control owns them, so `clearErrors`,
+  // `setFieldErrors`, and `setFormErrors` never touch them, and reads merge
+  // them per FE2 instead of storing them.
+  interface ControlSourceEntry {
+    readonly path: string
+    readonly source: GhostControlErrorSource
+  }
+  const controlSources = shallowRef<readonly ControlSourceEntry[]>([])
+
+  const controlErrorsByPath = computed<
+    ReadonlyMap<string, readonly GhostControlError[]>
+  >((previous) => {
+    const grouped = new Map<string, GhostControlErrorSource[]>()
+    for (const entry of controlSources.value) {
+      const list = grouped.get(entry.path)
+      if (list) {
+        list.push(entry.source)
+      } else {
+        grouped.set(entry.path, [entry.source])
+      }
+    }
+    const result = new Map<string, readonly GhostControlError[]>()
+    for (const [path, sources] of grouped) {
+      const errors = collectControlErrors(sources)
+      if (errors.length > 0) {
+        result.set(path, errors)
+      }
+    }
+    // Keep the previous map when nothing changed (see sameControlErrors).
+    if (
+      previous?.size === result.size &&
+      [...result].every(([path, errors]) =>
+        sameControlErrors(previous.get(path), errors),
+      )
+    ) {
+      return previous
+    }
+    return result
+  })
+
+  function controlIssuesFor(path: string): StandardSchemaV1.Issue[] {
+    const errors = controlErrorsByPath.value.get(path)
+    if (!errors) {
+      return []
+    }
+    const segments = path.split('.')
+    return errors.map((error) => ({ message: error.message, path: segments }))
+  }
+
+  /** Control issues for every path, appended after schema issues. */
+  function collectControlIssues(): StandardSchemaV1.Issue[] {
+    const result: StandardSchemaV1.Issue[] = []
+    for (const path of controlErrorsByPath.value.keys()) {
+      result.push(...controlIssuesFor(path))
+    }
+    return result
+  }
+
+  function markControlsAttempted(path?: string): void {
+    for (const entry of controlSources.value) {
+      if (path === undefined || entry.path === path) {
+        entry.source.markAttempted()
+      }
+    }
+  }
+
+  function clearControlsAttempted(): void {
+    for (const entry of controlSources.value) {
+      entry.source.clearAttempted()
+    }
+  }
+
+  function mergedFieldErrors(path: string): readonly string[] {
+    const formMessages = getOwnPathValue(committedFieldErrors.value, path) ?? []
+    const errors = controlErrorsByPath.value.get(path)
+    return errors ? resolveFieldMessages(formMessages, errors) : formMessages
+  }
+
+  const controlErrorBridge: GhostFormErrorBridge = {
+    register(path, source) {
+      const entry: ControlSourceEntry = { path, source }
+      controlSources.value = [...controlSources.value, entry]
+      return () => {
+        controlSources.value = controlSources.value.filter(
+          (candidate) => candidate !== entry,
+        )
+      }
+    },
+  }
+
   const isValidatingState = shallowRef(false)
   const isSubmittingState = shallowRef(false)
   const hasSubmittedState = shallowRef(false)
@@ -608,13 +708,16 @@ export function useGhostForm<
 
   async function validate(): Promise<GhostFormValidateResult<TOutput>> {
     hasSubmittedState.value = true
+    markControlsAttempted()
     const outcome = await runValidationPass(true)
     if (outcome.aborted || !outcome.result) {
       return { valid: false, issues: [] }
     }
-    const issues = outcome.result.issues ?? []
+    // Read control errors once validation settles, so a change during an
+    // async schema check is reflected.
+    const issues = [...(outcome.result.issues ?? []), ...collectControlIssues()]
     if (issues.length > 0) {
-      return { valid: false, issues: [...issues] }
+      return { valid: false, issues }
     }
     return {
       valid: true,
@@ -629,11 +732,15 @@ export function useGhostForm<
     const key = path
     ensurePathTracked(key, false)
     revealedPaths.add(key)
+    markControlsAttempted(key)
     const outcome = await runValidationPass(hasSubmitted.value)
     if (outcome.aborted || !outcome.partitioned) {
       return []
     }
-    return getOwnPathValue(outcome.partitioned.issuesByPath, key) ?? []
+    return [
+      ...(getOwnPathValue(outcome.partitioned.issuesByPath, key) ?? []),
+      ...controlIssuesFor(key),
+    ]
   }
 
   async function submit(
@@ -647,6 +754,10 @@ export function useGhostForm<
     isSubmittingState.value = true
     hasSubmittedState.value = true
     submitCountState.value += 1
+    // Reveal control errors that wait for a validation attempt (uncommitted
+    // drafts, required) without committing drafts. `novalidate` suppresses the
+    // native `invalid` event that would otherwise do this.
+    markControlsAttempted()
 
     const runId = ++validationEpoch
     let rawResult:
@@ -711,14 +822,17 @@ export function useGhostForm<
     }
 
     const currentValues = toValue(options.values)
+    // Control errors block submit like schema issues: a rejected draft typed
+    // over a valid committed value must not submit the stale value.
+    const submitIssues = [...partitioned.allIssues, ...collectControlIssues()]
 
-    if (issues.length > 0) {
+    if (submitIssues.length > 0) {
       if (isCurrentSubmit(currentSubmitId)) {
         isSubmittingState.value = false
       }
       const invalidPayload: GhostFormInvalidPayload<TValues> = {
-        issues: partitioned.allIssues,
-        fieldErrors: committedFieldErrors.value,
+        issues: submitIssues,
+        fieldErrors: fieldErrors.value,
         formErrors: committedFormErrors.value,
         values: currentValues,
         event,
@@ -741,7 +855,7 @@ export function useGhostForm<
 
       return {
         status: 'invalid',
-        issues: partitioned.allIssues,
+        issues: submitIssues,
       }
     }
 
@@ -830,6 +944,9 @@ export function useGhostForm<
     }
     const imperativeHold = acquireResetSuppression()
     resetCoreState()
+    // Drafts stay (an error that still describes visible text stays shown);
+    // only the revealed `uncommitted` / `required` state is cleared.
+    clearControlsAttempted()
     options.onReset?.(null)
     refreshBaselines()
     void nextTick(() => {
@@ -940,7 +1057,7 @@ export function useGhostForm<
   function getFieldErrors(
     path: GhostFormFieldPath<TValues>,
   ): readonly string[] {
-    return getOwnPathValue(committedFieldErrors.value, path) ?? []
+    return mergedFieldErrors(path)
   }
 
   function getFieldError(
@@ -952,7 +1069,11 @@ export function useGhostForm<
   function getFieldIssues(
     path: GhostFormFieldPath<TValues>,
   ): readonly StandardSchemaV1.Issue[] {
-    return getOwnPathValue(committedFieldIssues.value, path) ?? []
+    const schemaIssues = getOwnPathValue(committedFieldIssues.value, path) ?? []
+    const controlIssues = controlIssuesFor(path)
+    return controlIssues.length > 0
+      ? [...schemaIssues, ...controlIssues]
+      : schemaIssues
   }
 
   function isFieldInvalid(path: GhostFormFieldPath<TValues>): boolean {
@@ -1009,6 +1130,7 @@ export function useGhostForm<
       }
 
       resetCoreState()
+      clearControlsAttempted()
       options.onReset?.(event)
       refreshBaselines()
     })
@@ -1019,13 +1141,31 @@ export function useGhostForm<
     element.value = resolveHtmlFormElement(el)
   }
 
-  const fieldErrors = computed(() => committedFieldErrors.value)
+  const fieldErrors = computed<Readonly<Record<string, readonly string[]>>>(
+    () => {
+      const controlPaths = controlErrorsByPath.value
+      if (controlPaths.size === 0) {
+        return committedFieldErrors.value
+      }
+      const merged = createPathRecord<readonly string[]>()
+      Object.assign(merged, committedFieldErrors.value)
+      for (const path of controlPaths.keys()) {
+        merged[path] = mergedFieldErrors(path)
+      }
+      return merged
+    },
+  )
   const formErrors = computed(() => committedFormErrors.value)
-  const issues = computed(() => committedIssues.value)
+  const issues = computed<readonly StandardSchemaV1.Issue[]>(() =>
+    controlErrorsByPath.value.size === 0
+      ? committedIssues.value
+      : [...committedIssues.value, ...collectControlIssues()],
+  )
   const isInvalid = computed(
     () =>
       committedFormErrors.value.length > 0 ||
-      Object.keys(committedFieldErrors.value).length > 0,
+      Object.keys(committedFieldErrors.value).length > 0 ||
+      controlErrorsByPath.value.size > 0,
   )
   const isValid = computed(() => !isInvalid.value)
   const isPending = computed(() => isValidating.value || isSubmitting.value)
@@ -1052,15 +1192,13 @@ export function useGhostForm<
 
   const contextValue: GhostFormContext = {
     isFieldInvalid(path: string): boolean {
-      return (
-        (getOwnPathValue(committedFieldErrors.value, path)?.length ?? 0) > 0
-      )
+      return mergedFieldErrors(path).length > 0
     },
     getFieldError(path: string): string | undefined {
-      return getOwnPathValue(committedFieldErrors.value, path)?.[0]
+      return mergedFieldErrors(path)[0]
     },
     getFieldErrors(path: string): readonly string[] {
-      return getOwnPathValue(committedFieldErrors.value, path) ?? []
+      return mergedFieldErrors(path)
     },
     isFieldTouched(path: string): boolean {
       return touchedPaths.value.has(path)
@@ -1085,6 +1223,7 @@ export function useGhostForm<
   }
 
   if (instance && (options.provideContext ?? true)) {
+    attachFormErrorBridge(contextValue, controlErrorBridge)
     provide(ghostFormContextKey, contextValue)
   }
 

@@ -60,16 +60,40 @@ urgent failure that needs immediate attention, use `announce="alert"` instead.
 
 `@ghostvue/themes` adds these to the headless `GhostInlineAlert` API, which it forwards:
 
-| Prop      | Type                                        | Default     | Description                                         |
-| --------- | ------------------------------------------- | ----------- | --------------------------------------------------- |
-| `variant` | `'solid' \| 'soft' \| 'outline' \| 'ghost'` | `"soft"`    | Visual treatment. The default omits data-variant.   |
-| `tone`    | `'accent' \| 'neutral' \| 'danger'`         | `"neutral"` | Semantic color intent. The default omits data-tone. |
+| Prop      | Type                                                          | Default     | Description                                                                                                                                                                           |
+| --------- | ------------------------------------------------------------- | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `variant` | `'solid' \| 'soft' \| 'outline' \| 'ghost'`                   | `"soft"`    | Visual treatment. The default omits data-variant.                                                                                                                                     |
+| `tone`    | `'accent' \| 'neutral' \| 'danger' \| 'success' \| 'warning'` | `"neutral"` | Semantic color intent, independent of variant and not a status enum. success and warning use the status tokens, as on GhostBadge; there is no info tone. The default omits data-tone. |
 
 <!-- @generated docs-api:themes/ghost-inline-alert end -->
 
 Behavioral props (`announce`, `headingLevel`, `as`) pass through to the unstyled
 component. Defaults omit `data-variant` and `data-tone` so CSS treats missing
 hooks as `soft` / `neutral`.
+
+### Status tones {#status-tones}
+
+<GhostExample id="inline-alert/status-tones" />
+
+`tone` picks a color, not a status. The title and message say what happened,
+and `announce` still decides live-region semantics; `tone` never sets a
+`role`. Choose the tone that matches the copy:
+
+- `neutral` for informational notices, such as a planned maintenance window.
+- `success` for healthy or completed states.
+- `warning` for degraded states, or ones that need attention soon.
+- `danger` for failures.
+- `accent` for brand emphasis only.
+
+Do not use `accent` to mean success. It follows the brand color, so it turns
+purple in Vibrant and is close to `neutral` in Mono. `success` and `warning`
+take their colors from the `--ghost-status-success-*` and
+`--ghost-status-warning-*` tokens, the same mapping as
+[`GhostBadge`](./badge.md#themed-use), so an alert and a badge beside it match.
+The title and message both use the status foreground. The `solid` variant
+swaps the status foreground and background and has no gradient. Outline and
+ghost buttons in `#actions` take the alert's text color, as they do in a
+danger alert. There is no `info` tone; use `neutral`.
 
 ## Table and mutation failures
 

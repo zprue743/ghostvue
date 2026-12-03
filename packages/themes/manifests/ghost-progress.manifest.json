@@ -38,10 +38,10 @@
     },
     {
       "name": "tone",
-      "type": "'accent' | 'neutral' | 'danger'",
+      "type": "'accent' | 'neutral' | 'danger' | 'success' | 'warning'",
       "default": "accent",
       "required": false,
-      "description": "Semantic color intent. The default omits data-tone so CSS can treat a missing hook as accent.",
+      "description": "Semantic color intent. success and warning fill with the status tokens, as on GhostBadge; there is no info tone. With success or warning, also say the status in text (label, valueText, or visible copy linked with aria-describedby): color alone is not enough. The default omits data-tone so CSS can treat a missing hook as accent.",
       "deprecated": false
     },
     {
@@ -137,6 +137,7 @@
   "examples": [
     "progress/upload-queue",
     "progress/report-export",
-    "progress/themed"
+    "progress/themed",
+    "progress/status-tones"
   ]
 }

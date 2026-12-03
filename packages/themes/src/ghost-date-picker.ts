@@ -1,4 +1,4 @@
-import { defineComponent, h, type PropType } from 'vue'
+import { defineComponent, h, type PropType, type SlotsType } from 'vue'
 
 import {
   GhostDatePicker as GhostUnstyledDatePicker,
@@ -68,6 +68,9 @@ export const GhostDatePicker = defineComponent({
       value === null || typeof value === 'object',
     'update:open': (open: boolean) => typeof open === 'boolean',
   },
+  // Matches the headless root's default slot, so `errors` is
+  // `GhostDatePickerError[]` rather than `any` under `noImplicitAny`.
+  slots: Object as SlotsType<{ default: GhostDatePickerSlotProps }>,
   setup(props, { attrs, emit, slots }) {
     return () =>
       h('span', { class: 'ghost-themed-scope' }, [
@@ -83,9 +86,7 @@ export const GhostDatePicker = defineComponent({
               emit('update:open', next)
             },
           },
-          slots as {
-            default?: (slotProps: GhostDatePickerSlotProps) => unknown
-          },
+          slots,
         ),
       ])
   },

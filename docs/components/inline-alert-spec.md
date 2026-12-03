@@ -121,10 +121,10 @@ No default slot. No component-specific events. Template ref exposes:
 
 Wraps the unstyled component. Behavioral props pass through. Visual props:
 
-| Prop      | Type                                        | Default     | Contract                                                            |
-| --------- | ------------------------------------------- | ----------- | ------------------------------------------------------------------- |
-| `variant` | `'solid' \| 'soft' \| 'outline' \| 'ghost'` | `'soft'`    | Visual treatment (same set as `GhostBadge`).                        |
-| `tone`    | `'accent' \| 'neutral' \| 'danger'`         | `'neutral'` | Semantic color intent, independent of `variant`. Not a status enum. |
+| Prop      | Type                                                          | Default     | Contract                                                                                                                                                |
+| --------- | ------------------------------------------------------------- | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `variant` | `'solid' \| 'soft' \| 'outline' \| 'ghost'`                   | `'soft'`    | Visual treatment (same set as `GhostBadge`).                                                                                                            |
+| `tone`    | `'accent' \| 'neutral' \| 'danger' \| 'success' \| 'warning'` | `'neutral'` | Semantic color intent, independent of `variant`. Not a status enum. `success` and `warning` follow the [status tone amendment](#status-tone-amendment). |
 
 Sets `data-themed` on the inner root (same pattern as `GhostEmptyState`). Sets
 `data-variant` / `data-tone` when not the default so CSS can treat omitted hooks
@@ -265,10 +265,8 @@ class hooks.
 > `warning` to the themed `tone`. It reuses the
 > [Badge status-tone mapping](/specs/badge#props-and-configuration) and adds
 > no tokens. The maintainer `zprue743` chose this tone set on 2026-12-01 and
-> approved the amendment text on 2026-12-02. It is not implemented yet; until
-> it ships, the sections above describe current behavior and `tone` stays
-> `accent`, `neutral`, or `danger`. Implementation, tests, examples, and
-> Changesets follow in separate changes.
+> approved the amendment text on 2026-12-02. It is implemented in
+> `@ghostvue/themes`, and the themed props table above includes both tones.
 
 ### Why status tones
 

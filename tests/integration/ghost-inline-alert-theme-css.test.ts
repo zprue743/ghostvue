@@ -65,4 +65,57 @@ describe('GhostInlineAlert theme CSS tokens', () => {
     expect(css).toContain('--_ghost-inline-alert-title-color: CanvasText;')
     expect(css).toContain('--_ghost-inline-alert-message-color: CanvasText;')
   })
+
+  it.each(['success', 'warning'] as const)(
+    'maps the %s tone to its status tokens and no action-tone token',
+    async (tone) => {
+      const css = stripComments(await readFile(cssPath, 'utf8'))
+      const block = toneBlock(css, tone)
+
+      expect(block).toContain(
+        `--_ghost-inline-alert-tone-color: var(--ghost-status-${tone}-fg);`,
+      )
+      expect(block).toContain(
+        `--_ghost-inline-alert-tone-contrast: var(--ghost-status-${tone}-bg);`,
+      )
+      expect(block).toContain(
+        `--_ghost-inline-alert-tone-border: var(--ghost-status-${tone}-fg);`,
+      )
+      expect(block).toContain(
+        `--_ghost-inline-alert-background: var(--ghost-status-${tone}-bg);`,
+      )
+      expect(block).toContain(
+        `--_ghost-inline-alert-border-color: var(--ghost-status-${tone}-border);`,
+      )
+      for (const part of ['color', 'title-color', 'message-color']) {
+        expect(block).toContain(
+          `--_ghost-inline-alert-${part}: var(--ghost-status-${tone}-fg);`,
+        )
+      }
+      expect(block).not.toContain('--ghost-action-')
+
+      // Solid has no status gradient, and transparent actions follow the
+      // alert foreground for status tones as they do for danger.
+      expect(css).toMatch(
+        new RegExp(
+          String.raw`\[data-tone='${tone}'\][^{]*\[data-variant='solid'\][^{]*\{\s*--_ghost-inline-alert-fill: none;`,
+        ),
+      )
+      expect(css).toMatch(
+        new RegExp(
+          String.raw`\[data-tone='${tone}'\][^{]*>\s*:where\(\[data-part='actions'\]\)\s*\{\s*--_ghost-inline-alert-button-color:`,
+        ),
+      )
+    },
+  )
 })
+
+/** Returns the declarations of the rule that selects only `data-tone="<tone>"`. */
+function toneBlock(css: string, tone: string) {
+  const pattern = new RegExp(
+    String.raw`\.ghost-inline-alert\[data-tone='${tone}'\],[^{]*\{([^}]*)\}`,
+  )
+  const match = pattern.exec(css)
+  if (!match?.[1]) throw new Error(`Missing ${tone} tone rule`)
+  return match[1]
+}
