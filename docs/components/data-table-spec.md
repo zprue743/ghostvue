@@ -2971,11 +2971,19 @@ applies the same pattern to the expand button.
    with `aria-expanded`, and the themed button paints no `::after` mark.
    Without the opt-in, a column with id `expandIndicator` still receives its
    cell slot and the button output matches case 1.
-8. **Name and axe (browser).** The expand button's accessible name equals
+8. **Slot types (`vue-tsc`).** Positive and negative type fixtures, in the
+   same style as the existing preset slot type tests, cover the generic
+   `GhostDataTablePresetSlots<TColumns, TLayout>` contract on both the
+   headless preset and the themed wrapper: `#expandIndicator` is accepted
+   with `{ expanded: boolean }` only when `layoutSlots` includes it; without
+   the opt-in a column with id `expandIndicator` keeps its cell-slot
+   signature and the layout signature is rejected; and `expanded` is typed
+   `boolean` through the themed pass-through.
+9. **Name and axe (browser).** The expand button's accessible name equals
    `rowExpansionLabel(rowId)` before and after toggling. The existing
    keyboard and axe run in `tests/e2e/ghost-data-table.spec.ts` still passes.
-9. **Baselines.** The data table `examples-visual` baselines with expandable
-   rows are updated with `pnpm test:visual:docker`.
+10. **Baselines.** The data table `examples-visual` baselines with expandable
+    rows are updated with `pnpm test:visual:docker`.
 
 ### Documentation plan
 

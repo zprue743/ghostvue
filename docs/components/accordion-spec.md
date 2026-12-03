@@ -294,8 +294,11 @@ components.
 - **Forced colors.** Forced colors replace backgrounds, so a background
   painted mark would disappear. Under `@media (forced-colors: active)` the
   `::after` sets `forced-color-adjust: none` and paints in `ButtonText`, or
-  `GrayText` when the trigger is `:disabled`. This matches the sort mark and
-  the trigger's existing forced-colors disabled color.
+  `GrayText` when the trigger is disabled: `:disabled` for a native button,
+  or `[aria-disabled='true']` when `as` renders a non-button element, which
+  `GhostCollapsibleTrigger` marks with `aria-disabled` instead of `disabled`.
+  This matches the sort mark and the trigger's existing forced-colors
+  disabled color.
 
 ### Replacing or removing the mark
 
@@ -341,7 +344,8 @@ does not need a new slot or prop.
    mark's transition duration is `0s`.
 4. **Forced colors (browser).** With `forcedColors: 'active'` emulated, the
    mark is still painted (`forced-color-adjust: none`, `ButtonText`), and a
-   disabled item's mark uses `GrayText`.
+   disabled item's mark uses `GrayText`, both for the default button trigger
+   and for a trigger rendered with a non-button `as` (`aria-disabled="true"`).
 5. **Replacement (browser).** A direct child with
    `data-part="expand-indicator"` turns the default off. The same attribute on
    a non-direct descendant, and `data-part="icon"`, do not.
