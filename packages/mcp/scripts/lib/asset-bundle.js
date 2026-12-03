@@ -161,46 +161,66 @@ const EXTERNAL_TARGET = /^(?:[a-z][a-z\d+.-]*:|\/\/)/iu
  * @returns {string}
  */
 export function mapDocsLinks(markdown, visit) {
+  /** @param {string} block */
+  const mapBlock = (block) =>
+    block.replace(INLINE_CODE_OR_LINK, (source, code, image, text, target) =>
+      code === undefined
+        ? visit({
+            text,
+            // CommonMark drops the backslash from an escaped punctuation
+            // character, so `foo\(1\).md` names `foo(1).md`.
+            target: target
+              .replace(/^<|>$/gu, '')
+              .replace(/\\([!-/:-@[-`{-~])/gu, '$1'),
+            image: image === '!',
+            source,
+          })
+        : source,
+    )
+
+  /** @type {string[]} */
+  const output = []
+  // Lines of the current paragraph. Code spans and links may continue onto the
+  // next line but never past a blank line or a fence, so each paragraph is
+  // matched as one block.
+  /** @type {string[]} */
+  let paragraph = []
+  const flush = () => {
+    if (paragraph.length > 0) output.push(mapBlock(paragraph.join('\n')))
+    paragraph = []
+  }
   /** @type {{ char: string; length: number } | undefined} */
   let fence
-  return markdown
-    .split('\n')
-    .map((line) => {
-      const marker = FENCE_LINE.exec(line)
-      if (fence) {
-        if (
-          marker?.[1]?.[0] === fence.char &&
-          marker[1].length >= fence.length &&
-          marker[2]?.trim() === ''
-        ) {
-          fence = undefined
-        }
-        return line
+  for (const line of markdown.split('\n')) {
+    const marker = FENCE_LINE.exec(line)
+    if (fence) {
+      if (
+        marker?.[1]?.[0] === fence.char &&
+        marker[1].length >= fence.length &&
+        marker[2]?.trim() === ''
+      ) {
+        fence = undefined
       }
-      const opener = marker?.[1]
-      // A backtick in a backtick fence's info string makes it inline code.
-      if (opener && !(opener[0] === '`' && marker[2]?.includes('`'))) {
-        fence = { char: opener[0] ?? '`', length: opener.length }
-        return line
-      }
-      return line.replace(
-        INLINE_CODE_OR_LINK,
-        (source, code, image, text, target) =>
-          code === undefined
-            ? visit({
-                text,
-                // CommonMark drops the backslash from an escaped punctuation
-                // character, so `foo\(1\).md` names `foo(1).md`.
-                target: target
-                  .replace(/^<|>$/gu, '')
-                  .replace(/\\([!-/:-@[-`{-~])/gu, '$1'),
-                image: image === '!',
-                source,
-              })
-            : source,
-      )
-    })
-    .join('\n')
+      output.push(line)
+      continue
+    }
+    const opener = marker?.[1]
+    // A backtick in a backtick fence's info string makes it inline code.
+    if (opener && !(opener[0] === '`' && marker[2]?.includes('`'))) {
+      flush()
+      fence = { char: opener[0] ?? '`', length: opener.length }
+      output.push(line)
+      continue
+    }
+    if (line.trim() === '') {
+      flush()
+      output.push(line)
+      continue
+    }
+    paragraph.push(line)
+  }
+  flush()
+  return output.join('\n')
 }
 
 /**

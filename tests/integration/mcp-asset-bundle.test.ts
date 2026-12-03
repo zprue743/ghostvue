@@ -438,6 +438,23 @@ describe('@ghostvue/mcp docs bundle links', () => {
     )
   })
 
+  it('skips links inside a code span that continues onto the next line', () => {
+    const body = [
+      'Use ``literal',
+      '[plan](../plans/foo.md)',
+      'text`` here, then [Field](../components/field.md).',
+      '',
+      'A lone ` backtick does not hide [the plan](../plans/foo.md).',
+    ].join('\n')
+    const targets: string[] = []
+    const mapped = mapDocsLinks(body, ({ target, source }) => {
+      targets.push(target)
+      return source
+    })
+    expect(targets).toEqual(['../components/field.md', '../plans/foo.md'])
+    expect(mapped).toBe(body)
+  })
+
   it('reads a link target with balanced or escaped parentheses as one target', () => {
     const index = docsPage(
       '/reference/',
