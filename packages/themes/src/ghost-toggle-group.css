@@ -3,15 +3,13 @@
  *
  * The track is one control tall (`control.size.<size>.min`, `md` by default,
  * `data-size` for `sm` and `lg`) so it lines up with a GhostInput or
- * GhostButton of the same size. A horizontal track takes that height as its
- * own border-box minimum and its items stretch to fill it. They do not carry
- * it as a minimum less the track's inset and border: at 2x the border is a
- * `0.5px` hairline token that Chromium paints as 1px, so that subtraction
- * left the track 1px too tall. Vertical items keep the per-item minimum so
- * every row is a full step. On coarse pointers the item, which is the only
- * part that handles activation, takes the whole control height instead, so
- * each item is a 44px touch target and the track grows around it. The
- * --_ghost-toggle-group-* properties are per-instance wiring, not public API.
+ * GhostButton of the same size. Each item carries that height as its own
+ * minimum, less the track's inset and border, so horizontal, vertical, and
+ * wrapped tracks agree and every wrapped row is a full step. On coarse
+ * pointers the item, which is the only part that handles activation, takes
+ * the whole control height instead, so each item is a 44px touch target and
+ * the track grows around it. The --_ghost-toggle-group-* properties are
+ * per-instance wiring, not public API.
  */
 @layer ghostvue-theme {
   :where(
@@ -26,9 +24,15 @@
       --ghost-control-size-md-padding-inline
     );
     --_ghost-toggle-group-line: var(--ghost-type-line-normal);
+    /*
+     * The border term never drops below 1px: Chromium paints the `0.5px`
+     * hairline at 2x as 1px, and subtracting only 0.5px left the track 1px
+     * taller than the control. Where a browser does paint 0.5px, the track's
+     * own minimum below takes up the half pixel and items stretch to it.
+     */
     --_ghost-toggle-group-item-min: calc(
       var(--_ghost-toggle-group-min) - 2 * var(--_ghost-toggle-group-inset) -
-        2 * var(--ghost-border-hairline-width)
+        2 * max(1px, var(--ghost-border-hairline-width))
     );
 
     display: inline-flex;
@@ -73,19 +77,6 @@
     --_ghost-toggle-group-padding-inline: var(
       --ghost-control-size-lg-padding-inline
     );
-  }
-
-  /*
-   * Horizontal items stretch to the track's minimum instead of carrying their
-   * own (see the header comment), so the track height does not depend on how
-   * the hairline border rounds.
-   */
-  :where(
-    :is(.ghost-theme, .ghost-themed-scope)
-      .ghost-toggle-group:not([aria-orientation='vertical']),
-    .ghost-toggle-group[data-themed]:not([aria-orientation='vertical'])
-  ) {
-    --_ghost-toggle-group-item-min: 0px;
   }
 
   :where(
@@ -158,8 +149,7 @@
   /*
    * The track around an item does not activate it, so the touch minimum has
    * to hold on the item itself. Every `control.size.*.min` is 44px here, so
-   * `sm` never shrinks a touch target. This rule comes after the horizontal
-   * one above, so it wins by source order.
+   * `sm` never shrinks a touch target.
    */
   @media (pointer: coarse) {
     :where(

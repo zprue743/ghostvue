@@ -169,6 +169,30 @@ test.describe('control sizes at device scale factor 1', () => {
     }
   })
 
+  test('a wrapped small toggle group keeps every row a full step', async ({
+    page,
+  }) => {
+    const group = page.getByTestId('wrapped-toggle-group')
+    const rows = await group.evaluate((root) => {
+      const style = getComputedStyle(root)
+      const inset =
+        parseFloat(style.borderTopWidth) + parseFloat(style.paddingTop)
+      const items = [...root.querySelectorAll('button')].map((item) =>
+        item.getBoundingClientRect(),
+      )
+      return {
+        // Compact `sm` control height less the inset and border on both sides.
+        stepHeight: 28 - 2 * inset,
+        tops: new Set(items.map((item) => Math.round(item.top))).size,
+        heights: items.map((item) => item.height),
+      }
+    })
+    expect(rows.tops).toBeGreaterThan(1)
+    for (const height of rows.heights) {
+      expect(height).toBeGreaterThanOrEqual(rows.stepHeight - 0.5)
+    }
+  })
+
   test('the indicator matches the selected segment at sm and lg', async ({
     page,
   }) => {

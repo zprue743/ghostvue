@@ -127,6 +127,22 @@ const sizes = ['sm', 'md', 'lg'] as const
         </GhostSegmentedControlItem>
         <GhostSegmentedControlItem value="all">All</GhostSegmentedControlItem>
       </GhostSegmentedControl>
+      <!-- A narrow compact track forces the toggle group onto several rows. -->
+      <div data-ghost-density="compact" class="narrow">
+        <GhostToggleGroup
+          size="sm"
+          type="multiple"
+          aria-label="Wrapped format"
+          data-testid="wrapped-toggle-group"
+        >
+          <GhostToggleGroupItem value="bold">Bold</GhostToggleGroupItem>
+          <GhostToggleGroupItem value="italic">Italic</GhostToggleGroupItem>
+          <GhostToggleGroupItem value="underline"
+            >Underline</GhostToggleGroupItem
+          >
+          <GhostToggleGroupItem value="strike">Strike</GhostToggleGroupItem>
+        </GhostToggleGroup>
+      </div>
       <GhostSegmentedControl
         default-value="day"
         aria-label="Default size"
@@ -154,5 +170,9 @@ body {
   flex-wrap: wrap;
   gap: 0.5rem;
   margin-block-end: 0.5rem;
+}
+
+.narrow {
+  inline-size: 8rem;
 }
 </style>
