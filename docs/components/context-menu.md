@@ -22,6 +22,11 @@ opened the menu. **Pin to top** toggles without closing the menu and updates
 the pinned badge. The themed `GhostContextMenuContent` sets `data-themed` so
 portaled panels receive elevation-3 tokens outside a `.ghost-theme` host.
 
+`GhostContextMenuTrigger` renders a `<span>` from both `@ghostvue/themes` and
+`@ghostvue/vue`. It is a context target, not a menu button, so the theme adds
+no trigger styles; the row's own class gives it layout. Pass `as` to render
+another element, such as `as="div"` around a block of content.
+
 ::: tip Checkbox item model
 `GhostContextMenuCheckboxItem` binds its state with `v-model:checked` or plain `v-model`. Both
 names stay in sync; if you bind both, `checked` decides what the item shows.

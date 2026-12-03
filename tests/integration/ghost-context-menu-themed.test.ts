@@ -1,6 +1,11 @@
 import { mount } from '@vue/test-utils'
 import { describe, expect, it } from 'vitest'
-import { defineComponent, h, ref } from 'vue'
+import { defineComponent, h, ref, type Component } from 'vue'
+
+import {
+  GhostContextMenu as GhostHeadlessContextMenu,
+  GhostContextMenuTrigger as GhostHeadlessContextMenuTrigger,
+} from '../../packages/vue/src/index'
 
 import {
   GhostContextMenu,
@@ -202,32 +207,65 @@ describe('themed GhostContextMenu', () => {
   })
 
   it.each([
-    [{}, 'BUTTON'],
-    [{ focusTarget: 'descendant' }, 'DIV'],
+    [{}, 'SPAN'],
+    [{ focusTarget: 'descendant' }, 'SPAN'],
     [{ focusTarget: 'descendant', as: 'section' }, 'SECTION'],
-    [{ as: 'span' }, 'SPAN'],
+    [{ as: 'button' }, 'BUTTON'],
   ] as const)(
     'renders the trigger host for %o as %s',
     (triggerProps, tagName) => {
-      const wrapper = mount(
-        defineComponent({
-          setup: () => () =>
-            h(GhostContextMenu, null, {
-              default: () => [
-                h(GhostContextMenuTrigger, triggerProps, () => 'Rows'),
-                h(GhostContextMenuContent, { portal: false }, () =>
-                  h(GhostContextMenuItem, null, () => 'Open'),
-                ),
-              ],
-            }),
-        }),
-      )
-      const trigger = wrapper.get('[data-part="trigger"]').element
+      const trigger = renderTrigger(GhostContextMenuTrigger, triggerProps)
       expect(trigger.tagName).toBe(tagName)
       if (triggerProps.focusTarget === 'descendant') {
         expect(trigger.hasAttribute('tabindex')).toBe(false)
       }
-      wrapper.unmount()
+    },
+  )
+
+  // Swapping the import between `@ghostvue/vue` and `@ghostvue/themes` must
+  // not change the rendered element or its focus and popup attributes.
+  it.each([
+    [{}],
+    [{ focusTarget: 'descendant' }],
+    [{ disabled: true }],
+  ] as const)(
+    'renders the same trigger host as the headless part for %o',
+    (triggerProps) => {
+      const themed = renderTrigger(GhostContextMenuTrigger, triggerProps)
+      const headless = renderTrigger(
+        GhostHeadlessContextMenuTrigger,
+        triggerProps,
+        GhostHeadlessContextMenu,
+      )
+      expect(themed.tagName).toBe(headless.tagName)
+      for (const name of [
+        'type',
+        'tabindex',
+        'aria-haspopup',
+        'aria-disabled',
+      ]) {
+        expect(themed.getAttribute(name), name).toBe(
+          headless.getAttribute(name),
+        )
+      }
     },
   )
 })
+
+function renderTrigger(
+  trigger: Component,
+  triggerProps: Record<string, unknown>,
+  root: Component = GhostContextMenu,
+): Element {
+  const wrapper = mount(
+    defineComponent({
+      setup: () => () =>
+        h(root, null, {
+          default: () => [h(trigger, triggerProps, () => 'Rows')],
+        }),
+    }),
+  )
+  const element = wrapper.get('[data-part="trigger"]').element
+  wrapper.unmount()
+  return element
+}

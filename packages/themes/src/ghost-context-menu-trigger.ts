@@ -18,9 +18,12 @@ export const GhostContextMenuTrigger = defineComponent({
         Object,
         Function,
       ] as PropType<GhostContextMenuTriggerElement>,
-      // Resolved in render: a native button stays focusable without a
-      // tabindex, so descendant mode defaults to a passive `div` instead.
-      default: undefined,
+      // Matches the headless default so switching the import between
+      // `@ghostvue/vue` and `@ghostvue/themes` keeps the rendered element. The
+      // trigger is a context target, not a menu button; a native button would
+      // also pick up user-agent button styling and an extra Tab stop in
+      // descendant mode.
+      default: 'span',
     },
     disabled: {
       type: Boolean,
@@ -52,8 +55,7 @@ export const GhostContextMenuTrigger = defineComponent({
         {
           ...attrs,
           ref: inner,
-          as:
-            props.as ?? (props.focusTarget === 'descendant' ? 'div' : 'button'),
+          as: props.as,
           disabled: props.disabled,
           focusTarget: props.focusTarget,
         },
