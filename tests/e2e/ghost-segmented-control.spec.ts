@@ -192,7 +192,7 @@ test.describe('GhostSegmentedControl', { tag }, () => {
         await page.setViewportSize({ width, height: 900 })
         await page.emulateMedia({ colorScheme, reducedMotion: 'reduce' })
 
-        await page.goto(`${docsUrl}/examples`)
+        await page.goto(`${docsUrl}/examples/billing`)
         const status = page.getByRole('group', { name: 'Invoice status' })
         const pastDue = status.getByRole('button', { name: 'Past due' })
         await pastDue.click()

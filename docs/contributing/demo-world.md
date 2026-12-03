@@ -89,6 +89,11 @@ invoice was sent, not a status.
 
 ## Where the data lives
 
+Each screen has a page under `docs/examples/` and an entry in
+`apps/docs/showcases/catalog.ts`. That entry holds the screen's title, its
+one-line purpose and its "Built with" list. The page and its card on the
+examples index both read it.
+
 The billing showcase keeps its invoices and formatters in
 `apps/docs/showcases/billing-ops/invoices.ts`. Examples under `examples/` are
 copied into apps, so each keeps its rows inline rather than importing a

@@ -8,7 +8,7 @@ and fetching. The table owns the interaction state and accessible markup.
 Teams that bring their own design system can compose the same behavior from
 `@ghostvue/vue`; see [Advanced: headless composition](#advanced-headless-composition).
 For a complete billing workflow with filters, a drawer, and toasts, open the
-[Billing & Invoices showcase](../examples/index.md).
+[Billing & Invoices showcase](../examples/billing.md).
 
 The phase-one architecture is recorded in
 [ADR 0014](../adr/0014-datatable-phase-one-architecture.md). The full contract

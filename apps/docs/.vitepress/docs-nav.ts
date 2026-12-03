@@ -180,7 +180,8 @@ const contributeSidebar: LlmsSidebarGroup[] = [
 
 /** Example apps, one entry per page under `docs/examples/`. */
 const examplesSidebar: LlmsSidebarGroup['items'] = [
-  { text: 'Billing & Invoices', link: '/examples' },
+  { text: 'All examples', link: '/examples/' },
+  { text: 'Billing & Invoices', link: '/examples/billing' },
   { text: 'Workspace settings', link: '/examples/workspace-settings' },
   { text: 'Deploy console', link: '/examples/deploy-console' },
 ]
