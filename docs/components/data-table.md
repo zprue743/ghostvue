@@ -110,6 +110,27 @@ with the column's `cell` renderer.
 - `#footer="{ pagination, pageCount, rowCount, setPageIndex }"` can host a
   pager or query-wide row count. `setPageIndex` uses the root's normal
   pagination write and emits one request in manual pagination.
+- `#emptyDescription` and `#emptyActions` fill the description and actions
+  of the empty-state row while no rows render. The title still comes from
+  `emptyTitle` at `emptyHeadingLevel`, so the row keeps one heading. Both
+  render inside the row's single full-width cell, so a button there is an
+  ordinary Tab stop after the column headers.
+
+## Clear filters from the empty state {#empty-state-actions}
+
+<GhostExample id="data-table/empty-clear-filters" />
+
+The example opts into `emptyDescription` and `emptyActions` next to
+`toolbarEnd`. It opens on a search for **Lumen** with **Past due only**
+checked, which matches nothing, so the empty row names the active filters and
+offers **Clear filters**. Pressing it empties the search, unchecks the status
+filter, and brings every invoice back.
+
+The button lives in the empty row, so it unmounts as soon as rows return.
+The click handler waits for the next render and moves focus to the search
+field instead of leaving it on the page. Keep a ref to the field through the
+`#search` slot, as the example does, or focus another control that stays
+mounted.
 
 ## Filter by issue date {#date-range-filter}
 
@@ -475,7 +496,7 @@ pagination actions:
 | `emptyHeadingLevel`     | `GhostEmptyStateHeadingLevel`                                      | `3`                                                                  | Heading level of the empty-state title. Match the page outline (axe `heading-order`): one below the nearest heading above the table.                                                                                                            |
 | `emptyTitle`            | `string`                                                           | `"No results"`                                                       | Visible title of the `GhostEmptyState` shown when no rows render.                                                                                                                                                                               |
 | `expansionHeaderLabel`  | `string`                                                           | `"Details"`                                                          | Accessible name of the expansion column header (visually hidden text in the `<th>`).                                                                                                                                                            |
-| `layoutSlots`           | `readonly TLayout[]`                                               | —                                                                    | Opt into the named layout slots on this preset. Omit to keep all four names available for cells.                                                                                                                                                |
+| `layoutSlots`           | `readonly TLayout[]`                                               | —                                                                    | Opt into the named layout slots on this preset: `toolbarStart`, `toolbarEnd`, `bulkActions`, `footer`, `emptyDescription`, and `emptyActions`. Omit to keep every layout slot name available for cells.                                         |
 | `rowExpansionLabel`     | `((rowId: DataTableRowId) => string)`                              | <code>"&#96;Show details for $&#123;String(rowId)&#125;&#96;"</code> | Accessible name of a row's expand button.                                                                                                                                                                                                       |
 | `rowSelectionLabel`     | `((rowId: DataTableRowId) => string)`                              | <code>"&#96;Select row $&#123;String(rowId)&#125;&#96;"</code>       | Accessible name of a row's selection checkbox.                                                                                                                                                                                                  |
 | `scrollLabel`           | `string`                                                           | —                                                                    | Accessible name for the horizontal scroll region. When omitted and a {@link GhostTableCaption } is rendered, the scroll region uses `aria-labelledby` on the caption id.                                                                        |

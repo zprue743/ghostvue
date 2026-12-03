@@ -26,6 +26,9 @@ const columns = [
 const footerColumn = [
   helper.accessorKey('amount', { id: 'footer', header: 'Total' }),
 ]
+const emptyActionsColumn = [
+  helper.accessorKey('amount', { id: 'emptyActions', header: 'Total' }),
+]
 
 const data = ref<Invoice[]>([{ id: 'inv-1', customer: 'ACME', amount: 1 }])
 
@@ -83,6 +86,34 @@ function selectLabel(rowId: DataTableRowId): string {
         {{ footer.pageCount }}
         <!-- @vue-expect-error Opted-in footer has pagination props. -->
         {{ footer.value }}
+      </template>
+    </GhostDataTablePreset>
+
+    <!-- Opted-in empty-state slots fill the empty row's description and actions. -->
+    <GhostDataTablePreset
+      :layout-slots="['emptyDescription', 'emptyActions']"
+      empty-title="No invoices"
+    >
+      <template #emptyDescription>No invoices match these filters.</template>
+      <template #emptyActions>
+        <button type="button">Clear filters</button>
+      </template>
+    </GhostDataTablePreset>
+    <!-- Without the opt-in, the names are not preset slots. -->
+    <GhostDataTablePreset :columns="columns">
+      <!-- @vue-expect-error emptyDescription is not opted in. -->
+      <template #emptyDescription>Unused</template>
+    </GhostDataTablePreset>
+    <GhostDataTablePreset :columns="columns" :layout-slots="['footer']">
+      <!-- @vue-expect-error Only footer is opted in. -->
+      <template #emptyActions>Unused</template>
+    </GhostDataTablePreset>
+    <!-- A column named emptyActions keeps its typed cell slot without the opt-in. -->
+    <GhostDataTablePreset :columns="emptyActionsColumn">
+      <template #emptyActions="{ value }">
+        {{ value.toFixed(2) }}
+        <!-- @vue-expect-error Legacy emptyActions cell is numeric. -->
+        {{ value.toUpperCase() }}
       </template>
     </GhostDataTablePreset>
   </GhostDataTable>

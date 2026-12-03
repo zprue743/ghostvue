@@ -793,3 +793,52 @@ docsTest(
     })
   },
 )
+
+test.describe('Themed preset empty-state actions @component:GhostDataTablePreset', () => {
+  test('reaches Clear filters by keyboard in the empty row and restores every row', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    await page.goto(
+      `${playgroundUrl}/examples.html?id=data-table/empty-clear-filters`,
+    )
+    const table = page.getByRole('table', { name: 'Invoices' })
+    await expect(table).toBeVisible()
+    const search = page.getByRole('searchbox', { name: 'Search invoices' })
+    const pastDue = page.getByRole('checkbox', { name: 'Past due only' })
+    await expect(search).toHaveValue('Lumen')
+    await expect(pastDue).toBeChecked()
+
+    // One body row with one full-width cell holds the whole empty state.
+    const emptyCell = table.locator('tbody > tr > td')
+    await expect(table.locator('tbody > tr')).toHaveCount(1)
+    await expect(emptyCell).toHaveCount(1)
+    await expect(emptyCell).toHaveAttribute('colspan', '4')
+    await expect(emptyCell.getByRole('heading')).toHaveCount(1)
+    await expect(
+      emptyCell.getByRole('heading', {
+        name: 'No matching invoices',
+        level: 2,
+      }),
+    ).toBeVisible()
+    await expect(emptyCell).toContainText(
+      'No invoices match “Lumen” and past due only.',
+    )
+    await expectNoAxeViolations(page, {
+      include: '.ghost-data-table[data-themed]',
+    })
+
+    // The action follows the column headers in Tab order.
+    const clear = emptyCell.getByRole('button', { name: 'Clear filters' })
+    await table.getByRole('button', { name: 'Amount', exact: true }).focus()
+    await page.keyboard.press('Tab')
+    await expect(clear).toBeFocused()
+    await page.keyboard.press('Enter')
+
+    await expect(search).toHaveValue('')
+    await expect(search).toBeFocused()
+    await expect(pastDue).not.toBeChecked()
+    await expect(table.getByText('No matching invoices')).toHaveCount(0)
+    await expect(table.locator('tbody > tr')).toHaveCount(5)
+  })
+})

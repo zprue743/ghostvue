@@ -71,6 +71,12 @@
       "layer": "themed"
     },
     {
+      "id": "data-table/empty-clear-filters",
+      "title": "Clear filters from the empty state",
+      "description": "A themed preset that opts into the emptyDescription and emptyActions layout slots: when the search and a Past due only filter match nothing, the empty row explains which filters are active and offers Clear filters, which restores every row and moves focus to the search field.",
+      "layer": "themed"
+    },
+    {
       "id": "data-table/multi-sort-invoices",
       "title": "Sort by several columns",
       "description": "A themed preset with opt-in multi-column sorting: every activation adds or cycles a column without a modifier key, rank badges and descriptions show each column's priority, and a visible Clear sorting button calls clearSorting().",

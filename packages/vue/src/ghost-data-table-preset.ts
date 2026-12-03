@@ -64,6 +64,13 @@ interface GhostDataTablePresetLayoutSlots {
   toolbarEnd?: () => unknown
   bulkActions?: (props: GhostDataTablePresetBulkActionsSlotProps) => unknown
   footer?: (props: GhostDataTablePresetFooterSlotProps) => unknown
+  /**
+   * Text under the empty-state title while no rows render. The title stays
+   * `emptyTitle`, so the empty row keeps one heading.
+   */
+  emptyDescription?: () => unknown
+  /** Controls in the empty state, such as a button that clears filters. */
+  emptyActions?: () => unknown
 }
 
 /** Opt-in layout regions of {@link GhostDataTablePreset}. */
@@ -96,7 +103,11 @@ export interface GhostDataTablePresetProps<
   TColumns extends readonly DataTableTableColumnRef[],
   TLayout extends GhostDataTablePresetLayoutSlotName = never,
 > extends GhostDataTableTableProps<TColumns> {
-  /** Opt into the named layout slots on this preset. Omit to keep all four names available for cells. */
+  /**
+   * Opt into the named layout slots on this preset: `toolbarStart`,
+   * `toolbarEnd`, `bulkActions`, `footer`, `emptyDescription`, and
+   * `emptyActions`. Omit to keep every layout slot name available for cells.
+   */
   layoutSlots?: readonly TLayout[]
   /**
    * Visible title of the `GhostEmptyState` shown when no rows render.

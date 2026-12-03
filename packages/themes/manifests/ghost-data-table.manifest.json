@@ -62,6 +62,7 @@
   "examples": [
     "data-table/themed-invoices",
     "data-table/toolbar-date-range",
-    "data-table/multi-sort-invoices"
+    "data-table/multi-sort-invoices",
+    "data-table/empty-clear-filters"
   ]
 }

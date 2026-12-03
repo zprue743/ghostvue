@@ -405,8 +405,19 @@ function renderDetail(row: PresetRowExtra): VNodeChild {
     <GhostTableBody>
       <GhostTableRow v-if="rendered.rows.length === 0">
         <GhostTableCell :colspan="rendered.columnCount">
+          <!--
+            The title always comes from `emptyTitle`, so the row has exactly
+            one heading. Opted-in slots fill only the description and actions;
+            a slot left out keeps its GhostEmptyState part unmounted.
+          -->
           <GhostEmptyState :heading-level="emptyHeadingLevel">
             <template #title>{{ emptyTitle }}</template>
+            <template v-if="hasLayoutSlot('emptyDescription')" #description>
+              <CellContent :render="() => slots['emptyDescription']?.()" />
+            </template>
+            <template v-if="hasLayoutSlot('emptyActions')" #actions>
+              <CellContent :render="() => slots['emptyActions']?.()" />
+            </template>
           </GhostEmptyState>
         </GhostTableCell>
       </GhostTableRow>

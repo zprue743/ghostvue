@@ -49,7 +49,7 @@
       "name": "layoutSlots",
       "type": "readonly TLayout[]",
       "required": false,
-      "description": "Opt into the named layout slots on this preset. Omit to keep all four names available for cells.",
+      "description": "Opt into the named layout slots on this preset: `toolbarStart`, `toolbarEnd`, `bulkActions`, `footer`, `emptyDescription`, and `emptyActions`. Omit to keep every layout slot name available for cells.",
       "deprecated": false
     },
     {
