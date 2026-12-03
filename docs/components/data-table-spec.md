@@ -10,7 +10,7 @@ packages:
   - '@ghostvue/themes'
 specStatus: approved
 approval:
-  evidence: 'Zac approved the headless spec in PR #272 and the themed addendum in PR #374 (merge 5fd3fd46). On 2026-11-29 he approved Q1–Q5 for the 0.3.0 multi-sort addendum in chat, recorded in #585. On 2026-12-01 zprue743 approved the recommended Q1–Q3 options for the header filter-control amendment in chat, with no target release yet.'
+  evidence: 'Zac approved the headless spec in PR #272 and the themed addendum in PR #374 (merge 5fd3fd46). On 2026-11-29 he approved Q1–Q5 for the 0.3.0 multi-sort addendum in chat, recorded in #585. On 2026-12-01 zprue743 approved the recommended Q1–Q3 options for the header filter-control amendment in chat, with no target release yet. On 2026-12-03 zprue743 approved the empty-state layout slots amendment (`emptyDescription`, `emptyActions`) in PR review.'
 manifests:
   - packages/vue/manifests/ghost-data-table.manifest.json
   - packages/vue/manifests/ghost-data-table-preset.manifest.json
@@ -1387,6 +1387,10 @@ interface GhostDataTablePresetLayoutSlots {
   toolbarEnd?: () => unknown
   bulkActions?: (props: GhostDataTablePresetBulkActionsSlotProps) => unknown
   footer?: (props: GhostDataTablePresetFooterSlotProps) => unknown
+  /** Empty-state description while no rows render (amendment below). */
+  emptyDescription?: () => unknown
+  /** Empty-state actions while no rows render (amendment below). */
+  emptyActions?: () => unknown
 }
 
 type LayoutSlotName = keyof GhostDataTablePresetLayoutSlots
@@ -1421,7 +1425,7 @@ export type GhostDataTablePresetSlots<
   through the existing `withBindings` bridge so manual `#default` and preset
   `#footer` can never drift.
 - By default the preset owns only `detail`, `toolbar`, and `search`. Each
-  of the four new names remains available to the existing cell renderer. For
+  of the layout names remains available to the existing cell renderer. For
   example, a column named `footer` calls `#footer="{ value }"` once per row,
   including after a reorder, an empty result, or an asynchronous column insert.
 - To supply layout content, opt into its names on the preset, e.g.
@@ -1472,6 +1476,38 @@ selected by `layoutSlots` and supplied by the consumer:
 5. **Footer bar (`<div data-part="footer" class="ghost-data-table-footer">`):**
    rendered iff `layout.footer` is present, wrapping
    `<slot name="footer" v-bind="footerSlotProps" />`.
+
+#### Empty-state layout slots (amendment, approved) {#preset-empty-state-layout-slots}
+
+> [!IMPORTANT]
+> **Approved amendment.** This subsection adds `emptyDescription` and
+> `emptyActions` to the layout slots above. The maintainer @zprue743 approved
+> it in PR review on 2026-12-03.
+
+Apps need to put a description and recovery actions, such as **Clear
+filters**, in the preset's empty row, not only the `emptyTitle` string. Column
+ids are slot names on the preset, so a bare `#empty` slot would collide with a
+column named `empty`. The two names follow the layout-slot rule instead:
+
+- `emptyDescription?: () => unknown` and `emptyActions?: () => unknown` join
+  `GhostDataTablePresetLayoutSlots` and take no slot props. They are
+  available only when listed in `layoutSlots`. Without the opt-in, a column
+  with id `emptyDescription` or `emptyActions` keeps its typed cell slot, and
+  the empty row renders exactly as before.
+- While `rows.length === 0`, the single body row keeps its one
+  `<td colspan>` spanning every rendered column, holding one
+  `GhostEmptyState`. Its **#title** is still `emptyTitle` at
+  `emptyHeadingLevel`, so the row has exactly one heading. An enabled,
+  supplied `emptyDescription` renders into the empty state's **#description**
+  (`data-part="description"`) and `emptyActions` into **#actions**
+  (`data-part="actions"`). An enabled name without a slot leaves that part
+  unmounted.
+- The slots are invoked only while the empty row renders. Focus inside them
+  follows DOM order after the header controls. When an action brings rows
+  back, the empty row and its content unmount; the consumer moves focus to a
+  control that stays mounted (the docs example focuses the search field).
+- GhostEmptyState itself is unchanged. The themed preset forwards both slots
+  unchanged and styles them through the existing themed empty-state parts.
 
 ### Themed wrappers and exports (`@ghostvue/themes`)
 
@@ -1891,7 +1927,8 @@ must satisfy every check below alongside existing phase-one tests:
      `setPageIndex` commits through the root (`v-model:pagination` + single
      `stateChange` when `manualPagination: true`).
    - In both presets, parameterize compatibility cases over `toolbarStart`,
-     `toolbarEnd`, `bulkActions`, and `footer`. With the prop omitted, a slot
+     `toolbarEnd`, `bulkActions`, `footer`, `emptyDescription`, and
+     `emptyActions`. With the prop omitted, a slot
      matching a column id receives only its original typed cell context.
      Verify a legacy numeric `#footer="{ value }"` can call `value.toFixed(2)`
      and renders once per row. Start with no columns, insert the column,

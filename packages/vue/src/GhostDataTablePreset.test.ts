@@ -215,6 +215,106 @@ describe('GhostDataTablePreset', () => {
     expect(empty.get('h3').text()).toBe('No invoices')
   })
 
+  it('renders opted-in empty description and a Clear filters action in the empty row', async () => {
+    const globalFilter = ref('zzz')
+    const emptyDescription = vi.fn(() => 'Nothing matches “zzz”.')
+    const emptyActions = vi.fn(() =>
+      h(
+        'button',
+        {
+          type: 'button',
+          onClick: () => {
+            globalFilter.value = ''
+          },
+        },
+        'Clear filters',
+      ),
+    )
+    const wrapper = mount(
+      defineComponent({
+        setup: () => () =>
+          h(
+            GhostDataTable<Invoice>,
+            {
+              data: invoices,
+              columns: invoiceColumns,
+              getRowId: (row: Invoice) => row.id,
+              globalFilter: globalFilter.value,
+              'onUpdate:globalFilter': (value: unknown) => {
+                globalFilter.value = String(value)
+              },
+              ...withSelectionAndExpansion,
+            },
+            {
+              default: () =>
+                h(
+                  GhostDataTablePreset,
+                  {
+                    emptyTitle: 'No invoices',
+                    emptyHeadingLevel: 2,
+                    layoutSlots: ['emptyDescription', 'emptyActions'],
+                  },
+                  { emptyDescription, emptyActions },
+                ),
+            },
+          ),
+      }),
+      { attachTo: document.body },
+    )
+
+    const body = wrapper.get('tbody')
+    expect(body.findAll('tr')).toHaveLength(1)
+    const cell = body.get('td')
+    expect(body.findAll('td')).toHaveLength(1)
+    expect(cell.attributes('colspan')).toBe('4')
+    const headings = cell.findAll('h1, h2, h3, h4, h5, h6')
+    expect(headings.map((heading) => heading.element.tagName)).toEqual(['H2'])
+    expect(headings[0]?.text()).toBe('No invoices')
+    expect(cell.get('[data-part="description"]').text()).toBe(
+      'Nothing matches “zzz”.',
+    )
+
+    const clear = cell.get('[data-part="actions"] button')
+    ;(clear.element as HTMLButtonElement).focus()
+    expect(document.activeElement).toBe(clear.element)
+    await clear.trigger('click')
+    expect(customers(wrapper)).toEqual(['ACME Corp', 'Globex', 'Initech'])
+    expect(wrapper.find('[data-part="actions"]').exists()).toBe(false)
+    // Rows with data never call the empty-state slots.
+    expect(emptyDescription).toHaveBeenCalledTimes(1)
+    expect(emptyActions).toHaveBeenCalledTimes(1)
+  })
+
+  it('keeps the empty row title-only when the empty slots are not opted in', async () => {
+    const emptyActions = vi.fn(() => h('button', { type: 'button' }, 'Clear'))
+    const wrapper = mountPreset({
+      presetProps: { emptyTitle: 'No invoices' },
+      slots: { emptyActions },
+    })
+
+    await searchInput(wrapper).setValue('zzz')
+    const cell = wrapper.get('tbody td')
+    expect(cell.find('[data-part="description"]').exists()).toBe(false)
+    expect(cell.find('[data-part="actions"]').exists()).toBe(false)
+    expect(cell.find('button').exists()).toBe(false)
+    expect(emptyActions).not.toHaveBeenCalled()
+  })
+
+  it('omits the description part when only emptyActions is opted in', async () => {
+    const wrapper = mountPreset({
+      presetProps: { layoutSlots: ['emptyActions'] },
+      slots: {
+        emptyDescription: () => 'Unused',
+        emptyActions: () => h('button', { type: 'button' }, 'Clear'),
+      },
+    })
+
+    await searchInput(wrapper).setValue('zzz')
+    const cell = wrapper.get('tbody td')
+    expect(cell.find('[data-part="description"]').exists()).toBe(false)
+    expect(cell.get('[data-part="actions"] button').text()).toBe('Clear')
+  })
+
   it('shows the search field only when a column can be globally filtered', () => {
     const notFilterable = [
       helper.accessorKey('customer', {

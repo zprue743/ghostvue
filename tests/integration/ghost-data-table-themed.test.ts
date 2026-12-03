@@ -37,7 +37,14 @@ describe('DataTable preset slot ownership', () => {
     ['headless', HeadlessPreset],
     ['themed', GhostDataTablePreset],
   ] as const) {
-    it.each(['toolbarStart', 'toolbarEnd', 'bulkActions', 'footer'] as const)(
+    it.each([
+      'toolbarStart',
+      'toolbarEnd',
+      'bulkActions',
+      'footer',
+      'emptyDescription',
+      'emptyActions',
+    ] as const)(
       `keeps a legacy %s cell slot through column insertion and reorder in the ${layer} preset`,
       async (name) => {
         const customColumn = helper.accessorKey('total', {
@@ -132,6 +139,54 @@ describe('DataTable preset slot ownership', () => {
 })
 
 describe('themed DataTable wrappers', () => {
+  it('renders opted-in empty description and actions in the themed empty row', () => {
+    const emptyColumn = helper.accessorKey('total', {
+      id: 'emptyActions',
+      header: 'Total',
+    })
+    const wrapper = mount(
+      defineComponent({
+        setup: () => () =>
+          h(
+            GhostDataTable<Invoice>,
+            {
+              data: [],
+              columns: [idColumn, emptyColumn],
+              getRowId: (row: Invoice) => row.id,
+            },
+            {
+              default: () =>
+                h(
+                  GhostDataTablePreset,
+                  {
+                    showGlobalFilter: false,
+                    emptyTitle: 'No invoices',
+                    layoutSlots: ['emptyDescription', 'emptyActions'],
+                  },
+                  {
+                    emptyDescription: () => 'No invoices match these filters.',
+                    emptyActions: () =>
+                      h('button', { type: 'button' }, 'Clear filters'),
+                  },
+                ),
+            },
+          ),
+      }),
+    )
+    const cell = wrapper.get('[data-themed] tbody td')
+    expect(cell.attributes('colspan')).toBe('2')
+    expect(cell.findAll('h3').map((heading) => heading.text())).toEqual([
+      'No invoices',
+    ])
+    expect(
+      cell.get('.ghost-empty-state [data-part="description"]').text(),
+    ).toBe('No invoices match these filters.')
+    expect(
+      cell.get('.ghost-empty-state [data-part="actions"] button').text(),
+    ).toBe('Clear filters')
+    wrapper.unmount()
+  })
+
   it('preserves off-page selection and forwards one manual footer update', async () => {
     const disabled = shallowRef(false)
     const selectionEnabled = shallowRef(true)
