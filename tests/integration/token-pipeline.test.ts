@@ -468,9 +468,7 @@ describe('token pipeline', () => {
     expect(compiled.css).toContain(
       `${nearestHostScope}\n      :where([data-ghost-mode]) {\n        --ghost-motion-translate: 0px;`,
     )
-    expect(compiled.css).toContain(
-      `${nearestHostScope}\n      :where(*) {`,
-    )
+    expect(compiled.css).toContain(`${nearestHostScope}\n      :where(*) {`)
     expect(compiled.css).toContain(
       `@media (forced-colors: active) {\n    :where(${host}) {`,
     )
