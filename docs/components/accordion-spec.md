@@ -44,7 +44,10 @@ sections:
     applicable: true
   compatibility:
     applicable: true
-unresolvedQuestions: []
+unresolvedQuestions:
+  - question: 'Approve the proposed default disclosure mark amendment for the themed trigger. Sections outside the amendment are unaffected until then.'
+    blocking: false
+    reviewer: zprue743
 ---
 
 # GhostAccordion specification
@@ -231,3 +234,144 @@ New exports in `@ghostvue/vue` and `@ghostvue/themes`. Minor version Changeset.
 ## Open architectural questions
 
 None for GHO-34 scope.
+
+## Default disclosure mark amendment (proposed) {#default-disclosure-mark-amendment}
+
+> [!IMPORTANT]
+> **Proposed. Not approved.** This amendment adds a default disclosure mark
+> to the themed `GhostAccordionTrigger` in `@ghostvue/themes`, under
+> [ADR 0013](../adr/0013-icon-strategy.md) rules 2 and 3. Rule 6 makes a new
+> default mark a contract change, so it needs approval before any CSS ships.
+> Until approval is recorded, the sections above stay authoritative and the
+> themed trigger renders no mark. This revision delivers the contract and
+> acceptance cases only. The
+> [data table expand mark](/specs/data-table#default-expand-mark-amendment) is
+> proposed alongside it and uses the same technique.
+
+### Why a default mark
+
+Consumer feedback: a themed accordion trigger looks like a bordered row of
+text, not a control that opens a panel. Nothing shows that it expands or
+whether it is open. Today every consumer has to add their own chevron to make
+a themed accordion look finished. ADR 0013 rule 2 allows a themed wrapper to
+ship a small, replaceable default when the component looks broken without
+one. The [Non-goals](#non-goals) entry "Built-in chevron icons" still applies
+to headless `@ghostvue/vue`. On approval it is narrowed to the headless
+components.
+
+### Proposed contract
+
+- **Where it applies.** The themed trigger only: a
+  `.ghost-collapsible-trigger` that is a direct child of
+  `.ghost-accordion-header`, under the same opt-in as the existing header
+  rule (`.ghost-theme`, `.ghost-themed-scope`, or
+  `.ghost-accordion-item[data-themed]`). The rule uses child combinators, so
+  a headless accordion nested in a themed panel stays unmarked. Headless
+  accordions are unchanged even when `default.css` is loaded.
+- **How it is painted.** The trigger's `::after` with `content: ''`, so it
+  adds no text. It is an `--ghost-action-icon-size` square (`1.1em`; the token
+  is `action.icon.size` in `packages/themes/tokens/semantic.json`) filled with
+  `background: currentColor` and cut to a chevron with `clip-path: polygon()`.
+  It uses the same chevron shape as the data table's descending sort mark.
+  The sort mark is the precedent for a clip-path mark that has no text. It
+  uses no SVG, no new token, and no per-component color: the trigger's text
+  color, disabled color, and theme mode all apply.
+- **Placement.** `flex: none` and `margin-inline-start: auto` inside the
+  existing `inline-flex` trigger, so the mark sits at the inline end of the
+  row in both LTR and RTL. It stays inside the button, so the hit target and
+  focus ring do not change.
+- **State.** The mark points down when `data-state="closed"` and turns 180°
+  to point up when `data-state="open"`. `data-state` and `aria-expanded`
+  always change together on the trigger. CSS reads `data-state`, like the
+  collapsible panel rules. Up and down do not mirror, so RTL needs no
+  override. In non-collapsible `type="single"` mode, the open trigger has
+  `aria-disabled="true"` and shows the open mark.
+- **Motion.** The 180° turn transitions `rotate` with
+  `--ghost-motion-duration-fast` and `--ghost-motion-easing-standard` only
+  under `@media (prefers-reduced-motion: no-preference)`. With reduced motion
+  the mark changes at once. `GhostAccordionContent`'s `disableAnimation` does
+  not affect the mark.
+- **Forced colors.** Forced colors replace backgrounds, so a background
+  painted mark would disappear. Under `@media (forced-colors: active)` the
+  `::after` sets `forced-color-adjust: none` and paints in `ButtonText`, or
+  `GrayText` when the trigger is `:disabled`. This matches the sort mark and
+  the trigger's existing forced-colors disabled color.
+
+### Replacing or removing the mark
+
+The trigger already renders its default slot inside the button, so a consumer
+does not need a new slot or prop.
+
+- **Replace.** A decorative direct child of the trigger marked
+  `data-part="expand-indicator"` turns the default off for that trigger:
+  `:not(:has(> [data-part='expand-indicator']))`. This is the same pattern as
+  `data-part="sort-indicator"` on data table sort buttons and
+  `data-part="loading-indicator"` on `GhostButton`. The consumer marks its
+  own artwork `aria-hidden="true"` (and `focusable="false"` on SVG), as ADR
+  0013 rule 5 requires. The name is specific, so a leading `data-part="icon"`
+  in the trigger label does not turn the default off.
+- **Remove.** The rule has zero specificity in `@layer ghostvue-theme`, so any
+  consumer rule that sets `content: none` on the trigger's `::after` removes
+  it without `!important`. No prop is added for this.
+
+### Accessibility
+
+- The mark is decorative and has no text (`content: ''`). The trigger's
+  accessible name still comes only from its slot content. A text glyph in
+  `content` is not allowed: generated content counts toward a name from
+  content, so a glyph such as `▾` would be read as part of the heading
+  button's name.
+- `aria-expanded` on the trigger still carries the state for assistive
+  technology. The mark is a visual copy of it and is never the only cue (ADR
+  0013 rule 5). Roles, heading structure, keyboard, and focus do not change.
+- The mark uses the trigger text color (`--ghost-surface-fg`), which already
+  passes WCAG 2 AA for text, so it meets the 3:1 non-text contrast minimum in
+  every theme and mode.
+
+### Implementation acceptance cases {#default-disclosure-mark-acceptance-cases}
+
+1. **Painted (browser).** A themed trigger's `::after` has computed `content`
+   `""`, width and height equal to the resolved `--ghost-action-icon-size`, and
+   a background equal to the trigger's `color`.
+2. **State (browser).** `Enter`, `Space`, and click on a trigger change the
+   mark's computed `rotate` between the closed and open values in step with
+   `data-state` and `aria-expanded`. This covers `type="single"` and
+   `type="multiple"` and the locked open trigger.
+3. **Reduced motion (browser).** With `reducedMotion: 'reduce'` emulated, the
+   mark's transition duration is `0s`.
+4. **Forced colors (browser).** With `forcedColors: 'active'` emulated, the
+   mark is still painted (`forced-color-adjust: none`, `ButtonText`), and a
+   disabled item's mark uses `GrayText`.
+5. **Replacement (browser).** A direct child with
+   `data-part="expand-indicator"` turns the default off. The same attribute on
+   a non-direct descendant, and `data-part="icon"`, do not.
+6. **Headless isolation (browser).** A headless `@ghostvue/vue` accordion on a
+   page that loads `default.css`, and a headless accordion nested in a themed
+   panel, have no painted `::after`.
+7. **Name and axe (browser).** Each trigger's accessible name equals its
+   label text before and after toggling. Axe reports no violations with items
+   open and closed.
+8. **Examples and baselines.** `examples/accordion/billing-faq.vue` marks its
+   plus/minus SVG `data-part="expand-indicator"` so it does not show two
+   marks. The accordion `examples-visual` baselines are updated with
+   `pnpm test:visual:docker`.
+
+### Documentation plan
+
+- `docs/components/accordion.md` says the themed trigger shows a chevron by
+  default and shows the plus/minus example as the way to replace it with
+  `data-part="expand-indicator"`, plus the one-line CSS that removes it.
+- The `GhostAccordionTrigger` styling hooks in the themed manifest list the
+  `::after` default and the `expand-indicator` opt-out.
+- A `@ghostvue/themes` Changeset.
+
+### Compatibility
+
+- `@ghostvue/themes` changes how it renders (minor Changeset). Every themed
+  accordion trigger gains the mark. A themed accordion that already places its
+  own chevron in the trigger shows two marks until that artwork is marked
+  `data-part="expand-indicator"`. The Changeset says this in its migration
+  line.
+- `@ghostvue/vue` is untouched: no markup, prop, slot, type, or manifest
+  change. The themed `GhostCollapsibleTrigger` outside an accordion is not in
+  this amendment and stays unmarked.
