@@ -114,6 +114,14 @@ attributes of the element that receives its fallthrough attributes.
   redeclare. Generic wrappers that are already cast by hand (`GhostSelect`,
   `GhostStepper`) intersect `GhostHostAttributes` into their setup props type.
 - The new-component scaffold starts with both patterns.
+- **Type-check cost.** Checking the library source is slower: vue-tsc turns a
+  type-declared props object with `withDefaults` into a runtime props option
+  key by key, so each component's few hundred host attributes go through
+  Vue's prop inference. Checking `@ghostvue/vue` and `@ghostvue/themes` from
+  source takes about 1.5 and 2.4 times as long as before. The published
+  declarations reference `__VLS_Props` directly, so consumers do not pay this
+  per-key cost. `pnpm manifests` reads a stub of `GhostHostAttributes` that
+  types every attribute as a marker, which keeps its run near its earlier time.
 
 Alternatives considered:
 

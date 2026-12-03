@@ -13,8 +13,10 @@
  * `.js` rather than `.mjs` so TypeScript can attach the sibling `.d.ts` when
  * tests import this module.
  */
+import { existsSync } from 'node:fs'
 import { access, glob, mkdir, readFile, writeFile } from 'node:fs/promises'
 import { basename, join, posix } from 'node:path'
+import { fileURLToPath } from 'node:url'
 
 import Ajv2020 from 'ajv/dist/2020.js'
 import ts from 'typescript'
@@ -421,14 +423,37 @@ function extractSlotProps(slot) {
  * Headless components add their host element's attributes to the public prop
  * type (`GhostHostAttributes`, behind `@vue-ignore`) so `strictTemplates`
  * accepts them. They stay fallthrough attributes at runtime and are not part
- * of the component's own contract, so the manifest leaves them out: every
- * declaration is in Vue's DOM attribute types or in `ghost-host-attributes.ts`.
- * A declared prop or emitted event with the same name as a host attribute must
- * be omitted from it, or the two types intersect (`size` on an input host would
- * become `Numberish & 'sm' | ...`).
+ * of the component's own contract, so the manifest leaves them out.
+ *
+ * Resolving several hundred native attributes on every component made the
+ * checker three times slower, so it reads `GhostHostAttributes` from
+ * {@link HOST_ATTRIBUTES_STUB} instead: the same attribute names, each typed as
+ * a marker. A prop whose type is only the marker is a host attribute. A prop
+ * whose type includes it is a declared prop or emitted event with the same
+ * name as a host attribute, which must be omitted from it, or the two types
+ * intersect (`size` on an input host would become `Numberish & 'sm' | ...`).
  */
-const HOST_ATTRIBUTE_SOURCE =
-  /(?:[\\/]@vue[\\/]runtime-dom[\\/]|[\\/]ghost-host-attributes\.ts$)/
+const HOST_ATTRIBUTE_MARKER = 'GhostHostAttributeMarker'
+
+const HOST_ATTRIBUTES_FILE = fileURLToPath(
+  new URL('../../packages/vue/src/ghost-host-attributes.ts', import.meta.url),
+)
+
+const HOST_ATTRIBUTES_STUB = `import type { IntrinsicElementAttributes } from 'vue'
+export interface GhostCustomAttributes {}
+export interface ${HOST_ATTRIBUTE_MARKER} { readonly ghostHostAttribute: true }
+type UnionToIntersection<U> = (
+  U extends unknown ? (arg: U) => void : never
+) extends (arg: infer I) => void
+  ? I
+  : never
+type Attributes<Tag extends keyof IntrinsicElementAttributes> =
+  UnionToIntersection<IntrinsicElementAttributes[Tag]> & GhostCustomAttributes
+export type GhostHostAttributes<
+  Tag extends keyof IntrinsicElementAttributes,
+  Omitted extends PropertyKey = never,
+> = { [K in Exclude<keyof Attributes<Tag>, Omitted>]?: ${HOST_ATTRIBUTE_MARKER} }
+`
 
 /**
  * `'only'` for a host attribute, `'shared'` when a declared prop has the same
@@ -436,12 +461,9 @@ const HOST_ATTRIBUTE_SOURCE =
  * omitted from `GhostHostAttributes`), otherwise `'none'`.
  */
 function hostAttributeOverlap(prop) {
-  const declarations = prop.getDeclarations?.() ?? prop.declarations ?? []
-  const fromHost = declarations.filter((declaration) =>
-    HOST_ATTRIBUTE_SOURCE.test(declaration.file),
-  ).length
-  if (fromHost === 0) return 'none'
-  return fromHost === declarations.length ? 'only' : 'shared'
+  if (!prop.type.includes(HOST_ATTRIBUTE_MARKER)) return 'none'
+  const type = prop.type.replace(/\s*\|\s*undefined$/, '')
+  return type === HOST_ATTRIBUTE_MARKER ? 'only' : 'shared'
 }
 
 export function buildDerivedContract(meta, { name, packageName }) {
@@ -808,6 +830,9 @@ export function createMetaChecker(tsconfigPath) {
   const cached = checkers.get(tsconfigPath)
   if (cached) return cached
   const checker = createChecker(tsconfigPath, { schema: true })
+  if (existsSync(HOST_ATTRIBUTES_FILE)) {
+    checker.updateFile(HOST_ATTRIBUTES_FILE, HOST_ATTRIBUTES_STUB)
+  }
   checkers.set(tsconfigPath, checker)
   return checker
 }
