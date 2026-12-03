@@ -232,6 +232,20 @@ export const ghostCodes = {
       'GhostTextarea has submitOnEnter but no form owner, so Enter inserts a newline instead of submitting. Place the textarea inside a form element or GhostForm, or remove submitOnEnter.',
     relatedDocs: './components/textarea.md',
   },
+  GHOST035: {
+    level: 'warn',
+    title: 'GhostCodeBlock slot contains a pre element',
+    message:
+      "GhostCodeBlock found a pre element inside its code part. The default slot is phrasing content inside the component's own pre and code elements, so render highlighter output without its wrapper (for example Shiki with structure: 'inline').",
+    relatedDocs: './components/code-block.md',
+  },
+  GHOST036: {
+    level: 'warn',
+    title: 'Invalid GhostCodeBlock foldLines',
+    message:
+      'GhostCodeBlock foldLines is {value}, which is not a positive integer, so the fold is disabled. Pass a whole number of lines greater than 0, or omit foldLines.',
+    relatedDocs: './components/code-block.md',
+  },
 } as const satisfies Record<string, GhostCodeEntry>
 
 /**

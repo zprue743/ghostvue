@@ -1,0 +1,373 @@
+{
+  "schemaVersion": "1.1.0",
+  "source": "generated",
+  "name": "GhostCodeBlock",
+  "package": "@ghostvue/vue",
+  "status": "experimental",
+  "description": "Headless code block for documentation-style content: a header with a title, language label, consumer actions and a Copy button with a polite status announcement and a select-the-code fallback when the write fails; a <pre> viewport that scrolls horizontally and becomes a named tab stop only while it overflows; the consumer's highlighted markup in the default slot inside <code> (no v-html, no bundled highlighter); and an optional fold that clips long samples visually. useGhostCodeBlock exposes the same behavior for custom markup, and useGhostClipboard and writeClipboardText ship the clipboard contract for any other copy control.",
+  "props": [
+    {
+      "name": "code",
+      "type": "string",
+      "required": true,
+      "description": "The raw source text. Copy writes it (unless `copyText` is set), the line\ncount is taken from it, and it renders as escaped text when the default\nslot is empty. The slot must render the same lines.",
+      "deprecated": false
+    },
+    {
+      "name": "copiedDuration",
+      "type": "number",
+      "default": 2000,
+      "required": false,
+      "description": "How long the copied state lasts, in ms. `0`, a negative number, or a\nnon-finite number keeps it until the next copy.",
+      "deprecated": false
+    },
+    {
+      "name": "copyable",
+      "type": "boolean",
+      "default": true,
+      "required": false,
+      "description": "Renders the copy button. `false` removes it; the status region stays\nwhenever the header renders.",
+      "deprecated": false
+    },
+    {
+      "name": "copyText",
+      "type": "string",
+      "required": false,
+      "description": "Text Copy writes instead of `code`, for example a shell sample without\nits `$` prompts. The failure fallback also supplies this text.",
+      "deprecated": false
+    },
+    {
+      "name": "defaultExpanded",
+      "type": "boolean",
+      "default": false,
+      "required": false,
+      "description": "Initial fold state in uncontrolled mode. Read once at setup.",
+      "deprecated": false
+    },
+    {
+      "name": "expanded",
+      "type": "boolean",
+      "required": false,
+      "description": "Controlled fold state (`v-model:expanded`). Ignored when the fold is not\nactive.",
+      "deprecated": false
+    },
+    {
+      "name": "foldLines",
+      "type": "number",
+      "required": false,
+      "description": "Enables the fold when the sample has more lines than this. Must be a\npositive integer; any other value warns in development and disables the\nfold.",
+      "deprecated": false
+    },
+    {
+      "name": "language",
+      "type": "string",
+      "required": false,
+      "description": "Language label in the header (for example `ts`). Also `data-language` on\nthe root and the class `language-<language>` on `<code>`.",
+      "deprecated": false
+    },
+    {
+      "name": "messages",
+      "type": "Partial<GhostCodeBlockMessages>",
+      "default": "{}",
+      "required": false,
+      "description": "Text overrides, merged over the defaults. Read at render and when a write\nsettles.",
+      "deprecated": false
+    },
+    {
+      "name": "title",
+      "type": "string",
+      "required": false,
+      "description": "Header title, usually a file name. Names the copy button and, through the\ntitle element, the code region. Replaces the native `title` attribute.",
+      "deprecated": false
+    }
+  ],
+  "models": [
+    {
+      "prop": "expanded",
+      "event": "update:expanded",
+      "type": "boolean",
+      "description": "v-model:expanded for the fold state. Emitted on toggle activation, or when focus enters clipped content while collapsed."
+    }
+  ],
+  "events": [
+    {
+      "name": "copySettled",
+      "payloadType": "GhostCodeBlockCopySettledEvent",
+      "description": "After a write settles, on success and failure, only for the latest request: { text, ok } where text is copyText ?? code at activation time."
+    }
+  ],
+  "slots": [
+    {
+      "name": "actions",
+      "props": [
+        {
+          "name": "copy",
+          "type": "() => Promise<boolean>",
+          "description": "Slot prop `copy`."
+        },
+        {
+          "name": "state",
+          "type": "GhostClipboardState",
+          "description": "Slot prop `state`."
+        }
+      ],
+      "description": "Extra header controls before the copy button. Call `copy` directly from\nthe event handler, not after an `await`."
+    },
+    {
+      "name": "copy",
+      "props": [
+        {
+          "name": "state",
+          "type": "GhostClipboardState",
+          "description": "Slot prop `state`."
+        }
+      ],
+      "description": "Replaces the copy button's visible content, for example an icon. The\nbutton keeps its `aria-label`."
+    },
+    {
+      "name": "default",
+      "props": [],
+      "description": "Highlighted markup, rendered inside `<code data-part=\"code\">`. Phrasing\ncontent only: no `<pre>` or `<code>` of its own. When empty (absent, or\nonly comments and whitespace), `code` renders as escaped text."
+    },
+    {
+      "name": "title",
+      "props": [],
+      "description": "Replaces the title text. The region is named by this element; the copy\nbutton name still comes from the `title` prop, so pass both."
+    }
+  ],
+  "exposed": [
+    {
+      "name": "copy",
+      "kind": "method",
+      "type": "() => Promise<boolean>",
+      "description": "Runs the same copy as the button, including the failure fallback."
+    },
+    {
+      "name": "element",
+      "kind": "property",
+      "type": "HTMLElement | null",
+      "description": "Root element; `null` before mount and after unmount."
+    }
+  ],
+  "styling": {
+    "parts": [
+      {
+        "name": "root",
+        "description": "Block container (div, no role). Consumer class, style and other attributes land here. Carries data-language and data-fold."
+      },
+      {
+        "name": "header",
+        "description": "Rendered when title, the title slot, language, the actions slot or copyable applies. No role."
+      },
+      {
+        "name": "title",
+        "description": "Title text or the title slot. Names the viewport region through aria-labelledby."
+      },
+      {
+        "name": "language",
+        "description": "Language label, plain text exposed to assistive technology."
+      },
+      {
+        "name": "copy",
+        "description": "Native button. Visible text is messages.copy in every state; accessible name is messages.copyLabel(title). data-state carries idle, copied or failed."
+      },
+      {
+        "name": "status",
+        "description": "Polite role=status live region, in the server markup. Visually hidden while idle or copied; visible with the failure text while failed. data-state mirrors the copy state."
+      },
+      {
+        "name": "viewport",
+        "description": "The <pre>, dir=ltr, horizontal scroll container (overflow-x: auto). A named region and tab stop only after mount, while it overflows horizontally and holds no tabbable descendants."
+      },
+      {
+        "name": "code",
+        "description": "<code> with translate=no and class language-<language>; holds the default slot or the escaped code. While the fold is active it carries display: block and --ghost-code-block-fold-lines, plus the clip while collapsed."
+      },
+      {
+        "name": "fold-toggle",
+        "description": "Native button after the viewport, rendered only while the fold is active. No aria-expanded or aria-controls; its text says what activating it does."
+      }
+    ],
+    "states": [
+      {
+        "name": "idle",
+        "description": "data-state on copy and status before a copy, after copiedDuration, and after a new copy starts."
+      },
+      {
+        "name": "copied",
+        "description": "data-state on copy and status after a successful write, for copiedDuration."
+      },
+      {
+        "name": "failed",
+        "description": "data-state on copy and status after a failed write, until the next copy. The code is selected."
+      },
+      {
+        "name": "collapsed",
+        "description": "data-state on code and the fold toggle (and data-fold on the root) while the active fold clips the code."
+      },
+      {
+        "name": "expanded",
+        "description": "data-state on code and the fold toggle (and data-fold on the root) while the active fold shows every line."
+      }
+    ],
+    "cssProperties": [
+      {
+        "name": "--ghost-code-block-fold-lines",
+        "description": "Set inline on the code part to the foldLines value while the fold is active; the collapsed clip is calc(var(--ghost-code-block-fold-lines) * 1lh)."
+      }
+    ],
+    "attributes": [
+      {
+        "name": "data-language",
+        "values": [],
+        "description": "On the root: the language prop, when set."
+      },
+      {
+        "name": "data-fold",
+        "values": [
+          "collapsed",
+          "expanded"
+        ],
+        "description": "On the root while the fold is active; absent otherwise."
+      },
+      {
+        "name": "data-overflow",
+        "values": [
+          "none",
+          "horizontal"
+        ],
+        "description": "On the viewport: measured horizontal overflow, none on the server."
+      }
+    ]
+  },
+  "accessibility": {
+    "role": "generic",
+    "apgPattern": "https://www.w3.org/WAI/ARIA/apg/practices/landmark-regions/",
+    "keyboard": {
+      "Tab": "Moves through header actions, Copy, the viewport (when it is a tab stop) or tabbables inside the code, then the fold toggle. Focus entering clipped content expands the fold.",
+      "Shift+Tab": "Moves through the same stops in reverse.",
+      "Enter": "Copy button: copies without moving focus. Fold toggle: toggles the fold; focus stays on the toggle.",
+      "Space": "Same as Enter.",
+      "ArrowLeft": "Native scrolling of the focused viewport.",
+      "ArrowRight": "Native scrolling of the focused viewport.",
+      "Home": "Native scrolling of the focused viewport.",
+      "End": "Native scrolling of the focused viewport.",
+      "Ctrl+C": "Native copy of the current selection; after a failed write the code is selected and the copy receives copyText ?? code."
+    },
+    "requiredAriaAttributes": [
+      "aria-label",
+      "aria-labelledby"
+    ],
+    "verification": {
+      "automatedKeyboard": {
+        "status": "passed",
+        "keys": {
+          "Tab": [
+            {
+              "spec": "tests/e2e/ghost-code-block.spec.ts",
+              "title": "GhostCodeBlock @component:GhostCodeBlock › keyboard: Tab and Shift+Tab visit actions, Copy, the viewport and the fold toggle in order",
+              "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/ghost-code-block.spec.ts",
+              "title": "GhostCodeBlock @component:GhostCodeBlock › long line: the viewport is a named tab stop, arrows scroll it, and the page never scrolls sideways at 320px",
+              "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/ghost-code-block.spec.ts",
+              "title": "GhostCodeBlock @component:GhostCodeBlock › a link on a clipped line: no viewport tab stop, and tabbing to it expands the fold",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "Shift+Tab": [
+            {
+              "spec": "tests/e2e/ghost-code-block.spec.ts",
+              "title": "GhostCodeBlock @component:GhostCodeBlock › keyboard: Tab and Shift+Tab visit actions, Copy, the viewport and the fold toggle in order",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "Enter": [
+            {
+              "spec": "tests/e2e/ghost-code-block.spec.ts",
+              "title": "GhostCodeBlock @component:GhostCodeBlock › keyboard: Enter and Space on Copy write inside the key handler @cross-browser",
+              "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/ghost-code-block.spec.ts",
+              "title": "GhostCodeBlock @component:GhostCodeBlock › fold: collapsed height is foldLines lines; Enter and Space toggle; lines stay in the DOM",
+              "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/ghost-code-block.spec.ts",
+              "title": "GhostCodeBlock @component:GhostCodeBlock › without the Clipboard API: failure, selection, focus stays, and Ctrl+C copies copyText",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "Space": [
+            {
+              "spec": "tests/e2e/ghost-code-block.spec.ts",
+              "title": "GhostCodeBlock @component:GhostCodeBlock › keyboard: Enter and Space on Copy write inside the key handler @cross-browser",
+              "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/ghost-code-block.spec.ts",
+              "title": "GhostCodeBlock @component:GhostCodeBlock › fold: collapsed height is foldLines lines; Enter and Space toggle; lines stay in the DOM",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "ArrowLeft": [
+            {
+              "spec": "tests/e2e/ghost-code-block.spec.ts",
+              "title": "GhostCodeBlock @component:GhostCodeBlock › long line: the viewport is a named tab stop, arrows scroll it, and the page never scrolls sideways at 320px",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "ArrowRight": [
+            {
+              "spec": "tests/e2e/ghost-code-block.spec.ts",
+              "title": "GhostCodeBlock @component:GhostCodeBlock › long line: the viewport is a named tab stop, arrows scroll it, and the page never scrolls sideways at 320px",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "Home": [
+            {
+              "spec": "tests/e2e/ghost-code-block.spec.ts",
+              "title": "GhostCodeBlock @component:GhostCodeBlock › long line: the viewport is a named tab stop, arrows scroll it, and the page never scrolls sideways at 320px",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "End": [
+            {
+              "spec": "tests/e2e/ghost-code-block.spec.ts",
+              "title": "GhostCodeBlock @component:GhostCodeBlock › long line: the viewport is a named tab stop, arrows scroll it, and the page never scrolls sideways at 320px",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "Ctrl+C": [
+            {
+              "spec": "tests/e2e/ghost-code-block.spec.ts",
+              "title": "GhostCodeBlock @component:GhostCodeBlock › without the Clipboard API: failure, selection, focus stays, and Ctrl+C copies copyText",
+              "package": "@ghostvue/vue"
+            }
+          ]
+        }
+      },
+      "manual": {
+        "status": "not-reviewed",
+        "evidence": []
+      },
+      "assistiveTechnology": {
+        "status": "not-reviewed",
+        "evidence": []
+      }
+    }
+  },
+  "examples": [
+    "code-block/headless"
+  ],
+  "spec": {
+    "path": "docs/components/code-block-spec.md",
+    "status": "approved",
+    "evidence": "zprue743 approved this specification on 2026-12-01 on condition that every change recommended by an independent review was applied; all were applied, recorded in PR #705: https://github.com/zprue743/ghostvue/pull/705. Design approval only; not merge approval of any implementation or release inclusion."
+  }
+}

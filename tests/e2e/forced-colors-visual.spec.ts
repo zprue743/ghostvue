@@ -53,6 +53,8 @@ const cases: readonly ForcedColorsCase[] = [
   // Selection grids: selected day and current page.
   { id: 'calendar/themed' },
   { id: 'pagination/themed' },
+  // Code block: Copy and fold buttons keep a border; the fold fade is gone.
+  { id: 'code-block/highlighted' },
 ]
 
 test.describe('forced-colors visual baselines', { tag: '@visual' }, () => {
