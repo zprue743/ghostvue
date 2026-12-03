@@ -511,7 +511,7 @@ jobs:
         run: node scripts/e2e-shard-plan.mjs --shard=${{ matrix.shard }}/3 --out=.artifacts/e2e-shard-tests.txt -- --project=chromium --project=chromium-e2e
       - name: Plan docs and example Chromium e2e shard
         if: needs.changes.outputs.e2e_scope == 'docs'
-        run: node scripts/e2e-shard-plan.mjs --shard=${{ matrix.shard }}/3 --out=.artifacts/e2e-shard-tests.txt -- --project=chromium --project=chromium-e2e tests/e2e/docs-*.spec.ts tests/e2e/examples*.spec.ts
+        run: node scripts/e2e-shard-plan.mjs --shard=${{ matrix.shard }}/3 --out=.artifacts/e2e-shard-tests.txt --docs-scope -- --project=chromium --project=chromium-e2e
       # --pass-with-no-tests: a tiny docs-scoped selection can leave a shard empty.
       - name: Run Chromium e2e shard
         run: pnpm test:e2e:prebuilt --project=chromium --project=chromium-e2e --update-snapshots=none --pass-with-no-tests --test-list .artifacts/e2e-shard-tests.txt
