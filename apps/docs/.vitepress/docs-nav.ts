@@ -182,6 +182,7 @@ const contributeSidebar: LlmsSidebarGroup[] = [
 const examplesSidebar: LlmsSidebarGroup['items'] = [
   { text: 'Billing & Invoices', link: '/examples' },
   { text: 'Workspace settings', link: '/examples/workspace-settings' },
+  { text: 'Deploy console', link: '/examples/deploy-console' },
 ]
 
 /** Path-keyed VitePress sidebars aligned with top nav sections. */
