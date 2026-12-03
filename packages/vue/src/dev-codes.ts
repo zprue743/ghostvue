@@ -269,12 +269,26 @@ export const ghostCodes = {
   },
   GHOST035: {
     level: 'warn',
+    title: 'GhostCodeBlock slot contains a pre element',
+    message:
+      "GhostCodeBlock found a pre element inside its code part. The default slot is phrasing content inside the component's own pre and code elements, so render highlighter output without its wrapper (for example Shiki with structure: 'inline').",
+    relatedDocs: './components/code-block.md',
+  },
+  GHOST036: {
+    level: 'warn',
+    title: 'Invalid GhostCodeBlock foldLines',
+    message:
+      'GhostCodeBlock foldLines is {value}, which is not a positive integer, so the fold is disabled. Pass a whole number of lines greater than 0, or omit foldLines.',
+    relatedDocs: './components/code-block.md',
+  },
+  GHOST037: {
+    level: 'warn',
     title: 'GhostListbox selectionFollowsFocus with multiple',
     message:
       'GhostListbox selectionFollowsFocus applies to single selection only and is ignored with multiple. Remove it, or use Shift with the arrow keys to extend a multiple selection.',
     relatedDocs: './components/listbox.md',
   },
-  GHOST036: {
+  GHOST038: {
     level: 'warn',
     title: 'GhostListbox inside a self-focused context menu trigger',
     message:

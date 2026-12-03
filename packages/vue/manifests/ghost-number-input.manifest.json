@@ -1,10 +1,11 @@
 {
-  "schemaVersion": "1.0.0",
+  "schemaVersion": "1.2.0",
   "source": "generated",
   "name": "GhostNumberInput",
   "package": "@ghostvue/vue",
   "status": "experimental",
   "description": "Headless locale-aware spinbutton with numeric v-model, min/max/step clamping, and increment and decrement buttons. useGhostNumberInput owns parsing and formatting; GhostNumberInput composes the control layout.",
+  "summary": "Number field with step buttons and minimum and maximum limits.",
   "props": [
     {
       "name": "decrementLabel",

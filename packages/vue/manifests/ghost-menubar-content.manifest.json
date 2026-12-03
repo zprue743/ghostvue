@@ -1,10 +1,11 @@
 {
-  "schemaVersion": "1.0.0",
+  "schemaVersion": "1.2.0",
   "source": "generated",
   "name": "GhostMenubarContent",
   "package": "@ghostvue/vue",
   "status": "experimental",
   "description": "Menu surface with local item navigation, nested commands, and horizontal switching between top-level menus.",
+  "summary": "The list of actions shown under a menubar menu.",
   "props": [
     {
       "name": "as",

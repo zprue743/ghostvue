@@ -1,10 +1,11 @@
 {
-  "schemaVersion": "1.1.0",
+  "schemaVersion": "1.2.0",
   "source": "generated",
   "name": "GhostTreeGroup",
   "package": "@ghostvue/vue",
   "status": "experimental",
   "description": "Nested role=\"group\" child container (default <ul>) inside a GhostTreeItem. Registering it makes the item a branch. Reuses GhostCollapsible disclosure mechanics: hidden while collapsed (deferred until the themed height transition ends), aria-labelledby to the item trigger.",
+  "summary": "Nested list of child items under a tree branch.",
   "props": [
     {
       "name": "as",

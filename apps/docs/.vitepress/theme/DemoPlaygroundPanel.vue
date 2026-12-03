@@ -2,8 +2,9 @@
 import { computed, nextTick, onBeforeUnmount, ref, useId } from 'vue'
 
 import { GhostButton } from '@ghostvue/themes'
+import { writeClipboardText } from '@ghostvue/vue'
 
-import { DEMO_COPY_STATUS_MS, copyToClipboard } from './demo-preview-controls'
+import { DEMO_COPY_STATUS_MS } from './demo-preview-controls'
 import {
   type DemoPlaygroundControlSpec,
   type DemoPlaygroundOverrides,
@@ -112,7 +113,7 @@ async function copyBinding(): Promise<void> {
   // Reset first so a repeated identical message is announced again.
   copyState.value = 'idle'
   await nextTick()
-  const copied = await copyToClipboard(`${binding.value}\n`)
+  const copied = await writeClipboardText(`${binding.value}\n`)
   if (request !== copyRequest) return
   if (copied) {
     copyState.value = 'copied'

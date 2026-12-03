@@ -1,10 +1,11 @@
 {
-  "schemaVersion": "1.0.0",
+  "schemaVersion": "1.2.0",
   "source": "generated",
   "name": "GhostAvatar",
   "package": "@ghostvue/vue",
   "status": "experimental",
   "description": "Headless user or entity avatar with SSR-safe image loading and initials or slot fallback. useGhostAvatar owns styling hooks and the client image probe; GhostAvatar is the thin unstyled host. Themed size hooks live on @ghostvue/themes.",
+  "summary": "Picture of a person or item, with initials when no image loads.",
   "props": [
     {
       "name": "alt",

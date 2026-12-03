@@ -1,10 +1,11 @@
 {
-  "schemaVersion": "1.0.0",
+  "schemaVersion": "1.2.0",
   "source": "generated",
   "name": "GhostDatePickerCalendar",
   "package": "@ghostvue/vue",
   "status": "experimental",
   "description": "Binds GhostCalendar to the picker: display-only committed value or pending range anchor, select-driven commits, and a default header and grid.",
+  "summary": "Calendar inside the date picker for choosing dates.",
   "props": [],
   "models": [],
   "events": [],

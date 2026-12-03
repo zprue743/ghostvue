@@ -1,10 +1,11 @@
 {
-  "schemaVersion": "1.0.0",
+  "schemaVersion": "1.2.0",
   "source": "generated",
   "name": "GhostFieldError",
   "package": "@ghostvue/vue",
   "status": "experimental",
   "description": "Public GhostFieldError component.",
+  "summary": "Error message shown when a field's value is invalid.",
   "props": [
     {
       "name": "as",

@@ -80,4 +80,38 @@ describe('component manifest schema', () => {
       expect(validate.errors?.length).toBeGreaterThan(0)
     }
   })
+
+  // `summary` is additive in schemaVersion 1.2.0 (ADR 0006): documents written
+  // before it stay valid under the v1 $id, and the 12-word card limit is part
+  // of the contract when the field is present.
+  it('keeps summary optional for older documents and caps it at 12 words', async () => {
+    const schema = await readJsonObject(schemaPath)
+    const ajv = new Ajv2020({ allErrors: true, strict: true })
+    const validate = ajv.compile(schema)
+    const button = await readJsonObject(
+      resolve(
+        repositoryRoot,
+        'packages/vue/manifests/ghost-button.manifest.json',
+      ),
+    )
+    const withoutSummary: Record<string, unknown> = { ...button }
+    delete withoutSummary['summary']
+
+    expect(validate({ ...withoutSummary, schemaVersion: '1.0.0' })).toBe(true)
+    expect(
+      validate({
+        ...button,
+        summary:
+          'one two three four five six seven eight nine ten eleven twelve',
+      }),
+    ).toBe(true)
+    expect(
+      validate({
+        ...button,
+        summary:
+          'one two three four five six seven eight nine ten eleven twelve thirteen',
+      }),
+    ).toBe(false)
+    expect(validate({ ...button, summary: '' })).toBe(false)
+  })
 })

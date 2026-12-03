@@ -124,6 +124,20 @@ never resolve. The schemas now use distinct URLs on the docs site:
 - Live resolution of both URLs is verified on `https://ghostvue.dev` after the
   docs deploy that ships them.
 
+## Amendment: catalog summary
+
+- Date: 2026-12-02
+
+Docs catalog cards showed the full `description`, which is written for
+agents and contributors and ranged from a few words to a long paragraph.
+Schema `1.2.0` adds an optional top-level `summary`: plain-language card copy
+of at most 12 words (a `pattern` on whitespace-separated words). It is
+optional in the schema because making it required would invalidate existing
+`1.0.0` and `1.1.0` documents, which this ADR allows only with a new major
+`$id`. `pnpm manifests` requires it on every repository manifest instead and
+reports a missing or long summary with guidance. See
+[component manifests](../architecture/component-manifest.md#summary).
+
 ## Compatibility implications
 
 Additive public export: `@ghostvue/core/manifest.schema.json` (internal since

@@ -1,10 +1,11 @@
 {
-  "schemaVersion": "1.0.0",
+  "schemaVersion": "1.2.0",
   "source": "generated",
   "name": "GhostTableFoot",
   "package": "@ghostvue/vue",
   "status": "experimental",
   "description": "Public GhostTableFoot component.",
+  "summary": "Footer section for totals or summaries.",
   "props": [],
   "models": [],
   "events": [],

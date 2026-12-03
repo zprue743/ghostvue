@@ -65,6 +65,11 @@ other component inside an article keeps its own recipe instead of picking up
 prose rules. This matters because `@scope` proximity would otherwise let a
 prose rule beat a component recipe on every element it reaches.
 
+When a sample needs a title, a copy button, or folding, use
+[`GhostCodeBlock`](../components/code-block.md) instead of a bare `pre`. It
+paints the same surface, border, and mono type, and keeps its own recipe inside
+an article.
+
 Components that are direct children of the article (or of a themed wrapper
 that is a direct child) still get the same `--ghost-space-stack-md` block
 spacing as paragraphs, and nothing else.

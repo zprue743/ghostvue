@@ -9,7 +9,9 @@ packages:
 specStatus: approved
 approval:
   evidence: 'zprue743 approved this specification on 2026-12-01 on condition that every change recommended by an independent review was applied; all were applied, recorded in PR #705: https://github.com/zprue743/ghostvue/pull/705. Design approval only; not merge approval of any implementation or release inclusion.'
-manifests: []
+manifests:
+  - packages/vue/manifests/ghost-code-block.manifest.json
+  - packages/themes/manifests/ghost-code-block.manifest.json
 sections:
   purpose:
     applicable: true
@@ -895,8 +897,11 @@ the token; the other build rebases on it.
 - Overflow measurement and the tab-stop rule use one `ResizeObserver` on the
   viewport and a subtree `MutationObserver` that re-runs
   `hasTabbableDescendants` over the slot markup when it changes, as
-  `GhostScrollArea` does. The development-only nested-`<pre>` check runs at the
-  same moments and is removed from production builds. Nothing else walks the
+  `GhostScrollArea` does. A `loadingdone` listener on the document's
+  `FontFaceSet` (where one exists, added after mount and removed on unmount)
+  remeasures when a web font changes glyph widths without resizing either
+  observed box. The development-only nested-`<pre>` check runs at the same
+  moments and is removed from production builds. Nothing else walks the
   slot's DOM.
 - No highlighter, no worker, no virtualization. A consumer with very large
   samples folds them, or highlights only on demand.

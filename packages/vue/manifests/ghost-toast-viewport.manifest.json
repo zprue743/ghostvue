@@ -1,10 +1,11 @@
 {
-  "schemaVersion": "1.0.0",
+  "schemaVersion": "1.2.0",
   "source": "generated",
   "name": "GhostToastViewport",
   "package": "@ghostvue/vue",
   "status": "experimental",
   "description": "Notification region (role=region, data-ghost-live) that renders the visible stack and two visually hidden announcers: polite (role=status) for ordinary toasts and assertive (role=alert) for urgency: urgent. A toast is announced once when it becomes visible, never while it waits. The provider label names the region unless the consumer passes aria-labelledby or aria-label. Teleported to document.body by default. Creating, updating, promoting, or expiring a toast never moves focus.",
+  "summary": "Screen area where notifications appear and are announced.",
   "props": [
     {
       "name": "as",

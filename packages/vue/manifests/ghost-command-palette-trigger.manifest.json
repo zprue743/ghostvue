@@ -1,10 +1,11 @@
 {
-  "schemaVersion": "1.0.0",
+  "schemaVersion": "1.2.0",
   "source": "generated",
   "name": "GhostCommandPaletteTrigger",
   "package": "@ghostvue/vue",
   "status": "experimental",
   "description": "Optional opener with GhostDialogTrigger semantics (type=\"button\", aria-haspopup=\"dialog\", aria-expanded, aria-controls). Disabled when the root is disabled.",
+  "summary": "Button that opens the command palette.",
   "props": [
     {
       "name": "as",

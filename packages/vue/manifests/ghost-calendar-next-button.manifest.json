@@ -1,10 +1,11 @@
 {
-  "schemaVersion": "1.0.0",
+  "schemaVersion": "1.2.0",
   "source": "generated",
   "name": "GhostCalendarNextButton",
   "package": "@ghostvue/vue",
   "status": "experimental",
   "description": "Public GhostCalendarNextButton component.",
+  "summary": "Button that moves the calendar to the next month.",
   "props": [
     {
       "name": "as",

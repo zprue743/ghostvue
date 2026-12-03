@@ -52,21 +52,3 @@ export function describePreviewWidth(
     ? `${String(applied)} px (capped from ${String(requested)} px to fit)`
     : `${String(applied)} px`
 }
-
-/**
- * Write text to the system clipboard. Resolves `false` instead of throwing
- * when the Clipboard API is missing (insecure origins hide it entirely) or the
- * write is rejected (permission denied, document not focused), so callers
- * can show a failure path rather than a silent no-op.
- */
-export async function copyToClipboard(text: string): Promise<boolean> {
-  if (typeof navigator === 'undefined' || !('clipboard' in navigator)) {
-    return false
-  }
-  try {
-    await navigator.clipboard.writeText(text)
-    return true
-  } catch {
-    return false
-  }
-}

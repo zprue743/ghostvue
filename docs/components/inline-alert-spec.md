@@ -37,7 +37,10 @@ sections:
     applicable: true
   compatibility:
     applicable: true
-unresolvedQuestions: []
+unresolvedQuestions:
+  - question: 'Approve the proposed status-tone amendment (success and warning tones). Sections outside the amendment are unaffected until then.'
+    blocking: false
+    reviewer: zprue743
 ---
 
 # GhostInlineAlert specification
@@ -257,3 +260,121 @@ Additive; minor Changesets for `@ghostvue/vue` and `@ghostvue/themes`.
 
 None blocking. GHO-38 remains undecided; this reuses existing `data-part` and
 class hooks.
+
+## Status tone amendment (proposed) {#status-tone-amendment}
+
+> [!IMPORTANT]
+> **Proposed. Not approved.** This amendment adds `success` and `warning` to
+> the themed `tone`. It reuses the
+> [Badge status-tone mapping](/specs/badge#props-and-configuration) and adds
+> no tokens. The maintainer `zprue743` chose this tone set on 2026-12-01;
+> approval of the amendment text is pending review. Until it is recorded, the
+> sections above stay authoritative and `tone` stays `accent`, `neutral`, or
+> `danger`. This revision delivers the contract and acceptance cases only.
+
+### Why status tones
+
+An inline alert that reports a healthy or degraded state has no tone for it.
+`accent` follows the brand color, so a "healthy" alert turns purple in Vibrant
+and is close to `neutral` in Mono. `neutral` reads as inactive, so a
+"degraded" alert looks like ordinary copy. `GhostBadge` already takes
+`success` and `warning` for the same reason; an alert next to a badge should
+be able to use the same tone.
+
+### Proposed public API
+
+Themed `GhostInlineAlert` in `@ghostvue/themes` only:
+
+| Prop   | Type                                                          | Default     | Contract                                                            |
+| ------ | ------------------------------------------------------------- | ----------- | ------------------------------------------------------------------- |
+| `tone` | `'accent' \| 'neutral' \| 'danger' \| 'success' \| 'warning'` | `'neutral'` | Semantic color intent, independent of `variant`. Not a status enum. |
+
+- `GhostInlineAlertTone` gains `success` and `warning`. The default stays
+  `neutral` and still omits `data-tone`; the new tones render
+  `data-tone="success"` and `data-tone="warning"`.
+- `info` is not added. Informational copy keeps `neutral`, as on `GhostBadge`.
+- `tone` stays a color intent. The title and message carry the meaning, and
+  `announce` still decides live-region semantics; `tone` never sets a `role`.
+- Headless `@ghostvue/vue` does not change: no prop, type, or manifest change.
+
+### Token mapping
+
+`accent`, `neutral`, and `danger` keep their action-tone colors. `success` and
+`warning` read the existing status tokens, exactly as `GhostBadge` does, with
+no new tokens and no per-component tokens. Text applies to the root, the
+title, and the message:
+
+| Variant   | Text                       | Fill                       | Border                         |
+| --------- | -------------------------- | -------------------------- | ------------------------------ |
+| `soft`    | `--ghost-status-<tone>-fg` | `--ghost-status-<tone>-bg` | `--ghost-status-<tone>-border` |
+| `outline` | `--ghost-status-<tone>-fg` | transparent                | `--ghost-status-<tone>-fg`     |
+| `ghost`   | `--ghost-status-<tone>-fg` | transparent                | transparent                    |
+| `solid`   | `--ghost-status-<tone>-bg` | `--ghost-status-<tone>-fg` | `--ghost-status-<tone>-fg`     |
+
+`<tone>` is `success` or `warning`.
+
+- **Title and message.** Both use the text color in the table. The `neutral`
+  soft alert's muted message color is not used for status tones, because the
+  required contrast pair is `status.<tone>.fg` on `status.<tone>.bg`.
+- **Solid.** `solid` swaps the `fg` and `bg` pair, so it keeps the same ratio.
+  There is no gradient fill: themes define gradients only for action tones.
+- **Actions.** Transparent action controls in `#actions` (`outline` and
+  `ghost` `GhostButton`) take the alert's text color in every variant. Today
+  the recipe rule that does this matches only `data-tone="danger"`. The
+  implementation must extend it to `success` and `warning`. Without it, those
+  buttons keep their default accent color, which can fall far below 3:1 on a
+  solid status fill. Filled action buttons keep their own tone.
+- **Forced colors.** Unchanged: every tone resolves to `CanvasText` on
+  `Canvas`.
+
+### Accessibility
+
+Roles, names, live-region behavior, keyboard, and focus do not change. Color
+stays a supplementary encoding: the title and message still say what
+happened.
+
+### Implementation acceptance cases {#status-tone-acceptance-cases}
+
+1. **Wrapper (unit).** `tone="success"` and `tone="warning"` render the
+   matching `data-tone`; `neutral` and an omitted `tone` render none. A type
+   test accepts both new tones and rejects `tone="info"`.
+2. **Token wiring (integration).** The recipe maps each new tone and variant
+   to the status tokens in the table, reads no action-tone token for them, and
+   turns the solid gradient off.
+3. **Contrast.** `pnpm contrast` keeps the `--ghost-status-success-*` and
+   `--ghost-status-warning-*` text and fill pairs at WCAG 2 AA in light and
+   dark for all four flagships (default, Calm, Vibrant, Mono). A browser check
+   measures the rendered title and message text of each new tone in every
+   variant, in light and dark, for the same four themes (at least 4.5:1).
+4. **Transparent actions.** The existing danger-action contrast matrix in
+   `tests/e2e/ghost-inline-alert.spec.ts` also covers `success` and `warning`.
+   For each new tone, every alert variant (`solid`, `soft`, `outline`,
+   `ghost`), `outline` and `ghost` action buttons, light and dark, and all four
+   flagships, it requires the following. The button label is at least 4.5:1
+   against the alert fill. The focus ring of the focused button is at least
+   3:1. The `outline` button border is opaque and at least 3:1. The `ghost`
+   button border stays transparent. A registered example or playground fixture
+   provides one alert per new tone with a transparent action.
+5. **Distinct tones in Mono.** In Mono, light and dark, a browser check renders
+   `neutral`, `success`, `warning`, and `danger` soft alerts side by side and
+   asserts that adjacent tones resolve to different text colors and fills.
+6. **Defaults unchanged.** Existing tones, the `neutral` default, and the
+   registered examples render as before.
+7. **Manifests and API tables.** `pnpm manifests:write` records the tones in
+   `packages/themes/manifests/ghost-inline-alert.manifest.json`, and
+   `pnpm docs:api:write` updates the generated API table.
+
+### Documentation plan
+
+- `docs/components/inline-alert.md` explains which tone to pick (`success` for
+  healthy or completed, `warning` for degraded or needs attention soon,
+  `danger` for failures) and that `accent` does not mean success.
+- One runnable example shows the status tones side by side.
+- A `@ghostvue/themes` Changeset.
+
+### Compatibility
+
+Additive for `@ghostvue/themes` (minor Changeset). Existing tones, the
+`neutral` default, and omitted-attribute behavior are unchanged, and
+`@ghostvue/vue` is untouched. Removing a tone, or adding a tone not listed
+here, requires compatibility review.

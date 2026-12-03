@@ -1,10 +1,11 @@
 {
-  "schemaVersion": "1.0.0",
+  "schemaVersion": "1.2.0",
   "source": "generated",
   "name": "GhostChatMessage",
   "package": "@ghostvue/vue",
   "status": "experimental",
   "description": "Headless chat message: one <article> per message with avatar, header, bubble, and footer parts in that DOM order. side and status are configuration; status typing renders a typing indicator with a visually hidden label in the bubble. The header names the article through aria-labelledby. No aria-busy, no live region, no focus management. useGhostChatMessage returns the root and part props for custom templates.",
+  "summary": "One chat message with avatar, name, bubble, and typing indicator.",
   "props": [
     {
       "name": "side",

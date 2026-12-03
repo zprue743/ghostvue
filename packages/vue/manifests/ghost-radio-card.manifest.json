@@ -1,10 +1,11 @@
 {
-  "schemaVersion": "1.1.0",
+  "schemaVersion": "1.2.0",
   "source": "generated",
   "name": "GhostRadioCard",
   "package": "@ghostvue/vue",
   "status": "experimental",
   "description": "Card-shaped member of GhostRadioGroup. A native label root wraps a GhostRadioGroupItem, so the whole card selects the option, and the root mirrors the selected and disabled state for styling.",
+  "summary": "Card that works as one choice in a radio group.",
   "props": [
     {
       "name": "disabled",

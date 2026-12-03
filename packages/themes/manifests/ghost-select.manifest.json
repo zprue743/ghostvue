@@ -1,10 +1,11 @@
 {
-  "schemaVersion": "1.0.0",
+  "schemaVersion": "1.2.0",
   "source": "handwritten",
   "name": "GhostSelect",
   "package": "@ghostvue/themes",
   "status": "experimental",
   "description": "Themed GhostSelect trigger and listbox surfaces using semantic --ghost-* tokens.",
+  "summary": "Styled select with trigger and option list.",
   "props": [],
   "models": [],
   "events": [],

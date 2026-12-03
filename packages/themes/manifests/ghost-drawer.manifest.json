@@ -1,10 +1,11 @@
 {
-  "schemaVersion": "1.0.0",
+  "schemaVersion": "1.2.0",
   "source": "handwritten",
   "name": "GhostDrawer",
   "package": "@ghostvue/themes",
   "status": "experimental",
   "description": "Themed wrappers around headless GhostDrawer, GhostDrawerTrigger, GhostDrawerOverlay, GhostDrawerContent, GhostDrawerTitle, GhostDrawerDescription, and GhostDrawerClose. Importing from @ghostvue/themes loads the default elevation-4 edge panel, scrim, and reduced-motion-aware slide entry stylesheet.",
+  "summary": "Styled drawer that slides in from the screen edge.",
   "props": [
     {
       "name": "open",

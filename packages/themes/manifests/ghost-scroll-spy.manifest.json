@@ -1,10 +1,11 @@
 {
-  "schemaVersion": "1.0.0",
+  "schemaVersion": "1.2.0",
   "source": "handwritten",
   "name": "GhostScrollSpy",
   "package": "@ghostvue/themes",
   "status": "experimental",
   "description": "Themed wrappers for GhostScrollSpy compound parts. Importing any part loads ghost-scroll-spy.css via default.css.",
+  "summary": "Styled section navigation that highlights the section in view.",
   "props": [],
   "models": [],
   "events": [],
@@ -33,9 +34,13 @@
     "role": "navigation",
     "apgPattern": "https://www.w3.org/WAI/ARIA/apg/patterns/landmarks/",
     "keyboard": {},
-    "requiredAriaAttributes": ["aria-label"]
+    "requiredAriaAttributes": [
+      "aria-label"
+    ]
   },
-  "examples": ["scroll-spy/themed"],
+  "examples": [
+    "scroll-spy/themed"
+  ],
   "spec": {
     "path": "docs/components/scroll-spy-spec.md",
     "status": "approved",

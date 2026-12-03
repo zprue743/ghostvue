@@ -1,10 +1,11 @@
 {
-  "schemaVersion": "1.0.0",
+  "schemaVersion": "1.2.0",
   "source": "generated",
   "name": "GhostPopoverContent",
   "package": "@ghostvue/vue",
   "status": "experimental",
   "description": "Headless floating non-modal dialog surface for GhostPopover. Composes GhostPortal, useFloating, useDismissableLayer, and untrapped useFocusScope and useGhostPresence, and is unmounted (v-if) while closed. After logical close it stays mounted with data-state=\"closed\", inert, and pointer-events: none only while its own CSS exit transition or animation runs (useGhostPresence), then unmounts; focus, dismissal, release immediately.",
+  "summary": "Floating panel shown next to the popover trigger.",
   "props": [
     {
       "name": "as",

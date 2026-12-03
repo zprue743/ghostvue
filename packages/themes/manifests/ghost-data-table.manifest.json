@@ -1,10 +1,11 @@
 {
-  "schemaVersion": "1.0.0",
+  "schemaVersion": "1.2.0",
   "source": "handwritten",
   "name": "GhostDataTable",
   "package": "@ghostvue/themes",
   "status": "experimental",
   "description": "Theme shell for GhostDataTable with native table semantics and the headless interaction contract.",
+  "summary": "Styled data table for sortable, selectable rows.",
   "props": [
     {
       "name": "size",

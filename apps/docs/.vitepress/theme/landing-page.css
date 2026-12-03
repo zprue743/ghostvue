@@ -724,6 +724,15 @@
   text-decoration: none;
 }
 
+/* Title and status share the first line; the badge wraps under a long title. */
+.ghost-landing__tile-header {
+  align-items: baseline;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.5rem;
+  justify-content: space-between;
+}
+
 .ghost-landing__tile-title {
   display: block;
   font-weight: 650;
@@ -735,7 +744,6 @@
   font-size: 0.84rem;
   line-height: 1.45;
   margin-block-start: 0.25rem;
-  /* Summaries can contain long unbroken API names. */
   overflow-wrap: anywhere;
 }
 

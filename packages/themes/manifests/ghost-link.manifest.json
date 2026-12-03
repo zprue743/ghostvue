@@ -1,10 +1,11 @@
 {
-  "schemaVersion": "1.0.0",
+  "schemaVersion": "1.2.0",
   "source": "handwritten",
   "name": "GhostLink",
   "package": "@ghostvue/themes",
   "status": "experimental",
   "description": "Themed wrapper around headless GhostLink. Same navigation contract plus variant and tone. Importing it loads the default stylesheet and scopes link styles to this instance.",
+  "summary": "Styled link with variants and tones.",
   "props": [
     {
       "name": "as",

@@ -41,7 +41,8 @@ export function componentIdentity(input) {
 
 function manifest(name, packageName, slug) {
   return {
-    schemaVersion: '1.0.0',
+    // 1.2.0 is the first schemaVersion with `summary`.
+    schemaVersion: '1.2.0',
     source: packageName === '@ghostvue/vue' ? 'generated' : 'handwritten',
     name,
     package: packageName,
@@ -50,6 +51,8 @@ function manifest(name, packageName, slug) {
     // consumers: `pnpm manifests` rejects contributor workflow wording here.
     description:
       'Neutral content container. Widget behavior is not implemented yet.',
+    // Docs catalog card copy: 12 words or fewer, checked by `pnpm manifests`.
+    summary: 'Neutral content container.',
     props: [],
     models: [],
     events: [],

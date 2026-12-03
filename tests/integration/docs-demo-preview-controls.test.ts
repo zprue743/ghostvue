@@ -4,7 +4,6 @@ import { defineComponent, h } from 'vue'
 
 import {
   DEMO_COPY_STATUS_MS,
-  copyToClipboard,
   describePreviewWidth,
   resolvePreviewWidth,
 } from '../../apps/docs/.vitepress/theme/demo-preview-controls'
@@ -60,28 +59,6 @@ describe('preview width maths', () => {
     expect(describePreviewWidth(768, 700)).toBe(
       '700 px (capped from 768 px to fit)',
     )
-  })
-})
-
-describe('copyToClipboard', () => {
-  afterEach(removeClipboard)
-
-  it('resolves false without a Clipboard API instead of throwing', async () => {
-    removeClipboard()
-    expect('clipboard' in navigator).toBe(false)
-    await expect(copyToClipboard('x')).resolves.toBe(false)
-  })
-
-  it('resolves false when the write is rejected', async () => {
-    stubClipboard(() => Promise.reject(new DOMException('denied')))
-    await expect(copyToClipboard('x')).resolves.toBe(false)
-  })
-
-  it('writes the text and resolves true', async () => {
-    const writeText = vi.fn(() => Promise.resolve())
-    stubClipboard(writeText)
-    await expect(copyToClipboard('x')).resolves.toBe(true)
-    expect(writeText).toHaveBeenCalledWith('x')
   })
 })
 
@@ -195,6 +172,44 @@ describe('DemoPreview copy', () => {
     // Failure stays until the next attempt rather than timing out unseen.
     await vi.advanceTimersByTimeAsync(DEMO_COPY_STATUS_MS * 2)
     expect(status.attributes('data-state')).toBe('failed')
+  })
+
+  it('ignores an older failure that settles after a newer one', async () => {
+    const pending: ((error: unknown) => void)[] = []
+    stubClipboard(
+      () =>
+        new Promise<void>((_resolve, reject) => {
+          pending.push(reject)
+        }),
+    )
+    const wrapper = mountFrame()
+    await wrapper
+      .get('button[aria-label="Themed source code"]')
+      .trigger('click')
+    const copy = wrapper.get('button[aria-label="Copy Themed source"]')
+    await copy.trigger('click')
+    await copy.trigger('click')
+
+    // The newer write fails first and selects the source.
+    pending[1]?.(new DOMException('denied'))
+    await flushPromises()
+    expect(String(window.getSelection())).toBe(SOURCE)
+
+    // The reader selects something else; the older write then fails late.
+    const elsewhere = document.createElement('p')
+    elsewhere.textContent = 'Reader selection'
+    document.body.append(elsewhere)
+    const range = document.createRange()
+    range.selectNodeContents(elsewhere)
+    window.getSelection()?.removeAllRanges()
+    window.getSelection()?.addRange(range)
+
+    pending[0]?.(new DOMException('denied'))
+    await flushPromises()
+    expect(String(window.getSelection())).toBe('Reader selection')
+    expect(wrapper.get('[role="status"]').attributes('data-state')).toBe(
+      'failed',
+    )
   })
 
   it('hides Copy and its status without sourceText', () => {

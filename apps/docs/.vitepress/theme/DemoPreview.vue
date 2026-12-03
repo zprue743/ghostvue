@@ -10,6 +10,7 @@ import {
 } from 'vue'
 
 import { GhostButton } from '@ghostvue/themes'
+import { useGhostClipboard } from '@ghostvue/vue'
 
 import CopyCodeIcon from './CopyCodeIcon.vue'
 import DemoXrayLayer from './DemoXrayLayer.vue'
@@ -18,7 +19,6 @@ import {
   DEMO_PREVIEW_MIN_WIDTH,
   DEMO_PREVIEW_PRESETS,
   type DemoPreviewWidth,
-  copyToClipboard,
   describePreviewWidth,
   resolvePreviewWidth,
 } from './demo-preview-controls'
@@ -187,18 +187,23 @@ onMounted(() => {
  * control, so it only copies code the reader can see. Success and failure go
  * through one polite live region so they are announced without moving focus.
  * The button label stays constant so its name does not change under the
- * pointer.
+ * pointer. useGhostClipboard owns the state, the timer, the keyed
+ * announcement and the latest-request rule (a permission prompt can hold
+ * one write back, and an older write that settles late must not replace a
+ * newer result); this frame adds its own select-the-source fallback.
  */
-type CopyState = 'idle' | 'copied' | 'failed'
-const copyState = ref<CopyState>('idle')
-let copyTimer: ReturnType<typeof setTimeout> | undefined
-
-function clearCopyTimer(): void {
-  if (copyTimer !== undefined) {
-    clearTimeout(copyTimer)
-    copyTimer = undefined
-  }
-}
+const {
+  state: copyState,
+  announcement: copyAnnouncement,
+  liveRegionProps: copyLiveRegionProps,
+  copy: copyText,
+} = useGhostClipboard({
+  copiedDuration: DEMO_COPY_STATUS_MS,
+  messages: {
+    copied: 'Copied',
+    failed: 'Copy failed. The source is selected below; press Ctrl+C or ⌘C.',
+  },
+})
 
 /**
  * Without a clipboard (insecure origin, denied permission, embedded frame),
@@ -219,34 +224,24 @@ async function revealSourceForManualCopy(): Promise<void> {
 }
 
 /*
- * Clipboard writes settle in any order (a permission prompt can hold one
- * back), so only the latest request may set the status; an older write that
- * settles late must not replace a newer "copied" with "failed".
+ * The clipboard state only says the latest write failed, not which one this
+ * is, so the frame keeps its own request counter: an older failure that
+ * settles after a newer write must not reopen the source or replace the
+ * reader's selection.
  */
 let copyRequest = 0
 
-async function copySource(): Promise<void> {
+function copySource(): void {
   const request = ++copyRequest
-  clearCopyTimer()
-  // Reset first so a repeated identical message is announced again.
-  copyState.value = 'idle'
-  await nextTick()
-  const copied = await copyToClipboard(`${props.sourceText ?? ''}\n`)
-  if (request !== copyRequest) return
-  if (copied) {
-    copyState.value = 'copied'
-    copyTimer = setTimeout(() => {
-      copyState.value = 'idle'
-      copyTimer = undefined
-    }, DEMO_COPY_STATUS_MS)
-  } else {
-    copyState.value = 'failed'
-    await revealSourceForManualCopy()
-  }
+  // No await before the write, so it stays inside the click.
+  void copyText(`${props.sourceText ?? ''}\n`).then(async (copied) => {
+    if (!copied && request === copyRequest) {
+      await revealSourceForManualCopy()
+    }
+  })
 }
 
 onBeforeUnmount(() => {
-  clearCopyTimer()
   resizeObserver?.disconnect()
 })
 </script>
@@ -526,13 +521,10 @@ onBeforeUnmount(() => {
         -->
         <span
           class="ghost-example__copy-status"
-          role="status"
+          v-bind="copyLiveRegionProps"
           :data-state="copyState"
         >
-          <template v-if="copyState === 'copied'">Copied</template>
-          <template v-else-if="copyState === 'failed'">
-            Copy failed. The source is selected below; press Ctrl+C or ⌘C.
-          </template>
+          <span :key="copyAnnouncement.key">{{ copyAnnouncement.text }}</span>
         </span>
       </div>
       <slot name="source" />

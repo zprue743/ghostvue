@@ -1,10 +1,11 @@
 {
-  "schemaVersion": "1.0.0",
+  "schemaVersion": "1.2.0",
   "source": "generated",
   "name": "GhostBreadcrumbLink",
   "package": "@ghostvue/vue",
   "status": "experimental",
   "description": "Ancestor breadcrumb hyperlink or polymorphic focusable host.",
+  "summary": "Link back to a parent page in the trail.",
   "props": [
     {
       "name": "as",

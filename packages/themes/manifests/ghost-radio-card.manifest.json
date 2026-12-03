@@ -1,10 +1,11 @@
 {
-  "schemaVersion": "1.0.0",
+  "schemaVersion": "1.2.0",
   "source": "handwritten",
   "name": "GhostRadioCard",
   "package": "@ghostvue/themes",
   "status": "experimental",
   "description": "Themed GhostRadioCard: a bordered card on the GhostCard surface tokens, with a doubled primary border and selected tint when chosen, one focus ring on the card, and forced-colors cues that do not rely on backgrounds.",
+  "summary": "Styled radio card that highlights when chosen.",
   "props": [],
   "models": [],
   "events": [],

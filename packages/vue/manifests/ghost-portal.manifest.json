@@ -1,10 +1,11 @@
 {
-  "schemaVersion": "1.0.0",
+  "schemaVersion": "1.2.0",
   "source": "generated",
   "name": "GhostPortal",
   "package": "@ghostvue/vue",
   "status": "experimental",
   "description": "Thin SSR-safe wrapper around Vue Teleport for rendering overlay content outside the parent DOM hierarchy. Defers teleportation until after mount so SSR and initial hydration render inline without touching document.",
+  "summary": "Renders content elsewhere on the page, such as at the end.",
   "props": [
     {
       "name": "defer",

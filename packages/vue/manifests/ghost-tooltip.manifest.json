@@ -1,10 +1,11 @@
 {
-  "schemaVersion": "1.0.0",
+  "schemaVersion": "1.2.0",
   "source": "generated",
   "name": "GhostTooltip",
   "package": "@ghostvue/vue",
   "status": "experimental",
   "description": "Headless tooltip root provider composing delay timing, open state, and GhostTooltipTrigger/GhostTooltipContent context.",
+  "summary": "Short hint that appears on hover or keyboard focus.",
   "props": [
     {
       "name": "closeDelay",

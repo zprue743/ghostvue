@@ -1,10 +1,11 @@
 {
-  "schemaVersion": "1.0.0",
+  "schemaVersion": "1.2.0",
   "source": "generated",
   "name": "GhostTextarea",
   "package": "@ghostvue/vue",
   "status": "experimental",
   "description": "Headless native multiline text control. useGhostTextarea owns v-model, disabled/readonly/invalid/required, and SSR-safe auto-resize; GhostTextarea is the thin unstyled textarea. Themed styles live on @ghostvue/themes.",
+  "summary": "Multi-line text field that can grow with its content.",
   "props": [
     {
       "name": "autoResize",

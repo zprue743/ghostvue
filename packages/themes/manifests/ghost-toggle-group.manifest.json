@@ -1,10 +1,11 @@
 {
-  "schemaVersion": "1.0.0",
+  "schemaVersion": "1.2.0",
   "source": "handwritten",
   "name": "GhostToggleGroup",
   "package": "@ghostvue/themes",
   "status": "experimental",
   "description": "Themed segmented GhostToggleGroup root with default elevation and layout styles.",
+  "summary": "Styled toggle group with joined buttons.",
   "props": [],
   "models": [],
   "events": [],

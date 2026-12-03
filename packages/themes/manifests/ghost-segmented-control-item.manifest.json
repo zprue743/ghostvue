@@ -1,10 +1,11 @@
 {
-  "schemaVersion": "1.0.0",
+  "schemaVersion": "1.2.0",
   "source": "handwritten",
   "name": "GhostSegmentedControlItem",
   "package": "@ghostvue/themes",
   "status": "experimental",
   "description": "Themed segment item with transparent background; selected label uses foreground token.",
+  "summary": "Styled option in a segmented control.",
   "props": [],
   "models": [],
   "events": [],

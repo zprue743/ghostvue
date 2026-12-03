@@ -26,8 +26,9 @@ predecessor. Do not start markup to stand in for an unresolved design.
    ([ADR 0006](../adr/0006-component-manifest-schema.md)). Place it at
    `packages/<dir>/manifests/<kebab-name>.manifest.json`. After the `Ghost*.vue`
    file exists, run `pnpm manifests:write` so props, emits, slots, and
-   exposed types are derived from source; keep descriptions, accessibility,
-   styling hooks, and examples as prose in that file. `pnpm manifests` is
+   exposed types are derived from source; keep descriptions, the short
+   catalog `summary`, accessibility, styling hooks, and examples as prose in
+   that file. `pnpm manifests` is
    part of `pnpm verify`. Do not invent a parallel shape. The docs page's
    props, events, and slots tables are generated from the manifest: run
    `pnpm docs:api:write` after it changes (`pnpm docs:api` checks them).

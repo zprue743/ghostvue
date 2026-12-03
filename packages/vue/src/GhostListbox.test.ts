@@ -1035,7 +1035,7 @@ describe('GhostListbox multiple selection', () => {
       multiple: true,
       selectionFollowsFocus: true,
     })
-    expect(warnedWith('GHOST035')).toBe(true)
+    expect(warnedWith('GHOST037')).toBe(true)
     await nextTick()
     option('apple').focus()
     key(option('apple'), 'ArrowDown')
@@ -1762,6 +1762,6 @@ describe('GhostListbox in a context menu', () => {
       props: { focusTarget: 'self' },
     })
     attached.push(wrapper)
-    expect(warnedWith('GHOST036')).toBe(true)
+    expect(warnedWith('GHOST038')).toBe(true)
   })
 })

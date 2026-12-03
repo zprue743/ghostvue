@@ -1,10 +1,11 @@
 {
-  "schemaVersion": "1.0.0",
+  "schemaVersion": "1.2.0",
   "source": "generated",
   "name": "GhostDataTableTable",
   "package": "@ghostvue/vue",
   "status": "experimental",
   "description": "Default renderer for GhostDataTable. Place it inside the root to render a native GhostTable with a header row, sort buttons for sortable columns, and one body row per rendered row. Each column id is an optional cell slot, #<columnId>=\"{ row, rowId, rowIndex, column, value, getValue }\"; with a columns array from defineDataTableColumns, value is typed per column.",
+  "summary": "Standard table layout for a data table's rows and columns.",
   "props": [
     {
       "name": "columns",
