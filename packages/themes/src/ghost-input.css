@@ -25,7 +25,12 @@
     font-size: var(--_ghost-input-font-size);
     font-weight: var(--ghost-type-weight-regular);
     letter-spacing: var(--ghost-type-letter-normal);
-    line-height: var(--ghost-type-line-normal);
+    /*
+     * The action label line height, as on GhostButton. With the normal line
+     * height, text plus padding outgrew the `lg` minimum (and spacious `md`),
+     * so an input stood half a pixel or more taller than the button beside it.
+     */
+    line-height: var(--ghost-action-label-line);
     margin: 0;
     max-inline-size: 100%;
     min-block-size: var(--_ghost-input-min-size);

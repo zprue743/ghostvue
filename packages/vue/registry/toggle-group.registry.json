@@ -16,7 +16,7 @@
     "export type {\n  GhostToggleGroupElement,\n  GhostToggleGroupItemElement,\n  GhostToggleGroupExposed,\n  GhostToggleGroupItemExposed,\n  GhostToggleGroupProps,\n  GhostToggleGroupItemProps,\n  GhostToggleGroupType,\n  GhostToggleGroupOrientation,\n  GhostToggleGroupValue,\n  UseGhostToggleGroupOptions,\n  UseGhostToggleGroupReturn,\n} from './ghost-toggle-group'"
   ],
   "themesBarrel": [
-    "export {\n  GhostToggleGroup,\n  type GhostToggleGroupExposed,\n} from './ghost-toggle-group'",
+    "export {\n  GhostToggleGroup,\n  type GhostToggleGroupExposed,\n  type GhostToggleGroupSize,\n} from './ghost-toggle-group'",
     "export {\n  GhostToggleGroupItem,\n  type GhostToggleGroupItemElement,\n  type GhostToggleGroupItemExposed,\n} from './ghost-toggle-group-item'"
   ],
   "examples": [
@@ -42,6 +42,12 @@
       "id": "toggle-group/themed",
       "title": "Toggle group themed",
       "description": "Segmented layout switcher with default styles.",
+      "layer": "themed"
+    },
+    {
+      "id": "toggle-group/size",
+      "title": "Size",
+      "description": "Small toggle group in a reply bar beside a small input and button.",
       "layer": "themed"
     }
   ]

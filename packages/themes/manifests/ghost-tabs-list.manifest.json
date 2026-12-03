@@ -1,0 +1,77 @@
+{
+  "schemaVersion": "1.2.0",
+  "source": "handwritten",
+  "name": "GhostTabsList",
+  "package": "@ghostvue/themes",
+  "status": "experimental",
+  "description": "Themed GhostTabsList: the tab strip. Its size sets the height, label size, and padding of every GhostTabsTrigger in it.",
+  "summary": "Styled tab strip with a size option.",
+  "props": [
+    {
+      "name": "as",
+      "type": "GhostTabsListElement",
+      "default": "div",
+      "required": false,
+      "description": "Tag name or component rendered for the tab list.",
+      "deprecated": false
+    },
+    {
+      "name": "size",
+      "type": "'sm' | 'md' | 'lg'",
+      "default": "md",
+      "required": false,
+      "description": "Height, label size, and padding of every trigger in the list from `control.size.<size>`, matching a GhostButton or GhostInput of the same size. Panels keep their padding at every size. The default omits data-size so CSS can treat a missing hook as md.",
+      "deprecated": false
+    }
+  ],
+  "models": [],
+  "events": [],
+  "slots": [],
+  "exposed": [
+    {
+      "name": "element",
+      "kind": "property",
+      "type": "HTMLElement | null",
+      "description": "Tab list element after mount; null before mount."
+    },
+    {
+      "name": "focus",
+      "kind": "method",
+      "type": "(options?: FocusOptions) => void",
+      "description": "Focus the tab list element."
+    },
+    {
+      "name": "blur",
+      "kind": "method",
+      "type": "() => void",
+      "description": "Blur the tab list element."
+    }
+  ],
+  "styling": {
+    "parts": [
+      {
+        "name": "list",
+        "description": "Tab strip; triggers inherit its size."
+      }
+    ],
+    "states": [],
+    "attributes": [
+      {
+        "name": "data-size",
+        "values": [
+          "sm",
+          "lg"
+        ],
+        "description": "Control size on the tab list. Absent for the default md size."
+      }
+    ],
+    "cssProperties": []
+  },
+  "accessibility": {
+    "role": "tablist",
+    "apgPattern": "https://www.w3.org/WAI/ARIA/apg/patterns/tabs/",
+    "keyboard": {},
+    "requiredAriaAttributes": []
+  },
+  "examples": []
+}

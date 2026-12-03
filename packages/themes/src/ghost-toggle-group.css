@@ -1,14 +1,17 @@
 /*
  * Themed GhostToggleGroup segmented toggle buttons.
  *
- * The track is one medium control tall (`control.size.md.min`) so it lines up
- * with a neighbouring GhostInput or GhostButton. Each item carries that height
- * as its own minimum, less the track's inset and border, so horizontal,
- * vertical, and wrapped tracks agree. On coarse pointers the item, which is
- * the only part that handles activation, takes the whole control height
- * instead, so each item is a 44px touch target and the track grows around it.
- * The --_ghost-toggle-group-* properties are per-instance wiring, not public
- * API.
+ * The track is one control tall (`control.size.<size>.min`, `md` by default,
+ * `data-size` for `sm` and `lg`) so it lines up with a GhostInput or
+ * GhostButton of the same size. A horizontal track takes that height as its
+ * own border-box minimum and its items stretch to fill it. They do not carry
+ * it as a minimum less the track's inset and border: at 2x the border is a
+ * `0.5px` hairline token that Chromium paints as 1px, so that subtraction
+ * left the track 1px too tall. Vertical items keep the per-item minimum so
+ * every row is a full step. On coarse pointers the item, which is the only
+ * part that handles activation, takes the whole control height instead, so
+ * each item is a 44px touch target and the track grows around it. The
+ * --_ghost-toggle-group-* properties are per-instance wiring, not public API.
  */
 @layer ghostvue-theme {
   :where(
@@ -17,24 +20,72 @@
     .ghost-toggle-group[data-themed]
   ) {
     --_ghost-toggle-group-inset: var(--ghost-space-inset-2xs);
+    --_ghost-toggle-group-min: var(--ghost-control-size-md-min);
+    --_ghost-toggle-group-font: var(--ghost-control-size-md-font);
+    --_ghost-toggle-group-padding-inline: var(
+      --ghost-control-size-md-padding-inline
+    );
+    --_ghost-toggle-group-line: var(--ghost-type-line-normal);
     --_ghost-toggle-group-item-min: calc(
-      var(--ghost-control-size-md-min) - 2 * var(--_ghost-toggle-group-inset) -
+      var(--_ghost-toggle-group-min) - 2 * var(--_ghost-toggle-group-inset) -
         2 * var(--ghost-border-hairline-width)
     );
 
     display: inline-flex;
     flex-wrap: wrap;
+    min-block-size: var(--_ghost-toggle-group-min);
     font-family: var(--ghost-type-family-sans);
     font-feature-settings: var(--ghost-type-feature-default);
-    font-size: var(--ghost-control-size-md-font);
+    font-size: var(--_ghost-toggle-group-font);
     gap: var(--ghost-space-gap-xs);
-    line-height: var(--ghost-type-line-normal);
+    line-height: var(--_ghost-toggle-group-line);
     padding: var(--_ghost-toggle-group-inset);
     background-color: var(--ghost-elevation-1-bg);
     border: var(--ghost-border-hairline-width) solid
       var(--ghost-elevation-1-border);
     border-radius: var(--ghost-radius-md);
     box-sizing: border-box;
+  }
+
+  :where(
+    :is(.ghost-theme, .ghost-themed-scope) .ghost-toggle-group[data-size='sm'],
+    .ghost-toggle-group[data-themed][data-size='sm']
+  ) {
+    --_ghost-toggle-group-min: var(--ghost-control-size-sm-min);
+    --_ghost-toggle-group-font: var(--ghost-control-size-sm-font);
+    --_ghost-toggle-group-padding-inline: var(
+      --ghost-control-size-sm-padding-inline
+    );
+    /*
+     * In compact density a small track leaves 18px inside its inset and
+     * border, less than one normal line plus the item border. The action
+     * label line height, as on GhostButton, keeps the track at the size.
+     */
+    --_ghost-toggle-group-line: var(--ghost-action-label-line);
+  }
+
+  :where(
+    :is(.ghost-theme, .ghost-themed-scope) .ghost-toggle-group[data-size='lg'],
+    .ghost-toggle-group[data-themed][data-size='lg']
+  ) {
+    --_ghost-toggle-group-min: var(--ghost-control-size-lg-min);
+    --_ghost-toggle-group-font: var(--ghost-control-size-lg-font);
+    --_ghost-toggle-group-padding-inline: var(
+      --ghost-control-size-lg-padding-inline
+    );
+  }
+
+  /*
+   * Horizontal items stretch to the track's minimum instead of carrying their
+   * own (see the header comment), so the track height does not depend on how
+   * the hairline border rounds.
+   */
+  :where(
+    :is(.ghost-theme, .ghost-themed-scope)
+      .ghost-toggle-group:not([aria-orientation='vertical']),
+    .ghost-toggle-group[data-themed]:not([aria-orientation='vertical'])
+  ) {
+    --_ghost-toggle-group-item-min: 0px;
   }
 
   :where(
@@ -59,7 +110,7 @@
     cursor: pointer;
     font: inherit;
     min-block-size: var(--_ghost-toggle-group-item-min);
-    padding: 0 var(--ghost-control-size-md-padding-inline);
+    padding: 0 var(--_ghost-toggle-group-padding-inline);
     /*
      * The minimum height is taller than one line of label, and only buttons
      * center their content by default. This centers the label in any `as`
@@ -106,7 +157,9 @@
 
   /*
    * The track around an item does not activate it, so the touch minimum has
-   * to hold on the item itself. `control.size.md.min` is 44px here.
+   * to hold on the item itself. Every `control.size.*.min` is 44px here, so
+   * `sm` never shrinks a touch target. This rule comes after the horizontal
+   * one above, so it wins by source order.
    */
   @media (pointer: coarse) {
     :where(
@@ -114,7 +167,7 @@
       .ghost-themed-scope .ghost-toggle-group,
       .ghost-toggle-group[data-themed]
     ) {
-      --_ghost-toggle-group-item-min: var(--ghost-control-size-md-min);
+      --_ghost-toggle-group-item-min: var(--_ghost-toggle-group-min);
     }
   }
 

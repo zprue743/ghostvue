@@ -65,6 +65,7 @@
     "select/alert-routing-form",
     "select/multiple-labels",
     "select/multiple-form",
-    "select/themed"
+    "select/themed",
+    "select/size"
   ]
 }
