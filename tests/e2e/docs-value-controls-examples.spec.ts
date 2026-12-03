@@ -224,6 +224,7 @@ const guides: Guide[] = [
       ['progress/upload-queue', 'themed'],
       [EXPORT_ID, 'themed'],
       ['progress/themed', 'themed'],
+      ['progress/status-tones', 'themed'],
       ['progress/basic', 'headless'],
       ['progress/composable', 'headless'],
       ['progress/indeterminate', 'headless'],

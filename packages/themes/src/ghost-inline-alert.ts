@@ -11,8 +11,13 @@ import {
 /** Visual treatment for the themed inline alert. Omitting it selects `soft`. */
 export type GhostInlineAlertVariant = 'solid' | 'soft' | 'outline' | 'ghost'
 
-/** Semantic color intent, independent of {@link GhostInlineAlertVariant}. */
-export type GhostInlineAlertTone = 'accent' | 'neutral' | 'danger'
+/**
+ * Semantic color intent, independent of {@link GhostInlineAlertVariant}. Not a
+ * status enum: the title and message carry the meaning. `success` and
+ * `warning` read the status tokens, as on `GhostBadge`; there is no `info`.
+ */
+export type GhostInlineAlertTone =
+  'accent' | 'neutral' | 'danger' | 'success' | 'warning'
 
 /**
  * Themed wrapper: visual props as `data-*`, `data-themed` on the inner root.
