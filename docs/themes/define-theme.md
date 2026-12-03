@@ -200,12 +200,27 @@ variables on the theme host. The generated sheet writes resolved colors, so
 
 Generated sheets sit in the `ghostvue-theme` cascade layer, so an unlayered
 rule like this wins without extra specificity. It applies in light and dark
-mode alike. For different dark stops, add a second rule that matches where you
-set `data-ghost-mode="dark"` (for example
-`[data-ghost-mode='dark'] [data-ghost-theme='acme']`), or one inside
-`@media (prefers-color-scheme: dark)` when the mode follows the system.
-`gradient: 'none'` turns the decorative gradients into flat primary fills
-instead.
+mode alike. For different dark stops, add a rule for each place you set
+`data-ghost-mode="dark"`: on the theme host itself, on an ancestor of it, or
+on a subtree inside it. A dark subtree gets the generated dark values again,
+so repeat every variable you override:
+
+```css
+[data-ghost-theme='acme'][data-ghost-mode='dark'],
+[data-ghost-mode='dark'] [data-ghost-theme='acme'],
+[data-ghost-theme='acme'] [data-ghost-mode='dark'] {
+  --ghost-gradient-accent: linear-gradient(135deg in oklch, #fb923c, #fde047);
+  --ghost-gradient-border: var(--ghost-gradient-accent);
+}
+```
+
+When the mode follows the system instead (no `data-ghost-mode` anywhere), put
+the dark rule for `[data-ghost-theme='acme']` inside
+`@media (prefers-color-scheme: dark)`.
+
+`gradient: 'none'` makes the accent and border gradients a flat primary fill
+and the aurora gradient the plain surface color, so `data-gradient="aurora"`
+blends into the page.
 
 ## Packaging notes
 
