@@ -957,6 +957,26 @@ test.describe('Billing & Invoices showcase', () => {
     }
   }
 
+  test('closes the phone status select when the workspace widens', async ({
+    page,
+    docsUrl,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 900 })
+    await openBilling(page, docsUrl)
+    const select = page.getByRole('combobox', { name: 'Status', exact: true })
+    await select.press('Enter')
+    await expect(page.getByRole('listbox')).toBeVisible()
+
+    // As when a phone rotates past the breakpoint.
+    await page.setViewportSize({ width: 1280, height: 900 })
+    await expect(page.getByRole('listbox')).toBeHidden()
+    await expect(
+      page
+        .getByRole('group', { name: 'Invoice status' })
+        .getByRole('button', { name: 'All', exact: true }),
+    ).toBeFocused()
+  })
+
   for (const mode of ['light', 'dark'] as const) {
     test(`renders the ${mode} showcase @visual`, async ({ page, docsUrl }) => {
       await page.setViewportSize(
