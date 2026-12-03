@@ -261,13 +261,17 @@ components.
 
 ### Proposed contract
 
-- **Where it applies.** The themed trigger only: a
-  `.ghost-collapsible-trigger` that is a direct child of
-  `.ghost-accordion-header`, under the same opt-in as the existing header
-  rule (`.ghost-theme`, `.ghost-themed-scope`, or
-  `.ghost-accordion-item[data-themed]`). The rule uses child combinators, so
-  a headless accordion nested in a themed panel stays unmarked. Headless
-  accordions are unchanged even when `default.css` is loaded.
+- **Where it applies.** The themed trigger only, selected through the
+  per-item opt-in alone:
+  `.ghost-accordion-item[data-themed] > .ghost-accordion-header > .ghost-collapsible-trigger`.
+  The themed `GhostAccordionItem` wrapper always sets `data-themed`. Unlike
+  the existing header rule, the mark does not also match under
+  `.ghost-theme` or `.ghost-themed-scope`: child combinators stop a match
+  across a component boundary but not a nested headless accordion that
+  recreates the same item, header, and trigger structure, so only the
+  per-item marker keeps a headless accordion inside a theme host or themed
+  panel unmarked. Headless accordions are unchanged even when `default.css`
+  is loaded.
 - **How it is painted.** The trigger's `::after` with `content: ''`, so it
   adds no text. It is an `--ghost-action-icon-size` square (`1.1em`; the token
   is `action.icon.size` in `packages/themes/tokens/semantic.json`) filled with
@@ -350,8 +354,10 @@ does not need a new slot or prop.
    `data-part="expand-indicator"` turns the default off. The same attribute on
    a non-direct descendant, and `data-part="icon"`, do not.
 6. **Headless isolation (browser).** A headless `@ghostvue/vue` accordion on a
-   page that loads `default.css`, and a headless accordion nested in a themed
-   panel, have no painted `::after`.
+   page that loads `default.css`, a headless accordion directly under a
+   `.ghost-theme` host and under a `.ghost-themed-scope`, and a headless
+   accordion nested in a themed accordion's panel all have no painted
+   `::after`.
 7. **Name and axe (browser).** Each trigger's accessible name equals its
    label text before and after toggling. Axe reports no violations with items
    open and closed.
