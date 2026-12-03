@@ -60,6 +60,7 @@
     "data-table",
     "data-grid",
     "stepper",
+    "listbox",
     "chat-message",
     "code-block"
   ],
@@ -393,6 +394,7 @@
     "ghost-command-palette.css",
     "ghost-toast.css",
     "ghost-stepper.css",
+    "ghost-listbox.css",
     "ghost-chat-message.css",
     "ghost-code-block.css",
     "ghost-prose.css"

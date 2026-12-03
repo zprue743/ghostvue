@@ -1,0 +1,63 @@
+{
+  "schemaVersion": "1.0.0",
+  "slug": "listbox",
+  "docs": {
+    "title": "GhostListbox",
+    "specStatus": "approved",
+    "link": "/components/listbox",
+    "specLink": "/specs/listbox",
+    "category": "forms",
+    "sidebarLabel": "Listbox"
+  },
+  "vueBarrel": [
+    "export { default as GhostListbox } from './GhostListbox.vue'",
+    "export { default as GhostListboxOption } from './GhostListboxOption.vue'",
+    "export { default as GhostListboxGroup } from './GhostListboxGroup.vue'",
+    "export { default as GhostListboxLabel } from './GhostListboxLabel.vue'",
+    "export type {\n  GhostListboxElement,\n  GhostListboxExposed,\n  GhostListboxGroupElement,\n  GhostListboxGroupExposed,\n  GhostListboxGroupProps,\n  GhostListboxLabelElement,\n  GhostListboxLabelExposed,\n  GhostListboxLabelProps,\n  GhostListboxModelValue,\n  GhostListboxOptionElement,\n  GhostListboxOptionExposed,\n  GhostListboxOptionProps,\n  GhostListboxOptionSlotProps,\n  GhostListboxOrientation,\n  GhostListboxProps,\n  GhostListboxSelectionBehavior,\n  GhostListboxSlotProps,\n  GhostListboxValueInput,\n} from './ghost-listbox'"
+  ],
+  "themesBarrel": [
+    "export {\n  GhostListbox,\n  type GhostListboxElement,\n  type GhostListboxExposed,\n  type GhostListboxModelValue,\n  type GhostListboxOrientation,\n  type GhostListboxProps,\n  type GhostListboxSelectionBehavior,\n  type GhostListboxSlotProps,\n  type GhostListboxValueInput,\n} from './ghost-listbox'",
+    "export {\n  GhostListboxOption,\n  type GhostListboxOptionElement,\n  type GhostListboxOptionExposed,\n  type GhostListboxOptionSlotProps,\n} from './ghost-listbox-option'",
+    "export {\n  GhostListboxGroup,\n  type GhostListboxGroupElement,\n  type GhostListboxGroupExposed,\n} from './ghost-listbox-group'",
+    "export {\n  GhostListboxLabel,\n  type GhostListboxLabelElement,\n  type GhostListboxLabelExposed,\n} from './ghost-listbox-label'"
+  ],
+  "examples": [
+    {
+      "id": "listbox/mail-list",
+      "title": "Mail list",
+      "description": "Themed inbox with a reading pane: selection follows focus, Archive and Delete in a toolbar and in a row context menu, and focus recovery after a delete.",
+      "layer": "themed"
+    },
+    {
+      "id": "listbox/mail-list-multiple",
+      "title": "Mail list with multiple selection",
+      "description": "Themed inbox with desktop-style replace selection, Shift and Ctrl/Cmd clicks, a selection count live region, and toolbar and context menu actions on the selection.",
+      "layer": "themed"
+    },
+    {
+      "id": "listbox/multiple",
+      "title": "Multiple selection",
+      "description": "Themed multiple listbox with the default toggle behavior: click, tap, or Space adds and removes options.",
+      "layer": "themed"
+    },
+    {
+      "id": "listbox/groups",
+      "title": "Groups",
+      "description": "Themed listbox of saved views in labelled groups, with a disabled option skipped by the arrow keys.",
+      "layer": "themed"
+    },
+    {
+      "id": "listbox/horizontal",
+      "title": "Horizontal",
+      "description": "Themed horizontal listbox where ArrowLeft and ArrowRight follow reading direction, with a right-to-left switch.",
+      "layer": "themed"
+    },
+    {
+      "id": "listbox/basic",
+      "title": "Basic",
+      "description": "Headless single-selection listbox with consumer CSS on the data-part and aria-selected hooks.",
+      "layer": "headless"
+    }
+  ]
+}

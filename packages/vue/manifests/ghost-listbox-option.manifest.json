@@ -1,0 +1,132 @@
+{
+  "schemaVersion": "1.2.0",
+  "source": "generated",
+  "name": "GhostListboxOption",
+  "package": "@ghostvue/vue",
+  "status": "experimental",
+  "description": "role=\"option\" row (default <div>, <li> inside a ul / ol root). Renders aria-selected on every option, aria-disabled, and the roving tabindex. Must not contain buttons, links, or other focusable controls; use GhostDataGrid for rows with in-row controls.",
+  "summary": "One option people can pick in a list.",
+  "props": [
+    {
+      "name": "as",
+      "type": "string",
+      "default": "div",
+      "required": false,
+      "description": "Host element. Use `li` inside a `ul` / `ol` root.",
+      "deprecated": false
+    },
+    {
+      "name": "disabled",
+      "type": "boolean",
+      "default": false,
+      "required": false,
+      "description": "The option cannot be focused or selected.",
+      "deprecated": false
+    },
+    {
+      "name": "textValue",
+      "type": "string",
+      "required": false,
+      "description": "Text used for typeahead; defaults to the trimmed text content.",
+      "deprecated": false
+    },
+    {
+      "name": "value",
+      "type": "string",
+      "required": true,
+      "description": "Identity of the option. Unique within the root; `''` is unsupported.",
+      "deprecated": false
+    }
+  ],
+  "models": [],
+  "events": [],
+  "slots": [
+    {
+      "name": "default",
+      "props": [
+        {
+          "name": "active",
+          "type": "boolean",
+          "description": "The option is the listbox's tab stop."
+        },
+        {
+          "name": "disabled",
+          "type": "boolean",
+          "description": "Slot prop `disabled`."
+        },
+        {
+          "name": "focused",
+          "type": "boolean",
+          "description": "The option holds DOM focus."
+        },
+        {
+          "name": "selected",
+          "type": "boolean",
+          "description": "Slot prop `selected`."
+        }
+      ],
+      "description": "Option content; receives `selected`, `disabled`, `active`, and `focused`."
+    }
+  ],
+  "exposed": [
+    {
+      "name": "blur",
+      "kind": "method",
+      "type": "() => void",
+      "description": "Exposed method `blur`."
+    },
+    {
+      "name": "element",
+      "kind": "property",
+      "type": "HTMLElement | null",
+      "description": "Exposed property `element`."
+    },
+    {
+      "name": "focus",
+      "kind": "method",
+      "type": "(options?: FocusOptions) => void",
+      "description": "Exposed method `focus`."
+    }
+  ],
+  "styling": {
+    "parts": [
+      {
+        "name": "option",
+        "description": "role=\"option\" row rendered by GhostListboxOption."
+      }
+    ],
+    "states": [
+      {
+        "name": "checked",
+        "description": "data-state on a selected option."
+      }
+    ],
+    "cssProperties": [],
+    "attributes": [
+      {
+        "name": "data-disabled",
+        "values": [],
+        "description": "Present on a disabled option (own flag, root flag, or a duplicate value)."
+      },
+      {
+        "name": "data-value",
+        "values": [],
+        "description": "The option value string (free-form, so no fixed values are listed)."
+      }
+    ]
+  },
+  "accessibility": {
+    "role": "option",
+    "apgPattern": "https://www.w3.org/WAI/ARIA/apg/patterns/listbox/",
+    "keyboard": {},
+    "requiredAriaAttributes": [
+      "aria-selected"
+    ]
+  },
+  "examples": [],
+  "spec": {
+    "path": "docs/components/listbox-spec.md",
+    "status": "approved",
+    "evidence": "zprue743 approved this specification on 2026-12-01, directing that every change recommended by an independent model review be applied first; all recommended changes were applied before approval was recorded in PR #708: https://github.com/zprue743/ghostvue/pull/708. Covers the composite trigger amendment to the context menu specification. The accessible-name guidance for rich option rows (full row text, identifying words first) was amended at zprue743's direction in PR #723: https://github.com/zprue743/ghostvue/pull/723. The removal recovery rule (anchored on the removed option's surviving successor, with options inserted at the slot in the same update first) was amended at zprue743's direction in the same PR. Design approval only; not merge approval of any implementation or release inclusion."
+  }
+}

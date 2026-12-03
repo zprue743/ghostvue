@@ -16,6 +16,8 @@ const canonicalTsconfig = 'tsconfig.type-tests-negative.json'
 const negativeFixtureSuffix = 'type-tests-negative/invalid-model-value.ts'
 const selectNegativeFixtureSuffix =
   'type-tests-negative/invalid-select-props.vue'
+const listboxNegativeFixtureSuffix =
+  'type-tests-negative/invalid-listbox-props.vue'
 const selectContextNegativeFixtureSuffix =
   'type-tests-negative/invalid-select-context.ts'
 
@@ -136,6 +138,21 @@ for (const line of ['11', '12', '13', '14', '15']) {
   if (!selectError) {
     failWithOutput(
       `Expected ${selectNegativeFixtureSuffix}(${line}) to report TS2322 for invalid GhostSelect multiple/scalar props.`,
+      result.output,
+    )
+  }
+}
+
+for (const line of ['11', '12', '13', '14', '15']) {
+  const listboxError = diagnostics.find(
+    (diagnostic) =>
+      diagnostic.file.endsWith(listboxNegativeFixtureSuffix) &&
+      diagnostic.code === 'TS2322' &&
+      diagnostic.line === line,
+  )
+  if (!listboxError) {
+    failWithOutput(
+      `Expected ${listboxNegativeFixtureSuffix}(${line}) to report TS2322 for invalid GhostListbox multiple/scalar props.`,
       result.output,
     )
   }

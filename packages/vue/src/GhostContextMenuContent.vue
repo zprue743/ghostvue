@@ -12,6 +12,7 @@ import {
 
 import {
   ghostContextMenuContextKey,
+  ghostContextMenuFocusStateKey,
   resolveContextMenuHtmlElement,
   type GhostContextMenuContentElement,
   type GhostContextMenuContentExposed,
@@ -23,6 +24,7 @@ import {
 } from './ghost-context-menu'
 import type { GhostPortalTarget } from './ghost-portal'
 import GhostPortal from './GhostPortal.vue'
+import { isFocusable } from './get-tabbable-elements'
 import { useFloating } from './use-floating'
 import { useFocusScope } from './use-focus-scope'
 import { useGhostMenuRoot } from './use-ghost-menu-root'
@@ -62,6 +64,10 @@ if (!injected) {
   )
 }
 const context = injected
+const focusState = inject(ghostContextMenuFocusStateKey, null)
+const isDescendant = computed(
+  () => focusState?.focusTarget.value === 'descendant',
+)
 
 const attrs = useAttrs()
 const hostRef = useTemplateRef('host')
@@ -105,7 +111,51 @@ const floating = useFloating(
   },
 )
 
-const { level, shouldRestoreFocus } = useGhostMenuRoot(context, contentElement)
+// In descendant mode (composite trigger amendment) the menu is for an element
+// inside the trigger, such as a listbox option: focus returns there, Tab is
+// measured from there, and the wrapper is not exempt from outside-pointer
+// dismissal, so pressing another row closes the menu.
+const menuHost = {
+  isOpen: context.isOpen,
+  close: context.close,
+  triggerElement: computed(() =>
+    isDescendant.value
+      ? (focusState?.restoreTarget.value ?? null)
+      : context.triggerElement.value,
+  ),
+  dismissIgnore: () =>
+    isDescendant.value ? null : context.triggerElement.value,
+  restoreFocus: () => {
+    if (isDescendant.value) {
+      restoreDescendantFocus()
+    } else {
+      context.triggerElement.value?.focus({ preventScroll: true })
+    }
+  },
+}
+
+/**
+ * Descendant mode: focus returns to the element the menu was opened for only
+ * while it is still a usable target. A target that was removed, or that
+ * became disabled while the menu was open (an `aria-disabled` option, or one
+ * inside a disabled listbox, keeps a `tabindex` and so still counts as
+ * focusable), hands restoration to the composite, which focuses its current
+ * tab stop.
+ */
+function restoreDescendantFocus(): void {
+  const target = focusState?.restoreTarget.value
+  if (
+    target?.isConnected &&
+    isFocusable(target) &&
+    !target.closest('[aria-disabled="true"]')
+  ) {
+    target.focus({ preventScroll: true })
+    return
+  }
+  focusState?.restoreDescendant.value?.()
+}
+
+const { level, shouldRestoreFocus } = useGhostMenuRoot(menuHost, contentElement)
 
 watch(context.pointerPosition, () => {
   if (context.isOpen.value) {
@@ -160,8 +210,45 @@ watch(
 useFocusScope(focusTarget, {
   trapped: false,
   autoFocus: false,
-  restoreFocus: shouldRestoreFocus,
+  // Descendant mode restores through restoreDescendantFocus below, which
+  // validates the target first.
+  restoreFocus: () => shouldRestoreFocus.value && !isDescendant.value,
 })
+
+// Descendant mode: restore after the DOM update, so a removing action (for
+// example a Delete item) has taken effect before the target is checked.
+watch(
+  () => context.isOpen.value,
+  (open) => {
+    if (open || !isDescendant.value || !focusState) {
+      return
+    }
+    void nextTick(() => {
+      if (context.isOpen.value) {
+        return
+      }
+      if (shouldRestoreFocus.value) {
+        restoreDescendantFocus()
+        return
+      }
+      // An outside pointer on a focusable-looking target skips restoration,
+      // but a target that refuses pointer focus (a disabled listbox option
+      // prevents its mousedown) leaves focus on the removed menu, which
+      // falls to <body>. Check after the pointer's default actions have run
+      // and restore in that case only.
+      setTimeout(() => {
+        const active = document.activeElement
+        if (
+          !context.isOpen.value &&
+          (active === null || active === document.body)
+        ) {
+          restoreDescendantFocus()
+        }
+      }, 0)
+    })
+  },
+  { flush: 'post' },
+)
 
 const contentAttrs = computed(() => {
   const rest: Record<string, unknown> = {}

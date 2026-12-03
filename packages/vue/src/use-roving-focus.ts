@@ -254,7 +254,14 @@ function movementDelta(
   return undefined
 }
 
-function resolveDir(
+/**
+ * Text direction for arrow keys: the explicit option, else `ltr`/`rtl` from
+ * the nearest `[dir]`, else the document. `auto` or an invalid value on the
+ * nearest `[dir]` falls through to the document rather than meaning LTR.
+ * Internal: shared with composites that roll their own roving (listbox), not
+ * re-exported from the package barrel.
+ */
+export function resolveDir(
   root: HTMLElement,
   dir: MaybeRefOrGetter<TextDirection> | undefined,
 ): TextDirection {

@@ -1,0 +1,370 @@
+{
+  "schemaVersion": "1.2.0",
+  "source": "handwritten",
+  "name": "GhostListbox",
+  "package": "@ghostvue/themes",
+  "status": "experimental",
+  "description": "Themed wrappers around headless GhostListbox, GhostListboxOption, GhostListboxGroup, and GhostListboxLabel. Importing from @ghostvue/themes loads ghost-listbox.css: a bordered surface with option rows that match Select and menu rows (control.size.sm tokens for the active density), the GhostSelectOption selected fill, an inset focus ring, a coarse-pointer touch floor, and forced-colors support.",
+  "summary": "Styled always-visible list with selection and focus highlights.",
+  "props": [
+    {
+      "name": "as",
+      "type": "GhostListboxElement",
+      "default": "div",
+      "required": false,
+      "description": "Host element. Options inside a `ul` / `ol` root use `as=\"li\"`; groups are supported only with the default `div`. Forwarded to headless GhostListbox.",
+      "deprecated": false
+    },
+    {
+      "name": "defaultValue",
+      "type": "GhostListboxValueInput<Multiple>",
+      "required": false,
+      "description": "Initial selection in uncontrolled mode. Copied at setup. Forwarded to headless GhostListbox.",
+      "deprecated": false
+    },
+    {
+      "name": "disabled",
+      "type": "boolean",
+      "default": false,
+      "required": false,
+      "description": "Disables every option. The selection stays visible and unchanged. Forwarded to headless GhostListbox.",
+      "deprecated": false
+    },
+    {
+      "name": "loop",
+      "type": "boolean",
+      "default": false,
+      "required": false,
+      "description": "Arrow keys wrap from the last option to the first and back. Forwarded to headless GhostListbox.",
+      "deprecated": false
+    },
+    {
+      "name": "modelValue",
+      "type": "GhostListboxValueInput<Multiple>",
+      "required": false,
+      "description": "Controlled selection. `undefined` is uncontrolled. Forwarded to headless GhostListbox.",
+      "deprecated": false
+    },
+    {
+      "name": "multiple",
+      "type": "Multiple",
+      "required": false,
+      "description": "Multiple selection (`string[]` model). Read once at setup. Forwarded to headless GhostListbox.",
+      "deprecated": false
+    },
+    {
+      "name": "orientation",
+      "type": "GhostListboxOrientation",
+      "default": "vertical",
+      "required": false,
+      "description": "Which arrow keys move focus. Horizontal arrows follow reading direction. Forwarded to headless GhostListbox.",
+      "deprecated": false
+    },
+    {
+      "name": "selectionBehavior",
+      "type": "GhostListboxSelectionBehavior",
+      "default": "toggle",
+      "required": false,
+      "description": "Multiple mode only: what a plain click or tap does. Forwarded to headless GhostListbox.",
+      "deprecated": false
+    },
+    {
+      "name": "selectionFollowsFocus",
+      "type": "boolean",
+      "default": false,
+      "required": false,
+      "description": "Single mode only: arrow keys, `Home` / `End`, and typeahead also select the newly focused option. Forwarded to headless GhostListbox.",
+      "deprecated": false
+    }
+  ],
+  "models": [
+    {
+      "prop": "modelValue",
+      "event": "update:modelValue",
+      "type": "GhostListboxValueInput<Multiple>",
+      "description": "v-model binding for `modelValue`."
+    }
+  ],
+  "events": [],
+  "slots": [
+    {
+      "name": "default",
+      "props": [
+        {
+          "name": "activeValue",
+          "type": "string | undefined",
+          "description": "Value of the tab-stop option, or `undefined` when the root is the stop."
+        },
+        {
+          "name": "selectedValues",
+          "type": "readonly string[]",
+          "description": "Current selection in model order, duplicates removed."
+        }
+      ],
+      "description": "`GhostListboxOption` and `GhostListboxGroup` children."
+    }
+  ],
+  "exposed": [
+    {
+      "name": "blur",
+      "kind": "method",
+      "type": "() => void",
+      "description": "Exposed method `blur`."
+    },
+    {
+      "name": "element",
+      "kind": "property",
+      "type": "HTMLElement | null",
+      "description": "Exposed property `element`."
+    },
+    {
+      "name": "focus",
+      "kind": "method",
+      "type": "(options?: FocusOptions) => void",
+      "description": "Focuses the current tab stop (the active option, or the root)."
+    },
+    {
+      "name": "focusOption",
+      "kind": "method",
+      "type": "(value: string, options?: FocusOptions) => boolean",
+      "description": "Moves the tab stop and DOM focus to the option with `value` and scrolls\nit into view (`block: 'nearest'`) unless `options.preventScroll` is set.\nReturns `false` when that option is not mounted or is disabled. Never\nchanges the selection."
+    }
+  ],
+  "styling": {
+    "parts": [
+      {
+        "name": "listbox",
+        "description": "Bordered surface with data-themed."
+      },
+      {
+        "name": "option",
+        "description": "Row: hover, selected, disabled, and focus-ring styles; grows past the minimum for rich rows."
+      },
+      {
+        "name": "group",
+        "description": "Column of options under a label."
+      },
+      {
+        "name": "label",
+        "description": "Muted group label."
+      }
+    ],
+    "states": [
+      {
+        "name": "checked",
+        "description": "Selected option."
+      }
+    ],
+    "cssProperties": [
+      {
+        "name": "--ghost-control-size-sm-min",
+        "description": "Minimum option block size."
+      },
+      {
+        "name": "--ghost-surface-muted-bg",
+        "description": "Selected option background."
+      },
+      {
+        "name": "--ghost-elevation-2-bg",
+        "description": "Hovered option background."
+      },
+      {
+        "name": "--ghost-focus-ring-color",
+        "description": "Focus ring on the focused option."
+      },
+      {
+        "name": "--ghost-control-touch-min",
+        "description": "Option minimum block size on coarse pointers."
+      }
+    ],
+    "attributes": [
+      {
+        "name": "data-themed",
+        "values": [],
+        "description": "Present on every themed listbox part."
+      }
+    ]
+  },
+  "accessibility": {
+    "role": "listbox",
+    "apgPattern": "https://www.w3.org/WAI/ARIA/apg/patterns/listbox/",
+    "keyboard": {
+      "Tab": "Moves focus into and out of the listbox through its single tab stop: the active option, else the root of an empty or disabled list.",
+      "ArrowDown": "Vertical: focuses the next enabled option (wraps only with loop). Single mode with selectionFollowsFocus also selects it.",
+      "ArrowUp": "Vertical: focuses the previous enabled option (wraps only with loop). Single mode with selectionFollowsFocus also selects it.",
+      "ArrowRight": "Horizontal: focuses the next enabled option in reading order (the previous one in RTL).",
+      "ArrowLeft": "Horizontal: focuses the previous enabled option in reading order (the next one in RTL).",
+      "Home": "Focuses the first enabled option.",
+      "End": "Focuses the last enabled option.",
+      "a-z": "Printable characters run a 500 ms typeahead on textValue; Space is part of a non-empty query.",
+      " ": "Single mode: selects the focused option. Multiple mode: toggles it and sets the selection anchor.",
+      "Enter": "Single mode: selects the focused option. Not handled in multiple mode, so consumer keydown handlers can use it.",
+      "Shift+ArrowDown": "Multiple mode: focuses the next enabled option and toggles its selection; the anchor stays.",
+      "Shift+ArrowUp": "Multiple mode: focuses the previous enabled option and toggles its selection; the anchor stays.",
+      "Shift+Space": "Multiple mode: selects every enabled option from the anchor to the focused option.",
+      "Control+Shift+Home": "Multiple mode (Cmd on macOS): selects from the focused option to the first and focuses it.",
+      "Control+Shift+End": "Multiple mode (Cmd on macOS): selects from the focused option to the last and focuses it.",
+      "Control+A": "Multiple mode (Cmd on macOS): selects every enabled option, or deselects them all when all are selected.",
+      "Escape": "Not handled or default-prevented, so an enclosing dialog or drawer still closes."
+    },
+    "requiredAriaAttributes": [
+      "aria-label"
+    ],
+    "verification": {
+      "automatedKeyboard": {
+        "status": "passed",
+        "keys": {
+          "Tab": [
+            {
+              "spec": "tests/e2e/ghost-listbox.spec.ts",
+              "title": "GhostListbox @component:GhostListbox › listbox/mail-list: single walkthrough, every documented key, row actions, and Axe",
+              "package": "@ghostvue/themes"
+            }
+          ],
+          "ArrowDown": [
+            {
+              "spec": "tests/e2e/ghost-listbox.spec.ts",
+              "title": "GhostListbox @component:GhostListbox › listbox/mail-list: single walkthrough, every documented key, row actions, and Axe",
+              "package": "@ghostvue/themes"
+            }
+          ],
+          "ArrowUp": [
+            {
+              "spec": "tests/e2e/ghost-listbox.spec.ts",
+              "title": "GhostListbox @component:GhostListbox › listbox/mail-list: single walkthrough, every documented key, row actions, and Axe",
+              "package": "@ghostvue/themes"
+            }
+          ],
+          "ArrowRight": [
+            {
+              "spec": "tests/e2e/ghost-listbox.spec.ts",
+              "title": "GhostListbox @component:GhostListbox › listbox/horizontal: ArrowLeft and ArrowRight follow reading order in LTR and RTL",
+              "package": "@ghostvue/themes"
+            }
+          ],
+          "ArrowLeft": [
+            {
+              "spec": "tests/e2e/ghost-listbox.spec.ts",
+              "title": "GhostListbox @component:GhostListbox › listbox/horizontal: ArrowLeft and ArrowRight follow reading order in LTR and RTL",
+              "package": "@ghostvue/themes"
+            }
+          ],
+          "Home": [
+            {
+              "spec": "tests/e2e/ghost-listbox.spec.ts",
+              "title": "GhostListbox @component:GhostListbox › listbox/mail-list: single walkthrough, every documented key, row actions, and Axe",
+              "package": "@ghostvue/themes"
+            }
+          ],
+          "End": [
+            {
+              "spec": "tests/e2e/ghost-listbox.spec.ts",
+              "title": "GhostListbox @component:GhostListbox › listbox/mail-list: single walkthrough, every documented key, row actions, and Axe",
+              "package": "@ghostvue/themes"
+            }
+          ],
+          "a-z": [
+            {
+              "spec": "tests/e2e/ghost-listbox.spec.ts",
+              "title": "GhostListbox @component:GhostListbox › listbox/mail-list: single walkthrough, every documented key, row actions, and Axe",
+              "package": "@ghostvue/themes"
+            },
+            {
+              "spec": "tests/e2e/ghost-listbox.spec.ts",
+              "title": "GhostListbox fixtures @component:GhostListbox › typeahead: single, multi-character, repeated cycling, Space in a query, reset, IME, a lone Shift, and an Alt chord",
+              "package": "@ghostvue/themes"
+            }
+          ],
+          " ": [
+            {
+              "spec": "tests/e2e/ghost-listbox.spec.ts",
+              "title": "GhostListbox @component:GhostListbox › listbox/mail-list: single walkthrough, every documented key, row actions, and Axe",
+              "package": "@ghostvue/themes"
+            },
+            {
+              "spec": "tests/e2e/ghost-listbox.spec.ts",
+              "title": "GhostListbox @component:GhostListbox › listbox/multiple: Space, Shift+Arrow, Shift+Space, Ctrl+Shift+Home / End, and Ctrl+A twice",
+              "package": "@ghostvue/themes"
+            }
+          ],
+          "Enter": [
+            {
+              "spec": "tests/e2e/ghost-listbox.spec.ts",
+              "title": "GhostListbox @component:GhostListbox › listbox/mail-list: single walkthrough, every documented key, row actions, and Axe",
+              "package": "@ghostvue/themes"
+            }
+          ],
+          "Shift+ArrowDown": [
+            {
+              "spec": "tests/e2e/ghost-listbox.spec.ts",
+              "title": "GhostListbox @component:GhostListbox › listbox/multiple: Space, Shift+Arrow, Shift+Space, Ctrl+Shift+Home / End, and Ctrl+A twice",
+              "package": "@ghostvue/themes"
+            }
+          ],
+          "Shift+ArrowUp": [
+            {
+              "spec": "tests/e2e/ghost-listbox.spec.ts",
+              "title": "GhostListbox @component:GhostListbox › listbox/multiple: Space, Shift+Arrow, Shift+Space, Ctrl+Shift+Home / End, and Ctrl+A twice",
+              "package": "@ghostvue/themes"
+            }
+          ],
+          "Shift+Space": [
+            {
+              "spec": "tests/e2e/ghost-listbox.spec.ts",
+              "title": "GhostListbox @component:GhostListbox › listbox/multiple: Space, Shift+Arrow, Shift+Space, Ctrl+Shift+Home / End, and Ctrl+A twice",
+              "package": "@ghostvue/themes"
+            }
+          ],
+          "Control+Shift+Home": [
+            {
+              "spec": "tests/e2e/ghost-listbox.spec.ts",
+              "title": "GhostListbox @component:GhostListbox › listbox/multiple: Space, Shift+Arrow, Shift+Space, Ctrl+Shift+Home / End, and Ctrl+A twice",
+              "package": "@ghostvue/themes"
+            }
+          ],
+          "Control+Shift+End": [
+            {
+              "spec": "tests/e2e/ghost-listbox.spec.ts",
+              "title": "GhostListbox @component:GhostListbox › listbox/multiple: Space, Shift+Arrow, Shift+Space, Ctrl+Shift+Home / End, and Ctrl+A twice",
+              "package": "@ghostvue/themes"
+            }
+          ],
+          "Control+A": [
+            {
+              "spec": "tests/e2e/ghost-listbox.spec.ts",
+              "title": "GhostListbox @component:GhostListbox › listbox/multiple: Space, Shift+Arrow, Shift+Space, Ctrl+Shift+Home / End, and Ctrl+A twice",
+              "package": "@ghostvue/themes"
+            },
+            {
+              "spec": "tests/e2e/ghost-listbox.spec.ts",
+              "title": "GhostListbox @component:GhostListbox › listbox/mail-list-multiple: multiple walkthrough with pointer, ranges, Ctrl+A, and the context menu",
+              "package": "@ghostvue/themes"
+            }
+          ],
+          "Escape": [
+            {
+              "spec": "tests/e2e/ghost-listbox.spec.ts",
+              "title": "GhostListbox fixtures @component:GhostListbox › Escape inside a dialog closes the dialog",
+              "package": "@ghostvue/themes"
+            }
+          ]
+        }
+      },
+      "manual": {
+        "status": "not-reviewed",
+        "evidence": []
+      },
+      "assistiveTechnology": {
+        "status": "not-reviewed",
+        "evidence": []
+      }
+    }
+  },
+  "examples": [
+    "listbox/mail-list",
+    "listbox/mail-list-multiple",
+    "listbox/multiple",
+    "listbox/groups",
+    "listbox/horizontal"
+  ]
+}
