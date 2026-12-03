@@ -187,8 +187,11 @@ issue labels.
   for a patch. Cut `release/X.Y.x` from `vX.Y.0` when the first patch for
   that line is needed. Target a separate patch issue branch and PR at
   `release/X.Y.x`. Backport a focused fix from `master` when it already
-  exists. Otherwise carry the fix forward to `master` in a separate PR. Keep
-  branch-specific version and changelog commits on their original branch.
+  exists: label its PR `backport:X.Y.x` to open the backport PR (see
+  [Backport a fix](./releases.md#backport-a-fix) for the label convention and
+  recovery after a conflict). Otherwise carry the fix forward to `master` in
+  a separate PR. Keep branch-specific version and changelog commits on their
+  original branch.
 
 Keep one active development target throughout a maintenance release. See
 [the release runbook](./releases.md#release-operation) for the maintenance

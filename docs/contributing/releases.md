@@ -241,13 +241,75 @@ minor or major version.
    allow the exact branch `release/X.Y.x` in addition to `master`. Each
    maintenance branch needs its own entry. Keep the required reviewers. Require
    PR and CI checks for the maintenance branch before accepting fixes there.
-3. Use a patch Changeset for a package fix. Backport a fix with
-   `git cherry-pick -x` so that its Changeset comes with it, and target the
-   backport PR at `release/X.Y.x`. After the backport PRs land, run
-   `pnpm changeset version` in a release PR, review all five manifests and
-   changelogs, and commit the lockfile if it changes. Repeat from the same
-   branch for later patches. Keep the version commit on the maintenance
-   branch.
+3. Create the label `backport:X.Y.x` for the new line, for example
+   `backport:0.2.x` for `release/0.2.x`. See
+   [Backport a fix](#backport-a-fix).
+4. Use a patch Changeset for a package fix. Backport each selected fix from
+   `master` with its label, or by hand with `git cherry-pick -x` so that its
+   Changeset comes with it, and target the backport PR at `release/X.Y.x`.
+   After the backport PRs land, run `pnpm changeset version` in a release PR,
+   review all five manifests and changelogs, and commit the lockfile if it
+   changes. Repeat from the same branch for later patches. Keep the version
+   commit on the maintenance branch.
+
+#### Backport a fix
+
+Label a pull request into `master` with `backport:X.Y.x` to backport it to
+the existing `release/X.Y.x` branch. One workflow serves every line:
+`backport:1.4.x` targets `release/1.4.x`. Apply the label before or after the
+merge, and add one label per line. Once the pull request is both merged and
+labeled, **Backport** (`.github/workflows/backport.yml`) runs
+`scripts/backport.mjs` from `master`:
+
+- It cherry-picks only the merged change with `git cherry-pick -x` onto
+  `release/X.Y.x`. This includes the regression tests and the original patch
+  Changeset at its original path with unchanged packages, bump types, and
+  summary, even if `master` has consumed it since. No other `master` commit
+  is included. A rebase merge replays each of the pull request's commits.
+- It pushes `backport/<pr>-to-X.Y.x` and opens a pull request against
+  `release/X.Y.x` that links the original. That pull request runs the
+  branch's normal CI checks and needs review. Merging it and publishing a
+  patch remain separate maintainer decisions.
+- It comments on the original pull request with each new backport and each
+  line that needs attention, then fails the run if any line does. Other
+  labeled lines proceed independently.
+- A rerun or a reapplied label reuses the existing backport pull request,
+  open or closed. To rerun one pull request, dispatch **Backport** on
+  `master` with its number.
+
+The workflow pushes and opens pull requests with `DEPENDENCY_REFRESH_TOKEN`
+from the `dependency-refresh` environment, because a pull request opened with
+`GITHUB_TOKEN` does not start CI. The job never checks out or runs code from
+the pull request head.
+
+The report names what needs attention:
+
+- **Missing branch.** Cut `release/X.Y.x` (step 1), then rerun.
+- **Missing or non-patch Changeset.** A line ships only patch Changesets.
+  If the fix still belongs on the line, backport it by hand (as for a
+  conflict) and add a patch Changeset in that backport PR.
+- **Already applied.** `release/X.Y.x` already holds the change. Nothing was
+  pushed.
+- **Conflict.** The report names the target, the source commits, the
+  conflicting files, and the failed run, and lists commits the line already
+  has. Nothing is pushed and the target is unchanged. Finish the backport by
+  hand on the same branch name, so that a later rerun reuses your pull
+  request:
+
+  ```bash
+  git fetch origin
+  git switch -c backport/<pr>-to-X.Y.x origin/release/X.Y.x
+  # One pick per source commit listed in the report, in order. Add -m 1
+  # for a merge commit.
+  git cherry-pick -x <source commit>
+  # On a conflict: resolve it, keep the Changeset unchanged, then
+  git cherry-pick --continue
+  # If git reports the pick is empty, the line already has that commit:
+  git cherry-pick --skip
+  git push -u origin backport/<pr>-to-X.Y.x
+  ```
+
+  Open the pull request against `release/X.Y.x` and link the original.
 
 ### Publish an approved version
 

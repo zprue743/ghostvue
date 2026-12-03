@@ -1,0 +1,100 @@
+# Opens backport pull requests for fixes selected for a maintenance line.
+#
+# Label a pull request into the default branch `backport:X.Y.x`, before or
+# after it merges. Once it is both merged and labeled, scripts/backport.mjs
+# cherry-picks only the merged change (with its patch Changeset) onto the
+# existing `release/X.Y.x` branch and opens one pull request per line, or
+# reports on the original pull request why it could not
+# (docs/contributing/releases.md#backport-a-fix). Rerun one pull request with
+# a manual dispatch on the default branch.
+#
+# Security model:
+# - Triggers run the default branch's copy of this file and the script:
+#   `pull_request_target` uses the base branch, and only pull requests into
+#   the default branch trigger it; a dispatch must run on the default branch.
+# - The job never checks out, installs, or runs code from the pull request
+#   head. It checks out the default branch, runs that branch's script with
+#   Node built-ins only, and uses git with hooks disabled to replay the
+#   already-merged commits.
+# - DEPENDENCY_REFRESH_TOKEN (contents:write and pull-requests:write on this
+#   repository) is a secret of the `dependency-refresh` environment, which
+#   only the default branch may deploy to. It is required because a branch
+#   pushed or a pull request opened with GITHUB_TOKEN does not start CI, and
+#   a backport must run the maintenance branch's normal checks.
+name: Backport
+
+on:
+  pull_request_target:
+    branches: [master]
+    types: [closed, labeled]
+  workflow_dispatch:
+    inputs:
+      pr:
+        description: 'Number of the merged pull request to backport'
+        required: true
+        type: number
+
+# One run per pull request at a time, so two label events cannot race to
+# open the same backport.
+concurrency:
+  group: backport-${{ github.event.pull_request.number || inputs.pr }}
+  cancel-in-progress: false
+
+permissions: {}
+
+jobs:
+  backport:
+    # A label applied before the merge is picked up by the `closed` event.
+    if: >-
+      github.ref == format('refs/heads/{0}', github.event.repository.default_branch) &&
+      (github.event_name == 'workflow_dispatch' ||
+      (github.event.pull_request.merged &&
+      ((github.event.action == 'labeled' && startsWith(github.event.label.name, 'backport:')) ||
+      (github.event.action == 'closed' && contains(join(github.event.pull_request.labels.*.name, ' '), 'backport:')))))
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    # DEPENDENCY_REFRESH_TOKEN is a secret of this environment, which only the
+    # default branch may deploy to.
+    environment: dependency-refresh
+    permissions:
+      contents: read
+    steps:
+      - name: Check token
+        env:
+          # Only whether the secret is set; the value stays out of this step.
+          HAS_TOKEN: ${{ secrets.DEPENDENCY_REFRESH_TOKEN != '' }}
+        run: |
+          if [ "$HAS_TOKEN" != 'true' ]; then
+            echo '::error::DEPENDENCY_REFRESH_TOKEN is not set in the dependency-refresh environment. Add a fine-grained token with contents:write and pull-requests:write on this repository; GITHUB_TOKEN pull requests would not start CI.'
+            exit 1
+          fi
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # The default branch, never the pull request head.
+          ref: ${{ github.event.repository.default_branch }}
+          # Full history: the merged commits and their parents are replayed.
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          # Nothing is installed: the script uses Node built-ins only.
+          node-version: 22
+          package-manager-cache: false
+      - name: Open backport pull requests
+        env:
+          # The only step the token enters. The script passes it to git as a
+          # one-shot header and never writes it to .git/config.
+          DEPENDENCY_REFRESH_TOKEN: ${{ secrets.DEPENDENCY_REFRESH_TOKEN }}
+          PR_NUMBER: ${{ github.event.pull_request.number || inputs.pr }}
+          # Only the label just applied; the `closed` event and a dispatch
+          # process every backport label.
+          LABEL: ${{ github.event.action == 'labeled' && github.event.label.name || '' }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          if [ -n "$LABEL" ]; then
+            node scripts/backport.mjs --pr "$PR_NUMBER" --label "$LABEL"
+          else
+            node scripts/backport.mjs --pr "$PR_NUMBER"
+          fi
