@@ -17,6 +17,8 @@ import {
   type GhostCodeBlockProps,
 } from '@ghostvue/vue'
 
+import { useConsumerScopeAttrs } from './consumer-scope-attrs'
+
 /*
  * Runtime slot types for SlotsType. Declared here instead of reusing
  * GhostCodeBlockSlots because SlotsType wants each slot's props object, not
@@ -35,9 +37,9 @@ interface ThemedCodeBlockSlots {
  * headless `GhostCodeBlock`. Same props, events, slots and exposed members;
  * behavior and accessibility stay on the headless component.
  *
- * Wrapped in a block `div.ghost-themed-scope` (like `GhostTable`), so a
- * parent's `<style scoped>` reaches the wrapper; `class` and other attributes
- * land on the code block root.
+ * Wrapped in a block `div.ghost-themed-scope` (like `GhostTable`); `class`
+ * and other attributes land on the code block root, which also gets the
+ * parent's `<style scoped>` id so scoped rules on `class` match.
  */
 export const GhostCodeBlock = defineComponent({
   name: 'GhostCodeBlock',
@@ -76,6 +78,7 @@ export const GhostCodeBlock = defineComponent({
   } satisfies Record<keyof GhostCodeBlockEmits, unknown>,
   slots: Object as SlotsType<ThemedCodeBlockSlots>,
   setup(props, { attrs, emit, expose, slots }) {
+    const scopeAttrs = useConsumerScopeAttrs()
     const inner = shallowRef<GhostCodeBlockExposed | null>(null)
 
     expose({
@@ -93,6 +96,7 @@ export const GhostCodeBlock = defineComponent({
           GhostUnstyledCodeBlock,
           {
             ...attrs,
+            ...scopeAttrs(),
             ref: inner,
             code: props.code,
             copyText: props.copyText,

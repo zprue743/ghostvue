@@ -5,11 +5,14 @@ import {
   type GhostToolbarExposed,
 } from '@ghostvue/vue'
 
+import { useConsumerScopeAttrs } from './consumer-scope-attrs'
+
 /** Themed wrapper: layout via instance-scoped CSS. Behavior stays unstyled. */
 export const GhostToolbar = defineComponent({
   name: 'GhostToolbar',
   inheritAttrs: false,
   setup(_props, { attrs, slots, expose }) {
+    const scopeAttrs = useConsumerScopeAttrs()
     const inner = ref<GhostToolbarExposed | null>(null)
 
     expose({
@@ -26,7 +29,11 @@ export const GhostToolbar = defineComponent({
 
     return () =>
       h('span', { class: 'ghost-themed-scope' }, [
-        h(GhostUnstyledToolbar, { ...attrs, ref: inner }, slots),
+        h(
+          GhostUnstyledToolbar,
+          { ...attrs, ...scopeAttrs(), ref: inner },
+          slots,
+        ),
       ])
   },
 })

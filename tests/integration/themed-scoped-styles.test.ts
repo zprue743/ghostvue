@@ -12,8 +12,9 @@ import { ghostExampleSourcePath } from '../../examples/registry'
 /**
  * Guards the "Styling themed components from your app" section of
  * docs/themes/default.md through its example. If GhostRadioGroup,
- * GhostToolbar, GhostLink or GhostCard changes wrapper strategy, these fail
- * and the table there needs the same update.
+ * GhostToolbar, GhostLink or GhostCard stops putting the scope attribute on
+ * the element that receives `class`, these fail and the table there needs the
+ * same update.
  */
 
 let wrapper: VueWrapper | undefined
@@ -69,25 +70,26 @@ describe('radio-group/scoped-styles example', () => {
     )
     const selectors = compiledSelectors(source, scopeAttribute)
 
-    expect(selectors).toContain(`.billing[${scopeAttribute}] .billing__plans`)
+    expect(selectors).toContain(`.billing__plans[${scopeAttribute}]`)
     for (const selector of selectors) {
       expect(document.querySelector(selector), selector).not.toBeNull()
     }
   })
 
-  it('needs :deep() for the wrapped components but not for the card', async () => {
+  it('matches plain scoped selectors on wrapped components and the card', async () => {
     wrapper = mount(ScopedStylesExample, { attachTo: document.body })
     await nextTick()
     const scopeAttribute = scopeAttributeOf(only('.billing'))
 
     for (const name of ['plans', 'actions', 'help']) {
+      const target = only(`.billing__${name}`)
+      expect(target.hasAttribute(scopeAttribute), name).toBe(true)
+      // The `display: contents` recipe span keeps its own copy.
       expect(
-        document.querySelector(`.billing__${name}[${scopeAttribute}]`),
+        target.closest('.ghost-themed-scope')?.hasAttribute(scopeAttribute),
         name,
-      ).toBeNull()
+      ).toBe(true)
     }
-    expect(
-      document.querySelector(`.billing__summary[${scopeAttribute}]`),
-    ).not.toBeNull()
+    expect(only('.billing__summary').hasAttribute(scopeAttribute)).toBe(true)
   })
 })

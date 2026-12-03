@@ -6,6 +6,8 @@ import {
   type GhostInputType,
 } from '@ghostvue/vue'
 
+import { useConsumerScopeAttrs } from './consumer-scope-attrs'
+
 /** Visual size. Omitting it selects `md`. */
 export type GhostInputSize = 'sm' | 'md' | 'lg'
 
@@ -31,6 +33,7 @@ export const GhostInput = defineComponent({
     'update:modelValue': (value: string) => typeof value === 'string',
   },
   setup(props, { attrs, emit, expose }) {
+    const scopeAttrs = useConsumerScopeAttrs()
     const inner = ref<GhostInputExposed | null>(null)
 
     expose({
@@ -49,6 +52,7 @@ export const GhostInput = defineComponent({
       h('span', { class: 'ghost-themed-scope' }, [
         h(GhostUnstyledInput, {
           ...attrs,
+          ...scopeAttrs(),
           ref: inner,
           // Omit modelValue when unset so uncontrolled mode stays intact.
           ...(props.modelValue !== undefined

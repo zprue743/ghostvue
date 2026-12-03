@@ -7,6 +7,8 @@ import {
   type GhostSliderValue,
 } from '@ghostvue/vue'
 
+import { useConsumerScopeAttrs } from './consumer-scope-attrs'
+
 export type GhostSliderSize = 'sm' | 'md' | 'lg'
 export type GhostSliderTone = 'accent' | 'neutral' | 'danger'
 
@@ -64,6 +66,7 @@ export const GhostSlider = defineComponent({
       typeof value === 'number' || Array.isArray(value),
   },
   setup(props, { attrs, emit, slots, expose }) {
+    const scopeAttrs = useConsumerScopeAttrs()
     const inner = ref<GhostSliderExposed | null>(null)
 
     expose({
@@ -87,6 +90,7 @@ export const GhostSlider = defineComponent({
           GhostUnstyledSlider,
           {
             ...attrs,
+            ...scopeAttrs(),
             ref: inner,
             ...(props.modelValue === undefined
               ? {}

@@ -6,6 +6,8 @@ import {
   type GhostMenubarProps,
 } from '@ghostvue/vue'
 
+import { useConsumerScopeAttrs } from './consumer-scope-attrs'
+
 /** Themed {@link GhostMenubar} root wrapper. */
 export const GhostMenubar = defineComponent({
   name: 'GhostMenubar',
@@ -23,6 +25,7 @@ export const GhostMenubar = defineComponent({
     },
   },
   setup(props, { attrs, slots, expose }) {
+    const scopeAttrs = useConsumerScopeAttrs()
     const inner = ref<GhostMenubarExposed | null>(null)
 
     expose({
@@ -37,6 +40,7 @@ export const GhostMenubar = defineComponent({
           GhostUnstyledMenubar,
           {
             ...attrs,
+            ...scopeAttrs(),
             ref: inner,
             as: props.as,
             dir: props.dir,
