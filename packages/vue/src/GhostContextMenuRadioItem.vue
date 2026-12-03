@@ -26,7 +26,7 @@ const props = withDefaults(
       as?: GhostContextMenuRadioItemElement
       value: string
       disabled?: boolean
-    } & /* @vue-ignore */ GhostHostAttributes<'div'>
+    } & /* @vue-ignore */ GhostHostAttributes<'div', 'onSelect'>
   >(),
   {
     as: 'div',

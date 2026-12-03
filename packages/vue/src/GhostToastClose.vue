@@ -12,7 +12,7 @@ import {
   type GhostToastCloseExposed,
 } from './ghost-toast'
 
-defineProps</* @vue-ignore */ GhostHostAttributes<'button'>>()
+defineProps</* @vue-ignore */ GhostHostAttributes<'button', 'onClick'>>()
 
 defineOptions({
   inheritAttrs: false,

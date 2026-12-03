@@ -102,8 +102,8 @@ attributes of the element that receives its fallthrough attributes.
 - **`Omitted`** lists declared props and emitted events with the same name as a
   host attribute (`disabled`, `value`, `dir`, `onSubmit` on `GhostForm`).
   Without it the two types intersect and the declared type narrows or becomes
-  `never`. `pnpm manifests` reports every such collision, and leaves host
-  attributes out of component manifests and docs API tables.
+  `never`. `pnpm manifests` reports every such collision in a headless SFC,
+  and leaves host attributes out of component manifests and docs API tables.
 - **Renderless components** (providers and roots that render only their slot,
   and portals) do not declare host attributes, since Vue has no element to put
   them on. They are listed in `AllComponents.ts`.
@@ -120,8 +120,9 @@ attributes of the element that receives its fallthrough attributes.
   Vue's prop inference. Checking `@ghostvue/vue` and `@ghostvue/themes` from
   source takes about 1.5 and 2.4 times as long as before. The published
   declarations reference `__VLS_Props` directly, so consumers do not pay this
-  per-key cost. `pnpm manifests` reads a stub of `GhostHostAttributes` that
-  types every attribute as a marker, which keeps its run near its earlier time.
+  per-key cost. `pnpm manifests` reads a stub where `GhostHostAttributes`
+  adds nothing, which keeps its run at its earlier time, and checks collisions
+  against the host element's attribute names instead.
 
 Alternatives considered:
 

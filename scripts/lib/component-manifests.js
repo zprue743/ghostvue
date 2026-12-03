@@ -426,44 +426,105 @@ function extractSlotProps(slot) {
  * of the component's own contract, so the manifest leaves them out.
  *
  * Resolving several hundred native attributes on every component made the
- * checker three times slower, so it reads `GhostHostAttributes` from
- * {@link HOST_ATTRIBUTES_STUB} instead: the same attribute names, each typed as
- * a marker. A prop whose type is only the marker is a host attribute. A prop
- * whose type includes it is a declared prop or emitted event with the same
- * name as a host attribute, which must be omitted from it, or the two types
+ * checker several times slower, so it reads {@link HOST_ATTRIBUTES_STUB}
+ * instead, where `GhostHostAttributes` adds nothing. The stub also exposes
+ * Vue's `IntrinsicElementAttributes`, which {@link hostAttributeCollisions}
+ * uses to report a declared prop or emitted event with the same name as a host
+ * attribute: it must be omitted from `GhostHostAttributes`, or the two types
  * intersect (`size` on an input host would become `Numberish & 'sm' | ...`).
  */
-const HOST_ATTRIBUTE_MARKER = 'GhostHostAttributeMarker'
-
 const HOST_ATTRIBUTES_FILE = fileURLToPath(
   new URL('../../packages/vue/src/ghost-host-attributes.ts', import.meta.url),
 )
 
 const HOST_ATTRIBUTES_STUB = `import type { IntrinsicElementAttributes } from 'vue'
 export interface GhostCustomAttributes {}
-export interface ${HOST_ATTRIBUTE_MARKER} { readonly ghostHostAttribute: true }
-type UnionToIntersection<U> = (
-  U extends unknown ? (arg: U) => void : never
-) extends (arg: infer I) => void
-  ? I
-  : never
-type Attributes<Tag extends keyof IntrinsicElementAttributes> =
-  UnionToIntersection<IntrinsicElementAttributes[Tag]> & GhostCustomAttributes
 export type GhostHostAttributes<
   Tag extends keyof IntrinsicElementAttributes,
   Omitted extends PropertyKey = never,
-> = { [K in Exclude<keyof Attributes<Tag>, Omitted>]?: ${HOST_ATTRIBUTE_MARKER} }
+> = {}
+export type GhostHostAttributeTags = IntrinsicElementAttributes
 `
 
+const HOST_ATTRIBUTES_USE = /GhostHostAttributes<([\s\w'"|,-]*)>/
+
+const hostAttributeNamesByTag = new WeakMap()
+
+function hostAttributeNames(checker, tag) {
+  const program = checker.getProgram()
+  let byTag = hostAttributeNamesByTag.get(program)
+  if (!byTag) {
+    byTag = new Map()
+    hostAttributeNamesByTag.set(program, byTag)
+  }
+  const cached = byTag.get(tag)
+  if (cached) return cached
+  const typeChecker = program.getTypeChecker()
+  const source = program.getSourceFile(HOST_ATTRIBUTES_FILE)
+  const tags = source
+    ? typeChecker
+        .getExportsOfModule(typeChecker.getSymbolAtLocation(source))
+        .find((symbol) => symbol.name === 'GhostHostAttributeTags')
+    : undefined
+  const tagProperty = tags
+    ? typeChecker.getDeclaredTypeOfSymbol(tags).getProperty(tag)
+    : undefined
+  const names = new Set(
+    tagProperty
+      ? typeChecker
+          .getTypeOfSymbol(tagProperty)
+          .getProperties()
+          .map((property) => property.name)
+      : [],
+  )
+  byTag.set(tag, names)
+  return names
+}
+
+function stringLiterals(text) {
+  return [...text.matchAll(/'([^']*)'|"([^"]*)"/g)].map(
+    (match) => match[1] ?? match[2],
+  )
+}
+
 /**
- * `'only'` for a host attribute, `'shared'` when a declared prop has the same
- * name as one (their types would intersect, so the declared prop must be
- * omitted from `GhostHostAttributes`), otherwise `'none'`.
+ * Reports declared props and emitted events whose name is also an attribute or
+ * listener of the component's host element and is missing from the omitted
+ * keys of its `GhostHostAttributes<Tag, Omitted>`.
  */
-function hostAttributeOverlap(prop) {
-  if (!prop.type.includes(HOST_ATTRIBUTE_MARKER)) return 'none'
-  const type = prop.type.replace(/\s*\|\s*undefined$/, '')
-  return type === HOST_ATTRIBUTE_MARKER ? 'only' : 'shared'
+export async function hostAttributeCollisions(checker, filePath, meta, name) {
+  const match = HOST_ATTRIBUTES_USE.exec(await readFile(filePath, 'utf8'))
+  if (!match) return []
+  const comma = match[1].indexOf(',')
+  const tags = stringLiterals(
+    comma === -1 ? match[1] : match[1].slice(0, comma),
+  )
+  const omitted = new Set(
+    comma === -1 ? [] : stringLiterals(match[1].slice(comma + 1)),
+  )
+  const host = new Set(
+    tags.flatMap((tag) => [...hostAttributeNames(checker, tag)]),
+  )
+  if (host.size === 0) {
+    return [
+      `${name}: could not resolve host attributes for ${tags.join(' | ')}`,
+    ]
+  }
+  const violations = []
+  for (const prop of meta.props) {
+    if (prop.global || !host.has(prop.name) || omitted.has(prop.name)) continue
+    violations.push(
+      `${name}: prop "${prop.name}" is also a native attribute of the host element; pass '${prop.name}' to GhostHostAttributes' omitted keys`,
+    )
+  }
+  for (const event of meta.events) {
+    const listener = `on${event.name.charAt(0).toUpperCase()}${event.name.slice(1)}`
+    if (!host.has(listener) || omitted.has(listener)) continue
+    violations.push(
+      `${name}: native listener "${listener}" collides with an emitted event; pass '${listener}' to GhostHostAttributes' omitted keys`,
+    )
+  }
+  return violations
 }
 
 export function buildDerivedContract(meta, { name, packageName }) {
@@ -474,28 +535,8 @@ export function buildDerivedContract(meta, { name, packageName }) {
   const slots = []
   const exposed = []
 
-  const eventListenerNames = new Set(
-    meta.events.map(
-      (event) =>
-        `on${event.name.charAt(0).toUpperCase()}${event.name.slice(1)}`,
-    ),
-  )
   for (const prop of meta.props) {
     if (prop.global) continue
-    const host = hostAttributeOverlap(prop)
-    if (host === 'only') {
-      if (eventListenerNames.has(prop.name)) {
-        violations.push(
-          `${name}: native listener "${prop.name}" collides with an emitted event; pass '${prop.name}' to GhostHostAttributes' omitted keys`,
-        )
-      }
-      continue
-    }
-    if (host === 'shared') {
-      violations.push(
-        `${name}: prop "${prop.name}" is also a native attribute of the host element; pass '${prop.name}' to GhostHostAttributes' omitted keys`,
-      )
-    }
     if (!PROP_NAME.test(prop.name)) {
       violations.push(
         `${name}: prop "${prop.name}" is not a camelCase public prop`,
@@ -974,6 +1015,9 @@ export async function syncRepositoryManifests({
       const { derived, violations: derivedViolations } = buildDerivedContract(
         meta,
         { name, packageName: pkg.name },
+      )
+      derivedViolations.push(
+        ...(await hostAttributeCollisions(checker, absoluteSfc, meta, name)),
       )
       violations.push(...derivedViolations)
       if (derivedViolations.length > 0) continue

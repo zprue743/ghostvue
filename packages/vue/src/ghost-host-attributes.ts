@@ -45,7 +45,7 @@ type UnionToIntersection<U> = (
  * - `Omitted` removes native listeners whose name collides with an event the
  *   component emits with a different payload, so the emitted type wins.
  *
- * `pnpm manifests` swaps in a cheaper stub of this type with the same type
+ * `pnpm manifests` swaps in a stub of this type with the same type
  * parameters (`HOST_ATTRIBUTES_STUB` in `scripts/lib/component-manifests.js`),
  * so keep the two in step.
  */

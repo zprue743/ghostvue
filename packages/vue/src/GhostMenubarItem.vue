@@ -24,7 +24,7 @@ const props = withDefaults(
     {
       as?: GhostMenubarItemElement
       disabled?: boolean
-    } & /* @vue-ignore */ GhostHostAttributes<'div'>
+    } & /* @vue-ignore */ GhostHostAttributes<'div', 'onSelect'>
   >(),
   {
     as: 'div',

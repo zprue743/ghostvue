@@ -11,7 +11,7 @@ import {
   type GhostToastActionExposed,
 } from './ghost-toast'
 
-defineProps</* @vue-ignore */ GhostHostAttributes<'button'>>()
+defineProps</* @vue-ignore */ GhostHostAttributes<'button', 'onClick'>>()
 
 defineOptions({
   inheritAttrs: false,
