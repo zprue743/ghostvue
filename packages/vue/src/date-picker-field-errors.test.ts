@@ -109,6 +109,8 @@ interface StayOptions {
   fieldProps?: Ref<Record<string, unknown>>
   /** Render `GhostFieldError` (default true). */
   errorPart?: Ref<boolean>
+  /** Custom `GhostFieldError` slot content (default: the message). */
+  errorSlot?: () => VNodeChild
   showStart?: Ref<boolean>
   checkInName?: Ref<string | undefined>
   onSubmit?: () => void
@@ -173,7 +175,15 @@ function mountStay(options: StayOptions = {}) {
               default: (bindings: GhostFieldControlSlotProps) =>
                 parts.map((part) => input(part, bindings)),
             }),
-            options.errorPart?.value === false ? null : h(GhostFieldError),
+            options.errorPart?.value === false
+              ? null
+              : h(
+                  GhostFieldError,
+                  null,
+                  options.errorSlot
+                    ? { default: options.errorSlot }
+                    : undefined,
+                ),
           ]
         },
       },
@@ -569,6 +579,19 @@ describe('date picker errors without a form (FE3)', () => {
     expect(stay.field('checkIn')?.getAttribute('data-state')).toBe('invalid')
     expect(describedIds(stay.start())).toContain(pickerDescription('start')?.id)
     expect(pickerDescription('start')?.textContent).toBe(MAX_STAY)
+  })
+
+  it('still describes the error when GhostFieldError renders nothing', async () => {
+    const stay = mountStay({ form: false, errorSlot: () => null })
+    await typeRange(stay, '2026-11-20', '2026-12-10')
+    expect(stay.field('checkIn')?.getAttribute('data-state')).toBe('invalid')
+    expect(stay.fieldError('checkIn')?.hasAttribute('hidden')).toBe(true)
+    // Whichever element carries it, the input's description holds the reason
+    // exactly once.
+    const description = describedIds(stay.start())
+      .map((id) => document.getElementById(id)?.textContent ?? '')
+      .join(' ')
+    expect(description.split(MAX_STAY)).toHaveLength(2)
   })
 })
 

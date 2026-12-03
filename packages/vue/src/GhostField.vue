@@ -226,7 +226,6 @@ const fieldContext: GhostFieldContext = {
   },
 }
 
-const mountedErrorParts = shallowRef(0)
 const fieldErrorBridge: GhostFieldErrorBridge = {
   register(source) {
     controlSources.value = [...controlSources.value, source]
@@ -236,12 +235,13 @@ const fieldErrorBridge: GhostFieldErrorBridge = {
       )
     }
   },
+  // Same condition under which GhostFieldControl links the field error, so a
+  // GhostFieldError whose custom slot renders nothing never leaves the input
+  // without any error description.
   showsErrors: computed(
-    () => mountedErrorParts.value > 0 && props.invalid !== false,
+    () =>
+      errorRegistered.value && errorVisible.value && props.invalid !== false,
   ),
-  trackErrorPart(delta) {
-    mountedErrorParts.value = Math.max(0, mountedErrorParts.value + delta)
-  },
 }
 attachFieldErrorBridge(fieldContext, fieldErrorBridge)
 provide(ghostFieldContextKey, fieldContext)

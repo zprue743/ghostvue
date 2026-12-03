@@ -10,7 +10,6 @@ import {
   watch,
 } from 'vue'
 
-import { getFieldErrorBridge } from './control-error-bridge'
 import {
   ghostFieldContextKey,
   resolveFieldHtmlElement,
@@ -75,15 +74,8 @@ watch(
   { immediate: true },
 )
 
-// Controls that route errors into this field (GhostDatePickerInput) stop
-// linking their own error descriptions while this part is mounted, so the
-// field's error stays the single announced message (date picker spec FE2).
-const errorBridge = getFieldErrorBridge(fieldContext)
-errorBridge?.trackErrorPart(1)
-
 onUnmounted(() => {
   fieldContext.setErrorId(null)
-  errorBridge?.trackErrorPart(-1)
 })
 
 useGhostFieldPartContent(element, (next) => {

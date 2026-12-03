@@ -44,13 +44,11 @@ export interface GhostFieldErrorBridge {
   /** Adds a source; the returned function removes it. */
   readonly register: (source: GhostControlErrorSource) => () => void
   /**
-   * `true` while the field renders control errors itself: a `GhostFieldError`
-   * is mounted and the field is not explicitly `:invalid="false"`. Controls
-   * then stop linking their own error descriptions for routed errors.
+   * `true` while the field's `GhostFieldError` renders content and the field
+   * is not explicitly `:invalid="false"`. Controls then stop linking their own
+   * error descriptions for routed errors, relying on the field's error id.
    */
   readonly showsErrors: ComputedRef<boolean>
-  /** Called by `GhostFieldError` on mount (`+1`) and unmount (`-1`). */
-  readonly trackErrorPart: (delta: 1 | -1) => void
 }
 
 /** Bridge owned by one `useGhostForm` instance. */
