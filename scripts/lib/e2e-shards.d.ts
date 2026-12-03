@@ -43,3 +43,5 @@ export function parseShardArg(value: string): {
 }
 
 export function formatTestList(shard: Shard): string
+
+export function isDocsScopedSpec(file: string, source: string): boolean
