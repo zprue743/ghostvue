@@ -43,4 +43,40 @@ describe('themed GhostProgress', () => {
     expect(root.attributes('data-state')).toBe('indeterminate')
     expect(root.attributes('aria-valuenow')).toBeUndefined()
   })
+
+  it.each(['success', 'warning'] as const)(
+    'renders data-tone="%s" without changing progressbar semantics',
+    (tone) => {
+      const wrapper = mount(GhostProgress, {
+        props: { value: 40, label: 'Nightly backup', valueText: '40%', tone },
+      })
+      const root = wrapper.get('[role="progressbar"]')
+
+      expect(root.attributes('data-tone')).toBe(tone)
+      expect(root.attributes('aria-valuetext')).toBe('40%')
+      expect(root.attributes('aria-label')).toBe('Nightly backup')
+      expect(root.attributes('data-state')).toBeUndefined()
+    },
+  )
+
+  it('keeps a status-toned indeterminate bar on the fallback', () => {
+    const wrapper = mount(GhostProgress, {
+      props: { value: null, label: 'Syncing files, retrying', tone: 'warning' },
+    })
+    const root = wrapper.get('[role="progressbar"]')
+
+    expect(root.attributes('data-tone')).toBe('warning')
+    expect(root.attributes('data-state')).toBe('indeterminate')
+    expect(root.attributes('aria-valuetext')).toBeUndefined()
+  })
+
+  it('omits data-tone for an explicit accent tone', () => {
+    const wrapper = mount(GhostProgress, {
+      props: { value: 10, label: 'Export', tone: 'accent' },
+    })
+
+    expect(
+      wrapper.get('[role="progressbar"]').attributes('data-tone'),
+    ).toBeUndefined()
+  })
 })

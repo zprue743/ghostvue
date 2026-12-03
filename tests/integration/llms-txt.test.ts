@@ -1,13 +1,26 @@
 /** @vitest-environment node */
 
-import { mkdtemp, readFile, rm } from 'node:fs/promises'
+import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
+import { pathToFileURL } from 'node:url'
 
 import { afterEach, beforeAll, describe, expect, it } from 'vitest'
 
-import { writeComponentReferences } from '../../scripts/lib/component-reference.js'
-import { buildDocsCorpusPages } from '../../scripts/lib/mcp-asset-sources.js'
+import {
+  listComponentReferences,
+  writeComponentReferences,
+} from '../../scripts/lib/component-reference.js'
+import {
+  buildDocsCorpusPages,
+  rewriteUnbundledDocsLinks,
+} from '../../scripts/lib/mcp-asset-sources.js'
+import {
+  createDocsLinkResolver,
+  findUnbundledDocsLinks,
+  mapDocsLinks,
+} from '../../packages/mcp/scripts/lib/asset-bundle.js'
+import { createSearchDocsTool } from '../../packages/mcp/src/search-docs'
 
 import {
   docsDescription,
@@ -253,15 +266,82 @@ kept fence
       sidebar: docsSidebar,
     })
     const corpus = await buildDocsCorpusPages(process.cwd())
+    const bundled = pages.filter(
+      (page) => !page.sourcePath.startsWith('docs/plans/'),
+    )
 
     expect(corpus.length).toBeGreaterThan(0)
     expect(corpus).toEqual(
-      pages.filter((page) => !page.sourcePath.startsWith('docs/plans/')),
+      rewriteUnbundledDocsLinks(
+        bundled,
+        await listComponentReferences(process.cwd()),
+      ),
     )
+    // Only link targets change; titles, paths, and descriptions match llms-full.
+    const metadata = (page: { body: string }) => ({ ...page, body: '' })
+    expect(corpus.map(metadata)).toEqual(bundled.map(metadata))
     expect(corpus.map((page) => page.link)).toEqual(
       sidebarPages()
         .map((page) => page.link)
         .filter((link) => !link.startsWith('/plans/')),
+    )
+    expect(findUnbundledDocsLinks(corpus)).toEqual([])
+  })
+
+  it('answers search_docs for a component with pages whose links resolve in the bundle', async () => {
+    const corpus = await buildDocsCorpusPages(process.cwd())
+    const assets = await mkdtemp(join(tmpdir(), 'ghostvue-mcp-docs-'))
+    tempDirs.push(assets)
+    await mkdir(join(assets, 'docs'))
+    await writeFile(
+      join(assets, 'docs/pages.json'),
+      JSON.stringify({ pages: corpus }),
+    )
+    const searchDocs = createSearchDocsTool({
+      assetsDirectory: pathToFileURL(`${assets}/`),
+    })
+    const stamp = {
+      version: '0.0.0',
+      assetBundleId: `sha256:${'0'.repeat(64)}`,
+      manifestSchemaId: 'https://ghostvue.dev/schemas/v1/manifest.schema.json',
+    }
+
+    const result = await searchDocs.call(
+      { query: 'GhostInput', limit: 25 },
+      { stamp },
+      () => undefined,
+    )
+    const { hits } = result.structuredContent as { hits: { link: string }[] }
+    const links = hits.map((hit) => hit.link)
+    expect(links).toEqual(
+      expect.arrayContaining(['/components/input', '/reference/']),
+    )
+
+    const resolveDocsLink = createDocsLinkResolver(corpus)
+    const manifests = new Set(
+      (await listComponentReferences(process.cwd())).map(
+        (reference) => `${reference.name} ${reference.package}`,
+      ),
+    )
+    for (const link of links) {
+      const page = corpus.find((candidate) => candidate.link === link)
+      if (!page) throw new Error(`search_docs returned unknown page ${link}`)
+      mapDocsLinks(page.body, ({ target, image, source }) => {
+        const resolved = image ? undefined : resolveDocsLink(page, target)
+        if (resolved)
+          expect(resolved.inBundle, `${link} → ${target}`).toBe(true)
+        return source
+      })
+      // Every reference entry the bundle cannot link names a real manifest.
+      for (const match of page.body.matchAll(
+        /`get_component` with `name: "([^"]+)"`, `package: "([^"]+)"`/gu,
+      )) {
+        expect(manifests).toContain(`${match[1] ?? ''} ${match[2] ?? ''}`)
+      }
+    }
+    const index = corpus.find((page) => page.link === '/reference/')
+    expect(index?.body).toContain(
+      'GhostInput (@ghostvue/vue) (`get_component` with `name: "GhostInput"`, `package: "@ghostvue/vue"`)',
     )
   })
 })

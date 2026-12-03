@@ -31,4 +31,31 @@ describe('themed GhostInlineAlert', () => {
     wrapper.unmount()
     expect(exposed?.element).toBeNull()
   })
+
+  it.each(['success', 'warning'] as const)(
+    'renders data-tone="%s" for a status tone',
+    (tone) => {
+      const wrapper = mount(GhostInlineAlert, {
+        props: { tone },
+        slots: { message: () => 'Replica status' },
+      })
+      const root = wrapper.get('[data-ghost-inline-alert]')
+
+      expect(root.attributes('data-tone')).toBe(tone)
+      // Tone is color intent only; live-region semantics stay on `announce`.
+      expect(root.attributes('role')).toBeUndefined()
+    },
+  )
+
+  it('omits data-tone for neutral and for an omitted tone', () => {
+    for (const props of [{}, { tone: 'neutral' as const }]) {
+      const wrapper = mount(GhostInlineAlert, {
+        props,
+        slots: { message: () => 'Replica status' },
+      })
+      expect(
+        wrapper.get('[data-ghost-inline-alert]').attributes('data-tone'),
+      ).toBeUndefined()
+    }
+  })
 })

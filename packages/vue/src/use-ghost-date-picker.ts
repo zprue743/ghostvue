@@ -48,6 +48,24 @@ function startOf(value: GhostDatePickerValue): CalendarDate | undefined {
 export function useGhostDatePicker(
   options: UseGhostDatePickerOptions = {},
 ): UseGhostDatePickerReturn {
+  return createGhostDatePickerState(options).state
+}
+
+/** Picker state plus hooks used only by the `GhostDatePicker` root. */
+export interface GhostDatePickerState {
+  state: UseGhostDatePickerReturn
+  /**
+   * Undoes {@link UseGhostDatePickerReturn.markValidationAttempted} without
+   * touching drafts or the committed value (imperative `GhostForm` reset).
+   * Kept off the public return so the amendment adds no public API.
+   */
+  clearValidationAttempted: () => void
+}
+
+/** Shared implementation behind {@link useGhostDatePicker}. */
+export function createGhostDatePickerState(
+  options: UseGhostDatePickerOptions = {},
+): GhostDatePickerState {
   // Captured once: the selection mode is fixed per instance, and an
   // uncontrolled form reset restores the initial default, not a later prop.
   const mode: GhostDatePickerSelectionMode =
@@ -536,6 +554,10 @@ export function useGhostDatePicker(
     validationAttempted.value = true
   }
 
+  function clearValidationAttempted(): void {
+    validationAttempted.value = false
+  }
+
   function applyFormReset(): void {
     // Controlled: restore the current props without emitting. Uncontrolled:
     // restore the captured initial default.
@@ -654,7 +676,7 @@ export function useGhostDatePicker(
     return target
   })
 
-  return {
+  const state: UseGhostDatePickerReturn = {
     value,
     selectionMode,
     locale,
@@ -686,4 +708,5 @@ export function useGhostDatePicker(
     cancelCalendar,
     applyFormReset,
   }
+  return { state, clearValidationAttempted }
 }

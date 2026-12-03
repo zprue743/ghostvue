@@ -17,10 +17,10 @@
     },
     {
       "name": "tone",
-      "type": "'accent' | 'neutral' | 'danger'",
+      "type": "'accent' | 'neutral' | 'danger' | 'success' | 'warning'",
       "default": "neutral",
       "required": false,
-      "description": "Semantic color intent. The default omits data-tone.",
+      "description": "Semantic color intent, independent of variant and not a status enum. success and warning use the status tokens, as on GhostBadge; there is no info tone. The default omits data-tone.",
       "deprecated": false
     }
   ],
@@ -66,6 +66,7 @@
     "inline-alert/billing-notices",
     "inline-alert/feed-status",
     "inline-alert/themed",
+    "inline-alert/status-tones",
     "inline-alert/live",
     "inline-alert/table-error"
   ]

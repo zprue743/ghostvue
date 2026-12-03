@@ -57,22 +57,58 @@ only on this wrapper:
 
 `@ghostvue/themes` adds these to the headless `GhostProgress` API, which it forwards:
 
-| Prop   | Type                                | Default    | Description                                                                                   |
-| ------ | ----------------------------------- | ---------- | --------------------------------------------------------------------------------------------- |
-| `tone` | `'accent' \| 'neutral' \| 'danger'` | `"accent"` | Semantic color intent. The default omits data-tone so CSS can treat a missing hook as accent. |
-| `size` | `'sm' \| 'md' \| 'lg'`              | `"md"`     | Track thickness. The default omits data-size so CSS can treat a missing hook as md.           |
+| Prop   | Type                                                          | Default    | Description                                                                                                                                                                                                                                                                                                                               |
+| ------ | ------------------------------------------------------------- | ---------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `tone` | `'accent' \| 'neutral' \| 'danger' \| 'success' \| 'warning'` | `"accent"` | Semantic color intent. success and warning fill with the status tokens, as on GhostBadge; there is no info tone. With success or warning, also say the status in text (label, valueText, or visible copy linked with aria-describedby): color alone is not enough. The default omits data-tone so CSS can treat a missing hook as accent. |
+| `size` | `'sm' \| 'md' \| 'lg'`                                        | `"md"`     | Track thickness. The default omits data-size so CSS can treat a missing hook as md.                                                                                                                                                                                                                                                       |
 
 <!-- @generated docs-api:themes/ghost-progress end -->
 
 Defaults omit `data-size` / `data-tone` so CSS can treat a missing hook as `md`
 / `accent`. Thickness uses `--ghost-track-thickness-sm` / `md` / `lg` (4 / 6 /
 8px at every density and theme, so `sm` stays visible under compact Calm). Fill uses
-`--ghost-action-*-bg`. The track is `--ghost-border-default`.
+`--ghost-action-*-bg` for `accent`, `neutral`, and `danger`, and
+`--ghost-status-success-fg` / `--ghost-status-warning-fg` for the status tones.
+The track is `--ghost-border-default`.
+
+### Status tones {#status-tones}
+
+<GhostExample id="progress/status-tones" />
+
+`tone` picks a color for the task's state. Choose the one that matches it:
+
+- `success` for a task that is on track, such as a backup running cleanly.
+- `warning` for one that is behind schedule or retrying.
+- `danger` for one that failed.
+- `accent` (the default) or `neutral` when the bar shows no state.
+
+Do not use `accent` to mean success. It follows the brand color, so it turns
+purple in Vibrant and is close to `neutral` in Mono. `success` and `warning`
+use the same status tokens as [`GhostBadge`](./badge.md#themed-use), so a bar
+and a status badge beside it match. There is no `info` tone.
+
+Progress is for tasks that finish. Storage used against a quota, or any other
+measurement, is not progress, and a status tone does not make it one.
+
+**Say the status in text.** Color must not be the only cue, and the component
+cannot add the words for you: an indeterminate bar has no value text, and a
+determinate bar announces a percent. With `success` or `warning`, put the
+status in at least one of these places:
+
+- the accessible name: `label="Syncing files, retrying"`, or
+  `aria-labelledby` pointing at visible text;
+- `valueText` on a determinate bar: `value-text="40%, behind schedule"`;
+- visible copy next to the bar, linked with `aria-describedby`.
+
+`label="Syncing files"` with `tone="warning"` and nothing else is not enough:
+a screen reader hears "Syncing files" and never learns the job is behind.
+`label="Syncing files, retrying"` is.
 
 Across the bundled themes, a value update takes 120 ms and an indeterminate
 sweep takes 700 ms. Under `prefers-reduced-motion: reduce`, the update takes
 80 ms and the sweep becomes an opacity pulse with the same 700 ms period as
-`GhostSpinner`.
+`GhostSpinner`. For `success` and `warning`, the pulse dips only to 80% opacity,
+so the fill keeps at least 3:1 against the track on every frame.
 
 You can also import the stylesheet and wrap unstyled progress bars in
 `.ghost-theme` when you want a region of headless components to pick up the

@@ -13,7 +13,7 @@
  */
 import { createHash } from 'node:crypto'
 import { mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises'
-import { dirname, join, relative } from 'node:path'
+import { dirname, join, posix, relative } from 'node:path'
 
 /** Hash function behind `assetBundleId`; documented in the package README. */
 export const ASSET_BUNDLE_ALGORITHM = 'sha256'
@@ -124,6 +124,214 @@ function comparePaths(left, right) {
   if (left < right) return -1
   if (left > right) return 1
   return 0
+}
+
+/**
+ * An inline markdown link or image: `[text](target "title")`, where the
+ * title may also be single-quoted or in parentheses. Link text may
+ * hold one level of nested brackets. A bare target may hold backslash escapes
+ * and one level of balanced parentheses, as CommonMark allows, so
+ * `./foo_(draft).md` is one target rather than `./foo_(draft`.
+ * Reference-style links are not used in the docs, so they are not recognized.
+ */
+const INLINE_LINK =
+  /(!?)\[((?:[^[\]]|\[[^\]]*\])*)\]\(\s*(<[^>]*>|(?:\\.|[^\s()\\]|\((?:\\.|[^\s()\\])*\))+)(?:\s+(?:"[^"]*"|'[^']*'|\([^()]*\)))?\s*\)/gu
+
+/** Inline code spans, matched first so links quoted in code are skipped. */
+const INLINE_CODE_OR_LINK = new RegExp(
+  `(\`+)[\\s\\S]*?\\1|${INLINE_LINK.source}`,
+  'gu',
+)
+
+/** A fence opener or closer: up to three spaces, then 3+ backticks or tildes. */
+const FENCE_LINE = /^ {0,3}(`{3,}|~{3,})(.*)$/u
+
+/** URL schemes and protocol-relative links point outside the docs. */
+const EXTERNAL_TARGET = /^(?:[a-z][a-z\d+.-]*:|\/\/)/iu
+
+/**
+ * Calls `visit` for every inline link outside fenced code and inline code, and
+ * returns the markdown with each link replaced by what `visit` returns.
+ * Fences follow the CommonMark rules the docs use (`apps/docs/.vitepress/
+ * markdown-fences.ts`), minus fences nested in blockquotes, which the docs
+ * corpus does not link from.
+ *
+ * @param {string} markdown
+ * @param {(link: { text: string; target: string; image: boolean; source: string }) => string} visit
+ * @returns {string}
+ */
+export function mapDocsLinks(markdown, visit) {
+  /** @param {string} block */
+  const mapBlock = (block) =>
+    block.replace(INLINE_CODE_OR_LINK, (source, code, image, text, target) =>
+      code === undefined
+        ? visit({
+            text,
+            // CommonMark drops the backslash from an escaped punctuation
+            // character, so `foo\(1\).md` names `foo(1).md`.
+            target: target
+              .replace(/^<|>$/gu, '')
+              .replace(/\\([!-/:-@[-`{-~])/gu, '$1'),
+            image: image === '!',
+            source,
+          })
+        : source,
+    )
+
+  /** @type {string[]} */
+  const output = []
+  // Lines of the current paragraph. Code spans and links may continue onto the
+  // next line but never past a blank line or a fence, so each paragraph is
+  // matched as one block.
+  /** @type {string[]} */
+  let paragraph = []
+  const flush = () => {
+    if (paragraph.length > 0) output.push(mapBlock(paragraph.join('\n')))
+    paragraph = []
+  }
+  /** @type {{ char: string; length: number } | undefined} */
+  let fence
+  for (const line of markdown.split('\n')) {
+    const marker = FENCE_LINE.exec(line)
+    if (fence) {
+      if (
+        marker?.[1]?.[0] === fence.char &&
+        marker[1].length >= fence.length &&
+        marker[2]?.trim() === ''
+      ) {
+        fence = undefined
+      }
+      output.push(line)
+      continue
+    }
+    const opener = marker?.[1]
+    // A backtick in a backtick fence's info string makes it inline code.
+    if (opener && !(opener[0] === '`' && marker[2]?.includes('`'))) {
+      flush()
+      fence = { char: opener[0] ?? '`', length: opener.length }
+      output.push(line)
+      continue
+    }
+    if (line.trim() === '') {
+      flush()
+      output.push(line)
+      continue
+    }
+    paragraph.push(line)
+  }
+  flush()
+  return output.join('\n')
+}
+
+/**
+ * Site path (no trailing slash, except the root) for a docs source file,
+ * following the site's routing: `index.md` and `README.md` serve their
+ * directory, and `components/<slug>-spec.md` serves `/specs/<slug>`.
+ *
+ * @param {string} sourcePath POSIX path below `docs/`, e.g. `docs/adr/0002-x.md`
+ */
+function sitePathOfSource(sourcePath) {
+  const path = sourcePath
+    .replace(/^docs\//u, '/')
+    .replace(/\.md$/u, '')
+    .replace(/(^|\/)(?:index|README)$/u, '$1')
+  const spec = /^\/components\/(.+)-spec$/u.exec(path)?.[1]
+  return normalizeSitePath(spec ? `/specs/${spec}` : path)
+}
+
+/** @param {string} path */
+function normalizeSitePath(path) {
+  const trimmed = path
+    .replace(/\.(?:md|html)$/u, '')
+    .replace(/\/(?:index|README)$/u, '/')
+    .replace(/\/+$/u, '')
+  return trimmed === '' ? '/' : trimmed
+}
+
+/**
+ * Resolves the in-site page links of a docs corpus against that corpus.
+ * Relative links resolve against the page's source file, as the docs build
+ * resolves them; root-relative links are site paths. Links to anything that
+ * is not a docs page (external URLs, same-page anchors, repository files such
+ * as `../../examples/registry.ts`, images) are not page links and yield
+ * `undefined`.
+ *
+ * @param {readonly { link: string; sourcePath: string }[]} pages
+ */
+export function createDocsLinkResolver(pages) {
+  const sourcePaths = new Set(pages.map((page) => page.sourcePath))
+  const sitePaths = new Set(pages.map((page) => normalizeSitePath(page.link)))
+
+  /**
+   * @param {{ sourcePath: string }} page The page that contains the link.
+   * @param {string} target The link target as written.
+   * @returns {{ sitePath: string; fragment: string; inBundle: boolean } | undefined}
+   */
+  return function resolveDocsLink(page, target) {
+    if (EXTERNAL_TARGET.test(target) || target.startsWith('#')) return
+    const split = /^([^?#]*)((?:[?#].*)?)$/u.exec(target)
+    const path = split?.[1] ?? ''
+    const fragment = split?.[2] ?? ''
+    // A page target ends in `.md` or `.html` (its name may hold more dots, as
+    // in `catalogue-review-0.1.0.md`), has an extensionless last segment, or
+    // is a directory reference such as `..`.
+    if (
+      path === '' ||
+      !/(?:^|\/)(?:[^/.]*|\.\.?|[^/]*\.(?:md|html))\/?$/u.test(path)
+    ) {
+      return
+    }
+    if (path.startsWith('/')) {
+      const sitePath = normalizeSitePath(path)
+      return { sitePath, fragment, inBundle: sitePaths.has(sitePath) }
+    }
+    const resolved = posix.join(posix.dirname(page.sourcePath), path)
+    if (resolved !== 'docs' && !resolved.startsWith('docs/')) return
+    // A directory link (`./`, `..`, or the docs root itself) can only name that
+    // directory's index page, never a sibling `<name>.md`.
+    const directory =
+      resolved.endsWith('/') ||
+      resolved === 'docs' ||
+      /(?:^|\/)\.\.?$/u.test(path)
+    const base = resolved.replace(/\.html$/u, '.md').replace(/\/$/u, '')
+    const candidates = base.endsWith('.md')
+      ? [base]
+      : directory
+        ? [`${base}/index.md`, `${base}/README.md`]
+        : [`${base}.md`, `${base}/index.md`, `${base}/README.md`]
+    const source = candidates.find((candidate) => sourcePaths.has(candidate))
+    return {
+      sitePath: sitePathOfSource(source ?? candidates[0] ?? base),
+      fragment,
+      inBundle: source !== undefined,
+    }
+  }
+}
+
+/**
+ * Every in-site page link in `pages` whose target is not itself a page of
+ * `pages`. An agent reading the bundle cannot follow such a link, so the
+ * bundler refuses to ship one.
+ *
+ * @param {readonly { link: string; sourcePath: string; body: string }[]} pages
+ * @returns {string[]}
+ */
+export function findUnbundledDocsLinks(pages) {
+  const resolveDocsLink = createDocsLinkResolver(pages)
+  /** @type {Set<string>} */
+  const problems = new Set()
+  for (const page of pages) {
+    mapDocsLinks(page.body, ({ target, image, source }) => {
+      const link = image ? undefined : resolveDocsLink(page, target)
+      if (link && !link.inBundle) {
+        problems.add(
+          `docs/pages.json: ${page.link} links to ${target}, which is not a bundled docs page`,
+        )
+      }
+      return source
+    })
+  }
+  return [...problems]
 }
 
 /**
@@ -271,6 +479,7 @@ export async function collectAssetBundle({
   }
 
   const pages = await loadDocsPages()
+  problems.push(...findUnbundledDocsLinks(pages))
   files.set('docs/pages.json', jsonBytes({ pages }))
 
   // The token catalog ships from the themes build output (plan §3.5). A

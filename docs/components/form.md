@@ -42,6 +42,11 @@ and array issues straight to the field with that name. Composite popups such
 as `GhostSelect` keep `Enter` inside the open listbox and defer blur validation
 until focus leaves both the field and its controlled popup.
 
+A [date picker](/components/date-picker#use-with-ghostform) in a named field
+adds its own errors to that field, such as a rejected range or an uncommitted
+draft. They block submit and appear in `fieldErrors` and `issues`, but the
+picker owns them, so `clearErrors` and `setFieldErrors` leave them in place.
+
 ## Standard Schema v1 compatibility
 
 `GhostForm` accepts any Standard Schema v1 validator, such as Zod, Valibot,

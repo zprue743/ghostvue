@@ -1,3 +1,5 @@
+import type { ComponentReferenceEntry } from './component-reference.js'
+
 /** One docs page as produced by `generateLlmsDocuments` (GHO-17 plan §3.4). */
 export interface DocsCorpusPage {
   section: string
@@ -16,6 +18,11 @@ export interface ExampleCatalogEntry {
   description: string
   layer: 'headless' | 'themed'
 }
+
+export function rewriteUnbundledDocsLinks(
+  pages: readonly DocsCorpusPage[],
+  references: readonly ComponentReferenceEntry[],
+): DocsCorpusPage[]
 
 export function buildDocsCorpusPages(
   repositoryRoot: string,
