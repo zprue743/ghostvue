@@ -192,16 +192,21 @@ test.describe('GhostSegmentedControl', { tag }, () => {
         await page.setViewportSize({ width, height: 900 })
         await page.emulateMedia({ colorScheme, reducedMotion: 'reduce' })
 
-        await page.goto(`${docsUrl}/examples`)
-        const status = page.getByRole('group', { name: 'Invoice status' })
-        const pastDue = status.getByRole('button', { name: 'Past due' })
-        await pastDue.click()
-        await expect(pastDue).toHaveAttribute('aria-pressed', 'true')
-        await page.evaluate(() => document.fonts.ready.then(() => undefined))
-        expectAlignedSelection(
-          await selectedSegmentGeometry(status),
-          'Past due',
-        )
+        // On a phone the billing showcase swaps its status segmented control
+        // for a select (PR 740), so only wider viewports still render it there.
+        // docs-showcases.spec.ts covers the phone select.
+        if (width >= 1440) {
+          await page.goto(`${docsUrl}/examples`)
+          const status = page.getByRole('group', { name: 'Invoice status' })
+          const pastDue = status.getByRole('button', { name: 'Past due' })
+          await pastDue.click()
+          await expect(pastDue).toHaveAttribute('aria-pressed', 'true')
+          await page.evaluate(() => document.fonts.ready.then(() => undefined))
+          expectAlignedSelection(
+            await selectedSegmentGeometry(status),
+            'Past due',
+          )
+        }
 
         await page.goto(`${docsUrl}/components/kbd#command-shortcut-sheet`)
         const platform = page.getByRole('group', { name: 'Keycap platform' })
