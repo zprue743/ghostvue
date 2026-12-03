@@ -1,10 +1,11 @@
 {
-  "schemaVersion": "1.1.0",
+  "schemaVersion": "1.2.0",
   "source": "handwritten",
   "name": "GhostListbox",
   "package": "@ghostvue/themes",
   "status": "experimental",
   "description": "Themed wrappers around headless GhostListbox, GhostListboxOption, GhostListboxGroup, and GhostListboxLabel. Importing from @ghostvue/themes loads ghost-listbox.css: a bordered surface with option rows that match Select and menu rows (control.size.sm tokens for the active density), the GhostSelectOption selected fill, an inset focus ring, a coarse-pointer touch floor, and forced-colors support.",
+  "summary": "Styled always-visible list with selection and focus highlights.",
   "props": [
     {
       "name": "as",

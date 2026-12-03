@@ -1,10 +1,11 @@
 {
-  "schemaVersion": "1.0.0",
+  "schemaVersion": "1.2.0",
   "source": "generated",
   "name": "GhostListboxOption",
   "package": "@ghostvue/vue",
   "status": "experimental",
   "description": "role=\"option\" row (default <div>, <li> inside a ul / ol root). Renders aria-selected on every option, aria-disabled, and the roving tabindex. Must not contain buttons, links, or other focusable controls; use GhostDataGrid for rows with in-row controls.",
+  "summary": "One option people can pick in a list.",
   "props": [
     {
       "name": "as",

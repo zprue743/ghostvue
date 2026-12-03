@@ -1,10 +1,11 @@
 {
-  "schemaVersion": "1.1.0",
+  "schemaVersion": "1.2.0",
   "source": "generated",
   "name": "GhostListbox",
   "package": "@ghostvue/vue",
   "status": "experimental",
   "description": "Standalone, always-visible role=\"listbox\" (WAI-ARIA APG listbox) with single or multiple selection. One Tab stop rendered as tabindex (no aria-activedescendant), arrow / Home / End / typeahead movement, the APG multi-select keys, desktop-style pointer ranges with selectionBehavior, focus recovery when options are removed, and a context-menu handshake inside GhostContextMenuTrigger focus-target=\"descendant\". Requires aria-label or aria-labelledby.",
+  "summary": "Always-visible list for picking one or more options.",
   "props": [
     {
       "name": "as",

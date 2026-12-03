@@ -1,10 +1,11 @@
 {
-  "schemaVersion": "1.0.0",
+  "schemaVersion": "1.2.0",
   "source": "generated",
   "name": "GhostListboxGroup",
   "package": "@ghostvue/vue",
   "status": "experimental",
   "description": "role=\"group\" of options named by the GhostListboxLabel inside it (aria-labelledby). Not focusable, cannot be nested, and is supported only with the default div root.",
+  "summary": "Labelled group of related options in a list.",
   "props": [
     {
       "name": "as",
