@@ -10,6 +10,7 @@ const tab = ref('profile')
 const name = ref('')
 const channels = ref<string[]>(['mentions'])
 const notesId = useGhostId()
+const folder = ref<string | undefined>('sent')
 
 interface Task {
   id: string
@@ -78,6 +79,12 @@ const taskErrors = [
         Digest
       </label>
     </GhostCheckboxGroup>
+
+    <GhostListbox v-model="folder" aria-label="Folders">
+      <GhostListboxOption value="inbox">Inbox</GhostListboxOption>
+      <GhostListboxOption value="sent">Sent</GhostListboxOption>
+      <GhostListboxOption value="drafts">Drafts</GhostListboxOption>
+    </GhostListbox>
 
     <GhostDataGrid
       aria-label="Sprint tasks"

@@ -162,6 +162,123 @@ it up too (see
 }
 ```
 
+## Gradient hues
+
+The `gradient` option picks how the decorative gradients behind the
+[`data-gradient` recipes](./elevation.md) (`accent`, `aurora`, and `border`)
+are built. They do not
+stay in the primary hue. By design, `subtle` and `aurora` sweep from the
+primary into the theme's **status** hues:
+
+| `gradient` | `--ghost-gradient-accent` | `--ghost-gradient-aurora` wells |
+| ---------- | ------------------------- | ------------------------------- |
+| `subtle`   | primary → info            | primary, info, success          |
+| `aurora`   | primary → info → danger   | primary, info, danger, primary  |
+| `none`     | solid primary             | plain surface, no wells         |
+
+`--ghost-gradient-border` copies the accent gradient. The status hues come
+from `status`, or from `default` when you leave it out, so with a warm primary
+such as `#c2410c` the accent gradient still runs into the default sky blue
+info hue, and with `aurora` it ends on red. Setting `status.info` or `status.danger` moves
+those stops, and also the info and danger badges and alerts and the danger buttons. The
+action gradients (`--ghost-gradient-action-*`) are not affected: they stay in
+one hue so their labels keep AA contrast.
+
+For an on-brand sweep, keep the flavor and override the decorative gradient
+variables on the theme host. The generated sheet writes resolved colors, so
+`--ghost-gradient-border` does not follow an accent override; set it too:
+
+```css
+[data-ghost-theme='acme'] {
+  --ghost-gradient-accent: linear-gradient(135deg in oklch, #c2410c, #f59e0b);
+  --ghost-gradient-border: var(--ghost-gradient-accent);
+  --ghost-gradient-aurora:
+    radial-gradient(in oklch at 14% 18%, #fed7aa 0%, transparent 52%),
+    radial-gradient(in oklch at 86% 12%, #fde68a 0%, transparent 48%);
+}
+```
+
+Generated sheets sit in the `ghostvue-theme` cascade layer, so an unlayered
+rule like this wins without extra specificity. It applies in light and dark
+mode alike. For separate dark stops, give the dark values their own rules and
+cover every way a region can be dark: following a dark system preference, or
+`data-ghost-mode="dark"` on the theme host, on an ancestor of it, or on a
+subtree inside it. A forced-light region inside a dark one needs the light
+values again. A subtree with its own `data-ghost-mode` gets the generated
+values back, so each rule sets all three variables:
+
+```css
+[data-ghost-theme='acme'] {
+  --ghost-gradient-accent: linear-gradient(135deg in oklch, #c2410c, #f59e0b);
+  --ghost-gradient-border: var(--ghost-gradient-accent);
+  --ghost-gradient-aurora:
+    radial-gradient(in oklch at 14% 18%, #fed7aa 0%, transparent 52%),
+    radial-gradient(in oklch at 86% 12%, #fde68a 0%, transparent 48%);
+}
+
+@media (prefers-color-scheme: dark) {
+  [data-ghost-theme='acme'] {
+    --ghost-gradient-accent: linear-gradient(135deg in oklch, #fb923c, #fde047);
+    --ghost-gradient-border: var(--ghost-gradient-accent);
+    --ghost-gradient-aurora:
+      radial-gradient(in oklch at 14% 18%, #7c2d12 0%, transparent 52%),
+      radial-gradient(in oklch at 86% 12%, #713f12 0%, transparent 48%);
+  }
+}
+
+[data-ghost-theme='acme'][data-ghost-mode='dark'],
+[data-ghost-mode='dark'] [data-ghost-theme='acme']:not([data-ghost-mode]) {
+  --ghost-gradient-accent: linear-gradient(135deg in oklch, #fb923c, #fde047);
+  --ghost-gradient-border: var(--ghost-gradient-accent);
+  --ghost-gradient-aurora:
+    radial-gradient(in oklch at 14% 18%, #7c2d12 0%, transparent 52%),
+    radial-gradient(in oklch at 86% 12%, #713f12 0%, transparent 48%);
+}
+
+@scope ([data-ghost-theme='acme']) to ([data-ghost-theme]) {
+  [data-ghost-mode='dark'] {
+    --ghost-gradient-accent: linear-gradient(135deg in oklch, #fb923c, #fde047);
+    --ghost-gradient-border: var(--ghost-gradient-accent);
+    --ghost-gradient-aurora:
+      radial-gradient(in oklch at 14% 18%, #7c2d12 0%, transparent 52%),
+      radial-gradient(in oklch at 86% 12%, #713f12 0%, transparent 48%);
+  }
+}
+
+[data-ghost-theme='acme'][data-ghost-mode='light'],
+[data-ghost-mode='light'] [data-ghost-theme='acme']:not([data-ghost-mode]) {
+  --ghost-gradient-accent: linear-gradient(135deg in oklch, #c2410c, #f59e0b);
+  --ghost-gradient-border: var(--ghost-gradient-accent);
+  --ghost-gradient-aurora:
+    radial-gradient(in oklch at 14% 18%, #fed7aa 0%, transparent 52%),
+    radial-gradient(in oklch at 86% 12%, #fde68a 0%, transparent 48%);
+}
+
+@scope ([data-ghost-theme='acme']) to ([data-ghost-theme]) {
+  [data-ghost-mode='light'] {
+    --ghost-gradient-accent: linear-gradient(135deg in oklch, #c2410c, #f59e0b);
+    --ghost-gradient-border: var(--ghost-gradient-accent);
+    --ghost-gradient-aurora:
+      radial-gradient(in oklch at 14% 18%, #fed7aa 0%, transparent 52%),
+      radial-gradient(in oklch at 86% 12%, #fde68a 0%, transparent 48%);
+  }
+}
+```
+
+Keep the rules in this order. Leave out the media rule only when every themed
+region pins its mode with `data-ghost-mode`. A mode on the theme host itself
+always wins over one on an ancestor. The `@scope` blocks cover mode subtrees
+inside the theme host and stop at a nested host of another theme, which keeps
+its own gradients. `@scope` needs Chrome 118, Safari 17.4 or Firefox 146; older
+browsers skip those blocks, so a mode subtree there keeps the stops of the
+region around it. One case is not covered: when both modes are set on
+ancestors above the theme host, the forced-light rule wins even if dark is the
+nearer one. Put the mode on the theme host itself in that layout.
+
+`gradient: 'none'` makes the accent and border gradients a flat primary fill
+and the aurora gradient the plain surface color, so `data-gradient="aurora"`
+blends into the page.
+
 ## Packaging notes
 
 `defineTheme` is a **Node-only** generator in `@ghostvue/themes/define`. It is

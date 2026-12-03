@@ -249,6 +249,46 @@ GhostTextarea has submitOnEnter but no form owner, so Enter inserts a newline in
 
 Related: [./components/textarea.md](./components/textarea.md)
 
+## GHOST030
+
+**Warning:** GhostListbox without an accessible name
+
+GhostListbox has neither aria-label nor aria-labelledby. Name the listbox so screen readers announce what its options are.
+
+Related: [./components/listbox.md](./components/listbox.md)
+
+## GHOST031
+
+**Warning:** Duplicate GhostListbox option value
+
+More than one GhostListboxOption in one GhostListbox has the value "{value}". Values must be unique; the first option in rendered order owns the value and the others cannot be selected.
+
+Related: [./components/listbox.md](./components/listbox.md)
+
+## GHOST032
+
+**Warning:** GhostListboxGroup without a label
+
+GhostListboxGroup has no GhostListboxLabel and no aria-label or aria-labelledby. Render a GhostListboxLabel inside the group, or pass aria-label.
+
+Related: [./components/listbox.md](./components/listbox.md)
+
+## GHOST033
+
+**Warning:** GhostListboxGroup inside a list element
+
+GhostListboxGroup is inside a GhostListbox rendered as a {tag} element, which would put a div directly inside a list. Use the default div root for grouped listboxes.
+
+Related: [./components/listbox.md](./components/listbox.md)
+
+## GHOST034
+
+**Warning:** GhostListbox multiple mode changed after setup
+
+GhostListbox "multiple" was read at setup as {initial} and changed to {next}. The change is ignored; keep the mode fixed for the lifetime of the instance.
+
+Related: [./components/listbox.md](./components/listbox.md)
+
 ## GHOST035
 
 **Warning:** GhostCodeBlock slot contains a pre element
@@ -264,4 +304,20 @@ Related: [./components/code-block.md](./components/code-block.md)
 GhostCodeBlock foldLines is {value}, which is not a positive integer, so the fold is disabled. Pass a whole number of lines greater than 0, or omit foldLines.
 
 Related: [./components/code-block.md](./components/code-block.md)
+
+## GHOST037
+
+**Warning:** GhostListbox selectionFollowsFocus with multiple
+
+GhostListbox selectionFollowsFocus applies to single selection only and is ignored with multiple. Remove it, or use Shift with the arrow keys to extend a multiple selection.
+
+Related: [./components/listbox.md](./components/listbox.md)
+
+## GHOST038
+
+**Warning:** GhostListbox inside a self-focused context menu trigger
+
+GhostListbox is inside a GhostContextMenuTrigger with focusTarget="self", which takes focus away from the option the user opened the menu on. Set focus-target="descendant" on the trigger.
+
+Related: [./components/listbox.md](./components/listbox.md)
 

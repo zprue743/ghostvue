@@ -177,6 +177,18 @@ async function exerciseHydratedPage(page: Page): Promise<void> {
   await expect(digest).not.toBeChecked()
   await digest.click()
   await expect(digest).toBeChecked()
+
+  // The server-rendered tab stop survives hydration on the selected option.
+  const folders = page.getByRole('listbox', { name: 'Folders' })
+  const sent = folders.getByRole('option', { name: 'Sent' })
+  await expect(folders.locator('[tabindex="0"]')).toHaveCount(1)
+  await expect(sent).toHaveAttribute('tabindex', '0')
+  await sent.focus()
+  await page.keyboard.press('ArrowDown')
+  const drafts = folders.getByRole('option', { name: 'Drafts' })
+  await expect(drafts).toBeFocused()
+  await page.keyboard.press('Enter')
+  await expect(drafts).toHaveAttribute('aria-selected', 'true')
 }
 
 test.describe('@ghostvue/nuxt fixture', () => {
@@ -192,6 +204,9 @@ test.describe('@ghostvue/nuxt fixture', () => {
       expect(html).toContain('data-fixture-variant="headless"')
       expect(html).toMatch(/<button[^>]*class="ghost-button"/)
       expect(html).toContain('role="switch"')
+      expect(html).toMatch(
+        /role="option"[^>]*tabindex="0"[^>]*aria-selected="true"/,
+      )
       expect(html).not.toContain('ghost-themed-scope')
       expect(html).not.toMatch(/<link[^>]*rel="stylesheet"/)
 

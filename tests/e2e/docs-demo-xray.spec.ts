@@ -157,7 +157,7 @@ test.describe('docs X-ray toggle', () => {
     docsUrl,
   }) => {
     await page.setViewportSize({ width: 1280, height: 900 })
-    await page.goto(`${docsUrl}/examples`)
+    await page.goto(`${docsUrl}/examples/billing`)
     const table = page.getByRole('table', { name: 'Invoices', exact: true })
     await expect(table).toBeVisible()
     const toolbar = page.getByRole('group', { name: 'Example preview' })

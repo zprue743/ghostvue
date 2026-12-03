@@ -1,0 +1,60 @@
+{
+  "schemaVersion": "1.2.0",
+  "source": "generated",
+  "name": "GhostListboxGroup",
+  "package": "@ghostvue/vue",
+  "status": "experimental",
+  "description": "role=\"group\" of options named by the GhostListboxLabel inside it (aria-labelledby). Not focusable, cannot be nested, and is supported only with the default div root.",
+  "summary": "Labelled group of related options in a list.",
+  "props": [
+    {
+      "name": "as",
+      "type": "GhostListboxGroupElement",
+      "default": "div",
+      "required": false,
+      "description": "Host element for the `role=\"group\"` container.",
+      "deprecated": false
+    }
+  ],
+  "models": [],
+  "events": [],
+  "slots": [
+    {
+      "name": "default",
+      "props": [],
+      "description": "One `GhostListboxLabel` followed by `GhostListboxOption` children."
+    }
+  ],
+  "exposed": [
+    {
+      "name": "element",
+      "kind": "property",
+      "type": "HTMLElement | null",
+      "description": "Exposed property `element`."
+    }
+  ],
+  "styling": {
+    "parts": [
+      {
+        "name": "group",
+        "description": "role=\"group\" container rendered by GhostListboxGroup."
+      }
+    ],
+    "states": [],
+    "cssProperties": []
+  },
+  "accessibility": {
+    "role": "group",
+    "apgPattern": "https://www.w3.org/WAI/ARIA/apg/patterns/listbox/",
+    "keyboard": {},
+    "requiredAriaAttributes": [
+      "aria-labelledby"
+    ]
+  },
+  "examples": [],
+  "spec": {
+    "path": "docs/components/listbox-spec.md",
+    "status": "approved",
+    "evidence": "zprue743 approved this specification on 2026-12-01, directing that every change recommended by an independent model review be applied first; all recommended changes were applied before approval was recorded in PR #708: https://github.com/zprue743/ghostvue/pull/708. Covers the composite trigger amendment to the context menu specification. The accessible-name guidance for rich option rows (full row text, identifying words first) was amended at zprue743's direction in PR #723: https://github.com/zprue743/ghostvue/pull/723. The removal recovery rule (anchored on the removed option's surviving successor, with options inserted at the slot in the same update first) was amended at zprue743's direction in the same PR. Design approval only; not merge approval of any implementation or release inclusion."
+  }
+}

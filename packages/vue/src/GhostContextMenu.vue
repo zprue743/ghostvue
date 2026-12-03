@@ -1,7 +1,11 @@
 <script setup lang="ts">
 import { computed, provide, shallowRef } from 'vue'
 
-import { ghostContextMenuContextKey } from './ghost-context-menu'
+import {
+  ghostContextMenuContextKey,
+  ghostContextMenuFocusStateKey,
+  type GhostContextMenuFocusTarget,
+} from './ghost-context-menu'
 import { useGhostContextMenu } from './use-ghost-context-menu'
 
 const props = withDefaults(
@@ -43,6 +47,14 @@ const {
 const customTriggerId = shallowRef<string | null>(null)
 const customContentId = shallowRef<string | null>(null)
 const triggerElement = shallowRef<HTMLElement | null>(null)
+
+// Written by the trigger, read by the content: where focus returns on close
+// when the trigger wraps a composite widget (`focusTarget="descendant"`).
+provide(ghostContextMenuFocusStateKey, {
+  focusTarget: shallowRef<GhostContextMenuFocusTarget>('self'),
+  restoreTarget: shallowRef<HTMLElement | null>(null),
+  restoreDescendant: shallowRef<(() => void) | null>(null),
+})
 
 provide(ghostContextMenuContextKey, {
   isOpen,

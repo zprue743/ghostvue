@@ -107,7 +107,7 @@ test.describe('docs typography', () => {
     const docs = await startStaticServer('apps/docs/.vitepress/dist')
     try {
       await page.setViewportSize({ width: 1280, height: 800 })
-      await page.goto(`${docs.url}/examples/`)
+      await page.goto(`${docs.url}/examples/billing`)
       const title = page.getByRole('heading', {
         level: 1,
         name: 'Billing & Invoices',

@@ -5,12 +5,22 @@ import type {
   InjectionKey,
   MaybeRefOrGetter,
   Ref,
+  ShallowRef,
 } from 'vue'
 
 import type { GhostPortalTarget } from './ghost-portal'
 
 /** Valid `as` targets for {@link GhostContextMenuTrigger}. */
 export type GhostContextMenuTriggerElement = string | Component
+
+/**
+ * What a {@link GhostContextMenuTrigger} treats as the focus target. `'self'`
+ * makes the trigger the focusable target. `'descendant'` makes it a passive
+ * wrapper around a composite widget (such as a listbox) whose items hold
+ * focus: no tab stop, no `aria-haspopup`, and focus returns to the item the
+ * menu was opened on.
+ */
+export type GhostContextMenuFocusTarget = 'self' | 'descendant'
 
 /** Valid `as` targets for {@link GhostContextMenuContent}. */
 export type GhostContextMenuContentElement = string | Component
@@ -105,6 +115,12 @@ export interface GhostContextMenuTriggerProps {
    * @default 500
    */
   longPressDelay?: number
+  /**
+   * `'self'` makes the trigger the focus target. `'descendant'` makes it a
+   * passive wrapper for a composite widget whose items hold focus.
+   * @default 'self'
+   */
+  focusTarget?: GhostContextMenuFocusTarget
 }
 
 /** Props for {@link GhostContextMenuContent}. */
@@ -303,3 +319,58 @@ export function createContextMenuVirtualReference(
     },
   }
 }
+
+/**
+ * How a descendant-mode trigger was asked to open.
+ * @internal
+ */
+export type ContextMenuOpenSource = 'pointer' | 'long-press' | 'keyboard'
+
+/**
+ * Before-open handshake a composite widget (such as `GhostListbox`)
+ * registers with the nearest `focusTarget="descendant"` trigger. Not public
+ * API: the injection key is not exported from the package entry.
+ * @internal
+ */
+export interface ContextMenuComposite {
+  /**
+   * Called on every open path after the trigger's `disabled` and
+   * `defaultPrevented` checks. May move focus and change state. Returns the
+   * element focus returns to on close, or `null` to veto the open (the
+   * browser default is then left alone).
+   */
+  resolve: (
+    source: ContextMenuOpenSource,
+    origin: Element | null,
+  ) => HTMLElement | null
+  /** A long-press opened the menu; ignore the click that may follow. */
+  longPressOpened: () => void
+  /** The restore target was removed: focus the composite's current tab stop. */
+  restoreFocus: () => void
+}
+
+/** @internal */
+export interface ContextMenuCompositeHost {
+  focusTarget: () => GhostContextMenuFocusTarget
+  register: (composite: ContextMenuComposite) => () => void
+}
+
+/** @internal */
+export const ghostContextMenuCompositeKey: InjectionKey<ContextMenuCompositeHost> =
+  Symbol('ghost-context-menu-composite')
+
+/**
+ * Focus routing the trigger shares with the content in descendant mode.
+ * @internal
+ */
+export interface ContextMenuFocusState {
+  focusTarget: ShallowRef<GhostContextMenuFocusTarget>
+  /** Element focus returns to on close (descendant mode). */
+  restoreTarget: ShallowRef<HTMLElement | null>
+  /** Deferred restore used when `restoreTarget` was removed. */
+  restoreDescendant: ShallowRef<(() => void) | null>
+}
+
+/** @internal */
+export const ghostContextMenuFocusStateKey: InjectionKey<ContextMenuFocusState> =
+  Symbol('ghost-context-menu-focus-state')

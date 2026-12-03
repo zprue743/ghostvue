@@ -12,7 +12,7 @@ import { docsTest as test, expect } from '../support/docs'
  */
 
 async function openExamples(page: Page, docsUrl: string): Promise<Locator> {
-  await page.goto(`${docsUrl}/examples`)
+  await page.goto(`${docsUrl}/examples/billing`)
   const table = page.getByRole('table', { name: 'Invoices', exact: true })
   await expect(table).toBeVisible()
   // Wait for hydration: the theme group reads the live theme on mount, after

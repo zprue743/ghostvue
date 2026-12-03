@@ -147,8 +147,9 @@ export default {
       },
       {
         text: 'Examples',
-        link: '/examples',
-        activeMatch: '^/examples(?:/|$)',
+        // The gallery index; each screen's page sits under it.
+        link: '/examples/',
+        activeMatch: '^/examples/',
       },
       {
         text: 'Contribute',
