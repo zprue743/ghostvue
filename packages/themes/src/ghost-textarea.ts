@@ -5,6 +5,8 @@ import {
   type GhostTextareaExposed,
 } from '@ghostvue/vue'
 
+import { useConsumerScopeAttrs } from './consumer-scope-attrs'
+
 /** Visual size. Omitting it selects `md`. */
 export type GhostTextareaSize = 'sm' | 'md' | 'lg'
 
@@ -35,6 +37,7 @@ export const GhostTextarea = defineComponent({
     'update:modelValue': (value: string) => typeof value === 'string',
   },
   setup(props, { attrs, emit, expose }) {
+    const scopeAttrs = useConsumerScopeAttrs()
     const inner = ref<GhostTextareaExposed | null>(null)
 
     expose({
@@ -53,6 +56,7 @@ export const GhostTextarea = defineComponent({
       h('span', { class: 'ghost-themed-scope' }, [
         h(GhostUnstyledTextarea, {
           ...attrs,
+          ...scopeAttrs(),
           ref: inner,
           // Omit unset optionals so exactOptionalPropertyTypes stays satisfied
           // and uncontrolled v-model still applies.

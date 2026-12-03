@@ -5,6 +5,8 @@ import {
   type GhostSwitchExposed,
 } from '@ghostvue/vue'
 
+import { useConsumerScopeAttrs } from './consumer-scope-attrs'
+
 /** Visual size. Omitting it selects `md`. */
 export type GhostSwitchSize = 'sm' | 'md' | 'lg'
 
@@ -36,6 +38,7 @@ export const GhostSwitch = defineComponent({
     'update:modelValue': (checked: boolean) => typeof checked === 'boolean',
   },
   setup(props, { attrs, emit, slots, expose }) {
+    const scopeAttrs = useConsumerScopeAttrs()
     const inner = ref<GhostSwitchExposed | null>(null)
 
     expose({
@@ -62,6 +65,7 @@ export const GhostSwitch = defineComponent({
           GhostUnstyledSwitch,
           {
             ...attrs,
+            ...scopeAttrs(),
             ref: inner,
             ...(props.modelValue === undefined
               ? {}

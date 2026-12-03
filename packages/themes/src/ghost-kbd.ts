@@ -5,6 +5,8 @@ import {
   type GhostKbdPlatform,
 } from '@ghostvue/vue'
 
+import { useConsumerScopeAttrs } from './consumer-scope-attrs'
+
 /** Visual size. Omitting it selects `md`. */
 export type GhostKbdSize = 'sm' | 'md' | 'lg'
 
@@ -29,12 +31,14 @@ export const GhostKbd = defineComponent({
     size: { type: String as PropType<GhostKbdSize>, default: 'md' },
   },
   setup(props, { attrs, slots }) {
+    const scopeAttrs = useConsumerScopeAttrs()
     return () =>
       h('span', { class: 'ghost-themed-scope' }, [
         h(
           GhostUnstyledKbd,
           {
             ...attrs,
+            ...scopeAttrs(),
             keys: props.keys ?? [],
             platform: props.platform,
             // CSS treats a missing attribute as the default (md).

@@ -2,6 +2,8 @@ import { defineComponent, h, type PropType } from 'vue'
 
 import { GhostProgress as GhostUnstyledProgress } from '@ghostvue/vue'
 
+import { useConsumerScopeAttrs } from './consumer-scope-attrs'
+
 /** Semantic color intent. Omitting it selects `accent`. */
 export type GhostProgressTone = 'accent' | 'neutral' | 'danger'
 
@@ -27,10 +29,12 @@ export const GhostProgress = defineComponent({
     size: { type: String as PropType<GhostProgressSize>, default: 'md' },
   },
   setup(props, { attrs }) {
+    const scopeAttrs = useConsumerScopeAttrs()
     return () =>
       h('span', { class: 'ghost-themed-scope' }, [
         h(GhostUnstyledProgress, {
           ...attrs,
+          ...scopeAttrs(),
           // Omit unset optionals so exactOptionalPropertyTypes stays satisfied
           // and `null` still reaches the unstyled indeterminate fallback.
           ...(props.value === undefined ? {} : { value: props.value }),

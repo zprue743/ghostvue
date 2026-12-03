@@ -5,6 +5,8 @@ import {
   type GhostPaginationExposed,
 } from '@ghostvue/vue'
 
+import { useConsumerScopeAttrs } from './consumer-scope-attrs'
+
 /** Control sizing. Omitting it selects `md`. */
 export type GhostPaginationSize = 'sm' | 'md' | 'lg'
 
@@ -37,6 +39,7 @@ export const GhostPagination = defineComponent({
   },
   emits: ['update:modelValue'],
   setup(props, { attrs, emit, expose }) {
+    const scopeAttrs = useConsumerScopeAttrs()
     const inner = ref<GhostPaginationExposed | null>(null)
 
     expose({
@@ -56,6 +59,7 @@ export const GhostPagination = defineComponent({
         h(GhostUnstyledPagination, {
           ref: inner,
           ...attrs,
+          ...scopeAttrs(),
           ...(props.modelValue === undefined
             ? {}
             : { modelValue: props.modelValue }),

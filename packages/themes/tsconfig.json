@@ -12,6 +12,7 @@
     "src/**/*.ts",
     "src/**/*.d.ts",
     "type-tests/**/*.vue",
+    "src/fixtures/**/*.vue",
     "src/.registries/**/*.ts",
     "../vue/src/**/*.ts",
     "../vue/src/**/*.vue",

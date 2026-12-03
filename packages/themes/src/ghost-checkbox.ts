@@ -5,6 +5,8 @@ import {
   type GhostCheckboxExposed,
 } from '@ghostvue/vue'
 
+import { useConsumerScopeAttrs } from './consumer-scope-attrs'
+
 /** Visual size. Omitting it selects `md`. */
 export type GhostCheckboxSize = 'sm' | 'md' | 'lg'
 
@@ -36,6 +38,7 @@ export const GhostCheckbox = defineComponent({
     'update:modelValue': (value: boolean) => typeof value === 'boolean',
   },
   setup(props, { attrs, emit, expose }) {
+    const scopeAttrs = useConsumerScopeAttrs()
     const inner = ref<GhostCheckboxExposed | null>(null)
 
     expose({
@@ -54,6 +57,7 @@ export const GhostCheckbox = defineComponent({
       h('span', { class: 'ghost-themed-scope' }, [
         h(GhostUnstyledCheckbox, {
           ...attrs,
+          ...scopeAttrs(),
           ref: inner,
           ...(props.modelValue !== undefined
             ? { modelValue: props.modelValue }

@@ -5,6 +5,8 @@ import {
   type GhostBadgeExposed,
 } from '@ghostvue/vue'
 
+import { useConsumerScopeAttrs } from './consumer-scope-attrs'
+
 /** Visual treatment for the themed badge. Omitting it selects `soft`. */
 export type GhostBadgeVariant = 'solid' | 'soft' | 'outline' | 'ghost'
 
@@ -33,6 +35,7 @@ export const GhostBadge = defineComponent({
     size: { type: String as PropType<GhostBadgeSize>, default: 'sm' },
   },
   setup(props, { attrs, slots, expose }) {
+    const scopeAttrs = useConsumerScopeAttrs()
     const inner = ref<GhostBadgeExposed | null>(null)
 
     expose({
@@ -47,6 +50,7 @@ export const GhostBadge = defineComponent({
           GhostUnstyledBadge,
           {
             ...attrs,
+            ...scopeAttrs(),
             ref: inner,
             // CSS treats missing attributes as the defaults (soft / neutral / sm).
             'data-variant':
