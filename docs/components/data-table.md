@@ -111,11 +111,19 @@ cell props until the name is enabled. The opt-in keeps a column id such as
 
 ```vue
 <template>
-  <GhostDataTablePreset :layout-slots="['toolbarEnd']">
-    <template #toolbarEnd>
-      <GhostButton @click="exportRows">Export</GhostButton>
-    </template>
-  </GhostDataTablePreset>
+  <!-- invoices, columns, and exportRows come from your own script setup. -->
+  <GhostDataTable
+    :data="invoices"
+    :columns="columns"
+    :get-row-id="(row) => row.id"
+    aria-label="Invoices"
+  >
+    <GhostDataTablePreset :columns="columns" :layout-slots="['toolbarEnd']">
+      <template #toolbarEnd>
+        <GhostButton @click="exportRows">Export</GhostButton>
+      </template>
+    </GhostDataTablePreset>
+  </GhostDataTable>
 </template>
 ```
 
