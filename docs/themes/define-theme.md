@@ -180,7 +180,7 @@ primary into the theme's **status** hues:
 from `status`, or from `default` when you leave it out, so with a warm primary
 such as `#c2410c` the accent gradient still runs into the default sky blue
 info hue, and with `aurora` it ends on red. Setting `status.info` or `status.danger` moves
-those stops, and also every info or danger badge, alert, and button. The
+those stops, and also the info and danger badges and alerts and the danger buttons. The
 action gradients (`--ghost-gradient-action-*`) are not affected: they stay in
 one hue so their labels keep AA contrast.
 
