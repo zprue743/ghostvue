@@ -615,6 +615,50 @@ describe('backport runs', () => {
     ])
   })
 
+  it('skips a rebase-merged commit the line already has and replays the rest', async () => {
+    const repo = setupRepository()
+    const first = commit(repo.dev, 'fix: correct the value', {
+      'src/value.ts': 'export const value = 2\n',
+    })
+    const second = commit(repo.dev, 'test: cover the value', {
+      'tests/value.test.ts': 'expect(value).toBe(2)\n',
+      [CHANGESET_PATH]: CHANGESET,
+    })
+    git(repo.dev, ['push', '--quiet', 'origin', 'master'])
+    // The line already carries an equivalent of the first commit only.
+    git(repo.dev, ['checkout', '--quiet', 'release/0.2.x'])
+    git(repo.dev, ['cherry-pick', first])
+    git(repo.dev, ['push', '--quiet', 'origin', 'release/0.2.x'])
+    cloneRunner(repo)
+    const commits = [first, second].map((sha) => ({
+      sha: `pr-${sha}`,
+      commit: {
+        message: git(repo.dev, ['log', '-1', '--format=%B', sha]),
+        author: { date: git(repo.dev, ['log', '-1', '--format=%aI', sha]) },
+      },
+    }))
+    const github = fakeGitHub({
+      labels: ['backport:0.2.x'],
+      mergeSha: second,
+      commits,
+    })
+    const outcome = await runBackport({
+      cwd: repo.runner,
+      api: github.api,
+      prNumber: 12,
+      runUrl: RUN_URL,
+    })
+    expect(outcome.results.map((r) => r.status)).toEqual(['opened'])
+    const branch = 'backport/12-to-0.2.x'
+    expect(
+      git(repo.origin, ['rev-list', '--count', `release/0.2.x..${branch}`]),
+    ).toBe('1')
+    expect(filesBetween(repo.origin, 'release/0.2.x', branch)).toEqual([
+      CHANGESET_PATH,
+      'tests/value.test.ts',
+    ])
+  })
+
   it('ignores a label that was removed before the run and unrelated labels', async () => {
     const repo = setupRepository()
     const mergeSha = squashFix(repo.dev)

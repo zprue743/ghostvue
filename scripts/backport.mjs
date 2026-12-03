@@ -220,31 +220,38 @@ function cherryPick(cwd, { remote, target, source, changesets }) {
   const targetRef = `refs/remotes/${remote}/${target}`
   try {
     runGit(cwd, ['worktree', 'add', '--detach', dir, targetRef])
-    const pick = source.mainline
-      ? ['cherry-pick', '-x', '-m', '1', ...source.commits]
-      : source.commits.length > 1
-        ? ['cherry-pick', '-x', `${source.base}..${source.commits.at(-1)}`]
-        : ['cherry-pick', '-x', ...source.commits]
-    const result = runGit(dir, pick, { allowFailure: true })
-    if (result.status !== 0) {
+    // One commit at a time: git stops a range pick at a commit that is
+    // empty on the target (the line already has an equivalent change) with
+    // a clean index, which must not hide the commits after it. Such a
+    // commit is skipped; the line is only "already applied" when every
+    // commit was.
+    let skipped = 0
+    for (const sha of source.commits) {
+      const pick = source.mainline
+        ? ['cherry-pick', '-x', '-m', '1', sha]
+        : ['cherry-pick', '-x', sha]
+      const result = runGit(dir, pick, { allowFailure: true })
+      if (result.status === 0) continue
       const files = lines(
         gitOutput(dir, ['diff', '--name-only', '--diff-filter=U']),
       )
       if (files.length > 0) return { status: 'conflict', files }
-      // git stops on a commit that is empty on the target: the change (or
-      // an equivalent one) is already there.
       const staged = runGit(dir, ['diff', '--cached', '--quiet'], {
         allowFailure: true,
       })
-      if (staged.status === 0) return { status: 'already-applied' }
-      throw new Error(`git cherry-pick failed: ${result.stderr.trim()}`)
+      if (staged.status !== 0) {
+        throw new Error(`git cherry-pick failed: ${result.stderr.trim()}`)
+      }
+      runGit(dir, ['cherry-pick', '--skip'])
+      skipped += 1
     }
+    if (skipped === source.commits.length) return { status: 'already-applied' }
     const picked = Number(
       gitOutput(dir, ['rev-list', '--count', `${targetRef}..HEAD`]),
     )
-    if (picked !== source.commits.length) {
+    if (picked !== source.commits.length - skipped) {
       throw new Error(
-        `Expected ${source.commits.length} backported commit(s) on ${target}, found ${picked}`,
+        `Expected ${source.commits.length - skipped} backported commit(s) on ${target}, found ${picked}`,
       )
     }
     // The Changeset must reach the line exactly as it was merged: its path
