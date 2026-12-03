@@ -162,6 +162,51 @@ it up too (see
 }
 ```
 
+## Gradient hues
+
+The `gradient` option picks how the decorative gradients behind the
+[`data-gradient` recipes](./elevation.md) (`accent`, `aurora`, and `border`)
+are built. They do not
+stay in the primary hue. By design, `subtle` and `aurora` sweep from the
+primary into the theme's **status** hues:
+
+| `gradient` | `--ghost-gradient-accent` | `--ghost-gradient-aurora` wells |
+| ---------- | ------------------------- | ------------------------------- |
+| `subtle`   | primary → info            | primary, info, success          |
+| `aurora`   | primary → info → danger   | primary, info, danger, primary  |
+| `none`     | solid primary             | plain surface, no wells         |
+
+`--ghost-gradient-border` copies the accent gradient. The status hues come
+from `status`, or from `default` when you leave it out, so with a warm primary
+such as `#c2410c` the accent gradient still runs into the default sky blue
+info hue, and with `aurora` it ends on red. Setting `status.info` or `status.danger` moves
+those stops, and also every info or danger badge, alert, and button. The
+action gradients (`--ghost-gradient-action-*`) are not affected: they stay in
+one hue so their labels keep AA contrast.
+
+For an on-brand sweep, keep the flavor and override the decorative gradient
+variables on the theme host. The generated sheet writes resolved colors, so
+`--ghost-gradient-border` does not follow an accent override; set it too:
+
+```css
+[data-ghost-theme='acme'] {
+  --ghost-gradient-accent: linear-gradient(135deg in oklch, #c2410c, #f59e0b);
+  --ghost-gradient-border: var(--ghost-gradient-accent);
+  --ghost-gradient-aurora:
+    radial-gradient(in oklch at 14% 18%, #fed7aa 0%, transparent 52%),
+    radial-gradient(in oklch at 86% 12%, #fde68a 0%, transparent 48%);
+}
+```
+
+Generated sheets sit in the `ghostvue-theme` cascade layer, so an unlayered
+rule like this wins without extra specificity. It applies in light and dark
+mode alike. For different dark stops, add a second rule that matches where you
+set `data-ghost-mode="dark"` (for example
+`[data-ghost-mode='dark'] [data-ghost-theme='acme']`), or one inside
+`@media (prefers-color-scheme: dark)` when the mode follows the system.
+`gradient: 'none'` turns the decorative gradients into flat primary fills
+instead.
+
 ## Packaging notes
 
 `defineTheme` is a **Node-only** generator in `@ghostvue/themes/define`. It is
