@@ -1,10 +1,11 @@
 {
-  "schemaVersion": "1.0.0",
+  "schemaVersion": "1.2.0",
   "source": "generated",
   "name": "GhostDatePickerContent",
   "package": "@ghostvue/vue",
   "status": "experimental",
   "description": "Anchored modal dialog positioned next to the input, with a Close control, error summary, polite status, and the calendar by default. After logical close it stays mounted with data-state=\"closed\", inert, and pointer-events: none only while its own CSS exit transition or animation runs (useGhostPresence), then unmounts; focus, dismissal, scroll lock, and background inert release immediately.",
+  "summary": "Popup window that holds the date picker calendar.",
   "props": [
     {
       "name": "closeLabel",
@@ -135,6 +136,6 @@
   "spec": {
     "path": "docs/components/date-picker-spec.md",
     "status": "approved",
-    "evidence": "Approved by Zac on 2026-11-17 (GHO-207); see the Status line in this spec."
+    "evidence": "Approved by zprue743 on 2026-11-17 (GHO-207); field and form error flow amendment (FE1–FE4) approved by zprue743 on 2026-12-02. See the Status line in this spec."
   }
 }

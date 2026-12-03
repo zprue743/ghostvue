@@ -1,10 +1,11 @@
 {
-  "schemaVersion": "1.0.0",
+  "schemaVersion": "1.2.0",
   "source": "handwritten",
   "name": "GhostMenubar",
   "package": "@ghostvue/themes",
   "status": "experimental",
   "description": "Themed wrappers around headless GhostMenubar parts. Importing from @ghostvue/themes loads the default menubar, elevation-3 menu surface, and item stylesheet.",
+  "summary": "Styled menubar with dropdown menus.",
   "props": [],
   "models": [],
   "events": [],

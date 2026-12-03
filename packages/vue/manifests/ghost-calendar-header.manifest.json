@@ -1,10 +1,11 @@
 {
-  "schemaVersion": "1.0.0",
+  "schemaVersion": "1.2.0",
   "source": "generated",
   "name": "GhostCalendarHeader",
   "package": "@ghostvue/vue",
   "status": "experimental",
   "description": "Public GhostCalendarHeader component.",
+  "summary": "Top row holding the month name and navigation buttons.",
   "props": [
     {
       "name": "as",

@@ -1,10 +1,11 @@
 {
-  "schemaVersion": "1.0.0",
+  "schemaVersion": "1.2.0",
   "source": "handwritten",
   "name": "GhostCommandPalette",
   "package": "@ghostvue/themes",
   "status": "experimental",
   "description": "Themed GhostCommandPalette root plus themed overlay and content wrappers that set data-themed, so the portaled palette picks up the scrim, elevation-4 surface, combobox input, and option recipes. Other parts are re-exported from @ghostvue/vue and styled through the content.",
+  "summary": "Styled command palette with backdrop and raised panel.",
   "props": [],
   "models": [],
   "events": [],

@@ -1,10 +1,11 @@
 {
-  "schemaVersion": "1.0.0",
+  "schemaVersion": "1.2.0",
   "source": "generated",
   "name": "GhostPopover",
   "package": "@ghostvue/vue",
   "status": "experimental",
   "description": "Headless non-modal disclosure and popover root provider. Manages controlled/uncontrolled open state via useControllableState and deterministic trigger/content IDs via useGhostId.",
+  "summary": "Floating panel anchored to a button, for extra content or settings.",
   "props": [
     {
       "name": "defaultOpen",

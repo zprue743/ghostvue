@@ -1,10 +1,11 @@
 {
-  "schemaVersion": "1.0.0",
+  "schemaVersion": "1.2.0",
   "source": "generated",
   "name": "GhostToast",
   "package": "@ghostvue/vue",
   "status": "experimental",
   "description": "Plain container (div, no live-region role) for one visible toast. Pauses its auto-dismiss timer while hovered or while focus is inside. Escape with focus inside dismisses only this toast, stops propagation so a dialog behind stays open, and returns focus to the element focused before focus entered the region.",
+  "summary": "Short notification that appears briefly without interrupting work.",
   "props": [
     {
       "name": "toast",

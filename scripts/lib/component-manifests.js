@@ -2,8 +2,8 @@
  * Generates component manifests from Vue SFCs via vue-component-meta.
  *
  * Machine-derived fields (props/events/slots/exposed names and types, models)
- * come from the SFC. Prose (descriptions, status, styling, accessibility,
- * examples) is preserved from the existing file so humans do not maintain
+ * come from the SFC. Prose (descriptions, summary, status, styling,
+ * accessibility, examples) is preserved from the existing file so humans do not maintain
  * types in two places. `source` is always `generated` for SFC-backed files.
  *
  * Handwritten manifests without a matching `Ghost*.vue` stay as they are until
@@ -22,7 +22,13 @@ import { createChecker } from 'vue-component-meta'
 
 import { loadApprovedSpecMetadata } from './component-specs.js'
 
-export const CURRENT_SCHEMA_VERSION = '1.0.0'
+/**
+ * schemaVersion for a manifest generated without an existing file. 1.2.0 is
+ * the first version that defines `summary`, so a contributor adding the
+ * required summary to a new component does not also have to bump the version.
+ * Existing files keep their own schemaVersion on regeneration.
+ */
+export const CURRENT_SCHEMA_VERSION = '1.2.0'
 
 export const MANIFEST_PACKAGES = [
   { directory: 'vue', name: '@ghostvue/vue' },
@@ -63,8 +69,18 @@ export function componentExamplePrefix(name) {
 }
 
 /**
+ * Example directories for CSS-only theme recipes. They have no component and
+ * therefore no manifest: `examples/prose/*` demonstrates the `.ghost-prose`
+ * class, which the prose docs page (docs/themes/prose.md) owns. Their ids are
+ * still registered in the examples catalog, so the playground, e2e axe scan,
+ * and visual baselines cover them like any other example.
+ */
+export const STYLE_RECIPE_EXAMPLE_DIRECTORIES = Object.freeze(['prose'])
+
+/**
  * Every examples/<component>/<id>.vue file must be listed on a Ghost*
- * manifest, and every manifest example id must exist as that file.
+ * manifest, and every manifest example id must exist as that file. Files under
+ * a {@link STYLE_RECIPE_EXAMPLE_DIRECTORIES} entry have no manifest owner.
  * Skips when the repository has no examples directory so fixture syncs
  * used by unit tests stay isolated.
  */
@@ -79,6 +95,12 @@ export async function validateExampleManifests(repositoryRoot, componentNames) {
   const fileIds = new Set()
   for await (const file of glob('*/*.vue', { cwd: examplesRoot })) {
     const id = file.replaceAll('\\', '/').replace(/\.vue$/, '')
+    if (
+      STYLE_RECIPE_EXAMPLE_DIRECTORIES.some((directory) =>
+        id.startsWith(`${directory}/`),
+      )
+    )
+      continue
     if (!prefixes || prefixes.some((prefix) => id.startsWith(`${prefix}/`)))
       fileIds.add(id)
   }
@@ -665,6 +687,12 @@ export function mergeManifest(derived, existing, specMetadata = undefined) {
       derived.description,
       PLACEHOLDER_DESCRIPTIONS.component(derived.name),
     ),
+    // Human-written card copy with no SFC source. It is never generated or
+    // defaulted from description: a missing summary must reach the
+    // `pnpm manifests` summary check rather than ship a truncated paragraph.
+    ...(typeof previous.summary === 'string'
+      ? { summary: previous.summary }
+      : {}),
     props,
     models,
     events,

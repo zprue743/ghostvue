@@ -71,6 +71,8 @@ export interface DerivedContract {
 
 export interface ComponentManifest extends DerivedContract {
   status: 'experimental' | 'beta' | 'stable' | 'deprecated'
+  /** Catalog card copy (schemaVersion 1.2.0+); preserved, never derived. */
+  summary?: string
   styling: unknown
   accessibility: unknown
   examples: unknown
@@ -106,6 +108,7 @@ export const PLACEHOLDER_DESCRIPTIONS: Readonly<{
   exposed: (kind: string, name: string) => string
 }>
 export function pascalToKebab(name: string): string
+export const STYLE_RECIPE_EXAMPLE_DIRECTORIES: readonly string[]
 export function componentExamplePrefix(name: string): string
 export function validateExampleManifests(
   repositoryRoot: string,

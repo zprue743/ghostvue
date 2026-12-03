@@ -1,0 +1,100 @@
+{
+  "schemaVersion": "1.2.0",
+  "source": "handwritten",
+  "name": "GhostCodeBlock",
+  "package": "@ghostvue/themes",
+  "status": "experimental",
+  "description": "Themed code block around @ghostvue/vue GhostCodeBlock: subtle surface, hairline border, muted header with the title and language, quiet Copy and fold buttons on the small control size, a CSS-painted check while copied, the failure text in the danger color under the header, the mono type token with a numeric line height so the fold shows exactly foldLines lines, and a fade over the last visible line while collapsed (removed under reduced transparency and forced colors). Same props, events, slots and exposed members as the headless component; behavior and accessibility come from it.",
+  "summary": "Styled code sample with a header, copy button, and fold.",
+  "props": [],
+  "models": [
+    {
+      "prop": "expanded",
+      "event": "update:expanded",
+      "type": "boolean",
+      "description": "v-model:expanded binding for the fold state."
+    }
+  ],
+  "events": [
+    {
+      "name": "copySettled",
+      "payloadType": "GhostCodeBlockCopySettledEvent",
+      "description": "Forwarded copySettled event."
+    }
+  ],
+  "slots": [
+    {
+      "name": "default",
+      "props": [],
+      "description": "Forwarded default slot: highlighted markup inside the code part."
+    },
+    {
+      "name": "title",
+      "props": [],
+      "description": "Forwarded title slot."
+    },
+    {
+      "name": "actions",
+      "props": [],
+      "description": "Forwarded actions slot with copy and state."
+    },
+    {
+      "name": "copy",
+      "props": [],
+      "description": "Forwarded copy slot with state."
+    }
+  ],
+  "exposed": [
+    {
+      "name": "element",
+      "kind": "property",
+      "type": "HTMLElement | null",
+      "description": "Root of the inner headless component."
+    },
+    {
+      "name": "copy",
+      "kind": "method",
+      "type": "() => Promise<boolean>",
+      "description": "Runs the inner component's copy, including the failure fallback."
+    }
+  ],
+  "styling": {
+    "parts": [
+      {
+        "name": "root",
+        "description": "Headless root (ghost-code-block) inside a block div.ghost-themed-scope wrapper. The recipe reaches the header, copy, status, viewport, code and fold-toggle parts through child combinators only."
+      }
+    ],
+    "states": [],
+    "cssProperties": [
+      {
+        "name": "--ghost-type-family-mono",
+        "description": "Code font family."
+      },
+      {
+        "name": "--ghost-surface-subtle-bg",
+        "description": "Block surface and the collapsed fade color."
+      },
+      {
+        "name": "--ghost-border-default",
+        "description": "Block border and header separator."
+      },
+      {
+        "name": "--ghost-text-danger",
+        "description": "Failure text color."
+      }
+    ]
+  },
+  "accessibility": {
+    "role": "generic",
+    "apgPattern": "https://www.w3.org/WAI/ARIA/apg/practices/landmark-regions/",
+    "keyboard": {},
+    "requiredAriaAttributes": []
+  },
+  "examples": [
+    "code-block/highlighted",
+    "code-block/shell",
+    "code-block/actions",
+    "code-block/copy-invite-link"
+  ]
+}

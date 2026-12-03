@@ -1,10 +1,11 @@
 {
-  "schemaVersion": "1.0.0",
+  "schemaVersion": "1.2.0",
   "source": "generated",
   "name": "GhostDrawerDescription",
   "package": "@ghostvue/vue",
   "status": "experimental",
   "description": "Accessible description for GhostDrawerContent. Registers its id on context so Content links via aria-describedby automatically.",
+  "summary": "Supporting text that explains the drawer's purpose.",
   "props": [
     {
       "name": "as",

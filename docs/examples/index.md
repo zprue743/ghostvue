@@ -5,13 +5,19 @@ description: Browse a live Billing & Invoices application built with GhostVue.
 ---
 
 <script setup>
-import { GhostToastProvider, GhostToastViewport } from '@ghostvue/themes'
+import {
+  GhostKbd,
+  GhostToastProvider,
+  GhostToastViewport,
+} from '@ghostvue/themes'
 import BillingWorkspace from '../../apps/docs/showcases/billing-ops/BillingWorkspace.vue'
 
 // Every component the example renders, in reading order of the source files.
 const builtWith = [
   { name: 'GhostDataTable', slug: 'data-table' },
   { name: 'GhostSegmentedControl', slug: 'segmented-control' },
+  { name: 'GhostSelect', slug: 'select' },
+  { name: 'GhostSwitch', slug: 'switch' },
   { name: 'GhostInput', slug: 'input' },
   { name: 'GhostDatePicker', slug: 'date-picker' },
   { name: 'GhostDropdownMenu', slug: 'dropdown-menu' },
@@ -38,6 +44,13 @@ const builtWith = [
       <BillingWorkspace />
       <GhostToastViewport />
     </GhostToastProvider>
+    <template v-slot:walkthrough>
+      <li>Make sure the Single-key shortcuts switch in the app header is on (it turns <GhostKbd size="sm" keys="s" /> and <GhostKbd size="sm" keys="m" /> off, and remembers your choice). Then press <GhostKbd size="sm" keys="s" /> to focus Search invoices.</li>
+      <li>Type <code>1031</code>, then press <GhostKbd size="sm" keys="enter" /> to jump to the matching invoice ID.</li>
+      <li>Press <GhostKbd size="sm" keys="enter" /> to open the invoice drawer, then <GhostKbd size="sm" keys="esc" /> to close it; focus returns to the invoice ID.</li>
+      <li>Press <GhostKbd size="sm" :keys="['shift', 'tab']" /> to reach the row’s checkbox, then <GhostKbd size="sm" keys="space" /> to select it.</li>
+      <li>Press <GhostKbd size="sm" keys="m" /> to mark the selected invoice paid.</li>
+    </template>
     <template v-slot:source>
 
 ::: code-group

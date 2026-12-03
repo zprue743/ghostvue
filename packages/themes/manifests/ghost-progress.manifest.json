@@ -1,10 +1,11 @@
 {
-  "schemaVersion": "1.0.0",
+  "schemaVersion": "1.2.0",
   "source": "handwritten",
   "name": "GhostProgress",
   "package": "@ghostvue/themes",
   "status": "experimental",
   "description": "Themed wrapper around headless GhostProgress. Same behavioral props plus tone and size. Importing it loads the default stylesheet and scopes styles to this instance. Hand-written because the wrapper is a .ts defineComponent.",
+  "summary": "Styled progress bar with tones and sizes.",
   "props": [
     {
       "name": "value",

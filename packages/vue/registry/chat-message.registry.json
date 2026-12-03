@@ -1,0 +1,40 @@
+{
+  "schemaVersion": "1.0.0",
+  "slug": "chat-message",
+  "docs": {
+    "title": "GhostChatMessage",
+    "specStatus": "approved",
+    "link": "/components/chat-message",
+    "specLink": "/specs/chat-message",
+    "category": "utilities",
+    "sidebarLabel": "Chat message"
+  },
+  "vueBarrel": [
+    "export { default as GhostChatMessage } from './GhostChatMessage.vue'",
+    "export {\n  useGhostChatMessage,\n  type GhostChatMessageHeaderProps,\n  type GhostChatMessagePartProps,\n  type GhostChatMessageRootProps,\n} from './use-ghost-chat-message'",
+    "export type {\n  GhostChatMessageProps,\n  GhostChatMessageSide,\n  GhostChatMessageStatus,\n  UseGhostChatMessageOptions,\n} from './ghost-chat-message'"
+  ],
+  "themesBarrel": [
+    "export {\n  GhostChatMessage,\n  type GhostChatMessageSide,\n  type GhostChatMessageStatus,\n} from './ghost-chat-message'"
+  ],
+  "examples": [
+    {
+      "id": "chat-message/streaming-chat",
+      "title": "Streaming support chat",
+      "description": "Log that follows a streamed reply, stops when the reader scrolls up, offers Jump to latest with an unread count, and announces arrivals in one status region.",
+      "layer": "themed"
+    },
+    {
+      "id": "chat-message/sides",
+      "title": "Sides",
+      "description": "Messages from another person on the start side and from the current user on the end side, each named by its header.",
+      "layer": "themed"
+    },
+    {
+      "id": "chat-message/typing",
+      "title": "Typing indicator",
+      "description": "A reply that has not arrived yet, with animated dots and a visually hidden typing label.",
+      "layer": "themed"
+    }
+  ]
+}

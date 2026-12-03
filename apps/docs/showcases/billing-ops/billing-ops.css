@@ -28,6 +28,7 @@
   border-radius: var(--ghost-radius-lg);
   box-shadow:
     var(--ghost-elevation-1-shadow), var(--ghost-elevation-1-highlight);
+  container: billing-workspace / inline-size;
 }
 
 .billing-workspace__heading,
@@ -37,6 +38,23 @@
   flex-wrap: wrap;
   justify-content: space-between;
   gap: var(--ghost-space-gap-sm);
+}
+
+.billing-workspace__actions,
+.billing-shortcuts {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--ghost-space-gap-sm);
+}
+
+.billing-workspace__actions {
+  column-gap: var(--ghost-space-gap-md);
+}
+
+.billing-shortcuts label {
+  color: var(--ghost-text-muted);
+  font-size: 0.875rem;
 }
 
 .billing-workspace__heading h2 {
@@ -104,6 +122,7 @@
 .billing-metrics__label,
 .billing-metrics__count,
 .billing-search,
+.billing-status-select,
 .billing-date-filter,
 .billing-footer-count {
   color: var(--ghost-text-muted);
@@ -134,6 +153,7 @@
 }
 
 .billing-search,
+.billing-status-select,
 .billing-date-filter {
   display: grid;
   gap: var(--ghost-space-gap-xs);
@@ -185,20 +205,15 @@
   white-space: nowrap;
 }
 
+/* Shown instead of the segmented control on a phone; see the query below. */
+.billing-status-select {
+  display: none;
+}
+
 @media (max-width: 22rem) {
   .billing-workspace .ghost-data-table-preset > [data-part='header'] > * {
     min-inline-size: 0;
     max-inline-size: 100%;
-  }
-
-  .billing-status-filter {
-    max-inline-size: 100%;
-    white-space: normal;
-  }
-
-  .billing-status-filter > [data-part='item'] {
-    min-inline-size: 0;
-    padding-inline: var(--ghost-space-inset-xs);
   }
 }
 
@@ -532,4 +547,256 @@
 .billing-gallery__source .vp-code-group input:focus-visible + label {
   outline: var(--ghost-focus-ring-width) solid var(--ghost-focus-ring-color);
   outline-offset: calc(-1 * var(--ghost-focus-ring-width));
+}
+
+/*
+ * Phone layout. Below the width the six columns need (about 39rem of
+ * workspace, roughly a 690px viewport), the table would scroll sideways and
+ * hide Status, Amount and Actions. Each invoice row becomes a two-line card
+ * instead: customer, amount and the actions menu on top; invoice ID, issued
+ * date and status below; the checkbox beside both lines.
+ *
+ * The rows stay table rows in the DOM, so the table keeps its row and cell
+ * semantics and DOM order, which is also the Tab order (checkbox, ID, actions).
+ * Columns are matched by position because the preset puts no per-column hook
+ * on its cells. The `:has` guard leaves any full-width row, such as the empty
+ * state, in table layout.
+ */
+@container billing-workspace (max-width: 39rem) {
+  .billing-status-filter {
+    display: none;
+  }
+
+  .billing-status-select {
+    display: grid;
+  }
+
+  /* Wide enough for "Past due" beside the chevron at any status. */
+  .billing-status-select .ghost-select-trigger {
+    min-inline-size: 8rem;
+  }
+
+  .billing-workspace .ghost-data-table-preset .ghost-table {
+    --billing-row-select: 2rem;
+    display: block;
+  }
+
+  .billing-workspace
+    .ghost-data-table-preset
+    :is(.ghost-table-head, .ghost-table-body) {
+    display: block;
+  }
+
+  /*
+   * The sort buttons stay available as one wrapping row that starts on the
+   * same edge as the row text, with Select all over the row checkboxes. The
+   * Actions heading has no control, so it is hidden visually but still names
+   * the column.
+   */
+  .billing-workspace
+    .ghost-data-table-preset
+    .ghost-table-head
+    > .ghost-table-row {
+    position: relative;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    padding-inline-start: var(--billing-row-select);
+    border-block-end: var(--ghost-border-hairline-width) solid
+      var(--ghost-border-default);
+  }
+
+  .billing-workspace
+    .ghost-data-table-preset
+    .ghost-table-head
+    > .ghost-table-row
+    > .ghost-table-header-cell {
+    display: block;
+    border-block-end: 0;
+    padding: var(--ghost-space-inset-2xs) var(--ghost-space-inset-xs);
+  }
+
+  .billing-workspace
+    .ghost-data-table-preset
+    .ghost-table-head
+    > .ghost-table-row
+    > .ghost-table-header-cell:first-child {
+    position: absolute;
+    inset-block: 0;
+    inset-inline-start: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    inline-size: var(--billing-row-select);
+    padding: 0;
+  }
+
+  .billing-workspace
+    .ghost-data-table-preset
+    .ghost-table-head
+    > .ghost-table-row
+    > .ghost-table-header-cell:last-child {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  /*
+   * The checkbox cell is pinned over the row's start padding beside both
+   * lines, and the other cells leave no gaps, so the theme's per-cell hover
+   * and selection backgrounds still cover the whole row. The row draws the
+   * divider the cells drew in table layout.
+   */
+  .billing-workspace
+    .ghost-data-table-preset
+    .ghost-table-body
+    > .ghost-table-row:has(> :nth-child(7)) {
+    position: relative;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    padding-inline-start: var(--billing-row-select);
+    border-block-end: var(--ghost-border-hairline-width) solid
+      var(--ghost-border-muted);
+  }
+
+  /* Ends the first line after the actions menu. */
+  .billing-workspace
+    .ghost-data-table-preset
+    .ghost-table-body
+    > .ghost-table-row:has(> :nth-child(7))::after {
+    content: '';
+    order: 4;
+    flex-basis: 100%;
+  }
+
+  .billing-workspace
+    .ghost-data-table-preset
+    .ghost-table-body
+    > .ghost-table-row:has(> :nth-child(7))
+    > .ghost-table-cell {
+    display: block;
+    align-self: stretch;
+    border-block-end: 0;
+    padding-inline: var(--ghost-space-inset-xs);
+  }
+
+  .billing-workspace
+    .ghost-data-table-preset
+    .ghost-table-body
+    > .ghost-table-row:has(> :nth-child(7))
+    > .ghost-table-cell:first-child {
+    position: absolute;
+    inset-block: 0;
+    inset-inline-start: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    inline-size: var(--billing-row-select);
+    padding: 0;
+  }
+
+  /*
+   * The actions menu ends the first line, so the second line can run the
+   * full width under it. The icon button is not on a column text edge.
+   */
+  .billing-workspace
+    .ghost-data-table-preset
+    .ghost-table-body
+    > .ghost-table-row:has(> :nth-child(7))
+    > .ghost-table-cell:last-child {
+    order: 3;
+    display: flex;
+    align-items: center;
+    padding: 0;
+  }
+
+  .billing-workspace
+    .ghost-data-table-preset
+    .ghost-table-body
+    > .ghost-table-row:has(> :nth-child(7))
+    > .ghost-table-cell:last-child
+    .ghost-button {
+    margin-inline-start: 0;
+  }
+
+  /* Customer, amount and the actions menu on the first line. */
+  .billing-workspace
+    .ghost-data-table-preset
+    .ghost-table-body
+    > .ghost-table-row:has(> :nth-child(7))
+    > .ghost-table-cell:nth-child(3) {
+    order: 1;
+    flex: 1 1 0;
+    min-inline-size: 0;
+    padding-block-end: 0;
+    font-weight: var(--ghost-type-weight-medium);
+    overflow-wrap: anywhere;
+  }
+
+  .billing-workspace
+    .ghost-data-table-preset
+    .ghost-table-body
+    > .ghost-table-row:has(> :nth-child(7))
+    > .ghost-table-cell:nth-child(6) {
+    order: 2;
+    padding-block-end: 0;
+    font-weight: var(--ghost-type-weight-medium);
+  }
+
+  /*
+   * ID, issued date and status on the second line, in the smaller type of a
+   * secondary line so all three fit beside each other at 360px.
+   */
+  .billing-workspace
+    .ghost-data-table-preset
+    .ghost-table-body
+    > .ghost-table-row:has(> :nth-child(7))
+    > .ghost-table-cell:is(:nth-child(2), :nth-child(4), :nth-child(5)) {
+    order: 5;
+    display: flex;
+    align-items: center;
+    padding-block-start: 0;
+    padding-inline: 0 var(--ghost-space-inset-2xs);
+    font-size: var(--ghost-type-size-xs);
+  }
+
+  /* The ID label still starts on the customer's text edge. */
+  .billing-workspace
+    .ghost-data-table-preset
+    .ghost-table-body
+    > .ghost-table-row:has(> :nth-child(7))
+    > .ghost-table-cell:nth-child(2) {
+    padding-inline-start: var(--ghost-space-inset-xs);
+  }
+
+  .billing-workspace
+    .ghost-data-table-preset
+    .ghost-table-body
+    > .ghost-table-row:has(> :nth-child(7))
+    .billing-invoice-id {
+    /* Smaller type only; the button keeps its touch target height. */
+    font-size: inherit;
+  }
+
+  .billing-workspace
+    .ghost-data-table-preset
+    .ghost-table-body
+    > .ghost-table-row:has(> :nth-child(7))
+    > .ghost-table-cell:nth-child(4) {
+    color: var(--ghost-text-muted);
+  }
+
+  /* Status takes the rest of the second line, so no row background gaps. */
+  .billing-workspace
+    .ghost-data-table-preset
+    .ghost-table-body
+    > .ghost-table-row:has(> :nth-child(7))
+    > .ghost-table-cell:nth-child(5) {
+    flex-grow: 1;
+  }
 }

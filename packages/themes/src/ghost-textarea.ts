@@ -30,6 +30,7 @@ export const GhostTextarea = defineComponent({
     rows: { type: Number, default: 2 },
     maxRows: { type: Number, default: undefined },
     autoResize: { type: Boolean, default: false },
+    submitOnEnter: { type: Boolean, default: false },
     size: { type: String as PropType<GhostTextareaSize>, default: 'md' },
   },
   emits: {
@@ -70,6 +71,9 @@ export const GhostTextarea = defineComponent({
           rows: props.rows,
           ...(props.maxRows === undefined ? {} : { maxRows: props.maxRows }),
           autoResize: props.autoResize,
+          // Consumer `onKeydown` stays in attrs, so the unstyled textarea
+          // still runs it before its submitOnEnter handler (SE5).
+          submitOnEnter: props.submitOnEnter,
           // CSS treats a missing hook as md.
           'data-size': props.size === 'md' ? undefined : props.size,
           'onUpdate:modelValue': (value: string) => {

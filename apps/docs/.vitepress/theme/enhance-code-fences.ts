@@ -1,5 +1,7 @@
+import { writeClipboardText } from '@ghostvue/vue'
+
 import { createCopyCodeIconElement } from './copy-code-icon'
-import { DEMO_COPY_STATUS_MS, copyToClipboard } from './demo-preview-controls'
+import { DEMO_COPY_STATUS_MS } from './demo-preview-controls'
 
 const FENCE_COPY_SELECTOR = '.vp-doc div[class*="language-"] > button.copy'
 const SHELL_LANG_RE = /language-(shellscript|shell|bash|sh|zsh)\b/
@@ -77,12 +79,16 @@ async function handleFenceCopy(button: HTMLButtonElement): Promise<void> {
   status.textContent = ''
   delete status.dataset.state
 
+  // Start the write before any await so it stays inside the click (Safari
+  // rejects writes that start after the gesture).
+  const writing = writeClipboardText(extractFenceCodeText(fence))
+
   // Yield a microtask so clearing the status region lets AT re-announce
   // repeated identical "Copied" confirmations.
   await Promise.resolve()
   if (copyRequests.get(button) !== request) return
 
-  const copied = await copyToClipboard(extractFenceCodeText(fence))
+  const copied = await writing
   if (copyRequests.get(button) !== request) return
 
   if (copied) {

@@ -12,7 +12,7 @@ packages:
   - '@ghostvue/themes'
 specStatus: approved
 approval:
-  evidence: 'Approved by Zac on 2026-11-17 (GHO-207); see the Status line in this spec.'
+  evidence: 'Approved by zprue743 on 2026-11-17 (GHO-207); field and form error flow amendment (FE1–FE4) approved by zprue743 on 2026-12-02. See the Status line in this spec.'
 manifests:
   - packages/vue/manifests/ghost-date-picker.manifest.json
   - packages/vue/manifests/ghost-date-picker-input.manifest.json
@@ -52,10 +52,17 @@ unresolvedQuestions: []
 
 # GhostDatePicker specification
 
-**Status:** Approved by Zac on 2026-11-17 ([GHO-207](https://linear.app/ghost-vue/issue/GHO-207)).
+**Status:** Approved by zprue743 on 2026-11-17 ([GHO-207](https://linear.app/ghost-vue/issue/GHO-207)). Field and form error flow amendment approved by zprue743 on 2026-12-02.
 **Parent issue:** [GHO-103](https://linear.app/ghost-vue/issue/GHO-103/component-datepicker).
 **Design plan:** [GHO-103 — DatePicker design plan](https://linear.app/ghost-vue/document/gho-103-datepicker-design-plan-b9c1e8db30cb).
 **Dependencies:** `GhostCalendar`, `GhostDialog`, and `GhostPopover` positioning/overlay infrastructure (already Done); no new runtime dependency.
+
+> **Amendment (approved 2026-12-02):** picker errors flow into the
+> surrounding `GhostField` and `GhostForm` automatically, and the themed root's
+> default slot is typed. The detailed contract is in the
+> [field and form error flow amendment](#field-and-form-error-flow-amendment).
+> It is not implemented yet; until it ships, the other sections describe
+> current behavior.
 
 > **Anchored-modal interpretation:** GHO-103's "built on Popover" requirement is satisfied by reusing `GhostPopover`'s floating positioning and overlay infrastructure (`useFloating`, portal, dismissable layer) on `GhostDialog`/`GhostDialogContent`, while preserving `GhostPopover`'s existing non-modal public contract.
 
@@ -404,4 +411,244 @@ Parsing and validation are synchronous. Consumers own remote availability loadin
 
 ## Open architectural questions
 
-None. All architectural and behavioral decisions in [GHO-103 — DatePicker design plan](https://linear.app/ghost-vue/document/gho-103-datepicker-design-plan-b9c1e8db30cb) were approved by Zac on 2026-11-17 (GHO-207). Manual assistive-technology review is required before stable release.
+None. All architectural and behavioral decisions in [GHO-103 — DatePicker design plan](https://linear.app/ghost-vue/document/gho-103-datepicker-design-plan-b9c1e8db30cb) were approved by zprue743 on 2026-11-17 (GHO-207). Manual assistive-technology review is required before stable release. The
+[field and form error flow amendment](#field-and-form-error-flow-amendment),
+including FE1–FE4, was approved by zprue743 on 2026-12-02.
+
+## Field and form error flow amendment {#field-and-form-error-flow-amendment}
+
+> [!IMPORTANT]
+> **Approved on 2026-12-02 by zprue743.** The maintainer chose automatic flow
+> over a documented bridging pattern on 2026-12-01: picker errors flow into the
+> surrounding `GhostField` and `GhostForm` without consumer wiring. The rules
+> below specify that decision, and the choices marked FE1–FE4 were confirmed
+> on 2026-12-02. Implementation, tests, examples, and Changesets follow in
+> separate changes.
+
+### Problem
+
+- **Two sources, wrong message.** With `validateRange` or `isDateDisabled`, a
+  rejected commit keeps the typed text and the previous committed value. A
+  `GhostForm` schema sees only the committed value, so a field that visibly
+  holds dates announces the form's empty-value message (for example "Choose a
+  check-in date"). The picker's reason (for example "Stays are limited to 14
+  nights") reaches only the root slot `errors`, so consumers render it beside
+  the field by hand.
+- **Stale submission.** `GhostForm` sets `novalidate` by default, so the
+  picker's native custom validity does not block its submit. A rejected draft
+  typed over a valid committed value submits the stale value.
+- **Untyped themed slot.** The themed root is a render-function component
+  without slot types, so its default slot props resolve to `any` and
+  `errors.map((e) => …)` fails under `noImplicitAny`.
+
+### Terms
+
+- **Bridged input:** a `GhostDatePickerInput` rendered inside a `GhostField`.
+  Its **host field** is the nearest ancestor `GhostField` of that input. The
+  renderless root's position does not matter, so the existing pattern of
+  fields inside `GhostDatePicker` works.
+- **Flowing errors:** entries of the root slot `errors` routed to a host field
+  under [Routing](#fe-routing). Messages are the final strings, already passed
+  through `validationMessage`.
+- **Form messages:** a named field's messages from schema issues and
+  `setFieldErrors`, as `GhostForm` reports them today.
+
+### Routing (FE1) {#fe-routing}
+
+- An error with `part: 'single'`, `'start'`, or `'end'` flows into the host
+  field of the input rendering that part.
+- An error with `part: 'range'` (`range-order`, `range-validation`, and range
+  `required` and `external-invalid`) flows into exactly one field: the host
+  field of the `start` input, or of the `end` input when `start` is not
+  bridged. The start input comes first in DOM order, so focus after a failed
+  submit lands on the field that holds the reason, and only one field
+  announces it.
+- When both inputs share one host field, that field receives every flowing
+  error once.
+- Errors keep the order of the slot `errors` list. An error with the same
+  `code` and `part` appears once.
+- **Not flowing:**
+  - Calendar-only errors, such as a rejected second range activation while
+    the dialog is open. They describe calendar progress, not the form value,
+    and stay announced inside the dialog.
+  - Every error of a `disabled` or `readonly` picker, matching the native
+    constraint-validation exemption. They stay in the slot and the picker's
+    own descriptions.
+- **Timing:** flowing errors appear and clear in the same tick as the slot
+  `errors`: on a commit attempt (`Enter`, blur, focus leaving the range pair),
+  on a validation attempt, and on changed values or constraints. A valid
+  commit, `Escape` restoring committed text, a reset, or a changed external
+  value removes them. `GhostForm`'s `validateOn` and `revalidateOn` neither
+  delay nor hide them, because they describe text the schema cannot see.
+
+### One message per field (FE2)
+
+Picker codes fall into two classes:
+
+| Class            | Codes                                                                                                                 | Describes                      |
+| ---------------- | --------------------------------------------------------------------------------------------------------------------- | ------------------------------ |
+| Draft-describing | `parse`, `incomplete`, `min`, `max`, `unavailable`, `range-order`, `range-validation`, `uncommitted`, `configuration` | The text or value on screen    |
+| Value-state      | `required`, `external-invalid`                                                                                        | The value the form also checks |
+
+A host field's message list (`GhostField` slot `error` and `errors`,
+`GhostFieldError` `message` and `errors`, and for a named field in a form,
+`getFieldError(P)` and `getFieldErrors(P)`) is chosen by the first rule that
+applies:
+
+1. **Draft-describing picker errors flow into the field:** list those picker
+   messages only. Form messages for the field are withheld, not deleted, and
+   return once the picker errors clear if they are still current.
+2. **The field has form messages:** list the form messages only. Value-state
+   picker errors are withheld, because the form owns the copy for an empty or
+   invalid value.
+3. **Otherwise:** list the value-state picker messages.
+
+| Situation (max-stay example, `required` field)                | Field message                     |
+| ------------------------------------------------------------- | --------------------------------- |
+| Empty, form submitted                                         | Schema's "Choose a check-in date" |
+| 20-night range typed and blurred, rejected by `validateRange` | "Stays are limited to 14 nights"  |
+| Same text, form submitted                                     | "Stays are limited to 14 nights"  |
+| Text corrected to a valid range and committed                 | None, or the schema's message     |
+| `Escape` restores committed empty text                        | Schema's message, if current      |
+
+Announcement:
+
+- The host field's `GhostFieldError` stays the only live region
+  (`role="alert"`) for that field. Its default content is the first message, so
+  a change is announced once.
+- When a host field has a registered `GhostFieldError`, the bridged input does
+  not link the picker's own `error-description` for errors routed to that
+  field. It relies on the field's error id that `GhostFieldControl` already
+  supplies in `aria-describedby`. Without a registered `GhostFieldError`, or
+  when the field is explicitly `:invalid="false"`, the input keeps the picker's
+  own description as today.
+- For a range error routed to the `start` field, the `end` input keeps linking
+  the picker's own description. That text is not a live region, so focusing
+  the end input still explains the problem without a second announcement.
+- While the dialog is open the host field sits in the inert background. The
+  in-dialog error summary remains the announced message (existing contract).
+
+Field state:
+
+- A non-empty message list makes the host field invalid: `data-state="invalid"`
+  on the root, and `invalid: true` with `aria-invalid="true"` from
+  `GhostFieldControl`. The field's `invalid` binding returned to the input only
+  combines into `aria-invalid`; it never creates a picker error, so there is no
+  feedback loop.
+- An explicit boolean `invalid` on `GhostField` still overrides the display:
+  `false` hides every message, including picker messages, and `true` forces
+  the invalid state.
+
+### Without a form (FE3)
+
+- **Inside a `GhostField` with no ancestor form, or without `name`:** errors
+  flow into the field only. The field becomes invalid and `GhostFieldError`
+  shows the picker message. Rules 1 and 3 apply; there are no form messages.
+- **Outside any `GhostField`:** unchanged. The picker keeps its visually hidden
+  error descriptions, `aria-invalid`, slot `errors`, native custom validity, and
+  in-dialog summary.
+
+### Form integration (FE4)
+
+For a host field `<GhostField name="P">` under `GhostForm` or a
+`useGhostForm` context, picker errors are a layer separate from schema and
+imperative errors:
+
+- **Reads:** `getFieldError(P)`, `getFieldErrors(P)`, and the `fieldErrors`
+  record follow FE2. `isFieldInvalid(P)`, `isInvalid`, `isValid`, and root
+  `data-state="invalid"` count flowing picker errors. `getFieldIssues(P)` and
+  `issues` append each flowing picker message as `{ message, path }`, with
+  `path` equal to `P.split('.')`, the shape `setFieldErrors` already uses.
+  Schema and imperative issues are not removed from `issues`.
+- **Submit:** a submit attempt (a native submit event or `submit()`) first
+  marks validation as attempted on every enabled, editable picker bridged into
+  that form, as the native `invalid` event does today. That reveals
+  `uncommitted` and `required` without committing drafts. Schema validation
+  then runs as today. If any bridged picker still has flowing errors when
+  validation settles, the result is `{ status: 'invalid', issues }` with picker
+  issues after schema issues. `invalid` / `onInvalid` fires with `fieldErrors`
+  per FE2, `submit` / `onSubmit` does not fire, and `focusInvalidOnSubmit`
+  focuses the first `aria-invalid="true"` control in DOM order, which is the
+  picker input. This closes the stale-submission gap. Picker state is read when
+  validation settles, so an error that appears or clears during an async
+  schema check is reflected.
+- **Explicit validation:** `validate()` does the same as submit without
+  submitting. `validateField(P)` marks only pickers bridged to `P` as attempted
+  and includes their issues.
+- **Ownership:** `clearErrors()`, `clearErrors(P)`, `setFieldErrors(P, [])`,
+  and `setFormErrors()` do not remove picker errors; the picker owns them. An
+  explicit `:invalid="false"` on the field hides them but does not unblock
+  submit, matching how that override treats schema errors today.
+- **Reset:** imperative `reset()` and a native reset clear form state as today
+  and clear the validation-attempted state of bridged pickers. A native reset
+  also clears drafts (existing contract). Imperative `reset()` does not change
+  drafts, so an error that still describes visible text stays shown.
+- **Lifecycle:** picker errors follow the field's form registration. Renaming
+  the field moves them to the new path; unmounting the input, the field, or the
+  picker removes them in the same tick.
+- **Internal hook:** the bridge uses non-exported additions to the internal
+  field and form contexts. `GhostField`, `GhostForm`, and `useGhostForm` gain no
+  public props, events, slots, or exports. Other controls do not adopt the hook
+  in this amendment.
+
+### Themed slot typing
+
+- The themed `GhostDatePicker` declares
+  `slots: Object as SlotsType<{ default: GhostDatePickerSlotProps }>`, following
+  `packages/themes/src/ghost-tags-input.ts`. Its default slot props then match
+  the headless root, and `errors` is `GhostDatePickerError[]`. There is no
+  runtime change.
+- A type test under `packages/themes/type-tests/`, compiled with
+  `noImplicitAny`, proves that `errors.map((e) => e.message)` compiles, that
+  `e.code` is `GhostDatePickerErrorCode`, and that a wrong slot prop fails with
+  `@ts-expect-error`.
+- The implementation change lists any other themed wrapper whose slot props
+  resolve to `any`. Fixing those is out of scope.
+
+### Contract decisions for review
+
+- **FE1:** a range-scoped error goes to the `start` host field only, not to
+  both endpoint fields.
+- **FE2:** draft-describing picker errors take precedence over form messages,
+  and form messages take precedence over value-state picker errors.
+- **FE3:** errors flow into a `GhostField` even without a form.
+- **FE4:** picker errors block `GhostForm` submit, are revealed by a submit
+  attempt, and cannot be cleared by the form's error APIs. Disabled and
+  readonly pickers report nothing.
+
+### Test plan additions
+
+- **Vue component tests:** routing for single mode, range with two fields,
+  range with one shared field, and an unbridged start input. Cover each FE2
+  rule with the max-stay example, and assert the form's empty-value message is
+  absent while rejected text is visible. Assert `aria-describedby` has the
+  field error id and not the picker error id, and that exactly one non-empty
+  `role="alert"` exists per field. Cover clearing on valid commit, `Escape`,
+  and reset; no flow from disabled, readonly, or calendar-only errors;
+  explicit `invalid` overrides; field rename and unmount; and fields without a
+  form or name.
+- **Form tests:** submit with a rejected draft over a valid committed value
+  returns `invalid`, emits no `submit`, and focuses the input; `submit()` and
+  `requestSubmit()` with an uncommitted draft reveal `uncommitted`;
+  `clearErrors` keeps picker errors; issue shape and order; an async schema
+  with the picker error changing before validation settles.
+- **Browser tests:** a range inside `GhostForm` with a maximum stay. Type a
+  rejected range and blur, then assert the field error text and
+  `aria-invalid`. Submit and assert `toBeFocused()` on the start input. Run axe
+  with the dialog open and closed.
+- **Type tests:** the themed slot test above.
+
+### Documentation and release plan
+
+- `docs/components/date-picker.md`: a "Use with GhostForm" section, error
+  routing for the range `GhostField` pattern, and a registered example of a
+  date range inside `GhostForm` with a maximum stay. Note the flow in the field
+  and form pages.
+- Changesets for `@ghostvue/vue` (field, form, and picker behavior) and
+  `@ghostvue/themes` (slot typing).
+- **Compatibility:** standalone pickers are unchanged. A picker inside a
+  `GhostField` now marks the field invalid, shows its message in
+  `GhostFieldError`, and moves `aria-describedby` from the picker's description
+  to the field error. Consumers who render slot `errors` beside the field
+  should remove that copy to avoid a duplicate. Inside `GhostForm`, rejected or
+  uncommitted drafts now block submit. No public API is added or removed.

@@ -1,10 +1,11 @@
 {
-  "schemaVersion": "1.0.0",
+  "schemaVersion": "1.2.0",
   "source": "handwritten",
   "name": "GhostTextarea",
   "package": "@ghostvue/themes",
   "status": "experimental",
   "description": "Themed wrapper around headless GhostTextarea. Same behavioral props plus size. Importing it loads the default stylesheet and scopes styles to this instance. Hand-written until GHO-13 generates manifests.",
+  "summary": "Styled multi-line text field with sizes.",
   "props": [
     {
       "name": "modelValue",
@@ -74,6 +75,14 @@
       "default": false,
       "required": false,
       "description": "Forwards auto-resize to the unstyled GhostTextarea.",
+      "deprecated": false
+    },
+    {
+      "name": "submitOnEnter",
+      "type": "boolean",
+      "default": false,
+      "required": false,
+      "description": "Forwards submit-on-Enter to the unstyled GhostTextarea. A consumer @keydown still runs first and can cancel it.",
       "deprecated": false
     },
     {
@@ -223,8 +232,9 @@
     "role": "textbox",
     "apgPattern": "https://www.w3.org/WAI/ARIA/apg/patterns/textbox/",
     "keyboard": {
-      "Enter": "Insert a newline. Does not submit the form.",
-      "Tab": "Leave the field. Native tab order."
+      "Enter": "Insert a newline. With submitOnEnter, submits the form owner instead; not while composing or read-only.",
+      "Tab": "Leave the field. Native tab order.",
+      "Shift+Enter": "Insert a newline, with or without submitOnEnter."
     },
     "requiredAriaAttributes": []
   },
@@ -233,6 +243,7 @@
     "textarea/themed",
     "textarea/states",
     "textarea/auto-resize",
-    "textarea/form"
+    "textarea/form",
+    "textarea/submit-on-enter"
   ]
 }

@@ -35,12 +35,19 @@ interface BuiltWithComponent {
  *   on wide screens and below it on narrow ones.
  * - The `toolbar` slot appends extra controls after the built-in ones,
  *   before the X-ray and source toggles.
+ * - The `walkthrough` slot holds the numbered "Try it with the keyboard"
+ *   steps, one `<li>` each, with every key shown in a `GhostKbd` so modifier
+ *   labels follow the reader's platform. It sits above the toolbar so it is
+ *   read before the app, and is omitted when the slot is empty. Any shortcut
+ *   a step names belongs to the example app and is scoped to it; this layout
+ *   binds no keys.
  */
 defineProps<{
   builtWith: readonly BuiltWithComponent[]
 }>()
 
 const builtWithHeadingId = useId()
+const walkthroughHeadingId = useId()
 const sourceId = useId()
 
 const themeLabels: Record<DocsThemeName, string> = {
@@ -174,6 +181,23 @@ onUnmounted(() => {
           }}</a>
         </li>
       </ul>
+    </section>
+
+    <!--
+      An ordered list because the steps build on each other: each one starts
+      where the previous step left focus.
+    -->
+    <section
+      v-if="$slots.walkthrough"
+      class="ghost-example-page__walkthrough"
+      :aria-labelledby="walkthroughHeadingId"
+    >
+      <h2 :id="walkthroughHeadingId" class="ghost-example-page__label">
+        Try it with the keyboard
+      </h2>
+      <ol class="ghost-example-page__steps">
+        <slot name="walkthrough" />
+      </ol>
     </section>
 
     <!--

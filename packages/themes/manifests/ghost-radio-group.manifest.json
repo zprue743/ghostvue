@@ -1,10 +1,11 @@
 {
-  "schemaVersion": "1.0.0",
+  "schemaVersion": "1.2.0",
   "source": "handwritten",
   "name": "GhostRadioGroup",
   "package": "@ghostvue/themes",
   "status": "experimental",
   "description": "Themed GhostRadioGroup and GhostRadioGroupItem with default radio ring styles.",
+  "summary": "Styled radio group.",
   "props": [
     {
       "name": "size",

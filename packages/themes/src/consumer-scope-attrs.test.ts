@@ -8,6 +8,7 @@ import { GhostBadge } from './ghost-badge'
 import { GhostButton } from './ghost-button'
 import { GhostCheckbox } from './ghost-checkbox'
 import { GhostCheckboxGroup } from './ghost-checkbox-group'
+import { GhostCodeBlock } from './ghost-code-block'
 import { GhostDataTable } from './ghost-data-table'
 import { GhostDataTablePreset } from './ghost-data-table-preset'
 import { GhostDataTableTable } from './ghost-data-table-table'
@@ -75,6 +76,7 @@ const wrappers: [
   ['GhostButton', GhostButton, {}],
   ['GhostCheckbox', GhostCheckbox, { 'aria-label': 'Agree' }],
   ['GhostCheckboxGroup', GhostCheckboxGroup, {}],
+  ['GhostCodeBlock', GhostCodeBlock, { code: 'pnpm add ghostvue' }],
   [
     'GhostDataTablePreset',
     GhostDataTablePreset,

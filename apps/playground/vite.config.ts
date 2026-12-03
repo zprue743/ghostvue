@@ -16,6 +16,7 @@ export default defineConfig({
         controlWidths: fileURLToPath(
           new URL('./control-widths.html', import.meta.url),
         ),
+        prose: fileURLToPath(new URL('./prose.html', import.meta.url)),
       },
     },
   },

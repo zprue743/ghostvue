@@ -178,6 +178,12 @@ jobs:
           node-version: 22
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      # npm 10 (bundled with Node 22) crashes on the packed Nuxt consumer's
+      # lockfile-free install ("Cannot read properties of null (reading
+      # 'edgesOut')") with current Nuxt 4 releases; npm 11 resolves it.
+      # `consumer:packed` installs its scratch consumers with this npm.
+      - name: Use npm 11 for packed consumer installs
+        run: npm install --global --no-audit --no-fund npm@11.21.3
       - run: pnpm build:packages
         env:
           GHOSTVUE_REGISTRIES_READY: '1'
@@ -465,9 +471,10 @@ jobs:
       PLAYWRIGHT_BLOB_REPORT: '1'
       # Unique per shard so `browser` can merge every blob with merge-multiple.
       PLAYWRIGHT_BLOB_OUTPUT_NAME: report-chromium-${{ matrix.shard }}.zip
-    # Each balanced shard runs about a third of the Chromium suite (~4-5 min on
-    # master), so 10 minutes keeps roughly 2x headroom (GHO-254).
-    timeout-minutes: 10
+    # Each balanced shard runs about a third of the Chromium suite. Shards grew
+    # to 7-9 min of tests plus ~1 min of setup in December 2026, so 15 minutes
+    # keeps headroom until scripts/e2e-shard-timings.json is rebalanced (GHO-254).
+    timeout-minutes: 15
     # Three duration-balanced shards with 3 workers each (GHO-254). Playwright's
     # own --shard splits by test count, and the cheap `chromium` screenshot
     # tests made one of two count-based shards do ~1.6x the other's work.

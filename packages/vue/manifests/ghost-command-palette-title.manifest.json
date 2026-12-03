@@ -1,10 +1,11 @@
 {
-  "schemaVersion": "1.0.0",
+  "schemaVersion": "1.2.0",
   "source": "generated",
   "name": "GhostCommandPaletteTitle",
   "package": "@ghostvue/vue",
   "status": "experimental",
   "description": "Accessible palette name (h2 by default) linked to the content with aria-labelledby, and reused as the input name when the input has none. Visually hide it for icon-only designs; there is no hidden default title.",
+  "summary": "Name of the command palette for screen readers and sighted users.",
   "props": [
     {
       "name": "as",

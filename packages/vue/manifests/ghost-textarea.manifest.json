@@ -1,10 +1,11 @@
 {
-  "schemaVersion": "1.0.0",
+  "schemaVersion": "1.2.0",
   "source": "generated",
   "name": "GhostTextarea",
   "package": "@ghostvue/vue",
   "status": "experimental",
   "description": "Headless native multiline text control. useGhostTextarea owns v-model, disabled/readonly/invalid/required, and SSR-safe auto-resize; GhostTextarea is the thin unstyled textarea. Themed styles live on @ghostvue/themes.",
+  "summary": "Multi-line text field that can grow with its content.",
   "props": [
     {
       "name": "autoResize",
@@ -75,6 +76,14 @@
       "required": false,
       "description": "Native rows. Matches the HTML default. Auto-resize uses this as the minimum height.",
       "deprecated": false
+    },
+    {
+      "name": "submitOnEnter",
+      "type": "boolean",
+      "default": false,
+      "required": false,
+      "description": "Enter submits the textarea's form owner with requestSubmit() instead of inserting a newline; Shift+Enter still inserts one. Ignored during IME composition, while read-only, and for held-key repeats. Without a form owner, Enter stays native and a development warning (GHOST029) is logged once.",
+      "deprecated": false
     }
   ],
   "models": [
@@ -134,8 +143,9 @@
     "role": "textbox",
     "apgPattern": "https://www.w3.org/WAI/ARIA/apg/patterns/textbox/",
     "keyboard": {
-      "Enter": "Insert a newline. Does not submit the form.",
-      "Tab": "Leave the field. Native tab order."
+      "Enter": "Insert a newline. Does not submit the form. With submitOnEnter, submits the form owner instead; not while composing or read-only.",
+      "Tab": "Leave the field. Native tab order.",
+      "Shift+Enter": "Insert a newline, with or without submitOnEnter."
     },
     "requiredAriaAttributes": []
   },

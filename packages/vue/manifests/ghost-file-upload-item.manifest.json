@@ -1,10 +1,11 @@
 {
-  "schemaVersion": "1.0.0",
+  "schemaVersion": "1.2.0",
   "source": "generated",
   "name": "GhostFileUploadItem",
   "package": "@ghostvue/vue",
   "status": "experimental",
   "description": "One list entry (li) for a File. Provides the file to GhostFileUploadItemRemove and registers for the focus-after-removal rule. Item content is consumer-owned.",
+  "summary": "One chosen file in the list.",
   "props": [
     {
       "name": "file",

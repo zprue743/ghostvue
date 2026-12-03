@@ -1,10 +1,11 @@
 {
-  "schemaVersion": "1.0.0",
+  "schemaVersion": "1.2.0",
   "source": "generated",
   "name": "GhostProgress",
   "package": "@ghostvue/vue",
   "status": "experimental",
   "description": "Headless determinate progress indicator with an indeterminate fallback. useGhostProgress owns progressbar semantics, clamping, and value text; GhostProgress is the thin unstyled element. Themed visual props live on @ghostvue/themes.",
+  "summary": "Bar that shows how far a task has progressed.",
   "props": [
     {
       "name": "label",

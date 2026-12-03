@@ -1,10 +1,11 @@
 {
-  "schemaVersion": "1.0.0",
+  "schemaVersion": "1.2.0",
   "source": "generated",
   "name": "GhostCalendarGrid",
   "package": "@ghostvue/vue",
   "status": "experimental",
   "description": "Public GhostCalendarGrid component.",
+  "summary": "Month grid of days, arranged by week.",
   "props": [
     {
       "name": "as",
@@ -22,47 +23,52 @@
       "name": "cell",
       "props": [
         {
+          "name": "accessibleLabel",
+          "type": "string",
+          "description": "Localized full date the cell uses as its accessible name (`aria-label`), such as \"Sunday, November 29, 2026\". The cell applies it itself; use it only to repeat the name elsewhere, such as a tooltip. It is not the visible day number."
+        },
+        {
           "name": "date",
           "type": "CalendarDate",
-          "description": "Slot prop `date`."
+          "description": "Day this cell represents. Render `date.day` for the visible day number."
         },
         {
           "name": "disabled",
           "type": "boolean",
-          "description": "Slot prop `disabled`."
+          "description": "The day cannot be selected: out of range, unavailable, outside the visible month, or the calendar is disabled."
         },
         {
           "name": "focused",
           "type": "boolean",
-          "description": "Slot prop `focused`."
+          "description": "The cell is the grid's roving focus target."
         },
         {
           "name": "formattedDate",
           "type": "string",
-          "description": "Slot prop `formattedDate`."
+          "description": "**Deprecated:** same value as `accessibleLabel`, the accessible name, not the visible day. Use `accessibleLabel`, or `date.day` for the day number. Still passed; removal not before 1.0."
         },
         {
           "name": "outsideMonth",
           "type": "boolean",
-          "description": "Slot prop `outsideMonth`."
+          "description": "The day belongs to an adjacent month that fills the first or last week."
         },
         {
           "name": "selected",
           "type": "boolean",
-          "description": "Slot prop `selected`."
+          "description": "The day is selected or is a range start or end."
         },
         {
           "name": "state",
           "type": "GhostCalendarCellState",
-          "description": "Slot prop `state`."
+          "description": "Selection state, also set as the cell's `data-state` attribute."
         },
         {
           "name": "today",
           "type": "boolean",
-          "description": "Slot prop `today`."
+          "description": "The day matches the calendar's `today`."
         }
       ],
-      "description": "Named slot `cell`."
+      "description": "Replaces the content of every day cell; the cell keeps its role, state attributes, and accessible name. Without it, the cell shows `date.day`. Props: `date` is the day (render `date.day` for the number); `accessibleLabel` is the full localized date already used as the cell's `aria-label`, not the visible day; `disabled`, `selected`, `focused`, `today`, and `outsideMonth` report the cell's state, and `state` is its `data-state` value. `formattedDate` is a deprecated alias of `accessibleLabel`."
     },
     {
       "name": "default",

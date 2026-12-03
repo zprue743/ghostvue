@@ -1,10 +1,11 @@
 {
-  "schemaVersion": "1.0.0",
+  "schemaVersion": "1.2.0",
   "source": "generated",
   "name": "GhostFieldControl",
   "package": "@ghostvue/vue",
   "status": "experimental",
   "description": "Public GhostFieldControl component.",
+  "summary": "Connects a form control to its label, hint, and error.",
   "props": [],
   "models": [],
   "events": [],

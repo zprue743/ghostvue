@@ -15,6 +15,10 @@ function focusField() {
   field.value?.focus({ preventScroll: true })
 }
 
+function handleKeydown(event: KeyboardEvent) {
+  markUsed(event.repeat)
+}
+
 markUsed(focusField)
 </script>
 
@@ -32,4 +36,12 @@ markUsed(focusField)
     data-size="lg"
     @input="handleInput"
   />
+  <form id="composer-form">
+    <GhostTextarea
+      submit-on-enter
+      enterkeyhint="send"
+      aria-label="Message"
+      @keydown.enter="handleKeydown"
+    />
+  </form>
 </template>

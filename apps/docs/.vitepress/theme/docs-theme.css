@@ -13,6 +13,7 @@ html[data-ghost-theme] {
   --vp-c-border: var(--ghost-border-default);
   --vp-c-divider: var(--ghost-border-muted);
   --vp-c-gutter: var(--ghost-border-muted);
+  --docs-brand-mark: var(--ghost-action-primary-bg);
   --vp-c-brand-1: var(--ghost-action-primary-bg);
   --vp-c-brand-2: var(--ghost-action-primary-bg-hover);
   --vp-c-brand-3: var(--ghost-action-primary-bg-active);
@@ -58,6 +59,13 @@ html[data-ghost-theme] {
   --vp-code-copy-code-hover-bg: var(--ghost-surface-subtle-bg);
 }
 
+@media (forced-colors: active) {
+  html[data-ghost-theme] {
+    /* The primary action token becomes ButtonFace, which can match the canvas. */
+    --docs-brand-mark: CanvasText;
+  }
+}
+
 /*
  * Keep dark code fences aligned with the neutral-tinted slate/ink progression
  * between `--ghost-surface-bg` and `--ghost-surface-muted-bg` so page canvas,
@@ -87,7 +95,7 @@ html[data-ghost-theme] {
 }
 
 /*
- * Docs-site identity: typefaces, heading scale and brand mark colour.
+ * Docs-site typography: typefaces and heading scale.
  *
  * These belong to ghostvue.dev, not to a flagship, so they are `--docs-*`
  * properties rather than `--ghost-*` tokens and `packages/themes` never sees
@@ -116,19 +124,8 @@ html[data-ghost-theme] {
   --docs-type-step-4: 2.4375rem;
   --docs-type-step-5: 3.0625rem;
   --docs-type-step-6: 3.8125rem;
-  /*
-   * The ghost logo and marks only; links, buttons and focus rings keep the
-   * flagship accent. #0B7A5F carries white text at 5.3:1 and is 5.3:1 on a
-   * white canvas; on dark canvases the lighter #2BC79A keeps the mark above
-   * the 3:1 non-text minimum. `docs-typography.spec.ts` measures both.
-   */
-  --docs-brand-mark: #0b7a5f;
   --vp-font-family-base: var(--ghost-type-family-sans);
   --vp-font-family-mono: var(--docs-font-mono);
-}
-
-html[data-ghost-theme].dark {
-  --docs-brand-mark: #2bc79a;
 }
 
 /*
@@ -504,12 +501,7 @@ html[data-ghost-theme='mono'] {
  * The logo is `aria-hidden` (NavBarLogo.vue), so it stays decorative; the
  * "GhostVue" text remains the link's accessible name.
  */
-/*
- * The ghost's outline and V draw in `currentColor`, so the brand mark colour
- * is set here. It stays the same on every flagship, like the landing hero
- * mark; the eyes still follow `--ghost-surface-fg`. Forced colors overrides
- * `color` with a system colour, keeping the ghost visible.
- */
+/* The navbar ghost draws its outline and V in currentColor. */
 .ghost-nav-logo {
   color: var(--docs-brand-mark);
 }
@@ -656,6 +648,8 @@ html[data-ghost-theme='mono'] {
 }
 
 .ghost-component-catalog__card {
+  /* Contains the absolutely positioned GhostVisuallyHidden punctuation. */
+  position: relative;
   box-sizing: border-box;
   display: flex;
   flex-direction: column;
@@ -681,11 +675,55 @@ html[data-ghost-theme='mono'] {
   outline-offset: 2px;
 }
 
+.ghost-component-catalog__card-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.25rem 0.5rem;
+}
+
 .ghost-component-catalog__card-title {
   font-weight: 600;
 }
 
-.ghost-component-catalog__card-description {
+/*
+ * Stability status (manifest `status`). A word in a bordered pill rather
+ * than a colour swatch, so it holds up in forced colours; only `deprecated`
+ * takes a status colour because it is the one that asks readers to act.
+ */
+.ghost-component-catalog__card-status {
+  padding: 0 0.45rem;
+  border: 1px solid var(--vp-c-divider);
+  border-radius: 999px;
+  color: var(--vp-c-text-2);
+  font-size: 0.75rem;
+  font-weight: 500;
+  line-height: 1.5;
+  white-space: nowrap;
+}
+
+.ghost-component-catalog__card-status[data-status='deprecated'] {
+  border-color: var(--vp-c-danger-1);
+  color: var(--vp-c-danger-1);
+}
+
+/*
+ * Summaries are 12 words or fewer (`pnpm manifests`), but the longest still
+ * wrap to three lines as columns approach the 16rem minimum, so the word
+ * limit alone cannot bound the height. Clamping to two lines and reserving
+ * two keeps every card the same height across rows and categories, not only
+ * within a grid row (where the grid already stretches them). The clamp is
+ * visual only: the full summary stays in the DOM and in the link's
+ * accessible name, and the component page carries the full description.
+ */
+.ghost-component-catalog__card-summary {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+  min-block-size: calc(2 * 1.45em);
   font-size: 0.875rem;
   line-height: 1.45;
   color: var(--vp-c-text-2);

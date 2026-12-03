@@ -1,10 +1,11 @@
 {
-  "schemaVersion": "1.0.0",
+  "schemaVersion": "1.2.0",
   "source": "generated",
   "name": "GhostSegmentedControl",
   "package": "@ghostvue/vue",
   "status": "experimental",
   "description": "Headless single-select segmented control with sliding indicator CSS variables and toggle-group roving focus.",
+  "summary": "Row of joined buttons for picking one option.",
   "props": [
     {
       "name": "as",

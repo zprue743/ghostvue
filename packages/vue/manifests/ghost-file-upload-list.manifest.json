@@ -1,10 +1,11 @@
 {
-  "schemaVersion": "1.0.0",
+  "schemaVersion": "1.2.0",
   "source": "generated",
   "name": "GhostFileUploadList",
   "package": "@ghostvue/vue",
   "status": "experimental",
   "description": "Unordered list of chosen files (ul), rendered only while the list is non-empty. Consumers name it with aria-label or aria-labelledby.",
+  "summary": "List of files chosen so far.",
   "props": [],
   "models": [],
   "events": [],

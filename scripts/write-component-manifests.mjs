@@ -15,7 +15,10 @@ import {
   validateExampleManifests,
 } from './lib/component-manifests.js'
 import { validateRepositoryStatus } from './lib/component-status.js'
-import { validateRepositoryDescriptions } from './lib/manifest-descriptions.js'
+import {
+  validateRepositoryDescriptions,
+  validateRepositorySummaries,
+} from './lib/manifest-descriptions.js'
 
 const repositoryRoot = fileURLToPath(new URL('..', import.meta.url))
 const writeMode = process.argv.includes('--write')
@@ -44,12 +47,17 @@ const statusViolations = validateRepositoryStatus(
 // and other contributor instructions must not survive into them.
 const descriptionViolations =
   validateRepositoryDescriptions(repositoryManifests)
+// Every repository manifest needs the short summary the docs catalog cards
+// show. The schema keeps it optional for older v1 documents, so this is the
+// check that fails, with guidance, when a new manifest has none.
+const summaryViolations = validateRepositorySummaries(repositoryManifests)
 const violations = [
   ...result.violations,
   ...exampleViolations,
   ...verificationViolations,
   ...statusViolations,
   ...descriptionViolations,
+  ...summaryViolations,
 ]
 
 if (violations.length > 0) {
@@ -57,7 +65,7 @@ if (violations.length > 0) {
   if (!writeMode) {
     console.error('\nRegenerate manifests with: pnpm manifests:write')
     console.error(
-      'Fill descriptions, styling, accessibility, and examples in the manifest; those prose fields are preserved on the next write.',
+      'Fill description, summary, styling, accessibility, and examples in the manifest; those prose fields are preserved on the next write.',
     )
   }
   process.exitCode = 1

@@ -1,10 +1,11 @@
 {
-  "schemaVersion": "1.0.0",
+  "schemaVersion": "1.2.0",
   "source": "generated",
   "name": "GhostToastDescription",
   "package": "@ghostvue/vue",
   "status": "experimental",
   "description": "Optional supporting copy of a toast (div), announced after the title.",
+  "summary": "Supporting text in a notification.",
   "props": [],
   "models": [],
   "events": [],

@@ -689,6 +689,32 @@ describe(
 )
 
 describe('mergeManifest derived contract', () => {
+  it('keeps the human-written summary after description and never invents one', () => {
+    const derived: DerivedContract = {
+      schemaVersion: '1.2.0',
+      source: 'generated',
+      name: 'GhostWidget',
+      package: '@ghostvue/vue',
+      description: 'JSDoc paragraph about the widget.',
+      props: [],
+      models: [],
+      events: [],
+      slots: [],
+      exposed: [],
+    }
+    const merged = mergeManifest(derived, {
+      ...prose,
+      summary: 'Widget for trying things out.',
+    })
+    expect(merged.summary).toBe('Widget for trying things out.')
+    expect(Object.keys(merged).slice(5, 7)).toEqual(['description', 'summary'])
+
+    // A missing summary stays missing so `pnpm manifests` reports it instead
+    // of shipping a truncated description on the catalog card.
+    expect(mergeManifest(derived, prose)).not.toHaveProperty('summary')
+    expect(mergeManifest(derived, undefined)).not.toHaveProperty('summary')
+  })
+
   it('serializes a stable JSON document', () => {
     const derived: DerivedContract = {
       schemaVersion: '1.0.0',

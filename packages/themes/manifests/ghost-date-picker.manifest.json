@@ -1,10 +1,11 @@
 {
-  "schemaVersion": "1.0.0",
+  "schemaVersion": "1.2.0",
   "source": "handwritten",
   "name": "GhostDatePicker",
   "package": "@ghostvue/themes",
   "status": "experimental",
   "description": "Themed GhostDatePicker root, inputs, trigger, and anchored modal surface using --ghost-* tokens. Sizes follow the shared control scale, which floors to 44px touch targets on coarse pointers.",
+  "summary": "Styled date picker with input, button, and calendar popup.",
   "props": [],
   "models": [],
   "events": [],

@@ -1,10 +1,11 @@
 {
-  "schemaVersion": "1.1.0",
+  "schemaVersion": "1.2.0",
   "source": "generated",
   "name": "GhostStepper",
   "package": "@ghostvue/vue",
   "status": "experimental",
   "description": "Data-driven step indicator for multi-step tasks such as a booking wizard: a nav landmark with an ordered list of native buttons, \"Step N of M\", label and status text in each trigger's accessible name, aria-current=\"step\" on the current step, and a linear reachability rule (earlier steps, completed steps, and the first step that is neither completed nor disabled). navigation=\"none\" renders a status display with nothing focusable. The app owns step content, validation and what complete means; useGhostStepper exposes the resolved step model for custom markup.",
+  "summary": "Shows progress through a multi-step task and lets people move between steps.",
   "props": [
     {
       "name": "ariaLabel",

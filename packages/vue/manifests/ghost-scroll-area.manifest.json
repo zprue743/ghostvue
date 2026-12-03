@@ -1,10 +1,11 @@
 {
-  "schemaVersion": "1.0.0",
+  "schemaVersion": "1.2.0",
   "source": "generated",
   "name": "GhostScrollArea",
   "package": "@ghostvue/vue",
   "status": "experimental",
-  "description": "Headless native overflow container. useGhostScrollArea owns overflow measurement, tabindex policy, and data-type hooks; GhostScrollArea is the scroll root with a default slot. Native keyboard scrolling is left to the platform. Themed recipes live on @ghostvue/themes.",
+  "description": "Headless native overflow container. useGhostScrollArea owns overflow measurement, tabindex policy, data-type hooks, and opt-in stick-to-bottom following (stickToBottom, v-model:stuck, scrollToBottom()); GhostScrollArea is the scroll root with a default slot. Native keyboard scrolling is left to the platform. Themed recipes live on @ghostvue/themes.",
+  "summary": "Scrollable region that can follow new content at the bottom.",
   "props": [
     {
       "name": "as",
@@ -30,6 +31,21 @@
       "deprecated": false
     },
     {
+      "name": "stickToBottom",
+      "type": "boolean",
+      "default": false,
+      "required": false,
+      "description": "Follow new content at the bottom while the reader is at the bottom, and\nstop following when the reader scrolls up. Applies to `vertical` and\n`both`; ignored with a development warning for `horizontal`.",
+      "deprecated": false
+    },
+    {
+      "name": "stuck",
+      "type": "boolean",
+      "required": false,
+      "description": "Whether the view is following new content (`v-model:stuck`). Omit for\nuncontrolled mode, which starts `true`. Ignored while `stickToBottom` is\nnot effective.",
+      "deprecated": false
+    },
+    {
       "name": "type",
       "type": "GhostScrollAreaOverflowType",
       "default": "auto",
@@ -38,7 +54,14 @@
       "deprecated": false
     }
   ],
-  "models": [],
+  "models": [
+    {
+      "prop": "stuck",
+      "event": "update:stuck",
+      "type": "boolean",
+      "description": "v-model:stuck. Whether the view follows new content. Omit for uncontrolled mode, which starts true. The component emits false when the reader scrolls up and true when they return to the bottom or scrollToBottom() runs."
+    }
+  ],
   "events": [],
   "slots": [
     {
@@ -53,13 +76,19 @@
       "kind": "property",
       "type": "HTMLElement",
       "description": "Scroll root element."
+    },
+    {
+      "name": "scrollToBottom",
+      "kind": "method",
+      "type": "(options?: GhostScrollAreaScrollToBottomOptions) => void",
+      "description": "Scrolls the root to its maximum `scrollTop`. With `stickToBottom`\neffective, it first sets `stuck` to `true` so following resumes. No-op\nbefore mount and after unmount."
     }
   ],
   "styling": {
     "parts": [
       {
         "name": "root",
-        "description": "Native overflow host. data-orientation and data-type configure axes; data-overflow reflects measured overflow (none, vertical, horizontal, both)."
+        "description": "Native overflow host. data-orientation and data-type configure axes; data-overflow reflects measured overflow (none, vertical, horizontal, both); data-stuck reflects following while stickToBottom is effective."
       }
     ],
     "states": [],
@@ -73,13 +102,27 @@
           "both"
         ],
         "description": "Resolved orientation on the root. Always present."
+      },
+      {
+        "name": "data-stuck",
+        "values": [
+          "true",
+          "false"
+        ],
+        "description": "Present only while stickToBottom is effective: true while following new content, false after the reader scrolls up."
       }
     ]
   },
   "accessibility": {
     "role": "native scrolling",
     "apgPattern": "https://www.w3.org/WAI/ARIA/apg/",
-    "keyboard": {},
+    "keyboard": {
+      "ArrowUp": "Native scroll up on the focused root. With stickToBottom, holds following and releases on the resulting scroll.",
+      "PageUp": "Native page up on the focused root. With stickToBottom, holds following and releases on the resulting scroll.",
+      "Home": "Native scroll to top on the focused root. With stickToBottom, holds following and releases on the resulting scroll.",
+      "Shift+Space": "Native page up on the focused root. With stickToBottom, holds following and releases on the resulting scroll.",
+      "End": "Native scroll to bottom on the focused root. With stickToBottom, re-engages following."
+    },
     "requiredAriaAttributes": [
       "aria-label"
     ]

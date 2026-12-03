@@ -200,8 +200,25 @@ Host uses `role="grid"`, `aria-labelledby` → heading id when present,
 - Default slot: `{ modelValue, visibleMonth, selectionMode }`.
 - `GhostCalendarHeading` default slot: `{ label, visibleMonth }` (localized
   month/year string).
-- `GhostCalendarGrid` optional `cell` slot: `{ date, disabled, selected,
-focused, today, formattedDate, props }` for custom cell rendering.
+- `GhostCalendarGrid` optional `cell` slot (and the `GhostCalendarCell`
+  default slot) for custom cell content, typed as
+  `GhostCalendarGridCellSlotProps`: `date`, `disabled`, `selected`,
+  `focused`, `today`, `outsideMonth`, `state`, `accessibleLabel`, and the
+  deprecated `formattedDate`. Slot content replaces only the visible
+  content; the cell keeps its role, state attributes, and `aria-label`. The
+  fallback content is `date.day`, so a template that wants the day number
+  renders `date.day` itself.
+  - `accessibleLabel` is the localized full date the cell already uses as its
+    accessible name (`aria-label`). It is not the visible day number.
+  - `formattedDate` is **deprecated**: a same-value alias of
+    `accessibleLabel`. Its name read as display text, so templates rendered
+    the full date in every cell. Maintainer decision: add `accessibleLabel`,
+    keep passing `formattedDate` with a `@deprecated` JSDoc tag in
+    `GhostCalendarGridCellSlotProps`, mark it deprecated in the manifests and
+    docs, and remove it no earlier than 1.0.
+  - Themed `GhostCalendarGrid` and `GhostCalendarCell` declare the same slot
+    props, and `@ghostvue/themes` re-exports
+    `GhostCalendarGridCellSlotProps`.
 - Parts expose `{ element, focus?, blur? }` where they render a focusable host.
 
 ## State model
@@ -329,19 +346,27 @@ last day of February).
   RTL arrow mirroring are tagged `@cross-browser` and also run in Firefox and
   WebKit.
 - Visual baselines via `pnpm test:visual:docker` for registered examples.
-- Type tests for consumer inference.
+- Type tests for consumer inference, including `#cell` slot props
+  (`accessibleLabel`, and the deprecated `formattedDate` alias).
+- Unit: `#cell` content keeps the cell `aria-label`; `accessibleLabel` equals
+  it and `formattedDate` stays the same value.
 
 ## Documentation plan
 
 - `docs/components/calendar.md` API and a11y section.
 - Examples: `calendar/basic`, `calendar/range`, `calendar/controlled`,
-  `calendar/locale`, `calendar/themed`.
+  `calendar/locale`, `calendar/themed`, and `calendar/deadlines` (themed
+  `#cell` template that keeps the day number and adds a marker).
 
 ## Compatibility and release impact
 
 - New `@ghostvue/vue` and `@ghostvue/themes` surface; Changeset **minor** for
   new `GhostCalendar` family and new runtime dependency
   `@internationalized/date@3.12.4`.
+- `accessibleLabel` cell slot prop: additive. `formattedDate` keeps its value
+  and type while deprecated, so existing `#cell` templates are unaffected;
+  Changeset **minor** for `@ghostvue/vue` and `@ghostvue/themes` (typed themed
+  slots and the re-exported slot props type).
 
 ## Open architectural questions
 

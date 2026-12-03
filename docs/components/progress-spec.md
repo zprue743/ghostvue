@@ -37,12 +37,15 @@ sections:
     applicable: true
   compatibility:
     applicable: true
-unresolvedQuestions: []
+unresolvedQuestions:
+  - question: 'The reduced-motion pulse trough (opacity 0.35) leaves accent, neutral, and danger indeterminate fills below 3:1 against the track. Should the existing tones get a higher trough? Separate from the status-tone amendment.'
+    blocking: false
+    reviewer: zprue743
 ---
 
 # GhostProgress specification
 
-**Status:** Proposed for GHO-90. Spec and implementation ship together; Zac
+**Status:** Proposed for GHO-90. Spec and implementation ship together; zprue743
 approves both in PR review.
 
 ## Purpose and user problems
@@ -410,3 +413,161 @@ None blocking.
 - **Meter.** Deferred. APG Meter is a different role.
 - **Circular / vertical.** Deferred. Horizontal track is the smallest complete
   indicator for GHO-90.
+
+## Status tone amendment {#status-tone-amendment}
+
+> [!IMPORTANT]
+> **Approved on 2026-12-02 by zprue743.** This amendment adds `success` and
+> `warning` to the themed `tone`. It reuses the
+> [Badge status-tone mapping](/specs/badge#props-and-configuration) and adds
+> no tokens. The maintainer `zprue743` chose this tone set on 2026-12-01 and
+> approved the amendment text on 2026-12-02. It is not implemented yet; until
+> it ships, the sections above describe current behavior and `tone` stays
+> `accent`, `neutral`, or `danger`. Implementation, tests, examples, and
+> Changesets follow in separate changes.
+
+### Why status tones
+
+A bar for a task that is on track, such as a sync or backup job running
+cleanly, or one that is running behind or retrying, has no tone for it.
+`accent` follows the brand color, so "on track" turns purple in Vibrant and is
+close to `neutral` in Mono, and `neutral` reads as inactive. `GhostBadge`
+already takes `success` and `warning`; a bar next to a status badge should be
+able to match it.
+
+The amendment stays within task progress. A bounded quantity such as storage
+used against a quota is a meter, not a progressbar, and stays with the
+deferred `GhostMeter` (see
+[Open architectural questions](#open-architectural-questions)).
+
+### Proposed public API
+
+Themed `GhostProgress` in `@ghostvue/themes` only:
+
+| Prop   | Type                                                          | Default    | Contract                                                                                        |
+| ------ | ------------------------------------------------------------- | ---------- | ----------------------------------------------------------------------------------------------- |
+| `tone` | `'accent' \| 'neutral' \| 'danger' \| 'success' \| 'warning'` | `'accent'` | Semantic color intent. The default omits `data-tone` so CSS can treat a missing hook as accent. |
+
+- `GhostProgressTone` gains `success` and `warning`. The default stays
+  `accent`; the new tones render `data-tone="success"` and
+  `data-tone="warning"`.
+- `info` is not added, as on `GhostBadge`.
+- `tone` stays a color intent. It does not change `role`, the ARIA value
+  attributes, `valueText`, or `data-state`, and it adds no text. The consumer
+  must say the status in text (see [Status in text](#status-tone-text)).
+- Headless `@ghostvue/vue` does not change: no prop, type, or manifest change.
+
+### Token mapping
+
+Progress has no `variant`, and its indicator is a filled shape with no text.
+It takes the color that `GhostBadge` `solid` uses as its fill:
+
+| Tone      | Indicator fill              | Track                    |
+| --------- | --------------------------- | ------------------------ |
+| `success` | `--ghost-status-success-fg` | `--ghost-border-default` |
+| `warning` | `--ghost-status-warning-fg` | `--ghost-border-default` |
+
+- No new tokens and no per-component tokens. `accent`, `neutral`, and `danger`
+  keep their action-tone fills.
+- `--ghost-status-<tone>-bg` is not used: it is a pale tint for text
+  backgrounds and does not stand out from the track.
+- The track, thickness, and indeterminate translation do not change. The
+  indeterminate bar uses the same tone fill.
+- **Reduced-motion pulse.** The pulse lowers the indicator's opacity to
+  `--ghost-action-spinner-opacity` (0.35) at its trough. A status fill at that
+  opacity over `--ghost-border-default` is only about 1.6 to 1.8:1 in the four
+  flagships, below the 3:1 this amendment requires. For `success` and
+  `warning`, the pulse trough is raised to an opacity of 0.8, so every frame
+  stays at least 3:1. In the four flagships, 3:1 needs at least 0.71 to 0.76,
+  so 0.8 leaves a margin. The value is a private recipe property with a comment
+  that gives this reason, not a new public token. The pulse keeps the same
+  period, easing, and full-opacity peak, so it still pulses in step with
+  `GhostSpinner`.
+- **Existing tones are out of scope.** `accent`, `neutral`, and `danger` keep
+  the current 0.35 trough. At that trough their fills are only about 1.3 to
+  2.0:1 against the track in the four flagships. That is an existing gap, not
+  something this amendment introduces or fixes. It is recorded as a separate
+  non-blocking question in this spec's frontmatter.
+- Forced colors are unchanged: the track is `Canvas` and the fill is
+  `Highlight` for every tone.
+
+### Accessibility
+
+Roles, names, value attributes, and focus do not change. The fill is a
+graphical object (WCAG 2.2 SC 1.4.11).
+For `success` and `warning`, this amendment guarantees at least 3:1 against
+the track on every frame, including the trough of the reduced-motion pulse.
+The guarantee does not cover `accent`, `neutral`, or `danger`; see the token
+mapping above.
+
+#### Status in text {#status-tone-text}
+
+Color must not be the only way to tell the status (WCAG 2.2 SC 1.4.1). The
+component cannot supply that text: an indeterminate bar has no
+`aria-valuetext`, and a determinate bar defaults to a percent. So a consumer
+who sets `tone="success"` or `tone="warning"` must also say the status in text,
+in at least one of these places:
+
+- the accessible name (`label`, or `aria-labelledby` pointing at a visible
+  heading), for example `"Syncing files, retrying"`;
+- `valueText` on a determinate bar, for example `"40%, behind schedule"`;
+- visible copy next to the bar, linked with `aria-describedby` so assistive
+  technology reads it with the bar.
+
+A label that names only the task (`"Syncing files"`) is not enough for these
+tones. This is a consumer requirement, stated in the docs and shown in every
+status-tone example. There is no development warning. The component cannot
+tell whether nearby copy states the status, so a warning would fire on correct
+use or miss incorrect use. The repo's diagnostic codes (`docs/warnings.md`)
+cover conditions the component can detect, such as a dialog with no
+accessible name.
+
+### Implementation acceptance cases {#status-tone-acceptance-cases}
+
+1. **Wrapper (unit).** `tone="success"` and `tone="warning"` render the
+   matching `data-tone`; `accent` and an omitted `tone` render none. A type test
+   accepts both new tones and rejects `tone="info"`.
+2. **Token wiring (integration).** The recipe sets the indicator fill for each
+   new tone to `--ghost-status-<tone>-fg` and reads no action-tone token for
+   it.
+3. **Fill contrast.** A browser check measures each new tone's rendered
+   indicator against the rendered track, in light and dark, for all four
+   flagships (default, Calm, Vibrant, Mono), and requires at least 3:1.
+   It checks a determinate bar and, under `prefers-reduced-motion: reduce`, an
+   indeterminate bar with the pulse paused at its trough (50% of the cycle).
+   It composites the fill at the computed trough opacity over the track, so a
+   sample taken at the full-opacity peak cannot pass it. `pnpm contrast` keeps
+   the status token pairs passing.
+4. **Distinct tones in Mono.** In Mono, light and dark, a browser check renders
+   `neutral`, `success`, `warning`, and `danger` bars side by side and asserts
+   that adjacent tones resolve to different indicator fills.
+5. **Status in text (browser).** Each registered status-tone example, in
+   determinate and indeterminate form, exposes the status word in the
+   progressbar's accessible name, `aria-valuetext`, or `aria-describedby`
+   description. The test reads these from the accessibility tree, not from
+   the fill color.
+6. **Defaults unchanged.** Existing tones, the `accent` default, the
+   indeterminate fallback, and the registered examples render as before.
+7. **Manifests and API tables.** `pnpm manifests:write` records the tones in
+   `packages/themes/manifests/ghost-progress.manifest.json`. The themed
+   manifest's `tone` description states the status-in-text requirement, and
+   `pnpm docs:api:write` updates the generated API table.
+
+### Documentation plan
+
+- `docs/components/progress.md` explains which tone to pick (`success` for a
+  task that is on track, `warning` for one that is behind or retrying,
+  `danger` for one that failed) and that `accent` does not mean success. It
+  also says that quotas and other measurements are not progress.
+- The page states the [status-in-text](#status-tone-text) requirement next to
+  the tone guidance, with a correct and an incorrect label.
+- One runnable example shows the status tones side by side. Each bar says its
+  status in text, including an indeterminate `warning` bar.
+- A `@ghostvue/themes` Changeset.
+
+### Compatibility
+
+Additive for `@ghostvue/themes` (minor Changeset). Existing tones, the
+`accent` default, and omitted-attribute behavior are unchanged, and
+`@ghostvue/vue` is untouched. Removing a tone, or adding a tone not listed
+here, requires compatibility review.

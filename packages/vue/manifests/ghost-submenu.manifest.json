@@ -1,10 +1,11 @@
 {
-  "schemaVersion": "1.0.0",
+  "schemaVersion": "1.2.0",
   "source": "generated",
   "name": "GhostSubmenu",
   "package": "@ghostvue/vue",
   "status": "experimental",
   "description": "Renderless child menu for DropdownMenu, ContextMenu, or Menubar. Only one sibling branch is visible at a time.",
+  "summary": "Nested menu inside a dropdown, context, or menubar menu.",
   "props": [
     {
       "name": "defaultOpen",

@@ -1,0 +1,322 @@
+/*
+ * Themed GhostCodeBlock (docs/components/code-block-spec.md, "Themed
+ * recipe"). Paints the surface, border, header, default text color and the
+ * two quiet buttons; token colors come from the consumer's highlighter and
+ * are never overridden. Semantic tokens only, so both color modes, every
+ * flagship and density apply without mode branches. Every selector reaches
+ * the block's own parts through child combinators, so a component rendered
+ * in the `actions` slot or inside the code keeps its own recipe.
+ */
+@layer ghostvue-theme {
+  :where(:is(.ghost-theme, .ghost-themed-scope) .ghost-code-block) {
+    /* Anchors the visually hidden status region. */
+    position: relative;
+    box-sizing: border-box;
+    min-inline-size: 0;
+    max-inline-size: 100%;
+    background-color: var(--ghost-surface-subtle-bg);
+    border: var(--ghost-border-hairline-width) solid var(--ghost-border-default);
+    border-radius: var(--ghost-radius-md);
+    color: var(--ghost-text-default);
+    font-family: var(--ghost-type-family-sans);
+  }
+
+  /*
+   * Title first, then the language label, then actions and Copy at the end.
+   * The title (or a lone language label) takes the free space, which pushes
+   * the controls to the inline end in both directions. The header follows
+   * the page direction; only the viewport is forced to ltr.
+   */
+  :where(
+    :is(.ghost-theme, .ghost-themed-scope)
+      .ghost-code-block
+      > [data-part='header']
+  ) {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: var(--ghost-space-gap-xs) var(--ghost-space-gap-sm);
+    padding-block: var(--ghost-space-inset-2xs);
+    padding-inline: var(--ghost-space-inset-md) var(--ghost-space-inset-xs);
+    border-block-end: var(--ghost-border-hairline-width) solid
+      var(--ghost-border-default);
+    color: var(--ghost-text-muted);
+    font-size: var(--ghost-type-size-sm);
+    line-height: var(--ghost-type-line-snug);
+  }
+
+  :where(
+    :is(.ghost-theme, .ghost-themed-scope)
+      .ghost-code-block
+      > [data-part='header']
+      > :is([data-part='title'], [data-part='language']:first-child)
+  ) {
+    flex: 1 1 auto;
+    min-inline-size: 0;
+    overflow-wrap: anywhere;
+  }
+
+  :where(
+    :is(.ghost-theme, .ghost-themed-scope)
+      .ghost-code-block
+      > [data-part='header']
+      > [data-part='title']
+  ) {
+    color: var(--ghost-text-default);
+    font-weight: var(--ghost-type-weight-medium);
+  }
+
+  :where(
+    :is(.ghost-theme, .ghost-themed-scope)
+      .ghost-code-block
+      > [data-part='header']
+      > [data-part='language']
+  ) {
+    font-size: var(--ghost-type-size-xs);
+  }
+
+  /*
+   * Copy and the fold toggle are quiet text buttons on the small control
+   * size, whose tokens raise the target to the coarse-pointer minimum. The
+   * transparent border becomes ButtonText in forced colors, so both keep a
+   * visible boundary there.
+   */
+  :where(
+    :is(.ghost-theme, .ghost-themed-scope)
+      .ghost-code-block
+      > [data-part='header']
+      > [data-part='copy'],
+    :is(.ghost-theme, .ghost-themed-scope)
+      .ghost-code-block
+      > [data-part='fold-toggle']
+  ) {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--ghost-space-gap-xs);
+    box-sizing: border-box;
+    min-block-size: var(--ghost-control-size-sm-min);
+    margin: 0;
+    padding-block: var(--ghost-control-size-sm-padding-block);
+    padding-inline: var(--ghost-control-size-sm-padding-inline);
+    background-color: transparent;
+    border: var(--ghost-border-hairline-width) solid transparent;
+    border-radius: var(--ghost-radius-sm);
+    color: var(--ghost-text-muted);
+    cursor: pointer;
+    font: inherit;
+    font-size: var(--ghost-control-size-sm-font);
+    font-weight: var(--ghost-type-weight-medium);
+    line-height: var(--ghost-type-line-snug);
+    transition:
+      background-color var(--ghost-action-duration),
+      color var(--ghost-action-duration);
+  }
+
+  @media (hover: hover) {
+    :where(
+      :is(.ghost-theme, .ghost-themed-scope)
+        .ghost-code-block
+        > [data-part='header']
+        > [data-part='copy']:hover,
+      :is(.ghost-theme, .ghost-themed-scope)
+        .ghost-code-block
+        > [data-part='fold-toggle']:hover
+    ) {
+      background-color: var(--ghost-surface-muted-bg);
+      color: var(--ghost-text-default);
+    }
+  }
+
+  :where(
+    :is(.ghost-theme, .ghost-themed-scope)
+      .ghost-code-block
+      > [data-part='header']
+      > [data-part='copy']:focus-visible,
+    :is(.ghost-theme, .ghost-themed-scope)
+      .ghost-code-block
+      > [data-part='fold-toggle']:focus-visible
+  ) {
+    outline: var(--ghost-focus-ring-width) solid var(--ghost-focus-ring-color);
+    outline-offset: var(--ghost-focus-ring-offset);
+  }
+
+  /*
+   * Success shows as a check beside the constant "Copy" text (D7); the
+   * status region announces it. The glyph is drawn with borders, so there is
+   * no icon artwork and no text for assistive technology to read.
+   */
+  :where(
+    :is(.ghost-theme, .ghost-themed-scope)
+      .ghost-code-block
+      > [data-part='header']
+      > [data-part='copy'][data-state='copied']
+  )::before {
+    content: '';
+    display: inline-block;
+    box-sizing: border-box;
+    inline-size: 0.375em;
+    block-size: 0.75em;
+    margin-block-end: 0.2em;
+    /* Physical sides on purpose: a check mark does not mirror in RTL. */
+    border-bottom: 0.125em solid var(--ghost-text-success);
+    border-right: 0.125em solid var(--ghost-text-success);
+    rotate: 45deg;
+  }
+
+  /*
+   * The headless component drops its visually hidden styles while failed,
+   * so the message is readable; here it takes a full row under the header
+   * controls.
+   */
+  :where(
+    :is(.ghost-theme, .ghost-themed-scope)
+      .ghost-code-block
+      > [data-part='header']
+      > [data-part='status'][data-state='failed']
+  ) {
+    flex: 1 0 100%;
+    padding-block: var(--ghost-space-inset-2xs);
+    color: var(--ghost-text-danger);
+    font-size: var(--ghost-type-size-sm);
+  }
+
+  /*
+   * The viewport scrolls horizontally inside the block. The block-end
+   * padding leaves room for overlay scrollbars, which draw over the
+   * scrollport, as in the GhostScrollArea recipe.
+   */
+  :where(
+    :is(.ghost-theme, .ghost-themed-scope)
+      .ghost-code-block
+      > [data-part='viewport']
+  ) {
+    margin: 0;
+    padding: var(--ghost-space-inset-md);
+    padding-block-end: max(
+      var(--ghost-space-inset-md),
+      var(--ghost-space-inset-scrollbar)
+    );
+    background: none;
+    border-radius: inherit;
+    color: inherit;
+    font-family: var(--ghost-type-family-mono);
+    font-size: var(--ghost-type-size-sm);
+    /* Numeric, so the fold clips at exactly foldLines lines. */
+    line-height: var(--ghost-type-line-normal);
+    overscroll-behavior-x: contain;
+    tab-size: 2;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  @supports (scrollbar-color: CanvasText Canvas) {
+    :where(
+      :is(.ghost-theme, .ghost-themed-scope)
+        .ghost-code-block
+        > [data-part='viewport']
+    ) {
+      scrollbar-color: var(--ghost-border-strong) transparent;
+    }
+  }
+
+  /* Drawn inside the region so the block's border never clips it. */
+  :where(
+    :is(.ghost-theme, .ghost-themed-scope)
+      .ghost-code-block
+      > [data-part='viewport']:focus-visible
+  ) {
+    outline: var(--ghost-focus-ring-width) solid var(--ghost-focus-ring-color);
+    outline-offset: calc(-1 * var(--ghost-focus-ring-width));
+  }
+
+  :where(
+    :is(.ghost-theme, .ghost-themed-scope)
+      .ghost-code-block
+      > [data-part='viewport']
+      > [data-part='code']
+  ) {
+    font: inherit;
+  }
+
+  /*
+   * Collapsed fade over the last visible line. It is a sticky block after
+   * the code inside the scrolling `<pre>`: sticky at the inline start and as
+   * wide as the content box, it stays over the visible extent while the code
+   * scrolls sideways, and it sits above the block-end padding, so it never
+   * covers the horizontal scrollbar.
+   */
+  :where(
+    :is(.ghost-theme, .ghost-themed-scope)
+      .ghost-code-block[data-fold='collapsed']
+      > [data-part='viewport']
+  )::after {
+    content: '';
+    display: block;
+    position: sticky;
+    inset-inline-start: 0;
+    inline-size: 100%;
+    block-size: 1lh;
+    margin-block-start: -1lh;
+    background-image: linear-gradient(
+      to bottom,
+      transparent,
+      var(--ghost-surface-subtle-bg)
+    );
+    pointer-events: none;
+  }
+
+  :where(
+    :is(.ghost-theme, .ghost-themed-scope)
+      .ghost-code-block
+      > [data-part='fold-toggle']
+  ) {
+    display: flex;
+    inline-size: calc(100% - 2 * var(--ghost-space-inset-xs));
+    margin-inline: var(--ghost-space-inset-xs);
+    margin-block-end: var(--ghost-space-inset-xs);
+  }
+
+  @media (prefers-reduced-transparency: reduce) {
+    :where(
+      :is(.ghost-theme, .ghost-themed-scope)
+        .ghost-code-block[data-fold='collapsed']
+        > [data-part='viewport']
+    )::after {
+      content: none;
+    }
+  }
+
+  @media (forced-colors: active) {
+    :where(
+      :is(.ghost-theme, .ghost-themed-scope)
+        .ghost-code-block
+        > [data-part='header']
+        > [data-part='copy'],
+      :is(.ghost-theme, .ghost-themed-scope)
+        .ghost-code-block
+        > [data-part='fold-toggle']
+    ) {
+      border-color: ButtonText;
+      color: ButtonText;
+    }
+
+    :where(
+      :is(.ghost-theme, .ghost-themed-scope)
+        .ghost-code-block
+        > [data-part='header']
+        > [data-part='copy'][data-state='copied']
+    )::before {
+      border-color: ButtonText;
+    }
+
+    /* Clipped text ends at a hard edge instead of a fade. */
+    :where(
+      :is(.ghost-theme, .ghost-themed-scope)
+        .ghost-code-block[data-fold='collapsed']
+        > [data-part='viewport']
+    )::after {
+      content: none;
+    }
+  }
+}
