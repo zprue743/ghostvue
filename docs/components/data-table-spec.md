@@ -52,7 +52,7 @@ unresolvedQuestions:
   - question: 'Assign a target release to the approved header filter-control amendment.'
     blocking: false
     reviewer: zprue743
-  - question: 'Approve the proposed default expand mark amendment, including the one-attribute `data-part="expand-glyph"` hook on the headless preset glyph. Sections outside the amendment are unaffected until then.'
+  - question: 'Approve the proposed default expand mark amendment, including the one-attribute `data-part="expand-glyph"` hook on the headless preset glyph and the opt-in `#expandIndicator` preset layout slot. Sections outside the amendment are unaffected until then.'
     blocking: false
     reviewer: zprue743
 ---
@@ -2909,13 +2909,25 @@ applies the same pattern to the expand button.
   `data-part="sort-indicator"`. The consumer marks it `aria-hidden="true"`
   (and `focusable="false"` on SVG). A manual composition that does not want
   the default mark can leave `data-part="expand-button"` off its button.
-- **Preset.** Like the sort mark, the preset has no slot for button content,
-  and this amendment does not add one. The rule has zero specificity in
-  `@layer ghostvue-theme`, so a consumer rule can restyle or remove the
-  `::after` (`content: none`) without `!important`. Removing the mark this way
-  does not bring back the hidden glyph. A preset `expandIndicator` slot is not
-  proposed here. It would be a separate `@ghostvue/vue` slot amendment if
-  consumers need to supply artwork.
+- **Preset.** ADR 0013 rule 2 requires every themed default to be
+  replaceable by consumer content through a slot or `data-part` opt-in, and
+  CSS alone can only restyle or remove a pseudo-element. So this amendment
+  adds one preset layout slot, `#expandIndicator`, with slot props
+  `{ expanded: boolean }`. Like the other layout slots it is reserved per
+  instance through `layoutSlots`, so a column with id `expandIndicator` keeps
+  its cell slot unless the instance opts in. When the slot is enabled and
+  supplied, the preset renders the consumer content inside
+  `<span data-part="expand-indicator" aria-hidden="true">` in place of the
+  `expand-glyph` span. That span is a direct child of the button, so the
+  replacement rule above turns the painted mark off in the themed preset with
+  no extra CSS, and in a headless preset the consumer artwork simply replaces
+  the glyph. The wrapper is `aria-hidden`, so the button's accessible name
+  still comes only from `aria-label`. Without the opt-in, output is exactly as
+  described under Headless glyph.
+- **Styling only.** The rule has zero specificity in `@layer ghostvue-theme`,
+  so a consumer rule can also restyle or remove the `::after`
+  (`content: none`) without `!important`. Removing the mark this way does not
+  bring back the hidden glyph.
 
 ### Accessibility
 
@@ -2952,10 +2964,17 @@ applies the same pattern to the expand button.
 6. **Replacement (browser).** In a manual composition, a direct child with
    `data-part="expand-indicator"` turns the default off, and a button without
    `data-part="expand-button"` gets no mark.
-7. **Name and axe (browser).** The expand button's accessible name equals
+7. **Preset slot (unit and browser).** With `layoutSlots` including
+   `expandIndicator` and the slot supplied, the button contains one
+   `aria-hidden` `data-part="expand-indicator"` span with the consumer
+   content and no `expand-glyph` span, the slot receives `expanded` in step
+   with `aria-expanded`, and the themed button paints no `::after` mark.
+   Without the opt-in, a column with id `expandIndicator` still receives its
+   cell slot and the button output matches case 1.
+8. **Name and axe (browser).** The expand button's accessible name equals
    `rowExpansionLabel(rowId)` before and after toggling. The existing
    keyboard and axe run in `tests/e2e/ghost-data-table.spec.ts` still passes.
-8. **Baselines.** The data table `examples-visual` baselines with expandable
+9. **Baselines.** The data table `examples-visual` baselines with expandable
    rows are updated with `pnpm test:visual:docker`.
 
 ### Documentation plan
@@ -2963,10 +2982,13 @@ applies the same pattern to the expand button.
 - `docs/components/data-table.md` [Styling hooks](./data-table.md#styling)
   lists the painted expand mark, `data-part="expand-glyph"`, and the
   `expand-indicator` opt-out, with a manual-composition example.
+- The [preset layout slots](./data-table.md#preset-layout-slots) section adds
+  `#expandIndicator` with its `{ expanded }` props and a short example that
+  supplies replacement artwork.
 - The themed manifests' styling hooks list the expand-button `::after`
   default.
-- A `@ghostvue/themes` Changeset for the mark and a `@ghostvue/vue` patch
-  Changeset for the added attribute.
+- A `@ghostvue/themes` Changeset for the mark and a `@ghostvue/vue` minor
+  Changeset for the added attribute and the opt-in slot.
 
 ### Compatibility
 
@@ -2975,5 +2997,7 @@ applies the same pattern to the expand button.
   that already marks its expand button `data-part="expand-button"` gains the
   mark next to its own content. It can add `data-part="expand-indicator"` to
   its artwork or drop the hook. The Changeset says this.
-- `@ghostvue/vue` gains one attribute on an existing `aria-hidden` span
-  (patch Changeset). Its text, accessible name, and DOM order do not change.
+- `@ghostvue/vue` gains one attribute on an existing `aria-hidden` span and
+  one opt-in layout slot, `#expandIndicator` (minor Changeset). Without the
+  opt-in, the span's text, the accessible name, and DOM order do not change,
+  and a column with id `expandIndicator` keeps its cell slot.
