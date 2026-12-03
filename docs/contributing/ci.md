@@ -84,7 +84,9 @@ The `changes` job classifies pull request diffs via
   manifests for [#606](https://github.com/zprue743/ghostvue/pull/606) to
   regenerate.
 - Docs, showcase, and example PRs (`e2e_scope=docs`) scope `browser-shard` to
-  `docs-*.spec.ts` and `examples*.spec.ts` and skip unrelated `nuxt-fixture`,
+  `docs-*.spec.ts`, `examples*.spec.ts`, and any other spec that opens a docs
+  page (it uses the `docsUrl` fixture or serves `apps/docs/.vitepress/dist`),
+  and skip unrelated `nuxt-fixture`,
   `browser-cross`, and `verify-unit-node24` jobs (`verify-static` still runs
   `pnpm keyboard-evidence` in list mode).
 - `tests/integration/new-component.test.ts` runs targeted verification over
