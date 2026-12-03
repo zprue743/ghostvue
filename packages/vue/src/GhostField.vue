@@ -12,7 +12,18 @@ import {
 } from 'vue'
 
 import {
+  attachFieldErrorBridge,
+  collectControlErrors,
+  getFormErrorBridge,
+  resolveFieldMessages,
+  sameControlErrors,
+  type GhostControlError,
+  type GhostControlErrorSource,
+  type GhostFieldErrorBridge,
+} from './control-error-bridge'
+import {
   ghostFieldContextKey,
+  type GhostFieldContext,
   type GhostFieldExposed,
   type GhostFieldSlotProps,
 } from './ghost-field'
@@ -57,6 +68,31 @@ const fieldName = computed(() =>
     : undefined,
 )
 
+const formBridge = getFormErrorBridge(formContext)
+
+// Errors that controls such as GhostDatePickerInput route into this field.
+const controlSources = shallowRef<readonly GhostControlErrorSource[]>([])
+const controlErrors = computed<readonly GhostControlError[]>((previous) => {
+  const next = collectControlErrors(controlSources.value)
+  return previous && sameControlErrors(previous, next) ? previous : next
+})
+
+// One aggregate source per field, so the form tracks control errors under the
+// field's current name: a rename moves them, an unmount removes them.
+const fieldControlSource: GhostControlErrorSource = {
+  errors: () => controlErrors.value,
+  markAttempted() {
+    for (const source of controlSources.value) {
+      source.markAttempted()
+    }
+  },
+  clearAttempted() {
+    for (const source of controlSources.value) {
+      source.clearAttempted()
+    }
+  },
+}
+
 watch(
   fieldName,
   (next, _prev, onCleanup) => {
@@ -64,27 +100,47 @@ watch(
       return
     }
     const unregister = formContext.registerField(next)
-    onCleanup(unregister)
+    const unregisterControls = formBridge?.register(next, fieldControlSource)
+    onCleanup(() => {
+      unregister()
+      unregisterControls?.()
+    })
   },
-  { immediate: true },
+  // Sync so a rename or unmount moves or removes control errors in the same tick.
+  { immediate: true, flush: 'sync' },
 )
+
+// With a bridged form the form already merges control errors per FE2 (its
+// read APIs must agree with the field). Otherwise merge here: a field without
+// a form or name, or under a consumer-provided form context.
+const formMergesControls = computed(() =>
+  Boolean(formBridge && formContext && fieldName.value),
+)
+
+const unhiddenErrors = computed<readonly string[]>(() => {
+  const name = fieldName.value
+  if (formMergesControls.value && formContext && name) {
+    return formContext.getFieldErrors(name)
+  }
+  const formMessages =
+    formContext && name ? formContext.getFieldErrors(name) : []
+  return resolveFieldMessages(formMessages, controlErrors.value)
+})
 
 const resolvedInvalid = computed(() => {
   if (props.invalid !== undefined) {
     return props.invalid
   }
-  if (formContext && fieldName.value) {
-    return formContext.isFieldInvalid(fieldName.value)
+  const name = fieldName.value
+  if (formContext && name && formContext.isFieldInvalid(name)) {
+    return true
   }
-  return false
+  return unhiddenErrors.value.length > 0
 })
 
-const fieldErrors = computed<readonly string[]>(() => {
-  if (props.invalid === false || !formContext || !fieldName.value) {
-    return []
-  }
-  return formContext.getFieldErrors(fieldName.value)
-})
+const fieldErrors = computed<readonly string[]>(() =>
+  props.invalid === false ? [] : unhiddenErrors.value,
+)
 
 const fieldError = computed<string | undefined>(() => fieldErrors.value[0])
 
@@ -137,7 +193,7 @@ const ariaDescribedBy = computed(() => {
   return ids.length > 0 ? ids.join(' ') : undefined
 })
 
-provide(ghostFieldContextKey, {
+const fieldContext: GhostFieldContext = {
   controlId,
   labelId,
   defaultDescriptionId,
@@ -168,7 +224,27 @@ provide(ghostFieldContextKey, {
   setErrorVisible(visible: boolean) {
     errorVisible.value = visible
   },
-})
+}
+
+const mountedErrorParts = shallowRef(0)
+const fieldErrorBridge: GhostFieldErrorBridge = {
+  register(source) {
+    controlSources.value = [...controlSources.value, source]
+    return () => {
+      controlSources.value = controlSources.value.filter(
+        (entry) => entry !== source,
+      )
+    }
+  },
+  showsErrors: computed(
+    () => mountedErrorParts.value > 0 && props.invalid !== false,
+  ),
+  trackErrorPart(delta) {
+    mountedErrorParts.value = Math.max(0, mountedErrorParts.value + delta)
+  },
+}
+attachFieldErrorBridge(fieldContext, fieldErrorBridge)
+provide(ghostFieldContextKey, fieldContext)
 
 let activePopup: HTMLElement | null = null
 let activePopupListener: ((event: FocusEvent) => void) | null = null

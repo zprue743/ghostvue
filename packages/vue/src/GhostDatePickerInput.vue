@@ -10,11 +10,13 @@ import {
   watch,
 } from 'vue'
 
+import { getFieldErrorBridge } from './control-error-bridge'
 import {
   ghostDatePickerContextKey,
   type GhostDatePickerInputExposed,
   type GhostDatePickerPart,
 } from './ghost-date-picker'
+import { ghostFieldContextKey } from './ghost-field'
 import { invokeAttrHandler } from './invoke-attr-handler'
 import { isImeComposing } from './is-ime-composing'
 import { useGhostId } from './use-ghost-id'
@@ -40,6 +42,24 @@ if (!injected) {
   throw new Error('GhostDatePickerInput must be used inside GhostDatePicker')
 }
 const context = injected
+
+// The nearest GhostField around this input (not around the root) receives
+// this part's errors (spec FE1). Registered in setup so the server render and
+// hydration agree; the part prop is fixed per input in practice, but a change
+// still moves the registration.
+const hostField = getFieldErrorBridge(inject(ghostFieldContextKey, null))
+if (hostField) {
+  watch(
+    () => props.part,
+    (part, _previous, onCleanup) => {
+      context.setHostField(part, hostField)
+      onCleanup(() => {
+        context.setHostField(part, null)
+      })
+    },
+    { immediate: true, flush: 'sync' },
+  )
+}
 
 const attrs = useAttrs()
 const element = useTemplateRef<HTMLInputElement>('element')
@@ -67,7 +87,7 @@ const describedBy = computed(() => {
     ids.push(consumer.trim())
   }
   ids.push(context.hintId.value)
-  if (partErrors.value.length > 0) {
+  if (context.describedErrorsFor(props.part).length > 0) {
     ids.push(context.errorId(props.part))
   }
   return ids.join(' ')
