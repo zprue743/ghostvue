@@ -115,6 +115,23 @@
   }
 
   /*
+   * `variant="plain"` drops the panel frame so tabs can sit inside a surface
+   * that already draws one (a card, a code block). The top margin that
+   * separates the panel from the strip stays, and so does the focus ring
+   * below: the panel is still a tab stop.
+   */
+  :where(
+    .ghost-theme .ghost-tabs-content[data-variant='plain'],
+    .ghost-themed-scope .ghost-tabs-content[data-variant='plain'],
+    .ghost-tabs-content[data-themed][data-variant='plain']
+  ) {
+    background-color: transparent;
+    border: 0;
+    border-radius: 0;
+    padding: 0;
+  }
+
+  /*
    * The active panel is a tab stop (APG panel entry), so it draws the same
    * outline ring as the triggers instead of the user agent default.
    */

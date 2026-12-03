@@ -55,6 +55,17 @@ example places the list beside the panel where both columns fit and stacks
 them at narrower widths. For long horizontal tab labels, allow the list to
 wrap while leaving the arrow order in document order, as in the workspace lead.
 
+## Inside a card or code block {#plain-variant}
+
+<GhostExample id="tabs/install-commands" />
+
+The install card already draws a border and padding, so each panel sets
+`variant="plain"` on `GhostTabsContent`. A plain panel has no border, corner
+radius, background, or inset padding of its own; the small gap between the tab
+strip and the panel stays. The panel is still a tab stop and draws the same
+focus ring as the tabs. Keep the default `variant="framed"` when the tabs sit
+on the page by themselves.
+
 ## Themed use
 
 <GhostExample id="tabs/themed" />
@@ -117,6 +128,23 @@ data is available under `packages/vue/manifests/ghost-tabs*.manifest.json`.
 | `GhostTabsList`    | `tablist`  | `aria-orientation`                                 |
 | `GhostTabsTrigger` | `tab`      | `value`, `aria-selected`, `aria-controls`          |
 | `GhostTabsContent` | `tabpanel` | `value`, `aria-labelledby`, `hidden` when inactive |
+
+### `GhostTabsContent`
+
+The themed panel adds `variant`. `plain` renders `data-variant="plain"`;
+the default `framed` renders no `data-variant`.
+
+<!-- @generated docs-api:themes/ghost-tabs-content begin -->
+
+<!-- Source: packages/themes/manifests/ghost-tabs-content.manifest.json. Run pnpm docs:api:write after it changes. -->
+
+`@ghostvue/themes` adds these to the headless `GhostTabsContent` API, which it forwards:
+
+| Prop      | Type                  | Default    | Description                                                                                                                                                                                                                                                     |
+| --------- | --------------------- | ---------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `variant` | `'framed' \| 'plain'` | `"framed"` | Panel frame. `framed` draws the elevated background, border, radius, and inset padding. `plain` draws none of them, for a panel inside a surface that already frames it. The panel stays a tab stop with the same focus ring. The default omits `data-variant`. |
+
+<!-- @generated docs-api:themes/ghost-tabs-content end -->
 
 ## Accessibility
 

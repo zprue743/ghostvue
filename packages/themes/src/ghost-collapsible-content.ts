@@ -6,7 +6,19 @@ import {
   type GhostCollapsibleContentExposed,
 } from '@ghostvue/vue'
 
-/** Themed {@link GhostCollapsibleContent} wrapper. */
+/**
+ * Panel frame for the themed collapsible content. `framed` (the default) draws
+ * the bordered, padded panel under its trigger; `plain` draws no border,
+ * radius, background, or padding, for a panel inside a surface that already
+ * frames it, such as a card or a code block.
+ */
+export type GhostCollapsibleContentVariant = 'framed' | 'plain'
+
+/**
+ * Themed {@link GhostCollapsibleContent} wrapper. `variant` is visual only: it
+ * renders `data-variant="plain"` (omitted for `framed`) and leaves disclosure
+ * state, `hidden` timing, and the height motion to the headless panel.
+ */
 export const GhostCollapsibleContent = defineComponent({
   name: 'GhostCollapsibleContent',
   inheritAttrs: false,
@@ -22,6 +34,10 @@ export const GhostCollapsibleContent = defineComponent({
     disableAnimation: {
       type: Boolean,
       default: false,
+    },
+    variant: {
+      type: String as PropType<GhostCollapsibleContentVariant>,
+      default: 'framed',
     },
   },
   setup(props, { attrs, slots, expose }) {
@@ -47,6 +63,8 @@ export const GhostCollapsibleContent = defineComponent({
           ref: inner,
           as: props.as,
           disableAnimation: props.disableAnimation,
+          'data-variant':
+            props.variant === 'framed' ? undefined : props.variant,
         },
         slots,
       )

@@ -35,6 +35,19 @@ wait for `hidden` rather than assert it right after the click; in Playwright,
 `disableAnimation` on `GhostCollapsibleContent` when the panel must hide
 immediately.
 
+## Inside a card or code block {#plain-variant}
+
+<GhostExample id="collapsible/build-output" />
+
+The build card already draws a border and padding, so the panel sets
+`variant="plain"` on `GhostCollapsibleContent`. A plain panel has no border,
+corner radius, background, or inset padding of its own, and its content lines
+up with the rest of the card. Opening and closing animate the same way as the
+default `framed` panel, `hidden` is still applied after the close motion, and
+focus rings on controls at the panel's edge stay visible where the browser
+supports `overflow-clip-margin`. Keep the default `variant="framed"` when the
+panel sits on the page by itself.
+
 ## Motion and reduced motion {#themed-use}
 
 <GhostExample id="collapsible/themed" />
@@ -109,6 +122,21 @@ Sets `type="button"` (when `as="button"`), `aria-expanded`, `aria-controls`,
 Keeps the panel in the DOM with `hidden` when collapsed. Sets `data-part="content"`,
 `data-state`, and `aria-labelledby` (pointing to the trigger unless
 `aria-label` or `aria-labelledby` is provided). Exposes `{ element, focus, blur }`.
+
+The themed panel adds `variant`. `plain` renders `data-variant="plain"`;
+the default `framed` renders no `data-variant`.
+
+<!-- @generated docs-api:themes/ghost-collapsible-content begin -->
+
+<!-- Source: packages/themes/manifests/ghost-collapsible-content.manifest.json. Run pnpm docs:api:write after it changes. -->
+
+`@ghostvue/themes` adds these to the headless `GhostCollapsibleContent` API, which it forwards:
+
+| Prop      | Type                  | Default    | Description                                                                                                                                                                                                                                                      |
+| --------- | --------------------- | ---------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `variant` | `'framed' \| 'plain'` | `"framed"` | Panel frame. `framed` draws the border, radius, and inset padding. `plain` draws none of them and no background, for a panel inside a surface that already frames it. Height motion and `hidden` timing are the same for both. The default omits `data-variant`. |
+
+<!-- @generated docs-api:themes/ghost-collapsible-content end -->
 
 ## Specification
 

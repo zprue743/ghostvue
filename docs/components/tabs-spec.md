@@ -16,6 +16,7 @@ manifests:
   - packages/vue/manifests/ghost-tabs-trigger.manifest.json
   - packages/vue/manifests/ghost-tabs-content.manifest.json
   - packages/themes/manifests/ghost-tabs.manifest.json
+  - packages/themes/manifests/ghost-tabs-content.manifest.json
 sections:
   purpose:
     applicable: true
@@ -53,6 +54,11 @@ unresolvedQuestions:
 
 **Status:** Proposed for GHO-29. Spec and implementation ship together; Zac
 approves both in PR review.
+
+> **Amendment (approved 2026-12-03):** a `variant` prop on the themed
+> `GhostTabsContent` is recorded in the
+> [Content variant amendment](#content-variant-amendment). The maintainer
+> @zprue743 approved it in PR review on 2026-12-03.
 
 > **Proposed amendment (not approved):** a `size` prop on the themed
 > `GhostTabsList` is drafted in the
@@ -424,3 +430,68 @@ specs and should get one answer.
    in one implementation change so they share the parity fixture. Alternative:
    one change per component, in the order segmented control, toggle group,
    select trigger, tabs.
+
+## Content variant amendment {#content-variant-amendment}
+
+> [!IMPORTANT]
+> **Maintainer decision recorded 2026-12-01; spec amendment approved by
+> @zprue743 on 2026-12-03.** Themed `GhostCollapsibleContent` and `GhostTabsContent` take the
+> same `variant` prop with the same values. This section records it for
+> `GhostTabsContent`; the [collapsible spec](/specs/collapsible#content-variant-amendment) carries the
+> matching amendment.
+
+### Why a variant
+
+The themed panel draws an elevation-1 background, a hairline border, a large corner radius, and inset padding. Placed inside another framed surface, such as a `GhostCard` or a code
+block, the panel draws a second border and inset padding inside the first.
+There is no supported way to turn that frame off.
+
+### Public API
+
+Themed `GhostTabsContent` in `@ghostvue/themes` only:
+
+| Prop      | Type                  | Default    | Contract                                                                                              |
+| --------- | --------------------- | ---------- | ----------------------------------------------------------------------------------------------------- |
+| `variant` | `'framed' \| 'plain'` | `'framed'` | `framed` is today's panel. `plain` removes the panel's border, corner radius, background and padding. |
+
+- The union is exported as `GhostTabsContentVariant`, following `GhostInlineAlertVariant`
+  and `GhostBadgeVariant`.
+- The wrapper renders `data-variant="plain"` on the panel and omits
+  `data-variant` for `framed`, as `GhostInlineAlert` and `GhostBadge` omit
+  their default. The wrapper consumes `variant`, so it never reaches the DOM
+  as a `variant` attribute.
+- `data-variant="plain"` on the `ghost-tabs-content` panel is the styling hook, under the same
+  `.ghost-theme`, `.ghost-themed-scope`, or `[data-themed]` scopes as the
+  framed recipe.
+- Headless `@ghostvue/vue` does not change: no prop, type, or manifest change.
+  `GhostTabs`, `GhostTabsList`, and `GhostTabsTrigger` take no `variant`. Accordion content is out of scope.
+
+### Styling contract
+
+- **Removed by `plain`:** border, border radius, background, and padding on
+  the panel.
+- **Kept:** text color and type, the top margin that separates the panel from the tab strip, and the `:focus-visible` outline ring. Tabs, the strip, and `data-state` are unchanged.
+- **Tokens only.** The plain rules reset properties to `0` or `transparent`
+  and add no literal sizes or colors.
+
+### Accessibility and motion
+
+Roles, names, states, keyboard, and focus order do not change. The active panel stays a tab stop (`tabindex="0"`) and draws the same `:focus-visible` ring as the framed panel. Tabs have no panel motion, so there is no motion change.
+
+### Implementation acceptance cases
+
+1. **Wrapper (integration).** Omitting `variant` and `variant="framed"`
+   render no `data-variant`; `variant="plain"` renders `data-variant="plain"`;
+   no `variant` attribute reaches the DOM.
+2. **Computed styles (browser).** In a themed host, the active plain panel has zero border width, zero radius, a transparent background, and zero padding, and draws the focus ring when reached with `Tab`; a framed panel keeps its frame.
+3. **Example and baseline.** `tabs/install-commands` shows the plain panel inside a
+   `GhostCard` and has visual baselines in light and dark.
+4. **Manifests and API tables.** The themed manifest `packages/themes/manifests/ghost-tabs-content.manifest.json` records the
+   prop, and `pnpm docs:api:write` updates the table on `docs/components/tabs.md`.
+
+### Compatibility
+
+Additive. The default stays `framed`, so existing panels render as before. A
+`variant` attribute passed to the themed panel today falls through to the DOM
+and has no effect; after the change it is a typed prop. Minor Changeset for
+`@ghostvue/themes`.

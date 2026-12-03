@@ -6,7 +6,19 @@ import {
   type GhostTabsContentExposed,
 } from '@ghostvue/vue'
 
-/** Themed {@link GhostTabsContent} wrapper. */
+/**
+ * Panel frame for the themed tab panel. `framed` (the default) draws the
+ * raised, bordered, padded panel; `plain` draws no border, radius, background,
+ * or padding, for a panel inside a surface that already frames it, such as a
+ * card or a code block.
+ */
+export type GhostTabsContentVariant = 'framed' | 'plain'
+
+/**
+ * Themed {@link GhostTabsContent} wrapper. `variant` is visual only: it
+ * renders `data-variant="plain"` (omitted for `framed`) and leaves the
+ * tabpanel role, tab stop, and focus ring to the headless panel and theme.
+ */
 export const GhostTabsContent = defineComponent({
   name: 'GhostTabsContent',
   inheritAttrs: false,
@@ -18,6 +30,10 @@ export const GhostTabsContent = defineComponent({
     value: {
       type: String,
       required: true,
+    },
+    variant: {
+      type: String as PropType<GhostTabsContentVariant>,
+      default: 'framed',
     },
   },
   setup(props, { attrs, slots, expose }) {
@@ -44,6 +60,8 @@ export const GhostTabsContent = defineComponent({
           as: props.as,
           value: props.value,
           'data-themed': '',
+          'data-variant':
+            props.variant === 'framed' ? undefined : props.variant,
         },
         slots,
       )

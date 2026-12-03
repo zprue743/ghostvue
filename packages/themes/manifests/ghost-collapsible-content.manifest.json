@@ -1,0 +1,99 @@
+{
+  "schemaVersion": "1.2.0",
+  "source": "handwritten",
+  "name": "GhostCollapsibleContent",
+  "package": "@ghostvue/themes",
+  "status": "experimental",
+  "description": "Themed GhostCollapsibleContent disclosure panel. The framed variant draws the bordered, padded panel under its trigger; the plain variant drops the frame for a panel inside a card or code block.",
+  "summary": "Styled show-and-hide panel.",
+  "props": [
+    {
+      "name": "as",
+      "type": "GhostCollapsibleContentElement",
+      "default": "div",
+      "required": false,
+      "description": "Tag name or component rendered for the disclosure panel.",
+      "deprecated": false
+    },
+    {
+      "name": "disableAnimation",
+      "type": "boolean",
+      "default": false,
+      "required": false,
+      "description": "Skips theme height animations even when motion is allowed.",
+      "deprecated": false
+    },
+    {
+      "name": "variant",
+      "type": "'framed' | 'plain'",
+      "default": "framed",
+      "required": false,
+      "description": "Panel frame. `framed` draws the border, radius, and inset padding. `plain` draws none of them and no background, for a panel inside a surface that already frames it. Height motion and `hidden` timing are the same for both. The default omits `data-variant`.",
+      "deprecated": false
+    }
+  ],
+  "models": [],
+  "events": [],
+  "slots": [
+    {
+      "name": "default",
+      "props": [],
+      "description": "Panel content."
+    }
+  ],
+  "exposed": [
+    {
+      "name": "element",
+      "kind": "property",
+      "type": "HTMLElement | null",
+      "description": "Panel element after mount; null before mount."
+    },
+    {
+      "name": "focus",
+      "kind": "method",
+      "type": "(options?: FocusOptions) => void",
+      "description": "Focus the panel element."
+    },
+    {
+      "name": "blur",
+      "kind": "method",
+      "type": "() => void",
+      "description": "Blur the panel element."
+    }
+  ],
+  "styling": {
+    "parts": [
+      {
+        "name": "content",
+        "description": "In-flow disclosure panel; data-variant=\"plain\" removes its border, radius, background, and padding."
+      }
+    ],
+    "states": [
+      {
+        "name": "open",
+        "description": "Applied on data-state while expanded."
+      },
+      {
+        "name": "closed",
+        "description": "Applied on data-state while collapsed."
+      }
+    ],
+    "cssProperties": [
+      {
+        "name": "--ghost-border-default",
+        "description": "Framed panel border."
+      },
+      {
+        "name": "--ghost-motion-duration-moderate",
+        "description": "Height transition duration for both variants."
+      }
+    ]
+  },
+  "accessibility": {
+    "role": "generic",
+    "apgPattern": "https://www.w3.org/WAI/ARIA/apg/patterns/disclosure/",
+    "keyboard": {},
+    "requiredAriaAttributes": []
+  },
+  "examples": []
+}

@@ -1,0 +1,100 @@
+{
+  "schemaVersion": "1.2.0",
+  "source": "handwritten",
+  "name": "GhostTabsContent",
+  "package": "@ghostvue/themes",
+  "status": "experimental",
+  "description": "Themed GhostTabsContent tab panel. The framed variant draws the raised, bordered, padded panel; the plain variant drops the frame for a panel inside a card or code block.",
+  "summary": "Styled tab panel.",
+  "props": [
+    {
+      "name": "as",
+      "type": "GhostTabsContentElement",
+      "default": "div",
+      "required": false,
+      "description": "Tag name or component rendered for the tab panel.",
+      "deprecated": false
+    },
+    {
+      "name": "value",
+      "type": "string",
+      "required": true,
+      "description": "Panel value; must match a GhostTabsTrigger value.",
+      "deprecated": false
+    },
+    {
+      "name": "variant",
+      "type": "'framed' | 'plain'",
+      "default": "framed",
+      "required": false,
+      "description": "Panel frame. `framed` draws the elevated background, border, radius, and inset padding. `plain` draws none of them, for a panel inside a surface that already frames it. The panel stays a tab stop with the same focus ring. The default omits `data-variant`.",
+      "deprecated": false
+    }
+  ],
+  "models": [],
+  "events": [],
+  "slots": [
+    {
+      "name": "default",
+      "props": [],
+      "description": "Panel content."
+    }
+  ],
+  "exposed": [
+    {
+      "name": "element",
+      "kind": "property",
+      "type": "HTMLElement | null",
+      "description": "Panel element after mount; null before mount."
+    },
+    {
+      "name": "focus",
+      "kind": "method",
+      "type": "(options?: FocusOptions) => void",
+      "description": "Focus the panel element."
+    },
+    {
+      "name": "blur",
+      "kind": "method",
+      "type": "() => void",
+      "description": "Blur the panel element."
+    }
+  ],
+  "styling": {
+    "parts": [
+      {
+        "name": "content",
+        "description": "Tab panel; data-variant=\"plain\" removes its border, radius, background, and padding."
+      }
+    ],
+    "states": [
+      {
+        "name": "active",
+        "description": "Applied on data-state while the panel's tab is selected."
+      },
+      {
+        "name": "inactive",
+        "description": "Applied on data-state while another tab is selected."
+      }
+    ],
+    "cssProperties": [
+      {
+        "name": "--ghost-elevation-1-bg",
+        "description": "Framed panel background."
+      },
+      {
+        "name": "--ghost-focus-ring-color",
+        "description": "Panel focus ring for both variants."
+      }
+    ]
+  },
+  "accessibility": {
+    "role": "tabpanel",
+    "apgPattern": "https://www.w3.org/WAI/ARIA/apg/patterns/tabs/",
+    "keyboard": {},
+    "requiredAriaAttributes": [
+      "aria-labelledby"
+    ]
+  },
+  "examples": []
+}

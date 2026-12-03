@@ -111,4 +111,96 @@ test.describe('GhostCollapsible @component:GhostCollapsible', () => {
       await playground.close()
     }
   })
+
+  test('plain variant drops the panel frame inside a card and keeps motion and focus', async ({
+    page,
+  }) => {
+    const playground = await startStaticServer('apps/playground/dist')
+
+    try {
+      await page.emulateMedia({ reducedMotion: 'no-preference' })
+      await page.goto(
+        `${playground.url}/examples.html?id=collapsible/build-output`,
+      )
+
+      const trigger = page.getByRole('button', { name: 'Hide build steps' })
+      const panel = page.locator('.ghost-collapsible-content')
+      const inner = panel.locator('> [data-part="content-inner"]')
+
+      await expect(panel).toHaveAttribute('data-variant', 'plain')
+      await expect(panel).toBeVisible()
+      await expect(panel).toHaveCSS('border-top-width', '0px')
+      await expect(panel).toHaveCSS('border-bottom-width', '0px')
+      await expect(panel).toHaveCSS('border-left-width', '0px')
+      await expect(panel).toHaveCSS('border-bottom-left-radius', '0px')
+      await expect(panel).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)')
+      await expect(panel).toHaveCSS('padding', '0px')
+      await expect(inner).toHaveCSS('padding', '0px')
+      // The plain panel has no inset padding, so its clip box reaches past
+      // the edge by the focus ring's width and offset.
+      await expect(inner).toHaveCSS('overflow', 'clip')
+      await expect(inner).not.toHaveCSS('overflow-clip-margin', '0px')
+
+      // The panel content lines up with the card header instead of sitting
+      // inside a second inset.
+      const card = page.locator('.ghost-card')
+      const [panelBox, cardBox] = await Promise.all([
+        inner.boundingBox(),
+        card.locator('> [data-part="header"]').boundingBox(),
+      ])
+      expect(panelBox?.x).toBeCloseTo(cardBox?.x ?? Number.NaN, 0)
+
+      // Focus reaches the link at the panel edge and draws its ring.
+      const link = panel.getByRole('link', { name: 'Open the full log' })
+      await trigger.focus()
+      await page.keyboard.press('Tab')
+      await expect(link).toBeFocused()
+
+      const results = await new AxeBuilder({ page })
+        .include('.ghost-card')
+        .analyze()
+      expect(results.violations).toEqual([])
+
+      // Motion is unchanged: the row transition still runs and `hidden`
+      // waits for it to finish.
+      await expect(panel).toHaveCSS('transition-property', /grid-template-rows/)
+      await trigger.click()
+      await expect(panel).toHaveAttribute('data-state', 'closed')
+      await expect(panel).not.toHaveAttribute('hidden', '')
+      await expect
+        .poll(async () => panel.getAttribute('hidden'), { timeout: 2_000 })
+        .toBe('')
+      await expect(panel).toBeHidden()
+
+      await page.getByRole('button', { name: 'Show build steps' }).click()
+      await expect(panel).toBeVisible()
+      await expect(panel).toHaveAttribute('data-variant', 'plain')
+    } finally {
+      await playground.close()
+    }
+  })
+
+  test('framed default keeps the panel border and padding', async ({
+    page,
+  }) => {
+    const playground = await startStaticServer('apps/playground/dist')
+
+    try {
+      await page.emulateMedia({ reducedMotion: 'reduce' })
+      await page.goto(
+        `${playground.url}/examples.html?id=collapsible/shipment-history`,
+      )
+
+      await page.getByRole('button', { name: /Show scan history/ }).click()
+      const panel = page.locator('.ghost-collapsible-content')
+      await expect(panel).toBeVisible()
+      await expect(panel).not.toHaveAttribute('data-variant')
+      await expect(panel).not.toHaveCSS('border-bottom-width', '0px')
+      await expect(
+        panel.locator('> [data-part="content-inner"]'),
+      ).not.toHaveCSS('padding-left', '0px')
+    } finally {
+      await playground.close()
+    }
+  })
 })
