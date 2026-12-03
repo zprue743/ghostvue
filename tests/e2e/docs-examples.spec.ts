@@ -13,6 +13,7 @@ import {
   scriptClipboardWrites,
 } from './docs-example-source'
 import { AxeBuilder } from '../support'
+import { expectNoAxeViolations } from '../support/axe'
 
 const componentPages = [...generatedComponentPageLinks]
 
@@ -1245,5 +1246,168 @@ test.describe('docs example previews', () => {
       await page.keyboard.press('Escape')
       await expect(listbox).toBeHidden()
     }
+  })
+})
+
+/*
+ * The examples index (`docs/examples/index.md`): one card per screen, each a
+ * live scaled-down render under the page's theme, appearance and density
+ * controls. Each screen's own page is covered in its showcase spec.
+ */
+test.describe('examples gallery index', () => {
+  const screens = [
+    { title: 'Billing & Invoices', path: '/examples/billing' },
+    { title: 'Workspace settings', path: '/examples/workspace-settings' },
+    { title: 'Deploy console', path: '/examples/deploy-console' },
+  ]
+
+  async function openGallery(page: Page, docsUrl: string): Promise<Locator> {
+    await page.goto(`${docsUrl}/examples/`)
+    const controls = page.getByRole('group', { name: 'Previews', exact: true })
+    // Wait for hydration: the theme group reads the live theme on mount.
+    await expect(
+      controls
+        .getByRole('radiogroup', { name: 'Theme' })
+        .getByRole('radio', { checked: true }),
+    ).toHaveCount(1)
+    return controls
+  }
+
+  /**
+   * Computed skin of each preview, in card order: the screen's root surface
+   * and every button in it, so any token a theme, appearance or density
+   * changes shows up whichever controls a screen happens to start with.
+   */
+  async function previewSkins(page: Page): Promise<string[]> {
+    return page.getByTestId('example-card-preview').evaluateAll((previews) =>
+      previews.map((preview) => {
+        const root = preview.firstElementChild?.firstElementChild
+        const nodes = [
+          ...(root ? [root] : []),
+          ...preview.querySelectorAll('button'),
+        ]
+        return nodes
+          .map((node) => {
+            const style = getComputedStyle(node)
+            return [
+              style.backgroundColor,
+              style.color,
+              style.borderRadius,
+              style.paddingInlineStart,
+              style.paddingBlockStart,
+            ].join(' ')
+          })
+          .join(' | ')
+      }),
+    )
+  }
+
+  test('shows one named link per screen with its purpose and components', async ({
+    page,
+    docsUrl,
+  }) => {
+    await page.setViewportSize({ width: 1280, height: 900 })
+    await openGallery(page, docsUrl)
+    const cards = page.getByTestId('example-card')
+    await expect(cards).toHaveCount(screens.length)
+
+    for (const [index, screen] of screens.entries()) {
+      const card = cards.nth(index)
+      // The preview's own buttons and links are hidden, so the title link
+      // is the only link a reader meets in the card.
+      const links = card.getByRole('link')
+      await expect(links).toHaveCount(1)
+      await expect(links).toHaveAccessibleName(screen.title)
+      await expect(links).toHaveAttribute('href', screen.path)
+      await expect(links).toHaveAccessibleDescription(/\S/)
+      await expect(card.getByRole('list')).toContainText('GhostButton')
+
+      const preview = card.getByTestId('example-card-preview')
+      await expect(preview).toHaveAttribute('inert', '')
+      await expect(preview).toHaveAttribute('aria-hidden', 'true')
+      // Scaled to the card: the screen never spills past its frame.
+      const fit = await preview.evaluate((frame) => {
+        const screenBox = frame.firstElementChild?.getBoundingClientRect()
+        return screenBox
+          ? screenBox.width - frame.getBoundingClientRect().width
+          : Infinity
+      })
+      expect(fit).toBeLessThanOrEqual(1)
+    }
+
+    // One Tab stop per card: nothing inside a preview can take focus.
+    const firstLink = cards.first().getByRole('link')
+    await firstLink.focus()
+    for (const index of [1, 2]) {
+      await page.keyboard.press('Tab')
+      await expect(cards.nth(index).getByRole('link')).toBeFocused()
+    }
+
+    await expectNoAxeViolations(page, { include: '.ghost-example-gallery' })
+
+    // Anywhere on the card opens the screen, the preview included.
+    await cards.first().click({ position: { x: 40, y: 40 } })
+    await expect(page).toHaveURL(/\/examples\/billing$/)
+    await expect(
+      page.getByRole('table', { name: 'Invoices', exact: true }),
+    ).toBeVisible()
+  })
+
+  test('restyles every preview at once from its theme, appearance and density controls', async ({
+    page,
+    docsUrl,
+  }) => {
+    await page.setViewportSize({ width: 1280, height: 900 })
+    await page.emulateMedia({ colorScheme: 'light', reducedMotion: 'reduce' })
+    const controls = await openGallery(page, docsUrl)
+    const html = page.locator('html')
+
+    const before = await previewSkins(page)
+    expect(before).toHaveLength(screens.length)
+    await controls
+      .getByRole('radiogroup', { name: 'Theme' })
+      .getByRole('radio', { name: 'Mono', exact: true })
+      .click()
+    await expect(html).toHaveAttribute('data-ghost-theme', 'mono')
+    const themed = await previewSkins(page)
+    for (const [index, skin] of themed.entries()) {
+      expect(skin, screens[index]?.title).not.toBe(before[index])
+    }
+
+    await controls
+      .getByRole('radiogroup', { name: 'Appearance' })
+      .getByRole('radio', { name: 'Dark', exact: true })
+      .click()
+    await expect(html).toHaveAttribute('data-ghost-mode', 'dark')
+    const dark = await previewSkins(page)
+    for (const [index, skin] of dark.entries()) {
+      expect(skin, screens[index]?.title).not.toBe(themed[index])
+    }
+
+    await controls
+      .getByRole('radiogroup', { name: 'Density' })
+      .getByRole('radio', { name: 'Spacious', exact: true })
+      .click()
+    await expect(html).toHaveAttribute('data-ghost-density', 'spacious')
+    const spacious = await previewSkins(page)
+    for (const [index, skin] of spacious.entries()) {
+      expect(skin, screens[index]?.title).not.toBe(dark[index])
+    }
+  })
+
+  test('forwards an old billing anchor to the billing page', async ({
+    page,
+    docsUrl,
+  }) => {
+    await page.goto(`${docsUrl}/examples/#billing-workspace-title`)
+    await expect(page).toHaveURL(/\/examples\/billing#billing-workspace-title$/)
+    await expect(
+      page.getByRole('heading', { level: 1, name: 'Billing & Invoices' }),
+    ).toBeVisible()
+
+    // Any other hash stays on the index.
+    await page.goto(`${docsUrl}/examples/#top`)
+    await expect(page.getByTestId('example-card')).toHaveCount(screens.length)
+    await expect(page).toHaveURL(/\/examples\/#top$/)
   })
 })

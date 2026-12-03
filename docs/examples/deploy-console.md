@@ -11,22 +11,10 @@ import {
   GhostToastViewport,
 } from '@ghostvue/themes'
 import DeployConsole from '../../apps/docs/showcases/deploy-console/DeployConsole.vue'
+import { deployConsoleScreen } from '../../apps/docs/showcases/catalog'
 
-// Every component the example renders, in reading order of the source files.
-const builtWith = [
-  { name: 'GhostCommandPalette', slug: 'command-palette' },
-  { name: 'GhostKbd', slug: 'kbd' },
-  { name: 'GhostMenubar', slug: 'menubar' },
-  { name: 'GhostTree', slug: 'tree' },
-  { name: 'GhostContextMenu', slug: 'context-menu' },
-  { name: 'GhostBadge', slug: 'badge' },
-  { name: 'GhostButton', slug: 'button' },
-  { name: 'GhostTooltip', slug: 'tooltip' },
-  { name: 'GhostProgress', slug: 'progress' },
-  { name: 'GhostTabs', slug: 'tabs' },
-  { name: 'GhostScrollArea', slug: 'scroll-area' },
-  { name: 'GhostToast', slug: 'toast' },
-]
+// Shared with the examples index card (`apps/docs/showcases/catalog.ts`).
+const builtWith = deployConsoleScreen.builtWith
 </script>
 
 <main class="deploy-gallery">

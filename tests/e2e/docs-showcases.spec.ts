@@ -4,7 +4,7 @@ import { expectNoAxeViolations } from '../support/axe'
 import { docsTest as test, expect } from '../support/docs'
 
 async function openBilling(page: Page, docsUrl: string) {
-  await page.goto(`${docsUrl}/examples`)
+  await page.goto(`${docsUrl}/examples/billing`)
   const table = page.getByRole('table', { name: 'Invoices', exact: true })
   await expect(table).toBeVisible()
   return table
@@ -769,6 +769,13 @@ test.describe('Billing & Invoices showcase', () => {
       .getByRole('navigation', { name: 'Main Navigation' })
       .getByRole('link', { name: 'Examples', exact: true })
       .click()
+    // Examples opens the gallery index; its billing card leads to the app.
+    await expect(page).toHaveURL(/\/examples\/?$/)
+    await page
+      .getByTestId('example-card')
+      .getByRole('link', { name: 'Billing & Invoices', exact: true })
+      .click()
+    await expect(page).toHaveURL(/\/examples\/billing$/)
     await expect(
       page.getByRole('heading', { name: 'Billing & Invoices' }),
     ).toBeVisible()

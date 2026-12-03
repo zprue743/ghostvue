@@ -8,7 +8,7 @@ outline: false
 
 GhostVue is published on npm. Browse the [component catalog](./components/index.md) for
 forms, overlays, navigation, feedback, and tables, or try them together in the
-[billing demo](./examples/index.md). The [release notes](https://github.com/zprue743/ghostvue/releases)
+[billing demo](./examples/billing.md). The [release notes](https://github.com/zprue743/ghostvue/releases)
 list what shipped in each version.
 
 0.3.0 added multi-column table sorting, a custom date-range filter recipe, and

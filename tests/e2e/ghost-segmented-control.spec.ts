@@ -196,7 +196,7 @@ test.describe('GhostSegmentedControl', { tag }, () => {
         // for a select (PR 740), so only wider viewports still render it there.
         // docs-showcases.spec.ts covers the phone select.
         if (width >= 1440) {
-          await page.goto(`${docsUrl}/examples`)
+          await page.goto(`${docsUrl}/examples/billing`)
           const status = page.getByRole('group', { name: 'Invoice status' })
           const pastDue = status.getByRole('button', { name: 'Past due' })
           await pastDue.click()
