@@ -20,6 +20,8 @@ import {
   type GhostStepperValue,
 } from '@ghostvue/vue'
 
+import { useConsumerScopeAttrs } from './consumer-scope-attrs'
+
 /** Trigger and indicator sizing. Omitting it selects `md`. */
 export type GhostStepperSize = 'sm' | 'md' | 'lg'
 
@@ -86,6 +88,7 @@ const Stepper = Object.assign(
       props: ThemedStepperProps<TStep> & StepperListeners<TStep>,
       { attrs, emit, expose, slots }: SetupContext,
     ) => {
+      const scopeAttrs = useConsumerScopeAttrs()
       const inner = shallowRef<GhostStepperExposed | null>(null)
 
       expose({
@@ -106,6 +109,7 @@ const Stepper = Object.assign(
             resolveDynamicComponent(GhostUnstyledStepper),
             {
               ...attrs,
+              ...scopeAttrs(),
               ref: inner,
               steps: props.steps,
               ...(props.modelValue === undefined

@@ -7,6 +7,8 @@ import {
   type GhostButtonType,
 } from '@ghostvue/vue'
 
+import { useConsumerScopeAttrs } from './consumer-scope-attrs'
+
 /** Visual treatment for the themed button. Omitting it selects `solid`. */
 export type GhostButtonVariant = 'solid' | 'soft' | 'outline' | 'ghost'
 
@@ -41,6 +43,7 @@ export const GhostButton = defineComponent({
     },
   },
   setup(props, { attrs, slots, expose }) {
+    const scopeAttrs = useConsumerScopeAttrs()
     const inner = ref<GhostButtonExposed | null>(null)
 
     expose({
@@ -69,6 +72,7 @@ export const GhostButton = defineComponent({
           GhostUnstyledButton,
           {
             ...attrs,
+            ...scopeAttrs(),
             ref: inner,
             type: props.type,
             disabled: props.disabled,

@@ -32,6 +32,7 @@ export const GhostField = defineComponent({
     },
   },
   setup(props, { attrs, slots, expose }) {
+    const scopeAttrs = useConsumerScopeAttrs()
     const inner = ref<GhostFieldExposed | null>(null)
 
     expose({
@@ -46,6 +47,7 @@ export const GhostField = defineComponent({
           GhostUnstyledField,
           {
             ...attrs,
+            ...scopeAttrs(),
             ref: inner,
             id: props.id,
             name: props.name,
@@ -70,3 +72,5 @@ export {
   type GhostFieldLabelAssociate,
   type GhostFieldSlotProps,
 } from '@ghostvue/vue'
+
+import { useConsumerScopeAttrs } from './consumer-scope-attrs'

@@ -2,6 +2,8 @@ import { defineComponent, h, type PropType } from 'vue'
 
 import { GhostSpinner as GhostUnstyledSpinner } from '@ghostvue/vue'
 
+import { useConsumerScopeAttrs } from './consumer-scope-attrs'
+
 /** Semantic color intent. Omitting it selects `accent`. */
 export type GhostSpinnerTone = 'accent' | 'neutral' | 'danger'
 
@@ -21,10 +23,12 @@ export const GhostSpinner = defineComponent({
     size: { type: String as PropType<GhostSpinnerSize>, default: 'md' },
   },
   setup(props, { attrs }) {
+    const scopeAttrs = useConsumerScopeAttrs()
     return () =>
       h('span', { class: 'ghost-themed-scope' }, [
         h(GhostUnstyledSpinner, {
           ...attrs,
+          ...scopeAttrs(),
           label: props.label,
           // CSS treats missing attributes as the defaults (accent / md).
           'data-tone': props.tone === 'accent' ? undefined : props.tone,

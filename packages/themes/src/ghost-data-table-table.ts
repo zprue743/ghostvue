@@ -8,6 +8,8 @@ import {
   type GhostDataTableTableSlots,
 } from '@ghostvue/vue'
 
+import { useConsumerScopeAttrs } from './consumer-scope-attrs'
+
 const DataTableTable = Object.assign(
   defineComponent(
     <
@@ -16,16 +18,24 @@ const DataTableTable = Object.assign(
     >(
       props: GhostDataTableTableProps<TColumns>,
       { attrs, slots }: SetupContext,
-    ) =>
-      () =>
+    ) => {
+      const scopeAttrs = useConsumerScopeAttrs()
+      return () =>
         h(
           'div',
           {
             class: 'ghost-data-table-table ghost-themed-scope',
             'data-themed': '',
           },
-          [h(UnstyledDataTableTable, { ...attrs, ...props }, slots)],
-        ),
+          [
+            h(
+              UnstyledDataTableTable,
+              { ...attrs, ...scopeAttrs(), ...props },
+              slots,
+            ),
+          ],
+        )
+    },
     { name: 'GhostDataTableTable', inheritAttrs: false },
   ),
   { props: { columns: Array } },
