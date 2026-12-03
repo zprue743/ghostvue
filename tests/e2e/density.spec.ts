@@ -330,4 +330,55 @@ test.describe('nested theme hosts', () => {
       'default-spacious': '2.5rem 1.25rem calc(0.5rem * 1)',
     })
   })
+
+  test('keep the host density and app overrides below a nested data-ghost-mode', async ({
+    page,
+  }) => {
+    await loadThemeFixture(
+      page,
+      `<!doctype html>
+      <html>
+        <body>
+          <main id="calm" data-ghost-theme="calm">
+            <section id="calm-dark" data-ghost-mode="dark">
+              <span id="calm-dark-child"></span>
+            </section>
+            <div style="--ghost-space-gap-md: 3px">
+              <section id="override-dark" data-ghost-mode="dark"></section>
+            </div>
+          </main>
+          <main data-ghost-theme="default" data-ghost-density="spacious">
+            <section id="spacious-light" data-ghost-mode="light"></section>
+          </main>
+        </body>
+      </html>`,
+      ['tokens.css', 'calm.css'],
+    )
+
+    expect(
+      await readTokens(
+        page,
+        [
+          'calm',
+          'calm-dark',
+          'calm-dark-child',
+          'override-dark',
+          'spacious-light',
+        ],
+        [
+          '--ghost-action-primary-bg',
+          '--ghost-control-size-md-min',
+          '--ghost-space-gap-md',
+          '--ghost-radius-md',
+        ],
+      ),
+    ).toEqual({
+      // Calm's unset default is compact; a dark island keeps it.
+      calm: `${primaryBg.calm.dark} 2rem 0.5rem calc(0.25rem * 0.5)`,
+      'calm-dark': `${primaryBg.calm.dark} 2rem 0.5rem calc(0.25rem * 0.5)`,
+      'calm-dark-child': `${primaryBg.calm.dark} 2rem 0.5rem calc(0.25rem * 0.5)`,
+      'override-dark': `${primaryBg.calm.dark} 2rem 3px calc(0.25rem * 0.5)`,
+      'spacious-light': `${primaryBg.default.light} 2.5rem 1rem calc(0.5rem * 1)`,
+    })
+  })
 })

@@ -532,6 +532,65 @@ describe('token pipeline', () => {
     expect(compiled.css).not.toMatch(
       /\n {2}[^@\n]*:where\(\[data-ghost-theme='calm'\]\) :where\(\[data-ghost-(mode|density)/,
     )
+    // Mode-invariant tokens are declared once on the host. Mode rules hold
+    // only what changes between light and dark, so a nested mode element
+    // inherits the host's density instead of resetting it.
+    expect(compiled.css).toContain(
+      `  ${host} {\n    --_ghost-progress-intensity-baseline: 1;\n    --ghost-space-inset-md: 1rem;\n  }`,
+    )
+    expect(compiled.css).toContain(
+      `  ${nearestHostScope}\n    :where([data-ghost-mode='dark']) {\n      color-scheme: dark;\n      --ghost-action-primary-bg: #00b6d4;\n    }`,
+    )
+    // Nothing invariant reaches the inherited-mode blocks, so nested hosts
+    // under a forced mode need no density restatement.
+    expect(compiled.css).not.toContain(
+      ":not([data-ghost-mode]):where([data-ghost-density='compact'])",
+    )
+  })
+
+  it('keeps tokens that vary by mode in the mode rules and restates their density', () => {
+    const compiled = compileTokenDocuments(
+      [
+        {
+          file: 'semantic.json',
+          tier: 'semantic',
+          tree: {
+            space: {
+              inset: { md: { $type: 'dimension', $value: '1rem' } },
+            },
+          },
+        },
+        {
+          file: 'semantic.dark.json',
+          tier: 'semantic',
+          overlayMode: 'dark',
+          tree: {
+            space: {
+              inset: { md: { $type: 'dimension', $value: '1.25rem' } },
+            },
+          },
+        },
+        {
+          file: 'semantic.compact.json',
+          tier: 'semantic',
+          overlayDensity: 'compact',
+          tree: {
+            space: {
+              inset: { md: { $type: 'dimension', $value: '0.75rem' } },
+            },
+          },
+        },
+      ],
+      { themeName: 'calm' },
+    )
+
+    const host = ":where([data-ghost-theme='calm'])"
+    expect(compiled.css).toContain(
+      `  ${host} {\n    --_ghost-progress-intensity-baseline: 1;\n  }`,
+    )
+    expect(compiled.css).toContain(
+      `  :where(${host}:where([data-ghost-mode='dark'])) {\n    color-scheme: dark;\n    --ghost-space-inset-md: 1.25rem;`,
+    )
     // A nested host under a forced mode restates its density after the
     // inherited-mode blocks, in the same scope.
     const inheritedDensity = `  @scope ([data-ghost-mode]) to ([data-ghost-mode]) {\n    :where(${host}:not([data-ghost-mode]):where([data-ghost-density='compact'])) {\n      --ghost-space-inset-md: 0.75rem;`
