@@ -90,7 +90,13 @@ export function rewriteUnbundledDocsLinks(pages, references) {
       if (reference) {
         return `${text} (\`get_component\` with \`name: "${reference.name}"\`, \`package: "${reference.package}"\`)`
       }
-      return `[${text}](${DOCS_SITE_ORIGIN}${link.sitePath}${link.fragment})`
+      // Percent-encode what would end a bare destination, so a target written
+      // as `<../plans/working notes.md>` stays one link once rewritten.
+      const url = `${DOCS_SITE_ORIGIN}${link.sitePath}${link.fragment}`.replace(
+        /[\s<>]/gu,
+        encodeURIComponent,
+      )
+      return `[${text}](${url})`
     }),
   }))
 }

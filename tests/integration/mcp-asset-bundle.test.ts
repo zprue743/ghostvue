@@ -446,6 +446,7 @@ describe('@ghostvue/mcp docs bundle links', () => {
         'See [the draft](../plans/foo_(draft).md#scope) and',
         '[the copy](../plans/foo\\(1\\).md "Copy"), then [Field](../components/field.md).',
         'Also [the notes](../plans/notes.md (working notes)).',
+        'See [the review](../contributing/catalogue-review-0.1.0.md) and [the log](<../plans/working notes.md#next>).',
       ].join('\n'),
     )
     const targets: string[] = []
@@ -458,6 +459,8 @@ describe('@ghostvue/mcp docs bundle links', () => {
       '../plans/foo(1).md',
       '../components/field.md',
       '../plans/notes.md',
+      '../contributing/catalogue-review-0.1.0.md',
+      '../plans/working notes.md#next',
     ])
 
     expect(rewriteUnbundledDocsLinks([index, field], [])[0]?.body).toBe(
@@ -465,6 +468,7 @@ describe('@ghostvue/mcp docs bundle links', () => {
         'See [the draft](https://ghostvue.dev/plans/foo_(draft)#scope) and',
         '[the copy](https://ghostvue.dev/plans/foo(1)), then [Field](../components/field.md).',
         'Also [the notes](https://ghostvue.dev/plans/notes).',
+        'See [the review](https://ghostvue.dev/contributing/catalogue-review-0.1.0) and [the log](https://ghostvue.dev/plans/working%20notes#next).',
       ].join('\n'),
     )
   })

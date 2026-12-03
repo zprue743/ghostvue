@@ -252,7 +252,12 @@ export function createDocsLinkResolver(pages) {
     const split = /^([^?#]*)((?:[?#].*)?)$/u.exec(target)
     const path = split?.[1] ?? ''
     const fragment = split?.[2] ?? ''
-    if (path === '' || !/(?:^|\/)[^/.]*(?:\.(?:md|html))?\/?$/u.test(path)) {
+    // A page target ends in `.md` or `.html` (its name may hold more dots, as
+    // in `catalogue-review-0.1.0.md`), or has an extensionless last segment.
+    if (
+      path === '' ||
+      !/(?:^|\/)(?:[^/.]*|[^/]*\.(?:md|html))\/?$/u.test(path)
+    ) {
       return
     }
     if (path.startsWith('/')) {
