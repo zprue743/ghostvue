@@ -42,10 +42,7 @@ sections:
     applicable: true
   compatibility:
     applicable: true
-unresolvedQuestions:
-  - question: 'Approve the content variant amendment (`variant` on themed GhostCollapsibleContent). Sections outside the amendment are unaffected.'
-    blocking: false
-    reviewer: zprue743
+unresolvedQuestions: []
 ---
 
 # GhostCollapsible specification
@@ -53,10 +50,10 @@ unresolvedQuestions:
 **Status:** Proposed for `GhostCollapsible` (GHO-86). Spec and implementation
 ship together; Zac approves both in PR review.
 
-> **Amendment (awaiting approval):** a `variant` prop on the themed
+> **Amendment (approved 2026-12-03):** a `variant` prop on the themed
 > `GhostCollapsibleContent` is recorded in the
-> [Content variant amendment](#content-variant-amendment). It needs maintainer
-> approval in PR review.
+> [Content variant amendment](#content-variant-amendment). The maintainer
+> @zprue743 approved it in PR review on 2026-12-03.
 
 ## Purpose and user problems
 
@@ -252,8 +249,8 @@ out of scope (GHO-34).
 ## Content variant amendment {#content-variant-amendment}
 
 > [!IMPORTANT]
-> **Maintainer decision recorded 2026-12-01; spec amendment awaiting
-> approval.** Themed `GhostCollapsibleContent` and `GhostTabsContent` take the
+> **Maintainer decision recorded 2026-12-01; spec amendment approved by
+> @zprue743 on 2026-12-03.** Themed `GhostCollapsibleContent` and `GhostTabsContent` take the
 > same `variant` prop with the same values. This section records it for
 > `GhostCollapsibleContent`; the [tabs spec](/specs/tabs#content-variant-amendment) carries the
 > matching amendment.

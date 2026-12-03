@@ -45,9 +45,6 @@ sections:
   compatibility:
     applicable: true
 unresolvedQuestions:
-  - question: 'Approve the content variant amendment (`variant` on themed GhostTabsContent). Sections outside the amendment are unaffected.'
-    blocking: false
-    reviewer: zprue743
   - question: 'Record the contract decision for the proposed control-size amendment (Q1–Q4). Sections outside the amendment are unaffected until then.'
     blocking: false
     reviewer: zprue743
@@ -58,10 +55,10 @@ unresolvedQuestions:
 **Status:** Proposed for GHO-29. Spec and implementation ship together; Zac
 approves both in PR review.
 
-> **Amendment (awaiting approval):** a `variant` prop on the themed
+> **Amendment (approved 2026-12-03):** a `variant` prop on the themed
 > `GhostTabsContent` is recorded in the
-> [Content variant amendment](#content-variant-amendment). It needs maintainer
-> approval in PR review.
+> [Content variant amendment](#content-variant-amendment). The maintainer
+> @zprue743 approved it in PR review on 2026-12-03.
 
 > **Proposed amendment (not approved):** a `size` prop on the themed
 > `GhostTabsList` is drafted in the
@@ -437,8 +434,8 @@ specs and should get one answer.
 ## Content variant amendment {#content-variant-amendment}
 
 > [!IMPORTANT]
-> **Maintainer decision recorded 2026-12-01; spec amendment awaiting
-> approval.** Themed `GhostCollapsibleContent` and `GhostTabsContent` take the
+> **Maintainer decision recorded 2026-12-01; spec amendment approved by
+> @zprue743 on 2026-12-03.** Themed `GhostCollapsibleContent` and `GhostTabsContent` take the
 > same `variant` prop with the same values. This section records it for
 > `GhostTabsContent`; the [collapsible spec](/specs/collapsible#content-variant-amendment) carries the
 > matching amendment.
