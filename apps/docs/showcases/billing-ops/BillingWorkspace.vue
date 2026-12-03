@@ -30,6 +30,11 @@ import {
   GhostPagination,
   GhostSegmentedControl,
   GhostSegmentedControlItem,
+  GhostSelect,
+  GhostSelectContent,
+  GhostSelectOption,
+  GhostSelectTrigger,
+  GhostSelectValue,
   GhostSwitch,
   defineDataTableColumns,
   useGhostToast,
@@ -64,6 +69,9 @@ const table =
   useTemplateRef<GhostDataTableThemedExposed<Invoice>>('invoiceTable')
 const searchField = useTemplateRef<GhostInputExposed>('searchField')
 const workspace = useTemplateRef<HTMLElement>('workspace')
+const statusSelect = useTemplateRef<HTMLElement>('statusSelect')
+const statusSelectOpen = ref(false)
+let statusSelectObserver: ResizeObserver | undefined
 /*
  * S and M are single-character shortcuts, which speech input and screen
  * reader quick navigation can trigger by accident (WCAG 2.1.4). The switch in
@@ -496,7 +504,36 @@ async function markPaidFrom(focused: Element): Promise<void> {
   if (!focused.isConnected) searchField.value?.focus()
 }
 
+/**
+ * The phone status select is hidden by a container query once the workspace
+ * widens, as on rotation. Its listbox is portaled outside the workspace, so
+ * it would stay open with its trigger gone. Closing it and moving focus to
+ * the checked segment keeps the open state and focus on a visible control.
+ */
+async function closeHiddenStatusSelect(
+  entries: ResizeObserverEntry[],
+): Promise<void> {
+  if (!statusSelectOpen.value) return
+  if (!entries.some((entry) => entry.contentRect.width === 0)) return
+  statusSelectOpen.value = false
+  await nextTick()
+  const focused = document.activeElement
+  if (focused === document.body || statusSelect.value?.contains(focused)) {
+    workspace.value
+      ?.querySelector<HTMLElement>(
+        '.billing-status-filter [aria-pressed="true"]',
+      )
+      ?.focus()
+  }
+}
+
 onMounted(() => {
+  if (statusSelect.value && typeof ResizeObserver !== 'undefined') {
+    statusSelectObserver = new ResizeObserver((entries) => {
+      void closeHiddenStatusSelect(entries)
+    })
+    statusSelectObserver.observe(statusSelect.value)
+  }
   // Storage can throw (blocked site data); the shortcuts then stay on.
   try {
     if (localStorage.getItem(SHORTCUTS_STORAGE_KEY) === 'off')
@@ -517,6 +554,7 @@ watch(singleKeyShortcuts, (on) => {
 })
 
 onBeforeUnmount(() => {
+  statusSelectObserver?.disconnect()
   document.removeEventListener('keydown', onShortcut)
 })
 
@@ -647,6 +685,29 @@ function exportInvoices(): void {
               {{ value }}
             </GhostSegmentedControlItem>
           </GhostSegmentedControl>
+          <!--
+            On a phone four equal segments are too narrow for "Past due", so
+            the stylesheet swaps the segmented control for this select. Only
+            one of the two is displayed at a time, and both write the same
+            status, so the hidden one is out of the tab order and the
+            accessibility tree.
+          -->
+          <div ref="statusSelect" class="billing-status-select">
+            <span :id="`${prefix}-status-label`">Status</span>
+            <GhostSelect v-model="status" v-model:open="statusSelectOpen">
+              <GhostSelectTrigger :aria-labelledby="`${prefix}-status-label`">
+                <GhostSelectValue />
+              </GhostSelectTrigger>
+              <GhostSelectContent placement="bottom-start" :offset="6">
+                <GhostSelectOption
+                  v-for="value in invoiceStatuses"
+                  :key="value"
+                  :value="value"
+                  >{{ value }}</GhostSelectOption
+                >
+              </GhostSelectContent>
+            </GhostSelect>
+          </div>
         </template>
         <template #search="{ value, setValue, disabled }">
           <label class="billing-search">

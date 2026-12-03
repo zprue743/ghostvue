@@ -16,6 +16,7 @@ import BillingWorkspace from '../../apps/docs/showcases/billing-ops/BillingWorks
 const builtWith = [
   { name: 'GhostDataTable', slug: 'data-table' },
   { name: 'GhostSegmentedControl', slug: 'segmented-control' },
+  { name: 'GhostSelect', slug: 'select' },
   { name: 'GhostSwitch', slug: 'switch' },
   { name: 'GhostInput', slug: 'input' },
   { name: 'GhostDatePicker', slug: 'date-picker' },

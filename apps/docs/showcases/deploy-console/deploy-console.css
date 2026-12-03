@@ -1,0 +1,286 @@
+.deploy-gallery {
+  inline-size: min(100% - 2rem, 72rem);
+  margin-inline: auto;
+  padding-block: clamp(1.75rem, 5vw, 4rem) 4rem;
+  color: var(--ghost-surface-fg);
+}
+
+.deploy-gallery__header {
+  display: grid;
+  gap: var(--ghost-space-gap-sm);
+  margin-block-end: var(--ghost-space-inset-lg);
+}
+
+.deploy-gallery__header p,
+.deploy-console__heading p {
+  color: var(--ghost-text-muted);
+  max-inline-size: 52ch;
+}
+
+/*
+ * The console is a size container so the two-column layout follows the
+ * space the example page gives it (narrower while the source panel is
+ * open), not the viewport.
+ */
+.deploy-console {
+  container: deploy-console / inline-size;
+  display: grid;
+  gap: var(--ghost-space-gap-md);
+  min-inline-size: 0;
+  padding: clamp(0.75rem, 3vw, 1.5rem);
+  background: var(--ghost-elevation-1-bg);
+  border: var(--ghost-border-hairline-width) solid
+    var(--ghost-elevation-1-border);
+  border-radius: var(--ghost-radius-lg);
+  box-shadow:
+    var(--ghost-elevation-1-shadow), var(--ghost-elevation-1-highlight);
+}
+
+.deploy-console__heading,
+.deploy-console__bar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--ghost-space-gap-sm);
+}
+
+.deploy-console__heading h2 {
+  font-size: 1.25rem;
+  font-weight: 650;
+}
+
+.deploy-console__bar {
+  padding-block-end: var(--ghost-space-inset-sm);
+  border-block-end: var(--ghost-border-hairline-width) solid
+    var(--ghost-border-default);
+}
+
+.deploy-menubar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ghost-space-gap-xs);
+}
+
+.deploy-menu__indicator {
+  display: inline-block;
+  inline-size: 1em;
+  text-align: center;
+}
+
+.deploy-menu__label {
+  flex: 1;
+}
+
+.deploy-console__body {
+  display: grid;
+  grid-template-columns: minmax(14rem, 18rem) minmax(0, 1fr);
+  gap: var(--ghost-space-gap-lg);
+  align-items: start;
+}
+
+.deploy-console__services {
+  min-inline-size: 0;
+  padding-inline-end: var(--ghost-space-gap-md);
+  border-inline-end: var(--ghost-border-hairline-width) solid
+    var(--ghost-border-default);
+}
+
+/* The toggle only matters once the tree can collapse. */
+.deploy-console__services-toggle {
+  display: none;
+}
+
+@container deploy-console (max-width: 40rem) {
+  .deploy-console__body {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .deploy-console__services-toggle {
+    display: inline-flex;
+  }
+
+  .deploy-console__services {
+    padding-inline-end: 0;
+    padding-block-end: var(--ghost-space-gap-md);
+    border-inline-end: 0;
+    border-block-end: var(--ghost-border-hairline-width) solid
+      var(--ghost-border-default);
+  }
+
+  .deploy-console__services[data-open='false'] {
+    display: none;
+  }
+}
+
+.deploy-tree {
+  inline-size: 100%;
+}
+
+.deploy-tree__chevron {
+  display: inline-block;
+  inline-size: 1rem;
+  text-align: center;
+}
+
+.deploy-tree__chevron[data-open='true'] {
+  rotate: 90deg;
+}
+
+.deploy-tree__project {
+  font-weight: var(--ghost-type-weight-semibold);
+}
+
+.deploy-tree__deployment [data-part='trigger'] {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--ghost-space-gap-sm);
+}
+
+.deploy-tree__slot {
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+
+.deploy-detail {
+  display: grid;
+  gap: var(--ghost-space-gap-md);
+  min-inline-size: 0;
+}
+
+.deploy-detail__header,
+.deploy-detail__title,
+.deploy-detail__id {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--ghost-space-gap-sm);
+}
+
+.deploy-detail__header {
+  justify-content: space-between;
+}
+
+.deploy-detail__title h3 {
+  margin: 0;
+  font-size: 1.125rem;
+  font-weight: 650;
+}
+
+.deploy-detail__slot {
+  color: var(--ghost-text-muted);
+  font-weight: var(--ghost-type-weight-medium);
+}
+
+.deploy-detail__id code,
+.deploy-facts code,
+.deploy-logs__list {
+  font-family: var(--ghost-type-family-mono);
+  font-size: var(--ghost-type-size-sm);
+}
+
+.deploy-detail__progress {
+  display: grid;
+  gap: var(--ghost-space-gap-xs);
+}
+
+.deploy-detail__progress-text,
+.deploy-detail__note,
+.deploy-facts dt {
+  color: var(--ghost-text-muted);
+  font-size: var(--ghost-type-size-sm);
+}
+
+.deploy-detail__progress-text {
+  font-variant-numeric: tabular-nums;
+}
+
+/* GhostTabs renders no element; this keeps the strip above its panel. */
+.deploy-detail__tabs {
+  display: grid;
+  min-inline-size: 0;
+}
+
+/* Inactive panels carry `hidden`; a display value here must not undo it. */
+.deploy-detail__panel:not([hidden]) {
+  display: grid;
+  gap: var(--ghost-space-gap-md);
+  padding-block-start: var(--ghost-space-inset-md);
+}
+
+.deploy-facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr));
+  gap: var(--ghost-space-gap-md);
+  margin: 0;
+}
+
+.deploy-facts dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.deploy-detail__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ghost-space-gap-sm);
+}
+
+.deploy-detail__note {
+  margin: 0;
+}
+
+.deploy-logs {
+  max-block-size: 14rem;
+  padding: var(--ghost-space-inset-sm);
+  background: var(--ghost-surface-muted-bg);
+  border: var(--ghost-border-hairline-width) solid var(--ghost-border-default);
+  border-radius: var(--ghost-radius-md);
+}
+
+.deploy-logs__list {
+  display: grid;
+  gap: var(--ghost-space-gap-xs);
+  margin: 0;
+  padding-inline-start: 2.5em;
+}
+
+/* The palette is portaled to <body>, so it is styled by its own class. */
+.deploy-palette__list {
+  max-block-size: min(50dvh, 22rem);
+  overflow: auto;
+}
+
+.deploy-palette__label {
+  flex: 1;
+  min-inline-size: 0;
+}
+
+.deploy-palette__hint {
+  /* Inherits, so it keeps contrast on the highlighted row too. */
+  color: inherit;
+  font-size: var(--ghost-type-size-xs);
+}
+
+.deploy-palette__footer {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ghost-space-gap-md);
+  padding-block-start: var(--ghost-space-inset-sm);
+  padding-inline: var(--ghost-space-inset-sm);
+  border-block-start: var(--ghost-border-hairline-width) solid
+    var(--ghost-border-default);
+  color: var(--ghost-text-muted);
+  font-size: var(--ghost-type-size-sm);
+}
+
+.deploy-visually-hidden {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  margin: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
