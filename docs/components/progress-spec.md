@@ -117,10 +117,10 @@ dedicated props, is how consumers attach `id`, `class`, `data-*`,
 Themed `@ghostvue/themes` `GhostProgress` wraps the unstyled component and adds
 visual props. Same behavioral props; these exist only on the themed wrapper:
 
-| Prop   | Type                                | Default    | Contract                                                                                        |
-| ------ | ----------------------------------- | ---------- | ----------------------------------------------------------------------------------------------- |
-| `tone` | `'accent' \| 'neutral' \| 'danger'` | `'accent'` | Semantic color intent. The default omits `data-tone` so CSS can treat a missing hook as accent. |
-| `size` | `'sm' \| 'md' \| 'lg'`              | `'md'`     | Track thickness. The default omits `data-size` so CSS can treat a missing hook as md.           |
+| Prop   | Type                                                          | Default    | Contract                                                                                                                                                                            |
+| ------ | ------------------------------------------------------------- | ---------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `tone` | `'accent' \| 'neutral' \| 'danger' \| 'success' \| 'warning'` | `'accent'` | Semantic color intent. The default omits `data-tone` so CSS can treat a missing hook as accent. `success` and `warning` follow the [status tone amendment](#status-tone-amendment). |
+| `size` | `'sm' \| 'md' \| 'lg'`                                        | `'md'`     | Track thickness. The default omits `data-size` so CSS can treat a missing hook as md.                                                                                               |
 
 The themed wrapper sets matching `data-tone` and `data-size` on the inner
 progress root and wraps it in `.ghost-themed-scope` (`display: contents`) so
@@ -421,10 +421,8 @@ None blocking.
 > `warning` to the themed `tone`. It reuses the
 > [Badge status-tone mapping](/specs/badge#props-and-configuration) and adds
 > no tokens. The maintainer `zprue743` chose this tone set on 2026-12-01 and
-> approved the amendment text on 2026-12-02. It is not implemented yet; until
-> it ships, the sections above describe current behavior and `tone` stays
-> `accent`, `neutral`, or `danger`. Implementation, tests, examples, and
-> Changesets follow in separate changes.
+> approved the amendment text on 2026-12-02. It is implemented in
+> `@ghostvue/themes`, and the themed props table above includes both tones.
 
 ### Why status tones
 

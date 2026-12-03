@@ -59,6 +59,12 @@
       "title": "Themed",
       "description": "Track thickness and tone on the @ghostvue/themes wrapper.",
       "layer": "themed"
+    },
+    {
+      "id": "progress/status-tones",
+      "title": "Sync jobs",
+      "description": "Success and warning bars, determinate and indeterminate, each saying its status in text.",
+      "layer": "themed"
     }
   ]
 }

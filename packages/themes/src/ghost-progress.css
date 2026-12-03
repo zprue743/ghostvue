@@ -53,6 +53,23 @@
     --_ghost-progress-fill: var(--ghost-action-danger-bg);
   }
 
+  /* At the shared 0.35 pulse trough status fills drop under 3:1; 0.8 keeps it. */
+  :where(
+    .ghost-theme .ghost-progress[data-tone='success'],
+    .ghost-themed-scope .ghost-progress[data-tone='success']
+  ) {
+    --_ghost-progress-fill: var(--ghost-status-success-fg);
+    --_ghost-progress-pulse-trough: 0.8;
+  }
+
+  :where(
+    .ghost-theme .ghost-progress[data-tone='warning'],
+    .ghost-themed-scope .ghost-progress[data-tone='warning']
+  ) {
+    --_ghost-progress-fill: var(--ghost-status-warning-fg);
+    --_ghost-progress-pulse-trough: 0.8;
+  }
+
   :where(
     .ghost-theme .ghost-progress[data-size='sm'],
     .ghost-themed-scope .ghost-progress[data-size='sm']
@@ -118,7 +135,10 @@
 
   @keyframes ghost-progress-pulse {
     50% {
-      opacity: var(--ghost-action-spinner-opacity);
+      opacity: var(
+        --_ghost-progress-pulse-trough,
+        var(--ghost-action-spinner-opacity)
+      );
     }
   }
 }

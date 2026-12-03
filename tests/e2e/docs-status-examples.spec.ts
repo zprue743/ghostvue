@@ -237,6 +237,7 @@ const guides: Guide[] = [
       [BILLING_ID, 'themed'],
       [FEEDS_ID, 'themed'],
       ['inline-alert/themed', 'themed'],
+      ['inline-alert/status-tones', 'themed'],
       ['inline-alert/table-error', 'themed'],
       ['inline-alert/basic', 'headless'],
       ['inline-alert/composable', 'headless'],
