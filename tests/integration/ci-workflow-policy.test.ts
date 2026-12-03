@@ -363,6 +363,8 @@ describe('CI workflow', () => {
     ]
     expect(plans.length).toBe(2)
     for (const plan of plans) expect(Number(plan[1])).toBe(shards.length)
+    // Docs-only PRs also run component specs that open docs pages.
+    expect(shard).toMatch(/e2e-shard-plan\.mjs [^\n]*--docs-scope /)
 
     expect(shard).toContain('--test-list .artifacts/e2e-shard-tests.txt')
     // Playwright's own count-based --shard must not be layered on top.

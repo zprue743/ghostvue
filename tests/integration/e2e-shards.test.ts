@@ -1,6 +1,6 @@
 /** @vitest-environment node */
 
-import { readFileSync } from 'node:fs'
+import { readFileSync, readdirSync } from 'node:fs'
 import { resolve } from 'node:path'
 
 import { describe, expect, it } from 'vitest'
@@ -11,6 +11,7 @@ import {
   buildUnits,
   collectReportTests,
   formatTestList,
+  isDocsScopedSpec,
   parseShardArg,
   planShards,
   unitKey,
@@ -227,5 +228,58 @@ describe('e2e shard planning', () => {
       expect(key).toMatch(/^\[[\w-]+\] › [\w./-]+\.spec\.ts$/)
       expect(table[key]).toBeTypeOf('number')
     }
+  })
+})
+
+describe('isDocsScopedSpec', () => {
+  it('keeps docs and example specs by name', () => {
+    expect(isDocsScopedSpec('tests/e2e/docs-showcases.spec.ts', '')).toBe(true)
+    expect(isDocsScopedSpec('tests/e2e/examples.spec.ts', '')).toBe(true)
+    expect(isDocsScopedSpec('tests/e2e/examples-visual.spec.ts', '')).toBe(true)
+  })
+
+  it('adds other specs that open a docs page', () => {
+    expect(
+      isDocsScopedSpec(
+        'tests/e2e/ghost-tags-input.spec.ts',
+        "test('docs', async ({ page, docsUrl }) => {})",
+      ),
+    ).toBe(true)
+    expect(
+      isDocsScopedSpec(
+        'tests/e2e/ghost-scroll-area.spec.ts',
+        "await startStaticServer('apps/docs/.vitepress/dist')",
+      ),
+    ).toBe(true)
+    expect(
+      isDocsScopedSpec(
+        'tests/e2e/ghost-tabs.spec.ts',
+        "import { docsTest } from '../support/docs'",
+      ),
+    ).toBe(true)
+  })
+
+  it('leaves playground-only component specs out', () => {
+    expect(
+      isDocsScopedSpec(
+        'tests/e2e/ghost-tabs.spec.ts',
+        "await page.goto('/?example=tabs')",
+      ),
+    ).toBe(false)
+    // A docs- prefix in a directory name is not a docs spec.
+    expect(isDocsScopedSpec('tests/docs-e2e/ghost-tabs.spec.ts', '')).toBe(
+      false,
+    )
+  })
+
+  it('selects the billing showcase check that a docs-only PR broke (PR 740)', () => {
+    const dir = resolve(process.cwd(), 'tests/e2e')
+    const selected = readdirSync(dir)
+      .filter((name) => name.endsWith('.spec.ts'))
+      .filter((name) =>
+        isDocsScopedSpec(name, readFileSync(resolve(dir, name), 'utf8')),
+      )
+    expect(selected).toContain('ghost-segmented-control.spec.ts')
+    expect(selected).toContain('docs-showcases.spec.ts')
   })
 })

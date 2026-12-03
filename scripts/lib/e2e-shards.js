@@ -235,3 +235,27 @@ export function parseShardArg(value) {
 export function formatTestList(shard) {
   return shard.units.map((unit) => `${unit.key}\n`).join('')
 }
+
+/*
+ * Docs, showcase, and example PRs (`e2e_scope=docs`) run only the specs that
+ * can see their change. That is the `docs-*` and `examples*` specs plus any
+ * other spec that opens a docs page, through the `docsUrl` fixture or the
+ * built docs host. Component specs that also check a docs page (#392 opens
+ * the billing showcase) used to be skipped, so a docs-only PR could stay green
+ * and then break master (PR 740).
+ */
+const DOCS_SCOPED_SPEC_NAME = /^(?:docs-|examples)[^/]*\.spec\.ts$/u
+const DOCS_HOST_REFERENCE =
+  /\bdocsUrl\b|apps\/docs\/\.vitepress\/dist|support\/docs(?:\.js)?['"]/u
+
+/**
+ * Whether a docs-only PR must run this e2e spec.
+ *
+ * @param {string} file Spec path; only its basename is matched.
+ * @param {string} source The spec's source text.
+ * @returns {boolean}
+ */
+export function isDocsScopedSpec(file, source) {
+  const name = file.split('/').at(-1) ?? file
+  return DOCS_SCOPED_SPEC_NAME.test(name) || DOCS_HOST_REFERENCE.test(source)
+}

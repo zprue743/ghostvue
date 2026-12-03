@@ -4,10 +4,12 @@
  * `browser-shard` job, or refreshes the committed timing table (GHO-254).
  *
  *   node scripts/e2e-shard-plan.mjs --shard=1/3 --out=<file> -- <playwright filters>
+ *   node scripts/e2e-shard-plan.mjs --shard=1/3 --out=<file> --docs-scope -- <playwright filters>
  *   node scripts/e2e-shard-plan.mjs --write-timings=<playwright-results.json>
  *
  * Planning lists the tests that `playwright test --list <filters>` selects,
- * so the union of all shards is exactly that selection. See
+ * so the union of all shards is exactly that selection. `--docs-scope` adds
+ * the specs a docs-only PR must run (see `isDocsScopedSpec`) as file filters. See
  * scripts/lib/e2e-shards.js for the balancing rules and
  * docs/contributing/ci.md for when to refresh the timings.
  */
@@ -16,6 +18,7 @@ import {
   mkdirSync,
   mkdtempSync,
   readFileSync,
+  readdirSync,
   rmSync,
   writeFileSync,
 } from 'node:fs'
@@ -28,6 +31,7 @@ import {
   buildUnits,
   collectReportTests,
   formatTestList,
+  isDocsScopedSpec,
   parseShardArg,
   planShards,
 } from './lib/e2e-shards.js'
@@ -65,6 +69,21 @@ if (!shardArg || !out) {
   )
 }
 const { current, total } = parseShardArg(shardArg)
+
+if (ownArgs.includes('--docs-scope')) {
+  const specs = readdirSync(resolve(process.cwd(), 'tests/e2e'))
+    .filter((name) => name.endsWith('.spec.ts'))
+    .map((name) => `tests/e2e/${name}`)
+    .filter((file) =>
+      isDocsScopedSpec(
+        file,
+        readFileSync(resolve(process.cwd(), file), 'utf8'),
+      ),
+    )
+    .sort()
+  console.log(`Docs scope: ${specs.length} spec files`)
+  playwrightArgs.push(...specs)
+}
 
 // Read the list from a file rather than stdout so nothing else a wrapper
 // prints can corrupt the JSON.
