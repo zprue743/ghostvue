@@ -8,6 +8,7 @@ import {
   type GhostContextMenuRadioItemElement,
   type GhostContextMenuRadioItemExposed,
 } from './ghost-context-menu'
+import type { GhostHostAttributes } from './ghost-host-attributes'
 import {
   omitMenuItemClickAttr,
   runMenuItemConsumerClick,
@@ -20,11 +21,13 @@ defineOptions({
 })
 
 const props = withDefaults(
-  defineProps<{
-    as?: GhostContextMenuRadioItemElement
-    value: string
-    disabled?: boolean
-  }>(),
+  defineProps<
+    {
+      as?: GhostContextMenuRadioItemElement
+      value: string
+      disabled?: boolean
+    } & /* @vue-ignore */ GhostHostAttributes<'div'>
+  >(),
   {
     as: 'div',
     disabled: false,

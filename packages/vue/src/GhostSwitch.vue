@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, useAttrs, useTemplateRef } from 'vue'
 
+import type { GhostHostAttributes } from './ghost-host-attributes'
 import type { GhostSwitchExposed } from './ghost-switch'
 import { useNativeFormReset } from './form-reset'
 import { useGhostSwitch } from './use-ghost-switch'
@@ -11,15 +12,20 @@ defineOptions({ inheritAttrs: false })
 // Explicit `modelValue: undefined` prevents Vue from coercing an omitted boolean
 // prop to `false`, preserving uncontrolled mode in useControllableState.
 const props = withDefaults(
-  defineProps<{
-    modelValue?: boolean | undefined
-    defaultValue?: boolean
-    disabled?: boolean
-    readonly?: boolean
-    name?: string | undefined
-    value?: string
-    form?: string | undefined
-  }>(),
+  defineProps<
+    {
+      modelValue?: boolean | undefined
+      defaultValue?: boolean
+      disabled?: boolean
+      readonly?: boolean
+      name?: string | undefined
+      value?: string
+      form?: string | undefined
+    } & /* @vue-ignore */ GhostHostAttributes<
+      'button',
+      'disabled' | 'form' | 'name' | 'value'
+    >
+  >(),
   {
     modelValue: undefined,
     defaultValue: false,

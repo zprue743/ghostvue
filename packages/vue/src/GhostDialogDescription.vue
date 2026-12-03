@@ -7,16 +7,19 @@ import {
   type GhostDialogDescriptionElement,
   type GhostDialogDescriptionExposed,
 } from './ghost-dialog'
+import type { GhostHostAttributes } from './ghost-host-attributes'
 
 defineOptions({
   inheritAttrs: false,
 })
 
 withDefaults(
-  defineProps<{
-    /** Tag name or component rendered for the dialog description. */
-    as?: GhostDialogDescriptionElement
-  }>(),
+  defineProps<
+    {
+      /** Tag name or component rendered for the dialog description. */
+      as?: GhostDialogDescriptionElement
+    } & /* @vue-ignore */ GhostHostAttributes<'p'>
+  >(),
   {
     as: 'p',
   },

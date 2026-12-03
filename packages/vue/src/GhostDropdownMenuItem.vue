@@ -7,6 +7,7 @@ import {
   type GhostDropdownMenuItemElement,
   type GhostDropdownMenuItemExposed,
 } from './ghost-dropdown-menu'
+import type { GhostHostAttributes } from './ghost-host-attributes'
 import {
   omitMenuItemClickAttr,
   runMenuItemConsumerClick,
@@ -19,10 +20,12 @@ defineOptions({
 })
 
 const props = withDefaults(
-  defineProps<{
-    as?: GhostDropdownMenuItemElement
-    disabled?: boolean
-  }>(),
+  defineProps<
+    {
+      as?: GhostDropdownMenuItemElement
+      disabled?: boolean
+    } & /* @vue-ignore */ GhostHostAttributes<'div'>
+  >(),
   {
     as: 'div',
     disabled: false,

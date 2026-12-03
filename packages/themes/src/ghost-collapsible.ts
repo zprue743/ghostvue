@@ -5,11 +5,9 @@ import {
   type GhostCollapsibleSlotProps,
 } from '@ghostvue/vue'
 
-/**
- * Themed {@link GhostCollapsible} root wrapper.
- * Importing it loads the default stylesheet; behavior stays on the unstyled primitive.
- */
-export const GhostCollapsible = defineComponent({
+import type { GhostThemedComponent } from './themed-component'
+
+const GhostCollapsibleComponent = defineComponent({
   name: 'GhostCollapsible',
   inheritAttrs: false,
   props: {
@@ -48,5 +46,15 @@ export const GhostCollapsible = defineComponent({
       )
   },
 })
+
+/**
+ * Themed {@link GhostCollapsible} root wrapper.
+ * Importing it loads the default stylesheet; behavior stays on the unstyled primitive.
+ */
+export const GhostCollapsible =
+  GhostCollapsibleComponent as GhostThemedComponent<
+    typeof GhostCollapsibleComponent,
+    typeof GhostUnstyledCollapsible
+  >
 
 export type { GhostCollapsibleSlotProps }

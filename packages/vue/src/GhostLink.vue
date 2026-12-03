@@ -2,6 +2,7 @@
 import { computed, useAttrs, useTemplateRef } from 'vue'
 
 import GhostVisuallyHidden from './GhostVisuallyHidden.vue'
+import type { GhostHostAttributes } from './ghost-host-attributes'
 import type { GhostLinkElement, GhostLinkExposed } from './ghost-link'
 import { resolveGhostLinkHtmlElement } from './ghost-link'
 import { useGhostLink } from './use-ghost-link'
@@ -11,12 +12,14 @@ defineOptions({
 })
 
 const props = withDefaults(
-  defineProps<{
-    as?: GhostLinkElement
-    disabled?: boolean
-    external?: boolean
-    newTabLabel?: string
-  }>(),
+  defineProps<
+    {
+      as?: GhostLinkElement
+      disabled?: boolean
+      external?: boolean
+      newTabLabel?: string
+    } & /* @vue-ignore */ GhostHostAttributes<'a'>
+  >(),
   {
     as: 'a',
     disabled: false,

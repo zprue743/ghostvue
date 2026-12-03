@@ -5,8 +5,9 @@ import {
   type GhostDropdownMenuRadioGroupElement,
 } from '@ghostvue/vue'
 
-/** Themed {@link GhostDropdownMenuRadioGroup} wrapper. */
-export const GhostDropdownMenuRadioGroup = defineComponent({
+import type { GhostThemedComponent } from './themed-component'
+
+const GhostDropdownMenuRadioGroupComponent = defineComponent({
   name: 'GhostDropdownMenuRadioGroup',
   inheritAttrs: false,
   props: {
@@ -54,5 +55,12 @@ export const GhostDropdownMenuRadioGroup = defineComponent({
       )
   },
 })
+
+/** Themed {@link GhostDropdownMenuRadioGroup} wrapper. */
+export const GhostDropdownMenuRadioGroup =
+  GhostDropdownMenuRadioGroupComponent as GhostThemedComponent<
+    typeof GhostDropdownMenuRadioGroupComponent,
+    typeof GhostUnstyledDropdownMenuRadioGroup
+  >
 
 export type { GhostDropdownMenuRadioGroupElement }

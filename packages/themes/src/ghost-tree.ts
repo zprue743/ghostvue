@@ -12,11 +12,9 @@ import {
   type GhostTreeValue,
 } from '@ghostvue/vue'
 
-/**
- * Themed {@link GhostTree} root wrapper.
- * Importing it loads the default stylesheet; behavior stays on the unstyled primitive.
- */
-export const GhostTree = defineComponent({
+import type { GhostThemedComponent } from './themed-component'
+
+const GhostTreeComponent = defineComponent({
   name: 'GhostTree',
   inheritAttrs: false,
   props: {
@@ -119,6 +117,15 @@ export const GhostTree = defineComponent({
       )
   },
 })
+
+/**
+ * Themed {@link GhostTree} root wrapper.
+ * Importing it loads the default stylesheet; behavior stays on the unstyled primitive.
+ */
+export const GhostTree = GhostTreeComponent as GhostThemedComponent<
+  typeof GhostTreeComponent,
+  typeof GhostUnstyledTree
+>
 
 export type {
   GhostTreeDirection,

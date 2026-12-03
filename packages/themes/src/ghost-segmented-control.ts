@@ -8,8 +8,9 @@ import {
   type GhostSegmentedControlValue,
 } from '@ghostvue/vue'
 
-/** Themed {@link GhostSegmentedControl} wrapper. */
-export const GhostSegmentedControl = defineComponent({
+import type { GhostThemedComponent } from './themed-component'
+
+const GhostSegmentedControlComponent = defineComponent({
   name: 'GhostSegmentedControl',
   inheritAttrs: false,
   props: {
@@ -87,5 +88,12 @@ export const GhostSegmentedControl = defineComponent({
       )
   },
 })
+
+/** Themed {@link GhostSegmentedControl} wrapper. */
+export const GhostSegmentedControl =
+  GhostSegmentedControlComponent as GhostThemedComponent<
+    typeof GhostSegmentedControlComponent,
+    typeof GhostUnstyledSegmentedControl
+  >
 
 export type { GhostSegmentedControlExposed }

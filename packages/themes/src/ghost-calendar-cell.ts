@@ -6,7 +6,9 @@ import {
   type GhostCalendarGridCellSlotProps,
 } from '@ghostvue/vue'
 
-export const GhostCalendarCell = defineComponent({
+import type { GhostThemedComponent } from './themed-component'
+
+const GhostCalendarCellComponent = defineComponent({
   name: 'GhostCalendarCell',
   inheritAttrs: false,
   props: {
@@ -25,3 +27,9 @@ export const GhostCalendarCell = defineComponent({
       )
   },
 })
+
+export const GhostCalendarCell =
+  GhostCalendarCellComponent as GhostThemedComponent<
+    typeof GhostCalendarCellComponent,
+    typeof GhostUnstyledCalendarCell
+  >

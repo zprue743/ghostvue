@@ -13,16 +13,19 @@ import {
   ghostFileUploadContextKey,
   type GhostFileUploadTriggerExposed,
 } from './ghost-file-upload'
+import type { GhostHostAttributes } from './ghost-host-attributes'
 
 defineOptions({
   inheritAttrs: false,
 })
 
 const props = withDefaults(
-  defineProps<{
-    /** Disables this trigger only; combines with the root `disabled`. */
-    disabled?: boolean
-  }>(),
+  defineProps<
+    {
+      /** Disables this trigger only; combines with the root `disabled`. */
+      disabled?: boolean
+    } & /* @vue-ignore */ GhostHostAttributes<'button', 'disabled'>
+  >(),
   {
     disabled: false,
   },

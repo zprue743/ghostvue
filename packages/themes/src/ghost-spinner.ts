@@ -3,6 +3,7 @@ import { defineComponent, h, type PropType } from 'vue'
 import { GhostSpinner as GhostUnstyledSpinner } from '@ghostvue/vue'
 
 import { useConsumerScopeAttrs } from './consumer-scope-attrs'
+import type { GhostThemedComponent } from './themed-component'
 
 /** Semantic color intent. Omitting it selects `accent`. */
 export type GhostSpinnerTone = 'accent' | 'neutral' | 'danger'
@@ -10,11 +11,7 @@ export type GhostSpinnerTone = 'accent' | 'neutral' | 'danger'
 /** Visual size. Omitting it selects `md`. */
 export type GhostSpinnerSize = 'sm' | 'md' | 'lg'
 
-/**
- * Themed wrapper: visual props as `data-*`, instance-scoped CSS. Behavior stays
- * on the unstyled primitive; native attrs fall through.
- */
-export const GhostSpinner = defineComponent({
+const GhostSpinnerComponent = defineComponent({
   name: 'GhostSpinner',
   inheritAttrs: false,
   props: {
@@ -37,3 +34,12 @@ export const GhostSpinner = defineComponent({
       ])
   },
 })
+
+/**
+ * Themed wrapper: visual props as `data-*`, instance-scoped CSS. Behavior stays
+ * on the unstyled primitive; native attrs fall through.
+ */
+export const GhostSpinner = GhostSpinnerComponent as GhostThemedComponent<
+  typeof GhostSpinnerComponent,
+  typeof GhostUnstyledSpinner
+>

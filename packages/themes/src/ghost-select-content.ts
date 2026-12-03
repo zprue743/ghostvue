@@ -12,8 +12,9 @@ import {
   type GhostPortalTarget,
 } from '@ghostvue/vue'
 
-/** Themed {@link GhostSelectContent} wrapper. */
-export const GhostSelectContent = defineComponent({
+import type { GhostThemedComponent } from './themed-component'
+
+const GhostSelectContentComponent = defineComponent({
   name: 'GhostSelectContent',
   inheritAttrs: false,
   props: {
@@ -77,6 +78,13 @@ export const GhostSelectContent = defineComponent({
       )
   },
 })
+
+/** Themed {@link GhostSelectContent} wrapper. */
+export const GhostSelectContent =
+  GhostSelectContentComponent as GhostThemedComponent<
+    typeof GhostSelectContentComponent,
+    typeof GhostUnstyledSelectContent
+  >
 
 export type {
   GhostSelectContentElement,

@@ -5,11 +5,9 @@ import {
   type GhostPopoverSlotProps,
 } from '@ghostvue/vue'
 
-/**
- * Themed {@link GhostPopover} root wrapper.
- * Importing it loads the default stylesheet; behavior stays on the unstyled primitive.
- */
-export const GhostPopover = defineComponent({
+import type { GhostThemedComponent } from './themed-component'
+
+const GhostPopoverComponent = defineComponent({
   name: 'GhostPopover',
   inheritAttrs: false,
   props: {
@@ -43,5 +41,14 @@ export const GhostPopover = defineComponent({
       )
   },
 })
+
+/**
+ * Themed {@link GhostPopover} root wrapper.
+ * Importing it loads the default stylesheet; behavior stays on the unstyled primitive.
+ */
+export const GhostPopover = GhostPopoverComponent as GhostThemedComponent<
+  typeof GhostPopoverComponent,
+  typeof GhostUnstyledPopover
+>
 
 export type { GhostPopoverSlotProps }

@@ -6,15 +6,12 @@ import {
 } from '@ghostvue/vue'
 
 import { useConsumerScopeAttrs } from './consumer-scope-attrs'
+import type { GhostThemedComponent } from './themed-component'
 
 /** Square avatar dimensions. Omitting selects `md`. */
 export type GhostAvatarSize = 'sm' | 'md' | 'lg'
 
-/**
- * Themed wrapper: `data-size` hooks and scoped CSS. Behavior stays on the
- * unstyled primitive; native attrs fall through.
- */
-export const GhostAvatar = defineComponent({
+const GhostAvatarComponent = defineComponent({
   name: 'GhostAvatar',
   inheritAttrs: false,
   props: {
@@ -52,5 +49,14 @@ export const GhostAvatar = defineComponent({
     }
   },
 })
+
+/**
+ * Themed wrapper: `data-size` hooks and scoped CSS. Behavior stays on the
+ * unstyled primitive; native attrs fall through.
+ */
+export const GhostAvatar = GhostAvatarComponent as GhostThemedComponent<
+  typeof GhostAvatarComponent,
+  typeof GhostUnstyledAvatar
+>
 
 export type { GhostAvatarExposed }

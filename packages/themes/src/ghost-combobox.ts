@@ -7,8 +7,9 @@ import {
   type GhostComboboxValue,
 } from '@ghostvue/vue'
 
-/** Themed {@link GhostCombobox} root wrapper. */
-export const GhostCombobox = defineComponent({
+import type { GhostThemedComponent } from './themed-component'
+
+const GhostComboboxComponent = defineComponent({
   name: 'GhostCombobox',
   inheritAttrs: false,
   props: {
@@ -112,5 +113,11 @@ export const GhostCombobox = defineComponent({
       )
   },
 })
+
+/** Themed {@link GhostCombobox} root wrapper. */
+export const GhostCombobox = GhostComboboxComponent as GhostThemedComponent<
+  typeof GhostComboboxComponent,
+  typeof GhostUnstyledCombobox
+>
 
 export type { GhostComboboxExposed }

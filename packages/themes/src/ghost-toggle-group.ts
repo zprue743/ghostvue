@@ -9,8 +9,9 @@ import {
   type GhostToggleGroupValue,
 } from '@ghostvue/vue'
 
-/** Themed {@link GhostToggleGroup} wrapper. */
-export const GhostToggleGroup = defineComponent({
+import type { GhostThemedComponent } from './themed-component'
+
+const GhostToggleGroupComponent = defineComponent({
   name: 'GhostToggleGroup',
   inheritAttrs: false,
   props: {
@@ -84,5 +85,12 @@ export const GhostToggleGroup = defineComponent({
       )
   },
 })
+
+/** Themed {@link GhostToggleGroup} wrapper. */
+export const GhostToggleGroup =
+  GhostToggleGroupComponent as GhostThemedComponent<
+    typeof GhostToggleGroupComponent,
+    typeof GhostUnstyledToggleGroup
+  >
 
 export type { GhostToggleGroupExposed }

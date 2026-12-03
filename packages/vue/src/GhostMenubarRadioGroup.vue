@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, provide, useAttrs } from 'vue'
 
+import type { GhostHostAttributes } from './ghost-host-attributes'
 import {
   ghostMenubarMenuRadioGroupContextKey,
   type GhostMenubarRadioGroupElement,
@@ -12,12 +13,14 @@ defineOptions({
 })
 
 const props = withDefaults(
-  defineProps<{
-    as?: GhostMenubarRadioGroupElement
-    modelValue?: string | undefined
-    defaultValue?: string | undefined
-    disabled?: boolean
-  }>(),
+  defineProps<
+    {
+      as?: GhostMenubarRadioGroupElement
+      modelValue?: string | undefined
+      defaultValue?: string | undefined
+      disabled?: boolean
+    } & /* @vue-ignore */ GhostHostAttributes<'div'>
+  >(),
   {
     as: 'div',
     modelValue: undefined,

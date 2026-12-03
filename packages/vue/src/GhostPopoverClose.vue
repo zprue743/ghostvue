@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, inject, useAttrs, useTemplateRef } from 'vue'
 
+import type { GhostHostAttributes } from './ghost-host-attributes'
 import {
   ghostPopoverContextKey,
   resolvePopoverHtmlElement,
@@ -13,12 +14,14 @@ defineOptions({
 })
 
 const props = withDefaults(
-  defineProps<{
-    /** Tag name or component rendered for the close control. */
-    as?: GhostPopoverCloseElement
-    /** Disables closing on click or keyboard activation. */
-    disabled?: boolean
-  }>(),
+  defineProps<
+    {
+      /** Tag name or component rendered for the close control. */
+      as?: GhostPopoverCloseElement
+      /** Disables closing on click or keyboard activation. */
+      disabled?: boolean
+    } & /* @vue-ignore */ GhostHostAttributes<'button', 'disabled'>
+  >(),
   {
     as: 'button',
     disabled: false,

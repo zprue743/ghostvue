@@ -12,11 +12,9 @@ import {
   type GhostPortalTarget,
 } from '@ghostvue/vue'
 
-/**
- * Themed {@link GhostContextMenuContent} wrapper.
- * Sets `data-themed` so portaled menus pick up elevation and item tokens.
- */
-export const GhostContextMenuContent = defineComponent({
+import type { GhostThemedComponent } from './themed-component'
+
+const GhostContextMenuContentComponent = defineComponent({
   name: 'GhostContextMenuContent',
   inheritAttrs: false,
   props: {
@@ -98,6 +96,16 @@ export const GhostContextMenuContent = defineComponent({
       )
   },
 })
+
+/**
+ * Themed {@link GhostContextMenuContent} wrapper.
+ * Sets `data-themed` so portaled menus pick up elevation and item tokens.
+ */
+export const GhostContextMenuContent =
+  GhostContextMenuContentComponent as GhostThemedComponent<
+    typeof GhostContextMenuContentComponent,
+    typeof GhostUnstyledContextMenuContent
+  >
 
 export type {
   GhostContextMenuContentElement,

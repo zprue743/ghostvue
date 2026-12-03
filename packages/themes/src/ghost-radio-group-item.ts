@@ -6,9 +6,9 @@ import {
 } from '@ghostvue/vue'
 
 import type { GhostRadioGroupSize } from './ghost-radio-group'
+import type { GhostThemedComponent } from './themed-component'
 
-/** Themed {@link GhostRadioGroupItem} wrapper. */
-export const GhostRadioGroupItem = defineComponent({
+const GhostRadioGroupItemComponent = defineComponent({
   name: 'GhostRadioGroupItem',
   inheritAttrs: false,
   props: {
@@ -45,5 +45,12 @@ export const GhostRadioGroupItem = defineComponent({
       )
   },
 })
+
+/** Themed {@link GhostRadioGroupItem} wrapper. */
+export const GhostRadioGroupItem =
+  GhostRadioGroupItemComponent as GhostThemedComponent<
+    typeof GhostRadioGroupItemComponent,
+    typeof GhostUnstyledRadioGroupItem
+  >
 
 export type { GhostRadioGroupItemExposed }

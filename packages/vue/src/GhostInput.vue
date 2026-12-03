@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { useTemplateRef } from 'vue'
 
+import type { GhostHostAttributes } from './ghost-host-attributes'
 import type { GhostInputExposed, GhostInputType } from './ghost-input'
 import { useNativeFormReset } from './form-reset'
 import { useGhostInput } from './use-ghost-input'
@@ -9,16 +10,21 @@ import { useGhostInput } from './use-ghost-input'
 // Explicit `modelValue: undefined` keeps omitted strings uncontrolled in
 // useControllableState instead of becoming ''.
 const props = withDefaults(
-  defineProps<{
-    /** Controlled value. Omit for uncontrolled mode. */
-    modelValue?: string | undefined
-    defaultValue?: string
-    disabled?: boolean
-    readonly?: boolean
-    invalid?: boolean
-    required?: boolean
-    type?: GhostInputType
-  }>(),
+  defineProps<
+    {
+      /** Controlled value. Omit for uncontrolled mode. */
+      modelValue?: string | undefined
+      defaultValue?: string
+      disabled?: boolean
+      readonly?: boolean
+      invalid?: boolean
+      required?: boolean
+      type?: GhostInputType
+    } & /* @vue-ignore */ GhostHostAttributes<
+      'input',
+      'disabled' | 'readonly' | 'required' | 'type'
+    >
+  >(),
   {
     modelValue: undefined,
     defaultValue: '',

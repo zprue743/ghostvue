@@ -17,17 +17,20 @@ import {
   type GhostComboboxOptionElement,
   type GhostComboboxOptionExposed,
 } from './ghost-combobox'
+import type { GhostHostAttributes } from './ghost-host-attributes'
 import { useGhostId } from './use-ghost-id'
 
 defineOptions({ inheritAttrs: false })
 
 const props = withDefaults(
-  defineProps<{
-    value: string
-    disabled?: boolean
-    textValue?: string | undefined
-    as?: GhostComboboxOptionElement | undefined
-  }>(),
+  defineProps<
+    {
+      value: string
+      disabled?: boolean
+      textValue?: string | undefined
+      as?: GhostComboboxOptionElement | undefined
+    } & /* @vue-ignore */ GhostHostAttributes<'div'>
+  >(),
   {
     disabled: false,
     textValue: undefined,

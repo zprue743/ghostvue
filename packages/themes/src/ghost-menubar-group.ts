@@ -5,8 +5,9 @@ import {
   type GhostMenubarGroupElement,
 } from '@ghostvue/vue'
 
-/** Themed {@link GhostMenubarGroup} wrapper. */
-export const GhostMenubarGroup = defineComponent({
+import type { GhostThemedComponent } from './themed-component'
+
+const GhostMenubarGroupComponent = defineComponent({
   name: 'GhostMenubarGroup',
   inheritAttrs: false,
   props: {
@@ -27,5 +28,12 @@ export const GhostMenubarGroup = defineComponent({
       )
   },
 })
+
+/** Themed {@link GhostMenubarGroup} wrapper. */
+export const GhostMenubarGroup =
+  GhostMenubarGroupComponent as GhostThemedComponent<
+    typeof GhostMenubarGroupComponent,
+    typeof GhostUnstyledMenubarGroup
+  >
 
 export type { GhostMenubarGroupElement }

@@ -8,13 +8,9 @@ import {
   type GhostScrollAreaScrollToBottomOptions,
 } from '@ghostvue/vue'
 
-/**
- * Themed wrapper: `data-themed` scopes recipes without an extra layout wrapper.
- * Behavior stays on the unstyled primitive; sizing attrs fall through to the root.
- * Forwards `stickToBottom`, `v-model:stuck`, and the exposed handle so the chat
- * recipe has the full surface on the themed component.
- */
-export const GhostScrollArea = defineComponent({
+import type { GhostThemedComponent } from './themed-component'
+
+const GhostScrollAreaComponent = defineComponent({
   name: 'GhostScrollArea',
   inheritAttrs: false,
   props: {
@@ -72,6 +68,17 @@ export const GhostScrollArea = defineComponent({
       )
   },
 })
+
+/**
+ * Themed wrapper: `data-themed` scopes recipes without an extra layout wrapper.
+ * Behavior stays on the unstyled primitive; sizing attrs fall through to the root.
+ * Forwards `stickToBottom`, `v-model:stuck`, and the exposed handle so the chat
+ * recipe has the full surface on the themed component.
+ */
+export const GhostScrollArea = GhostScrollAreaComponent as GhostThemedComponent<
+  typeof GhostScrollAreaComponent,
+  typeof GhostUnstyledScrollArea
+>
 
 export type {
   GhostScrollAreaExposed,

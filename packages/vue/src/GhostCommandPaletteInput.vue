@@ -7,17 +7,20 @@ import type {
   GhostCommandPaletteInputElement,
   GhostCommandPaletteInputExposed,
 } from './ghost-command-palette'
+import type { GhostHostAttributes } from './ghost-host-attributes'
 import { isImeComposing } from './is-ime-composing'
 
 defineOptions({ inheritAttrs: false })
 
 const props = withDefaults(
-  defineProps<{
-    /** Tag name or component rendered for the query field. */
-    as?: GhostCommandPaletteInputElement
-    /** Disables typing and activation from this input. */
-    disabled?: boolean
-  }>(),
+  defineProps<
+    {
+      /** Tag name or component rendered for the query field. */
+      as?: GhostCommandPaletteInputElement
+      /** Disables typing and activation from this input. */
+      disabled?: boolean
+    } & /* @vue-ignore */ GhostHostAttributes<'input', 'disabled'>
+  >(),
   {
     as: 'input',
     disabled: false,

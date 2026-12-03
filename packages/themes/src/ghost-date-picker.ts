@@ -14,17 +14,14 @@ import {
   type GhostDatePickerWeekday,
 } from '@ghostvue/vue'
 
+import type { GhostThemedComponent } from './themed-component'
+
 const optional = <T>(type: unknown) => ({
   type: type as PropType<T | undefined>,
   default: undefined,
 })
 
-/**
- * Themed {@link GhostDatePicker} root. Wraps the renderless headless root in a
- * `display: contents` `.ghost-themed-scope` so inputs and the trigger pick up
- * the recipe; behavior and form ownership stay on the unstyled primitive.
- */
-export const GhostDatePicker = defineComponent({
+const GhostDatePickerComponent = defineComponent({
   name: 'GhostDatePicker',
   inheritAttrs: false,
   props: {
@@ -90,6 +87,16 @@ export const GhostDatePicker = defineComponent({
       ])
   },
 })
+
+/**
+ * Themed {@link GhostDatePicker} root. Wraps the renderless headless root in a
+ * `display: contents` `.ghost-themed-scope` so inputs and the trigger pick up
+ * the recipe; behavior and form ownership stay on the unstyled primitive.
+ */
+export const GhostDatePicker = GhostDatePickerComponent as GhostThemedComponent<
+  typeof GhostDatePickerComponent,
+  typeof GhostUnstyledDatePicker
+>
 
 export type {
   GhostDatePickerError,

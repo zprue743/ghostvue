@@ -9,14 +9,17 @@ import {
   resolveBreadcrumbHtmlElement,
   type GhostBreadcrumbEllipsisExposed,
 } from './ghost-breadcrumb'
+import type { GhostHostAttributes } from './ghost-host-attributes'
 
 defineOptions({ inheritAttrs: false })
 
 const props = withDefaults(
-  defineProps<{
-    /** Accessible name for the ellipsis disclosure trigger. */
-    label?: string
-  }>(),
+  defineProps<
+    {
+      /** Accessible name for the ellipsis disclosure trigger. */
+      label?: string
+    } & /* @vue-ignore */ GhostHostAttributes<'span'>
+  >(),
   {
     label: 'Show more breadcrumb segments',
   },

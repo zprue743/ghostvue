@@ -8,6 +8,7 @@ import {
   watch,
 } from 'vue'
 
+import type { GhostHostAttributes } from './ghost-host-attributes'
 import {
   ghostTreeContextKey,
   resolveTreeHtmlElement,
@@ -25,30 +26,35 @@ import { useGhostTree } from './use-ghost-tree'
 // Explicit `undefined` defaults keep `modelValue` / `expanded` uncontrolled
 // when omitted instead of Vue coercing them to empty values.
 const props = withDefaults(
-  defineProps<{
-    /** Tag name or component rendered for the `role="tree"` container. */
-    as?: GhostTreeElement
-    /** Single (`string | undefined`) or multiple (`string[]`) selection. */
-    selectionMode?: GhostTreeSelectionMode
-    /** Controlled selection (`v-model`). Omit for uncontrolled mode. */
-    modelValue?: GhostTreeValue
-    /** Initial uncontrolled selection. */
-    defaultValue?: GhostTreeValue
-    /** Controlled expanded branch values (`v-model:expanded`). */
-    expanded?: string[] | undefined
-    /** Initial expanded branch values when `expanded` is omitted. */
-    defaultExpanded?: string[]
-    /** In single mode, re-activating the selected node clears the selection. */
-    allowDeselect?: boolean
-    /** Pointer clicks on a branch row also toggle expansion. */
-    expandOnClick?: boolean
-    /** `ArrowDown` / `ArrowUp` wrap at the ends of the visible node list. */
-    loop?: boolean
-    /** Explicit writing direction; otherwise inherited from `[dir]`. */
-    dir?: GhostTreeDirection | undefined
-    /** Disables every interaction in the tree. */
-    disabled?: boolean
-  }>(),
+  defineProps<
+    {
+      /** Tag name or component rendered for the `role="tree"` container. */
+      as?: GhostTreeElement
+      /** Single (`string | undefined`) or multiple (`string[]`) selection. */
+      selectionMode?: GhostTreeSelectionMode
+      /** Controlled selection (`v-model`). Omit for uncontrolled mode. */
+      modelValue?: GhostTreeValue
+      /** Initial uncontrolled selection. */
+      defaultValue?: GhostTreeValue
+      /** Controlled expanded branch values (`v-model:expanded`). */
+      expanded?: string[] | undefined
+      /** Initial expanded branch values when `expanded` is omitted. */
+      defaultExpanded?: string[]
+      /** In single mode, re-activating the selected node clears the selection. */
+      allowDeselect?: boolean
+      /** Pointer clicks on a branch row also toggle expansion. */
+      expandOnClick?: boolean
+      /** `ArrowDown` / `ArrowUp` wrap at the ends of the visible node list. */
+      loop?: boolean
+      /** Explicit writing direction; otherwise inherited from `[dir]`. */
+      dir?: GhostTreeDirection | undefined
+      /** Disables every interaction in the tree. */
+      disabled?: boolean
+    } & /* @vue-ignore */ GhostHostAttributes<
+      'ul',
+      'dir' | 'onSelect' | 'onToggle'
+    >
+  >(),
   {
     as: 'ul',
     selectionMode: 'single',

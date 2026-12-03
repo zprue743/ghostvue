@@ -10,6 +10,7 @@ import {
   watch,
 } from 'vue'
 
+import type { GhostHostAttributes } from './ghost-host-attributes'
 import {
   ghostListboxContextKey,
   resolveListboxHtmlElement,
@@ -25,16 +26,18 @@ defineOptions({
 })
 
 const props = withDefaults(
-  defineProps<{
-    /** Host element. Use `li` inside a `ul` / `ol` root. */
-    as?: GhostListboxOptionElement
-    /** Identity of the option. Unique within the root; `''` is unsupported. */
-    value: string
-    /** Text used for typeahead; defaults to the trimmed text content. */
-    textValue?: string | undefined
-    /** The option cannot be focused or selected. */
-    disabled?: boolean
-  }>(),
+  defineProps<
+    {
+      /** Host element. Use `li` inside a `ul` / `ol` root. */
+      as?: GhostListboxOptionElement
+      /** Identity of the option. Unique within the root; `''` is unsupported. */
+      value: string
+      /** Text used for typeahead; defaults to the trimmed text content. */
+      textValue?: string | undefined
+      /** The option cannot be focused or selected. */
+      disabled?: boolean
+    } & /* @vue-ignore */ GhostHostAttributes<'div'>
+  >(),
   {
     as: 'div',
     textValue: undefined,

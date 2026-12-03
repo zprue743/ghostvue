@@ -1,8 +1,11 @@
 <script setup lang="ts">
 import { computed, useAttrs, useTemplateRef } from 'vue'
 
+import type { GhostHostAttributes } from './ghost-host-attributes'
 import type { GhostTableRowExposed } from './ghost-table'
 import { mergeGhostTablePartAttrs, useGhostTableRow } from './use-ghost-table'
+
+defineProps</* @vue-ignore */ GhostHostAttributes<'tr'>>()
 
 defineOptions({
   inheritAttrs: false,

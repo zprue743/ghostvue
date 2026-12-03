@@ -5,10 +5,13 @@
  */
 import { computed, inject, mergeProps, useAttrs, useTemplateRef } from 'vue'
 
+import type { GhostHostAttributes } from './ghost-host-attributes'
 import {
   ghostToastItemContextKey,
   type GhostToastActionExposed,
 } from './ghost-toast'
+
+defineProps</* @vue-ignore */ GhostHostAttributes<'button'>>()
 
 defineOptions({
   inheritAttrs: false,
@@ -32,7 +35,7 @@ const item = injected
 const attrs = useAttrs()
 const host = useTemplateRef<HTMLButtonElement>('host')
 
-function onClick(event: MouseEvent): void {
+function handleClick(event: MouseEvent): void {
   item.toast.value.action?.onClick()
   emit('click', event)
 }
@@ -42,7 +45,7 @@ const bindings = computed(() =>
     type: 'button',
     class: 'ghost-toast-action',
     'data-part': 'action',
-    onClick,
+    onClick: handleClick,
   }),
 )
 

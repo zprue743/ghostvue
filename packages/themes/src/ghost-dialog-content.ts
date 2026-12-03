@@ -8,12 +8,9 @@ import {
   type GhostPortalTarget,
 } from '@ghostvue/vue'
 
-/**
- * Themed {@link GhostDialogContent} wrapper.
- * Sets `data-themed` so portaled dialogs pick up elevation-4, radius, border,
- * and surface tokens inside any `.ghost-theme` / `[data-ghost-theme]` host.
- */
-export const GhostDialogContent = defineComponent({
+import type { GhostThemedComponent } from './themed-component'
+
+const GhostDialogContentComponent = defineComponent({
   name: 'GhostDialogContent',
   inheritAttrs: false,
   props: {
@@ -91,6 +88,17 @@ export const GhostDialogContent = defineComponent({
       )
   },
 })
+
+/**
+ * Themed {@link GhostDialogContent} wrapper.
+ * Sets `data-themed` so portaled dialogs pick up elevation-4, radius, border,
+ * and surface tokens inside any `.ghost-theme` / `[data-ghost-theme]` host.
+ */
+export const GhostDialogContent =
+  GhostDialogContentComponent as GhostThemedComponent<
+    typeof GhostDialogContentComponent,
+    typeof GhostUnstyledDialogContent
+  >
 
 export type {
   GhostDialogContentElement,

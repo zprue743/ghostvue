@@ -5,12 +5,15 @@ import {
   ghostComboboxGroupLabelKey,
   type GhostComboboxLabelElement,
 } from './ghost-combobox'
+import type { GhostHostAttributes } from './ghost-host-attributes'
 import { useGhostId } from './use-ghost-id'
 
 const labelProps = withDefaults(
-  defineProps<{
-    as?: GhostComboboxLabelElement
-  }>(),
+  defineProps<
+    {
+      as?: GhostComboboxLabelElement
+    } & /* @vue-ignore */ GhostHostAttributes<'div'>
+  >(),
   {
     as: 'div',
   },

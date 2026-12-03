@@ -1,12 +1,21 @@
 <script setup lang="ts">
 import { inject, useTemplateRef, watch } from 'vue'
 
+import type { GhostHostAttributes } from './ghost-host-attributes'
 import { isImeComposing } from './is-ime-composing'
 import { submenuKey } from './use-ghost-menu-branch'
 
-const props = withDefaults(defineProps<{ disabled?: boolean }>(), {
-  disabled: false,
-})
+const props = withDefaults(
+  defineProps<
+    { disabled?: boolean } & /* @vue-ignore */ GhostHostAttributes<
+      'button',
+      'disabled'
+    >
+  >(),
+  {
+    disabled: false,
+  },
+)
 defineSlots<{ default(): unknown }>()
 defineOptions({ inheritAttrs: false })
 
@@ -26,7 +35,7 @@ function open(): void {
   branch.level.parent?.open(branch, true)
 }
 
-function onKeydown(event: KeyboardEvent): void {
+function handleKeydown(event: KeyboardEvent): void {
   const forward =
     branch.level.root.direction() === 'rtl' ? 'ArrowLeft' : 'ArrowRight'
   if (
@@ -56,7 +65,7 @@ function onKeydown(event: KeyboardEvent): void {
     :data-disabled="disabled ? '' : undefined"
     :data-state="branch.level.visible() ? 'open' : 'closed'"
     @click="open"
-    @keydown="onKeydown"
+    @keydown="handleKeydown"
     @pointerenter="submenu.hoverIn"
     @pointerleave="submenu.hoverOut"
   >

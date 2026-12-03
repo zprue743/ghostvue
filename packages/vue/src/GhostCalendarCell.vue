@@ -12,14 +12,17 @@ import {
   type GhostCalendarGridCellSlotProps,
   type GhostCalendarPartExposed,
 } from './ghost-calendar'
+import type { GhostHostAttributes } from './ghost-host-attributes'
 
 defineOptions({ inheritAttrs: false })
 
 const props = withDefaults(
-  defineProps<{
-    as?: GhostCalendarCellElement
-    date: CalendarDate
-  }>(),
+  defineProps<
+    {
+      as?: GhostCalendarCellElement
+      date: CalendarDate
+    } & /* @vue-ignore */ GhostHostAttributes<'button'>
+  >(),
   { as: 'button' },
 )
 
@@ -115,7 +118,7 @@ watch(
   { flush: 'post' },
 )
 
-function onClick(event: MouseEvent) {
+function handleClick(event: MouseEvent) {
   if (selectionDisabled.value || context.disabled.value) {
     event.preventDefault()
     return
@@ -123,13 +126,13 @@ function onClick(event: MouseEvent) {
   context.selectDate(props.date)
 }
 
-function onFocus() {
+function handleFocus() {
   if (!context.disabled.value) {
     context.setFocusedDate(props.date, { announce: false })
   }
 }
 
-function onKeydown(event: KeyboardEvent) {
+function handleKeydown(event: KeyboardEvent) {
   if (event.key === 'Enter' || event.key === ' ') {
     if (selectionDisabled.value || context.disabled.value) {
       event.preventDefault()
@@ -160,9 +163,9 @@ defineExpose<GhostCalendarPartExposed>({
     :is="as"
     ref="host"
     v-bind="cellAttrs"
-    @click="onClick"
-    @focus="onFocus"
-    @keydown="onKeydown"
+    @click="handleClick"
+    @focus="handleFocus"
+    @keydown="handleKeydown"
   >
     <slot
       :date="date"

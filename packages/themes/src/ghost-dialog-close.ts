@@ -6,8 +6,9 @@ import {
   type GhostDialogCloseExposed,
 } from '@ghostvue/vue'
 
-/** Themed {@link GhostDialogClose} wrapper. */
-export const GhostDialogClose = defineComponent({
+import type { GhostThemedComponent } from './themed-component'
+
+const GhostDialogCloseComponent = defineComponent({
   name: 'GhostDialogClose',
   inheritAttrs: false,
   props: {
@@ -48,5 +49,12 @@ export const GhostDialogClose = defineComponent({
       )
   },
 })
+
+/** Themed {@link GhostDialogClose} wrapper. */
+export const GhostDialogClose =
+  GhostDialogCloseComponent as GhostThemedComponent<
+    typeof GhostDialogCloseComponent,
+    typeof GhostUnstyledDialogClose
+  >
 
 export type { GhostDialogCloseElement, GhostDialogCloseExposed }

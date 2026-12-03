@@ -7,14 +7,12 @@ import {
 } from '@ghostvue/vue'
 
 import { useConsumerScopeAttrs } from './consumer-scope-attrs'
+import type { GhostThemedComponent } from './themed-component'
 
 /** Visual density for radio stacks. */
 export type GhostRadioGroupSize = 'sm' | 'md' | 'lg'
 
-/**
- * Themed radio group: layout tokens only. Behavior stays on unstyled parts.
- */
-export const GhostRadioGroup = defineComponent({
+const GhostRadioGroupComponent = defineComponent({
   name: 'GhostRadioGroup',
   inheritAttrs: false,
   props: {
@@ -82,6 +80,14 @@ export const GhostRadioGroup = defineComponent({
       ])
   },
 })
+
+/**
+ * Themed radio group: layout tokens only. Behavior stays on unstyled parts.
+ */
+export const GhostRadioGroup = GhostRadioGroupComponent as GhostThemedComponent<
+  typeof GhostRadioGroupComponent,
+  typeof GhostUnstyledRadioGroup
+>
 
 export { GhostRadioCard, type GhostRadioCardExposed } from './ghost-radio-card'
 

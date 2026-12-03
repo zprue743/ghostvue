@@ -2,8 +2,9 @@ import { defineComponent, h } from 'vue'
 
 import { GhostAccordionItem as GhostUnstyledAccordionItem } from '@ghostvue/vue'
 
-/** Themed {@link GhostAccordionItem} wrapper. */
-export const GhostAccordionItem = defineComponent({
+import type { GhostThemedComponent } from './themed-component'
+
+const GhostAccordionItemComponent = defineComponent({
   name: 'GhostAccordionItem',
   inheritAttrs: false,
   props: {
@@ -20,3 +21,10 @@ export const GhostAccordionItem = defineComponent({
       )
   },
 })
+
+/** Themed {@link GhostAccordionItem} wrapper. */
+export const GhostAccordionItem =
+  GhostAccordionItemComponent as GhostThemedComponent<
+    typeof GhostAccordionItemComponent,
+    typeof GhostUnstyledAccordionItem
+  >

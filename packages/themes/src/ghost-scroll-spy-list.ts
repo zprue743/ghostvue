@@ -6,8 +6,9 @@ import {
   type GhostScrollSpyListExposed,
 } from '@ghostvue/vue'
 
-/** Themed {@link GhostScrollSpyList} wrapper. */
-export const GhostScrollSpyList = defineComponent({
+import type { GhostThemedComponent } from './themed-component'
+
+const GhostScrollSpyListComponent = defineComponent({
   name: 'GhostScrollSpyList',
   inheritAttrs: false,
   props: {
@@ -36,3 +37,10 @@ export const GhostScrollSpyList = defineComponent({
       )
   },
 })
+
+/** Themed {@link GhostScrollSpyList} wrapper. */
+export const GhostScrollSpyList =
+  GhostScrollSpyListComponent as GhostThemedComponent<
+    typeof GhostScrollSpyListComponent,
+    typeof GhostUnstyledScrollSpyList
+  >

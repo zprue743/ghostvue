@@ -6,8 +6,9 @@ import {
   type GhostTabsListExposed,
 } from '@ghostvue/vue'
 
-/** Themed {@link GhostTabsList} wrapper. */
-export const GhostTabsList = defineComponent({
+import type { GhostThemedComponent } from './themed-component'
+
+const GhostTabsListComponent = defineComponent({
   name: 'GhostTabsList',
   inheritAttrs: false,
   props: {
@@ -44,5 +45,11 @@ export const GhostTabsList = defineComponent({
       )
   },
 })
+
+/** Themed {@link GhostTabsList} wrapper. */
+export const GhostTabsList = GhostTabsListComponent as GhostThemedComponent<
+  typeof GhostTabsListComponent,
+  typeof GhostUnstyledTabsList
+>
 
 export type { GhostTabsListElement, GhostTabsListExposed }

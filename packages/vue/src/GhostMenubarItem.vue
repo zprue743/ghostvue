@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, inject, useAttrs, useTemplateRef } from 'vue'
 
+import type { GhostHostAttributes } from './ghost-host-attributes'
 import {
   ghostMenubarMenuContextKey,
   resolveMenubarHtmlElement,
@@ -19,10 +20,12 @@ defineOptions({
 })
 
 const props = withDefaults(
-  defineProps<{
-    as?: GhostMenubarItemElement
-    disabled?: boolean
-  }>(),
+  defineProps<
+    {
+      as?: GhostMenubarItemElement
+      disabled?: boolean
+    } & /* @vue-ignore */ GhostHostAttributes<'div'>
+  >(),
   {
     as: 'div',
     disabled: false,

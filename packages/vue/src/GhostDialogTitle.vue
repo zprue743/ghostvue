@@ -7,16 +7,19 @@ import {
   type GhostDialogTitleElement,
   type GhostDialogTitleExposed,
 } from './ghost-dialog'
+import type { GhostHostAttributes } from './ghost-host-attributes'
 
 defineOptions({
   inheritAttrs: false,
 })
 
 withDefaults(
-  defineProps<{
-    /** Tag name or component rendered for the dialog heading. */
-    as?: GhostDialogTitleElement
-  }>(),
+  defineProps<
+    {
+      /** Tag name or component rendered for the dialog heading. */
+      as?: GhostDialogTitleElement
+    } & /* @vue-ignore */ GhostHostAttributes<'h2'>
+  >(),
   {
     as: 'h2',
   },

@@ -6,6 +6,7 @@ import {
 } from '@ghostvue/vue'
 
 import { useConsumerScopeAttrs } from './consumer-scope-attrs'
+import type { GhostThemedComponent } from './themed-component'
 
 /** Visual size. Omitting it selects `md`. */
 export type GhostCheckboxSize = 'sm' | 'md' | 'lg'
@@ -13,12 +14,7 @@ export type GhostCheckboxSize = 'sm' | 'md' | 'lg'
 /** Semantic color intent. Omitting it selects `accent`. */
 export type GhostCheckboxTone = 'accent' | 'neutral' | 'danger'
 
-/**
- * Themed wrapper: visual props as `data-*`, instance-scoped CSS. Behavior stays
- * on the unstyled primitive; native attrs fall through. `modelValue` is omitted
- * when unset so the unstyled control stays uncontrolled.
- */
-export const GhostCheckbox = defineComponent({
+const GhostCheckboxComponent = defineComponent({
   name: 'GhostCheckbox',
   inheritAttrs: false,
   props: {
@@ -75,5 +71,15 @@ export const GhostCheckbox = defineComponent({
       ])
   },
 })
+
+/**
+ * Themed wrapper: visual props as `data-*`, instance-scoped CSS. Behavior stays
+ * on the unstyled primitive; native attrs fall through. `modelValue` is omitted
+ * when unset so the unstyled control stays uncontrolled.
+ */
+export const GhostCheckbox = GhostCheckboxComponent as GhostThemedComponent<
+  typeof GhostCheckboxComponent,
+  typeof GhostUnstyledCheckbox
+>
 
 export type { GhostCheckboxExposed }

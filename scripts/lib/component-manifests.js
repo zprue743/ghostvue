@@ -417,6 +417,33 @@ function extractSlotProps(slot) {
   return sortMembersByName(props)
 }
 
+/**
+ * Headless components add their host element's attributes to the public prop
+ * type (`GhostHostAttributes`, behind `@vue-ignore`) so `strictTemplates`
+ * accepts them. They stay fallthrough attributes at runtime and are not part
+ * of the component's own contract, so the manifest leaves them out: every
+ * declaration is in Vue's DOM attribute types or in `ghost-host-attributes.ts`.
+ * A declared prop or emitted event with the same name as a host attribute must
+ * be omitted from it, or the two types intersect (`size` on an input host would
+ * become `Numberish & 'sm' | ...`).
+ */
+const HOST_ATTRIBUTE_SOURCE =
+  /(?:[\\/]@vue[\\/]runtime-dom[\\/]|[\\/]ghost-host-attributes\.ts$)/
+
+/**
+ * `'only'` for a host attribute, `'shared'` when a declared prop has the same
+ * name as one (their types would intersect, so the declared prop must be
+ * omitted from `GhostHostAttributes`), otherwise `'none'`.
+ */
+function hostAttributeOverlap(prop) {
+  const declarations = prop.getDeclarations?.() ?? prop.declarations ?? []
+  const fromHost = declarations.filter((declaration) =>
+    HOST_ATTRIBUTE_SOURCE.test(declaration.file),
+  ).length
+  if (fromHost === 0) return 'none'
+  return fromHost === declarations.length ? 'only' : 'shared'
+}
+
 export function buildDerivedContract(meta, { name, packageName }) {
   const violations = []
   const props = []
@@ -425,8 +452,28 @@ export function buildDerivedContract(meta, { name, packageName }) {
   const slots = []
   const exposed = []
 
+  const eventListenerNames = new Set(
+    meta.events.map(
+      (event) =>
+        `on${event.name.charAt(0).toUpperCase()}${event.name.slice(1)}`,
+    ),
+  )
   for (const prop of meta.props) {
     if (prop.global) continue
+    const host = hostAttributeOverlap(prop)
+    if (host === 'only') {
+      if (eventListenerNames.has(prop.name)) {
+        violations.push(
+          `${name}: native listener "${prop.name}" collides with an emitted event; pass '${prop.name}' to GhostHostAttributes' omitted keys`,
+        )
+      }
+      continue
+    }
+    if (host === 'shared') {
+      violations.push(
+        `${name}: prop "${prop.name}" is also a native attribute of the host element; pass '${prop.name}' to GhostHostAttributes' omitted keys`,
+      )
+    }
     if (!PROP_NAME.test(prop.name)) {
       violations.push(
         `${name}: prop "${prop.name}" is not a camelCase public prop`,

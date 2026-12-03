@@ -17,6 +17,7 @@ import {
   type GhostFieldSlotProps,
 } from './ghost-field'
 import { ghostFormContextKey } from './ghost-form'
+import type { GhostHostAttributes } from './ghost-host-attributes'
 import { useGhostField, type GhostFieldRootProps } from './use-ghost-field'
 
 defineOptions({
@@ -24,18 +25,20 @@ defineOptions({
 })
 
 const props = withDefaults(
-  defineProps<{
-    /** Optional control id override for label association. */
-    id?: string | undefined
-    /** Canonical dot-path key associating this field with an ancestor `GhostForm`. */
-    name?: string | undefined
-    /** Propagates disabled semantics to the control. */
-    disabled?: boolean
-    /** Propagates invalid semantics and root `data-state`; overrides form state when explicitly boolean. */
-    invalid?: boolean | undefined
-    /** Propagates required semantics to the control. */
-    required?: boolean
-  }>(),
+  defineProps<
+    {
+      /** Optional control id override for label association. */
+      id?: string | undefined
+      /** Canonical dot-path key associating this field with an ancestor `GhostForm`. */
+      name?: string | undefined
+      /** Propagates disabled semantics to the control. */
+      disabled?: boolean
+      /** Propagates invalid semantics and root `data-state`; overrides form state when explicitly boolean. */
+      invalid?: boolean | undefined
+      /** Propagates required semantics to the control. */
+      required?: boolean
+    } & /* @vue-ignore */ GhostHostAttributes<'div', 'id'>
+  >(),
   {
     id: undefined,
     name: undefined,

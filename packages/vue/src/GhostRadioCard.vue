@@ -3,6 +3,7 @@ import { computed, inject, useAttrs, useTemplateRef } from 'vue'
 
 import GhostRadioGroupItem from './GhostRadioGroupItem.vue'
 import { splitChoiceCardAttrs } from './choice-card-attrs'
+import type { GhostHostAttributes } from './ghost-host-attributes'
 import {
   ghostRadioGroupContextKey,
   type GhostRadioCardExposed,
@@ -20,10 +21,15 @@ import { useGhostId } from './use-ghost-id'
 defineOptions({ inheritAttrs: false })
 
 const props = withDefaults(
-  defineProps<{
-    value: string
-    disabled?: boolean
-  }>(),
+  defineProps<
+    {
+      value: string
+      disabled?: boolean
+    } & /* @vue-ignore */ GhostHostAttributes<
+      'label' | 'input',
+      'disabled' | 'value'
+    >
+  >(),
   { disabled: false },
 )
 

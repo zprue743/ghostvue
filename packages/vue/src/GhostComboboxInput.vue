@@ -16,16 +16,19 @@ import {
   type GhostComboboxInputElement,
   type GhostComboboxInputExposed,
 } from './ghost-combobox'
+import type { GhostHostAttributes } from './ghost-host-attributes'
 import { isImeComposing } from './is-ime-composing'
 import { trackReactiveReads } from './track-reactive-reads'
 
 defineOptions({ inheritAttrs: false })
 
 const props = withDefaults(
-  defineProps<{
-    as?: GhostComboboxInputElement
-    disabled?: boolean
-  }>(),
+  defineProps<
+    {
+      as?: GhostComboboxInputElement
+      disabled?: boolean
+    } & /* @vue-ignore */ GhostHostAttributes<'input', 'disabled'>
+  >(),
   {
     as: 'input',
     disabled: false,

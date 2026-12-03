@@ -7,14 +7,17 @@ import {
   type GhostBreadcrumbPageElement,
   type GhostBreadcrumbPageExposed,
 } from './ghost-breadcrumb'
+import type { GhostHostAttributes } from './ghost-host-attributes'
 
 defineOptions({ inheritAttrs: false })
 
 withDefaults(
-  defineProps<{
-    /** Tag name or component rendered for the current page segment. */
-    as?: GhostBreadcrumbPageElement
-  }>(),
+  defineProps<
+    {
+      /** Tag name or component rendered for the current page segment. */
+      as?: GhostBreadcrumbPageElement
+    } & /* @vue-ignore */ GhostHostAttributes<'span'>
+  >(),
   {
     as: 'span',
   },

@@ -5,15 +5,12 @@ import {
   type GhostSkeletonElement,
 } from '@ghostvue/vue'
 
+import type { GhostThemedComponent } from './themed-component'
+
 /** Visual treatment for the themed skeleton. Omitting it selects `text`. */
 export type GhostSkeletonShape = 'text' | 'rect' | 'circle'
 
-/**
- * Themed wrapper: `shape` as `data-shape`, `data-themed` for recipes. No extra
- * span — a wrapper between `tr` and `td` is invalid HTML. Behavior stays on
- * the unstyled primitive; native attrs fall through for dimensions.
- */
-export const GhostSkeleton = defineComponent({
+const GhostSkeletonComponent = defineComponent({
   name: 'GhostSkeleton',
   inheritAttrs: false,
   props: {
@@ -42,5 +39,15 @@ export const GhostSkeleton = defineComponent({
       )
   },
 })
+
+/**
+ * Themed wrapper: `shape` as `data-shape`, `data-themed` for recipes. No extra
+ * span — a wrapper between `tr` and `td` is invalid HTML. Behavior stays on
+ * the unstyled primitive; native attrs fall through for dimensions.
+ */
+export const GhostSkeleton = GhostSkeletonComponent as GhostThemedComponent<
+  typeof GhostSkeletonComponent,
+  typeof GhostUnstyledSkeleton
+>
 
 export type { GhostSkeletonElement }

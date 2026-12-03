@@ -5,8 +5,9 @@ import {
   type GhostBreadcrumbListElement,
 } from '@ghostvue/vue'
 
-/** Themed {@link GhostBreadcrumbList} wrapper. */
-export const GhostBreadcrumbList = defineComponent({
+import type { GhostThemedComponent } from './themed-component'
+
+const GhostBreadcrumbListComponent = defineComponent({
   name: 'GhostBreadcrumbList',
   inheritAttrs: false,
   props: {
@@ -35,3 +36,10 @@ export const GhostBreadcrumbList = defineComponent({
       )
   },
 })
+
+/** Themed {@link GhostBreadcrumbList} wrapper. */
+export const GhostBreadcrumbList =
+  GhostBreadcrumbListComponent as GhostThemedComponent<
+    typeof GhostBreadcrumbListComponent,
+    typeof GhostUnstyledBreadcrumbList
+  >

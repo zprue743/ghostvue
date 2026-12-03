@@ -6,8 +6,9 @@ import {
   type GhostListboxGroupExposed,
 } from '@ghostvue/vue'
 
-/** Themed {@link GhostListboxGroup} wrapper. */
-export const GhostListboxGroup = defineComponent({
+import type { GhostThemedComponent } from './themed-component'
+
+const GhostListboxGroupComponent = defineComponent({
   name: 'GhostListboxGroup',
   inheritAttrs: false,
   props: {
@@ -33,5 +34,12 @@ export const GhostListboxGroup = defineComponent({
       )
   },
 })
+
+/** Themed {@link GhostListboxGroup} wrapper. */
+export const GhostListboxGroup =
+  GhostListboxGroupComponent as GhostThemedComponent<
+    typeof GhostListboxGroupComponent,
+    typeof GhostUnstyledListboxGroup
+  >
 
 export type { GhostListboxGroupElement, GhostListboxGroupExposed }

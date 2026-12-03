@@ -6,8 +6,9 @@ import {
   type GhostHoverCardTriggerExposed,
 } from '@ghostvue/vue'
 
-/** Themed {@link GhostHoverCardTrigger} wrapper. */
-export const GhostHoverCardTrigger = defineComponent({
+import type { GhostThemedComponent } from './themed-component'
+
+const GhostHoverCardTriggerComponent = defineComponent({
   name: 'GhostHoverCardTrigger',
   inheritAttrs: false,
   props: {
@@ -52,5 +53,12 @@ export const GhostHoverCardTrigger = defineComponent({
       )
   },
 })
+
+/** Themed {@link GhostHoverCardTrigger} wrapper. */
+export const GhostHoverCardTrigger =
+  GhostHoverCardTriggerComponent as GhostThemedComponent<
+    typeof GhostHoverCardTriggerComponent,
+    typeof GhostUnstyledHoverCardTrigger
+  >
 
 export type { GhostHoverCardTriggerElement, GhostHoverCardTriggerExposed }

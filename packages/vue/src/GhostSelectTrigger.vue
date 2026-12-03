@@ -8,6 +8,7 @@ import {
   watch,
 } from 'vue'
 
+import type { GhostHostAttributes } from './ghost-host-attributes'
 import {
   ghostSelectContextKey,
   ghostSelectListboxId,
@@ -20,10 +21,12 @@ import {
 defineOptions({ inheritAttrs: false })
 
 const props = withDefaults(
-  defineProps<{
-    as?: GhostSelectTriggerElement
-    disabled?: boolean
-  }>(),
+  defineProps<
+    {
+      as?: GhostSelectTriggerElement
+      disabled?: boolean
+    } & /* @vue-ignore */ GhostHostAttributes<'button', 'disabled'>
+  >(),
   {
     as: 'button',
     disabled: false,

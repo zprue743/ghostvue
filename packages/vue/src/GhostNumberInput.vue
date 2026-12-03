@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, useAttrs, useTemplateRef } from 'vue'
 
+import type { GhostHostAttributes } from './ghost-host-attributes'
 import type { GhostNumberInputExposed } from './ghost-number-input'
 import { useNativeFormReset } from './form-reset'
 import { useGhostNumberInput } from './use-ghost-number-input'
@@ -8,21 +9,26 @@ import { useGhostNumberInput } from './use-ghost-number-input'
 defineOptions({ inheritAttrs: false })
 
 const props = withDefaults(
-  defineProps<{
-    modelValue?: number | null | undefined
-    defaultValue?: number | null
-    min?: number | undefined
-    max?: number | undefined
-    step?: number
-    locale?: string | undefined
-    formatOptions?: Intl.NumberFormatOptions | undefined
-    disabled?: boolean
-    readonly?: boolean
-    invalid?: boolean
-    required?: boolean
-    decrementLabel?: string
-    incrementLabel?: string
-  }>(),
+  defineProps<
+    {
+      modelValue?: number | null | undefined
+      defaultValue?: number | null
+      min?: number | undefined
+      max?: number | undefined
+      step?: number
+      locale?: string | undefined
+      formatOptions?: Intl.NumberFormatOptions | undefined
+      disabled?: boolean
+      readonly?: boolean
+      invalid?: boolean
+      required?: boolean
+      decrementLabel?: string
+      incrementLabel?: string
+    } & /* @vue-ignore */ GhostHostAttributes<
+      'input',
+      'disabled' | 'max' | 'min' | 'readonly' | 'required' | 'step'
+    >
+  >(),
   {
     modelValue: undefined,
     defaultValue: null,

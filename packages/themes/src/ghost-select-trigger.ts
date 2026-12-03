@@ -6,8 +6,9 @@ import {
   type GhostSelectTriggerExposed,
 } from '@ghostvue/vue'
 
-/** Themed {@link GhostSelectTrigger} wrapper. */
-export const GhostSelectTrigger = defineComponent({
+import type { GhostThemedComponent } from './themed-component'
+
+const GhostSelectTriggerComponent = defineComponent({
   name: 'GhostSelectTrigger',
   inheritAttrs: false,
   props: {
@@ -54,5 +55,12 @@ export const GhostSelectTrigger = defineComponent({
       )
   },
 })
+
+/** Themed {@link GhostSelectTrigger} wrapper. */
+export const GhostSelectTrigger =
+  GhostSelectTriggerComponent as GhostThemedComponent<
+    typeof GhostSelectTriggerComponent,
+    typeof GhostUnstyledSelectTrigger
+  >
 
 export type { GhostSelectTriggerElement, GhostSelectTriggerExposed }

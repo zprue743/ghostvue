@@ -20,20 +20,27 @@ import {
   type GhostCheckboxGroupProps,
   type GhostCheckboxGroupRegisteredMember,
 } from './ghost-checkbox-group'
+import type { GhostHostAttributes } from './ghost-host-attributes'
 import { resolvePopoverHtmlElement } from './ghost-popover'
 import { trackReactiveReads } from './track-reactive-reads'
 import { useGhostCheckboxGroup } from './use-ghost-checkbox-group'
 
 defineOptions({ inheritAttrs: false })
 
-const props = withDefaults(defineProps<GhostCheckboxGroupProps<TValue>>(), {
-  modelValue: undefined,
-  defaultValue: () => [],
-  name: undefined,
-  disabled: false,
-  invalid: false,
-  as: 'fieldset',
-})
+const props = withDefaults(
+  defineProps<
+    GhostCheckboxGroupProps<TValue> &
+      /* @vue-ignore */ GhostHostAttributes<'fieldset', 'disabled' | 'name'>
+  >(),
+  {
+    modelValue: undefined,
+    defaultValue: () => [],
+    name: undefined,
+    disabled: false,
+    invalid: false,
+    as: 'fieldset',
+  },
+)
 
 const emit = defineEmits<GhostCheckboxGroupEmits<TValue>>()
 

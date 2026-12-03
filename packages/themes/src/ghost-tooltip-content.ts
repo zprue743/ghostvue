@@ -12,12 +12,9 @@ import {
   type GhostPortalTarget,
 } from '@ghostvue/vue'
 
-/**
- * Themed {@link GhostTooltipContent} wrapper.
- * Sets `data-themed` so portaled tooltips pick up elevation, radius, border,
- * and surface tokens inside any `.ghost-theme` / `[data-ghost-theme]` host.
- */
-export const GhostTooltipContent = defineComponent({
+import type { GhostThemedComponent } from './themed-component'
+
+const GhostTooltipContentComponent = defineComponent({
   name: 'GhostTooltipContent',
   inheritAttrs: false,
   props: {
@@ -91,6 +88,17 @@ export const GhostTooltipContent = defineComponent({
       )
   },
 })
+
+/**
+ * Themed {@link GhostTooltipContent} wrapper.
+ * Sets `data-themed` so portaled tooltips pick up elevation, radius, border,
+ * and surface tokens inside any `.ghost-theme` / `[data-ghost-theme]` host.
+ */
+export const GhostTooltipContent =
+  GhostTooltipContentComponent as GhostThemedComponent<
+    typeof GhostTooltipContentComponent,
+    typeof GhostUnstyledTooltipContent
+  >
 
 export type {
   GhostTooltipContentElement,

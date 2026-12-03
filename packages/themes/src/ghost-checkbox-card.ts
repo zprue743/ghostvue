@@ -5,14 +5,9 @@ import {
   type GhostCheckboxCardExposed,
 } from '@ghostvue/vue'
 
-/**
- * Themed {@link GhostCheckboxCard} wrapper: a card-shaped member of the themed
- * {@link GhostCheckboxGroup}. It adds no props; the surface styles live in
- * `ghost-checkbox-card.css` and read existing semantic tokens. Attributes and
- * slots pass through to the unstyled card, which splits them between its
- * `<label>` root and the inner input.
- */
-export const GhostCheckboxCard = defineComponent({
+import type { GhostThemedComponent } from './themed-component'
+
+const GhostCheckboxCardComponent = defineComponent({
   name: 'GhostCheckboxCard',
   inheritAttrs: false,
   props: {
@@ -50,5 +45,18 @@ export const GhostCheckboxCard = defineComponent({
       )
   },
 })
+
+/**
+ * Themed {@link GhostCheckboxCard} wrapper: a card-shaped member of the themed
+ * {@link GhostCheckboxGroup}. It adds no props; the surface styles live in
+ * `ghost-checkbox-card.css` and read existing semantic tokens. Attributes and
+ * slots pass through to the unstyled card, which splits them between its
+ * `<label>` root and the inner input.
+ */
+export const GhostCheckboxCard =
+  GhostCheckboxCardComponent as GhostThemedComponent<
+    typeof GhostCheckboxCardComponent,
+    typeof GhostUnstyledGhostCheckboxCard
+  >
 
 export type { GhostCheckboxCardExposed }

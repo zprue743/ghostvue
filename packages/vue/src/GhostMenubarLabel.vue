@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, useAttrs } from 'vue'
 
+import type { GhostHostAttributes } from './ghost-host-attributes'
 import type { GhostMenubarLabelElement } from './ghost-menubar'
 import { useGhostId } from './use-ghost-id'
 
@@ -9,9 +10,11 @@ defineOptions({
 })
 
 const props = withDefaults(
-  defineProps<{
-    as?: GhostMenubarLabelElement
-  }>(),
+  defineProps<
+    {
+      as?: GhostMenubarLabelElement
+    } & /* @vue-ignore */ GhostHostAttributes<'div'>
+  >(),
   {
     as: 'div',
   },

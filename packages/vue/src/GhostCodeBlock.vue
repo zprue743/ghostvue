@@ -17,6 +17,7 @@ import type {
   GhostCodeBlockProps,
   GhostCodeBlockSlots,
 } from './ghost-code-block'
+import type { GhostHostAttributes } from './ghost-host-attributes'
 import { useGhostCodeBlock } from './use-ghost-code-block'
 
 /*
@@ -29,17 +30,22 @@ import { useGhostCodeBlock } from './use-ghost-code-block'
  */
 defineOptions({ inheritAttrs: false })
 
-const props = withDefaults(defineProps<GhostCodeBlockProps>(), {
-  copyText: undefined,
-  title: undefined,
-  language: undefined,
-  copyable: true,
-  foldLines: undefined,
-  expanded: undefined,
-  defaultExpanded: false,
-  copiedDuration: 2000,
-  messages: () => ({}),
-})
+const props = withDefaults(
+  defineProps<
+    GhostCodeBlockProps & /* @vue-ignore */ GhostHostAttributes<'div', 'title'>
+  >(),
+  {
+    copyText: undefined,
+    title: undefined,
+    language: undefined,
+    copyable: true,
+    foldLines: undefined,
+    expanded: undefined,
+    defaultExpanded: false,
+    copiedDuration: 2000,
+    messages: () => ({}),
+  },
+)
 
 const emit = defineEmits<GhostCodeBlockEmits>()
 

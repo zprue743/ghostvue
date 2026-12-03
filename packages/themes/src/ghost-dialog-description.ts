@@ -6,8 +6,9 @@ import {
   type GhostDialogDescriptionExposed,
 } from '@ghostvue/vue'
 
-/** Themed {@link GhostDialogDescription} wrapper. */
-export const GhostDialogDescription = defineComponent({
+import type { GhostThemedComponent } from './themed-component'
+
+const GhostDialogDescriptionComponent = defineComponent({
   name: 'GhostDialogDescription',
   inheritAttrs: false,
   props: {
@@ -48,5 +49,12 @@ export const GhostDialogDescription = defineComponent({
       )
   },
 })
+
+/** Themed {@link GhostDialogDescription} wrapper. */
+export const GhostDialogDescription =
+  GhostDialogDescriptionComponent as GhostThemedComponent<
+    typeof GhostDialogDescriptionComponent,
+    typeof GhostUnstyledDialogDescription
+  >
 
 export type { GhostDialogDescriptionElement, GhostDialogDescriptionExposed }

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, provide, useAttrs, useTemplateRef, watch } from 'vue'
 
+import type { GhostHostAttributes } from './ghost-host-attributes'
 import {
   ghostToggleGroupContextKey,
   resolveToggleGroupHtmlElement,
@@ -17,22 +18,24 @@ defineOptions({
 })
 
 const props = withDefaults(
-  defineProps<{
-    /** Single vs multiple pressed items. */
-    type?: 'single' | 'multiple'
-    /** Controlled selection; shape follows `type`. */
-    modelValue?: GhostToggleGroupValue
-    /** Initial selection when `modelValue` is omitted. */
-    defaultValue?: GhostToggleGroupValue
-    /** Arrow-key roving layout. */
-    orientation?: 'horizontal' | 'vertical'
-    /** Explicit text direction for horizontal roving. */
-    dir?: 'ltr' | 'rtl' | undefined
-    /** Root host element. */
-    as?: GhostToggleGroupElement
-    /** Disables every item. */
-    disabled?: boolean
-  }>(),
+  defineProps<
+    {
+      /** Single vs multiple pressed items. */
+      type?: 'single' | 'multiple'
+      /** Controlled selection; shape follows `type`. */
+      modelValue?: GhostToggleGroupValue
+      /** Initial selection when `modelValue` is omitted. */
+      defaultValue?: GhostToggleGroupValue
+      /** Arrow-key roving layout. */
+      orientation?: 'horizontal' | 'vertical'
+      /** Explicit text direction for horizontal roving. */
+      dir?: 'ltr' | 'rtl' | undefined
+      /** Root host element. */
+      as?: GhostToggleGroupElement
+      /** Disables every item. */
+      disabled?: boolean
+    } & /* @vue-ignore */ GhostHostAttributes<'div', 'dir'>
+  >(),
   {
     type: 'single',
     modelValue: undefined,

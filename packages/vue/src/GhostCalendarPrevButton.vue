@@ -8,13 +8,16 @@ import {
   type GhostCalendarNavButtonElement,
   type GhostCalendarPartExposed,
 } from './ghost-calendar'
+import type { GhostHostAttributes } from './ghost-host-attributes'
 
 defineOptions({ inheritAttrs: false })
 
 const props = withDefaults(
-  defineProps<{
-    as?: GhostCalendarNavButtonElement
-  }>(),
+  defineProps<
+    {
+      as?: GhostCalendarNavButtonElement
+    } & /* @vue-ignore */ GhostHostAttributes<'button'>
+  >(),
   { as: 'button' },
 )
 
@@ -43,7 +46,7 @@ const buttonAttrs = computed(() => {
   }
 })
 
-function onClick(event: MouseEvent) {
+function handleClick(event: MouseEvent) {
   if (context.disabled.value) {
     event.preventDefault()
     return
@@ -65,7 +68,7 @@ defineExpose<GhostCalendarPartExposed>({
 </script>
 
 <template>
-  <component :is="as" ref="host" v-bind="buttonAttrs" @click="onClick">
+  <component :is="as" ref="host" v-bind="buttonAttrs" @click="handleClick">
     <slot>Previous</slot>
   </component>
 </template>

@@ -15,20 +15,30 @@ import type {
   GhostFormSlotProps,
   StandardSchemaV1,
 } from './ghost-form'
+import type { GhostHostAttributes } from './ghost-host-attributes'
 import { useGhostForm } from './use-ghost-form'
 
 defineOptions({
   inheritAttrs: false,
 })
 
-const props = withDefaults(defineProps<GhostFormProps<TSchema, TValues>>(), {
-  validateOn: 'submit',
-  revalidateOn: 'change',
-  novalidate: true,
-  focusInvalidOnSubmit: true,
-  initialIssues: undefined,
-  schemaOptions: undefined,
-})
+const props = withDefaults(
+  defineProps<
+    GhostFormProps<TSchema, TValues> &
+      /* @vue-ignore */ GhostHostAttributes<
+        'form',
+        'novalidate' | 'onInvalid' | 'onReset' | 'onSubmit'
+      >
+  >(),
+  {
+    validateOn: 'submit',
+    revalidateOn: 'change',
+    novalidate: true,
+    focusInvalidOnSubmit: true,
+    initialIssues: undefined,
+    schemaOptions: undefined,
+  },
+)
 
 const emit = defineEmits<GhostFormEmits<TSchema, TValues>>()
 

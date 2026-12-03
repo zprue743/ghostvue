@@ -8,17 +8,15 @@ import {
   type GhostInlineAlertElement,
 } from '@ghostvue/vue'
 
+import type { GhostThemedComponent } from './themed-component'
+
 /** Visual treatment for the themed inline alert. Omitting it selects `soft`. */
 export type GhostInlineAlertVariant = 'solid' | 'soft' | 'outline' | 'ghost'
 
 /** Semantic color intent, independent of {@link GhostInlineAlertVariant}. */
 export type GhostInlineAlertTone = 'accent' | 'neutral' | 'danger'
 
-/**
- * Themed wrapper: visual props as `data-*`, `data-themed` on the inner root.
- * Behavior and live-region semantics stay on the unstyled primitive.
- */
-export const GhostInlineAlert = defineComponent({
+const GhostInlineAlertComponent = defineComponent({
   name: 'GhostInlineAlert',
   inheritAttrs: false,
   props: {
@@ -69,5 +67,15 @@ export const GhostInlineAlert = defineComponent({
       )
   },
 })
+
+/**
+ * Themed wrapper: visual props as `data-*`, `data-themed` on the inner root.
+ * Behavior and live-region semantics stay on the unstyled primitive.
+ */
+export const GhostInlineAlert =
+  GhostInlineAlertComponent as GhostThemedComponent<
+    typeof GhostInlineAlertComponent,
+    typeof GhostUnstyledInlineAlert
+  >
 
 export type { GhostInlineAlertExposed }

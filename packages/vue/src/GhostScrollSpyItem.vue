@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, inject, useTemplateRef } from 'vue'
 
+import type { GhostHostAttributes } from './ghost-host-attributes'
 import {
   ghostScrollSpyContextKey,
   resolveScrollSpyHtmlElement,
@@ -11,10 +12,12 @@ import {
 defineOptions({ inheritAttrs: false })
 
 const props = withDefaults(
-  defineProps<{
-    as?: GhostScrollSpyItemElement
-    target?: string
-  }>(),
+  defineProps<
+    {
+      as?: GhostScrollSpyItemElement
+      target?: string
+    } & /* @vue-ignore */ GhostHostAttributes<'li'>
+  >(),
   {
     as: 'li',
     target: '',

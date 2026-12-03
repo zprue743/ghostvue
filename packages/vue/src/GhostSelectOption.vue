@@ -12,6 +12,7 @@ import {
   nextTick,
 } from 'vue'
 
+import type { GhostHostAttributes } from './ghost-host-attributes'
 import {
   ghostSelectContextKey,
   resolveSelectHtmlElement,
@@ -24,12 +25,14 @@ import { useGhostId } from './use-ghost-id'
 defineOptions({ inheritAttrs: false })
 
 const props = withDefaults(
-  defineProps<{
-    value: string
-    disabled?: boolean
-    textValue?: string | undefined
-    as?: GhostSelectOptionElement | undefined
-  }>(),
+  defineProps<
+    {
+      value: string
+      disabled?: boolean
+      textValue?: string | undefined
+      as?: GhostSelectOptionElement | undefined
+    } & /* @vue-ignore */ GhostHostAttributes<'div'>
+  >(),
   {
     disabled: false,
     textValue: undefined,

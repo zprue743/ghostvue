@@ -8,18 +8,21 @@ import {
   type GhostFieldLabelElement,
   type GhostFieldLabelExposed,
 } from './ghost-field'
+import type { GhostHostAttributes } from './ghost-host-attributes'
 
 defineOptions({
   inheritAttrs: false,
 })
 
 const props = withDefaults(
-  defineProps<{
-    as?: GhostFieldLabelElement
-    associate?: GhostFieldLabelAssociate
-    required?: boolean
-    showRequired?: boolean
-  }>(),
+  defineProps<
+    {
+      as?: GhostFieldLabelElement
+      associate?: GhostFieldLabelAssociate
+      required?: boolean
+      showRequired?: boolean
+    } & /* @vue-ignore */ GhostHostAttributes<'label'>
+  >(),
   {
     as: 'label',
     associate: 'reference',

@@ -2,15 +2,18 @@
 import { computed, useAttrs } from 'vue'
 
 import type { GhostDropdownMenuGroupElement } from './ghost-dropdown-menu'
+import type { GhostHostAttributes } from './ghost-host-attributes'
 
 defineOptions({
   inheritAttrs: false,
 })
 
 const props = withDefaults(
-  defineProps<{
-    as?: GhostDropdownMenuGroupElement
-  }>(),
+  defineProps<
+    {
+      as?: GhostDropdownMenuGroupElement
+    } & /* @vue-ignore */ GhostHostAttributes<'div'>
+  >(),
   {
     as: 'div',
   },

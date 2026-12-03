@@ -3,6 +3,7 @@ import { defineComponent, h, type PropType } from 'vue'
 import { GhostProgress as GhostUnstyledProgress } from '@ghostvue/vue'
 
 import { useConsumerScopeAttrs } from './consumer-scope-attrs'
+import type { GhostThemedComponent } from './themed-component'
 
 /** Semantic color intent. Omitting it selects `accent`. */
 export type GhostProgressTone = 'accent' | 'neutral' | 'danger'
@@ -10,11 +11,7 @@ export type GhostProgressTone = 'accent' | 'neutral' | 'danger'
 /** Track thickness. Omitting it selects `md`. */
 export type GhostProgressSize = 'sm' | 'md' | 'lg'
 
-/**
- * Themed wrapper: visual props as `data-*`, instance-scoped CSS. Behavior stays
- * on the unstyled primitive; native attrs fall through.
- */
-export const GhostProgress = defineComponent({
+const GhostProgressComponent = defineComponent({
   name: 'GhostProgress',
   inheritAttrs: false,
   props: {
@@ -48,3 +45,12 @@ export const GhostProgress = defineComponent({
       ])
   },
 })
+
+/**
+ * Themed wrapper: visual props as `data-*`, instance-scoped CSS. Behavior stays
+ * on the unstyled primitive; native attrs fall through.
+ */
+export const GhostProgress = GhostProgressComponent as GhostThemedComponent<
+  typeof GhostProgressComponent,
+  typeof GhostUnstyledProgress
+>

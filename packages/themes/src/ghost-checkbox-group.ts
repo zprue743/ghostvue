@@ -14,6 +14,7 @@ import {
   type GhostCheckboxGroupEmits,
   type GhostCheckboxGroupExposed,
   type GhostCheckboxGroupProps,
+  type GhostHostAttributes,
 } from '@ghostvue/vue'
 
 import { useConsumerScopeAttrs } from './consumer-scope-attrs'
@@ -47,7 +48,11 @@ const emits = {
 const CheckboxGroup = Object.assign(
   defineComponent(
     <TValue extends string = string>(
-      props: GhostCheckboxGroupProps<TValue> & CheckboxGroupListeners<TValue>,
+      // Host attributes are type-only: `propOptions` below is the runtime
+      // prop list, so they stay fallthrough attributes on the fieldset.
+      props: GhostCheckboxGroupProps<TValue> &
+        CheckboxGroupListeners<TValue> &
+        GhostHostAttributes<'fieldset', 'disabled' | 'name'>,
       { attrs, emit, expose, slots }: SetupContext,
     ) => {
       const scopeAttrs = useConsumerScopeAttrs()

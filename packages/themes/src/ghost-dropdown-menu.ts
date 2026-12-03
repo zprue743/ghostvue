@@ -5,11 +5,9 @@ import {
   type GhostDropdownMenuSlotProps,
 } from '@ghostvue/vue'
 
-/**
- * Themed {@link GhostDropdownMenu} root wrapper.
- * Importing it loads the default stylesheet; behavior stays on the unstyled primitive.
- */
-export const GhostDropdownMenu = defineComponent({
+import type { GhostThemedComponent } from './themed-component'
+
+const GhostDropdownMenuComponent = defineComponent({
   name: 'GhostDropdownMenu',
   inheritAttrs: false,
   props: {
@@ -43,5 +41,15 @@ export const GhostDropdownMenu = defineComponent({
       )
   },
 })
+
+/**
+ * Themed {@link GhostDropdownMenu} root wrapper.
+ * Importing it loads the default stylesheet; behavior stays on the unstyled primitive.
+ */
+export const GhostDropdownMenu =
+  GhostDropdownMenuComponent as GhostThemedComponent<
+    typeof GhostDropdownMenuComponent,
+    typeof GhostUnstyledDropdownMenu
+  >
 
 export type { GhostDropdownMenuSlotProps }

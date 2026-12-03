@@ -7,6 +7,7 @@ import type {
   GhostCommandPaletteOverlayElement,
   GhostCommandPaletteOverlayExposed,
 } from './ghost-command-palette'
+import type { GhostHostAttributes } from './ghost-host-attributes'
 import type { GhostPortalTarget } from './ghost-portal'
 import GhostPortal from './GhostPortal.vue'
 
@@ -15,14 +16,16 @@ defineOptions({
 })
 
 withDefaults(
-  defineProps<{
-    /** Tag name or component rendered for the modal backdrop. */
-    as?: GhostCommandPaletteOverlayElement
-    /** Teleport overlay through `GhostPortal` when `true`, or render inline when `false`. */
-    portal?: boolean
-    /** Teleport target passed to `GhostPortal` when `portal` is `true`. */
-    portalTo?: GhostPortalTarget
-  }>(),
+  defineProps<
+    {
+      /** Tag name or component rendered for the modal backdrop. */
+      as?: GhostCommandPaletteOverlayElement
+      /** Teleport overlay through `GhostPortal` when `true`, or render inline when `false`. */
+      portal?: boolean
+      /** Teleport target passed to `GhostPortal` when `portal` is `true`. */
+      portalTo?: GhostPortalTarget
+    } & /* @vue-ignore */ GhostHostAttributes<'div'>
+  >(),
   {
     as: 'div',
     portal: true,

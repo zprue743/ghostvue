@@ -10,6 +10,7 @@ import {
   watch,
 } from 'vue'
 
+import type { GhostHostAttributes } from './ghost-host-attributes'
 import type { GhostPortalTarget } from './ghost-portal'
 import GhostPortal from './GhostPortal.vue'
 import {
@@ -33,16 +34,18 @@ import { useFocusScope } from './use-focus-scope'
 defineOptions({ inheritAttrs: false })
 
 const props = withDefaults(
-  defineProps<{
-    as?: GhostComboboxContentElement
-    placement?: GhostComboboxPlacement
-    offset?: GhostComboboxOffsetOptions | boolean | undefined
-    flip?: boolean | GhostComboboxFlipOptions
-    shift?: boolean | GhostComboboxShiftOptions
-    strategy?: GhostComboboxStrategy
-    portal?: boolean
-    portalTo?: GhostPortalTarget
-  }>(),
+  defineProps<
+    {
+      as?: GhostComboboxContentElement
+      placement?: GhostComboboxPlacement
+      offset?: GhostComboboxOffsetOptions | boolean | undefined
+      flip?: boolean | GhostComboboxFlipOptions
+      shift?: boolean | GhostComboboxShiftOptions
+      strategy?: GhostComboboxStrategy
+      portal?: boolean
+      portalTo?: GhostPortalTarget
+    } & /* @vue-ignore */ GhostHostAttributes<'div'>
+  >(),
   {
     as: 'div',
     placement: 'bottom',

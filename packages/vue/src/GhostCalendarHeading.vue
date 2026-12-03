@@ -15,14 +15,17 @@ import {
   type GhostCalendarHeadingElement,
   type GhostCalendarPartExposed,
 } from './ghost-calendar'
+import type { GhostHostAttributes } from './ghost-host-attributes'
 import { useGhostId } from './use-ghost-id'
 
 defineOptions({ inheritAttrs: false })
 
 const props = withDefaults(
-  defineProps<{
-    as?: GhostCalendarHeadingElement
-  }>(),
+  defineProps<
+    {
+      as?: GhostCalendarHeadingElement
+    } & /* @vue-ignore */ GhostHostAttributes<'h2'>
+  >(),
   { as: 'h2' },
 )
 

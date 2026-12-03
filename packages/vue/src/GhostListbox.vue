@@ -10,6 +10,7 @@ import {
 } from 'vue'
 
 import { logGhostCode } from './dev-codes'
+import type { GhostHostAttributes } from './ghost-host-attributes'
 import {
   ghostListboxContextKey,
   resolveListboxHtmlElement,
@@ -24,16 +25,21 @@ import { useListboxRoot } from './use-listbox-root'
 // roving `tabindex` and ARIA state win; class, style, and listeners merge.
 defineOptions({ inheritAttrs: false })
 
-const props = withDefaults(defineProps<GhostListboxProps<Multiple>>(), {
-  as: 'div',
-  modelValue: undefined,
-  defaultValue: undefined,
-  selectionFollowsFocus: false,
-  selectionBehavior: 'toggle',
-  orientation: 'vertical',
-  loop: false,
-  disabled: false,
-})
+const props = withDefaults(
+  defineProps<
+    GhostListboxProps<Multiple> & /* @vue-ignore */ GhostHostAttributes<'div'>
+  >(),
+  {
+    as: 'div',
+    modelValue: undefined,
+    defaultValue: undefined,
+    selectionFollowsFocus: false,
+    selectionBehavior: 'toggle',
+    orientation: 'vertical',
+    loop: false,
+    disabled: false,
+  },
+)
 
 const emit = defineEmits<{
   /** One emit per selection gesture; a new array in multiple mode. */

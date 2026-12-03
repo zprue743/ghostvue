@@ -8,6 +8,7 @@ import {
   watch,
 } from 'vue'
 
+import type { GhostHostAttributes } from './ghost-host-attributes'
 import {
   ghostTabsContextKey,
   resolveTabsHtmlElement,
@@ -22,12 +23,14 @@ defineOptions({
 })
 
 const props = withDefaults(
-  defineProps<{
-    /** Tag name or component rendered for the tab panel. */
-    as?: GhostTabsContentElement
-    /** Panel value; must match a {@link GhostTabsTrigger} `value`. */
-    value: string
-  }>(),
+  defineProps<
+    {
+      /** Tag name or component rendered for the tab panel. */
+      as?: GhostTabsContentElement
+      /** Panel value; must match a {@link GhostTabsTrigger} `value`. */
+      value: string
+    } & /* @vue-ignore */ GhostHostAttributes<'div'>
+  >(),
   {
     as: 'div',
   },

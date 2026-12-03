@@ -5,8 +5,9 @@ import {
   type GhostPortalTarget,
 } from '@ghostvue/vue'
 
-/** Themed child menu surface, including when portaled. */
-export const GhostSubmenuContent = defineComponent({
+import type { GhostThemedComponent } from './themed-component'
+
+const GhostSubmenuContentComponent = defineComponent({
   name: 'GhostSubmenuContent',
   inheritAttrs: false,
   props: {
@@ -25,5 +26,12 @@ export const GhostSubmenuContent = defineComponent({
       )
   },
 })
+
+/** Themed child menu surface, including when portaled. */
+export const GhostSubmenuContent =
+  GhostSubmenuContentComponent as GhostThemedComponent<
+    typeof GhostSubmenuContentComponent,
+    typeof UnstyledSubmenuContent
+  >
 
 export type { GhostSubmenuContentProps } from '@ghostvue/vue'

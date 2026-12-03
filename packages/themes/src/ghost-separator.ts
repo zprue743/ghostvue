@@ -7,13 +7,9 @@ import {
 } from '@ghostvue/vue'
 
 import { useConsumerScopeAttrs } from './consumer-scope-attrs'
+import type { GhostThemedComponent } from './themed-component'
 
-/**
- * Themed wrapper: instance-scoped CSS. Behavior stays on the unstyled
- * primitive; native attrs fall through. `as` has no static default — the
- * headless component picks `hr` or `div` from orientation.
- */
-export const GhostSeparator = defineComponent({
+const GhostSeparatorComponent = defineComponent({
   name: 'GhostSeparator',
   inheritAttrs: false,
   props: {
@@ -43,5 +39,15 @@ export const GhostSeparator = defineComponent({
       ])
   },
 })
+
+/**
+ * Themed wrapper: instance-scoped CSS. Behavior stays on the unstyled
+ * primitive; native attrs fall through. `as` has no static default — the
+ * headless component picks `hr` or `div` from orientation.
+ */
+export const GhostSeparator = GhostSeparatorComponent as GhostThemedComponent<
+  typeof GhostSeparatorComponent,
+  typeof GhostUnstyledSeparator
+>
 
 export type { GhostSeparatorElement, GhostSeparatorOrientation }

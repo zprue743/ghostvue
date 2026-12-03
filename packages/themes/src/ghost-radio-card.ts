@@ -5,14 +5,9 @@ import {
   type GhostRadioCardExposed,
 } from '@ghostvue/vue'
 
-/**
- * Themed {@link GhostRadioCard} wrapper: a card-shaped member of the themed
- * {@link GhostRadioGroup}. It adds no props; the surface styles live in
- * `ghost-radio-card.css` and read existing semantic tokens. Attributes and
- * slots pass through to the unstyled card, which splits them between its
- * `<label>` root and the inner input.
- */
-export const GhostRadioCard = defineComponent({
+import type { GhostThemedComponent } from './themed-component'
+
+const GhostRadioCardComponent = defineComponent({
   name: 'GhostRadioCard',
   inheritAttrs: false,
   props: {
@@ -50,5 +45,17 @@ export const GhostRadioCard = defineComponent({
       )
   },
 })
+
+/**
+ * Themed {@link GhostRadioCard} wrapper: a card-shaped member of the themed
+ * {@link GhostRadioGroup}. It adds no props; the surface styles live in
+ * `ghost-radio-card.css` and read existing semantic tokens. Attributes and
+ * slots pass through to the unstyled card, which splits them between its
+ * `<label>` root and the inner input.
+ */
+export const GhostRadioCard = GhostRadioCardComponent as GhostThemedComponent<
+  typeof GhostRadioCardComponent,
+  typeof GhostUnstyledGhostRadioCard
+>
 
 export type { GhostRadioCardExposed }

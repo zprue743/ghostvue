@@ -8,12 +8,9 @@ import {
 } from '@ghostvue/vue'
 
 import { useConsumerScopeAttrs } from './consumer-scope-attrs'
+import type { GhostThemedComponent } from './themed-component'
 
-/**
- * Themed wrapper: instance-scoped CSS. Behavior stays on the unstyled
- * primitive; native attrs fall through.
- */
-export const GhostInteractiveSurface = defineComponent({
+const GhostInteractiveSurfaceComponent = defineComponent({
   name: 'GhostInteractiveSurface',
   inheritAttrs: false,
   props: {
@@ -52,6 +49,16 @@ export const GhostInteractiveSurface = defineComponent({
       ])
   },
 })
+
+/**
+ * Themed wrapper: instance-scoped CSS. Behavior stays on the unstyled
+ * primitive; native attrs fall through.
+ */
+export const GhostInteractiveSurface =
+  GhostInteractiveSurfaceComponent as GhostThemedComponent<
+    typeof GhostInteractiveSurfaceComponent,
+    typeof GhostUnstyledInteractiveSurface
+  >
 
 export type {
   InteractiveEffect,

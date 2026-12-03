@@ -5,12 +5,9 @@ import {
   type GhostFileUploadItemRemoveExposed,
 } from '@ghostvue/vue'
 
-/**
- * Themed {@link GhostFileUploadItemRemove} wrapper. Wrapped (not styled from
- * the item) so the focus ring and target size apply wherever the consumer
- * places the button inside an item.
- */
-export const GhostFileUploadItemRemove = defineComponent({
+import type { GhostThemedComponent } from './themed-component'
+
+const GhostFileUploadItemRemoveComponent = defineComponent({
   name: 'GhostFileUploadItemRemove',
   inheritAttrs: false,
   setup(_props, { attrs, slots, expose }) {
@@ -40,5 +37,16 @@ export const GhostFileUploadItemRemove = defineComponent({
       )
   },
 })
+
+/**
+ * Themed {@link GhostFileUploadItemRemove} wrapper. Wrapped (not styled from
+ * the item) so the focus ring and target size apply wherever the consumer
+ * places the button inside an item.
+ */
+export const GhostFileUploadItemRemove =
+  GhostFileUploadItemRemoveComponent as GhostThemedComponent<
+    typeof GhostFileUploadItemRemoveComponent,
+    typeof GhostUnstyledFileUploadItemRemove
+  >
 
 export type { GhostFileUploadItemRemoveExposed }

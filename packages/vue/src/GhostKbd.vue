@@ -1,15 +1,18 @@
 <script setup lang="ts">
 import { useSlots } from 'vue'
 
+import type { GhostHostAttributes } from './ghost-host-attributes'
 import type { GhostKbdPlatform } from './ghost-kbd'
 import { useGhostKbd } from './use-ghost-kbd'
 
 // Declared props only; native HTML/ARIA stay fallthrough so the generator omits them.
 const props = withDefaults(
-  defineProps<{
-    keys?: string | readonly string[]
-    platform?: GhostKbdPlatform
-  }>(),
+  defineProps<
+    {
+      keys?: string | readonly string[]
+      platform?: GhostKbdPlatform
+    } & /* @vue-ignore */ GhostHostAttributes<'kbd'>
+  >(),
   {
     keys: () => [],
     platform: 'auto',

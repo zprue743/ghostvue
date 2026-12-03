@@ -2,6 +2,7 @@
 import { computed, provide, useAttrs, useTemplateRef } from 'vue'
 
 import { useNativeFormReset } from './form-reset'
+import type { GhostHostAttributes } from './ghost-host-attributes'
 import {
   ghostRadioGroupContextKey,
   type GhostRadioGroupElement,
@@ -17,16 +18,18 @@ defineOptions({
 })
 
 const props = withDefaults(
-  defineProps<{
-    modelValue?: string | undefined
-    defaultValue?: string | undefined
-    name?: string | undefined
-    disabled?: boolean
-    required?: boolean
-    invalid?: boolean
-    orientation?: GhostRadioGroupOrientation
-    as?: GhostRadioGroupElement
-  }>(),
+  defineProps<
+    {
+      modelValue?: string | undefined
+      defaultValue?: string | undefined
+      name?: string | undefined
+      disabled?: boolean
+      required?: boolean
+      invalid?: boolean
+      orientation?: GhostRadioGroupOrientation
+      as?: GhostRadioGroupElement
+    } & /* @vue-ignore */ GhostHostAttributes<'fieldset', 'disabled' | 'name'>
+  >(),
   {
     modelValue: undefined,
     defaultValue: undefined,

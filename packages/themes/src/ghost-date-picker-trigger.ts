@@ -5,8 +5,9 @@ import {
   type GhostDatePickerPartExposed,
 } from '@ghostvue/vue'
 
-/** Themed {@link GhostDatePickerTrigger}: icon button recipe via `data-themed`. */
-export const GhostDatePickerTrigger = defineComponent({
+import type { GhostThemedComponent } from './themed-component'
+
+const GhostDatePickerTriggerComponent = defineComponent({
   name: 'GhostDatePickerTrigger',
   inheritAttrs: false,
   setup(_props, { attrs, slots, expose }) {
@@ -32,5 +33,12 @@ export const GhostDatePickerTrigger = defineComponent({
       )
   },
 })
+
+/** Themed {@link GhostDatePickerTrigger}: icon button recipe via `data-themed`. */
+export const GhostDatePickerTrigger =
+  GhostDatePickerTriggerComponent as GhostThemedComponent<
+    typeof GhostDatePickerTriggerComponent,
+    typeof GhostUnstyledDatePickerTrigger
+  >
 
 export type { GhostDatePickerPartExposed }

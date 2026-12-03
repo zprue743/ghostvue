@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, inject, useAttrs, useTemplateRef } from 'vue'
 
+import type { GhostHostAttributes } from './ghost-host-attributes'
 import {
   ghostMenubarMenuContextKey,
   ghostMenubarMenuRadioGroupContextKey,
@@ -20,11 +21,13 @@ defineOptions({
 })
 
 const props = withDefaults(
-  defineProps<{
-    as?: GhostMenubarRadioItemElement
-    value: string
-    disabled?: boolean
-  }>(),
+  defineProps<
+    {
+      as?: GhostMenubarRadioItemElement
+      value: string
+      disabled?: boolean
+    } & /* @vue-ignore */ GhostHostAttributes<'div'>
+  >(),
   {
     as: 'div',
     disabled: false,

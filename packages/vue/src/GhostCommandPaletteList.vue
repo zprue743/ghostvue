@@ -11,14 +11,17 @@ import type {
   GhostCommandPaletteListExposed,
 } from './ghost-command-palette'
 import { isFocusable } from './get-tabbable-elements'
+import type { GhostHostAttributes } from './ghost-host-attributes'
 
 defineOptions({ inheritAttrs: false })
 
 withDefaults(
-  defineProps<{
-    /** Tag name or component rendered for the listbox. */
-    as?: GhostCommandPaletteListElement
-  }>(),
+  defineProps<
+    {
+      /** Tag name or component rendered for the listbox. */
+      as?: GhostCommandPaletteListElement
+    } & /* @vue-ignore */ GhostHostAttributes<'div'>
+  >(),
   {
     as: 'div',
   },

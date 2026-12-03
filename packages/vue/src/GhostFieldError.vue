@@ -18,6 +18,7 @@ import {
   type GhostFieldErrorExposed,
   type GhostFieldErrorSlotProps,
 } from './ghost-field'
+import type { GhostHostAttributes } from './ghost-host-attributes'
 import {
   fieldPartSlotHasRenderableContent,
   useGhostFieldPartContent,
@@ -28,9 +29,11 @@ defineOptions({
 })
 
 withDefaults(
-  defineProps<{
-    as?: GhostFieldErrorElement
-  }>(),
+  defineProps<
+    {
+      as?: GhostFieldErrorElement
+    } & /* @vue-ignore */ GhostHostAttributes<'span'>
+  >(),
   {
     as: 'span',
   },

@@ -12,6 +12,7 @@ import type {
   GhostDataGridSlots,
 } from './ghost-data-grid'
 import type { DataTableRow } from './ghost-data-table'
+import type { GhostHostAttributes } from './ghost-host-attributes'
 import { useDataGridController } from './use-ghost-data-grid'
 import { mergeGhostTablePartAttrs } from './use-ghost-table'
 import { useGhostId } from './use-ghost-id'
@@ -33,9 +34,14 @@ import { useGhostId } from './use-ghost-id'
  */
 defineOptions({ inheritAttrs: false })
 
-const props = withDefaults(defineProps<GhostDataGridProps<TData>>(), {
-  cellErrors: () => [],
-})
+const props = withDefaults(
+  defineProps<
+    GhostDataGridProps<TData> & /* @vue-ignore */ GhostHostAttributes<'table'>
+  >(),
+  {
+    cellErrors: () => [],
+  },
+)
 
 const emit = defineEmits<GhostDataGridEmits>()
 

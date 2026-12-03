@@ -6,8 +6,9 @@ import {
   type GhostDialogTriggerExposed,
 } from '@ghostvue/vue'
 
-/** Themed {@link GhostDialogTrigger} wrapper. */
-export const GhostDialogTrigger = defineComponent({
+import type { GhostThemedComponent } from './themed-component'
+
+const GhostDialogTriggerComponent = defineComponent({
   name: 'GhostDialogTrigger',
   inheritAttrs: false,
   props: {
@@ -48,5 +49,12 @@ export const GhostDialogTrigger = defineComponent({
       )
   },
 })
+
+/** Themed {@link GhostDialogTrigger} wrapper. */
+export const GhostDialogTrigger =
+  GhostDialogTriggerComponent as GhostThemedComponent<
+    typeof GhostDialogTriggerComponent,
+    typeof GhostUnstyledDialogTrigger
+  >
 
 export type { GhostDialogTriggerElement, GhostDialogTriggerExposed }

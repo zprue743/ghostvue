@@ -7,11 +7,9 @@ import {
   type GhostDrawerSlotProps,
 } from '@ghostvue/vue'
 
-/**
- * Themed {@link GhostDrawer} root wrapper.
- * Importing it loads the default stylesheet; behavior stays on the unstyled primitive.
- */
-export const GhostDrawer = defineComponent({
+import type { GhostThemedComponent } from './themed-component'
+
+const GhostDrawerComponent = defineComponent({
   name: 'GhostDrawer',
   inheritAttrs: false,
   props: {
@@ -60,5 +58,14 @@ export const GhostDrawer = defineComponent({
       )
   },
 })
+
+/**
+ * Themed {@link GhostDrawer} root wrapper.
+ * Importing it loads the default stylesheet; behavior stays on the unstyled primitive.
+ */
+export const GhostDrawer = GhostDrawerComponent as GhostThemedComponent<
+  typeof GhostDrawerComponent,
+  typeof GhostUnstyledDrawer
+>
 
 export type { GhostDrawerDirection, GhostDrawerSide, GhostDrawerSlotProps }

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, provide, shallowRef, useAttrs, useTemplateRef } from 'vue'
 
+import type { GhostHostAttributes } from './ghost-host-attributes'
 import {
   ghostTableContextKey,
   type GhostTableExposed,
@@ -12,9 +13,14 @@ defineOptions({
   inheritAttrs: false,
 })
 
-const props = withDefaults(defineProps<GhostTableProps>(), {
-  containHorizontal: false,
-})
+const props = withDefaults(
+  defineProps<
+    GhostTableProps & /* @vue-ignore */ GhostHostAttributes<'table'>
+  >(),
+  {
+    containHorizontal: false,
+  },
+)
 
 defineSlots<{ default(): unknown }>()
 

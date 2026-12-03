@@ -12,13 +12,9 @@ import {
 } from '@ghostvue/vue'
 
 import { GhostDatePickerCalendar } from './ghost-date-picker-calendar'
+import type { GhostThemedComponent } from './themed-component'
 
-/**
- * Themed {@link GhostDatePickerContent}. Sets `data-themed` for the elevated
- * surface and wraps the slot in a `display: contents` `.ghost-themed-scope`
- * so the portaled calendar parts pick up the calendar recipe.
- */
-export const GhostDatePickerContent = defineComponent({
+const GhostDatePickerContentComponent = defineComponent({
   name: 'GhostDatePickerContent',
   inheritAttrs: false,
   props: {
@@ -82,5 +78,16 @@ export const GhostDatePickerContent = defineComponent({
       )
   },
 })
+
+/**
+ * Themed {@link GhostDatePickerContent}. Sets `data-themed` for the elevated
+ * surface and wraps the slot in a `display: contents` `.ghost-themed-scope`
+ * so the portaled calendar parts pick up the calendar recipe.
+ */
+export const GhostDatePickerContent =
+  GhostDatePickerContentComponent as GhostThemedComponent<
+    typeof GhostDatePickerContentComponent,
+    typeof GhostUnstyledDatePickerContent
+  >
 
 export type { GhostDatePickerPartExposed }

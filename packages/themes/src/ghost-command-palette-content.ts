@@ -7,12 +7,9 @@ import {
   type GhostPortalTarget,
 } from '@ghostvue/vue'
 
-/**
- * Themed {@link GhostCommandPaletteContent} wrapper. Sets `data-themed` so the
- * portaled surface and its input, list, groups, and items pick up the
- * elevation-4 dialog and combobox list tokens outside any `.ghost-theme` host.
- */
-export const GhostCommandPaletteContent = defineComponent({
+import type { GhostThemedComponent } from './themed-component'
+
+const GhostCommandPaletteContentComponent = defineComponent({
   name: 'GhostCommandPaletteContent',
   inheritAttrs: false,
   props: {
@@ -67,6 +64,17 @@ export const GhostCommandPaletteContent = defineComponent({
       )
   },
 })
+
+/**
+ * Themed {@link GhostCommandPaletteContent} wrapper. Sets `data-themed` so the
+ * portaled surface and its input, list, groups, and items pick up the
+ * elevation-4 dialog and combobox list tokens outside any `.ghost-theme` host.
+ */
+export const GhostCommandPaletteContent =
+  GhostCommandPaletteContentComponent as GhostThemedComponent<
+    typeof GhostCommandPaletteContentComponent,
+    typeof GhostUnstyledCommandPaletteContent
+  >
 
 export type {
   GhostCommandPaletteContentElement,

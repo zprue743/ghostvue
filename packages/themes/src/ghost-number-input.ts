@@ -7,12 +7,9 @@ import {
 } from '@ghostvue/vue'
 
 import type { GhostInputSize } from './ghost-input'
+import type { GhostThemedComponent } from './themed-component'
 
-/**
- * Themed numeric spinbutton: visual `data-*` on the root, behavior on the
- * unstyled primitive.
- */
-export const GhostNumberInput = defineComponent({
+const GhostNumberInputComponent = defineComponent({
   name: 'GhostNumberInput',
   inheritAttrs: false,
   props: {
@@ -114,5 +111,15 @@ export const GhostNumberInput = defineComponent({
     }
   },
 })
+
+/**
+ * Themed numeric spinbutton: visual `data-*` on the root, behavior on the
+ * unstyled primitive.
+ */
+export const GhostNumberInput =
+  GhostNumberInputComponent as GhostThemedComponent<
+    typeof GhostNumberInputComponent,
+    typeof GhostUnstyledNumberInput
+  >
 
 export type { GhostNumberInputExposed, GhostNumberInputFormatOptions }
