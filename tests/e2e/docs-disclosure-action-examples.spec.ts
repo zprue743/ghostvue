@@ -191,6 +191,7 @@ const guides: Guide[] = [
     order: [
       ['collapsible/release-notes', 'themed'],
       [SHIPMENT_ID, 'themed'],
+      ['collapsible/build-output', 'themed'],
       ['collapsible/themed', 'themed'],
       ['collapsible/basic', 'headless'],
     ],
@@ -198,6 +199,7 @@ const guides: Guide[] = [
     anchors: [
       'release-verification-log',
       'in-flow-details',
+      'plain-variant',
       'themed-use',
       'accessibility',
       'advanced-headless-composition',
