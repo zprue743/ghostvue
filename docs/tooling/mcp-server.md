@@ -310,7 +310,10 @@ Full-text search over the bundled docs corpus `dist/assets/docs/pages.json`
 ([plan §5.4](../plans/gho-17-mcp-first-release.md#54-search_docs)). The corpus
 is exactly the pages linked from the docs sidebar, the same set as
 `llms-full.txt`, minus `docs/plans/*`. Generated TypeDoc output and specs
-outside the sidebar are not searched.
+outside the sidebar are not searched. The generated component reference pages
+are not bundled either: page text that links to one names the
+`get_component` call for that component instead, and links to other pages
+outside the corpus point at `https://ghostvue.dev`.
 
 | Input     | Default | Meaning                                                                                                                    |
 | --------- | ------- | -------------------------------------------------------------------------------------------------------------------------- |

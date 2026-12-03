@@ -10,12 +10,17 @@ import type {
   DocsCorpusPage,
   ExampleCatalogEntry,
 } from '../../scripts/lib/mcp-asset-sources.js'
-import { loadExampleCatalog } from '../../scripts/lib/mcp-asset-sources.js'
+import {
+  loadExampleCatalog,
+  rewriteUnbundledDocsLinks,
+} from '../../scripts/lib/mcp-asset-sources.js'
 import {
   checkAssetBundle,
   collectAssetBundle,
   type ComponentExportNames,
   computeAssetBundleId,
+  findUnbundledDocsLinks,
+  mapDocsLinks,
   readAssetBundle,
   writeAssetBundle,
 } from '../../packages/mcp/scripts/lib/asset-bundle.js'
@@ -33,6 +38,23 @@ const gettingStartedPage: DocsCorpusPage = {
   body: '# Getting started\n\nInstall GhostVue.',
 }
 const docsPages: DocsCorpusPage[] = [gettingStartedPage]
+
+/** A docs page fixture whose body is `body`, at `sourcePath`. */
+function docsPage(
+  link: string,
+  sourcePath: string,
+  body: string,
+): DocsCorpusPage {
+  return {
+    section: 'Docs',
+    title: link,
+    link,
+    sourcePath,
+    h1: link,
+    description: '',
+    body,
+  }
+}
 
 const basicExample: ExampleCatalogEntry = {
   id: 'button/basic',
@@ -348,5 +370,173 @@ describe('@ghostvue/mcp asset bundle', () => {
         readFile(join(root, 'examples', `${entry.id}.vue`), 'utf8'),
       ).resolves.toBeTypeOf('string')
     }
+  })
+})
+
+describe('@ghostvue/mcp docs bundle links', () => {
+  const field = docsPage('/components/field', 'docs/components/field.md', '')
+  const adrIndex = docsPage('/adr/', 'docs/adr/index.md', '')
+  const buttonSpec = docsPage(
+    '/specs/button',
+    'docs/components/button-spec.md',
+    '',
+  )
+
+  it('accepts links between bundled pages in every form the docs use', () => {
+    const input = docsPage(
+      '/components/input',
+      'docs/components/input.md',
+      [
+        'See [Field](./field.md#label), [Field](field.md), [Field](./field),',
+        '[Field](/components/field), [ADRs](../adr/), [ADRs](/adr/index.md),',
+        '[spec](/specs/button), [spec](./button-spec.md), [top](#usage),',
+        '[site](https://ghostvue.dev/plans/x), [registry](../../examples/registry.ts),',
+        '![diagram](./missing.svg) and `[quoted](./missing.md)`.',
+        '',
+        '```md',
+        '[fenced](./missing.md)',
+        '```',
+      ].join('\n'),
+    )
+
+    expect(
+      findUnbundledDocsLinks([input, field, adrIndex, buttonSpec]),
+    ).toEqual([])
+  })
+
+  it('reports every relative or site link to a page outside the bundle', () => {
+    const index = docsPage(
+      '/reference/',
+      'docs/reference/index.md',
+      [
+        '- [GhostButton](./vue/ghost-button.md)',
+        '- [GhostButton again](./vue/ghost-button.md)',
+        '- [Plan](../plans/gho-17.md#scope)',
+        '- [Choice card](/specs/choice-card)',
+        '- [Field](../components/field.md)',
+      ].join('\n'),
+    )
+
+    expect(findUnbundledDocsLinks([index, field])).toEqual([
+      'docs/pages.json: /reference/ links to ./vue/ghost-button.md, which is not a bundled docs page',
+      'docs/pages.json: /reference/ links to ../plans/gho-17.md#scope, which is not a bundled docs page',
+      'docs/pages.json: /reference/ links to /specs/choice-card, which is not a bundled docs page',
+    ])
+  })
+
+  it('refuses to build a bundle whose docs link to a missing page', async () => {
+    const page = docsPage(
+      '/reference/',
+      'docs/reference/index.md',
+      '- [GhostButton (@ghostvue/vue)](./vue/ghost-button.md)',
+    )
+
+    await expect(
+      collect(await createWorkspace(), { pages: [page] }),
+    ).rejects.toThrow(
+      'docs/pages.json: /reference/ links to ./vue/ghost-button.md, which is not a bundled docs page',
+    )
+  })
+
+  it('skips links inside a code span that continues onto the next line', () => {
+    const body = [
+      'Use ``literal',
+      '[plan](../plans/foo.md)',
+      'text`` here, then [Field](../components/field.md).',
+      '',
+      'A lone ` backtick does not hide [the plan](../plans/foo.md).',
+    ].join('\n')
+    const targets: string[] = []
+    const mapped = mapDocsLinks(body, ({ target, source }) => {
+      targets.push(target)
+      return source
+    })
+    expect(targets).toEqual(['../components/field.md', '../plans/foo.md'])
+    expect(mapped).toBe(body)
+  })
+
+  it('reads a link target with balanced or escaped parentheses as one target', () => {
+    const index = docsPage(
+      '/reference/',
+      'docs/reference/index.md',
+      [
+        'See [the draft](../plans/foo_(draft).md#scope) and',
+        '[the copy](../plans/foo\\(1\\).md "Copy"), then [Field](../components/field.md).',
+        'Also [the notes](../plans/notes.md (working notes)).',
+        'See [the review](../contributing/catalogue-review-0.1.0.md) and [the log](<../plans/working notes.md#next>).',
+        'Back to [home](../) or [home](..).',
+        'And [the stray](<../plans/foo).md>).',
+      ].join('\n'),
+    )
+    const targets: string[] = []
+    mapDocsLinks(index.body, ({ target, source }) => {
+      targets.push(target)
+      return source
+    })
+    expect(targets).toEqual([
+      '../plans/foo_(draft).md#scope',
+      '../plans/foo(1).md',
+      '../components/field.md',
+      '../plans/notes.md',
+      '../contributing/catalogue-review-0.1.0.md',
+      '../plans/working notes.md#next',
+      '../',
+      '..',
+      '../plans/foo).md',
+    ])
+
+    expect(rewriteUnbundledDocsLinks([index, field], [])[0]?.body).toBe(
+      [
+        'See [the draft](https://ghostvue.dev/plans/foo_%28draft%29#scope) and',
+        '[the copy](https://ghostvue.dev/plans/foo%281%29), then [Field](../components/field.md).',
+        'Also [the notes](https://ghostvue.dev/plans/notes).',
+        'See [the review](https://ghostvue.dev/contributing/catalogue-review-0.1.0) and [the log](https://ghostvue.dev/plans/working%20notes#next).',
+        'Back to [home](https://ghostvue.dev/) or [home](https://ghostvue.dev/).',
+        'And [the stray](https://ghostvue.dev/plans/foo%29).',
+      ].join('\n'),
+    )
+  })
+
+  it('points reference links at get_component and other unbundled pages at the site', () => {
+    const index = docsPage(
+      '/reference/',
+      'docs/reference/index.md',
+      [
+        '- [GhostButton (@ghostvue/vue)](./vue/ghost-button.md) <Badge text="stable" />',
+        '- [GhostButton (@ghostvue/themes)](./themes/ghost-button.md)',
+        'See the [themed reference](/reference/themes/ghost-button#props),',
+        '[the plan](../plans/gho-17.md#scope), [Field](../components/field.md),',
+        'and [an unknown reference](./vue/ghost-unknown.md).',
+      ].join('\n'),
+    )
+    const pages = [index, field]
+    const before = structuredClone(pages)
+
+    const rewritten = rewriteUnbundledDocsLinks(pages, [
+      {
+        link: '/reference/vue/ghost-button',
+        name: 'GhostButton',
+        package: '@ghostvue/vue',
+      },
+      {
+        link: '/reference/themes/ghost-button',
+        name: 'GhostButton',
+        package: '@ghostvue/themes',
+      },
+    ])
+
+    expect(rewritten[0]?.body).toBe(
+      [
+        '- GhostButton (@ghostvue/vue) (`get_component` with `name: "GhostButton"`, `package: "@ghostvue/vue"`) <Badge text="stable" />',
+        '- GhostButton (@ghostvue/themes) (`get_component` with `name: "GhostButton"`, `package: "@ghostvue/themes"`)',
+        'See the themed reference (`get_component` with `name: "GhostButton"`, `package: "@ghostvue/themes"`),',
+        '[the plan](https://ghostvue.dev/plans/gho-17#scope), [Field](../components/field.md),',
+        'and [an unknown reference](https://ghostvue.dev/reference/vue/ghost-unknown).',
+      ].join('\n'),
+    )
+    expect(rewritten[1]).toEqual(field)
+    expect(findUnbundledDocsLinks(rewritten)).toEqual([])
+    // The corpus loader's pages are not modified in place.
+    expect(pages).toEqual(before)
   })
 })
