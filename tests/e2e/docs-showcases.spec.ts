@@ -836,6 +836,127 @@ test.describe('Billing & Invoices showcase', () => {
     await expectNoAxeViolations(page, { include: '.billing-gallery' })
   })
 
+  for (const width of [360, 390] as const) {
+    for (const mode of ['light', 'dark'] as const) {
+      test(`fits a ${String(width)}px ${mode} phone without sideways scrolling`, async ({
+        page,
+        docsUrl,
+      }) => {
+        await page.setViewportSize({ width, height: 900 })
+        await page.emulateMedia({ colorScheme: mode })
+        const table = await openBilling(page, docsUrl)
+        await expect(page.locator('html')).toHaveAttribute(
+          'data-ghost-mode',
+          mode,
+        )
+        const region = page.getByRole('region', {
+          name: 'Invoices table scroll region',
+        })
+        expect(
+          await page.evaluate(
+            () => document.documentElement.scrollWidth - window.innerWidth,
+          ),
+        ).toBeLessThanOrEqual(0)
+        expect(
+          await region.evaluate((node) => node.scrollWidth - node.clientWidth),
+        ).toBeLessThanOrEqual(0)
+
+        // The status filter is a one-line select; no label breaks.
+        await expect(
+          page.getByRole('group', { name: 'Invoice status' }),
+        ).toBeHidden()
+        const status = page.getByRole('combobox', {
+          name: 'Status',
+          exact: true,
+        })
+        await expect(status).toBeVisible()
+        await status.press('Enter')
+        await page.getByRole('option', { name: 'Past due' }).click()
+        await expect(status).toHaveText('Past due')
+        // Line boxes of the label text only; the chevron icon sits apart.
+        const statusLines = await status.evaluate((node) => {
+          const tops = new Set<number>()
+          const walker = document.createTreeWalker(node, NodeFilter.SHOW_TEXT)
+          for (
+            let text = walker.nextNode();
+            text !== null;
+            text = walker.nextNode()
+          ) {
+            if (!text.textContent?.trim()) continue
+            const range = document.createRange()
+            range.selectNodeContents(text)
+            for (const rect of range.getClientRects())
+              tops.add(Math.round(rect.top))
+          }
+          return tops.size
+        })
+        expect(statusLines).toBe(1)
+        await expect(table.getByRole('row')).toHaveCount(8)
+
+        // In every row, customer and amount share the top line and ID, date
+        // and status share the line below, all inside the visible table.
+        // Past due has the widest badge.
+        const rows = await table.locator('tbody tr').evaluateAll((nodes) =>
+          nodes.map((node) => {
+            /** Box of the cell's control or, for plain text, its first line. */
+            function contentBox(cell: Element) {
+              const control = cell.querySelector('button, input, .ghost-badge')
+              if (control) return control.getBoundingClientRect()
+              const range = document.createRange()
+              range.selectNodeContents(cell)
+              return range.getClientRects()[0] ?? cell.getBoundingClientRect()
+            }
+            const container = node.closest('[role="region"]')
+            if (!container) throw new Error('Expected the scroll region')
+            const bounds = container.getBoundingClientRect()
+            const cells = [...node.children].map((cell) => {
+              const { top, bottom, left, right } = contentBox(cell)
+              return { top, bottom, left, right }
+            })
+            return { cells, left: bounds.left, right: bounds.right }
+          }),
+        )
+        expect(rows).toHaveLength(7)
+        const middle = (box: { top: number; bottom: number }) =>
+          (box.top + box.bottom) / 2
+        for (const layout of rows) {
+          const [, id, customer, issued, badge, amount, actions] = layout.cells
+          if (!id || !customer || !issued || !badge || !amount || !actions)
+            throw new Error('Expected seven cells')
+          expect(Math.abs(customer.top - amount.top)).toBeLessThanOrEqual(4)
+          for (const second of [id, issued, badge]) {
+            expect(second.top).toBeGreaterThanOrEqual(amount.bottom)
+            expect(Math.abs(middle(second) - middle(id))).toBeLessThanOrEqual(2)
+          }
+          for (const cell of layout.cells) {
+            expect(cell.left).toBeGreaterThanOrEqual(layout.left - 1)
+            expect(cell.right).toBeLessThanOrEqual(layout.right + 1)
+          }
+        }
+
+        const row = table.getByRole('row').filter({ hasText: 'INV-1037' })
+        // Row actions stay one Tab after the invoice ID.
+        const invoiceId = row.getByRole('button', {
+          name: 'INV-1037',
+          exact: true,
+        })
+        await invoiceId.focus()
+        await page.keyboard.press('Tab')
+        const menuButton = row.getByRole('button', {
+          name: 'Actions for INV-1037',
+        })
+        await expect(menuButton).toBeFocused()
+        await page.keyboard.press('Enter')
+        await expect(
+          page.getByRole('menuitem', { name: 'Send reminder' }),
+        ).toBeFocused()
+        await page.keyboard.press('Escape')
+        await expect(menuButton).toBeFocused()
+        await expectNoAxeViolations(page, { include: '.billing-gallery' })
+      })
+    }
+  }
+
   for (const mode of ['light', 'dark'] as const) {
     test(`renders the ${mode} showcase @visual`, async ({ page, docsUrl }) => {
       await page.setViewportSize(

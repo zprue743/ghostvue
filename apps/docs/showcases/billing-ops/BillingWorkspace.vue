@@ -30,6 +30,11 @@ import {
   GhostPagination,
   GhostSegmentedControl,
   GhostSegmentedControlItem,
+  GhostSelect,
+  GhostSelectContent,
+  GhostSelectOption,
+  GhostSelectTrigger,
+  GhostSelectValue,
   GhostSwitch,
   defineDataTableColumns,
   useGhostToast,
@@ -647,6 +652,29 @@ function exportInvoices(): void {
               {{ value }}
             </GhostSegmentedControlItem>
           </GhostSegmentedControl>
+          <!--
+            On a phone four equal segments are too narrow for "Past due", so
+            the stylesheet swaps the segmented control for this select. Only
+            one of the two is displayed at a time, and both write the same
+            status, so the hidden one is out of the tab order and the
+            accessibility tree.
+          -->
+          <div class="billing-status-select">
+            <span :id="`${prefix}-status-label`">Status</span>
+            <GhostSelect v-model="status">
+              <GhostSelectTrigger :aria-labelledby="`${prefix}-status-label`">
+                <GhostSelectValue />
+              </GhostSelectTrigger>
+              <GhostSelectContent placement="bottom-start" :offset="6">
+                <GhostSelectOption
+                  v-for="value in invoiceStatuses"
+                  :key="value"
+                  :value="value"
+                  >{{ value }}</GhostSelectOption
+                >
+              </GhostSelectContent>
+            </GhostSelect>
+          </div>
         </template>
         <template #search="{ value, setValue, disabled }">
           <label class="billing-search">
