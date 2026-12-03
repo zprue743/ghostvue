@@ -1,10 +1,11 @@
 {
-  "schemaVersion": "1.1.0",
+  "schemaVersion": "1.2.0",
   "source": "generated",
   "name": "GhostCodeBlock",
   "package": "@ghostvue/vue",
   "status": "experimental",
   "description": "Headless code block for documentation-style content: a header with a title, language label, consumer actions and a Copy button with a polite status announcement and a select-the-code fallback when the write fails; a <pre> viewport that scrolls horizontally and becomes a named tab stop only while it overflows; the consumer's highlighted markup in the default slot inside <code> (no v-html, no bundled highlighter); and an optional fold that clips long samples visually. useGhostCodeBlock exposes the same behavior for custom markup, and useGhostClipboard and writeClipboardText ship the clipboard contract for any other copy control.",
+  "summary": "Code sample with a copy button, scrolling, and optional folding.",
   "props": [
     {
       "name": "code",
