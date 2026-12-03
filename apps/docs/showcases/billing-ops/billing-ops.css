@@ -11,14 +11,6 @@
   margin-block-end: var(--ghost-space-inset-lg);
 }
 
-/*
- * The app header names the screen, so the page title stays a modest label
- * for the example with one line of context, not a second, larger "Invoices".
- */
-.billing-gallery__header .ghost-docs-page-title {
-  font-size: var(--docs-type-step-2);
-}
-
 .billing-gallery__header p {
   color: var(--ghost-text-muted);
 }

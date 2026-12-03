@@ -32,6 +32,39 @@ async function visibleParts(stage: Locator) {
   )
 }
 
+/**
+ * Parts the reader can see: as `visibleParts`, minus any part that a clipping
+ * ancestor inside the stage scrolls fully out of view, such as invoice rows
+ * below the fold of the billing app's fixed-height frame.
+ */
+async function partsInView(stage: Locator) {
+  return stage.evaluate(
+    (element) =>
+      [...element.querySelectorAll('[data-part]')].filter((part) => {
+        const rect = part.getBoundingClientRect()
+        if (rect.width <= 1 && rect.height <= 1) return false
+        for (
+          let ancestor = part.parentElement;
+          ancestor && ancestor !== element;
+          ancestor = ancestor.parentElement
+        ) {
+          const style = getComputedStyle(ancestor)
+          if (style.overflowX === 'visible' && style.overflowY === 'visible')
+            continue
+          const box = ancestor.getBoundingClientRect()
+          if (
+            rect.bottom <= box.top ||
+            rect.top >= box.bottom ||
+            rect.right <= box.left ||
+            rect.left >= box.right
+          )
+            return false
+        }
+        return true
+      }).length,
+  )
+}
+
 async function outlinedParts(frame: Locator) {
   return frame
     .getByTestId('ghost-xray')
@@ -171,8 +204,10 @@ test.describe('docs X-ray toggle', () => {
       .toBe('0.15')
     const overlay = page.getByTestId('ghost-xray')
     await expect(overlay).toHaveAttribute('aria-hidden', 'true')
-    const parts = await visibleParts(app)
-    await expect(overlay.locator('.ghost-xray__part')).toHaveCount(parts.length)
+    // Rows below the fold scroll inside the app frame and are not outlined.
+    await expect(overlay.locator('.ghost-xray__part')).toHaveCount(
+      await partsInView(app),
+    )
 
     // Sorting re-renders rows; the overlay follows without another toggle.
     await table
@@ -182,7 +217,7 @@ test.describe('docs X-ray toggle', () => {
     await expect
       .poll(async () => {
         const drawn = await overlay.locator('.ghost-xray__part').count()
-        return drawn === (await visibleParts(app)).length
+        return drawn === (await partsInView(app))
       })
       .toBe(true)
   })

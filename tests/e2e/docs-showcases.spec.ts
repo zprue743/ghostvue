@@ -971,24 +971,16 @@ test.describe('Billing & Invoices showcase', () => {
     await page.setViewportSize({ width: 1440, height: 1000 })
     const table = await openBilling(page, docsUrl)
 
-    // A modest page title above the app; the app header carries "Invoices".
-    const title = page.getByRole('heading', {
-      level: 1,
-      name: 'Billing & Invoices',
-    })
-    const appTitle = page
-      .locator('.billing-workspace')
-      .getByRole('heading', { level: 2, name: 'Invoices', exact: true })
-    await expect(appTitle).toBeVisible()
-    const [titleSize, appTitleSize] = await Promise.all(
-      [title, appTitle].map((heading) =>
-        heading.evaluate((node) =>
-          Number.parseFloat(getComputedStyle(node).fontSize),
-        ),
-      ),
-    )
-    expect(titleSize).toBeLessThanOrEqual(28)
-    expect(titleSize).toBeGreaterThan(appTitleSize ?? 0)
+    // The page title names the example on the docs scale; the app's own
+    // header carries "Invoices" one level down.
+    await expect(
+      page.getByRole('heading', { level: 1, name: 'Billing & Invoices' }),
+    ).toBeVisible()
+    await expect(
+      page
+        .locator('.billing-workspace')
+        .getByRole('heading', { level: 2, name: 'Invoices', exact: true }),
+    ).toBeVisible()
 
     const frame = page.locator('.billing-workspace')
     const height = await frame.evaluate(
