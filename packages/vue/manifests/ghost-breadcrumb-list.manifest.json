@@ -1,10 +1,11 @@
 {
-  "schemaVersion": "1.0.0",
+  "schemaVersion": "1.2.0",
   "source": "generated",
   "name": "GhostBreadcrumbList",
   "package": "@ghostvue/vue",
   "status": "experimental",
   "description": "Ordered list (`ol`) container for breadcrumb items.",
+  "summary": "Ordered list that holds the breadcrumb steps.",
   "props": [
     {
       "name": "as",

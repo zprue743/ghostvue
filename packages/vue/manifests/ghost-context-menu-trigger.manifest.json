@@ -1,10 +1,11 @@
 {
-  "schemaVersion": "1.0.0",
+  "schemaVersion": "1.2.0",
   "source": "generated",
   "name": "GhostContextMenuTrigger",
   "package": "@ghostvue/vue",
   "status": "experimental",
   "description": "Public GhostContextMenuTrigger component.",
+  "summary": "Area that opens the menu on right-click or long press.",
   "props": [
     {
       "name": "as",

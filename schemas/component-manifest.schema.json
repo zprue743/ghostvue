@@ -24,7 +24,7 @@
   "properties": {
     "schemaVersion": {
       "type": "string",
-      "description": "Semver of this manifest document's schema. Start at 1.0.0. Bump when the instance shape this file uses changes (accessibility.verification needs 1.1.0 or later); a major bump also requires a new $id URL.",
+      "description": "Semver of this manifest document's schema. Start at 1.0.0. Bump when the instance shape this file uses changes (accessibility.verification needs 1.1.0 or later; summary needs 1.2.0 or later); a major bump also requires a new $id URL.",
       "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)$"
     },
     "source": {
@@ -51,6 +51,11 @@
       "type": "string",
       "description": "One-paragraph summary of what the component is for, enough for an agent to decide whether to use it.",
       "minLength": 1
+    },
+    "summary": {
+      "type": "string",
+      "description": "Optional (schemaVersion 1.2.0+) plain-language line of 12 words or fewer that tells a person browsing a catalog what the component is for. Catalog cards show it; description stays the full explanation. Words are runs of non-whitespace; no leading or trailing whitespace. Consumers fall back to description when it is absent.",
+      "pattern": "^\\S+(?:\\s+\\S+){0,11}$"
     },
     "props": {
       "type": "array",

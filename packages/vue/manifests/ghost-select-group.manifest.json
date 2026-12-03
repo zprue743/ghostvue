@@ -1,10 +1,11 @@
 {
-  "schemaVersion": "1.0.0",
+  "schemaVersion": "1.2.0",
   "source": "generated",
   "name": "GhostSelectGroup",
   "package": "@ghostvue/vue",
   "status": "experimental",
   "description": "Public GhostSelectGroup component.",
+  "summary": "Labelled group of related options.",
   "props": [
     {
       "name": "as",

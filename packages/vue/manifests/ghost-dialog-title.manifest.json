@@ -1,10 +1,11 @@
 {
-  "schemaVersion": "1.0.0",
+  "schemaVersion": "1.2.0",
   "source": "generated",
   "name": "GhostDialogTitle",
   "package": "@ghostvue/vue",
   "status": "experimental",
   "description": "Accessible heading for GhostDialogContent. Registers its id on context so Content links via aria-labelledby automatically.",
+  "summary": "Heading that names the dialog.",
   "props": [
     {
       "name": "as",

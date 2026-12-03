@@ -1,10 +1,11 @@
 {
-  "schemaVersion": "1.0.0",
+  "schemaVersion": "1.2.0",
   "source": "handwritten",
   "name": "GhostSkeleton",
   "package": "@ghostvue/themes",
   "status": "experimental",
   "description": "Themed wrapper around headless GhostSkeleton. Same as prop plus shape. Sets data-themed so recipes apply without a wrapper element (required for as=td). Hand-written because the wrapper is a .ts defineComponent.",
+  "summary": "Styled loading placeholder in several shapes.",
   "props": [
     {
       "name": "as",

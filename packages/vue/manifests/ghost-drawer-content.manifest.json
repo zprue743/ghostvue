@@ -1,10 +1,11 @@
 {
-  "schemaVersion": "1.0.0",
+  "schemaVersion": "1.2.0",
   "source": "generated",
   "name": "GhostDrawerContent",
   "package": "@ghostvue/vue",
   "status": "experimental",
   "description": "Headless edge-anchored drawer surface for GhostDrawer. Shares GhostDialogContent's focus scope, dismissable layer, scroll lock, and inert isolation; sets data-side and a portal-safe data-dir (plus dir=\"rtl\" when right-to-left) so themes can map logical sides to physical viewport edges. Unmounted while closed. After logical close it stays mounted with data-state=\"closed\", inert, and pointer-events: none only while its own CSS exit transition or animation runs (useGhostPresence), then unmounts; focus, dismissal, scroll lock, and background inert release immediately.",
+  "summary": "The panel that slides in from the edge of the screen.",
   "props": [
     {
       "name": "as",

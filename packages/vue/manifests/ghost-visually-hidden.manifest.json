@@ -1,10 +1,11 @@
 {
-  "schemaVersion": "1.0.0",
+  "schemaVersion": "1.2.0",
   "source": "generated",
   "name": "GhostVisuallyHidden",
   "package": "@ghostvue/vue",
   "status": "experimental",
   "description": "Renders content assistive technology can reach but sighted users do not see. useGhostVisuallyHidden owns the clip technique and focus-driven reveal; GhostVisuallyHidden is the thin unstyled element. There is no themed wrapper.",
+  "summary": "Text for screen readers that stays hidden on screen.",
   "props": [
     {
       "name": "as",

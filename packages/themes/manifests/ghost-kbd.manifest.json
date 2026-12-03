@@ -1,10 +1,11 @@
 {
-  "schemaVersion": "1.0.0",
+  "schemaVersion": "1.2.0",
   "source": "handwritten",
   "name": "GhostKbd",
   "package": "@ghostvue/themes",
   "status": "experimental",
   "description": "Themed wrapper around headless GhostKbd. Same keys and platform props plus size. Importing it loads the default stylesheet and scopes keycap styles to this instance. Hand-written until GHO-13 generates manifests.",
+  "summary": "Styled keyboard keys for showing shortcuts.",
   "props": [
     {
       "name": "keys",

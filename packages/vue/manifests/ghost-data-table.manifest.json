@@ -1,10 +1,11 @@
 {
-  "schemaVersion": "1.0.0",
+  "schemaVersion": "1.2.0",
   "source": "generated",
   "name": "GhostDataTable",
   "package": "@ghostvue/vue",
   "status": "experimental",
   "description": "Renderless DataTable root over useGhostDataTable. Renders no element; its default slot supplies tableRootProps, headers, rows, and header, row, sort, selection, and expansion bindings for composing a native GhostTable.",
+  "summary": "Sortable, selectable table for your own rows, with any markup.",
   "props": [
     {
       "name": "allowMultipleExpanded",

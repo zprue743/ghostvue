@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import {
   GhostCard,
+  GhostCodeBlock,
   GhostCollapsible,
   GhostCollapsibleContent,
   GhostCollapsibleTrigger,
@@ -21,7 +22,8 @@ import {
  * Browser fixture for `.ghost-prose` (tests/e2e/prose.spec.ts):
  *
  * - `prose-article` holds every covered element plus embedded components
- *   (themed table, link, kbd, scroll area) and a `.ghost-not-prose` block.
+ *   (themed table, link, kbd, scroll area, code block) and a
+ *   `.ghost-not-prose` block.
  *   The embedded ones must keep their own recipes and only take block
  *   spacing from prose.
  * - `prose-on-part` puts the class directly on a component part and
@@ -162,6 +164,11 @@ const swatch =
         </tbody>
       </table>
     </GhostScrollArea>
+    <GhostCodeBlock
+      code="pnpm add @ghostvue/vue"
+      language="sh"
+      data-testid="embedded-code-block"
+    />
     <div class="ghost-not-prose" data-testid="not-prose">
       <h2 data-testid="not-prose-h2">Not prose</h2>
       <p data-testid="not-prose-p">Plain text.</p>

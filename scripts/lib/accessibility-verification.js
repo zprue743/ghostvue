@@ -47,7 +47,16 @@ function parseVersion(version) {
   return match ? match.slice(1).map(Number) : null
 }
 
-function atLeast(version, minimum) {
+/**
+ * True when semver `version` is `minimum` or later. Shared with the other
+ * `pnpm manifests` checks that gate a field on the schemaVersion that
+ * introduced it (summary in `manifest-descriptions.js`).
+ *
+ * @param {unknown} version
+ * @param {string} minimum
+ * @returns {boolean}
+ */
+export function atLeast(version, minimum) {
   const actual = parseVersion(version)
   const required = parseVersion(minimum)
   if (!actual || !required) return false

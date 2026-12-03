@@ -1,10 +1,11 @@
 {
-  "schemaVersion": "1.0.0",
+  "schemaVersion": "1.2.0",
   "source": "handwritten",
   "name": "GhostChatMessage",
   "package": "@ghostvue/themes",
   "status": "experimental",
   "description": "Themed chat message. Adds data-themed on the article root and a grid recipe: avatar column on the message's side, header above the bubble, footer below it. Start bubbles use the muted surface, end bubbles the primary action colors, with a transparent border for forced colors and static typing dots under reduced motion. Behavior matches @ghostvue/vue GhostChatMessage.",
+  "summary": "Styled chat bubble with avatar, header, and footer layout.",
   "props": [
     {
       "name": "side",

@@ -1,10 +1,11 @@
 {
-  "schemaVersion": "1.0.0",
+  "schemaVersion": "1.2.0",
   "source": "handwritten",
   "name": "GhostHoverCard",
   "package": "@ghostvue/themes",
   "status": "experimental",
   "description": "Themed wrapper around headless GhostHoverCard, GhostHoverCardTrigger, and GhostHoverCardContent.",
+  "summary": "Styled hover preview card.",
   "props": [],
   "models": [],
   "events": [],

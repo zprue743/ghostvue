@@ -1,10 +1,11 @@
 {
-  "schemaVersion": "1.0.0",
+  "schemaVersion": "1.2.0",
   "source": "generated",
   "name": "GhostInteractiveSurface",
   "package": "@ghostvue/vue",
   "status": "experimental",
   "description": "Headless pointer-reactive surface. useGhostInteractiveSurface owns rAF-batched CSS variable writes, cached layout, and off/idle/tracking; GhostInteractiveSurface is the thin unstyled element with a decorative glow layer. Themed visual tokens live on @ghostvue/themes. v1 is spotlight only.",
+  "summary": "Surface with a soft glow that follows the pointer.",
   "props": [
     {
       "name": "as",

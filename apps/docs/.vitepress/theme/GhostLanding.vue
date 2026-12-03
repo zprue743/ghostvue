@@ -17,6 +17,7 @@ import {
   GhostTabsContent as HeadlessTabsContent,
   GhostTabsList as HeadlessTabsList,
   GhostTabsTrigger as HeadlessTabsTrigger,
+  GhostVisuallyHidden,
 } from '@ghostvue/vue'
 import { useData, withBase } from 'vitepress'
 import {
@@ -32,6 +33,7 @@ import {
 import { exampleLoader, exampleSource } from '../../../../examples/load'
 import { defineDemoPreview } from './demo-preview-async'
 import { runDocsViewTransition, switchDocsTheme } from './docs-theme-transition'
+import { catalogStatusLabel } from './catalog-status'
 import LandingHeadlessPreview from './LandingHeadlessPreview.vue'
 import LandingHeroMark from './LandingHeroMark.vue'
 import LandingSectionNumber from './LandingSectionNumber.vue'
@@ -760,9 +762,26 @@ onUnmounted(() => {
                         interactive="spotlight"
                         class="ghost-landing__tile"
                       >
-                        <span class="ghost-landing__tile-title">{{
-                          item.label
-                        }}</span>
+                        <span class="ghost-landing__tile-header">
+                          <span class="ghost-landing__tile-title">{{
+                            item.label
+                          }}</span>
+                          <GhostBadge
+                            v-if="item.status"
+                            variant="outline"
+                            :tone="
+                              item.status === 'deprecated'
+                                ? 'danger'
+                                : 'neutral'
+                            "
+                            :data-status="item.status"
+                            ><GhostVisuallyHidden>, </GhostVisuallyHidden
+                            >{{ catalogStatusLabel(item.status)
+                            }}<GhostVisuallyHidden
+                              >.
+                            </GhostVisuallyHidden></GhostBadge
+                          >
+                        </span>
                         <span class="ghost-landing__tile-summary">{{
                           item.summary
                         }}</span>

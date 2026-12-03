@@ -1,10 +1,11 @@
 {
-  "schemaVersion": "1.0.0",
+  "schemaVersion": "1.2.0",
   "source": "generated",
   "name": "GhostCommandPaletteList",
   "package": "@ghostvue/vue",
   "status": "experimental",
   "description": "In-flow listbox inside the content (no portal or floating positioning). Labelled by the input, aria-busy while loading, and drops the listbox role while empty and not loading. Pressing its chrome keeps focus on the input.",
+  "summary": "List of commands that match the search.",
   "props": [
     {
       "name": "as",

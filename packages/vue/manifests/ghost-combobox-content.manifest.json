@@ -1,10 +1,11 @@
 {
-  "schemaVersion": "1.0.0",
+  "schemaVersion": "1.2.0",
   "source": "generated",
   "name": "GhostComboboxContent",
   "package": "@ghostvue/vue",
   "status": "experimental",
   "description": "Public GhostComboboxContent component.",
+  "summary": "Popup list of suggestions under the combobox input.",
   "props": [
     {
       "name": "as",

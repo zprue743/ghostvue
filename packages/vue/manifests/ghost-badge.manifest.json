@@ -1,10 +1,11 @@
 {
-  "schemaVersion": "1.0.0",
+  "schemaVersion": "1.2.0",
   "source": "generated",
   "name": "GhostBadge",
   "package": "@ghostvue/vue",
   "status": "experimental",
   "description": "Headless compact status and metadata label. useGhostBadge owns styling-hook bindings; GhostBadge is the thin unstyled span. Themed visual props live on @ghostvue/themes.",
+  "summary": "Small label for a status, count, or category.",
   "props": [],
   "models": [],
   "events": [],

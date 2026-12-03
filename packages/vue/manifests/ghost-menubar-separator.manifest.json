@@ -1,10 +1,11 @@
 {
-  "schemaVersion": "1.0.0",
+  "schemaVersion": "1.2.0",
   "source": "generated",
   "name": "GhostMenubarSeparator",
   "package": "@ghostvue/vue",
   "status": "experimental",
   "description": "Public GhostMenubarSeparator component.",
+  "summary": "Divider between groups of menu options.",
   "props": [
     {
       "name": "as",

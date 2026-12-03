@@ -1,10 +1,11 @@
 {
-  "schemaVersion": "1.0.0",
+  "schemaVersion": "1.2.0",
   "source": "handwritten",
   "name": "GhostSelectTrigger",
   "package": "@ghostvue/themes",
   "status": "experimental",
   "description": "Themed GhostSelectTrigger with the ghost-select-trigger surface. Takes its content width unless a GhostField or grid cell stretches it, or block is set.",
+  "summary": "Styled button that opens the select list.",
   "props": [
     {
       "name": "block",

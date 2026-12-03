@@ -1,10 +1,11 @@
 {
-  "schemaVersion": "1.0.0",
+  "schemaVersion": "1.2.0",
   "source": "generated",
   "name": "GhostToastClose",
   "package": "@ghostvue/vue",
   "status": "experimental",
   "description": "Native button (type=button) that dismisses its toast, then emits click. Give it visible text or aria-label. When it held focus, focus returns to the element focused before focus entered the region.",
+  "summary": "Button that dismisses a notification.",
   "props": [],
   "models": [],
   "events": [

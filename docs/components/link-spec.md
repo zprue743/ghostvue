@@ -108,6 +108,16 @@ treats a missing hook as the default (`link` / `inline` (or `solid` when
 `appearance="button"`) / `accent` / `md`). It wraps the host in `.ghost-themed-scope`
 (`display: contents`) like other themed primitives.
 
+`tone` stays `accent`, `neutral`, or `danger`; there is no `success`,
+`warning`, or `info` tone. With `appearance="button"`, `GhostLink` uses the
+`GhostButton` recipe and tone set, and Button tones name the intent of an
+action, not a state. Inline links rely on their color and underline to read as
+links, so a status color would make a link look like status text. Status tones
+belong to components that report state:
+[`GhostBadge`](/specs/badge#props-and-configuration),
+[`GhostInlineAlert`](/specs/inline-alert#status-tone-amendment), and
+[`GhostProgress`](/specs/progress#status-tone-amendment).
+
 > **API decision (#340):** Button-styled navigation links live on themed
 > `GhostLink` via `appearance="button"` rather than adding `as` / `href` to
 > `GhostButton`. Keeping navigation on `GhostLink` preserves real `<a>` /

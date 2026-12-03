@@ -1,10 +1,11 @@
 {
-  "schemaVersion": "1.0.0",
+  "schemaVersion": "1.2.0",
   "source": "handwritten",
   "name": "GhostToggleGroupItem",
   "package": "@ghostvue/themes",
   "status": "experimental",
   "description": "Themed toggle item with segmented pressed styles.",
+  "summary": "Styled toggle button in a toggle group.",
   "props": [],
   "models": [],
   "events": [],
@@ -59,7 +60,9 @@
     "role": "button",
     "apgPattern": "https://www.w3.org/WAI/ARIA/apg/patterns/button/",
     "keyboard": {},
-    "requiredAriaAttributes": ["aria-pressed"]
+    "requiredAriaAttributes": [
+      "aria-pressed"
+    ]
   },
   "examples": []
 }

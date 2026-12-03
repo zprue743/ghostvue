@@ -1,10 +1,11 @@
 {
-  "schemaVersion": "1.0.0",
+  "schemaVersion": "1.2.0",
   "source": "handwritten",
   "name": "GhostCollapsible",
   "package": "@ghostvue/themes",
   "status": "experimental",
   "description": "Themed wrapper around headless GhostCollapsible, GhostCollapsibleTrigger, and GhostCollapsibleContent. Importing from @ghostvue/themes loads default disclosure surface styles.",
+  "summary": "Styled show-and-hide section.",
   "props": [
     {
       "name": "open",

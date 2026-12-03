@@ -1,10 +1,11 @@
 {
-  "schemaVersion": "1.1.0",
+  "schemaVersion": "1.2.0",
   "source": "generated",
   "name": "GhostForm",
   "package": "@ghostvue/vue",
   "status": "experimental",
   "description": "Headless Standard Schema v1 form container backed by useGhostForm. Manages progressive field and form error visibility, async validation epochs, submit locking, focus-on-invalid recovery, and native form reset coordination.",
+  "summary": "Form that validates input and shows errors at the right time.",
   "props": [
     {
       "name": "focusInvalidOnSubmit",

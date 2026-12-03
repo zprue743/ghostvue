@@ -1,10 +1,11 @@
 {
-  "schemaVersion": "1.0.0",
+  "schemaVersion": "1.2.0",
   "source": "generated",
   "name": "GhostCommandPaletteGroup",
   "package": "@ghostvue/vue",
   "status": "experimental",
   "description": "Optional role=\"group\" wrapper named by its GhostCommandPaletteLabel. Presentational and semantic only: groups never filter or sort.",
+  "summary": "Labelled group of related commands.",
   "props": [
     {
       "name": "as",

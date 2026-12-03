@@ -1,10 +1,11 @@
 {
-  "schemaVersion": "1.0.0",
+  "schemaVersion": "1.2.0",
   "source": "generated",
   "name": "GhostDataTablePreset",
   "package": "@ghostvue/vue",
   "status": "experimental",
   "description": "Batteries-included default child of GhostDataTable (spec example (a′)). Renders a labelled global search field, a selection column with a select-all checkbox, an expansion column with labelled expand buttons and detail rows, sort buttons for sortable columns, and a GhostEmptyState row when nothing renders. Each column id is an optional typed cell slot like GhostDataTableTable; #detail, #toolbar, and #search add or replace content. Use it instead of a manual #default composition, not next to one.",
+  "summary": "Ready-made data table with search, sorting, selection, and expandable rows.",
   "props": [
     {
       "name": "columns",

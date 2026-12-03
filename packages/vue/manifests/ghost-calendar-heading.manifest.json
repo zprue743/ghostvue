@@ -1,10 +1,11 @@
 {
-  "schemaVersion": "1.0.0",
+  "schemaVersion": "1.2.0",
   "source": "generated",
   "name": "GhostCalendarHeading",
   "package": "@ghostvue/vue",
   "status": "experimental",
   "description": "Public GhostCalendarHeading component.",
+  "summary": "Name of the month and year on display.",
   "props": [
     {
       "name": "as",

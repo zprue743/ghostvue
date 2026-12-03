@@ -1,10 +1,11 @@
 {
-  "schemaVersion": "1.0.0",
+  "schemaVersion": "1.2.0",
   "source": "handwritten",
   "name": "GhostDropdownMenu",
   "package": "@ghostvue/themes",
   "status": "experimental",
   "description": "Themed wrappers around headless GhostDropdownMenu parts. Importing from @ghostvue/themes loads the default elevation-3 menu surface and item stylesheet.",
+  "summary": "Styled dropdown menu.",
   "props": [
     {
       "name": "open",

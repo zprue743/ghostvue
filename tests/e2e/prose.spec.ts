@@ -311,6 +311,17 @@ test.describe('.ghost-prose', () => {
       await token(article, '--ghost-space-inset-sm'),
     )
 
+    // Themed GhostCodeBlock (display: contents wrapper): its root takes
+    // spacing, and its `<pre>` viewport is past the limit, so the bare `pre`
+    // prose rule (border, overflow) never doubles the block's own surface.
+    const codeBlock = id('embedded-code-block')
+    await expect(codeBlock).toHaveCSS('margin-top', stackMd)
+    await expect(codeBlock).toHaveCSS('margin-bottom', stackMd)
+    await expect(codeBlock).toHaveCSS('font-family', sans)
+    const codeViewport = codeBlock.locator('> [data-part="viewport"]')
+    await expect(codeViewport).toHaveCSS('border-top-style', 'none')
+    await expect(codeViewport).toHaveCSS('margin-top', '0px')
+
     // Inline components in a paragraph keep their recipes.
     await expect(id('embedded-link')).toHaveCSS('display', 'inline-flex')
     await expect(id('embedded-link')).toHaveCSS(

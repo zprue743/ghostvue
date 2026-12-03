@@ -60,7 +60,8 @@
     "data-table",
     "data-grid",
     "stepper",
-    "chat-message"
+    "chat-message",
+    "code-block"
   ],
   "vueBarrel": [
     "export { useGhostId } from './use-ghost-id'",
@@ -393,6 +394,7 @@
     "ghost-toast.css",
     "ghost-stepper.css",
     "ghost-chat-message.css",
+    "ghost-code-block.css",
     "ghost-prose.css"
   ],
   "docsComponentNavOrder": [

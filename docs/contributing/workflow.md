@@ -254,11 +254,11 @@ issues.
 | [#419](https://github.com/zprue743/ghostvue/issues/419) | ContextMenu and Menubar                 | The approved spec from #413 and the merged #418 implementation                                                            |
 | [#423](https://github.com/zprue743/ghostvue/issues/423) | 0.2.0 release-candidate evidence record | Every implementation in its `Blocked by:` list, or a recorded maintainer decision that moves a feature out of the release |
 
-The `implementationGates` entries for `418` and `419` in
-[the policy](https://github.com/zprue743/ghostvue/blob/master/.github/release-scope.json)
-express the first three rows. The empty list under `419` → `418` requires an
-implementation PR merged into `master` rather than a spec. Issue #423 has no
-gate entry, so a planner rechecks it by hand as its blockers close.
+The `implementationGates` entries for `418` and `419` in the policy expressed
+the first three rows, and were removed once both issues closed. The empty list
+under `419` → `418` required an implementation PR merged into `master` rather
+than a spec. Issue #423 had no gate entry, so a planner rechecked it by hand as
+its blockers closed.
 
 The steps run in this order:
 
