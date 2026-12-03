@@ -122,15 +122,16 @@ function onReset(): void {
         </GhostField>
         <GhostField name="checkOut">
           <GhostFieldLabel>Check-out</GhostFieldLabel>
-          <GhostFieldControl v-slot="field">
-            <GhostDatePickerInput v-bind="field" part="end" />
-          </GhostFieldControl>
+          <!-- The trigger sits beside the last input, so it stays aligned
+               when a field error appears below. -->
+          <span class="date-picker-form__control">
+            <GhostFieldControl v-slot="field">
+              <GhostDatePickerInput v-bind="field" part="end" />
+            </GhostFieldControl>
+            <GhostDatePickerTrigger aria-label="Choose stay dates" />
+          </span>
           <GhostFieldError />
         </GhostField>
-        <GhostDatePickerTrigger
-          class="date-picker-form__trigger"
-          aria-label="Choose stay dates"
-        />
         <GhostDatePickerContent />
       </GhostDatePicker>
     </div>
@@ -161,9 +162,10 @@ function onReset(): void {
   font-weight: var(--ghost-type-weight-semibold);
 }
 
-/* Line the trigger up with the inputs, below their labels. */
-.date-picker-form__trigger {
-  align-self: center;
+.date-picker-form__control {
+  align-items: center;
+  display: flex;
+  gap: var(--ghost-space-gap-xs);
 }
 
 .date-picker-form__actions {
