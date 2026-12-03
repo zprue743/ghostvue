@@ -40,10 +40,7 @@ sections:
     applicable: true
   compatibility:
     applicable: true
-unresolvedQuestions:
-  - question: 'Record the contract decision for the proposed control-size amendment (Q1–Q4). Sections outside the amendment are unaffected until then.'
-    blocking: false
-    reviewer: zprue743
+unresolvedQuestions: []
 ---
 
 # GhostToggleGroup specification
@@ -51,10 +48,11 @@ unresolvedQuestions:
 **Status:** Proposed for GHO-82. Spec and implementation ship together; Zac
 approves both in PR review.
 
-> **Proposed amendment (not approved):** a `size` prop on the themed
-> `GhostToggleGroup` is drafted in the
-> [Control size amendment](#control-size-amendment). It awaits its own
-> maintainer contract decision.
+> **Amendment (approved 2026-12-03):** a `size` prop on the themed
+> `GhostToggleGroup` is recorded in the
+> [Control size amendment](#control-size-amendment). The maintainer
+> @zprue743 approved the recommended [contract
+> decision](#control-size-contract-decision) (Q1–Q4) on 2026-12-03.
 
 ## Purpose and user problems
 
@@ -287,15 +285,13 @@ Additive `minor` Changeset for `@ghostvue/vue` and `@ghostvue/themes`.
 
 None.
 
-## Control size amendment (proposed) {#control-size-amendment}
+## Control size amendment {#control-size-amendment}
 
 > [!IMPORTANT]
-> **Proposed. Not approved.** This amendment adds a `size` prop to the themed
-> `GhostToggleGroup`. It needs a maintainer [contract
-> decision](#control-size-contract-decision) before implementation. Until that
-> decision is recorded, the sections above stay authoritative and the track
-> stays one medium control tall. **Target release:** `0.4.0` if approved (Q4).
-> This revision delivers the contract and acceptance cases only.
+> **Approved 2026-12-03 by @zprue743.** This amendment adds a `size` prop to
+> the themed `GhostToggleGroup`. The [contract
+> decision](#control-size-contract-decision) records the chosen options.
+> **Target release:** `0.4.0`.
 
 ### Why a size option
 
@@ -311,7 +307,7 @@ The same gap exists on
 carries a matching amendment, so all four follow `GhostButton` and `GhostInput`,
 which already take `size: 'sm' | 'md' | 'lg'`.
 
-### Proposed public API
+### Public API
 
 Themed `GhostToggleGroup` in `@ghostvue/themes` only:
 
@@ -410,22 +406,23 @@ device scale factor 2 in Chromium, a default `md` track becomes 1px shorter
 (37px to 36px), which is the fix the size guarantee requires. Minor Changeset
 for `@ghostvue/themes`.
 
-### Contract decision (proposed) {#control-size-contract-decision}
+### Contract decision {#control-size-contract-decision}
 
-Recommended options first. The same Q1, Q2 and Q4 appear in all four amended
-specs and should get one answer.
+Recorded 2026-12-03. @zprue743 took the recommended option for each question,
+and Q1, Q2 and Q4 have the same answer in all four amended specs. Each
+question lists the chosen option first and the rejected alternative after it.
 
-1. **Q1 — Where `size` lives.** Recommended: on the root only. Items take no
+1. **Q1 — Where `size` lives.** Chosen: on the root only. Items take no
    `size`, so one track never mixes heights.
-2. **Q2 — Themed only.** Recommended: `size` belongs to the themed wrappers, as
+2. **Q2 — Themed only.** Chosen: `size` belongs to the themed wrappers, as
    for `GhostButton` and `GhostInput`. Headless components stay unstyled and
-   `data-size` is the styling hook. Alternative: add `size` to the headless
+   `data-size` is the styling hook. Rejected: add `size` to the headless
    props as a data attribute only.
-3. **Q3 — The 2x guarantee.** Recommended: guarantee equal heights with
+3. **Q3 — The 2x guarantee.** Chosen: guarantee equal heights with
    `GhostInput` at device scale factor 1 and 2, and accept the 1px change to the
-   default `md` track at 2x in Chromium. Alternative: guarantee 1x only and
+   default `md` track at 2x in Chromium. Rejected: guarantee 1x only and
    track the 2x difference separately.
-4. **Q4 — Release and delivery.** Recommended: `0.4.0`, with all four components
-   in one implementation change so they share the parity fixture. Alternative:
+4. **Q4 — Release and delivery.** Chosen: `0.4.0`, with all four components
+   in one implementation change so they share the parity fixture. Rejected:
    one change per component, in the order segmented control, toggle group,
    select trigger, tabs.
