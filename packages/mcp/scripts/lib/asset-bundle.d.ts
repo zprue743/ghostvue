@@ -47,6 +47,42 @@ export interface AssetBundleCheck {
   problems: string[]
 }
 
+/** One inline markdown link or image, as {@link mapDocsLinks} visits it. */
+export interface DocsLink {
+  text: string
+  /** Link target as written, without surrounding `<>`. */
+  target: string
+  image: boolean
+  /** The whole link markup, to return unchanged. */
+  source: string
+}
+
+/** Where an in-site page link points. */
+export interface ResolvedDocsLink {
+  /** Site path without a trailing slash (except `/`), e.g. `/specs/button`. */
+  sitePath: string
+  /** `?query` and `#fragment` as written, or `''`. */
+  fragment: string
+  /** True when the target is one of the resolver's pages. */
+  inBundle: boolean
+}
+
+export function mapDocsLinks(
+  markdown: string,
+  visit: (link: DocsLink) => string,
+): string
+
+export function createDocsLinkResolver(
+  pages: readonly { link: string; sourcePath: string }[],
+): (
+  page: { sourcePath: string },
+  target: string,
+) => ResolvedDocsLink | undefined
+
+export function findUnbundledDocsLinks(
+  pages: readonly { link: string; sourcePath: string; body: string }[],
+): string[]
+
 export function collectAssetBundle(
   options: CollectAssetBundleOptions,
 ): Promise<Map<string, Buffer>>
