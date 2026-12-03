@@ -11,17 +11,33 @@
   margin-block-end: var(--ghost-space-inset-lg);
 }
 
-.billing-gallery__header p,
+/*
+ * The app header names the screen, so the page title stays a modest label
+ * for the example with one line of context, not a second, larger "Invoices".
+ */
+.billing-gallery__header .ghost-docs-page-title {
+  font-size: var(--docs-type-step-2);
+}
+
+.billing-gallery__header p {
+  color: var(--ghost-text-muted);
+}
+
 .billing-workspace__heading p {
   color: var(--ghost-text-muted);
+  font-size: var(--ghost-type-size-sm);
   max-inline-size: 52ch;
 }
 
+/*
+ * The app's one frame. Its sections carry their own inset and are divided by
+ * hairlines, so nothing inside draws a second card, and the table runs flush
+ * to the frame's edges.
+ */
 .billing-workspace {
+  --billing-frame-inline: var(--ghost-space-inset-md);
   display: grid;
-  gap: var(--ghost-space-gap-md);
   min-inline-size: 0;
-  padding: clamp(0.75rem, 3vw, 1.5rem);
   background: var(--ghost-elevation-1-bg);
   border: var(--ghost-border-hairline-width) solid
     var(--ghost-elevation-1-border);
@@ -29,6 +45,47 @@
   box-shadow:
     var(--ghost-elevation-1-shadow), var(--ghost-elevation-1-highlight);
   container: billing-workspace / inline-size;
+}
+
+/*
+ * Desktop only: the frame keeps a fixed height, like an app window, and the
+ * invoice rows scroll inside it between the toolbar and the footer. A short
+ * window shrinks the frame so its footer stays reachable. Phones keep the
+ * natural height, so the page is the only vertical scroller there.
+ */
+@media (min-width: 48rem) {
+  .billing-workspace {
+    display: flex;
+    flex-direction: column;
+    block-size: clamp(28rem, 100dvh - 6rem, 45rem);
+  }
+
+  .billing-workspace > * {
+    flex: none;
+  }
+
+  .billing-workspace > .ghost-data-table {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    min-block-size: 0;
+  }
+
+  .billing-workspace .ghost-data-table-preset > * {
+    flex: none;
+  }
+
+  .billing-workspace .ghost-data-table-preset > .ghost-table-scroll-container {
+    flex: 1 1 auto;
+    min-block-size: 0;
+    overflow: auto;
+  }
+}
+
+.billing-workspace__heading {
+  padding: var(--ghost-space-inset-sm) var(--billing-frame-inline);
+  border-block-end: var(--ghost-border-hairline-width) solid
+    var(--ghost-border-default);
 }
 
 .billing-workspace__heading,
@@ -66,55 +123,72 @@
   position: relative;
   display: grid;
   gap: var(--ghost-space-gap-xs);
-}
-
-.billing-metrics__list {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: var(--ghost-space-gap-sm);
+  padding: var(--ghost-space-inset-sm) var(--billing-frame-inline) 0;
+  border-block-end: var(--ghost-border-hairline-width) solid
+    var(--ghost-border-default);
 }
 
 /*
- * The pressed metric gains a thicker border in the primary color, a cue that
- * does not depend on hue alone. Padding shrinks by the extra border width so
- * the card does not shift.
+ * A plain summary row: hairlines between the figures and no fill, so the
+ * metrics read as live numbers rather than disabled boxes.
+ */
+.billing-metrics__list {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+/*
+ * Each metric is still a toggle button. The pressed one gains a bar along its
+ * bottom edge, a shape cue that does not depend on hue alone; at rest the bar
+ * is transparent, so pressing does not shift the row.
  */
 .billing-metrics__item {
   position: relative;
-  --billing-metric-padding: clamp(0.5rem, 2vw, 1rem);
   display: grid;
-  gap: var(--ghost-space-gap-xs);
+  gap: 0;
   min-inline-size: 0;
-  padding: var(--billing-metric-padding);
-  border: var(--ghost-border-hairline-width) solid var(--ghost-border-default);
-  border-radius: var(--ghost-radius-md);
-  background: var(--ghost-surface-muted-bg);
+  padding: var(--ghost-space-inset-xs) clamp(0.5rem, 2vw, 1rem)
+    var(--ghost-space-inset-sm);
+  border: 0;
+  border-block-end: 3px solid transparent;
+  border-radius: var(--ghost-radius-sm) var(--ghost-radius-sm) 0 0;
+  background: transparent;
   color: inherit;
   font: inherit;
   text-align: start;
   cursor: pointer;
 }
 
+.billing-metrics__item:first-child {
+  padding-inline-start: 0;
+}
+
+.billing-metrics__item + .billing-metrics__item {
+  border-inline-start: var(--ghost-border-hairline-width) solid
+    var(--ghost-border-muted);
+}
+
 .billing-metrics__item:hover {
-  border-color: var(--ghost-border-strong);
+  background: var(--ghost-surface-subtle-bg);
 }
 
 .billing-metrics__item[aria-pressed='true'] {
-  padding: calc(
-    var(--billing-metric-padding) - 2px + var(--ghost-border-hairline-width)
-  );
-  border-width: 2px;
-  border-color: var(--ghost-action-primary-bg);
+  border-block-end-color: var(--ghost-action-primary-bg);
 }
 
+/* Inset, so the ring stays inside the frame and off the next metric. */
 .billing-metrics__item:focus-visible {
   outline: var(--ghost-focus-ring-width) solid var(--ghost-focus-ring-color);
-  outline-offset: 2px;
+  outline-offset: calc(-1 * var(--ghost-focus-ring-width));
 }
 
 @media (forced-colors: active) {
+  .billing-metrics__item {
+    border-block-end-color: Canvas;
+  }
+
   .billing-metrics__item[aria-pressed='true'] {
-    border-color: Highlight;
+    border-block-end-color: Highlight;
   }
 }
 
@@ -165,6 +239,11 @@
   grid-template-columns: minmax(0, 1fr);
 }
 
+/* The frame's hairlines divide the table's parts, so they need no gap. */
+.billing-workspace .ghost-data-table {
+  gap: 0;
+}
+
 .billing-workspace .ghost-data-table-preset > [data-part='header'],
 .billing-workspace .ghost-data-table-preset > [data-part='bulk-actions'],
 .billing-workspace .ghost-data-table-preset > [data-part='footer'] {
@@ -172,7 +251,12 @@
   align-items: center;
   flex-wrap: wrap;
   gap: var(--ghost-space-gap-sm);
-  padding: var(--ghost-space-inset-sm);
+  padding: var(--ghost-space-inset-sm) var(--billing-frame-inline);
+}
+
+.billing-workspace .ghost-data-table-preset > [data-part='bulk-actions'] {
+  border-block-end: var(--ghost-border-hairline-width) solid
+    var(--ghost-border-default);
 }
 
 .billing-workspace .ghost-data-table-preset > [data-part='header'] {
@@ -259,6 +343,8 @@
 
 .billing-workspace .ghost-data-table-preset > [data-part='footer'] {
   justify-content: space-between;
+  border-block-start: var(--ghost-border-hairline-width) solid
+    var(--ghost-border-default);
 }
 
 .billing-amount,
@@ -604,6 +690,11 @@
     padding-inline-start: var(--billing-row-select);
     border-block-end: var(--ghost-border-hairline-width) solid
       var(--ghost-border-default);
+    /*
+     * The sticky header fills each heading cell; wrapped cells leave gaps, so
+     * the row takes the same fill behind them.
+     */
+    background: var(--ghost-surface-muted-bg);
   }
 
   .billing-workspace
