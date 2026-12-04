@@ -381,16 +381,88 @@ type GhostQueryDraftNode = GhostQueryDraftGroup | GhostQueryDraftRule
 
 type GhostQueryDraftValue =
   | GhostQueryValue
-  /** Date `between` with one or both ends still empty. */
-  | { start: string | null; end: string | null }
-  /** Number `between` with one or both ends still empty. */
-  | { min: number | null; max: number | null }
-  /** A restored value that fits no shape above, kept verbatim for display. */
-  | { kind: 'stored'; raw: unknown }
+  | GhostQueryPartialDateRange
+  | GhostQueryPartialNumberRange
+  | GhostQueryStoredValue
 
-/** Draft values an editor may propose for one field: its complete values plus partial ranges. */
-type GhostQueryDraftValueFor<Fields, FieldId extends string> = /* derived from the field's type */
+/** Date `between` with one or both ends still empty. */
+interface GhostQueryPartialDateRange {
+  start: string | null
+  end: string | null
+}
+
+/** Number `between` with one or both ends still empty. */
+interface GhostQueryPartialNumberRange {
+  min: number | null
+  max: number | null
+}
+
+/** A restored value that fits no shape for its field, kept verbatim for display. */
+interface GhostQueryStoredValue {
+  kind: 'stored'
+  raw: unknown
+}
+
+type GhostQueryFieldById<
+  Fields extends readonly GhostQueryField[],
+  Id extends string,
+> = Extract<Fields[number], { id: Id }>
+
+/** Literal option values of a choice field, from `defineQueryFields`. */
+type GhostQueryOptionValueOf<F> = F extends {
+  type: 'choice'
+  options: readonly { value: infer V extends string }[]
+}
+  ? V
+  : never
+
+/** Values an editor may propose for one field, for any of its operators. */
+type GhostQueryDraftValueForField<F extends GhostQueryField> = F extends {
+  type: 'choice'
+}
+  ? GhostQueryOptionValueOf<F> | readonly GhostQueryOptionValueOf<F>[]
+  : F extends { type: 'boolean' }
+    ? boolean
+    : F extends { type: 'date' }
+      ? string | GhostQueryPartialDateRange
+      : F extends { type: 'number' }
+        ? number | GhostQueryPartialNumberRange
+        : F extends { type: 'text' }
+          ? string
+          : never
+
+type GhostQueryDraftValueFor<
+  Fields extends readonly GhostQueryField[],
+  Id extends string,
+> = GhostQueryDraftValueForField<GhostQueryFieldById<Fields, Id>>
+
+/** What a rule on this field can hold: proposals plus a restored stored value. */
+type GhostQueryDraftValueReadFor<
+  Fields extends readonly GhostQueryField[],
+  Id extends string,
+> = GhostQueryDraftValueFor<Fields, Id> | GhostQueryStoredValue
 ```
+
+`GhostQueryDraftValueFor` is keyed by field, not operator, because an
+operator change keeps the editor mounted. Which member an operator uses
+follows the [operator table](#operators-and-values):
+
+| Field type | Operators                                         | Draft value an editor proposes                                    |
+| ---------- | ------------------------------------------------- | ----------------------------------------------------------------- |
+| `choice`   | `is`, `isNot`                                     | One literal option value                                          |
+| `choice`   | `isAnyOf`, `isNoneOf`                             | Array of literal option values; `[]` while empty                  |
+| `boolean`  | `is`                                              | `true` or `false`                                                 |
+| `date`     | `on`, `before`, `after`                           | `'YYYY-MM-DD'`                                                    |
+| `date`     | `between`                                         | `GhostQueryPartialDateRange`; complete when both ends are strings |
+| `number`   | comparisons                                       | Finite `number`                                                   |
+| `number`   | `between`                                         | `GhostQueryPartialNumberRange`; complete when both ends are set   |
+| `text`     | comparisons                                       | Non-empty `string`                                                |
+| Any        | `isMissing`, `isPresent`, `isEmpty`, `isNotEmpty` | None: the value slot does not render and `value` is absent        |
+
+A value of the field's type that does not fit the current operator (an array
+for `is`, a single date for `between`) is kept and reports `value-invalid` on
+Apply. Editors never propose `GhostQueryStoredValue`; it appears only after
+restore and is replaced by the first `setValue`.
 
 Traverse the draft recursively from `root`, visiting `children` in order;
 that order is the document order used for issues and focus. Every edit
@@ -649,8 +721,8 @@ interface GhostQueryValueSlotPropsFor<
   rule: Readonly<GhostQueryDraftRule>
   /** The rule's operator, which takes a value for this slot to render. */
   operator: string
-  /** Current draft value, possibly incomplete or absent. */
-  value: GhostQueryDraftValueFor<Fields, Id> | undefined
+  /** Current draft value, possibly incomplete, stored or absent. */
+  value: GhostQueryDraftValueReadFor<Fields, Id> | undefined
   /** Proposes a new draft value for this field only; `undefined` removes it. Never applies. */
   setValue(value: GhostQueryDraftValueFor<Fields, Id> | undefined): void
   /**
@@ -1341,7 +1413,10 @@ server request or local filter, as the example does.
 - **Type tests.** `defineQueryFields` keeps literal ids; narrowing on
   `rule.field` narrows `operator` and `value`; the `value` slot's `field` and
   `setValue` narrow by field type; after `slot.fieldId === 'assignee'`,
-  `slot.setValue(123)` fails to compile. Negative type tests reject a number value
+  `slot.setValue(123)` fails to compile; on the `priority` field
+  `setValue('urgent')` fails and `setValue(['high'])` compiles; a date field
+  accepts `{ start: '2026-12-01', end: null }` and rejects `{ min: 1, max: 2 }`;
+  no field accepts a `GhostQueryStoredValue` from `setValue`. Negative type tests reject a number value
   on a text field, `isAnyOf` on a boolean field, `null` as a value, an empty
   `operators` list and `contains` in a choice field's `operators`.
 
