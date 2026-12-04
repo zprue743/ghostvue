@@ -213,10 +213,14 @@ export interface GanttEditRequest {
   readonly proposed: GanttScheduledDates
 }
 
-/** App-controlled rejection or validation message for one task. */
+/**
+ * App-controlled rejection or validation message for one task. Entries are
+ * compared by object identity: a new entry object is a new rejection, even
+ * when its message text repeats an earlier one.
+ */
 export interface GanttTaskError {
   readonly taskId: GanttTaskId
-  /** Complete, localized sentence. Shown visibly and announced once. */
+  /** Complete, localized sentence. Shown visibly; announced once per entry object. */
   readonly message: string
 }
 
@@ -576,7 +580,7 @@ The chart has three interaction states per instance. Only one can be active.
 ### Rejection and acceptance
 
 - **Rejection.** The application leaves the task's dates unchanged and sets a
-  `taskErrors` entry. The row shows the authoritative dates and the message as
+  new `taskErrors` entry object for the task. The row shows the authoritative dates and the message as
   visible text, exposes `data-invalid`, references the message from the row's
   description, and announces it once politely. The row keeps its Edit dates
   action and gesture targets, so the planner can retry by either path. The
@@ -590,9 +594,23 @@ The chart has three interaction states per instance. Only one can be active.
   application makes to other tasks are not announced by the chart; the
   application uses `announce()` for those. The chart does not announce the
   emission of a request ([D5](#gantt-decisions)).
+- **Every request needs an observable outcome.** The application answers each
+  request with revised dates for that task or with a **new `taskErrors` entry
+  object** for it, created for this response even when the message text
+  repeats an earlier rejection (an immutable update such as
+  `[...others, { taskId, message }]` does this). When a request is emitted, its
+  record snapshots the task's current entry object, if any. A rejection is
+  any later entry for that task whose object differs from the snapshot, so a
+  retry that is rejected again with the same text is still announced and
+  resolves the retry. Leaving the earlier entry object in place is not a
+  response.
 - A task's outstanding request record is cleared by the first of: a schedule
-  change for that task, a new or changed `taskErrors` entry for that task, its
-  removal, or a newer request for the **same** task (which replaces it). A
+  change for that task, a `taskErrors` entry object for that task that differs
+  from the record's snapshot, its removal, or a newer request for the
+  **same** task (which replaces it and takes a new snapshot). If the
+  application does not answer a request, the next schedule change for that
+  task is announced as its outcome; that is why every request must be
+  answered. A
   request for another task never clears it. When one update resolves several
   tasks, their announcements are combined into one status message in display
   order.
@@ -745,7 +763,7 @@ never change selection. Editor keys are those of `GhostDialog` and
 | Event                                              | Announcement (polite)                                                                                           |
 | -------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
 | Acceptance of an outstanding request               | `scheduleUpdated`: "Design: June 3 to June 5."                                                                  |
-| New or changed `taskErrors` entry                  | The message, once.                                                                                              |
+| New `taskErrors` entry object for a task           | The message, once.                                                                                              |
 | Dates changed during a gesture                     | `changedDuringEdit` with the gesture kind: "Design changed to … Move canceled." or "… Resize canceled."         |
 | Dates changed while the editor is open             | `editorRefreshed`: "Build changed to June 5 to June 7. Review the dates and save again." The editor stays open. |
 | Removal of the focused or edited task              | `removed`: "Design removed."                                                                                    |
@@ -998,6 +1016,11 @@ Browser tests press every documented key and assert real focus with
   error display, removal, and becoming non-editable.
 - Rejection and acceptance announcements, and the per-task outstanding
   request clearing rules.
+- Unchanged-error retry: Build is rejected with message E; the planner
+  retries; the app rejects again with a new entry object carrying the same
+  text E. The second rejection is announced and clears the retry's record, so
+  a later app-initiated change to Build's dates is not announced as an
+  acceptance. Keeping the same entry object is not treated as an answer.
 - Out-of-order responses: propose Design, then Build; the app accepts Build
   first, then Design. Each acceptance announces its own task once. Repeat with
   Design rejected after Build is accepted, and with both resolved in one
