@@ -148,6 +148,7 @@ interface GhostQueryFieldBase<Id extends string = string> {
 }
 
 interface GhostQueryChoiceOption<Value extends string = string> {
+  /** Non-empty and unique within the field. */
   value: Value
   label: string
   /** Kept for saved filters. Not offered for new values. Blocks Apply. */
@@ -267,12 +268,14 @@ const fields = defineQueryFields([
 ] as const)
 ```
 
-Option `value`s must be unique within a choice field, as in
-[GhostSelect](/specs/select). Untyped schemas are checked at runtime: a
-choice field with a repeated option value is a configuration error with a
-development warning that names the value. The field is not offered for new
-rules, and every rule that uses it gets a blocking `field-misconfigured`
-issue, so a repeated value can never be stored ambiguously.
+Option `value`s must be non-empty and unique within a choice field, as in
+[GhostSelect](/specs/select), which does not support `''` as an option
+value. Untyped schemas are checked at runtime: a choice field with a
+repeated or empty option value is a configuration error with a development
+warning that names the value. The field is not offered for new rules, and
+every rule that uses it gets a blocking `field-misconfigured` issue, so a
+repeated value can never be stored ambiguously and no value is
+stored that the editor cannot select.
 
 A choice field that is not retired must have at least one option. Its
 value-taking operators could never be satisfied otherwise. A choice field
@@ -284,6 +287,13 @@ issue. The types agree: such a field's option value type is `never`, and
 presence rule. A retired choice field may have an empty `options` list,
 as `severity` does above, because it is never offered and its rules
 already report `field-retired`.
+
+A number field's `step`, when given, must be a finite number greater than
+`0`, as [GhostNumberInput](/specs/number-input) requires. A `step` of `0`, a
+negative number, `NaN` or an infinity is a configuration error with a
+development warning that names the field, handled the same way: the field is
+not offered for new rules, and every rule that uses it gets a blocking
+`field-misconfigured` issue. The editor never substitutes another step.
 
 Field ids must be unique, non-empty strings. Duplicate field ids are a
 configuration error: a development warning names the id, no field with that
@@ -792,8 +802,10 @@ through `setPending`) leaves the draft unchanged without a warning; `apply`,
 `restore`, `reset` and `clear` still work, as the props describe.
 `setField` applies the operator and value carry-over described in the
 [retired field walkthrough](#retired-field-and-repair).
-Methods on an unknown id do nothing and warn in development. The composable
-does not touch the DOM, so `apply()` here never moves focus; the component's
+Methods on an unknown id do nothing and warn in development.
+`removeNode(draft.root.id)` also does nothing and warns in development:
+the root group is never removed, and `clear()` is the way to empty it. The
+composable does not touch the DOM, so `apply()` here never moves focus; the component's
 `apply` adds focus on failure. The composable is SSR-safe and creates no
 listeners or timers.
 
@@ -937,16 +949,24 @@ Saving is an application action, not a component state. The app reads
 | From | Action                                    | Draft                               | Applied and revision             | Visible result                                                                                                        |
 | ---- | ----------------------------------------- | ----------------------------------- | -------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
 | Any  | Edit a control                            | Updated                             | Unchanged                        | `dirty` becomes `true` when it differs. Shown issues update live.                                                     |
-| Any  | Apply, no blocking issue                  | Unchanged                           | Deep copy, revision + 1          | `apply` emitted, "Filter applied." announced, focus stays.                                                            |
+| Any  | Apply, no blocking issue                  | Normalized to the applied value     | Deep copy, revision + 1          | `apply` emitted, "Filter applied." announced, focus stays. `dirty` is `false`.                                        |
 | Any  | Apply, blocking issues                    | Unchanged, issues now shown         | Unchanged                        | Every issue shown and linked. Focus moves to the first invalid control. Count announced.                              |
 | Any  | Reset                                     | Baseline                            | Unchanged                        | Issue display returns to restore-time issues only.                                                                    |
 | Any  | Clear                                     | Empty root (same root id)           | Unchanged                        | `empty` slot content.                                                                                                 |
 | Any  | App saves                                 | Unchanged                           | Unchanged                        | The app persists `applied`.                                                                                           |
 | Any  | Restore, malformed input                  | Unchanged                           | Unchanged                        | `{ ok: false }`. The app explains that the saved filter cannot be opened.                                             |
 | Any  | Restore, valid                            | Replaced                            | Unchanged                        | Draft shows the saved filter. `dirty` reflects the difference.                                                        |
-| Any  | Restore with `apply`, valid               | Replaced                            | Deep copy, revision + 1          | `apply` emitted. Focus does not move.                                                                                 |
+| Any  | Restore with `apply`, valid               | Replaced, normalized                | Deep copy, revision + 1          | `apply` emitted. Focus does not move. `dirty` is `false`.                                                             |
 | Any  | Restore (with or without `apply`), issues | Replaced, restore-time issues shown | Unchanged                        | Issues shown immediately. "Saved filter opened. N conditions need attention." announced.                              |
 | Any  | `fields` changes                          | Revalidated                         | Kept; `appliedIssues` recomputed | New restore-time issues (such as a newly retired field) are shown. A stale applied expression is flagged, not re-run. |
+
+A successful Apply normalizes the expression (choice arrays de-duplicated in
+order, `-0` stored as `0`). The draft is then replaced by the draft of the
+applied expression, so it holds the same normalized values and `dirty` is
+`false`. Node ids, order and pending editor state are unchanged, so no
+control is remounted and focus stays where it was. When normalization
+changed nothing, the draft object is kept. The same holds for the draft of a
+`valid` result from `validateQueryExpression`.
 
 Issue display follows one rule. Issues found by restore or by a schema change
 (unknown or retired fields, retired options, incompatible operators and
@@ -1473,21 +1493,27 @@ server request or local filter, as the example does.
   duplicate ids, non-boolean `not`) are rejected without changing the draft;
   restore-time issues for unknown and retired fields, retired options,
   incompatible operators and invalid stored values keep the rule in place;
-  `-0` becomes `0`; choice arrays de-duplicate in order; each
+  `-0` becomes `0`; choice arrays de-duplicate in order, and after a
+  successful Apply of `['high', 'high']` the draft holds `['high']` and
+  `dirty` is `false`; each
   `validateQueryExpression` status (`valid`, `needs-repair`, `malformed`) and
   its accompanying values; duplicate field ids and unusable operator lists
   report `field-duplicate` and `field-misconfigured`; repeated choice option
-  values and an active choice field with `options: []` report
-  `field-misconfigured`, while a retired one reports only `field-retired`;
-  a schema change that removes a field used by `applied` fills `appliedIssues` without changing `applied`; an
-  empty negated group reports `group-empty` and the NOT control is disabled
+  values, an empty option value `''`, a number `step` of `0`, `-1`, `NaN` or
+  `Infinity`, and an active choice field with `options: []` report
+  `field-misconfigured` with a development warning, while a retired choice
+  field with `options: []` reports only `field-retired`; a schema change that
+  removes a field used by `applied` fills `appliedIssues` without changing
+  `applied`; an empty negated group reports `group-empty` and the NOT control is disabled
   while a group is empty; composable edit methods
   never mutate a previous draft; `addRule` and `addGroup` return `null` for
   an unknown group id, while disabled or read-only and (for `addGroup`) at
   `maxDepth`, without changing the draft; with `disabled` or `readonly` passed
   as a ref, every other edit method leaves the draft unchanged and edits work
   again once the ref turns `false`, while `apply`, `restore`, `reset` and
-  `clear` keep working; `JSON.stringify`
+  `clear` keep working; `removeNode(draft.root.id)` called directly on the
+  composable leaves the draft, including the root id and its children,
+  unchanged and warns in development; `JSON.stringify`
   then `JSON.parse` then restore yields an identical expression. A
   reference matcher in the test fixtures runs every worked example: `Open AND
 (High priority OR Overdue)` matches GV-101 and GV-102 before and after the
