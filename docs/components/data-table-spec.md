@@ -3302,8 +3302,10 @@ acceptable is server policy.
 A filter "change" compares the effective filters with the snapshot in
 `selection.query` structurally: the same active entry ids in the same
 order, and values deeply equal over the supported types (primitives by
-`Object.is`, arrays by position, plain objects by own enumerable keys), with
-each live `Date` compared through its `toISOString()` value and
+`Object.is` after the same canonicalization the snapshot applies, so a live
+`-0` equals the stored `0`; arrays by position; plain objects by own
+enumerable keys), with each live `Date` compared through its
+`toISOString()` value and
 `globalFilter` compared after normalizing the clear sentinels. A new `Date`
 with the same time is not a change, and neither is replacing a `Date` with
 its own ISO string, because both send the same request. The comparison
@@ -3553,7 +3555,8 @@ cause a hydration mismatch. Apps localize them through
    `false` with a warning (and, when that row loads on a later page in
    `query` mode, its toggle is disabled and inert), and every supported
    snapshot round-trips through `JSON.stringify` and `JSON.parse` to an
-   equal value, including a filter holding `-0` (stored as `0`); a sparse
+   equal value, including a filter holding `-0` (stored as `0`, and a later
+   page or sort change with that live `-0` keeps the selection); a sparse
    array makes `canSelectAllMatching` `false`.
 5. **Select-all in `query` mode (unit and browser).** With an empty visible
    row set (an empty response, the last row deleted, or SSR before data),
