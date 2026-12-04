@@ -344,9 +344,12 @@ The runtime already ties the emitted shape to `range`. Every value the
 slider emits goes through `normalizeModel` in `use-ghost-slider.ts`. With
 `range` false it returns one snapped number, and with `range` true an ordered
 two-number tuple. This holds whatever shape `modelValue` or `defaultValue`
-had, so a tuple passed to a single slider is emitted back as a number. When
-`range` changes after mount, the slider normalizes again and emits the new
-shape. The payload type therefore depends on `range` alone. An omitted `range`
+had, so a tuple passed to a single slider is emitted back as a number.
+Changing `range` after mount emits nothing: the slider reads the model through
+the new mode at once, but the bound ref keeps its old shape until the next
+user change, which then emits the new shape. This amendment narrows only the
+payload type, so it needs no runtime change for that case. The payload type
+therefore depends on `range` alone. An omitted `range`
 or the bare `range` attribute fixes it at compile time. A `boolean`
 expression does not, so it keeps the union.
 
@@ -458,8 +461,8 @@ These cases gate the implementation, not this amendment.
    listeners stay admitted, and `InstanceType` of the themed export still
    resolves.
 5. Vue tests lock the invariant the type relies on: a single slider given a
-   tuple `modelValue` emits a number, and switching `range` emits the new
-   shape.
+   tuple `modelValue` emits a number, switching `range` emits nothing, and
+   the next user change after the switch emits the new shape.
 6. `pnpm manifests:write` and `pnpm docs:api:write` run. The manifest and the
    docs table describe `range` and the payload, including the `false`
    default.
