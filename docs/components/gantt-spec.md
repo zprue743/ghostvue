@@ -276,8 +276,13 @@ export interface GanttDependencyTextContext {
   readonly other: GanttTask | undefined
   /** The other task's ID, always available, for a missing endpoint. */
   readonly otherId: GanttTaskId
-  /** `true` when the other task exists but is inside a collapsed parent. */
-  readonly otherHidden: boolean
+  /**
+   * When the other task exists but is inside a collapsed parent: the visible,
+   * collapsed ancestor row that contains it (the one to name, as in "hidden
+   * in Release"). `undefined` when the other task is visible or missing.
+   * Computed from the chart's current expansion, controlled or not.
+   */
+  readonly otherHiddenIn: GanttTask | undefined
 }
 
 export interface GanttTaskSlotProps {
@@ -594,6 +599,11 @@ The chart has three interaction states per instance. Only one can be active.
   application makes to other tasks are not announced by the chart; the
   application uses `announce()` for those. The chart does not announce the
   emission of a request ([D5](#gantt-decisions)).
+- **Acceptance clears earlier errors.** The chart never hides or removes an
+  app-supplied `taskErrors` entry. When the application accepts a request
+  for a task that has an entry (for example a retry after a rejection), it
+  removes that entry in the same update as the revised dates; otherwise the
+  row stays `data-invalid` and the editor keeps showing the old message.
 - **Every request needs an observable outcome.** The application answers each
   request with revised dates for that task or with a **new `taskErrors` entry
   object** for it, created for this response even when the message text
@@ -693,7 +703,9 @@ Each row's Dependencies cell lists, in `dependencies` array order:
 - outgoing links: "Before Launch starts (finish-to-start)".
 
 A keyboard user hears what blocks a milestone by focusing its row. When the
-other task is inside a collapsed parent, the text adds "(hidden in Release)".
+other task is inside a collapsed parent, the text adds "(hidden in Release)",
+naming the visible collapsed ancestor that contains it (`otherHiddenIn` in the
+message context).
 When the other task is unscheduled, it adds "(not scheduled)".
 
 #### Dangling dependencies {#gantt-dangling}
@@ -1000,7 +1012,10 @@ Browser tests press every documented key and assert real focus with
   milestone at a range boundary; the duration is preserved at every offset;
   clipped edges have no resize target.
 - Hierarchy flattening with orphan and cyclic parents; dependency text for
-  incoming, outgoing, hidden, unscheduled, and dangling endpoints.
+  incoming, outgoing, hidden, unscheduled, and dangling endpoints;
+  `otherHiddenIn` names the nearest visible collapsed ancestor (for example
+  Release when both Release and a nested parent are collapsed) under
+  controlled and uncontrolled expansion.
 
 **Vue component tests.**
 
@@ -1016,6 +1031,10 @@ Browser tests press every documented key and assert real focus with
   error display, removal, and becoming non-editable.
 - Rejection and acceptance announcements, and the per-task outstanding
   request clearing rules.
+- Rejected-then-accepted retry: Build is rejected with message E; the planner
+  retries; the app accepts, supplying revised dates and removing E in one
+  update. `scheduleUpdated` is announced, the row loses `data-invalid` and
+  the message, and reopening Edit dates shows no error.
 - Unchanged-error retry: Build is rejected with message E; the planner
   retries; the app rejects again with a new entry object carrying the same
   text E. The second rejection is announced and clears the retry's record, so
