@@ -3229,7 +3229,10 @@ new ones, converts each `Date` to its ISO 8601 string with `toISOString()`,
 and deep-freezes the result. The consumer's filter objects are read once and
 never mutated. The supported filter values are JSON-safe: strings, finite
 numbers, booleans, `null`, arrays, plain objects, and valid `Date`s, nested
-in any combination that forms an acyclic tree. Every supported value survives `JSON.stringify`
+in any combination that forms an acyclic tree. Two values that fit those
+types still do not round-trip, so the snapshot canonicalizes them: `-0` is
+stored as `0` (`JSON.stringify` writes `0`), and an array hole is rejected
+like an unsupported value because `JSON.stringify` turns it into `null`. Every supported value survives `JSON.stringify`
 unchanged in meaning, so the request sketch below can never throw or drop
 part of the query. The snapshot contains no `undefined`: "no global filter"
 is stored as `null`, and the clear sentinels of inactive column filters are
@@ -3327,7 +3330,11 @@ acting ([QS7](#query-selection-decisions)).
 
 `rowCount` remains required with `manualPagination`, and it still sets
 `pageCount` and clamps `pageIndex` exactly as in [Pagination](#pagination).
-This amendment does not add a separate pagination bound. A server that only
+This amendment does not add a separate pagination bound. With
+`rowCountExact: false` the optional `pageCount` override must be omitted:
+when one is passed it is ignored with a development warning, so the
+estimate alone sets the page count and the bounds below keep every row
+reachable. A server that only
 estimates its total passes the estimate and sets `rowCountExact: false`,
 which changes only selection counts and wording, so the estimate must never
 make a reachable row unreachable:
@@ -3546,7 +3553,8 @@ cause a hydration mismatch. Apps localize them through
    `false` with a warning (and, when that row loads on a later page in
    `query` mode, its toggle is disabled and inert), and every supported
    snapshot round-trips through `JSON.stringify` and `JSON.parse` to an
-   equal value.
+   equal value, including a filter holding `-0` (stored as `0`); a sparse
+   array makes `canSelectAllMatching` `false`.
 5. **Select-all in `query` mode (unit and browser).** With an empty visible
    row set (an empty response, the last row deleted, or SSR before data),
    both header flags are `false` and `canSelectAllMatching` is `false`,
@@ -3556,7 +3564,8 @@ cause a hydration mismatch. Apps localize them through
 6. **Estimated totals and counts (unit).** With `rowCountExact: false`,
    labels use the estimate wording, `canSelectAllMatching` is `true` when
    the estimate equals the visible row count, the documented lower bounds
-   keep the next page reachable, and excluding `rowCount` rows leaves the
+   keep the next page reachable, a `pageCount` override is ignored with a
+   warning, and excluding `rowCount` rows leaves the
    `query` selection in place. With an exact `rowCount`, `selectedCountKind`
    is `'exact'` with no exclusions and `'atLeast'` after one, including
    after a response where an excluded row has left the query. An `ids`
