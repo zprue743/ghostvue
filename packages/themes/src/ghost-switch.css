@@ -1,13 +1,24 @@
 /*
  * Themed GhostSwitch. Visual values come from semantic --ghost-* tokens. Private
  * --_ghost-switch-* properties are per-instance wiring, not a public API.
- * Track width is 2× control min size minus thumb inset so the thumb travels
- * from start inset to end inset without a magic aspect ratio.
+ *
+ * The hit target and the painted track are sized separately, like
+ * GhostCheckbox. The button keeps the control-size minimum (so rows line up
+ * with buttons and inputs, and coarse pointers still get 44px), while the
+ * track is a ratio of the control label font: a full-height track reads as
+ * heavier than the text it toggles. Width, inset and thumb are proportions of
+ * the track height, so density and size only move the font token and ratio.
  */
 @layer ghostvue-theme {
   :where(.ghost-theme .ghost-switch, .ghost-themed-scope .ghost-switch) {
-    --_ghost-switch-size: var(--ghost-control-size-md-min);
-    --_ghost-switch-inset: var(--ghost-space-gap-xs);
+    --_ghost-switch-hit: var(--ghost-control-size-md-min);
+    --_ghost-switch-font: var(--ghost-control-size-md-font);
+    /* md: 20px tall at the comfortable 14px label size. */
+    --_ghost-switch-ratio: 1.43;
+    --_ghost-switch-size: calc(
+      var(--_ghost-switch-font) * var(--_ghost-switch-ratio)
+    );
+    --_ghost-switch-inset: calc(var(--_ghost-switch-size) * 0.1);
     --_ghost-switch-track: var(--ghost-border-default);
     --_ghost-switch-thumb: var(--ghost-surface-bg);
     --_ghost-switch-fill: none;
@@ -26,6 +37,8 @@
     font: inherit;
     gap: var(--ghost-space-gap-sm);
     margin: 0;
+    min-block-size: var(--_ghost-switch-hit);
+    min-inline-size: var(--_ghost-switch-hit);
     padding: 0;
   }
 
@@ -40,9 +53,7 @@
     box-sizing: border-box;
     display: block;
     flex: none;
-    inline-size: calc(
-      var(--_ghost-switch-size) * 2 - var(--_ghost-switch-inset) * 2
-    );
+    inline-size: calc(var(--_ghost-switch-size) * 1.8);
     isolation: isolate;
     position: relative;
     transition:
@@ -77,8 +88,11 @@
     box-shadow: var(--ghost-action-shadow);
     display: block;
     inline-size: var(--_ghost-switch-thumb-size);
-    inset-block-start: var(--_ghost-switch-inset);
+    /* Centered rather than offset from the top, so a forced-colors border
+       on the track cannot push the thumb off center. */
+    inset-block: 0;
     inset-inline-start: var(--_ghost-switch-inset);
+    margin-block: auto;
     position: absolute;
     transition: inset-inline-start var(--ghost-action-duration)
       var(--ghost-motion-easing-standard);
@@ -133,14 +147,20 @@
     .ghost-theme .ghost-switch[data-size='sm'],
     .ghost-themed-scope .ghost-switch[data-size='sm']
   ) {
-    --_ghost-switch-size: var(--ghost-control-size-sm-min);
+    --_ghost-switch-hit: var(--ghost-control-size-sm-min);
+    --_ghost-switch-font: var(--ghost-control-size-sm-font);
+    /* sm: about 16px tall at the comfortable 13px label size. */
+    --_ghost-switch-ratio: 1.25;
   }
 
   :where(
     .ghost-theme .ghost-switch[data-size='lg'],
     .ghost-themed-scope .ghost-switch[data-size='lg']
   ) {
-    --_ghost-switch-size: var(--ghost-control-size-lg-min);
+    --_ghost-switch-hit: var(--ghost-control-size-lg-min);
+    --_ghost-switch-font: var(--ghost-control-size-lg-font);
+    /* lg: 24px tall at the comfortable 15px label size. */
+    --_ghost-switch-ratio: 1.6;
   }
 
   :where(

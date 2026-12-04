@@ -241,19 +241,27 @@
       },
       {
         "name": "--ghost-control-size-sm-min",
-        "description": "Track block size for size sm."
+        "description": "Minimum hit target for size sm. The painted track is smaller."
+      },
+      {
+        "name": "--ghost-control-size-sm-font",
+        "description": "Font size the size sm track is proportioned from."
       },
       {
         "name": "--ghost-control-size-md-min",
-        "description": "Track block size for size md."
+        "description": "Minimum hit target for size md. The painted track is smaller."
+      },
+      {
+        "name": "--ghost-control-size-md-font",
+        "description": "Font size the size md track is proportioned from."
       },
       {
         "name": "--ghost-control-size-lg-min",
-        "description": "Track block size for size lg."
+        "description": "Minimum hit target for size lg. The painted track is smaller."
       },
       {
-        "name": "--ghost-space-gap-xs",
-        "description": "Inset between the track edge and the thumb."
+        "name": "--ghost-control-size-lg-font",
+        "description": "Font size the size lg track is proportioned from."
       },
       {
         "name": "--ghost-space-gap-sm",
