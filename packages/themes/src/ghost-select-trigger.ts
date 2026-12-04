@@ -8,6 +8,13 @@ import {
 
 import type { GhostThemedComponent } from './themed-component'
 
+/**
+ * Trigger height, minimum width, label size and padding, read from
+ * `control.size.*`. Omitting it selects `md`, matching a `GhostButton` or
+ * `GhostInput` of the same size. The open listbox does not change.
+ */
+export type GhostSelectTriggerSize = 'sm' | 'md' | 'lg'
+
 const GhostSelectTriggerComponent = defineComponent({
   name: 'GhostSelectTrigger',
   inheritAttrs: false,
@@ -23,6 +30,11 @@ const GhostSelectTriggerComponent = defineComponent({
      * stretches it.
      */
     block: { type: Boolean, default: false },
+    /**
+     * Consumed by the wrapper and rendered as `data-size`. It is not forwarded
+     * to a component `as` host, even one that declares its own `size` prop.
+     */
+    size: { type: String as PropType<GhostSelectTriggerSize>, default: 'md' },
   },
   setup(props, { attrs, slots, expose }) {
     const inner = ref<GhostSelectTriggerExposed | null>(null)
@@ -50,6 +62,7 @@ const GhostSelectTriggerComponent = defineComponent({
           class: ['ghost-select-trigger', attrs.class],
           'data-themed': '',
           'data-block': props.block ? '' : undefined,
+          'data-size': props.size === 'md' ? undefined : props.size,
         },
         slots,
       )

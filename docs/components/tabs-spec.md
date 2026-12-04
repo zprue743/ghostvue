@@ -17,6 +17,7 @@ manifests:
   - packages/vue/manifests/ghost-tabs-content.manifest.json
   - packages/themes/manifests/ghost-tabs.manifest.json
   - packages/themes/manifests/ghost-tabs-content.manifest.json
+  - packages/themes/manifests/ghost-tabs-list.manifest.json
 sections:
   purpose:
     applicable: true
@@ -388,8 +389,9 @@ pointers keep the 44px minimum.
 6. **Wrapper (unit).** `size="sm"` and `size="lg"` render the matching
    `data-size`; `md` and an omitted `size` render none. No `size` attribute
    reaches the DOM. A type test rejects `size="xl"` on `GhostTabsList`.
-7. **Manifests and API tables.** `pnpm manifests:write` records the prop in
-   `packages/themes/manifests/ghost-tabs.manifest.json`, and
+7. **Manifests and API tables.** A themed `GhostTabsList` manifest,
+   `packages/themes/manifests/ghost-tabs-list.manifest.json`, records the prop
+   (as `ghost-tabs-content.manifest.json` does for the panel variant), and
    `pnpm docs:api:write` updates the generated API table.
 
 ### Documentation plan

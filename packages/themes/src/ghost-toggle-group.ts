@@ -11,6 +11,13 @@ import {
 
 import type { GhostThemedComponent } from './themed-component'
 
+/**
+ * Track height, label size and item padding, read from `control.size.*`.
+ * Omitting it selects `md`, matching a `GhostButton` or `GhostInput` of the
+ * same size.
+ */
+export type GhostToggleGroupSize = 'sm' | 'md' | 'lg'
+
 const GhostToggleGroupComponent = defineComponent({
   name: 'GhostToggleGroup',
   inheritAttrs: false,
@@ -42,6 +49,10 @@ const GhostToggleGroupComponent = defineComponent({
     disabled: {
       type: Boolean,
       default: false,
+    },
+    size: {
+      type: String as PropType<GhostToggleGroupSize>,
+      default: 'md',
     },
   },
   emits: {
@@ -77,6 +88,8 @@ const GhostToggleGroupComponent = defineComponent({
           as: props.as,
           disabled: props.disabled,
           'data-themed': '',
+          // CSS treats a missing attribute as `md`, as GhostButton does.
+          'data-size': props.size === 'md' ? undefined : props.size,
           'onUpdate:modelValue': (value: GhostToggleGroupValue) => {
             emit('update:modelValue', value)
           },

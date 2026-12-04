@@ -211,7 +211,7 @@ function renderInheritedModeBlock(cssHost, mode, vars, descendantVars) {
   return cssBlock(
     `@scope ([${MODE_ATTRIBUTE}='${mode}']) to ([${MODE_ATTRIBUTE}])`,
     [
-      cssRule(host, `color-scheme: ${mode};\n${vars}`),
+      cssRule(host, joinDeclarations(`color-scheme: ${mode};`, vars)),
       descendantVars
         ? cssRule(`${host}, ${host} :where(*)`, descendantVars)
         : '',
@@ -679,6 +679,31 @@ function renderCustomProperties(tokens, mode) {
     .join('\n')
 }
 
+/*
+ * Mode-invariant tokens (the same value in light and dark: type, spacing,
+ * control sizes, radius, motion, opacity) are declared once per host rather
+ * than in every mode rule. Mode rules then hold only what changes between
+ * light and dark. Besides roughly halving the sheet, this keeps a nested
+ * `data-ghost-mode` element from re-declaring those tokens: before, it reset
+ * them to their light comfortable values, dropping the host's density,
+ * touch-floor and high-DPR overrides and any app override set on a wrapper
+ * above it. Invariance is judged on the emitted value, so a defineTheme
+ * input that does vary one of these by mode keeps it in the mode rules.
+ */
+function isModeInvariant(token) {
+  return (
+    cssRuntimeValue(token, token.value.light) ===
+    cssRuntimeValue(token, token.value.dark)
+  )
+}
+
+function splitByMode(tokens) {
+  return {
+    invariant: tokens.filter(isModeInvariant),
+    varying: tokens.filter((token) => !isModeInvariant(token)),
+  }
+}
+
 export function forcedColorForToken(token) {
   if (token.tier !== 'semantic' || token.type !== 'color') return null
   const { name } = token
@@ -899,8 +924,11 @@ function renderHighDprCss(tokens, cssHost) {
  * gets. Elements below the host need no restatement: their density rules are
  * rooted at the nearer theme host, so proximity already favors them. The
  * unset-density defaults keep their (0,1,0) specificity and win on their own.
+ * Only mode-varying tokens appear in the inherited-mode blocks, so only those
+ * need restating; with the built-in token set that is none.
  */
-function renderInheritedHostOverrides(tokens, cssHost) {
+function renderInheritedHostOverrides(allTokens, cssHost) {
+  const tokens = allTokens.filter((token) => !isModeInvariant(token))
   const host = inheritedModeHostSelector(cssHost)
   const { rest, round } = splitDensityTokens(tokens)
   const densitySensitive = [...rest, ...round]
@@ -955,24 +983,32 @@ export function renderTokenCss(tokens, options = {}) {
   const lightModeHost = modeHostSelectors(cssHost, 'light')
   const darkModeHost = modeHostSelectors(cssHost, 'dark')
   const accessibilityHost = accessibilityHostSelectors(cssHost)
-  const rest = restSemanticTokens(tokens)
-  const durations = durationTokens(tokens)
-  const radii = roundnessTokens(tokens)
-  const lightVars = renderCustomProperties(rest, 'light')
-  const darkVars = renderCustomProperties(rest, 'dark')
+  const restTokens = restSemanticTokens(tokens)
+  const durationTokenList = durationTokens(tokens)
+  const radiusTokens = roundnessTokens(tokens)
+  const rest = splitByMode(restTokens)
+  const durations = splitByMode(durationTokenList)
+  const radii = splitByMode(radiusTokens)
+  const invariantVars = renderCustomProperties(rest.invariant, 'light')
+  const invariantDescendantVars = joinDeclarations(
+    renderCustomProperties(durations.invariant, 'light'),
+    renderCustomProperties(radii.invariant, 'light'),
+  )
+  const lightVars = renderCustomProperties(rest.varying, 'light')
+  const darkVars = renderCustomProperties(rest.varying, 'dark')
   const descendantLight = joinDeclarations(
-    renderCustomProperties(durations, 'light'),
-    renderCustomProperties(radii, 'light'),
+    renderCustomProperties(durations.varying, 'light'),
+    renderCustomProperties(radii.varying, 'light'),
   )
   const descendantDark = joinDeclarations(
-    renderCustomProperties(durations, 'dark'),
-    renderCustomProperties(radii, 'dark'),
+    renderCustomProperties(durations.varying, 'dark'),
+    renderCustomProperties(radii.varying, 'dark'),
   )
 
-  const reducedRest = renderReducedMotionProperties(rest)
+  const reducedRest = renderReducedMotionProperties(restTokens)
   const reducedDescendant = joinDeclarations(
-    renderReducedMotionProperties(durations),
-    renderReducedMotionProperties(radii),
+    renderReducedMotionProperties(durationTokenList),
+    renderReducedMotionProperties(radiusTokens),
   )
   const reducedMotionBlock =
     reducedRest || reducedDescendant
@@ -1009,10 +1045,21 @@ export function renderTokenCss(tokens, options = {}) {
       ? 'comfortable'
       : `${defaultDensity} under this theme, comfortable globally for default`
   const body = [
+    // Every host rule from here on is later in source, so mode, density,
+    // touch-floor and high-DPR rules override these invariant values.
     cssRule(
       cssHost,
-      `--_ghost-progress-intensity-baseline: ${options.progressIntensityBaseline ?? 1};`,
+      joinDeclarations(
+        `--_ghost-progress-intensity-baseline: ${options.progressIntensityBaseline ?? 1};`,
+        invariantVars,
+        invariantDescendantVars,
+      ),
     ),
+    invariantDescendantVars
+      ? scopeToNearestHost(cssHost, [
+          cssRule(':where(*)', invariantDescendantVars),
+        ])
+      : '',
     renderHostBlock(cssHost, systemHost, lightVars),
     renderHostAndDescendantsBlock(cssHost, systemHost, descendantLight),
     cssBlock('@media screen and (prefers-color-scheme: dark)', [
@@ -1022,10 +1069,14 @@ export function renderTokenCss(tokens, options = {}) {
     renderHostBlock(
       cssHost,
       lightModeHost,
-      `color-scheme: light;\n${lightVars}`,
+      joinDeclarations('color-scheme: light;', lightVars),
     ),
     renderHostAndDescendantsBlock(cssHost, lightModeHost, descendantLight),
-    renderHostBlock(cssHost, darkModeHost, `color-scheme: dark;\n${darkVars}`),
+    renderHostBlock(
+      cssHost,
+      darkModeHost,
+      joinDeclarations('color-scheme: dark;', darkVars),
+    ),
     renderHostAndDescendantsBlock(cssHost, darkModeHost, descendantDark),
     renderInheritedModeBlock(cssHost, 'light', lightVars, descendantLight),
     renderInheritedModeBlock(cssHost, 'dark', darkVars, descendantDark),

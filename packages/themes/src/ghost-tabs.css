@@ -6,8 +6,11 @@
  * them in one block (or a vertical flex container) when the parent is a flex
  * row; otherwise the panel can flow beside the strip instead of below it.
  *
- * Triggers follow the medium control size (height, padding, and label size),
- * so a tab strip lines up with the buttons and inputs around it.
+ * Triggers follow the list's control size (height, padding, and label size;
+ * `md` by default, `data-size` on the list for `sm` and `lg`), so a tab strip
+ * lines up with buttons and inputs of the same size. The list sets the
+ * --_ghost-tabs-* properties and its triggers inherit them; they are
+ * per-instance wiring, not public API. Panels do not change with size.
  */
 @layer ghostvue-theme {
   :where(
@@ -20,6 +23,42 @@
     font-family: var(--ghost-type-family-sans);
     font-feature-settings: var(--ghost-type-feature-default);
     gap: var(--ghost-space-gap-xs);
+    --_ghost-tabs-trigger-min: var(--ghost-control-size-md-min);
+    --_ghost-tabs-trigger-font: var(--ghost-control-size-md-font);
+    --_ghost-tabs-trigger-padding-block: var(
+      --ghost-control-size-md-padding-block
+    );
+    --_ghost-tabs-trigger-padding-inline: var(
+      --ghost-control-size-md-padding-inline
+    );
+  }
+
+  :where(
+    :is(.ghost-theme, .ghost-themed-scope) .ghost-tabs-list[data-size='sm'],
+    .ghost-tabs-list[data-themed][data-size='sm']
+  ) {
+    --_ghost-tabs-trigger-min: var(--ghost-control-size-sm-min);
+    --_ghost-tabs-trigger-font: var(--ghost-control-size-sm-font);
+    --_ghost-tabs-trigger-padding-block: var(
+      --ghost-control-size-sm-padding-block
+    );
+    --_ghost-tabs-trigger-padding-inline: var(
+      --ghost-control-size-sm-padding-inline
+    );
+  }
+
+  :where(
+    :is(.ghost-theme, .ghost-themed-scope) .ghost-tabs-list[data-size='lg'],
+    .ghost-tabs-list[data-themed][data-size='lg']
+  ) {
+    --_ghost-tabs-trigger-min: var(--ghost-control-size-lg-min);
+    --_ghost-tabs-trigger-font: var(--ghost-control-size-lg-font);
+    --_ghost-tabs-trigger-padding-block: var(
+      --ghost-control-size-lg-padding-block
+    );
+    --_ghost-tabs-trigger-padding-inline: var(
+      --ghost-control-size-lg-padding-inline
+    );
   }
 
   :where(
@@ -42,11 +81,28 @@
     color: var(--ghost-text-muted);
     cursor: pointer;
     font: inherit;
-    font-size: var(--ghost-control-size-md-font);
-    line-height: var(--ghost-type-line-normal);
-    min-block-size: var(--ghost-control-size-md-min);
-    padding-block: var(--ghost-control-size-md-padding-block);
-    padding-inline: var(--ghost-control-size-md-padding-inline);
+    /* The fallbacks cover a trigger rendered outside a themed list. */
+    font-size: var(
+      --_ghost-tabs-trigger-font,
+      var(--ghost-control-size-md-font)
+    );
+    /*
+     * The action label line height, as on GhostButton: with the normal line
+     * height, label plus padding outgrew `lg` and spacious `md` triggers.
+     */
+    line-height: var(--ghost-action-label-line);
+    min-block-size: var(
+      --_ghost-tabs-trigger-min,
+      var(--ghost-control-size-md-min)
+    );
+    padding-block: var(
+      --_ghost-tabs-trigger-padding-block,
+      var(--ghost-control-size-md-padding-block)
+    );
+    padding-inline: var(
+      --_ghost-tabs-trigger-padding-inline,
+      var(--ghost-control-size-md-padding-inline)
+    );
     transition: background-color var(--ghost-motion-duration-fast)
       var(--ghost-motion-easing-standard);
   }
