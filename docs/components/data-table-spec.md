@@ -10,7 +10,7 @@ packages:
   - '@ghostvue/themes'
 specStatus: approved
 approval:
-  evidence: 'Zac approved the headless spec in PR #272 and the themed addendum in PR #374 (merge 5fd3fd46). On 2026-11-29 he approved Q1–Q5 for the 0.3.0 multi-sort addendum in chat, recorded in #585. On 2026-12-01 zprue743 approved the recommended Q1–Q3 options for the header filter-control amendment in chat, with no target release yet. On 2026-12-03 zprue743 approved the empty-state layout slots amendment (`emptyDescription`, `emptyActions`) in PR review. On 2026-12-01 zprue743 decided to keep the preset toolbar slots and the 1-based `pageIndex` as specified (see Naming decisions kept before 1.0).'
+  evidence: 'Zac approved the headless spec in PR #272 and the themed addendum in PR #374 (merge 5fd3fd46). On 2026-11-29 he approved Q1–Q5 for the 0.3.0 multi-sort addendum in chat, recorded in #585. On 2026-12-01 zprue743 approved the recommended Q1–Q3 options for the header filter-control amendment in chat, with no target release yet. On 2026-12-03 zprue743 approved the empty-state layout slots amendment (`emptyDescription`, `emptyActions`) in PR review. On 2026-12-01 zprue743 decided to keep the preset toolbar slots and the 1-based `pageIndex` as specified (see Naming decisions kept before 1.0). On 2026-12-04 zprue743 approved the query-wide server selection amendment with the proposed option for each of QS1–QS10, recorded in PR #771: https://github.com/zprue743/ghostvue/pull/771; design approval only, no target release yet.'
 manifests:
   - packages/vue/manifests/ghost-data-table.manifest.json
   - packages/vue/manifests/ghost-data-table-preset.manifest.json
@@ -80,6 +80,11 @@ approved in chat on 2026-11-23; recorded in
 > beside the label and sort button of both default renderers is specified in
 > the [Header filter-control amendment](#header-filter-control-amendment).
 
+> **Approved amendment, no target release yet:** opt-in query-wide server
+> selection (every row matching the committed server filters, minus excluded
+> ids) is specified in the
+> [Query-wide server selection amendment](#query-wide-server-selection-amendment).
+
 ## Purpose and user problems
 
 `GhostDataTable` is the interactive data grid for application admin surfaces:
@@ -121,7 +126,10 @@ Phase one explicitly excludes:
   [Themed `GhostDataTable` addendum](#themed-ghostdatatable-addendum) for
   [#316](https://github.com/zprue743/ghostvue/issues/316) /
   [#333](https://github.com/zprue743/ghostvue/issues/333)).
-- Query-wide server bulk selection (“select all matching rows on the server”).
+- Resolving a query-wide selection to row ids, authorizing a bulk action,
+  or running it. The table records an opt-in query selection
+  ([amendment](#query-wide-server-selection-amendment)); the server owns
+  membership and execution.
 - Column resize/reorder drag handles, grouping, pivoting, aggregation, and
   built-in query builders.
 - Data fetching, caching, SWR, optimistic updates, and error UI (consumer-owned).
@@ -2099,6 +2107,7 @@ intent, not production bundle performance.
 | **Approved:** Multi-column sort spec ([#317](https://github.com/zprue743/ghostvue/issues/317), GHO-250)              | Approved `0.3.0` addendum specifies opt-in multi-column sorting via `enableMultiSort` | Medium     |
 | **Approved:** [Header filter-control amendment](#header-filter-control-amendment)                                    | Opt-in `headerControls` and `#headerControl` on both renderers                        | Medium     |
 | **Deferred:** Virtualization spec                                                                                    | Scroll + a11y                                                                         | High       |
+| **Approved:** [Query-wide server selection amendment](#query-wide-server-selection-amendment)                        | Opt-in `selection` v-model: filter query plus excluded ids, no id download            | High       |
 | **Approved:** Flat grid keyboard spec (GHO-252)                                                                      | [Data grid spec](/specs/data-grid) (approved); treegrid deferred                      | High       |
 
 Parent **GHO-35** records specification approval at **`specStatus: approved`**
@@ -3009,3 +3018,669 @@ applies the same pattern to the expand button.
   one opt-in layout slot, `#expandIndicator` (minor Changeset). Without the
   opt-in, the span's text, the accessible name, and DOM order do not change,
   and a column with id `expandIndicator` keeps its cell slot.
+
+## Query-wide server selection amendment {#query-wide-server-selection-amendment}
+
+> [!IMPORTANT]
+> **Approved 2026-12-04, no target release yet.** The maintainer approved
+> the proposed option for each of the [decisions below](#query-selection-decisions)
+> in [PR #771](https://github.com/zprue743/ghostvue/pull/771), and the
+> [non-goals](#non-goals) now carry the narrower text. This amendment defines
+> what an operator selects when they choose every row that matches a server
+> filter and then exclude rows across pages, without downloading the
+> matching ids. It delivers the contract, a worked trace, and acceptance
+> cases; runtime changes wait for a target release.
+
+### Why query-wide selection {#query-selection-why}
+
+Server tables already keep explicit selections across pages (see
+[Selection](#selection); the cross-page and no-prune rules have regression
+coverage from [PR #299](https://github.com/zprue743/ghostvue/pull/299)). That
+works when the operator ticks rows one page at a time. It does not work for
+"mark every unpaid invoice as sent, except these two": with 2,300 matches and
+25 rows per page, the operator would visit 92 pages, and an application that
+wants every id would have to download all 2,300 of them before it could act.
+
+Query-wide selection describes the set instead of listing it: **the server
+filters that define membership, plus the ids the operator excluded**. The
+server resolves that description when it runs the bulk action. The table
+never sees, stores, or fetches the full id list.
+
+### Scope and responsibilities {#query-selection-scope}
+
+| Concern                                                   | Owner                                                                                   |
+| --------------------------------------------------------- | --------------------------------------------------------------------------------------- |
+| Recording the selection (query, exclusions, counts)       | Table (`useGhostDataTable`)                                                             |
+| Checked state, counts, and announcements                  | Table and default renderers                                                             |
+| Opt-in and clear controls                                 | Consumer markup in `#bulkActions`, using the slot props below                           |
+| Sending the selection to the server                       | Application                                                                             |
+| Resolving membership, authorizing, and running the action | Server. The table never resolves a query to ids and never authorizes or runs an action. |
+| Showing a rejected or partial action                      | Application (error UI is consumer-owned, as in the [Non-goals](#non-goals))             |
+
+**Applies only to server-filtered, server-paged tables:**
+`manualPagination: true` and `manualFiltering: true`. Local tables already
+select every filtered row across pages
+([Select-all behavior](#select-all-behavior)). A server page with a
+page-local filter (`manualFiltering: false`) has no server query that matches
+what the operator sees, so query selection is unavailable there. When
+`enableQuerySelection` is set without both flags, the composable warns in
+development and the opt-in stays inert.
+
+**Replacement for the non-goal** (applied on approval, 2026-12-04):
+
+> - Resolving a query-wide selection to row ids, authorizing a bulk action,
+>   or running it. The table records an opt-in query selection
+>   ([amendment](#query-wide-server-selection-amendment)); the server owns
+>   membership and execution.
+
+### Public API additions {#query-selection-public-api}
+
+```ts
+/**
+ * Filters that define query-selection membership. Sorting and pagination
+ * are left out because they do not change which rows match. A deep, frozen
+ * snapshot taken by `selectAllMatching()`; it never shares references with
+ * the committed filters.
+ */
+interface DataTableSelectionQuery {
+  /**
+   * Active entries of the committed `columnFilters`, in order. Values hold
+   * only primitives, frozen arrays, and frozen plain objects: each `Date` is
+   * stored as its ISO 8601 string (`toISOString()`).
+   */
+  columnFilters: readonly DataTableColumnFilter[]
+  /**
+   * The committed `globalFilter`, with `undefined` and `''` normalized to
+   * `null` so the snapshot round-trips through JSON unchanged.
+   */
+  globalFilter: unknown
+}
+
+/** Explicit ids: today's `selectedRowIds` contract. */
+interface DataTableIdSelection {
+  mode: 'ids'
+  ids: readonly DataTableRowId[]
+}
+
+/** Every row matching `query` on the server, minus `excludedIds`. */
+interface DataTableQuerySelection {
+  mode: 'query'
+  query: DataTableSelectionQuery
+  /** Rows the operator unchecked after opting in, in the order they were excluded. */
+  excludedIds: readonly DataTableRowId[]
+  /** `rowCount` when the operator opted in. Never updated afterwards. */
+  matchCount: number
+  /** `rowCountExact` when the operator opted in. */
+  matchCountExact: boolean
+  /**
+   * Opaque app token passed to `selectAllMatching()`, such as a request or
+   * audit correlation id. It must not change which rows the action touches.
+   */
+  queryKey?: string
+}
+
+type DataTableSelection = DataTableIdSelection | DataTableQuerySelection
+```
+
+Applications branch on `selection.mode`. An `ids` selection is a complete
+list. A `query` selection is a description that only the server can expand.
+The two shapes share no field that could be read as the other, so an app
+cannot send a partial id list by mistake.
+
+**Root and composable options:**
+
+| Option                 | Type                 | Default                    | Contract                                                                                                                                                                                                                               |
+| ---------------------- | -------------------- | -------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `enableQuerySelection` | `boolean`            | `false`                    | Turns on the `selection` model and `selectAllMatching()`. Requires `enableRowSelection`, `manualPagination`, and `manualFiltering`.                                                                                                    |
+| `selection`            | `DataTableSelection` | —                          | Controlled selection (`v-model:selection`). Read only while `enableQuerySelection` is `true`.                                                                                                                                          |
+| `defaultSelection`     | `DataTableSelection` | `{ mode: 'ids', ids: [] }` | Uncontrolled initial selection.                                                                                                                                                                                                        |
+| `rowCountExact`        | `boolean`            | `true`                     | Set to `false` when the server's `rowCount` is an estimate. Counts and default labels then avoid exact numbers. `rowCount` still bounds pagination, so the estimate must follow the [estimate constraint](#query-selection-estimates). |
+
+**Events:** `update:selection` with the next `DataTableSelection`. Selection
+changes never emit `stateChange` and never cause a fetch.
+
+**Exposed actions and slot bindings** (root default slot, template ref, and
+composable return):
+
+| Name                        | Contract                                                                                                                                                                                                                                                                                                                                                      |
+| --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `selection`                 | Effective `DataTableSelection`.                                                                                                                                                                                                                                                                                                                               |
+| `selectedCount`             | `ids.length` in `ids` mode. In `query` mode, `max(0, rowCount − excludedIds.length)` using the **current** `rowCount`; how exact it is comes from `selectedCountKind`.                                                                                                                                                                                        |
+| `selectedCountKind`         | `DataTableSelectionCountKind`. Always `'exact'` in `ids` mode, whatever `rowCountExact` is, because `ids.length` is a count of explicit ids. For a `query` selection: `'exact'` with no exclusions and `rowCountExact`; `'atLeast'` with exclusions and `rowCountExact`; `'estimate'` when `rowCountExact` is `false`. See [counts](#query-selection-counts). |
+| `canSelectAllMatching`      | `true` when query selection is enabled and not inert, the selection is in `ids` mode, at least one row is visible and every visible row is selected, the committed filters can be snapshotted, and either `rowCount` is greater than the visible row count or `rowCountExact` is `false` (an estimate cannot prove there are no more rows).                   |
+| `selectAllMatching(opts?)`  | `opts: { queryKey?: string }`. Replaces the selection with a `query` selection built from the committed filters, `rowCount`, and `rowCountExact`. Inert unless `canSelectAllMatching`.                                                                                                                                                                        |
+| `toggleRowSelected(id, v?)` | Unchanged in `ids` mode. In `query` mode, unchecking adds `id` to `excludedIds` and checking removes it.                                                                                                                                                                                                                                                      |
+| `toggleAllRowsSelected(v?)` | Unchanged in `ids` mode. In `query` mode it acts on the visible rows only: unchecking adds their ids to `excludedIds`, checking removes them ([QS6](#query-selection-decisions)). Inert while a visible row has a non-finite numeric id.                                                                                                                      |
+| `resetRowSelection()`       | Sets `{ mode: 'ids', ids: [] }` from either mode.                                                                                                                                                                                                                                                                                                             |
+| `isRowSelected(id)`         | In `query` mode, `true` for a loaded row whose id is not in `excludedIds`. Rows in `data` are the server's answer to the committed query, so they match it.                                                                                                                                                                                                   |
+| `headerSelectionState`      | In `query` mode: `allSelected` when at least one row is visible and none is excluded, `someSelected` when some are, both `false` when all are or when no row is visible.                                                                                                                                                                                      |
+| `getSelectedRowModel()`     | In `query` mode, the loaded rows that are not excluded (display only, as today).                                                                                                                                                                                                                                                                              |
+| `selectionAnnouncement`     | Polite message string, updated only by the user actions listed under [Announcements](#query-selection-announcements). Empty on SSR, mount, and prop-driven changes.                                                                                                                                                                                           |
+
+**Default renderer additions.** `GhostDataTablePresetBulkActionsSlotProps`
+gains `selection`, `excludedCount`, `selectedCountKind`, `canSelectAllMatching`, and
+`selectAllMatching`. `#bulkActions` renders while the selection is non-empty:
+`ids.length > 0`, or any `query` selection. Both
+`GhostDataTableTable` and `GhostDataTablePreset` gain
+`selectionAnnouncementLabel`
+(`(context: DataTableSelectionAnnouncementContext) => string`) and render the
+announcement in the same kind of `GhostVisuallyHidden` polite, atomic region
+as `sortAnnouncement`, outside `<table>`. The renderless root stays
+renderless and exposes `selectionAnnouncement` for manual compositions.
+
+```ts
+type DataTableSelectionCountKind = 'exact' | 'atLeast' | 'estimate'
+
+interface DataTableSelectionAnnouncementContext {
+  reason: 'page-selected' | 'all-matching' | 'cleared' | 'filter-changed'
+  /** `selectedCount` after the action. */
+  count: number
+  /** Current `rowCount`. */
+  matchCount: number
+  /** How exact `count` is (`selectedCountKind`). */
+  countKind: DataTableSelectionCountKind
+  /** `rowCountExact`, which describes `matchCount`. */
+  matchCountExact: boolean
+}
+```
+
+### Backwards compatibility for `selectedRowIds` {#query-selection-compatibility}
+
+- With `enableQuerySelection: false` (the default), nothing changes:
+  `selection`, `defaultSelection`, and `rowCountExact` are ignored,
+  `update:selection` is never emitted, and every existing selection test
+  keeps passing unchanged.
+- With `enableQuerySelection: true`, `selection` is the source of truth and
+  `selectedRowIds` becomes a read-only projection that keeps its exact
+  meaning, **explicitly selected ids**:
+  - `ids` mode: `selectedRowIds` equals `selection.ids`.
+  - `query` mode: `selectedRowIds` is `[]`. It never holds the loaded,
+    non-excluded ids, because an app that reads `selectedRowIds` for a bulk
+    action would then act on one page instead of 2,298 rows. An empty list
+    fails safe: the app acts on nothing, and the `#bulkActions` count still
+    comes from `selectedCount`.
+  - `update:selectedRowIds` is still emitted whenever the projection
+    changes. A `selectedRowIds` or `defaultSelectedRowIds` prop is ignored,
+    with a development warning, so the two models cannot disagree.
+- `#bulkActions` keeps `selectedRowIds` and `clearSelection`. With query
+  selection enabled, `selectedCount` follows the definition above rather
+  than `selectedRowIds.length`, and the new `selection` prop is what an
+  action sends.
+
+### State model {#query-selection-state-model}
+
+**Query identity.** The query is the committed `columnFilters` (active
+entries only, per the
+[clear sentinels](#default-filtering-contract-approved)) and the committed
+`globalFilter` at the moment `selectAllMatching()` runs. `sorting` and
+`pagination` are not part of the identity. `queryKey` is opaque to the
+table: it is stored and returned, never compared.
+
+**Stored query snapshot.** Filter values can be mutable (a `Date`, a range
+array, a reactive object). If `selection.query` kept references to them, an
+in-place edit after the opt-in would silently change what the bulk action
+targets. So `selectAllMatching()` stores a **deep snapshot**: it unwraps Vue
+proxies with `toRaw` at every level, copies arrays and plain objects into
+new ones, converts each `Date` to its ISO 8601 string with `toISOString()`,
+and deep-freezes the result. The consumer's filter objects are read once and
+never mutated. The supported filter values are JSON-safe: strings, finite
+numbers, booleans, `null`, arrays, plain objects, and valid `Date`s, nested
+in any combination that forms an acyclic tree. Two values that fit those
+types still do not round-trip, so the snapshot canonicalizes them: `-0` is
+stored as `0` (`JSON.stringify` writes `0`), and an array hole is rejected
+like an unsupported value because `JSON.stringify` turns it into `null`. Every supported value survives `JSON.stringify`
+unchanged in meaning, so the request sketch below can never throw or drop
+part of the query. The snapshot contains no `undefined`: "no global filter"
+is stored as `null`, and the clear sentinels of inactive column filters are
+removed before the snapshot is taken.
+
+`Object.freeze` does not freeze a `Date`'s internal time, so a frozen
+`Date` could still be changed with `setTime()` by any code holding
+`selection`. The snapshot therefore never contains a `Date` or any other
+object with internal state: only primitives, frozen arrays, and frozen
+plain objects, which cannot change. The ISO string round-trips exactly
+(`new Date(iso).getTime()` equals the original time) and is what
+`JSON.stringify` sends for a `Date`, so a request body built from
+`selection.query` matches one built from the live filters. An app that
+needs a `Date` back calls `new Date(value)` on its own copy.
+
+When a committed filter value holds anything else, at any depth, the table
+cannot promise a stable, sendable copy, so `canSelectAllMatching` is
+`false` and a development warning names the column (or `globalFilter`) and
+the value's type. That covers primitives JSON cannot carry (`bigint`, which
+makes `JSON.stringify` throw; `symbol` and `undefined`, which it drops;
+`NaN`, `Infinity` and `-Infinity`, which it turns into `null`), functions,
+class instances, DOM nodes, `Map`, `Set`, an invalid `Date`, and any array
+or plain object that contains itself, directly or through a descendant (a
+cycle, which makes `JSON.stringify` throw). The table detects cycles with an
+ancestor set while it copies, before recursing, so a cyclic value is
+rejected instead of overflowing the stack. An app with such a filter
+serializes it to a supported value first.
+
+Row ids follow the same rule. In `query` mode every row id must be a string
+or a finite number, because `JSON.stringify` turns `NaN`, `Infinity` and
+`-Infinity` into `null`, and the server could then fail to exclude a row the
+operator unchecked. A loaded row with a non-finite numeric id makes
+`canSelectAllMatching` `false` with a development warning naming the row.
+If such a row arrives on a later page while a `query` selection is active,
+its checkbox is rendered disabled and `toggleRowSelected` is inert for it,
+and while such a row is visible the select-all checkbox is disabled and
+`toggleAllRowsSelected` is inert in `query` mode, so the id can never enter
+`excludedIds` through either path; the same warning is logged. The
+operator can still clear the selection or change the filter.
+
+**Live membership.** A `query` selection means "rows that match `query` when
+the server runs the action, minus `excludedIds`". The table cannot take a
+snapshot without the ids, so it does not promise one. It records
+`matchCount` (the total the operator saw) so the server can detect drift,
+and it carries an app-supplied `queryKey` as opaque correlation metadata,
+for example a request or audit id. `queryKey` must not change which rows
+the action touches: the table renders rows, checkbox state and counts from
+the live query, so a server that pinned membership to an older snapshot
+would act on a different set than the operator sees. Snapshot-pinned
+selection is out of scope for this proposal and would need its own
+amendment that keeps data and counts on the same snapshot. Whether drift is
+acceptable is server policy.
+
+**Transitions in `query` mode:**
+
+| Event                                                                                                   | Selection                                                     | Announcement                       |
+| ------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------- | ---------------------------------- |
+| Page change (`setPageIndex`) or `pageSize` change                                                       | Kept, including `excludedIds`                                 | None                               |
+| Sort change                                                                                             | Kept                                                          | None (sort has its own)            |
+| `data` reference change (a new page arrives)                                                            | Kept. New rows render checked unless excluded.                | None                               |
+| `rowCount` changes in a later response                                                                  | Kept. `selectedCount` uses the new total; `matchCount` stays. | None                               |
+| Filter committed through the table, or a filter edited in place and picked up by the next `stateChange` | Cleared to `{ mode: 'ids', ids: [] }`                         | `filter-changed`                   |
+| `columnFilters` or `globalFilter` prop changes (URL, Back)                                              | Cleared to `{ mode: 'ids', ids: [] }`                         | None: the app owns that navigation |
+| Uncheck a row / check an excluded row                                                                   | Id added to / removed from `excludedIds`                      | None: the checkbox announces       |
+| `clearSelection()` or `resetRowSelection()`                                                             | `{ mode: 'ids', ids: [] }`                                    | `cleared` when user-initiated      |
+| `retry()`                                                                                               | Kept (same query)                                             | None                               |
+| `disabled` or `enableRowSelection: false`                                                               | Kept but inert, as today                                      | None                               |
+
+A filter "change" compares the effective filters with the snapshot in
+`selection.query` structurally: the same active entry ids in the same
+order, and values deeply equal over the supported types (primitives by
+`Object.is` after the same canonicalization the snapshot applies, so a live
+`-0` equals the stored `0`; arrays by position; plain objects by own
+enumerable keys), with each live `Date` compared through its
+`toISOString()` value and
+`globalFilter` compared after normalizing the clear sentinels. A new `Date`
+with the same time is not a change, and neither is replacing a `Date` with
+its own ISO string, because both send the same request. The comparison
+runs on every filter commit, every `columnFilters` or `globalFilter` prop
+update, and before every `stateChange` the table emits in `query` mode. The
+last point catches a filter object the app edited in place: the next page
+request would carry the edited filter, so the selection clears in the same
+action and that request's rows are never shown as selected. When in doubt
+the rule clears: losing a selection costs the operator two actions, while
+keeping a stale one would run an action on rows the operator never saw.
+
+Selections in `ids` mode keep today's rules on filter change: explicit ids
+are kept and never pruned in server mode.
+
+**Opting in replaces explicit ids.** `selectAllMatching()` discards the
+`ids` list. Ids on the current page match the query, so they are covered.
+Ids kept from an earlier filter may not match, and the server cannot tell
+them apart from matches without an `includedIds` list, which would bring
+back the unbounded list this amendment avoids. The opt-in control's label
+states the resulting count, so the operator sees the new scope before
+acting ([QS7](#query-selection-decisions)).
+
+#### Estimated totals {#query-selection-estimates}
+
+`rowCount` remains required with `manualPagination`, and it still sets
+`pageCount` and clamps `pageIndex` exactly as in [Pagination](#pagination).
+This amendment does not add a separate pagination bound. With
+`rowCountExact: false` the optional `pageCount` override must be omitted:
+when one is passed it is ignored with a development warning, so the
+estimate alone sets the page count and the bounds below keep every row
+reachable. A server that only
+estimates its total passes the estimate and sets `rowCountExact: false`,
+which changes only selection counts and wording, so the estimate must never
+make a reachable row unreachable:
+
+- the app passes at least `(pageIndex − 1) × pageSize + data.length`, the
+  rows already reached; and
+- while the server reports more rows after the current page, at least
+  `pageIndex × pageSize + 1`, so the pager always offers the next page.
+
+An app that cannot meet this (a cursor API with no total) is outside this
+amendment; unknown-total pagination would need its own pagination
+amendment. An estimate never refuses the opt-in: with `rowCountExact: false`,
+`canSelectAllMatching` is `true` whenever the visible page is fully
+selected and the filters can be snapshotted. `matchCountExact` is then
+`false`, and the default labels say "about 2,300".
+
+#### Counts {#query-selection-counts}
+
+Membership is live, so `rowCount − excludedIds.length` is exact only while
+nothing is excluded. An excluded row can later leave the query (deleted, or
+edited so it no longer matches). The server's `rowCount` then drops, but
+`excludedIds` still holds that id, and the table cannot tell which
+exclusions still match without the ids. With an exact `rowCount`, the true
+count is therefore never lower than `selectedCount`, so
+`selectedCountKind` is `'atLeast'` once any row is excluded. For a `query`
+selection with an estimated `rowCount` it is `'estimate'`. An `ids`
+selection is always `'exact'`, even with `rowCountExact: false`, because it
+counts explicit ids and never reads `rowCount`. The table never reports a
+drift-prone count as exact. An app that needs an exact number asks the
+server to resolve the selection (for example in a confirmation step before
+the action) and shows that count in its own UI. A `query` selection never
+clears itself when `selectedCount` reaches zero; the operator or the app
+clears it.
+
+#### Rejected actions, size, and SSR {#query-selection-rejections}
+
+**Rejected bulk actions.** The table does not observe the action. When the
+server rejects it (not authorized, query too broad, `matchCount` drifted past
+the server's limit, or a partial failure), the application leaves the
+selection unchanged so the operator can retry, narrow the filter, or exclude
+more rows, and it shows the reason in its own UI. It calls
+`resetRowSelection()` only after success, if it wants to. The table adds no
+error state, retry policy, or confirmation step of its own.
+
+```ts
+async function markSent(selection: DataTableSelection) {
+  const body =
+    selection.mode === 'ids'
+      ? { ids: selection.ids }
+      : {
+          filter: selection.query,
+          excludeIds: selection.excludedIds,
+          expectedCount: selection.matchCount,
+          expectedCountExact: selection.matchCountExact,
+          queryKey: selection.queryKey,
+        }
+  const response = await fetch('/api/invoices/mark-sent', {
+    method: 'POST',
+    body: JSON.stringify(body),
+  })
+  if (!response.ok) {
+    actionError.value = await describeRejection(response) // selection kept
+    return
+  }
+  table.value?.resetRowSelection()
+}
+```
+
+The server resolves `filter` minus `excludeIds` itself and then uses the
+two count fields only as a drift check, never as the number of rows to
+change:
+
+- `expectedCountExact: true`: `expectedCount` is the exact total the
+  operator saw. The server compares it with the current total for `filter`
+  and applies its own drift policy (for example, run within a tolerance, or
+  reject and return the new total so the app can ask the operator to
+  confirm).
+- `expectedCountExact: false`: `expectedCount` was an estimate. The server
+  must not reject because the current total differs from it. It may use it
+  only as a rough scale check, such as refusing when the resolved total is
+  far larger than the operator could have expected.
+
+**Size.** The selection grows only with `excludedIds`, one entry per row the
+operator unchecks. It does not grow with the number of matches.
+
+**SSR.** A controlled `selection` renders checked rows and counts on the
+server with no announcement. The table does not check whether a controlled
+`query` selection matches the current filters; an app that restores both
+from a URL restores them together.
+
+### Worked trace: 2,300 matches, 25 per page {#query-selection-trace}
+
+Server invoice table with `enableQuerySelection`, filtered to
+`status = unpaid`, `rowCount: 2300`, `pageSize: 25` (92 pages). The default
+labels below assume an English locale. In step 2 the selection becomes
+`{ mode: 'query', query: { columnFilters: [{ id: 'status', value: 'unpaid' }], globalFilter: null }, excludedIds: [], matchCount: 2300, matchCountExact: true }`.
+
+| Step | Operator action                                    | `selection` after                                                    | `selectedRowIds` | `selectedCount` | Select-all checkbox       | Announcement                                                                  |
+| ---- | -------------------------------------------------- | -------------------------------------------------------------------- | ---------------- | --------------- | ------------------------- | ----------------------------------------------------------------------------- |
+| 1    | Page 1, `Space` on the select-all checkbox         | `{ mode: 'ids', ids: [25 ids] }`                                     | 25 ids           | 25              | checked                   | `page-selected`: "25 rows selected. All 2,300 matching rows can be selected." |
+| 2    | Activates **Select all 2,300 matching** in the bar | `query` mode, `excludedIds: []`                                      | `[]`             | 2,300           | checked                   | `all-matching`: "All 2,300 matching rows selected."                           |
+| 3    | Goes to page 3                                     | Unchanged. One `stateChange` for the page, none for the selection.   | `[]`             | 2,300           | checked                   | None                                                                          |
+| 4    | `Space` on INV-0061's checkbox                     | `excludedIds: ['INV-0061']`                                          | `[]`             | 2,299           | mixed                     | None (the checkbox reports "not checked")                                     |
+| 5    | Goes to page 40, unchecks INV-0987                 | `excludedIds: ['INV-0061', 'INV-0987']`                              | `[]`             | 2,298           | mixed                     | None                                                                          |
+| 6    | Back to page 3                                     | Unchanged                                                            | `[]`             | 2,298           | mixed; INV-0061 unchecked | None                                                                          |
+| 7    | App runs **Mark sent**                             | Unchanged. The app sends the query, both ids, `expectedCount: 2300`. | `[]`             | 2,298           | mixed                     | App-owned result message                                                      |
+| 8    | Activates **Clear selection**                      | `{ mode: 'ids', ids: [] }`                                           | `[]`             | 0               | unchecked                 | `cleared`: "Selection cleared."                                               |
+
+From step 4 on, `selectedCountKind` is `'atLeast'`, so the bar reads "At
+least 2,299 selected" and then "At least 2,298 selected". In steps 1–3 it is
+`'exact'`.
+
+Variations from step 6:
+
+- **The server rejects step 7** (for example, the operator may not change 40
+  of the invoices). The selection stays as in step 6. The app shows the
+  reason; the operator can exclude rows or narrow the filter and try again.
+- **The operator changes the filter to `status = overdue`.** One
+  `stateChange` fetches page 1. The selection clears to
+  `{ mode: 'ids', ids: [] }`, the bulk-actions bar unmounts, focus stays in
+  the filter control, and the region says "Selection cleared because the
+  filter changed."
+- **The operator sorts by amount.** The selection and exclusions are kept.
+- **A later page reports `rowCount: 2310`.** `selectedCount` becomes 2,308
+  ("At least 2,308 selected"). `matchCount` stays 2,300, so the server sees
+  the drift in `expectedCount`.
+- **The app edits the status filter object in place, then the operator
+  changes page.** Before emitting that `stateChange`, the table compares the
+  filters with the snapshot, clears the selection, and announces
+  `filter-changed`. The stored query never changed.
+- **The operator unchecks the select-all checkbox on page 3.** The 24 page-3
+  ids not yet excluded join `excludedIds`, and `selectedCount` becomes 2,274.
+  The selection is not cleared; **Clear selection** does that.
+
+### Accessibility {#query-selection-accessibility}
+
+- **Controls.** The opt-in and clear controls are native
+  `<button type="button">` elements in `#bulkActions`, so the bar's existing
+  place in the [Tab order](#keyboard-focus-parity-rtl-touch-and-motion)
+  applies. Their visible text names the scope and count ("Select all 2,300
+  matching invoices", "Clear selection"). There are no new keys: `Enter` and
+  `Space` activate the buttons, and `Space` still toggles checkboxes.
+- **Labels.** Row checkbox names (`rowSelectionLabel`) and the select-all
+  name (`selectAllLabel`) do not change. In `query` mode the select-all
+  checkbox still acts on visible rows, and its checked and mixed states
+  describe only those rows. The bar's visible count tells the operator the
+  full scope.
+- **Counts.** The bar shows `selectedCount` as text, worded by
+  `selectedCountKind`: "2,300 selected" (`'exact'`), "At least 2,298
+  selected" (`'atLeast'`), or "About 2,300 selected" (`'estimate'`). The
+  count is not a live region; the announcements below cover the
+  transitions.
+- **Focus.** The recommended pattern keeps one button mounted whose label
+  switches between the opt-in and **Clear selection**, so focus never moves.
+  If the focused control unmounts after `selectAllMatching()`, the preset
+  moves focus on `nextTick` to the first tabbable element in the bar. The
+  existing [bulk-actions dismissal](#keyboard-focus-parity-rtl-touch-and-motion)
+  rule still moves focus to the select-all checkbox when the bar unmounts.
+
+#### Announcements {#query-selection-announcements}
+
+One polite, atomic region outside `<table>`, filled by
+`selectionAnnouncementLabel`:
+
+- `page-selected`: a user selection action (the select-all checkbox or
+  checking the last unchecked visible row individually) made the visible
+  page fully selected, and `canSelectAllMatching` is `true`. This is the only
+  cue for a screen-reader user that the opt-in exists, because the bar sits
+  before the table in the Tab order.
+- `all-matching`: `selectAllMatching()` ran.
+- `cleared`: a user action cleared the selection through
+  `clearSelection()` or `resetRowSelection()`.
+- `filter-changed`: a filter committed through the table cleared a `query`
+  selection. Clearing silently would drop a 2,300-row selection without
+  notice. Keeping the selection would leave the bar describing rows that no
+  longer match what is on screen.
+- Row and select-all toggles announce nothing extra; the checkbox state
+  already does. Once the selection no longer matches the announced state
+  (for example a row is unchecked after `page-selected`), the region is
+  emptied, so repeating the same transition with the same counts produces a
+  fresh announcement instead of an unchanged string. Prop-driven changes (URL restore, Back), SSR, and mount
+  announce nothing, matching `sortAnnouncement`.
+
+Default strings format numbers with `Intl.NumberFormat` in the runtime's
+default locale. They are produced only after a user action, so they cannot
+cause a hydration mismatch. Apps localize them through
+`selectionAnnouncementLabel`.
+
+### Implementation acceptance cases {#query-selection-acceptance-cases}
+
+1. **Opt-out parity (unit and browser).** With `enableQuerySelection: false`,
+   `packages/vue/src/GhostDataTable.selection.test.ts` and
+   `tests/e2e/ghost-data-table-selection.spec.ts` pass unchanged, and
+   `update:selection` is never emitted.
+2. **Mode guard (unit).** With `manualFiltering: false` or
+   `manualPagination: false`, `selectAllMatching()` is inert,
+   `canSelectAllMatching` is `false`, and a development warning names the
+   missing option.
+3. **Trace (Vue Test Utils).** Steps 1–8 of the
+   [worked trace](#query-selection-trace) assert `selection`,
+   `selectedRowIds`, `selectedCount`, the select-all state, the
+   announcement, and that no step emits a selection-driven `stateChange`.
+4. **Transitions (unit).** Every row of the transitions table, including a
+   prop-driven filter change (cleared, no announcement), a same-content new
+   filter value such as an equal `Date` (kept), sort and page size (kept),
+   `retry()` (kept), and `rowCount` drift (`selectedCount` updates,
+   `matchCount` does not). After `selectAllMatching()`, mutating the
+   committed `Date` (`setTime()`), range array, or reactive filter object in
+   place leaves `selection.query` unchanged, and the next `stateChange`
+   clears the selection before it is emitted. `selection.query` contains no
+   `Date` instance (a `Date` filter is stored as its ISO string), every
+   object and array in it is frozen, and `new Date(stored).getTime()` equals
+   the original time. A function, class-instance, invalid `Date`, `bigint`,
+   `symbol`, nested `undefined`, `NaN`, `Infinity`, or cyclic filter value,
+   or a loaded row with a `NaN` or infinite id, makes `canSelectAllMatching`
+   `false` with a warning (and, when that row loads on a later page in
+   `query` mode, its toggle and the select-all checkbox are disabled and
+   inert), and every supported
+   snapshot round-trips through `JSON.stringify` and `JSON.parse` to an
+   equal value, including a filter holding `-0` (stored as `0`, and a later
+   page or sort change with that live `-0` keeps the selection); a sparse
+   array makes `canSelectAllMatching` `false`.
+5. **Select-all in `query` mode (unit and browser).** With an empty visible
+   row set (an empty response, the last row deleted, or SSR before data),
+   both header flags are `false` and `canSelectAllMatching` is `false`,
+   even with explicit ids still selected. Unchecking the select-all checkbox adds
+   only visible ids to `excludedIds`, checking it removes them, and the
+   mixed state follows exclusions on the page.
+6. **Estimated totals and counts (unit).** With `rowCountExact: false`,
+   labels use the estimate wording, `canSelectAllMatching` is `true` when
+   the estimate equals the visible row count, the documented lower bounds
+   keep the next page reachable, a `pageCount` override is ignored with a
+   warning, and excluding `rowCount` rows leaves the
+   `query` selection in place. With an exact `rowCount`, `selectedCountKind`
+   is `'exact'` with no exclusions and `'atLeast'` after one, including
+   after a response where an excluded row has left the query. An `ids`
+   selection reports `'exact'` with `rowCountExact: false`.
+7. **Compatibility (unit and `vue-tsc`).** `selectedRowIds` is `[]` in
+   `query` mode and equals `ids` in `ids` mode; a bound `selectedRowIds` prop
+   is ignored with a warning; `DataTableSelection` narrows on `mode`, and
+   reading `excludedIds` without narrowing is a type error.
+8. **Async (unit).** A stale page response that arrives after a filter
+   change cannot bring back checked rows for the old query: the selection is
+   already cleared, and the [request guard](#async-behavior) drops the
+   response.
+9. **Keyboard, focus, and axe (browser).** On the preset: `Space` on the
+   select-all checkbox, `Shift+Tab` to the opt-in, `Enter` activates it,
+   focus stays on the mounted button or moves into the bar, the live region
+   text matches the trace, **Clear selection** returns focus to the
+   select-all checkbox, and axe reports no violations with the bar open and
+   closed. Checking the visible rows one by one with `Space` announces
+   `page-selected` exactly once, when the last unchecked visible row is
+   checked, and not before; a unit test asserts the same for row-by-row
+   `toggleSelected` calls. Repeating a transition (select the page, uncheck
+   one row, recheck it; or clear, select one row, clear again) announces the
+   second time too.
+10. **SSR (integration).** A controlled `query` selection renders checked
+    rows on the server, hydrates without a mismatch, and leaves the live
+    region empty.
+11. **Example.** A server invoice example whose mock server resolves query
+    selections, including a rejected action, covered by an integration test
+    and a browser test.
+
+### Documentation plan {#query-selection-documentation-plan}
+
+- `docs/components/data-table.md`: a "Select every matching row" section
+  with the server example, the `selection` shape, a request body sketch, and
+  the rule that the server authorizes and runs the action.
+- The preset layout slots section lists the new `#bulkActions` props and the
+  single-button focus pattern.
+- Manifests describe `enableQuerySelection`, `selection`,
+  `defaultSelection`, `rowCountExact`, `update:selection`, and
+  `selectionAnnouncementLabel`; generated API tables are refreshed with
+  `pnpm docs:api:write`.
+- A `@ghostvue/vue` minor Changeset, and a `@ghostvue/themes` Changeset if
+  the themed wrapper forwards the new props.
+
+### Compatibility {#query-selection-compat-impact}
+
+- Additive and opt-in. Default behavior, events, DOM, and announcements do
+  not change, so existing consumers need no migration.
+- Opting in changes what `selectedRowIds` and the `#bulkActions`
+  `selectedCount` mean for that instance, as described in
+  [Backwards compatibility](#query-selection-compatibility). The guide and
+  the Changeset call this out.
+
+### Decisions for maintainer review {#query-selection-decisions}
+
+**Resolved 2026-12-04.** The maintainer approved the proposed option for
+each item. The alternatives not chosen stay listed as the record of what was
+considered.
+
+1. **QS1 — Amend the non-goal.** Replace it with the narrower text under
+   [Scope and responsibilities](#query-selection-scope): the table records a
+   query selection; resolving, authorizing, and running stay with the
+   server. Not chosen: keeping the non-goal and leaving the pattern to each
+   app.
+2. **QS2 — Opt-in surface.** `enableQuerySelection`, valid only with
+   `manualPagination` and `manualFiltering`. Not chosen: always on in server
+   mode, which would change `selectedRowIds` for existing apps.
+3. **QS3 — Controlled state.** A new `selection` v-model with a
+   discriminated union; `selectedRowIds` becomes a read-only projection that
+   is `[]` in `query` mode. Not chosen: overloading `selectedRowIds` with a
+   sentinel, or filling it with loaded rows, either of which lets an existing
+   bulk action silently act on the wrong set.
+4. **QS4 — Query identity and snapshot.** Active `columnFilters` plus
+   `globalFilter`, stored as a deep, frozen snapshot of JSON-safe values
+   (each `Date` stored as its ISO string; other values disable the opt-in)
+   and compared
+   structurally, including before each `stateChange`;
+   `sorting` and `pagination` excluded; an opaque `queryKey` stored but
+   never compared. Not chosen: keeping references (in-place edits would
+   change the target), keeping frozen `Date` objects (`setTime()` still
+   works on them), handing out a defensive copy on every read (the bound
+   `selection` object would still be mutable), epoch milliseconds (loses
+   the `JSON.stringify` match), requiring apps to treat filters as
+   immutable (not enforceable), or an app-supplied clone or equality
+   callback.
+5. **QS5 — Live membership.** Resolved when the server runs the action, with
+   `matchCount` recorded for drift checks and `queryKey` as opaque
+   correlation metadata that never changes membership. Not chosen: claiming
+   a snapshot the table cannot enforce, or letting `queryKey` pin the action
+   to a snapshot while rows and counts show the live query.
+6. **QS6 — Select-all checkbox in `query` mode.** Acts on visible rows
+   (exclusions), keeping one meaning for that control; **Clear selection**
+   clears everything. Not chosen: unchecking it clears the whole query
+   selection.
+7. **QS7 — Opting in replaces explicit ids.** Not chosen: keeping an
+   `includedIds` list alongside the query.
+8. **QS8 — A filter change clears and announces.** Not chosen: keeping the
+   query (the bar would describe rows the operator no longer sees) or
+   re-targeting it to the new filter (which silently changes scope).
+   Prop-driven filter changes also clear, without an announcement.
+9. **QS9 — Estimated totals and count wording.** `rowCountExact: false`
+   switches counts to estimate wording and stops an estimate from refusing
+   the opt-in; `rowCount` still bounds pagination, with the documented
+   lower bounds that keep rows reachable. Counts are `'atLeast'` once any
+   row is excluded, and a `query` selection never clears itself at a zero
+   count. Not chosen: a separate pagination bound or a nullable `rowCount`
+   (both are pagination changes for their own amendment), or a required
+   server-resolved count (an extra request on every exclusion).
+10. **QS10 — Implementation gate.** Implementation starts only after this
+    amendment merges on `master` with `specStatus: approved` evidence that
+    covers QS1–QS9, and a maintainer assigns a target release. The approval
+    PR applies the non-goal text, marks this section approved, and adds an
+    `implementationGates` entry in `.github/release-scope.json` mapping the
+    implementation issue to `data-table` if that issue is public. Runtime
+    changes, examples, manifests, and Changesets belong to the
+    implementation work, not this amendment.
