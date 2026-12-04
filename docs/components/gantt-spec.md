@@ -227,6 +227,7 @@ export interface GanttMessages {
   dependencyBefore: (context: GanttDependencyTextContext) => string
   dependencyAfter: (context: GanttDependencyTextContext) => string
   changedDuringEdit: (task: GanttTask, format: GanttDateFormatter) => string
+  editorRefreshed: (task: GanttTask, format: GanttDateFormatter) => string
   removed: (title: string) => string
   canceled: (title: string) => string
   scheduleUpdated: (task: GanttTask, format: GanttDateFormatter) => string
@@ -445,7 +446,10 @@ The chart has three interaction states per instance. Only one can be active.
 - **Targets.** An editable span has three distinct targets: the body (move),
   the start edge, and the finish edge (resize). Edges are separate elements
   that never overlap each other. A milestone has only a body. Non-editable
-  bars have no gesture targets.
+  bars have no gesture targets. An edge outside `range` (a clipped edge) has
+  no resize target, and a body with no valid move offset (see
+  range clamping below) has no move target. Edit dates
+  stays available for those tasks, with no range restriction.
 - **Pointer (mouse, pen).** A primary-button press on a target becomes active
   after 4 CSS pixels of horizontal movement. Less movement is a click, which
   focuses the row. On activation the chart captures the pointer.
@@ -461,10 +465,20 @@ The chart has three interaction states per instance. Only one can be active.
   `Math.round(horizontalDelta / dayWidth)` days, where `horizontalDelta`
   includes chart scroll since activation and is negated in RTL. Moving shifts
   both dates (or a milestone's date) by the offset. Resizing shifts one edge,
-  clamped so that `start` never passes `finish` (minimum one day). The preview
-  is clamped to `range`; the application extends `range` when it wants later
-  dates reachable by dragging. Snapping stays in calendar days; weekends are
-  ordinary days.
+  clamped so that `start` never passes `finish` (minimum one day). Snapping
+  stays in calendar days; weekends are ordinary days.
+- **Range clamping.** Gestures never change a
+  duration to fit the range. For a move, with authoritative dates `s`–`f`
+  (`s` equal to `f` for a milestone), the day offset is clamped to
+  `[min(0, range.start − s), max(0, range.finish − f)]`. A task inside the
+  range can therefore move until either date reaches a range boundary, and a
+  clipped task can move back towards the range but never further out of it.
+  The preview keeps the authoritative duration at every offset, so a body
+  gesture can only produce `move`. When both bounds are `0` (for example, a
+  span longer than `range` that covers it, or one clipped at both ends), there
+  is no valid move offset and the body has no move target. For a resize, the
+  dragged edge is clamped to `range` and to the other edge. The application
+  extends `range` when it wants dates beyond it reachable by dragging.
 - **Preview.** While active, the bar renders at the preview dates with
   `data-state="previewing"`, the row's Dates cell shows the preview dates
   visibly, and connectors attached to the task follow it. Nothing outside the
@@ -472,7 +486,7 @@ The chart has three interaction states per instance. Only one can be active.
 - **Edge auto-scroll.** While a gesture is active and the pointer is within 32
   CSS pixels of the visible timeline's inline-start or inline-end edge (inside
   the sticky task-list columns, not the page edge), the chart scrolls its own
-  scroll container horizontally, faster closer to the edge, on animation
+  treegrid horizontally, faster closer to the edge, on animation
   frames. The preview updates as new days come into view. Scrolling stops when
   the pointer leaves the edge zone, on release, and on cancellation. At the
   container's scroll limit it stops; it never scrolls the page or an
@@ -514,8 +528,9 @@ The chart has three interaction states per instance. Only one can be active.
   editor, returns focus to the row, and then emits if the dates changed.
 - **External change while open** ([D3](#gantt-decisions)): when the task's
   authoritative schedule changes, the draft resets to the new dates and the
-  editor shows and announces a notice ("Build changed to June 5 to June 7.
-  Review the dates and save again."). A title change or reorder does not touch
+  editor shows and announces `editorRefreshed` ("Build changed to June 5 to
+  June 7. Review the dates and save again."). It never announces a
+  cancellation, because editing continues. A title change or reorder does not touch
   the draft. Removal closes the editor and applies focus recovery. Becoming
   non-editable closes the editor and returns focus to the row.
 - **Errors in the editor.** If a `taskErrors` entry exists for the task when
@@ -584,9 +599,14 @@ the application, as in the [DataGrid async guidance](/specs/data-grid#async-beha
 
 ### Semantics and relationships {#gantt-semantics}
 
-- The task list and the timeline share one scroll container, so rows align
-  without scroll synchronization. The container holds a `role="treegrid"`
-  element named by the fallthrough `aria-label` or `aria-labelledby`.
+- The task list and the timeline share one scroll surface, so rows align
+  without scroll synchronization. The `role="treegrid"` element, named by the
+  fallthrough `aria-label` or `aria-labelledby`, **is** that scroll surface:
+  it scrolls vertically and, in narrow layouts, horizontally. There is no
+  separate unnamed scroll wrapper, so the overflowing area is always the named
+  widget, which also holds the row Tab stop. If a later layout needs a
+  wrapper that scrolls on its own, it must be `role="region"` with the same
+  accessible name.
 - Header row: `columnheader` cells **Task**, **Dates**, and **Dependencies**,
   plus the timeline header (month and day labels), which is `aria-hidden`.
 - Each body row is `role="row"` with `aria-level`, `aria-setsize`,
@@ -682,15 +702,16 @@ never change selection. Editor keys are those of `GhostDialog` and
 
 ### Assistive technology expectations
 
-| Event                                        | Announcement (polite)                                     |
-| -------------------------------------------- | --------------------------------------------------------- |
-| Acceptance of the most recent request        | `scheduleUpdated`: "Design: June 3 to June 5."            |
-| New or changed `taskErrors` entry            | The message, once.                                        |
-| Dates changed during a gesture or edit       | `changedDuringEdit`: "Design changed to … Move canceled." |
-| Removal of the focused or edited task        | `removed`: "Design removed."                              |
-| Gesture canceled because editing ended       | `canceled`: "Move canceled."                              |
-| Gesture canceled by `Escape` or interruption | none; the bar visibly returns.                            |
-| `announce(message)`                          | The message.                                              |
+| Event                                        | Announcement (polite)                                                                                           |
+| -------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
+| Acceptance of the most recent request        | `scheduleUpdated`: "Design: June 3 to June 5."                                                                  |
+| New or changed `taskErrors` entry            | The message, once.                                                                                              |
+| Dates changed during a gesture               | `changedDuringEdit`: "Design changed to … Move canceled."                                                       |
+| Dates changed while the editor is open       | `editorRefreshed`: "Build changed to June 5 to June 7. Review the dates and save again." The editor stays open. |
+| Removal of the focused or edited task        | `removed`: "Design removed."                                                                                    |
+| Gesture canceled because editing ended       | `canceled`: "Move canceled."                                                                                    |
+| Gesture canceled by `Escape` or interruption | none; the bar visibly returns.                                                                                  |
+| `announce(message)`                          | The message.                                                                                                    |
 
 Focus on a row reads its title, dates, level and position, expanded and
 selected state, dependencies, and any error.
@@ -699,7 +720,7 @@ selected state, dependencies, and any error.
 
 - `GhostGantt` renders the structure; the `task`, `bar`, and `empty` slots
   provide content. Internal wrapper nesting is not public API.
-- **Styling hooks.** `data-part` values: `root`, `scroller`, `treegrid`,
+- **Styling hooks.** `data-part` values: `root`, `treegrid`,
   `header`, `row`, `title`, `dates`, `dependencies`, `edit-button`, `timeline`,
   `bar`, `milestone`, `start-edge`, `finish-edge`, `connector`, `today`,
   `error`, `status`. State attributes: `data-kind`, `data-level`,
@@ -713,7 +734,7 @@ selected state, dependencies, and any error.
 - **Narrow layouts.** The Task column is sticky at the inline start; the
   Dates and Dependencies columns can be visually collapsed by the theme below
   a container width while staying in the accessibility tree. The timeline
-  scrolls horizontally inside the chart's own container; the page never
+  scrolls horizontally inside the named treegrid; the page never
   scrolls horizontally. Edge targets keep a minimum 24×24 CSS pixel target
   (themes may enlarge them for touch), placed outside a bar that is too narrow
   to hold both edges and a body.
@@ -915,7 +936,11 @@ Browser tests press every documented key and assert real focus with
 - Intent derivation for every row of the intent table, including no request
   for identical dates.
 - Snapping: rounding at half a day, RTL negation, resize clamping at one day,
-  range clamping, and scroll delta during auto-scroll.
+  and scroll delta during auto-scroll.
+- Range clamping: move offsets for a task inside the range, clipped at the
+  start, clipped at the finish, longer than the range (no move target), and a
+  milestone at a range boundary; the duration is preserved at every offset;
+  clipped edges have no resize target.
 - Hierarchy flattening with orphan and cyclic parents; dependency text for
   incoming, outgoing, hidden, unscheduled, and dangling endpoints.
 
@@ -929,7 +954,8 @@ Browser tests press every documented key and assert real focus with
   canceled, interrupted, removed, or externally changed edits; editor and
   gesture payloads for the same dates are deep-equal.
 - Editor: close-then-emit order, structural validation, refresh on external
-  change, error display, removal, and becoming non-editable.
+  change with the `editorRefreshed` announcement (not `changedDuringEdit`),
+  error display, removal, and becoming non-editable.
 - Rejection and acceptance announcements, and the "most recent request"
   clearing rules.
 - Selection by ID across collapse, filtering, and app-confirmed deletion;
@@ -943,6 +969,9 @@ Browser tests press every documented key and assert real focus with
 **Browser tests (Playwright).**
 
 - Every key in the keyboard table, in LTR and RTL, with `toBeFocused()`.
+- At a narrow viewport, the horizontally scrolling surface is the named
+  treegrid (axe `scrollable-region-focusable` passes) and the page does not
+  scroll horizontally.
 - Pointer move, start-edge and finish-edge resize, day snapping, and one
   request on release; click without movement focuses only.
 - Touch: swipe before activation scrolls and emits nothing; hold on the body
