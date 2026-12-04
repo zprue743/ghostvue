@@ -179,6 +179,10 @@ type GhostQueryNumberOperator =
   | 'between'
   | GhostQueryPresenceOperator
 
+/** Operators that never take a value, whatever the field's options. */
+type GhostQueryValuelessOperator =
+  GhostQueryPresenceOperator | 'isEmpty' | 'isNotEmpty'
+
 /** Non-empty subset and order of a type's operators. The first is the default. */
 type GhostQueryOperatorList<Operator extends string> = readonly [
   Operator,
@@ -270,6 +274,17 @@ development warning that names the value. The field is not offered for new
 rules, and every rule that uses it gets a blocking `field-misconfigured`
 issue, so a repeated value can never be stored ambiguously.
 
+A choice field that is not retired must have at least one option. Its
+value-taking operators could never be satisfied otherwise. A choice field
+with an empty `options` list is a configuration error with a development
+warning, handled like a repeated option value: it is not offered for new
+rules, and every rule that uses it gets a blocking `field-misconfigured`
+issue. The types agree: such a field's option value type is `never`, and
+`GhostQueryRule` has no member for it, so no rule on it compiles, not even a
+presence rule. A retired choice field may have an empty `options` list,
+as `severity` does above, because it is never offered and its rules
+already report `field-retired`.
+
 Field ids must be unique, non-empty strings. Duplicate field ids are a
 configuration error: a development warning names the id, no field with that
 id is offered for new rules, and every rule that uses the id gets a blocking
@@ -322,21 +337,25 @@ interface GhostQueryGroup<Fields extends GhostQueryFields = GhostQueryFields> {
   children: readonly (GhostQueryRule<Fields> | GhostQueryGroup<Fields>)[]
 }
 
-/** One member per usable field, operator and value shape. Retired fields are excluded. */
+/** One member per usable field, operator and value shape. Retired and option-less choice fields are excluded. */
 type GhostQueryRule<Fields extends GhostQueryFields = GhostQueryFields> =
   GhostQueryRuleForField<Fields[number]>
 
 type GhostQueryRuleForField<F> = F extends GhostQueryField
   ? F extends { retired: true }
     ? never
-    : GhostQueryRuleForOperator<F, GhostQueryOperatorOf<F>>
+    : F extends { type: 'choice' } // a choice field with no options is unusable
+      ? [GhostQueryOptionValueOf<F>] extends [never]
+        ? never
+        : GhostQueryRuleForOperator<F, GhostQueryOperatorOf<F>>
+      : GhostQueryRuleForOperator<F, GhostQueryOperatorOf<F>>
   : never
 
 type GhostQueryRuleForOperator<
   F extends GhostQueryField,
   Op extends string,
 > = Op extends string // distributes over the operator union
-  ? [GhostQueryValueOf<F, Op>] extends [never]
+  ? Op extends GhostQueryValuelessOperator
     ? { kind: 'rule'; id: string; field: F['id']; operator: Op }
     : {
         kind: 'rule'
@@ -362,11 +381,11 @@ type GhostQueryOperatorOf<F extends GhostQueryField> = F extends {
   ? Op
   : GhostQueryOperatorsByType[F['type']]
 
-/** Complete value for one operator; `never` for operators without a value. */
+/** Complete value for one operator; `never` for valueless operators. */
 type GhostQueryValueOf<
   F extends GhostQueryField,
   Op extends string,
-> = Op extends GhostQueryPresenceOperator | 'isEmpty' | 'isNotEmpty'
+> = Op extends GhostQueryValuelessOperator
   ? never
   : F extends { type: 'choice' }
     ? Op extends 'isAnyOf' | 'isNoneOf'
@@ -401,7 +420,9 @@ typed by the same `Fields`. Each rule is a union member per usable field and
 operator, so `rule.field === 'priority'` narrows `operator` to the choice
 operators, and `operator === 'is'` then narrows `value` to
 `'low' | 'normal' | 'high'` (`isAnyOf` to a non-empty array of them, and a
-presence operator to no `value` key). With the default type argument, the
+presence operator to no `value` key). Whether a rule has a `value` key
+depends only on its operator, never on the inferred value type: every
+operator outside `GhostQueryValuelessOperator` requires `value`. With the default type argument, the
 same types describe any schema with `field: string`. The applied
 expression always has this narrowed type because Apply validated it. The
 draft uses the wider [`GhostQueryDraft`](#draft) type so that restored and
@@ -473,12 +494,12 @@ type GhostQueryFieldById<
   Id extends string,
 > = Extract<Fields[number], { id: Id }>
 
-/** Literal option values of a choice field, from `defineQueryFields`. */
+/** Literal option values of a choice field, from `defineQueryFields`; `never` for `options: []`. */
 type GhostQueryOptionValueOf<F> = F extends {
   type: 'choice'
-  options: readonly { value: infer V extends string }[]
+  options: infer Options extends readonly GhostQueryChoiceOption[]
 }
-  ? V
+  ? Options[number]['value']
   : never
 
 /** Values an editor may propose for one field, for any of its operators. */
@@ -611,7 +632,7 @@ call it to decide whether a saved filter is executable before rendering.
 | `applyDefault`      | `boolean`                             | `false`          | When the default expression has no blocking issue, it is also the initial applied expression at revision `1`. No `apply` event is emitted for it.                                                                                               |
 | `createId`          | `(kind: 'rule' \| 'group') => string` | instance counter | Mints ids for nodes the user adds. Never called during setup, so a random or counter id is SSR-safe. The default prefixes a `useGhostId` value and skips ids already in the draft. A returned duplicate is a development error and is replaced. |
 | `maxDepth`          | `number`                              | `3`              | Nesting levels the user can create, counting the root as 1. Restored deeper groups are kept and stay editable, but offer no Add group action.                                                                                                   |
-| `disabled`          | `boolean`                             | `false`          | Disables every control. Programmatic `restore`, `reset` and `apply` still work.                                                                                                                                                                 |
+| `disabled`          | `boolean`                             | `false`          | Disables every control. Programmatic `restore`, `reset`, `clear` and `apply` still work.                                                                                                                                                        |
 | `readonly`          | `boolean`                             | `false`          | Renders the draft without editing and with no add or remove actions. `disabled` takes precedence. How it renders is open (Q7).                                                                                                                  |
 | `messages`          | `Partial<GhostQueryBuilderMessages>`  | English defaults | Reactive overrides for every component-owned string. See [Messages](#messages).                                                                                                                                                                 |
 
@@ -707,8 +728,9 @@ type GhostQueryIssueCode =
 ### Composable
 
 `useGhostQueryBuilder(options)` holds the behavior. `GhostQueryBuilder` calls
-it with its props and adds only DOM concerns: names, issue relationships,
-focus movement and announcements. Consumers who need fully custom markup call
+it with its props, passing `fields`, `maxDepth`, `disabled` and `readonly` as
+getters so the composable sees their current values, and adds only DOM
+concerns: names, issue relationships, focus movement and announcements. Consumers who need fully custom markup call
 the composable and take on those concerns themselves, as the
 [accessibility contract](#accessibility-contract) describes.
 
@@ -721,6 +743,10 @@ interface UseGhostQueryBuilderOptions<
   applyDefault?: boolean
   createId?: (kind: 'rule' | 'group') => string
   maxDepth?: MaybeRefOrGetter<number>
+  /** Default `false`. Edit methods do nothing while `true`. */
+  disabled?: MaybeRefOrGetter<boolean>
+  /** Default `false`. Edit methods do nothing while `true`. */
+  readonly?: MaybeRefOrGetter<boolean>
   onApply?: (event: GhostQueryApplyEvent<Fields>) => void
 }
 
@@ -760,8 +786,12 @@ Every edit method creates a new draft and never mutates a previous one.
 `addRule` and `addGroup` return the new node id, and `addGroup` adds one
 empty condition to the new group. They return `null` and leave the draft
 unchanged when `groupId` names no group, when the builder is disabled or
-read-only, or, for `addGroup`, when the group is already at `maxDepth`. `setField` applies the operator and value
-carry-over described in the [retired field walkthrough](#retired-field-and-repair).
+read-only, or, for `addGroup`, when the group is already at `maxDepth`.
+While `disabled` or `readonly` is `true`, every edit method (`addRule`
+through `setPending`) leaves the draft unchanged without a warning; `apply`,
+`restore`, `reset` and `clear` still work, as the props describe.
+`setField` applies the operator and value carry-over described in the
+[retired field walkthrough](#retired-field-and-repair).
 Methods on an unknown id do nothing and warn in development. The composable
 does not touch the DOM, so `apply()` here never moves focus; the component's
 `apply` adds focus on failure. The composable is SSR-safe and creates no
@@ -1447,13 +1477,17 @@ server request or local filter, as the example does.
   `validateQueryExpression` status (`valid`, `needs-repair`, `malformed`) and
   its accompanying values; duplicate field ids and unusable operator lists
   report `field-duplicate` and `field-misconfigured`; repeated choice option
-  values report `field-misconfigured`; a schema change that removes a field
-  used by `applied` fills `appliedIssues` without changing `applied`; an
+  values and an active choice field with `options: []` report
+  `field-misconfigured`, while a retired one reports only `field-retired`;
+  a schema change that removes a field used by `applied` fills `appliedIssues` without changing `applied`; an
   empty negated group reports `group-empty` and the NOT control is disabled
   while a group is empty; composable edit methods
   never mutate a previous draft; `addRule` and `addGroup` return `null` for
   an unknown group id, while disabled or read-only and (for `addGroup`) at
-  `maxDepth`, without changing the draft; `JSON.stringify`
+  `maxDepth`, without changing the draft; with `disabled` or `readonly` passed
+  as a ref, every other edit method leaves the draft unchanged and edits work
+  again once the ref turns `false`, while `apply`, `restore`, `reset` and
+  `clear` keep working; `JSON.stringify`
   then `JSON.parse` then restore yields an identical expression. A
   reference matcher in the test fixtures runs every worked example: `Open AND
 (High priority OR Overdue)` matches GV-101 and GV-102 before and after the
@@ -1468,7 +1502,9 @@ server request or local filter, as the example does.
   value as specified; `fields` replacement revalidates without changing
   `applied`; reset, clear and restore baselines; `createId` collisions;
   consumer schema and restore input are not mutated; `maxDepth`; disabled and
-  read-only; message overrides and locale change.
+  read-only, including that toggling either prop reaches the composable so
+  `addRule` returns `null` and later edits work again; message overrides and
+  locale change.
 - **Custom editor.** A test editor in the `value` slot receives the narrowed
   field and current value, its `setValue` updates the draft, `setPending`
   blocks Apply with `value-pending`, and an incompatible value from it is
@@ -1495,7 +1531,11 @@ server request or local filter, as the example does.
   accepts `{ start: '2026-12-01', end: null }` and rejects `{ min: 1, max: 2 }`;
   no field accepts a `GhostQueryStoredValue` from `setValue`. Negative type tests reject a number value
   on a text field, `isAnyOf` on a boolean field, `null` as a value, an empty
-  `operators` list and `contains` in a choice field's `operators`.
+  `operators` list and `contains` in a choice field's `operators`. For an
+  active choice field with `options: []`, `GhostQueryRule` rejects every rule,
+  including `{ operator: 'is' }` without `value`, `{ operator: 'is', value: 'x' }`
+  and `{ operator: 'isMissing' }`; on a field with options, `is` without
+  `value` is rejected and `isMissing` with no `value` compiles.
 
 ## Documentation plan
 
