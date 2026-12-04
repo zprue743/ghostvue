@@ -7,7 +7,7 @@ packages:
   - '@ghostvue/vue'
 specStatus: approved
 approval:
-  evidence: 'zprue743 signed off on the whole specification on 2026-12-04, approving the recommended option for each of V1–V11, including the non-blocking parts of V9 (probe limit unit, probe cache, continuation freshness) and V11. Design approval only; not merge approval of any implementation or release inclusion. No implementation release is assigned by this approval.'
+  evidence: 'zprue743 signed off on the whole specification on 2026-12-04, approving the recommended option for each of V1–V11, including the non-blocking parts of V9 (probe limit unit, probe cache, continuation freshness) and V11; recorded in PR #777: https://github.com/zprue743/ghostvue/pull/777. Design approval only; not merge approval of any implementation or release inclusion. No implementation release is assigned by this approval.'
 manifests: []
 sections:
   purpose:
