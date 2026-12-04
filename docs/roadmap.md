@@ -28,7 +28,7 @@ The focus for 0.5.0 is a headless query builder for saved, grouped filters.
   draft kept separate from the applied filter, and save and restore that keep
   the same meaning. The app owns the field schema, runs the query, and stores
   saved filters. See the
-  [proposed specification](/specs/query-builder).
+  [approved specification](/specs/query-builder).
 - **Editors**: choice, yes/no, date, text, and number value editors, plus a
   supported path for your own editor.
 - **Example**: a runnable issue-triage example that applies, saves, and

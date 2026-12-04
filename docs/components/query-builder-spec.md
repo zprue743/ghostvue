@@ -5,7 +5,9 @@ components:
   - GhostQueryBuilder
 packages:
   - '@ghostvue/vue'
-specStatus: proposed
+specStatus: approved
+approval:
+  evidence: 'zprue743 approved the public API on 2026-12-04, choosing the recommended option for each of Q1–Q7 (Q7: read-only renders static text with no form controls); recorded in PR #768: https://github.com/zprue743/ghostvue/pull/768. Design approval only; not merge approval of any implementation.'
 manifests: []
 sections:
   purpose:
@@ -34,20 +36,17 @@ sections:
     applicable: true
   compatibility:
     applicable: true
-unresolvedQuestions:
-  - question: 'Maintainer sign-off required on decisions Q1–Q7 under Open architectural questions (Save stores the applied expression, composable owns behavior and the component owns DOM concerns, missing values never match a value comparison, no reordering in the first slice, value-slot editor customization, headless-only first slice, and how readonly renders given that the reused primitives have no read-only state) before any implementation starts.'
-    blocking: false
-    reviewer: zprue743
+unresolvedQuestions: []
 ---
 
 # GhostQueryBuilder specification
 
 > [!IMPORTANT]
-> **Status:** Proposed for `0.5.0`. This is a draft specification awaiting
-> maintainer approval of its public API. No implementation starts until a
-> maintainer records approval in the [Approval](#approval) section on
-> `master`. The [implementation gate](#implementation-gate) lists the work
-> that this approval releases.
+> **Status:** Approved for `0.5.0`. The maintainer approved the public API on
+> 2026-12-04 with the recommended option for each of
+> [Q1–Q7](#open-architectural-questions); see [Approval](#approval). The
+> [implementation gate](#implementation-gate) lists the work that this
+> approval releases.
 
 ## Purpose and user problems
 
@@ -655,7 +654,7 @@ call it to decide whether a saved filter is executable before rendering.
 | `createId`          | `(kind: 'rule' \| 'group') => string` | instance counter | Mints ids for nodes the user adds. Never called during setup, so a random or counter id is SSR-safe. The default prefixes a `useGhostId` value and skips ids already in the draft. A returned duplicate is a development error and is replaced. |
 | `maxDepth`          | `number`                              | `3`              | Nesting levels the user can create, counting the root as 1. Restored deeper groups are kept and stay editable, but offer no Add group action.                                                                                                   |
 | `disabled`          | `boolean`                             | `false`          | Disables every control. Programmatic `restore`, `reset`, `clear` and `apply` still work.                                                                                                                                                        |
-| `readonly`          | `boolean`                             | `false`          | Renders the draft without editing and with no add or remove actions. `disabled` takes precedence. How it renders is open (Q7).                                                                                                                  |
+| `readonly`          | `boolean`                             | `false`          | Renders the draft as static text with no form controls and no add or remove actions (Q7). `disabled` takes precedence.                                                                                                                          |
 | `messages`          | `Partial<GhostQueryBuilderMessages>`  | English defaults | Reactive overrides for every component-owned string. See [Messages](#messages).                                                                                                                                                                 |
 
 The root requires an accessible name through native `aria-label` or
@@ -1040,7 +1039,12 @@ does not affect the applied expression leaves `appliedIssues` empty.
   the user can keep editing. The app shows its own pending indicator next to
   the results.
 - **Disabled and read-only.** `disabled` wins over `readonly`. Neither
-  changes `applied` or the issue list.
+  changes `applied` or the issue list. While `readonly` is `true` (and
+  `disabled` is not), each condition renders as static text (field label,
+  operator label and formatted value) and each group renders its combinator
+  and NOT as text with a summary of its conditions. No form controls, add,
+  remove or NOT actions, and no `value` slot editor are rendered, so the
+  builder adds no Tab stops of its own (Q7).
 - **Errors.** Rule issues are attached to one control per the table above.
   A rule can carry one field or operator issue plus one value issue. Group
   issues are attached to the group.
@@ -1675,8 +1679,9 @@ gate entry maps this prerequisite to `query-builder`.
 
 ## Open architectural questions
 
-None of these blocks review, but each needs maintainer sign-off with the
-approval.
+**Resolved 2026-12-04.** The maintainer approved the **recommended** option
+for each decision below, including (a) for Q7. The alternatives stay listed
+as the record of what was considered.
 
 1. **Q1. Save stores the applied expression.** The app's Save reads
    `applied`, so a saved filter always passed validation and matches the
@@ -1711,13 +1716,15 @@ approval.
    controls, accepting that they leave the Tab order and may be skipped by
    screen readers in forms mode; (c) amend those primitives with a read-only
    state in a separate change first. Recommended: (a), which changes no other
-   component. Left for maintainer decision before approval.
+   component. **Decided: (a).**
 
 ## Approval {#approval}
 
-Pending. A maintainer approves the public API in the pull request that
-proposes this spec. On approval, this section records the approver, the
-date, the approved revision and the decisions Q1–Q7 as decided, the
-frontmatter sets `specStatus: approved` with `approval.evidence` linking that
-record, and `unresolvedQuestions` becomes `[]`. Until then this document is
-a proposal and no implementation may start against it.
+Approved by @zprue743 on 2026-12-04 in
+[PR #768](https://github.com/zprue743/ghostvue/pull/768), at the revision
+that PR merged. Decisions Q1–Q6 take the option described in
+[Open architectural questions](#open-architectural-questions), and Q7 takes
+option (a): read-only renders static text with no form controls. This is
+design approval of the public API only. It releases the first step of the
+[implementation gate](#implementation-gate) and is not merge approval of any
+implementation.
