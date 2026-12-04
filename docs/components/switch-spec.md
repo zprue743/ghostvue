@@ -42,8 +42,10 @@ unresolvedQuestions: []
 
 # GhostSwitch specification
 
-**Status:** Proposed for GHO-31. Spec and implementation ship together; Zac
-approves both in PR review.
+**Status:** Proposed for GHO-31. Spec and implementation ship together;
+@zprue743 approves both in PR review. The
+[track size amendment](#track-size-amendment) separates the painted track
+from the hit target.
 
 ## Purpose and user problems
 
@@ -338,8 +340,12 @@ is loaded. Token values inherit from the nearest `.ghost-theme` /
 Themed visual values use existing semantic tokens only (no per-component
 tokens):
 
-- `--ghost-control-size-*-min` for track block size
-- `--ghost-space-gap-xs` for thumb inset
+- `--ghost-control-size-*-min` for the button's minimum block and inline
+  size (the hit target)
+- `--ghost-control-size-*-font` for the painted track, whose block size is
+  a fixed ratio of that font (`sm` 1.25, `md` 1.43, `lg` 1.6: 16, 20 and
+  24px at comfortable density). Track width is 1.8 times its height, the
+  thumb inset is a tenth of it, and the thumb is centered on the block axis
 - `--ghost-action-primary-*` / `--ghost-action-neutral-*` /
   `--ghost-action-danger-*` and `--ghost-gradient-action-*` for the on
   track
@@ -352,6 +358,18 @@ tokens):
 
 Forced colors map the track to `ButtonFace` / `ButtonText` and the on
 thumb to `Highlight`. There is no `pt` passthrough object.
+
+### Track size amendment
+
+The first themed recipe painted the track at the full control height (36px
+tall at comfortable `md`, and the thumb filled the whole track in compact
+density, where `--ghost-space-gap-xs` is zero). Beside a 14px label that read
+as the heaviest element in a settings row. The amendment keeps the control
+height as the button's hit target and sizes only the painted track from the
+label font, in line with common design systems (roughly 16px tall for small
+and 20 to 24px for default switches). Layout does not move: a switch still
+occupies the same row height as a `GhostButton` of the same size. The
+`size`, `tone`, and `data-*` API is unchanged.
 
 ## Environment behavior
 
@@ -367,8 +385,12 @@ element is `null` until mount.
 ### Mobile and touch
 
 Native pointer and touch activation are preserved (the host is a button).
-The themed wrapper sizes the track to `--ghost-control-size-*-min` so the
-control meets the same minimum as `GhostButton`. Applications remain
+The themed wrapper gives the button `--ghost-control-size-*-min` as its
+minimum block and inline size, so the hit target meets the same minimum as
+`GhostButton`, including the 44px coarse-pointer floor. The painted track
+is smaller than that target and does not grow on coarse pointers: a
+full-height track reads as heavier than the label it toggles, so the visual
+size follows the label font while the target follows the control scale. Applications remain
 responsible for adequate targets in a full settings row (label plus
 control).
 

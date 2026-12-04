@@ -43,7 +43,10 @@ exist only on this wrapper:
 
 <!-- @generated docs-api:themes/ghost-switch end -->
 
-Themed track size comes from `--ghost-control-size-*-min`. The on fill uses
+The themed switch keeps `--ghost-control-size-*-min` as its hit target, so
+it lines up with a `GhostButton` of the same size, and paints a smaller
+track proportioned from `--ghost-control-size-*-font` (16, 20 and 24px tall
+for `sm`, `md` and `lg` at comfortable density). The on fill uses
 `--ghost-action-primary-*` (or the matching tone) and
 `--ghost-gradient-action-*`. Off uses `--ghost-border-default`. There are
 no per-component tokens.
