@@ -5,11 +5,9 @@ import {
   type GhostDialogSlotProps,
 } from '@ghostvue/vue'
 
-/**
- * Themed {@link GhostDialog} root wrapper.
- * Importing it loads the default stylesheet; behavior stays on the unstyled primitive.
- */
-export const GhostDialog = defineComponent({
+import type { GhostThemedComponent } from './themed-component'
+
+const GhostDialogComponent = defineComponent({
   name: 'GhostDialog',
   inheritAttrs: false,
   props: {
@@ -48,5 +46,14 @@ export const GhostDialog = defineComponent({
       )
   },
 })
+
+/**
+ * Themed {@link GhostDialog} root wrapper.
+ * Importing it loads the default stylesheet; behavior stays on the unstyled primitive.
+ */
+export const GhostDialog = GhostDialogComponent as GhostThemedComponent<
+  typeof GhostDialogComponent,
+  typeof GhostUnstyledDialog
+>
 
 export type { GhostDialogSlotProps }

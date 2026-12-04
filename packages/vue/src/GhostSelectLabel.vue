@@ -1,13 +1,16 @@
 <script setup lang="ts">
 import { inject, onMounted, onUnmounted } from 'vue'
 
+import type { GhostHostAttributes } from './ghost-host-attributes'
 import type { GhostSelectLabelElement } from './ghost-select'
 import { useGhostId } from './use-ghost-id'
 
 const labelProps = withDefaults(
-  defineProps<{
-    as?: GhostSelectLabelElement
-  }>(),
+  defineProps<
+    {
+      as?: GhostSelectLabelElement
+    } & /* @vue-ignore */ GhostHostAttributes<'div'>
+  >(),
   {
     as: 'div',
   },

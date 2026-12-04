@@ -7,6 +7,7 @@ import type {
   GhostCommandPaletteContentElement,
   GhostCommandPaletteContentExposed,
 } from './ghost-command-palette'
+import type { GhostHostAttributes } from './ghost-host-attributes'
 import type { GhostPortalTarget } from './ghost-portal'
 import GhostPortal from './GhostPortal.vue'
 
@@ -15,24 +16,26 @@ defineOptions({
 })
 
 const props = withDefaults(
-  defineProps<{
-    /** Tag name or component rendered for the dialog surface. */
-    as?: GhostCommandPaletteContentElement
-    /** Overrides the root `closeOnEscape` when set. */
-    closeOnEscape?: boolean | undefined
-    /** Dismisses the palette on outside pointerdown, including the overlay. */
-    closeOnOutsideClick?: boolean
-    /** Teleport content through `GhostPortal` when `true`, or render inline when `false`. */
-    portal?: boolean
-    /** Teleport target passed to `GhostPortal` when `portal` is `true`. */
-    portalTo?: GhostPortalTarget
-    /** Gates the first focus-scope activation of each opening. */
-    focusReady?: boolean
-    /** Resolves the element focused on open; defaults to the command input. */
-    initialFocus?: (() => HTMLElement | null) | undefined
-    /** Resolves the element focused on close; invalid or `null` keeps the saved opener. */
-    returnFocus?: (() => HTMLElement | null) | undefined
-  }>(),
+  defineProps<
+    {
+      /** Tag name or component rendered for the dialog surface. */
+      as?: GhostCommandPaletteContentElement
+      /** Overrides the root `closeOnEscape` when set. */
+      closeOnEscape?: boolean | undefined
+      /** Dismisses the palette on outside pointerdown, including the overlay. */
+      closeOnOutsideClick?: boolean
+      /** Teleport content through `GhostPortal` when `true`, or render inline when `false`. */
+      portal?: boolean
+      /** Teleport target passed to `GhostPortal` when `portal` is `true`. */
+      portalTo?: GhostPortalTarget
+      /** Gates the first focus-scope activation of each opening. */
+      focusReady?: boolean
+      /** Resolves the element focused on open; defaults to the command input. */
+      initialFocus?: (() => HTMLElement | null) | undefined
+      /** Resolves the element focused on close; invalid or `null` keeps the saved opener. */
+      returnFocus?: (() => HTMLElement | null) | undefined
+    } & /* @vue-ignore */ GhostHostAttributes<'div'>
+  >(),
   {
     as: 'div',
     closeOnEscape: undefined,

@@ -2,8 +2,9 @@ import { defineComponent, h } from 'vue'
 
 import { GhostSubmenuTrigger as UnstyledSubmenuTrigger } from '@ghostvue/vue'
 
-/** Themed menu item that opens a submenu. */
-export const GhostSubmenuTrigger = defineComponent({
+import type { GhostThemedComponent } from './themed-component'
+
+const GhostSubmenuTriggerComponent = defineComponent({
   name: 'GhostSubmenuTrigger',
   inheritAttrs: false,
   props: { disabled: Boolean },
@@ -16,5 +17,12 @@ export const GhostSubmenuTrigger = defineComponent({
       )
   },
 })
+
+/** Themed menu item that opens a submenu. */
+export const GhostSubmenuTrigger =
+  GhostSubmenuTriggerComponent as GhostThemedComponent<
+    typeof GhostSubmenuTriggerComponent,
+    typeof UnstyledSubmenuTrigger
+  >
 
 export type { GhostSubmenuTriggerProps } from '@ghostvue/vue'

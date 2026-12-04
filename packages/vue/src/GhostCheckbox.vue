@@ -10,13 +10,13 @@ import {
   useAttrs,
   useTemplateRef,
   watch,
-  type PropType,
 } from 'vue'
 
 import { logGhostCode } from './dev-codes'
 import { useNativeFormReset } from './form-reset'
 import type { GhostCheckboxExposed } from './ghost-checkbox'
 import { ghostCheckboxGroupContextKey } from './ghost-checkbox-group'
+import type { GhostHostAttributes } from './ghost-host-attributes'
 import { useGhostCheckbox } from './use-ghost-checkbox'
 
 // Attributes are merged by hand below so one non-HTML key can be dropped.
@@ -24,15 +24,27 @@ defineOptions({ inheritAttrs: false })
 
 // Runtime props so `modelValue` can default to `undefined`. Type-only Boolean
 // props coerce omitted values to false, which looks controlled and drops defaultValue.
-const props = defineProps({
-  modelValue: {
-    type: Boolean as PropType<boolean | undefined>,
-    default: undefined,
+// An `undefined` default keeps an omitted `modelValue` uncontrolled instead of
+// Vue's boolean coercion to `false`.
+const props = withDefaults(
+  defineProps<
+    {
+      modelValue?: boolean | undefined
+      defaultValue?: boolean
+      indeterminate?: boolean
+      disabled?: boolean
+    } & /* @vue-ignore */ GhostHostAttributes<
+      'input',
+      'disabled' | 'indeterminate'
+    >
+  >(),
+  {
+    modelValue: undefined,
+    defaultValue: false,
+    indeterminate: false,
+    disabled: false,
   },
-  defaultValue: { type: Boolean, default: false },
-  indeterminate: { type: Boolean, default: false },
-  disabled: { type: Boolean, default: false },
-})
+)
 
 const emit = defineEmits<{
   'update:modelValue': [value: boolean]

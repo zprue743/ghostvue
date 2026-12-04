@@ -9,6 +9,8 @@ import {
   type GhostToggleGroupValue,
 } from '@ghostvue/vue'
 
+import type { GhostThemedComponent } from './themed-component'
+
 /**
  * Track height, label size and item padding, read from `control.size.*`.
  * Omitting it selects `md`, matching a `GhostButton` or `GhostInput` of the
@@ -16,8 +18,7 @@ import {
  */
 export type GhostToggleGroupSize = 'sm' | 'md' | 'lg'
 
-/** Themed {@link GhostToggleGroup} wrapper. */
-export const GhostToggleGroup = defineComponent({
+const GhostToggleGroupComponent = defineComponent({
   name: 'GhostToggleGroup',
   inheritAttrs: false,
   props: {
@@ -97,5 +98,12 @@ export const GhostToggleGroup = defineComponent({
       )
   },
 })
+
+/** Themed {@link GhostToggleGroup} wrapper. */
+export const GhostToggleGroup =
+  GhostToggleGroupComponent as GhostThemedComponent<
+    typeof GhostToggleGroupComponent,
+    typeof GhostUnstyledToggleGroup
+  >
 
 export type { GhostToggleGroupExposed }

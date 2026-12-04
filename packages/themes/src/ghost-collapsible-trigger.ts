@@ -6,8 +6,9 @@ import {
   type GhostCollapsibleTriggerExposed,
 } from '@ghostvue/vue'
 
-/** Themed {@link GhostCollapsibleTrigger} wrapper. */
-export const GhostCollapsibleTrigger = defineComponent({
+import type { GhostThemedComponent } from './themed-component'
+
+const GhostCollapsibleTriggerComponent = defineComponent({
   name: 'GhostCollapsibleTrigger',
   inheritAttrs: false,
   props: {
@@ -52,5 +53,12 @@ export const GhostCollapsibleTrigger = defineComponent({
       )
   },
 })
+
+/** Themed {@link GhostCollapsibleTrigger} wrapper. */
+export const GhostCollapsibleTrigger =
+  GhostCollapsibleTriggerComponent as GhostThemedComponent<
+    typeof GhostCollapsibleTriggerComponent,
+    typeof GhostUnstyledCollapsibleTrigger
+  >
 
 export type { GhostCollapsibleTriggerElement, GhostCollapsibleTriggerExposed }

@@ -21,24 +21,27 @@ import {
   type GhostAccordionType,
   type GhostAccordionValue,
 } from './ghost-accordion'
+import type { GhostHostAttributes } from './ghost-host-attributes'
 import { useGhostAccordion } from './use-ghost-accordion'
 
 // Explicit `modelValue: undefined` preserves uncontrolled mode in useControllableState.
 const props = withDefaults(
-  defineProps<{
-    /** Single or multiple expanded panels. */
-    type?: GhostAccordionType
-    /** When `type` is `single`, allow closing the active panel. */
-    collapsible?: boolean
-    /** Controlled expansion value. Omit for uncontrolled mode. */
-    modelValue?: GhostAccordionValue
-    /** Initial expansion when `modelValue` is omitted. */
-    defaultValue?: GhostAccordionValue
-    /** Heading level wrapping each accordion trigger (`h1`–`h6`). */
-    headingLevel?: GhostAccordionHeadingLevel
-    /** Disables toggling on every item when `true`. */
-    disabled?: boolean
-  }>(),
+  defineProps<
+    {
+      /** Single or multiple expanded panels. */
+      type?: GhostAccordionType
+      /** When `type` is `single`, allow closing the active panel. */
+      collapsible?: boolean
+      /** Controlled expansion value. Omit for uncontrolled mode. */
+      modelValue?: GhostAccordionValue
+      /** Initial expansion when `modelValue` is omitted. */
+      defaultValue?: GhostAccordionValue
+      /** Heading level wrapping each accordion trigger (`h1`–`h6`). */
+      headingLevel?: GhostAccordionHeadingLevel
+      /** Disables toggling on every item when `true`. */
+      disabled?: boolean
+    } & /* @vue-ignore */ GhostHostAttributes<'div'>
+  >(),
   {
     type: 'single',
     collapsible: false,

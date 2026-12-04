@@ -10,13 +10,9 @@ import {
   type GhostPortalTarget,
 } from '@ghostvue/vue'
 
-/**
- * Themed {@link GhostDrawerContent} wrapper.
- * Sets `data-themed` so portaled drawers pick up elevation-4, radius, border,
- * surface tokens, edge placement, and the reduced-motion-aware slide entry
- * inside any `.ghost-theme` / `[data-ghost-theme]` host.
- */
-export const GhostDrawerContent = defineComponent({
+import type { GhostThemedComponent } from './themed-component'
+
+const GhostDrawerContentComponent = defineComponent({
   name: 'GhostDrawerContent',
   inheritAttrs: false,
   props: {
@@ -88,6 +84,18 @@ export const GhostDrawerContent = defineComponent({
       )
   },
 })
+
+/**
+ * Themed {@link GhostDrawerContent} wrapper.
+ * Sets `data-themed` so portaled drawers pick up elevation-4, radius, border,
+ * surface tokens, edge placement, and the reduced-motion-aware slide entry
+ * inside any `.ghost-theme` / `[data-ghost-theme]` host.
+ */
+export const GhostDrawerContent =
+  GhostDrawerContentComponent as GhostThemedComponent<
+    typeof GhostDrawerContentComponent,
+    typeof GhostUnstyledDrawerContent
+  >
 
 export type {
   GhostDrawerContentElement,

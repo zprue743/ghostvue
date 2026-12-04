@@ -15,6 +15,9 @@ import {
   type GhostFileUploadItemRemoveExposed,
 } from './ghost-file-upload'
 import { resolveGhostFileUploadMessage } from './ghost-file-upload-messages'
+import type { GhostHostAttributes } from './ghost-host-attributes'
+
+defineProps</* @vue-ignore */ GhostHostAttributes<'button'>>()
 
 defineOptions({
   inheritAttrs: false,
@@ -44,7 +47,7 @@ onBeforeUnmount(() => {
   item.setRemoveButton(null)
 })
 
-function onClick(event: MouseEvent): void {
+function handleClick(event: MouseEvent): void {
   if (event.defaultPrevented) {
     return
   }
@@ -57,7 +60,7 @@ const bindings = computed(() => {
     class: 'ghost-file-upload-item-remove',
     'data-part': 'item-remove',
     disabled: root.upload.isDisabled.value,
-    onClick,
+    onClick: handleClick,
   }
   // A consumer `aria-label` or `aria-labelledby` wins over the default name.
   if (

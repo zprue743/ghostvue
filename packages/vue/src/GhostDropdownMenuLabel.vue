@@ -2,6 +2,7 @@
 import { computed, useAttrs } from 'vue'
 
 import type { GhostDropdownMenuLabelElement } from './ghost-dropdown-menu'
+import type { GhostHostAttributes } from './ghost-host-attributes'
 import { useGhostId } from './use-ghost-id'
 
 defineOptions({
@@ -9,9 +10,11 @@ defineOptions({
 })
 
 const props = withDefaults(
-  defineProps<{
-    as?: GhostDropdownMenuLabelElement
-  }>(),
+  defineProps<
+    {
+      as?: GhostDropdownMenuLabelElement
+    } & /* @vue-ignore */ GhostHostAttributes<'div'>
+  >(),
   {
     as: 'div',
   },

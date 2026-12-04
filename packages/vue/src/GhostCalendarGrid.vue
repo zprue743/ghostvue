@@ -17,15 +17,18 @@ import {
   type GhostCalendarGridElement,
   type GhostCalendarPartExposed,
 } from './ghost-calendar'
+import type { GhostHostAttributes } from './ghost-host-attributes'
 import { applyCalendarFocusTabStops } from './sync-calendar-focus-tab-stops'
 import GhostCalendarCell from './GhostCalendarCell.vue'
 
 defineOptions({ inheritAttrs: false })
 
 withDefaults(
-  defineProps<{
-    as?: GhostCalendarGridElement
-  }>(),
+  defineProps<
+    {
+      as?: GhostCalendarGridElement
+    } & /* @vue-ignore */ GhostHostAttributes<'div'>
+  >(),
   { as: 'div' },
 )
 
@@ -85,7 +88,7 @@ function moveKeyboardFocus(action: () => void): void {
   action()
 }
 
-function onKeydown(event: KeyboardEvent) {
+function handleKeydown(event: KeyboardEvent) {
   if (context.disabled.value) {
     return
   }
@@ -200,7 +203,7 @@ watch(
 onMounted(() => {
   const grid = element.value
   if (grid) {
-    grid.addEventListener('keydown', onKeydown)
+    grid.addEventListener('keydown', handleKeydown)
     context.setGridElement(grid)
     syncTabStops()
   }
@@ -209,7 +212,7 @@ onMounted(() => {
 onUnmounted(() => {
   const grid = element.value
   if (grid) {
-    grid.removeEventListener('keydown', onKeydown)
+    grid.removeEventListener('keydown', handleKeydown)
   }
   context.setGridElement(null)
 })

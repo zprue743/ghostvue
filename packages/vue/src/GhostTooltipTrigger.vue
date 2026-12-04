@@ -8,6 +8,7 @@ import {
   watch,
 } from 'vue'
 
+import type { GhostHostAttributes } from './ghost-host-attributes'
 import {
   ghostTooltipContextKey,
   mergeTooltipDescribedBy,
@@ -21,12 +22,14 @@ defineOptions({
 })
 
 const props = withDefaults(
-  defineProps<{
-    /** Tag name or component rendered for the trigger control. */
-    as?: GhostTooltipTriggerElement
-    /** Prevents scheduling show on hover or focus when `true`. */
-    disabled?: boolean
-  }>(),
+  defineProps<
+    {
+      /** Tag name or component rendered for the trigger control. */
+      as?: GhostTooltipTriggerElement
+      /** Prevents scheduling show on hover or focus when `true`. */
+      disabled?: boolean
+    } & /* @vue-ignore */ GhostHostAttributes<'button', 'disabled'>
+  >(),
   {
     as: 'button',
     disabled: false,

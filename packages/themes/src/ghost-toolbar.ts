@@ -6,9 +6,9 @@ import {
 } from '@ghostvue/vue'
 
 import { useConsumerScopeAttrs } from './consumer-scope-attrs'
+import type { GhostThemedComponent } from './themed-component'
 
-/** Themed wrapper: layout via instance-scoped CSS. Behavior stays unstyled. */
-export const GhostToolbar = defineComponent({
+const GhostToolbarComponent = defineComponent({
   name: 'GhostToolbar',
   inheritAttrs: false,
   setup(_props, { attrs, slots, expose }) {
@@ -37,5 +37,11 @@ export const GhostToolbar = defineComponent({
       ])
   },
 })
+
+/** Themed wrapper: layout via instance-scoped CSS. Behavior stays unstyled. */
+export const GhostToolbar = GhostToolbarComponent as GhostThemedComponent<
+  typeof GhostToolbarComponent,
+  typeof GhostUnstyledToolbar
+>
 
 export type { GhostToolbarExposed }

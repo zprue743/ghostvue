@@ -18,15 +18,18 @@ import {
   type GhostCommandPaletteLabelElement,
   type GhostCommandPaletteLabelExposed,
 } from './ghost-command-palette'
+import type { GhostHostAttributes } from './ghost-host-attributes'
 import { useGhostId } from './use-ghost-id'
 
 defineOptions({ inheritAttrs: false })
 
 withDefaults(
-  defineProps<{
-    /** Tag name or component rendered for the group label. */
-    as?: GhostCommandPaletteLabelElement
-  }>(),
+  defineProps<
+    {
+      /** Tag name or component rendered for the group label. */
+      as?: GhostCommandPaletteLabelElement
+    } & /* @vue-ignore */ GhostHostAttributes<'div'>
+  >(),
   {
     as: 'div',
   },

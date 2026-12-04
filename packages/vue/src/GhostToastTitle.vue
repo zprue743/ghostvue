@@ -2,10 +2,13 @@
 /** Primary line of a toast. A plain `div`: the live region already announces it. */
 import { computed, inject, mergeProps, useAttrs, useTemplateRef } from 'vue'
 
+import type { GhostHostAttributes } from './ghost-host-attributes'
 import {
   ghostToastItemContextKey,
   type GhostToastTitleExposed,
 } from './ghost-toast'
+
+defineProps</* @vue-ignore */ GhostHostAttributes<'div'>>()
 
 defineOptions({
   inheritAttrs: false,

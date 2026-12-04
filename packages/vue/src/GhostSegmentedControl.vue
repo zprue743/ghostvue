@@ -9,6 +9,7 @@ import {
   watch,
 } from 'vue'
 
+import type { GhostHostAttributes } from './ghost-host-attributes'
 import {
   ghostSegmentedControlContextKey,
   resolveSegmentedControlHtmlElement,
@@ -26,25 +27,27 @@ defineOptions({
 })
 
 const props = withDefaults(
-  defineProps<{
-    /** Controlled selection. */
-    modelValue?: GhostSegmentedControlValue
-    /** Initial selection when `modelValue` is omitted. */
-    defaultValue?: GhostSegmentedControlValue
-    /** Arrow-key roving layout and indicator slide axis. */
-    orientation?: 'horizontal' | 'vertical'
-    /** Explicit text direction for horizontal roving. */
-    dir?: 'ltr' | 'rtl' | undefined
-    /** Root host element. */
-    as?: GhostSegmentedControlElement
-    /** Disables every item. */
-    disabled?: boolean
-    /**
-     * When false, pressing the active segment keeps it selected (default view
-     * switching).
-     */
-    deselectable?: boolean
-  }>(),
+  defineProps<
+    {
+      /** Controlled selection. */
+      modelValue?: GhostSegmentedControlValue
+      /** Initial selection when `modelValue` is omitted. */
+      defaultValue?: GhostSegmentedControlValue
+      /** Arrow-key roving layout and indicator slide axis. */
+      orientation?: 'horizontal' | 'vertical'
+      /** Explicit text direction for horizontal roving. */
+      dir?: 'ltr' | 'rtl' | undefined
+      /** Root host element. */
+      as?: GhostSegmentedControlElement
+      /** Disables every item. */
+      disabled?: boolean
+      /**
+       * When false, pressing the active segment keeps it selected (default view
+       * switching).
+       */
+      deselectable?: boolean
+    } & /* @vue-ignore */ GhostHostAttributes<'div', 'dir'>
+  >(),
   {
     modelValue: undefined,
     defaultValue: undefined,

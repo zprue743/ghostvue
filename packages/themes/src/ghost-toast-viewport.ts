@@ -13,6 +13,7 @@ import {
 } from '@ghostvue/vue'
 
 import { GhostToast } from './ghost-toast'
+import type { GhostThemedComponent } from './themed-component'
 
 /**
  * Default themed content for one record. It uses the headless parts, so the
@@ -47,18 +48,7 @@ function renderDefaultToast({ toast }: GhostToastViewportItemSlotProps) {
   ])
 }
 
-/**
- * Themed {@link GhostToastViewport} wrapper. Sets `data-themed` so the
- * portaled region gets the theme's fixed bottom-end stack (gap, width, and
- * stacking order) outside any `.ghost-theme` host. With `portal: false` it
- * also sets `data-inline`, and the stack stays in normal flow so the
- * surrounding layout places it.
- *
- * Without slots each visible record renders as a themed {@link GhostToast}.
- * A consumer `toast` or `default` slot replaces that content exactly as on
- * the headless viewport.
- */
-export const GhostToastViewport = defineComponent({
+const GhostToastViewportComponent = defineComponent({
   name: 'GhostToastViewport',
   inheritAttrs: false,
   props: {
@@ -107,6 +97,23 @@ export const GhostToastViewport = defineComponent({
     }
   },
 })
+
+/**
+ * Themed {@link GhostToastViewport} wrapper. Sets `data-themed` so the
+ * portaled region gets the theme's fixed bottom-end stack (gap, width, and
+ * stacking order) outside any `.ghost-theme` host. With `portal: false` it
+ * also sets `data-inline`, and the stack stays in normal flow so the
+ * surrounding layout places it.
+ *
+ * Without slots each visible record renders as a themed {@link GhostToast}.
+ * A consumer `toast` or `default` slot replaces that content exactly as on
+ * the headless viewport.
+ */
+export const GhostToastViewport =
+  GhostToastViewportComponent as GhostThemedComponent<
+    typeof GhostToastViewportComponent,
+    typeof GhostUnstyledToastViewport
+  >
 
 export type {
   GhostToastViewportElement,

@@ -8,6 +8,8 @@ import {
   type GhostSegmentedControlValue,
 } from '@ghostvue/vue'
 
+import type { GhostThemedComponent } from './themed-component'
+
 /**
  * Track height, label size and segment padding, read from `control.size.*`.
  * Omitting it selects `md`, matching a `GhostButton` or `GhostInput` of the
@@ -15,8 +17,7 @@ import {
  */
 export type GhostSegmentedControlSize = 'sm' | 'md' | 'lg'
 
-/** Themed {@link GhostSegmentedControl} wrapper. */
-export const GhostSegmentedControl = defineComponent({
+const GhostSegmentedControlComponent = defineComponent({
   name: 'GhostSegmentedControl',
   inheritAttrs: false,
   props: {
@@ -100,5 +101,12 @@ export const GhostSegmentedControl = defineComponent({
       )
   },
 })
+
+/** Themed {@link GhostSegmentedControl} wrapper. */
+export const GhostSegmentedControl =
+  GhostSegmentedControlComponent as GhostThemedComponent<
+    typeof GhostSegmentedControlComponent,
+    typeof GhostUnstyledSegmentedControl
+  >
 
 export type { GhostSegmentedControlExposed }

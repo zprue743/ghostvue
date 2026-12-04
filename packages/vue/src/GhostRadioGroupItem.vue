@@ -9,6 +9,7 @@ import {
   watch,
 } from 'vue'
 
+import type { GhostHostAttributes } from './ghost-host-attributes'
 import {
   ghostRadioGroupContextKey,
   type GhostRadioGroupItemExposed,
@@ -21,10 +22,12 @@ defineOptions({
 })
 
 const props = withDefaults(
-  defineProps<{
-    value: string
-    disabled?: boolean
-  }>(),
+  defineProps<
+    {
+      value: string
+      disabled?: boolean
+    } & /* @vue-ignore */ GhostHostAttributes<'input', 'disabled' | 'value'>
+  >(),
   {
     disabled: false,
   },
@@ -111,11 +114,11 @@ const inputBindings = computed(() => {
     'data-ghost-radio-group-value': props.value,
     'data-ghost-radio-group': '',
     'data-state': selected.value ? 'checked' : undefined,
-    onChange,
+    onChange: handleInputChange,
   }
 })
 
-function onChange(event: Event): void {
+function handleInputChange(event: Event): void {
   handleChange(event)
   // The radio group spec attaches listeners to the input. A consumer @change
   // runs after the item has updated the group, so it reads the new selection.

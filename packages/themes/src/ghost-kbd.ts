@@ -6,17 +6,14 @@ import {
 } from '@ghostvue/vue'
 
 import { useConsumerScopeAttrs } from './consumer-scope-attrs'
+import type { GhostThemedComponent } from './themed-component'
 
 /** Visual size. Omitting it selects `md`. */
 export type GhostKbdSize = 'sm' | 'md' | 'lg'
 
 export type { GhostKbdPlatform }
 
-/**
- * Themed wrapper: size as `data-size`, instance-scoped CSS. Behavior stays on
- * the unstyled primitive; native attrs fall through.
- */
-export const GhostKbd = defineComponent({
+const GhostKbdComponent = defineComponent({
   name: 'GhostKbd',
   inheritAttrs: false,
   props: {
@@ -49,3 +46,12 @@ export const GhostKbd = defineComponent({
       ])
   },
 })
+
+/**
+ * Themed wrapper: size as `data-size`, instance-scoped CSS. Behavior stays on
+ * the unstyled primitive; native attrs fall through.
+ */
+export const GhostKbd = GhostKbdComponent as GhostThemedComponent<
+  typeof GhostKbdComponent,
+  typeof GhostUnstyledKbd
+>

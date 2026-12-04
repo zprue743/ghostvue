@@ -2,13 +2,9 @@ import { defineComponent, h } from 'vue'
 
 import { GhostCalendarPrevButton as GhostUnstyledCalendarPrevButton } from '@ghostvue/vue'
 
-/**
- * Themed {@link GhostCalendarPrevButton}. Without slot content it renders
- * a decorative, CSS-painted chevron (ADR 0013); the button keeps its
- * `aria-label` ("Previous month" by default) as the accessible name. Pass
- * slot content to replace the chevron.
- */
-export const GhostCalendarPrevButton = defineComponent({
+import type { GhostThemedComponent } from './themed-component'
+
+const GhostCalendarPrevButtonComponent = defineComponent({
   name: 'GhostCalendarPrevButton',
   inheritAttrs: false,
   setup(_props, { attrs, slots }) {
@@ -24,3 +20,15 @@ export const GhostCalendarPrevButton = defineComponent({
       )
   },
 })
+
+/**
+ * Themed {@link GhostCalendarPrevButton}. Without slot content it renders
+ * a decorative, CSS-painted chevron (ADR 0013); the button keeps its
+ * `aria-label` ("Previous month" by default) as the accessible name. Pass
+ * slot content to replace the chevron.
+ */
+export const GhostCalendarPrevButton =
+  GhostCalendarPrevButtonComponent as GhostThemedComponent<
+    typeof GhostCalendarPrevButtonComponent,
+    typeof GhostUnstyledCalendarPrevButton
+  >

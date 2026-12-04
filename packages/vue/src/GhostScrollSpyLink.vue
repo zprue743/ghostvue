@@ -8,6 +8,7 @@ import {
   watch,
 } from 'vue'
 
+import type { GhostHostAttributes } from './ghost-host-attributes'
 import type { GhostLinkElement } from './ghost-link'
 import { resolveGhostLinkHtmlElement } from './ghost-link'
 import {
@@ -22,12 +23,14 @@ import { useGhostLink } from './use-ghost-link'
 defineOptions({ inheritAttrs: false })
 
 const props = withDefaults(
-  defineProps<{
-    target: string
-    href?: string
-    as?: GhostLinkElement
-    disabled?: boolean
-  }>(),
+  defineProps<
+    {
+      target: string
+      href?: string
+      as?: GhostLinkElement
+      disabled?: boolean
+    } & /* @vue-ignore */ GhostHostAttributes<'a', 'href' | 'target'>
+  >(),
   {
     as: 'a',
     disabled: false,
@@ -136,7 +139,7 @@ const hostAttrs = computed(() => {
   return merged
 })
 
-function onClick(event: MouseEvent): void {
+function handleClick(event: MouseEvent): void {
   if (scrollSpyContext === null || props.disabled) {
     return
   }
@@ -188,7 +191,7 @@ defineExpose<GhostScrollSpyLinkExposed>({
     v-bind="hostAttrs"
     @click.capture="handleActivationCapture"
     @auxclick.capture="handleActivationCapture"
-    @click="onClick"
+    @click="handleClick"
   >
     <slot :active="active" :target="targetId" />
   </component>

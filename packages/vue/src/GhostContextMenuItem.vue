@@ -7,6 +7,7 @@ import {
   type GhostContextMenuItemElement,
   type GhostContextMenuItemExposed,
 } from './ghost-context-menu'
+import type { GhostHostAttributes } from './ghost-host-attributes'
 import {
   omitMenuItemClickAttr,
   runMenuItemConsumerClick,
@@ -19,10 +20,12 @@ defineOptions({
 })
 
 const props = withDefaults(
-  defineProps<{
-    as?: GhostContextMenuItemElement
-    disabled?: boolean
-  }>(),
+  defineProps<
+    {
+      as?: GhostContextMenuItemElement
+      disabled?: boolean
+    } & /* @vue-ignore */ GhostHostAttributes<'div', 'onSelect'>
+  >(),
   {
     as: 'div',
     disabled: false,

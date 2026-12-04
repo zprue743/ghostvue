@@ -12,11 +12,9 @@ import {
   type GhostHoverCardStrategy,
 } from '@ghostvue/vue'
 
-/**
- * Themed {@link GhostHoverCardContent} wrapper.
- * Sets `data-themed` so portaled cards pick up elevation and surface tokens.
- */
-export const GhostHoverCardContent = defineComponent({
+import type { GhostThemedComponent } from './themed-component'
+
+const GhostHoverCardContentComponent = defineComponent({
   name: 'GhostHoverCardContent',
   inheritAttrs: false,
   props: {
@@ -94,6 +92,16 @@ export const GhostHoverCardContent = defineComponent({
       )
   },
 })
+
+/**
+ * Themed {@link GhostHoverCardContent} wrapper.
+ * Sets `data-themed` so portaled cards pick up elevation and surface tokens.
+ */
+export const GhostHoverCardContent =
+  GhostHoverCardContentComponent as GhostThemedComponent<
+    typeof GhostHoverCardContentComponent,
+    typeof GhostUnstyledHoverCardContent
+  >
 
 export type {
   GhostHoverCardContentElement,

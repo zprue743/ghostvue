@@ -7,18 +7,21 @@ import type {
   GhostCommandPaletteTriggerElement,
   GhostCommandPaletteTriggerExposed,
 } from './ghost-command-palette'
+import type { GhostHostAttributes } from './ghost-host-attributes'
 
 defineOptions({
   inheritAttrs: false,
 })
 
 const props = withDefaults(
-  defineProps<{
-    /** Tag name or component rendered for the trigger control. */
-    as?: GhostCommandPaletteTriggerElement
-    /** Disables opening from this trigger; the root `disabled` also applies. */
-    disabled?: boolean
-  }>(),
+  defineProps<
+    {
+      /** Tag name or component rendered for the trigger control. */
+      as?: GhostCommandPaletteTriggerElement
+      /** Disables opening from this trigger; the root `disabled` also applies. */
+      disabled?: boolean
+    } & /* @vue-ignore */ GhostHostAttributes<'button', 'disabled'>
+  >(),
   {
     as: 'button',
     disabled: false,
@@ -42,11 +45,12 @@ const partProps = {
 
 // The trigger is part of the widget for non-modal focus departure (C4), so
 // focus leaving it while the palette is open is reported like the content's.
-const { triggerAttrs, onClick, onKeydown, exposed } = useDialogTriggerPart(
-  context.dialog,
-  partProps,
-  hostRef,
-)
+const {
+  triggerAttrs,
+  onClick: handleClick,
+  onKeydown: handleKeydown,
+  exposed,
+} = useDialogTriggerPart(context.dialog, partProps, hostRef)
 
 const attrsWithClass = computed(() => ({
   ...triggerAttrs.value,
@@ -61,8 +65,8 @@ defineExpose<GhostCommandPaletteTriggerExposed>(exposed)
     :is="as"
     ref="host"
     v-bind="attrsWithClass"
-    @click="onClick"
-    @keydown="onKeydown"
+    @click="handleClick"
+    @keydown="handleKeydown"
     @focusout="context.notifyFocusOut"
   >
     <slot />

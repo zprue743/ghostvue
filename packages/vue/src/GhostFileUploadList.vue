@@ -5,6 +5,9 @@ import {
   ghostFileUploadContextKey,
   type GhostFileUploadListExposed,
 } from './ghost-file-upload'
+import type { GhostHostAttributes } from './ghost-host-attributes'
+
+defineProps</* @vue-ignore */ GhostHostAttributes<'ul'>>()
 
 defineOptions({
   inheritAttrs: false,

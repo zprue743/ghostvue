@@ -21,6 +21,7 @@ import {
   type GhostDropdownMenuShiftOptions,
   type GhostDropdownMenuStrategy,
 } from './ghost-dropdown-menu'
+import type { GhostHostAttributes } from './ghost-host-attributes'
 import type { GhostPortalTarget } from './ghost-portal'
 import GhostPortal from './GhostPortal.vue'
 import { useFloating } from './use-floating'
@@ -36,16 +37,18 @@ defineOptions({
 })
 
 const props = withDefaults(
-  defineProps<{
-    as?: GhostDropdownMenuContentElement
-    placement?: GhostDropdownMenuPlacement
-    offset?: GhostDropdownMenuOffsetOptions | boolean | undefined
-    flip?: boolean | GhostDropdownMenuFlipOptions
-    shift?: boolean | GhostDropdownMenuShiftOptions
-    strategy?: GhostDropdownMenuStrategy
-    portal?: boolean
-    portalTo?: GhostPortalTarget
-  }>(),
+  defineProps<
+    {
+      as?: GhostDropdownMenuContentElement
+      placement?: GhostDropdownMenuPlacement
+      offset?: GhostDropdownMenuOffsetOptions | boolean | undefined
+      flip?: boolean | GhostDropdownMenuFlipOptions
+      shift?: boolean | GhostDropdownMenuShiftOptions
+      strategy?: GhostDropdownMenuStrategy
+      portal?: boolean
+      portalTo?: GhostPortalTarget
+    } & /* @vue-ignore */ GhostHostAttributes<'div'>
+  >(),
   {
     as: 'div',
     placement: 'bottom',

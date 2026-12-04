@@ -16,6 +16,7 @@ import {
   type GhostListboxSelectionBehavior,
   type GhostListboxSlotProps,
   type GhostListboxValueInput,
+  type GhostHostAttributes,
 } from '@ghostvue/vue'
 
 interface ListboxListeners<Multiple extends boolean = false> {
@@ -46,7 +47,11 @@ const emits = {
 const Listbox = Object.assign(
   defineComponent(
     <Multiple extends boolean = false>(
-      props: GhostListboxProps<Multiple> & ListboxListeners<Multiple>,
+      // Host attributes are type-only: the runtime props option lists the
+      // declared props, so these stay fallthrough attributes.
+      props: GhostListboxProps<Multiple> &
+        ListboxListeners<Multiple> &
+        GhostHostAttributes<'div'>,
       { attrs, emit, slots, expose }: SetupContext,
     ) => {
       const inner = ref<GhostListboxExposed | null>(null)

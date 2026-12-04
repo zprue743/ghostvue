@@ -12,12 +12,9 @@ import {
   type GhostPortalTarget,
 } from '@ghostvue/vue'
 
-/**
- * Themed {@link GhostPopoverContent} wrapper.
- * Sets `data-themed` so portaled popovers pick up elevation, radius, border,
- * and surface tokens inside any `.ghost-theme` / `[data-ghost-theme]` host.
- */
-export const GhostPopoverContent = defineComponent({
+import type { GhostThemedComponent } from './themed-component'
+
+const GhostPopoverContentComponent = defineComponent({
   name: 'GhostPopoverContent',
   inheritAttrs: false,
   props: {
@@ -91,6 +88,17 @@ export const GhostPopoverContent = defineComponent({
       )
   },
 })
+
+/**
+ * Themed {@link GhostPopoverContent} wrapper.
+ * Sets `data-themed` so portaled popovers pick up elevation, radius, border,
+ * and surface tokens inside any `.ghost-theme` / `[data-ghost-theme]` host.
+ */
+export const GhostPopoverContent =
+  GhostPopoverContentComponent as GhostThemedComponent<
+    typeof GhostPopoverContentComponent,
+    typeof GhostUnstyledPopoverContent
+  >
 
 export type {
   GhostPopoverContentElement,

@@ -14,18 +14,21 @@ import {
   type GhostCollapsibleTriggerElement,
   type GhostCollapsibleTriggerExposed,
 } from './ghost-collapsible'
+import type { GhostHostAttributes } from './ghost-host-attributes'
 
 defineOptions({
   inheritAttrs: false,
 })
 
 const props = withDefaults(
-  defineProps<{
-    /** Tag name or component rendered for the trigger control. */
-    as?: GhostCollapsibleTriggerElement
-    /** Disables toggling on click or keyboard activation. */
-    disabled?: boolean
-  }>(),
+  defineProps<
+    {
+      /** Tag name or component rendered for the trigger control. */
+      as?: GhostCollapsibleTriggerElement
+      /** Disables toggling on click or keyboard activation. */
+      disabled?: boolean
+    } & /* @vue-ignore */ GhostHostAttributes<'button', 'disabled'>
+  >(),
   {
     as: 'button',
     disabled: false,

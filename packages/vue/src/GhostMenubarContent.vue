@@ -10,6 +10,7 @@ import {
   watch,
 } from 'vue'
 
+import type { GhostHostAttributes } from './ghost-host-attributes'
 import {
   ghostMenubarContextKey,
   ghostMenubarMenuContextKey,
@@ -38,16 +39,18 @@ defineOptions({
 })
 
 const props = withDefaults(
-  defineProps<{
-    as?: GhostMenubarContentElement
-    placement?: GhostMenubarPlacement
-    offset?: GhostMenubarOffsetOptions | boolean | undefined
-    flip?: boolean | GhostMenubarFlipOptions
-    shift?: boolean | GhostMenubarShiftOptions
-    strategy?: GhostMenubarStrategy
-    portal?: boolean
-    portalTo?: GhostPortalTarget
-  }>(),
+  defineProps<
+    {
+      as?: GhostMenubarContentElement
+      placement?: GhostMenubarPlacement
+      offset?: GhostMenubarOffsetOptions | boolean | undefined
+      flip?: boolean | GhostMenubarFlipOptions
+      shift?: boolean | GhostMenubarShiftOptions
+      strategy?: GhostMenubarStrategy
+      portal?: boolean
+      portalTo?: GhostPortalTarget
+    } & /* @vue-ignore */ GhostHostAttributes<'div'>
+  >(),
   {
     as: 'div',
     placement: 'bottom-start',

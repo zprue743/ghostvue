@@ -14,6 +14,7 @@ import {
   type GhostDropdownMenuTriggerElement,
   type GhostDropdownMenuTriggerExposed,
 } from './ghost-dropdown-menu'
+import type { GhostHostAttributes } from './ghost-host-attributes'
 import { invokeAttrHandler } from './invoke-attr-handler'
 
 defineOptions({
@@ -21,10 +22,12 @@ defineOptions({
 })
 
 const props = withDefaults(
-  defineProps<{
-    as?: GhostDropdownMenuTriggerElement
-    disabled?: boolean
-  }>(),
+  defineProps<
+    {
+      as?: GhostDropdownMenuTriggerElement
+      disabled?: boolean
+    } & /* @vue-ignore */ GhostHostAttributes<'button', 'disabled'>
+  >(),
   {
     as: 'button',
     disabled: false,

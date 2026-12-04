@@ -7,18 +7,21 @@ import {
   type GhostDialogCloseElement,
   type GhostDialogCloseExposed,
 } from './ghost-dialog'
+import type { GhostHostAttributes } from './ghost-host-attributes'
 
 defineOptions({
   inheritAttrs: false,
 })
 
 const props = withDefaults(
-  defineProps<{
-    /** Tag name or component rendered for the close control. */
-    as?: GhostDialogCloseElement
-    /** Disables closing on click or keyboard activation. */
-    disabled?: boolean
-  }>(),
+  defineProps<
+    {
+      /** Tag name or component rendered for the close control. */
+      as?: GhostDialogCloseElement
+      /** Disables closing on click or keyboard activation. */
+      disabled?: boolean
+    } & /* @vue-ignore */ GhostHostAttributes<'button', 'disabled'>
+  >(),
   {
     as: 'button',
     disabled: false,

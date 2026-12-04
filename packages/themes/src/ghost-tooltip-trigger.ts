@@ -6,8 +6,9 @@ import {
   type GhostTooltipTriggerExposed,
 } from '@ghostvue/vue'
 
-/** Themed {@link GhostTooltipTrigger} wrapper. */
-export const GhostTooltipTrigger = defineComponent({
+import type { GhostThemedComponent } from './themed-component'
+
+const GhostTooltipTriggerComponent = defineComponent({
   name: 'GhostTooltipTrigger',
   inheritAttrs: false,
   props: {
@@ -48,5 +49,12 @@ export const GhostTooltipTrigger = defineComponent({
       )
   },
 })
+
+/** Themed {@link GhostTooltipTrigger} wrapper. */
+export const GhostTooltipTrigger =
+  GhostTooltipTriggerComponent as GhostThemedComponent<
+    typeof GhostTooltipTriggerComponent,
+    typeof GhostUnstyledTooltipTrigger
+  >
 
 export type { GhostTooltipTriggerElement, GhostTooltipTriggerExposed }

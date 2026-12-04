@@ -14,6 +14,9 @@ import {
   type GhostFileUploadDropzoneExposed,
   type GhostFileUploadDropzoneSlotProps,
 } from './ghost-file-upload'
+import type { GhostHostAttributes } from './ghost-host-attributes'
+
+defineProps</* @vue-ignore */ GhostHostAttributes<'div'>>()
 
 defineOptions({
   inheritAttrs: false,

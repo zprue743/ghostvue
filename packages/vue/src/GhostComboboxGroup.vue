@@ -6,11 +6,14 @@ import {
   ghostComboboxGroupLabelKey,
   type GhostComboboxGroupElement,
 } from './ghost-combobox'
+import type { GhostHostAttributes } from './ghost-host-attributes'
 
 const groupProps = withDefaults(
-  defineProps<{
-    as?: GhostComboboxGroupElement
-  }>(),
+  defineProps<
+    {
+      as?: GhostComboboxGroupElement
+    } & /* @vue-ignore */ GhostHostAttributes<'div'>
+  >(),
   {
     as: 'div',
   },

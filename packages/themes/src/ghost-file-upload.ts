@@ -10,13 +10,9 @@ import {
   type GhostFileUploadValidate,
 } from '@ghostvue/vue'
 
-/**
- * Themed {@link GhostFileUpload} root wrapper.
- * Importing it loads the default stylesheet; behavior stays on the unstyled
- * primitive. The root only gains `data-themed`, which scopes
- * `ghost-file-upload.css` to the themed family.
- */
-export const GhostFileUpload = defineComponent({
+import type { GhostThemedComponent } from './themed-component'
+
+const GhostFileUploadComponent = defineComponent({
   name: 'GhostFileUpload',
   inheritAttrs: false,
   props: {
@@ -116,6 +112,17 @@ export const GhostFileUpload = defineComponent({
       )
   },
 })
+
+/**
+ * Themed {@link GhostFileUpload} root wrapper.
+ * Importing it loads the default stylesheet; behavior stays on the unstyled
+ * primitive. The root only gains `data-themed`, which scopes
+ * `ghost-file-upload.css` to the themed family.
+ */
+export const GhostFileUpload = GhostFileUploadComponent as GhostThemedComponent<
+  typeof GhostFileUploadComponent,
+  typeof GhostUnstyledFileUpload
+>
 
 export type {
   GhostFileUploadEntry,

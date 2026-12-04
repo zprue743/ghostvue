@@ -1,6 +1,7 @@
 <script setup lang="ts">
-import { computed, useAttrs, useTemplateRef, type PropType } from 'vue'
+import { computed, useAttrs, useTemplateRef } from 'vue'
 
+import type { GhostHostAttributes } from './ghost-host-attributes'
 import type {
   GhostSliderExposed,
   GhostSliderMessages,
@@ -13,34 +14,41 @@ import { useGhostSlider } from './use-ghost-slider'
 
 defineOptions({ inheritAttrs: false })
 
-// Runtime props keep omitted `modelValue` as undefined (not coerced).
-const props = defineProps({
-  modelValue: {
-    type: [Number, Array] as PropType<GhostSliderValue | undefined>,
-    default: undefined,
+// Omitted `modelValue` stays undefined (uncontrolled), never coerced.
+const props = withDefaults(
+  defineProps<
+    {
+      modelValue?: GhostSliderValue | undefined
+      defaultValue?: GhostSliderValue | undefined
+      min?: number
+      max?: number
+      step?: number
+      range?: boolean
+      orientation?: 'horizontal' | 'vertical'
+      disabled?: boolean
+      name?: string | undefined
+      nameMax?: string | undefined
+      form?: string | undefined
+      valueText?: string | undefined
+      messages?: GhostSliderMessages | undefined
+    } & /* @vue-ignore */ GhostHostAttributes<'div'>
+  >(),
+  {
+    modelValue: undefined,
+    defaultValue: undefined,
+    min: 0,
+    max: 100,
+    step: 1,
+    range: false,
+    orientation: 'horizontal',
+    disabled: false,
+    name: undefined,
+    nameMax: undefined,
+    form: undefined,
+    valueText: undefined,
+    messages: undefined,
   },
-  defaultValue: {
-    type: [Number, Array] as PropType<GhostSliderValue | undefined>,
-    default: undefined,
-  },
-  min: { type: Number, default: 0 },
-  max: { type: Number, default: 100 },
-  step: { type: Number, default: 1 },
-  range: { type: Boolean, default: false },
-  orientation: {
-    type: String as PropType<'horizontal' | 'vertical'>,
-    default: 'horizontal',
-  },
-  disabled: { type: Boolean, default: false },
-  name: { type: String, default: undefined },
-  nameMax: { type: String, default: undefined },
-  form: { type: String, default: undefined },
-  valueText: { type: String, default: undefined },
-  messages: {
-    type: Object as PropType<GhostSliderMessages | undefined>,
-    default: undefined,
-  },
-})
+)
 
 const emit = defineEmits<{
   'update:modelValue': [value: GhostSliderValue]

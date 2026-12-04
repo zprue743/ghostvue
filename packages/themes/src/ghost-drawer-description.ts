@@ -6,8 +6,9 @@ import {
   type GhostDrawerDescriptionExposed,
 } from '@ghostvue/vue'
 
-/** Themed {@link GhostDrawerDescription} wrapper. */
-export const GhostDrawerDescription = defineComponent({
+import type { GhostThemedComponent } from './themed-component'
+
+const GhostDrawerDescriptionComponent = defineComponent({
   name: 'GhostDrawerDescription',
   inheritAttrs: false,
   props: {
@@ -47,5 +48,12 @@ export const GhostDrawerDescription = defineComponent({
       )
   },
 })
+
+/** Themed {@link GhostDrawerDescription} wrapper. */
+export const GhostDrawerDescription =
+  GhostDrawerDescriptionComponent as GhostThemedComponent<
+    typeof GhostDrawerDescriptionComponent,
+    typeof GhostUnstyledDrawerDescription
+  >
 
 export type { GhostDrawerDescriptionElement, GhostDrawerDescriptionExposed }

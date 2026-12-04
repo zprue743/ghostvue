@@ -7,14 +7,17 @@ import {
   type GhostBreadcrumbLinkElement,
   type GhostBreadcrumbLinkExposed,
 } from './ghost-breadcrumb'
+import type { GhostHostAttributes } from './ghost-host-attributes'
 
 defineOptions({ inheritAttrs: false })
 
 const props = withDefaults(
-  defineProps<{
-    /** Tag name or component rendered for the ancestor segment. */
-    as?: GhostBreadcrumbLinkElement
-  }>(),
+  defineProps<
+    {
+      /** Tag name or component rendered for the ancestor segment. */
+      as?: GhostBreadcrumbLinkElement
+    } & /* @vue-ignore */ GhostHostAttributes<'a'>
+  >(),
   {
     as: 'a',
   },

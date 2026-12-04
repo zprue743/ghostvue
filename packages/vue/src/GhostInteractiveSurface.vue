@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { useTemplateRef } from 'vue'
 
+import type { GhostHostAttributes } from './ghost-host-attributes'
 import type {
   InteractiveEffect,
   InteractiveSurfaceElement,
@@ -9,12 +10,14 @@ import type {
 import { useGhostInteractiveSurface } from './use-ghost-interactive-surface'
 
 const props = withDefaults(
-  defineProps<{
-    /** Root tag. Default `div`. */
-    as?: InteractiveSurfaceElement
-    /** Recipes advertised on `data-interactive`. v1 supports `spotlight` only. */
-    effects?: InteractiveEffect[]
-  }>(),
+  defineProps<
+    {
+      /** Root tag. Default `div`. */
+      as?: InteractiveSurfaceElement
+      /** Recipes advertised on `data-interactive`. v1 supports `spotlight` only. */
+      effects?: InteractiveEffect[]
+    } & /* @vue-ignore */ GhostHostAttributes<'div'>
+  >(),
   {
     as: 'div',
     effects: () => ['spotlight'],

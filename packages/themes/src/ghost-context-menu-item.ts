@@ -6,8 +6,9 @@ import {
   type GhostContextMenuItemExposed,
 } from '@ghostvue/vue'
 
-/** Themed {@link GhostContextMenuItem} wrapper. */
-export const GhostContextMenuItem = defineComponent({
+import type { GhostThemedComponent } from './themed-component'
+
+const GhostContextMenuItemComponent = defineComponent({
   name: 'GhostContextMenuItem',
   inheritAttrs: false,
   props: {
@@ -54,5 +55,12 @@ export const GhostContextMenuItem = defineComponent({
       )
   },
 })
+
+/** Themed {@link GhostContextMenuItem} wrapper. */
+export const GhostContextMenuItem =
+  GhostContextMenuItemComponent as GhostThemedComponent<
+    typeof GhostContextMenuItemComponent,
+    typeof GhostUnstyledContextMenuItem
+  >
 
 export type { GhostContextMenuItemElement, GhostContextMenuItemExposed }

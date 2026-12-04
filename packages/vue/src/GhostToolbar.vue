@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, useAttrs, useTemplateRef } from 'vue'
 
+import type { GhostHostAttributes } from './ghost-host-attributes'
 import type {
   GhostToolbarDirection,
   GhostToolbarElement,
@@ -14,13 +15,15 @@ defineOptions({
 })
 
 const props = withDefaults(
-  defineProps<{
-    orientation?: GhostToolbarOrientation
-    loop?: boolean
-    dir?: GhostToolbarDirection | undefined
-    label?: string | undefined
-    as?: GhostToolbarElement
-  }>(),
+  defineProps<
+    {
+      orientation?: GhostToolbarOrientation
+      loop?: boolean
+      dir?: GhostToolbarDirection | undefined
+      label?: string | undefined
+      as?: GhostToolbarElement
+    } & /* @vue-ignore */ GhostHostAttributes<'div', 'dir'>
+  >(),
   {
     orientation: 'horizontal',
     loop: true,

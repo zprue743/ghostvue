@@ -8,6 +8,7 @@ import {
   type HTMLAttributes,
 } from 'vue'
 
+import type { GhostHostAttributes } from './ghost-host-attributes'
 import type {
   GhostStepperEmits,
   GhostStepperExposed,
@@ -33,17 +34,22 @@ import { visuallyHiddenStyle } from './use-ghost-visually-hidden'
  */
 defineOptions({ inheritAttrs: false })
 
-const props = withDefaults(defineProps<GhostStepperProps<TStep>>(), {
-  modelValue: undefined,
-  defaultValue: undefined,
-  navigation: 'linear',
-  orientation: 'horizontal',
-  disabled: false,
-  ariaLabel: 'Steps',
-  getPositionLabel: undefined,
-  completeLabel: 'Completed',
-  invalidLabel: 'Has errors',
-})
+const props = withDefaults(
+  defineProps<
+    GhostStepperProps<TStep> & /* @vue-ignore */ GhostHostAttributes<'div'>
+  >(),
+  {
+    modelValue: undefined,
+    defaultValue: undefined,
+    navigation: 'linear',
+    orientation: 'horizontal',
+    disabled: false,
+    ariaLabel: 'Steps',
+    getPositionLabel: undefined,
+    completeLabel: 'Completed',
+    invalidLabel: 'Has errors',
+  },
+)
 
 const emit = defineEmits<GhostStepperEmits<TStep>>()
 

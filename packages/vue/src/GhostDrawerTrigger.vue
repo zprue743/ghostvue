@@ -7,18 +7,21 @@ import {
   type GhostDrawerTriggerElement,
   type GhostDrawerTriggerExposed,
 } from './ghost-drawer'
+import type { GhostHostAttributes } from './ghost-host-attributes'
 
 defineOptions({
   inheritAttrs: false,
 })
 
 const props = withDefaults(
-  defineProps<{
-    /** Tag name or component rendered for the trigger control. */
-    as?: GhostDrawerTriggerElement
-    /** Disables opening or toggling on click or keyboard activation. */
-    disabled?: boolean
-  }>(),
+  defineProps<
+    {
+      /** Tag name or component rendered for the trigger control. */
+      as?: GhostDrawerTriggerElement
+      /** Disables opening or toggling on click or keyboard activation. */
+      disabled?: boolean
+    } & /* @vue-ignore */ GhostHostAttributes<'button', 'disabled'>
+  >(),
   {
     as: 'button',
     disabled: false,

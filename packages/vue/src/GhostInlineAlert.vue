@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, useAttrs, useSlots, useTemplateRef } from 'vue'
 
+import type { GhostHostAttributes } from './ghost-host-attributes'
 import type {
   GhostInlineAlertExposed,
   GhostInlineAlertProps,
@@ -11,11 +12,16 @@ defineOptions({
   inheritAttrs: false,
 })
 
-const props = withDefaults(defineProps<GhostInlineAlertProps>(), {
-  as: 'div',
-  headingLevel: 3,
-  announce: 'off',
-})
+const props = withDefaults(
+  defineProps<
+    GhostInlineAlertProps & /* @vue-ignore */ GhostHostAttributes<'div'>
+  >(),
+  {
+    as: 'div',
+    headingLevel: 3,
+    announce: 'off',
+  },
+)
 
 defineSlots<{
   title(): unknown

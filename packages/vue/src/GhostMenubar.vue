@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, provide, useTemplateRef, type Component } from 'vue'
 
+import type { GhostHostAttributes } from './ghost-host-attributes'
 import {
   ghostMenubarContextKey,
   resolveMenubarHtmlElement,
@@ -9,10 +10,12 @@ import {
 import { useGhostMenubar } from './use-ghost-menubar'
 
 const props = withDefaults(
-  defineProps<{
-    as?: string | Component
-    dir?: 'ltr' | 'rtl' | undefined
-  }>(),
+  defineProps<
+    {
+      as?: string | Component
+      dir?: 'ltr' | 'rtl' | undefined
+    } & /* @vue-ignore */ GhostHostAttributes<'div', 'dir'>
+  >(),
   {
     as: 'div',
     dir: undefined,

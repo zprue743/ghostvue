@@ -6,12 +6,9 @@ import {
   type GhostChatMessageStatus,
 } from '@ghostvue/vue'
 
-/**
- * Themed wrapper: `data-themed` scopes the recipe on the `<article>` root
- * itself, so the component's `$el` stays the message root and a list item can
- * hold it directly. Behavior and part order stay on the unstyled primitive.
- */
-export const GhostChatMessage = defineComponent({
+import type { GhostThemedComponent } from './themed-component'
+
+const GhostChatMessageComponent = defineComponent({
   name: 'GhostChatMessage',
   inheritAttrs: false,
   props: {
@@ -40,5 +37,16 @@ export const GhostChatMessage = defineComponent({
       )
   },
 })
+
+/**
+ * Themed wrapper: `data-themed` scopes the recipe on the `<article>` root
+ * itself, so the component's `$el` stays the message root and a list item can
+ * hold it directly. Behavior and part order stay on the unstyled primitive.
+ */
+export const GhostChatMessage =
+  GhostChatMessageComponent as GhostThemedComponent<
+    typeof GhostChatMessageComponent,
+    typeof GhostUnstyledChatMessage
+  >
 
 export type { GhostChatMessageSide, GhostChatMessageStatus }

@@ -7,8 +7,9 @@ import {
   type GhostListboxOptionSlotProps,
 } from '@ghostvue/vue'
 
-/** Themed {@link GhostListboxOption} wrapper. */
-export const GhostListboxOption = defineComponent({
+import type { GhostThemedComponent } from './themed-component'
+
+const GhostListboxOptionComponent = defineComponent({
   name: 'GhostListboxOption',
   inheritAttrs: false,
   props: {
@@ -56,6 +57,13 @@ export const GhostListboxOption = defineComponent({
       )
   },
 })
+
+/** Themed {@link GhostListboxOption} wrapper. */
+export const GhostListboxOption =
+  GhostListboxOptionComponent as GhostThemedComponent<
+    typeof GhostListboxOptionComponent,
+    typeof GhostUnstyledListboxOption
+  >
 
 export type {
   GhostListboxOptionElement,

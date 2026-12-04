@@ -1,6 +1,7 @@
 <script setup lang="ts">
-import { computed, inject, useAttrs, useTemplateRef, type PropType } from 'vue'
+import { computed, inject, useAttrs, useTemplateRef } from 'vue'
 
+import type { GhostHostAttributes } from './ghost-host-attributes'
 import {
   ghostMenubarMenuContextKey,
   resolveMenubarHtmlElement,
@@ -18,26 +19,30 @@ defineOptions({
   inheritAttrs: false,
 })
 
-const props = defineProps({
-  as: {
-    type: String as PropType<GhostMenubarCheckboxItemElement>,
-    default: 'div',
+// `undefined` defaults keep omitted `checked` and `modelValue` uncontrolled
+// instead of Vue's boolean coercion to `false`.
+const props = withDefaults(
+  defineProps<
+    {
+      as?: GhostMenubarCheckboxItemElement
+      checked?: boolean | undefined
+      /**
+       * Same controlled state as `checked`, so plain `v-model` works like it does
+       * on `GhostCheckbox` and `GhostSwitch`. `checked` wins when both are set.
+       */
+      modelValue?: boolean | undefined
+      defaultChecked?: boolean
+      disabled?: boolean
+    } & /* @vue-ignore */ GhostHostAttributes<'div'>
+  >(),
+  {
+    as: 'div',
+    checked: undefined,
+    modelValue: undefined,
+    defaultChecked: false,
+    disabled: false,
   },
-  checked: {
-    type: Boolean as PropType<boolean | undefined>,
-    default: undefined,
-  },
-  /**
-   * Same controlled state as `checked`, so plain `v-model` works like it does
-   * on `GhostCheckbox` and `GhostSwitch`. `checked` wins when both are set.
-   */
-  modelValue: {
-    type: Boolean as PropType<boolean | undefined>,
-    default: undefined,
-  },
-  defaultChecked: { type: Boolean, default: false },
-  disabled: { type: Boolean, default: false },
-})
+)
 
 const emit = defineEmits<{
   'update:checked': [checked: boolean]

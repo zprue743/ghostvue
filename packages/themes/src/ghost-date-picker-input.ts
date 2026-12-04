@@ -6,8 +6,9 @@ import {
   type GhostDatePickerPart,
 } from '@ghostvue/vue'
 
-/** Themed {@link GhostDatePickerInput}: text field recipe via `data-themed`. */
-export const GhostDatePickerInput = defineComponent({
+import type { GhostThemedComponent } from './themed-component'
+
+const GhostDatePickerInputComponent = defineComponent({
   name: 'GhostDatePickerInput',
   inheritAttrs: false,
   props: {
@@ -46,5 +47,12 @@ export const GhostDatePickerInput = defineComponent({
       })
   },
 })
+
+/** Themed {@link GhostDatePickerInput}: text field recipe via `data-themed`. */
+export const GhostDatePickerInput =
+  GhostDatePickerInputComponent as GhostThemedComponent<
+    typeof GhostDatePickerInputComponent,
+    typeof GhostUnstyledDatePickerInput
+  >
 
 export type { GhostDatePickerInputExposed }

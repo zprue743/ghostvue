@@ -7,11 +7,9 @@ import {
   type GhostPortalTarget,
 } from '@ghostvue/vue'
 
-/**
- * Themed {@link GhostCommandPaletteOverlay} wrapper. Sets `data-themed` so the
- * portaled backdrop picks up `--ghost-scrim` outside any `.ghost-theme` host.
- */
-export const GhostCommandPaletteOverlay = defineComponent({
+import type { GhostThemedComponent } from './themed-component'
+
+const GhostCommandPaletteOverlayComponent = defineComponent({
   name: 'GhostCommandPaletteOverlay',
   inheritAttrs: false,
   props: {
@@ -52,6 +50,16 @@ export const GhostCommandPaletteOverlay = defineComponent({
       )
   },
 })
+
+/**
+ * Themed {@link GhostCommandPaletteOverlay} wrapper. Sets `data-themed` so the
+ * portaled backdrop picks up `--ghost-scrim` outside any `.ghost-theme` host.
+ */
+export const GhostCommandPaletteOverlay =
+  GhostCommandPaletteOverlayComponent as GhostThemedComponent<
+    typeof GhostCommandPaletteOverlayComponent,
+    typeof GhostUnstyledCommandPaletteOverlay
+  >
 
 export type {
   GhostCommandPaletteOverlayElement,

@@ -18,6 +18,7 @@ import {
   type GhostDrawerDirection,
   type GhostDrawerSide,
 } from './ghost-drawer'
+import type { GhostHostAttributes } from './ghost-host-attributes'
 import type { GhostPortalTarget } from './ghost-portal'
 import GhostPortal from './GhostPortal.vue'
 
@@ -26,24 +27,26 @@ defineOptions({
 })
 
 const props = withDefaults(
-  defineProps<{
-    /** Tag name or component rendered for the drawer surface. */
-    as?: GhostDrawerContentElement
-    /** Overrides the root `side` when provided. */
-    side?: GhostDrawerSide | undefined
-    /** Overrides the root `dir` when provided. */
-    dir?: GhostDrawerDirection | undefined
-    /** Semantic ARIA role for the drawer surface (`'dialog'` or `'alertdialog'`). */
-    role?: GhostDrawerContentRole
-    /** Dismisses the topmost open layer on `Escape`. */
-    closeOnEscape?: boolean
-    /** Dismisses the drawer on outside pointerdown (`true` for `'dialog'`, `false` for `'alertdialog'` by default). */
-    closeOnOutsideClick?: boolean | undefined
-    /** Teleport content through `GhostPortal` when `true`, or render inline when `false`. */
-    portal?: boolean
-    /** Teleport target passed to `GhostPortal` when `portal` is `true`. */
-    portalTo?: GhostPortalTarget
-  }>(),
+  defineProps<
+    {
+      /** Tag name or component rendered for the drawer surface. */
+      as?: GhostDrawerContentElement
+      /** Overrides the root `side` when provided. */
+      side?: GhostDrawerSide | undefined
+      /** Overrides the root `dir` when provided. */
+      dir?: GhostDrawerDirection | undefined
+      /** Semantic ARIA role for the drawer surface (`'dialog'` or `'alertdialog'`). */
+      role?: GhostDrawerContentRole
+      /** Dismisses the topmost open layer on `Escape`. */
+      closeOnEscape?: boolean
+      /** Dismisses the drawer on outside pointerdown (`true` for `'dialog'`, `false` for `'alertdialog'` by default). */
+      closeOnOutsideClick?: boolean | undefined
+      /** Teleport content through `GhostPortal` when `true`, or render inline when `false`. */
+      portal?: boolean
+      /** Teleport target passed to `GhostPortal` when `portal` is `true`. */
+      portalTo?: GhostPortalTarget
+    } & /* @vue-ignore */ GhostHostAttributes<'div', 'dir' | 'role'>
+  >(),
   {
     as: 'div',
     side: undefined,

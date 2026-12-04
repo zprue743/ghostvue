@@ -7,16 +7,19 @@ import type {
   GhostCommandPaletteTitleElement,
   GhostCommandPaletteTitleExposed,
 } from './ghost-command-palette'
+import type { GhostHostAttributes } from './ghost-host-attributes'
 
 defineOptions({
   inheritAttrs: false,
 })
 
 withDefaults(
-  defineProps<{
-    /** Tag name or component rendered for the palette heading. */
-    as?: GhostCommandPaletteTitleElement
-  }>(),
+  defineProps<
+    {
+      /** Tag name or component rendered for the palette heading. */
+      as?: GhostCommandPaletteTitleElement
+    } & /* @vue-ignore */ GhostHostAttributes<'h2'>
+  >(),
   {
     as: 'h2',
   },

@@ -17,6 +17,7 @@ import {
   type GhostDatePickerPart,
 } from './ghost-date-picker'
 import { ghostFieldContextKey } from './ghost-field'
+import type { GhostHostAttributes } from './ghost-host-attributes'
 import { invokeAttrHandler } from './invoke-attr-handler'
 import { isImeComposing } from './is-ime-composing'
 import { useGhostId } from './use-ghost-id'
@@ -24,16 +25,21 @@ import { useGhostId } from './use-ghost-id'
 defineOptions({ inheritAttrs: false })
 
 const props = withDefaults(
-  defineProps<{
-    /** Which value this input edits; range pickers need `start` and `end`. */
-    part?: GhostDatePickerPart
-    /** Combines with the root `disabled` (for example from `GhostFieldControl`). */
-    disabled?: boolean
-    /** Combines with root errors (for example from `GhostFieldControl`). */
-    invalid?: boolean
-    /** Combines with the root `required` (for example from `GhostFieldControl`). */
-    required?: boolean
-  }>(),
+  defineProps<
+    {
+      /** Which value this input edits; range pickers need `start` and `end`. */
+      part?: GhostDatePickerPart
+      /** Combines with the root `disabled` (for example from `GhostFieldControl`). */
+      disabled?: boolean
+      /** Combines with root errors (for example from `GhostFieldControl`). */
+      invalid?: boolean
+      /** Combines with the root `required` (for example from `GhostFieldControl`). */
+      required?: boolean
+    } & /* @vue-ignore */ GhostHostAttributes<
+      'input',
+      'disabled' | 'part' | 'required'
+    >
+  >(),
   { part: 'single', disabled: false, invalid: false, required: false },
 )
 
@@ -100,7 +106,7 @@ const state = computed(() => {
   return undefined
 })
 
-function onInput(event: Event): void {
+function handleInput(event: Event): void {
   invokeAttrHandler(attrs['onInput'], event)
   const target = event.target
   if (target instanceof HTMLInputElement) {
@@ -113,7 +119,7 @@ function hasDirtyPair(): boolean {
   return pairParts.value.some((part) => context.isDirty(part))
 }
 
-function onKeydown(event: KeyboardEvent): void {
+function handleKeydown(event: KeyboardEvent): void {
   invokeAttrHandler(attrs['onKeydown'], event)
   if (event.defaultPrevented || isImeComposing(event)) {
     // IME keystrokes (including the Enter that confirms a candidate) belong
@@ -133,7 +139,7 @@ function onKeydown(event: KeyboardEvent): void {
   }
 }
 
-function onBlur(event: FocusEvent): void {
+function handleBlur(event: FocusEvent): void {
   invokeAttrHandler(attrs['onBlur'], event)
   const next = event.relatedTarget
   // Moving between the two range inputs keeps both drafts; pair-level
@@ -149,7 +155,7 @@ function onBlur(event: FocusEvent): void {
   context.commitText()
 }
 
-function onInvalid(event: Event): void {
+function handleInvalid(event: Event): void {
   invokeAttrHandler(attrs['onInvalid'], event)
   context.onInputInvalid(event)
 }
@@ -242,9 +248,9 @@ defineExpose<GhostDatePickerInputExposed>({
     ref="element"
     :class="['ghost-date-picker-input', attrs['class']]"
     v-bind="inputBindings"
-    @input="onInput"
-    @keydown="onKeydown"
-    @blur="onBlur"
-    @invalid="onInvalid"
+    @input="handleInput"
+    @keydown="handleKeydown"
+    @blur="handleBlur"
+    @invalid="handleInvalid"
   />
 </template>

@@ -8,6 +8,7 @@ import {
   watch,
 } from 'vue'
 
+import type { GhostHostAttributes } from './ghost-host-attributes'
 import {
   ghostTableContextKey,
   type GhostTableCaptionExposed,
@@ -17,6 +18,8 @@ import {
   useGhostTableCaption,
 } from './use-ghost-table'
 import { useGhostId } from './use-ghost-id'
+
+defineProps</* @vue-ignore */ GhostHostAttributes<'caption'>>()
 
 defineOptions({
   inheritAttrs: false,

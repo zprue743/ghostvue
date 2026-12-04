@@ -8,6 +8,7 @@
     "src/**/*.ts",
     "src/**/*.d.ts",
     "type-tests-strict/**/*.vue",
+    "type-tests-strict/**/*.ts",
     "src/.registries/**/*.ts",
     "../vue/src/**/*.ts",
     "../vue/src/**/*.vue",

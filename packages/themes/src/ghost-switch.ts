@@ -6,6 +6,7 @@ import {
 } from '@ghostvue/vue'
 
 import { useConsumerScopeAttrs } from './consumer-scope-attrs'
+import type { GhostThemedComponent } from './themed-component'
 
 /** Visual size. Omitting it selects `md`. */
 export type GhostSwitchSize = 'sm' | 'md' | 'lg'
@@ -13,11 +14,7 @@ export type GhostSwitchSize = 'sm' | 'md' | 'lg'
 /** Semantic color of the on track. Omitting it selects `accent`. */
 export type GhostSwitchTone = 'accent' | 'neutral' | 'danger'
 
-/**
- * Themed wrapper: visual props as `data-*`, instance-scoped CSS. Behavior stays
- * on the unstyled primitive; native attrs fall through.
- */
-export const GhostSwitch = defineComponent({
+const GhostSwitchComponent = defineComponent({
   name: 'GhostSwitch',
   inheritAttrs: false,
   props: {
@@ -88,5 +85,14 @@ export const GhostSwitch = defineComponent({
       ])
   },
 })
+
+/**
+ * Themed wrapper: visual props as `data-*`, instance-scoped CSS. Behavior stays
+ * on the unstyled primitive; native attrs fall through.
+ */
+export const GhostSwitch = GhostSwitchComponent as GhostThemedComponent<
+  typeof GhostSwitchComponent,
+  typeof GhostUnstyledSwitch
+>
 
 export type { GhostSwitchExposed }

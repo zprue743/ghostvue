@@ -8,6 +8,7 @@ import {
   ghostCheckboxGroupContextKey,
   type GhostCheckboxCardExposed,
 } from './ghost-checkbox-group'
+import type { GhostHostAttributes } from './ghost-host-attributes'
 import { useGhostId } from './use-ghost-id'
 
 /*
@@ -20,10 +21,15 @@ import { useGhostId } from './use-ghost-id'
 defineOptions({ inheritAttrs: false })
 
 const props = withDefaults(
-  defineProps<{
-    value: string
-    disabled?: boolean
-  }>(),
+  defineProps<
+    {
+      value: string
+      disabled?: boolean
+    } & /* @vue-ignore */ GhostHostAttributes<
+      'label' | 'input',
+      'disabled' | 'value'
+    >
+  >(),
   { disabled: false },
 )
 

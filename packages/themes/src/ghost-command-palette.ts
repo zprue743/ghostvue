@@ -9,12 +9,9 @@ import {
   type GhostCommandPaletteSlotProps,
 } from '@ghostvue/vue'
 
-/**
- * Themed {@link GhostCommandPalette} root wrapper.
- * Importing it loads the default stylesheet; behavior stays on the unstyled
- * primitive, including the exposed `open()`, `close()`, and `focusInput()`.
- */
-export const GhostCommandPalette = defineComponent({
+import type { GhostThemedComponent } from './themed-component'
+
+const GhostCommandPaletteComponent = defineComponent({
   name: 'GhostCommandPalette',
   inheritAttrs: false,
   props: {
@@ -112,6 +109,17 @@ export const GhostCommandPalette = defineComponent({
       )
   },
 })
+
+/**
+ * Themed {@link GhostCommandPalette} root wrapper.
+ * Importing it loads the default stylesheet; behavior stays on the unstyled
+ * primitive, including the exposed `open()`, `close()`, and `focusInput()`.
+ */
+export const GhostCommandPalette =
+  GhostCommandPaletteComponent as GhostThemedComponent<
+    typeof GhostCommandPaletteComponent,
+    typeof GhostUnstyledCommandPalette
+  >
 
 export type {
   GhostCommandPaletteCommandPayload,

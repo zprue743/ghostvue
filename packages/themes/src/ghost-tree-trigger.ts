@@ -8,11 +8,9 @@ import {
   type GhostTreeTriggerSlotProps,
 } from '@ghostvue/vue'
 
-/**
- * Themed {@link GhostTreeTrigger} wrapper. Keeps the component name
- * `GhostTreeTrigger` so the item's server-render slot scan recognizes it.
- */
-export const GhostTreeTrigger = defineComponent({
+import type { GhostThemedComponent } from './themed-component'
+
+const GhostTreeTriggerComponent = defineComponent({
   name: 'GhostTreeTrigger',
   inheritAttrs: false,
   props: {
@@ -58,6 +56,16 @@ export const GhostTreeTrigger = defineComponent({
       )
   },
 })
+
+/**
+ * Themed {@link GhostTreeTrigger} wrapper. Keeps the component name
+ * `GhostTreeTrigger` so the item's server-render slot scan recognizes it.
+ */
+export const GhostTreeTrigger =
+  GhostTreeTriggerComponent as GhostThemedComponent<
+    typeof GhostTreeTriggerComponent,
+    typeof GhostUnstyledTreeTrigger
+  >
 
 export type {
   GhostTreeTriggerAction,

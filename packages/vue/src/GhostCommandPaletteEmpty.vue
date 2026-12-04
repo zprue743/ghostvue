@@ -10,14 +10,17 @@ import type {
   GhostCommandPaletteEmptyElement,
   GhostCommandPaletteEmptyExposed,
 } from './ghost-command-palette'
+import type { GhostHostAttributes } from './ghost-host-attributes'
 
 defineOptions({ inheritAttrs: false })
 
 withDefaults(
-  defineProps<{
-    /** Tag name or component rendered for the empty message. */
-    as?: GhostCommandPaletteEmptyElement
-  }>(),
+  defineProps<
+    {
+      /** Tag name or component rendered for the empty message. */
+      as?: GhostCommandPaletteEmptyElement
+    } & /* @vue-ignore */ GhostHostAttributes<'div'>
+  >(),
   {
     as: 'div',
   },

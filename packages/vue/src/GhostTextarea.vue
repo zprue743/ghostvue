@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, mergeProps, useAttrs, useTemplateRef } from 'vue'
 
+import type { GhostHostAttributes } from './ghost-host-attributes'
 import type { GhostTextareaExposed } from './ghost-textarea'
 import { useNativeFormReset } from './form-reset'
 import { invokeAttrHandler } from './invoke-attr-handler'
@@ -15,18 +16,23 @@ defineOptions({
 // Declared props only; native HTML/ARIA stay fallthrough so Field can wire id.
 // Explicit `modelValue: undefined` preserves uncontrolled mode in useControllableState.
 const props = withDefaults(
-  defineProps<{
-    modelValue?: string | undefined
-    defaultValue?: string
-    disabled?: boolean
-    readonly?: boolean
-    invalid?: boolean
-    required?: boolean
-    rows?: number
-    maxRows?: number | undefined
-    autoResize?: boolean
-    submitOnEnter?: boolean
-  }>(),
+  defineProps<
+    {
+      modelValue?: string | undefined
+      defaultValue?: string
+      disabled?: boolean
+      readonly?: boolean
+      invalid?: boolean
+      required?: boolean
+      rows?: number
+      maxRows?: number | undefined
+      autoResize?: boolean
+      submitOnEnter?: boolean
+    } & /* @vue-ignore */ GhostHostAttributes<
+      'textarea',
+      'disabled' | 'readonly' | 'required' | 'rows'
+    >
+  >(),
   {
     modelValue: undefined,
     defaultValue: '',

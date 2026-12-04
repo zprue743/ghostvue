@@ -5,16 +5,22 @@ import type {
   GhostEmptyStateExposed,
   GhostEmptyStateProps,
 } from './ghost-empty-state'
+import type { GhostHostAttributes } from './ghost-host-attributes'
 import { useGhostEmptyState } from './use-ghost-empty-state'
 
 defineOptions({
   inheritAttrs: false,
 })
 
-const props = withDefaults(defineProps<GhostEmptyStateProps>(), {
-  as: 'div',
-  headingLevel: 3,
-})
+const props = withDefaults(
+  defineProps<
+    GhostEmptyStateProps & /* @vue-ignore */ GhostHostAttributes<'div'>
+  >(),
+  {
+    as: 'div',
+    headingLevel: 3,
+  },
+)
 
 defineSlots<{
   visual(): unknown

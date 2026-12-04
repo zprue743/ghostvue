@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, inject, mergeProps, useTemplateRef, watch } from 'vue'
 
+import type { GhostHostAttributes } from './ghost-host-attributes'
 import {
   ghostTabsContextKey,
   resolveTabsHtmlElement,
@@ -14,10 +15,12 @@ defineOptions({
 })
 
 withDefaults(
-  defineProps<{
-    /** Tag name or component rendered for the tab list. */
-    as?: GhostTabsListElement
-  }>(),
+  defineProps<
+    {
+      /** Tag name or component rendered for the tab list. */
+      as?: GhostTabsListElement
+    } & /* @vue-ignore */ GhostHostAttributes<'div'>
+  >(),
   {
     as: 'div',
   },

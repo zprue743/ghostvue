@@ -7,11 +7,9 @@ import {
   type GhostPortalTarget,
 } from '@ghostvue/vue'
 
-/**
- * Themed {@link GhostDialogOverlay} wrapper.
- * Sets `data-themed` so portaled backdrops pick up `--ghost-scrim` tokens.
- */
-export const GhostDialogOverlay = defineComponent({
+import type { GhostThemedComponent } from './themed-component'
+
+const GhostDialogOverlayComponent = defineComponent({
   name: 'GhostDialogOverlay',
   inheritAttrs: false,
   props: {
@@ -58,6 +56,16 @@ export const GhostDialogOverlay = defineComponent({
       )
   },
 })
+
+/**
+ * Themed {@link GhostDialogOverlay} wrapper.
+ * Sets `data-themed` so portaled backdrops pick up `--ghost-scrim` tokens.
+ */
+export const GhostDialogOverlay =
+  GhostDialogOverlayComponent as GhostThemedComponent<
+    typeof GhostDialogOverlayComponent,
+    typeof GhostUnstyledDialogOverlay
+  >
 
 export type {
   GhostDialogOverlayElement,

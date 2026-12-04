@@ -61,6 +61,7 @@ import {
   ghostDataTableContextKey,
   type DataTableTableColumnRef,
 } from './ghost-data-table-table'
+import type { GhostHostAttributes } from './ghost-host-attributes'
 import { useGhostId } from './use-ghost-id'
 
 /*
@@ -94,7 +95,10 @@ import { useGhostId } from './use-ghost-id'
 defineOptions({ inheritAttrs: false })
 
 const props = withDefaults(
-  defineProps<GhostDataTablePresetProps<TColumns, TLayout>>(),
+  defineProps<
+    GhostDataTablePresetProps<TColumns, TLayout> &
+      /* @vue-ignore */ GhostHostAttributes<'table'>
+  >(),
   {
     emptyTitle: 'No results',
     emptyHeadingLevel: 3,

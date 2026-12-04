@@ -6,7 +6,9 @@ import {
   type GhostCalendarPartExposed,
 } from '@ghostvue/vue'
 
-export const GhostCalendarGrid = defineComponent({
+import type { GhostThemedComponent } from './themed-component'
+
+const GhostCalendarGridComponent = defineComponent({
   name: 'GhostCalendarGrid',
   inheritAttrs: false,
   // Mirrors the headless grid's slots so themed `#cell` templates infer the
@@ -39,6 +41,12 @@ export const GhostCalendarGrid = defineComponent({
       )
   },
 })
+
+export const GhostCalendarGrid =
+  GhostCalendarGridComponent as GhostThemedComponent<
+    typeof GhostCalendarGridComponent,
+    typeof GhostUnstyledCalendarGrid
+  >
 
 export type {
   GhostCalendarGridCellSlotProps,

@@ -5,8 +5,9 @@ import {
   type GhostFileUploadTriggerExposed,
 } from '@ghostvue/vue'
 
-/** Themed {@link GhostFileUploadTrigger} wrapper. */
-export const GhostFileUploadTrigger = defineComponent({
+import type { GhostThemedComponent } from './themed-component'
+
+const GhostFileUploadTriggerComponent = defineComponent({
   name: 'GhostFileUploadTrigger',
   inheritAttrs: false,
   props: {
@@ -40,5 +41,12 @@ export const GhostFileUploadTrigger = defineComponent({
       )
   },
 })
+
+/** Themed {@link GhostFileUploadTrigger} wrapper. */
+export const GhostFileUploadTrigger =
+  GhostFileUploadTriggerComponent as GhostThemedComponent<
+    typeof GhostFileUploadTriggerComponent,
+    typeof GhostUnstyledFileUploadTrigger
+  >
 
 export type { GhostFileUploadTriggerExposed }

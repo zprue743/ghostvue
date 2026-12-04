@@ -5,12 +5,9 @@ import {
   type GhostFileUploadListExposed,
 } from '@ghostvue/vue'
 
-/**
- * Themed {@link GhostFileUploadList} wrapper. Items stay the headless
- * `GhostFileUploadItem`: they are always direct `li` children of this `ul`, so
- * the list styles them with a child combinator.
- */
-export const GhostFileUploadList = defineComponent({
+import type { GhostThemedComponent } from './themed-component'
+
+const GhostFileUploadListComponent = defineComponent({
   name: 'GhostFileUploadList',
   inheritAttrs: false,
   setup(_props, { attrs, slots, expose }) {
@@ -34,5 +31,16 @@ export const GhostFileUploadList = defineComponent({
       )
   },
 })
+
+/**
+ * Themed {@link GhostFileUploadList} wrapper. Items stay the headless
+ * `GhostFileUploadItem`: they are always direct `li` children of this `ul`, so
+ * the list styles them with a child combinator.
+ */
+export const GhostFileUploadList =
+  GhostFileUploadListComponent as GhostThemedComponent<
+    typeof GhostFileUploadListComponent,
+    typeof GhostUnstyledFileUploadList
+  >
 
 export type { GhostFileUploadListExposed }

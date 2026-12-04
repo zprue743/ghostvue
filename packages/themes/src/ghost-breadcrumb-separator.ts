@@ -5,8 +5,9 @@ import {
   type GhostBreadcrumbSeparatorElement,
 } from '@ghostvue/vue'
 
-/** Themed {@link GhostBreadcrumbSeparator} wrapper. */
-export const GhostBreadcrumbSeparator = defineComponent({
+import type { GhostThemedComponent } from './themed-component'
+
+const GhostBreadcrumbSeparatorComponent = defineComponent({
   name: 'GhostBreadcrumbSeparator',
   inheritAttrs: false,
   props: {
@@ -28,3 +29,10 @@ export const GhostBreadcrumbSeparator = defineComponent({
       )
   },
 })
+
+/** Themed {@link GhostBreadcrumbSeparator} wrapper. */
+export const GhostBreadcrumbSeparator =
+  GhostBreadcrumbSeparatorComponent as GhostThemedComponent<
+    typeof GhostBreadcrumbSeparatorComponent,
+    typeof GhostUnstyledBreadcrumbSeparator
+  >

@@ -5,11 +5,9 @@ import {
   type GhostMenubarMenuSlotProps,
 } from '@ghostvue/vue'
 
-/**
- * Themed {@link GhostMenubarMenu} root wrapper.
- * Importing it loads the default stylesheet; behavior stays on the unstyled primitive.
- */
-export const GhostMenubarMenu = defineComponent({
+import type { GhostThemedComponent } from './themed-component'
+
+const GhostMenubarMenuComponent = defineComponent({
   name: 'GhostMenubarMenu',
   inheritAttrs: false,
   props: {
@@ -43,5 +41,15 @@ export const GhostMenubarMenu = defineComponent({
       )
   },
 })
+
+/**
+ * Themed {@link GhostMenubarMenu} root wrapper.
+ * Importing it loads the default stylesheet; behavior stays on the unstyled primitive.
+ */
+export const GhostMenubarMenu =
+  GhostMenubarMenuComponent as GhostThemedComponent<
+    typeof GhostMenubarMenuComponent,
+    typeof GhostUnstyledMenubarMenu
+  >
 
 export type { GhostMenubarMenuSlotProps }

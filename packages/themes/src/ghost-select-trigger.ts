@@ -6,6 +6,8 @@ import {
   type GhostSelectTriggerExposed,
 } from '@ghostvue/vue'
 
+import type { GhostThemedComponent } from './themed-component'
+
 /**
  * Trigger height, minimum width, label size and padding, read from
  * `control.size.*`. Omitting it selects `md`, matching a `GhostButton` or
@@ -13,8 +15,7 @@ import {
  */
 export type GhostSelectTriggerSize = 'sm' | 'md' | 'lg'
 
-/** Themed {@link GhostSelectTrigger} wrapper. */
-export const GhostSelectTrigger = defineComponent({
+const GhostSelectTriggerComponent = defineComponent({
   name: 'GhostSelectTrigger',
   inheritAttrs: false,
   props: {
@@ -67,5 +68,12 @@ export const GhostSelectTrigger = defineComponent({
       )
   },
 })
+
+/** Themed {@link GhostSelectTrigger} wrapper. */
+export const GhostSelectTrigger =
+  GhostSelectTriggerComponent as GhostThemedComponent<
+    typeof GhostSelectTriggerComponent,
+    typeof GhostUnstyledSelectTrigger
+  >
 
 export type { GhostSelectTriggerElement, GhostSelectTriggerExposed }

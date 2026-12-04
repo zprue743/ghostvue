@@ -10,6 +10,7 @@ import {
   watch,
 } from 'vue'
 
+import type { GhostHostAttributes } from './ghost-host-attributes'
 import type { GhostPortalTarget } from './ghost-portal'
 import GhostPortal from './GhostPortal.vue'
 import {
@@ -35,16 +36,18 @@ import { useRovingFocus } from './use-roving-focus'
 defineOptions({ inheritAttrs: false })
 
 const props = withDefaults(
-  defineProps<{
-    as?: GhostSelectContentElement
-    placement?: GhostSelectPlacement
-    offset?: GhostSelectOffsetOptions | boolean | undefined
-    flip?: boolean | GhostSelectFlipOptions
-    shift?: boolean | GhostSelectShiftOptions
-    strategy?: GhostSelectStrategy
-    portal?: boolean
-    portalTo?: GhostPortalTarget
-  }>(),
+  defineProps<
+    {
+      as?: GhostSelectContentElement
+      placement?: GhostSelectPlacement
+      offset?: GhostSelectOffsetOptions | boolean | undefined
+      flip?: boolean | GhostSelectFlipOptions
+      shift?: boolean | GhostSelectShiftOptions
+      strategy?: GhostSelectStrategy
+      portal?: boolean
+      portalTo?: GhostPortalTarget
+    } & /* @vue-ignore */ GhostHostAttributes<'div'>
+  >(),
   {
     as: 'div',
     placement: 'bottom',

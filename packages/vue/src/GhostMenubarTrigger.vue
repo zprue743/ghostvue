@@ -9,6 +9,7 @@ import {
   watch,
 } from 'vue'
 
+import type { GhostHostAttributes } from './ghost-host-attributes'
 import {
   ghostMenubarContextKey,
   ghostMenubarMenuContextKey,
@@ -23,10 +24,12 @@ defineOptions({
 })
 
 const props = withDefaults(
-  defineProps<{
-    as?: GhostMenubarTriggerElement
-    disabled?: boolean
-  }>(),
+  defineProps<
+    {
+      as?: GhostMenubarTriggerElement
+      disabled?: boolean
+    } & /* @vue-ignore */ GhostHostAttributes<'button', 'disabled'>
+  >(),
   {
     as: 'button',
     disabled: false,

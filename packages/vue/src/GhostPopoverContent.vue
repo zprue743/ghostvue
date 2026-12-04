@@ -11,6 +11,7 @@ import {
 } from 'vue'
 
 import { isFocusable } from './get-tabbable-elements'
+import type { GhostHostAttributes } from './ghost-host-attributes'
 import {
   ghostPopoverContextKey,
   resolvePopoverHtmlElement,
@@ -34,24 +35,26 @@ defineOptions({
 })
 
 const props = withDefaults(
-  defineProps<{
-    /** Tag name or component rendered for the popover dialog surface. */
-    as?: GhostPopoverContentElement
-    /** Preferred placement relative to the trigger. */
-    placement?: GhostPopoverPlacement
-    /** Distance or axis offsets passed to `useFloating`. */
-    offset?: GhostPopoverOffsetOptions | boolean | undefined
-    /** Flip to an opposite side when overflowing the viewport or boundary. */
-    flip?: boolean | GhostPopoverFlipOptions
-    /** Shift along the cross axis to keep the popover in view. */
-    shift?: boolean | GhostPopoverShiftOptions
-    /** CSS positioning strategy passed to `useFloating`. */
-    strategy?: GhostPopoverStrategy
-    /** Teleport content through `GhostPortal` when `true`, or render inline when `false`. */
-    portal?: boolean
-    /** Teleport target passed to `GhostPortal` when `portal` is `true`. */
-    portalTo?: GhostPortalTarget
-  }>(),
+  defineProps<
+    {
+      /** Tag name or component rendered for the popover dialog surface. */
+      as?: GhostPopoverContentElement
+      /** Preferred placement relative to the trigger. */
+      placement?: GhostPopoverPlacement
+      /** Distance or axis offsets passed to `useFloating`. */
+      offset?: GhostPopoverOffsetOptions | boolean | undefined
+      /** Flip to an opposite side when overflowing the viewport or boundary. */
+      flip?: boolean | GhostPopoverFlipOptions
+      /** Shift along the cross axis to keep the popover in view. */
+      shift?: boolean | GhostPopoverShiftOptions
+      /** CSS positioning strategy passed to `useFloating`. */
+      strategy?: GhostPopoverStrategy
+      /** Teleport content through `GhostPortal` when `true`, or render inline when `false`. */
+      portal?: boolean
+      /** Teleport target passed to `GhostPortal` when `portal` is `true`. */
+      portalTo?: GhostPortalTarget
+    } & /* @vue-ignore */ GhostHostAttributes<'div'>
+  >(),
   {
     as: 'div',
     placement: 'bottom',

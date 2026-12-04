@@ -10,6 +10,7 @@ import {
   watch,
 } from 'vue'
 
+import type { GhostHostAttributes } from './ghost-host-attributes'
 import {
   ghostTreeItemContextKey,
   resolveTreeHtmlElement,
@@ -25,14 +26,16 @@ defineOptions({
 })
 
 const props = withDefaults(
-  defineProps<{
-    /** Tag name or component for the non-focusable row or disclosure target. */
-    as?: GhostTreeTriggerElement
-    /** Pointer click behavior: select and toggle, toggle only, or select only. */
-    action?: GhostTreeTriggerAction
-    /** Local disable flag, combined with the item and root `disabled`. */
-    disabled?: boolean
-  }>(),
+  defineProps<
+    {
+      /** Tag name or component for the non-focusable row or disclosure target. */
+      as?: GhostTreeTriggerElement
+      /** Pointer click behavior: select and toggle, toggle only, or select only. */
+      action?: GhostTreeTriggerAction
+      /** Local disable flag, combined with the item and root `disabled`. */
+      disabled?: boolean
+    } & /* @vue-ignore */ GhostHostAttributes<'span'>
+  >(),
   {
     as: 'span',
     action: 'both',

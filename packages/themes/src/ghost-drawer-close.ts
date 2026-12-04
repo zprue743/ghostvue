@@ -6,8 +6,9 @@ import {
   type GhostDrawerCloseExposed,
 } from '@ghostvue/vue'
 
-/** Themed {@link GhostDrawerClose} wrapper. */
-export const GhostDrawerClose = defineComponent({
+import type { GhostThemedComponent } from './themed-component'
+
+const GhostDrawerCloseComponent = defineComponent({
   name: 'GhostDrawerClose',
   inheritAttrs: false,
   props: {
@@ -48,5 +49,12 @@ export const GhostDrawerClose = defineComponent({
       )
   },
 })
+
+/** Themed {@link GhostDrawerClose} wrapper. */
+export const GhostDrawerClose =
+  GhostDrawerCloseComponent as GhostThemedComponent<
+    typeof GhostDrawerCloseComponent,
+    typeof GhostUnstyledDrawerClose
+  >
 
 export type { GhostDrawerCloseElement, GhostDrawerCloseExposed }

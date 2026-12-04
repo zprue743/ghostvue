@@ -9,16 +9,19 @@ import {
 } from './ghost-accordion'
 import GhostCollapsibleTrigger from './GhostCollapsibleTrigger.vue'
 import type { GhostCollapsibleTriggerExposed } from './ghost-collapsible'
+import type { GhostHostAttributes } from './ghost-host-attributes'
 
 defineOptions({
   inheritAttrs: false,
 })
 
 withDefaults(
-  defineProps<{
-    /** Tag name or component forwarded to the inner disclosure trigger. */
-    as?: GhostAccordionTriggerElement
-  }>(),
+  defineProps<
+    {
+      /** Tag name or component forwarded to the inner disclosure trigger. */
+      as?: GhostAccordionTriggerElement
+    } & /* @vue-ignore */ GhostHostAttributes<'button'>
+  >(),
   {
     as: 'button',
   },

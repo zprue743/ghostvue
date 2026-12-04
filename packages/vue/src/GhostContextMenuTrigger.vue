@@ -21,6 +21,7 @@ import {
   type GhostContextMenuTriggerElement,
   type GhostContextMenuTriggerExposed,
 } from './ghost-context-menu'
+import type { GhostHostAttributes } from './ghost-host-attributes'
 import { invokeAttrHandler } from './invoke-attr-handler'
 
 defineOptions({
@@ -28,17 +29,19 @@ defineOptions({
 })
 
 const props = withDefaults(
-  defineProps<{
-    as?: GhostContextMenuTriggerElement
-    disabled?: boolean
-    longPressDelay?: number
-    /**
-     * `'self'` makes the trigger the focus target. `'descendant'` makes it a
-     * passive wrapper for a composite (such as a listbox) whose items hold
-     * focus: no tab stop or popup attributes, and focus returns to the item.
-     */
-    focusTarget?: GhostContextMenuFocusTarget
-  }>(),
+  defineProps<
+    {
+      as?: GhostContextMenuTriggerElement
+      disabled?: boolean
+      longPressDelay?: number
+      /**
+       * `'self'` makes the trigger the focus target. `'descendant'` makes it a
+       * passive wrapper for a composite (such as a listbox) whose items hold
+       * focus: no tab stop or popup attributes, and focus returns to the item.
+       */
+      focusTarget?: GhostContextMenuFocusTarget
+    } & /* @vue-ignore */ GhostHostAttributes<'span'>
+  >(),
   {
     as: 'span',
     disabled: false,

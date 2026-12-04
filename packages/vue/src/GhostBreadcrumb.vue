@@ -7,17 +7,20 @@ import {
   type GhostBreadcrumbElement,
   type GhostBreadcrumbExposed,
 } from './ghost-breadcrumb'
+import type { GhostHostAttributes } from './ghost-host-attributes'
 import { useGhostBreadcrumb } from './use-ghost-breadcrumb'
 
 defineOptions({ inheritAttrs: false })
 
 const props = withDefaults(
-  defineProps<{
-    /** Tag name or component rendered for the navigation landmark. */
-    as?: GhostBreadcrumbElement
-    /** Accessible name for the breadcrumb navigation. */
-    ariaLabel?: string
-  }>(),
+  defineProps<
+    {
+      /** Tag name or component rendered for the navigation landmark. */
+      as?: GhostBreadcrumbElement
+      /** Accessible name for the breadcrumb navigation. */
+      ariaLabel?: string
+    } & /* @vue-ignore */ GhostHostAttributes<'nav'>
+  >(),
   {
     as: 'nav',
     ariaLabel: 'Breadcrumb',

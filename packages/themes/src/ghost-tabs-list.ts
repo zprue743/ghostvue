@@ -6,6 +6,8 @@ import {
   type GhostTabsListExposed,
 } from '@ghostvue/vue'
 
+import type { GhostThemedComponent } from './themed-component'
+
 /**
  * Height, label size and padding of every trigger in the list, read from
  * `control.size.*`. Omitting it selects `md`, matching a `GhostButton` or
@@ -13,8 +15,7 @@ import {
  */
 export type GhostTabsListSize = 'sm' | 'md' | 'lg'
 
-/** Themed {@link GhostTabsList} wrapper. */
-export const GhostTabsList = defineComponent({
+const GhostTabsListComponent = defineComponent({
   name: 'GhostTabsList',
   inheritAttrs: false,
   props: {
@@ -58,5 +59,11 @@ export const GhostTabsList = defineComponent({
       )
   },
 })
+
+/** Themed {@link GhostTabsList} wrapper. */
+export const GhostTabsList = GhostTabsListComponent as GhostThemedComponent<
+  typeof GhostTabsListComponent,
+  typeof GhostUnstyledTabsList
+>
 
 export type { GhostTabsListElement, GhostTabsListExposed }

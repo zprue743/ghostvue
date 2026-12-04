@@ -6,8 +6,9 @@ import {
   type GhostTabsTriggerExposed,
 } from '@ghostvue/vue'
 
-/** Themed {@link GhostTabsTrigger} wrapper. */
-export const GhostTabsTrigger = defineComponent({
+import type { GhostThemedComponent } from './themed-component'
+
+const GhostTabsTriggerComponent = defineComponent({
   name: 'GhostTabsTrigger',
   inheritAttrs: false,
   props: {
@@ -54,5 +55,12 @@ export const GhostTabsTrigger = defineComponent({
       )
   },
 })
+
+/** Themed {@link GhostTabsTrigger} wrapper. */
+export const GhostTabsTrigger =
+  GhostTabsTriggerComponent as GhostThemedComponent<
+    typeof GhostTabsTriggerComponent,
+    typeof GhostUnstyledTabsTrigger
+  >
 
 export type { GhostTabsTriggerElement, GhostTabsTriggerExposed }

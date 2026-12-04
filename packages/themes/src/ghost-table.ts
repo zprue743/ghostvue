@@ -6,12 +6,9 @@ import {
 } from '@ghostvue/vue'
 
 import { useConsumerScopeAttrs } from './consumer-scope-attrs'
+import type { GhostThemedComponent } from './themed-component'
 
-/**
- * Themed {@link GhostTable} root. Sub-parts stay unstyled; recipes target
- * `data-part` under `.ghost-themed-scope`.
- */
-export const GhostTable = defineComponent({
+const GhostTableComponent = defineComponent({
   name: 'GhostTable',
   inheritAttrs: false,
   props: {
@@ -50,5 +47,14 @@ export const GhostTable = defineComponent({
       ])
   },
 })
+
+/**
+ * Themed {@link GhostTable} root. Sub-parts stay unstyled; recipes target
+ * `data-part` under `.ghost-themed-scope`.
+ */
+export const GhostTable = GhostTableComponent as GhostThemedComponent<
+  typeof GhostTableComponent,
+  typeof GhostUnstyledTable
+>
 
 export type { GhostTableExposed }

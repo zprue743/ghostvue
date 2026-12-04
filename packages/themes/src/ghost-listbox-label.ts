@@ -6,8 +6,9 @@ import {
   type GhostListboxLabelExposed,
 } from '@ghostvue/vue'
 
-/** Themed {@link GhostListboxLabel} wrapper. */
-export const GhostListboxLabel = defineComponent({
+import type { GhostThemedComponent } from './themed-component'
+
+const GhostListboxLabelComponent = defineComponent({
   name: 'GhostListboxLabel',
   inheritAttrs: false,
   props: {
@@ -33,5 +34,12 @@ export const GhostListboxLabel = defineComponent({
       )
   },
 })
+
+/** Themed {@link GhostListboxLabel} wrapper. */
+export const GhostListboxLabel =
+  GhostListboxLabelComponent as GhostThemedComponent<
+    typeof GhostListboxLabelComponent,
+    typeof GhostUnstyledListboxLabel
+  >
 
 export type { GhostListboxLabelElement, GhostListboxLabelExposed }
