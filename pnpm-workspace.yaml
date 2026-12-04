@@ -15,3 +15,12 @@ allowBuilds:
 
 patchedDependencies:
   playwright-core@1.65.1: patches/playwright-core@1.65.1.patch
+
+# Security overrides for transitive advisories whose patched release is a new
+# major that the latest parent does not accept yet. Each entry, and when to
+# remove it, is recorded in docs/standards/dependencies.md#security-overrides.
+overrides:
+  '@mapbox/node-pre-gyp>tar': ^8.0.2
+  'js-beautify>glob': ^14.0.6
+  'editorconfig>minimatch': ^11.0.8
+  'readdir-glob>minimatch': ^11.0.8

@@ -124,7 +124,8 @@ dependency paths, so one advisory can appear many times. Fix in this order:
    section.
 
 Never suppress audit checks. Record each residual advisory below with its scope
-and follow-up. No overrides are currently in use.
+and follow-up. The overrides in use are listed under
+[security overrides](#security-overrides).
 
 ### November 2026 audit (GHO-173)
 
@@ -216,6 +217,28 @@ residuals, development-only unless noted:
   through `@vue/test-utils` > `js-beautify` 2.0.3 and the `archiver` path in
   the minimatch recheck above. Same upgrade conditions as that recheck, with
   glob 14.0.6+ and minimatch 11.0.8+.
+
+These tar, glob, and minimatch residuals are now cleared by the
+[security overrides](#security-overrides) below.
+
+### Security overrides
+
+A lockfile refresh on 2026-12-04 cleared none of the 31 open Dependabot alerts:
+each patched release is a new major that the latest parent does not accept.
+The `overrides` in `pnpm-workspace.yaml` move the transitive copies that are
+safe to move; each targets one parent so no other path changes. Remove an entry
+once its condition is met, then refresh the lockfile.
+
+| Override                           | Clears                                                       | Why it is safe                                                                                                                                                                                                                                | Remove when                                                          |
+| ---------------------------------- | ------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------- |
+| `@mapbox/node-pre-gyp>tar: ^8.0.2` | tar 7.5.24, 20 alerts (19 high)                              | `@vercel/nft` loads node-pre-gyp only to locate native binaries; tar is used by its `install` and `package` commands, which nitropack never runs. tar 8 keeps the CommonJS `extract` and `create` exports. The Nuxt fixture builds unchanged. | node-pre-gyp accepts tar 8 inside `@vercel/nft`'s range.             |
+| `js-beautify>glob: ^14.0.6`        | glob 13.0.7, 1 alert                                         | js-beautify uses glob only in its CLI; `@vue/test-utils` calls the `html` formatter.                                                                                                                                                          | js-beautify depends on glob 14.0.6+ inside `@vue/test-utils`' range. |
+| `editorconfig>minimatch: ^11.0.8`  | minimatch 10.2.6 on the test-utils path (alerts 12 and 16)   | editorconfig calls `Minimatch` and `escape`, unchanged in 11. editorconfig 4 makes the same move.                                                                                                                                             | js-beautify depends on editorconfig 4+.                              |
+| `readdir-glob>minimatch: ^11.0.8`  | minimatch 10.2.6 on the Nuxt `archiver` path (alerts 12, 16) | readdir-glob 4.0.0 differs from 3.0.0 only by this minimatch major and its Node 20 floor; GhostVue requires Node 22.                                                                                                                          | archiver accepts readdir-glob 4 inside nitropack's range.            |
+
+Still open: the 9 Vite and esbuild alerts through `vitepress` 1.6.4, recorded in
+the November 2026 audit above. Overriding Vite 5 to 6 under VitePress 1.x is
+the untested graph that entry rules out.
 
 ## `@ghostvue/mcp` (GHO-17)
 
