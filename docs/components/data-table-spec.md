@@ -3522,8 +3522,8 @@ cause a hydration mismatch. Apps localize them through
    `Date` instance (a `Date` filter is stored as its ISO string), every
    object and array in it is frozen, and `new Date(stored).getTime()` equals
    the original time. A function, class-instance, invalid `Date`, `bigint`,
-   `symbol`, nested `undefined`, `NaN`, or `Infinity` filter value makes
-   `canSelectAllMatching` `false` with a warning, and every supported
+   `symbol`, nested `undefined`, `NaN`, `Infinity`, or cyclic filter value
+   makes `canSelectAllMatching` `false` with a warning, and every supported
    snapshot round-trips through `JSON.stringify` and `JSON.parse` to an
    equal value.
 5. **Select-all in `query` mode (unit and browser).** Unchecking the
@@ -3550,7 +3550,10 @@ cause a hydration mismatch. Apps localize them through
    focus stays on the mounted button or moves into the bar, the live region
    text matches the trace, **Clear selection** returns focus to the
    select-all checkbox, and axe reports no violations with the bar open and
-   closed.
+   closed. Checking the visible rows one by one with `Space` announces
+   `page-selected` exactly once, when the last unchecked visible row is
+   checked, and not before; a unit test asserts the same for row-by-row
+   `toggleSelected` calls.
 10. **SSR (integration).** A controlled `query` selection renders checked
     rows on the server, hydrates without a mismatch, and leaves the live
     region empty.
