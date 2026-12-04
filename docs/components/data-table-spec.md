@@ -3087,7 +3087,11 @@ development and the opt-in stays inert.
  * the committed filters.
  */
 interface DataTableSelectionQuery {
-  /** Active entries of the committed `columnFilters`, in order. */
+  /**
+   * Active entries of the committed `columnFilters`, in order. Values hold
+   * only primitives, frozen arrays, and frozen plain objects: each `Date` is
+   * stored as its ISO 8601 string (`toISOString()`).
+   */
   columnFilters: readonly DataTableColumnFilter[]
   /** The committed `globalFilter`, with `''` and `null` normalized to `undefined`. */
   globalFilter: unknown
@@ -3214,14 +3218,27 @@ table: it is stored and returned, never compared.
 array, a reactive object). If `selection.query` kept references to them, an
 in-place edit after the opt-in would silently change what the bulk action
 targets. So `selectAllMatching()` stores a **deep snapshot**: it unwraps Vue
-proxies with `toRaw` at every level, copies the result with
-`structuredClone`, and deep-freezes the copy. The consumer's filter objects
-are read once and never mutated. The supported filter values are
-primitives, arrays, plain objects, and `Date`, nested in any combination.
+proxies with `toRaw` at every level, copies arrays and plain objects into
+new ones, converts each `Date` to its ISO 8601 string with `toISOString()`,
+and deep-freezes the result. The consumer's filter objects are read once and
+never mutated. The supported filter values are primitives, arrays, plain
+objects, and valid `Date`s, nested in any combination.
+
+`Object.freeze` does not freeze a `Date`'s internal time, so a frozen
+`Date` could still be changed with `setTime()` by any code holding
+`selection`. The snapshot therefore never contains a `Date` or any other
+object with internal state: only primitives, frozen arrays, and frozen
+plain objects, which cannot change. The ISO string round-trips exactly
+(`new Date(iso).getTime()` equals the original time) and is what
+`JSON.stringify` sends for a `Date`, so a request body built from
+`selection.query` matches one built from the live filters. An app that
+needs a `Date` back calls `new Date(value)` on its own copy.
+
 When a committed filter value holds anything else (a function, a class
-instance, a DOM node, a `Map`), the table cannot promise a stable copy, so
-`canSelectAllMatching` is `false` and a development warning names the
-column. An app with such a filter serializes it to a supported value first.
+instance, a DOM node, a `Map`, an invalid `Date`), the table cannot promise
+a stable copy, so `canSelectAllMatching` is `false` and a development
+warning names the column. An app with such a filter serializes it to a
+supported value first.
 
 **Live membership.** A `query` selection means "rows that match `query` when
 the server runs the action, minus `excludedIds`". The table cannot take a
@@ -3249,9 +3266,11 @@ membership. Whether drift is acceptable is server policy.
 A filter "change" compares the effective filters with the snapshot in
 `selection.query` structurally: the same active entry ids in the same
 order, and values deeply equal over the supported types (primitives by
-`Object.is`, `Date` by `getTime()`, arrays by position, plain objects by own
-enumerable keys), with `globalFilter` compared after normalizing the clear
-sentinels. A new `Date` with the same time is not a change. The comparison
+`Object.is`, arrays by position, plain objects by own enumerable keys), with
+each live `Date` compared through its `toISOString()` value and
+`globalFilter` compared after normalizing the clear sentinels. A new `Date`
+with the same time is not a change, and neither is replacing a `Date` with
+its own ISO string, because both send the same request. The comparison
 runs on every filter commit, every `columnFilters` or `globalFilter` prop
 update, and before every `stateChange` the table emits in `query` mode. The
 last point catches a filter object the app edited in place: the next page
@@ -3462,9 +3481,12 @@ cause a hydration mismatch. Apps localize them through
    filter value such as an equal `Date` (kept), sort and page size (kept),
    `retry()` (kept), and `rowCount` drift (`selectedCount` updates,
    `matchCount` does not). After `selectAllMatching()`, mutating the
-   committed `Date`, range array, or reactive filter object in place leaves
-   `selection.query` unchanged and frozen, and the next `stateChange` clears
-   the selection before it is emitted. A function or class-instance filter
+   committed `Date` (`setTime()`), range array, or reactive filter object in
+   place leaves `selection.query` unchanged, and the next `stateChange`
+   clears the selection before it is emitted. `selection.query` contains no
+   `Date` instance (a `Date` filter is stored as its ISO string), every
+   object and array in it is frozen, and `new Date(stored).getTime()` equals
+   the original time. A function, class-instance, or invalid `Date` filter
    value makes `canSelectAllMatching` `false` with a warning.
 5. **Select-all in `query` mode (unit and browser).** Unchecking the
    select-all checkbox adds only visible ids to `excludedIds`, checking it
@@ -3539,12 +3561,17 @@ is approved.
    sentinel, or filling it with loaded rows, either of which lets an existing
    bulk action silently act on the wrong set.
 4. **QS4 — Query identity and snapshot.** Active `columnFilters` plus
-   `globalFilter`, stored as a deep, frozen snapshot of supported value
-   types and compared structurally, including before each `stateChange`;
+   `globalFilter`, stored as a deep, frozen snapshot of primitives, arrays,
+   and plain objects (each `Date` stored as its ISO string) and compared
+   structurally, including before each `stateChange`;
    `sorting` and `pagination` excluded; an opaque `queryKey` stored but
    never compared. Not chosen: keeping references (in-place edits would
-   change the target), requiring apps to treat filters as immutable (not
-   enforceable), or an app-supplied clone or equality callback.
+   change the target), keeping frozen `Date` objects (`setTime()` still
+   works on them), handing out a defensive copy on every read (the bound
+   `selection` object would still be mutable), epoch milliseconds (loses
+   the `JSON.stringify` match), requiring apps to treat filters as
+   immutable (not enforceable), or an app-supplied clone or equality
+   callback.
 5. **QS5 — Live membership.** Resolved when the server runs the action, with
    `matchCount` recorded for drift checks and `queryKey` for servers that
    take snapshots. Not chosen: claiming a snapshot the table cannot enforce.
