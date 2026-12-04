@@ -16,10 +16,10 @@ Accepted 2026-11-11 with the answers in [Decision record](#decision-record-zac-2
 > They await a maintainer decision. Until then the accepted text below stays
 > authoritative.
 >
-> **Proposed amendment (not approved):** a shared palette sheet with small
-> per-palette difference sheets is measured and drafted in
-> [Amendment (proposed): shared palette sheet](#shared-palette-sheet-amendment).
-> It also awaits a maintainer decision.
+> **Approved amendment (2026-12-04), not yet implemented:** a shared palette
+> sheet with small per-palette difference sheets, as an additive opt-in, is
+> specified in
+> [Amendment (approved): shared palette sheet](#shared-palette-sheet-amendment).
 
 ## Context
 
@@ -611,15 +611,19 @@ Recommended options first.
    setter for the VitePress appearance toggle, which writes through Vue state
    rather than an attribute. `tests/e2e/docs-landing.spec.ts` must keep passing.
 
-## Amendment (proposed): shared palette sheet (2026-12-04) {#shared-palette-sheet-amendment}
+## Amendment (approved): shared palette sheet (2026-12-04) {#shared-palette-sheet-amendment}
 
 > [!IMPORTANT]
-> **Proposed. Not approved.** This amendment measures emitting the
-> declarations that every palette shares once, in a shared sheet, with each
-> palette shipped as a small sheet of differences. It needs a maintainer
-> [decision](#shared-palette-sheet-decision) before any implementation. It
-> would add public exports and a new `defineTheme` output. Until then the
-> sections above stay authoritative. This revision changes no code.
+> **Approved 2026-12-04, not yet implemented.** @zprue743 approved the
+> recommended option for each of Q1–Q6 in the
+> [decision](#shared-palette-sheet-decision) in
+> [PR #776](https://github.com/zprue743/ghostvue/pull/776). This amendment
+> measures emitting the declarations that every palette shares once, in a
+> shared sheet, with each palette shipped as a small sheet of differences.
+> It adds public exports and a new `defineTheme` output, both additive and
+> opt-in; full palette sheets stay unchanged. The
+> [follow-up work](#shared-palette-sheet-follow-up) implements it. This
+> revision changes no code.
 
 ### Evidence {#shared-palette-sheet-evidence}
 
@@ -839,7 +843,9 @@ cost.
 
 ### Decision requested {#shared-palette-sheet-decision}
 
-Recommended options first.
+**Resolved 2026-12-04.** The maintainer approved the recommended option for
+each question below: ship as an additive opt-in. The alternatives stay listed
+as the record of what was considered.
 
 1. **Q1 - Ship.** Recommended: yes, additive and opt-in, with full sheets
    unchanged. Alternatives: decline; or make the existing palette exports
