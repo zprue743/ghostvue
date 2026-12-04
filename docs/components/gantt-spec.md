@@ -220,16 +220,47 @@ export interface GanttTaskError {
   readonly message: string
 }
 
-/** Localizable text. Every member has an English default. */
+/** The kind of gesture an announcement is about. */
+export type GanttGestureKind = 'move' | 'change-start' | 'change-finish'
+
+/**
+ * Localizable text. Every member has an English default. This is the only
+ * label override path: every string the chart renders or announces itself
+ * comes from one of these members, and the `task`, `bar`, and `empty` slots
+ * cover app content.
+ */
 export interface GanttMessages {
+  /** Column headers. Defaults: "Task", "Dates", "Dependencies". */
+  columnTask: string
+  columnDates: string
+  columnDependencies: string
+  /** Editor dialog title. Default: "Edit dates: Build". */
   editDates: (task: GanttTask) => string
+  /** Row Edit dates button name. Default: "Edit dates for Build". */
+  editDatesButton: (task: GanttTask) => string
+  /** Editor field labels. Defaults: "Start", "Finish", "Date". */
+  fieldStart: string
+  fieldFinish: string
+  fieldDate: string
+  /** Editor buttons. Defaults: "Save", "Cancel". */
+  save: string
+  cancel: string
+  /** Structural validation errors shown on editor fields. */
+  dateRequired: (field: 'start' | 'finish' | 'date') => string
+  finishBeforeStart: string
   dates: (schedule: GanttSchedule, format: GanttDateFormatter) => string
   dependencyBefore: (context: GanttDependencyTextContext) => string
   dependencyAfter: (context: GanttDependencyTextContext) => string
-  changedDuringEdit: (task: GanttTask, format: GanttDateFormatter) => string
+  /** Gesture canceled by an external date change. Default ends with "Move canceled." or "Resize canceled." */
+  changedDuringEdit: (
+    task: GanttTask,
+    gesture: GanttGestureKind,
+    format: GanttDateFormatter,
+  ) => string
   editorRefreshed: (task: GanttTask, format: GanttDateFormatter) => string
   removed: (title: string) => string
-  canceled: (title: string) => string
+  /** Gesture canceled because the task became read-only. Default: "Move canceled." or "Resize canceled." */
+  canceled: (title: string, gesture: GanttGestureKind) => string
   scheduleUpdated: (task: GanttTask, format: GanttDateFormatter) => string
 }
 
@@ -512,6 +543,10 @@ The chart has three interaction states per instance. Only one can be active.
     focus.
   - It became non-editable: cancel and announce `canceled`.
 
+  Both cancellation messages receive the gesture kind (`move`,
+  `change-start`, or `change-finish`), so a resize is never announced as a
+  move.
+
 ### Edit dates editor {#gantt-editor}
 
 - The editor is a modal `GhostDialog` titled by `messages.editDates(task)`
@@ -547,15 +582,20 @@ The chart has three interaction states per instance. Only one can be active.
   action and gesture targets, so the planner can retry by either path. The
   chart does not move focus: if the planner already moved focus elsewhere,
   focus stays there.
-- **Acceptance.** The application supplies revised `tasks`. When the schedule
-  of the task named in the most recent request changes, the chart announces
-  `scheduleUpdated` once ("Design: June 3 to June 5."). Changes the
+- **Acceptance.** The application supplies revised `tasks`. The chart keeps
+  one **outstanding request** record per task ID, so requests for different
+  tasks can be resolved in any order. When the schedule of a task with an
+  outstanding request changes, the chart announces `scheduleUpdated` once for
+  that task ("Design: June 3 to June 5."). Changes the
   application makes to other tasks are not announced by the chart; the
   application uses `announce()` for those. The chart does not announce the
   emission of a request ([D5](#gantt-decisions)).
-- The "most recent request" record is cleared by the first of: a schedule
-  change for that task, a `taskErrors` entry for that task, its removal, or a
-  newer request.
+- A task's outstanding request record is cleared by the first of: a schedule
+  change for that task, a new or changed `taskErrors` entry for that task, its
+  removal, or a newer request for the **same** task (which replaces it). A
+  request for another task never clears it. When one update resolves several
+  tasks, their announcements are combined into one status message in display
+  order.
 
 ### Loading, empty, disabled, read-only, and error states
 
@@ -702,16 +742,16 @@ never change selection. Editor keys are those of `GhostDialog` and
 
 ### Assistive technology expectations
 
-| Event                                        | Announcement (polite)                                                                                           |
-| -------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
-| Acceptance of the most recent request        | `scheduleUpdated`: "Design: June 3 to June 5."                                                                  |
-| New or changed `taskErrors` entry            | The message, once.                                                                                              |
-| Dates changed during a gesture               | `changedDuringEdit`: "Design changed to … Move canceled."                                                       |
-| Dates changed while the editor is open       | `editorRefreshed`: "Build changed to June 5 to June 7. Review the dates and save again." The editor stays open. |
-| Removal of the focused or edited task        | `removed`: "Design removed."                                                                                    |
-| Gesture canceled because editing ended       | `canceled`: "Move canceled."                                                                                    |
-| Gesture canceled by `Escape` or interruption | none; the bar visibly returns.                                                                                  |
-| `announce(message)`                          | The message.                                                                                                    |
+| Event                                              | Announcement (polite)                                                                                           |
+| -------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
+| Acceptance of an outstanding request               | `scheduleUpdated`: "Design: June 3 to June 5."                                                                  |
+| New or changed `taskErrors` entry                  | The message, once.                                                                                              |
+| Dates changed during a gesture                     | `changedDuringEdit` with the gesture kind: "Design changed to … Move canceled." or "… Resize canceled."         |
+| Dates changed while the editor is open             | `editorRefreshed`: "Build changed to June 5 to June 7. Review the dates and save again." The editor stays open. |
+| Removal of the focused or edited task              | `removed`: "Design removed."                                                                                    |
+| Gesture canceled because the task became read-only | `canceled` with the gesture kind: "Move canceled." or "Resize canceled."                                        |
+| Gesture canceled by `Escape` or interruption       | none; the bar visibly returns.                                                                                  |
+| `announce(message)`                                | The message.                                                                                                    |
 
 Focus on a row reads its title, dates, level and position, expanded and
 selected state, dependencies, and any error.
@@ -956,8 +996,17 @@ Browser tests press every documented key and assert real focus with
 - Editor: close-then-emit order, structural validation, refresh on external
   change with the `editorRefreshed` announcement (not `changedDuringEdit`),
   error display, removal, and becoming non-editable.
-- Rejection and acceptance announcements, and the "most recent request"
-  clearing rules.
+- Rejection and acceptance announcements, and the per-task outstanding
+  request clearing rules.
+- Out-of-order responses: propose Design, then Build; the app accepts Build
+  first, then Design. Each acceptance announces its own task once. Repeat with
+  Design rejected after Build is accepted, and with both resolved in one
+  update (one combined message).
+- Cancellation messages receive the gesture kind: an external date change and
+  a read-only change during a start-edge and a finish-edge resize announce a
+  resize, not a move.
+- Every `messages` member overrides its rendered or announced text, including
+  column headers, editor field labels, buttons, and validation errors.
 - Selection by ID across collapse, filtering, and app-confirmed deletion;
   `v-model:expanded` keeps unknown IDs.
 - Focus recovery order (next, previous, empty chart) when the removed row or
