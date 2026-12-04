@@ -38,13 +38,20 @@ sections:
     applicable: true
   compatibility:
     applicable: true
-unresolvedQuestions: []
+unresolvedQuestions:
+  - question: 'Approve the proposed narrowed v-model typing amendment (Q1–Q4). Sections outside the amendment are unaffected until then.'
+    blocking: false
+    reviewer: zprue743
 ---
 
 # GhostSlider specification
 
 **Status:** Proposed for GHO-88. Spec and implementation ship together; Zac
 approves both in PR review.
+
+> **Amendment (proposed, not approved):** a narrower `update:modelValue` type
+> keyed on `range` is proposed in the
+> [Narrowed v-model typing amendment](#narrowed-model-typing-amendment).
 
 ## Purpose and user problems
 
@@ -299,3 +306,193 @@ required.
 
 None blocking v1. Multi-thumb label composition (one name vs per-thumb) is left
 to consumer `aria-labelledby` until `GhostField` exists.
+
+## Narrowed v-model typing amendment (proposed) {#narrowed-model-typing-amendment}
+
+> [!IMPORTANT]
+> **Proposed. Not approved.** This amendment narrows the type of the
+> `update:modelValue` payload so that `v-model` on a `number` ref compiles
+> under `vueCompilerOptions.strictTemplates`. Only public types change, not
+> runtime behavior. Until approval is recorded, the sections above stay
+> authoritative. This revision delivers the contract and acceptance cases
+> only. The [Select amendment](/specs/select#narrowed-model-typing-amendment)
+> is proposed alongside it, and the two share the strict-templates fixture
+> described in the
+> [TypeScript standard](../standards/typescript.md#stricttemplates).
+
+### Problem
+
+Both the headless and the themed `GhostSlider` emit `GhostSliderValue`
+(`number | readonly [number, number]`) whatever `range` is. A single-thumb
+slider bound to `ref<number>` is the ordinary case, and under strict
+templates it fails. The `ModelUnions.vue` fixture in
+`packages/themes/type-tests-strict/` reports, on the current `master`:
+
+```text
+ModelUnions.vue(18,33): error TS2322: Type 'GhostSliderValue' is not assignable to type 'number'.
+  Type 'readonly [number, number]' is not assignable to type 'number'.
+ModelUnions.vue(19,25): error TS2322: Type 'GhostSliderValue' is not assignable to type 'number'.
+```
+
+Line 18 is the headless slider and line 19 the themed one. Today a strict
+consumer has to widen the ref to `GhostSliderValue`, or replace `v-model` with
+a handler that narrows with `typeof`.
+
+### Why narrowing is sound
+
+The runtime already ties the emitted shape to `range`. Every value the
+slider emits goes through `normalizeModel` in `use-ghost-slider.ts`. With
+`range` false it returns one snapped number, and with `range` true an ordered
+two-number tuple. This holds whatever shape `modelValue` or `defaultValue`
+had, so a tuple passed to a single slider is emitted back as a number. When
+`range` changes after mount, the slider normalizes again and emits the new
+shape. The payload type therefore depends on `range` alone. An omitted `range`
+or the bare `range` attribute fixes it at compile time. A `boolean`
+expression does not, so it keeps the union.
+
+### Options considered
+
+| Option                                                                                   | Strict `v-model` on `ref<number>` | Cost and risk                                                                                                                                                                                                                                                              |
+| ---------------------------------------------------------------------------------------- | --------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **A. Generic SFC keyed on `range`** (recommended)                                        | Compiles                          | Same pattern as `GhostSelect`'s `multiple`. A generic SFC is typed as a function, so `InstanceType<typeof GhostSlider>` stops working for the headless export. The manifest shows the prop type as `Range`, as Select's shows `Multiple`. The themed wrapper needs a cast. |
+| B. Keep a plain SFC and cast the headless export to an overloaded construct signature    | Compiles                          | Keeps `InstanceType`, but adds a hand-written cast to `@ghostvue/vue`, which has none today. vue-component-meta reads the SFC, not the cast, so manifests and docs tables would describe a different type from the one consumers get.                                      |
+| C. Separate `GhostRangeSlider` component                                                 | Compiles                          | Two components with one behavior, a duplicate capability. Every `range` consumer has to migrate.                                                                                                                                                                           |
+| D. Infer the payload from the `modelValue` type (`generic="T extends GhostSliderValue"`) | Compiles                          | Unsound. The payload follows `range`, not the bound value, so `<GhostSlider v-model="volume" range>` would type-check and then write a tuple into a `ref<number>`.                                                                                                         |
+| E. Keep the union and document a wide ref                                                | Fails                             | No change, but the strict-templates gap stays.                                                                                                                                                                                                                             |
+
+### Proposed contract
+
+- **Headless SFC.** `GhostSlider.vue` becomes
+  `<script setup lang="ts" generic="Range extends boolean = false">`. The prop
+  is declared `range?: Range & boolean`: as with Select's `multiple`, the SFC
+  compiler needs the explicit `boolean` to cast a bare attribute to `true`.
+  The `withDefaults` entry for `range` is dropped because `false` is not
+  assignable to `Range`. Vue still casts an absent Boolean prop to `false`, so
+  the runtime default and the documented default stay `false`.
+- **New exported helper**, next to `GhostSliderValue` in `ghost-slider.ts`:
+
+  ```ts
+  /** Value emitted by `update:modelValue` for a {@link GhostSlider}. */
+  export type GhostSliderModelValue<Range extends boolean = false> =
+    Range extends true ? readonly [number, number] : number
+  ```
+
+  The conditional distributes, so `GhostSliderModelValue<boolean>` is
+  `GhostSliderValue`.
+
+- **Emit.** `'update:modelValue': [value: GhostSliderModelValue<Range>]`. The
+  one cast this needs, from the composable's `GhostSliderValue` to the
+  narrowed payload, sits at the emit call with a comment that names the
+  `normalizeModel` invariant.
+- **Inputs stay wide.** `modelValue` and `defaultValue` keep accepting
+  `GhostSliderValue` in both modes (see [Q2](#narrowed-model-typing-decisions)).
+- **Unchanged.** `GhostSliderValue`, `GhostSliderProps`,
+  `UseGhostSliderOptions` (its `onChange` stays wide), `useGhostSlider`, and
+  `GhostSliderExposed`.
+- **Themed wrapper.** The themed `GhostSlider` takes the same `Range`
+  parameter. It keeps admitting everything the headless root accepts, as
+  `GhostThemedComponent` does today, but the payload type must come from a
+  generic setup signature and the hand-written construct signature that
+  themed `GhostSelect` already uses. A draft prototype that only replaced
+  the export's construct signature accepted
+  `<GhostSlider v-model="volume" range>` without an error, because the
+  template checker still read the payload from the wrapper's non-generic
+  `emits` option.
+
+| Template                                                     | `Range`   | `update:modelValue` payload    |
+| ------------------------------------------------------------ | --------- | ------------------------------ |
+| `<GhostSlider v-model="volume">`                             | `false`   | `number`                       |
+| `<GhostSlider v-model="bounds" range>`                       | `true`    | `readonly [number, number]`    |
+| `<GhostSlider v-model="value" :range="isRange">` (`boolean`) | `boolean` | `GhostSliderValue` (unchanged) |
+
+Rejected at compile time under strict templates, with `volume: Ref<number>`:
+
+- `<GhostSlider v-model="volume" range>`: a tuple is not a `number`.
+- `<GhostSlider v-model="volume" :range="isRange">`: the union is not a
+  `number`.
+
+A headless prototype of this contract was checked with the repo's `vue-tsc`
+(3.3.14) while drafting. The headless slider line of `ModelUnions.vue` passed
+unchanged, and every row above behaved as listed. The prototype was not kept.
+
+### Backwards compatibility
+
+- A `ref<GhostSliderValue>` bound with `v-model` still compiles in every
+  mode: each narrowed payload is assignable to the union, and the input types
+  do not change.
+- A `ref<readonly [number, number]>` with `range` still compiles.
+- An `@update:model-value` handler typed `(value: GhostSliderValue) => void`
+  still compiles: a handler that accepts the wider type fits the narrower
+  payload.
+- **Type break.** `InstanceType<typeof GhostSlider>` no longer resolves for
+  the headless export, since a generic SFC is a function. A consumer who types
+  a template ref that way switches to `GhostSliderExposed`, the documented
+  ref type. In the repo only `packages/vue/type-tests/GhostSliderConsumer.ts`
+  does this. The themed export keeps a construct signature, so
+  `InstanceType` keeps working there.
+- A mutable `ref<[number, number]>`, as the `slider/price-filter` and
+  `slider/audio-mixer` examples use, fails under strict templates before and
+  after this change, because the payload is `readonly`. [Q3](#narrowed-model-typing-decisions)
+  covers it.
+- Runtime behavior, DOM, and form submission do not change.
+
+### Accessibility
+
+None. Roles, names, values, keyboard behavior, and focus are unchanged.
+
+### Implementation acceptance cases {#narrowed-model-typing-acceptance-cases}
+
+These cases gate the implementation, not this amendment.
+
+1. The two slider lines of `ModelUnions.vue` (headless and themed) pass
+   without edits, `KNOWN_GAPS` in `scripts/strict-templates-baseline.mjs`
+   drops by two, and `docs/standards/typescript.md#stricttemplates` records
+   the new counts.
+2. Under strict templates, for both the headless and the themed export: the
+   three rows in the table compile with matching ref types, a
+   `ref<GhostSliderValue>` compiles with `range` omitted, bare, and bound, and
+   both rejected forms fail with `TS2322` (negative type tests).
+3. `h(GhostSlider, { 'onUpdate:modelValue': (value: number) => {} })` compiles;
+   with `range: true` the handler must accept the tuple.
+4. `AllComponents.ts` still passes for both exports, so native attributes and
+   listeners stay admitted, and `InstanceType` of the themed export still
+   resolves.
+5. Vue tests lock the invariant the type relies on: a single slider given a
+   tuple `modelValue` emits a number, and switching `range` emits the new
+   shape.
+6. `pnpm manifests:write` and `pnpm docs:api:write` run. The manifest and the
+   docs table describe `range` and the payload, including the `false`
+   default.
+7. Existing slider unit, browser, and type tests pass unchanged, apart from
+   the `InstanceType` use in `GhostSliderConsumer.ts`.
+8. A Changeset for `@ghostvue/vue` and `@ghostvue/themes` names the
+   `InstanceType` break and the replacement.
+
+### Documentation plan
+
+- `docs/components/slider.md` explains the `v-model` type per mode in a
+  sentence and keeps names in the generated tables.
+- Examples keep `ref<number>` for single sliders. Range examples use the ref
+  type Q3 settles on.
+
+### Decisions for the maintainer {#narrowed-model-typing-decisions}
+
+Each question lists the recommended option first.
+
+1. **Q1 — Approach.** Recommended: A, a generic SFC keyed on `range`, as
+   `GhostSelect` does for `multiple`. Alternatives: B (cast on a plain SFC) or
+   E (keep the union).
+2. **Q2 — Input types.** Recommended: keep `modelValue` and `defaultValue` as
+   `GhostSliderValue` in both modes, so wide refs keep compiling.
+   Alternative: narrow them too, which would also reject
+   `:model-value="[10, 20]"` without `range` but breaks `v-model` on a
+   `ref<GhostSliderValue>`.
+3. **Q3 — Tuple payload.** Recommended: keep `readonly [number, number]`, with
+   no runtime change. Alternative: emit a mutable `[number, number]` and copy
+   the tuple on each emit so it never aliases internal state, as Select's
+   multiple mode does for `string[]`. Mutable `ref<[number, number]>` bindings
+   would then compile too.
+4. **Q4 — Release.** Recommended: one implementation change with the Select
+   amendment, with minor Changesets for both packages, in a release the
+   maintainer picks. Alternative: ship Slider first, because it needs no
+   template change from consumers.

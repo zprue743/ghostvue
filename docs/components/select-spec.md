@@ -52,7 +52,10 @@ sections:
     applicable: true
   compatibility:
     applicable: true
-unresolvedQuestions: []
+unresolvedQuestions:
+  - question: 'Approve the proposed narrowed v-model typing amendment (Q1–Q3). Sections outside the amendment are unaffected until then.'
+    blocking: false
+    reviewer: zprue743
 ---
 
 # GhostSelect specification
@@ -74,6 +77,11 @@ behavior and the multiple-selection contract approved for implementation in
 > [Control size amendment](#control-size-amendment). The maintainer
 > @zprue743 approved the recommended [contract
 > decision](#control-size-contract-decision) (Q1–Q4) on 2026-12-03.
+
+> **Amendment (proposed, not approved):** a narrower scalar
+> `update:modelValue` type for a select with a string `defaultValue` is
+> proposed in the
+> [Narrowed v-model typing amendment](#narrowed-model-typing-amendment).
 
 ## Purpose and user problems
 
@@ -1335,3 +1343,205 @@ question lists the chosen option first and the rejected alternative after it.
    in one implementation change so they share the parity fixture. Rejected:
    one change per component, in the order segmented control, toggle group,
    select trigger, tabs.
+
+## Narrowed v-model typing amendment (proposed) {#narrowed-model-typing-amendment}
+
+> [!IMPORTANT]
+> **Proposed. Not approved.** This amendment narrows the scalar
+> `update:modelValue` payload from `string | undefined` to `string` when the
+> select cannot emit `undefined`, so that `v-model` on a `string` ref
+> compiles under `vueCompilerOptions.strictTemplates`. Only public types
+> change, not runtime behavior. Until approval is recorded, the sections
+> above stay authoritative. This revision delivers the contract and
+> acceptance cases only. The
+> [Slider amendment](/specs/slider#narrowed-model-typing-amendment) is
+> proposed alongside it, and the two share the strict-templates fixture
+> described in the
+> [TypeScript standard](../standards/typescript.md#stricttemplates).
+
+### Problem
+
+A scalar `GhostSelect`, headless or themed, emits `string | undefined`. A
+select that always holds a value, bound to `ref<string>`, is a common shape,
+and under strict templates it fails. The `ModelUnions.vue` fixture in
+`packages/themes/type-tests-strict/` reports, on the current `master`:
+
+```text
+ModelUnions.vue(20,33): error TS2322: Type 'string | undefined' is not assignable to type 'string'.
+  Type 'undefined' is not assignable to type 'string'.
+ModelUnions.vue(21,25): error TS2322: Type 'string | undefined' is not assignable to type 'string'.
+```
+
+Line 20 is the headless select and line 21 the themed one. The repo's own
+reset test, "restores defaultValue on native form reset" in
+`GhostSelect.test.ts`, works around the same union with `next ?? ''`.
+
+### Where `undefined` comes from
+
+GhostSelect has no clear button, so the question is which paths can emit
+`undefined`. In scalar mode `use-ghost-select.ts` has three writes to the
+selection:
+
+- `select(value)` from an option, which always writes the option's string.
+- Native form reset (`applyFormReset`), which writes `defaultValue` when it is
+  a string and `undefined` otherwise. This runs in controlled mode too.
+- The writable `selectedValue` ref on the single-mode context. Only the
+  library's own parts can reach it: `GhostSelectContext` is an exported type,
+  but `ghostSelectContextKey` is not exported.
+
+Unregistering an option never changes the selection
+([v-model contracts](#v-model-contracts)). So the only path to `undefined` is a
+form reset of a select whose `defaultValue` is not a string. A select with a
+string `defaultValue` never emits `undefined`, whether it is controlled or
+not. That is the condition this amendment types. "Cannot be cleared" here means
+"has a string reset target", since the user has no other way to clear it.
+
+### Options considered
+
+| Option                                                                                      | Strict `v-model` on `ref<string>`         | Cost and risk                                                                                                                                                                                                                              |
+| ------------------------------------------------------------------------------------------- | ----------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **A. Second type parameter keyed on a string `defaultValue`** (recommended)                 | Compiles when `default-value` is a string | No new prop and no runtime change. The template states the reset target, which a form needs anyway. The fixture's select lines gain `default-value`.                                                                                       |
+| B. New boolean prop, such as `clearable` (default `true`), as the discriminator             | Compiles with `:clearable="false"`        | Needs new runtime behavior: with `false` and no string `defaultValue`, form reset has to restore something other than "no selection". That departs from native `<select>` reset, and the name suggests a clear button that does not exist. |
+| C. Infer the payload from the `modelValue` type (`generic="T extends string \| undefined"`) | Compiles with no template change          | Unsound. A form reset with no `defaultValue` writes `undefined` into a `ref<string>`.                                                                                                                                                      |
+| D. Use `required` as the discriminator                                                      | Compiles with `required`                  | Unsound. `required` only adds constraint validation, and a form reset still clears the select.                                                                                                                                             |
+| E. Change runtime so that a reset with no `defaultValue` keeps a controlled value           | Compiles with no template change          | Behavior change that breaks reset parity with native controls and `GhostInput`, and a published contract ("form reset restores the current `defaultValue`").                                                                               |
+| F. Keep the union and document `ref<string \| undefined>`                                   | Fails                                     | No change, but the strict-templates gap stays.                                                                                                                                                                                             |
+
+### Proposed contract
+
+- **Headless SFC.** `GhostSelect.vue` gains a second type parameter:
+  `generic="Multiple extends boolean = false, Seed extends GhostSelectValueInput<Multiple> | undefined = undefined"`.
+  `Seed` is the type of `defaultValue`. Its default, `undefined`, applies when
+  `defaultValue` is omitted.
+- **`defaultValue` type.** In the props passed to the SFC, `defaultValue` is
+  typed `defaultValue?: Seed`, without `| undefined`. A draft prototype showed
+  that with `Seed | undefined`, TypeScript drops `undefined` from a bound
+  `string | undefined` value and infers `string`, which would narrow
+  unsoundly. The `withDefaults` entry for `defaultValue` is dropped, since an
+  omitted optional prop is `undefined` at runtime anyway.
+- **Helper types**, extended with defaults so that existing uses keep their
+  meaning:
+
+  ```ts
+  /** Value emitted by `update:modelValue` for a {@link GhostSelect} root. */
+  export type GhostSelectModelValue<
+    Multiple extends boolean = false,
+    Seed = undefined,
+  > = Multiple extends true
+    ? string[]
+    : Seed extends string
+      ? string
+      : string | undefined
+
+  /** Props accepted by {@link GhostSelect}. */
+  export interface GhostSelectProps<
+    Multiple extends boolean = false,
+    Seed extends GhostSelectValueInput<Multiple> | undefined =
+      GhostSelectValueInput<Multiple> | undefined,
+  > {
+    // … unchanged members …
+    defaultValue?: Seed
+  }
+  ```
+
+  The conditional distributes, so a `string | undefined` seed gives
+  `string | undefined`.
+
+- **Emit.** `'update:modelValue': [value: GhostSelectModelValue<Multiple, Seed>]`.
+  The one cast this needs, from the composable's payload to the narrowed one,
+  sits at the emit call with a comment naming the reset invariant above.
+- **Contract wording.** The `defaultValue` row in
+  [Props and configuration](#props-and-configuration) adds that, in controlled
+  mode too, `defaultValue` is the form reset target. The runtime already
+  works this way and the reset test above covers it.
+- **Unchanged.** `modelValue` keeps accepting `string | undefined`.
+  `useGhostSelect`, `UseGhostSelectOptions` (its `onValueChange` stays wide),
+  `GhostSelectValueInput`, the context types, `GhostSelectExposed`, and all
+  multiple-mode types.
+- **Themed wrapper.** The themed `GhostSelect` already has a generic setup
+  signature and a hand-written construct signature for `Multiple`. Both gain
+  `Seed` in the same way.
+
+| Template (scalar)                                                              | `Seed`                | `update:modelValue` payload       |
+| ------------------------------------------------------------------------------ | --------------------- | --------------------------------- |
+| `<GhostSelect v-model="region">`                                               | `undefined`           | `string \| undefined` (unchanged) |
+| `<GhostSelect v-model="region" default-value="us-east">`                       | `'us-east'`           | `string`                          |
+| `<GhostSelect default-value="us-east">`                                        | `'us-east'`           | `string`                          |
+| `<GhostSelect v-model="region" :default-value="seed">` (`string \| undefined`) | `string \| undefined` | `string \| undefined` (unchanged) |
+| `<GhostSelect multiple v-model="labels">`                                      | n/a                   | `string[]` (unchanged)            |
+
+Rejected at compile time under strict templates, with `region: Ref<string>`:
+
+- `<GhostSelect v-model="region">`: a reset can still clear it.
+- `<GhostSelect v-model="region" :default-value="seed">` with
+  `seed: string | undefined`.
+
+A prototype of this contract on the headless and themed roots was checked
+with the repo's `vue-tsc` (3.3.14) while drafting. Every row above behaved as
+listed, and `multiple` bindings to `ref<string[]>` still compiled. The
+prototype was not kept.
+
+### Backwards compatibility
+
+- A `ref<string | undefined>` bound with `v-model` compiles in every row, as
+  today. So do handlers typed `(value: string | undefined) => void`.
+- `h(GhostSelect<false>, …)`, `GhostSelectProps<true>`, and
+  `GhostSelectModelValue<false>` keep compiling and keep their meaning, since
+  the new parameter has a default.
+- Multiple mode and the `boolean` `multiple` union are unchanged.
+- `InstanceType` is unaffected: the headless root is already a generic SFC,
+  and the themed root keeps its construct signature.
+- Runtime behavior, DOM, and form submission do not change.
+
+### Accessibility
+
+None. Roles, names, keyboard behavior, focus, and form validation are
+unchanged.
+
+### Implementation acceptance cases {#narrowed-model-typing-acceptance-cases}
+
+These cases gate the implementation, not this amendment.
+
+1. The two select lines of `ModelUnions.vue` gain `default-value="us-east"`
+   (see [Q2](#narrowed-model-typing-decisions)) and then pass. `KNOWN_GAPS` in
+   `scripts/strict-templates-baseline.mjs` drops by two, and
+   `docs/standards/typescript.md#stricttemplates` records the new counts.
+2. Under strict templates, for both the headless and the themed root: every
+   row in the table compiles with a matching ref type, a
+   `ref<string | undefined>` compiles in every row, and both rejected forms
+   fail with `TS2322` (negative type tests).
+3. The existing `GhostSelectConsumer` type tests in both packages pass
+   unchanged, including the explicit `GhostSelect<false>` instantiation and
+   every `multiple` row.
+4. A Vue test locks the invariant the type relies on: a controlled select
+   with a string `defaultValue` emits that string, never `undefined`, on
+   form reset. The existing reset test drops its `next ?? ''` workaround.
+5. `pnpm manifests:write` and `pnpm docs:api:write` run, and the manifest
+   description for `defaultValue` mentions the narrowing.
+6. `AllComponents.ts` still passes for both roots.
+7. A Changeset for `@ghostvue/vue` and `@ghostvue/themes` describes the
+   narrower payload as a type-only change.
+
+### Documentation plan
+
+- `docs/components/select.md` explains, in a sentence, that a string
+  `default-value` makes the `v-model` type `string`, and why.
+- Examples whose ref is never meant to be empty may switch to `ref<string>`
+  with `default-value`. Examples that start empty keep
+  `ref<string | undefined>`.
+
+### Decisions for the maintainer {#narrowed-model-typing-decisions}
+
+Each question lists the recommended option first.
+
+1. **Q1 — Discriminator.** Recommended: A, a type parameter keyed on a string
+   `defaultValue`. Alternatives: B (a new boolean prop with new reset
+   behavior) or F (keep the union).
+2. **Q2 — Fixture.** Recommended: add `default-value` to the select lines of
+   `ModelUnions.vue`, because a sound narrowing needs something in the
+   template that rules out a reset to `undefined`. Alternative: keep the
+   fixture as written, which only C or E can satisfy (C is unsound and E
+   changes runtime behavior).
+3. **Q3 — Release.** Recommended: one implementation change with the Slider
+   amendment, with minor Changesets for both packages, in a release the
+   maintainer picks. Alternative: ship each component on its own.
