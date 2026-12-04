@@ -14,7 +14,7 @@ packages:
   - '@ghostvue/themes'
 specStatus: approved
 approval:
-  evidence: 'On 2026-11-29, Zac Pruett (@zprue743) explicitly approved the full GhostSelect contract from PR #512 for implementation in 0.2.0, including the published single-select behavior and the final multiple-select amendments. Approved revision: https://github.com/zprue743/ghostvue/blob/a106429734fdf25c0f54dbdb563d401e881def94/docs/components/select-spec.md.'
+  evidence: 'On 2026-11-29, Zac Pruett (@zprue743) explicitly approved the full GhostSelect contract from PR #512 for implementation in 0.2.0, including the published single-select behavior and the final multiple-select amendments. Approved revision: https://github.com/zprue743/ghostvue/blob/a106429734fdf25c0f54dbdb563d401e881def94/docs/components/select-spec.md. On 2026-12-04 zprue743 approved the narrowed v-model typing amendment with the recommended option for each of Q1–Q3, recorded in PR #775: https://github.com/zprue743/ghostvue/pull/775; types only, no target release yet.'
 manifests:
   - packages/vue/manifests/ghost-select.manifest.json
   - packages/vue/manifests/ghost-select-trigger.manifest.json
@@ -52,10 +52,7 @@ sections:
     applicable: true
   compatibility:
     applicable: true
-unresolvedQuestions:
-  - question: 'Approve the proposed narrowed v-model typing amendment (Q1–Q3). Sections outside the amendment are unaffected until then.'
-    blocking: false
-    reviewer: zprue743
+unresolvedQuestions: []
 ---
 
 # GhostSelect specification
@@ -78,9 +75,9 @@ behavior and the multiple-selection contract approved for implementation in
 > @zprue743 approved the recommended [contract
 > decision](#control-size-contract-decision) (Q1–Q4) on 2026-12-03.
 
-> **Amendment (proposed, not approved):** a narrower scalar
+> **Amendment (approved 2026-12-04, no target release yet):** a narrower scalar
 > `update:modelValue` type for a select with a string `defaultValue` is
-> proposed in the
+> specified in the
 > [Narrowed v-model typing amendment](#narrowed-model-typing-amendment).
 
 ## Purpose and user problems
@@ -1344,18 +1341,20 @@ question lists the chosen option first and the rejected alternative after it.
    one change per component, in the order segmented control, toggle group,
    select trigger, tabs.
 
-## Narrowed v-model typing amendment (proposed) {#narrowed-model-typing-amendment}
+## Narrowed v-model typing amendment {#narrowed-model-typing-amendment}
 
 > [!IMPORTANT]
-> **Proposed. Not approved.** This amendment narrows the scalar
+> **Approved 2026-12-04, no target release yet.** The maintainer approved
+> the recommended option for each of
+> [Q1–Q3](#narrowed-model-typing-decisions) in
+> [PR #775](https://github.com/zprue743/ghostvue/pull/775). This amendment narrows the scalar
 > `update:modelValue` payload from `string | undefined` to `string` when the
 > select cannot emit `undefined`, so that `v-model` on a `string` ref
 > compiles under `vueCompilerOptions.strictTemplates`. Only public types
-> change, not runtime behavior. Until approval is recorded, the sections
-> above stay authoritative. This revision delivers the contract and
-> acceptance cases only. The
+> change, not runtime behavior. It delivers the contract and
+> acceptance cases; the implementation waits for a target release. The
 > [Slider amendment](/specs/slider#narrowed-model-typing-amendment) is
-> proposed alongside it, and the two share the strict-templates fixture
+> approved alongside it, and the two share the strict-templates fixture
 > described in the
 > [TypeScript standard](../standards/typescript.md#stricttemplates).
 
@@ -1532,7 +1531,9 @@ These cases gate the implementation, not this amendment.
 
 ### Decisions for the maintainer {#narrowed-model-typing-decisions}
 
-Each question lists the recommended option first.
+**Resolved 2026-12-04.** The maintainer approved the recommended option for
+each question. The alternatives stay listed as the record of what was
+considered.
 
 1. **Q1 — Discriminator.** Recommended: A, a type parameter keyed on a string
    `defaultValue`. Alternatives: B (a new boolean prop with new reset

@@ -38,10 +38,7 @@ sections:
     applicable: true
   compatibility:
     applicable: true
-unresolvedQuestions:
-  - question: 'Approve the proposed narrowed v-model typing amendment (Q1–Q4). Sections outside the amendment are unaffected until then.'
-    blocking: false
-    reviewer: zprue743
+unresolvedQuestions: []
 ---
 
 # GhostSlider specification
@@ -49,8 +46,8 @@ unresolvedQuestions:
 **Status:** Proposed for GHO-88. Spec and implementation ship together; Zac
 approves both in PR review.
 
-> **Amendment (proposed, not approved):** a narrower `update:modelValue` type
-> keyed on `range` is proposed in the
+> **Amendment (approved 2026-12-04, no target release yet):** a narrower `update:modelValue` type
+> keyed on `range` is specified in the
 > [Narrowed v-model typing amendment](#narrowed-model-typing-amendment).
 
 ## Purpose and user problems
@@ -307,16 +304,18 @@ required.
 None blocking v1. Multi-thumb label composition (one name vs per-thumb) is left
 to consumer `aria-labelledby` until `GhostField` exists.
 
-## Narrowed v-model typing amendment (proposed) {#narrowed-model-typing-amendment}
+## Narrowed v-model typing amendment {#narrowed-model-typing-amendment}
 
 > [!IMPORTANT]
-> **Proposed. Not approved.** This amendment narrows the type of the
+> **Approved 2026-12-04, no target release yet.** The maintainer approved
+> the recommended option for each of
+> [Q1–Q4](#narrowed-model-typing-decisions) in
+> [PR #775](https://github.com/zprue743/ghostvue/pull/775). This amendment narrows the type of the
 > `update:modelValue` payload so that `v-model` on a `number` ref compiles
 > under `vueCompilerOptions.strictTemplates`. Only public types change, not
-> runtime behavior. Until approval is recorded, the sections above stay
-> authoritative. This revision delivers the contract and acceptance cases
-> only. The [Select amendment](/specs/select#narrowed-model-typing-amendment)
-> is proposed alongside it, and the two share the strict-templates fixture
+> runtime behavior. It delivers the contract and acceptance cases; the
+> implementation waits for a target release. The [Select amendment](/specs/select#narrowed-model-typing-amendment)
+> is approved alongside it, and the two share the strict-templates fixture
 > described in the
 > [TypeScript standard](../standards/typescript.md#stricttemplates).
 
@@ -480,7 +479,9 @@ These cases gate the implementation, not this amendment.
 
 ### Decisions for the maintainer {#narrowed-model-typing-decisions}
 
-Each question lists the recommended option first.
+**Resolved 2026-12-04.** The maintainer approved the recommended option for
+each question. The alternatives stay listed as the record of what was
+considered.
 
 1. **Q1 — Approach.** Recommended: A, a generic SFC keyed on `range`, as
    `GhostSelect` does for `multiple`. Alternatives: B (cast on a plain SFC) or
