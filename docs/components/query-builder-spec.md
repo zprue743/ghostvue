@@ -263,6 +263,13 @@ const fields = defineQueryFields([
 ] as const)
 ```
 
+Option `value`s must be unique within a choice field, as in
+[GhostSelect](/specs/select). Untyped schemas are checked at runtime: a
+choice field with a repeated option value is a configuration error with a
+development warning that names the value. The field is not offered for new
+rules, and every rule that uses it gets a blocking `field-misconfigured`
+issue, so a repeated value can never be stored ambiguously.
+
 Field ids must be unique, non-empty strings. Duplicate field ids are a
 configuration error: a development warning names the id, no field with that
 id is offered for new rules, and every rule that uses the id gets a blocking
@@ -332,14 +339,86 @@ type GhostQueryValue =
 id, so `rule.field === 'priority'` narrows `operator` to the choice operators
 and `value` to `'low' | 'normal' | 'high'` or an array of them. The applied
 expression always has this narrowed type because Apply validated it. The
-draft uses the wider `GhostQueryDraft` type: it can hold unknown field ids,
-incompatible operators and incomplete values such as
-`{ start: '2026-12-01', end: null }` so that restored and half-edited rules
-are preserved for repair.
+draft uses the wider [`GhostQueryDraft`](#draft) type so that restored and
+half-edited rules are preserved for repair.
 
 Rule and group `id`s are stable strings. They survive save and restore and
 identify which rule an issue belongs to. Ids must be unique within one
 expression. New nodes receive ids from the `createId` prop.
+
+### Draft
+
+The draft mirrors the expression node for node, with the same `kind`, `id`,
+`combinator`, `not` and child order. Only rules are wider:
+
+```ts
+interface GhostQueryDraft {
+  version: 1
+  root: GhostQueryDraftGroup
+}
+
+interface GhostQueryDraftGroup {
+  kind: 'group'
+  id: string
+  combinator: 'and' | 'or'
+  not: boolean
+  /** Document order. An empty nested group is a `group-empty` issue. */
+  children: readonly GhostQueryDraftNode[]
+}
+
+interface GhostQueryDraftRule {
+  kind: 'rule'
+  id: string
+  /** `null` until the user picks a field. May name an unknown field. */
+  field: string | null
+  /** `null` until a field is picked. May be incompatible with the field. */
+  operator: string | null
+  /** Absent when no value has been entered or the operator takes none. */
+  value?: GhostQueryDraftValue
+}
+
+type GhostQueryDraftNode = GhostQueryDraftGroup | GhostQueryDraftRule
+
+type GhostQueryDraftValue =
+  | GhostQueryValue
+  /** Date `between` with one or both ends still empty. */
+  | { start: string | null; end: string | null }
+  /** Number `between` with one or both ends still empty. */
+  | { min: number | null; max: number | null }
+  /** A restored value that fits no shape above, kept verbatim for display. */
+  | { kind: 'stored'; raw: unknown }
+
+/** Draft values an editor may propose for one field: its complete values plus partial ranges. */
+type GhostQueryDraftValueFor<Fields, FieldId extends string> = /* derived from the field's type */
+```
+
+Traverse the draft recursively from `root`, visiting `children` in order;
+that order is the document order used for issues and focus. Every edit
+produces a new draft object, so consumers can watch it by reference. How each
+incomplete state is represented, and what Apply and `validateQueryExpression`
+report for it:
+
+| Draft state                        | Representation                                       | Issue on Apply                    |
+| ---------------------------------- | ---------------------------------------------------- | --------------------------------- |
+| New rule, no field yet             | `field: null`, `operator: null`, no `value`          | `field-required`                  |
+| Field picked, operator not chosen  | Never: picking a field sets its default operator     | —                                 |
+| Unknown or retired field           | `field: 'severity'`, stored operator and value kept  | `field-unknown` / `field-retired` |
+| Operator not valid for the field   | `operator: 'contains'` kept as stored                | `operator-incompatible`           |
+| Empty text, number, date or choice | No `value` key (cleared inputs remove it)            | `value-required`                  |
+| Empty multi-choice                 | `value: []`                                          | `value-required`                  |
+| Half-entered date range            | `value: { start: '2026-12-01', end: null }`          | `value-incomplete`                |
+| Half-entered number range          | `value: { min: 1, max: null }`                       | `value-incomplete`                |
+| Restored value of the wrong shape  | `value: { kind: 'stored', raw: 'abc' }`              | `value-invalid`                   |
+| Editor holding uncommitted text    | Not in the draft; tracked per rule from `setPending` | `value-pending`                   |
+
+Clearing a number input removes `value` rather than storing `0`, and an empty
+text input removes `value` rather than storing `""`, which keeps
+[missing, empty, zero and false](#missing-empty-zero-and-false) distinct. A
+restored `""` on a text comparison stays as stored and reports
+`value-required`. Pending editor state is kept outside the draft so it never
+affects `dirty` or a saved filter. A valid draft converts to the expression
+one to one: `field` and `operator` become non-null strings, `value` keeps
+only complete shapes, and nothing else changes.
 
 ### Validation
 
@@ -423,17 +502,18 @@ decreases for the life of the instance. A failed Apply emits nothing.
 **Exposed methods and state** (template ref). The same members are bound to
 the `actions` slot.
 
-| Member                     | Type                                                                   | Contract                                                                                                                                                                           |
-| -------------------------- | ---------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `apply(options?)`          | `(o?: { focus?: boolean }) => GhostQueryApplyResult`                   | Validates the draft. Success replaces the applied expression and emits `apply`. Failure keeps it, shows every issue and, unless `focus: false`, focuses the first invalid control. |
-| `restore(input, options?)` | `(input: unknown, o?: { apply?: boolean }) => GhostQueryRestoreResult` | Replaces the draft with a parsed expression. With `apply: true` it then applies without moving focus. Malformed input changes nothing.                                             |
-| `reset()`                  | `() => void`                                                           | Replaces the draft with the baseline: the applied expression, else the last restored or default input, else an empty root group.                                                   |
-| `clear()`                  | `() => void`                                                           | Replaces the draft with an empty root group, keeping the root id. Does not apply.                                                                                                  |
-| `draft`                    | `Readonly<GhostQueryDraft>`                                            | Current draft. Read-only; edit through the UI or `restore`.                                                                                                                        |
-| `applied`                  | `Readonly<GhostQueryExpression<Fields>> \| null`                       | Last applied expression, or `null` before the first Apply.                                                                                                                         |
-| `revision`                 | `number`                                                               | Revision of `applied`; `0` before the first Apply.                                                                                                                                 |
-| `dirty`                    | `boolean`                                                              | `true` when the draft differs from `applied` (or from an empty root when nothing is applied).                                                                                      |
-| `issues`                   | `readonly GhostQueryIssue[]`                                           | Current blocking issues of the draft, in document order, whether or not they are displayed yet.                                                                                    |
+| Member                     | Type                                                                   | Contract                                                                                                                                                                                                   |
+| -------------------------- | ---------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `apply(options?)`          | `(o?: { focus?: boolean }) => GhostQueryApplyResult`                   | Validates the draft. Success replaces the applied expression and emits `apply`. Failure keeps it, shows every issue and, unless `focus: false`, focuses the first invalid control.                         |
+| `restore(input, options?)` | `(input: unknown, o?: { apply?: boolean }) => GhostQueryRestoreResult` | Replaces the draft with a parsed expression. With `apply: true` it then applies without moving focus. Malformed input changes nothing.                                                                     |
+| `reset()`                  | `() => void`                                                           | Replaces the draft with the baseline: the applied expression, else the last restored or default input, else an empty root group.                                                                           |
+| `clear()`                  | `() => void`                                                           | Replaces the draft with an empty root group, keeping the root id. Does not apply.                                                                                                                          |
+| `draft`                    | `Readonly<GhostQueryDraft>`                                            | Current draft. Read-only; edit through the UI or `restore`.                                                                                                                                                |
+| `applied`                  | `Readonly<GhostQueryExpression<Fields>> \| null`                       | Last applied expression, or `null` before the first Apply.                                                                                                                                                 |
+| `revision`                 | `number`                                                               | Revision of `applied`; `0` before the first Apply.                                                                                                                                                         |
+| `dirty`                    | `boolean`                                                              | `true` when the draft differs from `applied` (or from an empty root when nothing is applied).                                                                                                              |
+| `issues`                   | `readonly GhostQueryIssue[]`                                           | Current blocking issues of the draft, in document order, whether or not they are displayed yet.                                                                                                            |
+| `appliedIssues`            | `readonly GhostQueryIssue[]`                                           | Issues found when `applied` is revalidated against the current `fields`. Empty unless a schema change made the applied expression stale. See [Schema changes](#schema-changes-and-the-applied-expression). |
 
 ```ts
 interface GhostQueryApplyEvent<Fields> {
@@ -478,7 +558,8 @@ type GhostQueryIssueCode =
 
 **Slots.**
 
-- `actions` binds `{ apply, reset, clear, applied, revision, dirty, issues }`
+- `actions` binds
+  `{ apply, reset, clear, applied, revision, dirty, issues, appliedIssues }`
   and renders after the root group, typically the Apply and Reset buttons. The
   app renders its own Save button, usually here.
 - `value` replaces the value editor of every rule. See
@@ -511,6 +592,8 @@ interface UseGhostQueryBuilderReturn<Fields> {
   applied: Readonly<Ref<GhostQueryExpression<Fields> | null>>
   revision: Readonly<Ref<number>>
   dirty: Readonly<Ref<boolean>>
+  /** Non-empty when a schema change made `applied` stale. */
+  appliedIssues: Readonly<Ref<readonly GhostQueryIssue[]>>
   /** All current blocking issues of the draft. */
   issues: Readonly<Ref<readonly GhostQueryIssue[]>>
   /** Issues to display under the timing rule in the state model. */
@@ -529,7 +612,7 @@ interface UseGhostQueryBuilderReturn<Fields> {
   setNot(groupId: string, not: boolean): void
   setField(ruleId: string, fieldId: string): void
   setOperator(ruleId: string, operator: string): void
-  setValue(ruleId: string, value: unknown): void
+  setValue(ruleId: string, value: GhostQueryDraftValue | undefined): void
   setPending(ruleId: string, message: string | null): void
 }
 ```
@@ -550,14 +633,26 @@ It renders once per rule that has a known field and an operator that takes a
 value. Its bindings are typed by field:
 
 ```ts
-interface GhostQueryValueSlotProps<Fields> {
+/** One member per field id, so checking `fieldId` narrows every binding. */
+type GhostQueryValueSlotProps<Fields extends readonly GhostQueryField[]> = {
+  [Id in Fields[number]['id']]: GhostQueryValueSlotPropsFor<Fields, Id>
+}[Fields[number]['id']]
+
+interface GhostQueryValueSlotPropsFor<
+  Fields extends readonly GhostQueryField[],
+  Id extends string,
+> {
+  /** Top-level discriminants: TypeScript does not narrow on `field.id`. */
+  fieldId: Id
+  fieldType: Extract<Fields[number], { id: Id }>['type']
+  field: Extract<Fields[number], { id: Id }>
   rule: Readonly<GhostQueryDraftRule>
-  field: Fields[number] // narrowed by `field.id` and `field.type`
+  /** The rule's operator, which takes a value for this slot to render. */
   operator: string
-  /** Current draft value, possibly incomplete. */
-  value: unknown
-  /** Proposes a new draft value. Never applies. */
-  setValue(value: GhostQueryDraftValueFor<Fields, string> | undefined): void
+  /** Current draft value, possibly incomplete or absent. */
+  value: GhostQueryDraftValueFor<Fields, Id> | undefined
+  /** Proposes a new draft value for this field only; `undefined` removes it. Never applies. */
+  setValue(value: GhostQueryDraftValueFor<Fields, Id> | undefined): void
   /**
    * Reports text the editor holds but has not committed yet. While set,
    * Apply reports `value-pending` with this message on the rule.
@@ -577,14 +672,16 @@ interface GhostQueryValueSlotProps<Fields> {
 }
 ```
 
-A typical slot picks a custom editor by `field.editor` and otherwise renders
-the default:
+Checking `slot.fieldId` (or `slot.fieldType`) narrows `field`, `value` and
+`setValue` together, so `setValue(123)` on a text field fails to compile.
+A typical slot picks a custom editor by field and otherwise renders the
+default:
 
 ```vue
 <GhostQueryBuilder :fields="fields" aria-labelledby="filter-heading">
   <template #value="slot">
     <PersonPicker
-      v-if="slot.field.editor === 'person'"
+      v-if="slot.fieldId === 'assignee'"
       v-bind="slot.controlProps"
       :model-value="typeof slot.value === 'string' ? slot.value : ''"
       @update:model-value="slot.setValue"
@@ -640,7 +737,7 @@ names keep `rule`.
 | `field-unknown`         | field       | `{fieldId}` is no longer available. Choose another field or remove this condition.                        |
 | `field-retired`         | field       | `{label}` is no longer available. Choose another field or remove this condition.                          |
 | `field-duplicate`       | field       | `{label}` is defined more than once, so it cannot be used. Choose another field or remove this condition. |
-| `field-misconfigured`   | field       | `{label}` has no usable operators. Choose another field or remove this condition.                         |
+| `field-misconfigured`   | field       | `{label}` is set up incorrectly and cannot be used. Choose another field or remove this condition.        |
 | `operator-incompatible` | operator    | `{operator}` does not work with `{label}`. Choose another operator.                                       |
 | `value-required`        | value       | Enter a value. To match an empty value, choose "is empty text" or "is missing".                           |
 | `value-incomplete`      | value       | Enter both dates. / Enter both numbers.                                                                   |
@@ -666,19 +763,19 @@ Saving is an application action, not a component state. The app reads
 
 ### Transitions
 
-| From | Action                                    | Draft                               | Applied and revision    | Visible result                                                                           |
-| ---- | ----------------------------------------- | ----------------------------------- | ----------------------- | ---------------------------------------------------------------------------------------- |
-| Any  | Edit a control                            | Updated                             | Unchanged               | `dirty` becomes `true` when it differs. Shown issues update live.                        |
-| Any  | Apply, no blocking issue                  | Unchanged                           | Deep copy, revision + 1 | `apply` emitted, "Filter applied." announced, focus stays.                               |
-| Any  | Apply, blocking issues                    | Unchanged, issues now shown         | Unchanged               | Every issue shown and linked. Focus moves to the first invalid control. Count announced. |
-| Any  | Reset                                     | Baseline                            | Unchanged               | Issue display returns to restore-time issues only.                                       |
-| Any  | Clear                                     | Empty root (same root id)           | Unchanged               | `empty` slot content.                                                                    |
-| Any  | App saves                                 | Unchanged                           | Unchanged               | The app persists `applied`.                                                              |
-| Any  | Restore, malformed input                  | Unchanged                           | Unchanged               | `{ ok: false }`. The app explains that the saved filter cannot be opened.                |
-| Any  | Restore, valid                            | Replaced                            | Unchanged               | Draft shows the saved filter. `dirty` reflects the difference.                           |
-| Any  | Restore with `apply`, valid               | Replaced                            | Deep copy, revision + 1 | `apply` emitted. Focus does not move.                                                    |
-| Any  | Restore (with or without `apply`), issues | Replaced, restore-time issues shown | Unchanged               | Issues shown immediately. "Saved filter opened. N conditions need attention." announced. |
-| Any  | `fields` changes                          | Revalidated                         | Unchanged               | New restore-time issues (such as a newly retired field) are shown.                       |
+| From | Action                                    | Draft                               | Applied and revision             | Visible result                                                                                                        |
+| ---- | ----------------------------------------- | ----------------------------------- | -------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| Any  | Edit a control                            | Updated                             | Unchanged                        | `dirty` becomes `true` when it differs. Shown issues update live.                                                     |
+| Any  | Apply, no blocking issue                  | Unchanged                           | Deep copy, revision + 1          | `apply` emitted, "Filter applied." announced, focus stays.                                                            |
+| Any  | Apply, blocking issues                    | Unchanged, issues now shown         | Unchanged                        | Every issue shown and linked. Focus moves to the first invalid control. Count announced.                              |
+| Any  | Reset                                     | Baseline                            | Unchanged                        | Issue display returns to restore-time issues only.                                                                    |
+| Any  | Clear                                     | Empty root (same root id)           | Unchanged                        | `empty` slot content.                                                                                                 |
+| Any  | App saves                                 | Unchanged                           | Unchanged                        | The app persists `applied`.                                                                                           |
+| Any  | Restore, malformed input                  | Unchanged                           | Unchanged                        | `{ ok: false }`. The app explains that the saved filter cannot be opened.                                             |
+| Any  | Restore, valid                            | Replaced                            | Unchanged                        | Draft shows the saved filter. `dirty` reflects the difference.                                                        |
+| Any  | Restore with `apply`, valid               | Replaced                            | Deep copy, revision + 1          | `apply` emitted. Focus does not move.                                                                                 |
+| Any  | Restore (with or without `apply`), issues | Replaced, restore-time issues shown | Unchanged                        | Issues shown immediately. "Saved filter opened. N conditions need attention." announced.                              |
+| Any  | `fields` changes                          | Revalidated                         | Kept; `appliedIssues` recomputed | New restore-time issues (such as a newly retired field) are shown. A stale applied expression is flagged, not re-run. |
 
 Issue display follows one rule. Issues found by restore or by a schema change
 (unknown or retired fields, retired options, incompatible operators and
@@ -690,11 +787,38 @@ successful Apply.
 `restore` discards unapplied draft edits. The app confirms with the user
 before calling it when `dirty` is `true`.
 
+### Schema changes and the applied expression
+
+A `fields` change can retire or remove a field, an option or an operator that
+the applied expression uses. The builder then keeps `applied` and `revision`
+unchanged, because they still describe the results on screen, and sets
+`appliedIssues` to the issues `validateQueryExpression(applied, fields)`
+reports. While `appliedIssues` is non-empty the applied expression is
+**stale**:
+
+- The app must not execute it again (for example on refresh or paging) or
+  save it. The example disables Save and shows "This filter uses fields that
+  changed. Repair and apply it to refresh results."
+- The draft shows the same issues at once, so the user repairs it and applies.
+  A successful Apply replaces the stale expression and clears
+  `appliedIssues`.
+- The `apply` event is not emitted by the schema change, and the stale
+  expression keeps its type, since it was valid for the schema it was
+  applied with.
+
+`appliedIssues` is also bound to the `actions` slot. A schema change that
+does not affect the applied expression leaves `appliedIssues` empty.
+
 ### Loading, empty, disabled, read-only, and error states
 
-- **Empty.** An empty root group is valid and applies "no conditions", which
-  the app executes as "all records". An empty nested group is a
-  `group-empty` issue.
+- **Empty.** An empty root group without NOT is valid and applies "no
+  conditions", which the app executes as "all records". An empty nested group
+  is a `group-empty` issue.
+- **NOT on an empty group.** The NOT checkbox is disabled while its group has
+  no children, and removing the last child of a negated group sets `not` to
+  `false`. Restored input with an empty negated group, including the root,
+  reports `group-empty` ("Add a condition to this group or turn off NOT"),
+  so an applied expression never contains an empty group with `not: true`.
 - **Loading.** The builder has no loading state. While the app runs a query,
   the user can keep editing. The app shows its own pending indicator next to
   the results.
@@ -759,7 +883,8 @@ execution returns, so local matching, a server translation and the
 executable example agree. For a record `r` and a rule on field `f`:
 
 - A **group** with `and` matches when every child matches; with `or`, when
-  any child matches. An empty group matches every record. `not: true`
+  any child matches. An empty group matches every record; only the root can
+  be empty in an applied expression, and never with `not: true`. `not: true`
   matches exactly the records the same group without `not` does not match.
 - `isMissing` matches when `r[f]` is `undefined` or `null`. `isPresent` is
   its complement.
@@ -1035,7 +1160,7 @@ Tab stop and keeps the keyboard contract of the primitive it uses.
 | ------------------------------- | ----------------------- | ------------------------------------------------------------------------------------------------------- |
 | Anywhere in the builder         | Tab / Shift+Tab         | Moves in document order: group header (Match, NOT, Remove group), conditions, Add condition, Add group. |
 | Match radio group               | Arrow keys              | Selects All or Any (`GhostRadioGroup` contract). The group name and connectors update.                  |
-| NOT checkbox                    | Space                   | Toggles NOT for the whole group.                                                                        |
+| NOT checkbox                    | Space                   | Toggles NOT for the whole group. Disabled while the group is empty.                                     |
 | Field, operator, choice value   | `GhostSelect` keys      | Opens, moves and selects as in the [Select spec](/specs/select). Escape closes only the popup.          |
 | Yes/no value                    | Arrow keys              | Selects Yes or No (`GhostRadioGroup`).                                                                  |
 | Text value                      | Native editing          | Enter performs native implicit submission when the builder is inside a `<form>`.                        |
@@ -1176,7 +1301,11 @@ server request or local filter, as the example does.
   `-0` becomes `0`; choice arrays de-duplicate in order; each
   `validateQueryExpression` status (`valid`, `needs-repair`, `malformed`) and
   its accompanying values; duplicate field ids and unusable operator lists
-  report `field-duplicate` and `field-misconfigured`; composable edit methods
+  report `field-duplicate` and `field-misconfigured`; repeated choice option
+  values report `field-misconfigured`; a schema change that removes a field
+  used by `applied` fills `appliedIssues` without changing `applied`; an
+  empty negated group reports `group-empty` and the NOT control is disabled
+  while a group is empty; composable edit methods
   never mutate a previous draft; `JSON.stringify`
   then `JSON.parse` then restore yields an identical expression. A
   reference matcher in the test fixtures runs every worked example: `Open AND
@@ -1211,7 +1340,8 @@ server request or local filter, as the example does.
   ids.
 - **Type tests.** `defineQueryFields` keeps literal ids; narrowing on
   `rule.field` narrows `operator` and `value`; the `value` slot's `field` and
-  `setValue` narrow by field type. Negative type tests reject a number value
+  `setValue` narrow by field type; after `slot.fieldId === 'assignee'`,
+  `slot.setValue(123)` fails to compile. Negative type tests reject a number value
   on a text field, `isAnyOf` on a boolean field, `null` as a value, an empty
   `operators` list and `contains` in a choice field's `operators`.
 
@@ -1289,7 +1419,7 @@ approval.
 
 1. **Q1. Save stores the applied expression.** The app's Save reads
    `applied`, so a saved filter always passed validation and matches the
-   results on screen. When `dirty` is `true` the example labels Save "Save
+   results on screen. Save is unavailable while `appliedIssues` is non-empty. When `dirty` is `true` the example labels Save "Save
    applied filter" and offers Apply first. Alternative: save the draft,
    which could store an invalid or never-run filter.
 2. **Q2. The composable owns behavior; the component owns DOM concerns.**
