@@ -964,6 +964,100 @@ test.describe('Billing & Invoices showcase', () => {
     }
   }
 
+  test('renders one fixed-height app frame that scrolls its rows on desktop', async ({
+    page,
+    docsUrl,
+  }) => {
+    await page.setViewportSize({ width: 1440, height: 1000 })
+    const table = await openBilling(page, docsUrl)
+
+    // The page title names the example on the docs scale; the app's own
+    // header carries "Invoices" one level down.
+    await expect(
+      page.getByRole('heading', { level: 1, name: 'Billing & Invoices' }),
+    ).toBeVisible()
+    await expect(
+      page
+        .locator('.billing-workspace')
+        .getByRole('heading', { level: 2, name: 'Invoices', exact: true }),
+    ).toBeVisible()
+
+    const frame = page.locator('.billing-workspace')
+    const height = await frame.evaluate(
+      (node) => node.getBoundingClientRect().height,
+    )
+    expect(Math.abs(height - 720)).toBeLessThanOrEqual(2)
+
+    // No second card inside the frame: the table and metrics draw no border
+    // or fill of their own.
+    const surfaces = await frame.evaluate((node) =>
+      [
+        node.querySelector('.ghost-data-table'),
+        ...node.querySelectorAll('.billing-metrics__item'),
+      ].map((element) => {
+        if (!element) throw new Error('Expected the table and metrics')
+        const style = getComputedStyle(element)
+        return {
+          background: style.backgroundColor,
+          border: style.borderTopWidth,
+        }
+      }),
+    )
+    for (const surface of surfaces) {
+      expect(surface.background).toBe('rgba(0, 0, 0, 0)')
+      expect(surface.border).toBe('0px')
+    }
+
+    // The rows scroll inside the frame; the footer stays in view.
+    const region = page.getByRole('region', {
+      name: 'Invoices table scroll region',
+    })
+    const scroll = await region.evaluate((node) => {
+      node.scrollTop = 200
+      return {
+        overflow: node.scrollHeight - node.clientHeight,
+        top: node.scrollTop,
+      }
+    })
+    expect(scroll.overflow).toBeGreaterThan(0)
+    expect(scroll.top).toBeGreaterThan(0)
+    const footer = frame.locator('[data-part="footer"]')
+    const [frameBox, footerBox] = await Promise.all([
+      frame.boundingBox(),
+      footer.boundingBox(),
+    ])
+    if (!frameBox || !footerBox) throw new Error('Expected frame boxes')
+    expect(footerBox.y + footerBox.height).toBeLessThanOrEqual(
+      frameBox.y + frameBox.height + 1,
+    )
+    await expect(
+      table.getByRole('columnheader', { name: 'Amount' }),
+    ).toBeInViewport()
+
+    // A pressed metric keeps a non-color cue: its bottom bar.
+    const paid = page.getByRole('button', { name: /^Paid \$/ })
+    await paid.click()
+    await expect(paid).toHaveAttribute('aria-pressed', 'true')
+    expect(
+      await paid.evaluate((node) => getComputedStyle(node).borderBottomWidth),
+    ).toBe('3px')
+    await expectNoAxeViolations(page, { include: '.billing-gallery' })
+  })
+
+  test('keeps the natural frame height on a phone', async ({
+    page,
+    docsUrl,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 900 })
+    await openBilling(page, docsUrl)
+    const region = page.getByRole('region', {
+      name: 'Invoices table scroll region',
+    })
+    expect(
+      await region.evaluate((node) => node.scrollHeight - node.clientHeight),
+    ).toBeLessThanOrEqual(0)
+  })
+
   test('closes the phone status select when the workspace widens', async ({
     page,
     docsUrl,

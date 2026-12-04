@@ -649,6 +649,11 @@ function exportInvoices(): void {
       </p>
     </div>
 
+    <!--
+      The plain variant, because the workspace is already the app's one frame
+      and the table runs flush to its edges. On desktop the frame has a fixed
+      height and the rows scroll inside it, so the column headings stick.
+    -->
     <GhostDataTable
       ref="invoiceTable"
       v-model:global-filter="search"
@@ -660,7 +665,7 @@ function exportInvoices(): void {
       :get-row-id="(row) => row.id"
       enable-row-selection
       size="sm"
-      variant="card"
+      sticky-header
       aria-label="Invoices"
     >
       <GhostDataTablePreset
