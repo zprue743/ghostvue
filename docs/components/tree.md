@@ -27,6 +27,41 @@ The theme indents rows through `--ghost-tree-level` and draws the focus ring
 around the focused row. `GhostTreeGroup` animates its height when motion is
 allowed. Set `disable-animation` on a group to disable that motion.
 
+## Plan milestones by initiative {#roadmap-milestones}
+
+<GhostExample id="tree/roadmap-milestones" />
+
+A planner scans milestones by initiative, finds commitments that still need a
+date, and inspects the work behind a risk warning. The tree groups milestones
+under each initiative. The timeline below it belongs to the example: plain
+buttons over a June to August scale, not a GhostVue component. Try it from the
+keyboard:
+
+- **Find undated work.** Tab into the tree and press `ArrowDown` to reach
+  **Undated** under **Reporting**, then `ArrowRight` to move to **Report
+  sharing permissions**. Its row reads **No target date** and **Needs a date**.
+  A milestone without a target stays inside its initiative, next to the dated
+  commitments it competes with, instead of in a separate list.
+- **Inspect a risk.** Move to **CSV export** and press `Enter`. The details
+  show **Target** June 12 and the status **At risk · required review scheduled
+  for June 14.** Press Tab once to reach the linked work item, **Export
+  security review**.
+- **Open from the timeline.** Each timeline row is a button that opens the
+  same details as the tree and selects the same tree row, opening its
+  branches if needed. Focus stays on the button you pressed.
+
+Every date is labeled in text, so a reader never relies on the marker shape:
+
+- A single-day target is a diamond with **Target: June 12**.
+- A target window is a bar with **Target window: July 1 – July 31**.
+- A completed milestone keeps its original target and adds a filled circle
+  with **Actual: June 15**, as in **Invoice PDF redesign** (target June 12)
+  and **Usage dashboard beta** (window July 1 – July 31, actual July 18).
+
+The app owns each milestone's dates, status label and reason. The example
+prints the assessment it receives and never derives risk from dates, because
+only the app knows about reviews, dependencies and staffing.
+
 ## Basic use
 
 - `GhostTreeItem` is the `role="treeitem"` node (`<li>` by default) and the
