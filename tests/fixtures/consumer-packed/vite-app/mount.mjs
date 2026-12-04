@@ -41,6 +41,77 @@ Object.defineProperty(globalThis, 'Event', {
   get: () => window.Event,
 })
 
+/*
+ * jsdom has no layout, so the chat log (ComponentRecipes.vue) gets a small
+ * scroll model: each message is 100px tall in a 250px viewport, and
+ * `scrollTop` clamps like a browser and fires `scroll` when it changes.
+ * Every other element keeps jsdom's zero layout.
+ */
+const CHAT_VIEWPORT = 250
+const chatTops = new WeakMap()
+const isChatLog = (el) => el.matches?.('[data-smoke="chat-log"]') === true
+const chatHeight = (el) => el.querySelectorAll('li').length * 100
+const chatMaxTop = (el) => Math.max(0, chatHeight(el) - CHAT_VIEWPORT)
+const proto = window.Element.prototype
+const jsdomScrollTop = Object.getOwnPropertyDescriptor(proto, 'scrollTop')
+const jsdomScrollHeight = Object.getOwnPropertyDescriptor(proto, 'scrollHeight')
+const jsdomClientHeight = Object.getOwnPropertyDescriptor(proto, 'clientHeight')
+const writeChatTop = (el, top) => {
+  const next = Math.min(Math.max(0, top), chatMaxTop(el))
+  if (next === (chatTops.get(el) ?? 0)) return
+  chatTops.set(el, next)
+  el.dispatchEvent(new window.Event('scroll'))
+}
+Object.defineProperties(proto, {
+  scrollHeight: {
+    configurable: true,
+    get() {
+      return isChatLog(this)
+        ? chatHeight(this)
+        : jsdomScrollHeight.get.call(this)
+    },
+  },
+  clientHeight: {
+    configurable: true,
+    get() {
+      return isChatLog(this) ? CHAT_VIEWPORT : jsdomClientHeight.get.call(this)
+    },
+  },
+  scrollTop: {
+    configurable: true,
+    get() {
+      return isChatLog(this)
+        ? Math.min(chatTops.get(this) ?? 0, chatMaxTop(this))
+        : jsdomScrollTop.get.call(this)
+    },
+    set(value) {
+      if (isChatLog(this)) writeChatTop(this, value)
+      else jsdomScrollTop.set.call(this, value)
+    },
+  },
+})
+const jsdomScrollTo = proto.scrollTo
+proto.scrollTo = function scrollTo(options) {
+  if (isChatLog(this) && typeof options === 'object') {
+    writeChatTop(this, options.top ?? this.scrollTop)
+  } else {
+    jsdomScrollTo?.apply(this, arguments)
+  }
+}
+
+// The code block's Copy writes through the async Clipboard API, which jsdom
+// lacks. Node's own `navigator` is the global the bundle sees, so the stub
+// goes there and records what was written.
+const clipboardWrites = []
+Object.defineProperty(globalThis.navigator, 'clipboard', {
+  configurable: true,
+  value: {
+    writeText: async (text) => {
+      clipboardWrites.push(text)
+    },
+  },
+})
+
 const errors = []
 window.addEventListener('error', (event) => {
   errors.push(String(event.error ?? event.message))
@@ -338,6 +409,205 @@ if (smoke('data-grid-host')) {
         ?.textContent.replace(/\s+/g, ' ')
         .trim() ?? null,
   }
+}
+
+// 0.4.0 component additions (ComponentRecipes.vue), absent on the opt-in
+// page. Like the sections above, they run before the modal Dialog and Drawer.
+if (smoke('listbox-host')) {
+  /** Keydown on whatever has focus, as a keyboard user would send it. */
+  const press = async (key, init = {}) => {
+    document.activeElement?.dispatchEvent(
+      new window.KeyboardEvent('keydown', {
+        key,
+        bubbles: true,
+        cancelable: true,
+        ...init,
+      }),
+    )
+    await settle()
+  }
+  const text = (node) => node?.textContent.replace(/\s+/g, ' ').trim() ?? null
+
+  // Listbox: one tab stop on the selected option; arrows move focus without
+  // selecting, and Space selects.
+  const listbox = smoke('listbox-host').querySelector('[role="listbox"]')
+  const options = () => [
+    ...(listbox?.querySelectorAll('[role="option"]') ?? []),
+  ]
+  const selectedOptions = () =>
+    options()
+      .filter((option) => option.getAttribute('aria-selected') === 'true')
+      .map(text)
+  result.listbox = {
+    label: listbox?.getAttribute('aria-label') ?? null,
+    tabStops: options()
+      .filter((option) => option.getAttribute('tabindex') === '0')
+      .map(text),
+    initial: selectedOptions(),
+  }
+  options()
+    .find((option) => option.getAttribute('tabindex') === '0')
+    ?.focus()
+  await settle()
+  await press('ArrowDown')
+  await press('ArrowDown')
+  result.listbox.focused = text(document.activeElement)
+  result.listbox.afterArrows = selectedOptions()
+  await press(' ')
+  result.listbox.afterSpace = selectedOptions()
+  result.listbox.model = text(smoke('listbox-value'))
+  document.activeElement?.blur()
+
+  // Stepper: a named nav around a list of native buttons, linear navigation.
+  const stepper = smoke('stepper-host')
+  const triggers = () => [...(stepper?.querySelectorAll('li button') ?? [])]
+  const current = () =>
+    triggers().findIndex(
+      (trigger) => trigger.getAttribute('aria-current') === 'step',
+    )
+  result.stepper = {
+    nav: stepper?.querySelector('nav')?.getAttribute('aria-label') ?? null,
+    states: triggers().map((trigger) => trigger.getAttribute('data-state')),
+    disabled: triggers().map((trigger) => trigger.disabled),
+    current: current(),
+  }
+  triggers()[0]?.click()
+  await settle()
+  result.stepper.model = text(smoke('stepper-value'))
+  result.stepper.currentAfterBack = current()
+
+  // Choice cards: each card is a native <label> around its input (where the
+  // `data-smoke` attribute lands), so a click on the card's text toggles it.
+  const cardPart = (name, part) =>
+    smoke(name)?.closest('label')?.querySelector(`[data-part="${part}"]`)
+  const garden = smoke('room-garden')
+  result.choiceCards = {
+    initial: entries('choice-form'),
+    gardenName: text(
+      document.getElementById(garden?.getAttribute('aria-labelledby') ?? ''),
+    ),
+    gardenDescription: text(
+      document.getElementById(garden?.getAttribute('aria-describedby') ?? ''),
+    ),
+  }
+  cardPart('room-garden', 'description')?.click()
+  cardPart('room-loft', 'label')?.click()
+  cardPart('extra-parking', 'label')?.click()
+  await settle()
+  result.choiceCards.afterClicks = entries('choice-form')
+  result.choiceCards.gardenState =
+    garden?.closest('label')?.getAttribute('data-state') ?? null
+  result.choiceCards.loftDisabled = smoke('room-loft')?.disabled ?? null
+
+  // Chat log: follows new messages while stuck, lets the reader scroll up,
+  // and jumps back when the app sets the stuck model again.
+  const log = smoke('chat-log')
+  const following = () => text(smoke('chat-following'))
+  result.chat = {
+    stuckAttribute: log?.getAttribute('data-stuck') ?? null,
+    initialTop: log?.scrollTop ?? null,
+  }
+  smoke('chat-add')?.click()
+  await settle()
+  result.chat.topAfterAppend = log?.scrollTop ?? null
+  if (log) log.scrollTop = 0
+  await settle()
+  result.chat.followingAfterScrollUp = following()
+  smoke('chat-add')?.click()
+  await settle()
+  result.chat.topWhileReading = log?.scrollTop ?? null
+  smoke('chat-jump')?.click()
+  await settle()
+  result.chat.followingAfterJump = following()
+  result.chat.topAfterJump = log?.scrollTop ?? null
+  result.chat.messages = log?.querySelectorAll('li').length ?? null
+
+  // Code block: Copy writes copyText (no prompts) and announces the result.
+  const codeBlock = smoke('code-block')
+  const copyButton = [...(codeBlock?.querySelectorAll('button') ?? [])].at(-1)
+  result.codeBlock = {
+    code: codeBlock?.querySelector('pre')?.textContent ?? null,
+    copyName: copyButton?.getAttribute('aria-label') ?? null,
+  }
+  copyButton?.click()
+  await settle()
+  result.codeBlock.clipboard = clipboardWrites
+  result.codeBlock.copyState = copyButton?.getAttribute('data-state') ?? null
+  result.codeBlock.announced = text(
+    codeBlock?.querySelector('[aria-live]') ?? null,
+  )
+
+  result.prose = {
+    className: smoke('prose')?.className ?? null,
+  }
+
+  result.sizes = Object.fromEntries(
+    [
+      'size-segmented',
+      'size-toggle-group',
+      'size-tabs-list',
+      'size-select-trigger',
+    ].map((name) => [name, smoke(name)?.getAttribute('data-size') ?? null]),
+  )
+
+  const tone = (name) => smoke(name)?.getAttribute('data-tone') ?? null
+  result.tones = {
+    alertSuccess: tone('alert-success'),
+    alertWarning: tone('alert-warning'),
+    progressSuccess: tone('progress-success'),
+    progressWarning: tone('progress-warning'),
+    progressValueText: [
+      smoke('progress-success'),
+      smoke('progress-warning'),
+    ].map(
+      (bar) =>
+        (bar?.getAttribute('role') === 'progressbar'
+          ? bar
+          : bar?.querySelector('[role="progressbar"]')
+        )?.getAttribute('aria-valuetext') ?? null,
+    ),
+  }
+
+  // DatePicker in GhostForm: type a 33-night stay, commit it, and submit.
+  const start = smoke('stay-start')
+  const end = smoke('stay-end')
+  const typeDate = async (input, value) => {
+    if (!input) return
+    input.focus()
+    input.value = value
+    input.dispatchEvent(new window.Event('input', { bubbles: true }))
+    await settle()
+    await press('Enter')
+  }
+  await typeDate(start, '2026-11-18')
+  await typeDate(end, '2026-12-21')
+  const describedBy = (input) =>
+    (input?.getAttribute('aria-describedby') ?? '')
+      .split(/\s+/)
+      .map((id) => document.getElementById(id)?.textContent.trim())
+      .filter(Boolean)
+  result.datePicker = {
+    startError: text(smoke('stay-start-error')),
+    endError: text(smoke('stay-end-error')),
+    startInvalid: start?.getAttribute('aria-invalid') ?? null,
+    startDescription: describedBy(start),
+  }
+  document.activeElement?.blur()
+  smoke('stay-submit')?.click()
+  await settle()
+  result.datePicker.committed = text(smoke('stay-committed'))
+  result.datePicker.booked = text(smoke('stay-booked'))
+  result.datePicker.focusAfterSubmit = document.activeElement === start
+  // Escape in the edited end input restores the committed text and drops the
+  // picker's error, so the same submit now goes through.
+  end?.focus()
+  await press('Escape')
+  result.datePicker.errorAfterEscape = text(smoke('stay-start-error'))
+  document.activeElement?.blur()
+  smoke('stay-submit')?.click()
+  await settle()
+  result.datePicker.bookedAfterEscape = text(smoke('stay-booked'))
+  document.activeElement?.blur()
 }
 
 smoke('dialog-trigger')?.click()

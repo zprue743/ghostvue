@@ -124,6 +124,48 @@ function hasThemeHost(css, theme) {
 }
 
 /**
+ * Recipe selectors the 0.4.0 additions in `vite-app/src/ComponentRecipes.vue`
+ * need from the all-in build: success and warning tones on InlineAlert and
+ * Progress, the shared small `size` on four controls, and the CSS-only prose
+ * styles. The mount check only sees attributes, so a theme that renders
+ * `data-tone` or `data-size` with no rule behind it fails here.
+ */
+const componentRecipeSelectors = [
+  ['ghost-inline-alert', 'data-tone', 'success'],
+  ['ghost-inline-alert', 'data-tone', 'warning'],
+  ['ghost-progress', 'data-tone', 'success'],
+  ['ghost-progress', 'data-tone', 'warning'],
+  ['ghost-segmented-control', 'data-size', 'sm'],
+  ['ghost-toggle-group', 'data-size', 'sm'],
+  ['ghost-tabs-list', 'data-size', 'sm'],
+  ['ghost-select-trigger', 'data-size', 'sm'],
+]
+
+/**
+ * Judge the all-in build's CSS for the 0.4.0 component additions.
+ *
+ * @param {string} css Every emitted stylesheet, concatenated.
+ * @returns {string[]}
+ */
+export function componentRecipeCssProblems(css) {
+  const problems = []
+  for (const [name, attribute, value] of componentRecipeSelectors) {
+    // Same compound selector, with or without the `[data-themed]` guard and
+    // the quotes Vite drops when it minifies.
+    const rule = new RegExp(
+      `\\.${name}(?:\\[data-themed\\])?\\[${attribute}=['"]?${value}['"]?\\]`,
+    )
+    if (!rule.test(css)) {
+      problems.push(`no \`.${name}[${attribute}=${value}]\` recipe rule`)
+    }
+  }
+  if (!hasClassRule(css, 'ghost-prose')) {
+    problems.push('no `.ghost-prose` rule; the prose styles were dropped')
+  }
+  return problems
+}
+
+/**
  * Judge the CSS a production build of the opt-in theme setup emitted (#386):
  * one flagship palette, `@ghostvue/themes/base.css`, and selected
  * `@ghostvue/themes/recipes/*.css` files, with components imported from
@@ -263,6 +305,68 @@ export function cssTransferSize(stylesheets) {
  *     ariaSort?: Record<string, string | null>
  *     descriptions?: Record<string, string>
  *     announcement?: string | null
+ *   }
+ *   listbox?: {
+ *     label?: string | null
+ *     tabStops?: (string | null)[]
+ *     initial?: (string | null)[]
+ *     focused?: string | null
+ *     afterArrows?: (string | null)[]
+ *     afterSpace?: (string | null)[]
+ *     model?: string | null
+ *   }
+ *   stepper?: {
+ *     nav?: string | null
+ *     states?: (string | null)[]
+ *     disabled?: boolean[]
+ *     current?: number
+ *     model?: string | null
+ *     currentAfterBack?: number
+ *   }
+ *   choiceCards?: {
+ *     initial?: string[] | null
+ *     gardenName?: string | null
+ *     gardenDescription?: string | null
+ *     afterClicks?: string[] | null
+ *     gardenState?: string | null
+ *     loftDisabled?: boolean | null
+ *   }
+ *   chat?: {
+ *     stuckAttribute?: string | null
+ *     initialTop?: number | null
+ *     topAfterAppend?: number | null
+ *     followingAfterScrollUp?: string | null
+ *     topWhileReading?: number | null
+ *     followingAfterJump?: string | null
+ *     topAfterJump?: number | null
+ *     messages?: number | null
+ *   }
+ *   codeBlock?: {
+ *     code?: string | null
+ *     copyName?: string | null
+ *     clipboard?: string[]
+ *     copyState?: string | null
+ *     announced?: string | null
+ *   }
+ *   prose?: { className?: string | null }
+ *   sizes?: Record<string, string | null>
+ *   tones?: {
+ *     alertSuccess?: string | null
+ *     alertWarning?: string | null
+ *     progressSuccess?: string | null
+ *     progressWarning?: string | null
+ *     progressValueText?: (string | null)[]
+ *   }
+ *   datePicker?: {
+ *     startError?: string | null
+ *     endError?: string | null
+ *     startInvalid?: string | null
+ *     startDescription?: string[]
+ *     committed?: string | null
+ *     booked?: string | null
+ *     focusAfterSubmit?: boolean
+ *     errorAfterEscape?: string | null
+ *     bookedAfterEscape?: string | null
  *   }
  *   errors?: string[]
  * }} MountObservation
@@ -466,6 +570,175 @@ function dataRecipeMountProblems(result) {
 }
 
 /**
+ * Checks for the 0.4.0 component additions in
+ * `vite-app/src/ComponentRecipes.vue`, each driven through its public
+ * contract: Listbox keyboard selection, Stepper linear navigation, radio and
+ * checkbox choice cards submitting through FormData, a stick-to-bottom chat
+ * log, code block copy, prose, the shared `size` option, success and warning
+ * tones, and a GhostDatePicker range rejection reaching GhostField and
+ * blocking GhostForm submit.
+ *
+ * @param {MountObservation} result
+ * @returns {string[]}
+ */
+function componentRecipeMountProblems(result) {
+  /** @type {string[]} */
+  const problems = []
+  /** @param {boolean} condition @param {string} message */
+  const expect = (condition, message) => {
+    if (!condition) problems.push(message)
+  }
+
+  const listbox = result.listbox
+  expect(
+    listbox?.label === 'Deploy region' &&
+      same(listbox.tabStops, ['US East']) &&
+      same(listbox.initial, ['US East']),
+    `GhostListbox did not render one tab stop on its selected option (${JSON.stringify(listbox)})`,
+  )
+  expect(
+    listbox?.focused === 'EU Central' && same(listbox.afterArrows, ['US East']),
+    `two Down Arrows should focus EU Central without selecting it (focused ${JSON.stringify(listbox?.focused)}, selected ${JSON.stringify(listbox?.afterArrows)})`,
+  )
+  expect(
+    same(listbox?.afterSpace, ['EU Central']) &&
+      listbox?.model === 'eu-central',
+    `Space did not select the focused GhostListbox option (selected ${JSON.stringify(listbox?.afterSpace)}, model ${JSON.stringify(listbox?.model)})`,
+  )
+
+  const stepper = result.stepper
+  expect(
+    stepper?.nav === 'Setup steps' &&
+      same(stepper.states, ['complete', 'current', 'incomplete']) &&
+      stepper.current === 1,
+    `GhostStepper did not render a named nav with complete, current and incomplete steps (${JSON.stringify(stepper)})`,
+  )
+  expect(
+    same(stepper?.disabled, [false, false, true]),
+    `linear GhostStepper navigation should disable only the unreached step (got ${JSON.stringify(stepper?.disabled)})`,
+  )
+  expect(
+    stepper?.model === 'account' && stepper.currentAfterBack === 0,
+    'clicking the completed first step did not move the GhostStepper model and aria-current back to it',
+  )
+
+  const cards = result.choiceCards
+  expect(
+    same(cards?.initial, ['room=ocean', 'extras=breakfast']),
+    `choice cards submitted ${JSON.stringify(cards?.initial)} before any click`,
+  )
+  expect(
+    cards?.gardenName === 'Garden room' &&
+      cards.gardenDescription === 'Queen bed, sleeps 2',
+    'GhostRadioCard did not name and describe its radio from the card text',
+  )
+  expect(
+    same(cards?.afterClicks, [
+      'room=garden',
+      'extras=breakfast',
+      'extras=parking',
+    ]) &&
+      cards?.gardenState === 'checked' &&
+      cards.loftDisabled === true,
+    `clicking card text should select Garden, skip the disabled Loft, and add Parking (got ${JSON.stringify(cards)})`,
+  )
+
+  const chat = result.chat
+  expect(
+    chat?.stuckAttribute === 'true' && chat.initialTop === 50,
+    `the stick-to-bottom chat log did not start at the bottom (${JSON.stringify(chat)})`,
+  )
+  expect(
+    chat?.topAfterAppend === 150,
+    `the chat log did not follow a new message while stuck (scrollTop ${JSON.stringify(chat?.topAfterAppend)}, expected 150)`,
+  )
+  expect(
+    chat?.followingAfterScrollUp === 'false' && chat.topWhileReading === 0,
+    'scrolling the chat log up did not release v-model:stuck and hold the reader in place',
+  )
+  expect(
+    chat?.followingAfterJump === 'true' &&
+      chat.topAfterJump === 250 &&
+      chat.messages === 5,
+    'setting v-model:stuck back to true did not jump the chat log to the bottom',
+  )
+
+  const code = result.codeBlock
+  expect(
+    code?.code === '$ pnpm add @ghostvue/vue @ghostvue/themes\n$ pnpm dev' &&
+      code.copyName === 'Copy Terminal',
+    `GhostCodeBlock rendered ${JSON.stringify(code?.code)} with a copy button named ${JSON.stringify(code?.copyName)}`,
+  )
+  expect(
+    same(code?.clipboard, [
+      'pnpm add @ghostvue/vue @ghostvue/themes\npnpm dev',
+    ]),
+    `GhostCodeBlock Copy wrote ${JSON.stringify(code?.clipboard)}, expected copyText without prompts`,
+  )
+  expect(
+    code?.copyState === 'copied' && code.announced === 'Copied',
+    'GhostCodeBlock Copy did not enter the copied state and announce it',
+  )
+
+  expect(
+    result.prose?.className === 'ghost-prose',
+    'the prose article lost its ghost-prose class',
+  )
+
+  const sizes = result.sizes ?? {}
+  for (const name of [
+    'size-segmented',
+    'size-toggle-group',
+    'size-tabs-list',
+    'size-select-trigger',
+  ]) {
+    expect(
+      sizes[name] === 'sm',
+      `size="sm" rendered data-size=${JSON.stringify(sizes[name])} on ${name}`,
+    )
+  }
+
+  const tones = result.tones
+  expect(
+    tones?.alertSuccess === 'success' &&
+      tones.alertWarning === 'warning' &&
+      tones.progressSuccess === 'success' &&
+      tones.progressWarning === 'warning',
+    `InlineAlert and Progress tones rendered ${JSON.stringify(tones)}`,
+  )
+  expect(
+    same(tones?.progressValueText, ['72%, on track', '40%, behind schedule']),
+    'a toned GhostProgress lost its value text',
+  )
+
+  const picker = result.datePicker
+  expect(
+    picker?.startError === 'Stays are limited to 14 nights' &&
+      picker.endError === '',
+    `a rejected GhostDatePicker range should show its message on the check-in field only (start ${JSON.stringify(picker?.startError)}, end ${JSON.stringify(picker?.endError)})`,
+  )
+  expect(
+    picker?.startInvalid === 'true' &&
+      picker.startDescription?.[0] === 'Stays are limited to 14 nights',
+    `the check-in input is not invalid and described by its field error first (${JSON.stringify(picker)})`,
+  )
+  // The committed stay stays schema-valid, so only the picker error can
+  // block this submit; Escape then clears it and the same submit goes through.
+  expect(
+    picker?.committed === '2026-11-18 to 2026-11-23' &&
+      picker.booked === '' &&
+      picker.focusAfterSubmit === true,
+    `GhostForm submitted, or did not focus the invalid input, despite the picker error (committed ${JSON.stringify(picker?.committed)}, booked ${JSON.stringify(picker?.booked)})`,
+  )
+  expect(
+    picker?.errorAfterEscape === '' &&
+      picker.bookedAfterEscape === '2026-11-18 to 2026-11-23',
+    `Escape did not clear the picker error and let GhostForm submit the committed stay (error ${JSON.stringify(picker?.errorAfterEscape)}, booked ${JSON.stringify(picker?.bookedAfterEscape)})`,
+  )
+  return problems
+}
+
+/**
  * Mount and Field/Input checks both fixture pages share.
  *
  * @param {MountObservation} result
@@ -601,6 +874,7 @@ export function viteAppMountProblems(result) {
   expect(result.toast?.shown === true, 'useGhostToast().toast() showed nothing')
   problems.push(...formRecipeMountProblems(result))
   problems.push(...dataRecipeMountProblems(result))
+  problems.push(...componentRecipeMountProblems(result))
   return [...problems, ...runtimeErrorProblems(result)]
 }
 
