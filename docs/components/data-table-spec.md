@@ -3223,7 +3223,7 @@ new ones, converts each `Date` to its ISO 8601 string with `toISOString()`,
 and deep-freezes the result. The consumer's filter objects are read once and
 never mutated. The supported filter values are JSON-safe: strings, finite
 numbers, booleans, `null`, arrays, plain objects, and valid `Date`s, nested
-in any combination. Every supported value survives `JSON.stringify`
+in any combination that forms an acyclic tree. Every supported value survives `JSON.stringify`
 unchanged in meaning, so the request sketch below can never throw or drop
 part of the query. The only `undefined` allowed is the normalized "no
 global filter" value of `globalFilter` and the clear sentinels of inactive
@@ -3245,7 +3245,11 @@ cannot promise a stable, sendable copy, so `canSelectAllMatching` is
 the value's type. That covers primitives JSON cannot carry (`bigint`, which
 makes `JSON.stringify` throw; `symbol` and `undefined`, which it drops;
 `NaN`, `Infinity` and `-Infinity`, which it turns into `null`), functions,
-class instances, DOM nodes, `Map`, `Set`, and an invalid `Date`. An app
+class instances, DOM nodes, `Map`, `Set`, an invalid `Date`, and any array
+or plain object that contains itself, directly or through a descendant (a
+cycle, which makes `JSON.stringify` throw). The table detects cycles with an
+ancestor set while it copies, before recursing, so a cyclic value is
+rejected instead of overflowing the stack. An app
 with such a filter serializes it to a supported value first.
 
 **Live membership.** A `query` selection means "rows that match `query` when
