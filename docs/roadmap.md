@@ -15,24 +15,23 @@ list what shipped in each version.
 the experimental [`GhostDataGrid`](./components/data-grid.md) with keyboard
 navigation and single-cell editing.
 
+0.4.0 added a shared size option and predictable widths for form controls,
+success and warning tones, typings that pass `vueCompilerOptions.strictTemplates`,
+and new components: [Listbox](./components/listbox.md), [Stepper](./components/stepper.md), radio and
+checkbox choice cards, chat building blocks, and a code block with prose styles.
+
 ## In development
 
-The focus for 0.4.0 is polish that real apps asked for: consistent sizing and
-widths across form controls, more status tones, and stricter types. It also
-adds a handful of new components.
+The focus for 0.5.0 is a headless query builder for saved, grouped filters.
 
-- **Sizing and layout**: a shared size option for segmented controls, toggle
-  groups, tabs, and select triggers, and predictable select, slider, and number
-  input widths in toolbars and fields.
-- **Tones**: success and warning tones beyond Badge.
-- **Types and forms**: typings that pass `vueCompilerOptions.strictTemplates`,
-  and date picker validation that follows `GhostForm`.
-- **Fixes**: menu checkbox items with plain `v-model`, themed context menu
-  trigger defaults, the import gaps between `@ghostvue/themes` and
-  `@ghostvue/vue`, and clearer Calendar cell slot docs.
-- **New components**: Listbox, Stepper, radio and checkbox choice cards, chat
-  building blocks (a chat message part and stick-to-bottom scrolling for
-  ScrollArea), and a code block with a clipboard helper and prose styles.
+- **Query builder**: nested AND/OR groups with NOT on a whole group, an editing
+  draft kept separate from the applied filter, and save and restore that keep
+  the same meaning. The app owns the field schema, runs the query, and stores
+  saved filters.
+- **Editors**: choice, yes/no, date, text, and number value editors, plus a
+  supported path for your own editor.
+- **Example**: a runnable issue-triage example that applies, saves, and
+  reopens a filter.
 
 ## Component implementation history
 

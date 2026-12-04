@@ -131,7 +131,7 @@ anything is on npm. The archives are the exact tarballs the dry run staged.
 1. Get the archives. Locally they are in `reports/release-dry-run/tarballs/`.
    From CI, download the `release-dry-run-evidence` artifact of the
    **Release dry run** run and open its `tarballs/` folder. Each package has
-   one archive, such as `ghostvue-vue-0.4.0.tgz`.
+   one archive, such as `ghostvue-vue-0.5.0.tgz`.
 2. Create or open a Vue + Vite app outside this repository. The
    [packed Vite fixture](https://github.com/zprue743/ghostvue/tree/master/tests/fixtures/consumer-packed/vite-app) is a
    minimal starting point: copy its `index.html`, `vite.config.js`, and a
@@ -140,10 +140,10 @@ anything is on npm. The archives are the exact tarballs the dry run staged.
 3. Copy the headless archive into the app folder and install it:
 
    ```bash
-   npm install ./ghostvue-vue-0.4.0.tgz
+   npm install ./ghostvue-vue-0.5.0.tgz
    ```
 
-   npm records `"@ghostvue/vue": "file:ghostvue-vue-0.4.0.tgz"`. Import
+   npm records `"@ghostvue/vue": "file:ghostvue-vue-0.5.0.tgz"`. Import
    components from `@ghostvue/vue` and run `npm run build`.
 
 4. For themed imports, copy the matching themes archive and install it after
@@ -151,7 +151,7 @@ anything is on npm. The archives are the exact tarballs the dry run staged.
    an unpublished version can only come from the archive already installed:
 
    ```bash
-   npm install ./ghostvue-themes-0.4.0.tgz
+   npm install ./ghostvue-themes-0.5.0.tgz
    ```
 
    Then switch imports to `@ghostvue/themes`, import one palette such as
@@ -351,7 +351,7 @@ version, a plain `npm install` after editing `package.json` can leave
    specs and re-resolves the lockfile entries:
 
    ```bash
-   npm install --save-exact @ghostvue/vue@0.4.0 @ghostvue/themes@0.4.0
+   npm install --save-exact @ghostvue/vue@0.5.0 @ghostvue/themes@0.5.0
    ```
 
 2. Compare each GhostVue entry in `package-lock.json` with the registry. Both
@@ -359,7 +359,7 @@ version, a plain `npm install` after editing `package.json` can leave
    does not prove the package came from npm:
 
    ```bash
-   npm view @ghostvue/vue@0.4.0 dist.tarball dist.integrity --json
+   npm view @ghostvue/vue@0.5.0 dist.tarball dist.integrity --json
    node -e "const l = require('./package-lock.json'); for (const name of ['@ghostvue/vue', '@ghostvue/themes']) { const { resolved, integrity } = l.packages['node_modules/' + name]; console.log(name, resolved, integrity) }"
    ```
 
