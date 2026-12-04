@@ -3154,7 +3154,7 @@ composable return):
 | `canSelectAllMatching`      | `true` when query selection is enabled and not inert, the selection is in `ids` mode, at least one row is visible and every visible row is selected, the committed filters can be snapshotted, and either `rowCount` is greater than the visible row count or `rowCountExact` is `false` (an estimate cannot prove there are no more rows).                   |
 | `selectAllMatching(opts?)`  | `opts: { queryKey?: string }`. Replaces the selection with a `query` selection built from the committed filters, `rowCount`, and `rowCountExact`. Inert unless `canSelectAllMatching`.                                                                                                                                                                        |
 | `toggleRowSelected(id, v?)` | Unchanged in `ids` mode. In `query` mode, unchecking adds `id` to `excludedIds` and checking removes it.                                                                                                                                                                                                                                                      |
-| `toggleAllRowsSelected(v?)` | Unchanged in `ids` mode. In `query` mode it acts on the visible rows only: unchecking adds their ids to `excludedIds`, checking removes them ([QS6](#query-selection-decisions)).                                                                                                                                                                             |
+| `toggleAllRowsSelected(v?)` | Unchanged in `ids` mode. In `query` mode it acts on the visible rows only: unchecking adds their ids to `excludedIds`, checking removes them ([QS6](#query-selection-decisions)). Inert while a visible row has a non-finite numeric id.                                                                                                                      |
 | `resetRowSelection()`       | Sets `{ mode: 'ids', ids: [] }` from either mode.                                                                                                                                                                                                                                                                                                             |
 | `isRowSelected(id)`         | In `query` mode, `true` for a loaded row whose id is not in `excludedIds`. Rows in `data` are the server's answer to the committed query, so they match it.                                                                                                                                                                                                   |
 | `headerSelectionState`      | In `query` mode: `allSelected` when at least one row is visible and none is excluded, `someSelected` when some are, both `false` when all are or when no row is visible.                                                                                                                                                                                      |
@@ -3268,7 +3268,9 @@ operator unchecked. A loaded row with a non-finite numeric id makes
 `canSelectAllMatching` `false` with a development warning naming the row.
 If such a row arrives on a later page while a `query` selection is active,
 its checkbox is rendered disabled and `toggleRowSelected` is inert for it,
-so its id can never enter `excludedIds`; the same warning is logged. The
+and while such a row is visible the select-all checkbox is disabled and
+`toggleAllRowsSelected` is inert in `query` mode, so the id can never enter
+`excludedIds` through either path; the same warning is logged. The
 operator can still clear the selection or change the filter.
 
 **Live membership.** A `query` selection means "rows that match `query` when
@@ -3553,7 +3555,8 @@ cause a hydration mismatch. Apps localize them through
    `symbol`, nested `undefined`, `NaN`, `Infinity`, or cyclic filter value,
    or a loaded row with a `NaN` or infinite id, makes `canSelectAllMatching`
    `false` with a warning (and, when that row loads on a later page in
-   `query` mode, its toggle is disabled and inert), and every supported
+   `query` mode, its toggle and the select-all checkbox are disabled and
+   inert), and every supported
    snapshot round-trips through `JSON.stringify` and `JSON.parse` to an
    equal value, including a filter holding `-0` (stored as `0`, and a later
    page or sort change with that live `-0` keeps the selection); a sparse
