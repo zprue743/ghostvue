@@ -116,6 +116,7 @@
   "examples": [
     "slider/audio-mixer",
     "slider/price-filter",
-    "slider/vertical"
+    "slider/vertical",
+    "slider/input-level-meter"
   ]
 }
