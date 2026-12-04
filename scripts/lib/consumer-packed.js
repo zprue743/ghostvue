@@ -362,8 +362,11 @@ export function cssTransferSize(stylesheets) {
  *     endError?: string | null
  *     startInvalid?: string | null
  *     startDescription?: string[]
+ *     committed?: string | null
  *     booked?: string | null
  *     focusAfterSubmit?: boolean
+ *     errorAfterEscape?: string | null
+ *     bookedAfterEscape?: string | null
  *   }
  *   errors?: string[]
  * }} MountObservation
@@ -719,9 +722,18 @@ function componentRecipeMountProblems(result) {
       picker.startDescription?.[0] === 'Stays are limited to 14 nights',
     `the check-in input is not invalid and described by its field error first (${JSON.stringify(picker)})`,
   )
+  // The committed stay stays schema-valid, so only the picker error can
+  // block this submit; Escape then clears it and the same submit goes through.
   expect(
-    picker?.booked === '' && picker.focusAfterSubmit === true,
-    'GhostForm submitted, or did not focus the invalid input, despite the picker error',
+    picker?.committed === '2026-11-18 to 2026-11-23' &&
+      picker.booked === '' &&
+      picker.focusAfterSubmit === true,
+    `GhostForm submitted, or did not focus the invalid input, despite the picker error (committed ${JSON.stringify(picker?.committed)}, booked ${JSON.stringify(picker?.booked)})`,
+  )
+  expect(
+    picker?.errorAfterEscape === '' &&
+      picker.bookedAfterEscape === '2026-11-18 to 2026-11-23',
+    `Escape did not clear the picker error and let GhostForm submit the committed stay (error ${JSON.stringify(picker?.errorAfterEscape)}, booked ${JSON.stringify(picker?.bookedAfterEscape)})`,
   )
   return problems
 }

@@ -153,8 +153,11 @@ export interface MountObservation {
     endError?: string | null
     startInvalid?: string | null
     startDescription?: string[]
+    committed?: string | null
     booked?: string | null
     focusAfterSubmit?: boolean
+    errorAfterEscape?: string | null
+    bookedAfterEscape?: string | null
   }
   errors?: string[]
 }

@@ -168,8 +168,11 @@ const passingMount: MountObservation = {
     endError: '',
     startInvalid: 'true',
     startDescription: ['Stays are limited to 14 nights', 'YYYY-MM-DD'],
+    committed: '2026-11-18 to 2026-11-23',
     booked: '',
     focusAfterSubmit: true,
+    errorAfterEscape: '',
+    bookedAfterEscape: '2026-11-18 to 2026-11-23',
   },
   errors: [],
 }
@@ -393,10 +396,11 @@ describe('viteAppMountProblems', () => {
           clipboard: ['$ pnpm add @ghostvue/vue @ghostvue/themes\n$ pnpm dev'],
         },
         sizes: { ...passingMount.sizes, 'size-tabs-list': null },
-        // A picker error that never reached the form: submit went through.
+        // A picker error that never reached the form: the schema-valid
+        // committed stay was submitted.
         datePicker: {
           ...passingMount.datePicker,
-          booked: '2026-11-18 to 2026-12-21',
+          booked: '2026-11-18 to 2026-11-23',
         },
       }),
     ).toEqual([
@@ -404,7 +408,7 @@ describe('viteAppMountProblems', () => {
       'the chat log did not follow a new message while stuck (scrollTop 50, expected 150)',
       'GhostCodeBlock Copy wrote ["$ pnpm add @ghostvue/vue @ghostvue/themes\\n$ pnpm dev"], expected copyText without prompts',
       'size="sm" rendered data-size=null on size-tabs-list',
-      'GhostForm submitted, or did not focus the invalid input, despite the picker error',
+      'GhostForm submitted, or did not focus the invalid input, despite the picker error (committed "2026-11-18 to 2026-11-23", booked "2026-11-18 to 2026-11-23")',
     ])
   })
 

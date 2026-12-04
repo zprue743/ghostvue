@@ -595,8 +595,18 @@ if (smoke('listbox-host')) {
   document.activeElement?.blur()
   smoke('stay-submit')?.click()
   await settle()
+  result.datePicker.committed = text(smoke('stay-committed'))
   result.datePicker.booked = text(smoke('stay-booked'))
   result.datePicker.focusAfterSubmit = document.activeElement === start
+  // Escape in the edited end input restores the committed text and drops the
+  // picker's error, so the same submit now goes through.
+  end?.focus()
+  await press('Escape')
+  result.datePicker.errorAfterEscape = text(smoke('stay-start-error'))
+  document.activeElement?.blur()
+  smoke('stay-submit')?.click()
+  await settle()
+  result.datePicker.bookedAfterEscape = text(smoke('stay-booked'))
   document.activeElement?.blur()
 }
 

@@ -93,11 +93,16 @@ const marks = ref(['bold'])
 const status = ref('open')
 
 // DatePicker in a GhostForm: a rejected range becomes the check-in field's
-// error and blocks submit. CalendarDate has private fields, so the values
-// stay shallow.
+// error and blocks submit. The committed stay starts valid and a rejected
+// draft never replaces it, so only the picker's own error can stop the
+// submit; the schema would pass. CalendarDate has private fields, so the
+// values stay shallow.
 const today = new CalendarDate(2026, 11, 17)
 const maxNights = 14
-const stayValues = shallowReactive({ checkIn: null, checkOut: null })
+const stayValues = shallowReactive({
+  checkIn: new CalendarDate(2026, 11, 20),
+  checkOut: new CalendarDate(2026, 11, 23),
+})
 const stay = computed({
   get: () =>
     stayValues.checkIn && stayValues.checkOut
@@ -328,6 +333,10 @@ function onBook({ output }) {
       <GhostDatePickerContent />
     </GhostDatePicker>
     <button type="submit" data-smoke="stay-submit">Book</button>
+    <output data-smoke="stay-committed"
+      >{{ stayValues.checkIn?.toString() }} to
+      {{ stayValues.checkOut?.toString() }}</output
+    >
     <output data-smoke="stay-booked">{{ booked }}</output>
   </GhostForm>
 </template>
