@@ -119,6 +119,62 @@ exit has no duration and the surface unmounts in the same frame.
 Every duration on that subtree, including nested springs, halves. `0` freezes
 interpolation; state changes remain in the end values.
 
+## Live readings
+
+A value that changes many times a second, such as an input level, needs the
+same motion rules plus a readable status, a pause, and a way to stop work
+nobody can see. This example uses app-supplied samples from a seeded test
+signal, so you can try it without a microphone. Move the slider to change the
+input.
+
+<GhostExample id="slider/input-level-meter" />
+
+- **Status.** The text says "Quiet" or "Signal detected" and is a polite
+  status. Hysteresis keeps it steady: a quiet input must reach 30% to count as
+  a signal, and a signal must fall below 15% to count as quiet. The test
+  signal moves up to 6% either way, which stays inside that gap. The meter
+  (`role="meter"`) is named "Input level", and its value text includes the
+  status.
+- **Motion.** The fill scales over `--ghost-motion-duration-fast` with
+  `--ghost-motion-easing-standard`, so `--ghost-motion-intensity` on any
+  ancestor scales it. Under `prefers-reduced-motion: reduce`, or with
+  intensity `0`, the bar stays still and moves only when the status changes.
+  The status text still updates.
+- **Pause.** Pause keeps the last reading on the bar and in the text, marked
+  "Paused". The input is still sampled, so Resume shows the current input
+  immediately. The button keeps focus while its name changes between Pause
+  and Resume.
+- **Visibility and cleanup.** When the meter is offscreen or the tab is
+  hidden, the example cancels its sample subscription and any pending frame,
+  then subscribes again when the meter is visible. A user's pause stays in
+  effect after that. Unmounting removes the sample timer, frame callback,
+  intersection observer, and visibility and reduced-motion listeners. The
+  server render uses the slider's default level, so hydration starts from the
+  same reading.
+
+### Sample rate and frame time
+
+The test signal emits one sample every 50 ms (20 per second) from the fixed
+seed `0x5eed`, so the sequence of fluctuations is the same on every run. Samples that arrive within one frame are combined, so
+the bar repaints at most once per frame and only after a new sample. The fill
+changes `transform`, so a repaint does not trigger layout.
+
+To check sample rate and frame time, build the docs and playground, then
+run the browser checks:
+
+```bash
+pnpm --filter @ghostvue/playground build
+NODE_OPTIONS=--max-old-space-size=6144 pnpm docs:build
+pnpm exec playwright test tests/e2e/docs-input-level-meter.spec.ts -g "sample rate|frame time"
+```
+
+With a paused page clock, the test checks that one second produces 20
+samples and no more than 20 frame callbacks. It also checks that the median
+interval between real animation frames stays under 20 ms while the meter
+updates. To profile by hand, open `/examples.html?id=slider/input-level-meter`
+in the playground. Record five seconds in the browser's performance panel and
+confirm the meter's frame work does not include layout.
+
 ## Live demos
 
 These reuse `data-motion` timing functions. Travel, duration, and replay are
