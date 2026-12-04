@@ -10,7 +10,7 @@ packages:
   - '@ghostvue/themes'
 specStatus: approved
 approval:
-  evidence: 'Zac approved the headless spec in PR #272 and the themed addendum in PR #374 (merge 5fd3fd46). On 2026-11-29 he approved Q1–Q5 for the 0.3.0 multi-sort addendum in chat, recorded in #585. On 2026-12-01 zprue743 approved the recommended Q1–Q3 options for the header filter-control amendment in chat, with no target release yet. On 2026-12-03 zprue743 approved the empty-state layout slots amendment (`emptyDescription`, `emptyActions`) in PR review. On 2026-12-01 zprue743 decided to keep the preset toolbar slots and the 1-based `pageIndex` as specified (see Naming decisions kept before 1.0).'
+  evidence: 'Zac approved the headless spec in PR #272 and the themed addendum in PR #374 (merge 5fd3fd46). On 2026-11-29 he approved Q1–Q5 for the 0.3.0 multi-sort addendum in chat, recorded in #585. On 2026-12-01 zprue743 approved the recommended Q1–Q3 options for the header filter-control amendment in chat, with no target release yet. On 2026-12-03 zprue743 approved the empty-state layout slots amendment (`emptyDescription`, `emptyActions`) in PR review. On 2026-12-01 zprue743 decided to keep the preset toolbar slots and the 1-based `pageIndex` as specified (see Naming decisions kept before 1.0). On 2026-12-04 zprue743 approved the query-wide server selection amendment with the proposed option for each of QS1–QS10, recorded in PR #771: https://github.com/zprue743/ghostvue/pull/771; design approval only, no target release yet.'
 manifests:
   - packages/vue/manifests/ghost-data-table.manifest.json
   - packages/vue/manifests/ghost-data-table-preset.manifest.json
@@ -55,9 +55,6 @@ unresolvedQuestions:
   - question: 'Approve the proposed default expand mark amendment, including the one-attribute `data-part="expand-glyph"` hook on the headless preset glyph and the opt-in `#expandIndicator` preset layout slot. Sections outside the amendment are unaffected until then.'
     blocking: false
     reviewer: zprue743
-  - question: 'Approve the proposed query-wide server selection amendment, including amending the "Query-wide server bulk selection" non-goal and decisions QS1–QS10 (non-goal text, opt-in surface, `selection` v-model with `selectedRowIds` compatibility, query identity and filter snapshot, live membership, header checkbox scope, opt-in replacing explicit ids, clearing and announcing on a filter change, estimated totals, pagination bounds and count wording, and the implementation gate). Sections outside the amendment are unaffected until then.'
-    blocking: false
-    reviewer: zprue743
 ---
 
 # GhostDataTable specification
@@ -83,11 +80,10 @@ approved in chat on 2026-11-23; recorded in
 > beside the label and sort button of both default renderers is specified in
 > the [Header filter-control amendment](#header-filter-control-amendment).
 
-> **Proposed amendment, not approved:** opt-in query-wide server selection
-> (every row matching the committed server filters, minus excluded ids) is
-> specified in the
+> **Approved amendment, no target release yet:** opt-in query-wide server
+> selection (every row matching the committed server filters, minus excluded
+> ids) is specified in the
 > [Query-wide server selection amendment](#query-wide-server-selection-amendment).
-> Until a maintainer approves it, the non-goal below stands.
 
 ## Purpose and user problems
 
@@ -130,9 +126,10 @@ Phase one explicitly excludes:
   [Themed `GhostDataTable` addendum](#themed-ghostdatatable-addendum) for
   [#316](https://github.com/zprue743/ghostvue/issues/316) /
   [#333](https://github.com/zprue743/ghostvue/issues/333)).
-- Query-wide server bulk selection (“select all matching rows on the server”).
-  A [proposed amendment](#query-wide-server-selection-amendment) would narrow
-  this non-goal; it stands until that amendment is approved.
+- Resolving a query-wide selection to row ids, authorizing a bulk action,
+  or running it. The table records an opt-in query selection
+  ([amendment](#query-wide-server-selection-amendment)); the server owns
+  membership and execution.
 - Column resize/reorder drag handles, grouping, pivoting, aggregation, and
   built-in query builders.
 - Data fetching, caching, SWR, optimistic updates, and error UI (consumer-owned).
@@ -2110,7 +2107,7 @@ intent, not production bundle performance.
 | **Approved:** Multi-column sort spec ([#317](https://github.com/zprue743/ghostvue/issues/317), GHO-250)              | Approved `0.3.0` addendum specifies opt-in multi-column sorting via `enableMultiSort` | Medium     |
 | **Approved:** [Header filter-control amendment](#header-filter-control-amendment)                                    | Opt-in `headerControls` and `#headerControl` on both renderers                        | Medium     |
 | **Deferred:** Virtualization spec                                                                                    | Scroll + a11y                                                                         | High       |
-| **Proposed:** [Query-wide server selection amendment](#query-wide-server-selection-amendment)                        | Opt-in `selection` v-model: filter query plus excluded ids, no id download            | High       |
+| **Approved:** [Query-wide server selection amendment](#query-wide-server-selection-amendment)                        | Opt-in `selection` v-model: filter query plus excluded ids, no id download            | High       |
 | **Approved:** Flat grid keyboard spec (GHO-252)                                                                      | [Data grid spec](/specs/data-grid) (approved); treegrid deferred                      | High       |
 
 Parent **GHO-35** records specification approval at **`specStatus: approved`**
@@ -3022,18 +3019,17 @@ applies the same pattern to the expand button.
   opt-in, the span's text, the accessible name, and DOM order do not change,
   and a column with id `expandIndicator` keeps its cell slot.
 
-## Query-wide server selection amendment (proposed) {#query-wide-server-selection-amendment}
+## Query-wide server selection amendment {#query-wide-server-selection-amendment}
 
 > [!IMPORTANT]
-> **Proposed. Not approved.** This amendment would narrow the
-> [non-goal](#non-goals) "Query-wide server bulk selection". It defines what
-> an operator selects when they choose every row that matches a server
+> **Approved 2026-12-04, no target release yet.** The maintainer approved
+> the proposed option for each of the [decisions below](#query-selection-decisions)
+> in [PR #771](https://github.com/zprue743/ghostvue/pull/771), and the
+> [non-goals](#non-goals) now carry the narrower text. This amendment defines
+> what an operator selects when they choose every row that matches a server
 > filter and then exclude rows across pages, without downloading the
-> matching ids. Until a maintainer approves the
-> [decisions below](#query-selection-decisions) and the approval is recorded
-> in this file's frontmatter, the non-goal stands, the sections above stay
-> authoritative, and no runtime code changes. This revision delivers the
-> contract, a worked trace, and acceptance cases only.
+> matching ids. It delivers the contract, a worked trace, and acceptance
+> cases; runtime changes wait for a target release.
 
 ### Why query-wide selection {#query-selection-why}
 
@@ -3070,7 +3066,7 @@ what the operator sees, so query selection is unavailable there. When
 `enableQuerySelection` is set without both flags, the composable warns in
 development and the opt-in stays inert.
 
-**Proposed replacement for the non-goal** (applied only on approval):
+**Replacement for the non-goal** (applied on approval, 2026-12-04):
 
 > - Resolving a query-wide selection to row ids, authorizing a bulk action,
 >   or running it. The table records an opt-in query selection
@@ -3627,8 +3623,9 @@ cause a hydration mismatch. Apps localize them through
 
 ### Decisions for maintainer review {#query-selection-decisions}
 
-Each item records the proposed option and the alternatives not chosen. None
-is approved.
+**Resolved 2026-12-04.** The maintainer approved the proposed option for
+each item. The alternatives not chosen stay listed as the record of what was
+considered.
 
 1. **QS1 — Amend the non-goal.** Replace it with the narrower text under
    [Scope and responsibilities](#query-selection-scope): the table records a
