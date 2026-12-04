@@ -11,6 +11,8 @@ export function themedBuildCssProblems(
   options: { flagship: string },
 ): string[]
 
+export function componentRecipeCssProblems(css: string): string[]
+
 export function optInBuildCssProblems(
   css: string,
   options: { flagship: string; recipes: string[]; absentRecipes: string[] },
@@ -94,6 +96,65 @@ export interface MountObservation {
     ariaSort?: Record<string, string | null>
     descriptions?: Record<string, string>
     announcement?: string | null
+  }
+  listbox?: {
+    label?: string | null
+    tabStops?: (string | null)[]
+    initial?: (string | null)[]
+    focused?: string | null
+    afterArrows?: (string | null)[]
+    afterSpace?: (string | null)[]
+    model?: string | null
+  }
+  stepper?: {
+    nav?: string | null
+    states?: (string | null)[]
+    disabled?: boolean[]
+    current?: number
+    model?: string | null
+    currentAfterBack?: number
+  }
+  choiceCards?: {
+    initial?: string[] | null
+    gardenName?: string | null
+    gardenDescription?: string | null
+    afterClicks?: string[] | null
+    gardenState?: string | null
+    loftDisabled?: boolean | null
+  }
+  chat?: {
+    stuckAttribute?: string | null
+    initialTop?: number | null
+    topAfterAppend?: number | null
+    followingAfterScrollUp?: string | null
+    topWhileReading?: number | null
+    followingAfterJump?: string | null
+    topAfterJump?: number | null
+    messages?: number | null
+  }
+  codeBlock?: {
+    code?: string | null
+    copyName?: string | null
+    clipboard?: string[]
+    copyState?: string | null
+    announced?: string | null
+  }
+  prose?: { className?: string | null }
+  sizes?: Record<string, string | null>
+  tones?: {
+    alertSuccess?: string | null
+    alertWarning?: string | null
+    progressSuccess?: string | null
+    progressWarning?: string | null
+    progressValueText?: (string | null)[]
+  }
+  datePicker?: {
+    startError?: string | null
+    endError?: string | null
+    startInvalid?: string | null
+    startDescription?: string[]
+    booked?: string | null
+    focusAfterSubmit?: boolean
   }
   errors?: string[]
 }

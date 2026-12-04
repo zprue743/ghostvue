@@ -3,6 +3,7 @@
 import { describe, expect, it } from 'vitest'
 
 import {
+  componentRecipeCssProblems,
   consumerDependencyPins,
   cssTransferSize,
   declaresThemeLayer,
@@ -106,6 +107,70 @@ const passingMount: MountObservation = {
     },
     announcement: 'Sorted by Status ascending (1), then Amount descending (2).',
   },
+  listbox: {
+    label: 'Deploy region',
+    tabStops: ['US East'],
+    initial: ['US East'],
+    focused: 'EU Central',
+    afterArrows: ['US East'],
+    afterSpace: ['EU Central'],
+    model: 'eu-central',
+  },
+  stepper: {
+    nav: 'Setup steps',
+    states: ['complete', 'current', 'incomplete'],
+    disabled: [false, false, true],
+    current: 1,
+    model: 'account',
+    currentAfterBack: 0,
+  },
+  choiceCards: {
+    initial: ['room=ocean', 'extras=breakfast'],
+    gardenName: 'Garden room',
+    gardenDescription: 'Queen bed, sleeps 2',
+    afterClicks: ['room=garden', 'extras=breakfast', 'extras=parking'],
+    gardenState: 'checked',
+    loftDisabled: true,
+  },
+  chat: {
+    stuckAttribute: 'true',
+    initialTop: 50,
+    topAfterAppend: 150,
+    followingAfterScrollUp: 'false',
+    topWhileReading: 0,
+    followingAfterJump: 'true',
+    topAfterJump: 250,
+    messages: 5,
+  },
+  codeBlock: {
+    code: '$ pnpm add @ghostvue/vue @ghostvue/themes\n$ pnpm dev',
+    copyName: 'Copy Terminal',
+    clipboard: ['pnpm add @ghostvue/vue @ghostvue/themes\npnpm dev'],
+    copyState: 'copied',
+    announced: 'Copied',
+  },
+  prose: { className: 'ghost-prose' },
+  sizes: {
+    'size-segmented': 'sm',
+    'size-toggle-group': 'sm',
+    'size-tabs-list': 'sm',
+    'size-select-trigger': 'sm',
+  },
+  tones: {
+    alertSuccess: 'success',
+    alertWarning: 'warning',
+    progressSuccess: 'success',
+    progressWarning: 'warning',
+    progressValueText: ['72%, on track', '40%, behind schedule'],
+  },
+  datePicker: {
+    startError: 'Stays are limited to 14 nights',
+    endError: '',
+    startInvalid: 'true',
+    startDescription: ['Stays are limited to 14 nights', 'YYYY-MM-DD'],
+    booked: '',
+    focusAfterSubmit: true,
+  },
   errors: [],
 }
 
@@ -183,6 +248,44 @@ describe('themedBuildCssProblems', () => {
         },
       ),
     ).toEqual(['no `@layer ghostvue-theme` block'])
+  })
+})
+
+describe('componentRecipeCssProblems', () => {
+  // Minified the way Vite emits it, with and without the `[data-themed]`
+  // guard on the compound selector.
+  const complete = [
+    '.ghost-inline-alert[data-themed][data-tone=success]{}',
+    '.ghost-inline-alert[data-tone=warning]{}',
+    '.ghost-progress[data-tone=success]{}',
+    ".ghost-progress[data-tone='warning']{}",
+    '.ghost-segmented-control[data-size=sm]{}',
+    '.ghost-toggle-group[data-size=sm]{}',
+    '.ghost-tabs-list[data-size=sm]{}',
+    '.ghost-select-trigger[data-themed][data-size=sm]{}',
+    ':where(.ghost-prose)>p{}',
+  ].join('')
+
+  it('accepts tone, size, and prose rules', () => {
+    expect(componentRecipeCssProblems(complete)).toEqual([])
+  })
+
+  it('reports a tone or size without a rule and dropped prose styles', () => {
+    expect(
+      componentRecipeCssProblems(
+        complete
+          .replace('.ghost-progress[data-tone=success]{}', '')
+          .replace(
+            '.ghost-tabs-list[data-size=sm]',
+            '.ghost-tabs-list-x[data-size=sm]',
+          )
+          .replace(':where(.ghost-prose)>p{}', '.ghost-prose-x{}'),
+      ),
+    ).toEqual([
+      'no `.ghost-progress[data-tone=success]` recipe rule',
+      'no `.ghost-tabs-list[data-size=sm]` recipe rule',
+      'no `.ghost-prose` rule; the prose styles were dropped',
+    ])
   })
 })
 
@@ -269,6 +372,39 @@ describe('viteAppMountProblems', () => {
       "focus did not follow Build's Estimate cell to its re-sorted row",
       'DataTable multi-sort by Status ascending then Amount descending ordered ["INV-1","INV-4","INV-3","INV-5","INV-2"]',
       'multi-sort buttons are described as {"Status":"","Amount":""}',
+    ])
+  })
+
+  it('reports 0.4.0 components that select, follow, copy, or validate wrongly', () => {
+    expect(
+      viteAppMountProblems({
+        ...passingMount,
+        // A listbox where focus also selects, as a plain selection-follows-
+        // focus build would.
+        listbox: {
+          ...passingMount.listbox,
+          afterArrows: ['EU Central'],
+        },
+        // A log that stopped following once content grew.
+        chat: { ...passingMount.chat, topAfterAppend: 50 },
+        // Copy that wrote the visible prompts instead of copyText.
+        codeBlock: {
+          ...passingMount.codeBlock,
+          clipboard: ['$ pnpm add @ghostvue/vue @ghostvue/themes\n$ pnpm dev'],
+        },
+        sizes: { ...passingMount.sizes, 'size-tabs-list': null },
+        // A picker error that never reached the form: submit went through.
+        datePicker: {
+          ...passingMount.datePicker,
+          booked: '2026-11-18 to 2026-12-21',
+        },
+      }),
+    ).toEqual([
+      'two Down Arrows should focus EU Central without selecting it (focused "EU Central", selected ["EU Central"])',
+      'the chat log did not follow a new message while stuck (scrollTop 50, expected 150)',
+      'GhostCodeBlock Copy wrote ["$ pnpm add @ghostvue/vue @ghostvue/themes\\n$ pnpm dev"], expected copyText without prompts',
+      'size="sm" rendered data-size=null on size-tabs-list',
+      'GhostForm submitted, or did not focus the invalid input, despite the picker error',
     ])
   })
 
