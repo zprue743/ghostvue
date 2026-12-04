@@ -5,7 +5,9 @@ components:
   - GhostGantt
 packages:
   - '@ghostvue/vue'
-specStatus: proposed
+specStatus: approved
+approval:
+  evidence: 'zprue743 approved the specification on 2026-12-04, accepting each of the contract decisions D1–D8 as written; recorded in PR #767: https://github.com/zprue743/ghostvue/pull/767. Design approval only; not merge approval of any implementation. No implementation release is assigned by this approval.'
 manifests: []
 sections:
   purpose:
@@ -34,22 +36,18 @@ sections:
     applicable: true
   compatibility:
     applicable: true
-unresolvedQuestions:
-  - question: 'Maintainer sign-off required on the contract decisions D1–D8 in "Decisions for review" (row-only focus in a treegrid, close-then-emit for Edit dates, refreshing an open editor after an external date change, derived edit intents including change-dates and schedule, no proposal announcement, controlled-only selection, the 500 ms touch hold, and an internal composable) before implementation starts.'
-    blocking: false
-    reviewer: zprue743
+unresolvedQuestions: []
 ---
 
 # GhostGantt specification
 
 > [!IMPORTANT]
-> **Status:** Proposed. This is a draft specification awaiting maintainer
-> review. No implementation begins until a maintainer approves it on
-> `master` and the approval is recorded in this file's frontmatter
-> (`specStatus: approved` with `approval.evidence`). The decisions that need
-> sign-off are listed in [Decisions for review](#gantt-decisions). The
-> [implementation gate](#gantt-implementation-gate) records what the
-> dependent implementation work waits for.
+> **Status:** Approved. The maintainer approved this specification on
+> 2026-12-04, accepting each of the decisions in
+> [Decisions for review](#gantt-decisions) as written. The
+> [implementation gate](#gantt-implementation-gate) records the order of the
+> dependent implementation work. Approval does not assign an implementation
+> release.
 
 ## Purpose and user problems
 
@@ -1183,8 +1181,9 @@ so this change adds no `implementationGates` entry to
 
 ## Open architectural questions
 
-The decisions below need maintainer sign-off; they are recorded as a
-non-blocking review item in the frontmatter.
+**Resolved 2026-12-04.** The maintainer approved each decision below as
+written in [PR #767](https://github.com/zprue743/ghostvue/pull/767). The
+alternatives stay listed as the record of what was considered.
 
 ### Decisions for review {#gantt-decisions}
 
