@@ -31,6 +31,16 @@ focused format while preserving the other active formats.
 
 <GhostExample id="toggle-group/themed" />
 
+### Size {#size}
+
+<GhostExample id="toggle-group/size" />
+
+Set `size` to `sm`, `md` (the default) or `lg` on the themed root to match a
+`GhostButton` or `GhostInput` of the same size. The track takes its height from
+`control.size.<size>`, its label size and item padding follow, and every item
+uses the root size. Each density changes those tokens, and on touch screens
+every size keeps a 44px item.
+
 ## Usage
 
 ```vue
@@ -90,7 +100,11 @@ behavior.
 
 <!-- Source: packages/themes/manifests/ghost-toggle-group.manifest.json. Run pnpm docs:api:write after it changes. -->
 
-`@ghostvue/themes` adds no props, events, or slots to the headless `GhostToggleGroup` API, which it forwards.
+`@ghostvue/themes` adds these to the headless `GhostToggleGroup` API, which it forwards:
+
+| Prop   | Type                   | Default | Description                                                                                                                                                                                                                |
+| ------ | ---------------------- | ------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `size` | `'sm' \| 'md' \| 'lg'` | `"md"`  | Track height, label size, and item padding from `control.size.<size>`, matching a GhostButton or GhostInput of the same size. Items take the root size. The default omits data-size so CSS can treat a missing hook as md. |
 
 <!-- @generated docs-api:themes/ghost-toggle-group end -->
 

@@ -77,6 +77,16 @@ tabs tint on hover, disabled tabs use the disabled opacity with a
 as the tabs. In forced-colors mode the selected tab is painted with
 `Highlight` and `HighlightText`.
 
+## Size {#size}
+
+<GhostExample id="tabs/size" />
+
+Set `size` to `sm`, `md` (the default) or `lg` on the themed `GhostTabsList` to
+match a `GhostButton` or `GhostInput` of the same size. Every trigger in the
+list takes its height, label size and padding from `control.size.<size>`.
+Panels keep their padding at every size. `GhostTabs` renders no element, so
+the size lives on the list. On touch screens every size keeps a 44px trigger.
+
 ## Advanced: headless composition
 
 ### Basic use
@@ -128,6 +138,23 @@ data is available under `packages/vue/manifests/ghost-tabs*.manifest.json`.
 | `GhostTabsList`    | `tablist`  | `aria-orientation`                                 |
 | `GhostTabsTrigger` | `tab`      | `value`, `aria-selected`, `aria-controls`          |
 | `GhostTabsContent` | `tabpanel` | `value`, `aria-labelledby`, `hidden` when inactive |
+
+### `GhostTabsList`
+
+The themed list adds `size`. `sm` and `lg` render `data-size` on the list;
+the default `md` renders none.
+
+<!-- @generated docs-api:themes/ghost-tabs-list begin -->
+
+<!-- Source: packages/themes/manifests/ghost-tabs-list.manifest.json. Run pnpm docs:api:write after it changes. -->
+
+`@ghostvue/themes` adds these to the headless `GhostTabsList` API, which it forwards:
+
+| Prop   | Type                   | Default | Description                                                                                                                                                                                                                                                 |
+| ------ | ---------------------- | ------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `size` | `'sm' \| 'md' \| 'lg'` | `"md"`  | Height, label size, and padding of every trigger in the list from `control.size.<size>`, matching a GhostButton or GhostInput of the same size. Panels keep their padding at every size. The default omits data-size so CSS can treat a missing hook as md. |
+
+<!-- @generated docs-api:themes/ghost-tabs-list end -->
 
 ### `GhostTabsContent`
 

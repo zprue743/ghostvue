@@ -18,13 +18,17 @@
  * root has no definite height to split, and `min-height: 0` would collapse
  * auto-height roots, so vertical wrapping labels need the default grid.
  *
- * Height: the track is one medium control tall (`control.size.md.min`), so it
- * lines up with a neighbouring GhostInput, GhostSelect, or GhostButton. The
- * segments carry that height as their own minimum, less the track's inset and
- * border, so horizontal and vertical tracks agree and wrapped labels can
- * still grow. On coarse pointers the segment, which is the only part that
- * handles activation, takes the whole control height instead, so each segment
- * is a 44px touch target and the track grows around it. The
+ * Height: the track is one control tall (`control.size.<size>.min`, `md` by
+ * default, `data-size` for `sm` and `lg`), so it lines up with a GhostInput,
+ * GhostSelect, or GhostButton of the same size. A horizontal track takes that
+ * height as its own border-box minimum and its segments stretch to fill it.
+ * They do not carry it as a minimum less the track's inset and border: at
+ * 2x the border is a `0.5px` hairline token that Chromium paints as 1px, so
+ * that subtraction left the track 1px too tall. Vertical segments
+ * keep the per-segment minimum so every row is a full step. Wrapped labels can
+ * still grow the track. On coarse pointers the segment, which is the only part
+ * that handles activation, takes the whole control height instead, so each
+ * segment is a 44px touch target and the track grows around it. The
  * --_ghost-segmented-* properties are per-instance wiring, not public API;
  * the indicator geometry reads the same inset so it always matches a segment.
  */
@@ -44,16 +48,23 @@
      */
     grid-auto-columns: minmax(0, 1fr);
     --_ghost-segmented-inset: var(--ghost-space-inset-2xs);
+    --_ghost-segmented-min: var(--ghost-control-size-md-min);
+    --_ghost-segmented-font: var(--ghost-control-size-md-font);
+    --_ghost-segmented-padding-inline: var(
+      --ghost-control-size-md-padding-inline
+    );
+    --_ghost-segmented-line: var(--ghost-type-line-normal);
     --_ghost-segmented-item-min: calc(
-      var(--ghost-control-size-md-min) - 2 * var(--_ghost-segmented-inset) - 2 *
+      var(--_ghost-segmented-min) - 2 * var(--_ghost-segmented-inset) - 2 *
         var(--ghost-border-hairline-width)
     );
 
     position: relative;
+    min-block-size: var(--_ghost-segmented-min);
     font-family: var(--ghost-type-family-sans);
     font-feature-settings: var(--ghost-type-feature-default);
-    font-size: var(--ghost-control-size-md-font);
-    line-height: var(--ghost-type-line-normal);
+    font-size: var(--_ghost-segmented-font);
+    line-height: var(--_ghost-segmented-line);
     gap: 0;
     padding: var(--_ghost-segmented-inset);
     background-color: var(--ghost-elevation-1-bg);
@@ -61,6 +72,49 @@
       var(--ghost-elevation-1-border);
     border-radius: var(--ghost-radius-md);
     isolation: isolate;
+  }
+
+  :where(
+    :is(.ghost-theme, .ghost-themed-scope)
+      .ghost-segmented-control[data-size='sm'],
+    .ghost-segmented-control[data-themed][data-size='sm']
+  ) {
+    --_ghost-segmented-min: var(--ghost-control-size-sm-min);
+    --_ghost-segmented-font: var(--ghost-control-size-sm-font);
+    --_ghost-segmented-padding-inline: var(
+      --ghost-control-size-sm-padding-inline
+    );
+    /*
+     * In compact density a small track leaves 18px inside its inset and
+     * border, less than one normal line plus the segment border. The action
+     * label line height, as on GhostButton, keeps the track at the size.
+     */
+    --_ghost-segmented-line: var(--ghost-action-label-line);
+  }
+
+  :where(
+    :is(.ghost-theme, .ghost-themed-scope)
+      .ghost-segmented-control[data-size='lg'],
+    .ghost-segmented-control[data-themed][data-size='lg']
+  ) {
+    --_ghost-segmented-min: var(--ghost-control-size-lg-min);
+    --_ghost-segmented-font: var(--ghost-control-size-lg-font);
+    --_ghost-segmented-padding-inline: var(
+      --ghost-control-size-lg-padding-inline
+    );
+  }
+
+  /*
+   * Horizontal segments stretch to the track's minimum instead of carrying
+   * their own (see the header comment), so the track height does not depend
+   * on how the hairline border rounds.
+   */
+  :where(
+    :is(.ghost-theme, .ghost-themed-scope)
+      .ghost-segmented-control:not([aria-orientation='vertical']),
+    .ghost-segmented-control[data-themed]:not([aria-orientation='vertical'])
+  ) {
+    --_ghost-segmented-item-min: 0px;
   }
 
   :where(
@@ -177,7 +231,7 @@
     cursor: pointer;
     font: inherit;
     min-block-size: var(--_ghost-segmented-item-min);
-    padding: 0 var(--ghost-control-size-md-padding-inline);
+    padding: 0 var(--_ghost-segmented-padding-inline);
     /*
      * The minimum height is taller than one line of label, and only buttons
      * center their content by default. This centers the label in any `as`
@@ -231,7 +285,9 @@
 
   /*
    * The track around a segment does not activate it, so the touch minimum has
-   * to hold on the segment itself. `control.size.md.min` is 44px here.
+   * to hold on the segment itself. Every `control.size.*.min` is 44px here, so
+   * `sm` never shrinks a touch target. This rule comes after the horizontal
+   * one above, so it wins by source order.
    */
   @media (pointer: coarse) {
     :where(
@@ -239,7 +295,7 @@
       .ghost-themed-scope .ghost-segmented-control,
       .ghost-segmented-control[data-themed]
     ) {
-      --_ghost-segmented-item-min: var(--ghost-control-size-md-min);
+      --_ghost-segmented-item-min: var(--_ghost-segmented-min);
     }
   }
 

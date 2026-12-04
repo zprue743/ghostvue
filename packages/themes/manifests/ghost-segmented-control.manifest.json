@@ -6,7 +6,16 @@
   "status": "experimental",
   "description": "Themed GhostSegmentedControl root with sliding indicator and equal-width segments.",
   "summary": "Styled segmented control with a sliding highlight.",
-  "props": [],
+  "props": [
+    {
+      "name": "size",
+      "type": "'sm' | 'md' | 'lg'",
+      "default": "md",
+      "required": false,
+      "description": "Track height, label size, and segment padding from `control.size.<size>`, matching a GhostButton or GhostInput of the same size. Segments take the root size. The default omits data-size so CSS can treat a missing hook as md.",
+      "deprecated": false
+    }
+  ],
   "models": [],
   "events": [],
   "slots": [
@@ -57,6 +66,16 @@
         "name": "--ghost-motion-duration-fast",
         "description": "Indicator slide duration; disabled under reduced motion."
       }
+    ],
+    "attributes": [
+      {
+        "name": "data-size",
+        "values": [
+          "sm",
+          "lg"
+        ],
+        "description": "Control size on the segmented track. Absent for the default md size."
+      }
     ]
   },
   "accessibility": {
@@ -67,6 +86,7 @@
   },
   "examples": [
     "segmented-control/analytics-period",
-    "segmented-control/themed"
+    "segmented-control/themed",
+    "segmented-control/size"
   ]
 }

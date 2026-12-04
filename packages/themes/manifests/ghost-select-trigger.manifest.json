@@ -14,6 +14,14 @@
       "required": false,
       "description": "Fill the container's inline size via data-block. Without it the trigger takes its content width, except in a flex column such as GhostField, which stretches it.",
       "deprecated": false
+    },
+    {
+      "name": "size",
+      "type": "'sm' | 'md' | 'lg'",
+      "default": "md",
+      "required": false,
+      "description": "Trigger height, minimum width, label size, and padding from `control.size.<size>`, matching a GhostButton or GhostInput of the same size. The open listbox does not change. The wrapper consumes size and does not forward it to a component `as` host. The default omits data-size so CSS can treat a missing hook as md.",
+      "deprecated": false
     }
   ],
   "models": [],
@@ -52,7 +60,17 @@
         "description": "data-block fills the container's inline size."
       }
     ],
-    "cssProperties": []
+    "cssProperties": [],
+    "attributes": [
+      {
+        "name": "data-size",
+        "values": [
+          "sm",
+          "lg"
+        ],
+        "description": "Control size on the trigger. Absent for the default md size."
+      }
+    ]
   },
   "accessibility": {
     "role": "combobox",

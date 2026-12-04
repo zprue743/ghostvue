@@ -1,0 +1,178 @@
+<script setup lang="ts">
+import {
+  GhostButton,
+  GhostInput,
+  GhostSegmentedControl,
+  GhostSegmentedControlItem,
+  GhostSelect,
+  GhostSelectContent,
+  GhostSelectOption,
+  GhostSelectTrigger,
+  GhostSelectValue,
+  GhostTabs,
+  GhostTabsList,
+  GhostTabsTrigger,
+  GhostToggleGroup,
+  GhostToggleGroupItem,
+} from '@ghostvue/themes'
+
+/*
+ * Browser fixture for the shared control size scale. Each density row holds
+ * one toolbar per size with a GhostButton, a GhostInput and the four controls
+ * that take `size` (segmented control, toggle group, tab list, select
+ * trigger), so one spec compares every control with the input beside it.
+ * Toolbars align to the start, never stretch, so each control keeps its own
+ * height. The last section holds the vertical and unequal-label cases.
+ */
+const densities = ['compact', 'comfortable', 'spacious'] as const
+const sizes = ['sm', 'md', 'lg'] as const
+</script>
+
+<template>
+  <h1>Control sizes</h1>
+
+  <section
+    v-for="density in densities"
+    :key="density"
+    class="density"
+    :data-ghost-density="density"
+    :data-testid="`density-${density}`"
+    :aria-labelledby="`density-${density}-title`"
+  >
+    <h2 :id="`density-${density}-title`">{{ density }}</h2>
+    <div
+      v-for="size in sizes"
+      :key="size"
+      class="toolbar"
+      :data-testid="`toolbar-${density}-${size}`"
+    >
+      <GhostButton :size="size" data-control="button">Save</GhostButton>
+      <GhostInput
+        :size="size"
+        :aria-label="`Search ${density} ${size}`"
+        data-control="input"
+        placeholder="Search"
+      />
+      <GhostSegmentedControl
+        :size="size"
+        default-value="day"
+        :aria-label="`Range ${density} ${size}`"
+        data-control="segmented-control"
+      >
+        <GhostSegmentedControlItem value="day">Day</GhostSegmentedControlItem>
+        <GhostSegmentedControlItem value="week">
+          Week
+        </GhostSegmentedControlItem>
+      </GhostSegmentedControl>
+      <GhostToggleGroup
+        :size="size"
+        type="multiple"
+        :default-value="['bold']"
+        :aria-label="`Format ${density} ${size}`"
+        data-control="toggle-group"
+      >
+        <GhostToggleGroupItem value="bold">Bold</GhostToggleGroupItem>
+        <GhostToggleGroupItem value="italic">Italic</GhostToggleGroupItem>
+      </GhostToggleGroup>
+      <GhostTabs default-value="all">
+        <GhostTabsList
+          :size="size"
+          :aria-label="`Filter ${density} ${size}`"
+          data-control="tabs-list"
+        >
+          <GhostTabsTrigger value="all">All</GhostTabsTrigger>
+          <GhostTabsTrigger value="open">Open</GhostTabsTrigger>
+        </GhostTabsList>
+      </GhostTabs>
+      <GhostSelect default-value="open">
+        <GhostSelectTrigger
+          :size="size"
+          :aria-label="`Status ${density} ${size}`"
+          data-control="select-trigger"
+        >
+          <GhostSelectValue />
+        </GhostSelectTrigger>
+        <GhostSelectContent>
+          <GhostSelectOption value="open">Open</GhostSelectOption>
+          <GhostSelectOption value="paid">Paid</GhostSelectOption>
+        </GhostSelectContent>
+      </GhostSelect>
+    </div>
+  </section>
+
+  <section aria-labelledby="layouts-title" data-testid="layouts">
+    <h2 id="layouts-title">Layouts</h2>
+    <div class="toolbar">
+      <GhostTabs default-value="general" orientation="vertical">
+        <GhostTabsList
+          size="sm"
+          aria-label="Vertical settings"
+          data-testid="vertical-tabs"
+        >
+          <GhostTabsTrigger value="general">General</GhostTabsTrigger>
+          <GhostTabsTrigger value="billing">Billing</GhostTabsTrigger>
+        </GhostTabsList>
+      </GhostTabs>
+      <GhostSegmentedControl
+        v-for="size in ['sm', 'lg'] as const"
+        :key="size"
+        :size="size"
+        default-value="year"
+        :aria-label="`Unequal labels ${size}`"
+        :data-testid="`unequal-${size}`"
+      >
+        <GhostSegmentedControlItem value="m">M</GhostSegmentedControlItem>
+        <GhostSegmentedControlItem value="year">
+          Year to date
+        </GhostSegmentedControlItem>
+        <GhostSegmentedControlItem value="all">All</GhostSegmentedControlItem>
+      </GhostSegmentedControl>
+      <!-- A narrow compact track forces the toggle group onto several rows. -->
+      <div data-ghost-density="compact" class="narrow">
+        <GhostToggleGroup
+          size="sm"
+          type="multiple"
+          aria-label="Wrapped format"
+          data-testid="wrapped-toggle-group"
+        >
+          <GhostToggleGroupItem value="bold">Bold</GhostToggleGroupItem>
+          <GhostToggleGroupItem value="italic">Italic</GhostToggleGroupItem>
+          <GhostToggleGroupItem value="underline"
+            >Underline</GhostToggleGroupItem
+          >
+          <GhostToggleGroupItem value="strike">Strike</GhostToggleGroupItem>
+        </GhostToggleGroup>
+      </div>
+      <GhostSegmentedControl
+        default-value="day"
+        aria-label="Default size"
+        data-testid="default-segmented"
+      >
+        <GhostSegmentedControlItem value="day">Day</GhostSegmentedControlItem>
+        <GhostSegmentedControlItem value="week">
+          Week
+        </GhostSegmentedControlItem>
+      </GhostSegmentedControl>
+    </div>
+  </section>
+</template>
+
+<style>
+body {
+  margin: 0;
+  padding: 1rem;
+}
+
+.toolbar {
+  /* Start alignment so a short control is not stretched to its row. */
+  align-items: flex-start;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-block-end: 0.5rem;
+}
+
+.narrow {
+  inline-size: 8rem;
+}
+</style>
