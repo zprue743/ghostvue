@@ -3151,7 +3151,7 @@ composable return):
 | `selection`                 | Effective `DataTableSelection`.                                                                                                                                                                                                                                                                                                                               |
 | `selectedCount`             | `ids.length` in `ids` mode. In `query` mode, `max(0, rowCount − excludedIds.length)` using the **current** `rowCount`; how exact it is comes from `selectedCountKind`.                                                                                                                                                                                        |
 | `selectedCountKind`         | `DataTableSelectionCountKind`. Always `'exact'` in `ids` mode, whatever `rowCountExact` is, because `ids.length` is a count of explicit ids. For a `query` selection: `'exact'` with no exclusions and `rowCountExact`; `'atLeast'` with exclusions and `rowCountExact`; `'estimate'` when `rowCountExact` is `false`. See [counts](#query-selection-counts). |
-| `canSelectAllMatching`      | `true` when query selection is enabled and not inert, the selection is in `ids` mode, every visible row is selected, the committed filters can be snapshotted, and either `rowCount` is greater than the visible row count or `rowCountExact` is `false` (an estimate cannot prove there are no more rows).                                                   |
+| `canSelectAllMatching`      | `true` when query selection is enabled and not inert, the selection is in `ids` mode, at least one row is visible and every visible row is selected, the committed filters can be snapshotted, and either `rowCount` is greater than the visible row count or `rowCountExact` is `false` (an estimate cannot prove there are no more rows).                   |
 | `selectAllMatching(opts?)`  | `opts: { queryKey?: string }`. Replaces the selection with a `query` selection built from the committed filters, `rowCount`, and `rowCountExact`. Inert unless `canSelectAllMatching`.                                                                                                                                                                        |
 | `toggleRowSelected(id, v?)` | Unchanged in `ids` mode. In `query` mode, unchecking adds `id` to `excludedIds` and checking removes it.                                                                                                                                                                                                                                                      |
 | `toggleAllRowsSelected(v?)` | Unchanged in `ids` mode. In `query` mode it acts on the visible rows only: unchecking adds their ids to `excludedIds`, checking removes them ([QS6](#query-selection-decisions)).                                                                                                                                                                             |
@@ -3541,7 +3541,8 @@ cause a hydration mismatch. Apps localize them through
    equal value.
 5. **Select-all in `query` mode (unit and browser).** With an empty visible
    row set (an empty response, the last row deleted, or SSR before data),
-   both header flags are `false`. Unchecking the select-all checkbox adds
+   both header flags are `false` and `canSelectAllMatching` is `false`,
+   even with explicit ids still selected. Unchecking the select-all checkbox adds
    only visible ids to `excludedIds`, checking it removes them, and the
    mixed state follows exclusions on the page.
 6. **Estimated totals and counts (unit).** With `rowCountExact: false`,
