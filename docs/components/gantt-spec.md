@@ -262,7 +262,12 @@ export interface GanttMessages {
     format: GanttDateFormatter,
   ) => string
   editorRefreshed: (task: GanttTask, format: GanttDateFormatter) => string
-  removed: (title: string) => string
+  /**
+   * The focused or edited task is no longer in `tasks` (deleted, filtered
+   * out, or otherwise absent; the chart cannot tell which). Default:
+   * "Design is no longer shown."
+   */
+  noLongerShown: (title: string) => string
   /** Gesture canceled because the task became read-only. Default: "Move canceled." or "Resize canceled." */
   canceled: (title: string, gesture: GanttGestureKind) => string
   scheduleUpdated: (task: GanttTask, format: GanttDateFormatter) => string
@@ -442,25 +447,27 @@ The chart has three interaction states per instance. Only one can be active.
 - **Gesture.** A pointer or touch gesture is pending activation or active on
   one task ID. An active gesture holds the preview dates.
 
-| From       | Trigger                                                                                  | To         | Emits   | Focus                                                     |
-| ---------- | ---------------------------------------------------------------------------------------- | ---------- | ------- | --------------------------------------------------------- |
-| Navigation | `Enter` / `F2` on an editable row, or its Edit dates button                              | Editing    | nothing | Editor's first field                                      |
-| Editing    | Save with valid, changed dates                                                           | Navigation | once    | The row (by ID)                                           |
-| Editing    | Save with unchanged dates                                                                | Navigation | nothing | The row                                                   |
-| Editing    | Cancel, `Escape`                                                                         | Navigation | nothing | The row                                                   |
-| Editing    | Task's authoritative dates change                                                        | Editing    | nothing | Stays; draft reset, notice shown ([D3](#gantt-decisions)) |
-| Editing    | Task removed                                                                             | Navigation | nothing | [Recovery](#gantt-focus-recovery)                         |
-| Editing    | Task becomes not editable                                                                | Navigation | nothing | The row                                                   |
-| Navigation | Primary press on an editable bar, body, or edge                                          | Gesture    | nothing | Unchanged until activation                                |
-| Gesture    | Movement past threshold (pointer) or 500 ms hold (touch)                                 | Gesture    | nothing | The row (activated)                                       |
-| Gesture    | Touch movement before hold activation                                                    | Navigation | nothing | Unchanged; page or chart scrolls normally                 |
-| Gesture    | Release with changed preview                                                             | Navigation | once    | The row                                                   |
-| Gesture    | Release with unchanged preview, or release before activation                             | Navigation | nothing | The row on a click; otherwise unchanged                   |
-| Gesture    | `Escape`, `pointercancel`, lost capture, window blur, hidden page, second touch, unmount | Navigation | nothing | The row if it held focus                                  |
-| Gesture    | Task's authoritative dates change                                                        | Navigation | nothing | The row; cancellation announced                           |
-| Gesture    | Task removed                                                                             | Navigation | nothing | [Recovery](#gantt-focus-recovery) if it held focus        |
-| Gesture    | Task becomes not editable                                                                | Navigation | nothing | The row                                                   |
-| Any        | Title change, reorder, insertion, other tasks' dates change                              | Same       | nothing | Same task by ID                                           |
+| From       | Trigger                                                                                  | To         | Emits   | Focus                                                             |
+| ---------- | ---------------------------------------------------------------------------------------- | ---------- | ------- | ----------------------------------------------------------------- |
+| Navigation | `Enter` / `F2` on an editable row, or its Edit dates button                              | Editing    | nothing | Editor's first field                                              |
+| Editing    | Save with valid, changed dates                                                           | Navigation | once    | The row (by ID)                                                   |
+| Editing    | Save with unchanged dates                                                                | Navigation | nothing | The row                                                           |
+| Editing    | Cancel, `Escape`                                                                         | Navigation | nothing | The row                                                           |
+| Editing    | Task's authoritative dates change                                                        | Editing    | nothing | Stays; draft reset, notice shown ([D3](#gantt-decisions))         |
+| Editing    | Task removed                                                                             | Navigation | nothing | [Recovery](#gantt-focus-recovery)                                 |
+| Editing    | Task becomes not editable                                                                | Navigation | nothing | The row                                                           |
+| Editing    | Row hidden by an ancestor collapsing                                                     | Editing    | nothing | Stays in the editor; on close, the visible collapsed ancestor row |
+| Navigation | Primary press on an editable bar, body, or edge                                          | Gesture    | nothing | Unchanged until activation                                        |
+| Gesture    | Movement past threshold (pointer) or 500 ms hold (touch)                                 | Gesture    | nothing | The row (activated)                                               |
+| Gesture    | Touch movement before hold activation                                                    | Navigation | nothing | Unchanged; page or chart scrolls normally                         |
+| Gesture    | Release with changed preview                                                             | Navigation | once    | The row                                                           |
+| Gesture    | Release with unchanged preview, or release before activation                             | Navigation | nothing | The row on a click; otherwise unchanged                           |
+| Gesture    | `Escape`, `pointercancel`, lost capture, window blur, hidden page, second touch, unmount | Navigation | nothing | The row if it held focus                                          |
+| Gesture    | Task's authoritative dates change                                                        | Navigation | nothing | The row; cancellation announced                                   |
+| Gesture    | Task removed                                                                             | Navigation | nothing | [Recovery](#gantt-focus-recovery) if it held focus                |
+| Gesture    | Task becomes not editable                                                                | Navigation | nothing | The row                                                           |
+| Gesture    | Row hidden by an ancestor collapsing                                                     | Navigation | nothing | Visible collapsed ancestor row if the row held focus              |
+| Any        | Title change, reorder, insertion, other tasks' dates change                              | Same       | nothing | Same task by ID                                                   |
 
 ### Date model {#gantt-date-model}
 
@@ -548,8 +555,11 @@ The chart has three interaction states per instance. Only one can be active.
   - Only its title, position, siblings, or other tasks changed: the gesture
     continues and still addresses the same ID. A changed release emits exactly
     one request.
-  - It was removed: cancel and announce removal; recover focus if the row held
-    focus.
+  - It is no longer in `tasks`: cancel and announce `noLongerShown`; recover
+    focus if the row held focus.
+  - Its row became hidden because an ancestor collapsed (for example through
+    controlled `expanded`): cancel and announce `canceled`; if the row held
+    focus, focus moves to the visible collapsed ancestor row.
   - It became non-editable: cancel and announce `canceled`.
 
   Both cancellation messages receive the gesture kind (`move`,
@@ -577,6 +587,12 @@ The chart has three interaction states per instance. Only one can be active.
   cancellation, because editing continues. A title change or reorder does not touch
   the draft. Removal closes the editor and applies focus recovery. Becoming
   non-editable closes the editor and returns focus to the row.
+- **Row hidden while editing.** If an ancestor collapses while the editor is
+  open (for example the application changes a controlled `expanded`), the
+  editor stays open with its draft, and Save still emits for the task ID.
+  When the editor closes by Save, Cancel, or `Escape`, focus goes to the
+  task's row if it is visible again, otherwise to the visible collapsed
+  ancestor row that contains it. The chart does not expand the ancestor.
 - **Errors in the editor.** If a `taskErrors` entry exists for the task when
   the editor opens, or appears while it is open, the editor shows it and
   references it from the fields' descriptions, so a planner can recover in
@@ -756,10 +772,14 @@ never change selection. Editor keys are those of `GhostDialog` and
   moves focus to that parent. Selection of hidden descendants is preserved by
   ID.
 - **Editor.** Opening moves focus into the editor; Save, Cancel, and `Escape`
-  return it to the row by ID, wherever the row now is.
-- **Recovery after removal.** If a removed task's row or its editor owned
-  focus, the chart cancels any interaction, announces `removed` ("Design
-  removed."), and focuses, in order: the next visible row after the removed
+  return it to the row by ID, wherever the row now is, or to its visible
+  collapsed ancestor row if the row is hidden
+  ([Row hidden while editing](#gantt-editor)).
+- **Recovery after removal.** Removal means the task is no longer in `tasks`,
+  for any reason: the chart cannot distinguish deletion from filtering, so its
+  wording is neutral. If a removed task's row or its editor owned focus, the
+  chart cancels any interaction, announces `noLongerShown` ("Design is no
+  longer shown."), and focuses, in order: the next visible row after the removed
   row's previous position, else the previous visible row, else the empty
   chart, which is named by the schedule heading. Parent rows are rows, so a
   group's parent row is reached as the previous row when its last child is
@@ -778,7 +798,7 @@ never change selection. Editor keys are those of `GhostDialog` and
 | New `taskErrors` entry object for a task           | The message, once.                                                                                              |
 | Dates changed during a gesture                     | `changedDuringEdit` with the gesture kind: "Design changed to … Move canceled." or "… Resize canceled."         |
 | Dates changed while the editor is open             | `editorRefreshed`: "Build changed to June 5 to June 7. Review the dates and save again." The editor stays open. |
-| Removal of the focused or edited task              | `removed`: "Design removed."                                                                                    |
+| Removal of the focused or edited task              | `noLongerShown`: "Design is no longer shown."                                                                   |
 | Gesture canceled because the task became read-only | `canceled` with the gesture kind: "Move canceled." or "Resize canceled."                                        |
 | Gesture canceled by `Escape` or interruption       | none; the bar visibly returns.                                                                                  |
 | `announce(message)`                                | The message.                                                                                                    |
@@ -987,7 +1007,7 @@ Release)", and draws no connector until the parent is expanded.
 5. With focus on Build, the application confirms deleting Design: it removes
    Design from `tasks` and `'design'` from `selected`. Build keeps focus;
    nothing is announced. In a variant where Design's row owned focus, the
-   chart announces "Design removed." and focuses Build (the next visible
+   chart announces "Design is no longer shown." and focuses Build (the next visible
    row).
 6. The edit in steps 2 and 3 used the same `{ taskId, intent, proposed }`
    request as every other path.
@@ -1052,7 +1072,16 @@ Browser tests press every documented key and assert real focus with
 - Selection by ID across collapse, filtering, and app-confirmed deletion;
   `v-model:expanded` keeps unknown IDs.
 - Focus recovery order (next, previous, empty chart) when the removed row or
-  its editor owned focus, and no focus move when focus was outside.
+  its editor owned focus, and no focus move when focus was outside. Repeat
+  with the focused task and the edited task filtered out of `tasks` by the
+  application (not deleted): the announcement is `noLongerShown`, never a
+  deletion message.
+- Controlled `expanded` collapses Build's parent while Build's editor is open:
+  the editor stays open; Save emits once for `build` and focus goes to the
+  collapsed parent row; repeat with Cancel and `Escape` (no emission, same
+  focus target); repeat with the parent expanded again before closing (focus
+  returns to Build's row). A gesture on a row hidden by a controlled collapse
+  is canceled with `canceled` and emits nothing.
 - Reorder and insertion mid-gesture keep the gesture on the same ID.
 - Development warnings for missing name, duplicate IDs, bad parents, inverted
   spans and ranges, and missing `empty` slot.
