@@ -295,6 +295,15 @@ development warning that names the field, handled the same way: the field is
 not offered for new rules, and every rule that uses it gets a blocking
 `field-misconfigured` issue. The editor never substitutes another step.
 
+A date field's `min` and `max`, when given, must be real ISO calendar dates
+`'YYYY-MM-DD'` (so `'2026-02-30'` is rejected), and `min` must not be later
+than `max`. [GhostDatePicker](/specs/date-picker) treats reversed bounds as a
+configuration error, and the builder converts bounds with `parseDate`. A
+bound that is not such a date, or a `min` after `max`, is a configuration
+error with a development warning that names the field, handled the same
+way: the field is not offered for new rules, and every rule that uses it
+gets a blocking `field-misconfigured` issue.
+
 Field ids must be unique, non-empty strings. Duplicate field ids are a
 configuration error: a development warning names the id, no field with that
 id is offered for new rules, and every rule that uses the id gets a blocking
@@ -562,7 +571,10 @@ restore and is replaced by the first `setValue`.
 
 Traverse the draft recursively from `root`, visiting `children` in order;
 that order is the document order used for issues and focus. Every edit
-produces a new draft object, so consumers can watch it by reference. How each
+produces a new draft object, so consumers can watch it by reference. Each
+draft is deeply frozen when created. Nodes an edit does not touch are shared
+with the previous draft, so an edit freezes only the nodes it creates, and
+`setValue` stores a frozen copy, never the editor's own object. How each
 incomplete state is represented, and what Apply and `validateQueryExpression`
 report for it:
 
@@ -598,18 +610,18 @@ function validateQueryExpression<
 type GhostQueryMalformedReason =
   'malformed' | 'unsupported-version' | 'duplicate-id'
 
-type GhostQueryValidationResult<Fields> =
+type GhostQueryValidationResult<Fields extends GhostQueryFields> =
   | {
       status: 'valid'
       /** Frozen, normalized expression ready to execute or apply. */
-      expression: GhostQueryExpression<Fields>
-      draft: GhostQueryDraft
+      expression: GhostQueryDeepReadonly<GhostQueryExpression<Fields>>
+      draft: GhostQueryDeepReadonly<GhostQueryDraft>
       issues: readonly []
     }
   | {
       status: 'needs-repair'
       /** Every node in its original position, for display and repair. */
-      draft: GhostQueryDraft
+      draft: GhostQueryDeepReadonly<GhostQueryDraft>
       issues: readonly [GhostQueryIssue, ...GhostQueryIssue[]]
     }
   | { status: 'malformed'; reason: GhostQueryMalformedReason }
@@ -661,7 +673,7 @@ read the applied expression from the `apply` event or the exposed state.
 
 ### Events, slots, and exposed methods
 
-**Event.** `apply(payload: { expression: GhostQueryExpression<Fields>; revision: number })`
+**Event.** `apply(payload: GhostQueryApplyEvent<Fields>)`
 is emitted after every successful Apply, including a programmatic one and an
 Apply of an unchanged draft (a refresh). The expression is a fresh, frozen,
 deep copy. `revision` increases by one for every successful Apply and never
@@ -676,21 +688,30 @@ the `actions` slot.
 | `restore(input, options?)` | `(input: unknown, o?: { apply?: boolean }) => GhostQueryRestoreResult` | Replaces the draft with a parsed expression. With `apply: true` it then applies without moving focus. Malformed input changes nothing.                                                                     |
 | `reset()`                  | `() => void`                                                           | Replaces the draft with the baseline: the applied expression, else the last restored or default input, else an empty root group.                                                                           |
 | `clear()`                  | `() => void`                                                           | Replaces the draft with an empty root group, keeping the root id. Does not apply.                                                                                                                          |
-| `draft`                    | `Readonly<GhostQueryDraft>`                                            | Current draft. Read-only; edit through the UI or `restore`.                                                                                                                                                |
-| `applied`                  | `Readonly<GhostQueryExpression<Fields>> \| null`                       | Last applied expression, or `null` before the first Apply.                                                                                                                                                 |
+| `draft`                    | `GhostQueryDeepReadonly<GhostQueryDraft>`                              | Current draft. Read-only; edit through the UI or `restore`.                                                                                                                                                |
+| `applied`                  | `GhostQueryDeepReadonly<GhostQueryExpression<Fields>> \| null`         | Last applied expression, or `null` before the first Apply.                                                                                                                                                 |
 | `revision`                 | `number`                                                               | Revision of `applied`; `0` before the first Apply.                                                                                                                                                         |
 | `dirty`                    | `boolean`                                                              | `true` when the draft differs from `applied` (or from an empty root when nothing is applied).                                                                                                              |
 | `issues`                   | `readonly GhostQueryIssue[]`                                           | Current blocking issues of the draft, in document order, whether or not they are displayed yet.                                                                                                            |
 | `appliedIssues`            | `readonly GhostQueryIssue[]`                                           | Issues found when `applied` is revalidated against the current `fields`. Empty unless a schema change made the applied expression stale. See [Schema changes](#schema-changes-and-the-applied-expression). |
 
 ```ts
-interface GhostQueryApplyEvent<Fields> {
-  expression: GhostQueryExpression<Fields>
+/** Recursively read-only view of a frozen draft or expression snapshot. */
+type GhostQueryDeepReadonly<T> = T extends object
+  ? { readonly [K in keyof T]: GhostQueryDeepReadonly<T[K]> }
+  : T
+
+interface GhostQueryApplyEvent<Fields extends GhostQueryFields> {
+  expression: GhostQueryDeepReadonly<GhostQueryExpression<Fields>>
   revision: number
 }
 
-type GhostQueryApplyResult<Fields> =
-  | { ok: true; expression: GhostQueryExpression<Fields>; revision: number }
+type GhostQueryApplyResult<Fields extends GhostQueryFields> =
+  | {
+      ok: true
+      expression: GhostQueryDeepReadonly<GhostQueryExpression<Fields>>
+      revision: number
+    }
   | { ok: false; issues: readonly GhostQueryIssue[] }
 
 /** Mirrors the validation result: `issues` is empty when status was `valid`. */
@@ -760,9 +781,11 @@ interface UseGhostQueryBuilderOptions<
   onApply?: (event: GhostQueryApplyEvent<Fields>) => void
 }
 
-interface UseGhostQueryBuilderReturn<Fields> {
-  draft: Readonly<Ref<GhostQueryDraft>>
-  applied: Readonly<Ref<GhostQueryExpression<Fields> | null>>
+interface UseGhostQueryBuilderReturn<Fields extends GhostQueryFields> {
+  draft: Readonly<Ref<GhostQueryDeepReadonly<GhostQueryDraft>>>
+  applied: Readonly<
+    Ref<GhostQueryDeepReadonly<GhostQueryExpression<Fields>> | null>
+  >
   revision: Readonly<Ref<number>>
   dirty: Readonly<Ref<boolean>>
   /** Non-empty when a schema change made `applied` stale. */
@@ -793,6 +816,9 @@ interface UseGhostQueryBuilderReturn<Fields> {
 ```
 
 Every edit method creates a new draft and never mutates a previous one.
+`draft` and `applied` hold frozen snapshots and are exposed as read-only
+refs, so neither the ref nor any node in it can be written; edits go through
+these methods.
 `addRule` and `addGroup` return the new node id, and `addGroup` adds one
 empty condition to the new group. They return `null` and leave the draft
 unchanged when `groupId` names no group, when the builder is disabled or
@@ -829,7 +855,7 @@ interface GhostQueryValueSlotPropsFor<
   fieldId: Id
   fieldType: Extract<Fields[number], { id: Id }>['type']
   field: Extract<Fields[number], { id: Id }>
-  rule: Readonly<GhostQueryDraftRule>
+  rule: GhostQueryDeepReadonly<GhostQueryDraftRule>
   /** The rule's operator, which takes a value for this slot to render. */
   operator: string
   /** Current draft value, possibly incomplete, stored or absent. */
@@ -1057,7 +1083,9 @@ come from the same Apply.
 
 - **Field schema.** Read, never mutated. The builder does not make it deeply
   reactive; it reacts to replacement of the `fields` array and of field
-  objects. `validate` must be synchronous and pure.
+  objects in it, and revalidates the draft and `appliedIssues` either way.
+  Mutating a field object in place is not detected. `validate` must be
+  synchronous and pure.
 - **Input to `restore` and `defaultExpression`.** Treated as untrusted
   `unknown`. It is parsed into a new draft; the caller's object is never kept
   or mutated. Extra properties are dropped.
@@ -1454,8 +1482,12 @@ from `GhostNumberInput` for numbers).
 
 Expected scale: up to about 50 conditions, nesting up to `maxDepth`, and up
 to about 200 fields. Validation is O(nodes) and runs on each draft change.
-The schema is not made deeply reactive, and a field lookup map is rebuilt
-only when `fields` is replaced. `dirty` compares the draft with the applied
+The schema is not made deeply reactive. The `fields` array is read
+shallowly, so replacing the array or any entry in it (`fields[i] = …` on a
+reactive array) is tracked, and the field lookup map is rebuilt when the
+array or the identity of any entry changes, in O(fields). A field object
+mutated in place is not detected, as [Consumer data](#consumer-data)
+states. `dirty` compares the draft with the applied
 snapshot structurally in O(nodes). Emitted snapshots are frozen so consumers
 can cache them by reference. No virtualization is planned; an app with
 hundreds of fields can provide a searchable field picker later through a
@@ -1493,14 +1525,17 @@ server request or local filter, as the example does.
   duplicate ids, non-boolean `not`) are rejected without changing the draft;
   restore-time issues for unknown and retired fields, retired options,
   incompatible operators and invalid stored values keep the rule in place;
-  `-0` becomes `0`; choice arrays de-duplicate in order, and after a
+  every draft node and applied node is frozen, and writing to one throws in
+  strict mode without changing the draft; `-0` becomes `0`; choice arrays
+  de-duplicate in order, and after a
   successful Apply of `['high', 'high']` the draft holds `['high']` and
   `dirty` is `false`; each
   `validateQueryExpression` status (`valid`, `needs-repair`, `malformed`) and
   its accompanying values; duplicate field ids and unusable operator lists
   report `field-duplicate` and `field-misconfigured`; repeated choice option
   values, an empty option value `''`, a number `step` of `0`, `-1`, `NaN` or
-  `Infinity`, and an active choice field with `options: []` report
+  `Infinity`, a date `min` or `max` that is not a real `'YYYY-MM-DD'` date, a
+  date `min` after `max`, and an active choice field with `options: []` report
   `field-misconfigured` with a development warning, while a retired choice
   field with `options: []` reports only `field-retired`; a schema change that
   removes a field used by `applied` fills `appliedIssues` without changing
@@ -1525,8 +1560,10 @@ server request or local filter, as the example does.
   Apply emits a frozen copy and increments `revision`; refresh Apply emits;
   the incomplete date range blocks Apply; the retired-field repair by
   replacement and by removal; field change keeps or clears operator and
-  value as specified; `fields` replacement revalidates without changing
-  `applied`; reset, clear and restore baselines; `createId` collisions;
+  value as specified; `fields` replacement, and replacing one entry of a
+  reactive `fields` array (for example marking a used field `retired`),
+  revalidates `issues` and `appliedIssues` without changing `applied`; reset,
+  clear and restore baselines; `createId` collisions;
   consumer schema and restore input are not mutated; `maxDepth`; disabled and
   read-only, including that toggling either prop reaches the composable so
   `addRule` returns `null` and later edits work again; message overrides and
@@ -1557,7 +1594,13 @@ server request or local filter, as the example does.
   accepts `{ start: '2026-12-01', end: null }` and rejects `{ min: 1, max: 2 }`;
   no field accepts a `GhostQueryStoredValue` from `setValue`. Negative type tests reject a number value
   on a text field, `isAnyOf` on a boolean field, `null` as a value, an empty
-  `operators` list and `contains` in a choice field's `operators`. For an
+  `operators` list and `contains` in a choice field's `operators`. On the
+  exposed and composable `draft` and `applied`, on the `apply` payload and on
+  the slot's `rule`, writes such as `draft.root.not = true`,
+  `draft.root.children.push(…)`, assigning a rule's `field`, and
+  `value.start = …` on a date range fail to compile, while narrowing on
+  `field` and `operator` still narrows `value` and a read-only applied
+  expression is still assignable to `GhostQueryExpression<Fields>`. For an
   active choice field with `options: []`, `GhostQueryRule` rejects every rule,
   including `{ operator: 'is' }` without `value`, `{ operator: 'is', value: 'x' }`
   and `{ operator: 'isMissing' }`; on a field with options, `is` without
