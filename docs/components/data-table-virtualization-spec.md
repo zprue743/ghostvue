@@ -5,7 +5,9 @@ components:
   - GhostDataTableViewport
 packages:
   - '@ghostvue/vue'
-specStatus: proposed
+specStatus: approved
+approval:
+  evidence: 'zprue743 signed off on the whole specification on 2026-12-04, approving the recommended option for each of V1–V11, including the non-blocking parts of V9 (probe limit unit, probe cache, continuation freshness) and V11. Design approval only; not merge approval of any implementation or release inclusion. No implementation release is assigned by this approval.'
 manifests: []
 sections:
   purpose:
@@ -34,22 +36,19 @@ sections:
     applicable: true
   compatibility:
     applicable: true
-unresolvedQuestions:
-  - question: 'GHO-251 (DataTable virtualization; specification track in 0.3.0, no implementation release assigned): maintainer sign-off required on V1–V11 (opt-in surface, pagination opt-out, aria-rowcount scope, scroll reset policy, measured mode in the first virtualization release, in-house windowing vs adapter, document scrolling, viewport tab stop, Tab traversal hint, probe limit and per-press mount bound, probe-result invalidation, and continuation freshness across a capped probe, reverse entry mechanism, positive tabindex inside the viewport) before any implementation.'
-    blocking: false
-    reviewer: zprue743
+unresolvedQuestions: []
 ---
 
 # GhostDataTable virtualization specification
 
 > [!IMPORTANT]
-> **Status:** Proposed ([GHO-251](https://linear.app/ghost-vue/issue/GHO-251),
-> [#318](https://github.com/zprue743/ghostvue/issues/318)). This is a draft
-> specification only. The **specification track is part of `0.3.0`**: this
-> document and its open V1–V11 decisions are reviewed in that release.
-> **Production virtualization is deferred beyond `0.3.0`**, with no
-> implementation release assigned. No implementation begins until a
-> maintainer approves this specification. The spec follows the
+> **Status:** Approved ([GHO-251](https://linear.app/ghost-vue/issue/GHO-251),
+> [#318](https://github.com/zprue743/ghostvue/issues/318)). The maintainer
+> approved this specification on 2026-12-04 with the recommended option for
+> each of [V1–V11](#open-architectural-decisions-for-maintainer-sign-off).
+> Sections marked _proposed_ below describe the approved contract.
+> **Production virtualization is deferred beyond `0.3.0`**; approval does not
+> assign an implementation release. The spec follows the
 > [multi-column sort addendum](/specs/data-table#multi-column-sort-specification-gho-250-proposed-for-0-3-0)
 > ([#317](https://github.com/zprue743/ghostvue/issues/317)). The
 > [GhostDataGrid specification](/specs/data-grid) does not wait on it: the
@@ -2258,9 +2257,9 @@ which lists the questions a virtualized grid must answer under
 
 ## Open architectural decisions for maintainer sign-off
 
-These decisions stay open for review on the `0.3.0` specification track.
-Implementation must not begin until a maintainer approves this spec and
-resolves:
+**Resolved 2026-12-04.** The maintainer approved the **Recommended** option
+for every decision below, including the non-blocking parts of V9 and V11. The
+alternatives stay listed as the record of what was considered.
 
 1. **Opt-in surface (V1).**
    - **Recommended:** `GhostDataTableViewport` child component plus
