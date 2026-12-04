@@ -54,6 +54,12 @@
       "title": "Workspace explorer",
       "description": "Themed file tree with independent selection and expansion, separate chevrons, and a switch for RTL arrow navigation.",
       "layer": "themed"
+    },
+    {
+      "id": "tree/roadmap-milestones",
+      "title": "Roadmap milestones",
+      "description": "Milestones grouped by initiative with an Undated group, an example-owned timeline of target days, target windows and actual dates, and app-supplied risk details with a linked work item.",
+      "layer": "themed"
     }
   ]
 }

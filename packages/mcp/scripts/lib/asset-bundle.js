@@ -146,15 +146,87 @@ const INLINE_CODE_OR_LINK = new RegExp(
 /** A fence opener or closer: up to three spaces, then 3+ backticks or tildes. */
 const FENCE_LINE = /^ {0,3}(`{3,}|~{3,})(.*)$/u
 
+/**
+ * A bullet or ordered list item marker, followed by the whitespace before the
+ * item's content or by the end of the line when the item opens empty.
+ * CommonMark caps ordered numbers at nine digits.
+ */
+const LIST_MARKER = /^([-+*]|\d{1,9}[.)])([ \t]+|$)/u
+
 /** URL schemes and protocol-relative links point outside the docs. */
 const EXTERNAL_TARGET = /^(?:[a-z][a-z\d+.-]*:|\/\/)/iu
 
 /**
- * Calls `visit` for every inline link outside fenced code and inline code, and
- * returns the markdown with each link replaced by what `visit` returns.
+ * The column reached after the leading whitespace of `text`, starting from
+ * column `start`. Tabs advance to the next multiple of four, as CommonMark
+ * specifies, so a tab's width depends on where it starts.
+ *
+ * @param {string} text
+ * @param {number} [start]
+ */
+function indentWidth(text, start = 0) {
+  let width = start
+  for (const char of text) {
+    if (char === ' ') width += 1
+    else if (char === '\t') width += 4 - (width % 4)
+    else break
+  }
+  return width
+}
+
+/**
+ * Content columns of the list items a line opens, outermost first. A line can
+ * open several (`- - item` or `1. - item`), and the whitespace after a marker
+ * may hold tabs, which advance to the next multiple of four columns.
+ *
+ * @param {string} line
+ * @returns {number[]}
+ */
+function listItemColumns(line) {
+  /** @type {number[]} */
+  const columns = []
+  let column = 0
+  let rest = line
+  for (;;) {
+    const lead = /^[ \t]*/u.exec(rest)?.[0] ?? ''
+    column = indentWidth(lead, column)
+    rest = rest.slice(lead.length)
+    const item = LIST_MARKER.exec(rest)
+    if (!item) break
+    const [, symbol = '', gap = ''] = item
+    const markerEnd = column + symbol.length
+    const gapEnd = indentWidth(gap, markerEnd)
+    // An item that opens empty, or whose text sits five or more columns past
+    // the marker (indented code inside the item), has its content one column
+    // past the marker.
+    if (gap === '' || gapEnd - markerEnd > 4) {
+      columns.push(markerEnd + 1)
+      break
+    }
+    columns.push(gapEnd)
+    column = gapEnd
+    rest = rest.slice(item[0].length)
+  }
+  return columns
+}
+
+/**
+ * Calls `visit` for every inline link outside fenced code, indented code and
+ * inline code, and returns the markdown with each link replaced by what
+ * `visit` returns.
  * Fences follow the CommonMark rules the docs use (`apps/docs/.vitepress/
  * markdown-fences.ts`), minus fences nested in blockquotes, which the docs
  * corpus does not link from.
+ *
+ * An indented code block starts after a blank line (or a fence, or the start
+ * of the page) on a line indented four or more columns past the content of
+ * the list item that contains it. Open list items are tracked because a list
+ * continuation paragraph is also indented: `-   text`, a blank line, then four
+ * spaces and `[a](b.md)` is a paragraph of that item, and its link must still
+ * be visited. Treating it as code would let a dead link ship unreported, so
+ * every simplification here errs toward visiting. Code that directly follows a
+ * heading or an HTML block without a blank line, and list items inside
+ * blockquotes, are not detected; their links are visited, as before.
  *
  * @param {string} markdown
  * @param {(link: { text: string; target: string; image: boolean; source: string }) => string} visit
@@ -191,7 +263,46 @@ export function mapDocsLinks(markdown, visit) {
   }
   /** @type {{ char: string; length: number } | undefined} */
   let fence
+  // Content columns of the open list items, outermost first. A line belongs
+  // to an item when it is indented at least to that item's content column.
+  /** @type {number[]} */
+  const items = []
+  // Lines indented at least this many columns continue the open indented
+  // code block; blank lines inside it are kept too.
+  /** @type {number | undefined} */
+  let codeIndent
   for (const line of markdown.split('\n')) {
+    const blank = line.trim() === ''
+    const indent = blank ? 0 : indentWidth(line)
+    if (codeIndent !== undefined) {
+      if (blank || indent >= codeIndent) {
+        output.push(line)
+        continue
+      }
+      codeIndent = undefined
+    }
+    if (!blank && !fence) {
+      // Without a blank line before it, an indented line continues the
+      // paragraph (CommonMark lazy continuation), so only a new block can
+      // open indented code or leave a list item.
+      const startsBlock = paragraph.length === 0
+      if (startsBlock) {
+        while (items.length > 0 && indent < (items.at(-1) ?? 0)) items.pop()
+      }
+      const base = items.at(-1) ?? 0
+      if (startsBlock && indent >= base + 4) {
+        codeIndent = base + 4
+        output.push(line)
+        continue
+      }
+      const opened = indent < base + 4 ? listItemColumns(line) : []
+      if (opened.length > 0) {
+        // A list marker in the middle of a paragraph opens a sibling or
+        // nested item, so items the marker sits left of are closed.
+        while (items.length > 0 && indent < (items.at(-1) ?? 0)) items.pop()
+        items.push(...opened)
+      }
+    }
     const marker = FENCE_LINE.exec(line)
     if (fence) {
       if (

@@ -291,6 +291,7 @@
     ]
   },
   "examples": [
-    "tree/themed"
+    "tree/themed",
+    "tree/roadmap-milestones"
   ]
 }

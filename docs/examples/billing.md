@@ -20,7 +20,7 @@ const builtWith = billingScreen.builtWith
 <main class="billing-gallery">
   <header class="billing-gallery__header">
     <h1 class="ghost-docs-page-title">Billing &amp; Invoices</h1>
-    <p>Explore how GhostVue’s tables, filters, and overlays work together in a billing workspace. Actions use sample data.</p>
+    <p>Search, filter and act on invoices in one app built from GhostVue tables, filters and overlays. Actions use sample data.</p>
   </header>
   <ExamplePage :built-with="builtWith">
     <GhostToastProvider>
