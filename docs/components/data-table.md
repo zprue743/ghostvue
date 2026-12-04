@@ -301,6 +301,50 @@ and live region outside the `<table>`.
 Without `enable-multi-sort`, sorting behaves exactly as before: one column,
 and `Shift` makes no difference.
 
+## Drill into workload by period {#workload-drill-down}
+
+<GhostExample id="data-table/workload-by-period" />
+
+A planner picks a period, spots an overbooked person, opens their
+assignments, and reassigns one. The example composes `GhostDataTable` and
+`GhostDataTablePreset` with a `GhostSegmentedControl` for the period, detail
+rows for the assignments, and a `GhostDialog` editor. Try it from the
+keyboard:
+
+- **Pick a period.** Tab to **Planning period**, press `ArrowRight` to reach
+  **Dec 15–26**, then `Space`. Every summary and every open assignment list
+  switches to that period.
+- **Inspect a load.** In **Dec 1–12**, Maya has 14 known hours against 12
+  available. Press `Enter` on **Show assignments for Maya** to list the three
+  assignments behind that total.
+- **Reassign.** Tab to **Edit Release notes** and press `Enter`. In the
+  editor, press `ArrowDown` to choose **Sam**, then press Tab twice, past
+  **Cancel**, to reach **Save** and press `Enter`. Once the app confirms, Maya
+  shows 10 hours and Sam's total includes the four hours.
+  Sam's row opens to show the assignment, and focus moves to its **Edit**
+  button there, because the button that opened the editor left with Maya's
+  list.
+
+The example app owns every number and rule. It supplies the periods, the
+assignments and their estimates, each person's availability, and a capacity
+policy that rates known hours only. The table receives one summary row per
+owner for the selected period, rebuilt from the confirmed assignments, so a
+draft in the editor changes nothing until the save succeeds.
+
+- **Unestimated work.** An assignment without an estimate is not counted as
+  zero hours in silence. The row shows the known total and a separate count,
+  such as Priya's **10 h** and **1 unestimated**, and the detail list marks the
+  item **Not estimated**.
+- **Unassigned work.** The last row groups work nobody owns yet. It shows the
+  known effort and the unestimated count, and lists its tasks, but has no
+  availability, so it gets no capacity rating.
+- **Stable rows.** Row ids are owner ids, so an expanded row stays open when
+  the period changes. Sorting is off for these columns, which keeps the
+  unassigned row next to the people it is balanced against.
+
+Reassignment, scheduling and saving belong to your app. GhostVue provides the
+table, the detail rows and the dialog, not a workload API.
+
 ## Behavior
 
 - **Sorting.** One column at a time unless the root sets `enableMultiSort`
