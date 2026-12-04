@@ -35,7 +35,7 @@ sections:
   compatibility:
     applicable: true
 unresolvedQuestions:
-  - question: 'Maintainer sign-off required on decisions Q1–Q6 under Open architectural questions (Save stores the applied expression, composable owns behavior and the component owns DOM concerns, missing values never match a value comparison, no reordering in the first slice, value-slot editor customization, headless-only first slice) before any implementation starts.'
+  - question: 'Maintainer sign-off required on decisions Q1–Q7 under Open architectural questions (Save stores the applied expression, composable owns behavior and the component owns DOM concerns, missing values never match a value comparison, no reordering in the first slice, value-slot editor customization, headless-only first slice, and how readonly renders given that the reused primitives have no read-only state) before any implementation starts.'
     blocking: false
     reviewer: zprue743
 ---
@@ -304,28 +304,89 @@ a field change.
 ### Expression
 
 ```ts
-interface GhostQueryRule {
-  kind: 'rule'
-  id: string
-  field: string
-  operator: string
-  value?: GhostQueryValue
+type GhostQueryFields = readonly GhostQueryField[]
+
+interface GhostQueryExpression<
+  Fields extends GhostQueryFields = GhostQueryFields,
+> {
+  version: 1
+  root: GhostQueryGroup<Fields>
 }
 
-interface GhostQueryGroup {
+interface GhostQueryGroup<Fields extends GhostQueryFields = GhostQueryFields> {
   kind: 'group'
   id: string
   combinator: 'and' | 'or'
   /** NOT on the whole group: matches records the group does not match. */
   not: boolean
-  children: readonly (GhostQueryRule | GhostQueryGroup)[]
+  children: readonly (GhostQueryRule<Fields> | GhostQueryGroup<Fields>)[]
 }
 
-interface GhostQueryExpression {
-  version: 1
-  root: GhostQueryGroup
+/** One member per usable field, operator and value shape. Retired fields are excluded. */
+type GhostQueryRule<Fields extends GhostQueryFields = GhostQueryFields> =
+  GhostQueryRuleForField<Fields[number]>
+
+type GhostQueryRuleForField<F> = F extends GhostQueryField
+  ? F extends { retired: true }
+    ? never
+    : GhostQueryRuleForOperator<F, GhostQueryOperatorOf<F>>
+  : never
+
+type GhostQueryRuleForOperator<
+  F extends GhostQueryField,
+  Op extends string,
+> = Op extends string // distributes over the operator union
+  ? [GhostQueryValueOf<F, Op>] extends [never]
+    ? { kind: 'rule'; id: string; field: F['id']; operator: Op }
+    : {
+        kind: 'rule'
+        id: string
+        field: F['id']
+        operator: Op
+        value: GhostQueryValueOf<F, Op>
+      }
+  : never
+
+interface GhostQueryOperatorsByType {
+  choice: GhostQueryChoiceOperator
+  boolean: GhostQueryBooleanOperator
+  date: GhostQueryDateOperator
+  text: GhostQueryTextOperator
+  number: GhostQueryNumberOperator
 }
 
+/** The field's own `operators` list when given, else every operator of its type. */
+type GhostQueryOperatorOf<F extends GhostQueryField> = F extends {
+  operators: GhostQueryOperatorList<infer Op>
+}
+  ? Op
+  : GhostQueryOperatorsByType[F['type']]
+
+/** Complete value for one operator; `never` for operators without a value. */
+type GhostQueryValueOf<
+  F extends GhostQueryField,
+  Op extends string,
+> = Op extends GhostQueryPresenceOperator | 'isEmpty' | 'isNotEmpty'
+  ? never
+  : F extends { type: 'choice' }
+    ? Op extends 'isAnyOf' | 'isNoneOf'
+      ? readonly [GhostQueryOptionValueOf<F>, ...GhostQueryOptionValueOf<F>[]]
+      : GhostQueryOptionValueOf<F>
+    : F extends { type: 'boolean' }
+      ? boolean
+      : F extends { type: 'date' }
+        ? Op extends 'between'
+          ? { start: string; end: string }
+          : string
+        : F extends { type: 'number' }
+          ? Op extends 'between'
+            ? { min: number; max: number }
+            : number
+          : F extends { type: 'text' }
+            ? string
+            : never
+
+/** The schema-wide value union, used where no field is known. */
 type GhostQueryValue =
   | string
   | number
@@ -335,9 +396,13 @@ type GhostQueryValue =
   | { min: number; max: number }
 ```
 
-`GhostQueryExpression<Fields>` narrows each rule to a union keyed by field
-id, so `rule.field === 'priority'` narrows `operator` to the choice operators
-and `value` to `'low' | 'normal' | 'high'` or an array of them. The applied
+`GhostQueryExpression<Fields>` is recursive: groups hold rules and groups
+typed by the same `Fields`. Each rule is a union member per usable field and
+operator, so `rule.field === 'priority'` narrows `operator` to the choice
+operators, and `operator === 'is'` then narrows `value` to
+`'low' | 'normal' | 'high'` (`isAnyOf` to a non-empty array of them, and a
+presence operator to no `value` key). With the default type argument, the
+same types describe any schema with `field: string`. The applied
 expression always has this narrowed type because Apply validated it. The
 draft uses the wider [`GhostQueryDraft`](#draft) type so that restored and
 half-edited rules are preserved for repair.
@@ -539,16 +604,16 @@ call it to decide whether a saved filter is executable before rendering.
 
 ### Props and configuration
 
-| Prop                | Type                                  | Default          | Contract                                                                                                                                                            |
-| ------------------- | ------------------------------------- | ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `fields`            | `readonly GhostQueryField[]`          | required         | Consumer-owned schema. Reactive: a change revalidates the draft and never changes the applied expression.                                                           |
-| `defaultExpression` | `unknown`                             | `null`           | Initial draft, read once at setup through `validateQueryExpression`. Malformed input starts an empty draft and reports a development warning.                       |
-| `applyDefault`      | `boolean`                             | `false`          | When the default expression has no blocking issue, it is also the initial applied expression at revision `1`. No `apply` event is emitted for it.                   |
-| `createId`          | `(kind: 'rule' \| 'group') => string` | instance counter | Mints ids for new nodes. The default prefixes a `useGhostId` value and skips ids already in the draft. A returned duplicate is a development error and is replaced. |
-| `maxDepth`          | `number`                              | `3`              | Nesting levels the user can create, counting the root as 1. Restored deeper groups are kept and stay editable, but offer no Add group action.                       |
-| `disabled`          | `boolean`                             | `false`          | Disables every control. Programmatic `restore`, `reset` and `apply` still work.                                                                                     |
-| `readonly`          | `boolean`                             | `false`          | Renders the draft with focusable read-only controls and no add or remove actions. `disabled` takes precedence.                                                      |
-| `messages`          | `Partial<GhostQueryBuilderMessages>`  | English defaults | Reactive overrides for every component-owned string. See [Messages](#messages).                                                                                     |
+| Prop                | Type                                  | Default          | Contract                                                                                                                                                                                                                                        |
+| ------------------- | ------------------------------------- | ---------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `fields`            | `readonly GhostQueryField[]`          | required         | Consumer-owned schema. Reactive: a change revalidates the draft and never changes the applied expression.                                                                                                                                       |
+| `defaultExpression` | `unknown`                             | `null`           | Initial draft, read once at setup through `validateQueryExpression`. Malformed input starts an empty draft and reports a development warning.                                                                                                   |
+| `applyDefault`      | `boolean`                             | `false`          | When the default expression has no blocking issue, it is also the initial applied expression at revision `1`. No `apply` event is emitted for it.                                                                                               |
+| `createId`          | `(kind: 'rule' \| 'group') => string` | instance counter | Mints ids for nodes the user adds. Never called during setup, so a random or counter id is SSR-safe. The default prefixes a `useGhostId` value and skips ids already in the draft. A returned duplicate is a development error and is replaced. |
+| `maxDepth`          | `number`                              | `3`              | Nesting levels the user can create, counting the root as 1. Restored deeper groups are kept and stay editable, but offer no Add group action.                                                                                                   |
+| `disabled`          | `boolean`                             | `false`          | Disables every control. Programmatic `restore`, `reset` and `apply` still work.                                                                                                                                                                 |
+| `readonly`          | `boolean`                             | `false`          | Renders the draft without editing and with no add or remove actions. `disabled` takes precedence. How it renders is open (Q7).                                                                                                                  |
+| `messages`          | `Partial<GhostQueryBuilderMessages>`  | English defaults | Reactive overrides for every component-owned string. See [Messages](#messages).                                                                                                                                                                 |
 
 The root requires an accessible name through native `aria-label` or
 `aria-labelledby`, for example the visible heading "Issue filter". A
@@ -677,8 +742,10 @@ interface UseGhostQueryBuilderReturn<Fields> {
   ): GhostQueryRestoreResult
   reset(): void
   clear(): void
-  addRule(groupId: string): string
-  addGroup(groupId: string): string
+  /** New rule id, or `null` when nothing was inserted. */
+  addRule(groupId: string): string | null
+  /** New group id, or `null` when nothing was inserted. */
+  addGroup(groupId: string): string | null
   removeNode(nodeId: string): void
   setCombinator(groupId: string, combinator: 'and' | 'or'): void
   setNot(groupId: string, not: boolean): void
@@ -691,7 +758,9 @@ interface UseGhostQueryBuilderReturn<Fields> {
 
 Every edit method creates a new draft and never mutates a previous one.
 `addRule` and `addGroup` return the new node id, and `addGroup` adds one
-empty condition to the new group. `setField` applies the operator and value
+empty condition to the new group. They return `null` and leave the draft
+unchanged when `groupId` names no group, when the builder is disabled or
+read-only, or, for `addGroup`, when the group is already at `maxDepth`. `setField` applies the operator and value
 carry-over described in the [retired field walkthrough](#retired-field-and-repair).
 Methods on an unknown id do nothing and warn in development. The composable
 does not touch the DOM, so `apply()` here never moves focus; the component's
@@ -1309,7 +1378,11 @@ indentation and narrow-width wrapping.
 Validation and parsing are pure and synchronous, so the server renders the
 same draft, the same restore-time issues and the same DOM ids as the client.
 DOM ids come from `useGhostId`. Node ids come from the expression; new ids
-are minted only on client interaction. The status region renders empty, and
+are minted only on client interaction. When there is no default expression,
+or it is malformed, the bootstrap root group gets the fixed id `'root'`
+without calling `createId`, so server and client agree. `clear()` keeps the
+current root id, and a restored expression keeps its own root id. The
+default `createId` never returns `'root'`. The status region renders empty, and
 setup and hydration emit nothing and move no focus. With `applyDefault`,
 `applied` and `revision: 1` exist on both server and client without an event,
 so an app can render the saved filter's results on the server. The app calls
@@ -1378,7 +1451,9 @@ server request or local filter, as the example does.
   used by `applied` fills `appliedIssues` without changing `applied`; an
   empty negated group reports `group-empty` and the NOT control is disabled
   while a group is empty; composable edit methods
-  never mutate a previous draft; `JSON.stringify`
+  never mutate a previous draft; `addRule` and `addGroup` return `null` for
+  an unknown group id, while disabled or read-only and (for `addGroup`) at
+  `maxDepth`, without changing the draft; `JSON.stringify`
   then `JSON.parse` then restore yields an identical expression. A
   reference matcher in the test fixtures runs every worked example: `Open AND
 (High priority OR Overdue)` matches GV-101 and GV-102 before and after the
@@ -1409,7 +1484,9 @@ server request or local filter, as the example does.
 - **SSR and hydration.** Render a default expression with a retired field on
   the server; hydrate with identical markup, issues and ids, no warnings, no
   emitted events and no focus change; two instances on a page have distinct
-  ids.
+  DOM ids. Render a builder with no default expression and a `createId` that
+  returns random values; the server and the hydrated client both have root
+  id `'root'`, `createId` is not called, and there is no hydration mismatch.
 - **Type tests.** `defineQueryFields` keeps literal ids; narrowing on
   `rule.field` narrows `operator` and `value`; the `value` slot's `field` and
   `setValue` narrow by field type; after `slot.fieldId === 'assignee'`,
@@ -1517,12 +1594,21 @@ approval.
    adds no registry.
 6. **Q6. Headless only in the first slice.** A themed recipe follows as a
    separate proposal once the headless parts are stable.
+7. **Q7. What `readonly` renders.** The `readonly` prop promises focusable,
+   non-editable controls, but `GhostCheckbox`, `GhostRadioGroup` and
+   `GhostSelect` offer only `disabled`, and the checkbox spec rejects a
+   read-only state. Options: (a) read-only renders each condition as static
+   text plus a summary, with no form controls; (b) read-only uses `disabled`
+   controls, accepting that they leave the Tab order and may be skipped by
+   screen readers in forms mode; (c) amend those primitives with a read-only
+   state in a separate change first. Recommended: (a), which changes no other
+   component. Left for maintainer decision before approval.
 
 ## Approval {#approval}
 
 Pending. A maintainer approves the public API in the pull request that
 proposes this spec. On approval, this section records the approver, the
-date, the approved revision and the decisions Q1–Q6 as decided, the
+date, the approved revision and the decisions Q1–Q7 as decided, the
 frontmatter sets `specStatus: approved` with `approval.evidence` linking that
 record, and `unresolvedQuestions` becomes `[]`. Until then this document is
 a proposal and no implementation may start against it.
