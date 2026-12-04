@@ -3263,6 +3263,10 @@ or a finite number, because `JSON.stringify` turns `NaN`, `Infinity` and
 `-Infinity` into `null`, and the server could then fail to exclude a row the
 operator unchecked. A loaded row with a non-finite numeric id makes
 `canSelectAllMatching` `false` with a development warning naming the row.
+If such a row arrives on a later page while a `query` selection is active,
+its checkbox is rendered disabled and `toggleRowSelected` is inert for it,
+so its id can never enter `excludedIds`; the same warning is logged. The
+operator can still clear the selection or change the filter.
 
 **Live membership.** A `query` selection means "rows that match `query` when
 the server runs the action, minus `excludedIds`". The table cannot take a
@@ -3501,7 +3505,10 @@ One polite, atomic region outside `<table>`, filled by
   notice. Keeping the selection would leave the bar describing rows that no
   longer match what is on screen.
 - Row and select-all toggles announce nothing extra; the checkbox state
-  already does. Prop-driven changes (URL restore, Back), SSR, and mount
+  already does. Once the selection no longer matches the announced state
+  (for example a row is unchecked after `page-selected`), the region is
+  emptied, so repeating the same transition with the same counts produces a
+  fresh announcement instead of an unchanged string. Prop-driven changes (URL restore, Back), SSR, and mount
   announce nothing, matching `sortAnnouncement`.
 
 Default strings format numbers with `Intl.NumberFormat` in the runtime's
@@ -3536,7 +3543,8 @@ cause a hydration mismatch. Apps localize them through
    the original time. A function, class-instance, invalid `Date`, `bigint`,
    `symbol`, nested `undefined`, `NaN`, `Infinity`, or cyclic filter value,
    or a loaded row with a `NaN` or infinite id, makes `canSelectAllMatching`
-   `false` with a warning, and every supported
+   `false` with a warning (and, when that row loads on a later page in
+   `query` mode, its toggle is disabled and inert), and every supported
    snapshot round-trips through `JSON.stringify` and `JSON.parse` to an
    equal value.
 5. **Select-all in `query` mode (unit and browser).** With an empty visible
@@ -3569,7 +3577,9 @@ cause a hydration mismatch. Apps localize them through
    closed. Checking the visible rows one by one with `Space` announces
    `page-selected` exactly once, when the last unchecked visible row is
    checked, and not before; a unit test asserts the same for row-by-row
-   `toggleSelected` calls.
+   `toggleSelected` calls. Repeating a transition (select the page, uncheck
+   one row, recheck it; or clear, select one row, clear again) announces the
+   second time too.
 10. **SSR (integration).** A controlled `query` selection renders checked
     rows on the server, hydrates without a mismatch, and leaves the live
     region empty.
