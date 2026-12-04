@@ -453,9 +453,9 @@ The chart has three interaction states per instance. Only one can be active.
 | Editing    | Save with valid, changed dates                                                           | Navigation | once    | The row (by ID)                                                   |
 | Editing    | Save with unchanged dates                                                                | Navigation | nothing | The row                                                           |
 | Editing    | Cancel, `Escape`                                                                         | Navigation | nothing | The row                                                           |
-| Editing    | Task's authoritative dates change                                                        | Editing    | nothing | Stays; draft reset, notice shown ([D3](#gantt-decisions))         |
+| Editing    | Task's authoritative dates change                                                        | Editing    | nothing | Stays or new first field; draft reset ([D3](#gantt-decisions))    |
 | Editing    | Task removed                                                                             | Navigation | nothing | [Recovery](#gantt-focus-recovery)                                 |
-| Editing    | Task becomes not editable                                                                | Navigation | nothing | The row                                                           |
+| Editing    | Task becomes not editable                                                                | Navigation | nothing | The row, or the visible collapsed ancestor row if it is hidden    |
 | Editing    | Row hidden by an ancestor collapsing                                                     | Editing    | nothing | Stays in the editor; on close, the visible collapsed ancestor row |
 | Navigation | Primary press on an editable bar, body, or edge                                          | Gesture    | nothing | Unchanged until activation                                        |
 | Gesture    | Movement past threshold (pointer) or 500 ms hold (touch)                                 | Gesture    | nothing | The row (activated)                                               |
@@ -584,15 +584,20 @@ The chart has three interaction states per instance. Only one can be active.
   authoritative schedule changes, the draft resets to the new dates and the
   editor shows and announces `editorRefreshed` ("Build changed to June 5 to
   June 7. Review the dates and save again."). It never announces a
-  cancellation, because editing continues. A title change or reorder does not touch
-  the draft. Removal closes the editor and applies focus recovery. Becoming
-  non-editable closes the editor and returns focus to the row.
+  cancellation, because editing continues. If the new schedule changes the
+  field set (a span or unscheduled task becomes a milestone, or a milestone
+  becomes a span or unscheduled) while focus is in a field that is replaced,
+  focus moves to the new set's first field (Date, or Start); otherwise focus
+  stays where it was. A title change or reorder does not touch the draft.
+  Removal closes the editor and applies focus recovery. Becoming non-editable
+  closes the editor and returns focus as Cancel does.
 - **Row hidden while editing.** If an ancestor collapses while the editor is
   open (for example the application changes a controlled `expanded`), the
   editor stays open with its draft, and Save still emits for the task ID.
-  When the editor closes by Save, Cancel, or `Escape`, focus goes to the
-  task's row if it is visible again, otherwise to the visible collapsed
-  ancestor row that contains it. The chart does not expand the ancestor.
+  When the editor closes by Save, Cancel, or `Escape`, or because the task
+  became non-editable, focus goes to the task's row if it is visible again,
+  otherwise to the visible collapsed ancestor row that contains it. The chart
+  does not expand the ancestor.
 - **Errors in the editor.** If a `taskErrors` entry exists for the task when
   the editor opens, or appears while it is open, the editor shows it and
   references it from the fields' descriptions, so a planner can recover in
@@ -771,9 +776,9 @@ never change selection. Editor keys are those of `GhostDialog` and
 - **Collapse.** Collapsing a parent while focus is on one of its descendants
   moves focus to that parent. Selection of hidden descendants is preserved by
   ID.
-- **Editor.** Opening moves focus into the editor; Save, Cancel, and `Escape`
-  return it to the row by ID, wherever the row now is, or to its visible
-  collapsed ancestor row if the row is hidden
+- **Editor.** Opening moves focus into the editor; Save, Cancel, `Escape`, and
+  the task becoming non-editable return it to the row by ID, wherever the row
+  now is, or to its visible collapsed ancestor row if the row is hidden
   ([Row hidden while editing](#gantt-editor)).
 - **Recovery after removal.** Removal means the task is no longer in `tasks`,
   for any reason: the chart cannot distinguish deletion from filtering, so its
@@ -1080,8 +1085,11 @@ Browser tests press every documented key and assert real focus with
   the editor stays open; Save emits once for `build` and focus goes to the
   collapsed parent row; repeat with Cancel and `Escape` (no emission, same
   focus target); repeat with the parent expanded again before closing (focus
-  returns to Build's row). A gesture on a row hidden by a controlled collapse
-  is canceled with `canceled` and emits nothing.
+  returns to Build's row); repeat with the application then setting Build
+  `editable: false` (the editor closes, nothing is emitted, and focus goes to
+  the collapsed parent row, not the unmounted Build row). A gesture on a row
+  hidden by a controlled collapse is canceled with `canceled` and emits
+  nothing.
 - Reorder and insertion mid-gesture keep the gesture on the same ID.
 - Development warnings for missing name, duplicate IDs, bad parents, inverted
   spans and ranges, and missing `empty` slot.
@@ -1101,6 +1109,13 @@ Browser tests press every documented key and assert real focus with
 - External date change, title change, reorder, and removal during a gesture,
   each followed by release, asserting the request count, visible dates,
   announcement, and focus.
+- External kind change while the editor is open, asserting focus with
+  `toBeFocused()`: with focus in Build's Finish field, the application
+  changes Build to a milestone and focus moves to the Date field; with focus
+  in Launch's Date field, the application changes Launch to a span and focus
+  moves to the Start field. Both announce `editorRefreshed`, keep the editor
+  open, and emit nothing. With focus on Save, the same changes leave focus on
+  Save.
 - Rejected drop: authoritative dates, visible and announced reason, Edit dates
   and a second drag available, and a late rejection leaving focus outside.
 - Axe with the editor open and closed, and with an error shown.
