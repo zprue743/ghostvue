@@ -35,7 +35,7 @@ sections:
   compatibility:
     applicable: true
 unresolvedQuestions:
-  - question: 'Maintainer sign-off required on decisions Q1–Q6 under Open architectural questions (Save stores the applied expression, no public composable in the first slice, missing values never match a value comparison, no reordering in the first slice, value-slot editor customization, headless-only first slice) before any implementation starts.'
+  - question: 'Maintainer sign-off required on decisions Q1–Q6 under Open architectural questions (Save stores the applied expression, composable owns behavior and the component owns DOM concerns, missing values never match a value comparison, no reordering in the first slice, value-slot editor customization, headless-only first slice) before any implementation starts.'
     blocking: false
     reviewer: zprue743
 ---
@@ -104,18 +104,22 @@ The component solves these problems:
 
 The first slice adds these exports to `@ghostvue/vue`:
 
-| Export                    | Kind      | Contract                                                                                                             |
-| ------------------------- | --------- | -------------------------------------------------------------------------------------------------------------------- |
-| `GhostQueryBuilder`       | Component | Renders and edits the draft tree, owns draft and applied state, validates on Apply and announces changes.            |
-| `defineQueryFields`       | Function  | Identity helper that keeps literal field ids, types and option values so expressions and slots narrow by field.      |
-| `validateQueryExpression` | Function  | Pure, synchronous parse and validation of unknown input against a field schema. Used by restore, usable on a server. |
-| Public types              | Types     | Field schema, expression, draft, issue, message, slot and result types listed below.                                 |
+| Export                    | Kind       | Contract                                                                                                             |
+| ------------------------- | ---------- | -------------------------------------------------------------------------------------------------------------------- |
+| `useGhostQueryBuilder`    | Composable | Render-free draft and applied state, tree edits, Apply, restore, reset and clear. See [Composable](#composable).     |
+| `GhostQueryBuilder`       | Component  | Thin unstyled component over the composable: renders the tree, names, issues, focus recovery and announcements.      |
+| `defineQueryFields`       | Function   | Identity helper that keeps literal field ids, types and option values so expressions and slots narrow by field.      |
+| `validateQueryExpression` | Function   | Pure, synchronous parse and validation of unknown input against a field schema. Used by restore, usable on a server. |
+| Public types              | Types      | Field schema, expression, draft, issue, message, slot and result types listed below.                                 |
 
-The tree is rendered by the root component. Groups and rules are not separate
-public components in the first slice. Their DOM is reached through documented
-[`data-part` hooks](#rendering-and-customization), and the value editor is
-replaceable through the [`value` slot](#value-editor-customization). See Q2
-for the composable decision.
+Following the headless pattern in the
+[architecture rules](../contributing/architecture-rules.md), behavior lives in
+`useGhostQueryBuilder` and `GhostQueryBuilder` is a thin unstyled component
+built on it. The tree is rendered by the root component. Groups and rules are
+not separate public components in the first slice. Their DOM is reached
+through documented [`data-part` hooks](#rendering-and-customization), and the
+value editor is replaceable through the
+[`value` slot](#value-editor-customization).
 
 ### Field schema
 
@@ -132,8 +136,6 @@ interface GhostQueryFieldBase<Id extends string = string> {
   /** Visible name. May change between releases of the app. */
   label: string
   description?: string
-  /** Subset and order of the type's operators. Defaults to all of them. */
-  operators?: readonly string[]
   /** Key passed to the `value` slot so the app can choose a custom editor. */
   editor?: string
   /**
@@ -152,21 +154,75 @@ interface GhostQueryChoiceOption<Value extends string = string> {
   retired?: boolean
 }
 
+type GhostQueryPresenceOperator = 'isMissing' | 'isPresent'
+type GhostQueryChoiceOperator =
+  'is' | 'isNot' | 'isAnyOf' | 'isNoneOf' | GhostQueryPresenceOperator
+type GhostQueryBooleanOperator = 'is' | GhostQueryPresenceOperator
+type GhostQueryDateOperator =
+  'on' | 'before' | 'after' | 'between' | GhostQueryPresenceOperator
+type GhostQueryTextOperator =
+  | 'equals'
+  | 'notEquals'
+  | 'contains'
+  | 'notContains'
+  | 'startsWith'
+  | 'isEmpty'
+  | 'isNotEmpty'
+  | GhostQueryPresenceOperator
+type GhostQueryNumberOperator =
+  | 'equals'
+  | 'notEquals'
+  | 'lessThan'
+  | 'lessThanOrEqual'
+  | 'greaterThan'
+  | 'greaterThanOrEqual'
+  | 'between'
+  | GhostQueryPresenceOperator
+
+/** Non-empty subset and order of a type's operators. The first is the default. */
+type GhostQueryOperatorList<Operator extends string> = readonly [
+  Operator,
+  ...Operator[],
+]
+
 type GhostQueryField =
   | (GhostQueryFieldBase & {
       type: 'choice'
       options: readonly GhostQueryChoiceOption[]
+      operators?: GhostQueryOperatorList<GhostQueryChoiceOperator>
     })
-  | (GhostQueryFieldBase & { type: 'boolean' })
-  | (GhostQueryFieldBase & { type: 'date'; min?: string; max?: string })
-  | (GhostQueryFieldBase & { type: 'text' })
+  | (GhostQueryFieldBase & {
+      type: 'boolean'
+      operators?: GhostQueryOperatorList<GhostQueryBooleanOperator>
+    })
+  | (GhostQueryFieldBase & {
+      type: 'date'
+      min?: string
+      max?: string
+      operators?: GhostQueryOperatorList<GhostQueryDateOperator>
+    })
+  | (GhostQueryFieldBase & {
+      type: 'text'
+      operators?: GhostQueryOperatorList<GhostQueryTextOperator>
+    })
   | (GhostQueryFieldBase & {
       type: 'number'
       min?: number
       max?: number
       step?: number
+      operators?: GhostQueryOperatorList<GhostQueryNumberOperator>
     })
 ```
+
+An omitted `operators` list means every operator of the type, in the order of
+the [operator table](#operators-and-values). The tuple type rejects an empty
+list and any operator of another type at compile time. Because schemas can
+also come from untyped sources, the same rules hold at runtime: unknown and
+repeated entries are dropped with a development warning, and a list with no
+valid operator left makes the field unusable. Such a field is not offered for
+new rules, and a rule that uses it gets a blocking `field-misconfigured`
+issue. A restored rule whose operator belongs to the type but is excluded by
+the field's list gets `operator-incompatible`.
 
 `defineQueryFields` follows the precedent of `defineDataTableColumns`. It
 returns its argument unchanged and preserves literal types:
@@ -208,8 +264,9 @@ const fields = defineQueryFields([
 ```
 
 Field ids must be unique, non-empty strings. Duplicate field ids are a
-configuration error reported in development and treated as a blocking issue
-for every rule that uses the id.
+configuration error: a development warning names the id, no field with that
+id is offered for new rules, and every rule that uses the id gets a blocking
+`field-duplicate` issue on its field control.
 
 ### Operators and values
 
@@ -284,6 +341,51 @@ Rule and group `id`s are stable strings. They survive save and restore and
 identify which rule an issue belongs to. Ids must be unique within one
 expression. New nodes receive ids from the `createId` prop.
 
+### Validation
+
+```ts
+function validateQueryExpression<
+  const Fields extends readonly GhostQueryField[],
+>(input: unknown, fields: Fields): GhostQueryValidationResult<Fields>
+
+type GhostQueryMalformedReason =
+  'malformed' | 'unsupported-version' | 'duplicate-id'
+
+type GhostQueryValidationResult<Fields> =
+  | {
+      status: 'valid'
+      /** Frozen, normalized expression ready to execute or apply. */
+      expression: GhostQueryExpression<Fields>
+      draft: GhostQueryDraft
+      issues: readonly []
+    }
+  | {
+      status: 'needs-repair'
+      /** Every node in its original position, for display and repair. */
+      draft: GhostQueryDraft
+      issues: readonly [GhostQueryIssue, ...GhostQueryIssue[]]
+    }
+  | { status: 'malformed'; reason: GhostQueryMalformedReason }
+```
+
+The function is pure and synchronous, never throws for any input, and never
+mutates `input` or `fields`. It runs in two stages:
+
+1. **Structure.** Input that is not a version 1 expression (not an object, a
+   root that is not a group, a node without `kind` or `id`, a non-array
+   `children`, a combinator other than `and`/`or`, a non-boolean `not`, or a
+   field or operator that is not a string) returns `malformed`. A newer
+   `version` returns `unsupported-version`; repeated node ids return
+   `duplicate-id`. No draft is produced.
+2. **Meaning.** A structurally sound expression is checked against `fields`
+   with the same rules as Apply, except `value-pending`, which only a mounted
+   editor can report. Any issue returns `needs-repair` with the draft and a
+   non-empty issue list in document order. Otherwise the result is `valid`
+   with both the normalized expression and its draft.
+
+`restore` and `defaultExpression` use this function. A server or loader can
+call it to decide whether a saved filter is executable before rendering.
+
 ### Props and configuration
 
 | Prop                | Type                                  | Default          | Contract                                                                                                                                                            |
@@ -343,9 +445,10 @@ type GhostQueryApplyResult<Fields> =
   | { ok: true; expression: GhostQueryExpression<Fields>; revision: number }
   | { ok: false; issues: readonly GhostQueryIssue[] }
 
+/** Mirrors the validation result: `issues` is empty when status was `valid`. */
 type GhostQueryRestoreResult =
   | { ok: true; issues: readonly GhostQueryIssue[]; applied: boolean }
-  | { ok: false; reason: 'malformed' | 'unsupported-version' | 'duplicate-id' }
+  | { ok: false; reason: GhostQueryMalformedReason }
 
 interface GhostQueryIssue {
   nodeId: string
@@ -359,6 +462,8 @@ type GhostQueryIssueCode =
   | 'field-required'
   | 'field-unknown'
   | 'field-retired'
+  | 'field-duplicate'
+  | 'field-misconfigured'
   | 'operator-incompatible'
   | 'value-required'
   | 'value-incomplete'
@@ -380,6 +485,63 @@ type GhostQueryIssueCode =
   [Value editor customization](#value-editor-customization).
 - `empty` renders inside an empty root group, before its Add rule action.
   Default content is `messages.emptyRoot` ("No conditions. All issues match.").
+
+### Composable
+
+`useGhostQueryBuilder(options)` holds the behavior. `GhostQueryBuilder` calls
+it with its props and adds only DOM concerns: names, issue relationships,
+focus movement and announcements. Consumers who need fully custom markup call
+the composable and take on those concerns themselves, as the
+[accessibility contract](#accessibility-contract) describes.
+
+```ts
+interface UseGhostQueryBuilderOptions<
+  Fields extends readonly GhostQueryField[],
+> {
+  fields: MaybeRefOrGetter<Fields>
+  defaultExpression?: unknown
+  applyDefault?: boolean
+  createId?: (kind: 'rule' | 'group') => string
+  maxDepth?: MaybeRefOrGetter<number>
+  onApply?: (event: GhostQueryApplyEvent<Fields>) => void
+}
+
+interface UseGhostQueryBuilderReturn<Fields> {
+  draft: Readonly<Ref<GhostQueryDraft>>
+  applied: Readonly<Ref<GhostQueryExpression<Fields> | null>>
+  revision: Readonly<Ref<number>>
+  dirty: Readonly<Ref<boolean>>
+  /** All current blocking issues of the draft. */
+  issues: Readonly<Ref<readonly GhostQueryIssue[]>>
+  /** Issues to display under the timing rule in the state model. */
+  shownIssues: Readonly<Ref<readonly GhostQueryIssue[]>>
+  apply(): GhostQueryApplyResult<Fields>
+  restore(
+    input: unknown,
+    options?: { apply?: boolean },
+  ): GhostQueryRestoreResult
+  reset(): void
+  clear(): void
+  addRule(groupId: string): string
+  addGroup(groupId: string): string
+  removeNode(nodeId: string): void
+  setCombinator(groupId: string, combinator: 'and' | 'or'): void
+  setNot(groupId: string, not: boolean): void
+  setField(ruleId: string, fieldId: string): void
+  setOperator(ruleId: string, operator: string): void
+  setValue(ruleId: string, value: unknown): void
+  setPending(ruleId: string, message: string | null): void
+}
+```
+
+Every edit method creates a new draft and never mutates a previous one.
+`addRule` and `addGroup` return the new node id, and `addGroup` adds one
+empty condition to the new group. `setField` applies the operator and value
+carry-over described in the [retired field walkthrough](#retired-field-and-repair).
+Methods on an unknown id do nothing and warn in development. The composable
+does not touch the DOM, so `apply()` here never moves focus; the component's
+`apply` adds focus on failure. The composable is SSR-safe and creates no
+listeners or timers.
 
 ### Value editor customization
 
@@ -472,21 +634,23 @@ names keep `rule`.
 
 #### Issue messages
 
-| Code                    | Attached to | English default                                                                    |
-| ----------------------- | ----------- | ---------------------------------------------------------------------------------- |
-| `field-required`        | field       | Choose a field.                                                                    |
-| `field-unknown`         | field       | `{fieldId}` is no longer available. Choose another field or remove this condition. |
-| `field-retired`         | field       | `{label}` is no longer available. Choose another field or remove this condition.   |
-| `operator-incompatible` | operator    | `{operator}` does not work with `{label}`. Choose another operator.                |
-| `value-required`        | value       | Enter a value. To match an empty value, choose "is empty text" or "is missing".    |
-| `value-incomplete`      | value       | Enter both dates. / Enter both numbers.                                            |
-| `value-pending`         | value       | The custom editor's message, else: Finish entering this value.                     |
-| `value-invalid`         | value       | Enter a valid `{type}`.                                                            |
-| `value-out-of-range`    | value       | Enter a value between `{min}` and `{max}`.                                         |
-| `range-order`           | value       | The start must be on or before the end.                                            |
-| `option-retired`        | value       | `{label}` is no longer an option. Choose another value or remove this condition.   |
-| `value-rejected`        | value       | The field's `validate` message.                                                    |
-| `group-empty`           | group       | Add a condition to this group or remove it.                                        |
+| Code                    | Attached to | English default                                                                                           |
+| ----------------------- | ----------- | --------------------------------------------------------------------------------------------------------- |
+| `field-required`        | field       | Choose a field.                                                                                           |
+| `field-unknown`         | field       | `{fieldId}` is no longer available. Choose another field or remove this condition.                        |
+| `field-retired`         | field       | `{label}` is no longer available. Choose another field or remove this condition.                          |
+| `field-duplicate`       | field       | `{label}` is defined more than once, so it cannot be used. Choose another field or remove this condition. |
+| `field-misconfigured`   | field       | `{label}` has no usable operators. Choose another field or remove this condition.                         |
+| `operator-incompatible` | operator    | `{operator}` does not work with `{label}`. Choose another operator.                                       |
+| `value-required`        | value       | Enter a value. To match an empty value, choose "is empty text" or "is missing".                           |
+| `value-incomplete`      | value       | Enter both dates. / Enter both numbers.                                                                   |
+| `value-pending`         | value       | The custom editor's message, else: Finish entering this value.                                            |
+| `value-invalid`         | value       | Enter a valid `{type}`.                                                                                   |
+| `value-out-of-range`    | value       | Enter a value between `{min}` and `{max}`.                                                                |
+| `range-order`           | value       | The start must be on or before the end.                                                                   |
+| `option-retired`        | value       | `{label}` is no longer an option. Choose another value or remove this condition.                          |
+| `value-rejected`        | value       | The field's `validate` message.                                                                           |
+| `group-empty`           | group       | Add a condition to this group or remove it.                                                               |
 
 ## State model
 
@@ -951,8 +1115,11 @@ DOM ids come from `useGhostId`. Node ids come from the expression; new ids
 are minted only on client interaction. The status region renders empty, and
 setup and hydration emit nothing and move no focus. With `applyDefault`,
 `applied` and `revision: 1` exist on both server and client without an event,
-so an app can render the saved filter's results on the server after checking
-`validateQueryExpression(saved, fields).issues` itself.
+so an app can render the saved filter's results on the server. The app calls
+`validateQueryExpression(saved, fields)` itself: for `status: 'valid'` it
+executes `result.expression` and passes `applyDefault`; for `needs-repair` it
+renders the builder without results and a repair message; for `malformed`
+it explains that the saved filter cannot be opened.
 
 ### Mobile and touch
 
@@ -1006,7 +1173,11 @@ server request or local filter, as the example does.
   duplicate ids, non-boolean `not`) are rejected without changing the draft;
   restore-time issues for unknown and retired fields, retired options,
   incompatible operators and invalid stored values keep the rule in place;
-  `-0` becomes `0`; choice arrays de-duplicate in order; `JSON.stringify`
+  `-0` becomes `0`; choice arrays de-duplicate in order; each
+  `validateQueryExpression` status (`valid`, `needs-repair`, `malformed`) and
+  its accompanying values; duplicate field ids and unusable operator lists
+  report `field-duplicate` and `field-misconfigured`; composable edit methods
+  never mutate a previous draft; `JSON.stringify`
   then `JSON.parse` then restore yields an identical expression. A
   reference matcher in the test fixtures runs every worked example: `Open AND
 (High priority OR Overdue)` matches GV-101 and GV-102 before and after the
@@ -1041,7 +1212,8 @@ server request or local filter, as the example does.
 - **Type tests.** `defineQueryFields` keeps literal ids; narrowing on
   `rule.field` narrows `operator` and `value`; the `value` slot's `field` and
   `setValue` narrow by field type. Negative type tests reject a number value
-  on a text field, `isAnyOf` on a boolean field and `null` as a value.
+  on a text field, `isAnyOf` on a boolean field, `null` as a value, an empty
+  `operators` list and `contains` in a choice field's `operators`.
 
 ## Documentation plan
 
@@ -1092,8 +1264,9 @@ Approval of this spec on `master` releases the first implementation step.
 Each later step starts when the previous one has merged into `master`.
 
 1. **Expression model.** Field schema types, `defineQueryFields`,
-   `validateQueryExpression`, the draft/applied split, Apply validation,
-   restore and serialization, with the model unit tests and type tests.
+   `validateQueryExpression`, `useGhostQueryBuilder` with the draft/applied
+   split, tree edits, Apply validation, restore and serialization, with the
+   model unit tests and type tests.
 2. **Editor structure.** `GhostQueryBuilder` rendering groups and
    conditions, AND/OR, NOT, add and remove, names, keyboard and focus
    recovery, the status region, the text value editor and the `value` slot,
@@ -1119,11 +1292,12 @@ approval.
    results on screen. When `dirty` is `true` the example labels Save "Save
    applied filter" and offers Apply first. Alternative: save the draft,
    which could store an invalid or never-run filter.
-2. **Q2. No public composable in the first slice.** The pure functions and
-   the component cover the requested tasks; a `useGhostQueryBuilder` for
-   fully custom markup can be added later without breaking them.
-   Alternative: export it now, which commits a second public surface before
-   real use.
+2. **Q2. The composable owns behavior; the component owns DOM concerns.**
+   `useGhostQueryBuilder` follows the canonical headless pattern and exposes
+   state and tree edits only. Names, issue relationships, focus recovery and
+   announcements stay in `GhostQueryBuilder`, so custom markup built on the
+   composable must provide them. Alternative: also export DOM helpers for
+   focus recovery, which would grow the first slice's public surface.
 3. **Q3. Missing values never match a value comparison,** including negative
    ones (`isNot`, `notEquals`). This matches SQL and most search back ends,
    so local and server execution agree. NOT on a group is the strict
