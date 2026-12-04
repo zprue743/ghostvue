@@ -3140,20 +3140,20 @@ changes never emit `stateChange` and never cause a fetch.
 **Exposed actions and slot bindings** (root default slot, template ref, and
 composable return):
 
-| Name                        | Contract                                                                                                                                                                                                                                                                                                    |
-| --------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `selection`                 | Effective `DataTableSelection`.                                                                                                                                                                                                                                                                             |
-| `selectedCount`             | `ids.length` in `ids` mode. In `query` mode, `max(0, rowCount − excludedIds.length)` using the **current** `rowCount`; how exact it is comes from `selectedCountKind`.                                                                                                                                      |
-| `selectedCountKind`         | `DataTableSelectionCountKind`: `'exact'` in `ids` mode and for a `query` selection with no exclusions and `rowCountExact`; `'atLeast'` for a `query` selection with exclusions and `rowCountExact`; `'estimate'` whenever `rowCountExact` is `false`. See [counts](#query-selection-counts).                |
-| `canSelectAllMatching`      | `true` when query selection is enabled and not inert, the selection is in `ids` mode, every visible row is selected, the committed filters can be snapshotted, and either `rowCount` is greater than the visible row count or `rowCountExact` is `false` (an estimate cannot prove there are no more rows). |
-| `selectAllMatching(opts?)`  | `opts: { queryKey?: string }`. Replaces the selection with a `query` selection built from the committed filters, `rowCount`, and `rowCountExact`. Inert unless `canSelectAllMatching`.                                                                                                                      |
-| `toggleRowSelected(id, v?)` | Unchanged in `ids` mode. In `query` mode, unchecking adds `id` to `excludedIds` and checking removes it.                                                                                                                                                                                                    |
-| `toggleAllRowsSelected(v?)` | Unchanged in `ids` mode. In `query` mode it acts on the visible rows only: unchecking adds their ids to `excludedIds`, checking removes them ([QS6](#query-selection-decisions)).                                                                                                                           |
-| `resetRowSelection()`       | Sets `{ mode: 'ids', ids: [] }` from either mode.                                                                                                                                                                                                                                                           |
-| `isRowSelected(id)`         | In `query` mode, `true` for a loaded row whose id is not in `excludedIds`. Rows in `data` are the server's answer to the committed query, so they match it.                                                                                                                                                 |
-| `headerSelectionState`      | In `query` mode: `allSelected` when no visible row is excluded, `someSelected` when some are, both `false` when all are.                                                                                                                                                                                    |
-| `getSelectedRowModel()`     | In `query` mode, the loaded rows that are not excluded (display only, as today).                                                                                                                                                                                                                            |
-| `selectionAnnouncement`     | Polite message string, updated only by the user actions listed under [Announcements](#query-selection-announcements). Empty on SSR, mount, and prop-driven changes.                                                                                                                                         |
+| Name                        | Contract                                                                                                                                                                                                                                                                                                                                                      |
+| --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `selection`                 | Effective `DataTableSelection`.                                                                                                                                                                                                                                                                                                                               |
+| `selectedCount`             | `ids.length` in `ids` mode. In `query` mode, `max(0, rowCount − excludedIds.length)` using the **current** `rowCount`; how exact it is comes from `selectedCountKind`.                                                                                                                                                                                        |
+| `selectedCountKind`         | `DataTableSelectionCountKind`. Always `'exact'` in `ids` mode, whatever `rowCountExact` is, because `ids.length` is a count of explicit ids. For a `query` selection: `'exact'` with no exclusions and `rowCountExact`; `'atLeast'` with exclusions and `rowCountExact`; `'estimate'` when `rowCountExact` is `false`. See [counts](#query-selection-counts). |
+| `canSelectAllMatching`      | `true` when query selection is enabled and not inert, the selection is in `ids` mode, every visible row is selected, the committed filters can be snapshotted, and either `rowCount` is greater than the visible row count or `rowCountExact` is `false` (an estimate cannot prove there are no more rows).                                                   |
+| `selectAllMatching(opts?)`  | `opts: { queryKey?: string }`. Replaces the selection with a `query` selection built from the committed filters, `rowCount`, and `rowCountExact`. Inert unless `canSelectAllMatching`.                                                                                                                                                                        |
+| `toggleRowSelected(id, v?)` | Unchanged in `ids` mode. In `query` mode, unchecking adds `id` to `excludedIds` and checking removes it.                                                                                                                                                                                                                                                      |
+| `toggleAllRowsSelected(v?)` | Unchanged in `ids` mode. In `query` mode it acts on the visible rows only: unchecking adds their ids to `excludedIds`, checking removes them ([QS6](#query-selection-decisions)).                                                                                                                                                                             |
+| `resetRowSelection()`       | Sets `{ mode: 'ids', ids: [] }` from either mode.                                                                                                                                                                                                                                                                                                             |
+| `isRowSelected(id)`         | In `query` mode, `true` for a loaded row whose id is not in `excludedIds`. Rows in `data` are the server's answer to the committed query, so they match it.                                                                                                                                                                                                   |
+| `headerSelectionState`      | In `query` mode: `allSelected` when no visible row is excluded, `someSelected` when some are, both `false` when all are.                                                                                                                                                                                                                                      |
+| `getSelectedRowModel()`     | In `query` mode, the loaded rows that are not excluded (display only, as today).                                                                                                                                                                                                                                                                              |
+| `selectionAnnouncement`     | Polite message string, updated only by the user actions listed under [Announcements](#query-selection-announcements). Empty on SSR, mount, and prop-driven changes.                                                                                                                                                                                           |
 
 **Default renderer additions.** `GhostDataTablePresetBulkActionsSlotProps`
 gains `selection`, `excludedCount`, `selectedCountKind`, `canSelectAllMatching`, and
@@ -3221,8 +3221,13 @@ targets. So `selectAllMatching()` stores a **deep snapshot**: it unwraps Vue
 proxies with `toRaw` at every level, copies arrays and plain objects into
 new ones, converts each `Date` to its ISO 8601 string with `toISOString()`,
 and deep-freezes the result. The consumer's filter objects are read once and
-never mutated. The supported filter values are primitives, arrays, plain
-objects, and valid `Date`s, nested in any combination.
+never mutated. The supported filter values are JSON-safe: strings, finite
+numbers, booleans, `null`, arrays, plain objects, and valid `Date`s, nested
+in any combination. Every supported value survives `JSON.stringify`
+unchanged in meaning, so the request sketch below can never throw or drop
+part of the query. The only `undefined` allowed is the normalized "no
+global filter" value of `globalFilter` and the clear sentinels of inactive
+column filters, which are removed before the snapshot is taken.
 
 `Object.freeze` does not freeze a `Date`'s internal time, so a frozen
 `Date` could still be changed with `setTime()` by any code holding
@@ -3234,11 +3239,14 @@ plain objects, which cannot change. The ISO string round-trips exactly
 `selection.query` matches one built from the live filters. An app that
 needs a `Date` back calls `new Date(value)` on its own copy.
 
-When a committed filter value holds anything else (a function, a class
-instance, a DOM node, a `Map`, an invalid `Date`), the table cannot promise
-a stable copy, so `canSelectAllMatching` is `false` and a development
-warning names the column. An app with such a filter serializes it to a
-supported value first.
+When a committed filter value holds anything else, at any depth, the table
+cannot promise a stable, sendable copy, so `canSelectAllMatching` is
+`false` and a development warning names the column (or `globalFilter`) and
+the value's type. That covers primitives JSON cannot carry (`bigint`, which
+makes `JSON.stringify` throw; `symbol` and `undefined`, which it drops;
+`NaN`, `Infinity` and `-Infinity`, which it turns into `null`), functions,
+class instances, DOM nodes, `Map`, `Set`, and an invalid `Date`. An app
+with such a filter serializes it to a supported value first.
 
 **Live membership.** A `query` selection means "rows that match `query` when
 the server runs the action, minus `excludedIds`". The table cannot take a
@@ -3319,8 +3327,10 @@ edited so it no longer matches). The server's `rowCount` then drops, but
 `excludedIds` still holds that id, and the table cannot tell which
 exclusions still match without the ids. With an exact `rowCount`, the true
 count is therefore never lower than `selectedCount`, so
-`selectedCountKind` is `'atLeast'` once any row is excluded. With an
-estimated `rowCount` it is `'estimate'`. The table never reports a
+`selectedCountKind` is `'atLeast'` once any row is excluded. For a `query`
+selection with an estimated `rowCount` it is `'estimate'`. An `ids`
+selection is always `'exact'`, even with `rowCountExact: false`, because it
+counts explicit ids and never reads `rowCount`. The table never reports a
 drift-prone count as exact. An app that needs an exact number asks the
 server to resolve the selection (for example in a confirmation step before
 the action) and shows that count in its own UI. A `query` selection never
@@ -3346,6 +3356,7 @@ async function markSent(selection: DataTableSelection) {
           filter: selection.query,
           excludeIds: selection.excludedIds,
           expectedCount: selection.matchCount,
+          expectedCountExact: selection.matchCountExact,
           queryKey: selection.queryKey,
         }
   const response = await fetch('/api/invoices/mark-sent', {
@@ -3359,6 +3370,20 @@ async function markSent(selection: DataTableSelection) {
   table.value?.resetRowSelection()
 }
 ```
+
+The server resolves `filter` minus `excludeIds` itself and then uses the
+two count fields only as a drift check, never as the number of rows to
+change:
+
+- `expectedCountExact: true`: `expectedCount` is the exact total the
+  operator saw. The server compares it with the current total for `filter`
+  and applies its own drift policy (for example, run within a tolerance, or
+  reject and return the new total so the app can ask the operator to
+  confirm).
+- `expectedCountExact: false`: `expectedCount` was an estimate. The server
+  must not reject because the current total differs from it. It may use it
+  only as a rough scale check, such as refusing when the resolved total is
+  far larger than the operator could have expected.
 
 **Size.** The selection grows only with `excludedIds`, one entry per row the
 operator unchecks. It does not grow with the number of matches.
@@ -3486,8 +3511,11 @@ cause a hydration mismatch. Apps localize them through
    clears the selection before it is emitted. `selection.query` contains no
    `Date` instance (a `Date` filter is stored as its ISO string), every
    object and array in it is frozen, and `new Date(stored).getTime()` equals
-   the original time. A function, class-instance, or invalid `Date` filter
-   value makes `canSelectAllMatching` `false` with a warning.
+   the original time. A function, class-instance, invalid `Date`, `bigint`,
+   `symbol`, nested `undefined`, `NaN`, or `Infinity` filter value makes
+   `canSelectAllMatching` `false` with a warning, and every supported
+   snapshot round-trips through `JSON.stringify` and `JSON.parse` to an
+   equal value.
 5. **Select-all in `query` mode (unit and browser).** Unchecking the
    select-all checkbox adds only visible ids to `excludedIds`, checking it
    removes them, and the mixed state follows exclusions on the page.
@@ -3497,7 +3525,8 @@ cause a hydration mismatch. Apps localize them through
    keep the next page reachable, and excluding `rowCount` rows leaves the
    `query` selection in place. With an exact `rowCount`, `selectedCountKind`
    is `'exact'` with no exclusions and `'atLeast'` after one, including
-   after a response where an excluded row has left the query.
+   after a response where an excluded row has left the query. An `ids`
+   selection reports `'exact'` with `rowCountExact: false`.
 7. **Compatibility (unit and `vue-tsc`).** `selectedRowIds` is `[]` in
    `query` mode and equals `ids` in `ids` mode; a bound `selectedRowIds` prop
    is ignored with a warning; `DataTableSelection` narrows on `mode`, and
@@ -3561,8 +3590,9 @@ is approved.
    sentinel, or filling it with loaded rows, either of which lets an existing
    bulk action silently act on the wrong set.
 4. **QS4 — Query identity and snapshot.** Active `columnFilters` plus
-   `globalFilter`, stored as a deep, frozen snapshot of primitives, arrays,
-   and plain objects (each `Date` stored as its ISO string) and compared
+   `globalFilter`, stored as a deep, frozen snapshot of JSON-safe values
+   (each `Date` stored as its ISO string; other values disable the opt-in)
+   and compared
    structurally, including before each `stateChange`;
    `sorting` and `pagination` excluded; an opaque `queryKey` stored but
    never compared. Not chosen: keeping references (in-place edits would
