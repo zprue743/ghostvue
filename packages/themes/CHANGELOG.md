@@ -1,5 +1,116 @@
 # @ghostvue/themes
 
+## 0.4.0
+
+### Minor Changes
+
+- 12bec6c: Add an `accessibleLabel` prop to the `GhostCalendarGrid` `#cell` slot and the `GhostCalendarCell` default slot. It is the full localized date the cell already uses as its `aria-label`, such as "Saturday, June 15, 2024", and is not the visible day; render `date.day` for the day number. The `formattedDate` slot prop is deprecated: it is still passed with the same value and type, and will not be removed before 1.0. Themed `GhostCalendarGrid` and `GhostCalendarCell` now type their slots the same way, and `@ghostvue/themes` re-exports `GhostCalendarGridCellSlotProps`. The Calendar guide adds a themed custom day cell example that keeps the day number and marks days with a dot.
+- 428d660: Add chat building blocks.
+
+  - `GhostScrollArea` gains opt-in `stickToBottom`: the view follows new content while the reader is at the bottom, stops as soon as they scroll up (wheel, keys, scrollbar, touch, or assistive technology), and resumes when they return to the bottom. `v-model:stuck` reports and controls following, the exposed `scrollToBottom(options?)` returns to the latest content, and `data-stuck` mirrors the state. Following is instant, never moves focus, keeps a keyboard-focused control on screen, and pauses while a pointer or finger is down. `useGhostScrollArea` accepts `stickToBottom`, `stuck`, and `onStuckChange` and returns `stuck` and `scrollToBottom`. The themed `GhostScrollArea` forwards the props and model and now exposes `element` and `scrollToBottom()`. With `orientation="horizontal"` the prop is ignored with development warning `GHOST028`.
+  - `GhostTextarea` gains opt-in `submitOnEnter`: `Enter` submits the form owner with `requestSubmit()` and `Shift+Enter` inserts a newline. IME composition, read-only textareas, and held-key repeats never submit, and a consumer `@keydown` runs first and can cancel it. Without a form owner, `Enter` stays native and development warning `GHOST029` is logged.
+  - New experimental `GhostChatMessage` and `useGhostChatMessage`: one `<article>` per message with `avatar`, `header`, `bubble`, and `footer` parts, `side` (`start` or `end`), arrival `status` (`complete`, `typing`, or `streaming`), and a visually hidden `typingLabel`. The header names the article; the component never sets `aria-busy`. The themed `GhostChatMessage` adds side-aware bubbles, a forced-colors outline, and typing dots that stop under reduced motion.
+
+  Fix: a focused `GhostScrollArea` root keeps its `tabindex`, `role`, and `aria-label` until it loses focus when tabbable content arrives, so focus no longer drops to the page.
+
+- c5bf52a: Add `GhostRadioCard` and `GhostCheckboxCard` (experimental), card-shaped members of `GhostRadioGroup` and `GhostCheckboxGroup`. Each renders a native `<label>` around the group's existing radio or checkbox, so a click anywhere on the card selects it with no script, and the group keeps its model, form submission, reset, and keyboard behavior. The card root mirrors `data-state="checked"` and `data-disabled` for styling. The default slot names the option through `aria-labelledby`, and an optional `description` slot becomes its accessible description. The themed cards reuse the card surface tokens, draw a doubled primary border and selected tint, show one focus ring on the card, and keep a thicker `Highlight` border in forced colors.
+
+  Fix: `GhostRadioGroupItem` now calls a consumer `@change` listener after its own handler instead of dropping it.
+
+- f0bcb68: Add `GhostCodeBlock` and a clipboard helper. `GhostCodeBlock` renders a code sample from markup your own highlighter produced (Shiki, Prism, highlight.js, or none), passed in the default slot, with the raw text as `code`. It adds a header with a title, a language label and an `actions` slot, a Copy button whose name and visible text never change, a polite status announcement, horizontal scrolling for long lines (the `<pre>` becomes a named tab stop only while it overflows), and an optional fold (`foldLines`, `v-model:expanded`) that clips long samples visually while every line stays available to screen readers. Copy writes `code` or `copyText`, never the rendered markup. When the write fails, the code is selected and `Ctrl+C`, `⌘C` or the device's Copy menu completes the copy with the same text. `copySettled` reports each result. `useGhostCodeBlock` exposes the same behavior for custom markup. GhostVue bundles no highlighter and the component never calls `v-html`.
+
+  `useGhostClipboard` gives any copy control the same state (`idle`, `copied`, `failed`), a keyed announcement for a live region, and a latest-request-wins rule; `writeClipboardText` is the stateless write underneath and resolves `false` instead of throwing during SSR, on insecure origins, and when the write is denied.
+
+  The themed `GhostCodeBlock` in `@ghostvue/themes` adds the surface, border, quiet Copy and fold buttons, a check mark while copied, the failure text, and a fade over the last visible line of a collapsed sample. It ships as `recipes/code-block.css` and in `default.css`. A new semantic token, `--ghost-type-family-mono`, sets the code font. New development warnings: GHOST035 (a `<pre>` inside the slot) and GHOST036 (an invalid `foldLines`).
+
+- 3034f1d: Add a `variant` prop to themed `GhostCollapsibleContent` and `GhostTabsContent`. The default `framed` keeps today's panel. `plain` removes the panel's border, corner radius, background, and padding, so a disclosure or tab panel can sit inside a `GhostCard`, a code block, or another surface that already draws a frame. Plain panels keep their focus behavior: a tab panel stays a tab stop with the same focus ring, and a collapsible panel lets focus rings on controls at its edge paint past it where the browser supports `overflow-clip-margin`. Collapsible open and close motion is unchanged. `@ghostvue/themes` exports the `GhostCollapsibleContentVariant` and `GhostTabsContentVariant` types.
+- e2119d4: Add a `size` prop (`'sm' | 'md' | 'lg'`, default `md`) to themed `GhostSegmentedControl`, `GhostToggleGroup`, `GhostTabsList` and `GhostSelectTrigger`, so each lines up with a `GhostButton` or `GhostInput` of the same size in a toolbar. Height, label size and padding come from the shared `control.size.*` tokens in every density, `sm` and `lg` render `data-size` on the root, list or trigger, and touch screens keep a 44px target at every size. `@ghostvue/themes` exports the `GhostSegmentedControlSize`, `GhostToggleGroupSize`, `GhostTabsListSize` and `GhostSelectTriggerSize` types.
+
+  `GhostSelectTrigger` now consumes `size` instead of passing it through, so a component `as` host that declares its own `size` prop no longer receives it.
+
+  Two height fixes come with it. At device scale factor 2 in Chromium, a default segmented control or toggle group track is now 36px like the input beside it, not 37px. A `lg` `GhostInput` or tab trigger, and a default one in spacious density, no longer grows half a pixel or more past its control size: both now use the action label line height, as `GhostButton` does.
+
+- c369659: Add `emptyDescription` and `emptyActions` layout slots to `GhostDataTablePreset`. List them in `layoutSlots` to put a description and actions, such as a **Clear filters** button, in the empty-state row. The title still comes from `emptyTitle` at `emptyHeadingLevel`, so the row keeps one heading. Without the opt-in, the empty row is unchanged and a column with either id keeps its cell slot. The themed preset forwards both slots.
+- 5208209: `defineTheme()` accepts a `fontFamily` input (and the `define-theme` CLI a `--font-family` flag) so a generated theme can carry its own typeface. It sets both `--ghost-type-family-sans` and `--ghost-action-label-family` under `[data-ghost-theme='name']`, so action labels such as buttons, badges and checkboxes follow the theme font too. Values that could break out of the CSS declaration (`;`, braces, `<`, `>`, backslashes, parentheses, newlines, unbalanced quotes) throw. Omitting `fontFamily` generates the same CSS as before. The input does not load fonts.
+- 9809bad: Give themed form controls one width rule: intrinsic by default, fill inside `GhostField`, `block` forces full width.
+
+  - `GhostSelectTrigger` no longer sets `width: 100%`. It takes its label's width in toolbars, table cells and block containers, and still fills a `GhostField` or grid cell. A new `block` prop restores full width anywhere.
+  - A horizontal `GhostSlider` now fills a `GhostField`. Elsewhere it stays 12rem wide, and an `inline-size` from `class` or `style` now applies.
+  - `GhostNumberInput` puts `class` and `style` on a new frame around the whole control instead of the text input, so `inline-size` sizes the control. Other attributes still reach the text input. Rules that styled the text box through `class` should target `.ghost-number-input__input` beneath that class instead. Its default text box is about eight digits wide instead of the native 20 characters.
+
+- 097f291: Add `success` and `warning` tones to themed `GhostInlineAlert` and `GhostProgress`, with the same status-token mapping as `GhostBadge`. An inline alert reads `--ghost-status-<tone>-fg`, `-bg`, and `-border` in every variant; `solid` swaps the foreground and background and has no gradient, and outline and ghost buttons in `#actions` take the alert's text color, as in a danger alert. A progress bar fills with `--ghost-status-<tone>-fg`, and its reduced-motion pulse dips only to 80% opacity so the fill keeps at least 3:1 against the track. Existing tones and defaults are unchanged, and there is no `info` tone. With a status tone on `GhostProgress`, say the status in text through `label`, `valueText`, or visible copy linked with `aria-describedby`.
+- 5445638: Add `GhostListbox` (experimental), a standalone, always-visible listbox for surfaces such as a mail message list, a file list, or a picker panel. `GhostListbox`, `GhostListboxOption`, `GhostListboxGroup`, and `GhostListboxLabel` follow the WAI-ARIA APG listbox pattern: one Tab stop rendered as `tabindex`, arrow, `Home` / `End`, and typeahead movement, `orientation` with right-to-left support, and `loop`. Single mode has a `string | undefined` model and optional `selectionFollowsFocus`; `multiple` (typed from the template, as in `GhostSelect`) has a `string[]` model in selection order with the APG multi-select keys (`Space`, `Shift+Arrow`, `Shift+Space`, `Ctrl+Shift+Home` / `End`, `Ctrl+A`, with `Cmd` on macOS) and desktop pointer selection whose plain click is set by `selectionBehavior` (`toggle` or `replace`). Focus moves to the next option when the focused one is removed, the selection is never changed by removal or filtering, and `focusOption(value)` moves focus without selecting. The themed parts in `@ghostvue/themes` use the Select row tokens for the active density, the shared selected fill and focus ring, a coarse-pointer touch floor, and forced-colors styles.
+
+  `GhostContextMenuTrigger` gains `focusTarget` (default `'self'`, unchanged behavior). `focusTarget="descendant"` makes the trigger a passive wrapper around a composite such as `GhostListbox`: no tab stop or popup attributes, the menu opens for the option under the pointer or the focused option (selecting it if it was not selected), keyboard opening anchors at that option, a pointer down on another row closes the menu, and focus returns to the option, or to the list's next option when the menu action removed it. New development warnings: GHOST030 to GHOST034, GHOST037, and GHOST038.
+
+- 088bc06: Component manifests gain a `summary`: one plain-language line of 12 words or fewer that says what the component is for, such as "Button for actions, with loading and disabled states." Every manifest in `@ghostvue/vue/manifest.json`, `@ghostvue/themes/manifest.json`, and the `@ghostvue/mcp` bundle now has one and uses `schemaVersion` `1.2.0`. The longer `description` is unchanged. The manifest schema (`https://ghostvue.dev/schemas/v1/manifest.schema.json`) defines `summary` as optional, so documents with `schemaVersion` `1.0.0` or `1.1.0` stay valid; tools reading older documents should fall back to `description`.
+- 2ec8ca6: `GhostDropdownMenuCheckboxItem`, `GhostContextMenuCheckboxItem` and `GhostMenubarCheckboxItem` now accept plain `v-model` (`modelValue` / `update:modelValue`) alongside `v-model:checked`, matching `GhostCheckbox` and `GhostSwitch`. Before this, plain `v-model` compiled, type-checked and rendered, but the item ignored it. Every toggle emits both `update:checked` and `update:modelValue`; when both props are bound, `checked` decides the rendered state.
+- 0d31dec: Add prose styles: put the `ghost-prose` class on an article and its headings, paragraphs, lists, links, inline code, keys, bare `pre` samples, quotes, tables, and media are styled from semantic tokens, in both color modes and at every density, with no app CSS and no JavaScript. The styles ship in `default.css` and as the opt-in `@ghostvue/themes/recipes/prose.css`. Every rule has zero specificity in the `ghostvue-theme` layer, so any consumer rule wins. Prose stops at `.ghost-not-prose` and at any element with a `data-part` attribute, so GhostVue components inside an article keep their own recipes and only take block spacing; putting the class on or inside a component part restores prose there. Headings read `--ghost-prose-scroll-margin` for sticky headers.
+
+  Add the `--ghost-type-family-mono` semantic token (`type.family.mono`), a system monospace stack that prose inline code, `pre`, and `kbd` read. `defineTheme`'s `fontFamily` does not set it, and it is unrelated to the `mono` flagship theme.
+
+- 8fdc0be: Add `GhostStepper`, a progress indicator for multi-step flows. It renders a labelled `nav` with an ordered list of native button triggers, marks the current step with `aria-current="step"`, and reads each step's position, label and status ("Completed" or "Has errors") as its accessible name. `navigation` sets which steps can be reached: `linear` (the default: earlier steps, completed steps, and the first step that is not complete), `free`, or `none` for a non-interactive status display. `v-model` is typed from the `value` of the `steps` you pass, and steps can carry `description`, `completed`, `invalid` and `disabled`. When the trigger with focus becomes disabled or is removed, focus moves to the current step. Slots replace the indicator, label, description and separator. `useGhostStepper` exposes the same reachability model for fully custom markup.
+
+  The themed `GhostStepper` in `@ghostvue/themes` adds `size` (`sm`, `md`, `lg`), uses the `control.size` tokens for its targets, supports vertical layouts, and hides labels other than the current step's when the stepper is too narrow for them. New development warnings: GHOST025 (no steps), GHOST026 (duplicate step value) and GHOST027 (`modelValue` matches no step).
+
+- 163ddf5: Support `vueCompilerOptions.strictTemplates` for native attributes and listeners. Every headless and themed component that renders an element now admits its host element's attributes and listeners (`id`, `name`, `placeholder`, `href`, `aria-*`, `@click`, and so on) in its public prop type, so strict templates report only real mistakes such as a misspelled prop. Runtime behavior is unchanged: these are still fallthrough attributes. Providers that render only their slot, such as `GhostDialog` and `GhostTabs`, do not admit them, because Vue has no element to put them on.
+
+  - New `GhostHostAttributes` and `GhostCustomAttributes` types in `@ghostvue/vue`. Augment `GhostCustomAttributes` (camelized keys such as `dataTestid`) to accept your own attributes on every GhostVue component, or set `vueCompilerOptions.dataAttributes: ["data-*"]` to skip checking `data-*` attributes everywhere.
+  - `@ghostvue/themes` types its `data-gradient` and `data-material` utility attributes on plain elements and on components, and exports `GhostGradientUtility`, `GhostMaterialUtility`, and `GhostThemedComponent`.
+  - Attribute values are now type-checked even without `strictTemplates`, as on native elements. A widened value can need a literal type, for example `h(GhostVisuallyHidden, { 'aria-live': 'polite' } as const)`.
+  - `GhostCheckbox`, `GhostSlider`, and the context menu, dropdown menu, and menubar checkbox items declare their props with types instead of runtime objects. Defaults and boolean handling are unchanged, and the menu checkbox items no longer log a development prop-type warning when `as` is a component, which their type already allowed.
+
+  Known gaps under `strictTemplates`: props meant for a component passed to `as` (pass them with `v-bind="{ variant: 'soft' }"` for now), and `v-model` on `GhostSlider` or `GhostSelect` bound to a narrower ref than the emitted union.
+
+- ca171d0: Add print defaults to the theme CSS. Under `@media print`, a theme host with no `data-ghost-mode` (and any nested theme host that inherits it) uses the light palette and `color-scheme: light`, even when the system prefers dark. An explicit `data-ghost-mode` is kept in print and is the opt-out. Shadow tokens (`--ghost-elevation-*-shadow`, `--ghost-elevation-*-highlight`, and the `--ghost-action-*` shadows) drop to a transparent zero shadow, and the themed toast viewport and overlay surfaces (dialog, drawer, and command palette with their scrims, popover, hover card, tooltip, select, combobox, date picker, and dropdown, context, and menubar menus) are hidden. Generated palette sheets and `defineTheme()` output gain the same print block.
+- 81ff7a5: Scoped styles now reach themed components that wrap their root. `GhostAvatar`, `GhostBadge`, `GhostButton`, `GhostCheckbox`, `GhostCheckboxGroup`, `GhostField`, `GhostInput`, `GhostInteractiveSurface`, `GhostKbd`, `GhostLink`, `GhostMenubar`, `GhostPagination`, `GhostProgress`, `GhostRadioGroup`, `GhostSeparator`, `GhostSlider`, `GhostSpinner`, `GhostStepper`, `GhostSwitch`, `GhostTextarea`, `GhostToolbar`, `GhostTable`, `GhostDataTablePreset` and `GhostDataTableTable` copy the consumer's `<style scoped>` attribute from their `.ghost-themed-scope` wrapper to the element that receives `class`.
+
+  A scoped `.plans { gap: 0 }` on `GhostRadioGroup` used to match nothing and now applies to its `<fieldset>`. Review scoped rules on these components before upgrading: rules that silently did nothing will start to apply. Rules written with `:deep()` from your own element keep working. Portaled content roots are unchanged.
+
+- b2bf5c7: `@ghostvue/themes` exports `semanticTokens`, the semantic entries of `tokens` with the same keys and objects, plus `SemanticToken` and `SemanticTokenName` types. Every entry has a `cssVar`, so `Object.values(semanticTokens).map((token) => token.cssVar)` type-checks without an `'cssVar' in token` guard or a cast. `tokens` is unchanged and still includes the primitives, which have no `cssVar`.
+
+### Patch Changes
+
+- 259276b: `GhostDatePicker` errors now flow into the surrounding `GhostField` and `GhostForm`. A rejected date or range (for example from `validateRange` or `isDateDisabled`) marks the field holding that input invalid and shows the picker's reason in `GhostFieldError`, instead of the form's message for an empty value. A range-wide error goes to the start field only, so it is announced once, and the input links the field's error instead of the picker's own description. Inside `GhostForm`, picker errors block submit, count in `isInvalid`, `fieldErrors`, `getFieldError`, and `issues`, and a submit attempt, `validate()`, or `validateField()` reveals uncommitted drafts and `required`. Rejected or uncommitted drafts can no longer submit a stale committed value. `clearErrors` and `setFieldErrors` do not remove picker errors. Disabled, readonly, and standalone pickers outside a `GhostField` are unchanged. If you render the slot `errors` beside a field yourself, remove that copy to avoid showing the message twice.
+
+  The themed `GhostDatePicker` now types its default slot like the headless root, so `errors` is `GhostDatePickerError[]` instead of `any`.
+
+- e02c074: Fix nested theme hosts in the generated token sheets (`tokens.css`, `calm.css`,
+  `vibrant.css`, `mono.css`, and `defineTheme` output). A nested
+  `data-ghost-theme` host that also sets `data-ghost-mode` keeps its own palette
+  whatever theme an ancestor uses and whatever order the sheets load in, and its
+  own `data-ghost-density` applies under an ancestor that pins
+  `data-ghost-mode`. Rules that reach below a host now sit in `@scope` and stop
+  at the next nested host, so each element follows its nearest theme host.
+  Selectors keep zero specificity. Each sheet grows by about 1.9 kB gzipped.
+- d1b6da3: Shrink the generated token sheets (`tokens.css`, `calm.css`, `vibrant.css`,
+  `mono.css`, and `defineTheme` output) by about 42% minified. Tokens that are the
+  same in light and dark (type, spacing, control sizes, radius, motion, opacity)
+  are now declared once per theme host instead of in every mode rule, and mode
+  rules carry only the tokens that change between light and dark. Each sheet goes
+  from about 143 KB to 83 KB minified and from about 7.6 to 5.9 kB gzipped.
+
+  This also fixes a nested `data-ghost-mode` element resetting those tokens to
+  their comfortable defaults. A dark island inside a compact or spacious host,
+  or under a touch pointer, now keeps the host's density and touch sizing, and
+  token overrides set on an ancestor wrapper reach it. No token names, selectors,
+  or attributes change, and selectors keep zero specificity.
+
+- 8e6ebea: The themed `GhostContextMenuTrigger` now renders a `<span>` when `as` is omitted, the same element as the headless `GhostContextMenuTrigger` from `@ghostvue/vue`. It previously rendered a `<button>` (or a `<div>` with `focusTarget="descendant"`), so swapping the import changed the element and list rows picked up user-agent button styling. The trigger keeps `tabindex="0"`, `aria-haspopup="menu"`, and its right-click, long-press, `Shift+F10`, and `ContextMenu` key behavior; descendant mode still adds no tab stop. To keep the previous element, pass `as="button"` (or `as="div"` for a composite such as `GhostListbox`, as the docs already show).
+- Updated dependencies [12bec6c]
+- Updated dependencies [428d660]
+- Updated dependencies [c5bf52a]
+- Updated dependencies [f0bcb68]
+- Updated dependencies [63e94ca]
+- Updated dependencies [c369659]
+- Updated dependencies [259276b]
+- Updated dependencies [5445638]
+- Updated dependencies [088bc06]
+- Updated dependencies [2ec8ca6]
+- Updated dependencies [8fdc0be]
+- Updated dependencies [163ddf5]
+  - @ghostvue/vue@0.4.0
+
 ## 0.3.0
 
 ### Minor Changes

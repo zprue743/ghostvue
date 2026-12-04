@@ -1,5 +1,36 @@
 # @ghostvue/nuxt
 
+## 0.4.0
+
+### Patch Changes
+
+- Updated dependencies [12bec6c]
+- Updated dependencies [428d660]
+- Updated dependencies [c5bf52a]
+- Updated dependencies [f0bcb68]
+- Updated dependencies [3034f1d]
+- Updated dependencies [e2119d4]
+- Updated dependencies [63e94ca]
+- Updated dependencies [c369659]
+- Updated dependencies [259276b]
+- Updated dependencies [5208209]
+- Updated dependencies [9809bad]
+- Updated dependencies [097f291]
+- Updated dependencies [5445638]
+- Updated dependencies [088bc06]
+- Updated dependencies [2ec8ca6]
+- Updated dependencies [e02c074]
+- Updated dependencies [0d31dec]
+- Updated dependencies [8fdc0be]
+- Updated dependencies [163ddf5]
+- Updated dependencies [ca171d0]
+- Updated dependencies [d1b6da3]
+- Updated dependencies [8e6ebea]
+- Updated dependencies [81ff7a5]
+- Updated dependencies [b2bf5c7]
+  - @ghostvue/vue@0.4.0
+  - @ghostvue/themes@0.4.0
+
 ## 0.3.0
 
 ### Patch Changes
