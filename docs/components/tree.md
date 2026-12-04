@@ -37,8 +37,9 @@ under each initiative. The timeline below it belongs to the example: plain
 buttons over a June to August scale, not a GhostVue component. Try it from the
 keyboard:
 
-- **Find undated work.** Tab into the tree and press `ArrowDown` to reach
-  **Undated** under **Reporting**, then `ArrowRight` to move to **Report
+- **Find undated work.** Tab into the tree, which starts on **Reporting**,
+  and press `ArrowDown` three times, past **CSV export** and **Scheduled
+  reports**, to reach **Undated**. Then press `ArrowRight` to move to **Report
   sharing permissions**. Its row reads **No target date** and **Needs a date**.
   A milestone without a target stays inside its initiative, next to the dated
   commitments it competes with, instead of in a separate list.
