@@ -82,13 +82,19 @@ then runs `scripts/bundle-assets.mjs`, which replaces `dist/assets/` with:
 
 The docs corpus has the same pages and plain-text transforms as
 `llms-full.txt`: every page linked from the docs sidebar, in sidebar order,
-except `docs/plans/*`, which is never searchable.
+except `docs/plans/*`, which is never searchable. Links to pages the bundle
+does not carry are rewritten: a generated component reference page
+(`/reference/<package>/<component>`) becomes a `get_component` call with that
+component's `name` and `package`, and any other page links to
+`https://ghostvue.dev`. Links between bundled pages stay as written.
 
 The bundler refuses to write a bundle, and lists every problem, when:
 
 - the two manifest schema copies differ;
 - an example is in the catalog without a source file, or the reverse;
 - a manifest `examples` entry names an id that does not exist;
+- a docs page links, by a relative or site path, to a page that is not in
+  `docs/pages.json`;
 - `packages/themes/dist/tokens.json` is missing or differs from
   `packages/themes/src/generated/tokens.json` (the themes build did not run
   or is outdated).

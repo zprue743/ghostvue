@@ -13,8 +13,9 @@ import {
   type GhostTagsInputProps,
 } from '@ghostvue/vue'
 
-/** The themed free-form tag editor, backed by the headless form control. */
-export const GhostTagsInput = defineComponent({
+import type { GhostThemedComponent } from './themed-component'
+
+const GhostTagsInputComponent = defineComponent({
   name: 'GhostTagsInput',
   inheritAttrs: false,
   props: {
@@ -71,6 +72,12 @@ export const GhostTagsInput = defineComponent({
       )
   },
 })
+
+/** The themed free-form tag editor, backed by the headless form control. */
+export const GhostTagsInput = GhostTagsInputComponent as GhostThemedComponent<
+  typeof GhostTagsInputComponent,
+  typeof GhostUnstyledTagsInput
+>
 
 export type {
   GhostTagsInputExposed,

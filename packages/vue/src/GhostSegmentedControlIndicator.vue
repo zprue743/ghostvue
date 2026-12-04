@@ -1,8 +1,11 @@
 <script setup lang="ts">
 import { computed, inject } from 'vue'
 
+import type { GhostHostAttributes } from './ghost-host-attributes'
 import { ghostSegmentedControlContextKey } from './ghost-segmented-control'
 import { trackReactiveReads } from './track-reactive-reads'
+
+defineProps</* @vue-ignore */ GhostHostAttributes<'div'>>()
 
 const group = inject(ghostSegmentedControlContextKey)
 if (!group) {

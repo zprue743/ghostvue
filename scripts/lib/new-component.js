@@ -168,9 +168,13 @@ export function use${name}() {
       `packages/vue/src/${name}.vue`,
       `<script setup lang="ts">
 import type { ${name}Exposed } from './${base}'
+import type { GhostHostAttributes } from './ghost-host-attributes'
 import { use${name} } from './use-${base}'
 
 // Neutral scaffold only. Approve semantics before introducing widget behavior.
+// Host attributes are type-only (docs/standards/typescript.md#stricttemplates):
+// declare props before them and keep the tag in sync with the root element.
+defineProps</* @vue-ignore */ GhostHostAttributes<'div'>>()
 const { element, rootProps } = use${name}()
 defineSlots<{ default(): unknown }>()
 defineExpose<${name}Exposed>({
@@ -189,8 +193,9 @@ defineExpose<${name}Exposed>({
 
 import { ${name} as GhostUnstyled${suffix}, type ${name}Exposed } from '@ghostvue/vue'
 
-/** Themed scaffold; behavior remains in @ghostvue/vue. */
-export const ${name} = defineComponent({
+import type { GhostThemedComponent } from './themed-component'
+
+const ${name}Component = defineComponent({
   name: '${name}',
   inheritAttrs: false,
   setup(_props, { attrs, slots, expose }) {
@@ -207,6 +212,12 @@ export const ${name} = defineComponent({
     ])
   },
 })
+
+/** Themed scaffold; behavior remains in @ghostvue/vue. */
+export const ${name} = ${name}Component as GhostThemedComponent<
+  typeof ${name}Component,
+  typeof GhostUnstyled${suffix}
+>
 
 export type { ${name}Exposed }
 `,

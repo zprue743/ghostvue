@@ -1,12 +1,15 @@
 <script setup lang="ts">
 import GhostVisuallyHidden from './GhostVisuallyHidden.vue'
+import type { GhostHostAttributes } from './ghost-host-attributes'
 import { useGhostSpinner } from './use-ghost-spinner'
 
 // Declared props only; native HTML/ARIA stay fallthrough so the generator omits them.
 const props = withDefaults(
-  defineProps<{
-    label?: string
-  }>(),
+  defineProps<
+    {
+      label?: string
+    } & /* @vue-ignore */ GhostHostAttributes<'span'>
+  >(),
   {
     label: 'Loading',
   },

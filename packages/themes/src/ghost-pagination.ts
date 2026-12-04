@@ -6,15 +6,12 @@ import {
 } from '@ghostvue/vue'
 
 import { useConsumerScopeAttrs } from './consumer-scope-attrs'
+import type { GhostThemedComponent } from './themed-component'
 
 /** Control sizing. Omitting it selects `md`. */
 export type GhostPaginationSize = 'sm' | 'md' | 'lg'
 
-/**
- * Themed wrapper: visual props as `data-*`, instance-scoped CSS. Behavior stays
- * on the unstyled primitive; native attrs fall through.
- */
-export const GhostPagination = defineComponent({
+const GhostPaginationComponent = defineComponent({
   name: 'GhostPagination',
   inheritAttrs: false,
   props: {
@@ -84,5 +81,14 @@ export const GhostPagination = defineComponent({
       ])
   },
 })
+
+/**
+ * Themed wrapper: visual props as `data-*`, instance-scoped CSS. Behavior stays
+ * on the unstyled primitive; native attrs fall through.
+ */
+export const GhostPagination = GhostPaginationComponent as GhostThemedComponent<
+  typeof GhostPaginationComponent,
+  typeof GhostUnstyledPagination
+>
 
 export type { GhostPaginationExposed }

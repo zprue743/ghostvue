@@ -9,8 +9,16 @@ import {
   type GhostToggleGroupValue,
 } from '@ghostvue/vue'
 
-/** Themed {@link GhostToggleGroup} wrapper. */
-export const GhostToggleGroup = defineComponent({
+import type { GhostThemedComponent } from './themed-component'
+
+/**
+ * Track height, label size and item padding, read from `control.size.*`.
+ * Omitting it selects `md`, matching a `GhostButton` or `GhostInput` of the
+ * same size.
+ */
+export type GhostToggleGroupSize = 'sm' | 'md' | 'lg'
+
+const GhostToggleGroupComponent = defineComponent({
   name: 'GhostToggleGroup',
   inheritAttrs: false,
   props: {
@@ -41,6 +49,10 @@ export const GhostToggleGroup = defineComponent({
     disabled: {
       type: Boolean,
       default: false,
+    },
+    size: {
+      type: String as PropType<GhostToggleGroupSize>,
+      default: 'md',
     },
   },
   emits: {
@@ -76,6 +88,8 @@ export const GhostToggleGroup = defineComponent({
           as: props.as,
           disabled: props.disabled,
           'data-themed': '',
+          // CSS treats a missing attribute as `md`, as GhostButton does.
+          'data-size': props.size === 'md' ? undefined : props.size,
           'onUpdate:modelValue': (value: GhostToggleGroupValue) => {
             emit('update:modelValue', value)
           },
@@ -84,5 +98,12 @@ export const GhostToggleGroup = defineComponent({
       )
   },
 })
+
+/** Themed {@link GhostToggleGroup} wrapper. */
+export const GhostToggleGroup =
+  GhostToggleGroupComponent as GhostThemedComponent<
+    typeof GhostToggleGroupComponent,
+    typeof GhostUnstyledToggleGroup
+  >
 
 export type { GhostToggleGroupExposed }

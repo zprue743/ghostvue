@@ -55,59 +55,167 @@ export function themeHostSelector(themeName = DEFAULT_THEME_NAME) {
   return `:where([${THEME_ATTRIBUTE}='${themeName}'])`
 }
 
-function systemHostSelector(cssHost) {
-  return wrapSelectorList(
-    `${cssHost}:not([${MODE_ATTRIBUTE}]):not(:where([${MODE_ATTRIBUTE}] *))`,
-  )
-}
+/*
+ * Nearest-host ownership. Every element below a token host belongs to its
+ * nearest host: the closest ancestor-or-self with `.ghost-theme` or
+ * `data-ghost-theme`. A host's own rules match the host element and stay
+ * unscoped. Rules that reach below it (nested `data-ghost-mode` and
+ * `data-ghost-density` elements, and the `:where(*)` duration/radius
+ * re-declarations) sit in `@scope (<host>) to (<any host>)`, so they stop at
+ * the next host of any theme. Without that limit an ancestor theme's
+ * descendant branch also matched a nested host of another theme, and with
+ * every block at zero specificity the sheet emitted last won.
+ *
+ * Why @scope rather than :not(): a selector cannot say "nearest host".
+ * `:not(<host> <other host> *)` also drops `X > Y > X > [data-ghost-mode]`,
+ * whose nearest host is X. The sheet already relies on @scope for nested
+ * hosts that inherit a mode (renderInheritedModeBlock).
+ *
+ * Cascade invariants:
+ * - Every selector, `:scope` included, stays inside :where(), so the blocks
+ *   keep zero specificity and unlayered consumer CSS still wins.
+ * - A scoped rule beats an unscoped one by proximity. Scoped rules therefore
+ *   match only descendants (a scope's root matches only through `:scope`, and
+ *   nested hosts are the scope limit), while host rules stay unscoped. The two
+ *   never share a subject, so source order still decides between blocks.
+ * - Every descendant rule in a sheet is rooted at the subject's nearest host,
+ *   so those rules keep their relative source order as well.
+ */
+const TOKEN_HOST_LIMIT = `.ghost-theme, [${THEME_ATTRIBUTE}]`
 
 function wrapSelectorList(selectors) {
   return `:where(${selectors})`
 }
 
-function modeHostSelector(cssHost, mode) {
-  // One :where() so withDescendants can append ` :where(*)` to the whole list.
-  return wrapSelectorList(
-    `${cssHost}:where([${MODE_ATTRIBUTE}='${mode}']), ${cssHost} :where([${MODE_ATTRIBUTE}='${mode}'])`,
+/**
+ * Host selector parts. `host` matches the host element (unscoped), `scopedHost`
+ * is the same condition on `:scope`, and `descendant` (optional) matches
+ * elements below the host inside its @scope.
+ */
+function hostSelectors(cssHost, condition = '', descendant = null) {
+  return {
+    host: wrapSelectorList(`${cssHost}${condition}`),
+    scopedHost: wrapSelectorList(`:scope${condition}`),
+    descendant,
+  }
+}
+
+function systemHostSelectors(cssHost) {
+  return hostSelectors(
+    cssHost,
+    `:not([${MODE_ATTRIBUTE}]):not(:where([${MODE_ATTRIBUTE}] *))`,
   )
 }
 
-function accessibilityHostSelector(cssHost) {
+function modeHostSelectors(cssHost, mode) {
+  return hostSelectors(
+    cssHost,
+    `:where([${MODE_ATTRIBUTE}='${mode}'])`,
+    wrapSelectorList(`[${MODE_ATTRIBUTE}='${mode}']`),
+  )
+}
+
+function accessibilityHostSelectors(cssHost) {
   // Match theme hosts and nested mode hosts so reduced-motion and forced-color
   // overrides apply wherever ordinary mode declarations are emitted.
-  return wrapSelectorList(`${cssHost}, ${cssHost} :where([${MODE_ATTRIBUTE}])`)
+  return hostSelectors(cssHost, '', wrapSelectorList(`[${MODE_ATTRIBUTE}]`))
 }
 
 function inheritedModeHostSelector(cssHost) {
   return wrapSelectorList(`${cssHost}:not([${MODE_ATTRIBUTE}])`)
 }
 
+function unsetDensityHostSelectors(cssHost) {
+  const condition = `:not([${DENSITY_ATTRIBUTE}]):not(:where([${DENSITY_ATTRIBUTE}] *))`
+  return {
+    ...hostSelectors(cssHost, condition),
+    // Kept outside :where() as before: its (0,1,0) specificity is what lets a
+    // theme's unset-density default win over the scoped inherited-mode block
+    // on a nested host under a forced mode.
+    host: `${cssHost}${condition}`,
+  }
+}
+
+function densityHostSelectors(cssHost, density) {
+  return hostSelectors(
+    cssHost,
+    `:where([${DENSITY_ATTRIBUTE}='${density}'])`,
+    wrapSelectorList(`[${DENSITY_ATTRIBUTE}='${density}']`),
+  )
+}
+
+/** Prefix every non-empty line with `spaces` spaces. */
+function indentCss(text, spaces) {
+  const prefix = ' '.repeat(spaces)
+  return text
+    .split('\n')
+    .map((line) => (line === '' ? line : `${prefix}${line}`))
+    .join('\n')
+}
+
+function cssRule(selector, declarations) {
+  return `${selector} {\n${indentCss(declarations, 2)}\n}`
+}
+
+function cssBlock(prelude, chunks) {
+  const body = chunks.filter(Boolean).join('\n\n')
+  return `${prelude} {\n${indentCss(body, 2)}\n}`
+}
+
+function scopeToNearestHost(cssHost, chunks) {
+  return cssBlock(`@scope (${cssHost}) to (${TOKEN_HOST_LIMIT})`, chunks)
+}
+
+/** Declarations on the host and, when it has one, its descendant branch. */
+function renderHostBlock(cssHost, selectors, declarations) {
+  if (!declarations) return ''
+  const chunks = [cssRule(selectors.host, declarations)]
+  if (selectors.descendant) {
+    chunks.push(
+      scopeToNearestHost(cssHost, [
+        cssRule(selectors.descendant, declarations),
+      ]),
+    )
+  }
+  return chunks.join('\n\n')
+}
+
+/**
+ * Declarations on the host, its descendant branch, and every element below
+ * either. Duration/radius calc() must be declared on descendants, not only
+ * the host. Custom properties otherwise substitute --ghost-motion-intensity /
+ * --ghost-roundness on the host and inherit a resolved value, so a nested
+ * knob would do nothing.
+ */
+function renderHostAndDescendantsBlock(cssHost, selectors, declarations) {
+  if (!declarations) return ''
+  // An unconditional host owns every element in its scope.
+  if (selectors.scopedHost === ':where(:scope)') {
+    return [
+      cssRule(selectors.host, declarations),
+      scopeToNearestHost(cssHost, [cssRule(':where(*)', declarations)]),
+    ].join('\n\n')
+  }
+  const below = [`${selectors.scopedHost} :where(*)`]
+  if (selectors.descendant) {
+    below.push(selectors.descendant, `${selectors.descendant} :where(*)`)
+  }
+  return [
+    cssRule(selectors.host, declarations),
+    scopeToNearestHost(cssHost, [cssRule(below.join(', '), declarations)]),
+  ].join('\n\n')
+}
+
 function renderInheritedModeBlock(cssHost, mode, vars, descendantVars) {
   const host = inheritedModeHostSelector(cssHost)
-  const descendantBlock = descendantVars
-    ? `
-
-    ${withDescendants(host)} {
-${descendantVars}
-    }`
-    : ''
-  return `
-  @scope ([${MODE_ATTRIBUTE}='${mode}']) to ([${MODE_ATTRIBUTE}]) {
-    ${host} {
-      color-scheme: ${mode};
-${vars}
-    }${descendantBlock}
-  }
-`
-}
-
-function unsetDensityHost(cssHost) {
-  return `${cssHost}:not([${DENSITY_ATTRIBUTE}]):not(:where([${DENSITY_ATTRIBUTE}] *))`
-}
-
-function densityHostSelector(cssHost, density) {
-  return wrapSelectorList(
-    `${cssHost}:where([${DENSITY_ATTRIBUTE}='${density}']), ${cssHost} :where([${DENSITY_ATTRIBUTE}='${density}'])`,
+  return cssBlock(
+    `@scope ([${MODE_ATTRIBUTE}='${mode}']) to ([${MODE_ATTRIBUTE}])`,
+    [
+      cssRule(host, joinDeclarations(`color-scheme: ${mode};`, vars)),
+      descendantVars
+        ? cssRule(`${host}, ${host} :where(*)`, descendantVars)
+        : '',
+    ],
   )
 }
 
@@ -562,41 +670,38 @@ export function maxCssDimension(value, floor) {
   return valuePx >= floorPx ? value : floor
 }
 
-function renderCustomProperties(tokens, mode, indent = '    ') {
+function renderCustomProperties(tokens, mode) {
   return tokens
     .map(
       (token) =>
-        `${indent}${token.cssVar}: ${cssRuntimeValue(token, token.value[mode])};`,
+        `${token.cssVar}: ${cssRuntimeValue(token, token.value[mode])};`,
     )
     .join('\n')
 }
 
-function splitTopLevelSelectors(selector) {
-  const parts = []
-  let current = ''
-  let depth = 0
-  for (const char of selector) {
-    if (char === '(') depth += 1
-    if (char === ')') depth -= 1
-    if (char === ',' && depth === 0) {
-      parts.push(current.trim())
-      current = ''
-      continue
-    }
-    current += char
-  }
-  if (current.trim() !== '') parts.push(current.trim())
-  return parts
+/*
+ * Mode-invariant tokens (the same value in light and dark: type, spacing,
+ * control sizes, radius, motion, opacity) are declared once per host rather
+ * than in every mode rule. Mode rules then hold only what changes between
+ * light and dark. Besides roughly halving the sheet, this keeps a nested
+ * `data-ghost-mode` element from re-declaring those tokens: before, it reset
+ * them to their light comfortable values, dropping the host's density,
+ * touch-floor and high-DPR overrides and any app override set on a wrapper
+ * above it. Invariance is judged on the emitted value, so a defineTheme
+ * input that does vary one of these by mode keeps it in the mode rules.
+ */
+function isModeInvariant(token) {
+  return (
+    cssRuntimeValue(token, token.value.light) ===
+    cssRuntimeValue(token, token.value.dark)
+  )
 }
 
-function withDescendants(selector) {
-  // Duration/radius calc() must be declared on descendants, not only the host.
-  // Custom properties otherwise substitute --ghost-motion-intensity / --ghost-roundness
-  // on the host and inherit a resolved value, so a nested knob would do nothing.
-  // Split only on top-level commas so `:where(a, b)` stays one selector.
-  return splitTopLevelSelectors(selector)
-    .map((part) => `${part}, ${part} :where(*)`)
-    .join(', ')
+function splitByMode(tokens) {
+  return {
+    invariant: tokens.filter(isModeInvariant),
+    varying: tokens.filter((token) => !isModeInvariant(token)),
+  }
 }
 
 export function forcedColorForToken(token) {
@@ -637,12 +742,12 @@ export function forcedColorForToken(token) {
   return 'CanvasText'
 }
 
-function renderForcedColors(tokens, indent = '    ') {
+function renderForcedColors(tokens) {
   return semanticTokens(tokens)
     .map((token) => {
       const systemColor = forcedColorForToken(token)
       if (!systemColor || !token.cssVar) return null
-      return `${indent}${token.cssVar}: ${systemColor};`
+      return `${token.cssVar}: ${systemColor};`
     })
     .filter((line) => line !== null)
     .join('\n')
@@ -656,10 +761,10 @@ function renderForcedColors(tokens, indent = '    ') {
  */
 const PRINT_SHADOW = '0px 0px 0px 0px transparent'
 
-function renderPrintShadows(tokens, indent = '    ') {
+function renderPrintShadows(tokens) {
   return semanticTokens(tokens)
     .filter((token) => token.type === 'shadow' && token.cssVar)
-    .map((token) => `${indent}${token.cssVar}: ${PRINT_SHADOW};`)
+    .map((token) => `${token.cssVar}: ${PRINT_SHADOW};`)
     .join('\n')
 }
 
@@ -674,299 +779,317 @@ function renderPrintShadows(tokens, indent = '    ') {
  * hosts, and (through @scope, which wins on proximity over the unscoped host
  * rule) nested theme hosts that inherit a mode.
  */
-function renderPrintCss(tokens, systemHost, accessibilityHost, inheritedHost) {
-  const shadows = renderPrintShadows(tokens, '      ')
-  const inheritedShadows = renderPrintShadows(tokens, '        ')
-  const shadowBlock = shadows
-    ? `
-
-    ${accessibilityHost} {
-${shadows}
-    }
-
-    @scope ([${MODE_ATTRIBUTE}]) to ([${MODE_ATTRIBUTE}]) {
-      ${inheritedHost} {
-${inheritedShadows}
-      }
-    }`
-    : ''
-  return `
-  @media print {
-    ${systemHost} {
-      color-scheme: light;
-    }${shadowBlock}
-  }
-`
+function renderPrintCss(tokens, cssHost, systemHost, accessibilityHost) {
+  const shadows = renderPrintShadows(tokens)
+  return cssBlock('@media print', [
+    cssRule(systemHost.host, 'color-scheme: light;'),
+    renderHostBlock(cssHost, accessibilityHost, shadows),
+    shadows ? renderInheritedHostRule(cssHost, shadows) : '',
+  ])
 }
 
-function renderHighDprProperties(tokens, indent = '    ') {
+/** Restates a host rule for nested theme hosts that inherit a forced mode. */
+function renderInheritedHostRule(cssHost, declarations) {
+  return cssBlock(`@scope ([${MODE_ATTRIBUTE}]) to ([${MODE_ATTRIBUTE}])`, [
+    cssRule(inheritedModeHostSelector(cssHost), declarations),
+  ])
+}
+
+function renderHighDprProperties(tokens) {
   return semanticTokens(tokens)
     .filter((token) => token.highDpr && token.cssVar)
-    .map((token) => `${indent}${token.cssVar}: ${token.highDpr};`)
+    .map((token) => `${token.cssVar}: ${token.highDpr};`)
     .join('\n')
 }
 
-function renderReducedMotionProperties(tokens, indent = '    ') {
+function renderReducedMotionProperties(tokens) {
   return tokens
     .filter((token) => token.reducedMotion && token.cssVar)
     .map(
       (token) =>
-        `${indent}${token.cssVar}: ${cssRuntimeValue(token, token.reducedMotion)};`,
+        `${token.cssVar}: ${cssRuntimeValue(token, token.reducedMotion)};`,
     )
     .join('\n')
 }
 
-function renderDensityProperties(tokens, density, indent = '    ') {
+function renderDensityProperties(tokens, density) {
   return tokens
     .map((token) => {
       const value = densityCssValue(token, density)
-      return `${indent}${token.cssVar}: ${cssRuntimeValue(token, value)};`
+      return `${token.cssVar}: ${cssRuntimeValue(token, value)};`
     })
     .join('\n')
 }
 
-function renderDensityCss(tokens, cssHost) {
+function splitDensityTokens(tokens) {
   const sensitive = densitySensitiveTokens(tokens)
-  if (sensitive.length === 0) return ''
-  const rest = sensitive.filter((token) => !usesRoundness(token))
-  const round = sensitive.filter(usesRoundness)
+  return {
+    rest: sensitive.filter((token) => !usesRoundness(token)),
+    round: sensitive.filter(usesRoundness),
+  }
+}
+
+function renderDensityCss(tokens, cssHost) {
+  const { rest, round } = splitDensityTokens(tokens)
   return TOKEN_DENSITIES.map((density) => {
-    const selector = densityHostSelector(cssHost, density)
-    const restVars = renderDensityProperties(rest, density)
-    const roundVars = renderDensityProperties(round, density)
-    const restBlock = restVars
-      ? `
-  ${selector} {
-${restVars}
-  }
-`
-      : ''
-    const roundBlock = roundVars
-      ? `
-  ${withDescendants(selector)} {
-${roundVars}
-  }
-`
-      : ''
-    return `${restBlock}${roundBlock}`
-  }).join('')
+    const selectors = densityHostSelectors(cssHost, density)
+    return [
+      renderHostBlock(
+        cssHost,
+        selectors,
+        renderDensityProperties(rest, density),
+      ),
+      renderHostAndDescendantsBlock(
+        cssHost,
+        selectors,
+        renderDensityProperties(round, density),
+      ),
+    ]
+      .filter(Boolean)
+      .join('\n\n')
+  })
+    .filter(Boolean)
+    .join('\n\n')
 }
 
 function renderUnsetDensityCss(tokens, cssHost, defaultDensity) {
   if (defaultDensity === DEFAULT_DENSITY) return ''
-  const sensitive = densitySensitiveTokens(tokens)
-  if (sensitive.length === 0) return ''
-  const rest = sensitive.filter((token) => !usesRoundness(token))
-  const round = sensitive.filter(usesRoundness)
-  const selector = unsetDensityHost(cssHost)
-  const restVars = renderDensityProperties(rest, defaultDensity)
-  const roundVars = renderDensityProperties(round, defaultDensity)
-  const restBlock = restVars
-    ? `
-  ${selector} {
-${restVars}
-  }
-`
-    : ''
-  const roundBlock = roundVars
-    ? `
-  ${withDescendants(selector)} {
-${roundVars}
-  }
-`
-    : ''
-  return `${restBlock}${roundBlock}`
+  const { rest, round } = splitDensityTokens(tokens)
+  const selectors = unsetDensityHostSelectors(cssHost)
+  return [
+    renderHostBlock(
+      cssHost,
+      selectors,
+      renderDensityProperties(rest, defaultDensity),
+    ),
+    renderHostAndDescendantsBlock(
+      cssHost,
+      selectors,
+      renderDensityProperties(round, defaultDensity),
+    ),
+  ]
+    .filter(Boolean)
+    .join('\n\n')
+}
+
+function touchFloorTokens(tokens) {
+  return semanticTokens(tokens).filter(
+    (token) => token.touchMin && token.cssVar,
+  )
+}
+
+function renderTouchFloor(touchTokens, density) {
+  return touchTokens
+    .map((token) => {
+      const value = densityCssValue(token, density)
+      return `${token.cssVar}: ${maxCssDimension(value, token.touchMin)};`
+    })
+    .join('\n')
 }
 
 function renderCoarsePointerCss(tokens, cssHost, defaultDensity) {
-  const touchTokens = semanticTokens(tokens).filter(
-    (token) => token.touchMin && token.cssVar,
-  )
+  const touchTokens = touchFloorTokens(tokens)
   if (touchTokens.length === 0) return ''
+  return cssBlock('@media (pointer: coarse)', [
+    renderHostBlock(
+      cssHost,
+      unsetDensityHostSelectors(cssHost),
+      renderTouchFloor(touchTokens, defaultDensity),
+    ),
+    ...TOKEN_DENSITIES.map((density) =>
+      renderHostBlock(
+        cssHost,
+        densityHostSelectors(cssHost, density),
+        renderTouchFloor(touchTokens, density),
+      ),
+    ),
+  ])
+}
 
-  const unsetHost = unsetDensityHost(cssHost)
+function renderHighDprCss(tokens, cssHost) {
+  const vars = renderHighDprProperties(tokens)
+  if (!vars) return ''
+  return cssBlock(
+    '@media (min-resolution: 2dppx), (-webkit-min-device-pixel-ratio: 2)',
+    [cssRule(cssHost, vars)],
+  )
+}
 
-  function floorBlock(density, indent = '    ') {
-    return touchTokens
-      .map((token) => {
-        const value = densityCssValue(token, density)
-        const floored = maxCssDimension(value, token.touchMin)
-        return `${indent}${token.cssVar}: ${floored};`
-      })
-      .join('\n')
-  }
+/*
+ * The inherited-mode blocks are scoped, so on a nested theme host under a
+ * forced mode they beat that host's unscoped density, touch-floor, and
+ * high-DPR rules by proximity, and its own data-ghost-density was ignored.
+ * These rules restate the host rules in the same scope (same root, later in
+ * source), which restores the order a host without a forced-mode ancestor
+ * gets. Elements below the host need no restatement: their density rules are
+ * rooted at the nearer theme host, so proximity already favors them. The
+ * unset-density defaults keep their (0,1,0) specificity and win on their own.
+ * Only mode-varying tokens appear in the inherited-mode blocks, so only those
+ * need restating; with the built-in token set that is none.
+ */
+function renderInheritedHostOverrides(allTokens, cssHost) {
+  const tokens = allTokens.filter((token) => !isModeInvariant(token))
+  const host = inheritedModeHostSelector(cssHost)
+  const { rest, round } = splitDensityTokens(tokens)
+  const densitySensitive = [...rest, ...round]
+  const touchTokens = touchFloorTokens(tokens)
+  const highDprVars = renderHighDprProperties(tokens)
+  const densityRules = densitySensitive.length
+    ? TOKEN_DENSITIES.map((density) =>
+        cssRule(
+          wrapSelectorList(
+            `${cssHost}:not([${MODE_ATTRIBUTE}]):where([${DENSITY_ATTRIBUTE}='${density}'])`,
+          ),
+          renderDensityProperties(densitySensitive, density),
+        ),
+      )
+    : []
+  const coarseRules = touchTokens.length
+    ? cssBlock(
+        '@media (pointer: coarse)',
+        TOKEN_DENSITIES.map((density) =>
+          cssRule(
+            wrapSelectorList(
+              `${cssHost}:not([${MODE_ATTRIBUTE}]):where([${DENSITY_ATTRIBUTE}='${density}'])`,
+            ),
+            renderTouchFloor(touchTokens, density),
+          ),
+        ),
+      )
+    : ''
+  const highDprRules = highDprVars
+    ? cssBlock(
+        '@media (min-resolution: 2dppx), (-webkit-min-device-pixel-ratio: 2)',
+        [cssRule(host, highDprVars)],
+      )
+    : ''
+  if (!densityRules.length && !coarseRules && !highDprRules) return ''
+  return cssBlock(`@scope ([${MODE_ATTRIBUTE}]) to ([${MODE_ATTRIBUTE}])`, [
+    ...densityRules,
+    coarseRules,
+    highDprRules,
+  ])
+}
 
-  const unsetVars = floorBlock(defaultDensity, '      ')
-  const densityBlocks = TOKEN_DENSITIES.map((density) => {
-    const selector = densityHostSelector(cssHost, density)
-    return `
-    ${selector} {
-${floorBlock(density, '      ')}
-    }
-`
-  }).join('')
-
-  return `
-  @media (pointer: coarse) {
-    ${unsetHost} {
-${unsetVars}
-    }
-${densityBlocks}  }
-`
+function joinDeclarations(...groups) {
+  return groups.filter(Boolean).join('\n')
 }
 
 export function renderTokenCss(tokens, options = {}) {
   const themeName = options.themeName ?? DEFAULT_THEME_NAME
   const defaultDensity = options.defaultDensity ?? DEFAULT_DENSITY
   const cssHost = themeHostSelector(themeName)
-  const systemHost = systemHostSelector(cssHost)
-  const lightModeHost = modeHostSelector(cssHost, 'light')
-  const darkModeHost = modeHostSelector(cssHost, 'dark')
-  const rest = restSemanticTokens(tokens)
-  const durations = durationTokens(tokens)
-  const radii = roundnessTokens(tokens)
-  const lightVars = renderCustomProperties(rest, 'light')
-  const nestedLightVars = renderCustomProperties(rest, 'light', '      ')
-  const darkVars = renderCustomProperties(rest, 'dark')
-  const nestedDarkVars = renderCustomProperties(rest, 'dark', '      ')
-  const lightDurations = renderCustomProperties(durations, 'light')
-  const nestedLightDurations = renderCustomProperties(
-    durations,
-    'light',
-    '      ',
+  const systemHost = systemHostSelectors(cssHost)
+  const lightModeHost = modeHostSelectors(cssHost, 'light')
+  const darkModeHost = modeHostSelectors(cssHost, 'dark')
+  const accessibilityHost = accessibilityHostSelectors(cssHost)
+  const restTokens = restSemanticTokens(tokens)
+  const durationTokenList = durationTokens(tokens)
+  const radiusTokens = roundnessTokens(tokens)
+  const rest = splitByMode(restTokens)
+  const durations = splitByMode(durationTokenList)
+  const radii = splitByMode(radiusTokens)
+  const invariantVars = renderCustomProperties(rest.invariant, 'light')
+  const invariantDescendantVars = joinDeclarations(
+    renderCustomProperties(durations.invariant, 'light'),
+    renderCustomProperties(radii.invariant, 'light'),
   )
-  const darkDurations = renderCustomProperties(durations, 'dark')
-  const nestedDarkDurations = renderCustomProperties(
-    durations,
-    'dark',
-    '      ',
+  const lightVars = renderCustomProperties(rest.varying, 'light')
+  const darkVars = renderCustomProperties(rest.varying, 'dark')
+  const descendantLight = joinDeclarations(
+    renderCustomProperties(durations.varying, 'light'),
+    renderCustomProperties(radii.varying, 'light'),
   )
-  const lightRadii = renderCustomProperties(radii, 'light')
-  const nestedLightRadii = renderCustomProperties(radii, 'light', '      ')
-  const darkRadii = renderCustomProperties(radii, 'dark')
-  const nestedDarkRadii = renderCustomProperties(radii, 'dark', '      ')
-  const densityBlock = `${renderUnsetDensityCss(tokens, cssHost, defaultDensity)}${renderDensityCss(tokens, cssHost)}`
-  const coarseBlock = renderCoarsePointerCss(tokens, cssHost, defaultDensity)
-  const forcedVars = renderForcedColors(tokens)
-  const highDprVars = renderHighDprProperties(tokens, '      ')
-  const highDprBlock = highDprVars
-    ? `
-  @media (min-resolution: 2dppx), (-webkit-min-device-pixel-ratio: 2) {
-    ${cssHost} {
-${highDprVars}
-    }
-  }
-`
-    : ''
-  const descendantLight = [lightDurations, lightRadii]
-    .filter(Boolean)
-    .join('\n')
-  const nestedDescendantLight = [nestedLightDurations, nestedLightRadii]
-    .filter(Boolean)
-    .join('\n')
-  const descendantDark = [darkDurations, darkRadii].filter(Boolean).join('\n')
-  const nestedDescendantDark = [nestedDarkDurations, nestedDarkRadii]
-    .filter(Boolean)
-    .join('\n')
-  const inheritedLightBlock = renderInheritedModeBlock(
-    cssHost,
-    'light',
-    nestedLightVars,
-    nestedDescendantLight,
+  const descendantDark = joinDeclarations(
+    renderCustomProperties(durations.varying, 'dark'),
+    renderCustomProperties(radii.varying, 'dark'),
   )
-  const inheritedDarkBlock = renderInheritedModeBlock(
-    cssHost,
-    'dark',
-    nestedDarkVars,
-    nestedDescendantDark,
+
+  const reducedRest = renderReducedMotionProperties(restTokens)
+  const reducedDescendant = joinDeclarations(
+    renderReducedMotionProperties(durationTokenList),
+    renderReducedMotionProperties(radiusTokens),
   )
-  const accessibilityHost = accessibilityHostSelector(cssHost)
-  const inheritedHost = inheritedModeHostSelector(cssHost)
-  const reducedRest = renderReducedMotionProperties(rest, '      ')
-  const reducedDurations = renderReducedMotionProperties(durations, '      ')
-  const reducedRadii = renderReducedMotionProperties(radii, '      ')
-  const reducedRestBlock = reducedRest
-    ? `
-    ${accessibilityHost} {
-${reducedRest}
-    }
-`
-    : ''
-  const reducedDescendant = [reducedDurations, reducedRadii]
-    .filter(Boolean)
-    .join('\n')
-  const reducedDurationBlock = reducedDescendant
-    ? `
-    ${withDescendants(accessibilityHost)} {
-${reducedDescendant}
-    }
-`
-    : ''
-  const reducedInheritedRest = renderReducedMotionProperties(rest, '        ')
-  const reducedInheritedDurations = renderReducedMotionProperties(
-    durations,
-    '        ',
-  )
-  const reducedInheritedRadii = renderReducedMotionProperties(radii, '        ')
-  const reducedInheritedDescendant = [
-    reducedInheritedDurations,
-    reducedInheritedRadii,
-  ]
-    .filter(Boolean)
-    .join('\n')
-  const reducedInheritedBlock =
-    reducedInheritedRest || reducedInheritedDescendant
-      ? `
-    @scope ([${MODE_ATTRIBUTE}]) to ([${MODE_ATTRIBUTE}]) {
-${
-  reducedInheritedRest
-    ? `      ${inheritedHost} {
-${reducedInheritedRest}
-      }
-`
-    : ''
-}${
-          reducedInheritedDescendant
-            ? `      ${withDescendants(inheritedHost)} {
-${reducedInheritedDescendant}
-      }
-`
-            : ''
-        }    }
-`
-      : ''
   const reducedMotionBlock =
     reducedRest || reducedDescendant
-      ? `
-  @media (prefers-reduced-motion: reduce) {${reducedRestBlock}${reducedDurationBlock}${reducedInheritedBlock}  }
-`
+      ? cssBlock('@media (prefers-reduced-motion: reduce)', [
+          renderHostBlock(cssHost, accessibilityHost, reducedRest),
+          renderHostAndDescendantsBlock(
+            cssHost,
+            accessibilityHost,
+            reducedDescendant,
+          ),
+          cssBlock(`@scope ([${MODE_ATTRIBUTE}]) to ([${MODE_ATTRIBUTE}])`, [
+            reducedRest
+              ? cssRule(inheritedModeHostSelector(cssHost), reducedRest)
+              : '',
+            reducedDescendant
+              ? cssRule(
+                  `${inheritedModeHostSelector(cssHost)}, ${inheritedModeHostSelector(cssHost)} :where(*)`,
+                  reducedDescendant,
+                )
+              : '',
+          ]),
+        ])
       : ''
-  const inheritedForcedVars = renderForcedColors(tokens, '        ')
+  const forcedVars = renderForcedColors(tokens)
   const forcedColorsBlock = forcedVars
-    ? `
-  @media (forced-colors: active) {
-    ${accessibilityHost} {
-${forcedVars}
-    }
-
-    @scope ([${MODE_ATTRIBUTE}]) to ([${MODE_ATTRIBUTE}]) {
-      ${inheritedHost} {
-${inheritedForcedVars}
-      }
-    }
-  }
-`
+    ? cssBlock('@media (forced-colors: active)', [
+        renderHostBlock(cssHost, accessibilityHost, forcedVars),
+        renderInheritedHostRule(cssHost, forcedVars),
+      ])
     : ''
-  const printBlock = renderPrintCss(
-    tokens,
-    systemHost,
-    accessibilityHost,
-    inheritedHost,
-  )
+
   const densityLabel =
     defaultDensity === DEFAULT_DENSITY
       ? 'comfortable'
       : `${defaultDensity} under this theme, comfortable globally for default`
+  const body = [
+    // Every host rule from here on is later in source, so mode, density,
+    // touch-floor and high-DPR rules override these invariant values.
+    cssRule(
+      cssHost,
+      joinDeclarations(
+        `--_ghost-progress-intensity-baseline: ${options.progressIntensityBaseline ?? 1};`,
+        invariantVars,
+        invariantDescendantVars,
+      ),
+    ),
+    invariantDescendantVars
+      ? scopeToNearestHost(cssHost, [
+          cssRule(':where(*)', invariantDescendantVars),
+        ])
+      : '',
+    renderHostBlock(cssHost, systemHost, lightVars),
+    renderHostAndDescendantsBlock(cssHost, systemHost, descendantLight),
+    cssBlock('@media screen and (prefers-color-scheme: dark)', [
+      renderHostBlock(cssHost, systemHost, darkVars),
+      renderHostAndDescendantsBlock(cssHost, systemHost, descendantDark),
+    ]),
+    renderHostBlock(
+      cssHost,
+      lightModeHost,
+      joinDeclarations('color-scheme: light;', lightVars),
+    ),
+    renderHostAndDescendantsBlock(cssHost, lightModeHost, descendantLight),
+    renderHostBlock(
+      cssHost,
+      darkModeHost,
+      joinDeclarations('color-scheme: dark;', darkVars),
+    ),
+    renderHostAndDescendantsBlock(cssHost, darkModeHost, descendantDark),
+    renderInheritedModeBlock(cssHost, 'light', lightVars, descendantLight),
+    renderInheritedModeBlock(cssHost, 'dark', darkVars, descendantDark),
+    cssRule(systemHost.host, 'color-scheme: light dark;'),
+    renderUnsetDensityCss(tokens, cssHost, defaultDensity),
+    renderDensityCss(tokens, cssHost),
+    renderCoarsePointerCss(tokens, cssHost, defaultDensity),
+    renderHighDprCss(tokens, cssHost),
+    renderInheritedHostOverrides(tokens, cssHost),
+    reducedMotionBlock,
+    forcedColorsBlock,
+    renderPrintCss(tokens, cssHost, systemHost, accessibilityHost),
+  ]
   return `/*
  * Generated from packages/themes/tokens. Do not edit.
  * Semantic custom properties use --ghost-<role>-<part>-<state>.
@@ -974,56 +1097,14 @@ ${inheritedForcedVars}
  * on screen and prints light; data-ghost-mode overrides on any subtree,
  * including nested theme hosts, in every medium. Print drops shadow tokens.
  * Unset data-ghost-density is ${densityLabel}; data-ghost-density and
- * --ghost-roundness nest the same way. Token hosts exclude .ghost-themed-scope
- * so nested data-ghost-theme values inherit into themed wrappers.
+ * --ghost-roundness nest the same way. Rules below a host stop at the next
+ * nested host, so each element follows its nearest theme host whatever order
+ * the theme sheets load in. Token hosts exclude .ghost-themed-scope so nested
+ * data-ghost-theme values inherit into themed wrappers.
  * No JavaScript is required to pick the initial mode, so SSR does not
  * flash the opposite palette.
  */
-@layer ghostvue-theme {
-  ${cssHost} {
-    --_ghost-progress-intensity-baseline: ${options.progressIntensityBaseline ?? 1};
-  }
-
-  ${systemHost} {
-${lightVars}
-  }
-
-  ${withDescendants(systemHost)} {
-${descendantLight}
-  }
-
-  @media screen and (prefers-color-scheme: dark) {
-    ${systemHost} {
-${nestedDarkVars}
-    }
-
-    ${withDescendants(systemHost)} {
-${nestedDescendantDark}
-    }
-  }
-
-  ${lightModeHost} {
-    color-scheme: light;
-${lightVars}
-  }
-
-  ${withDescendants(lightModeHost)} {
-${descendantLight}
-  }
-
-  ${darkModeHost} {
-    color-scheme: dark;
-${darkVars}
-  }
-
-  ${withDescendants(darkModeHost)} {
-${descendantDark}
-  }
-${inheritedLightBlock}${inheritedDarkBlock}
-  ${systemHost} {
-    color-scheme: light dark;
-  }
-${densityBlock}${coarseBlock}${highDprBlock}${reducedMotionBlock}${forcedColorsBlock}${printBlock}}
+${cssBlock('@layer ghostvue-theme', body)}
 `
 }
 

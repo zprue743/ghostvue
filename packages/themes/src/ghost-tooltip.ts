@@ -5,11 +5,9 @@ import {
   type GhostTooltipSlotProps,
 } from '@ghostvue/vue'
 
-/**
- * Themed {@link GhostTooltip} root wrapper.
- * Importing it loads the default stylesheet; behavior stays on the unstyled primitive.
- */
-export const GhostTooltip = defineComponent({
+import type { GhostThemedComponent } from './themed-component'
+
+const GhostTooltipComponent = defineComponent({
   name: 'GhostTooltip',
   inheritAttrs: false,
   props: {
@@ -60,5 +58,14 @@ export const GhostTooltip = defineComponent({
       )
   },
 })
+
+/**
+ * Themed {@link GhostTooltip} root wrapper.
+ * Importing it loads the default stylesheet; behavior stays on the unstyled primitive.
+ */
+export const GhostTooltip = GhostTooltipComponent as GhostThemedComponent<
+  typeof GhostTooltipComponent,
+  typeof GhostUnstyledTooltip
+>
 
 export type { GhostTooltipSlotProps }

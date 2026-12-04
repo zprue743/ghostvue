@@ -8,6 +8,7 @@ import {
   watchPostEffect,
 } from 'vue'
 
+import type { GhostHostAttributes } from './ghost-host-attributes'
 import type { GhostPortalTarget } from './ghost-portal'
 import GhostPortal from './GhostPortal.vue'
 import { isImeComposing } from './is-ime-composing'
@@ -19,7 +20,12 @@ import {
 } from './use-ghost-menu-collection'
 
 const props = withDefaults(
-  defineProps<{ portal?: boolean; portalTo?: GhostPortalTarget }>(),
+  defineProps<
+    {
+      portal?: boolean
+      portalTo?: GhostPortalTarget
+    } & /* @vue-ignore */ GhostHostAttributes<'div'>
+  >(),
   { portal: false, portalTo: 'body' },
 )
 defineSlots<{ default(): unknown }>()
@@ -63,14 +69,14 @@ useGhostMenuLevelCollection(element, {
   onTab: level.root.tab,
 })
 
-const style = computed(() => ({
+const contentStyle = computed(() => ({
   position: floating.strategy.value,
   left: `${String(floating.x.value)}px`,
   top: `${String(floating.y.value)}px`,
   visibility: floating.isPositioned.value ? undefined : ('hidden' as const),
 }))
 
-function onKeydown(event: KeyboardEvent): void {
+function handleKeydown(event: KeyboardEvent): void {
   const back = direction.value === 'rtl' ? 'ArrowRight' : 'ArrowLeft'
   if (
     event.defaultPrevented ||
@@ -109,11 +115,11 @@ function onPointerEnter(event: PointerEvent): void {
       tabindex="-1"
       :dir="direction"
       :aria-labelledby="submenu.triggerId()"
-      :style="style"
+      :style="contentStyle"
       data-ghost-menu-level
       data-part="sub-content"
       data-state="open"
-      @keydown="onKeydown"
+      @keydown="handleKeydown"
       @pointerenter="onPointerEnter"
       @pointerleave="submenu.hoverOut"
     >

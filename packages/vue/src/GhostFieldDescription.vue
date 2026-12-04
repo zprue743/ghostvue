@@ -15,6 +15,7 @@ import {
   type GhostFieldDescriptionElement,
   type GhostFieldDescriptionExposed,
 } from './ghost-field'
+import type { GhostHostAttributes } from './ghost-host-attributes'
 import { useGhostFieldPartContent } from './use-ghost-field-part-content'
 
 defineOptions({
@@ -22,9 +23,11 @@ defineOptions({
 })
 
 withDefaults(
-  defineProps<{
-    as?: GhostFieldDescriptionElement
-  }>(),
+  defineProps<
+    {
+      as?: GhostFieldDescriptionElement
+    } & /* @vue-ignore */ GhostHostAttributes<'p'>
+  >(),
   {
     as: 'p',
   },

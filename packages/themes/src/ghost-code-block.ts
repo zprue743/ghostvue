@@ -18,6 +18,7 @@ import {
 } from '@ghostvue/vue'
 
 import { useConsumerScopeAttrs } from './consumer-scope-attrs'
+import type { GhostThemedComponent } from './themed-component'
 
 /*
  * Runtime slot types for SlotsType. Declared here instead of reusing
@@ -31,17 +32,7 @@ interface ThemedCodeBlockSlots {
   copy: { state: GhostClipboardState }
 }
 
-/**
- * Themed code block: surface, border, header, quiet Copy and fold buttons,
- * the copied check, the failure text and the collapsed fade, on top of the
- * headless `GhostCodeBlock`. Same props, events, slots and exposed members;
- * behavior and accessibility stay on the headless component.
- *
- * Wrapped in a block `div.ghost-themed-scope` (like `GhostTable`); `class`
- * and other attributes land on the code block root, which also gets the
- * parent's `<style scoped>` id so scoped rules on `class` match.
- */
-export const GhostCodeBlock = defineComponent({
+const GhostCodeBlockComponent = defineComponent({
   name: 'GhostCodeBlock',
   inheritAttrs: false,
   props: {
@@ -124,6 +115,21 @@ export const GhostCodeBlock = defineComponent({
       ])
   },
 })
+
+/**
+ * Themed code block: surface, border, header, quiet Copy and fold buttons,
+ * the copied check, the failure text and the collapsed fade, on top of the
+ * headless `GhostCodeBlock`. Same props, events, slots and exposed members;
+ * behavior and accessibility stay on the headless component.
+ *
+ * Wrapped in a block `div.ghost-themed-scope` (like `GhostTable`); `class`
+ * and other attributes land on the code block root, which also gets the
+ * parent's `<style scoped>` id so scoped rules on `class` match.
+ */
+export const GhostCodeBlock = GhostCodeBlockComponent as GhostThemedComponent<
+  typeof GhostCodeBlockComponent,
+  typeof GhostUnstyledCodeBlock
+>
 
 export type {
   GhostClipboardState,

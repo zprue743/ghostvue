@@ -8,6 +8,7 @@ import {
   useTemplateRef,
 } from 'vue'
 
+import type { GhostHostAttributes } from './ghost-host-attributes'
 import {
   ghostListboxGroupContextKey,
   resolveListboxHtmlElement,
@@ -21,10 +22,12 @@ import { useGhostId } from './use-ghost-id'
 defineOptions({ inheritAttrs: false })
 
 const props = withDefaults(
-  defineProps<{
-    /** Host element for the group label. */
-    as?: GhostListboxLabelElement
-  }>(),
+  defineProps<
+    {
+      /** Host element for the group label. */
+      as?: GhostListboxLabelElement
+    } & /* @vue-ignore */ GhostHostAttributes<'div'>
+  >(),
   {
     as: 'div',
   },

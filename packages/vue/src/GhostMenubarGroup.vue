@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, useAttrs } from 'vue'
 
+import type { GhostHostAttributes } from './ghost-host-attributes'
 import type { GhostMenubarGroupElement } from './ghost-menubar'
 
 defineOptions({
@@ -8,9 +9,11 @@ defineOptions({
 })
 
 const props = withDefaults(
-  defineProps<{
-    as?: GhostMenubarGroupElement
-  }>(),
+  defineProps<
+    {
+      as?: GhostMenubarGroupElement
+    } & /* @vue-ignore */ GhostHostAttributes<'div'>
+  >(),
   {
     as: 'div',
   },

@@ -17,6 +17,7 @@ import GhostToastClose from './GhostToastClose.vue'
 import GhostToastDescription from './GhostToastDescription.vue'
 import GhostToastTitle from './GhostToastTitle.vue'
 import { isFocusable } from './get-tabbable-elements'
+import type { GhostHostAttributes } from './ghost-host-attributes'
 import {
   ghostToastProviderContextKey,
   ghostToastViewportContextKey,
@@ -32,12 +33,14 @@ defineOptions({
 })
 
 const props = withDefaults(
-  defineProps<{
-    /** Host element. Use `section` when the region should be a landmark. */
-    as?: GhostToastViewportElement
-    /** Teleport the region and both announcers to `document.body` after mount. */
-    portal?: boolean
-  }>(),
+  defineProps<
+    {
+      /** Host element. Use `section` when the region should be a landmark. */
+      as?: GhostToastViewportElement
+      /** Teleport the region and both announcers to `document.body` after mount. */
+      portal?: boolean
+    } & /* @vue-ignore */ GhostHostAttributes<'div'>
+  >(),
   {
     as: 'div',
     portal: true,
@@ -72,7 +75,7 @@ const bindings = computed(() => {
     'data-ghost-live': '',
     'data-part': 'viewport',
     class: 'ghost-toast-viewport',
-    onFocusin,
+    onFocusin: handleFocusin,
   }
   // T3: a consumer `aria-labelledby` (or `aria-label`) names the region, and
   // the provider `label` default is dropped instead of competing with it.
@@ -111,7 +114,7 @@ const assertiveBindings = {
  */
 let returnTarget: HTMLElement | null = null
 
-function onFocusin(event: FocusEvent): void {
+function handleFocusin(event: FocusEvent): void {
   const from = event.relatedTarget
   const region = host.value
   if (from instanceof Node && region?.contains(from)) {

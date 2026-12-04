@@ -8,8 +8,16 @@ import {
   type GhostSegmentedControlValue,
 } from '@ghostvue/vue'
 
-/** Themed {@link GhostSegmentedControl} wrapper. */
-export const GhostSegmentedControl = defineComponent({
+import type { GhostThemedComponent } from './themed-component'
+
+/**
+ * Track height, label size and segment padding, read from `control.size.*`.
+ * Omitting it selects `md`, matching a `GhostButton` or `GhostInput` of the
+ * same size.
+ */
+export type GhostSegmentedControlSize = 'sm' | 'md' | 'lg'
+
+const GhostSegmentedControlComponent = defineComponent({
   name: 'GhostSegmentedControl',
   inheritAttrs: false,
   props: {
@@ -45,6 +53,10 @@ export const GhostSegmentedControl = defineComponent({
       type: Boolean,
       default: false,
     },
+    size: {
+      type: String as PropType<GhostSegmentedControlSize>,
+      default: 'md',
+    },
   },
   emits: {
     'update:modelValue': (value: GhostSegmentedControlValue) =>
@@ -79,6 +91,8 @@ export const GhostSegmentedControl = defineComponent({
           disabled: props.disabled,
           deselectable: props.deselectable,
           'data-themed': '',
+          // CSS treats a missing attribute as `md`, as GhostButton does.
+          'data-size': props.size === 'md' ? undefined : props.size,
           'onUpdate:modelValue': (value: GhostSegmentedControlValue) => {
             emit('update:modelValue', value)
           },
@@ -87,5 +101,12 @@ export const GhostSegmentedControl = defineComponent({
       )
   },
 })
+
+/** Themed {@link GhostSegmentedControl} wrapper. */
+export const GhostSegmentedControl =
+  GhostSegmentedControlComponent as GhostThemedComponent<
+    typeof GhostSegmentedControlComponent,
+    typeof GhostUnstyledSegmentedControl
+  >
 
 export type { GhostSegmentedControlExposed }

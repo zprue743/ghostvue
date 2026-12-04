@@ -7,16 +7,19 @@ import {
   type GhostDrawerTitleElement,
   type GhostDrawerTitleExposed,
 } from './ghost-drawer'
+import type { GhostHostAttributes } from './ghost-host-attributes'
 
 defineOptions({
   inheritAttrs: false,
 })
 
 withDefaults(
-  defineProps<{
-    /** Tag name or component rendered for the drawer heading. */
-    as?: GhostDrawerTitleElement
-  }>(),
+  defineProps<
+    {
+      /** Tag name or component rendered for the drawer heading. */
+      as?: GhostDrawerTitleElement
+    } & /* @vue-ignore */ GhostHostAttributes<'h2'>
+  >(),
   {
     as: 'h2',
   },

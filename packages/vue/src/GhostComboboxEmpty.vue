@@ -6,11 +6,14 @@ import {
   type GhostComboboxContext,
   type GhostComboboxEmptyElement,
 } from './ghost-combobox'
+import type { GhostHostAttributes } from './ghost-host-attributes'
 
 const props = withDefaults(
-  defineProps<{
-    as?: GhostComboboxEmptyElement
-  }>(),
+  defineProps<
+    {
+      as?: GhostComboboxEmptyElement
+    } & /* @vue-ignore */ GhostHostAttributes<'div'>
+  >(),
   {
     as: 'div',
   },

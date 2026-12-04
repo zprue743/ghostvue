@@ -1,15 +1,18 @@
 <script setup lang="ts">
 import { computed, inject, provide, shallowRef } from 'vue'
 
+import type { GhostHostAttributes } from './ghost-host-attributes'
 import {
   ghostSelectContextKey,
   type GhostSelectGroupElement,
 } from './ghost-select'
 
 const groupProps = withDefaults(
-  defineProps<{
-    as?: GhostSelectGroupElement
-  }>(),
+  defineProps<
+    {
+      as?: GhostSelectGroupElement
+    } & /* @vue-ignore */ GhostHostAttributes<'div'>
+  >(),
   {
     as: 'div',
   },

@@ -7,11 +7,9 @@ import {
   type GhostEmptyStateElement,
 } from '@ghostvue/vue'
 
-/**
- * Themed wrapper: `data-themed` for recipes without an extra layout wrapper.
- * Behavior and reading order stay on the unstyled primitive.
- */
-export const GhostEmptyState = defineComponent({
+import type { GhostThemedComponent } from './themed-component'
+
+const GhostEmptyStateComponent = defineComponent({
   name: 'GhostEmptyState',
   inheritAttrs: false,
   props: {
@@ -47,5 +45,14 @@ export const GhostEmptyState = defineComponent({
       )
   },
 })
+
+/**
+ * Themed wrapper: `data-themed` for recipes without an extra layout wrapper.
+ * Behavior and reading order stay on the unstyled primitive.
+ */
+export const GhostEmptyState = GhostEmptyStateComponent as GhostThemedComponent<
+  typeof GhostEmptyStateComponent,
+  typeof GhostUnstyledEmptyState
+>
 
 export type { GhostEmptyStateExposed }

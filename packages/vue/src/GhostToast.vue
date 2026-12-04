@@ -9,6 +9,7 @@ import {
   useTemplateRef,
 } from 'vue'
 
+import type { GhostHostAttributes } from './ghost-host-attributes'
 import {
   ghostToastItemContextKey,
   ghostToastProviderContextKey,
@@ -23,10 +24,12 @@ defineOptions({
   inheritAttrs: false,
 })
 
-const props = defineProps<{
-  /** Record to render, usually one item of the viewport's `toasts`. */
-  toast: GhostToastRecord
-}>()
+const props = defineProps<
+  {
+    /** Record to render, usually one item of the viewport's `toasts`. */
+    toast: GhostToastRecord
+  } & /* @vue-ignore */ GhostHostAttributes<'div'>
+>()
 
 defineSlots<{
   default?(props: GhostToastSlotProps): unknown
@@ -46,19 +49,19 @@ function dismiss(): void {
   provider.api.dismiss(props.toast.id)
 }
 
-function onMouseenter(): void {
+function handleMouseenter(): void {
   provider.setPaused(props.toast.id, 'hover', true)
 }
 
-function onMouseleave(): void {
+function handleMouseleave(): void {
   provider.setPaused(props.toast.id, 'hover', false)
 }
 
-function onFocusin(): void {
+function handleFocusin(): void {
   provider.setPaused(props.toast.id, 'focus', true)
 }
 
-function onFocusout(event: FocusEvent): void {
+function handleFocusout(event: FocusEvent): void {
   // Moving between the action and close buttons keeps the pause.
   const next = event.relatedTarget
   if (next instanceof Node && host.value?.contains(next)) {
@@ -67,7 +70,7 @@ function onFocusout(event: FocusEvent): void {
   provider.setPaused(props.toast.id, 'focus', false)
 }
 
-function onKeydown(event: KeyboardEvent): void {
+function handleKeydown(event: KeyboardEvent): void {
   if (
     event.key !== 'Escape' ||
     event.defaultPrevented ||
@@ -106,11 +109,11 @@ const bindings = computed(() =>
     'data-part': 'root',
     // Omitted for the default type so selectors only match the variant.
     'data-type': props.toast.type === 'error' ? 'error' : undefined,
-    onMouseenter,
-    onMouseleave,
-    onFocusin,
-    onFocusout,
-    onKeydown,
+    onMouseenter: handleMouseenter,
+    onMouseleave: handleMouseleave,
+    onFocusin: handleFocusin,
+    onFocusout: handleFocusout,
+    onKeydown: handleKeydown,
   }),
 )
 

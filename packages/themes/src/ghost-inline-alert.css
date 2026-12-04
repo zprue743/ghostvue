@@ -99,6 +99,37 @@
     --_ghost-inline-alert-tone-border: var(--ghost-action-danger-border);
   }
 
+  /* Status tones use the status fg/bg pair as GhostBadge does; solid swaps it. */
+  :where(
+    :is(.ghost-theme, .ghost-themed-scope)
+      .ghost-inline-alert[data-tone='success'],
+    .ghost-inline-alert[data-themed][data-tone='success']
+  ) {
+    --_ghost-inline-alert-tone-color: var(--ghost-status-success-fg);
+    --_ghost-inline-alert-tone-contrast: var(--ghost-status-success-bg);
+    --_ghost-inline-alert-tone-border: var(--ghost-status-success-fg);
+    --_ghost-inline-alert-background: var(--ghost-status-success-bg);
+    --_ghost-inline-alert-border-color: var(--ghost-status-success-border);
+    --_ghost-inline-alert-color: var(--ghost-status-success-fg);
+    --_ghost-inline-alert-title-color: var(--ghost-status-success-fg);
+    --_ghost-inline-alert-message-color: var(--ghost-status-success-fg);
+  }
+
+  :where(
+    :is(.ghost-theme, .ghost-themed-scope)
+      .ghost-inline-alert[data-tone='warning'],
+    .ghost-inline-alert[data-themed][data-tone='warning']
+  ) {
+    --_ghost-inline-alert-tone-color: var(--ghost-status-warning-fg);
+    --_ghost-inline-alert-tone-contrast: var(--ghost-status-warning-bg);
+    --_ghost-inline-alert-tone-border: var(--ghost-status-warning-fg);
+    --_ghost-inline-alert-background: var(--ghost-status-warning-bg);
+    --_ghost-inline-alert-border-color: var(--ghost-status-warning-border);
+    --_ghost-inline-alert-color: var(--ghost-status-warning-fg);
+    --_ghost-inline-alert-title-color: var(--ghost-status-warning-fg);
+    --_ghost-inline-alert-message-color: var(--ghost-status-warning-fg);
+  }
+
   :where(
     .ghost-theme .ghost-inline-alert[data-variant='solid'],
     .ghost-themed-scope .ghost-inline-alert[data-variant='solid'],
@@ -132,16 +163,34 @@
     --_ghost-inline-alert-fill: var(--ghost-gradient-action-danger);
   }
 
+  /* Themes define gradients only for action tones, so status tones stay flat. */
+  :where(
+    :is(.ghost-theme, .ghost-themed-scope)
+      .ghost-inline-alert:is(
+        [data-tone='success'],
+        [data-tone='warning']
+      )[data-variant='solid'],
+    .ghost-inline-alert[data-themed]:is(
+        [data-tone='success'],
+        [data-tone='warning']
+      )[data-variant='solid']
+  ) {
+    --_ghost-inline-alert-fill: none;
+  }
+
   @media (forced-colors: none) {
     :where(
-        .ghost-theme .ghost-inline-alert[data-tone='danger'],
-        .ghost-themed-scope .ghost-inline-alert[data-tone='danger'],
-        .ghost-inline-alert[data-themed][data-tone='danger']
+        :is(.ghost-theme, .ghost-themed-scope) .ghost-inline-alert,
+        .ghost-inline-alert[data-themed]
+      ):where(
+        [data-tone='danger'],
+        [data-tone='success'],
+        [data-tone='warning']
       )
       > :where([data-part='actions']) {
       /* Transparent actions sit on the alert surface, so use the alert's
        * readable foreground. The solid variant already resolves this to the
-       * danger fill's matching text color. */
+       * fill's matching text color. */
       --_ghost-inline-alert-button-color: var(
         --_ghost-inline-alert-title-color
       );

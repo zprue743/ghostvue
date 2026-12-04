@@ -19,7 +19,7 @@
   ],
   "themesBarrel": [
     "export { GhostTabs, type GhostTabsSlotProps } from './ghost-tabs'",
-    "export {\n  GhostTabsList,\n  type GhostTabsListElement,\n  type GhostTabsListExposed,\n} from './ghost-tabs-list'",
+    "export {\n  GhostTabsList,\n  type GhostTabsListElement,\n  type GhostTabsListExposed,\n  type GhostTabsListSize,\n} from './ghost-tabs-list'",
     "export {\n  GhostTabsTrigger,\n  type GhostTabsTriggerElement,\n  type GhostTabsTriggerExposed,\n} from './ghost-tabs-trigger'",
     "export {\n  GhostTabsContent,\n  type GhostTabsContentElement,\n  type GhostTabsContentExposed,\n  type GhostTabsContentVariant,\n} from './ghost-tabs-content'"
   ],
@@ -64,6 +64,12 @@
       "id": "tabs/themed",
       "title": "Themed",
       "description": "Themed strip stacked above its panel, with a disabled tab, from @ghostvue/themes.",
+      "layer": "themed"
+    },
+    {
+      "id": "tabs/size",
+      "title": "Size",
+      "description": "Small tab strip in a header beside a small input and button.",
       "layer": "themed"
     }
   ]

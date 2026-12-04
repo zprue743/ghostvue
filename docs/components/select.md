@@ -102,6 +102,17 @@ changes only colors, so the control never shifts. In the list, long option
 labels wrap, hovered options get a muted fill, and the selected option is
 muted and medium weight.
 
+## Size {#size}
+
+<GhostExample id="select/size" />
+
+Set `size` to `sm`, `md` (the default) or `lg` on the themed
+`GhostSelectTrigger` to match a `GhostButton` or `GhostInput` of the same size.
+The trigger takes its height, minimum width, label size and padding from
+`control.size.<size>`. The open list keeps the same option size at every
+trigger size. On touch screens every size keeps a 44px trigger. When `as` is a
+component, the wrapper keeps `size` for itself and does not pass it on.
+
 ## Advanced: headless composition {#advanced-headless-composition}
 
 This section is for teams that bring their own design system and style the
@@ -162,6 +173,24 @@ headless field wiring is the `select/field` example on the
 `@ghostvue/themes` adds no props, events, or slots to the headless `GhostSelect` API, which it forwards.
 
 <!-- @generated docs-api:themes/ghost-select end -->
+
+### `GhostSelectTrigger`
+
+The themed trigger adds `block` and `size`. `sm` and `lg` render `data-size` on
+the trigger; the default `md` renders none.
+
+<!-- @generated docs-api:themes/ghost-select-trigger begin -->
+
+<!-- Source: packages/themes/manifests/ghost-select-trigger.manifest.json. Run pnpm docs:api:write after it changes. -->
+
+`@ghostvue/themes` adds these to the headless `GhostSelectTrigger` API, which it forwards:
+
+| Prop    | Type                   | Default   | Description                                                                                                                                                                                                                                                                                                                |
+| ------- | ---------------------- | --------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `block` | `boolean`              | `"false"` | Fill the container's inline size via data-block. Without it the trigger takes its content width, except in a flex column such as GhostField, which stretches it.                                                                                                                                                           |
+| `size`  | `'sm' \| 'md' \| 'lg'` | `"md"`    | Trigger height, minimum width, label size, and padding from `control.size.<size>`, matching a GhostButton or GhostInput of the same size. The open listbox does not change. The wrapper consumes size and does not forward it to a component `as` host. The default omits data-size so CSS can treat a missing hook as md. |
+
+<!-- @generated docs-api:themes/ghost-select-trigger end -->
 
 ### Parts
 

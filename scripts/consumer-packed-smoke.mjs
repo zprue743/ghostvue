@@ -44,6 +44,7 @@ import { createInterface } from 'node:readline'
 import { fileURLToPath } from 'node:url'
 
 import {
+  componentRecipeCssProblems,
   consumerDependencyPins,
   cssTransferSize,
   eslintConsumerProblems,
@@ -225,6 +226,10 @@ async function checkViteApp(temporary, tarballs, pins) {
     themedBuildCssProblems(allIn.stylesheets.join('\n'), { flagship: 'calm' }),
   )
   assertNoProblems(
+    'The Vite consumer production build is missing 0.4.0 recipe rules',
+    componentRecipeCssProblems(allIn.stylesheets.join('\n')),
+  )
+  assertNoProblems(
     'Mounting the packed Vite + Vue consumer failed',
     viteAppMountProblems(mountViteVariant(app, [])),
   )
@@ -265,7 +270,7 @@ async function checkViteApp(temporary, tarballs, pins) {
     )
   }
   console.log(
-    'Vite + Vue consumer: production build of the documented setup emitted @layer ghostvue-theme base and calm CSS; mounted Field, Input, Select, Dialog, Drawer, and Toast in jsdom; submitted and reset CheckboxGroup, bare-multiple Select, fieldset, and input group forms; edited a DataGrid estimate that re-sorts with focus following the row, and Shift+clicked a two-column DataTable sort.',
+    'Vite + Vue consumer: production build of the documented setup emitted @layer ghostvue-theme base and calm CSS; mounted Field, Input, Select, Dialog, Drawer, and Toast in jsdom; submitted and reset CheckboxGroup, bare-multiple Select, fieldset, and input group forms; edited a DataGrid estimate that re-sorts with focus following the row, and Shift+clicked a two-column DataTable sort; drove the 0.4.0 Listbox, Stepper, choice cards, stick-to-bottom chat log, code block Copy, sizes, tones, and a DatePicker range error in GhostForm.',
   )
   console.log(
     'Vite + Vue opt-in theme CSS: calm palette, base, and button/dialog/field/input recipes only; no default palette or unrelated recipes; mounted Field, Input, Button, and a portaled Dialog under the <html> palette host in jsdom.',

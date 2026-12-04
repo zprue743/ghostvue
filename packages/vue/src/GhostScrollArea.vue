@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, useAttrs, useTemplateRef, watch } from 'vue'
 
+import type { GhostHostAttributes } from './ghost-host-attributes'
 import type {
   GhostScrollAreaExposed,
   GhostScrollAreaProps,
@@ -13,13 +14,18 @@ defineOptions({
 
 // Explicit `stuck: undefined` prevents Vue from coercing an omitted boolean
 // prop to `false`, preserving uncontrolled mode in useControllableState.
-const props = withDefaults(defineProps<GhostScrollAreaProps>(), {
-  as: 'div',
-  orientation: 'vertical',
-  type: 'auto',
-  stickToBottom: false,
-  stuck: undefined,
-})
+const props = withDefaults(
+  defineProps<
+    GhostScrollAreaProps & /* @vue-ignore */ GhostHostAttributes<'div'>
+  >(),
+  {
+    as: 'div',
+    orientation: 'vertical',
+    type: 'auto',
+    stickToBottom: false,
+    stuck: undefined,
+  },
+)
 
 const emit = defineEmits<{
   /** Emitted when the component changes whether the view is following. */

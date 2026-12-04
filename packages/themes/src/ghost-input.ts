@@ -7,15 +7,12 @@ import {
 } from '@ghostvue/vue'
 
 import { useConsumerScopeAttrs } from './consumer-scope-attrs'
+import type { GhostThemedComponent } from './themed-component'
 
 /** Visual size. Omitting it selects `md`. */
 export type GhostInputSize = 'sm' | 'md' | 'lg'
 
-/**
- * Themed wrapper: visual props as `data-*`, instance-scoped CSS. Behavior stays
- * on the unstyled primitive; native attrs fall through.
- */
-export const GhostInput = defineComponent({
+const GhostInputComponent = defineComponent({
   name: 'GhostInput',
   inheritAttrs: false,
   props: {
@@ -74,5 +71,14 @@ export const GhostInput = defineComponent({
       ])
   },
 })
+
+/**
+ * Themed wrapper: visual props as `data-*`, instance-scoped CSS. Behavior stays
+ * on the unstyled primitive; native attrs fall through.
+ */
+export const GhostInput = GhostInputComponent as GhostThemedComponent<
+  typeof GhostInputComponent,
+  typeof GhostUnstyledInput
+>
 
 export type { GhostInputExposed, GhostInputType }

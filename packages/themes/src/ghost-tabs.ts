@@ -7,8 +7,9 @@ import {
   type GhostTabsSlotProps,
 } from '@ghostvue/vue'
 
-/** Themed {@link GhostTabs} root wrapper. */
-export const GhostTabs = defineComponent({
+import type { GhostThemedComponent } from './themed-component'
+
+const GhostTabsComponent = defineComponent({
   name: 'GhostTabs',
   inheritAttrs: false,
   props: {
@@ -55,5 +56,11 @@ export const GhostTabs = defineComponent({
       )
   },
 })
+
+/** Themed {@link GhostTabs} root wrapper. */
+export const GhostTabs = GhostTabsComponent as GhostThemedComponent<
+  typeof GhostTabsComponent,
+  typeof GhostUnstyledTabs
+>
 
 export type { GhostTabsSlotProps }

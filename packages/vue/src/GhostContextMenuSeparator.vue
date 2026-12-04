@@ -2,14 +2,17 @@
 import { computed } from 'vue'
 
 import type { GhostContextMenuSeparatorElement } from './ghost-context-menu'
+import type { GhostHostAttributes } from './ghost-host-attributes'
 import type { GhostSeparatorElement } from './ghost-separator'
 import { useGhostSeparator } from './use-ghost-separator'
 
 const props = withDefaults(
-  defineProps<{
-    as?: GhostContextMenuSeparatorElement
-    decorative?: boolean
-  }>(),
+  defineProps<
+    {
+      as?: GhostContextMenuSeparatorElement
+      decorative?: boolean
+    } & /* @vue-ignore */ GhostHostAttributes<'div'>
+  >(),
   {
     as: 'div',
     decorative: false,

@@ -20,6 +20,7 @@ import {
   type GhostFileUploadSlotProps,
   type GhostFileUploadValidate,
 } from './ghost-file-upload'
+import type { GhostHostAttributes } from './ghost-host-attributes'
 import { useGhostFileUpload } from './use-ghost-file-upload'
 
 defineOptions({
@@ -27,36 +28,38 @@ defineOptions({
 })
 
 const props = withDefaults(
-  defineProps<{
-    /** Controlled list. `undefined` is uncontrolled; `[]` is a real empty value. */
-    modelValue?: File[] | undefined
-    /** Uncontrolled seed and form-reset baseline, captured once at setup. */
-    defaultValue?: File[]
-    /** Native `accept` grammar: a picker hint that is also enforced on intake. */
-    accept?: string | undefined
-    /** Total list capacity. Floored; not finite or below 1 is unlimited. `1` turns `multiple` off. */
-    maxFiles?: number | undefined
-    /** Per-file limit in bytes; equal is accepted. Not finite or negative is unset. */
-    maxFileSize?: number | undefined
-    /** Synchronous, pure check after `accept` and `maxFileSize`; return a string to reject. */
-    validate?: GhostFileUploadValidate | undefined
-    /** Disables the trigger, drops, and remove buttons, and omits the mirror from submit. */
-    disabled?: boolean
-    /** Consumer validity, combined with native constraint failure. */
-    invalid?: boolean
-    /** Native `required` on the form mirror when `name` is set. */
-    required?: boolean
-    /** Form mirror `name`. Without it no mirror renders and nothing is submitted. */
-    name?: string | undefined
-    /** `form` attribute for the mirror and the picker. */
-    form?: string | undefined
-    /** Id of the trigger (the labelable control), not of the root element. */
-    id?: string | undefined
-    /** Typed, reactive overrides of announcement and label text. */
-    messages?: Partial<GhostFileUploadMessages> | undefined
-    /** Cancel file drags and drops outside every dropzone while an enabled dropzone is mounted. */
-    preventDocumentDrop?: boolean
-  }>(),
+  defineProps<
+    {
+      /** Controlled list. `undefined` is uncontrolled; `[]` is a real empty value. */
+      modelValue?: File[] | undefined
+      /** Uncontrolled seed and form-reset baseline, captured once at setup. */
+      defaultValue?: File[]
+      /** Native `accept` grammar: a picker hint that is also enforced on intake. */
+      accept?: string | undefined
+      /** Total list capacity. Floored; not finite or below 1 is unlimited. `1` turns `multiple` off. */
+      maxFiles?: number | undefined
+      /** Per-file limit in bytes; equal is accepted. Not finite or negative is unset. */
+      maxFileSize?: number | undefined
+      /** Synchronous, pure check after `accept` and `maxFileSize`; return a string to reject. */
+      validate?: GhostFileUploadValidate | undefined
+      /** Disables the trigger, drops, and remove buttons, and omits the mirror from submit. */
+      disabled?: boolean
+      /** Consumer validity, combined with native constraint failure. */
+      invalid?: boolean
+      /** Native `required` on the form mirror when `name` is set. */
+      required?: boolean
+      /** Form mirror `name`. Without it no mirror renders and nothing is submitted. */
+      name?: string | undefined
+      /** `form` attribute for the mirror and the picker. */
+      form?: string | undefined
+      /** Id of the trigger (the labelable control), not of the root element. */
+      id?: string | undefined
+      /** Typed, reactive overrides of announcement and label text. */
+      messages?: Partial<GhostFileUploadMessages> | undefined
+      /** Cancel file drags and drops outside every dropzone while an enabled dropzone is mounted. */
+      preventDocumentDrop?: boolean
+    } & /* @vue-ignore */ GhostHostAttributes<'div', 'id'>
+  >(),
   {
     modelValue: undefined,
     defaultValue: () => [],

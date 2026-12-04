@@ -14,6 +14,7 @@ import {
 import GhostVisuallyHidden from './GhostVisuallyHidden.vue'
 import { useNativeFormReset } from './form-reset'
 import { ghostFieldContextKey } from './ghost-field'
+import type { GhostHostAttributes } from './ghost-host-attributes'
 import type {
   GhostTagsInputExposed,
   GhostTagsInputMessages,
@@ -23,21 +24,30 @@ import { isImeComposing } from './is-ime-composing'
 
 defineOptions({ inheritAttrs: false })
 
-const props = withDefaults(defineProps<GhostTagsInputProps>(), {
-  defaultValue: () => [],
-  delimiters: () => [],
-  disabled: false,
-  readonly: false,
-  required: false,
-  invalid: false,
-})
+const props = withDefaults(
+  defineProps<
+    GhostTagsInputProps &
+      /* @vue-ignore */ GhostHostAttributes<
+        'input',
+        'disabled' | 'name' | 'readonly' | 'required'
+      >
+  >(),
+  {
+    defaultValue: () => [],
+    delimiters: () => [],
+    disabled: false,
+    readonly: false,
+    required: false,
+    invalid: false,
+  },
+)
 const emit = defineEmits<{ 'update:modelValue': [value: string[]] }>()
 defineSlots<{ tag(props: { value: string }): unknown }>()
 
 const attrs = useAttrs()
 const field = inject(ghostFieldContextKey, null)
 const root = useTemplateRef<HTMLElement>('root')
-const list = useTemplateRef<HTMLUListElement>('list')
+const listElement = useTemplateRef<HTMLUListElement>('list')
 const element = useTemplateRef<HTMLInputElement>('element')
 
 const defaultMessages: GhostTagsInputMessages = {
@@ -81,7 +91,7 @@ function updateDraft(value: string): void {
   draft.value = value
 }
 
-function onInput(event: Event): void {
+function handleInput(event: Event): void {
   if (event.currentTarget instanceof HTMLInputElement) {
     updateDraft(event.currentTarget.value)
   }
@@ -89,7 +99,7 @@ function onInput(event: Event): void {
 
 function onCompositionEnd(event: CompositionEvent): void {
   composing.value = false
-  onInput(event)
+  handleInput(event)
 }
 
 function canEdit(): boolean {
@@ -201,7 +211,7 @@ function keys() {
 
 function tagButtons(): HTMLButtonElement[] {
   return Array.from(
-    list.value?.querySelectorAll<HTMLButtonElement>(
+    listElement.value?.querySelectorAll<HTMLButtonElement>(
       ':scope > [data-part="tag"] > button[data-part="remove"]',
     ) ?? [],
   )
@@ -245,7 +255,7 @@ function onEntryKey(event: KeyboardEvent): void {
   }
 }
 
-function onPaste(event: ClipboardEvent): void {
+function handlePaste(event: ClipboardEvent): void {
   if (
     event.defaultPrevented ||
     !canEdit() ||
@@ -296,7 +306,7 @@ function onRemoveKey(event: KeyboardEvent, value: string, index: number): void {
   }
 }
 
-function onFocusout(event: FocusEvent): void {
+function handleFocusout(event: FocusEvent): void {
   if (
     !(event.relatedTarget instanceof Node) ||
     !root.value?.contains(event.relatedTarget)
@@ -368,9 +378,9 @@ function inputAttrs() {
       : undefined,
     'aria-invalid': props.invalid ? true : rest['aria-invalid'],
     'aria-required': props.required && editable.value ? true : undefined,
-    onInput,
+    onInput: handleInput,
     onKeydown: onEntryKey,
-    onPaste,
+    onPaste: handlePaste,
     onCompositionstart: () => {
       composing.value = true
     },
@@ -404,23 +414,23 @@ defineExpose<GhostTagsInputExposed>({
     :data-disabled="disabled ? '' : undefined"
     :data-readonly="readonly ? '' : undefined"
     :data-invalid="invalid ? '' : undefined"
-    @focusout="onFocusout"
+    @focusout="handleFocusout"
   >
     <ul v-if="tags.length" ref="list" data-part="list" role="list">
-      <li v-for="(value, index) in tags" :key="value" data-part="tag">
+      <li v-for="(tag, index) in tags" :key="tag" data-part="tag">
         <span
-          ><slot name="tag" :value="value">{{ value }}</slot></span
+          ><slot name="tag" :value="tag">{{ tag }}</slot></span
         >
         <button
           v-if="!readonly"
           type="button"
           data-part="remove"
           :disabled="disabled"
-          :aria-label="removeLabel(value)"
-          :tabindex="focusedTag === value && editable ? 0 : -1"
-          @focus="focusedTag = value"
-          @click="remove(value)"
-          @keydown="onRemoveKey($event, value, index)"
+          :aria-label="removeLabel(tag)"
+          :tabindex="focusedTag === tag && editable ? 0 : -1"
+          @focus="focusedTag = tag"
+          @click="remove(tag)"
+          @keydown="onRemoveKey($event, tag, index)"
         >
           <span aria-hidden="true">×</span>
         </button>
@@ -439,12 +449,12 @@ defineExpose<GhostTagsInputExposed>({
     />
     <template v-if="name">
       <input
-        v-for="value in tags"
-        :key="value"
+        v-for="tag in tags"
+        :key="tag"
         type="hidden"
         :name="name"
         :form="formId()"
-        :value="value"
+        :value="tag"
         :disabled="disabled"
       />
     </template>

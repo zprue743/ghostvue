@@ -42,4 +42,14 @@ export function referenceText(value: unknown): string
 export function referenceCode(value: unknown): string
 export function stabilityBadge(status: string): string
 export function manifestToMarkdown(manifest: ReferenceManifest): string
+/** One generated reference page: its site path and the manifest it renders. */
+export interface ComponentReferenceEntry {
+  /** Site path, e.g. `/reference/vue/ghost-button`. */
+  link: string
+  name: string
+  package: string
+}
+export function listComponentReferences(
+  repositoryRoot: string,
+): Promise<ComponentReferenceEntry[]>
 export function writeComponentReferences(repositoryRoot: string): Promise<void>

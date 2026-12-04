@@ -7,8 +7,9 @@ import {
   type GhostContextMenuTriggerExposed,
 } from '@ghostvue/vue'
 
-/** Themed {@link GhostContextMenuTrigger} wrapper. */
-export const GhostContextMenuTrigger = defineComponent({
+import type { GhostThemedComponent } from './themed-component'
+
+const GhostContextMenuTriggerComponent = defineComponent({
   name: 'GhostContextMenuTrigger',
   inheritAttrs: false,
   props: {
@@ -63,6 +64,13 @@ export const GhostContextMenuTrigger = defineComponent({
       )
   },
 })
+
+/** Themed {@link GhostContextMenuTrigger} wrapper. */
+export const GhostContextMenuTrigger =
+  GhostContextMenuTriggerComponent as GhostThemedComponent<
+    typeof GhostContextMenuTriggerComponent,
+    typeof GhostUnstyledContextMenuTrigger
+  >
 
 export type {
   GhostContextMenuFocusTarget,

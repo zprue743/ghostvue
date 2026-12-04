@@ -5,8 +5,9 @@ import {
   type GhostDropdownMenuGroupElement,
 } from '@ghostvue/vue'
 
-/** Themed {@link GhostDropdownMenuGroup} wrapper. */
-export const GhostDropdownMenuGroup = defineComponent({
+import type { GhostThemedComponent } from './themed-component'
+
+const GhostDropdownMenuGroupComponent = defineComponent({
   name: 'GhostDropdownMenuGroup',
   inheritAttrs: false,
   props: {
@@ -31,5 +32,12 @@ export const GhostDropdownMenuGroup = defineComponent({
       )
   },
 })
+
+/** Themed {@link GhostDropdownMenuGroup} wrapper. */
+export const GhostDropdownMenuGroup =
+  GhostDropdownMenuGroupComponent as GhostThemedComponent<
+    typeof GhostDropdownMenuGroupComponent,
+    typeof GhostUnstyledDropdownMenuGroup
+  >
 
 export type { GhostDropdownMenuGroupElement }

@@ -12,6 +12,7 @@ import {
   ghostDatePickerContextKey,
   type GhostDatePickerPartExposed,
 } from './ghost-date-picker'
+import type { GhostHostAttributes } from './ghost-host-attributes'
 import type {
   GhostPopoverFlipOptions,
   GhostPopoverOffsetOptions,
@@ -27,26 +28,28 @@ import { useFloatingWithMiddleware } from './use-floating'
 defineOptions({ inheritAttrs: false })
 
 const props = withDefaults(
-  defineProps<{
-    /** Preferred placement relative to the input (or trigger). */
-    placement?: GhostPopoverPlacement
-    /** Distance or axis offsets between anchor and content. */
-    offset?: GhostPopoverOffsetOptions | boolean | undefined
-    /** Flip to the opposite side when overflowing. */
-    flip?: boolean | GhostPopoverFlipOptions
-    /** Shift along the cross axis to stay in view. */
-    shift?: boolean | GhostPopoverShiftOptions
-    /** CSS positioning strategy. */
-    strategy?: GhostPopoverStrategy
-    /** Teleport through `GhostPortal` when `true`; render inline when `false`. */
-    portal?: boolean
-    /** Teleport target when `portal` is `true`. */
-    portalTo?: GhostPortalTarget
-    /** Accessible name of the built-in Close control. */
-    closeLabel?: string
-    /** Polite instruction announced after the first range activation. */
-    endDateInstruction?: string
-  }>(),
+  defineProps<
+    {
+      /** Preferred placement relative to the input (or trigger). */
+      placement?: GhostPopoverPlacement
+      /** Distance or axis offsets between anchor and content. */
+      offset?: GhostPopoverOffsetOptions | boolean | undefined
+      /** Flip to the opposite side when overflowing. */
+      flip?: boolean | GhostPopoverFlipOptions
+      /** Shift along the cross axis to stay in view. */
+      shift?: boolean | GhostPopoverShiftOptions
+      /** CSS positioning strategy. */
+      strategy?: GhostPopoverStrategy
+      /** Teleport through `GhostPortal` when `true`; render inline when `false`. */
+      portal?: boolean
+      /** Teleport target when `portal` is `true`. */
+      portalTo?: GhostPortalTarget
+      /** Accessible name of the built-in Close control. */
+      closeLabel?: string
+      /** Polite instruction announced after the first range activation. */
+      endDateInstruction?: string
+    } & /* @vue-ignore */ GhostHostAttributes<'div'>
+  >(),
   {
     placement: 'bottom-start',
     offset: 4,

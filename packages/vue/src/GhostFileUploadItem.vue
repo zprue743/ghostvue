@@ -16,15 +16,18 @@ import {
   ghostFileUploadItemContextKey,
   type GhostFileUploadItemExposed,
 } from './ghost-file-upload'
+import type { GhostHostAttributes } from './ghost-host-attributes'
 
 defineOptions({
   inheritAttrs: false,
 })
 
-const props = defineProps<{
-  /** The entry this item represents; provides context to its remove button. */
-  file: File
-}>()
+const props = defineProps<
+  {
+    /** The entry this item represents; provides context to its remove button. */
+    file: File
+  } & /* @vue-ignore */ GhostHostAttributes<'li'>
+>()
 
 defineSlots<{
   default(): unknown

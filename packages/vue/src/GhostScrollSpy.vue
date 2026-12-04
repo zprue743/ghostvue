@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, provide, useAttrs, useTemplateRef, watch } from 'vue'
 
+import type { GhostHostAttributes } from './ghost-host-attributes'
 import {
   ghostScrollSpyContextKey,
   resolveScrollSpyHtmlElement,
@@ -17,20 +18,22 @@ defineOptions({ inheritAttrs: false })
 /* eslint-disable vue/require-default-prop -- see GhostTabs modelValue default pattern */
 
 const props = withDefaults(
-  defineProps<{
-    as?: GhostScrollSpyElement
-    label?: string
-    modelValue?: string | undefined
-    defaultValue?: string | undefined
-    orientation?: GhostScrollSpyOrientation
-    container?: HTMLElement | Window | null
-    probeOffset?: number
-    endThreshold?: number
-    scrollBehavior?: ScrollBehavior
-    historyMode?: 'replace' | 'push' | 'none'
-    focusTarget?: boolean
-    travelSettleMs?: number
-  }>(),
+  defineProps<
+    {
+      as?: GhostScrollSpyElement
+      label?: string
+      modelValue?: string | undefined
+      defaultValue?: string | undefined
+      orientation?: GhostScrollSpyOrientation
+      container?: HTMLElement | Window | null
+      probeOffset?: number
+      endThreshold?: number
+      scrollBehavior?: ScrollBehavior
+      historyMode?: 'replace' | 'push' | 'none'
+      focusTarget?: boolean
+      travelSettleMs?: number
+    } & /* @vue-ignore */ GhostHostAttributes<'nav'>
+  >(),
   {
     as: 'nav',
     label: 'Page sections',

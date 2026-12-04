@@ -13,11 +13,7 @@ import {
   type GhostAccordionValue,
 } from '@ghostvue/vue'
 
-/**
- * Themed {@link GhostAccordion} root wrapper.
- * Importing it loads the default stylesheet; behavior stays on the unstyled primitive.
- */
-export const GhostAccordion = defineComponent({
+const GhostAccordionComponent = defineComponent({
   name: 'GhostAccordion',
   inheritAttrs: false,
   props: {
@@ -70,7 +66,17 @@ export const GhostAccordion = defineComponent({
   },
 })
 
+/**
+ * Themed {@link GhostAccordion} root wrapper.
+ * Importing it loads the default stylesheet; behavior stays on the unstyled primitive.
+ */
+export const GhostAccordion = GhostAccordionComponent as GhostThemedComponent<
+  typeof GhostAccordionComponent,
+  typeof GhostUnstyledAccordion
+>
+
 export { GhostAccordionItem } from './ghost-accordion-item'
+import type { GhostThemedComponent } from './themed-component'
 export { GhostAccordionTrigger } from './ghost-accordion-trigger'
 export { GhostAccordionContent } from './ghost-accordion-content'
 

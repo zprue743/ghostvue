@@ -12,6 +12,7 @@ import {
 } from 'vue'
 
 import { logGhostCode } from './dev-codes'
+import type { GhostHostAttributes } from './ghost-host-attributes'
 import {
   findListboxLabelInSlot,
   ghostListboxContextKey,
@@ -27,10 +28,12 @@ import { useGhostId } from './use-ghost-id'
 defineOptions({ inheritAttrs: false })
 
 const props = withDefaults(
-  defineProps<{
-    /** Host element for the `role="group"` container. */
-    as?: GhostListboxGroupElement
-  }>(),
+  defineProps<
+    {
+      /** Host element for the `role="group"` container. */
+      as?: GhostListboxGroupElement
+    } & /* @vue-ignore */ GhostHostAttributes<'div'>
+  >(),
   {
     as: 'div',
   },

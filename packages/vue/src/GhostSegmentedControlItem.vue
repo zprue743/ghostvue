@@ -8,6 +8,7 @@ import {
   watch,
 } from 'vue'
 
+import type { GhostHostAttributes } from './ghost-host-attributes'
 import {
   ghostSegmentedControlContextKey,
   resolveSegmentedControlHtmlElement,
@@ -21,14 +22,16 @@ defineOptions({
 })
 
 const props = withDefaults(
-  defineProps<{
-    /** Tag name or component for the segment control. */
-    as?: GhostSegmentedControlItemElement
-    /** Stable value for this item in the group model. */
-    value: string
-    /** Disables toggling and roving focus for this item. */
-    disabled?: boolean
-  }>(),
+  defineProps<
+    {
+      /** Tag name or component for the segment control. */
+      as?: GhostSegmentedControlItemElement
+      /** Stable value for this item in the group model. */
+      value: string
+      /** Disables toggling and roving focus for this item. */
+      disabled?: boolean
+    } & /* @vue-ignore */ GhostHostAttributes<'button', 'disabled' | 'value'>
+  >(),
   {
     as: 'button',
     disabled: false,

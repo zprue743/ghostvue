@@ -2,8 +2,9 @@ import { defineComponent, h } from 'vue'
 
 import { GhostBreadcrumbEllipsis as GhostUnstyledBreadcrumbEllipsis } from '@ghostvue/vue'
 
-/** Themed {@link GhostBreadcrumbEllipsis} wrapper. */
-export const GhostBreadcrumbEllipsis = defineComponent({
+import type { GhostThemedComponent } from './themed-component'
+
+const GhostBreadcrumbEllipsisComponent = defineComponent({
   name: 'GhostBreadcrumbEllipsis',
   inheritAttrs: false,
   props: {
@@ -25,3 +26,10 @@ export const GhostBreadcrumbEllipsis = defineComponent({
       )
   },
 })
+
+/** Themed {@link GhostBreadcrumbEllipsis} wrapper. */
+export const GhostBreadcrumbEllipsis =
+  GhostBreadcrumbEllipsisComponent as GhostThemedComponent<
+    typeof GhostBreadcrumbEllipsisComponent,
+    typeof GhostUnstyledBreadcrumbEllipsis
+  >

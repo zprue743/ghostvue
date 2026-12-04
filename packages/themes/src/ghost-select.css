@@ -7,6 +7,15 @@
     .ghost-themed-scope .ghost-select-trigger,
     .ghost-select-trigger[data-themed]
   ) {
+    --_ghost-select-trigger-min: var(--ghost-control-size-md-min);
+    --_ghost-select-trigger-font: var(--ghost-control-size-md-font);
+    --_ghost-select-trigger-padding-block: var(
+      --ghost-control-size-md-padding-block
+    );
+    --_ghost-select-trigger-padding-inline: var(
+      --ghost-control-size-md-padding-inline
+    );
+
     align-items: center;
     background-color: var(--ghost-surface-bg);
     border: var(--ghost-border-hairline-width) solid var(--ghost-border-default);
@@ -17,14 +26,49 @@
     display: inline-flex;
     font-family: var(--ghost-type-family-sans);
     font-feature-settings: var(--ghost-type-feature-default);
-    font-size: var(--ghost-control-size-md-font);
+    font-size: var(--_ghost-select-trigger-font);
     gap: var(--ghost-space-gap-sm);
     justify-content: space-between;
-    min-block-size: var(--ghost-control-size-md-min);
-    min-inline-size: var(--ghost-control-size-md-min);
-    padding-block: var(--ghost-control-size-md-padding-block);
-    padding-inline: var(--ghost-control-size-md-padding-inline);
+    min-block-size: var(--_ghost-select-trigger-min);
+    min-inline-size: var(--_ghost-select-trigger-min);
+    padding-block: var(--_ghost-select-trigger-padding-block);
+    padding-inline: var(--_ghost-select-trigger-padding-inline);
     text-align: start;
+  }
+
+  /*
+   * `data-size` follows GhostButton and GhostInput: a missing attribute is
+   * `md`. The --_ghost-select-trigger-* properties are per-instance wiring,
+   * not public API. The open listbox does not change with size.
+   */
+  :where(
+    :is(.ghost-theme, .ghost-themed-scope)
+      .ghost-select-trigger[data-size='sm'],
+    .ghost-select-trigger[data-themed][data-size='sm']
+  ) {
+    --_ghost-select-trigger-min: var(--ghost-control-size-sm-min);
+    --_ghost-select-trigger-font: var(--ghost-control-size-sm-font);
+    --_ghost-select-trigger-padding-block: var(
+      --ghost-control-size-sm-padding-block
+    );
+    --_ghost-select-trigger-padding-inline: var(
+      --ghost-control-size-sm-padding-inline
+    );
+  }
+
+  :where(
+    :is(.ghost-theme, .ghost-themed-scope)
+      .ghost-select-trigger[data-size='lg'],
+    .ghost-select-trigger[data-themed][data-size='lg']
+  ) {
+    --_ghost-select-trigger-min: var(--ghost-control-size-lg-min);
+    --_ghost-select-trigger-font: var(--ghost-control-size-lg-font);
+    --_ghost-select-trigger-padding-block: var(
+      --ghost-control-size-lg-padding-block
+    );
+    --_ghost-select-trigger-padding-inline: var(
+      --ghost-control-size-lg-padding-inline
+    );
   }
 
   /*

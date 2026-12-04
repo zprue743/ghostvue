@@ -2,7 +2,9 @@ import { defineComponent, h } from 'vue'
 
 import { GhostCalendarHeader as GhostUnstyledCalendarHeader } from '@ghostvue/vue'
 
-export const GhostCalendarHeader = defineComponent({
+import type { GhostThemedComponent } from './themed-component'
+
+const GhostCalendarHeaderComponent = defineComponent({
   name: 'GhostCalendarHeader',
   inheritAttrs: false,
   setup(_props, { attrs, slots }) {
@@ -10,3 +12,9 @@ export const GhostCalendarHeader = defineComponent({
       h(GhostUnstyledCalendarHeader, { ...attrs, 'data-themed': '' }, slots)
   },
 })
+
+export const GhostCalendarHeader =
+  GhostCalendarHeaderComponent as GhostThemedComponent<
+    typeof GhostCalendarHeaderComponent,
+    typeof GhostUnstyledCalendarHeader
+  >

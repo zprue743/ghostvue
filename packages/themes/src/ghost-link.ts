@@ -13,6 +13,7 @@ import type {
   GhostButtonTone,
   GhostButtonVariant,
 } from './ghost-button'
+import type { GhostThemedComponent } from './themed-component'
 
 /** Visual presentation mode. Omitting it selects `link`. */
 export type GhostLinkAppearance = 'link' | 'button'
@@ -26,11 +27,7 @@ export type GhostLinkTone = 'accent' | 'neutral' | GhostButtonTone
 /** Control size when `appearance` is `'button'`. Omitting it selects `md`. */
 export type GhostLinkSize = GhostButtonSize
 
-/**
- * Themed wrapper: visual props as `data-*`, instance-scoped CSS. Behavior stays
- * on the unstyled primitive; native attrs fall through.
- */
-export const GhostLink = defineComponent({
+const GhostLinkComponent = defineComponent({
   name: 'GhostLink',
   inheritAttrs: false,
   props: {
@@ -94,5 +91,14 @@ export const GhostLink = defineComponent({
     }
   },
 })
+
+/**
+ * Themed wrapper: visual props as `data-*`, instance-scoped CSS. Behavior stays
+ * on the unstyled primitive; native attrs fall through.
+ */
+export const GhostLink = GhostLinkComponent as GhostThemedComponent<
+  typeof GhostLinkComponent,
+  typeof GhostUnstyledLink
+>
 
 export type { GhostLinkExposed }

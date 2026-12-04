@@ -7,8 +7,9 @@ import {
   type GhostTreeItemSlotProps,
 } from '@ghostvue/vue'
 
-/** Themed {@link GhostTreeItem} wrapper. */
-export const GhostTreeItem = defineComponent({
+import type { GhostThemedComponent } from './themed-component'
+
+const GhostTreeItemComponent = defineComponent({
   name: 'GhostTreeItem',
   inheritAttrs: false,
   props: {
@@ -56,6 +57,12 @@ export const GhostTreeItem = defineComponent({
       )
   },
 })
+
+/** Themed {@link GhostTreeItem} wrapper. */
+export const GhostTreeItem = GhostTreeItemComponent as GhostThemedComponent<
+  typeof GhostTreeItemComponent,
+  typeof GhostUnstyledTreeItem
+>
 
 export type {
   GhostTreeItemElement,

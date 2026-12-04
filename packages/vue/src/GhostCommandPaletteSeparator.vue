@@ -10,16 +10,19 @@ import type {
   GhostCommandPaletteSeparatorElement,
   GhostCommandPaletteSeparatorExposed,
 } from './ghost-command-palette'
+import type { GhostHostAttributes } from './ghost-host-attributes'
 import type { GhostSeparatorElement } from './ghost-separator'
 import { useGhostSeparator } from './use-ghost-separator'
 
 defineOptions({ inheritAttrs: false })
 
 const props = withDefaults(
-  defineProps<{
-    /** Tag name or component rendered for the divider. */
-    as?: GhostCommandPaletteSeparatorElement
-  }>(),
+  defineProps<
+    {
+      /** Tag name or component rendered for the divider. */
+      as?: GhostCommandPaletteSeparatorElement
+    } & /* @vue-ignore */ GhostHostAttributes<'div'>
+  >(),
   {
     as: 'div',
   },

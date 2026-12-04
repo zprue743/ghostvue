@@ -6,15 +6,12 @@ import {
 } from '@ghostvue/vue'
 
 import { useConsumerScopeAttrs } from './consumer-scope-attrs'
+import type { GhostThemedComponent } from './themed-component'
 
 /** Visual size. Omitting it selects `md`. */
 export type GhostTextareaSize = 'sm' | 'md' | 'lg'
 
-/**
- * Themed wrapper: visual size as `data-size`, instance-scoped CSS. Behavior
- * stays on the unstyled primitive; native attrs fall through.
- */
-export const GhostTextarea = defineComponent({
+const GhostTextareaComponent = defineComponent({
   name: 'GhostTextarea',
   inheritAttrs: false,
   props: {
@@ -83,5 +80,14 @@ export const GhostTextarea = defineComponent({
       ])
   },
 })
+
+/**
+ * Themed wrapper: visual size as `data-size`, instance-scoped CSS. Behavior
+ * stays on the unstyled primitive; native attrs fall through.
+ */
+export const GhostTextarea = GhostTextareaComponent as GhostThemedComponent<
+  typeof GhostTextareaComponent,
+  typeof GhostUnstyledTextarea
+>
 
 export type { GhostTextareaExposed }

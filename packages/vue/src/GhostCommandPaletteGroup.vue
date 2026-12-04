@@ -11,14 +11,17 @@ import {
   type GhostCommandPaletteGroupElement,
   type GhostCommandPaletteGroupExposed,
 } from './ghost-command-palette'
+import type { GhostHostAttributes } from './ghost-host-attributes'
 
 defineOptions({ inheritAttrs: false })
 
 withDefaults(
-  defineProps<{
-    /** Tag name or component rendered for the group. */
-    as?: GhostCommandPaletteGroupElement
-  }>(),
+  defineProps<
+    {
+      /** Tag name or component rendered for the group. */
+      as?: GhostCommandPaletteGroupElement
+    } & /* @vue-ignore */ GhostHostAttributes<'div'>
+  >(),
   {
     as: 'div',
   },

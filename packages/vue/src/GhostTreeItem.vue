@@ -12,6 +12,7 @@ import {
   watch,
 } from 'vue'
 
+import type { GhostHostAttributes } from './ghost-host-attributes'
 import {
   ghostTreeContextKey,
   ghostTreeItemContextKey,
@@ -31,16 +32,18 @@ defineOptions({
 })
 
 const props = withDefaults(
-  defineProps<{
-    /** Tag name or component rendered for the `role="treeitem"` node. */
-    as?: GhostTreeItemElement
-    /** Unique, stable key used in `modelValue`, `expanded`, and focus tracking. */
-    value: string
-    /** Disables selection, expansion, and roving focus for this node only. */
-    disabled?: boolean
-    /** Explicit typeahead label; defaults to the trigger or own text. */
-    textValue?: string | undefined
-  }>(),
+  defineProps<
+    {
+      /** Tag name or component rendered for the `role="treeitem"` node. */
+      as?: GhostTreeItemElement
+      /** Unique, stable key used in `modelValue`, `expanded`, and focus tracking. */
+      value: string
+      /** Disables selection, expansion, and roving focus for this node only. */
+      disabled?: boolean
+      /** Explicit typeahead label; defaults to the trigger or own text. */
+      textValue?: string | undefined
+    } & /* @vue-ignore */ GhostHostAttributes<'li', 'value'>
+  >(),
   {
     as: 'li',
     disabled: false,

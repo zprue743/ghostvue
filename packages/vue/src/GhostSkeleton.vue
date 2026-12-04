@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, useAttrs } from 'vue'
 
+import type { GhostHostAttributes } from './ghost-host-attributes'
 import type { GhostSkeletonProps } from './ghost-skeleton'
 import { useGhostSkeleton } from './use-ghost-skeleton'
 
@@ -9,9 +10,14 @@ defineOptions({
   inheritAttrs: false,
 })
 
-withDefaults(defineProps<GhostSkeletonProps>(), {
-  as: 'span',
-})
+withDefaults(
+  defineProps<
+    GhostSkeletonProps & /* @vue-ignore */ GhostHostAttributes<'span'>
+  >(),
+  {
+    as: 'span',
+  },
+)
 
 const attrs = useAttrs()
 // Template comments become nodes in development and break single-root fallthrough.

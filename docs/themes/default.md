@@ -149,13 +149,13 @@ either way.
 
 In a production Vite build of the packed consumer fixture
 (`pnpm consumer:packed`), with the calm palette, the all-in setup emits about
-393 KB of CSS (27.7 KB gzip). The opt-in setup with the button, dialog,
-field, and input recipes emits about 124 KB (9.0 KB gzip). Most of the opt-in CSS is the
+483 KB of CSS (39.1 KB gzip). The opt-in setup with the button, dialog,
+field, and input recipes emits about 115 KB (9.7 KB gzip). Most of the opt-in CSS is the
 palette itself; each recipe adds roughly 0.2 to 2 KB gzip.
 
 ## Load palettes on demand
 
-Each palette stylesheet is about 95 KB minified (about 5.5 KB gzip), and an
+Each palette stylesheet is about 83 KB minified (about 5.9 KB gzip), and an
 app that imports every palette its theme picker offers pays for all of them on
 first load. Instead, keep one palette in the initial CSS and import the others
 with `import()` when the user selects them.
@@ -368,6 +368,15 @@ implies the `default` theme; `data-ghost-theme="default"` selects it on any
 element. Flagship sheets (`calm`, `vibrant`, `mono`) match
 `data-ghost-theme` only — see
 [flagship themes and defineTheme](./define-theme.md).
+
+Theme hosts nest too. Each element takes its palette from its nearest
+`.ghost-theme` or `data-ghost-theme` host, so a nested host keeps its own
+palette when it also sets `data-ghost-mode`, and its own `data-ghost-density`
+applies even under an ancestor that pins a mode. A `data-ghost-mode` element
+changes only the tokens that differ between light and dark, so it keeps the
+density, touch sizing, and any token overrides it inherits. The order the theme
+stylesheets load in does not matter. The generated rules that reach below a
+host use CSS `@scope` (Chrome and Edge 118, Safari 17.4, Firefox 146).
 
 ```vue
 <div class="ghost-theme">Uses the operating-system preference.</div>

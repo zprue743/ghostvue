@@ -16,6 +16,12 @@ export default defineConfig({
         controlWidths: fileURLToPath(
           new URL('./control-widths.html', import.meta.url),
         ),
+        controlSizes: fileURLToPath(
+          new URL('./control-sizes.html', import.meta.url),
+        ),
+        switchSizes: fileURLToPath(
+          new URL('./switch-sizes.html', import.meta.url),
+        ),
         listbox: fileURLToPath(new URL('./listbox.html', import.meta.url)),
         prose: fileURLToPath(new URL('./prose.html', import.meta.url)),
       },

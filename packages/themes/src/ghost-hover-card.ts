@@ -5,11 +5,9 @@ import {
   type GhostHoverCardSlotProps,
 } from '@ghostvue/vue'
 
-/**
- * Themed {@link GhostHoverCard} root wrapper.
- * Importing it loads the default stylesheet; behavior stays on the unstyled primitive.
- */
-export const GhostHoverCard = defineComponent({
+import type { GhostThemedComponent } from './themed-component'
+
+const GhostHoverCardComponent = defineComponent({
   name: 'GhostHoverCard',
   inheritAttrs: false,
   props: {
@@ -58,5 +56,14 @@ export const GhostHoverCard = defineComponent({
       )
   },
 })
+
+/**
+ * Themed {@link GhostHoverCard} root wrapper.
+ * Importing it loads the default stylesheet; behavior stays on the unstyled primitive.
+ */
+export const GhostHoverCard = GhostHoverCardComponent as GhostThemedComponent<
+  typeof GhostHoverCardComponent,
+  typeof GhostUnstyledHoverCard
+>
 
 export type { GhostHoverCardSlotProps }

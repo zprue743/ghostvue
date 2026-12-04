@@ -6,6 +6,7 @@ import {
   type DataTableTableColumnRef,
   type GhostDataTableTableProps,
   type GhostDataTableTableSlots,
+  type GhostHostAttributes,
 } from '@ghostvue/vue'
 
 import { useConsumerScopeAttrs } from './consumer-scope-attrs'
@@ -16,7 +17,9 @@ const DataTableTable = Object.assign(
       TColumns extends readonly DataTableTableColumnRef[] =
         readonly DataTableColumnDef<unknown>[],
     >(
-      props: GhostDataTableTableProps<TColumns>,
+      // Host attributes are type-only: the runtime props option lists the
+      // declared props, so these stay fallthrough attributes.
+      props: GhostDataTableTableProps<TColumns> & GhostHostAttributes<'table'>,
       { attrs, slots }: SetupContext,
     ) => {
       const scopeAttrs = useConsumerScopeAttrs()

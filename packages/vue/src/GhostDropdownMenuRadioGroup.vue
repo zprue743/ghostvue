@@ -5,6 +5,7 @@ import {
   ghostDropdownMenuRadioGroupContextKey,
   type GhostDropdownMenuRadioGroupElement,
 } from './ghost-dropdown-menu'
+import type { GhostHostAttributes } from './ghost-host-attributes'
 import { useControllableState } from './use-controllable-state'
 
 defineOptions({
@@ -12,12 +13,14 @@ defineOptions({
 })
 
 const props = withDefaults(
-  defineProps<{
-    as?: GhostDropdownMenuRadioGroupElement
-    modelValue?: string | undefined
-    defaultValue?: string | undefined
-    disabled?: boolean
-  }>(),
+  defineProps<
+    {
+      as?: GhostDropdownMenuRadioGroupElement
+      modelValue?: string | undefined
+      defaultValue?: string | undefined
+      disabled?: boolean
+    } & /* @vue-ignore */ GhostHostAttributes<'div'>
+  >(),
   {
     as: 'div',
     modelValue: undefined,

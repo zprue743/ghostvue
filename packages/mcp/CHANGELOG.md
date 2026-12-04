@@ -1,5 +1,15 @@
 # @ghostvue/mcp
 
+## 0.4.0
+
+### Minor Changes
+
+- 088bc06: Component manifests gain a `summary`: one plain-language line of 12 words or fewer that says what the component is for, such as "Button for actions, with loading and disabled states." Every manifest in `@ghostvue/vue/manifest.json`, `@ghostvue/themes/manifest.json`, and the `@ghostvue/mcp` bundle now has one and uses `schemaVersion` `1.2.0`. The longer `description` is unchanged. The manifest schema (`https://ghostvue.dev/schemas/v1/manifest.schema.json`) defines `summary` as optional, so documents with `schemaVersion` `1.0.0` or `1.1.0` stay valid; tools reading older documents should fall back to `description`.
+
+### Patch Changes
+
+- c5d4639: Links in the bundled docs corpus that `search_docs` searches now resolve. The API reference index and component guides linked to generated per-component reference pages that the bundle does not ship; those links now name the `get_component` call (component `name` and `package`) that returns the same data. Links to other docs pages outside the bundle, such as specs not listed in the sidebar, now point at `https://ghostvue.dev`. The bundler refuses to build when a bundled docs page links, by a relative or site path, to a page the bundle does not contain.
+
 ## 0.3.0
 
 ### Patch Changes

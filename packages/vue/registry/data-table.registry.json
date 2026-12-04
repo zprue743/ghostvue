@@ -87,6 +87,12 @@
       "title": "Server data with URL state",
       "description": "Server sorting, filtering, and paging synced to the URL: hydrates from the query string, pushes one history entry per committed query, ignores stale responses after Back, and recovers with retry().",
       "layer": "headless"
+    },
+    {
+      "id": "data-table/workload-by-period",
+      "title": "Drill into workload by period",
+      "description": "A themed preset that summarizes each person's known hours, unestimated assignments, availability and capacity rating for one planning period, with an Unassigned work row. Expanding a row lists its assignments; Edit opens the app's dialog editor, and a confirmed reassignment moves the hours and the assignment to the new owner.",
+      "layer": "themed"
     }
   ]
 }

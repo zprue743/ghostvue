@@ -1,28 +1,31 @@
 <script setup lang="ts">
 import { computed, useAttrs, useTemplateRef } from 'vue'
 
+import type { GhostHostAttributes } from './ghost-host-attributes'
 import type { GhostPaginationExposed } from './ghost-pagination'
 import { useGhostPagination } from './use-ghost-pagination'
 
 defineOptions({ inheritAttrs: false })
 
 const props = withDefaults(
-  defineProps<{
-    modelValue?: number | undefined
-    defaultPage?: number
-    pageCount: number
-    siblingCount?: number
-    boundaryCount?: number
-    showEdges?: boolean
-    disabled?: boolean
-    ariaLabel?: string
-    getPageLabel?: ((page: number) => string) | undefined
-    previousLabel?: string
-    nextLabel?: string
-    firstLabel?: string
-    lastLabel?: string
-    ellipsisLabel?: string
-  }>(),
+  defineProps<
+    {
+      modelValue?: number | undefined
+      defaultPage?: number
+      pageCount: number
+      siblingCount?: number
+      boundaryCount?: number
+      showEdges?: boolean
+      disabled?: boolean
+      ariaLabel?: string
+      getPageLabel?: ((page: number) => string) | undefined
+      previousLabel?: string
+      nextLabel?: string
+      firstLabel?: string
+      lastLabel?: string
+      ellipsisLabel?: string
+    } & /* @vue-ignore */ GhostHostAttributes<'nav'>
+  >(),
   {
     modelValue: undefined,
     defaultPage: 1,

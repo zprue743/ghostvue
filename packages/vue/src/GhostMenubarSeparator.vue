@@ -1,15 +1,18 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 
+import type { GhostHostAttributes } from './ghost-host-attributes'
 import type { GhostMenubarSeparatorElement } from './ghost-menubar'
 import type { GhostSeparatorElement } from './ghost-separator'
 import { useGhostSeparator } from './use-ghost-separator'
 
 const props = withDefaults(
-  defineProps<{
-    as?: GhostMenubarSeparatorElement
-    decorative?: boolean
-  }>(),
+  defineProps<
+    {
+      as?: GhostMenubarSeparatorElement
+      decorative?: boolean
+    } & /* @vue-ignore */ GhostHostAttributes<'div'>
+  >(),
   {
     as: 'div',
     decorative: false,

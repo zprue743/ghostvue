@@ -8,6 +8,7 @@ import {
 } from '@ghostvue/vue'
 
 import { useConsumerScopeAttrs } from './consumer-scope-attrs'
+import type { GhostThemedComponent } from './themed-component'
 
 export type GhostSliderSize = 'sm' | 'md' | 'lg'
 export type GhostSliderTone = 'accent' | 'neutral' | 'danger'
@@ -29,7 +30,7 @@ const HORIZONTAL_AUTO_SIZE = {
   '--_ghost-slider-content-inline-size': '12rem',
 } as const
 
-export const GhostSlider = defineComponent({
+const GhostSliderComponent = defineComponent({
   name: 'GhostSlider',
   inheritAttrs: false,
   props: {
@@ -125,5 +126,10 @@ export const GhostSlider = defineComponent({
       ])
   },
 })
+
+export const GhostSlider = GhostSliderComponent as GhostThemedComponent<
+  typeof GhostSliderComponent,
+  typeof GhostUnstyledSlider
+>
 
 export type { GhostSliderExposed }

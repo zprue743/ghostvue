@@ -6,7 +6,16 @@
   "status": "experimental",
   "description": "Themed segmented GhostToggleGroup root with default elevation and layout styles.",
   "summary": "Styled toggle group with joined buttons.",
-  "props": [],
+  "props": [
+    {
+      "name": "size",
+      "type": "'sm' | 'md' | 'lg'",
+      "default": "md",
+      "required": false,
+      "description": "Track height, label size, and item padding from `control.size.<size>`, matching a GhostButton or GhostInput of the same size. Items take the root size. The default omits data-size so CSS can treat a missing hook as md.",
+      "deprecated": false
+    }
+  ],
   "models": [],
   "events": [],
   "slots": [
@@ -53,6 +62,16 @@
         "name": "--ghost-elevation-2-bg",
         "description": "Pressed item surface."
       }
+    ],
+    "attributes": [
+      {
+        "name": "data-size",
+        "values": [
+          "sm",
+          "lg"
+        ],
+        "description": "Control size on the toggle group track. Absent for the default md size."
+      }
     ]
   },
   "accessibility": {
@@ -63,6 +82,7 @@
   },
   "examples": [
     "toggle-group/editor-toolbar",
-    "toggle-group/themed"
+    "toggle-group/themed",
+    "toggle-group/size"
   ]
 }

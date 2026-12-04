@@ -101,6 +101,32 @@ for layout on that preset. Column slots keep their existing names and cell
 props by default. When a column shares an enabled name, customize its cells
 with the column's `cell` renderer.
 
+The preset has two kinds of toolbar slot. `#toolbar` is always on and renders
+before the search field and the table. `#toolbarStart` and `#toolbarEnd` render
+only when their names are listed in `layoutSlots`. Without the opt-in, a
+`<template #toolbarEnd>` is read as the cell slot of a column with the id
+`toolbarEnd`, so nothing appears. `vue-tsc` reports it, because the slot gets
+cell props until the name is enabled. The opt-in keeps a column id such as
+`footer` from ever colliding with a layout region.
+
+```vue
+<template>
+  <!-- invoices, columns, and exportRows come from your own script setup. -->
+  <GhostDataTable
+    :data="invoices"
+    :columns="columns"
+    :get-row-id="(row) => row.id"
+    aria-label="Invoices"
+  >
+    <GhostDataTablePreset :columns="columns" :layout-slots="['toolbarEnd']">
+      <template #toolbarEnd>
+        <GhostButton @click="exportRows">Export</GhostButton>
+      </template>
+    </GhostDataTablePreset>
+  </GhostDataTable>
+</template>
+```
+
 - `#toolbarStart` and `#toolbarEnd` put controls on either side of the search
   field. The field remains its own keyboard stop.
 - `#bulkActions="{ selectedRowIds, selectedCount, clearSelection }"` appears
@@ -108,8 +134,9 @@ with the column's `cell` renderer.
   pages. Clearing the selection from inside the bar returns focus to the
   select-all checkbox when available.
 - `#footer="{ pagination, pageCount, rowCount, setPageIndex }"` can host a
-  pager or query-wide row count. `setPageIndex` uses the root's normal
-  pagination write and emits one request in manual pagination.
+  pager or query-wide row count. `pagination.pageIndex` is 1-based, so the
+  first page is `1`. `setPageIndex` uses the root's normal pagination write
+  and emits one request in manual pagination.
 - `#emptyDescription` and `#emptyActions` fill the description and actions
   of the empty-state row while no rows render. The title still comes from
   `emptyTitle` at `emptyHeadingLevel`, so the row keeps one heading. Both
@@ -120,8 +147,9 @@ with the column's `cell` renderer.
 
 <GhostExample id="data-table/empty-clear-filters" />
 
-The example opts into `emptyDescription` and `emptyActions` next to
-`toolbarEnd`. It opens on a search for **Lumen** with **Past due only**
+The example lists `toolbarEnd`, `emptyDescription`, and `emptyActions` in
+`layoutSlots`; without that opt-in those templates would not render (see
+[Preset layout slots](#preset-layout-slots)). It opens on a search for **Lumen** with **Past due only**
 checked, which matches nothing, so the empty row names the active filters and
 offers **Clear filters**. Pressing it empties the search, unchecks the status
 filter, and brings every invoice back.
@@ -176,8 +204,9 @@ manual filtering, the same filter entry reaches your server in the
 
 ## Paginate long lists {#pagination}
 
-The first example already pages through its footer slot. Page indexes are
-1-based, like [`GhostPagination`](./pagination.md). Bind the pager to the
+The first example already pages through its footer slot. `pageIndex` is
+1-based: the first page is `1`, like [`GhostPagination`](./pagination.md), and
+unlike the 0-based page index in TanStack Table. Bind the pager to the
 pagination state, page count, and page setter that the footer slot provides,
 not to the length of your own rows. The pager then follows the filtered count
 (or the server's row count) and shows page 1 of 1 when nothing matches.
@@ -271,6 +300,50 @@ and live region outside the `<table>`.
 
 Without `enable-multi-sort`, sorting behaves exactly as before: one column,
 and `Shift` makes no difference.
+
+## Drill into workload by period {#workload-drill-down}
+
+<GhostExample id="data-table/workload-by-period" />
+
+A planner picks a period, spots an overbooked person, opens their
+assignments, and reassigns one. The example composes `GhostDataTable` and
+`GhostDataTablePreset` with a `GhostSegmentedControl` for the period, detail
+rows for the assignments, and a `GhostDialog` editor. Try it from the
+keyboard:
+
+- **Pick a period.** Tab to **Planning period**, press `ArrowRight` to reach
+  **Dec 15–26**, then `Space`. Every summary and every open assignment list
+  switches to that period.
+- **Inspect a load.** In **Dec 1–12**, Maya has 14 known hours against 12
+  available. Press `Enter` on **Show assignments for Maya** to list the three
+  assignments behind that total.
+- **Reassign.** Tab to **Edit Release notes** and press `Enter`. In the
+  editor, press `ArrowDown` to choose **Sam**, then press Tab twice, past
+  **Cancel**, to reach **Save** and press `Enter`. Once the app confirms, Maya
+  shows 10 hours and Sam's total includes the four hours.
+  Sam's row opens to show the assignment, and focus moves to its **Edit**
+  button there, because the button that opened the editor left with Maya's
+  list.
+
+The example app owns every number and rule. It supplies the periods, the
+assignments and their estimates, each person's availability, and a capacity
+policy that rates known hours only. The table receives one summary row per
+owner for the selected period, rebuilt from the confirmed assignments, so a
+draft in the editor changes nothing until the save succeeds.
+
+- **Unestimated work.** An assignment without an estimate is not counted as
+  zero hours in silence. The row shows the known total and a separate count,
+  such as Priya's **10 h** and **1 unestimated**, and the detail list marks the
+  item **Not estimated**.
+- **Unassigned work.** The last row groups work nobody owns yet. It shows the
+  known effort and the unestimated count, and lists its tasks, but has no
+  availability, so it gets no capacity rating.
+- **Stable rows.** Row ids are owner ids, so an expanded row stays open when
+  the period changes. Sorting is off for these columns, which keeps the
+  unassigned row next to the people it is balanced against.
+
+Reassignment, scheduling and saving belong to your app. GhostVue provides the
+table, the detail rows and the dialog, not a workload API.
 
 ## Behavior
 
@@ -428,7 +501,7 @@ and the cell padding.
 | `defaultColumnFilters`  | `DataTableColumnFilter[]`                           | —        | Declared prop `defaultColumnFilters`.                                                                                                                                                                                             |
 | `defaultExpandedRowIds` | `DataTableRowId[]`                                  | —        | Declared prop `defaultExpandedRowIds`.                                                                                                                                                                                            |
 | `defaultGlobalFilter`   | `unknown`                                           | —        | Declared prop `defaultGlobalFilter`.                                                                                                                                                                                              |
-| `defaultPagination`     | `DataTablePaginationState`                          | —        | Declared prop `defaultPagination`.                                                                                                                                                                                                |
+| `defaultPagination`     | `DataTablePaginationState`                          | —        | Initial uncontrolled pagination. `pageIndex` is 1-based.                                                                                                                                                                          |
 | `defaultSelectedRowIds` | `DataTableRowId[]`                                  | —        | Declared prop `defaultSelectedRowIds`.                                                                                                                                                                                            |
 | `defaultSorting`        | `DataTableColumnSort[]`                             | —        | Declared prop `defaultSorting`.                                                                                                                                                                                                   |
 | `disabled`              | `boolean`                                           | `false`  | Makes sort, selection, and expansion inert and disables their controls.                                                                                                                                                           |
@@ -445,7 +518,7 @@ and the cell padding.
 | `manualSorting`         | `boolean`                                           | `false`  | The server sorts; the root does not reorder `data`.                                                                                                                                                                               |
 | `maxMultiSortColCount`  | `number`                                            | —        | Optional cap on sorted columns with `enableMultiSort` (normalized to an integer of at least 1).                                                                                                                                   |
 | `pageCount`             | `number`                                            | —        | Optional page-count override.                                                                                                                                                                                                     |
-| `pagination`            | `DataTablePaginationState`                          | —        | Declared prop `pagination`.                                                                                                                                                                                                       |
+| `pagination`            | `DataTablePaginationState`                          | —        | Controlled pagination. `pageIndex` is 1-based, like `GhostPagination`: the first page is `1`.                                                                                                                                     |
 | `rowCount`              | `number`                                            | —        | Total rows matching the query on the server. Required with `manualPagination`.                                                                                                                                                    |
 | `selectedRowIds`        | `DataTableRowId[]`                                  | —        | Declared prop `selectedRowIds`.                                                                                                                                                                                                   |
 | `sorting`               | `DataTableColumnSort[]`                             | —        | Declared prop `sorting`.                                                                                                                                                                                                          |

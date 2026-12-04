@@ -7,14 +7,17 @@ import {
   type GhostBreadcrumbSeparatorElement,
   type GhostBreadcrumbSeparatorExposed,
 } from './ghost-breadcrumb'
+import type { GhostHostAttributes } from './ghost-host-attributes'
 
 defineOptions({ inheritAttrs: false })
 
 withDefaults(
-  defineProps<{
-    /** Tag name or component rendered for the decorative separator. */
-    as?: GhostBreadcrumbSeparatorElement
-  }>(),
+  defineProps<
+    {
+      /** Tag name or component rendered for the decorative separator. */
+      as?: GhostBreadcrumbSeparatorElement
+    } & /* @vue-ignore */ GhostHostAttributes<'span'>
+  >(),
   {
     as: 'span',
   },

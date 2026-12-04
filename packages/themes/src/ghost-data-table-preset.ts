@@ -7,6 +7,7 @@ import {
   type GhostDataTablePresetLayoutSlotName,
   type GhostDataTablePresetProps,
   type GhostDataTablePresetSlots,
+  type GhostHostAttributes,
 } from '@ghostvue/vue'
 
 import { useConsumerScopeAttrs } from './consumer-scope-attrs'
@@ -18,7 +19,10 @@ const DataTablePreset = Object.assign(
         readonly DataTableColumnDef<unknown>[],
       TLayout extends GhostDataTablePresetLayoutSlotName = never,
     >(
-      props: GhostDataTablePresetProps<TColumns, TLayout>,
+      // Host attributes are type-only: the runtime props option lists the
+      // declared props, so these stay fallthrough attributes.
+      props: GhostDataTablePresetProps<TColumns, TLayout> &
+        GhostHostAttributes<'table'>,
       { attrs, slots }: SetupContext,
     ) => {
       const scopeAttrs = useConsumerScopeAttrs()

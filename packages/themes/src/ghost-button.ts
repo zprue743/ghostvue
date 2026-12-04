@@ -8,6 +8,7 @@ import {
 } from '@ghostvue/vue'
 
 import { useConsumerScopeAttrs } from './consumer-scope-attrs'
+import type { GhostThemedComponent } from './themed-component'
 
 /** Visual treatment for the themed button. Omitting it selects `solid`. */
 export type GhostButtonVariant = 'solid' | 'soft' | 'outline' | 'ghost'
@@ -21,11 +22,7 @@ export type GhostButtonSize = 'sm' | 'md' | 'lg'
 /** Opt-in pointer spotlight. Omitting it leaves the button inert. */
 export type GhostButtonInteractive = 'spotlight'
 
-/**
- * Themed wrapper: visual props as `data-*`, instance-scoped CSS. Behavior stays
- * on the unstyled primitive; native attrs fall through.
- */
-export const GhostButton = defineComponent({
+const GhostButtonComponent = defineComponent({
   name: 'GhostButton',
   inheritAttrs: false,
   props: {
@@ -100,5 +97,14 @@ export const GhostButton = defineComponent({
       ])
   },
 })
+
+/**
+ * Themed wrapper: visual props as `data-*`, instance-scoped CSS. Behavior stays
+ * on the unstyled primitive; native attrs fall through.
+ */
+export const GhostButton = GhostButtonComponent as GhostThemedComponent<
+  typeof GhostButtonComponent,
+  typeof GhostUnstyledButton
+>
 
 export type { GhostButtonExposed, GhostButtonType }

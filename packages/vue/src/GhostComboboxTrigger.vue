@@ -16,14 +16,17 @@ import {
   type GhostComboboxTriggerElement,
   type GhostComboboxTriggerExposed,
 } from './ghost-combobox'
+import type { GhostHostAttributes } from './ghost-host-attributes'
 
 defineOptions({ inheritAttrs: false })
 
 const props = withDefaults(
-  defineProps<{
-    as?: GhostComboboxTriggerElement
-    disabled?: boolean
-  }>(),
+  defineProps<
+    {
+      as?: GhostComboboxTriggerElement
+      disabled?: boolean
+    } & /* @vue-ignore */ GhostHostAttributes<'button', 'disabled'>
+  >(),
   {
     as: 'button',
     disabled: false,

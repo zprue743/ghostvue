@@ -48,6 +48,7 @@
   "examples": [
     "tabs/workspace",
     "tabs/basic",
-    "tabs/install-commands"
+    "tabs/install-commands",
+    "tabs/size"
   ]
 }

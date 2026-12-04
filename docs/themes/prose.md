@@ -119,12 +119,9 @@ change with density, matching how density treats text elsewhere. Colors read
 semantic tokens only, so light and dark mode, the system color scheme, and
 every [`defineTheme`](./define-theme.md) palette apply without extra CSS.
 
-Set `data-ghost-density` on `<html>`. A known bug in the token stylesheet
-ignores `data-ghost-density` on a nested theme host (an element that also has
-`.ghost-theme` or `data-ghost-theme`) while an ancestor sets
-`data-ghost-mode`, as the docs site does on `<html>`. Until that is fixed,
-density on `<html>` is the supported way to change prose rhythm. Density on
-the article itself or on a plain wrapper element is not affected by the bug.
+Set `data-ghost-density` on `<html>`, on the article, on a plain wrapper, or
+on a nested theme host (an element that also has `.ghost-theme` or
+`data-ghost-theme`), including while an ancestor sets `data-ghost-mode`.
 
 In forced-colors mode the token mapping keeps text, links, and borders
 distinct; inline code keeps its mono family as the cue. Every inset, indent,

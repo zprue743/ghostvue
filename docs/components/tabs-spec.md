@@ -17,6 +17,7 @@ manifests:
   - packages/vue/manifests/ghost-tabs-content.manifest.json
   - packages/themes/manifests/ghost-tabs.manifest.json
   - packages/themes/manifests/ghost-tabs-content.manifest.json
+  - packages/themes/manifests/ghost-tabs-list.manifest.json
 sections:
   purpose:
     applicable: true
@@ -44,10 +45,7 @@ sections:
     applicable: true
   compatibility:
     applicable: true
-unresolvedQuestions:
-  - question: 'Record the contract decision for the proposed control-size amendment (Q1–Q4). Sections outside the amendment are unaffected until then.'
-    blocking: false
-    reviewer: zprue743
+unresolvedQuestions: []
 ---
 
 # GhostTabs specification
@@ -60,10 +58,11 @@ approves both in PR review.
 > [Content variant amendment](#content-variant-amendment). The maintainer
 > @zprue743 approved it in PR review on 2026-12-03.
 
-> **Proposed amendment (not approved):** a `size` prop on the themed
-> `GhostTabsList` is drafted in the
-> [Control size amendment](#control-size-amendment). It awaits its own
-> maintainer contract decision.
+> **Amendment (approved 2026-12-03):** a `size` prop on the themed
+> `GhostTabsList` is recorded in the
+> [Control size amendment](#control-size-amendment). The maintainer
+> @zprue743 approved the recommended [contract
+> decision](#control-size-contract-decision) (Q1–Q4) on 2026-12-03.
 
 ## Purpose and user problems
 
@@ -300,15 +299,13 @@ Additive `minor` Changeset for `@ghostvue/vue` and `@ghostvue/themes`.
 
 None.
 
-## Control size amendment (proposed) {#control-size-amendment}
+## Control size amendment {#control-size-amendment}
 
 > [!IMPORTANT]
-> **Proposed. Not approved.** This amendment adds a `size` prop to the themed
-> `GhostTabsList`. It needs a maintainer [contract
-> decision](#control-size-contract-decision) before implementation. Until that
-> decision is recorded, the sections above stay authoritative and triggers stay
-> one medium control tall. **Target release:** `0.4.0` if approved (Q4). This
-> revision delivers the contract and acceptance cases only.
+> **Approved 2026-12-03 by @zprue743.** This amendment adds a `size` prop to
+> the themed `GhostTabsList`. The [contract
+> decision](#control-size-contract-decision) records the chosen options.
+> **Target release:** `0.4.0`.
 
 ### Why a size option
 
@@ -323,7 +320,7 @@ The same gap exists on
 carries a matching amendment, so all four follow `GhostButton` and `GhostInput`,
 which already take `size: 'sm' | 'md' | 'lg'`.
 
-### Proposed public API
+### Public API
 
 Themed `GhostTabsList` in `@ghostvue/themes` only:
 
@@ -392,8 +389,9 @@ pointers keep the 44px minimum.
 6. **Wrapper (unit).** `size="sm"` and `size="lg"` render the matching
    `data-size`; `md` and an omitted `size` render none. No `size` attribute
    reaches the DOM. A type test rejects `size="xl"` on `GhostTabsList`.
-7. **Manifests and API tables.** `pnpm manifests:write` records the prop in
-   `packages/themes/manifests/ghost-tabs.manifest.json`, and
+7. **Manifests and API tables.** A themed `GhostTabsList` manifest,
+   `packages/themes/manifests/ghost-tabs-list.manifest.json`, records the prop
+   (as `ghost-tabs-content.manifest.json` does for the panel variant), and
    `pnpm docs:api:write` updates the generated API table.
 
 ### Documentation plan
@@ -410,24 +408,25 @@ Additive. The default stays `md`. A `size` attribute passed to the themed list
 today falls through to its root element and has no effect; after the change it
 is a typed prop. Minor Changeset for `@ghostvue/themes`.
 
-### Contract decision (proposed) {#control-size-contract-decision}
+### Contract decision {#control-size-contract-decision}
 
-Recommended options first. The same Q1, Q2 and Q4 appear in all four amended
-specs and should get one answer.
+Recorded 2026-12-03. @zprue743 took the recommended option for each question,
+and Q1, Q2 and Q4 have the same answer in all four amended specs. Each
+question lists the chosen option first and the rejected alternative after it.
 
-1. **Q1 — Where `size` lives.** Recommended: on `GhostTabsList`, since
+1. **Q1 — Where `size` lives.** Chosen: on `GhostTabsList`, since
    `GhostTabs` is renderless and the list is the strip that sits in a toolbar.
-   Alternative: on `GhostTabs`, passed to the list and triggers through
+   Rejected: on `GhostTabs`, passed to the list and triggers through
    injection.
-2. **Q2 — Themed only.** Recommended: `size` belongs to the themed wrappers, as
+2. **Q2 — Themed only.** Chosen: `size` belongs to the themed wrappers, as
    for `GhostButton` and `GhostInput`. Headless components stay unstyled and
-   `data-size` is the styling hook. Alternative: add `size` to the headless
+   `data-size` is the styling hook. Rejected: add `size` to the headless
    props as a data attribute only.
-3. **Q3 — Panels.** Recommended: `size` changes triggers only and leaves
-   `GhostTabsContent` padding alone. Alternative: scale panel padding with the
+3. **Q3 — Panels.** Chosen: `size` changes triggers only and leaves
+   `GhostTabsContent` padding alone. Rejected: scale panel padding with the
    list size.
-4. **Q4 — Release and delivery.** Recommended: `0.4.0`, with all four components
-   in one implementation change so they share the parity fixture. Alternative:
+4. **Q4 — Release and delivery.** Chosen: `0.4.0`, with all four components
+   in one implementation change so they share the parity fixture. Rejected:
    one change per component, in the order segmented control, toggle group,
    select trigger, tabs.
 

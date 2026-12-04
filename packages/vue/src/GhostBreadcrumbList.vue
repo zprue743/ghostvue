@@ -7,14 +7,17 @@ import {
   type GhostBreadcrumbListElement,
   type GhostBreadcrumbListExposed,
 } from './ghost-breadcrumb'
+import type { GhostHostAttributes } from './ghost-host-attributes'
 
 defineOptions({ inheritAttrs: false })
 
 withDefaults(
-  defineProps<{
-    /** Tag name or component rendered for the ordered list. */
-    as?: GhostBreadcrumbListElement
-  }>(),
+  defineProps<
+    {
+      /** Tag name or component rendered for the ordered list. */
+      as?: GhostBreadcrumbListElement
+    } & /* @vue-ignore */ GhostHostAttributes<'ol'>
+  >(),
   {
     as: 'ol',
   },

@@ -5,9 +5,11 @@
  * (one fixture per error group) and, separately, those raised inside library
  * source templates, which consumers never compile.
  *
- * Report-only by default: GhostVue does not pass strictTemplates yet, so a
- * non-zero count is the expected baseline, not a failure. `--check` exits 1
- * when any fixture diagnostic remains, for use once the typings are fixed.
+ * Report-only by default. `--check` (part of `pnpm verify:static`) exits 1
+ * when a fixture has diagnostics, except the known gaps below, which must
+ * match their recorded count exactly so a regression or a fix both show up.
+ * Library source templates are reported but never fail the check: consumers
+ * compile against the published declarations, not these templates.
  *
  * vue-tsc reports only the first unknown attribute on each element, so counts
  * are a lower bound on the attributes involved.
@@ -23,6 +25,18 @@ const themesPackageRoot = join(root, 'packages', 'themes')
 const tsconfig = 'tsconfig.strict-templates.json'
 const fixtureDir = 'type-tests-strict/'
 const checkMode = process.argv.includes('--check')
+
+/**
+ * Fixtures for groups that do not pass yet, with their diagnostic counts.
+ * docs/standards/typescript.md#stricttemplates explains each gap. Lower or
+ * remove an entry when a change fixes diagnostics in it.
+ */
+const KNOWN_GAPS = new Map([
+  // Group 2: props for a component `as` target are not typed.
+  ['PolymorphicAs.vue', 1],
+  // Group 3: `v-model` emits a wider union than a single-value ref.
+  ['ModelUnions.vue', 4],
+])
 
 /** @type {string} */
 let output
@@ -68,14 +82,41 @@ for (const diagnostic of diagnostics) {
 const fixtureTotal = [...perFixture.values()].reduce((sum, n) => sum + n, 0)
 console.log('strictTemplates diagnostics')
 for (const [fixture, count] of [...perFixture].sort()) {
-  console.log(`  ${fixture}: ${count}`)
+  const gap = KNOWN_GAPS.has(fixture) ? ' (known gap)' : ''
+  console.log(`  ${fixture}: ${count}${gap}`)
 }
 console.log(`  consumer fixtures total: ${fixtureTotal}`)
 console.log(`  library source templates: ${librarySource}`)
 
-if (checkMode && fixtureTotal > 0) {
-  for (const d of diagnostics.filter((d) => d.file.includes(fixtureDir))) {
-    console.error(`${d.file}(${d.line}): ${d.code} ${d.message}`)
+if (checkMode) {
+  /** @type {string[]} */
+  const failures = []
+  for (const [fixture, count] of perFixture) {
+    if (!KNOWN_GAPS.has(fixture)) {
+      failures.push(`${fixture}: ${count} diagnostic(s), expected none`)
+    }
   }
-  process.exit(1)
+  for (const [fixture, expected] of KNOWN_GAPS) {
+    const count = perFixture.get(fixture) ?? 0
+    if (count !== expected) {
+      failures.push(
+        `${fixture}: ${count} diagnostic(s), recorded known gap is ${expected}. ` +
+          'Update KNOWN_GAPS in scripts/strict-templates-baseline.mjs and the strictTemplates section of docs/standards/typescript.md.',
+      )
+    }
+  }
+  if (failures.length > 0) {
+    for (const d of diagnostics.filter(
+      (d) =>
+        d.file.includes(fixtureDir) &&
+        !KNOWN_GAPS.has(
+          d.file.slice(d.file.indexOf(fixtureDir) + fixtureDir.length),
+        ),
+    )) {
+      console.error(`${d.file}(${d.line}): ${d.code} ${d.message}`)
+    }
+    console.error(`\nstrictTemplates check failed:\n  ${failures.join('\n  ')}`)
+    process.exit(1)
+  }
+  console.log('strictTemplates check passed.')
 }

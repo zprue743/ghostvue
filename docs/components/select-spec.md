@@ -52,10 +52,7 @@ sections:
     applicable: true
   compatibility:
     applicable: true
-unresolvedQuestions:
-  - question: 'Record the contract decision for the proposed control-size amendment (Q1–Q4). Sections outside the amendment are unaffected until then.'
-    blocking: false
-    reviewer: zprue743
+unresolvedQuestions: []
 ---
 
 # GhostSelect specification
@@ -72,10 +69,11 @@ behavior and the multiple-selection contract approved for implementation in
 > and subsequent amendments. Published versions currently support single
 > selection. Follow #421 for multiple-selection availability.
 
-> **Proposed amendment (not approved):** a `size` prop on the themed
-> `GhostSelectTrigger` is drafted in the
-> [Control size amendment](#control-size-amendment). It awaits its own
-> maintainer contract decision.
+> **Amendment (approved 2026-12-03):** a `size` prop on the themed
+> `GhostSelectTrigger` is recorded in the
+> [Control size amendment](#control-size-amendment). The maintainer
+> @zprue743 approved the recommended [contract
+> decision](#control-size-contract-decision) (Q1–Q4) on 2026-12-03.
 
 ## Purpose and user problems
 
@@ -1210,15 +1208,13 @@ It has its own design sign-off from the maintainer, linked in that entry.
   after the user clears every value (see
   [Native forms](#native-forms-reset-and-disabled)).
 
-## Control size amendment (proposed) {#control-size-amendment}
+## Control size amendment {#control-size-amendment}
 
 > [!IMPORTANT]
-> **Proposed. Not approved.** This amendment adds a `size` prop to the themed
-> `GhostSelectTrigger`. It needs a maintainer [contract
-> decision](#control-size-contract-decision) before implementation. Until that
-> decision is recorded, the sections above stay authoritative and the trigger
-> stays one medium control tall. **Target release:** `0.4.0` if approved (Q4).
-> This revision delivers the contract and acceptance cases only.
+> **Approved 2026-12-03 by @zprue743.** This amendment adds a `size` prop to
+> the themed `GhostSelectTrigger`. The [contract
+> decision](#control-size-contract-decision) records the chosen options.
+> **Target release:** `0.4.0`.
 
 ### Why a size option
 
@@ -1234,7 +1230,7 @@ The same gap exists on
 matching amendment, so all four follow `GhostButton` and `GhostInput`, which
 already take `size: 'sm' | 'md' | 'lg'`.
 
-### Proposed public API
+### Public API
 
 Themed `GhostSelectTrigger` in `@ghostvue/themes` only:
 
@@ -1318,23 +1314,24 @@ falls through to the host. On the default `button` host it has no effect. When
 it today; after the change the wrapper consumes `size` (see Q3). Minor Changeset
 for `@ghostvue/themes`.
 
-### Contract decision (proposed) {#control-size-contract-decision}
+### Contract decision {#control-size-contract-decision}
 
-Recommended options first. The same Q1, Q2 and Q4 appear in all four amended
-specs and should get one answer.
+Recorded 2026-12-03. @zprue743 took the recommended option for each question,
+and Q1, Q2 and Q4 have the same answer in all four amended specs. Each
+question lists the chosen option first and the rejected alternative after it.
 
-1. **Q1 — Where `size` lives.** Recommended: on `GhostSelectTrigger`, the part
-   that sits in the toolbar. Alternative: on `GhostSelect`, passed to the
+1. **Q1 — Where `size` lives.** Chosen: on `GhostSelectTrigger`, the part
+   that sits in the toolbar. Rejected: on `GhostSelect`, passed to the
    trigger through the existing select context.
-2. **Q2 — Themed only.** Recommended: `size` belongs to the themed wrappers, as
+2. **Q2 — Themed only.** Chosen: `size` belongs to the themed wrappers, as
    for `GhostButton` and `GhostInput`. Headless components stay unstyled and
-   `data-size` is the styling hook. Alternative: add `size` to the headless
+   `data-size` is the styling hook. Rejected: add `size` to the headless
    props as a data attribute only.
-3. **Q3 — A component `as` host.** Recommended: the wrapper consumes `size` and
+3. **Q3 — A component `as` host.** Chosen: the wrapper consumes `size` and
    does not forward it to a component `as` host; the Changeset says so.
-   Alternative: also forward `size` when `as` is a component, so a host that
+   Rejected: also forward `size` when `as` is a component, so a host that
    declares `size` keeps receiving it.
-4. **Q4 — Release and delivery.** Recommended: `0.4.0`, with all four components
-   in one implementation change so they share the parity fixture. Alternative:
+4. **Q4 — Release and delivery.** Chosen: `0.4.0`, with all four components
+   in one implementation change so they share the parity fixture. Rejected:
    one change per component, in the order segmented control, toggle group,
    select trigger, tabs.

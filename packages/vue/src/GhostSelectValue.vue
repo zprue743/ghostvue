@@ -1,12 +1,15 @@
 <script setup lang="ts">
 import { computed, inject } from 'vue'
 
+import type { GhostHostAttributes } from './ghost-host-attributes'
 import {
   ghostSelectContextKey,
   type GhostSelectContext,
   type GhostSelectValueSlotProps,
 } from './ghost-select'
 import { trackReactiveReads } from './track-reactive-reads'
+
+defineProps</* @vue-ignore */ GhostHostAttributes<'span'>>()
 
 const injected = inject(ghostSelectContextKey)
 if (!injected) {

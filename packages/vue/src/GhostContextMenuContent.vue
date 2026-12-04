@@ -22,6 +22,7 @@ import {
   type GhostContextMenuShiftOptions,
   type GhostContextMenuStrategy,
 } from './ghost-context-menu'
+import type { GhostHostAttributes } from './ghost-host-attributes'
 import type { GhostPortalTarget } from './ghost-portal'
 import GhostPortal from './GhostPortal.vue'
 import { isFocusable } from './get-tabbable-elements'
@@ -35,16 +36,18 @@ defineOptions({
 })
 
 const props = withDefaults(
-  defineProps<{
-    as?: GhostContextMenuContentElement
-    placement?: GhostContextMenuPlacement
-    offset?: GhostContextMenuOffsetOptions | boolean | undefined
-    flip?: boolean | GhostContextMenuFlipOptions
-    shift?: boolean | GhostContextMenuShiftOptions
-    strategy?: GhostContextMenuStrategy
-    portal?: boolean
-    portalTo?: GhostPortalTarget
-  }>(),
+  defineProps<
+    {
+      as?: GhostContextMenuContentElement
+      placement?: GhostContextMenuPlacement
+      offset?: GhostContextMenuOffsetOptions | boolean | undefined
+      flip?: boolean | GhostContextMenuFlipOptions
+      shift?: boolean | GhostContextMenuShiftOptions
+      strategy?: GhostContextMenuStrategy
+      portal?: boolean
+      portalTo?: GhostPortalTarget
+    } & /* @vue-ignore */ GhostHostAttributes<'div'>
+  >(),
   {
     as: 'div',
     placement: 'bottom-start',

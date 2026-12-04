@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, useAttrs, useTemplateRef } from 'vue'
 
+import type { GhostHostAttributes } from './ghost-host-attributes'
 import type {
   GhostTableHeaderCellExposed,
   GhostTableHeaderCellProps,
@@ -14,7 +15,10 @@ defineOptions({
   inheritAttrs: false,
 })
 
-const props = defineProps<GhostTableHeaderCellProps>()
+const props = defineProps<
+  GhostTableHeaderCellProps &
+    /* @vue-ignore */ GhostHostAttributes<'th', 'scope'>
+>()
 
 defineSlots<{ default(): unknown }>()
 

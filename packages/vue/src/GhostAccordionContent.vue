@@ -8,6 +8,7 @@ import {
 } from './ghost-accordion'
 import GhostCollapsibleContent from './GhostCollapsibleContent.vue'
 import type { GhostCollapsibleContentExposed } from './ghost-collapsible'
+import type { GhostHostAttributes } from './ghost-host-attributes'
 
 defineOptions({
   inheritAttrs: false,
@@ -22,12 +23,14 @@ if (!inject(ghostAccordionItemContextKey)) {
 }
 
 withDefaults(
-  defineProps<{
-    /** Tag name or component forwarded to the inner disclosure panel. */
-    as?: GhostAccordionContentElement
-    /** Skips theme height animations even when motion is allowed. */
-    disableAnimation?: boolean
-  }>(),
+  defineProps<
+    {
+      /** Tag name or component forwarded to the inner disclosure panel. */
+      as?: GhostAccordionContentElement
+      /** Skips theme height animations even when motion is allowed. */
+      disableAnimation?: boolean
+    } & /* @vue-ignore */ GhostHostAttributes<'div'>
+  >(),
   {
     as: 'div',
     disableAnimation: false,

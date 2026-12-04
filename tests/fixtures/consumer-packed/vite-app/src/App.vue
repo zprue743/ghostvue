@@ -30,6 +30,7 @@ import {
   semanticTokens,
 } from '@ghostvue/themes'
 
+import ComponentRecipes from './ComponentRecipes.vue'
 import DataRecipes from './DataRecipes.vue'
 import FormRecipes from './FormRecipes.vue'
 import ToastButton from './ToastButton.vue'
@@ -103,6 +104,8 @@ const semanticCssVars = Object.values(semanticTokens).map(
       <FormRecipes />
 
       <DataRecipes />
+
+      <ComponentRecipes />
 
       <ul data-smoke="semantic-tokens" hidden>
         <li v-for="cssVar in semanticCssVars" :key="cssVar">{{ cssVar }}</li>

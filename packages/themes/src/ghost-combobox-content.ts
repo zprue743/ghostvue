@@ -12,8 +12,9 @@ import {
   type GhostPortalTarget,
 } from '@ghostvue/vue'
 
-/** Themed {@link GhostComboboxContent} wrapper. */
-export const GhostComboboxContent = defineComponent({
+import type { GhostThemedComponent } from './themed-component'
+
+const GhostComboboxContentComponent = defineComponent({
   name: 'GhostComboboxContent',
   inheritAttrs: false,
   props: {
@@ -77,6 +78,13 @@ export const GhostComboboxContent = defineComponent({
       )
   },
 })
+
+/** Themed {@link GhostComboboxContent} wrapper. */
+export const GhostComboboxContent =
+  GhostComboboxContentComponent as GhostThemedComponent<
+    typeof GhostComboboxContentComponent,
+    typeof GhostUnstyledComboboxContent
+  >
 
 export type {
   GhostComboboxContentElement,

@@ -33,6 +33,7 @@ import {
   type GhostDataTableTableProps,
   type GhostDataTableTableSlots,
 } from './ghost-data-table-table'
+import type { GhostHostAttributes } from './ghost-host-attributes'
 import { useGhostId } from './use-ghost-id'
 
 /*
@@ -54,10 +55,16 @@ import { useGhostId } from './use-ghost-id'
  */
 defineOptions({ inheritAttrs: false })
 
-const props = withDefaults(defineProps<GhostDataTableTableProps<TColumns>>(), {
-  sortDescriptionLabel: defaultSortDescriptionLabel,
-  sortAnnouncementLabel: defaultSortAnnouncementLabel,
-})
+const props = withDefaults(
+  defineProps<
+    GhostDataTableTableProps<TColumns> &
+      /* @vue-ignore */ GhostHostAttributes<'table'>
+  >(),
+  {
+    sortDescriptionLabel: defaultSortDescriptionLabel,
+    sortAnnouncementLabel: defaultSortAnnouncementLabel,
+  },
+)
 
 defineSlots<GhostDataTableTableSlots<TColumns>>()
 

@@ -6,6 +6,7 @@ import {
 } from '@ghostvue/vue'
 
 import { useConsumerScopeAttrs } from './consumer-scope-attrs'
+import type { GhostThemedComponent } from './themed-component'
 
 /** Visual treatment for the themed badge. Omitting it selects `soft`. */
 export type GhostBadgeVariant = 'solid' | 'soft' | 'outline' | 'ghost'
@@ -22,11 +23,7 @@ export type GhostBadgeTone =
 /** Compact size. Omitting it selects `sm`. */
 export type GhostBadgeSize = 'sm' | 'md'
 
-/**
- * Themed wrapper: visual props as `data-*`, instance-scoped CSS. Behavior stays
- * on the unstyled primitive; native attrs fall through.
- */
-export const GhostBadge = defineComponent({
+const GhostBadgeComponent = defineComponent({
   name: 'GhostBadge',
   inheritAttrs: false,
   props: {
@@ -63,5 +60,14 @@ export const GhostBadge = defineComponent({
       ])
   },
 })
+
+/**
+ * Themed wrapper: visual props as `data-*`, instance-scoped CSS. Behavior stays
+ * on the unstyled primitive; native attrs fall through.
+ */
+export const GhostBadge = GhostBadgeComponent as GhostThemedComponent<
+  typeof GhostBadgeComponent,
+  typeof GhostUnstyledBadge
+>
 
 export type { GhostBadgeExposed }

@@ -19,8 +19,7 @@ import {
   type GhostBreadcrumbSeparatorExposed,
 } from '@ghostvue/vue'
 
-/** Themed {@link GhostBreadcrumb} root wrapper. */
-export const GhostBreadcrumb = defineComponent({
+const GhostBreadcrumbComponent = defineComponent({
   name: 'GhostBreadcrumb',
   inheritAttrs: false,
   props: {
@@ -44,7 +43,14 @@ export const GhostBreadcrumb = defineComponent({
   },
 })
 
+/** Themed {@link GhostBreadcrumb} root wrapper. */
+export const GhostBreadcrumb = GhostBreadcrumbComponent as GhostThemedComponent<
+  typeof GhostBreadcrumbComponent,
+  typeof GhostUnstyledBreadcrumb
+>
+
 export { GhostBreadcrumbList } from './ghost-breadcrumb-list'
+import type { GhostThemedComponent } from './themed-component'
 export { GhostBreadcrumbItem } from './ghost-breadcrumb-item'
 export { GhostBreadcrumbLink } from './ghost-breadcrumb-link'
 export { GhostBreadcrumbPage } from './ghost-breadcrumb-page'

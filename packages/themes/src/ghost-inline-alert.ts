@@ -8,17 +8,20 @@ import {
   type GhostInlineAlertElement,
 } from '@ghostvue/vue'
 
+import type { GhostThemedComponent } from './themed-component'
+
 /** Visual treatment for the themed inline alert. Omitting it selects `soft`. */
 export type GhostInlineAlertVariant = 'solid' | 'soft' | 'outline' | 'ghost'
 
-/** Semantic color intent, independent of {@link GhostInlineAlertVariant}. */
-export type GhostInlineAlertTone = 'accent' | 'neutral' | 'danger'
-
 /**
- * Themed wrapper: visual props as `data-*`, `data-themed` on the inner root.
- * Behavior and live-region semantics stay on the unstyled primitive.
+ * Semantic color intent, independent of {@link GhostInlineAlertVariant}. Not a
+ * status enum: the title and message carry the meaning. `success` and
+ * `warning` read the status tokens, as on `GhostBadge`; there is no `info`.
  */
-export const GhostInlineAlert = defineComponent({
+export type GhostInlineAlertTone =
+  'accent' | 'neutral' | 'danger' | 'success' | 'warning'
+
+const GhostInlineAlertComponent = defineComponent({
   name: 'GhostInlineAlert',
   inheritAttrs: false,
   props: {
@@ -69,5 +72,15 @@ export const GhostInlineAlert = defineComponent({
       )
   },
 })
+
+/**
+ * Themed wrapper: visual props as `data-*`, `data-themed` on the inner root.
+ * Behavior and live-region semantics stay on the unstyled primitive.
+ */
+export const GhostInlineAlert =
+  GhostInlineAlertComponent as GhostThemedComponent<
+    typeof GhostInlineAlertComponent,
+    typeof GhostUnstyledInlineAlert
+  >
 
 export type { GhostInlineAlertExposed }

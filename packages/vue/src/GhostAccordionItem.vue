@@ -6,14 +6,17 @@ import {
   ghostAccordionItemContextKey,
 } from './ghost-accordion'
 import GhostCollapsible from './GhostCollapsible.vue'
+import type { GhostHostAttributes } from './ghost-host-attributes'
 
 const props = withDefaults(
-  defineProps<{
-    /** Stable value identifying this panel in the root `modelValue`. */
-    value: string
-    /** Disables toggling on this item. */
-    disabled?: boolean
-  }>(),
+  defineProps<
+    {
+      /** Stable value identifying this panel in the root `modelValue`. */
+      value: string
+      /** Disables toggling on this item. */
+      disabled?: boolean
+    } & /* @vue-ignore */ GhostHostAttributes<'div'>
+  >(),
   {
     disabled: false,
   },

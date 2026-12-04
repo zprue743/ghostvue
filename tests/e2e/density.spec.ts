@@ -1,4 +1,7 @@
-import { expect, test } from '@playwright/test'
+import { readFile } from 'node:fs/promises'
+import { resolve } from 'node:path'
+
+import { expect, test, type Page } from '@playwright/test'
 
 import { startStaticServer } from './static-server'
 
@@ -139,5 +142,243 @@ test.describe('coarse pointer touch floor', () => {
     } finally {
       await playground.close()
     }
+  })
+})
+
+/*
+ * Nested theme hosts. Every element follows its nearest `.ghost-theme` /
+ * `data-ghost-theme` host, whatever an ancestor host sets and whatever order
+ * the theme sheets load in. The fixtures load the generated sheets directly
+ * so the assertions cover the token CSS, not component logic.
+ */
+const generatedThemes = resolve(process.cwd(), 'packages/themes/src/generated')
+
+async function loadThemeFixture(page: Page, html: string, sheets: string[]) {
+  await page.setContent(html)
+  for (const sheet of sheets) {
+    await page.addStyleTag({
+      content: await readFile(resolve(generatedThemes, sheet), 'utf8'),
+    })
+  }
+}
+
+function readTokens(page: Page, ids: string[], properties: string[]) {
+  return page.evaluate(
+    ([elementIds, names]) =>
+      Object.fromEntries(
+        elementIds.map((id) => {
+          const element = document.getElementById(id)
+          if (!element) throw new Error(`Missing test element #${id}`)
+          const style = getComputedStyle(element)
+          return [
+            id,
+            names.map((name) => style.getPropertyValue(name).trim()).join(' '),
+          ]
+        }),
+      ),
+    [ids, properties] as const,
+  )
+}
+
+const primaryBg = {
+  default: { light: '#1d4ed8', dark: '#60a5fa' },
+  calm: { light: '#006c7e', dark: '#00b6d4' },
+  mono: { light: '#171717', dark: '#a2a2a2' },
+  vibrant: { light: '#6935cd', dark: '#a590f4' },
+} as const
+
+const paletteSheets = ['tokens.css', 'calm.css', 'mono.css', 'vibrant.css']
+
+test.describe('nested theme hosts', () => {
+  test.use({ colorScheme: 'dark' })
+
+  for (const [order, sheets] of [
+    ['ancestor theme last', paletteSheets],
+    ['ancestor theme first', [...paletteSheets].reverse()],
+  ] as const) {
+    test(`keep their own palette with their own data-ghost-mode (${order})`, async ({
+      page,
+    }) => {
+      await loadThemeFixture(
+        page,
+        `<!doctype html>
+        <html data-ghost-theme="vibrant">
+          <body>
+            <div id="default-light" data-ghost-theme="default" data-ghost-mode="light">
+              <div id="calm-dark" data-ghost-theme="calm" data-ghost-mode="dark">
+                <span id="calm-dark-child"></span>
+                <section id="calm-light-section" data-ghost-mode="light">
+                  <div id="default-inherits-light" class="ghost-theme">
+                    <section id="default-dark-section" data-ghost-mode="dark"></section>
+                  </div>
+                </section>
+              </div>
+            </div>
+            <div id="mono-light" data-ghost-theme="mono" data-ghost-mode="light"></div>
+            <div id="vibrant-light" data-ghost-theme="vibrant" data-ghost-mode="light"></div>
+            <div id="calm-unset" data-ghost-theme="calm"></div>
+          </body>
+        </html>`,
+        [...sheets],
+      )
+
+      expect(
+        await readTokens(
+          page,
+          [
+            'default-light',
+            'calm-dark',
+            'calm-dark-child',
+            'calm-light-section',
+            'default-inherits-light',
+            'default-dark-section',
+            'mono-light',
+            'vibrant-light',
+            'calm-unset',
+          ],
+          ['--ghost-action-primary-bg'],
+        ),
+      ).toEqual({
+        'default-light': primaryBg.default.light,
+        'calm-dark': primaryBg.calm.dark,
+        'calm-dark-child': primaryBg.calm.dark,
+        // A plain mode element takes the mode from itself and the palette
+        // from its nearest host, not from the outer default host.
+        'calm-light-section': primaryBg.calm.light,
+        'default-inherits-light': primaryBg.default.light,
+        'default-dark-section': primaryBg.default.dark,
+        'mono-light': primaryBg.mono.light,
+        'vibrant-light': primaryBg.vibrant.light,
+        'calm-unset': primaryBg.calm.dark,
+      })
+    })
+  }
+
+  test('keep unset and root-pinned mode behavior', async ({ page }) => {
+    const hosts = `
+      <div id="default" data-ghost-theme="default"></div>
+      <div id="calm" data-ghost-theme="calm"></div>
+      <div id="mono" data-ghost-theme="mono"></div>
+      <div id="vibrant" data-ghost-theme="vibrant"></div>`
+    const ids = ['default', 'calm', 'mono', 'vibrant'] as const
+
+    for (const mode of [null, 'light'] as const) {
+      const modeAttribute = mode ? ` data-ghost-mode="${mode}"` : ''
+      await loadThemeFixture(
+        page,
+        `<!doctype html><html data-ghost-theme="vibrant"${modeAttribute}><body>${hosts}</body></html>`,
+        paletteSheets,
+      )
+      expect(
+        await readTokens(page, [...ids], ['--ghost-action-primary-bg']),
+      ).toEqual(
+        Object.fromEntries(
+          ids.map((id) => [id, primaryBg[id][mode ?? 'dark']]),
+        ),
+      )
+    }
+  })
+
+  test('honor their own data-ghost-density under a forced ancestor mode', async ({
+    page,
+  }) => {
+    await loadThemeFixture(
+      page,
+      `<!doctype html>
+      <html data-ghost-theme="calm" data-ghost-mode="light">
+        <body>
+          <main id="calm-compact" data-ghost-theme="calm" data-ghost-density="compact">
+            <span id="calm-compact-child"></span>
+          </main>
+          <main id="calm-spacious" data-ghost-theme="calm" data-ghost-density="spacious">
+            <span id="calm-spacious-child"></span>
+          </main>
+          <main id="calm-unset" data-ghost-theme="calm"></main>
+          <section data-ghost-mode="dark">
+            <div id="default-spacious" class="ghost-theme" data-ghost-density="spacious"></div>
+          </section>
+        </body>
+      </html>`,
+      ['tokens.css', 'calm.css'],
+    )
+
+    expect(
+      await readTokens(
+        page,
+        [
+          'calm-compact',
+          'calm-compact-child',
+          'calm-spacious',
+          'calm-spacious-child',
+          'calm-unset',
+          'default-spacious',
+        ],
+        [
+          '--ghost-control-size-md-min',
+          '--ghost-space-inset-md',
+          '--ghost-radius-md',
+        ],
+      ),
+    ).toEqual({
+      // Radii resolve against each theme's --ghost-roundness (calm 0.5).
+      'calm-compact': '2rem 0.75rem calc(0.25rem * 0.5)',
+      'calm-compact-child': '2rem 0.75rem calc(0.25rem * 0.5)',
+      'calm-spacious': '2.5rem 1.25rem calc(0.5rem * 0.5)',
+      'calm-spacious-child': '2.5rem 1.25rem calc(0.5rem * 0.5)',
+      // Calm's unset default is compact.
+      'calm-unset': '2rem 0.75rem calc(0.25rem * 0.5)',
+      'default-spacious': '2.5rem 1.25rem calc(0.5rem * 1)',
+    })
+  })
+
+  test('keep the host density and app overrides below a nested data-ghost-mode', async ({
+    page,
+  }) => {
+    await loadThemeFixture(
+      page,
+      `<!doctype html>
+      <html>
+        <body>
+          <main id="calm" data-ghost-theme="calm">
+            <section id="calm-dark" data-ghost-mode="dark">
+              <span id="calm-dark-child"></span>
+            </section>
+            <div style="--ghost-space-gap-md: 3px">
+              <section id="override-dark" data-ghost-mode="dark"></section>
+            </div>
+          </main>
+          <main data-ghost-theme="default" data-ghost-density="spacious">
+            <section id="spacious-light" data-ghost-mode="light"></section>
+          </main>
+        </body>
+      </html>`,
+      ['tokens.css', 'calm.css'],
+    )
+
+    expect(
+      await readTokens(
+        page,
+        [
+          'calm',
+          'calm-dark',
+          'calm-dark-child',
+          'override-dark',
+          'spacious-light',
+        ],
+        [
+          '--ghost-action-primary-bg',
+          '--ghost-control-size-md-min',
+          '--ghost-space-gap-md',
+          '--ghost-radius-md',
+        ],
+      ),
+    ).toEqual({
+      // Calm's unset default is compact; a dark island keeps it.
+      calm: `${primaryBg.calm.dark} 2rem 0.5rem calc(0.25rem * 0.5)`,
+      'calm-dark': `${primaryBg.calm.dark} 2rem 0.5rem calc(0.25rem * 0.5)`,
+      'calm-dark-child': `${primaryBg.calm.dark} 2rem 0.5rem calc(0.25rem * 0.5)`,
+      'override-dark': `${primaryBg.calm.dark} 2rem 3px calc(0.25rem * 0.5)`,
+      'spacious-light': `${primaryBg.default.light} 2.5rem 1rem calc(0.5rem * 1)`,
+    })
   })
 })

@@ -6,11 +6,9 @@ import {
   type GhostFileUploadDropzoneSlotProps,
 } from '@ghostvue/vue'
 
-/**
- * Themed {@link GhostFileUploadDropzone} wrapper. Drag, drop, and click
- * handling stay on the unstyled part; the wrapper only adds `data-themed`.
- */
-export const GhostFileUploadDropzone = defineComponent({
+import type { GhostThemedComponent } from './themed-component'
+
+const GhostFileUploadDropzoneComponent = defineComponent({
   name: 'GhostFileUploadDropzone',
   inheritAttrs: false,
   setup(_props, { attrs, slots, expose }) {
@@ -36,5 +34,15 @@ export const GhostFileUploadDropzone = defineComponent({
       )
   },
 })
+
+/**
+ * Themed {@link GhostFileUploadDropzone} wrapper. Drag, drop, and click
+ * handling stay on the unstyled part; the wrapper only adds `data-themed`.
+ */
+export const GhostFileUploadDropzone =
+  GhostFileUploadDropzoneComponent as GhostThemedComponent<
+    typeof GhostFileUploadDropzoneComponent,
+    typeof GhostUnstyledFileUploadDropzone
+  >
 
 export type { GhostFileUploadDropzoneExposed, GhostFileUploadDropzoneSlotProps }

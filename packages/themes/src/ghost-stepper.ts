@@ -18,6 +18,7 @@ import {
   type GhostStepperSlots,
   type GhostStepperStep,
   type GhostStepperValue,
+  type GhostHostAttributes,
 } from '@ghostvue/vue'
 
 import { useConsumerScopeAttrs } from './consumer-scope-attrs'
@@ -85,7 +86,11 @@ const emits = {
 const Stepper = Object.assign(
   defineComponent(
     <TStep extends GhostStepperStep = GhostStepperStep>(
-      props: ThemedStepperProps<TStep> & StepperListeners<TStep>,
+      // Host attributes are type-only: the runtime props option lists the
+      // declared props, so these stay fallthrough attributes.
+      props: ThemedStepperProps<TStep> &
+        StepperListeners<TStep> &
+        GhostHostAttributes<'div'>,
       { attrs, emit, expose, slots }: SetupContext,
     ) => {
       const scopeAttrs = useConsumerScopeAttrs()

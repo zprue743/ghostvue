@@ -2,15 +2,18 @@
 import { useTemplateRef } from 'vue'
 
 import type { GhostButtonExposed, GhostButtonType } from './ghost-button'
+import type { GhostHostAttributes } from './ghost-host-attributes'
 import { useGhostButton } from './use-ghost-button'
 
 // Declared props only; native HTML/ARIA stay fallthrough so the generator omits them.
 const props = withDefaults(
-  defineProps<{
-    disabled?: boolean
-    loading?: boolean
-    type?: GhostButtonType
-  }>(),
+  defineProps<
+    {
+      disabled?: boolean
+      loading?: boolean
+      type?: GhostButtonType
+    } & /* @vue-ignore */ GhostHostAttributes<'button', 'disabled' | 'type'>
+  >(),
   {
     disabled: false,
     loading: false,

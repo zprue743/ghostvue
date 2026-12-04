@@ -6,12 +6,9 @@ import {
   type GhostTreeGroupExposed,
 } from '@ghostvue/vue'
 
-/**
- * Themed {@link GhostTreeGroup} wrapper. `data-themed` opts the group into the
- * deferred-`hidden` close transition; the component name stays
- * `GhostTreeGroup` so the item's server-render slot scan recognizes it.
- */
-export const GhostTreeGroup = defineComponent({
+import type { GhostThemedComponent } from './themed-component'
+
+const GhostTreeGroupComponent = defineComponent({
   name: 'GhostTreeGroup',
   inheritAttrs: false,
   props: {
@@ -50,5 +47,15 @@ export const GhostTreeGroup = defineComponent({
       )
   },
 })
+
+/**
+ * Themed {@link GhostTreeGroup} wrapper. `data-themed` opts the group into the
+ * deferred-`hidden` close transition; the component name stays
+ * `GhostTreeGroup` so the item's server-render slot scan recognizes it.
+ */
+export const GhostTreeGroup = GhostTreeGroupComponent as GhostThemedComponent<
+  typeof GhostTreeGroupComponent,
+  typeof GhostUnstyledTreeGroup
+>
 
 export type { GhostTreeGroupElement, GhostTreeGroupExposed }

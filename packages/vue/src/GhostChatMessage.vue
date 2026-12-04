@@ -3,17 +3,23 @@ import { computed, useAttrs, useSlots } from 'vue'
 
 import type { GhostChatMessageProps } from './ghost-chat-message'
 import GhostVisuallyHidden from './GhostVisuallyHidden.vue'
+import type { GhostHostAttributes } from './ghost-host-attributes'
 import { useGhostChatMessage } from './use-ghost-chat-message'
 
 defineOptions({
   inheritAttrs: false,
 })
 
-const props = withDefaults(defineProps<GhostChatMessageProps>(), {
-  side: 'start',
-  status: 'complete',
-  typingLabel: 'Typing',
-})
+const props = withDefaults(
+  defineProps<
+    GhostChatMessageProps & /* @vue-ignore */ GhostHostAttributes<'article'>
+  >(),
+  {
+    side: 'start',
+    status: 'complete',
+    typingLabel: 'Typing',
+  },
+)
 
 const slots = defineSlots<{
   /** Usually a GhostAvatar; mark it aria-hidden when the header names the author. */

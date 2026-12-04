@@ -54,6 +54,12 @@
       "title": "Value text",
       "description": "Named slider with aria-valuetext alongside the numeric value.",
       "layer": "headless"
+    },
+    {
+      "id": "slider/input-level-meter",
+      "title": "Input level meter",
+      "description": "A test-signal slider drives a pausable level meter with a hysteresis status that respects reduced motion and motion intensity.",
+      "layer": "themed"
     }
   ]
 }

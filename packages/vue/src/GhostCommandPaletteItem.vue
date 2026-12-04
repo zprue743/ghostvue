@@ -19,21 +19,24 @@ import type {
   GhostCommandPaletteItemElement,
   GhostCommandPaletteItemExposed,
 } from './ghost-command-palette'
+import type { GhostHostAttributes } from './ghost-host-attributes'
 import { useGhostId } from './use-ghost-id'
 
 defineOptions({ inheritAttrs: false })
 
 const props = withDefaults(
-  defineProps<{
-    /** Stable command identity, unique within the palette; emitted on `command`. */
-    id: string
-    /** Excluded from highlight and activation. */
-    disabled?: boolean
-    /** Plain-text label for assistive technology; falls back to the item's text. */
-    textValue?: string | undefined
-    /** Tag name or component rendered for the option. */
-    as?: GhostCommandPaletteItemElement | undefined
-  }>(),
+  defineProps<
+    {
+      /** Stable command identity, unique within the palette; emitted on `command`. */
+      id: string
+      /** Excluded from highlight and activation. */
+      disabled?: boolean
+      /** Plain-text label for assistive technology; falls back to the item's text. */
+      textValue?: string | undefined
+      /** Tag name or component rendered for the option. */
+      as?: GhostCommandPaletteItemElement | undefined
+    } & /* @vue-ignore */ GhostHostAttributes<'div', 'id'>
+  >(),
   {
     disabled: false,
     textValue: undefined,

@@ -8,6 +8,7 @@ import {
   watch,
 } from 'vue'
 
+import type { GhostHostAttributes } from './ghost-host-attributes'
 import type { GhostPortalTarget } from './ghost-portal'
 import GhostPortal from './GhostPortal.vue'
 import {
@@ -30,24 +31,26 @@ defineOptions({
 })
 
 const props = withDefaults(
-  defineProps<{
-    /** Tag name or component rendered for the card surface. */
-    as?: GhostHoverCardContentElement
-    /** Preferred placement relative to the trigger. */
-    placement?: GhostHoverCardPlacement
-    /** Distance or axis offsets passed to `useFloating`. */
-    offset?: GhostHoverCardOffsetOptions | boolean | undefined
-    /** Flip to an opposite side when overflowing the viewport or boundary. */
-    flip?: boolean | GhostHoverCardFlipOptions
-    /** Shift along the cross axis to keep the card in view. */
-    shift?: boolean | GhostHoverCardShiftOptions
-    /** CSS positioning strategy passed to `useFloating`. */
-    strategy?: GhostHoverCardStrategy
-    /** Teleport content through `GhostPortal` when `true`, or render inline when `false`. */
-    portal?: boolean
-    /** Teleport target passed to `GhostPortal` when `portal` is `true`. */
-    portalTo?: GhostPortalTarget
-  }>(),
+  defineProps<
+    {
+      /** Tag name or component rendered for the card surface. */
+      as?: GhostHoverCardContentElement
+      /** Preferred placement relative to the trigger. */
+      placement?: GhostHoverCardPlacement
+      /** Distance or axis offsets passed to `useFloating`. */
+      offset?: GhostHoverCardOffsetOptions | boolean | undefined
+      /** Flip to an opposite side when overflowing the viewport or boundary. */
+      flip?: boolean | GhostHoverCardFlipOptions
+      /** Shift along the cross axis to keep the card in view. */
+      shift?: boolean | GhostHoverCardShiftOptions
+      /** CSS positioning strategy passed to `useFloating`. */
+      strategy?: GhostHoverCardStrategy
+      /** Teleport content through `GhostPortal` when `true`, or render inline when `false`. */
+      portal?: boolean
+      /** Teleport target passed to `GhostPortal` when `portal` is `true`. */
+      portalTo?: GhostPortalTarget
+    } & /* @vue-ignore */ GhostHostAttributes<'div'>
+  >(),
   {
     as: 'div',
     placement: 'bottom',

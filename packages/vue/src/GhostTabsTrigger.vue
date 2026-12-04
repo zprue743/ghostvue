@@ -8,6 +8,7 @@ import {
   watch,
 } from 'vue'
 
+import type { GhostHostAttributes } from './ghost-host-attributes'
 import {
   ghostTabsContextKey,
   resolveTabsHtmlElement,
@@ -22,14 +23,16 @@ defineOptions({
 })
 
 const props = withDefaults(
-  defineProps<{
-    /** Tag name or component rendered for the tab control. */
-    as?: GhostTabsTriggerElement
-    /** Stable value identifying this tab and its panel. */
-    value: string
-    /** Disables selection and removes the tab from roving focus. */
-    disabled?: boolean
-  }>(),
+  defineProps<
+    {
+      /** Tag name or component rendered for the tab control. */
+      as?: GhostTabsTriggerElement
+      /** Stable value identifying this tab and its panel. */
+      value: string
+      /** Disables selection and removes the tab from roving focus. */
+      disabled?: boolean
+    } & /* @vue-ignore */ GhostHostAttributes<'button', 'disabled' | 'value'>
+  >(),
   {
     as: 'button',
     disabled: false,

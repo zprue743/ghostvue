@@ -6,8 +6,9 @@ import {
   type GhostMenubarTriggerExposed,
 } from '@ghostvue/vue'
 
-/** Themed {@link GhostMenubarTrigger} wrapper. */
-export const GhostMenubarTrigger = defineComponent({
+import type { GhostThemedComponent } from './themed-component'
+
+const GhostMenubarTriggerComponent = defineComponent({
   name: 'GhostMenubarTrigger',
   inheritAttrs: false,
   props: {
@@ -48,5 +49,12 @@ export const GhostMenubarTrigger = defineComponent({
       )
   },
 })
+
+/** Themed {@link GhostMenubarTrigger} wrapper. */
+export const GhostMenubarTrigger =
+  GhostMenubarTriggerComponent as GhostThemedComponent<
+    typeof GhostMenubarTriggerComponent,
+    typeof GhostUnstyledMenubarTrigger
+  >
 
 export type { GhostMenubarTriggerElement, GhostMenubarTriggerExposed }

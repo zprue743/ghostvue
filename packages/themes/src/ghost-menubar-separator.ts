@@ -5,8 +5,9 @@ import {
   type GhostMenubarSeparatorElement,
 } from '@ghostvue/vue'
 
-/** Themed {@link GhostMenubarSeparator} wrapper. */
-export const GhostMenubarSeparator = defineComponent({
+import type { GhostThemedComponent } from './themed-component'
+
+const GhostMenubarSeparatorComponent = defineComponent({
   name: 'GhostMenubarSeparator',
   inheritAttrs: false,
   props: {
@@ -32,5 +33,12 @@ export const GhostMenubarSeparator = defineComponent({
       })
   },
 })
+
+/** Themed {@link GhostMenubarSeparator} wrapper. */
+export const GhostMenubarSeparator =
+  GhostMenubarSeparatorComponent as GhostThemedComponent<
+    typeof GhostMenubarSeparatorComponent,
+    typeof GhostUnstyledMenubarSeparator
+  >
 
 export type { GhostMenubarSeparatorElement }

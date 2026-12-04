@@ -169,7 +169,7 @@ describe('GhostVisuallyHidden', () => {
         role: 'status',
         'aria-live': 'polite',
         'aria-atomic': 'true',
-      }
+      } as const
       const wrapper = mount(GhostVisuallyHidden, { attrs })
       const root = wrapper.get('span').element
 

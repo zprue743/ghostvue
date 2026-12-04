@@ -13,8 +13,10 @@
  * `.js` rather than `.mjs` so TypeScript can attach the sibling `.d.ts` when
  * tests import this module.
  */
+import { existsSync } from 'node:fs'
 import { access, glob, mkdir, readFile, writeFile } from 'node:fs/promises'
 import { basename, join, posix } from 'node:path'
+import { fileURLToPath } from 'node:url'
 
 import Ajv2020 from 'ajv/dist/2020.js'
 import ts from 'typescript'
@@ -417,6 +419,114 @@ function extractSlotProps(slot) {
   return sortMembersByName(props)
 }
 
+/**
+ * Headless components add their host element's attributes to the public prop
+ * type (`GhostHostAttributes`, behind `@vue-ignore`) so `strictTemplates`
+ * accepts them. They stay fallthrough attributes at runtime and are not part
+ * of the component's own contract, so the manifest leaves them out.
+ *
+ * Resolving several hundred native attributes on every component made the
+ * checker several times slower, so it reads {@link HOST_ATTRIBUTES_STUB}
+ * instead, where `GhostHostAttributes` adds nothing. The stub also exposes
+ * Vue's `IntrinsicElementAttributes`, which {@link hostAttributeCollisions}
+ * uses to report a declared prop or emitted event with the same name as a host
+ * attribute: it must be omitted from `GhostHostAttributes`, or the two types
+ * intersect (`size` on an input host would become `Numberish & 'sm' | ...`).
+ */
+const HOST_ATTRIBUTES_FILE = fileURLToPath(
+  new URL('../../packages/vue/src/ghost-host-attributes.ts', import.meta.url),
+)
+
+const HOST_ATTRIBUTES_STUB = `import type { IntrinsicElementAttributes } from 'vue'
+export interface GhostCustomAttributes {}
+export type GhostHostAttributes<
+  Tag extends keyof IntrinsicElementAttributes,
+  Omitted extends PropertyKey = never,
+> = {}
+export type GhostHostAttributeTags = IntrinsicElementAttributes
+`
+
+const HOST_ATTRIBUTES_USE = /GhostHostAttributes<([\s\w'"|,-]*)>/
+
+const hostAttributeNamesByTag = new WeakMap()
+
+function hostAttributeNames(checker, tag) {
+  const program = checker.getProgram()
+  let byTag = hostAttributeNamesByTag.get(program)
+  if (!byTag) {
+    byTag = new Map()
+    hostAttributeNamesByTag.set(program, byTag)
+  }
+  const cached = byTag.get(tag)
+  if (cached) return cached
+  const typeChecker = program.getTypeChecker()
+  const source = program.getSourceFile(HOST_ATTRIBUTES_FILE)
+  const tags = source
+    ? typeChecker
+        .getExportsOfModule(typeChecker.getSymbolAtLocation(source))
+        .find((symbol) => symbol.name === 'GhostHostAttributeTags')
+    : undefined
+  const tagProperty = tags
+    ? typeChecker.getDeclaredTypeOfSymbol(tags).getProperty(tag)
+    : undefined
+  const names = new Set(
+    tagProperty
+      ? typeChecker
+          .getTypeOfSymbol(tagProperty)
+          .getProperties()
+          .map((property) => property.name)
+      : [],
+  )
+  byTag.set(tag, names)
+  return names
+}
+
+function stringLiterals(text) {
+  return [...text.matchAll(/'([^']*)'|"([^"]*)"/g)].map(
+    (match) => match[1] ?? match[2],
+  )
+}
+
+/**
+ * Reports declared props and emitted events whose name is also an attribute or
+ * listener of the component's host element and is missing from the omitted
+ * keys of its `GhostHostAttributes<Tag, Omitted>`.
+ */
+export async function hostAttributeCollisions(checker, filePath, meta, name) {
+  const match = HOST_ATTRIBUTES_USE.exec(await readFile(filePath, 'utf8'))
+  if (!match) return []
+  const comma = match[1].indexOf(',')
+  const tags = stringLiterals(
+    comma === -1 ? match[1] : match[1].slice(0, comma),
+  )
+  const omitted = new Set(
+    comma === -1 ? [] : stringLiterals(match[1].slice(comma + 1)),
+  )
+  const host = new Set(
+    tags.flatMap((tag) => [...hostAttributeNames(checker, tag)]),
+  )
+  if (host.size === 0) {
+    return [
+      `${name}: could not resolve host attributes for ${tags.join(' | ')}`,
+    ]
+  }
+  const violations = []
+  for (const prop of meta.props) {
+    if (prop.global || !host.has(prop.name) || omitted.has(prop.name)) continue
+    violations.push(
+      `${name}: prop "${prop.name}" is also a native attribute of the host element; pass '${prop.name}' to GhostHostAttributes' omitted keys`,
+    )
+  }
+  for (const event of meta.events) {
+    const listener = `on${event.name.charAt(0).toUpperCase()}${event.name.slice(1)}`
+    if (!host.has(listener) || omitted.has(listener)) continue
+    violations.push(
+      `${name}: native listener "${listener}" collides with an emitted event; pass '${listener}' to GhostHostAttributes' omitted keys`,
+    )
+  }
+  return violations
+}
+
 export function buildDerivedContract(meta, { name, packageName }) {
   const violations = []
   const props = []
@@ -761,6 +871,9 @@ export function createMetaChecker(tsconfigPath) {
   const cached = checkers.get(tsconfigPath)
   if (cached) return cached
   const checker = createChecker(tsconfigPath, { schema: true })
+  if (existsSync(HOST_ATTRIBUTES_FILE)) {
+    checker.updateFile(HOST_ATTRIBUTES_FILE, HOST_ATTRIBUTES_STUB)
+  }
   checkers.set(tsconfigPath, checker)
   return checker
 }
@@ -902,6 +1015,9 @@ export async function syncRepositoryManifests({
       const { derived, violations: derivedViolations } = buildDerivedContract(
         meta,
         { name, packageName: pkg.name },
+      )
+      derivedViolations.push(
+        ...(await hostAttributeCollisions(checker, absoluteSfc, meta, name)),
       )
       violations.push(...derivedViolations)
       if (derivedViolations.length > 0) continue

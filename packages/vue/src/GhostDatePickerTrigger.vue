@@ -14,7 +14,10 @@ import {
   ghostDatePickerContextKey,
   type GhostDatePickerPartExposed,
 } from './ghost-date-picker'
+import type { GhostHostAttributes } from './ghost-host-attributes'
 import { invokeAttrHandler } from './invoke-attr-handler'
+
+defineProps</* @vue-ignore */ GhostHostAttributes<'button'>>()
 
 defineOptions({ inheritAttrs: false })
 
@@ -91,7 +94,7 @@ const triggerBindings = computed((): Record<string, unknown> => {
   }
 })
 
-function onClick(event: MouseEvent): void {
+function handleClick(event: MouseEvent): void {
   invokeAttrHandler(attrs['onClick'], event)
   if (event.defaultPrevented || isBlocked.value) {
     return
@@ -124,7 +127,7 @@ defineExpose<GhostDatePickerPartExposed>({
     ref="element"
     :class="['ghost-date-picker-trigger', attrs['class']]"
     v-bind="triggerBindings"
-    @click="onClick"
+    @click="handleClick"
   >
     <slot>
       <svg

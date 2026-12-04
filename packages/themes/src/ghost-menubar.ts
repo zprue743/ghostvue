@@ -7,9 +7,9 @@ import {
 } from '@ghostvue/vue'
 
 import { useConsumerScopeAttrs } from './consumer-scope-attrs'
+import type { GhostThemedComponent } from './themed-component'
 
-/** Themed {@link GhostMenubar} root wrapper. */
-export const GhostMenubar = defineComponent({
+const GhostMenubarComponent = defineComponent({
   name: 'GhostMenubar',
   inheritAttrs: false,
   props: {
@@ -50,5 +50,11 @@ export const GhostMenubar = defineComponent({
       ])
   },
 })
+
+/** Themed {@link GhostMenubar} root wrapper. */
+export const GhostMenubar = GhostMenubarComponent as GhostThemedComponent<
+  typeof GhostMenubarComponent,
+  typeof GhostUnstyledMenubar
+>
 
 export type { GhostMenubarExposed, GhostMenubarProps }

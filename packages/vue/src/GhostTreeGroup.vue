@@ -8,6 +8,7 @@ import {
 } from 'vue'
 
 import { collapsibleHostAllowsAnimationShell } from './ghost-collapsible'
+import type { GhostHostAttributes } from './ghost-host-attributes'
 import {
   ghostTreeItemContextKey,
   resolveTreeHtmlElement,
@@ -21,12 +22,14 @@ defineOptions({
 })
 
 const props = withDefaults(
-  defineProps<{
-    /** Tag name or component rendered for the `role="group"` child container. */
-    as?: GhostTreeGroupElement
-    /** Skips themed height transitions (`data-animation="off"`). */
-    disableAnimation?: boolean
-  }>(),
+  defineProps<
+    {
+      /** Tag name or component rendered for the `role="group"` child container. */
+      as?: GhostTreeGroupElement
+      /** Skips themed height transitions (`data-animation="off"`). */
+      disableAnimation?: boolean
+    } & /* @vue-ignore */ GhostHostAttributes<'ul'>
+  >(),
   {
     as: 'ul',
     disableAnimation: false,

@@ -2,6 +2,7 @@
 import { computed, useAttrs, useSlots, useTemplateRef } from 'vue'
 
 import type { GhostCardExposed, GhostCardProps } from './ghost-card'
+import type { GhostHostAttributes } from './ghost-host-attributes'
 import { useGhostCard } from './use-ghost-card'
 import { useGhostInteractiveSurface } from './use-ghost-interactive-surface'
 
@@ -9,10 +10,15 @@ defineOptions({
   inheritAttrs: false,
 })
 
-const props = withDefaults(defineProps<GhostCardProps>(), {
-  as: 'article',
-  effects: () => [],
-})
+const props = withDefaults(
+  defineProps<
+    GhostCardProps & /* @vue-ignore */ GhostHostAttributes<'article'>
+  >(),
+  {
+    as: 'article',
+    effects: () => [],
+  },
+)
 
 defineSlots<{
   header(): unknown

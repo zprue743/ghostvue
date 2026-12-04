@@ -502,27 +502,15 @@ test.describe('.ghost-prose', () => {
       })
     }
 
-    /*
-     * Known token-sheet bug, documented on the prose page: while an ancestor
-     * pins `data-ghost-mode` (the docs and examples hosts pin it on <html>),
-     * the generated mode rules sit in `@scope` and win by proximity on every
-     * nested token host (`.ghost-theme` / `[data-ghost-theme]`), so a
-     * `data-ghost-density` on that same host is ignored. These are expected
-     * failures until the token fix lands; then drop `test.fail`.
-     */
+    // A nested token host keeps its own data-ghost-density while an ancestor
+    // pins data-ghost-mode, as the docs and examples hosts do on <html>.
     for (const testId of [
       'prose-density-host-self-p',
       'prose-density-host-ancestor-p',
     ]) {
-      test(`applies to ${testId} (expected failure until the nested density fix)`, async ({
-        page,
-        playgroundUrl,
-      }) => {
-        test.fail()
+      test(`applies to ${testId}`, async ({ page, playgroundUrl }) => {
         await openFixture(page, playgroundUrl)
-        await expect(page.getByTestId(testId)).toHaveCSS('margin-top', '20px', {
-          timeout: 1_000,
-        })
+        await expect(page.getByTestId(testId)).toHaveCSS('margin-top', '20px')
       })
     }
   })

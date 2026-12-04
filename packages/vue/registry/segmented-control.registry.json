@@ -16,7 +16,7 @@
     "export type {\n  GhostSegmentedControlElement,\n  GhostSegmentedControlItemElement,\n  GhostSegmentedControlExposed,\n  GhostSegmentedControlItemExposed,\n  GhostSegmentedControlProps,\n  GhostSegmentedControlItemProps,\n  GhostSegmentedControlOrientation,\n  GhostSegmentedControlValue,\n  UseGhostSegmentedControlOptions,\n  UseGhostSegmentedControlReturn,\n} from './ghost-segmented-control'"
   ],
   "themesBarrel": [
-    "export {\n  GhostSegmentedControl,\n  type GhostSegmentedControlExposed,\n} from './ghost-segmented-control'",
+    "export {\n  GhostSegmentedControl,\n  type GhostSegmentedControlExposed,\n  type GhostSegmentedControlSize,\n} from './ghost-segmented-control'",
     "export {\n  GhostSegmentedControlItem,\n  type GhostSegmentedControlItemElement,\n  type GhostSegmentedControlItemExposed,\n} from './ghost-segmented-control-item'"
   ],
   "examples": [
@@ -36,6 +36,12 @@
       "id": "segmented-control/themed",
       "title": "Segmented control themed",
       "description": "Token-driven thumb with reduced-motion support.",
+      "layer": "themed"
+    },
+    {
+      "id": "segmented-control/size",
+      "title": "Size",
+      "description": "Small segmented control in a toolbar beside a small input and button.",
       "layer": "themed"
     }
   ]

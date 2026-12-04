@@ -2,10 +2,13 @@
 /** Optional supporting copy of a toast. */
 import { computed, inject, mergeProps, useAttrs, useTemplateRef } from 'vue'
 
+import type { GhostHostAttributes } from './ghost-host-attributes'
 import {
   ghostToastItemContextKey,
   type GhostToastDescriptionExposed,
 } from './ghost-toast'
+
+defineProps</* @vue-ignore */ GhostHostAttributes<'div'>>()
 
 defineOptions({
   inheritAttrs: false,

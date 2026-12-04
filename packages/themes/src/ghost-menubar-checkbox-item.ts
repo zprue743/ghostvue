@@ -6,8 +6,9 @@ import {
   type GhostMenubarCheckboxItemExposed,
 } from '@ghostvue/vue'
 
-/** Themed {@link GhostMenubarCheckboxItem} wrapper. */
-export const GhostMenubarCheckboxItem = defineComponent({
+import type { GhostThemedComponent } from './themed-component'
+
+const GhostMenubarCheckboxItemComponent = defineComponent({
   name: 'GhostMenubarCheckboxItem',
   inheritAttrs: false,
   props: {
@@ -78,5 +79,12 @@ export const GhostMenubarCheckboxItem = defineComponent({
       )
   },
 })
+
+/** Themed {@link GhostMenubarCheckboxItem} wrapper. */
+export const GhostMenubarCheckboxItem =
+  GhostMenubarCheckboxItemComponent as GhostThemedComponent<
+    typeof GhostMenubarCheckboxItemComponent,
+    typeof GhostUnstyledMenubarCheckboxItem
+  >
 
 export type { GhostMenubarCheckboxItemElement, GhostMenubarCheckboxItemExposed }

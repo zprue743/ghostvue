@@ -49,6 +49,12 @@
       "layer": "themed"
     },
     {
+      "id": "inline-alert/status-tones",
+      "title": "Service health",
+      "description": "Neutral, success, warning, and danger soft alerts side by side, with transparent actions on the status tones.",
+      "layer": "themed"
+    },
+    {
       "id": "inline-alert/live",
       "title": "Post-mount alert",
       "description": "announce=alert after a simulated failure.",

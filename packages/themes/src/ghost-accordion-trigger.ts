@@ -5,8 +5,9 @@ import {
   type GhostAccordionTriggerExposed,
 } from '@ghostvue/vue'
 
-/** Themed {@link GhostAccordionTrigger} wrapper. */
-export const GhostAccordionTrigger = defineComponent({
+import type { GhostThemedComponent } from './themed-component'
+
+const GhostAccordionTriggerComponent = defineComponent({
   name: 'GhostAccordionTrigger',
   inheritAttrs: false,
   props: {
@@ -43,3 +44,10 @@ export const GhostAccordionTrigger = defineComponent({
       )
   },
 })
+
+/** Themed {@link GhostAccordionTrigger} wrapper. */
+export const GhostAccordionTrigger =
+  GhostAccordionTriggerComponent as GhostThemedComponent<
+    typeof GhostAccordionTriggerComponent,
+    typeof GhostUnstyledAccordionTrigger
+  >

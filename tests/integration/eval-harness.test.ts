@@ -31,6 +31,11 @@ import {
 } from '../../scripts/lib/eval/tasks.js'
 
 const repositoryRoot = fileURLToPath(new URL('../..', import.meta.url))
+
+// Each typecheck runs vue-tsc over the whole @ghostvue/vue and
+// @ghostvue/themes source (about 50 seconds on a CI runner since components
+// admit their host element's attributes), and these tests run five or ten.
+const TYPECHECKING_TEST_TIMEOUT_MS = 900_000
 const tempDirs: string[] = []
 
 async function makeTempDir(prefix: string): Promise<string> {
@@ -284,26 +289,30 @@ import { GhostDataTable } from '@ghostvue/vue'
     ).toBe('failed')
   })
 
-  it('passes ESLint, vue-tsc typecheck, and Vite build on all five reference SFCs', async () => {
-    for (const task of EVAL_TASKS) {
-      const sfc = getReferenceSolutionSfc(task.id)
-      const constraints = evaluateTaskConstraints(task, sfc)
-      expect(constraints.status, `${task.id} constraints`).toBe('passed')
+  it(
+    'passes ESLint, vue-tsc typecheck, and Vite build on all five reference SFCs',
+    async () => {
+      for (const task of EVAL_TASKS) {
+        const sfc = getReferenceSolutionSfc(task.id)
+        const constraints = evaluateTaskConstraints(task, sfc)
+        expect(constraints.status, `${task.id} constraints`).toBe('passed')
 
-      const eslint = await lintGeneratedSfc(repositoryRoot, sfc)
-      expect(eslint.messages, `${task.id} eslint`).toEqual([])
-      expect(eslint.status, `${task.id} eslint`).toBe('passed')
+        const eslint = await lintGeneratedSfc(repositoryRoot, sfc)
+        expect(eslint.messages, `${task.id} eslint`).toEqual([])
+        expect(eslint.status, `${task.id} eslint`).toBe('passed')
 
-      const typecheck = await typecheckGeneratedSfc(repositoryRoot, sfc)
-      expect(typecheck.diagnostics, `${task.id} typecheck`).toEqual([])
-      expect(typecheck.status, `${task.id} typecheck`).toBe('passed')
+        const typecheck = await typecheckGeneratedSfc(repositoryRoot, sfc)
+        expect(typecheck.diagnostics, `${task.id} typecheck`).toEqual([])
+        expect(typecheck.status, `${task.id} typecheck`).toBe('passed')
 
-      const outDir = await makeTempDir(`ghostvue-eval-build-${task.id}-`)
-      const build = await buildGeneratedSfc(repositoryRoot, sfc, outDir)
-      expect(build.detail, `${task.id} build`).toBeUndefined()
-      expect(build.status, `${task.id} build`).toBe('passed')
-    }
-  }, 300_000)
+        const outDir = await makeTempDir(`ghostvue-eval-build-${task.id}-`)
+        const build = await buildGeneratedSfc(repositoryRoot, sfc, outDir)
+        expect(build.detail, `${task.id} build`).toBeUndefined()
+        expect(build.status, `${task.id} build`).toBe('passed')
+      }
+    },
+    TYPECHECKING_TEST_TIMEOUT_MS,
+  )
 
   it('reports skipped/missing browser checks explicitly when SFC is missing or browser grading is skipped', async () => {
     const task = EVAL_TASKS[0]
@@ -354,54 +363,59 @@ import { GhostDataTable } from '@ghostvue/vue'
 })
 
 describe('full offline eval run (docs-only vs docs+mcp with live ghostvue-mcp stdio)', () => {
-  it('runs both comparison conditions across all 5 tasks, records MCP stamp & separate dimensions, and writes per-run artifacts', async () => {
-    const outDir = await makeTempDir('ghostvue-eval-runs-')
-    const { report, resultsPath, summaryPath } = await runEval({
-      repositoryRoot,
-      provider: 'mock',
-      mockProfile: 'comparison',
-      outDir,
-      runId: 'test-run-001',
-      skipBrowser: true,
-      ensureMcpBuilt: true,
-    })
+  it(
+    'runs both comparison conditions across all 5 tasks, records MCP stamp & separate dimensions, and writes per-run artifacts',
+    async () => {
+      const outDir = await makeTempDir('ghostvue-eval-runs-')
+      const { report, resultsPath, summaryPath } = await runEval({
+        repositoryRoot,
+        provider: 'mock',
+        mockProfile: 'comparison',
+        outDir,
+        runId: 'test-run-001',
+        skipBrowser: true,
+        ensureMcpBuilt: true,
+      })
 
-    expect(existsSync(resultsPath)).toBe(true)
-    expect(existsSync(summaryPath)).toBe(true)
-    expect(report.runId).toBe('test-run-001')
-    expect(report.budget.budgetUsd).toBe(5)
-    expect(report.budget.spentUsd).toBe(0)
-    expect(report.environment.mcp?.assetBundleId).toMatch(/^sha256:/)
-    expect(report.trials).toHaveLength(10)
+      expect(existsSync(resultsPath)).toBe(true)
+      expect(existsSync(summaryPath)).toBe(true)
+      expect(report.runId).toBe('test-run-001')
+      expect(report.budget.budgetUsd).toBe(5)
+      expect(report.budget.spentUsd).toBe(0)
+      expect(report.environment.mcp?.assetBundleId).toMatch(/^sha256:/)
+      expect(report.trials).toHaveLength(10)
 
-    const docsOnlySummary = report.comparisonSummary.find(
-      (s) => s.condition === 'docs-only',
-    )
-    const docsMcpSummary = report.comparisonSummary.find(
-      (s) => s.condition === 'docs+mcp',
-    )
-    expect(docsMcpSummary?.typecheckPassed).toBe(5)
-    expect(docsMcpSummary?.eslintPassed).toBe(5)
-    expect(docsMcpSummary?.constraintsPassed).toBe(5)
-    expect(docsMcpSummary?.buildPassed).toBe(5)
+      const docsOnlySummary = report.comparisonSummary.find(
+        (s) => s.condition === 'docs-only',
+      )
+      const docsMcpSummary = report.comparisonSummary.find(
+        (s) => s.condition === 'docs+mcp',
+      )
+      expect(docsMcpSummary?.typecheckPassed).toBe(5)
+      expect(docsMcpSummary?.eslintPassed).toBe(5)
+      expect(docsMcpSummary?.constraintsPassed).toBe(5)
+      expect(docsMcpSummary?.buildPassed).toBe(5)
 
-    // In comparison profile, docs-only uses GhostDataTable on paginated-table & unknown prop on validation-error-form.
-    expect(docsOnlySummary?.constraintsPassed).toBeLessThan(5)
-    expect(docsOnlySummary?.eslintPassed).toBeLessThan(5)
+      // In comparison profile, docs-only uses GhostDataTable on paginated-table & unknown prop on validation-error-form.
+      expect(docsOnlySummary?.constraintsPassed).toBeLessThan(5)
+      expect(docsOnlySummary?.eslintPassed).toBeLessThan(5)
 
-    // Verify docs+mcp trials actually invoked the live MCP stdio tools.
-    const mcpTrial = report.trials.find(
-      (t) => t.condition === 'docs+mcp' && t.taskId === 'async-combobox-search',
-    )
-    expect(
-      mcpTrial?.toolTrace.some((step) => step.tool === 'get_component'),
-    ).toBe(true)
-    expect(mcpTrial?.toolTrace.every((step) => step.ok)).toBe(true)
+      // Verify docs+mcp trials actually invoked the live MCP stdio tools.
+      const mcpTrial = report.trials.find(
+        (t) =>
+          t.condition === 'docs+mcp' && t.taskId === 'async-combobox-search',
+      )
+      expect(
+        mcpTrial?.toolTrace.some((step) => step.tool === 'get_component'),
+      ).toBe(true)
+      expect(mcpTrial?.toolTrace.every((step) => step.ok)).toBe(true)
 
-    const summaryMarkdown = await readFile(summaryPath, 'utf8')
-    expect(summaryMarkdown).toContain(
-      'Comparison summary (separate dimensions)',
-    )
-    expect(summaryMarkdown).toContain('unreviewed')
-  }, 300_000)
+      const summaryMarkdown = await readFile(summaryPath, 'utf8')
+      expect(summaryMarkdown).toContain(
+        'Comparison summary (separate dimensions)',
+      )
+      expect(summaryMarkdown).toContain('unreviewed')
+    },
+    TYPECHECKING_TEST_TIMEOUT_MS,
+  )
 })

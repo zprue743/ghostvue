@@ -5,8 +5,7 @@ import {
   type GhostFieldExposed,
 } from '@ghostvue/vue'
 
-/** Themed {@link GhostField} wrapper. Behavior stays on the unstyled primitive. */
-export const GhostField = defineComponent({
+const GhostFieldComponent = defineComponent({
   name: 'GhostField',
   inheritAttrs: false,
   props: {
@@ -61,6 +60,12 @@ export const GhostField = defineComponent({
   },
 })
 
+/** Themed {@link GhostField} wrapper. Behavior stays on the unstyled primitive. */
+export const GhostField = GhostFieldComponent as GhostThemedComponent<
+  typeof GhostFieldComponent,
+  typeof GhostUnstyledField
+>
+
 export {
   GhostFieldControl,
   GhostFieldDescription,
@@ -74,3 +79,4 @@ export {
 } from '@ghostvue/vue'
 
 import { useConsumerScopeAttrs } from './consumer-scope-attrs'
+import type { GhostThemedComponent } from './themed-component'

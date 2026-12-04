@@ -2,15 +2,18 @@
 import { useTemplateRef } from 'vue'
 
 import type { GhostAvatarElement, GhostAvatarExposed } from './ghost-avatar'
+import type { GhostHostAttributes } from './ghost-host-attributes'
 import { useGhostAvatar } from './use-ghost-avatar'
 
 const props = withDefaults(
-  defineProps<{
-    src?: string | undefined
-    alt?: string | undefined
-    name?: string | undefined
-    as?: GhostAvatarElement
-  }>(),
+  defineProps<
+    {
+      src?: string | undefined
+      alt?: string | undefined
+      name?: string | undefined
+      as?: GhostAvatarElement
+    } & /* @vue-ignore */ GhostHostAttributes<'span'>
+  >(),
   {
     src: undefined,
     alt: undefined,

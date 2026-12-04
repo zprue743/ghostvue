@@ -8,6 +8,7 @@ import {
   type GhostDialogContentExposed,
   type GhostDialogContentRole,
 } from './ghost-dialog'
+import type { GhostHostAttributes } from './ghost-host-attributes'
 import type { GhostPortalTarget } from './ghost-portal'
 import GhostPortal from './GhostPortal.vue'
 
@@ -16,26 +17,28 @@ defineOptions({
 })
 
 const props = withDefaults(
-  defineProps<{
-    /** Tag name or component rendered for the dialog surface. */
-    as?: GhostDialogContentElement
-    /** Semantic ARIA role for the dialog surface (`'dialog'` or `'alertdialog'`). */
-    role?: GhostDialogContentRole
-    /** Dismisses the topmost open dialog on `Escape`. */
-    closeOnEscape?: boolean
-    /** Dismisses the dialog on outside pointerdown (`true` for `'dialog'`, `false` for `'alertdialog'` by default). */
-    closeOnOutsideClick?: boolean | undefined
-    /** Teleport content through `GhostPortal` when `true`, or render inline when `false`. */
-    portal?: boolean
-    /** Teleport target passed to `GhostPortal` when `portal` is `true`. */
-    portalTo?: GhostPortalTarget
-    /** Gates the first focus-scope activation of each opening; once active, the scope stays active until close. */
-    focusReady?: boolean
-    /** Resolves the preferred initial focus target; invalid or `null` keeps the default autofocus fallback. */
-    initialFocus?: (() => HTMLElement | null) | undefined
-    /** Resolves the preferred close focus target; invalid or `null` keeps the saved opener. */
-    returnFocus?: (() => HTMLElement | null) | undefined
-  }>(),
+  defineProps<
+    {
+      /** Tag name or component rendered for the dialog surface. */
+      as?: GhostDialogContentElement
+      /** Semantic ARIA role for the dialog surface (`'dialog'` or `'alertdialog'`). */
+      role?: GhostDialogContentRole
+      /** Dismisses the topmost open dialog on `Escape`. */
+      closeOnEscape?: boolean
+      /** Dismisses the dialog on outside pointerdown (`true` for `'dialog'`, `false` for `'alertdialog'` by default). */
+      closeOnOutsideClick?: boolean | undefined
+      /** Teleport content through `GhostPortal` when `true`, or render inline when `false`. */
+      portal?: boolean
+      /** Teleport target passed to `GhostPortal` when `portal` is `true`. */
+      portalTo?: GhostPortalTarget
+      /** Gates the first focus-scope activation of each opening; once active, the scope stays active until close. */
+      focusReady?: boolean
+      /** Resolves the preferred initial focus target; invalid or `null` keeps the default autofocus fallback. */
+      initialFocus?: (() => HTMLElement | null) | undefined
+      /** Resolves the preferred close focus target; invalid or `null` keeps the saved opener. */
+      returnFocus?: (() => HTMLElement | null) | undefined
+    } & /* @vue-ignore */ GhostHostAttributes<'div', 'role'>
+  >(),
   {
     as: 'div',
     role: 'dialog',
