@@ -3093,7 +3093,10 @@ interface DataTableSelectionQuery {
    * stored as its ISO 8601 string (`toISOString()`).
    */
   columnFilters: readonly DataTableColumnFilter[]
-  /** The committed `globalFilter`, with `''` and `null` normalized to `undefined`. */
+  /**
+   * The committed `globalFilter`, with `undefined` and `''` normalized to
+   * `null` so the snapshot round-trips through JSON unchanged.
+   */
   globalFilter: unknown
 }
 
@@ -3228,9 +3231,9 @@ never mutated. The supported filter values are JSON-safe: strings, finite
 numbers, booleans, `null`, arrays, plain objects, and valid `Date`s, nested
 in any combination that forms an acyclic tree. Every supported value survives `JSON.stringify`
 unchanged in meaning, so the request sketch below can never throw or drop
-part of the query. The only `undefined` allowed is the normalized "no
-global filter" value of `globalFilter` and the clear sentinels of inactive
-column filters, which are removed before the snapshot is taken.
+part of the query. The snapshot contains no `undefined`: "no global filter"
+is stored as `null`, and the clear sentinels of inactive column filters are
+removed before the snapshot is taken.
 
 `Object.freeze` does not freeze a `Date`'s internal time, so a frozen
 `Date` could still be changed with `setTime()` by any code holding
@@ -3416,7 +3419,7 @@ from a URL restores them together.
 Server invoice table with `enableQuerySelection`, filtered to
 `status = unpaid`, `rowCount: 2300`, `pageSize: 25` (92 pages). The default
 labels below assume an English locale. In step 2 the selection becomes
-`{ mode: 'query', query: { columnFilters: [{ id: 'status', value: 'unpaid' }], globalFilter: undefined }, excludedIds: [], matchCount: 2300, matchCountExact: true }`.
+`{ mode: 'query', query: { columnFilters: [{ id: 'status', value: 'unpaid' }], globalFilter: null }, excludedIds: [], matchCount: 2300, matchCountExact: true }`.
 
 | Step | Operator action                                    | `selection` after                                                    | `selectedRowIds` | `selectedCount` | Select-all checkbox       | Announcement                                                                  |
 | ---- | -------------------------------------------------- | -------------------------------------------------------------------- | ---------------- | --------------- | ------------------------- | ----------------------------------------------------------------------------- |
