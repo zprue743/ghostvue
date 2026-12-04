@@ -177,4 +177,7 @@ props in an object, which strict templates do not check per key:
 cleared. Binding either to a `ref<number>` or `ref<string>` is a type error
 under strict templates. Narrowing the emitted type needs the model type to
 depend on `range` or on whether clearing is possible, which is a public API
-change for each component and is tracked separately.
+change for each component. The approved typings, with no target release
+yet, are in the
+[Slider](/specs/slider#narrowed-model-typing-amendment) and
+[Select](/specs/select#narrowed-model-typing-amendment) specifications.
