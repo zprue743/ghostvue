@@ -505,11 +505,31 @@ describe('@ghostvue/mcp docs bundle links', () => {
         '',
         'Plain paragraph',
         '    [lazy](../plans/lazy.md) continues it.',
+        '',
+        '- - Compact nested item',
+        '',
+        '    [continued](../plans/compact.md)',
+        '',
+        '-\tTabbed item',
+        '',
+        '    [continued](../plans/tab-bullet.md)',
+        '',
+        '1.\tTabbed ordered item',
+        '',
+        '    [continued](../plans/tab-ordered.md)',
       ].join('\n'),
     )
 
     expect(findUnbundledDocsLinks([index, field])).toEqual(
-      ['wide', 'ordered', 'nested', 'lazy'].map(
+      [
+        'wide',
+        'ordered',
+        'nested',
+        'lazy',
+        'compact',
+        'tab-bullet',
+        'tab-ordered',
+      ].map(
         (name) =>
           `docs/pages.json: /reference/ links to ../plans/${name}.md, which is not a bundled docs page`,
       ),

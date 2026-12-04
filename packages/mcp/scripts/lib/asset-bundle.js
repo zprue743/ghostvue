@@ -147,29 +147,67 @@ const INLINE_CODE_OR_LINK = new RegExp(
 const FENCE_LINE = /^ {0,3}(`{3,}|~{3,})(.*)$/u
 
 /**
- * A bullet or ordered list item marker after its indentation: the marker and
- * the spaces up to the item's content, or the marker alone when the item opens
- * empty. CommonMark caps ordered numbers at nine digits.
+ * A bullet or ordered list item marker, followed by the whitespace before the
+ * item's content or by the end of the line when the item opens empty.
+ * CommonMark caps ordered numbers at nine digits.
  */
-const LIST_MARKER = /^([-+*]|\d{1,9}[.)])( +|$)/u
+const LIST_MARKER = /^([-+*]|\d{1,9}[.)])([ \t]+|$)/u
 
 /** URL schemes and protocol-relative links point outside the docs. */
 const EXTERNAL_TARGET = /^(?:[a-z][a-z\d+.-]*:|\/\/)/iu
 
 /**
- * Column width of a line's leading whitespace, with tabs advancing to the next
- * multiple of four as CommonMark specifies.
+ * The column reached after the leading whitespace of `text`, starting from
+ * column `start`. Tabs advance to the next multiple of four, as CommonMark
+ * specifies, so a tab's width depends on where it starts.
  *
- * @param {string} line
+ * @param {string} text
+ * @param {number} [start]
  */
-function indentWidth(line) {
-  let width = 0
-  for (const char of line) {
+function indentWidth(text, start = 0) {
+  let width = start
+  for (const char of text) {
     if (char === ' ') width += 1
     else if (char === '\t') width += 4 - (width % 4)
     else break
   }
   return width
+}
+
+/**
+ * Content columns of the list items a line opens, outermost first. A line can
+ * open several (`- - item` or `1. - item`), and the whitespace after a marker
+ * may hold tabs, which advance to the next multiple of four columns.
+ *
+ * @param {string} line
+ * @returns {number[]}
+ */
+function listItemColumns(line) {
+  /** @type {number[]} */
+  const columns = []
+  let column = 0
+  let rest = line
+  for (;;) {
+    const lead = /^[ \t]*/u.exec(rest)?.[0] ?? ''
+    column = indentWidth(lead, column)
+    rest = rest.slice(lead.length)
+    const item = LIST_MARKER.exec(rest)
+    if (!item) break
+    const [, symbol = '', gap = ''] = item
+    const markerEnd = column + symbol.length
+    const gapEnd = indentWidth(gap, markerEnd)
+    // An item that opens empty, or whose text sits five or more columns past
+    // the marker (indented code inside the item), has its content one column
+    // past the marker.
+    if (gap === '' || gapEnd - markerEnd > 4) {
+      columns.push(markerEnd + 1)
+      break
+    }
+    columns.push(gapEnd)
+    column = gapEnd
+    rest = rest.slice(item[0].length)
+  }
+  return columns
 }
 
 /**
@@ -257,16 +295,12 @@ export function mapDocsLinks(markdown, visit) {
         output.push(line)
         continue
       }
-      const item = indent < base + 4 && LIST_MARKER.exec(line.trimStart())
-      if (item) {
+      const opened = indent < base + 4 ? listItemColumns(line) : []
+      if (opened.length > 0) {
         // A list marker in the middle of a paragraph opens a sibling or
         // nested item, so items the marker sits left of are closed.
         while (items.length > 0 && indent < (items.at(-1) ?? 0)) items.pop()
-        const [, symbol = '', spaces = ''] = item
-        // Content more than four spaces past the marker is indented code
-        // inside the item, so the content column is one space past it.
-        const gap = spaces.length >= 1 && spaces.length <= 4 ? spaces.length : 1
-        items.push(indent + symbol.length + gap)
+        items.push(...opened)
       }
     }
     const marker = FENCE_LINE.exec(line)
