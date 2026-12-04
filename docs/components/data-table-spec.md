@@ -3113,7 +3113,10 @@ interface DataTableQuerySelection {
   matchCount: number
   /** `rowCountExact` when the operator opted in. */
   matchCountExact: boolean
-  /** Opaque app token passed to `selectAllMatching()`, such as a server snapshot id. */
+  /**
+   * Opaque app token passed to `selectAllMatching()`, such as a request or
+   * audit correlation id. It must not change which rows the action touches.
+   */
   queryKey?: string
 }
 
@@ -3151,7 +3154,7 @@ composable return):
 | `toggleAllRowsSelected(v?)` | Unchanged in `ids` mode. In `query` mode it acts on the visible rows only: unchecking adds their ids to `excludedIds`, checking removes them ([QS6](#query-selection-decisions)).                                                                                                                                                                             |
 | `resetRowSelection()`       | Sets `{ mode: 'ids', ids: [] }` from either mode.                                                                                                                                                                                                                                                                                                             |
 | `isRowSelected(id)`         | In `query` mode, `true` for a loaded row whose id is not in `excludedIds`. Rows in `data` are the server's answer to the committed query, so they match it.                                                                                                                                                                                                   |
-| `headerSelectionState`      | In `query` mode: `allSelected` when no visible row is excluded, `someSelected` when some are, both `false` when all are.                                                                                                                                                                                                                                      |
+| `headerSelectionState`      | In `query` mode: `allSelected` when at least one row is visible and none is excluded, `someSelected` when some are, both `false` when all are or when no row is visible.                                                                                                                                                                                      |
 | `getSelectedRowModel()`     | In `query` mode, the loaded rows that are not excluded (display only, as today).                                                                                                                                                                                                                                                                              |
 | `selectionAnnouncement`     | Polite message string, updated only by the user actions listed under [Announcements](#query-selection-announcements). Empty on SSR, mount, and prop-driven changes.                                                                                                                                                                                           |
 
@@ -3526,9 +3529,11 @@ cause a hydration mismatch. Apps localize them through
    makes `canSelectAllMatching` `false` with a warning, and every supported
    snapshot round-trips through `JSON.stringify` and `JSON.parse` to an
    equal value.
-5. **Select-all in `query` mode (unit and browser).** Unchecking the
-   select-all checkbox adds only visible ids to `excludedIds`, checking it
-   removes them, and the mixed state follows exclusions on the page.
+5. **Select-all in `query` mode (unit and browser).** With an empty visible
+   row set (an empty response, the last row deleted, or SSR before data),
+   both header flags are `false`. Unchecking the select-all checkbox adds
+   only visible ids to `excludedIds`, checking it removes them, and the
+   mixed state follows exclusions on the page.
 6. **Estimated totals and counts (unit).** With `rowCountExact: false`,
    labels use the estimate wording, `canSelectAllMatching` is `true` when
    the estimate equals the visible row count, the documented lower bounds
