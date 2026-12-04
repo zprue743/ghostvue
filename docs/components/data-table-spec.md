@@ -3256,9 +3256,14 @@ with such a filter serializes it to a supported value first.
 the server runs the action, minus `excludedIds`". The table cannot take a
 snapshot without the ids, so it does not promise one. It records
 `matchCount` (the total the operator saw) so the server can detect drift,
-and it carries an app-supplied `queryKey` so a server that does support
-snapshots, such as a saved result set or a dataset version, can pin
-membership. Whether drift is acceptable is server policy.
+and it carries an app-supplied `queryKey` as opaque correlation metadata,
+for example a request or audit id. `queryKey` must not change which rows
+the action touches: the table renders rows, checkbox state and counts from
+the live query, so a server that pinned membership to an older snapshot
+would act on a different set than the operator sees. Snapshot-pinned
+selection is out of scope for this proposal and would need its own
+amendment that keeps data and counts on the same snapshot. Whether drift is
+acceptable is server policy.
 
 **Transitions in `query` mode:**
 
@@ -3471,8 +3476,9 @@ Variations from step 6:
 One polite, atomic region outside `<table>`, filled by
 `selectionAnnouncementLabel`:
 
-- `page-selected`: the visible page became fully selected through the
-  select-all checkbox and `canSelectAllMatching` is `true`. This is the only
+- `page-selected`: a user selection action (the select-all checkbox or
+  checking the last unchecked visible row individually) made the visible
+  page fully selected, and `canSelectAllMatching` is `true`. This is the only
   cue for a screen-reader user that the opt-in exists, because the bar sits
   before the table in the Tab order.
 - `all-matching`: `selectAllMatching()` ran.
@@ -3607,8 +3613,10 @@ is approved.
    immutable (not enforceable), or an app-supplied clone or equality
    callback.
 5. **QS5 — Live membership.** Resolved when the server runs the action, with
-   `matchCount` recorded for drift checks and `queryKey` for servers that
-   take snapshots. Not chosen: claiming a snapshot the table cannot enforce.
+   `matchCount` recorded for drift checks and `queryKey` as opaque
+   correlation metadata that never changes membership. Not chosen: claiming
+   a snapshot the table cannot enforce, or letting `queryKey` pin the action
+   to a snapshot while rows and counts show the live query.
 6. **QS6 — Select-all checkbox in `query` mode.** Acts on visible rows
    (exclusions), keeping one meaning for that control; **Clear selection**
    clears everything. Not chosen: unchecking it clears the whole query
