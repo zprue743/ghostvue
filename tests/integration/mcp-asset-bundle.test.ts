@@ -455,6 +455,87 @@ describe('@ghostvue/mcp docs bundle links', () => {
     expect(mapped).toBe(body)
   })
 
+  it('leaves links in indented code blocks unchanged', () => {
+    const body = [
+      'An example of link markup:',
+      '',
+      '    [plan](../plans/foo.md)',
+      '',
+      '      still code after a blank line: [plan](../plans/bar.md)',
+      '\t[tabbed](../plans/tab.md)',
+      'Back to [Field](../components/field.md).',
+      '',
+      '- Item [one](../plans/one.md)',
+      '',
+      '      [item code](../plans/item-code.md)',
+      '',
+      '  Item text [two](../plans/two.md)',
+    ].join('\n')
+    const targets: string[] = []
+    const mapped = mapDocsLinks(body, ({ target, source }) => {
+      targets.push(target)
+      return source
+    })
+    expect(targets).toEqual([
+      '../components/field.md',
+      '../plans/one.md',
+      '../plans/two.md',
+    ])
+    expect(mapped).toBe(body)
+  })
+
+  it('still checks links in indented list-item continuation paragraphs', () => {
+    const index = docsPage(
+      '/reference/',
+      'docs/reference/index.md',
+      [
+        '-   Wide bullet',
+        '',
+        '    [continued](../plans/wide.md)',
+        '',
+        '10. Wide ordered item',
+        '',
+        '    [continued](../plans/ordered.md)',
+        '',
+        '- Outer',
+        '  - Middle',
+        '    - Inner',
+        '',
+        '    Middle again: [continued](../plans/nested.md)',
+        '',
+        'Plain paragraph',
+        '    [lazy](../plans/lazy.md) continues it.',
+        '',
+        '- - Compact nested item',
+        '',
+        '    [continued](../plans/compact.md)',
+        '',
+        '-\tTabbed item',
+        '',
+        '    [continued](../plans/tab-bullet.md)',
+        '',
+        '1.\tTabbed ordered item',
+        '',
+        '    [continued](../plans/tab-ordered.md)',
+      ].join('\n'),
+    )
+
+    expect(findUnbundledDocsLinks([index, field])).toEqual(
+      [
+        'wide',
+        'ordered',
+        'nested',
+        'lazy',
+        'compact',
+        'tab-bullet',
+        'tab-ordered',
+      ].map(
+        (name) =>
+          `docs/pages.json: /reference/ links to ../plans/${name}.md, which is not a bundled docs page`,
+      ),
+    )
+  })
+
   it('reads a link target with balanced or escaped parentheses as one target', () => {
     const index = docsPage(
       '/reference/',
