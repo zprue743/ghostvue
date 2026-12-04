@@ -318,8 +318,9 @@ keyboard:
   available. Press `Enter` on **Show assignments for Maya** to list the three
   assignments behind that total.
 - **Reassign.** Tab to **Edit Release notes** and press `Enter`. In the
-  editor, press `ArrowDown` to choose **Sam**, then Tab to **Save**. Once the
-  app confirms, Maya shows 10 hours and Sam's total includes the four hours.
+  editor, press `ArrowDown` to choose **Sam**, then press Tab twice, past
+  **Cancel**, to reach **Save** and press `Enter`. Once the app confirms, Maya
+  shows 10 hours and Sam's total includes the four hours.
   Sam's row opens to show the assignment, and focus moves to its **Edit**
   button there, because the button that opened the editor left with Maya's
   list.
