@@ -3252,8 +3252,14 @@ class instances, DOM nodes, `Map`, `Set`, an invalid `Date`, and any array
 or plain object that contains itself, directly or through a descendant (a
 cycle, which makes `JSON.stringify` throw). The table detects cycles with an
 ancestor set while it copies, before recursing, so a cyclic value is
-rejected instead of overflowing the stack. An app
-with such a filter serializes it to a supported value first.
+rejected instead of overflowing the stack. An app with such a filter
+serializes it to a supported value first.
+
+Row ids follow the same rule. In `query` mode every row id must be a string
+or a finite number, because `JSON.stringify` turns `NaN`, `Infinity` and
+`-Infinity` into `null`, and the server could then fail to exclude a row the
+operator unchecked. A loaded row with a non-finite numeric id makes
+`canSelectAllMatching` `false` with a development warning naming the row.
 
 **Live membership.** A `query` selection means "rows that match `query` when
 the server runs the action, minus `excludedIds`". The table cannot take a
@@ -3525,8 +3531,9 @@ cause a hydration mismatch. Apps localize them through
    `Date` instance (a `Date` filter is stored as its ISO string), every
    object and array in it is frozen, and `new Date(stored).getTime()` equals
    the original time. A function, class-instance, invalid `Date`, `bigint`,
-   `symbol`, nested `undefined`, `NaN`, `Infinity`, or cyclic filter value
-   makes `canSelectAllMatching` `false` with a warning, and every supported
+   `symbol`, nested `undefined`, `NaN`, `Infinity`, or cyclic filter value,
+   or a loaded row with a `NaN` or infinite id, makes `canSelectAllMatching`
+   `false` with a warning, and every supported
    snapshot round-trips through `JSON.stringify` and `JSON.parse` to an
    equal value.
 5. **Select-all in `query` mode (unit and browser).** With an empty visible
