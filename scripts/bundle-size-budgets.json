@@ -1,7 +1,7 @@
 {
   "@ghostvue/shared": 100,
   "@ghostvue/core": 100,
-  "@ghostvue/vue": 143000,
+  "@ghostvue/vue": 145600,
   "@ghostvue/vue/resolver": 1100,
   "@ghostvue/vue:GhostAccordion": 1800,
   "@ghostvue/vue:GhostAccordionContent": 1900,
@@ -331,5 +331,6 @@
   "@ghostvue/vue:GhostListboxLabel": 700,
   "@ghostvue/vue:GhostListboxOption": 1100,
   "@ghostvue/themes/recipes/listbox.css": 800,
-  "@ghostvue/themes:GhostListbox": 41700
+  "@ghostvue/themes:GhostListbox": 41700,
+  "@ghostvue/vue:GhostGantt": 41600
 }

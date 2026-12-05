@@ -8,7 +8,8 @@ packages:
 specStatus: approved
 approval:
   evidence: 'zprue743 approved the specification on 2026-12-04, accepting each of the contract decisions D1–D8 as written; recorded in PR #767: https://github.com/zprue743/ghostvue/pull/767. Design approval only; not merge approval of any implementation. No implementation release is assigned by this approval.'
-manifests: []
+manifests:
+  - packages/vue/manifests/ghost-gantt.manifest.json
 sections:
   purpose:
     applicable: true

@@ -1,0 +1,30 @@
+{
+  "schemaVersion": "1.0.0",
+  "slug": "gantt",
+  "docs": {
+    "title": "GhostGantt",
+    "specStatus": "approved",
+    "link": "/components/gantt",
+    "specLink": "/specs/gantt",
+    "category": "utilities",
+    "sidebarLabel": "Gantt"
+  },
+  "vueBarrel": [
+    "export { default as GhostGantt } from './GhostGantt.vue'",
+    "export type {\n  GanttDateFormatter,\n  GanttDependency,\n  GanttDependencyTextContext,\n  GanttDependencyType,\n  GanttDirection,\n  GanttEditIntent,\n  GanttEditRequest,\n  GanttExposed,\n  GanttGestureKind,\n  GanttMessages,\n  GanttMilestone,\n  GanttRange,\n  GanttSchedule,\n  GanttScheduledDates,\n  GanttSelectionMode,\n  GanttSpan,\n  GanttTask,\n  GanttTaskError,\n  GanttTaskId,\n  GanttTaskSlotProps,\n  GanttUnscheduled,\n  GhostGanttEmits,\n  GhostGanttProps,\n  GhostGanttSlots,\n} from './ghost-gantt'"
+  ],
+  "examples": [
+    {
+      "id": "gantt/release-plan",
+      "title": "Read-only release plan",
+      "description": "A named treegrid with one Tab stop: rows read their title, inclusive dates, and finish-to-start dependencies, including a link to a task that is not in the schedule. Arrow keys move between rows and expand or collapse the release.",
+      "layer": "headless"
+    },
+    {
+      "id": "gantt/edit-dates",
+      "title": "Edit dates",
+      "description": "Enter opens Edit dates on an editable row. The chart proposes one edit request; the application accepts it by supplying revised tasks, announces its own downstream changes with announce(), or rejects it with a taskErrors entry that is shown and announced.",
+      "layer": "headless"
+    }
+  ]
+}

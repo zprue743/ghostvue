@@ -317,6 +317,48 @@ export const ghostCodes = {
     message:
       'defaultExpression could not be read ({reason}). The builder starts with an empty filter. Check the saved filter with validateQueryExpression before passing it.',
   },
+  GHOST043: {
+    level: 'warn',
+    title: 'GhostGantt without an accessible name',
+    message:
+      'GhostGantt has neither aria-label nor aria-labelledby. Name the chart; the element named by aria-labelledby is also where focus goes when the last row is removed.',
+    relatedDocs: './components/gantt.md',
+  },
+  GHOST044: {
+    level: 'warn',
+    title: 'Duplicate GhostGantt ID',
+    message:
+      'GhostGantt has more than one {kind} with the ID "{id}". IDs must be unique; the first occurrence is used and later ones are ignored.',
+    relatedDocs: './components/gantt.md',
+  },
+  GHOST045: {
+    level: 'warn',
+    title: 'GhostGantt parentId cannot be used',
+    message:
+      'GhostGantt task "{id}" has parentId "{parentId}", which {problem}. The row renders at the root. Fix the parentId or set it to null.',
+    relatedDocs: './components/gantt.md',
+  },
+  GHOST046: {
+    level: 'warn',
+    title: 'GhostGantt span finishes before it starts',
+    message:
+      'GhostGantt task "{id}" has a span whose finish is before its start, so it renders as not scheduled. finish is inclusive and must be on or after start.',
+    relatedDocs: './components/gantt.md',
+  },
+  GHOST047: {
+    level: 'warn',
+    title: 'GhostGantt range finishes before it starts',
+    message:
+      'GhostGantt range runs from {start} to {finish}, which is backwards, so no timeline is rendered. range.finish is inclusive and must be on or after range.start.',
+    relatedDocs: './components/gantt.md',
+  },
+  GHOST048: {
+    level: 'warn',
+    title: 'Empty GhostGantt without an empty slot',
+    message:
+      'GhostGantt has no tasks and no empty slot, so the focused chart has nothing to describe it. Provide an empty slot that says why the schedule is empty.',
+    relatedDocs: './components/gantt.md',
+  },
 } as const satisfies Record<string, GhostCodeEntry>
 
 /**

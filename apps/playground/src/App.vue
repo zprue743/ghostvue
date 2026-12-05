@@ -37,6 +37,7 @@ import ButtonStateMatrix from './ButtonStateMatrix.vue'
 import CheckboxGroupReference from './CheckboxGroupReference.vue'
 import ChoiceCardReference from './ChoiceCardReference.vue'
 import DataGridReference from './DataGridReference.vue'
+import GanttReference from './GanttReference.vue'
 import StepperReference from './StepperReference.vue'
 import StickToBottomReference from './StickToBottomReference.vue'
 import CodeBlockReference from './CodeBlockReference.vue'
@@ -2044,6 +2045,8 @@ function submitPlaygroundComment(event: Event): void {
          playground visual baselines (for example the choice-card gallery,
          whose shot is wider than its scroll container) are sensitive to. -->
     <StickToBottomReference />
+    <!-- After the last section, so no section above changes its offset. -->
+    <GanttReference />
   </main>
 </template>
 
