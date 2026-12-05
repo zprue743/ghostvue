@@ -460,6 +460,16 @@ describe('useGhostDataTable query selection: transitions', () => {
     expect(h.table.selection.value).toBe(selection)
   })
 
+  it('refuses the opt-in after an in-place edit of a nested filter object', () => {
+    const meta = reactive({ region: 'emea' })
+    const h = harness({ columnFilters: [{ id: 'meta', value: meta }] })
+    h.table.toggleAllRowsSelected(true)
+    expect(h.table.canSelectAllMatching.value).toBe(true)
+    meta.region = 'apac'
+    h.table.selectAllMatching()
+    expect(h.table.selection.value.mode).toBe('ids')
+  })
+
   it('snapshots filters so in-place edits never change the stored query', () => {
     const due = new Date('2026-12-01T00:00:00.000Z')
     const range = [100, 500]

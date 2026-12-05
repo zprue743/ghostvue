@@ -892,11 +892,26 @@ export function useGhostDataTable<TData>(
     selectOptions?: DataTableSelectAllMatchingOptions,
   ): void {
     if (!canSelectAllMatching.value) return
+    // `filterSnapshot` is the query the visible page was offered for. An
+    // in-place edit of a nested filter object does not invalidate it (the
+    // snapshot reads raw values), so refuse when the live filters no longer
+    // match it: the visible rows would describe a different query.
+    const offered = filterSnapshot.value
+    if (!offered.ok) return
     const snapshot = snapshotSelectionQuery(
       columnFiltersState.value,
       globalFilterState.value,
     )
-    if (!snapshot.ok) return
+    if (
+      !snapshot.ok ||
+      !filtersMatchSelectionQuery(
+        columnFiltersState.value,
+        globalFilterState.value,
+        offered.query,
+      )
+    ) {
+      return
+    }
     const next: DataTableSelection = {
       mode: 'query',
       query: snapshot.query,
