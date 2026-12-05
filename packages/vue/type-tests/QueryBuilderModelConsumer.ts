@@ -17,8 +17,7 @@ import { markUsed } from './mark-used'
  * Compile-time contract for the query builder expression model
  * (docs/components/query-builder-spec.md §Test plan, "Type tests"). Each
  * `@ts-expect-error` fails vue-tsc as an unused directive if the error it
- * guards against stops being reported. The model is not exported from the
- * package entry yet, so these fixtures import its modules directly.
+ * guards against stops being reported.
  * type-tests-negative/invalid-query-builder-rules.ts repeats the core
  * rejections as a harness-checked negative fixture.
  */

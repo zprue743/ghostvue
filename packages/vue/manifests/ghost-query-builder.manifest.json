@@ -1,0 +1,434 @@
+{
+  "schemaVersion": "1.2.0",
+  "source": "generated",
+  "name": "GhostQueryBuilder",
+  "package": "@ghostvue/vue",
+  "status": "experimental",
+  "description": "Headless editor for a saved, grouped filter: a tree of conditions and nested AND/OR groups with NOT on a whole group, built from GhostSelect, GhostRadioGroup, GhostCheckbox and GhostInput. Edits change only the draft; Apply validates it and emits a frozen, JSON-serializable expression with an increasing revision, and an invalid draft keeps the last applied expression. Restored filters keep unknown or retired fields in place with an explanation until the user repairs or removes them. Ships the text value editor and the `value` slot for app-supplied editors; choice, yes/no, date and number editors follow.",
+  "summary": "Editor for saved filters with grouped AND/OR conditions.",
+  "props": [
+    {
+      "name": "applyDefault",
+      "type": "boolean",
+      "default": false,
+      "required": false,
+      "description": "When the default expression has no blocking issue, it is also the\ninitial applied expression at revision `1`. No `apply` event is emitted.",
+      "deprecated": false
+    },
+    {
+      "name": "createId",
+      "type": "((kind: 'group' | 'rule') => string)",
+      "required": false,
+      "description": "Mints ids for nodes the user adds. Never called during setup, so a random\nor counter id is SSR-safe. A returned duplicate is a development error\nand is replaced.",
+      "deprecated": false
+    },
+    {
+      "name": "defaultExpression",
+      "type": "unknown",
+      "required": false,
+      "description": "Initial draft, read once at setup through `validateQueryExpression`.\nMalformed input starts an empty draft and warns in development.",
+      "deprecated": false
+    },
+    {
+      "name": "disabled",
+      "type": "boolean",
+      "default": false,
+      "required": false,
+      "description": "Disables every control. Programmatic `restore`, `reset`, `clear` and `apply` still work.",
+      "deprecated": false
+    },
+    {
+      "name": "fields",
+      "type": "Fields",
+      "required": true,
+      "description": "Consumer-owned schema. Reactive: a change revalidates the draft and never changes the applied expression.",
+      "deprecated": false
+    },
+    {
+      "name": "maxDepth",
+      "type": "number",
+      "default": 3,
+      "required": false,
+      "description": "Nesting levels the user can create, counting the root as 1.",
+      "deprecated": false
+    },
+    {
+      "name": "messages",
+      "type": "Partial<GhostQueryBuilderMessages>",
+      "required": false,
+      "description": "Reactive overrides for every component-owned string. Omitted entries use the English defaults.",
+      "deprecated": false
+    },
+    {
+      "name": "readonly",
+      "type": "boolean",
+      "default": false,
+      "required": false,
+      "description": "Renders the draft as static text with no form controls and no add or\nremove actions. `disabled` takes precedence.",
+      "deprecated": false
+    }
+  ],
+  "models": [],
+  "events": [
+    {
+      "name": "apply",
+      "payloadType": "GhostQueryApplyEvent<Fields>",
+      "description": "After every successful Apply, including a programmatic one, a restore with `apply: true` and an Apply of an unchanged draft. The expression is a fresh, frozen, deep copy; `revision` increases by one each time. A failed Apply emits nothing."
+    }
+  ],
+  "slots": [
+    {
+      "name": "actions",
+      "props": [],
+      "description": "Renders after the root group, typically Apply, Reset and the app's Save button."
+    },
+    {
+      "name": "empty",
+      "props": [],
+      "description": "Renders inside an empty root group, before its Add condition button."
+    },
+    {
+      "name": "value",
+      "props": [],
+      "description": "Replaces the value editor of every rule that has a usable field and an operator that takes a value."
+    }
+  ],
+  "exposed": [
+    {
+      "name": "applied",
+      "kind": "property",
+      "type": "{ readonly version: 1; readonly root: { readonly kind: 'group'; readonly id: string; readonly combinator: 'and' | 'or'; readonly not: boolean; readonly children: readonly (any | GhostQueryDeepReadonly<import('./ghost-query-builder').GhostQueryRuleForField<Fields[number]>>)[]; }; } | null",
+      "description": "Last applied expression, or `null` before the first Apply."
+    },
+    {
+      "name": "appliedIssues",
+      "kind": "property",
+      "type": "readonly GhostQueryIssue[]",
+      "description": "Issues found when `applied` is revalidated against the current `fields`."
+    },
+    {
+      "name": "apply",
+      "kind": "method",
+      "type": "(options?: { focus?: boolean; }) => GhostQueryApplyResult<Fields>",
+      "description": "Validates the draft. Success replaces the applied expression and emits\n`apply`. Failure keeps it, shows every issue and, unless `focus: false`,\nfocuses the first invalid control."
+    },
+    {
+      "name": "clear",
+      "kind": "method",
+      "type": "() => void",
+      "description": "Replaces the draft with an empty root group, keeping the root id. Does not apply."
+    },
+    {
+      "name": "dirty",
+      "kind": "property",
+      "type": "boolean",
+      "description": "`true` when the draft differs from `applied` (or from an empty root when nothing is applied)."
+    },
+    {
+      "name": "draft",
+      "kind": "property",
+      "type": "{ readonly version: 1; readonly root: { readonly kind: 'group'; readonly id: string; readonly combinator: 'and' | 'or'; readonly not: boolean; readonly children: readonly ({ readonly kind: 'rule'; readonly id: string; readonly field: string | null; readonly operator: string | null; readonly value?: string | number | boolean | readonly string[] | { readonly start: string; readonly end: string; } | { readonly min: number; readonly max: number; } | { readonly start: string | null; readonly end: string | null; } | { readonly min: number | null; readonly max: number | null; } | { readonly kind: 'stored'; readonly raw: unknown; }; } | any)[]; }; }",
+      "description": "Current draft. Read-only; edit through the UI or `restore`."
+    },
+    {
+      "name": "issues",
+      "kind": "property",
+      "type": "readonly GhostQueryIssue[]",
+      "description": "Current blocking issues of the draft, in document order, whether or not they are displayed yet."
+    },
+    {
+      "name": "reset",
+      "kind": "method",
+      "type": "() => void",
+      "description": "Replaces the draft with the applied expression, else the last restored or default input, else an empty root."
+    },
+    {
+      "name": "restore",
+      "kind": "method",
+      "type": "(input: unknown, options?: { apply?: boolean; }) => GhostQueryRestoreResult",
+      "description": "Replaces the draft with a parsed expression. With `apply: true` it then\napplies without moving focus. Malformed input changes nothing."
+    },
+    {
+      "name": "revision",
+      "kind": "property",
+      "type": "number",
+      "description": "Revision of `applied`; `0` before the first Apply."
+    }
+  ],
+  "styling": {
+    "parts": [
+      {
+        "name": "root",
+        "description": "The element with role=\"group\" named by the consumer's aria-label or aria-labelledby. Consumer class, style and attributes land here."
+      },
+      {
+        "name": "group",
+        "description": "Every group, the root group included. Nested groups have role=\"group\" named by their group-name heading."
+      },
+      {
+        "name": "group-header",
+        "description": "Header of a group: its name, the Match radio group, the NOT checkbox and Remove group."
+      },
+      {
+        "name": "group-name",
+        "description": "Visible heading that names a nested group, such as \"Group 2: Any condition (OR)\"."
+      },
+      {
+        "name": "combinator",
+        "description": "The Match label and its All/Any GhostRadioGroup; in read-only mode, the root's combinator text."
+      },
+      {
+        "name": "not",
+        "description": "The label wrapping the NOT GhostCheckbox; in read-only mode, the root's NOT text."
+      },
+      {
+        "name": "children",
+        "description": "The <ul> of a group's conditions and nested groups. Each item is an <li>."
+      },
+      {
+        "name": "connector",
+        "description": "Visible AND/OR text between the items of a group, aria-hidden because the group name states it."
+      },
+      {
+        "name": "rule",
+        "description": "A condition: role=\"group\" named \"Condition N\", holding the field, operator and value parts and its remove button."
+      },
+      {
+        "name": "field",
+        "description": "Wrapper of a condition's Field GhostSelect, its label and its issue; static text in read-only mode. Its popup, and the Operator popup, are portaled to <body> and carry the class ghost-query-builder-listbox."
+      },
+      {
+        "name": "operator",
+        "description": "Wrapper of a condition's Operator GhostSelect, or the operator as static text for an unavailable field or in read-only mode."
+      },
+      {
+        "name": "value",
+        "description": "Wrapper of a condition's value editor (the `value` slot or the built-in editor), its label and its issue; static text in read-only mode or for an unavailable field."
+      },
+      {
+        "name": "value-text",
+        "description": "The built-in editor's static value text for field types whose editor has not shipped yet (choice, yes/no, date and number)."
+      },
+      {
+        "name": "label",
+        "description": "Visible Field, Operator and Value label of a condition's control, referenced by the control's aria-labelledby."
+      },
+      {
+        "name": "remove",
+        "description": "Native button that removes a condition or a nested group. Its name includes the position and a summary."
+      },
+      {
+        "name": "add-rule",
+        "description": "Native button that appends a condition to a group and focuses its Field control."
+      },
+      {
+        "name": "add-group",
+        "description": "Native button that appends a group with one condition. Absent at maxDepth."
+      },
+      {
+        "name": "issue",
+        "description": "Text of a shown issue, rendered next to its control and referenced by that control's aria-describedby."
+      },
+      {
+        "name": "empty",
+        "description": "Default content inside an empty root group (messages.emptyRoot), replaced by the `empty` slot."
+      },
+      {
+        "name": "status",
+        "description": "Visually hidden polite status region that announces additions, removals, Apply results and restore results. It starts empty."
+      }
+    ],
+    "states": [],
+    "cssProperties": [],
+    "attributes": [
+      {
+        "name": "data-combinator",
+        "values": [
+          "and",
+          "or"
+        ],
+        "description": "On groups: the group's combinator."
+      },
+      {
+        "name": "data-negated",
+        "values": [],
+        "description": "Present on groups with NOT turned on."
+      },
+      {
+        "name": "data-depth",
+        "values": [
+          "1",
+          "2",
+          "3"
+        ],
+        "description": "On groups and rules: nesting level, counting the root group as 1. Restored filters can be deeper than maxDepth."
+      },
+      {
+        "name": "data-invalid",
+        "values": [],
+        "description": "Present on rules and groups that have a shown issue."
+      },
+      {
+        "name": "data-retired",
+        "values": [],
+        "description": "Present on a rule whose stored field is unknown, retired, duplicated or set up incorrectly."
+      },
+      {
+        "name": "data-disabled",
+        "values": [],
+        "description": "Present on the root while disabled."
+      },
+      {
+        "name": "data-readonly",
+        "values": [],
+        "description": "Present on the root while read-only (and not disabled)."
+      }
+    ]
+  },
+  "accessibility": {
+    "role": "group",
+    "apgPattern": "https://www.w3.org/WAI/ARIA/apg/patterns/",
+    "keyboard": {
+      "Tab": "Moves through the builder in document order: each group header (Match, NOT, Remove group), its conditions (Field, Operator, Value, Remove condition), then Add condition and Add group. Every control is its own Tab stop; there is no roving tabindex.",
+      "Shift+Tab": "Moves backward through the same order.",
+      "ArrowRight": "On the Match radio group, selects the other combinator (GhostRadioGroup contract); the group name and connectors update. In a text value, moves the caret.",
+      "ArrowLeft": "On the Match radio group, selects the other combinator. In a text value, moves the caret.",
+      "ArrowDown": "On a Field or Operator control, opens its list (GhostSelect contract); in the open list, moves to the next option.",
+      "ArrowUp": "On a Field or Operator control, opens its list at the end; in the open list, moves to the previous option.",
+      "Space": "On the NOT checkbox, toggles NOT for the whole group (disabled while the group is empty). On Add or Remove buttons, activates them.",
+      "Enter": "On Add condition or Add group, appends and focuses the new condition's Field control. On a Remove button, removes the item and recovers focus. In a text value inside a <form>, performs native implicit submission; the builder binds no Enter of its own.",
+      "Escape": "In an open Field or Operator list, closes only the popup and returns focus to its control. The builder binds no Escape of its own."
+    },
+    "requiredAriaAttributes": [
+      "aria-label",
+      "aria-labelledby"
+    ],
+    "verification": {
+      "automatedKeyboard": {
+        "status": "passed",
+        "keys": {
+          "Tab": [
+            {
+              "spec": "tests/e2e/ghost-query-builder.spec.ts",
+              "title": "GhostQueryBuilder @component:GhostQueryBuilder › Tab and Shift+Tab move through every control in document order",
+              "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/ghost-query-builder.spec.ts",
+              "title": "GhostQueryBuilder @component:GhostQueryBuilder › read-only renders text with no Tab stops; right-to-left keeps the keyboard contract; narrow widths do not overflow",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "Shift+Tab": [
+            {
+              "spec": "tests/e2e/ghost-query-builder.spec.ts",
+              "title": "GhostQueryBuilder @component:GhostQueryBuilder › Tab and Shift+Tab move through every control in document order",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "ArrowRight": [
+            {
+              "spec": "tests/e2e/ghost-query-builder.spec.ts",
+              "title": "GhostQueryBuilder @component:GhostQueryBuilder › Match arrows and NOT Space update the group name and connectors",
+              "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/ghost-query-builder.spec.ts",
+              "title": "GhostQueryBuilder @component:GhostQueryBuilder › read-only renders text with no Tab stops; right-to-left keeps the keyboard contract; narrow widths do not overflow",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "ArrowLeft": [
+            {
+              "spec": "tests/e2e/ghost-query-builder.spec.ts",
+              "title": "GhostQueryBuilder @component:GhostQueryBuilder › Match arrows and NOT Space update the group name and connectors",
+              "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/ghost-query-builder.spec.ts",
+              "title": "GhostQueryBuilder @component:GhostQueryBuilder › read-only renders text with no Tab stops; right-to-left keeps the keyboard contract; narrow widths do not overflow",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "ArrowDown": [
+            {
+              "spec": "tests/e2e/ghost-query-builder.spec.ts",
+              "title": "GhostQueryBuilder @component:GhostQueryBuilder › Field and Operator selects: arrows open and move, Enter picks, Escape closes only the popup",
+              "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/ghost-query-builder.spec.ts",
+              "title": "GhostQueryBuilder @component:GhostQueryBuilder › Enter applies through the form; a failed Apply focuses the first invalid control and is announced",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "ArrowUp": [
+            {
+              "spec": "tests/e2e/ghost-query-builder.spec.ts",
+              "title": "GhostQueryBuilder @component:GhostQueryBuilder › Field and Operator selects: arrows open and move, Enter picks, Escape closes only the popup",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "Space": [
+            {
+              "spec": "tests/e2e/ghost-query-builder.spec.ts",
+              "title": "GhostQueryBuilder @component:GhostQueryBuilder › Match arrows and NOT Space update the group name and connectors",
+              "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/ghost-query-builder.spec.ts",
+              "title": "GhostQueryBuilder @component:GhostQueryBuilder › Enter and Space on Add actions append and focus the new Field control",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "Enter": [
+            {
+              "spec": "tests/e2e/ghost-query-builder.spec.ts",
+              "title": "GhostQueryBuilder @component:GhostQueryBuilder › Field and Operator selects: arrows open and move, Enter picks, Escape closes only the popup",
+              "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/ghost-query-builder.spec.ts",
+              "title": "GhostQueryBuilder @component:GhostQueryBuilder › Enter and Space on Add actions append and focus the new Field control",
+              "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/ghost-query-builder.spec.ts",
+              "title": "GhostQueryBuilder @component:GhostQueryBuilder › Enter on Remove recovers focus after the first, middle and last conditions and groups",
+              "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/ghost-query-builder.spec.ts",
+              "title": "GhostQueryBuilder @component:GhostQueryBuilder › Enter applies through the form; a failed Apply focuses the first invalid control and is announced",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "Escape": [
+            {
+              "spec": "tests/e2e/ghost-query-builder.spec.ts",
+              "title": "GhostQueryBuilder @component:GhostQueryBuilder › Field and Operator selects: arrows open and move, Enter picks, Escape closes only the popup",
+              "package": "@ghostvue/vue"
+            }
+          ]
+        }
+      },
+      "manual": {
+        "status": "not-reviewed",
+        "evidence": []
+      },
+      "assistiveTechnology": {
+        "status": "not-reviewed",
+        "evidence": []
+      }
+    }
+  },
+  "examples": [
+    "query-builder/custom-editor",
+    "query-builder/text-filter"
+  ],
+  "spec": {
+    "path": "docs/components/query-builder-spec.md",
+    "status": "approved",
+    "evidence": "zprue743 approved the public API on 2026-12-04, choosing the recommended option for each of Q1–Q7 (Q7: read-only renders static text with no form controls); recorded in PR #768: https://github.com/zprue743/ghostvue/pull/768. Design approval only; not merge approval of any implementation."
+  }
+}

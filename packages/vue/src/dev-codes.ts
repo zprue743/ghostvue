@@ -317,6 +317,13 @@ export const ghostCodes = {
     message:
       'defaultExpression could not be read ({reason}). The builder starts with an empty filter. Check the saved filter with validateQueryExpression before passing it.',
   },
+  GHOST043: {
+    level: 'warn',
+    title: 'GhostQueryBuilder without an accessible name',
+    message:
+      'GhostQueryBuilder has neither aria-label nor aria-labelledby. Name the builder, for example with the id of the visible heading "Issue filter".',
+    relatedDocs: './components/query-builder.md',
+  },
 } as const satisfies Record<string, GhostCodeEntry>
 
 /**

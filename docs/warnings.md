@@ -345,3 +345,11 @@ createId("{kind}") returned {id}, which is empty, "root", or already used in the
 
 defaultExpression could not be read ({reason}). The builder starts with an empty filter. Check the saved filter with validateQueryExpression before passing it.
 
+## GHOST043
+
+**Warning:** GhostQueryBuilder without an accessible name
+
+GhostQueryBuilder has neither aria-label nor aria-labelledby. Name the builder, for example with the id of the visible heading "Issue filter".
+
+Related: [./components/query-builder.md](./components/query-builder.md)
+

@@ -1,0 +1,228 @@
+# GhostQueryBuilder
+
+`GhostQueryBuilder` edits a saved, grouped filter such as
+`Title contains "crash" AND (Assignee is missing OR Reporter equals "ana")`.
+The application defines the fields, runs the applied expression locally or on
+a server, shows the results and stores saved filters. The builder edits a
+draft, validates it on Apply and emits a frozen, JSON-serializable expression.
+It is headless: import it from `@ghostvue/vue` and bring your own styles.
+
+This release ships the editor structure and the text value editor. Choice,
+yes/no, date and number fields show their stored value as text until their
+built-in editors ship; supply editors for them through the
+[`value` slot](#custom-editors) in the meantime. See the
+[approved specification](/specs/query-builder) for the full contract.
+
+## Build and apply a filter {#basic}
+
+<GhostExample id="query-builder/text-filter" />
+
+Edit a condition, then select **Apply filter**. Edits change only the draft,
+so the applied expression and its `revision` stay as they were until Apply
+succeeds. Clear the Title value and apply: the builder keeps the previous
+expression, shows "Enter a value." next to the input, moves focus there and
+announces how many conditions need attention. **Reset** returns the draft to
+the applied expression.
+
+```ts
+const fields = defineQueryFields([
+  { id: 'title', label: 'Title', type: 'text' },
+  { id: 'assignee', label: 'Assignee', type: 'text' },
+] as const)
+```
+
+`defineQueryFields` keeps the literal ids and types, so the `apply` payload
+and the `value` slot narrow by field. A field's `id` is what saved
+expressions store; its `label` may change.
+
+## Draft versus applied {#draft-applied}
+
+| Action                 | Draft                    | Applied and `revision`  |
+| ---------------------- | ------------------------ | ----------------------- |
+| Edit a control         | Updated                  | Unchanged               |
+| Apply, no issue        | Normalized               | Fresh copy, `+1`        |
+| Apply, blocking issues | Unchanged, issues shown  | Unchanged, nothing sent |
+| `reset()`              | Applied, else baseline   | Unchanged               |
+| `clear()`              | Empty root, same root id | Unchanged               |
+| `restore(saved)`       | Saved filter             | Unchanged               |
+
+Issues caused by the user's own edits, such as a new condition without a
+value, appear after the first failed Apply and then update live. Issues the
+user did not cause (a retired field in a restored filter, or a field the app
+just retired) appear at once. Save the `applied` expression, not the draft,
+so a saved filter always passed validation and matches the results on
+screen. Do not save or re-run `applied` while `appliedIssues` is non-empty:
+the schema changed under it.
+
+## Save and restore {#restore}
+
+```ts
+const saved = JSON.stringify(builder.value?.applied)
+// Later, after a reload:
+const result = builder.value?.restore(JSON.parse(saved), { apply: true })
+```
+
+`restore` parses untrusted input with `validateQueryExpression`. Malformed
+input returns `{ ok: false, reason }` and changes nothing. A filter that names
+a retired or unknown field keeps that condition in its position, shows the
+field's label (or its raw id) with the explanation, shows its operator and
+value as text and blocks Apply until the user picks another field or removes
+the condition. `restore(…, { apply: true })` never moves focus. Pass a saved
+filter as `defaultExpression` to start from it, and `applyDefault` to make it
+the initial applied expression at revision `1` without an `apply` event.
+
+## Custom value editors {#custom-editors}
+
+<GhostExample id="query-builder/custom-editor" />
+
+The `value` slot replaces the editor of every condition whose field is usable
+and whose operator takes a value. Check `slot.fieldId` or `slot.fieldType`:
+that narrows `field`, `value` and `setValue` together, so proposing a number
+for a text field fails to compile. Render `slot.DefaultEditor` for the other
+fields.
+
+- Bind `slot.controlProps` to the editor's control. It carries the `id` that
+  a failed Apply focuses, the label reference and, while an issue is shown,
+  `aria-invalid` and the issue's description.
+- `setValue` proposes a draft value and never applies. Pass `undefined` to
+  remove the value; never store `""` or `0` to mean "empty".
+- Call `setPending(message)` while the editor holds text it has not committed,
+  and `setPending(null)` when it commits or clears. While pending, Apply
+  reports `value-pending` with your message.
+- The builder still validates every proposed value, so a custom editor cannot
+  apply an incompatible value.
+
+## Keyboard and focus {#keyboard}
+
+The builder is a structured form, not a composite widget. Every control is its
+own Tab stop and keeps its primitive's keys: the Field and Operator controls
+are [GhostSelect](/components/select) comboboxes, Match is a
+[GhostRadioGroup](/components/radio-group) (arrow keys), NOT is a
+[GhostCheckbox](/components/checkbox) (Space), and the text value is a
+[GhostInput](/components/input). The builder binds no Enter, Delete or Escape
+of its own. Wrap it in a `<form>` whose submit handler calls `apply()`, so
+Enter in a text value applies through native implicit submission.
+
+- **Add condition** and **Add group** append and focus the new condition's
+  Field control.
+- **Remove** moves focus, when it was inside the removed item, to the remove
+  button of the item now at that position, else the previous item's, else
+  the group's Add condition button.
+- A failed Apply focuses the first invalid control in document order. Pass
+  `apply({ focus: false })` to leave focus alone.
+- When `restore`, `reset` or `clear` removes the node that held focus, focus
+  moves to the root's Add condition button.
+- Changing a field keeps focus on the Field control.
+
+## Accessibility {#accessibility}
+
+Name the builder with `aria-label` or `aria-labelledby`, for example the id
+of a visible "Issue filter" heading; a development warning
+([GHOST043](../warnings.md#ghost043)) reports a missing name. Nested groups
+are named by their visible heading ("Group 2: Any condition (OR)"), and each
+condition is a group named "Condition 2" whose controls are labelled by
+visible "Field", "Operator" and "Value" labels (the `label` part). Conditions are list items, so screen readers
+report how many a group holds; the AND/OR connectors are hidden from
+assistive technology because the group name states the combinator. A shown
+issue is rendered next to its control, which gets `aria-invalid` and an
+`aria-describedby` reference to it. One polite status region announces
+additions, removals, Apply results and restore results.
+
+## Disabled and read-only {#states}
+
+`disabled` disables every control; `restore`, `reset`, `clear` and `apply`
+still work. `readonly` renders each condition as static text (field,
+operator and value) and each group with its combinator and NOT, with no form
+controls and no Tab stops of its own. `disabled` wins over `readonly`.
+
+## Localization {#messages}
+
+Pass `messages` to override any component-owned string. Overrides are read
+when text is produced, so a locale change updates names and the next
+announcement. Formatters receive positions and labels and handle plurals,
+for example `ruleName: (index) => \`Bedingung ${index}\``. The `issue`
+formatter receives each issue with its field and node, for localized issue
+text.
+
+## Styling hooks {#styling}
+
+Style the builder's `data-part` values: `root`, `group`, `group-header`,
+`group-name`, `combinator`, `not`, `children`, `connector`, `rule`, `field`,
+`operator`, `value`, `label`, `remove`, `add-rule`, `add-group`, `issue`,
+`empty` and
+`status`. Groups carry `data-combinator`, `data-negated` and `data-depth`;
+rules carry `data-depth` and `data-retired`; both carry `data-invalid` while
+an issue is shown. The root carries `data-disabled` and `data-readonly`.
+The nested primitives keep their own parts (a select's `trigger` and `value`,
+a radio group's `root`), so scope selectors with child combinators, as the
+examples do. The Field and Operator popups are portaled to `<body>` and carry
+the `ghost-query-builder-listbox` class. Wrapper nesting between parts is not
+a contract.
+
+## Custom markup {#use-ghost-query-builder}
+
+`useGhostQueryBuilder` holds all behavior: the draft and applied state, tree
+edits, Apply, restore, reset and clear. Call it to render your own markup.
+Names, issue relationships, focus movement and announcements are then yours
+to provide, as described in [Accessibility](#accessibility) and
+[Keyboard and focus](#keyboard).
+
+## API
+
+<!-- @generated docs-api:vue/ghost-query-builder begin -->
+
+<!-- Source: packages/vue/manifests/ghost-query-builder.manifest.json. Run pnpm docs:api:write after it changes. -->
+
+| Prop                | Type                                    | Default  | Description                                                                                                                                                       |
+| ------------------- | --------------------------------------- | -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `applyDefault`      | `boolean`                               | `false`  | When the default expression has no blocking issue, it is also the initial applied expression at revision `1`. No `apply` event is emitted.                        |
+| `createId`          | `((kind: 'group' \| 'rule') => string)` | —        | Mints ids for nodes the user adds. Never called during setup, so a random or counter id is SSR-safe. A returned duplicate is a development error and is replaced. |
+| `defaultExpression` | `unknown`                               | —        | Initial draft, read once at setup through `validateQueryExpression`. Malformed input starts an empty draft and warns in development.                              |
+| `disabled`          | `boolean`                               | `false`  | Disables every control. Programmatic `restore`, `reset`, `clear` and `apply` still work.                                                                          |
+| `fields`            | `Fields`                                | Required | Consumer-owned schema. Reactive: a change revalidates the draft and never changes the applied expression.                                                         |
+| `maxDepth`          | `number`                                | `3`      | Nesting levels the user can create, counting the root as 1.                                                                                                       |
+| `messages`          | `Partial<GhostQueryBuilderMessages>`    | —        | Reactive overrides for every component-owned string. Omitted entries use the English defaults.                                                                    |
+| `readonly`          | `boolean`                               | `false`  | Renders the draft as static text with no form controls and no add or remove actions. `disabled` takes precedence.                                                 |
+
+| Event   | Payload                        | Description                                                                                                                                                                                                                                     |
+| ------- | ------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `apply` | `GhostQueryApplyEvent<Fields>` | After every successful Apply, including a programmatic one, a restore with `apply: true` and an Apply of an unchanged draft. The expression is a fresh, frozen, deep copy; `revision` increases by one each time. A failed Apply emits nothing. |
+
+| Slot      | Slot props | Description                                                                                         |
+| --------- | ---------- | --------------------------------------------------------------------------------------------------- |
+| `actions` | —          | Renders after the root group, typically Apply, Reset and the app's Save button.                     |
+| `empty`   | —          | Renders inside an empty root group, before its Add condition button.                                |
+| `value`   | —          | Replaces the value editor of every rule that has a usable field and an operator that takes a value. |
+
+<!-- @generated docs-api:vue/ghost-query-builder end -->
+
+### Template ref {#template-ref}
+
+The template ref exposes `apply(options?)`, `restore(input, options?)`,
+`reset()` and `clear()`, and the read-only state `draft`, `applied`,
+`revision`, `dirty`, `issues` and `appliedIssues`
+(`GhostQueryBuilderExposed<Fields>`). The `actions` slot binds the same
+members except `restore` and `draft` (`GhostQueryActionsSlotProps<Fields>`).
+The `value` slot binds `GhostQueryValueSlotProps<Fields>`: `fieldId`,
+`fieldType`, `field`, `rule`, `operator`, `value`, `setValue`, `setPending`,
+`controlProps` and `DefaultEditor`.
+
+### Issue codes {#issue-codes}
+
+| Code                    | Attached to | Meaning                                               |
+| ----------------------- | ----------- | ----------------------------------------------------- |
+| `field-required`        | field       | No field chosen yet.                                  |
+| `field-unknown`         | field       | The stored field id is not in the schema.             |
+| `field-retired`         | field       | The field is retired.                                 |
+| `field-duplicate`       | field       | The schema defines the field id more than once.       |
+| `field-misconfigured`   | field       | The field is set up incorrectly.                      |
+| `operator-incompatible` | operator    | The operator does not work with the field.            |
+| `value-required`        | value       | No value entered.                                     |
+| `value-incomplete`      | value       | One end of a range is missing.                        |
+| `value-pending`         | value       | An editor holds text it has not committed.            |
+| `value-invalid`         | value       | The value does not fit the field and operator.        |
+| `value-out-of-range`    | value       | The value is outside the field's `min` and `max`.     |
+| `range-order`           | value       | The start of a range is after its end.                |
+| `option-retired`        | value       | A chosen option is retired.                           |
+| `value-rejected`        | value       | The field's `validate` returned a message.            |
+| `group-empty`           | group       | A nested group, or a negated root, has no conditions. |
