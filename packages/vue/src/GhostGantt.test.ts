@@ -1,0 +1,1129 @@
+import { CalendarDate } from '@internationalized/date'
+import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import {
+  defineComponent,
+  h,
+  nextTick,
+  ref,
+  shallowReactive,
+  shallowRef,
+  type Ref,
+  type ShallowRef,
+} from 'vue'
+
+import GhostGantt from './GhostGantt.vue'
+import type {
+  GanttDependency,
+  GanttEditRequest,
+  GanttExposed,
+  GanttMessages,
+  GanttRange,
+  GanttSchedule,
+  GanttTask,
+  GanttTaskError,
+} from './ghost-gantt'
+
+/*
+ * GhostGantt component behavior (docs/components/gantt-spec.md, "Test plan",
+ * Vue component tests) on the worked fixture: a release plan in LTR,
+ * `locale="en-US"`, `range` June 1–30, 2027, with `selected` bound in
+ * single mode where a case needs it.
+ */
+
+const june = (day: number) => new CalendarDate(2027, 6, day)
+const span = (start: number, finish: number): GanttSchedule => ({
+  kind: 'span',
+  start: june(start),
+  finish: june(finish),
+})
+const RANGE: GanttRange = { start: june(1), finish: june(30) }
+
+const RELEASE: GanttTask = {
+  id: 'release',
+  title: 'Release',
+  schedule: span(1, 10),
+}
+const DESIGN: GanttTask = {
+  id: 'design',
+  parentId: 'release',
+  title: 'Design',
+  schedule: span(1, 3),
+  editable: true,
+}
+const BUILD: GanttTask = {
+  id: 'build',
+  parentId: 'release',
+  title: 'Build',
+  schedule: span(4, 6),
+  editable: true,
+}
+const REVIEW: GanttTask = {
+  id: 'review',
+  parentId: 'release',
+  title: 'Review',
+  schedule: span(7, 7),
+  editable: true,
+}
+const LAUNCH: GanttTask = {
+  id: 'launch',
+  parentId: 'release',
+  title: 'Launch',
+  schedule: { kind: 'milestone', date: june(9) },
+  editable: true,
+}
+const DOCS: GanttTask = {
+  id: 'docs',
+  title: 'Docs',
+  schedule: { kind: 'unscheduled' },
+  editable: true,
+}
+const TASKS: readonly GanttTask[] = [
+  RELEASE,
+  DESIGN,
+  BUILD,
+  REVIEW,
+  LAUNCH,
+  DOCS,
+]
+
+const link = (id: string, from: string, to: string): GanttDependency => ({
+  id,
+  type: 'finish-to-start',
+  predecessorId: from,
+  successorId: to,
+})
+const DEPENDENCIES: readonly GanttDependency[] = [
+  link('design-build', 'design', 'build'),
+  link('build-review', 'build', 'review'),
+  link('review-launch', 'review', 'launch'),
+  link('qa-launch', 'qa', 'launch'),
+]
+
+interface Harness {
+  wrapper: VueWrapper
+  tasks: ShallowRef<readonly GanttTask[]>
+  taskErrors: ShallowRef<readonly GanttTaskError[]>
+  expanded: Ref<readonly string[] | undefined>
+  selected: Ref<readonly string[] | undefined>
+  requests: GanttEditRequest[]
+  /** Element focused when each request was emitted. */
+  focusAtEmit: (Element | null)[]
+  chart: Ref<GanttExposed | null>
+}
+
+let mounted: VueWrapper | undefined
+
+afterEach(() => {
+  mounted?.unmount()
+  mounted = undefined
+  document.body.innerHTML = ''
+  vi.restoreAllMocks()
+})
+
+function mountGantt(
+  options: {
+    tasks?: readonly GanttTask[]
+    taskErrors?: readonly GanttTaskError[]
+    expanded?: readonly string[]
+    selected?: readonly string[]
+    selectionMode?: 'single' | 'multiple'
+    messages?: Partial<GanttMessages>
+    dir?: 'ltr' | 'rtl'
+    attrs?: Record<string, unknown>
+    empty?: boolean
+  } = {},
+): Harness {
+  const tasks = shallowRef<readonly GanttTask[]>(options.tasks ?? TASKS)
+  const taskErrors = shallowRef<readonly GanttTaskError[]>(
+    options.taskErrors ?? [],
+  )
+  const expanded = ref<readonly string[] | undefined>(options.expanded)
+  const selected = ref<readonly string[] | undefined>(options.selected)
+  const chart = ref<GanttExposed | null>(null)
+  const requests: GanttEditRequest[] = []
+  const focusAtEmit: (Element | null)[] = []
+  const Host = defineComponent({
+    setup() {
+      return () =>
+        h('div', [
+          h('button', { id: 'outside' }, 'Details'),
+          h(
+            GhostGantt,
+            {
+              ref: chart,
+              tasks: tasks.value,
+              dependencies: DEPENDENCIES,
+              range: RANGE,
+              taskErrors: taskErrors.value,
+              expanded: expanded.value,
+              'onUpdate:expanded': (next: string[]) => {
+                if (expanded.value !== undefined) expanded.value = next
+              },
+              selected: selected.value,
+              'onUpdate:selected': (next: string[]) => {
+                selected.value = next
+              },
+              selectionMode: options.selectionMode ?? 'single',
+              messages: options.messages,
+              dir: options.dir,
+              onEditRequest: (request: GanttEditRequest) => {
+                requests.push(request)
+                focusAtEmit.push(document.activeElement)
+              },
+              'aria-label': 'Release plan',
+              ...options.attrs,
+            },
+            options.empty ? { empty: () => 'No tasks yet' } : undefined,
+          ),
+        ])
+    },
+  })
+  const wrapper = mount(Host, { attachTo: document.body })
+  mounted = wrapper
+  return {
+    wrapper,
+    tasks,
+    taskErrors,
+    expanded,
+    selected,
+    requests,
+    focusAtEmit,
+    chart,
+  }
+}
+
+const treegrid = () => document.querySelector<HTMLElement>('[role="treegrid"]')
+const rows = () => [
+  ...document.querySelectorAll<HTMLElement>('[role="row"][data-part="row"]'),
+]
+const row = (title: string) => {
+  const found = rows().find(
+    (element) =>
+      element.querySelector('[role="rowheader"]')?.textContent.trim() === title,
+  )
+  if (!found) throw new Error(`No row ${title}`)
+  return found
+}
+const titles = () =>
+  rows().map((element) =>
+    element.querySelector('[role="rowheader"]')?.textContent.trim(),
+  )
+const outside = () => {
+  const element = document.getElementById('outside')
+  if (!element) throw new Error('No outside button')
+  return element
+}
+const status = () =>
+  document.querySelector('[data-part="status"]')?.textContent.trim() ?? ''
+const dialog = () => document.querySelector<HTMLElement>('[role="dialog"]')
+const field = (label: string) => {
+  const labelElement = [...document.querySelectorAll('label')].find(
+    (element) => element.textContent.trim() === label,
+  )
+  const id = labelElement?.getAttribute('for')
+  const input = id ? document.getElementById(id) : null
+  if (!(input instanceof HTMLInputElement)) throw new Error(`No field ${label}`)
+  return input
+}
+const button = (name: string) => {
+  const found = [...document.querySelectorAll('button')].find(
+    (element) => element.textContent.trim() === name,
+  )
+  if (!found) throw new Error(`No button ${name}`)
+  return found
+}
+
+async function press(
+  target: HTMLElement,
+  key: string,
+  init: KeyboardEventInit = {},
+) {
+  target.dispatchEvent(
+    new KeyboardEvent('keydown', {
+      key,
+      bubbles: true,
+      cancelable: true,
+      ...init,
+    }),
+  )
+  await flushPromises()
+}
+
+async function focusRow(title: string) {
+  row(title).focus()
+  await flushPromises()
+}
+
+async function typeDate(label: string, value: string) {
+  const input = field(label)
+  input.focus()
+  input.value = value
+  input.dispatchEvent(new Event('input', { bubbles: true }))
+  input.blur()
+  await flushPromises()
+}
+
+async function openEditor(title: string) {
+  await focusRow(title)
+  await press(row(title), 'Enter')
+  expect(dialog()).not.toBeNull()
+}
+
+describe('GhostGantt rendering', () => {
+  it('renders the fixture as a named treegrid with hierarchy and state', () => {
+    mountGantt({ selected: ['design'] })
+    expect(treegrid()?.getAttribute('aria-label')).toBe('Release plan')
+    expect(titles()).toEqual([
+      'Release',
+      'Design',
+      'Build',
+      'Review',
+      'Launch',
+      'Docs',
+    ])
+    const release = row('Release')
+    expect(release.getAttribute('aria-level')).toBe('1')
+    expect(release.getAttribute('aria-expanded')).toBe('true')
+    expect(release.getAttribute('aria-setsize')).toBe('2')
+    const build = row('Build')
+    expect(build.getAttribute('aria-level')).toBe('2')
+    expect(build.getAttribute('aria-posinset')).toBe('2')
+    expect(build.getAttribute('aria-setsize')).toBe('4')
+    expect(build.hasAttribute('aria-expanded')).toBe(false)
+    expect(row('Design').getAttribute('aria-selected')).toBe('true')
+    expect(build.getAttribute('aria-selected')).toBe('false')
+    expect(
+      [...document.querySelectorAll('[role="columnheader"]')].map((cell) =>
+        cell.textContent.trim(),
+      ),
+    ).toEqual(['Task', 'Dates', 'Dependencies'])
+  })
+
+  it('names rows by title and dates and describes them by dependencies', () => {
+    mountGantt()
+    const launch = row('Launch')
+    const names = (launch.getAttribute('aria-labelledby') ?? '')
+      .split(' ')
+      .map((id) => document.getElementById(id)?.textContent.trim())
+    expect(names).toEqual(['Launch', 'Milestone, June 9'])
+    const description = document.getElementById(
+      launch.getAttribute('aria-describedby') ?? '',
+    )
+    expect(description?.textContent.replace(/\s+/g, ' ').trim()).toBe(
+      'After Review finishes (finish-to-start) After a missing task, qa, finishes (finish-to-start; not in this schedule)',
+    )
+    expect(
+      description?.querySelector('[data-dangling]')?.textContent,
+    ).toContain('qa')
+    const dates = (title: string) =>
+      row(title).querySelector('[data-part="dates"] > span')?.textContent.trim()
+    expect(dates('Design')).toBe('June 1 to June 3, 3 days')
+    expect(dates('Review')).toBe('June 7, 1 day')
+    expect(dates('Docs')).toBe('Not scheduled')
+  })
+
+  it('exposes bars, milestones, and connectors as aria-hidden styling hooks', () => {
+    mountGantt()
+    const designBar =
+      row('Design').querySelector<HTMLElement>('[data-part="bar"]')
+    expect(designBar?.closest('[aria-hidden="true"]')).not.toBeNull()
+    expect(designBar?.dataset['kind']).toBe('span')
+    expect(designBar?.style.getPropertyValue('--ghost-gantt-offset')).toBe('0')
+    expect(designBar?.style.getPropertyValue('--ghost-gantt-days')).toBe('3')
+    const reviewBar =
+      row('Review').querySelector<HTMLElement>('[data-part="bar"]')
+    expect(reviewBar?.style.getPropertyValue('--ghost-gantt-days')).toBe('1')
+    expect(
+      row('Launch')
+        .querySelector('[data-part="milestone"]')
+        ?.getAttribute('data-kind'),
+    ).toBe('milestone')
+    expect(row('Docs').querySelector('[data-part="bar"]')).toBeNull()
+    // Three connectors: none for the dangling qa link.
+    expect(document.querySelectorAll('[data-part="connector"]')).toHaveLength(3)
+    expect(row('Release').hasAttribute('data-editable')).toBe(false)
+    expect(
+      row('Release')
+        .querySelector('[data-part="dates"]')
+        ?.getAttribute('aria-readonly'),
+    ).toBe('true')
+    expect(
+      row('Design')
+        .querySelector('[data-part="edit-button"]')
+        ?.textContent.trim(),
+    ).toBe('Edit dates for Design')
+  })
+
+  it('draws supplied overlaps and parent spans without conflict state', () => {
+    const overlapping = TASKS.map((task) =>
+      task.id === 'design' ? { ...task, schedule: span(3, 5) } : task,
+    )
+    mountGantt({ tasks: overlapping })
+    expect(document.querySelectorAll('[data-part="connector"]')).toHaveLength(3)
+    expect(document.querySelector('[data-invalid]')).toBeNull()
+    expect(
+      row('Release').querySelector('[data-part="bar"]')?.getAttribute('style'),
+    ).toContain('--ghost-gantt-days: 10')
+  })
+
+  it('clips bars to the range', () => {
+    const clipped = [
+      {
+        ...DESIGN,
+        parentId: null,
+        schedule: {
+          kind: 'span',
+          start: new CalendarDate(2027, 5, 28),
+          finish: june(2),
+        },
+      } satisfies GanttTask,
+    ]
+    mountGantt({ tasks: clipped })
+    const bar = row('Design').querySelector<HTMLElement>('[data-part="bar"]')
+    expect(bar?.hasAttribute('data-clipped-start')).toBe(true)
+    expect(bar?.hasAttribute('data-clipped-finish')).toBe(false)
+    expect(bar?.style.getPropertyValue('--ghost-gantt-days')).toBe('2')
+    expect(
+      row('Design').querySelector('[data-part="dates"] > span')?.textContent,
+    ).toBe('May 28 to June 2, 6 days')
+  })
+
+  it('makes the empty chart the Tab stop, described by the empty slot', () => {
+    mountGantt({ tasks: [], empty: true })
+    const grid = treegrid()
+    expect(grid?.getAttribute('tabindex')).toBe('0')
+    const described = document.getElementById(
+      grid?.getAttribute('aria-describedby') ?? '',
+    )
+    expect(described?.textContent.trim()).toBe('No tasks yet')
+  })
+})
+
+describe('GhostGantt keyboard', () => {
+  it('has one Tab stop on the first row and moves between visible rows', async () => {
+    mountGantt()
+    expect(rows().filter((element) => element.tabIndex === 0)).toEqual([
+      row('Release'),
+    ])
+    await focusRow('Release')
+    await press(row('Release'), 'ArrowDown')
+    expect(document.activeElement).toBe(row('Design'))
+    await press(row('Design'), 'End')
+    expect(document.activeElement).toBe(row('Docs'))
+    await press(row('Docs'), 'ArrowDown')
+    expect(document.activeElement).toBe(row('Docs'))
+    await press(row('Docs'), 'Home', { ctrlKey: true })
+    expect(document.activeElement).toBe(row('Release'))
+    await press(row('Release'), 'ArrowUp')
+    expect(document.activeElement).toBe(row('Release'))
+    expect(row('Release').tabIndex).toBe(0)
+    await press(row('Release'), 'PageDown')
+    expect(document.activeElement).not.toBe(row('Release'))
+  })
+
+  it('collapses, expands, and moves between parent and child', async () => {
+    const harness = mountGantt({ expanded: ['release'] })
+    await focusRow('Design')
+    await press(row('Design'), 'ArrowLeft')
+    expect(document.activeElement).toBe(row('Release'))
+    await press(row('Release'), 'ArrowLeft')
+    expect(harness.expanded.value).toEqual([])
+    expect(titles()).toEqual(['Release', 'Docs'])
+    expect(row('Release').getAttribute('aria-expanded')).toBe('false')
+    await press(row('Release'), 'ArrowLeft')
+    expect(document.activeElement).toBe(row('Release'))
+    await press(row('Release'), 'ArrowRight')
+    expect(harness.expanded.value).toEqual(['release'])
+    expect(document.activeElement).toBe(row('Release'))
+    await press(row('Release'), 'ArrowRight')
+    expect(document.activeElement).toBe(row('Design'))
+    await press(row('Design'), 'ArrowRight')
+    expect(document.activeElement).toBe(row('Design'))
+  })
+
+  it('swaps ArrowLeft and ArrowRight in RTL', async () => {
+    const harness = mountGantt({ expanded: ['release'], dir: 'rtl' })
+    await focusRow('Release')
+    await press(row('Release'), 'ArrowRight')
+    expect(harness.expanded.value).toEqual([])
+    await press(row('Release'), 'ArrowLeft')
+    expect(harness.expanded.value).toEqual(['release'])
+    await press(row('Release'), 'ArrowLeft')
+    expect(document.activeElement).toBe(row('Design'))
+    await press(row('Design'), 'ArrowRight')
+    expect(document.activeElement).toBe(row('Release'))
+  })
+
+  it('keeps unknown IDs in v-model:expanded', async () => {
+    const harness = mountGantt({ expanded: ['release', 'gone', 'design'] })
+    await focusRow('Release')
+    await press(row('Release'), 'ArrowLeft')
+    expect(harness.expanded.value).toEqual(['gone', 'design'])
+  })
+
+  it('toggles expansion from the pointer toggle and focuses the row', async () => {
+    mountGantt()
+    const toggle = row('Release').querySelector<HTMLElement>(
+      '[data-part="toggle"]',
+    )
+    toggle?.click()
+    await flushPromises()
+    expect(titles()).toEqual(['Release', 'Docs'])
+    expect(document.activeElement).toBe(row('Release'))
+  })
+
+  it('selects with Space only when selected is bound, and arrows never select', async () => {
+    const harness = mountGantt({ selected: ['design'] })
+    await focusRow('Design')
+    await press(row('Design'), 'ArrowDown')
+    expect(harness.selected.value).toEqual(['design'])
+    await press(row('Build'), ' ')
+    expect(harness.selected.value).toEqual(['build'])
+    expect(row('Build').getAttribute('aria-selected')).toBe('true')
+    expect(row('Design').getAttribute('aria-selected')).toBe('false')
+  })
+
+  it('toggles rows in multiple mode', async () => {
+    const harness = mountGantt({
+      selected: ['design'],
+      selectionMode: 'multiple',
+    })
+    expect(treegrid()?.getAttribute('aria-multiselectable')).toBe('true')
+    await focusRow('Build')
+    await press(row('Build'), ' ')
+    expect(harness.selected.value).toEqual(['design', 'build'])
+    await press(row('Build'), ' ')
+    expect(harness.selected.value).toEqual(['design'])
+  })
+
+  it('has no selection state when selected is not bound', async () => {
+    const harness = mountGantt()
+    expect(row('Design').hasAttribute('aria-selected')).toBe(false)
+    await focusRow('Design')
+    await press(row('Design'), ' ')
+    expect(harness.selected.value).toBeUndefined()
+  })
+
+  it('opens Edit dates with Enter or F2 only on editable rows', async () => {
+    mountGantt()
+    await focusRow('Release')
+    await press(row('Release'), 'Enter')
+    expect(dialog()).toBeNull()
+    await press(row('Release'), 'ArrowDown')
+    await press(row('Design'), 'F2')
+    expect(dialog()).not.toBeNull()
+  })
+
+  it('preserves selection of hidden rows across collapse', async () => {
+    const harness = mountGantt({ selected: ['design'], expanded: ['release'] })
+    harness.expanded.value = []
+    await flushPromises()
+    expect(harness.selected.value).toEqual(['design'])
+    harness.expanded.value = ['release']
+    await flushPromises()
+    expect(row('Design').getAttribute('aria-selected')).toBe('true')
+  })
+})
+
+describe('GhostGantt Edit dates', () => {
+  it('opens with the authoritative dates and a title from messages', async () => {
+    mountGantt()
+    await openEditor('Build')
+    expect(dialog()?.querySelector('h2')?.textContent.trim()).toBe(
+      'Edit dates: Build',
+    )
+    expect(field('Start').value).toBe('2027-06-04')
+    expect(field('Finish').value).toBe('2027-06-06')
+    expect(document.activeElement).toBe(field('Start'))
+  })
+
+  it('closes, returns focus to the row, then emits once for a changed save', async () => {
+    const harness = mountGantt()
+    await openEditor('Build')
+    await typeDate('Finish', '2027-06-08')
+    button('Save').click()
+    await flushPromises()
+    expect(dialog()).toBeNull()
+    expect(harness.requests).toEqual([
+      {
+        taskId: 'build',
+        intent: 'change-finish',
+        proposed: { kind: 'span', start: june(4), finish: june(8) },
+      },
+    ])
+    expect(harness.focusAtEmit).toEqual([row('Build')])
+    expect(document.activeElement).toBe(row('Build'))
+    // Nothing is announced on emission (D5), and the bar keeps authoritative dates.
+    expect(status()).toBe('')
+    expect(
+      row('Build').querySelector('[data-part="dates"] > span')?.textContent,
+    ).toBe('June 4 to June 6, 3 days')
+  })
+
+  it('emits a move for the same shift on both dates', async () => {
+    const harness = mountGantt()
+    await openEditor('Design')
+    await typeDate('Start', '2027-06-03')
+    await typeDate('Finish', '2027-06-05')
+    button('Save').click()
+    await flushPromises()
+    expect(harness.requests[0]).toEqual({
+      taskId: 'design',
+      intent: 'move',
+      proposed: { kind: 'span', start: june(3), finish: june(5) },
+    })
+  })
+
+  it('emits nothing for an unchanged save, Cancel, or Escape', async () => {
+    const harness = mountGantt()
+    await openEditor('Build')
+    button('Save').click()
+    await flushPromises()
+    expect(dialog()).toBeNull()
+    expect(document.activeElement).toBe(row('Build'))
+
+    await openEditor('Build')
+    await typeDate('Finish', '2027-06-08')
+    button('Cancel').click()
+    await flushPromises()
+    expect(dialog()).toBeNull()
+    expect(document.activeElement).toBe(row('Build'))
+
+    await openEditor('Build')
+    await typeDate('Finish', '2027-06-08')
+    await press(field('Start'), 'Escape')
+    expect(dialog()).toBeNull()
+    expect(document.activeElement).toBe(row('Build'))
+    expect(harness.requests).toEqual([])
+    expect(
+      row('Build').querySelector('[data-part="dates"] > span')?.textContent,
+    ).toBe('June 4 to June 6, 3 days')
+  })
+
+  it('validates structurally and keeps the editor open', async () => {
+    const harness = mountGantt()
+    await openEditor('Build')
+    await typeDate('Finish', '2027-06-02')
+    button('Save').click()
+    await flushPromises()
+    expect(dialog()).not.toBeNull()
+    const finish = field('Finish')
+    expect(finish.getAttribute('aria-invalid')).toBe('true')
+    const describedBy = finish.getAttribute('aria-describedby') ?? ''
+    expect(
+      describedBy
+        .split(' ')
+        .map((id) => document.getElementById(id)?.textContent.trim()),
+    ).toContain('Finish must be on or after start.')
+    await typeDate('Finish', '')
+    button('Save').click()
+    await flushPromises()
+    expect(document.body.textContent).toContain('Enter a finish date.')
+    expect(harness.requests).toEqual([])
+  })
+
+  it('edits a milestone with one Date field and schedules an unscheduled task', async () => {
+    const harness = mountGantt()
+    await openEditor('Launch')
+    expect(() => field('Start')).toThrow()
+    expect(field('Date').value).toBe('2027-06-09')
+    await typeDate('Date', '2027-06-11')
+    button('Save').click()
+    await flushPromises()
+    await openEditor('Docs')
+    expect(field('Start').value).toBe('')
+    await typeDate('Start', '2027-06-12')
+    await typeDate('Finish', '2027-06-14')
+    button('Save').click()
+    await flushPromises()
+    expect(harness.requests).toEqual([
+      {
+        taskId: 'launch',
+        intent: 'move',
+        proposed: { kind: 'milestone', date: june(11) },
+      },
+      {
+        taskId: 'docs',
+        intent: 'schedule',
+        proposed: { kind: 'span', start: june(12), finish: june(14) },
+      },
+    ])
+  })
+
+  it('opens from the row Edit dates button', async () => {
+    mountGantt()
+    row('Review')
+      .querySelector<HTMLElement>('[data-part="edit-button"]')
+      ?.click()
+    await flushPromises()
+    expect(dialog()?.textContent).toContain('Edit dates: Review')
+  })
+
+  it('refreshes the draft on an external date change without closing', async () => {
+    const harness = mountGantt()
+    await openEditor('Build')
+    await typeDate('Finish', '2027-06-08')
+    harness.tasks.value = TASKS.map((task) =>
+      task.id === 'build' ? { ...task, schedule: span(5, 7) } : task,
+    )
+    await flushPromises()
+    expect(dialog()).not.toBeNull()
+    expect(field('Start').value).toBe('2027-06-05')
+    expect(field('Finish').value).toBe('2027-06-07')
+    expect(status()).toBe(
+      'Build changed to June 5 to June 7. Review the dates and save again.',
+    )
+    expect(dialog()?.textContent).toContain('Review the dates and save again.')
+    // A title change does not touch the draft.
+    await typeDate('Finish', '2027-06-09')
+    harness.tasks.value = harness.tasks.value.map((task) =>
+      task.id === 'build' ? { ...task, title: 'Build v2' } : task,
+    )
+    await flushPromises()
+    expect(field('Finish').value).toBe('2027-06-09')
+    expect(harness.requests).toEqual([])
+  })
+
+  it('refreshes or closes on in-place changes to a reactive task', async () => {
+    // Tasks the application mutates in place on a reactive array.
+    const tasks = shallowReactive(
+      TASKS.map((task) => shallowReactive({ ...task })),
+    )
+    const requests: GanttEditRequest[] = []
+    mounted = mount(
+      defineComponent({
+        setup: () => () =>
+          h(GhostGantt, {
+            'aria-label': 'Release plan',
+            tasks,
+            range: RANGE,
+            onEditRequest: (request: GanttEditRequest) =>
+              requests.push(request),
+          }),
+      }),
+      { attachTo: document.body },
+    )
+    const build = tasks.find((task) => task.id === 'build')
+    if (!build) throw new Error('No Build task')
+    await openEditor('Build')
+    await typeDate('Finish', '2027-06-08')
+    Object.assign(build, { schedule: span(5, 7) })
+    await flushPromises()
+    expect(field('Start').value).toBe('2027-06-05')
+    expect(field('Finish').value).toBe('2027-06-07')
+    expect(status()).toBe(
+      'Build changed to June 5 to June 7. Review the dates and save again.',
+    )
+    Object.assign(build, { editable: false })
+    await flushPromises()
+    expect(dialog()).toBeNull()
+    expect(document.activeElement).toBe(row('Build'))
+    expect(requests).toEqual([])
+  })
+
+  it('keeps the editor open and emits nothing while a field holds unparsed text', async () => {
+    const harness = mountGantt()
+    await openEditor('Build')
+    await typeDate('Start', '2027-06-05')
+    await typeDate('Finish', '2027-06-99')
+    button('Save').click()
+    await flushPromises()
+    expect(dialog()).not.toBeNull()
+    expect(harness.requests).toEqual([])
+    await typeDate('Finish', '2027-06-08')
+    button('Save').click()
+    await flushPromises()
+    expect(dialog()).toBeNull()
+    expect(harness.requests).toEqual([
+      {
+        taskId: 'build',
+        intent: 'change-dates',
+        proposed: { kind: 'span', start: june(5), finish: june(8) },
+      },
+    ])
+  })
+
+  it('moves focus to the new first field when the field set changes', async () => {
+    const harness = mountGantt()
+    await openEditor('Build')
+    field('Finish').focus()
+    harness.tasks.value = TASKS.map((task) =>
+      task.id === 'build'
+        ? { ...task, schedule: { kind: 'milestone', date: june(8) } }
+        : task,
+    )
+    await flushPromises()
+    expect(document.activeElement).toBe(field('Date'))
+    expect(field('Date').value).toBe('2027-06-08')
+  })
+
+  it('closes and recovers focus when the edited task is removed', async () => {
+    const harness = mountGantt()
+    await openEditor('Design')
+    harness.tasks.value = TASKS.filter((task) => task.id !== 'design')
+    await flushPromises()
+    expect(dialog()).toBeNull()
+    expect(status()).toBe('Design is no longer shown.')
+    expect(document.activeElement).toBe(row('Build'))
+    expect(harness.requests).toEqual([])
+  })
+
+  it('closes like Cancel when the task becomes read-only', async () => {
+    const harness = mountGantt()
+    await openEditor('Build')
+    harness.tasks.value = TASKS.map((task) =>
+      task.id === 'build' ? { ...task, editable: false } : task,
+    )
+    await flushPromises()
+    expect(dialog()).toBeNull()
+    expect(document.activeElement).toBe(row('Build'))
+  })
+
+  it('keeps the editor open when a controlled collapse hides the row', async () => {
+    const harness = mountGantt({ expanded: ['release'] })
+    await openEditor('Build')
+    harness.expanded.value = []
+    await flushPromises()
+    expect(dialog()).not.toBeNull()
+    await typeDate('Finish', '2027-06-08')
+    button('Save').click()
+    await flushPromises()
+    expect(harness.requests).toHaveLength(1)
+    expect(harness.requests[0]?.taskId).toBe('build')
+    expect(document.activeElement).toBe(row('Release'))
+
+    // Read-only while hidden: close to the collapsed parent row.
+    await focusRow('Release')
+    harness.expanded.value = ['release']
+    await flushPromises()
+    await openEditor('Build')
+    harness.expanded.value = []
+    await flushPromises()
+    harness.tasks.value = TASKS.map((task) =>
+      task.id === 'build' ? { ...task, editable: false } : task,
+    )
+    await flushPromises()
+    expect(dialog()).toBeNull()
+    expect(document.activeElement).toBe(row('Release'))
+    expect(harness.requests).toHaveLength(1)
+  })
+
+  it('returns focus to the row when its parent is expanded again before closing', async () => {
+    const harness = mountGantt({ expanded: ['release'] })
+    await openEditor('Build')
+    harness.expanded.value = []
+    await flushPromises()
+    harness.expanded.value = ['release']
+    await flushPromises()
+    button('Cancel').click()
+    await flushPromises()
+    expect(document.activeElement).toBe(row('Build'))
+  })
+
+  it('shows a task error in the editor and references it from the fields', async () => {
+    mountGantt({
+      taskErrors: [{ taskId: 'build', message: 'Build not moved: freeze.' }],
+    })
+    await openEditor('Build')
+    const describedBy = field('Start').getAttribute('aria-describedby') ?? ''
+    expect(
+      describedBy
+        .split(' ')
+        .map((id) => document.getElementById(id)?.textContent.trim()),
+    ).toContain('Build not moved: freeze.')
+  })
+})
+
+describe('GhostGantt acceptance and rejection', () => {
+  async function propose(
+    harness: Harness,
+    title: string,
+    finish: string,
+  ): Promise<void> {
+    await openEditor(title)
+    await typeDate('Finish', finish)
+    button('Save').click()
+    await flushPromises()
+    expect(harness.requests.length).toBeGreaterThan(0)
+  }
+
+  const withSchedule = (
+    tasks: readonly GanttTask[],
+    id: string,
+    schedule: GanttSchedule,
+  ) => tasks.map((task) => (task.id === id ? { ...task, schedule } : task))
+
+  it('announces acceptance once for the task with the outstanding request', async () => {
+    const harness = mountGantt()
+    await propose(harness, 'Build', '2027-06-08')
+    harness.tasks.value = withSchedule(
+      withSchedule(TASKS, 'build', span(4, 8)),
+      'review',
+      span(9, 9),
+    )
+    await flushPromises()
+    expect(status()).toBe('Build: June 4 to June 8.')
+    // A later app-initiated change is not announced.
+    harness.tasks.value = withSchedule(harness.tasks.value, 'build', span(4, 9))
+    await flushPromises()
+    expect(status()).toBe('Build: June 4 to June 8.')
+  })
+
+  it('announces acceptance before the application message sent in the same update', async () => {
+    const harness = mountGantt()
+    await propose(harness, 'Build', '2027-06-08')
+    harness.tasks.value = withSchedule(
+      withSchedule(TASKS, 'build', span(4, 8)),
+      'review',
+      span(9, 9),
+    )
+    harness.chart.value?.announce('Review moved.')
+    await flushPromises()
+    expect(status()).toBe('Build: June 4 to June 8. Review moved.')
+  })
+
+  it('shows and announces a rejection without moving focus', async () => {
+    const harness = mountGantt()
+    await propose(harness, 'Build', '2027-06-08')
+    outside().focus()
+    harness.taskErrors.value = [
+      {
+        taskId: 'build',
+        message: 'Build not moved: the release freeze starts June 7.',
+      },
+    ]
+    await flushPromises()
+    expect(status()).toBe('Build not moved: the release freeze starts June 7.')
+    expect(document.activeElement?.id).toBe('outside')
+    const build = row('Build')
+    expect(build.hasAttribute('data-invalid')).toBe(true)
+    expect(build.getAttribute('aria-describedby')).toContain(
+      build.querySelector('[data-part="error"]')?.id ?? 'missing',
+    )
+    expect(build.querySelector('[data-part="edit-button"]')).not.toBeNull()
+  })
+
+  it('accepts a retry after a rejection and clears the error', async () => {
+    const harness = mountGantt()
+    await propose(harness, 'Build', '2027-06-08')
+    harness.taskErrors.value = [{ taskId: 'build', message: 'E' }]
+    await flushPromises()
+    await propose(harness, 'Build', '2027-06-07')
+    harness.tasks.value = withSchedule(TASKS, 'build', span(4, 7))
+    harness.taskErrors.value = []
+    await flushPromises()
+    expect(status()).toBe('Build: June 4 to June 7.')
+    expect(row('Build').hasAttribute('data-invalid')).toBe(false)
+    await openEditor('Build')
+    expect(dialog()?.querySelector('[data-part="error"]')).toBeNull()
+  })
+
+  it('announces a repeated rejection with a new entry object and resolves the retry', async () => {
+    const harness = mountGantt()
+    await propose(harness, 'Build', '2027-06-08')
+    harness.taskErrors.value = [{ taskId: 'build', message: 'E' }]
+    await flushPromises()
+    await propose(harness, 'Build', '2027-06-07')
+    harness.taskErrors.value = [{ taskId: 'build', message: 'E' }]
+    await flushPromises()
+    await nextTick()
+    expect(status()).toBe('E')
+    // The retry is resolved: a later app change is not an acceptance.
+    harness.tasks.value = withSchedule(TASKS, 'build', span(5, 7))
+    await flushPromises()
+    expect(status()).toBe('E')
+  })
+
+  it('does not treat the same error entry object as an answer', async () => {
+    const harness = mountGantt()
+    await propose(harness, 'Build', '2027-06-08')
+    const entry = { taskId: 'build', message: 'E' }
+    harness.taskErrors.value = [entry]
+    await flushPromises()
+    await propose(harness, 'Build', '2027-06-07')
+    harness.taskErrors.value = [entry]
+    await flushPromises()
+    harness.tasks.value = withSchedule(TASKS, 'build', span(4, 7))
+    await flushPromises()
+    expect(status()).toBe('Build: June 4 to June 7.')
+  })
+
+  it('resolves requests for different tasks in any order, combining one update', async () => {
+    const harness = mountGantt()
+    await propose(harness, 'Design', '2027-06-04')
+    await propose(harness, 'Build', '2027-06-08')
+    harness.tasks.value = withSchedule(TASKS, 'build', span(4, 8))
+    await flushPromises()
+    expect(status()).toBe('Build: June 4 to June 8.')
+    harness.taskErrors.value = [
+      { taskId: 'design', message: 'Design rejected.' },
+    ]
+    await flushPromises()
+    expect(status()).toBe('Design rejected.')
+
+    await propose(harness, 'Design', '2027-06-05')
+    await propose(harness, 'Review', '2027-06-08')
+    harness.tasks.value = withSchedule(
+      withSchedule(harness.tasks.value, 'review', span(7, 8)),
+      'design',
+      span(1, 5),
+    )
+    harness.taskErrors.value = []
+    await flushPromises()
+    expect(status()).toBe('Design: June 1 to June 5. Review: June 7 to June 8.')
+  })
+
+  it('ignores a rejection for a removed task and errors for missing tasks', async () => {
+    const harness = mountGantt()
+    harness.taskErrors.value = [{ taskId: 'nobody', message: 'Nobody.' }]
+    await flushPromises()
+    expect(status()).toBe('')
+  })
+
+  it('does not announce server-rendered or initial errors', () => {
+    mountGantt({ taskErrors: [{ taskId: 'build', message: 'Initial.' }] })
+    expect(status()).toBe('')
+    expect(row('Build').querySelector('[data-part="error"]')?.textContent).toBe(
+      'Initial.',
+    )
+  })
+})
+
+describe('GhostGantt focus recovery', () => {
+  it('recovers to the next, then previous row, then the empty chart', async () => {
+    const harness = mountGantt({ tasks: [RELEASE, DESIGN, BUILD] })
+    await focusRow('Design')
+    harness.tasks.value = [RELEASE, BUILD]
+    await flushPromises()
+    expect(status()).toBe('Design is no longer shown.')
+    expect(document.activeElement).toBe(row('Build'))
+    harness.tasks.value = [RELEASE]
+    await flushPromises()
+    expect(document.activeElement).toBe(row('Release'))
+    harness.tasks.value = []
+    await flushPromises()
+    expect(document.activeElement).toBe(treegrid())
+  })
+
+  it('never moves focus when it is outside the chart', async () => {
+    const harness = mountGantt()
+    await focusRow('Design')
+    outside().focus()
+    harness.tasks.value = TASKS.filter((task) => task.id !== 'design')
+    await flushPromises()
+    expect(document.activeElement?.id).toBe('outside')
+    expect(status()).toBe('')
+    // The remembered row moved to the recovery target.
+    expect(row('Build').tabIndex).toBe(0)
+  })
+
+  it('moves focus to the parent when a controlled collapse hides the focused row', async () => {
+    const harness = mountGantt({ expanded: ['release'] })
+    await focusRow('Review')
+    harness.expanded.value = []
+    await flushPromises()
+    expect(document.activeElement).toBe(row('Release'))
+  })
+
+  it('keeps focus on the same task across reorder, insertion, and title change', async () => {
+    const harness = mountGantt()
+    await focusRow('Build')
+    harness.tasks.value = [
+      RELEASE,
+      { ...BUILD, title: 'Build v2' },
+      { id: 'new', parentId: 'release', title: 'New', schedule: span(2, 2) },
+      DESIGN,
+      REVIEW,
+      LAUNCH,
+      DOCS,
+    ]
+    await flushPromises()
+    expect(document.activeElement).toBe(row('Build v2'))
+    expect(status()).toBe('')
+  })
+
+  it('focuses rows through focusTask and announces through announce()', async () => {
+    const harness = mountGantt({ expanded: [] })
+    expect(harness.chart.value?.focusTask('design')).toBe(false)
+    expect(harness.chart.value?.focusTask('docs')).toBe(true)
+    expect(document.activeElement).toBe(row('Docs'))
+    await nextTick()
+    expect(row('Docs').tabIndex).toBe(0)
+    harness.chart.value?.announce('Review and Launch moved.')
+    await flushPromises()
+    expect(status()).toBe('Review and Launch moved.')
+    // The same text again is announced again.
+    harness.chart.value?.announce('Review and Launch moved.')
+    await flushPromises()
+    expect(status()).toBe('Review and Launch moved.')
+  })
+})
+
+describe('GhostGantt messages and diagnostics', () => {
+  it('uses every rendered message override', async () => {
+    const messages: Partial<GanttMessages> = {
+      columnTask: 'Tâche',
+      columnDates: 'Dates prévues',
+      columnDependencies: 'Dépendances',
+      editDates: (task) => `Modifier : ${task.title}`,
+      editDatesButton: (task) => `Modifier ${task.title}`,
+      fieldStart: 'Début',
+      fieldFinish: 'Fin',
+      fieldDate: 'Jour',
+      save: 'Enregistrer',
+      cancel: 'Annuler',
+      dateRequired: () => 'Date requise.',
+      finishBeforeStart: 'Fin avant début.',
+      dates: () => 'dates',
+      dependencyAfter: () => 'après',
+      dependencyBefore: () => 'avant',
+      noLongerShown: (title) => `${title} masqué.`,
+    }
+    const harness = mountGantt({ messages })
+    expect(document.body.textContent).toContain('Dates prévues')
+    expect(document.body.textContent).toContain('Dépendances')
+    expect(row('Build').textContent).toContain('après')
+    expect(row('Build').textContent).toContain('avant')
+    expect(
+      row('Build')
+        .querySelector('[data-part="edit-button"]')
+        ?.textContent.trim(),
+    ).toBe('Modifier Build')
+    await openEditor('Build')
+    expect(dialog()?.textContent).toContain('Modifier : Build')
+    await typeDate('Fin', '')
+    button('Enregistrer').click()
+    await flushPromises()
+    expect(dialog()?.textContent).toContain('Date requise.')
+    button('Annuler').click()
+    await flushPromises()
+    await focusRow('Build')
+    harness.tasks.value = TASKS.filter((task) => task.id !== 'build')
+    await flushPromises()
+    expect(status()).toBe('Build masqué.')
+  })
+
+  it('warns once for a missing name, bad data, and a missing empty slot', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+    const tasks: GanttTask[] = [
+      DESIGN,
+      { ...DESIGN },
+      { id: 'loop', parentId: 'loop', title: 'Loop', schedule: span(1, 1) },
+      { id: 'bad', title: 'Bad', schedule: span(5, 1) },
+    ]
+    mountGantt({ tasks, attrs: { 'aria-label': undefined } })
+    const codes = warn.mock.calls.map(
+      (call) => /GHOST\d+/.exec(String(call[0]))?.[0],
+    )
+    expect(codes).toEqual(
+      expect.arrayContaining(['GHOST045', 'GHOST046', 'GHOST047', 'GHOST048']),
+    )
+    mounted?.unmount()
+    warn.mockClear()
+    mountGantt({ tasks: [] })
+    expect(warn.mock.calls.map((call) => String(call[0]))).toEqual([
+      expect.stringContaining('GHOST050'),
+    ])
+  })
+})

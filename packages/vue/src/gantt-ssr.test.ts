@@ -1,0 +1,127 @@
+/** @vitest-environment node */
+
+import { CalendarDate } from '@internationalized/date'
+import { createSSRApp, defineComponent, h } from 'vue'
+import { renderToString } from 'vue/server-renderer'
+import { afterEach, describe, expect, it } from 'vitest'
+
+import GhostGantt from './GhostGantt.vue'
+import type { GanttTask, GanttTaskError } from './ghost-gantt'
+
+/* Node re-reads TZ when it is assigned; a missing value must be deleted, not set to "undefined". */
+function setTimeZone(zone: unknown): void {
+  if (typeof zone === 'string') Reflect.set(process.env, 'TZ', zone)
+  else Reflect.deleteProperty(process.env, 'TZ')
+}
+
+const june = (day: number) => new CalendarDate(2027, 6, day)
+
+const tasks: GanttTask[] = [
+  {
+    id: 'release',
+    title: 'Release',
+    schedule: { kind: 'span', start: june(1), finish: june(10) },
+  },
+  {
+    id: 'design',
+    parentId: 'release',
+    title: 'Design',
+    schedule: { kind: 'span', start: june(1), finish: june(3) },
+    editable: true,
+  },
+  {
+    id: 'launch',
+    parentId: 'release',
+    title: 'Launch',
+    schedule: { kind: 'milestone', date: june(9) },
+    editable: true,
+  },
+]
+
+function render(data: GanttTask[], taskErrors: GanttTaskError[] = []) {
+  return renderToString(
+    createSSRApp(
+      defineComponent({
+        setup: () => () =>
+          h(
+            GhostGantt,
+            {
+              'aria-label': 'Release plan',
+              tasks: data,
+              range: { start: june(1), finish: june(30) },
+              today: june(4),
+              taskErrors,
+              dependencies: [
+                {
+                  id: 'design-launch',
+                  type: 'finish-to-start',
+                  predecessorId: 'design',
+                  successorId: 'launch',
+                },
+              ],
+            },
+            { empty: () => 'No tasks.' },
+          ),
+      }),
+    ),
+  )
+}
+
+const tabindexes = (html: string) =>
+  [...html.matchAll(/role="row"[^>]*tabindex="(-?\d)"/g)].map(
+    (match) => match[1],
+  )
+
+describe('GhostGantt SSR', () => {
+  const originalTz: unknown = Reflect.get(process.env, 'TZ')
+  afterEach(() => {
+    setTimeZone(originalTz)
+  })
+
+  it('renders the first row as the only Tab stop, with no editor or announcement', async () => {
+    expect(typeof document).toBe('undefined')
+    const html = await render(tasks)
+    expect(html).toBe(await render(tasks))
+    expect(html).toContain('role="treegrid"')
+    expect(tabindexes(html)).toEqual(['0', '-1', '-1'])
+    expect(html).not.toContain('role="dialog"')
+    expect(html).not.toContain('<input')
+    expect(html).not.toContain('data-state="previewing"')
+    expect(html).toMatch(/data-part="status"[^>]*>(?:<!--[^>]*-->|\s)*<\/span>/)
+    expect(html).toContain('June 1 to June 3, 3 days')
+    expect(html).toContain('data-part="today"')
+  })
+
+  it('renders identical markup in every time zone', async () => {
+    setTimeZone('America/Los_Angeles')
+    const losAngeles = await render(tasks)
+    setTimeZone('Pacific/Kiritimati')
+    const kiritimati = await render(tasks)
+    setTimeZone('Pacific/Pago_Pago')
+    const pagoPago = await render(tasks)
+    expect(kiritimati).toBe(losAngeles)
+    expect(pagoPago).toBe(losAngeles)
+  })
+
+  it('renders server errors visibly with matching description IDs', async () => {
+    const html = await render(tasks, [
+      { taskId: 'design', message: 'Design not moved.' },
+    ])
+    const describedBy =
+      /aria-describedby="([^"]+ [^"]+)"[^>]*data-invalid/.exec(html)?.[1] ?? ''
+    const errorId = describedBy.split(' ')[1] ?? 'missing'
+    expect(html).toMatch(
+      new RegExp(
+        `id="${errorId}"[^>]*data-part="error"[^>]*>Design not moved.`,
+      ),
+    )
+  })
+
+  it('renders the empty chart as the Tab stop with its empty state', async () => {
+    const html = await render([])
+    expect(html).toMatch(
+      /role="treegrid"[^>]*tabindex="0"|tabindex="0"[^>]*role="treegrid"/,
+    )
+    expect(html).toContain('No tasks.')
+  })
+})

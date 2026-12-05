@@ -63,7 +63,8 @@
     "listbox",
     "chat-message",
     "code-block",
-    "query-builder"
+    "query-builder",
+    "gantt"
   ],
   "vueBarrel": [
     "export { useGhostId } from './use-ghost-id'",
