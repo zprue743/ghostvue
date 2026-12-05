@@ -6,6 +6,7 @@
 import {
   computed,
   nextTick,
+  onBeforeUnmount,
   onMounted,
   provide,
   shallowRef,
@@ -16,6 +17,7 @@ import {
 } from 'vue'
 
 import { logGhostCode } from './dev-codes'
+import { afterNativeFormResetSettled } from './form-reset'
 import type { GhostHostAttributes } from './ghost-host-attributes'
 import GhostVisuallyHidden from './GhostVisuallyHidden.vue'
 import type {
@@ -239,11 +241,28 @@ function elementById(id: string): HTMLElement | null {
   return element && host.contains(element) ? element : null
 }
 
+/**
+ * The element itself, or for a control id on a wrapper (the yes/no radio
+ * group) its checked radio, else its first enabled form control.
+ */
+function focusable(element: HTMLElement): HTMLElement {
+  if (element.matches('input, button, select, textarea, [tabindex]'))
+    return element
+  return (
+    element.querySelector<HTMLElement>('input:checked') ??
+    element.querySelector<HTMLElement>(
+      'input:not([type="hidden"]):not(:disabled), button:not(:disabled), [tabindex]:not([tabindex="-1"])',
+    ) ??
+    element
+  )
+}
+
 /** Focuses the first element that exists and accepts focus. */
 function focusFirst(ids: readonly string[]): boolean {
   for (const id of ids) {
-    const element = elementById(id)
-    if (!element) continue
+    const found = elementById(id)
+    if (!found) continue
+    const element = focusable(found)
     element.focus()
     if (element.ownerDocument.activeElement === element) return true
   }
@@ -255,6 +274,26 @@ function focusWithin(element: Element | null): boolean {
   return !!element && !!active && element.contains(active)
 }
 
+/**
+ * A range with its start set and its end missing: the issue belongs to the
+ * "To" control (spec §Incomplete date range).
+ */
+function missesRangeEnd(nodeId: string): boolean {
+  const node = findQueryNode(builder.draft.value, nodeId)?.node
+  const value = node?.kind === 'rule' ? node.value : undefined
+  if (typeof value !== 'object' || Array.isArray(value)) return false
+  if ('start' in value) return value.start !== null && value.end === null
+  if ('min' in value) return value.min !== null && value.max === null
+  return false
+}
+
+/**
+ * DOM id of the control holding a rule's uncommitted text, reported by the
+ * built-in date editor so a failed Apply focuses "To" when that is the one.
+ * Only read when focusing, so it is not reactive.
+ */
+const pendingControls = new Map<string, string>()
+
 /** Control ids that can hold an issue, best target first. */
 function issueTargets(issue: GhostQueryIssue): string[] {
   const ids = queryNodeDomIds(baseId.value, issue.nodeId)
@@ -264,6 +303,14 @@ function issueTargets(issue: GhostQueryIssue): string[] {
     case 'operator':
       return [ids.operator, ids.field, ids.remove]
     case 'value':
+      if (issue.code === 'value-incomplete' && missesRangeEnd(issue.nodeId))
+        return [ids.valueEnd, ids.value, ids.operator, ids.remove]
+      if (issue.code === 'value-pending') {
+        // A built-in range editor names the input that holds the text.
+        const pendingControl = pendingControls.get(issue.nodeId)
+        if (pendingControl)
+          return [pendingControl, ids.value, ids.operator, ids.remove]
+      }
       return [ids.value, ids.operator, ids.remove]
     case 'group':
       // Group issues are referenced by the group's Add condition button.
@@ -379,6 +426,40 @@ function afterReplace(focus: FocusSnapshot): void {
   })
 }
 
+/*
+ * A native reset of the enclosing form makes each primitive propose its own
+ * default (GhostRadioGroup its setup-time value, the controlled inputs an
+ * empty value), which would rewrite parts of the draft behind the user's
+ * back. The draft is the builder's state and only its own `reset()` changes
+ * it, so value proposals are ignored until every primitive has finished its
+ * reset, and the editors then remount from the unchanged draft. The window
+ * starts during the `reset` dispatch, after the primitives scheduled their
+ * reconciliation, and ends when those have all run.
+ */
+let formResetting = false
+let cancelFormReset: (() => void) | null = null
+
+function onDocumentReset(event: Event): void {
+  const form = root.value?.closest('form')
+  if (!form || event.target !== form) return
+  cancelFormReset?.()
+  formResetting = true
+  cancelFormReset = afterNativeFormResetSettled(event, () => {
+    cancelFormReset = null
+    formResetting = false
+    if (!event.defaultPrevented) afterReplace(captureFocus())
+  })
+}
+
+onMounted(() => {
+  document.addEventListener('reset', onDocumentReset)
+})
+
+onBeforeUnmount(() => {
+  document.removeEventListener('reset', onDocumentReset)
+  cancelFormReset?.()
+})
+
 // --- Public methods ------------------------------------------------------------
 
 function apply(options?: { focus?: boolean }): GhostQueryApplyResult<Fields> {
@@ -464,10 +545,23 @@ const context: QueryBuilderContext = {
     builder.setOperator(ruleId, operator)
   },
   setValue: (ruleId, value) => {
+    if (formResetting) return
     builder.setValue(ruleId, value)
   },
   setPending: (ruleId, pendingMessage) => {
+    // A built-in editor clears its pending text when it unmounts, which can
+    // happen after its rule was removed; that is not an unknown-id mistake.
+    if (
+      pendingMessage === null &&
+      !findQueryNode(builder.draft.value, ruleId)
+    ) {
+      return
+    }
     builder.setPending(ruleId, pendingMessage)
+  },
+  setPendingControl: (ruleId, controlId) => {
+    if (controlId === null) pendingControls.delete(ruleId)
+    else pendingControls.set(ruleId, controlId)
   },
 }
 provide(queryBuilderContextKey, context)
