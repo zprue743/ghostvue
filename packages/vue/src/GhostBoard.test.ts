@@ -1,6 +1,13 @@
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { defineComponent, h, nextTick, shallowRef, type ShallowRef } from 'vue'
+import {
+  defineComponent,
+  h,
+  nextTick,
+  reactive,
+  shallowRef,
+  type ShallowRef,
+} from 'vue'
 
 import GhostBoard from './GhostBoard.vue'
 import type {
@@ -1091,6 +1098,62 @@ describe('GhostBoard rejection after the anchor left', () => {
     )
     expect(dialogStatus()?.textContent).toBe('Docs moved.')
     expect($('[data-board-part="move-error"]')?.textContent).toBe('Docs moved.')
+  })
+})
+
+describe('GhostBoard in-place record changes', () => {
+  function mountReactive() {
+    const harness = mountBoard()
+    const cards = fixture().map((card) => reactive({ ...card }))
+    harness.cards.value = cards
+    return { harness, cards }
+  }
+
+  it('closes Choosing when a reactive card is made read-only in place', async () => {
+    const { harness, cards } = mountReactive()
+    await settle()
+    await open('login')
+    await choose('column', 'Done')
+    const login = cards.find((card) => card.id === 'login')
+    if (login) login.movable = false
+    await settle()
+    expect(dialog()).toBeNull()
+    expect(document.activeElement).toBe(cardEl('login'))
+    expect(rootStatus()?.textContent).toBe('Fix login can no longer be moved.')
+    expect(harness.requestMove).not.toHaveBeenCalled()
+  })
+
+  it('never requests a move for a card made read-only just before Move', async () => {
+    const { harness, cards } = mountReactive()
+    await settle()
+    await open('login')
+    await choose('column', 'Done')
+    const login = cards.find((card) => card.id === 'login')
+    if (login) login.movable = false
+    // Same tick: Move runs before any watcher sees the change.
+    confirmButton()?.click()
+    await settle()
+    expect(harness.requestMove).not.toHaveBeenCalled()
+    expect(dialog()).toBeNull()
+    expect(document.activeElement).toBe(cardEl('login'))
+    expect(rootStatus()?.textContent).toBe('Fix login can no longer be moved.')
+  })
+
+  it('names a column renamed in place when it later leaves', async () => {
+    const harness = mountBoard()
+    const columns = COLUMNS.map((column) => reactive({ ...column }))
+    harness.columns.value = columns
+    await settle()
+    await open('login')
+    await choose('column', 'Done')
+    const done = columns.find((column) => column.id === 'done')
+    if (done) done.title = 'Shipped'
+    await settle()
+    harness.columns.value = columns.filter((column) => column.id !== 'done')
+    await settle()
+    expect(fieldError('column')?.textContent).toBe(
+      'Shipped is no longer shown. Choose a column.',
+    )
   })
 })
 

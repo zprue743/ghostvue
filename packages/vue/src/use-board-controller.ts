@@ -430,6 +430,13 @@ export function useBoardController<TCard extends BoardCard>(
       closeDialog({ kind: 'card', id: state.cardId })
       return
     }
+    if (!isMovable(entry.card)) {
+      // Last-moment guard: never request a move for a card that can no
+      // longer move; apply the read-only transition instead.
+      closeDialog({ kind: 'card-element', id: state.cardId })
+      queueAnnouncement(messages.value.noLongerMovable(entry.card.title))
+      return
+    }
     const requestMove = options.requestMove()
     const toColumn = idx.columnById.get(columnId)
     if (!requestMove || !toColumn) return
@@ -636,12 +643,42 @@ export function useBoardController<TCard extends BoardCard>(
         ),
       }
       if (hadFocus) focusField('position')
-    } else if (column && column.title !== state.columnTitle) {
-      dialog.value = { ...state, columnTitle: column.title }
+    } else if (column) {
+      // Keep the remembered titles current, so a later rule names what left
+      // by its latest title, including titles the app changed in place.
+      const anchorTitle = anchorTitleOf(state.placement) ?? state.anchorTitle
+      if (
+        column.title !== state.columnTitle ||
+        anchorTitle !== state.anchorTitle
+      ) {
+        dialog.value = { ...state, columnTitle: column.title, anchorTitle }
+      }
     }
   }
 
-  watch([index, bound], ([idx], [previous]) => {
+  /*
+   * `indexBoard` reads only IDs and `columnId`, so a reactive in-place change
+   * to another field the dialog depends on (spec "Change detection") does not
+   * recompute the index. Track those fields for the open dialog: the card's
+   * `movable`, and the titles of its selected column and anchor.
+   */
+  const dialogRecordKey = computed(() => {
+    const state = dialog.value
+    if (!state) return ''
+    const idx = index.value
+    const card = idx.entryById.get(state.cardId)?.card
+    const column =
+      state.columnId === undefined
+        ? undefined
+        : idx.columnById.get(state.columnId)
+    const anchor =
+      state.placement?.kind === 'before'
+        ? idx.entryById.get(state.placement.cardId)?.card
+        : undefined
+    return JSON.stringify([card?.movable, column?.title, anchor?.title])
+  })
+
+  watch([index, bound, dialogRecordKey], ([idx], [previous]) => {
     // A late rejection is dropped with its card.
     if ([...lateErrors.value.keys()].some((id) => !idx.entryById.has(id))) {
       const next = new Map(lateErrors.value)
