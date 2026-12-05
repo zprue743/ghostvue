@@ -1,4 +1,12 @@
-import type { ComputedRef, InjectionKey, Ref, Slot } from 'vue'
+import {
+  inject,
+  shallowRef,
+  watch,
+  type ComputedRef,
+  type InjectionKey,
+  type Ref,
+  type Slot,
+} from 'vue'
 
 import type {
   GhostQueryBuilderMessages,
@@ -10,8 +18,10 @@ import type {
   GhostQueryIssue,
   GhostQueryValueControlProps,
 } from './ghost-query-builder'
+import { parseIsoDate } from './date-picker-value'
 import {
   describeQueryValue,
+  queryDataEqual,
   queryOperatorText,
   type QuerySchema,
 } from './query-builder-model'
@@ -139,6 +149,12 @@ export interface QueryNodeDomIds {
   value: string
   valueLabel: string
   valueIssue: string
+  /** Text of a retained value the built-in editor cannot show. */
+  valueStored: string
+  /** The "To" control of a range editor; the "From" control uses `value`. */
+  valueEnd: string
+  valueStartLabel: string
+  valueEndLabel: string
   remove: string
   addRule: string
   addGroup: string
@@ -160,6 +176,10 @@ export function queryNodeDomIds(base: string, nodeId: string): QueryNodeDomIds {
     value: `${prefix}-value`,
     valueLabel: `${prefix}-value-label`,
     valueIssue: `${prefix}-value-issue`,
+    valueStored: `${prefix}-value-stored`,
+    valueEnd: `${prefix}-value-end`,
+    valueStartLabel: `${prefix}-value-start-label`,
+    valueEndLabel: `${prefix}-value-end-label`,
     remove: `${prefix}-remove`,
     addRule: `${prefix}-add-rule`,
     addGroup: `${prefix}-add-group`,
@@ -214,6 +234,8 @@ export interface QueryBuilderContext {
   setOperator(ruleId: string, operator: string): void
   setValue(ruleId: string, value: GhostQueryDraftValue | undefined): void
   setPending(ruleId: string, message: string | null): void
+  /** Which control holds the rule's pending text, for focus on a failed Apply. */
+  setPendingControl(ruleId: string, controlId: string | null): void
 }
 
 export const queryBuilderContextKey: InjectionKey<QueryBuilderContext> =
@@ -224,7 +246,108 @@ export interface QueryBuilderRuleEditorContext {
   rule: ComputedRef<FrozenRule>
   field: ComputedRef<GhostQueryField | undefined>
   controlProps: ComputedRef<GhostQueryValueControlProps>
+  /** DOM ids of the rule, for the From/To labels and "To" control of ranges. */
+  ids: ComputedRef<QueryNodeDomIds>
 }
 
 export const queryBuilderRuleEditorKey: InjectionKey<QueryBuilderRuleEditorContext> =
   Symbol('GhostQueryBuilderRuleEditor')
+
+/**
+ * Builder and rule context for a built-in value editor. The editors take no
+ * props, so `<component :is="slot.DefaultEditor" />` works unchanged inside
+ * the `value` slot.
+ */
+export function useQueryRuleEditor(): {
+  ctx: QueryBuilderContext
+  editor: QueryBuilderRuleEditorContext
+} {
+  const ctx = inject(queryBuilderContextKey, null)
+  const editor = inject(queryBuilderRuleEditorKey, null)
+  if (!ctx || !editor) {
+    throw new Error(
+      'The query builder DefaultEditor must be rendered by GhostQueryBuilder',
+    )
+  }
+  return { ctx, editor }
+}
+
+/**
+ * Seed for a primitive used uncontrolled. GhostSelect (single) and
+ * GhostRadioGroup treat an `undefined` model as uncontrolled and warn
+ * (GHOST001) when it later becomes defined, but an empty yes/no or choice
+ * rule has no value yet. Their editors therefore pass the draft value as
+ * `defaultValue` and remount (through `key`) only when the draft changes
+ * to something the editor did not propose itself, such as normalization.
+ */
+export function useQueryEditorSeed<T>(read: () => T): {
+  seed: Readonly<Ref<T>>
+  key: Readonly<Ref<number>>
+  propose(next: T): void
+} {
+  const seed = shallowRef(read())
+  const key = shallowRef(0)
+  watch(read, (next) => {
+    if (queryDataEqual(next, seed.value)) return
+    seed.value = next
+    key.value += 1
+  })
+  return {
+    seed,
+    key,
+    propose(next) {
+      seed.value = next
+    },
+  }
+}
+
+function isIsoDateOrNull(value: unknown): boolean {
+  return value === null || (typeof value === 'string' && !!parseIsoDate(value))
+}
+
+function isNumberOrNull(value: unknown): boolean {
+  return value === null || (typeof value === 'number' && Number.isFinite(value))
+}
+
+/**
+ * Whether the built-in editor for `type` and `operator` can show `value` in
+ * its control. A restored value of the wrong shape (an unparseable date, a
+ * string on a number field, a stored value) or one kept across an operator
+ * change cannot be shown there, so the editor prints it as text instead and
+ * the user can see what they are repairing (spec §Draft: the value is kept
+ * for display).
+ */
+export function queryEditorShowsValue(
+  value: GhostQueryDeepReadonly<GhostQueryDraftValue>,
+  type: GhostQueryFieldType,
+  operator: string | null,
+): boolean {
+  if (typeof value === 'object' && !Array.isArray(value) && 'kind' in value)
+    return false
+  const range = operator === 'between'
+  switch (type) {
+    case 'text':
+      return typeof value === 'string'
+    case 'boolean':
+      return typeof value === 'boolean'
+    case 'choice':
+      return operator === 'isAnyOf' || operator === 'isNoneOf'
+        ? Array.isArray(value) &&
+            value.every((item: unknown) => typeof item === 'string')
+        : typeof value === 'string'
+    case 'number':
+      return range
+        ? typeof value === 'object' &&
+            'min' in value &&
+            isNumberOrNull(value.min) &&
+            isNumberOrNull(value.max)
+        : typeof value === 'number' && Number.isFinite(value)
+    case 'date':
+      return range
+        ? typeof value === 'object' &&
+            'start' in value &&
+            isIsoDateOrNull(value.start) &&
+            isIsoDateOrNull(value.end)
+        : typeof value === 'string' && isIsoDateOrNull(value)
+  }
+}

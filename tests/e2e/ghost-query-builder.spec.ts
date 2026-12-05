@@ -83,6 +83,30 @@ async function runApplyScenario(root: Locator): Promise<void> {
   await expect(title).toBeFocused()
 }
 
+/**
+ * Empties the reference builder and adds one condition on `field` (and
+ * `operator`), picking both with the pointer so each editor case starts
+ * from its own editor.
+ */
+async function addEditorRule(
+  page: Page,
+  root: Locator,
+  field: string,
+  operator?: string,
+): Promise<Locator> {
+  await hook(page, 'clear')
+  const group = rootGroup(root)
+  await group.locator(':scope > [data-part="add-rule"]').click()
+  const added = condition(group, 'Condition 1')
+  await added.getByRole('combobox', { name: 'Field' }).click()
+  await page.getByRole('option', { name: field, exact: true }).click()
+  if (operator !== undefined) {
+    await added.getByRole('combobox', { name: 'Operator' }).click()
+    await page.getByRole('option', { name: operator, exact: true }).click()
+  }
+  return added
+}
+
 test.describe('GhostQueryBuilder @component:GhostQueryBuilder', () => {
   test('Tab and Shift+Tab move through every control in document order', async ({
     page,
@@ -402,6 +426,175 @@ test.describe('GhostQueryBuilder @component:GhostQueryBuilder', () => {
       'Applied revision 1',
     )
     await expect(page.getByTestId('applied-summary')).toContainText('"cy"')
+  })
+
+  test('choice value: Select keys pick one or many active options; Escape closes only the popup', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    const root = await openReference(page, playgroundUrl)
+    const added = await addEditorRule(page, root, 'Status')
+    const value = added.getByRole('combobox', { name: 'Value' })
+    await value.focus()
+    await page.keyboard.press('ArrowDown')
+    const listbox = page.getByRole('listbox')
+    await expect(listbox).toBeVisible()
+    await expect(listbox.getByRole('option')).toHaveText(['Open', 'Closed'])
+    await expectNoAxeViolations(page, {
+      include: ['.qb-reference', '.ghost-query-builder-listbox'],
+    })
+    await page.keyboard.press('ArrowDown')
+    await page.keyboard.press('Enter')
+    await expect(listbox).toBeHidden()
+    await expect(value).toBeFocused()
+    await expect(value).toHaveText('Closed')
+
+    // "is any of" switches to a multiple select: Space toggles and keeps it open.
+    await added.getByRole('combobox', { name: 'Operator' }).click()
+    await page.getByRole('option', { name: 'is any of', exact: true }).click()
+    await value.focus()
+    await page.keyboard.press('ArrowDown')
+    await expect(listbox).toHaveAttribute('aria-multiselectable', 'true')
+    await page.keyboard.press('Space')
+    await page.keyboard.press('ArrowDown')
+    await page.keyboard.press('Space')
+    await expect(listbox).toBeVisible()
+    await page.keyboard.press('Escape')
+    await expect(listbox).toBeHidden()
+    await expect(value).toBeFocused()
+    await expect(value).toHaveText('Open, Closed')
+    await root.getByRole('button', { name: 'Apply filter' }).click()
+    await expect(status(root)).toHaveText('Filter applied.')
+  })
+
+  test('yes/no value: no selection until picked, arrows select, a failed Apply focuses the group', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    const root = await openReference(page, playgroundUrl)
+    const added = await addEditorRule(page, root, 'Overdue')
+    const group = added.getByRole('radiogroup', { name: 'Value' })
+    const yes = group.getByRole('radio', { name: 'Yes' })
+    const no = group.getByRole('radio', { name: 'No' })
+    await expect(yes).not.toBeChecked()
+    await expect(no).not.toBeChecked()
+    await root.getByRole('button', { name: 'Apply filter' }).click()
+    await expect(status(root)).toHaveText(
+      'Filter not applied. 1 condition needs attention.',
+    )
+    await expect(yes).toBeFocused()
+    await expect(group).toHaveAttribute('aria-invalid', 'true')
+    await expect(group).toHaveAccessibleDescription(
+      'Enter a value. To match an empty value, choose "is empty text" or "is missing".',
+    )
+    await expectNoAxeViolations(page, { include: '.qb-reference' })
+    await page.keyboard.press('ArrowRight')
+    await expect(no).toBeFocused()
+    await expect(no).toBeChecked()
+    await page.keyboard.press('ArrowLeft')
+    await expect(yes).toBeChecked()
+    await page.keyboard.press('ArrowRight')
+    await root.getByRole('button', { name: 'Apply filter' }).click()
+    await expect(status(root)).toHaveText('Filter applied.')
+    await expect(group).not.toHaveAttribute('aria-invalid', 'true')
+  })
+
+  test('number value: arrows step, Enter applies, a half range focuses its To input', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    const root = await openReference(page, playgroundUrl)
+    const added = await addEditorRule(page, root, 'Estimate')
+    const value = added.getByRole('spinbutton', { name: 'Value' })
+    await value.focus()
+    await page.keyboard.press('ArrowUp')
+    await page.keyboard.press('ArrowDown')
+    await expect(value).toHaveValue('0')
+    // Enter commits and submits the form; 0 is an ordinary value.
+    await page.keyboard.press('Enter')
+    await expect(status(root)).toHaveText('Filter applied.')
+    await expect(value).toBeFocused()
+
+    await added.getByRole('combobox', { name: 'Operator' }).click()
+    await page.getByRole('option', { name: 'is between', exact: true }).click()
+    const range = added.getByRole('group', { name: 'Value' })
+    const from = range.getByRole('spinbutton', { name: 'From' })
+    const to = range.getByRole('spinbutton', { name: 'To' })
+    await from.fill('2')
+    await page.keyboard.press('Tab')
+    await expect(to).toBeFocused()
+    await page.keyboard.press('Enter')
+    await expect(status(root)).toHaveText(
+      'Filter not applied. 1 condition needs attention.',
+    )
+    await expect(to).toBeFocused()
+    await expect(to).toHaveAccessibleDescription('Enter both numbers.')
+    await expect(page.getByTestId('qb-state')).toContainText('revision 1')
+    await expectNoAxeViolations(page, { include: '.qb-reference' })
+    await to.fill('5')
+    await page.keyboard.press('Enter')
+    await expect(status(root)).toHaveText('Filter applied.')
+    await expect(page.getByTestId('qb-state')).toContainText('revision 2')
+  })
+
+  test('date value: Enter commits typed dates, an incomplete range keeps the applied filter and focuses To', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    const root = await openReference(page, playgroundUrl)
+    await hook(page, 'restoreValid')
+    await expect(page.getByTestId('qb-last-apply')).toHaveText(
+      'applied revision 1',
+    )
+    const added = await addEditorRule(page, root, 'Due date', 'is between')
+    const range = added.getByRole('group', { name: 'Value' })
+    const from = range.getByRole('textbox', { name: 'From' })
+    const to = range.getByRole('textbox', { name: 'To' })
+    await from.fill('2026-12-01')
+    await from.press('Enter')
+    await expect(from).toBeFocused()
+    await root.getByRole('button', { name: 'Apply filter' }).click()
+    await expect(to).toBeFocused()
+    await expect(to).toHaveAttribute('aria-invalid', 'true')
+    await expect(to).toHaveAccessibleDescription(/Enter both dates\./)
+    await expect(status(root)).toHaveText(
+      'Filter not applied. 1 condition needs attention.',
+    )
+    await expect(page.getByTestId('qb-last-apply')).toHaveText(
+      'applied revision 1',
+    )
+    await expectNoAxeViolations(page, { include: '.qb-reference' })
+
+    // Text the picker cannot commit blocks Apply: inside a form the picker's
+    // native validity stops the submit, and the input explains why.
+    await to.fill('2026-12')
+    await root.getByRole('button', { name: 'Apply filter' }).click()
+    await expect(to).toHaveAttribute('aria-invalid', 'true')
+    await expect(page.getByTestId('qb-last-apply')).toHaveText(
+      'applied revision 1',
+    )
+
+    await to.fill('2026-12-15')
+    await to.press('Enter')
+    await root.getByRole('button', { name: 'Apply filter' }).click()
+    await expect(status(root)).toHaveText('Filter applied.')
+    await expect(page.getByTestId('qb-last-apply')).toHaveText(
+      'applied revision 2',
+    )
+
+    // The calendar opens from its trigger, passes axe open, and Escape
+    // returns focus to the trigger.
+    const calendar = range.getByRole('button', { name: /^Choose date/ }).last()
+    await calendar.focus()
+    await page.keyboard.press('Enter')
+    const dialog = page.getByRole('dialog')
+    await expect(dialog).toBeVisible()
+    await expectNoAxeViolations(page, {
+      include: ['.qb-reference', '.ghost-query-builder-calendar'],
+    })
+    await page.keyboard.press('Escape')
+    await expect(dialog).toBeHidden()
+    await expect(calendar).toBeFocused()
   })
 
   test('restore, reset and clear move focus from a removed node to the root Add condition button', async ({
