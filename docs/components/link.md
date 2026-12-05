@@ -48,10 +48,17 @@ the capture phase.
 <GhostExample id="link/router" />
 
 Pass your framework link component (`RouterLink`, `NuxtLink`, …) to `as` and
-keep supplying its ordinary props (`to`, `href`, or custom equivalents) through
+keep supplying its ordinary props (`to` or custom equivalents) through
 fallthrough attributes. The themed styles land on the anchor the router
 component renders. GhostVue does not bundle or import `vue-router`; the example
 defines a small stand-in so it runs on its own.
+
+`as` is a type parameter, so with `vueCompilerOptions.strictTemplates` the
+target's props are checked: `<GhostLink :as="RouterLink" to="/settings">`
+types `to`, and leaving out a required prop is a compile-time error. An element
+target keeps that element's attributes. `GhostLink` sets `href` only on a
+native anchor, so it never passes `href` to a component target, and the type
+rejects it there; give the component its own prop (`to`) instead.
 
 ## Inline and subtle variants {#themed-use}
 
@@ -127,12 +134,12 @@ exposed members, styling hooks, CSS variables, and executable examples.
 
 <!-- Source: packages/vue/manifests/ghost-link.manifest.json. Run pnpm docs:api:write after it changes. -->
 
-| Prop          | Type               | Default              | Description                                                     |
-| ------------- | ------------------ | -------------------- | --------------------------------------------------------------- |
-| `as`          | `GhostLinkElement` | `"a"`                | Host element or router component (`RouterLink`, `NuxtLink`, …). |
-| `disabled`    | `boolean`          | `false`              | Removes `href`, sets `aria-disabled`, and cancels activation.   |
-| `external`    | `boolean`          | `false`              | Shows the external icon for same-tab outbound links.            |
-| `newTabLabel` | `string`           | `"Opens in new tab"` | Visually hidden hint when `target="_blank"`.                    |
+| Prop          | Type                          | Default              | Description                                                                                                                    |
+| ------------- | ----------------------------- | -------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| `as`          | `GhostLinkElement \| TTarget` | `"a"`                | Host element or router component (`RouterLink`, `NuxtLink`, …). The type parameter `TTarget` types a component target's props. |
+| `disabled`    | `boolean`                     | `false`              | Removes `href`, sets `aria-disabled`, and cancels activation.                                                                  |
+| `external`    | `boolean`                     | `false`              | Shows the external icon for same-tab outbound links.                                                                           |
+| `newTabLabel` | `string`                      | `"Opens in new tab"` | Visually hidden hint when `target="_blank"`.                                                                                   |
 
 | Slot                | Slot props | Description                                                                                |
 | ------------------- | ---------- | ------------------------------------------------------------------------------------------ |

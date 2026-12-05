@@ -6,7 +6,7 @@ import {
   type GhostBreadcrumbLinkExposed,
 } from '@ghostvue/vue'
 
-import type { GhostThemedComponent } from './themed-component'
+import type { GhostThemedPolymorphicComponent } from './themed-component'
 
 const GhostBreadcrumbLinkComponent = defineComponent({
   name: 'GhostBreadcrumbLink',
@@ -46,7 +46,8 @@ const GhostBreadcrumbLinkComponent = defineComponent({
 
 /** Themed {@link GhostBreadcrumbLink} wrapper. */
 export const GhostBreadcrumbLink =
-  GhostBreadcrumbLinkComponent as GhostThemedComponent<
+  GhostBreadcrumbLinkComponent as GhostThemedPolymorphicComponent<
     typeof GhostBreadcrumbLinkComponent,
-    typeof GhostUnstyledBreadcrumbLink
+    GhostBreadcrumbLinkElement,
+    'a'
   >

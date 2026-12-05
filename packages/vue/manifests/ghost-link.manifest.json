@@ -9,10 +9,10 @@
   "props": [
     {
       "name": "as",
-      "type": "GhostLinkElement",
+      "type": "GhostLinkElement | TTarget",
       "default": "a",
       "required": false,
-      "description": "Host element or router component (`RouterLink`, `NuxtLink`, …).",
+      "description": "Host element or router component (`RouterLink`, `NuxtLink`, …). The type parameter `TTarget` types a component target's props.",
       "deprecated": false
     },
     {

@@ -1,4 +1,4 @@
-import type { IntrinsicElementAttributes } from 'vue'
+import type { Component, IntrinsicElementAttributes } from 'vue'
 
 /**
  * Extra attributes every GhostVue component accepts in its public prop type,
@@ -56,3 +56,69 @@ export type GhostHostAttributes<
   ? UnionToIntersection<IntrinsicElementAttributes[Tag]>
   : Omit<UnionToIntersection<IntrinsicElementAttributes[Tag]>, Omitted>) &
   GhostCustomAttributes
+
+/** Prop type of a component used as an `as` target, or `never` when unknown. */
+type GhostAsTargetProps<Target> =
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- any constructor arity
+  Target extends abstract new (...args: any) => { $props: infer Props }
+    ? Props
+    : // Functional components and generic SFCs, which vue-tsc types as functions.
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- any context arity
+      Target extends (props: infer Props, ...args: any) => unknown
+      ? Props
+      : never
+
+/**
+ * Attributes a polymorphic component admits for the `as` target `Target`,
+ * where `Declared` lists the component's own prop names (they always win).
+ *
+ * - An element tag admits that element's attributes, as
+ *   {@link GhostHostAttributes} does for a fixed tag.
+ * - A component admits the component's props, required ones included, so
+ *   `:as="RouterLink"` checks `to`. Attributes of `DefaultTag` that the target
+ *   does not declare are admitted as well, because the target usually renders
+ *   that element and receives them as fallthrough attributes (`aria-label`,
+ *   `@click`).
+ * - Anything else (a custom element name, a component typed only as
+ *   `Component`) admits the attributes of `DefaultTag`.
+ *
+ * `Intercepted` lists attributes the component consumes instead of passing
+ * them to a component target (`GhostLink` keeps `href` for native anchors
+ * only). For a component target they are typed `?: never`, so the type does
+ * not promise the target a value it never receives, even when the target
+ * declares that prop.
+ *
+ * The tuple checks keep the type non-distributive, so a union target such as
+ * the unresolved constraint is not split into a union of attribute types.
+ *
+ * Use it with a type parameter on the SFC (`generic="T extends ..."`) behind
+ * `@vue-ignore`; see `docs/standards/typescript.md#polymorphic-as`.
+ */
+export type GhostAsAttributes<
+  Target,
+  DefaultTag extends keyof IntrinsicElementAttributes,
+  Declared extends PropertyKey = never,
+  Intercepted extends PropertyKey = never,
+> =
+  // Always true for a concrete target. While `Target` is still a type
+  // parameter (inside the generic SFC), TypeScript takes the union of both
+  // branches as the constraint, and the `object` branch leaves it with no
+  // known keys. Without it, the constraint contributes an index signature
+  // and every attribute of every tag, so the SFC's own props stop resolving
+  // (TS4111/TS2590).
+  [Target] extends [unknown]
+    ? [Target] extends [keyof IntrinsicElementAttributes]
+      ? GhostHostAttributes<Target, Declared>
+      : // No specific target: `as` omitted (the type parameter falls back to
+        // its whole constraint), or a value typed only as `Component`.
+        [Component] extends [Target]
+        ? GhostHostAttributes<DefaultTag, Declared>
+        : [GhostAsTargetProps<Target>] extends [never]
+          ? GhostHostAttributes<DefaultTag, Declared>
+          : Omit<GhostAsTargetProps<Target>, Declared | Intercepted> &
+              GhostHostAttributes<
+                DefaultTag,
+                Declared | Intercepted | keyof GhostAsTargetProps<Target>
+              > &
+              Partial<Record<Exclude<Intercepted, Declared>, never>>
+    : object
