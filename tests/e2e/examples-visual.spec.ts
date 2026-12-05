@@ -24,6 +24,33 @@ async function stabilizeScrollSpyExample(preview: Locator): Promise<void> {
   )
 }
 
+/**
+ * The select-all-matching example is idle on load, which hides the feature it
+ * documents. Select the visible page so the baseline shows the selected rows,
+ * the selected count, and the "Select all N matching" opt-in in the bulk bar.
+ */
+async function selectSelectAllMatchingPage(preview: Locator): Promise<void> {
+  const selectAll = preview.getByRole('checkbox', {
+    name: 'Select all invoices on this page',
+  })
+  // Keyboard, not a click, and the pointer parked off the canvas, so no row
+  // hover state lands in the baseline.
+  await preview.page().mouse.move(0, 0)
+  await selectAll.focus()
+  await selectAll.press('Space')
+  await expect(selectAll).toBeChecked()
+  await expect(preview.getByTestId('selected-count')).toHaveText('10 selected')
+  await expect(
+    preview.getByRole('button', { name: 'Select all 2,300 unpaid invoices' }),
+  ).toBeVisible()
+  // Keep the activated checkbox's focus ring out of the baseline.
+  await preview.evaluate(() => {
+    if (document.activeElement instanceof HTMLElement) {
+      document.activeElement.blur()
+    }
+  })
+}
+
 const modes = ['light', 'dark'] as const
 
 /**
@@ -84,6 +111,10 @@ test.describe('example visual baselines', { tag: '@visual' }, () => {
 
           if (example.id.startsWith('scroll-spy/')) {
             await stabilizeScrollSpyExample(preview)
+          }
+
+          if (example.id === 'data-table/select-all-matching') {
+            await selectSelectAllMatchingPage(preview)
           }
 
           await expect(preview).toHaveScreenshot(`${slug}${suffix}-${mode}.png`)
