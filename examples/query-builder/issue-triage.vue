@@ -156,9 +156,14 @@ function matchGroup(
   const results = group.children.map((child) =>
     child.kind === 'group' ? matchGroup(child, issue) : matchRule(child, issue),
   )
-  // An empty group matches every issue; NOT is the exact complement.
+  // An empty group (only the root can be one) matches every issue whatever
+  // its combinator; `some` alone would match nothing for an empty OR root.
+  // NOT is the exact complement.
   const matched =
-    group.combinator === 'and' ? results.every(Boolean) : results.some(Boolean)
+    results.length === 0 ||
+    (group.combinator === 'and'
+      ? results.every(Boolean)
+      : results.some(Boolean))
   return group.not ? !matched : matched
 }
 

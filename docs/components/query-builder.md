@@ -121,8 +121,9 @@ GV-102. Try these steps with the keyboard:
    saved. The builder shows the negated group again and the results are
    GV-104 and GV-105 again.
 4. Open "Last quarter triage". Its Severity condition names a retired field,
-   so Apply is blocked and the previous results stay on screen until you
-   remove the condition or choose another field.
+   so Apply is blocked and the previous results stay on screen. Press
+   **Remove condition 2: Severity is critical**, then **Apply filter**: the
+   repaired filter applies and shows GV-101 and GV-102.
 5. Add a condition on Due date with "is between", enter only the From date
    and apply. Focus moves to To and the results do not change.
 6. Add a condition on Assignee. Its value is a [custom
@@ -193,7 +194,8 @@ The app runs it, locally or on a server, and every runner should agree on
 these rules:
 
 - A group with `and` matches when every child matches; with `or`, when any
-  child matches. An empty root matches every record. `not: true` matches
+  child matches. An empty root matches every record, whatever its
+  combinator, so check for no children before `every` or `some`. `not: true` matches
   exactly the records the same group without NOT does not match.
 - A value comparison, including "is not", "is none of" and "does not
   equal", never matches a missing (`undefined` or `null`) value. Use "is

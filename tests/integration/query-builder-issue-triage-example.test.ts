@@ -249,6 +249,55 @@ describe('query-builder/issue-triage', () => {
     wrapper.unmount()
   })
 
+  it('matches every issue once the last condition of an OR root is removed', async () => {
+    vi.useFakeTimers()
+    const wrapper = mount(IssueTriage, { attachTo: document.body })
+    await settle()
+    const builder = builderOf(wrapper)
+    builder.restore(
+      {
+        version: 1,
+        root: {
+          kind: 'group',
+          id: 'g-root',
+          combinator: 'or',
+          not: false,
+          children: [
+            {
+              kind: 'rule',
+              id: 'r-overdue',
+              field: 'overdue',
+              operator: 'is',
+              value: true,
+            },
+          ],
+        },
+      },
+      { apply: true },
+    )
+    await settle()
+    expect(rowIds(wrapper)).toEqual(['GV-102', 'GV-103'])
+
+    await button(wrapper, /^Remove condition 1: Overdue/).trigger('click')
+    await flush()
+    await applyFilter(wrapper)
+    await settle()
+    // The empty root keeps its OR combinator but means "no conditions".
+    expect(builder.applied?.root).toMatchObject({
+      combinator: 'or',
+      children: [],
+    })
+    expect(rowIds(wrapper)).toEqual([
+      'GV-101',
+      'GV-102',
+      'GV-103',
+      'GV-104',
+      'GV-105',
+    ])
+    expect(resultsStatus(wrapper)).toBe('Revision 3: 5 issues match.')
+    wrapper.unmount()
+  })
+
   it('keeps the applied results when a date range has only one end', async () => {
     vi.useFakeTimers()
     const wrapper = mount(IssueTriage, { attachTo: document.body })

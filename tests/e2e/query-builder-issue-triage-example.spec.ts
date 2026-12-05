@@ -203,6 +203,54 @@ test.describe('Issue triage example @component:GhostQueryBuilder', () => {
     await expect(builderStatus(root)).toHaveText('Filter applied.')
     await expect(rowIds(page)).toHaveText(['GV-101', 'GV-102'])
     await expect(resultsStatus(page)).toHaveText('Revision 2: 2 issues match.')
+
+    // The guide's next step: after the repair, a half range is the only
+    // issue, so a failed Apply focuses its To control.
+    const added = await addCondition(page, root, 'Due date')
+    await added.getByRole('combobox', { name: 'Operator' }).click()
+    await page.getByRole('option', { name: 'is between', exact: true }).click()
+    const range = added.getByRole('group', { name: 'Value' })
+    const from = range.getByRole('textbox', { name: 'From' })
+    await from.fill('2026-12-01')
+    await from.press('Enter')
+    await press(apply, 'Enter')
+    await expect(range.getByRole('textbox', { name: 'To' })).toBeFocused()
+    await expect(resultsStatus(page)).toHaveText('Revision 2: 2 issues match.')
+  })
+
+  test('an OR root with its last condition removed matches every issue', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    const { root } = await openExample(page, playgroundUrl)
+    const header = rootGroup(root).locator(
+      ':scope > [data-part="group-header"]',
+    )
+    await press(
+      header.getByRole('radio', { name: 'All conditions (AND)' }),
+      'ArrowRight',
+    )
+    await expect(
+      header.getByRole('radio', { name: 'Any condition (OR)' }),
+    ).toBeChecked()
+    await press(root.getByRole('button', { name: 'Remove group 2' }), 'Enter')
+    await press(
+      root.getByRole('button', { name: /^Remove condition 1: Status/ }),
+      'Enter',
+    )
+    await expect(
+      rootGroup(root).locator(':scope > [data-part="add-rule"]'),
+    ).toBeFocused()
+    await press(root.getByRole('button', { name: 'Apply filter' }), 'Enter')
+    await expect(builderStatus(root)).toHaveText('Filter applied.')
+    await expect(rowIds(page)).toHaveText([
+      'GV-101',
+      'GV-102',
+      'GV-103',
+      'GV-104',
+      'GV-105',
+    ])
+    await expect(resultsStatus(page)).toHaveText('Revision 2: 5 issues match.')
   })
 
   test('an incomplete date range keeps the applied results and focuses To', async ({
