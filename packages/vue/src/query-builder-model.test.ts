@@ -392,6 +392,20 @@ describe('validateQueryExpression: every operator and value shape', () => {
       }),
       'range-order',
     ],
+    ['year zero', rule('r', 'dueDate', 'on', '0000-01-01'), 'value-invalid'],
+    [
+      'year zero in a range',
+      rule('r', 'dueDate', 'between', {
+        start: '0000-01-01',
+        end: '2026-01-01',
+      }),
+      'value-invalid',
+    ],
+    [
+      'leap day of a common year',
+      rule('r', 'dueDate', 'on', '2026-02-29'),
+      'value-invalid',
+    ],
     [
       'date before min',
       rule('r', 'dueDate', 'after', '2025-12-31'),
@@ -689,6 +703,22 @@ describe('field schema checks', () => {
     const { warnings } = analyzeQueryFields([field])
     expect(warnings.length).toBeGreaterThan(0)
     expect(warnings[0]?.field).toBe('"f"')
+  })
+
+  it('reports a date bound in year zero as field-misconfigured', () => {
+    expect(
+      codeFor([{ id: 'f', label: 'F', type: 'date', min: '0000-01-01' }], 'f'),
+    ).toBe('field-misconfigured')
+  })
+
+  it('accepts dates at the edges of years 0001 to 9999 and a real leap day', () => {
+    for (const day of ['0001-01-01', '9999-12-31', '2028-02-29']) {
+      expect(
+        validateQueryExpression(expression(rule('r', 'dueDate', 'on', day)), [
+          { id: 'dueDate', label: 'Due date', type: 'date' },
+        ]).status,
+      ).toBe('valid')
+    }
   })
 
   it('reports only field-retired for a retired choice field without options', () => {

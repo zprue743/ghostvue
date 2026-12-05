@@ -1,3 +1,4 @@
+import { parseIsoDate } from './date-picker-value'
 import type {
   GhostQueryDeepReadonly,
   GhostQueryDraft,
@@ -190,17 +191,15 @@ export function describeQueryValue(value: unknown): string {
 
 const describe = describeQueryValue
 
+/*
+ * Dates use the date picker's strict ISO parser, so the model accepts exactly
+ * the dates the date editor can show: `YYYY-MM-DD`, years 0001–9999, and a
+ * real calendar day (spec §Composition: dates convert with `parseDate`).
+ * A separate validator would drift; `Date.UTC`, for one, maps years 0–99 to
+ * 1900–1999.
+ */
 function isIsoDate(value: unknown): value is string {
-  if (typeof value !== 'string') return false
-  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value)
-  if (!match) return false
-  const year = Number(match[1])
-  const month = Number(match[2])
-  const day = Number(match[3])
-  if (month < 1 || month > 12 || day < 1) return false
-  // Day 0 of the next month is the last day of this one; UTC avoids DST.
-  const daysInMonth = new Date(Date.UTC(year, month, 0)).getUTCDate()
-  return day <= daysInMonth
+  return typeof value === 'string' && parseIsoDate(value) !== null
 }
 
 /**

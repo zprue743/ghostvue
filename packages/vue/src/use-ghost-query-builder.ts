@@ -451,6 +451,14 @@ export function useGhostQueryBuilder<
     }
     draft.value = updateQueryNode(draft.value, nodeId, () => null)
     prunePending()
+    // Forget display state of the removed subtree too, so an id that a
+    // custom `createId` reuses later does not inherit live issue display.
+    const remaining = collectQueryNodeIds(draft.value)
+    if ([...liveNodes.value].some((id) => !remaining.has(id))) {
+      liveNodes.value = new Set(
+        [...liveNodes.value].filter((id) => remaining.has(id)),
+      )
+    }
   }
 
   function setCombinator(groupId: string, combinator: 'and' | 'or'): void {

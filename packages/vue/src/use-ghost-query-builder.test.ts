@@ -922,6 +922,41 @@ describe('tree edits', () => {
     ])
   })
 
+  it('does not carry live issue display over to a reused id after removal', () => {
+    const builder = useGhostQueryBuilder({
+      fields,
+      createId: idQueue('r-gone'),
+    })
+    builder.restore({
+      version: 1,
+      root: {
+        kind: 'group',
+        id: 'g',
+        combinator: 'and',
+        not: false,
+        children: [
+          {
+            kind: 'rule',
+            id: 'r-gone',
+            field: 'gone',
+            operator: 'is',
+            value: 'x',
+          },
+        ],
+      },
+    })
+    expect(builder.shownIssues.value.map((issue) => issue.code)).toEqual([
+      'field-unknown',
+    ])
+    builder.removeNode('r-gone')
+    expect(builder.addRule('g')).toBe('r-gone')
+    // A new rule's field-required waits for a failed Apply.
+    expect(builder.issues.value.map((issue) => issue.code)).toEqual([
+      'field-required',
+    ])
+    expect(builder.shownIssues.value).toEqual([])
+  })
+
   it('turns NOT off when a negated group loses its last child, and keeps NOT off while empty', () => {
     const builder = useGhostQueryBuilder({
       fields,
