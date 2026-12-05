@@ -9,10 +9,10 @@
   "props": [
     {
       "name": "as",
-      "type": "GhostBreadcrumbLinkElement",
+      "type": "GhostBreadcrumbLinkElement | TTarget",
       "default": "a",
       "required": false,
-      "description": "Tag name or component rendered for the ancestor segment.",
+      "description": "Tag name or component rendered for the ancestor segment. The type parameter `TTarget` types a component target's props.",
       "deprecated": false
     }
   ],

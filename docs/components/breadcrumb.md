@@ -106,3 +106,7 @@ See the [specification](/specs/breadcrumb). Generated manifests live under
 | `GhostBreadcrumbPage`      | `span`  | `aria-current="page"`            |
 | `GhostBreadcrumbSeparator` | `span`  | `aria-hidden`                    |
 | `GhostBreadcrumbEllipsis`  | button  | popover with collapsed ancestors |
+
+`GhostBreadcrumbLink` takes a router link component through `as`, typed like
+[`GhostLink`](/components/link#router-composition): `:as="RouterLink"` checks
+`to` under `strictTemplates`.

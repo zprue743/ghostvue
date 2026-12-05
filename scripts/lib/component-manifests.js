@@ -443,6 +443,11 @@ export type GhostHostAttributes<
   Tag extends keyof IntrinsicElementAttributes,
   Omitted extends PropertyKey = never,
 > = {}
+export type GhostAsAttributes<
+  Target,
+  DefaultTag extends keyof IntrinsicElementAttributes,
+  Declared extends PropertyKey = never,
+> = {}
 export type GhostHostAttributeTags = IntrinsicElementAttributes
 `
 

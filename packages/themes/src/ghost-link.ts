@@ -13,7 +13,7 @@ import type {
   GhostButtonTone,
   GhostButtonVariant,
 } from './ghost-button'
-import type { GhostThemedComponent } from './themed-component'
+import type { GhostThemedPolymorphicComponent } from './themed-component'
 
 /** Visual presentation mode. Omitting it selects `link`. */
 export type GhostLinkAppearance = 'link' | 'button'
@@ -96,9 +96,10 @@ const GhostLinkComponent = defineComponent({
  * Themed wrapper: visual props as `data-*`, instance-scoped CSS. Behavior stays
  * on the unstyled primitive; native attrs fall through.
  */
-export const GhostLink = GhostLinkComponent as GhostThemedComponent<
+export const GhostLink = GhostLinkComponent as GhostThemedPolymorphicComponent<
   typeof GhostLinkComponent,
-  typeof GhostUnstyledLink
+  GhostLinkElement,
+  'a'
 >
 
 export type { GhostLinkExposed }

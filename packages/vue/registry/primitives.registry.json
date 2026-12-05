@@ -66,7 +66,7 @@
   ],
   "vueBarrel": [
     "export { useGhostId } from './use-ghost-id'",
-    "export type {\n  GhostCustomAttributes,\n  GhostHostAttributes,\n} from './ghost-host-attributes'",
+    "export type {\n  GhostAsAttributes,\n  GhostCustomAttributes,\n  GhostHostAttributes,\n} from './ghost-host-attributes'",
     "export {\n  useControllableState,\n  type UseControllableStateOptions,\n} from './use-controllable-state'",
     "export { useFocusScope, type UseFocusScopeOptions } from './use-focus-scope'",
     "export {\n  useRovingFocus,\n  type RovingOrientation,\n  type TextDirection,\n  type UseRovingFocusOptions,\n} from './use-roving-focus'",

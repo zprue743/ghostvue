@@ -32,8 +32,6 @@ const checkMode = process.argv.includes('--check')
  * remove an entry when a change fixes diagnostics in it.
  */
 const KNOWN_GAPS = new Map([
-  // Group 2: props for a component `as` target are not typed.
-  ['PolymorphicAs.vue', 1],
   // Group 3: `v-model` emits a wider union than a single-value ref.
   ['ModelUnions.vue', 4],
 ])

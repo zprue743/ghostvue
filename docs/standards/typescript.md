@@ -48,12 +48,12 @@ ordinary usage. It stays optional for consumers.
 
 Each failure group has a fixture in `packages/themes/type-tests-strict/`:
 
-| Group                                                                                      | Fixture                     | Status    |
-| ------------------------------------------------------------------------------------------ | --------------------------- | --------- |
-| 1. Native attributes and listeners (`id`, `name`, `placeholder`, `href`, `role`, `@click`) | `FallthroughAttributes.vue` | Passes    |
-| 2. Props for a component `as` target (`:as="GhostButton" variant="soft"`)                  | `PolymorphicAs.vue`         | Known gap |
-| 3. `v-model` onto a narrower ref than the emitted union                                    | `ModelUnions.vue`           | Known gap |
-| 4. `data-gradient` and `data-material` on plain elements and components                    | `UtilityAttributes.vue`     | Passes    |
+| Group                                                                                      | Fixture                     | Status                                                |
+| ------------------------------------------------------------------------------------------ | --------------------------- | ----------------------------------------------------- |
+| 1. Native attributes and listeners (`id`, `name`, `placeholder`, `href`, `role`, `@click`) | `FallthroughAttributes.vue` | Passes                                                |
+| 2. Props for a component `as` target (`:as="RouterLink" to="/settings"`)                   | `PolymorphicAs.vue`         | Passes for `GhostLink` and `GhostBreadcrumbLink` only |
+| 3. `v-model` onto a narrower ref than the emitted union                                    | `ModelUnions.vue`           | Known gap                                             |
+| 4. `data-gradient` and `data-material` on plain elements and components                    | `UtilityAttributes.vue`     | Passes                                                |
 
 `AllComponents.ts` checks groups 1 and 4 for every component exported from
 `@ghostvue/vue` and `@ghostvue/themes`, so a new component that does not admit
@@ -66,7 +66,10 @@ section together). vue-tsc reports only the first unknown attribute per element,
 so counts are lower bounds.
 
 When the fixtures were added, they produced 18 diagnostics (9, 1, 4 and 4 for
-groups 1 to 4). They now produce 5 (0, 1, 4 and 0). Library source templates
+groups 1 to 4). They now produce 4 (0, 0, 4 and 0). Group 2 is fixed only for
+`GhostLink` and `GhostBreadcrumbLink`, which `PolymorphicAs.vue` covers; other
+components that accept `as` still type only their default target (see
+[Polymorphic `as`](#polymorphic-as)). Library source templates
 produce 84 more, mostly `data-part` on plain elements. The check reports those
 but does not fail on them, because consumers compile against the published
 declarations, not GhostVue's templates.
@@ -113,6 +116,8 @@ attributes of the element that receives its fallthrough attributes.
   the wrapper's props plus everything `Inner` accepts that the wrapper does not
   redeclare. Generic wrappers that are already cast by hand (`GhostSelect`,
   `GhostStepper`) intersect `GhostHostAttributes` into their setup props type.
+  Wrappers of a component with a typed `as` target use
+  `GhostThemedPolymorphicComponent` (see [Polymorphic `as`](#polymorphic-as)).
 - The new-component scaffold starts with both patterns.
 - **Type-check cost.** Checking the library source is slower: vue-tsc turns a
   type-declared props object with `withDefaults` into a runtime props option
@@ -156,19 +161,90 @@ camelizes `data-testid` to `dataTestid` before matching it against props.
 
 ### Polymorphic `as`
 
-Decision: the host attribute type follows the default `as` target. Global
-attributes such as `id`, `role` and `aria-*` therefore work for any target.
-Attributes specific to another element (`href` on a component whose default is
-a button) and props for a component target (group 2) are not typed.
+Decision: a polymorphic component's attribute type follows its `as` target.
+`GhostLink` and `GhostBreadcrumbLink` pilot this. Every other component that
+accepts `as` still types only its default target: global attributes such as
+`id`, `role` and `aria-*` work for any target, but attributes specific to
+another element (`href` on a component whose default is a button) and props
+for a component target are not typed. Expand the pattern one component (or
+family) at a time.
 
-The planned fix for group 2 is to make `as` a type parameter of the headless
-SFC (`generic="T extends GhostAsTarget"`) and derive the attribute type from it:
-an element tag's attributes, or the target component's props. It is not done
-yet because about 120 components accept `as`, generic SFCs are typed as
-functions (so each themed wrapper needs a hand-written cast, as `GhostSelect`
-has), and vue-component-meta reads them differently. Until then, pass target
-props in an object, which strict templates do not check per key:
-`<GhostLink :as="GhostButton" v-bind="{ variant: 'soft' }">`.
+The pattern, as `GhostLink` uses it:
+
+- **Headless SFC.** `as` is a type parameter whose default is the default tag,
+  and the attributes come from `GhostAsAttributes`:
+
+  ```vue
+  <script setup lang="ts" generic="TTarget extends GhostLinkElement = 'a'">
+  const { as = 'a', disabled = false } = defineProps<
+    {
+      as?: TTarget | GhostLinkElement
+      disabled?: boolean
+    } & /* @vue-ignore */ GhostAsAttributes<TTarget, 'a', 'as' | 'disabled'>
+  >()
+  </script>
+  ```
+
+  `GhostAsAttributes<Target, DefaultTag, Declared>` gives a tag target's
+  element attributes. For a component target it gives the component's props
+  (required ones stay required, so `:as="RouterLink"` without `to` is an
+  error) plus the `DefaultTag` attributes the target does not declare, because
+  the target usually renders that element and receives them as fallthrough
+  attributes. `Declared` lists the component's own props, which always win.
+  Anything else (no `as`, an unknown custom element name, a value typed only
+  as `Component`) falls back to `DefaultTag`.
+
+- **Defaults.** Use destructure defaults, not `withDefaults`. Inside the SFC
+  `TTarget` is unresolved, and `withDefaults` maps over the keys of the whole
+  props type, so it cannot find the declared props next to the
+  type-parameterized attributes. Destructure defaults compile to the same
+  runtime defaults, and vue-component-meta reads them for manifests. A
+  `false` default for a Boolean prop trips
+  `@typescript-eslint/no-useless-default-assignment` (Vue casts an absent
+  Boolean prop to `false`); keep it, with a scoped disable, so the manifest
+  still records the default.
+  `GhostAsAttributes` also wraps its result in a check that is always true for
+  a concrete target. While `TTarget` is unresolved, that check gives the
+  attributes a constraint with no known keys, instead of an index signature
+  that hides the declared props.
+- **Render functions.** Two details keep `h(GhostLink, { href }, () => '…')`
+  and `mount(GhostLink, …)` compiling. `as` is typed `TTarget | GhostLinkElement`:
+  relating a generic SFC to the non-generic function type `h()` expects can
+  infer a single member of the constraint (`string`), which would then reject
+  the props. `no-duplicate-type-constituents` flags the union; disable
+  it on that line with a reason. And slots are optional (`default?(): unknown`), as in the other
+  generic SFCs, because the function's context parameter requires every
+  declared slot.
+- **Default type argument.** `= 'a'` documents the default target. An omitted
+  `as` resolves to the anchor through either the default or the
+  `DefaultTag` fallback.
+- **Themed wrapper.** A generic SFC is typed as a function, so
+  `GhostThemedComponent` sees only its erased signature. Cast the wrapper with
+  `GhostThemedPolymorphicComponent<typeof Wrapper, AsTarget, DefaultTag>`. Its
+  generic construct signature takes the props, so the template type checker
+  infers the target from `:as`. The wrapper's own props win over the target's
+  (themed `GhostLink`'s `variant` is its own, not `GhostButton`'s). The render
+  function keeps calling `h(Inner, ...)` (see **Render functions**).
+- **Manifests.** vue-component-meta reports the prop type with the type
+  parameter (`GhostLinkElement | TTarget`), as it does for other generic SFCs
+  (`readonly TValue[]`), so the prop description mentions `TTarget`.
+  `pnpm manifests` reads a stub of `GhostAsAttributes` that adds nothing, like
+  `GhostHostAttributes`.
+- **Type-check cost.** The pilot did not measurably change vue-tsc time
+  (median of three cold runs before and after: `@ghostvue/vue` 37.0 s and
+  36.3 s, `@ghostvue/themes` 27.1 s and 26.9 s).
+- **Tests.** Add the component to `PolymorphicAs.vue` for both the headless
+  and the themed component: a component target with a required prop
+  (`RouterLink`; `vue-router` is a development dependency of
+  `@ghostvue/themes` for this fixture only), a `@vue-expect-error` for a
+  missing and for a mistyped required prop, and an element target.
+- **Compatibility.** An element target now admits only that element's
+  attributes, so `GhostBreadcrumbLink as="button" href="..."` becomes an
+  error. Note this in the Changeset.
+
+Until a component adopts the pattern, pass target props in an object, which
+strict templates do not check per key:
+`<GhostButton :as="RouterLink" v-bind="{ to: '/settings' }">`.
 
 ### `v-model` unions (group 3)
 

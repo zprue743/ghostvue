@@ -1,8 +1,8 @@
-<script setup lang="ts">
+<script setup lang="ts" generic="TTarget extends GhostLinkElement = 'a'">
 import { computed, useAttrs, useTemplateRef } from 'vue'
 
 import GhostVisuallyHidden from './GhostVisuallyHidden.vue'
-import type { GhostHostAttributes } from './ghost-host-attributes'
+import type { GhostAsAttributes } from './ghost-host-attributes'
 import type { GhostLinkElement, GhostLinkExposed } from './ghost-link'
 import { resolveGhostLinkHtmlElement } from './ghost-link'
 import { useGhostLink } from './use-ghost-link'
@@ -11,26 +11,43 @@ defineOptions({
   inheritAttrs: false,
 })
 
-const props = withDefaults(
-  defineProps<
-    {
-      as?: GhostLinkElement
-      disabled?: boolean
-      external?: boolean
-      newTabLabel?: string
-    } & /* @vue-ignore */ GhostHostAttributes<'a'>
-  >(),
+// Defaults are destructure defaults rather than `withDefaults`: with a type
+// parameter in the `@vue-ignore` attributes, `withDefaults` cannot resolve the
+// declared keys inside this component. See
+// docs/standards/typescript.md#polymorphic-as.
+const {
+  as = 'a',
+  // Vue already casts an absent Boolean prop to `false`, so the lint rule
+  // sees these defaults as redundant; they keep the default in the manifest
+  // and docs API table.
+  /* eslint-disable @typescript-eslint/no-useless-default-assignment */
+  disabled = false,
+  external = false,
+  /* eslint-enable @typescript-eslint/no-useless-default-assignment */
+  newTabLabel = 'Opens in new tab',
+} = defineProps<
   {
-    as: 'a',
-    disabled: false,
-    external: false,
-    newTabLabel: 'Opens in new tab',
-  },
-)
+    // `| GhostLinkElement` keeps `h(Component, props)` and `mount()` working:
+    // relating this generic SFC to a non-generic function type can infer a
+    // single member of the constraint, which then rejects the props.
+    // eslint-disable-next-line @typescript-eslint/no-duplicate-type-constituents -- see above
+    as?: TTarget | GhostLinkElement
+    disabled?: boolean
+    external?: boolean
+    newTabLabel?: string
+  } & /* @vue-ignore */ GhostAsAttributes<
+    TTarget,
+    'a',
+    'as' | 'disabled' | 'external' | 'newTabLabel'
+  >
+>()
 
+// Optional, as in the other generic SFCs: a generic SFC is typed as a
+// function whose context requires every declared slot, so required slots
+// would make `h(GhostLink, props, () => 'Read')` a type error.
 defineSlots<{
-  default(): unknown
-  externalIndicator(): unknown
+  default?(): unknown
+  externalIndicator?(): unknown
 }>()
 
 const attrs = useAttrs()
@@ -53,7 +70,7 @@ const relAttr = computed(() => {
   return typeof value === 'string' ? value : undefined
 })
 
-const newTabHintText = computed(() => ` (${props.newTabLabel})`)
+const newTabHintText = computed(() => ` (${newTabLabel})`)
 
 const {
   isDisabled,
@@ -62,9 +79,9 @@ const {
   showNewTabHint,
   rootProps,
 } = useGhostLink({
-  as: () => props.as,
-  disabled: () => props.disabled,
-  external: () => props.external,
+  as: () => as,
+  disabled: () => disabled,
+  external: () => external,
   href: () => hrefAttr.value,
   target: () => targetAttr.value,
   rel: () => relAttr.value,
