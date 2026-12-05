@@ -1,0 +1,57 @@
+name: Private sync
+
+# Keeps the maintainer's private tracker in step with master. The tracker's
+# code and data stay private: this job checks them out with a token from the
+# master-only `private-sync` environment and prints none of their output.
+# Investigate a failure from the private side, never by adding logging here.
+on:
+  push:
+    branches: [master]
+  schedule:
+    - cron: '11,41 * * * *'
+  workflow_dispatch:
+
+permissions: {}
+
+# One sync at a time. A newer request replaces a pending one; each run reads
+# the whole tracker, so the last run covers every request it replaced.
+concurrency:
+  group: private-sync
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    if: github.repository == 'zprue743/ghostvue' && github.ref == 'refs/heads/master'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment:
+      name: private-sync
+      deployment: false
+    permissions: {}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ${{ secrets.PRIVATE_SYNC_REPOSITORY }}
+          ref: main
+          token: ${{ secrets.PRIVATE_SYNC_TOKEN }}
+          persist-credentials: false
+          path: private
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+          package-manager-cache: false
+      - name: Sync
+        working-directory: private
+        env:
+          PRIVATE_SYNC: public
+          PRIVATE_PICKUP_MODE: enforce
+          GITHUB_TOKEN: ${{ secrets.PRIVATE_SYNC_TOKEN }}
+          RELEASE_PROJECT_TOKEN: ${{ secrets.PRIVATE_SYNC_TOKEN }}
+        run: |
+          status=0
+          node scripts/private-pickup.mjs > /dev/null 2>&1 || status=1
+          node scripts/public-pr-close.mjs > /dev/null 2>&1 || status=1
+          if [ "$status" -ne 0 ]; then
+            echo "::error::Sync failed. Check it from the private side."
+            exit 1
+          fi
