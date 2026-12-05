@@ -371,7 +371,9 @@ export function useGhostDataTable<TData>(
       pageIndex: 1,
       pageSize: pageSize.value,
     }
-    if (paginationState.value.pageIndex !== 1) {
+    // With pagination off the request still reads page 1, but the ignored
+    // v-model keeps its stored page for when pagination is turned back on.
+    if (paginationEnabled.value && paginationState.value.pageIndex !== 1) {
       paginationState.value = nextPagination
     }
     emitStateChange(trigger, { ...overrides, pagination: nextPagination })

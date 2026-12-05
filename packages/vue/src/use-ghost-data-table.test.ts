@@ -1016,6 +1016,34 @@ describe('useGhostDataTable enablePagination', () => {
     expect(onPaginationChange).not.toHaveBeenCalled()
   })
 
+  it('keeps the ignored v-model on a server filter change while false', async () => {
+    const onPaginationChange = vi.fn()
+    const onStateChange =
+      vi.fn<(payload: DataTableStateChangePayload) => void>()
+    const enablePagination = ref(false)
+    const table = setup({
+      data: invoices(30),
+      columns,
+      getRowId,
+      manualFiltering: true,
+      enablePagination,
+      defaultPagination: { pageIndex: 3, pageSize: 10 },
+      onPaginationChange,
+      onStateChange,
+    })
+    table.setGlobalFilter('Customer 2')
+    await nextTick()
+    expect(onPaginationChange).not.toHaveBeenCalled()
+    expect(onStateChange).toHaveBeenCalledTimes(1)
+    expect(onStateChange.mock.calls[0]?.[0].query).toMatchObject({
+      globalFilter: 'Customer 2',
+      pagination: { pageIndex: 1, pageSize: 10 },
+    })
+    enablePagination.value = true
+    await nextTick()
+    expect(table.pagination.value.pageIndex).toBe(3)
+  })
+
   it('is ignored with manualPagination', () => {
     const onStateChange = vi.fn()
     const table = setup({
