@@ -96,7 +96,8 @@ const dependencies: GanttDependency[] = [
 
 .gantt-demo {
   --ghost-gantt-day-width: 1.75rem;
-  --ghost-gantt-row-height: 3.5rem;
+  /* Tall enough for a cell with three wrapped lines of 0.75rem text. */
+  --ghost-gantt-row-height: 4rem;
   --gantt-demo-columns: 9rem 12rem 16rem;
   --gantt-demo-list-width: 37rem;
   --gantt-demo-header-height: 3rem;
@@ -110,7 +111,7 @@ const dependencies: GanttDependency[] = [
 .gantt-demo [data-part='treegrid'] {
   border: 1px solid var(--ghost-border-default, GrayText);
   border-radius: var(--ghost-radius-md, 0.375rem);
-  max-block-size: 24rem;
+  max-block-size: 28rem;
   overflow: auto;
   position: relative;
 }
@@ -141,6 +142,7 @@ const dependencies: GanttDependency[] = [
   align-items: center;
   border-block-end: 1px solid var(--ghost-border-subtle, GrayText);
   box-sizing: border-box;
+  align-content: center;
   display: flex;
   flex-wrap: wrap;
   gap: 0.25rem 0.5rem;
@@ -192,6 +194,7 @@ const dependencies: GanttDependency[] = [
 .gantt-demo [data-part='dependencies'] {
   color: var(--ghost-text-muted, GrayText);
   font-size: 0.75rem;
+  line-height: 1.25;
 }
 
 .gantt-demo [data-part='dependencies'] [data-dangling] {
