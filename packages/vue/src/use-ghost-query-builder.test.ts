@@ -1341,6 +1341,36 @@ describe('schema changes', () => {
     ).toEqual([['r-status', 'value-rejected', 'Open is not allowed.']])
   })
 
+  it('keeps a pending editor message hidden when a schema change adds a value issue behind it', () => {
+    const schema = reactive<GhostQueryField[]>(
+      fields.map((field) => ({ ...field })),
+    )
+    const builder = useGhostQueryBuilder({
+      fields: schema,
+      defaultExpression: openAndUrgent,
+      applyDefault: true,
+    })
+    builder.setPending('r-status', 'Invalid text')
+    const index = schema.findIndex((field) => field.id === 'status')
+    schema[index] = {
+      ...fields[0],
+      validate: (value) => (value === 'open' ? 'Open is not allowed.' : null),
+    }
+    expect(builder.issues.value.map((issue) => issue.code)).toEqual([
+      'value-pending',
+    ])
+    expect(builder.shownIssues.value).toEqual([])
+    expect(
+      builder.appliedIssues.value.map((issue) => [issue.nodeId, issue.code]),
+    ).toEqual([['r-status', 'value-rejected']])
+
+    // A field-level schema issue still shows at once on the same rule.
+    schema[index] = { ...fields[0], retired: true }
+    expect(
+      builder.shownIssues.value.map((issue) => [issue.nodeId, issue.code]),
+    ).toEqual([['r-status', 'field-retired']])
+  })
+
   it('warns once per schema about configuration problems', () => {
     const schema = shallowRef<readonly GhostQueryField[]>([
       { id: 'n', label: 'N', type: 'number', step: 0 },

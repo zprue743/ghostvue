@@ -211,12 +211,19 @@ export function useGhostQueryBuilder<
       // (a retired field, a removed option, a stricter `validate`), so its
       // node displays at once. Issues the draft already had, such as a
       // user's empty value, keep their timing.
+      //
+      // Both sides include pending editor state, exactly as `issues` does.
+      // Display is per node, so comparing without it would promote a rule
+      // whose visible issue is the user's own `value-pending` (it outranks
+      // value checks) whenever the schema adds a value issue behind it. With
+      // it, such a rule reports `value-pending` under both schemas and keeps
+      // its timing, while a field-level change (a retired field) still shows.
       const key = (issue: GhostQueryIssue): string =>
         `${issue.nodeId}\u0000${issue.code}\u0000${issue.target}`
       const before = new Set(
-        collectQueryDraftIssues(draft.value, previous).map(key),
+        collectQueryDraftIssues(draft.value, previous, pending.value).map(key),
       )
-      const caused = collectQueryDraftIssues(draft.value, next)
+      const caused = collectQueryDraftIssues(draft.value, next, pending.value)
         .filter((issue) => !before.has(key(issue)))
         .map((issue) => issue.nodeId)
       if (caused.length > 0)
