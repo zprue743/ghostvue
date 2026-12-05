@@ -306,7 +306,7 @@ test.describe('GhostBoard @component:GhostBoard', () => {
       if (animate) await section.locator('[data-board-animate]').check()
 
       await moveTo(region, 'Fix login').click()
-      await pickWithPointer(page, columnField(page), 'Done')
+      await pickWithPointer(page, columnField(page), 'Shipped')
       await moveButton(page).click()
       // Escape in Pending closes; the request stays outstanding.
       await expect(secondaryButton(page)).toHaveText('Close')
@@ -314,7 +314,7 @@ test.describe('GhostBoard @component:GhostBoard', () => {
       await expect(dialog(page)).toBeHidden()
       const login = moveTo(region, 'Fix login')
       await expect(login).toBeFocused()
-      await expect(login).toHaveAccessibleDescription('Moving to Done…')
+      await expect(login).toHaveAccessibleDescription('Moving to Shipped…')
       await expect(region.locator('[data-card-id="login"]')).toHaveAttribute(
         'data-pending',
         '',
@@ -334,14 +334,14 @@ test.describe('GhostBoard @component:GhostBoard', () => {
         ;(button as HTMLButtonElement).click()
       })
       await expect(rootStatus(section)).toHaveText(
-        'Fix login moved to Done, 1 of 1.',
+        'Fix login moved to Shipped, 1 of 1.',
       )
-      expect(await cardTitles(region, 'Done')).toEqual(['login'])
+      expect(await cardTitles(region, 'Shipped')).toEqual(['login'])
       await expect(moveTo(region, 'Update docs')).toBeFocused()
 
       // Focus on the moving card: it follows the card into its new column.
       await moveTo(region, 'Update docs').press('Enter')
-      await pickWithPointer(page, columnField(page), 'Done')
+      await pickWithPointer(page, columnField(page), 'Shipped')
       await moveButton(page).click()
       await page.keyboard.press('Escape')
       await expect(moveTo(region, 'Update docs')).toBeFocused()
@@ -349,7 +349,7 @@ test.describe('GhostBoard @component:GhostBoard', () => {
         ;(button as HTMLButtonElement).click()
       })
       await expect(rootStatus(section)).toHaveText(
-        'Update docs moved to Done, 2 of 2.',
+        'Update docs moved to Shipped, 2 of 2.',
       )
       await expect(moveTo(region, 'Update docs')).toBeFocused()
       await expect(region.locator('[data-card-id="docs"]')).toHaveCount(1)
@@ -376,7 +376,7 @@ test.describe('GhostBoard @component:GhostBoard', () => {
     const section = await openReference(page, playgroundUrl)
     const region = section.getByRole('region', { name: 'Reference board' })
     await moveTo(region, 'Fix login').click()
-    await pickWithPointer(page, columnField(page), 'Done')
+    await pickWithPointer(page, columnField(page), 'Shipped')
     await moveButton(page).click()
     await secondaryButton(page).click()
     await moveTo(region, 'Update docs').focus()
@@ -438,14 +438,14 @@ test.describe('GhostBoard @component:GhostBoard', () => {
     // Column gone while choosing in it: the Column field is cleared.
     await click('reset')
     await moveTo(region, 'Upgrade Vue').click()
-    await pickWithPointer(page, columnField(page), 'Done')
+    await pickWithPointer(page, columnField(page), 'Shipped')
     await columnField(page).focus()
     await click('remove-done')
     await expect(
       dialog(page)
         .locator('[data-board-part="column-field"]')
         .getByRole('alert'),
-    ).toHaveText('Done is no longer shown. Choose a column.')
+    ).toHaveText('Shipped is no longer shown. Choose a column.')
     await expect(columnField(page)).toBeFocused()
     await page.keyboard.press('Escape')
     await expect(dialog(page)).toBeHidden()
@@ -461,6 +461,34 @@ test.describe('GhostBoard @component:GhostBoard', () => {
     )
   })
 
+  test('a card locked while pending closes on rejection and cannot request again', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    const section = await openReference(page, playgroundUrl)
+    const region = section.getByRole('region', { name: 'Reference board' })
+    await moveTo(region, 'Add CSV export').click()
+    await pickWithPointer(page, columnField(page), 'Shipped')
+    await moveButton(page).click()
+    await expect(secondaryButton(page)).toHaveText('Close')
+    await section.locator('[data-board-action="lock-csv"]').evaluate((b) => {
+      ;(b as HTMLButtonElement).click()
+    })
+    await expect(dialog(page)).toBeVisible()
+    await section.locator('[data-board-reject]').evaluate((b) => {
+      ;(b as HTMLButtonElement).click()
+    })
+    await expect(dialog(page)).toBeHidden()
+    const card = region.locator('[data-card-id="csv"]')
+    await expect(card).toBeFocused()
+    await expect(card).toHaveAttribute('data-move-error', '')
+    await expect(moveTo(region, 'Add CSV export')).toHaveCount(0)
+    await expect(rootStatus(section)).toHaveText(
+      'csv could not be moved. Add CSV export can no longer be moved.',
+    )
+    await expect(section.locator('[data-board-request]')).toHaveCount(0)
+  })
+
   test('announcements go through the dialog status while open and the root status otherwise', async ({
     page,
     playgroundUrl,
@@ -470,7 +498,7 @@ test.describe('GhostBoard @component:GhostBoard', () => {
     await section.locator('[data-board-action="announce"]').click()
     await expect(rootStatus(section)).toHaveText('Board synced.')
     await moveTo(region, 'Fix login').click()
-    await pickWithPointer(page, columnField(page), 'Done')
+    await pickWithPointer(page, columnField(page), 'Shipped')
     // The card moves by another cause while choosing.
     await section.locator('[data-board-action="reverse"]').evaluate((b) => {
       ;(b as HTMLButtonElement).click()
@@ -636,25 +664,46 @@ test.describe('GhostBoard themed triage @component:GhostBoard', () => {
     ])
     await moveTo(region, 'Fix login').click()
     await pickWithPointer(page, positionField(page), 'Before Refactor auth')
-    await moveButton(page).click()
-    await expect(login).toHaveClass(/triage-move-move/)
-    expect(await cardTitles(region, 'To do')).toEqual([
-      'docs',
-      'login',
-      'auth',
-      'deps',
-      'tests',
-    ])
-    await expect(moveTo(region, 'Fix login')).toBeFocused()
-    // A second app update arrives mid-animation without taking focus.
-    const midFlight = await page.evaluate(() => {
-      const card = document.querySelector<HTMLElement>('[data-card-id="login"]')
-      const before = card?.getBoundingClientRect().top ?? 0
+    // Wait for the slide inside the page, then apply a second app update
+    // while it runs. A programmatic click does not move focus.
+    const flight = page.evaluate(async () => {
+      const find = () =>
+        document.querySelector<HTMLElement>('[data-card-id="login"]')
+      const deadline = performance.now() + 5000
+      const button = () => find()?.querySelector('[data-part="move-button"]')
+      // The dialog has closed and focus is back on the moved card's action,
+      // while its slide is still running.
+      while (
+        !find()?.classList.contains('triage-move-move') ||
+        document.activeElement !== button()
+      ) {
+        if (performance.now() > deadline) return null
+        await new Promise((resolve) => requestAnimationFrame(resolve))
+      }
+      const before = find()?.getBoundingClientRect().top ?? 0
+      const order = [
+        ...document.querySelectorAll<HTMLElement>(
+          '[data-column-id="todo"] [data-card-id]',
+        ),
+      ].map((card) => card.dataset['cardId'])
       document
         .querySelector<HTMLButtonElement>('.triage__toolbar button')
         ?.click()
-      return before
+      // Let Vue render the new order, then read where the slide restarts.
+      await new Promise((resolve) => setTimeout(resolve, 0))
+      return {
+        before,
+        after: find()?.getBoundingClientRect().top ?? 0,
+        moving: find()?.classList.contains('triage-move-move') ?? false,
+        order,
+        focused: document.activeElement === button(),
+      }
     })
+    await moveButton(page).click()
+    const midFlight = await flight
+    expect(midFlight).not.toBeNull()
+    expect(midFlight?.order).toEqual(['docs', 'login', 'auth', 'deps', 'tests'])
+    expect(midFlight?.focused).toBe(true)
     expect(await cardTitles(region, 'To do')).toEqual([
       'docs',
       'auth',
@@ -663,10 +712,10 @@ test.describe('GhostBoard themed triage @component:GhostBoard', () => {
       'tests',
     ])
     // The redirected slide starts from where the card was on screen.
-    const start = await login.evaluate(
-      (card) => card.getBoundingClientRect().top,
-    )
-    expect(Math.abs(start - midFlight)).toBeLessThan(40)
+    expect(midFlight?.moving).toBe(true)
+    expect(
+      Math.abs((midFlight?.after ?? 0) - (midFlight?.before ?? 0)),
+    ).toBeLessThan(40)
     await expect(login).not.toHaveClass(/triage-move-move/, { timeout: 3000 })
     await expect(moveTo(region, 'Fix login')).toBeFocused()
     await expect(boardStatus(region)).toHaveText(

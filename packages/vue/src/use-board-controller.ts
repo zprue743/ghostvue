@@ -517,6 +517,17 @@ export function useBoardController<TCard extends BoardCard>(
       outcome?.status === 'rejected'
         ? outcome.message
         : messages.value.moveFailed(entry?.card ?? request.card)
+    if (inDialog && entry && !isMovable(entry.card)) {
+      // The card became read-only, or requestMove was unbound, while the
+      // request was outstanding. Back in Choosing the read-only rule applies
+      // (spec "State model"): close, focus the card element, announce. The
+      // reason stays on the card, since the dialog that showed it is gone.
+      lateErrors.value = withEntry(lateErrors.value, id, reason)
+      closeDialog({ kind: 'card-element', id })
+      queueAnnouncement(reason)
+      queueAnnouncement(messages.value.noLongerMovable(entry.card.title))
+      return
+    }
     if (inDialog && entry) {
       // Rejection while open: back to Choosing with the draft, then the
       // anchor and column rules are checked against the current records.

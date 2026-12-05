@@ -1050,6 +1050,68 @@ describe('GhostBoard suggestions, notices and exposed methods', () => {
   })
 })
 
+describe('GhostBoard eligibility while pending', () => {
+  it('closes on a rejection when the card became read-only while pending', async () => {
+    const harness = mountBoard()
+    await open('login')
+    await choose('column', 'Done')
+    await submit()
+    harness.cards.value = harness.cards.value.map((card) =>
+      card.id === 'login' ? { ...card, movable: false } : card,
+    )
+    await settle()
+    // Pending: the rule waits for the outcome.
+    expect(dialog()).not.toBeNull()
+    at(harness.deferred, 0).resolve({ status: 'rejected', message: 'Locked.' })
+    await settle()
+    expect(dialog()).toBeNull()
+    expect(document.activeElement).toBe(cardEl('login'))
+    expect(rootStatus()?.textContent).toBe(
+      'Locked. Fix login can no longer be moved.',
+    )
+    expect(cardEl('login')?.hasAttribute('data-move-error')).toBe(true)
+    expect(harness.board().openMove('login')).toBe(false)
+    expect(harness.requestMove).toHaveBeenCalledTimes(1)
+  })
+
+  it('closes on a rejection when requestMove was unbound while pending', async () => {
+    const bound = shallowRef(true)
+    const deferred: Deferred[] = []
+    const requestMove = (request: BoardMoveRequest) =>
+      new Promise<BoardMoveOutcome>((resolve, reject) => {
+        deferred.push({
+          request,
+          resolve: resolve as (outcome: unknown) => void,
+          reject,
+        })
+      })
+    const Host = defineComponent({
+      setup: () => () =>
+        h(GhostBoard<Issue>, {
+          'aria-label': 'Triage board',
+          columns: COLUMNS,
+          cards: fixture(),
+          requestMove: bound.value ? requestMove : undefined,
+        }),
+    })
+    mounted.push(mount(Host, { attachTo: document.body }))
+    await open('login')
+    await choose('column', 'Done')
+    await submit()
+    bound.value = false
+    await settle()
+    expect(dialog()).not.toBeNull()
+    at(deferred, 0).resolve({ status: 'rejected', message: 'Offline.' })
+    await settle()
+    expect(dialog()).toBeNull()
+    expect(document.activeElement).toBe(cardEl('login'))
+    expect(rootStatus()?.textContent).toBe(
+      'Offline. Fix login can no longer be moved.',
+    )
+    expect($$('[data-part="move-button"]')).toHaveLength(0)
+  })
+})
+
 describe('GhostBoard consumer data', () => {
   it('reads frozen records by reference, passes them unchanged and never writes them', async () => {
     const records = Object.freeze(fixture().map((card) => Object.freeze(card)))

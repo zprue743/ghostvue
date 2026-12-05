@@ -26,7 +26,7 @@ const columns = shallowRef<readonly BoardColumn[]>([
   { id: 'triage', title: 'Triage' },
   { id: 'todo', title: 'To do' },
   { id: 'doing', title: 'In progress' },
-  { id: 'done', title: 'Done' },
+  { id: 'done', title: 'Shipped' },
 ])
 
 const initialIssues = (): Issue[] => [
@@ -133,7 +133,7 @@ function lockCsv(): void {
   )
 }
 
-function removeDoneColumn(): void {
+function removeShippedColumn(): void {
   columns.value = columns.value.filter((column) => column.id !== 'done')
 }
 
@@ -143,7 +143,7 @@ function reset(): void {
     { id: 'triage', title: 'Triage' },
     { id: 'todo', title: 'To do' },
     { id: 'doing', title: 'In progress' },
-    { id: 'done', title: 'Done' },
+    { id: 'done', title: 'Shipped' },
   ]
   for (const entry of waiting.value) {
     entry.settle({ status: 'rejected', message: 'Reset.' })
@@ -210,7 +210,7 @@ function acceptPerformanceMove(request: BoardMoveRequest): BoardMoveOutcome {
         bound</label
       >
       <button type="button" data-board-action="docs" @click="teammateMovesDocs">
-        Teammate moves Update docs to Done
+        Teammate ships Update docs
       </button>
       <button
         type="button"
@@ -249,12 +249,12 @@ function acceptPerformanceMove(request: BoardMoveRequest): BoardMoveOutcome {
       <button
         type="button"
         data-board-action="remove-done"
-        @click="removeDoneColumn"
+        @click="removeShippedColumn"
       >
-        Remove Done column
+        Remove Shipped column
       </button>
       <button type="button" data-board-action="reset" @click="reset">
-        Reset
+        Reset board
       </button>
       <label
         ><input
@@ -305,7 +305,7 @@ function acceptPerformanceMove(request: BoardMoveRequest): BoardMoveOutcome {
       data-board-action="announce"
       @click="board?.announce('Board synced.')"
     >
-      Announce
+      Announce board sync
     </button>
   </section>
 </template>
