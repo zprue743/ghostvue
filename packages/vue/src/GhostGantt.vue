@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, useAttrs, watch } from 'vue'
+import { computed, nextTick, onMounted, useAttrs, watch } from 'vue'
 
 import GhostDatePicker from './GhostDatePicker.vue'
 import GhostDatePickerContent from './GhostDatePickerContent.vue'
@@ -19,6 +19,10 @@ import type {
   GhostGanttProps,
   GhostGanttSlots,
 } from './ghost-gantt'
+import type {
+  GhostDatePickerErrorCode,
+  GhostDatePickerSlotProps,
+} from './ghost-date-picker'
 import type { GhostHostAttributes } from './ghost-host-attributes'
 import {
   useGanttController,
@@ -248,9 +252,38 @@ function fieldDescription(field: GanttEditorField): string | undefined {
   return ids.length > 0 ? ids.join(' ') : undefined
 }
 
-function onEditorSubmit(event: Event): void {
+/*
+ * Save reads committed dates only. Text a picker could not parse keeps the
+ * previous committed value, so saving then would propose dates other than
+ * the ones shown. The picker reports such text (its own error, or a pending
+ * draft) and Save waits for the planner to fix it. The check runs after the
+ * blur commit from pressing Save has rendered.
+ */
+/* Only text the picker could not turn into a committed date blocks Save. */
+const UNPARSED_CODES: ReadonlySet<GhostDatePickerErrorCode> = new Set([
+  'parse',
+  'incomplete',
+  'uncommitted',
+])
+
+function hasUnparsedText(picker: GhostDatePickerSlotProps): boolean {
+  return (
+    picker.pending ||
+    picker.errors.some((error) => UNPARSED_CODES.has(error.code))
+  )
+}
+
+async function onEditorSubmit(event: Event): Promise<void> {
   event.preventDefault()
-  void gantt.saveEditor()
+  const form = event.currentTarget
+  await nextTick()
+  if (
+    form instanceof HTMLFormElement &&
+    form.querySelector('[data-gantt-unparsed]')
+  ) {
+    return
+  }
+  await gantt.saveEditor()
 }
 
 // ---- Development diagnostics ----------------------------------------------------------
@@ -559,7 +592,11 @@ defineExpose<GanttExposed>({
         >
           {{ editorError }}
         </p>
-        <form novalidate data-part="editor-form" @submit="onEditorSubmit">
+        <form
+          novalidate
+          data-part="editor-form"
+          @submit="void onEditorSubmit($event)"
+        >
           <div
             v-for="field in editorFields"
             :key="field"
@@ -574,12 +611,17 @@ defineExpose<GanttExposed>({
               :invalid="gantt.fieldErrors.value[field] !== undefined"
               @update:model-value="gantt.setDraft(field, $event)"
             >
-              <GhostDatePickerInput
-                :id="fieldId(field)"
-                :aria-describedby="fieldDescription(field)"
-              />
-              <GhostDatePickerTrigger />
-              <GhostDatePickerContent />
+              <template #default="picker">
+                <GhostDatePickerInput
+                  :id="fieldId(field)"
+                  :aria-describedby="fieldDescription(field)"
+                  :data-gantt-unparsed="
+                    hasUnparsedText(picker) ? '' : undefined
+                  "
+                />
+                <GhostDatePickerTrigger />
+                <GhostDatePickerContent />
+              </template>
             </GhostDatePicker>
             <span
               v-if="gantt.fieldErrors.value[field] !== undefined"

@@ -6,6 +6,7 @@ import {
   h,
   nextTick,
   ref,
+  shallowReactive,
   shallowRef,
   type Ref,
   type ShallowRef,
@@ -682,6 +683,65 @@ describe('GhostGantt Edit dates', () => {
     await flushPromises()
     expect(field('Finish').value).toBe('2027-06-09')
     expect(harness.requests).toEqual([])
+  })
+
+  it('refreshes or closes on in-place changes to a reactive task', async () => {
+    // Tasks the application mutates in place on a reactive array.
+    const tasks = shallowReactive(
+      TASKS.map((task) => shallowReactive({ ...task })),
+    )
+    const requests: GanttEditRequest[] = []
+    mounted = mount(
+      defineComponent({
+        setup: () => () =>
+          h(GhostGantt, {
+            'aria-label': 'Release plan',
+            tasks,
+            range: RANGE,
+            onEditRequest: (request: GanttEditRequest) =>
+              requests.push(request),
+          }),
+      }),
+      { attachTo: document.body },
+    )
+    const build = tasks.find((task) => task.id === 'build')
+    if (!build) throw new Error('No Build task')
+    await openEditor('Build')
+    await typeDate('Finish', '2027-06-08')
+    Object.assign(build, { schedule: span(5, 7) })
+    await flushPromises()
+    expect(field('Start').value).toBe('2027-06-05')
+    expect(field('Finish').value).toBe('2027-06-07')
+    expect(status()).toBe(
+      'Build changed to June 5 to June 7. Review the dates and save again.',
+    )
+    Object.assign(build, { editable: false })
+    await flushPromises()
+    expect(dialog()).toBeNull()
+    expect(document.activeElement).toBe(row('Build'))
+    expect(requests).toEqual([])
+  })
+
+  it('keeps the editor open and emits nothing while a field holds unparsed text', async () => {
+    const harness = mountGantt()
+    await openEditor('Build')
+    await typeDate('Start', '2027-06-05')
+    await typeDate('Finish', '2027-06-99')
+    button('Save').click()
+    await flushPromises()
+    expect(dialog()).not.toBeNull()
+    expect(harness.requests).toEqual([])
+    await typeDate('Finish', '2027-06-08')
+    button('Save').click()
+    await flushPromises()
+    expect(dialog()).toBeNull()
+    expect(harness.requests).toEqual([
+      {
+        taskId: 'build',
+        intent: 'change-dates',
+        proposed: { kind: 'span', start: june(5), finish: june(8) },
+      },
+    ])
   })
 
   it('moves focus to the new first field when the field set changes', async () => {

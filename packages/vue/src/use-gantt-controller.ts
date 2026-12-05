@@ -124,6 +124,29 @@ export function useGanttController(options: GanttControllerOptions) {
     createGanttDateFormatter(options.locale()),
   )
   const hierarchy = computed(() => buildGanttHierarchy(options.tasks()))
+
+  /*
+   * The hierarchy reads only IDs and parents. Applications may also change a
+   * task's schedule or `editable` in place on a reactive array, so the
+   * watchers that react to date and editability changes read both fields
+   * through this signature too. It is O(n) per change, never per frame.
+   */
+  const taskStateSignature = computed(() => {
+    const parts: string[] = []
+    for (const entry of hierarchy.value.rows) {
+      const schedule = entry.task.schedule
+      const dates =
+        schedule.kind === 'span'
+          ? `${schedule.start.toString()}/${schedule.finish.toString()}`
+          : schedule.kind === 'milestone'
+            ? schedule.date.toString()
+            : ''
+      parts.push(
+        `${entry.id}\u0000${schedule.kind}\u0000${dates}\u0000${entry.task.editable ? '1' : '0'}`,
+      )
+    }
+    return parts.join('\u0001')
+  })
   const dependencyData = computed(() =>
     uniqueDependencies(options.dependencies()),
   )
@@ -653,45 +676,48 @@ export function useGanttController(options: GanttControllerOptions) {
     hierarchy.value.rows.map((entry) => [entry.id, getSchedule(entry.task)]),
   )
 
-  watch([hierarchy, () => options.taskErrors()], ([current, errors]) => {
-    const byTask = new Map<GanttTaskId, string[]>()
-    const add = (id: GanttTaskId, message: string) => {
-      const list = byTask.get(id)
-      if (list) list.push(message)
-      else byTask.set(id, [message])
-    }
-    const latestError = new Map<GanttTaskId, GanttTaskError>()
-    for (const entry of errors) latestError.set(entry.taskId, entry)
-    for (const entry of errors) {
-      if (!knownErrors.has(entry) && current.byId.has(entry.taskId)) {
-        add(entry.taskId, entry.message)
+  watch(
+    [hierarchy, () => options.taskErrors(), taskStateSignature],
+    ([current, errors]) => {
+      const byTask = new Map<GanttTaskId, string[]>()
+      const add = (id: GanttTaskId, message: string) => {
+        const list = byTask.get(id)
+        if (list) list.push(message)
+        else byTask.set(id, [message])
       }
-    }
-    for (const [id, record] of outstanding) {
-      const task = current.byId.get(id)
-      if (!task) {
-        outstanding.delete(id)
-        continue
+      const latestError = new Map<GanttTaskId, GanttTaskError>()
+      for (const entry of errors) latestError.set(entry.taskId, entry)
+      for (const entry of errors) {
+        if (!knownErrors.has(entry) && current.byId.has(entry.taskId)) {
+          add(entry.taskId, entry.message)
+        }
       }
-      const previous = knownSchedules.get(id)
-      if (previous && !sameSchedule(previous, getSchedule(task))) {
-        add(id, messages.value.scheduleUpdated(task, format.value))
-        outstanding.delete(id)
-        continue
+      for (const [id, record] of outstanding) {
+        const task = current.byId.get(id)
+        if (!task) {
+          outstanding.delete(id)
+          continue
+        }
+        const previous = knownSchedules.get(id)
+        if (previous && !sameSchedule(previous, getSchedule(task))) {
+          add(id, messages.value.scheduleUpdated(task, format.value))
+          outstanding.delete(id)
+          continue
+        }
+        const entry = latestError.get(id)
+        if (entry && entry !== record.snapshot) outstanding.delete(id)
       }
-      const entry = latestError.get(id)
-      if (entry && entry !== record.snapshot) outstanding.delete(id)
-    }
-    knownErrors = new Set(errors)
-    knownSchedules = new Map(
-      current.rows.map((entry) => [entry.id, getSchedule(entry.task)]),
-    )
-    // One update resolving several tasks makes one message, in display order.
-    const parts: string[] = []
-    for (const entry of current.rows)
-      parts.push(...(byTask.get(entry.id) ?? []))
-    if (parts.length > 0) announceOwn(parts.join(' '))
-  })
+      knownErrors = new Set(errors)
+      knownSchedules = new Map(
+        current.rows.map((entry) => [entry.id, getSchedule(entry.task)]),
+      )
+      // One update resolving several tasks makes one message, in display order.
+      const parts: string[] = []
+      for (const entry of current.rows)
+        parts.push(...(byTask.get(entry.id) ?? []))
+      if (parts.length > 0) announceOwn(parts.join(' '))
+    },
+  )
 
   // ---- Source updates: focus recovery and the open editor -----------------------------------
 
@@ -700,7 +726,7 @@ export function useGanttController(options: GanttControllerOptions) {
    * the editor, and decides where focus belongs once the update renders.
    */
   watch(
-    [hierarchy, visibleRows],
+    [hierarchy, visibleRows, taskStateSignature],
     ([current, rows], [previous, previousRows]) => {
       const state = editor.value
       const remembered = activeId.value
