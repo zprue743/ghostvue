@@ -29,6 +29,7 @@ import {
   matchFeedbackToKey,
   runSnippetFeedbackEval,
   scoreSeededDraft,
+  scoreSeededDraftWithLint,
   summarizeNumbers,
 } from '../../scripts/lib/eval/snippet-feedback.js'
 import type {
@@ -295,6 +296,30 @@ describe('snippet-feedback answer key', () => {
     )) {
       expect(scoreSeededDraft(c, c.sfc)).toBe('unverified')
       expect(scoreSeededDraft(c, '<template></template>')).toBe('unverified')
+    }
+  })
+
+  it('does not score an unparseable seeded revision as a repair', async () => {
+    const themes = findCase('settings-dialog/button-variant-soft-themes')
+    const valid = await lintGeneratedSfc(repositoryRoot, themes.sfc)
+    expect(scoreSeededDraftWithLint(themes, themes.sfc, valid)).toBe('correct')
+
+    // Truncated replies keep the key's text but cannot be parsed: one breaks
+    // off inside the template, the other has a script syntax error.
+    const truncatedTemplate = `${themes.sfc.slice(0, themes.sfc.indexOf('</template>'))}\n<div v-if="`
+    const brokenScript = themes.sfc.replace('</script>', 'const = ;\n</script>')
+    for (const draft of [truncatedTemplate, brokenScript]) {
+      expect(scoreSeededDraft(themes, draft)).toBe('correct')
+      const eslint = await lintGeneratedSfc(repositoryRoot, draft)
+      expect(scoreSeededDraftWithLint(themes, draft, eslint)).toBe('incorrect')
+    }
+
+    for (const c of SNIPPET_FEEDBACK_CASES.filter(
+      (item) => item.category === 'ambiguous-dynamic',
+    )) {
+      expect(scoreSeededDraftWithLint(c, truncatedTemplate, null)).toBe(
+        'unverified',
+      )
     }
   })
 

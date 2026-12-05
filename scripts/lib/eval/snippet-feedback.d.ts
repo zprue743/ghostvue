@@ -329,6 +329,11 @@ export function scoreSeededDraft(
   seededCase: SnippetFeedbackCase,
   sfcSource: string | null,
 ): Correctness
+export function scoreSeededDraftWithLint(
+  seededCase: SnippetFeedbackCase,
+  sfcSource: string | null,
+  eslint: TrialGradingResult['eslint'] | null,
+): Correctness
 export function scoreNaturalGrading(grading: TrialGradingResult): {
   correctness: Correctness
   skippedDimensions: string[]

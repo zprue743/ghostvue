@@ -25,6 +25,8 @@ import { join, resolve } from 'node:path'
 import { performance } from 'node:perf_hooks'
 import { fileURLToPath } from 'node:url'
 
+import { parse as parseSfc } from 'vue/compiler-sfc'
+
 import {
   BudgetLedger,
   DEFAULT_MAX_BUDGET_USD,
@@ -244,6 +246,26 @@ export function scoreSeededDraft(seededCase, sfcSource) {
       fix.present.every((text) => sfcSource.includes(text)),
   )
   return fixed ? 'correct' : 'incorrect'
+}
+
+/**
+ * Scores a seeded draft like `scoreSeededDraft`, but first rejects a draft that
+ * does not parse. A broken draft can still contain the key's text conditions
+ * (for example a truncated reply), so it must not count as a repair. Vue's SFC
+ * parser catches template and block errors; ESLint's `[fatal]` message (a
+ * message without a rule) catches script syntax errors the SFC parser skips.
+ *
+ * @param {import('./snippet-feedback-cases.d.ts').SnippetFeedbackCase} seededCase
+ * @param {string | null} sfcSource
+ * @param {import('./types.d.ts').TrialGradingResult['eslint'] | null} eslint
+ * @returns {import('./snippet-feedback.d.ts').Correctness}
+ */
+export function scoreSeededDraftWithLint(seededCase, sfcSource, eslint) {
+  const unparseable =
+    sfcSource !== null &&
+    (parseSfc(sfcSource).errors.length > 0 ||
+      (eslint !== null && eslint.messages.some((m) => m.includes('[fatal]'))))
+  return scoreSeededDraft(seededCase, unparseable ? null : sfcSource)
 }
 
 /**
@@ -973,7 +995,7 @@ async function runSnippetTrial(ctx) {
       const eslint = sfc ? await ctx.lintDraft(sfc) : null
       return {
         filePath,
-        correctness: scoreSeededDraft(seededCase, sfc),
+        correctness: scoreSeededDraftWithLint(seededCase, sfc, eslint),
         usageDiagnostics: 0,
         eslint,
         grading: null,
