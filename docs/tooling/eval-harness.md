@@ -129,7 +129,7 @@ Each seeded case has an expected result written by hand from the component manif
 
 - trial counts, completed trials, and initial and final correctness and unverified cases from completed trials only (a failed or budget-aborted trial still counts toward spend and latency);
 - the final correct rate per repeat (mean and sample standard deviation across repeats; a repeat with only unverified trials is left out of the sample);
-- repair attempts (revision turns that changed the draft), feedback diagnostics delivered, and false positives (seeded trials only; natural trials have no key and show `not assessed`);
+- repair attempts (revision turns that changed the draft), feedback diagnostics delivered on every turn, and false positives on the first feedback turn (seeded trials only, because the key covers only the seeded draft: a diagnostic on a revised draft may be a new, real error; natural trials have no key and show `not assessed`);
 - usage errors in the agent's initial natural draft, measured in both arms with the ESLint dimension;
 - model latency, tokens, and cost (mean ± sample standard deviation), with feedback latency recorded separately per trial;
 - a feedback accuracy table (true positives, false positives, false negatives per seeded case), measured once and independently of the arms, so the accuracy of the check is not confused with the benefit of receiving it.

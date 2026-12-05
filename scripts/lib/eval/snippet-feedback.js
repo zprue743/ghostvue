@@ -497,7 +497,7 @@ export function renderSnippetFeedbackMarkdown(report) {
     '',
     '## By task and arm',
     '',
-    '| Origin | Task | Arm | Trials | Initial correct | Final correct | Unverified | Final correct rate by repeat | Repair attempts | Feedback diagnostics | False positives | Initial usage errors | Latency ms | Tokens | Cost USD |',
+    '| Origin | Task | Arm | Trials | Initial correct | Final correct | Unverified | Final correct rate by repeat | Repair attempts | Feedback diagnostics | False positives (first feedback turn) | Initial usage errors | Latency ms | Tokens | Cost USD |',
     '| --- | --- | --- | ---: | ---: | ---: | ---: | --- | --- | ---: | ---: | ---: | --- | --- | ---: |',
   ]
   for (const row of report.summary.byTask) {
@@ -509,7 +509,7 @@ export function renderSnippetFeedbackMarkdown(report) {
     '',
     '## Seeded cases by category and arm',
     '',
-    '| Category | Arm | Trials | Initial correct | Final correct | Unverified | Repair attempts | False positives |',
+    '| Category | Arm | Trials | Initial correct | Final correct | Unverified | Repair attempts | False positives (first feedback turn) |',
     '| --- | --- | ---: | ---: | ---: | ---: | --- | ---: |',
   )
   for (const row of report.summary.byCategory) {
@@ -575,6 +575,14 @@ export async function runSnippetFeedbackEval(options = {}) {
     )
   }
   const condition = options.condition ?? 'docs+mcp'
+  // Fail closed on an unknown condition: tool selection below treats anything
+  // other than docs+mcp as docs-only, so a typo would run the wrong
+  // configuration under a mislabeled report.
+  if (condition !== 'docs-only' && condition !== 'docs+mcp') {
+    throw new Error(
+      `Unknown condition "${String(condition)}" for the snippet-feedback experiment; use docs-only or docs+mcp.`,
+    )
+  }
   const repairBudget = options.repairBudget ?? DEFAULT_REPAIR_BUDGET
   if (
     !Number.isInteger(repairBudget) ||
@@ -1047,7 +1055,10 @@ async function runSnippetTrial(ctx) {
       diagnosticsDelivered,
       latencyMs: feedbackLatencyMs,
       // Seeded no-feedback trials receive no diagnostics, so they deliver no
-      // false positives. Natural trials have no key, so they stay null.
+      // false positives. Natural trials have no key, so they stay null. The
+      // key covers only the seeded draft, so these counts describe the first
+      // feedback turn; later turns are counted in `diagnosticsDelivered` only,
+      // because a diagnostic on a revised draft may be a new, real error.
       truePositives:
         seedFeedbackMatch?.truePositives ?? (seededCase ? 0 : null),
       falsePositives:

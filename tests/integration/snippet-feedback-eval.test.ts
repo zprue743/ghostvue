@@ -688,6 +688,14 @@ describe('offline snippet-feedback run (deterministic mock)', () => {
     await expect(
       runSnippetFeedbackEval({ ...base, provider: 'mock', repairBudget: 0 }),
     ).rejects.toThrow(/Repair budget/)
+    // A mistyped condition must not run as docs-only under a wrong label.
+    await expect(
+      runSnippetFeedbackEval({
+        ...base,
+        provider: 'mock',
+        condition: 'docs+mpc' as unknown as 'docs+mcp',
+      }),
+    ).rejects.toThrow(/Unknown condition "docs\+mpc"/)
   })
 
   it(

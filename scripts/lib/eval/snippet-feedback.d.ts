@@ -166,6 +166,10 @@ export interface SnippetFeedbackTrial {
     readonly turns: number
     readonly diagnosticsDelivered: number
     readonly latencyMs: number
+    /**
+     * Key comparison for the first feedback turn only (the seeded draft the
+     * key covers). Later turns count toward `diagnosticsDelivered` only.
+     */
     readonly truePositives: number | null
     readonly falsePositives: number | null
     readonly falseNegatives: number | null
@@ -190,6 +194,7 @@ export interface SnippetFeedbackSummaryRow {
   readonly finalCorrectRateByRepeat: NumberSummary
   readonly repairAttempts: NumberSummary
   readonly feedbackDiagnosticsDelivered: number
+  /** False positives on the first feedback turn of seeded trials. */
   readonly falsePositives: number | null
   readonly naturalErrorsInInitialDraft: number
   readonly latencyMs: NumberSummary
