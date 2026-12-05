@@ -724,7 +724,11 @@ export function useGhostDataTable<TData>(
 
   const currentAnnouncement = computed(() => {
     const record = announcementRecord.value
-    if (!record || !sameSelection(record.selection, selection.value)) {
+    if (
+      !record ||
+      !querySelectionEnabled.value ||
+      !sameSelection(record.selection, selection.value)
+    ) {
       return undefined
     }
     return record.context
@@ -734,6 +738,15 @@ export function useGhostDataTable<TData>(
   watch(currentAnnouncement, (context) => {
     if (context === undefined) announcementRecord.value = undefined
   })
+  // Turning the option off discards the record at once, so re-enabling it
+  // later never brings back stale text.
+  watch(
+    querySelectionEnabled,
+    (enabled) => {
+      if (!enabled) announcementRecord.value = undefined
+    },
+    { flush: 'sync' },
+  )
   const selectionAnnouncement = computed(() => {
     const context = currentAnnouncement.value
     return context ? defaultSelectionAnnouncementLabel(context) : ''

@@ -14,6 +14,7 @@ import {
   ref,
   shallowRef,
   type EffectScope,
+  type Ref,
 } from 'vue'
 
 import type {
@@ -57,7 +58,7 @@ function page(pageIndex: number, pageSize = 25, total = 2300): Invoice[] {
 }
 
 interface HarnessOptions {
-  enableQuerySelection?: boolean
+  enableQuerySelection?: boolean | Ref<boolean>
   manualFiltering?: boolean
   manualPagination?: boolean
   rowCount?: number
@@ -358,6 +359,24 @@ describe('useGhostDataTable query selection: worked trace', () => {
     expect(h.table.selectionAnnouncement.value).toBe('Selection cleared.')
   })
 
+  it('drops the announcement when the option turns off and stays silent when it returns', async () => {
+    const enabled = ref(true)
+    const h = harness({
+      data: page(1, 3),
+      rowCount: 9,
+      enableQuerySelection: enabled,
+    })
+    h.table.toggleAllRowsSelected(true)
+    h.table.resetRowSelection()
+    expect(h.table.selectionAnnouncement.value).toBe('Selection cleared.')
+    enabled.value = false
+    await nextTick()
+    expect(h.table.selectionAnnouncement.value).toBe('')
+    enabled.value = true
+    await nextTick()
+    expect(h.table.selectionAnnouncement.value).toBe('')
+  })
+
   it('stores queryKey as opaque metadata', () => {
     const h = harness()
     const selection = optIn(h, 'audit-42')
@@ -524,6 +543,16 @@ describe('useGhostDataTable query selection: transitions', () => {
     h.table.selectAllMatching()
     expect(h.table.selection.value.mode).toBe('ids')
     expect(ghostWarnings()[0]).toContain('column "status"')
+  })
+
+  it('keeps an own __proto__ filter key in the snapshot', () => {
+    const value: unknown = JSON.parse('{"__proto__":{"tenant":"other"}}')
+    const h = harness({ columnFilters: [{ id: 'status', value }] })
+    const { query } = optIn(h)
+    const stored = query.columnFilters[0]?.value as object
+    expect(Object.getPrototypeOf(stored)).toBe(Object.prototype)
+    expect(Object.keys(stored)).toEqual(['__proto__'])
+    expect(JSON.stringify(stored)).toBe('{"__proto__":{"tenant":"other"}}')
   })
 
   it('refuses a cyclic filter value without overflowing the stack', () => {

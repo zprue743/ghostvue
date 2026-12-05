@@ -99,10 +99,14 @@ function snapshotValue(input: unknown, ancestors: Set<object>): unknown {
   ancestors.add(value)
   const copy: Record<string, unknown> = {}
   for (const key of Object.keys(value)) {
-    copy[key] = snapshotValue(
-      (value as Record<string, unknown>)[key],
-      ancestors,
-    )
+    // Define rather than assign: assigning an own `__proto__` key (as
+    // `JSON.parse` produces) would call the inherited setter and drop it.
+    Object.defineProperty(copy, key, {
+      value: snapshotValue((value as Record<string, unknown>)[key], ancestors),
+      enumerable: true,
+      writable: true,
+      configurable: true,
+    })
   }
   ancestors.delete(value)
   return Object.freeze(copy)
