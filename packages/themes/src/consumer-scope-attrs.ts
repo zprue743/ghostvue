@@ -1,4 +1,11 @@
-import { getCurrentInstance, type ComponentInternalInstance } from 'vue'
+import {
+  Comment,
+  getCurrentInstance,
+  isVNode,
+  Suspense,
+  type ComponentInternalInstance,
+  type VNode,
+} from 'vue'
 
 /**
  * Attribute record that carries the `<style scoped>` ids Vue would give this
@@ -43,9 +50,70 @@ function collectScopeAttrs(
       scopeAttrs[scopeId] = ''
     }
     const parent = current.parent
-    if (parent?.subTree !== current.vnode) {
+    if (!parent || !isEffectiveRoot(parent.subTree, current.vnode)) {
       return scopeAttrs
     }
     current = parent
   }
+}
+
+/**
+ * Mirrors the root test in Vue's renderer `setScopeId` (runtime-core 3.5):
+ * `vnode` inherits the parent's scope id when it is the parent's `subTree`,
+ * the single non-comment child of a dev-only root fragment (a template that
+ * keeps a root comment beside one element), or the content or fallback
+ * branch of a `Suspense` root. A plain identity check would end the walk at
+ * those wrappers in development or under `Suspense`, where Vue does not.
+ */
+function isEffectiveRoot(subTree: VNode | null, vnode: VNode): boolean {
+  // Typed as always set, but null during SSR when the parent renders through
+  // a compiled `ssrRender`, which builds no vnode tree. Vue applies no root
+  // inheritance there either.
+  if (!subTree) {
+    return false
+  }
+  let root = subTree
+  if (root.patchFlag > 0 && root.patchFlag & DEV_ROOT_FRAGMENT) {
+    root = filterSingleRoot(root.children) ?? root
+  }
+  if (vnode === root) {
+    return true
+  }
+  return (
+    root.type === Suspense &&
+    (('ssContent' in root && root.ssContent === vnode) ||
+      ('ssFallback' in root && root.ssFallback === vnode))
+  )
+}
+
+// `PatchFlags.DEV_ROOT_FRAGMENT` from `@vue/shared`, which is not a direct
+// dependency. The compiler emits it only in development builds.
+const DEV_ROOT_FRAGMENT = 2048
+
+// Port of runtime-core's internal `filterSingleRoot`: the only child that is
+// not a comment (a `v-if` placeholder comment still counts), descending into
+// nested dev root fragments. Anything else means there is no single root.
+function filterSingleRoot(children: VNode['children']): VNode | undefined {
+  if (!Array.isArray(children)) {
+    return undefined
+  }
+  let singleRoot: VNode | undefined
+  for (const child of children) {
+    if (!isVNode(child)) {
+      return undefined
+    }
+    if (child.type !== Comment || child.children === 'v-if') {
+      if (singleRoot) {
+        return undefined
+      }
+      singleRoot = child
+      if (
+        singleRoot.patchFlag > 0 &&
+        singleRoot.patchFlag & DEV_ROOT_FRAGMENT
+      ) {
+        return filterSingleRoot(singleRoot.children)
+      }
+    }
+  }
+  return singleRoot
 }

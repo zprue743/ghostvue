@@ -1,6 +1,15 @@
 import { flushPromises, mount } from '@vue/test-utils'
 import { afterEach, describe, expect, it } from 'vitest'
-import { defineComponent, h, nextTick, type VNode } from 'vue'
+import {
+  createCommentVNode,
+  createVNode,
+  defineComponent,
+  Fragment,
+  h,
+  nextTick,
+  Suspense,
+  type VNode,
+} from 'vue'
 import { renderToString } from 'vue/server-renderer'
 
 import GhostCombobox from './GhostCombobox.vue'
@@ -337,6 +346,62 @@ describe('consumer scope ids on portaled content roots', () => {
         .filter((attribute) => attribute.startsWith('data-v-')),
     ).toEqual([])
     wrapper.unmount()
+  })
+
+  /**
+   * Mounts `Wrapper` (no scope id of its own) from a scoped parent, once with
+   * an element in `renderRoot`'s slot so Vue's own inheritance shows what the
+   * element root receives, and once with a portaled content part there.
+   */
+  async function compareWithElementRoot(
+    renderRoot: (child: () => VNode) => VNode,
+  ): Promise<{ element: boolean; content: boolean }> {
+    const results: boolean[] = []
+    for (const child of [
+      () => h('section', { class: 'target' }),
+      () => h(GhostPopoverContent, { class: 'target' }, () => 'Share settings'),
+    ]) {
+      const Wrapper = defineComponent({ setup: () => () => renderRoot(child) })
+      const wrapper = mount(
+        defineComponent({
+          __scopeId: consumerScope,
+          setup: () => () =>
+            h(GhostPopover, { defaultOpen: true }, () => [
+              h(GhostPopoverTrigger, null, () => 'Share'),
+              h(Wrapper),
+            ]),
+        }),
+        { attachTo: document.body },
+      )
+      await flushPromises()
+      results.push(target().hasAttribute(consumerScope))
+      wrapper.unmount()
+      document.body.innerHTML = ''
+    }
+    return { element: results[0] ?? false, content: results[1] ?? false }
+  }
+
+  it('passes through a wrapper whose template keeps a root comment (dev)', async () => {
+    // A development build compiles `<!-- note --><GhostPopoverContent />` to
+    // a fragment flagged DEV_ROOT_FRAGMENT. Vue still treats the one element
+    // as the wrapper's root for scope inheritance, so the part must too.
+    const devRootFragment = 2048
+    const result = await compareWithElementRoot((child) =>
+      createVNode(
+        Fragment,
+        null,
+        [createCommentVNode(' note '), child()],
+        devRootFragment,
+      ),
+    )
+    expect(result).toEqual({ element: true, content: true })
+  })
+
+  it('passes through a wrapper whose root is Suspense', async () => {
+    const result = await compareWithElementRoot((child) =>
+      h(Suspense, null, { default: child }),
+    )
+    expect(result).toEqual({ element: true, content: true })
   })
 
   it('keeps the attribute after the consumer re-renders', async () => {
