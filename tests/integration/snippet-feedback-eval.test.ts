@@ -368,39 +368,40 @@ describe('snippet-feedback arms', () => {
     })
   })
 
-  it('leaves repeats with only unverified outcomes out of the correct-rate sample', () => {
-    const trial = (
-      repeat: number,
-      correctness: 'correct' | 'incorrect' | 'unverified',
-    ) =>
-      ({
-        origin: 'seeded',
-        taskId: 'login-form',
-        caseId: `case-${String(repeat)}`,
-        category: 'dynamic',
-        arm: 'immediate-feedback',
-        repeat,
-        status: 'completed',
-        toolsAvailable: [],
-        toolTrace: [],
-        revisionTurnsOffered: 1,
-        repairAttempts: 0,
-        exchanges: [],
-        timeline: [],
-        initial: { correctness, usageDiagnostics: 0 },
-        final: { correctness, usageDiagnostics: 0 },
-        feedback: {
-          turns: 1,
-          diagnosticsDelivered: 0,
-          latencyMs: 0,
-          truePositives: null,
-          falsePositives: null,
-          falseNegatives: null,
-        },
-        latencyMs: 1,
-        usage: { inputTokens: 0, outputTokens: 0, totalTokens: 0, costUsd: 0 },
-      }) as unknown as SnippetFeedbackTrial
+  const trial = (
+    repeat: number,
+    correctness: 'correct' | 'incorrect' | 'unverified',
+    status: 'completed' | 'failed' | 'aborted-budget' = 'completed',
+  ) =>
+    ({
+      origin: 'seeded',
+      taskId: 'login-form',
+      caseId: `case-${String(repeat)}`,
+      category: 'dynamic',
+      arm: 'immediate-feedback',
+      repeat,
+      status,
+      toolsAvailable: [],
+      toolTrace: [],
+      revisionTurnsOffered: 1,
+      repairAttempts: 0,
+      exchanges: [],
+      timeline: [],
+      initial: { correctness, usageDiagnostics: 0 },
+      final: { correctness, usageDiagnostics: 0 },
+      feedback: {
+        turns: 1,
+        diagnosticsDelivered: 0,
+        latencyMs: 0,
+        truePositives: null,
+        falsePositives: null,
+        falseNegatives: null,
+      },
+      latencyMs: 1,
+      usage: { inputTokens: 0, outputTokens: 0, totalTokens: 0, costUsd: 0 },
+    }) as unknown as SnippetFeedbackTrial
 
+  it('leaves repeats with only unverified outcomes out of the correct-rate sample', () => {
     const onlyUnverified = buildSnippetFeedbackSummary([
       trial(1, 'unverified'),
       trial(2, 'unverified'),
@@ -421,6 +422,23 @@ describe('snippet-feedback arms', () => {
       n: 1,
       mean: 1,
     })
+  })
+
+  it('counts outcomes from completed trials only', () => {
+    const summary = buildSnippetFeedbackSummary([
+      trial(1, 'incorrect'),
+      trial(2, 'correct', 'failed'),
+      trial(3, 'correct', 'aborted-budget'),
+    ])
+    const row = summary.byTask[0]
+    expect(row).toMatchObject({
+      trials: 3,
+      completed: 1,
+      initialCorrect: 0,
+      finalCorrect: 0,
+      finalIncorrect: 1,
+    })
+    expect(row?.finalCorrectRateByRepeat).toMatchObject({ n: 1, mean: 0 })
   })
 })
 

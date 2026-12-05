@@ -359,17 +359,21 @@ function groupSummary(trials, keyOf, labelsOf) {
       /** @type {import('./snippet-feedback.d.ts').SnippetFeedbackTrial} */ (
         group[0]
       )
+    // Outcomes come from completed trials only. A failed or budget-aborted
+    // trial keeps its last draft, which would otherwise read as a final
+    // outcome; those trials still count toward status, spend and latency.
+    const outcomes = group.filter((t) => t.status === 'completed')
     const count = (
       /** @type {'initial' | 'final'} */ stage,
       /** @type {import('./snippet-feedback.d.ts').Correctness} */ value,
-    ) => group.filter((t) => t[stage].correctness === value).length
+    ) => outcomes.filter((t) => t[stage].correctness === value).length
     const repeats = [...new Set(group.map((t) => t.repeat))].sort(
       (a, b) => a - b,
     )
     // A repeat with only unverified trials has no denominator, so it is left
     // out of the rate sample rather than counted as a measured 0%.
     const finalCorrectRateByRepeat = repeats.flatMap((repeat) => {
-      const inRepeat = group.filter(
+      const inRepeat = outcomes.filter(
         (t) => t.repeat === repeat && t.final.correctness !== 'unverified',
       )
       return inRepeat.length === 0

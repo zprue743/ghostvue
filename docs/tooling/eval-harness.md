@@ -127,8 +127,8 @@ Each seeded case has an expected result written by hand from the component manif
 
 `results.json` and `summary.md` report, by task and arm and by seeded category and arm:
 
-- trial counts, initial and final correctness, and unverified cases;
-- the final correct rate per repeat (mean and sample standard deviation across repeats);
+- trial counts, completed trials, and initial and final correctness and unverified cases from completed trials only (a failed or budget-aborted trial still counts toward spend and latency);
+- the final correct rate per repeat (mean and sample standard deviation across repeats; a repeat with only unverified trials is left out of the sample);
 - repair attempts (revision turns that changed the draft), feedback diagnostics delivered, and false positives (seeded trials only; natural trials have no key and show `not assessed`);
 - usage errors in the agent's initial natural draft, measured in both arms with the ESLint dimension;
 - model latency, tokens, and cost (mean ± sample standard deviation), with feedback latency recorded separately per trial;
