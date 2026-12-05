@@ -407,6 +407,14 @@ test.describe('GhostQueryBuilder @component:GhostQueryBuilder', () => {
     )
     // The failed Apply re-renders the slot; the uncommitted text stays.
     await expect(person).toHaveValue('be')
+    // Replacing the editor drops its uncommitted text: after a field change
+    // and back, the input shows the committed person again.
+    const field = root.getByRole('combobox', { name: 'Field' })
+    await field.click()
+    await page.getByRole('option', { name: 'Title' }).click()
+    await field.click()
+    await page.getByRole('option', { name: 'Assignee' }).click()
+    await expect(person).toHaveValue('ben')
     await person.fill('cy')
     await root.getByRole('button', { name: 'Apply filter' }).click()
     await expect(page.getByTestId('applied-summary')).toContainText(

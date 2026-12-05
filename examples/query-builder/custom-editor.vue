@@ -47,7 +47,9 @@ const applied = shallowRef<GhostQueryApplyEvent<Fields> | null>(null)
 /*
  * Uncommitted text per rule id. The input shows it rather than the draft
  * value, so a re-render (for example when a failed Apply shows the pending
- * issue) never replaces what the user is still typing.
+ * issue) never replaces what the user is still typing. The entry lives only
+ * as long as the input: the builder remounts editors on a field change,
+ * restore, reset and clear, and unmounting drops the text.
  */
 const typed = reactive(new Map<string, string>())
 
@@ -102,6 +104,7 @@ function onPersonInput(
             autocomplete="off"
             :value="personText(slot)"
             @input="onPersonInput(slot, $event)"
+            @vue:unmounted="typed.delete(slot.rule.id)"
           />
           <datalist id="qb-person-filter-people">
             <option v-for="person in people" :key="person" :value="person" />
