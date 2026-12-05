@@ -94,6 +94,41 @@ const updateTask = (id: string, change: Partial<GanttTask>) => {
   )
 }
 
+const toggleDirection = () => {
+  dir.value = dir.value === 'ltr' ? 'rtl' : 'ltr'
+}
+const moveBuild = () => {
+  updateTask('build', {
+    schedule: { kind: 'span', start: day(5), finish: day(7) },
+  })
+}
+const makeBuildMilestone = () => {
+  updateTask('build', { schedule: { kind: 'milestone', date: day(8) } })
+}
+const makeBuildReadOnly = () => {
+  updateTask('build', { editable: false })
+}
+const collapseRelease = () => {
+  expanded.value = []
+}
+const removeDesign = () => {
+  tasks.value = tasks.value.filter((task) => task.id !== 'design')
+}
+const rejectBuild = () => {
+  taskErrors.value = [
+    {
+      taskId: 'build',
+      message: 'Build not moved: the release freeze starts June 7.',
+    },
+  ]
+}
+const reset = () => {
+  tasks.value = initialTasks()
+  expanded.value = ['release']
+  taskErrors.value = []
+  requests.value = []
+}
+
 function onEditRequest(request: GanttEditRequest): void {
   const proposed =
     request.proposed.kind === 'span'
@@ -114,77 +149,28 @@ function onEditRequest(request: GanttEditRequest): void {
   >
     <h2 id="gantt-reference-heading">GhostGantt</h2>
     <div class="gantt-reference__controls">
-      <button type="button" @click="dir = dir === 'ltr' ? 'rtl' : 'ltr'">
+      <button type="button" @click="toggleDirection">
         Direction: {{ dir }}
       </button>
-      <button
-        type="button"
-        @click="
-          later(() =>
-            updateTask('build', {
-              schedule: { kind: 'span', start: day(5), finish: day(7) },
-            }),
-          )
-        "
-      >
+      <button type="button" @click="later(moveBuild)">
         Move Build to June 5–7 in 3 s
       </button>
-      <button
-        type="button"
-        @click="
-          later(() =>
-            updateTask('build', {
-              schedule: { kind: 'milestone', date: day(8) },
-            }),
-          )
-        "
-      >
+      <button type="button" @click="later(makeBuildMilestone)">
         Make Build a milestone in 3 s
       </button>
-      <button
-        type="button"
-        @click="later(() => updateTask('build', { editable: false }))"
-      >
+      <button type="button" @click="later(makeBuildReadOnly)">
         Make Build read-only in 3 s
       </button>
-      <button type="button" @click="later(() => (expanded = []))">
+      <button type="button" @click="later(collapseRelease)">
         Collapse Release in 3 s
       </button>
-      <button
-        type="button"
-        @click="
-          later(() => (tasks = tasks.filter((task) => task.id !== 'design')))
-        "
-      >
+      <button type="button" @click="later(removeDesign)">
         Remove Design in 3 s
       </button>
-      <button
-        type="button"
-        @click="
-          later(
-            () =>
-              (taskErrors = [
-                {
-                  taskId: 'build',
-                  message: 'Build not moved: the release freeze starts June 7.',
-                },
-              ]),
-          )
-        "
-      >
+      <button type="button" @click="later(rejectBuild)">
         Reject Build in 3 s
       </button>
-      <button
-        type="button"
-        @click="
-          tasks = initialTasks()
-          expanded = ['release']
-          taskErrors = []
-          requests = []
-        "
-      >
-        Reset
-      </button>
+      <button type="button" @click="reset">Reset</button>
     </div>
     <GhostGantt
       v-model:expanded="expanded"
