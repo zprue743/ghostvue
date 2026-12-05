@@ -101,7 +101,42 @@ so a saved filter always passed validation and matches the results on
 screen. Do not save or re-run `applied` while `appliedIssues` is non-empty:
 the schema changed under it.
 
+## Triage issues end to end {#issue-triage}
+
+<GhostExample id="query-builder/issue-triage" />
+
+The example is a complete app around the builder, with public imports only.
+It defines the fields, runs each applied filter through a demo search, shows
+the matching issues and keeps saved filters in memory. It starts with
+`Open AND (High priority OR Overdue)` applied, which matches GV-101 and
+GV-102. Try these steps with the keyboard:
+
+1. Tab to the NOT checkbox of Group 2 and press Space. The group heading
+   becomes "Group 2: NOT any condition (OR)", but the results and their
+   revision stay, because only the draft changed. Save now reads **Save
+   applied filter**: it stores what is applied, not the draft.
+2. Press **Apply filter**. The draft becomes revision 2 and the results show
+   GV-104 and GV-105.
+3. Press **Save filter**, open "Urgent open issues", then open the filter you
+   saved. The builder shows the negated group again and the results are
+   GV-104 and GV-105 again.
+4. Open "Last quarter triage". Its Severity condition names a retired field,
+   so Apply is blocked and the previous results stay on screen until you
+   remove the condition or choose another field.
+5. Add a condition on Due date with "is between", enter only the From date
+   and apply. Focus moves to To and the results do not change.
+6. Add a condition on Assignee. Its value is a [custom
+   editor](#custom-editors): a person picker that blocks Apply while it
+   holds a name it does not know.
+
+The matching code in the example is example code, not a GhostVue API. See
+[Match records](#matching) for the rules it follows.
+
 ## Save and restore {#restore}
+
+Save is a separate action from Apply. Store the `applied` expression, never
+the draft, so a saved filter always passed validation and matches the
+results on screen:
 
 ```ts
 const saved = JSON.stringify(builder.value?.applied)
@@ -109,18 +144,150 @@ const saved = JSON.stringify(builder.value?.applied)
 const result = builder.value?.restore(JSON.parse(saved), { apply: true })
 ```
 
+- Disable Save while `applied` is `null` or `appliedIssues` is non-empty.
+- While `dirty` is `true`, label the button "Save applied filter" so the
+  user knows the edits are not part of it, and offer Apply first.
+- `restore` replaces the draft and discards unapplied edits. Ask before
+  calling it while `dirty` is `true`.
+- `restore(…, { apply: true })` emits `apply` with a new revision, so the
+  app runs the same search it runs for Apply. Node ids, grouping, NOT and
+  values come back unchanged, so the same records match.
+
 `restore` parses untrusted input with `validateQueryExpression`. Malformed
-input returns `{ ok: false, reason }` and changes nothing. A filter that names
-a retired or unknown field keeps that condition in its position, shows the
-field's label (or its raw id) with the explanation, shows its operator and
-value as text and blocks Apply until the user picks another field or removes
-the condition. `restore(…, { apply: true })` never moves focus. Pass a saved
-filter as `defaultExpression` to start from it, and `applyDefault` to make it
-the initial applied expression at revision `1` without an `apply` event.
+input returns `{ ok: false, reason }` and changes nothing; tell the user the
+saved filter cannot be opened. `restore(…, { apply: true })` never moves
+focus. Pass a saved filter as `defaultExpression` to start from it, and
+`applyDefault` to make it the initial applied expression at revision `1`
+without an `apply` event. With `applyDefault`, start the first search
+yourself, for example in `onMounted` from the template ref's `applied` and
+`revision`, as the triage example does.
+
+## Repair a saved filter {#repair}
+
+A filter can name a field the app has since retired or removed. `restore`
+then returns `{ ok: true, applied: false, issues }`:
+
+- The condition keeps its position. Its Field control shows the field's
+  label (or the raw id of an unknown field) with "Severity is no longer
+  available. Choose another field or remove this condition.", and its
+  operator and value are shown as text.
+- The issues show at once, because the user did not cause them, and "Saved
+  filter opened. 1 condition needs attention." is announced.
+- Nothing is applied. Keep the previous results and say that they belong to
+  the previous filter, as the triage example does. On a first load with
+  nothing applied, show "Repair this filter to see results" rather than
+  unfiltered rows.
+- The user picks another field or removes the condition, then applies. The
+  repaired filter no longer names the retired field, so saving it replaces
+  the old one cleanly.
+
+Keep retired fields in the schema with `retired: true` so their labels stay
+readable in saved filters. An incompatible stored operator or a retired
+choice option follows the same pattern, with the issue on the operator or
+value control.
+
+## Match records {#matching}
+
+GhostVue does not ship a function that runs an expression against records.
+The app runs it, locally or on a server, and every runner should agree on
+these rules:
+
+- A group with `and` matches when every child matches; with `or`, when any
+  child matches. An empty root matches every record. `not: true` matches
+  exactly the records the same group without NOT does not match.
+- A value comparison, including "is not", "is none of" and "does not
+  equal", never matches a missing (`undefined` or `null`) value. Use "is
+  missing" inside an OR group, or NOT on a group, to include missing values
+  on purpose.
+- Ranges include both ends. Dates compare as calendar dates.
+- Text comparison case is the app's choice; document it. The triage example
+  compares case-insensitively.
+
+### Missing versus empty {#missing-empty}
+
+Missing, empty text, `0` and `false` are different values, in the editors,
+in the applied expression and after a save and restore:
+
+| Condition            | Matches        | Does not match                |
+| -------------------- | -------------- | ----------------------------- |
+| `assignee isMissing` | absent, `null` | `""`, `"ana"`                 |
+| `assignee isEmpty`   | `""`           | absent, `null`, `"ana"`       |
+| `estimate equals 0`  | `0`            | absent, `null`, `""`, `false` |
+| `archived is false`  | `false`        | absent, `null`, `0`, `""`     |
+
+In the triage data, GV-102 has an empty assignee and GV-104 has none, so
+"Assignee is empty text" matches only GV-102.
+
+### Translate for a server {#server-translation}
+
+Walk the expression the same way the local matcher does and emit your
+query language. A sketch for SQL with bound parameters:
+
+```ts
+function toSql(group: Group, params: unknown[]): string {
+  const parts = group.children.map((child) =>
+    child.kind === 'group' ? toSql(child, params) : ruleToSql(child, params),
+  )
+  // An empty root matches every row.
+  const joined = parts.length
+    ? parts.join(group.combinator === 'and' ? ' AND ' : ' OR ')
+    : 'TRUE'
+  return group.not ? `NOT (${joined})` : `(${joined})`
+}
+
+// ruleToSql looks up columns in your own field-to-column map, never in the
+// input, and returns TRUE or FALSE, never NULL: for example
+// `COALESCE(status <> $1, FALSE)`.
+```
+
+SQL compares `NULL` as unknown, and `NOT` of unknown is still unknown, so a
+bare `status <> $1` inside a negated group would drop rows with a missing
+status. Wrapping each rule in `COALESCE(…, FALSE)` keeps both rules above: a
+comparison never matches a missing value, and NOT on a group is the exact
+complement.
+
+Translate every operator explicitly and reject unknown ones. Validate the
+input on the server with `validateQueryExpression(input, fields)` before
+translating it: only a `valid` result is safe to run.
+
+## Show the latest results {#latest-results}
+
+The builder is synchronous; your search is not. Two Apply actions can
+resolve out of order, so tie each response to the revision that started it
+and write only the newest one. `useGhostDataTableServerRequest` is a guard
+for any increasing id:
+
+```ts
+const request = useGhostDataTableServerRequest()
+const results = shallowRef<{ revision: number; ids: string[] } | null>(null)
+
+async function onApply({
+  expression,
+  revision,
+}: GhostQueryApplyEvent<typeof fields>) {
+  request.begin(revision) // synchronously, before any await
+  const ids = await searchIssues(expression)
+  if (!request.isLatest(revision)) return // a newer Apply superseded it
+  results.value = { revision, ids }
+}
+```
+
+In the triage example the demo search answers slower for longer filters.
+Apply `Open AND (High priority OR Overdue)`, remove "Priority is High" and
+apply again at once: the shorter search answers first and shows GV-102,
+and the slower, older answer is discarded when it arrives. Gate the loading
+indicator and any error with `isLatest` as well, so an old response cannot
+clear the loading state of a newer one. Draft edits never change the
+revision, so results stay tied to the applied expression while the user
+edits.
 
 ## Custom value editors {#custom-editors}
 
 <GhostExample id="query-builder/custom-editor" />
+
+The [triage example](#issue-triage) uses the same person picker for its
+Assignee field, next to the built-in choice, yes/no, number and date
+editors.
 
 The `value` slot replaces the editor of every condition whose field is usable
 and whose operator takes a value. Check `slot.fieldId` or `slot.fieldType`:

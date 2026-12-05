@@ -27,6 +27,12 @@
       "title": "Custom value editor",
       "description": "A `value` slot editor for the Assignee field proposes typed values and reports half-typed text as pending, which blocks Apply; other fields keep the built-in editor.",
       "layer": "headless"
+    },
+    {
+      "id": "query-builder/issue-triage",
+      "title": "Triage issues with saved filters",
+      "description": "Apply `Open AND (High priority OR Overdue)` to five sample issues, save the applied filter separately, and reopen it with the same matching IDs. A saved filter with a retired Severity rule blocks Apply until it is repaired, the Assignee field uses a custom person picker, and a slower, older search never replaces newer results.",
+      "layer": "headless"
     }
   ]
 }
