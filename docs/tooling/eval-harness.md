@@ -97,6 +97,85 @@ Each run writes a self-contained folder under `reports/eval/<run-id>/` (ignored 
 - `generated/<condition>/<taskId>/TaskOutput.vue` — Generated SFC source for inspection.
 - `artifacts/<condition>/<taskId>/<state>.png` — Unreviewed visual evidence screenshots.
 
+## Snippet-feedback experiment
+
+`pnpm eval --experiment snippet-feedback` measures whether immediate feedback on a draft helps an agent write correct GhostVue code. It is a separate experiment: the default `docs-only` vs `docs+mcp` benchmark above is unchanged and still runs when `--experiment` is omitted.
+
+### Arms
+
+Both arms run under one comparison condition (default `docs+mcp`) with the same MCP tools, system prompt, model settings, task prompts, fixtures, package versions, and repair budget. Only the feedback differs.
+
+| Arm                  | After each draft, the agent receives                                                                                           |
+| -------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| `no-feedback`        | The revision request: review the component and return it, revised or unchanged.                                                |
+| `immediate-feedback` | The same revision request, preceded by a static check of that draft for unknown props, unknown slots, and undeclared `v-model` |
+
+The check is `lintGeneratedSfc()` limited to `ghostvue/no-unknown-props`, `ghostvue/no-unknown-slots`, and `ghostvue/no-undeclared-v-model`. Feedback is harness text in the conversation; no MCP tool is added. Every trial gets exactly `--repair-budget` revision turns (default 1) in both arms. The initial draft is stored and scored before any feedback is computed, and the report keeps a per-trial timeline (`draft`, `feedback`, `revision-request`, `draft`) that shows when feedback arrived. Arm order alternates on each repeat.
+
+### Natural and seeded trials
+
+- **Natural trials** reuse the five authoring tasks. The agent writes the initial draft, so any usage errors are its own. Initial and final drafts are scored with the existing grading dimensions; a draft is correct when no dimension failed or is missing, and skipped dimensions are listed with the result.
+- **Seeded trials** start from a draft the harness supplies (`scripts/lib/eval/snippet-feedback-cases.js`). Each case is drawn from one of the five tasks and covers one category: unknown prop, unknown slot, undeclared `v-model`, valid usage, or an ambiguous dynamic binding (`v-bind` spread, dynamic argument, `<component :is>`). The set includes the same `<GhostButton variant="soft">` imported from `@ghostvue/vue` (an error) and from `@ghostvue/themes` (valid).
+
+Seeded results are reported apart from natural ones, so a planted error never counts as an error the agent made.
+
+### Answer key
+
+Each seeded case has an expected result written by hand from the component manifests, without running the check under evaluation. Tests re-check every proven finding and valid case against the manifest JSON. The key decides seeded correctness by text conditions (the error is gone, the intended usage is kept), so a false positive from the check cannot change a score. Dynamic cases are always `unverified`: they are never counted as correct or incorrect, and any diagnostic on them counts as a false positive. The key's version and hash are stored in every report; bump `SNIPPET_FEEDBACK_KEY_VERSION` when a case or a manifest it relies on changes. Changes to the key need a reviewer other than the author.
+
+### Report
+
+`results.json` and `summary.md` report, by task and arm and by seeded category and arm:
+
+- trial counts, initial and final correctness, and unverified cases;
+- the final correct rate per repeat (mean and sample standard deviation across repeats);
+- repair attempts (revision turns that changed the draft), feedback diagnostics delivered, and false positives (seeded trials only; natural trials have no key and show `not assessed`);
+- usage errors in the agent's initial natural draft, measured in both arms with the ESLint dimension;
+- model latency, tokens, and cost (mean ± sample standard deviation), with feedback latency recorded separately per trial;
+- a feedback accuracy table (true positives, false positives, false negatives per seeded case), measured once and independently of the arms, so the accuracy of the check is not confused with the benefit of receiving it.
+
+Every report is labelled `evidence: "offline-mock"` or `evidence: "live"`. Mock results exercise the harness only. The mock agent is scripted to repair a draft whenever feedback lists a diagnostic, so its numbers say nothing about real models.
+
+### Offline run
+
+```bash
+pnpm build
+pnpm eval --experiment snippet-feedback --skip-browser --skip-typecheck --repeats 2
+```
+
+`tests/integration/snippet-feedback-eval.test.ts` covers both arms, feedback timing, the answer key, reporting, and paid-provider safeguards with deterministic mocks and a stubbed provider.
+
+### Manual live run
+
+A maintainer's live run follows the safeguards in [Safety and budget enforcement](#safety-and-budget-enforcement): local terminal only, `--allow-paid`, a pinned `--model` with pinned pricing, and an approved `--budget`. Preflight bounds the run by exchanges (an initial draft plus each revision turn), each allowed up to `--max-turns` model calls, so a full run needs tighter limits or a larger budget than the default benchmark. Five repeats of all five tasks and eleven seeded cases is 210 exchanges; with the limits below the worst case is about $34.47. The budget must still be approved before the run. For example:
+
+```bash
+ANTHROPIC_API_KEY=... pnpm eval --experiment snippet-feedback \
+  --provider anthropic \
+  --model claude-sonnet-4-20250514 \
+  --conditions docs+mcp \
+  --repeats 5 \
+  --repair-budget 1 \
+  --max-turns 3 \
+  --max-input-tokens 8000 \
+  --max-output-tokens 2048 \
+  --budget 40 \
+  --allow-paid
+```
+
+If preflight rejects the run, it spends nothing; reduce `--repeats`, `--tasks`, `--cases`, `--origins`, or the per-turn limits, or get a larger budget approved. Report the actual trial counts and variability from `summary.md`, together with any limitations.
+
+| Flag              | Default          | Description                                                      |
+| ----------------- | ---------------- | ---------------------------------------------------------------- |
+| `--experiment`    | none             | `snippet-feedback` runs this experiment instead of the benchmark |
+| `--conditions`    | `docs+mcp`       | One condition, shared by both arms                               |
+| `--repeats`       | `1`              | Repeats per task or case and arm (1 to 10)                       |
+| `--repair-budget` | `1`              | Revision turns per trial in both arms (1 to 3)                   |
+| `--origins`       | `natural,seeded` | Run natural task trials, seeded cases, or both                   |
+| `--cases`         | all cases        | Comma-separated seeded case IDs                                  |
+
+`--tasks`, `--provider`, `--model`, `--budget`, `--allow-paid`, the turn and token limits, `--skip-browser`, and `--skip-typecheck` behave as in the benchmark.
+
 ## Related
 
 - [MCP server reference](./mcp-server.md)

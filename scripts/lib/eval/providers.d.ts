@@ -44,3 +44,37 @@ export function runAgentTrial(options: {
     outputTokens?: number
   }>
 }): Promise<AgentTrialOutcome>
+
+export function invokeRecordedTool(
+  toolEnv: EvalToolEnvironment,
+  step: number,
+  name: string,
+  args: Record<string, unknown>,
+  trace: ToolTraceEntry[],
+): Promise<string>
+
+export interface LiveAgentSessionOptions {
+  readonly provider: Exclude<EvalProviderName, 'mock'>
+  readonly model: string
+  readonly condition: EvalCondition
+  readonly settings: EvalRunSettings
+  readonly toolEnv: EvalToolEnvironment
+  readonly ledger: BudgetLedger
+  readonly worstCasePerCallUsd: number
+  readonly fetchImpl: typeof fetch
+  readonly env: NodeJS.ProcessEnv
+  readonly trace: ToolTraceEntry[]
+  readonly recordTurn: (usage: {
+    inputTokens?: number
+    outputTokens?: number
+  }) => void
+}
+
+export interface LiveAgentSession {
+  /** Sends one user message and resolves with the model's final text reply. */
+  send(userText: string): Promise<string>
+}
+
+export function createLiveAgentSession(
+  options: LiveAgentSessionOptions,
+): LiveAgentSession
