@@ -507,8 +507,17 @@ function open(filter: SavedFilter): void {
   ) {
     return
   }
-  // Saved JSON is untrusted input: restore() parses and validates it.
-  const result = current.restore(JSON.parse(filter.json), { apply: true })
+  // Saved JSON is untrusted input. Truncated or corrupted text fails here,
+  // before restore() could report it, so both end in the same message.
+  let input: unknown
+  try {
+    input = JSON.parse(filter.json)
+  } catch {
+    message.value = `“${filter.name}” cannot be opened.`
+    return
+  }
+  // restore() validates the parsed value and changes nothing if it is malformed.
+  const result = current.restore(input, { apply: true })
   if (!result.ok) {
     message.value = `“${filter.name}” cannot be opened.`
   } else if (result.applied) {

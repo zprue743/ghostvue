@@ -324,6 +324,32 @@ describe('query-builder/issue-triage', () => {
     wrapper.unmount()
   })
 
+  it('reports a saved filter with invalid JSON without changing the builder', async () => {
+    vi.useFakeTimers()
+    const wrapper = mount(IssueTriage, { attachTo: document.body })
+    await settle()
+    const builder = builderOf(wrapper)
+    const draft = builder.draft
+    // Stands in for truncated text read back from storage.
+    const parse = vi.spyOn(JSON, 'parse').mockImplementationOnce(() => {
+      throw new SyntaxError('Unexpected end of JSON input')
+    })
+    await button(wrapper, 'Open “Urgent open issues”').trigger('click')
+    await flush()
+    expect(parse).toHaveBeenCalledOnce()
+    expect(savedStatus(wrapper)).toBe('“Urgent open issues” cannot be opened.')
+    expect(builder.draft).toBe(draft)
+    expect(builder.revision).toBe(1)
+    expect(rowIds(wrapper)).toEqual(['GV-101', 'GV-102'])
+
+    // Valid JSON still opens normally afterwards.
+    await button(wrapper, 'Open “Urgent open issues”').trigger('click')
+    await settle()
+    expect(savedStatus(wrapper)).toBe('Opened “Urgent open issues”.')
+    expect(builder.revision).toBe(2)
+    wrapper.unmount()
+  })
+
   it('asks before opening a saved filter over unapplied edits', async () => {
     const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false)
     const wrapper = mount(IssueTriage, { attachTo: document.body })
