@@ -39,7 +39,7 @@ export function componentIdentity(input) {
   return { name, suffix, slug }
 }
 
-function manifest(name, packageName, slug) {
+function manifest(name, packageName, slug, { headlessOnly = false } = {}) {
   return {
     // 1.2.0 is the first schemaVersion with `summary`.
     schemaVersion: '1.2.0',
@@ -84,7 +84,12 @@ function manifest(name, packageName, slug) {
       keyboard: {},
       requiredAriaAttributes: [],
     },
-    examples: packageName === '@ghostvue/themes' ? [`${slug}/basic`] : [],
+    // The lead example belongs to the layer it imports from: the themed
+    // manifest by default, the headless one when no themed wrapper exists.
+    examples:
+      packageName === (headlessOnly ? '@ghostvue/vue' : '@ghostvue/themes')
+        ? [`${slug}/basic`]
+        : [],
   }
 }
 
@@ -95,11 +100,13 @@ function manifest(name, packageName, slug) {
  * checks for repository-wide verification, so full `pnpm verify` is only
  * suggested for cross-stage diagnosis.
  */
-export function scaffoldNextSteps(input) {
+export function scaffoldNextSteps(input, { keptSpec = false } = {}) {
   const { name, suffix } = componentIdentity(input)
   return [
     'Next steps:',
-    '  1. Complete and approve the draft specification before implementing production behavior.',
+    keptSpec
+      ? '  1. Implement the approved specification; the scaffold kept it unchanged.'
+      : '  1. Complete and approve the draft specification before implementing production behavior.',
     `  2. While implementing, run focused checks: pnpm verify:component ${suffix}`,
     '  3. Refresh generated metadata: pnpm manifests:write and pnpm docs:api:write.',
     '  4. Replace the provisional size budgets: pnpm build, then pnpm size:write.',
@@ -109,179 +116,23 @@ export function scaffoldNextSteps(input) {
   ]
 }
 
-/** Plan all additions and wiring first; dry-run uses the identical validation. */
-export async function scaffoldComponent(
-  repositoryRoot,
-  input,
-  { dryRun = false } = {},
-) {
-  const { name, suffix, slug } = componentIdentity(input)
+/**
+ * Draft specification written when none exists yet. Exported so tests can seed
+ * the "spec approved before implementation" order the component workflow uses.
+ */
+export function draftSpecification(input, { headlessOnly = false } = {}) {
+  const { name, slug } = componentIdentity(input)
   const base = `ghost-${slug}`
-  const vueManifest = manifest(name, '@ghostvue/vue', slug)
-  const themesManifest = manifest(name, '@ghostvue/themes', slug)
-  // Pre-render the docs-api blocks so the new page already passes
-  // `pnpm docs:api`, which requires both blocks on every component page.
-  const docsApiBlock = (block, entry, headless) =>
-    [
-      beginMarker(block),
-      '',
-      renderComponentApi(entry, {
-        sourcePath: `packages/${block.split('/')[0]}/manifests/${base}.manifest.json`,
-        headless,
-      }),
-      '',
-      endMarker(block),
-    ].join('\n')
-  const files = new Map([
-    [
-      `packages/vue/src/${base}.ts`,
-      `/** Template ref contract for the ${name} scaffold. */
-export interface ${name}Exposed {
-  /** Root element after mount; null before mount. */
-  readonly element: HTMLElement | null
-}
-`,
-    ],
-    [
-      `packages/vue/src/use-${base}.ts`,
-      `import { shallowRef } from 'vue'
-
-export interface ${name}RootProps {
-  class: '${base}'
-  'data-part': 'root'
-  'data-${base}': ''
-}
-
-/** Scaffold root hooks and ref. Replace with the approved behavior contract. */
-export function use${name}() {
-  const element = shallowRef<HTMLElement | null>(null)
-  const rootProps: ${name}RootProps = {
-    class: '${base}',
-    'data-part': 'root',
-    'data-${base}': '',
-  }
-  return { element, rootProps }
-}
-`,
-    ],
-    [
-      `packages/vue/src/${name}.vue`,
-      `<script setup lang="ts">
-import type { ${name}Exposed } from './${base}'
-import type { GhostHostAttributes } from './ghost-host-attributes'
-import { use${name} } from './use-${base}'
-
-// Neutral scaffold only. Approve semantics before introducing widget behavior.
-// Host attributes are type-only (docs/standards/typescript.md#stricttemplates):
-// declare props before them and keep the tag in sync with the root element.
-defineProps</* @vue-ignore */ GhostHostAttributes<'div'>>()
-const { element, rootProps } = use${name}()
-defineSlots<{ default(): unknown }>()
-defineExpose<${name}Exposed>({
-  get element() { return element.value },
-})
-</script>
-
-<template>
-  <div ref="element" v-bind="rootProps"><slot /></div>
-</template>
-`,
-    ],
-    [
-      `packages/themes/src/${base}.ts`,
-      `import { defineComponent, h, ref } from 'vue'
-
-import { ${name} as GhostUnstyled${suffix}, type ${name}Exposed } from '@ghostvue/vue'
-
-import type { GhostThemedComponent } from './themed-component'
-
-const ${name}Component = defineComponent({
-  name: '${name}',
-  inheritAttrs: false,
-  setup(_props, { attrs, slots, expose }) {
-    const inner = ref<${name}Exposed | null>(null)
-
-    expose({
-      get element() {
-        return inner.value?.element ?? null
-      },
-    } satisfies ${name}Exposed)
-
-    return () => h('span', { class: 'ghost-themed-scope' }, [
-      h(GhostUnstyled${suffix}, { ...attrs, ref: inner }, slots),
-    ])
-  },
-})
-
-/** Themed scaffold; behavior remains in @ghostvue/vue. */
-export const ${name} = ${name}Component as GhostThemedComponent<
-  typeof ${name}Component,
-  typeof GhostUnstyled${suffix}
->
-
-export type { ${name}Exposed }
-`,
-    ],
-    [
-      `packages/themes/src/${base}.css`,
-      `/* Scaffold recipe: replace after the component specification is approved. */
-@layer ghostvue-theme {
-  :where(.ghost-theme, .ghost-themed-scope) .${base}[data-${base}] {
-    color: var(--ghost-surface-fg);
-  }
-}
-`,
-    ],
-    [
-      `packages/vue/manifests/${base}.manifest.json`,
-      serializeManifest(vueManifest),
-    ],
-    [
-      `packages/themes/manifests/${base}.manifest.json`,
-      serializeManifest(themesManifest),
-    ],
-    [
-      `docs/components/${slug}.md`,
-      `# ${name}
-
-Scaffold only: a neutral content container with a default slot, native attribute
-fallthrough, and headless/themed \`element\` refs. It does not implement ${suffix} widget
-semantics. Complete and approve the [specification](/specs/${slug}) before
-using it in production.
-
-## Example
-
-<GhostExample id="${slug}/basic" />
-
-## API
-
-${docsApiBlock(`vue/${base}`, vueManifest)}
-
-${docsApiBlock(`themes/${base}`, themesManifest, vueManifest)}
-
-The root has \`data-part="root"\`, \`data-${base}\`, and class \`${base}\`.
-The themed wrapper uses \`--ghost-surface-fg\`.
-
-## Accessibility and follow-ups
-
-The scaffold is a non-interactive div. Define keyboard behavior, roles, focus,
-state, SSR requirements, and meaningful behavior tests in the specification.
-`,
-    ],
-    [
-      `docs/components/${slug}-spec.md`,
-      `---
+  return `---
 schemaVersion: 1.0.0
 component: ${name}
 components:
   - ${name}
 packages:
-  - '@ghostvue/vue'
-  - '@ghostvue/themes'
+  - '@ghostvue/vue'${headlessOnly ? '' : "\n  - '@ghostvue/themes'"}
 specStatus: draft
 manifests:
-  - packages/vue/manifests/${base}.manifest.json
-  - packages/themes/manifests/${base}.manifest.json
+  - packages/vue/manifests/${base}.manifest.json${headlessOnly ? '' : `\n  - packages/themes/manifests/${base}.manifest.json`}
 sections:
   purpose:
     applicable: true
@@ -367,7 +218,7 @@ is specified.
 
 ## Test plan
 
-Includes scaffold unit, themed wrapper ref, and Playwright/Axe smoke tests;
+Includes scaffold unit, ${headlessOnly ? '' : 'themed wrapper ref, '}and Playwright/Axe smoke tests;
 expand for full behavior coverage upon approval.
 
 ## Documentation plan
@@ -383,12 +234,217 @@ behavior.
 ## Open architectural questions
 
 Approve the \`${name}\` specification before implementing production behavior.
+`
+}
+
+async function pathExists(path) {
+  try {
+    await lstat(path)
+    return true
+  } catch (error) {
+    if (error.code === 'ENOENT') return false
+    throw error
+  }
+}
+
+/**
+ * Plan all additions and wiring first; dry-run uses the identical validation.
+ *
+ * The component workflow approves the specification before implementation, so
+ * an existing `docs/components/<slug>-spec.md` is kept as written instead of
+ * blocking the run. Every other planned path still refuses to overwrite.
+ *
+ * `headlessOnly` skips everything in `@ghostvue/themes` (wrapper, recipe,
+ * manifest, themed test, CSS import and budgets) and the public `use-ghost-*`
+ * composable, for specs that rule out a themed wrapper or keep composables
+ * internal. The lead example then imports from `@ghostvue/vue`.
+ */
+export async function scaffoldComponent(
+  repositoryRoot,
+  input,
+  { dryRun = false, headlessOnly = false } = {},
+) {
+  const { name, suffix, slug } = componentIdentity(input)
+  const base = `ghost-${slug}`
+  const vueManifest = manifest(name, '@ghostvue/vue', slug, { headlessOnly })
+  const themesManifest = manifest(name, '@ghostvue/themes', slug)
+  const specPath = `docs/components/${slug}-spec.md`
+  const keptSpec = await pathExists(join(repositoryRoot, specPath))
+  // Pre-render the docs-api blocks so the new page already passes
+  // `pnpm docs:api`, which requires both blocks on every component page.
+  const docsApiBlock = (block, entry, headless) =>
+    [
+      beginMarker(block),
+      '',
+      renderComponentApi(entry, {
+        sourcePath: `packages/${block.split('/')[0]}/manifests/${base}.manifest.json`,
+        headless,
+      }),
+      '',
+      endMarker(block),
+    ].join('\n')
+  const files = new Map([
+    [
+      `packages/vue/src/${base}.ts`,
+      `/** Template ref contract for the ${name} scaffold. */
+export interface ${name}Exposed {
+  /** Root element after mount; null before mount. */
+  readonly element: HTMLElement | null
+}
 `,
     ],
     [
+      `packages/vue/src/use-${base}.ts`,
+      `import { shallowRef } from 'vue'
+
+export interface ${name}RootProps {
+  class: '${base}'
+  'data-part': 'root'
+  'data-${base}': ''
+}
+
+/** Scaffold root hooks and ref. Replace with the approved behavior contract. */
+export function use${name}() {
+  const element = shallowRef<HTMLElement | null>(null)
+  const rootProps: ${name}RootProps = {
+    class: '${base}',
+    'data-part': 'root',
+    'data-${base}': '',
+  }
+  return { element, rootProps }
+}
+`,
+    ],
+    [
+      `packages/vue/src/${name}.vue`,
+      headlessOnly
+        ? `<script setup lang="ts">
+import { shallowRef } from 'vue'
+
+import type { ${name}Exposed } from './${base}'
+import type { GhostHostAttributes } from './ghost-host-attributes'
+
+// Neutral scaffold only. Approve semantics before introducing widget behavior.
+// Host attributes are type-only (docs/standards/typescript.md#stricttemplates):
+// declare props before them and keep the tag in sync with the root element.
+// No public composable: add an internal one when the approved behavior needs it.
+defineProps</* @vue-ignore */ GhostHostAttributes<'div'>>()
+const element = shallowRef<HTMLElement | null>(null)
+defineSlots<{ default(): unknown }>()
+defineExpose<${name}Exposed>({
+  get element() { return element.value },
+})
+</script>
+
+<template>
+  <div ref="element" class="${base}" data-part="root" data-${base}><slot /></div>
+</template>
+`
+        : `<script setup lang="ts">
+import type { ${name}Exposed } from './${base}'
+import type { GhostHostAttributes } from './ghost-host-attributes'
+import { use${name} } from './use-${base}'
+
+// Neutral scaffold only. Approve semantics before introducing widget behavior.
+// Host attributes are type-only (docs/standards/typescript.md#stricttemplates):
+// declare props before them and keep the tag in sync with the root element.
+defineProps</* @vue-ignore */ GhostHostAttributes<'div'>>()
+const { element, rootProps } = use${name}()
+defineSlots<{ default(): unknown }>()
+defineExpose<${name}Exposed>({
+  get element() { return element.value },
+})
+</script>
+
+<template>
+  <div ref="element" v-bind="rootProps"><slot /></div>
+</template>
+`,
+    ],
+    [
+      `packages/themes/src/${base}.ts`,
+      `import { defineComponent, h, ref } from 'vue'
+
+import { ${name} as GhostUnstyled${suffix}, type ${name}Exposed } from '@ghostvue/vue'
+
+import type { GhostThemedComponent } from './themed-component'
+
+const ${name}Component = defineComponent({
+  name: '${name}',
+  inheritAttrs: false,
+  setup(_props, { attrs, slots, expose }) {
+    const inner = ref<${name}Exposed | null>(null)
+
+    expose({
+      get element() {
+        return inner.value?.element ?? null
+      },
+    } satisfies ${name}Exposed)
+
+    return () => h('span', { class: 'ghost-themed-scope' }, [
+      h(GhostUnstyled${suffix}, { ...attrs, ref: inner }, slots),
+    ])
+  },
+})
+
+/** Themed scaffold; behavior remains in @ghostvue/vue. */
+export const ${name} = ${name}Component as GhostThemedComponent<
+  typeof ${name}Component,
+  typeof GhostUnstyled${suffix}
+>
+
+export type { ${name}Exposed }
+`,
+    ],
+    [
+      `packages/themes/src/${base}.css`,
+      `/* Scaffold recipe: replace after the component specification is approved. */
+@layer ghostvue-theme {
+  :where(.ghost-theme, .ghost-themed-scope) .${base}[data-${base}] {
+    color: var(--ghost-surface-fg);
+  }
+}
+`,
+    ],
+    [
+      `packages/vue/manifests/${base}.manifest.json`,
+      serializeManifest(vueManifest),
+    ],
+    [
+      `packages/themes/manifests/${base}.manifest.json`,
+      serializeManifest(themesManifest),
+    ],
+    [
+      `docs/components/${slug}.md`,
+      `# ${name}
+
+Scaffold only: a neutral content container with a default slot, native attribute
+fallthrough, and ${headlessOnly ? 'a headless `element` ref' : 'headless/themed `element` refs'}. It does not implement ${suffix} widget
+semantics. Complete and approve the [specification](/specs/${slug}) before
+using it in production.
+
+## Example
+
+<GhostExample id="${slug}/basic" />
+
+## API
+
+${docsApiBlock(`vue/${base}`, vueManifest)}
+${headlessOnly ? '' : `\n${docsApiBlock(`themes/${base}`, themesManifest, vueManifest)}\n`}
+The root has \`data-part="root"\`, \`data-${base}\`, and class \`${base}\`.
+${headlessOnly ? 'No themed wrapper is generated.' : 'The themed wrapper uses `--ghost-surface-fg`.'}
+
+## Accessibility and follow-ups
+
+The scaffold is a non-interactive div. Define keyboard behavior, roles, focus,
+state, SSR requirements, and meaningful behavior tests in the specification.
+`,
+    ],
+    [specPath, draftSpecification(name, { headlessOnly })],
+    [
       `examples/${slug}/basic.vue`,
       `<script setup lang="ts">
-import { ${name} } from '@ghostvue/themes'
+import { ${name} } from '${headlessOnly ? '@ghostvue/vue' : '@ghostvue/themes'}'
 </script>
 
 <template><${name}>${suffix} scaffold content</${name}></template>
@@ -463,28 +519,25 @@ test('${name} scaffold renders accessible content', async ({ page }) => {
     ],
   ])
 
+  if (headlessOnly) {
+    for (const path of [
+      `packages/vue/src/use-${base}.ts`,
+      `packages/themes/src/${base}.ts`,
+      `packages/themes/src/${base}.css`,
+      `packages/themes/manifests/${base}.manifest.json`,
+      `tests/integration/${base}-themed.test.ts`,
+    ])
+      files.delete(path)
+  }
+  // An approved spec precedes implementation; never template over it.
+  if (keptSpec) files.delete(specPath)
+
   // Validate the complete plan before writing: a partial collision must not
   // leave half a component or silently replace a contributor's existing work.
-  for (const path of files.keys()) {
-    try {
-      await lstat(join(repositoryRoot, path))
-    } catch (error) {
-      if (error.code === 'ENOENT') continue
-      throw error
-    }
-    throw new Error(`Refusing to overwrite ${path}`)
-  }
-  const familyRegistryPath = join(
-    repositoryRoot,
-    `packages/vue/registry/${slug}.registry.json`,
-  )
-  try {
-    await lstat(familyRegistryPath)
-    throw new Error(
-      `Refusing to overwrite packages/vue/registry/${slug}.registry.json`,
-    )
-  } catch (error) {
-    if (error.code !== 'ENOENT') throw error
+  const familyRegistryPath = `packages/vue/registry/${slug}.registry.json`
+  for (const path of [...files.keys(), familyRegistryPath]) {
+    if (await pathExists(join(repositoryRoot, path)))
+      throw new Error(`Refusing to overwrite ${path}`)
   }
 
   const familyRegistry = {
@@ -504,23 +557,30 @@ test('${name} scaffold renders accessible content', async ({ page }) => {
     },
     vueBarrel: [
       `export { default as ${name} } from './${name}.vue'`,
-      `export { use${name}, type ${name}RootProps } from './use-${base}'`,
+      ...(headlessOnly
+        ? []
+        : [
+            `export { use${name}, type ${name}RootProps } from './use-${base}'`,
+          ]),
       `export type { ${name}Exposed } from './${base}'`,
     ],
-    themesBarrel: [`export { ${name}, type ${name}Exposed } from './${base}'`],
+    ...(headlessOnly
+      ? {}
+      : {
+          themesBarrel: [
+            `export { ${name}, type ${name}Exposed } from './${base}'`,
+          ],
+        }),
     examples: [
       {
         id: `${slug}/basic`,
         title: `${suffix} scaffold`,
         description: 'Neutral scaffold; specification approval required.',
-        layer: 'themed',
+        layer: headlessOnly ? 'headless' : 'themed',
       },
     ],
   }
-  files.set(
-    `packages/vue/registry/${slug}.registry.json`,
-    stableStringify(familyRegistry),
-  )
+  files.set(familyRegistryPath, stableStringify(familyRegistry))
 
   const primitivesPath = join(
     repositoryRoot,
@@ -532,11 +592,13 @@ test('${name} scaffold renders accessible content', async ({ page }) => {
   }
   primitives.familyOrder ??= []
   primitives.familyOrder.push(slug)
-  primitives.docsComponentNavOrder ??= []
-  primitives.docsComponentNavOrder.push(slug)
-  primitives.themesCssImports ??= []
-  if (!primitives.themesCssImports.includes(`${base}.css`)) {
-    primitives.themesCssImports.push(`${base}.css`)
+  // docsComponentNavOrder is not written: nothing in scripts/ or apps/docs
+  // reads it. The docs sidebar is generated from the family registries.
+  if (!headlessOnly) {
+    primitives.themesCssImports ??= []
+    if (!primitives.themesCssImports.includes(`${base}.css`)) {
+      primitives.themesCssImports.push(`${base}.css`)
+    }
   }
   const edits = new Map([
     [
@@ -552,9 +614,15 @@ test('${name} scaffold renders accessible content', async ({ page }) => {
     const budgets = JSON.parse(await readFile(budgetsPath, 'utf8'))
     const budgetEntries = {
       [`@ghostvue/vue:${name}`]: SCAFFOLD_BUNDLE_BUDGET_BYTES,
-      [`@ghostvue/themes:${name}`]:
-        budgets['@ghostvue/themes/default.css'] + SCAFFOLD_BUNDLE_BUDGET_BYTES,
-      [`@ghostvue/themes/recipes/${slug}.css`]: SCAFFOLD_RECIPE_BUDGET_BYTES,
+      ...(headlessOnly
+        ? {}
+        : {
+            [`@ghostvue/themes:${name}`]:
+              budgets['@ghostvue/themes/default.css'] +
+              SCAFFOLD_BUNDLE_BUDGET_BYTES,
+            [`@ghostvue/themes/recipes/${slug}.css`]:
+              SCAFFOLD_RECIPE_BUDGET_BYTES,
+          }),
     }
     for (const [id, budget] of Object.entries(budgetEntries)) {
       if (id in budgets) {
@@ -590,6 +658,7 @@ test('${name} scaffold renders accessible content', async ({ page }) => {
     name,
     created: [...files.keys()],
     updated: [...edits.keys()],
+    kept: keptSpec ? [specPath] : [],
     dryRun,
   }
 }

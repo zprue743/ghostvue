@@ -19,7 +19,9 @@ import { describe, expect, it } from 'vitest'
 
 import {
   componentIdentity,
+  draftSpecification,
   scaffoldComponent,
+  type ScaffoldResult,
 } from '../../scripts/lib/new-component.js'
 import { execPackageManagerSync } from '../../scripts/lib/package-manager.js'
 
@@ -124,6 +126,78 @@ function run(root: string, args: string[], extraEnv?: Record<string, string>) {
       )
     }
     throw error
+  }
+}
+
+/**
+ * Run the repository gate on a scaffolded copy: the full nested `pnpm verify`
+ * when `full` is set, otherwise the checks for every touched file.
+ */
+function verifyScaffold(
+  root: string,
+  result: ScaffoldResult,
+  { full }: { full: boolean },
+) {
+  run(root, ['registries'])
+  if (full) {
+    run(root, ['verify'])
+  } else {
+    // Normal runs validate every file and contract the scaffold touches
+    // without re-running the entire repository's test/docs suites. Set
+    // RUN_FULL_SCAFFOLD_VERIFY=1 (used on scaffolding changes and weekly
+    // CI) to run the full nested `pnpm verify` in the copied workspace.
+    const touchedFiles = [...result.created, ...result.updated]
+    const lintFiles = touchedFiles.filter((file) =>
+      /\.(?:ts|tsx|mts|js|mjs|cjs|vue)$/u.test(file),
+    )
+    const prettierFiles = touchedFiles.filter(
+      (file) => !file.endsWith('.manifest.json'),
+    )
+    const scaffoldTestFiles = result.created.filter((file) =>
+      file.endsWith('.test.ts'),
+    )
+    expect(lintFiles.length).toBeGreaterThan(0)
+    expect(prettierFiles.length).toBeGreaterThan(0)
+    expect(scaffoldTestFiles.length).toBeGreaterThanOrEqual(1)
+
+    const targetedEnv = { GHOSTVUE_REGISTRIES_READY: '1' }
+    run(root, ['exec', 'eslint', '--max-warnings=0', ...lintFiles], targetedEnv)
+    run(
+      root,
+      [
+        'exec',
+        'prettier',
+        '--check',
+        '--ignore-path',
+        '.prettierignore',
+        ...prettierFiles,
+      ],
+      targetedEnv,
+    )
+    run(root, ['boundaries'], targetedEnv)
+    run(root, ['manifests'], targetedEnv)
+    run(root, ['docs:api'], targetedEnv)
+    run(root, ['specs:check'], targetedEnv)
+    run(
+      root,
+      [
+        '--filter',
+        '@ghostvue/vue',
+        '--filter',
+        '@ghostvue/themes',
+        '--filter',
+        '@ghostvue/nuxt',
+        '--filter',
+        '@ghostvue/docs',
+        '--filter',
+        '@ghostvue/playground',
+        'typecheck',
+      ],
+      targetedEnv,
+    )
+    run(root, ['exec', 'vitest', 'run', ...scaffoldTestFiles], targetedEnv)
+    run(root, ['build'], targetedEnv)
+    run(root, ['published-exports'], targetedEnv)
   }
 }
 
@@ -250,6 +324,23 @@ describe('component scaffolding', () => {
         },
         examples: [{ id: exampleId, layer: 'themed' }],
       })
+      expect(result.kept).toEqual([])
+      const primitives = JSON.parse(
+        await readFile(
+          join(root, 'packages/vue/registry/primitives.registry.json'),
+          'utf8',
+        ),
+      ) as Partial<
+        Record<
+          'familyOrder' | 'themesCssImports' | 'docsComponentNavOrder',
+          string[]
+        >
+      >
+      expect(primitives.familyOrder).toContain('scaffold-probe')
+      expect(primitives.themesCssImports).toContain('ghost-scaffold-probe.css')
+      expect(primitives.docsComponentNavOrder ?? []).not.toContain(
+        'scaffold-probe',
+      )
       expect(result.updated).toContain('scripts/bundle-size-budgets.json')
       const budgets: unknown = JSON.parse(
         await readFile(join(root, 'scripts/bundle-size-budgets.json'), 'utf8'),
@@ -268,71 +359,9 @@ describe('component scaffolding', () => {
           budgets['@ghostvue/themes/default.css'] + 2000,
         '@ghostvue/themes/recipes/scaffold-probe.css': 300,
       })
-      run(root, ['registries'])
-      if (process.env.RUN_FULL_SCAFFOLD_VERIFY === '1') {
-        run(root, ['verify'])
-      } else {
-        // Normal runs validate every file and contract the scaffold touches
-        // without re-running the entire repository's test/docs suites. Set
-        // RUN_FULL_SCAFFOLD_VERIFY=1 (used on scaffolding changes and weekly
-        // CI) to run the full nested `pnpm verify` in the copied workspace.
-        const touchedFiles = [...result.created, ...result.updated]
-        const lintFiles = touchedFiles.filter((file) =>
-          /\.(?:ts|tsx|mts|js|mjs|cjs|vue)$/u.test(file),
-        )
-        const prettierFiles = touchedFiles.filter(
-          (file) => !file.endsWith('.manifest.json'),
-        )
-        const scaffoldTestFiles = result.created.filter((file) =>
-          file.endsWith('.test.ts'),
-        )
-        expect(lintFiles.length).toBeGreaterThan(0)
-        expect(prettierFiles.length).toBeGreaterThan(0)
-        expect(scaffoldTestFiles.length).toBeGreaterThanOrEqual(2)
-
-        const targetedEnv = { GHOSTVUE_REGISTRIES_READY: '1' }
-        run(
-          root,
-          ['exec', 'eslint', '--max-warnings=0', ...lintFiles],
-          targetedEnv,
-        )
-        run(
-          root,
-          [
-            'exec',
-            'prettier',
-            '--check',
-            '--ignore-path',
-            '.prettierignore',
-            ...prettierFiles,
-          ],
-          targetedEnv,
-        )
-        run(root, ['boundaries'], targetedEnv)
-        run(root, ['manifests'], targetedEnv)
-        run(root, ['docs:api'], targetedEnv)
-        run(root, ['specs:check'], targetedEnv)
-        run(
-          root,
-          [
-            '--filter',
-            '@ghostvue/vue',
-            '--filter',
-            '@ghostvue/themes',
-            '--filter',
-            '@ghostvue/nuxt',
-            '--filter',
-            '@ghostvue/docs',
-            '--filter',
-            '@ghostvue/playground',
-            'typecheck',
-          ],
-          targetedEnv,
-        )
-        run(root, ['exec', 'vitest', 'run', ...scaffoldTestFiles], targetedEnv)
-        run(root, ['build'], targetedEnv)
-        run(root, ['published-exports'], targetedEnv)
-      }
+      verifyScaffold(root, result, {
+        full: process.env.RUN_FULL_SCAFFOLD_VERIFY === '1',
+      })
       await expect(
         scaffoldComponent(root, 'GhostScaffoldProbe'),
       ).rejects.toThrow('Refusing to overwrite')
@@ -340,6 +369,161 @@ describe('component scaffolding', () => {
       await expect(scaffoldComponent(root, 'Button')).rejects.toThrow(
         'Refusing to overwrite',
       )
+    } finally {
+      await rm(root, { recursive: true, force: true })
+    }
+  }, 1_680_000)
+
+  it('keeps an existing spec, still refuses other collisions, and plans headless-only paths', async () => {
+    const root = await mkdtemp(join(tmpdir(), 'ghost-existing-spec-'))
+    try {
+      await mkdir(join(root, 'packages/vue/registry'), { recursive: true })
+      await writeFile(
+        join(root, 'packages/vue/registry/primitives.registry.json'),
+        '{}\n',
+      )
+      const specPath = 'docs/components/scaffold-probe-spec.md'
+      await mkdir(join(root, 'docs/components'), { recursive: true })
+      await writeFile(join(root, specPath), 'approved contract')
+
+      const defaultPlan = await scaffoldComponent(root, 'ScaffoldProbe', {
+        dryRun: true,
+      })
+      expect(defaultPlan.kept).toEqual([specPath])
+      expect(defaultPlan.created).not.toContain(specPath)
+      expect(defaultPlan.created).toContain(
+        'packages/themes/src/ghost-scaffold-probe.ts',
+      )
+
+      const headlessPlan = await scaffoldComponent(root, 'ScaffoldProbe', {
+        dryRun: true,
+        headlessOnly: true,
+      })
+      expect(headlessPlan.kept).toEqual([specPath])
+      expect(headlessPlan.created).toEqual([
+        'packages/vue/src/ghost-scaffold-probe.ts',
+        'packages/vue/src/GhostScaffoldProbe.vue',
+        'packages/vue/manifests/ghost-scaffold-probe.manifest.json',
+        'docs/components/scaffold-probe.md',
+        'examples/scaffold-probe/basic.vue',
+        'packages/vue/src/GhostScaffoldProbe.test.ts',
+        'tests/e2e/ghost-scaffold-probe.spec.ts',
+        'packages/vue/registry/scaffold-probe.registry.json',
+      ])
+      expect(headlessPlan.updated).toEqual([
+        'packages/vue/registry/primitives.registry.json',
+      ])
+
+      // Only the spec is kept: any other existing planned path still stops
+      // the run before anything is written.
+      const vuePath = join(root, 'packages/vue/src/GhostScaffoldProbe.vue')
+      await mkdir(join(root, 'packages/vue/src'), { recursive: true })
+      await writeFile(vuePath, 'consumer work')
+      await expect(
+        scaffoldComponent(root, 'ScaffoldProbe', { headlessOnly: true }),
+      ).rejects.toThrow(
+        'Refusing to overwrite packages/vue/src/GhostScaffoldProbe.vue',
+      )
+      expect(await readFile(vuePath, 'utf8')).toBe('consumer work')
+      expect(await readFile(join(root, specPath), 'utf8')).toBe(
+        'approved contract',
+      )
+    } finally {
+      await rm(root, { recursive: true, force: true })
+    }
+  })
+
+  it('scaffolds a headless-only component around an approved spec that passes the gate', async () => {
+    const root = await copyRepository()
+    try {
+      const specPath = 'docs/components/scaffold-probe-spec.md'
+      // Stand-in for a spec approved before implementation: it rules out a
+      // themed wrapper, and the scaffold must leave it byte-for-byte as is.
+      const spec = `${draftSpecification('ScaffoldProbe', {
+        headlessOnly: true,
+      })}\nA themed wrapper is a non-goal.\n`
+      await mkdir(join(root, 'docs/components'), { recursive: true })
+      await writeFile(join(root, specPath), spec)
+      const budgetsBefore = JSON.parse(
+        await readFile(join(root, 'scripts/bundle-size-budgets.json'), 'utf8'),
+      ) as Record<string, number>
+      const primitivesPath = join(
+        root,
+        'packages/vue/registry/primitives.registry.json',
+      )
+      const primitivesBefore = JSON.parse(
+        await readFile(primitivesPath, 'utf8'),
+      ) as Record<string, unknown>
+
+      const dryRun = await scaffoldComponent(root, 'ScaffoldProbe', {
+        dryRun: true,
+        headlessOnly: true,
+      })
+      const result = await scaffoldComponent(root, 'ScaffoldProbe', {
+        headlessOnly: true,
+      })
+      expect(result.created).toEqual(dryRun.created)
+      expect(result.updated).toEqual(dryRun.updated)
+      expect(result.kept).toEqual([specPath])
+      expect(await readFile(join(root, specPath), 'utf8')).toBe(spec)
+
+      for (const path of [
+        'packages/themes/src/ghost-scaffold-probe.ts',
+        'packages/themes/src/ghost-scaffold-probe.css',
+        'packages/themes/manifests/ghost-scaffold-probe.manifest.json',
+        'tests/integration/ghost-scaffold-probe-themed.test.ts',
+        'packages/vue/src/use-ghost-scaffold-probe.ts',
+      ])
+        expect(existsSync(join(root, path)), path).toBe(false)
+
+      expect(
+        await readFile(join(root, 'examples/scaffold-probe/basic.vue'), 'utf8'),
+      ).toContain("import { GhostScaffoldProbe } from '@ghostvue/vue'")
+      const vueManifest: unknown = JSON.parse(
+        await readFile(
+          join(
+            root,
+            'packages/vue/manifests/ghost-scaffold-probe.manifest.json',
+          ),
+          'utf8',
+        ),
+      )
+      expect(vueManifest).toHaveProperty('examples', ['scaffold-probe/basic'])
+      const familyRegistry = JSON.parse(
+        await readFile(
+          join(root, 'packages/vue/registry/scaffold-probe.registry.json'),
+          'utf8',
+        ),
+      ) as Record<string, unknown>
+      expect(familyRegistry).not.toHaveProperty('themesBarrel')
+      expect(familyRegistry).toMatchObject({
+        examples: [{ id: 'scaffold-probe/basic', layer: 'headless' }],
+      })
+      expect(JSON.stringify(familyRegistry.vueBarrel)).not.toContain('use')
+
+      const primitives = JSON.parse(
+        await readFile(primitivesPath, 'utf8'),
+      ) as Record<string, unknown>
+      expect(primitives).toEqual({
+        ...primitivesBefore,
+        familyOrder: [
+          ...(primitivesBefore.familyOrder as string[]),
+          'scaffold-probe',
+        ],
+      })
+
+      const budgets = JSON.parse(
+        await readFile(join(root, 'scripts/bundle-size-budgets.json'), 'utf8'),
+      ) as Record<string, number>
+      expect(budgets).toEqual({
+        ...budgetsBefore,
+        '@ghostvue/vue:GhostScaffoldProbe': 2000,
+      })
+
+      // Always the targeted gate: the default scaffold already runs the full
+      // nested verify, and a second one would not fit the 30-minute
+      // verify-integration job that runs this file.
+      verifyScaffold(root, result, { full: false })
     } finally {
       await rm(root, { recursive: true, force: true })
     }

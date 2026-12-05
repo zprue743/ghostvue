@@ -6,11 +6,24 @@ exports, and example ids are rejected before anything is written.
 `pnpm new:component Switch --dry-run` lists the identical plan without writing.
 No dependencies are installed by the generator.
 
+The [component gate](./component-gate.md) approves the specification before
+implementation, so `docs/components/<slug>-spec.md` may already exist when you
+scaffold. The generator keeps that file byte-for-byte, lists it as `keep` in
+its output, and scaffolds everything else around it. Any other existing file
+still stops the run before anything is written.
+
+Pass `--headless-only` when the approved spec rules out a themed wrapper or keeps
+the composable internal. It skips everything in `@ghostvue/themes` (wrapper, CSS
+recipe, themed manifest, `themesCssImports` entry and themed budgets), the themed
+ref test, and the public `use-ghost-*` composable and its barrel line. The lead
+example then imports from `@ghostvue/vue` and is registered as a headless
+example. Combine it with `--dry-run` to preview the plan.
+
 The scaffold creates:
 
 - `packages/vue/src/GhostSwitch.vue`, its `ghost-switch.ts` ref contract,
   `use-ghost-switch.ts` composable and colocated unit test.
-- A themed wrapper and CSS recipe under `packages/themes/src`, using existing
+- Without `--headless-only`, a themed wrapper and CSS recipe under `packages/themes/src`, using existing
   `--ghost-*` tokens, plus a themed ref test. Both exports expose the content
   root as `element`; the themed wrapper forwards the headless ref contract.
   The root exposes `data-part="root"` and `data-ghost-switch` hooks.
@@ -20,13 +33,14 @@ The scaffold creates:
   generated docs page and playground as a themed example.
 - A runnable Playwright/Axe smoke test at `tests/e2e/ghost-switch.spec.ts`.
 
-It registers the example in `packages/vue/registry/<slug>.registry.json`, updates
+It registers the example in `packages/vue/registry/<slug>.registry.json`, adds
+the family to `familyOrder` (and the recipe to `themesCssImports`) in
 `registry/primitives.registry.json`, and runs `pnpm registries:write` so public
 barrels, examples, and docs sidebar slices regenerate locally (gitignored
 `.registries/` output). It also seeds provisional gzip budgets in
 `scripts/bundle-size-budgets.json`: 2 kB for the headless import, 2 kB plus the
 default stylesheet budget for the themed import, and 300 bytes for the
-standalone recipe. Run `pnpm build` and `pnpm size:write` to replace those with
+standalone recipe. A `--headless-only` scaffold seeds only the headless budget. Run `pnpm build` and `pnpm size:write` to replace those with
 measured budgets once the implementation lands. See the
 [performance standard](../standards/performance.md#bundle-size-and-tree-shaking-budgets).
 Vue refs and composables stay in `vue`; a neutral scaffold has no useful
