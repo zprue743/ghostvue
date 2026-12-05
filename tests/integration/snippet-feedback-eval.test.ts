@@ -27,6 +27,7 @@ import {
   buildSnippetFeedbackSummary,
   createLintFeedbackSource,
   matchFeedbackToKey,
+  renderSnippetFeedbackMarkdown,
   runSnippetFeedbackEval,
   scoreSeededDraft,
   scoreSeededDraftWithLint,
@@ -746,6 +747,10 @@ describe('offline snippet-feedback run (deterministic mock)', () => {
         expect(row).toMatchObject({ completed: 0, finalCorrect: 0 })
         expect(row.feedbackDiagnosticsDelivered).toBe(0)
       }
+      // The summary shows interrupted trials apart from assessed ones.
+      const markdown = renderSnippetFeedbackMarkdown(report)
+      expect(markdown).toContain('| Trials | Completed |')
+      expect(markdown).toMatch(/\| 1 \| 0 \| 0 \| 0 \|/)
     },
     LINT_TIMEOUT_MS,
   )

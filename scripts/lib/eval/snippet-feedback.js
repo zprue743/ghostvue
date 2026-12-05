@@ -497,24 +497,24 @@ export function renderSnippetFeedbackMarkdown(report) {
     '',
     '## By task and arm',
     '',
-    '| Origin | Task | Arm | Trials | Initial correct | Final correct | Unverified | Final correct rate by repeat | Repair attempts | Feedback diagnostics | False positives (first feedback turn) | Initial usage errors | Latency ms | Tokens | Cost USD |',
-    '| --- | --- | --- | ---: | ---: | ---: | ---: | --- | --- | ---: | ---: | ---: | --- | --- | ---: |',
+    '| Origin | Task | Arm | Trials | Completed | Initial correct | Final correct | Unverified | Final correct rate by repeat | Repair attempts | Feedback diagnostics | False positives (first feedback turn) | Initial usage errors | Latency ms | Tokens | Cost USD |',
+    '| --- | --- | --- | ---: | ---: | ---: | ---: | ---: | --- | --- | ---: | ---: | ---: | --- | --- | ---: |',
   ]
   for (const row of report.summary.byTask) {
     lines.push(
-      `| ${row.origin} | \`${row.taskId ?? ''}\` | \`${row.arm}\` | ${String(row.trials)} | ${String(row.initialCorrect)} | ${String(row.finalCorrect)} | ${String(row.unverified)} | ${formatStat(row.finalCorrectRateByRepeat)} | ${formatStat(row.repairAttempts)} | ${String(row.feedbackDiagnosticsDelivered)} | ${row.falsePositives === null ? 'not assessed' : String(row.falsePositives)} | ${String(row.naturalErrorsInInitialDraft)} | ${formatStat(row.latencyMs, 0)} | ${formatStat(row.totalTokens, 0)} | $${row.totalCostUsd.toFixed(6)} |`,
+      `| ${row.origin} | \`${row.taskId ?? ''}\` | \`${row.arm}\` | ${String(row.trials)} | ${String(row.completed)} | ${String(row.initialCorrect)} | ${String(row.finalCorrect)} | ${String(row.unverified)} | ${formatStat(row.finalCorrectRateByRepeat)} | ${formatStat(row.repairAttempts)} | ${String(row.feedbackDiagnosticsDelivered)} | ${row.falsePositives === null ? 'not assessed' : String(row.falsePositives)} | ${String(row.naturalErrorsInInitialDraft)} | ${formatStat(row.latencyMs, 0)} | ${formatStat(row.totalTokens, 0)} | $${row.totalCostUsd.toFixed(6)} |`,
     )
   }
   lines.push(
     '',
     '## Seeded cases by category and arm',
     '',
-    '| Category | Arm | Trials | Initial correct | Final correct | Unverified | Repair attempts | False positives (first feedback turn) |',
-    '| --- | --- | ---: | ---: | ---: | ---: | --- | ---: |',
+    '| Category | Arm | Trials | Completed | Initial correct | Final correct | Unverified | Repair attempts | False positives (first feedback turn) |',
+    '| --- | --- | ---: | ---: | ---: | ---: | ---: | --- | ---: |',
   )
   for (const row of report.summary.byCategory) {
     lines.push(
-      `| \`${row.category ?? ''}\` | \`${row.arm}\` | ${String(row.trials)} | ${String(row.initialCorrect)} | ${String(row.finalCorrect)} | ${String(row.unverified)} | ${formatStat(row.repairAttempts)} | ${row.falsePositives === null ? 'not assessed' : String(row.falsePositives)} |`,
+      `| \`${row.category ?? ''}\` | \`${row.arm}\` | ${String(row.trials)} | ${String(row.completed)} | ${String(row.initialCorrect)} | ${String(row.finalCorrect)} | ${String(row.unverified)} | ${formatStat(row.repairAttempts)} | ${row.falsePositives === null ? 'not assessed' : String(row.falsePositives)} |`,
     )
   }
   lines.push(
