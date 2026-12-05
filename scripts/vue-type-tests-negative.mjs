@@ -20,6 +20,8 @@ const listboxNegativeFixtureSuffix =
   'type-tests-negative/invalid-listbox-props.vue'
 const selectContextNegativeFixtureSuffix =
   'type-tests-negative/invalid-select-context.ts'
+const queryBuilderNegativeFixtureSuffix =
+  'type-tests-negative/invalid-query-builder-rules.ts'
 
 const tsconfigArg = process.argv[2] ?? canonicalTsconfig
 const isCanonicalHarness = tsconfigArg === canonicalTsconfig
@@ -174,6 +176,31 @@ for (const [line, code] of [
   if (!contextError) {
     failWithOutput(
       `Expected ${selectContextNegativeFixtureSuffix}(${line}) to report ${code} for invalid GhostSelect context usage.`,
+      result.output,
+    )
+  }
+}
+
+// Query builder field typing: a number on a text field, isAnyOf on a boolean
+// field, a null value, an empty operators list, and a text operator in a
+// choice field's operators.
+for (const [line, needle] of [
+  ['14', "'number'"],
+  ['19', '"isAnyOf"'],
+  ['27', "'null'"],
+  ['29', "'[]'"],
+  ['36', '"contains"'],
+]) {
+  const queryBuilderError = diagnostics.find(
+    (diagnostic) =>
+      diagnostic.file.endsWith(queryBuilderNegativeFixtureSuffix) &&
+      diagnostic.code === 'TS2322' &&
+      diagnostic.line === line &&
+      diagnostic.message.includes(needle),
+  )
+  if (!queryBuilderError) {
+    failWithOutput(
+      `Expected ${queryBuilderNegativeFixtureSuffix}(${line}) to report TS2322 mentioning ${needle} for an operator or value that does not fit the field.`,
       result.output,
     )
   }

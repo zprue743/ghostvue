@@ -1,0 +1,573 @@
+import {
+  computed,
+  getCurrentInstance,
+  shallowRef,
+  toRaw,
+  toValue,
+  watch,
+} from 'vue'
+
+import { logGhostCode } from './dev-codes'
+import type {
+  GhostQueryApplyResult,
+  GhostQueryDeepReadonly,
+  GhostQueryDraft,
+  GhostQueryDraftValue,
+  GhostQueryExpression,
+  GhostQueryField,
+  GhostQueryIssue,
+  GhostQueryRestoreResult,
+  UseGhostQueryBuilderOptions,
+  UseGhostQueryBuilderReturn,
+} from './ghost-query-builder'
+import {
+  QUERY_SCHEMA_ISSUE_CODES,
+  analyzeQueryFields,
+  appendQueryChild,
+  asValidatedQueryExpression,
+  collectQueryDraftIssues,
+  collectQueryNodeIds,
+  createEmptyQueryDraft,
+  createQueryGroup,
+  createQueryRule,
+  describeQueryValue,
+  findQueryNode,
+  freezeQueryDraftValue,
+  isOfferedQueryField,
+  isValuelessQueryOperator,
+  queryDataEqual,
+  queryDraftToExpression,
+  queryExpressionToDraft,
+  queryValueFitsField,
+  updateQueryNode,
+  validateQueryInput,
+  withQueryGroupFlags,
+  withQueryRule,
+  type QueryExpressionSnapshot,
+  type QuerySchema,
+} from './query-builder-model'
+import { useGhostId } from './use-ghost-id'
+
+type FrozenDraft = GhostQueryDeepReadonly<GhostQueryDraft>
+
+const DEFAULT_MAX_DEPTH = 3
+
+/*
+ * Render-free behavior of the query builder
+ * (docs/components/query-builder-spec.md §Composable, §State model).
+ *
+ * Two independent values: the draft the user edits, and the applied
+ * expression that only a successful Apply replaces. Both are frozen
+ * snapshots held in shallow refs, so Vue never walks them (no deep reactive
+ * work, and Vue's `reactive()` leaves frozen objects unproxied) and consumers
+ * can watch or cache them by reference.
+ *
+ * SSR: setup never calls `createId`, creates no listeners or timers and
+ * touches no DOM. The bootstrap root has the fixed id `'root'`, and new ids
+ * are minted only on client edits.
+ */
+
+/**
+ * Draft/applied state, tree edits, Apply, restore, reset and clear for a
+ * query builder. `GhostQueryBuilder` (a later slice) adds names, focus
+ * movement and announcements on top.
+ */
+export function useGhostQueryBuilder<
+  const Fields extends readonly GhostQueryField[],
+>(
+  options: UseGhostQueryBuilderOptions<Fields>,
+): UseGhostQueryBuilderReturn<Fields> {
+  type Applied = GhostQueryDeepReadonly<GhostQueryExpression<Fields>>
+
+  /*
+   * The schema is read shallowly: iterating a reactive array tracks its
+   * length and entries, and `toRaw` stops Vue from tracking each field's
+   * properties. Replacing the array or an entry rebuilds the lookup in
+   * O(fields); a field mutated in place is not detected (spec §Consumer data).
+   */
+  const schema = computed<QuerySchema>(() => {
+    const list = toValue(options.fields)
+    const entries: unknown[] = []
+    for (const entry of list) entries.push(toRaw(entry))
+    return analyzeQueryFields(entries)
+  })
+
+  const isLocked = (): boolean =>
+    toValue(options.disabled) === true || toValue(options.readonly) === true
+
+  // --- Initial state -------------------------------------------------------
+
+  let initialDraft = createEmptyQueryDraft()
+  let initialApplied: QueryExpressionSnapshot | null = null
+  /** Draft that `reset()` returns to when nothing is applied. */
+  let baseline: FrozenDraft | null = null
+  if (
+    options.defaultExpression !== undefined &&
+    options.defaultExpression !== null
+  ) {
+    const result = validateQueryInput<Fields>(
+      options.defaultExpression,
+      schema.value,
+    )
+    if (result.status === 'malformed') {
+      if (process.env.NODE_ENV !== 'production') {
+        logGhostCode('GHOST042', { reason: result.reason })
+      }
+    } else {
+      initialDraft = result.draft
+      baseline = result.draft
+      if (options.applyDefault === true && result.status === 'valid') {
+        // A valid draft always converts; the wide snapshot is kept so reset
+        // and revalidation need no narrowing.
+        initialApplied =
+          queryDraftToExpression(result.draft, schema.value) ?? null
+      }
+    }
+  }
+
+  const draft = shallowRef<FrozenDraft>(initialDraft)
+  /*
+   * The applied expression is stored in the model's wide runtime form and
+   * exposed with the schema's narrowed type: the same frozen object, since
+   * only a validated draft is ever stored here.
+   */
+  const appliedSnapshot = shallowRef<QueryExpressionSnapshot | null>(
+    initialApplied,
+  )
+  const applied = computed<Applied | null>(() =>
+    appliedSnapshot.value
+      ? asValidatedQueryExpression<Fields>(appliedSnapshot.value)
+      : null,
+  )
+  const revision = shallowRef(initialApplied ? 1 : 0)
+  /** Uncommitted editor text per rule id. Kept outside the draft so it never affects `dirty` or a saved filter. */
+  const pending = shallowRef<ReadonlyMap<string, string>>(new Map())
+  /** `true` after a failed Apply until the next successful Apply, reset, restore or clear. */
+  const showAll = shallowRef(false)
+  /**
+   * Nodes whose issues are displayed live even before a failed Apply: nodes
+   * the user did not break themselves (a restored filter or a schema change).
+   * A repaired rule stays live, so `value-required` shows right after its
+   * retired field is replaced (spec §Retired field and repair, step 3).
+   */
+  const liveNodes = shallowRef<ReadonlySet<string>>(new Set())
+
+  const issues = computed<readonly GhostQueryIssue[]>(() =>
+    Object.freeze(
+      collectQueryDraftIssues(draft.value, schema.value, pending.value),
+    ),
+  )
+
+  const shownIssues = computed<readonly GhostQueryIssue[]>(() => {
+    if (showAll.value) return issues.value
+    const live = liveNodes.value
+    return Object.freeze(issues.value.filter((issue) => live.has(issue.nodeId)))
+  })
+
+  const appliedIssues = computed<readonly GhostQueryIssue[]>(() => {
+    const current = appliedSnapshot.value
+    if (!current) return Object.freeze([])
+    const result = validateQueryInput<Fields>(current, schema.value)
+    return result.status === 'needs-repair' ? result.issues : Object.freeze([])
+  })
+
+  const dirty = computed(() => {
+    const current = draft.value
+    const reference =
+      appliedSnapshot.value ?? createEmptyQueryDraft(current.root.id)
+    return !queryDataEqual(current, reference)
+  })
+
+  const nodesWithIssues = (
+    target: FrozenDraft,
+    filter: (issue: GhostQueryIssue) => boolean = () => true,
+  ): Set<string> =>
+    new Set(
+      collectQueryDraftIssues(target, schema.value)
+        .filter(filter)
+        .map((issue) => issue.nodeId),
+    )
+
+  liveNodes.value = nodesWithIssues(initialDraft)
+
+  /*
+   * A schema change revalidates through the computeds above. Here it only
+   * reports configuration problems and makes newly caused schema issues
+   * (a retired field, a removed option) display at once. `immediate` reports
+   * the initial schema's problems; Vue runs an immediate callback once during
+   * SSR too, which is only a development warning.
+   */
+  watch(
+    schema,
+    (next, previous) => {
+      if (process.env.NODE_ENV !== 'production') {
+        for (const warning of next.warnings) {
+          logGhostCode('GHOST039', {
+            field: warning.field,
+            problem: warning.problem,
+            consequence: warning.consequence,
+          })
+        }
+      }
+      if (previous === undefined) return
+      const caused = nodesWithIssues(draft.value, (issue) =>
+        QUERY_SCHEMA_ISSUE_CODES.has(issue.code),
+      )
+      if (caused.size > 0)
+        liveNodes.value = new Set([...liveNodes.value, ...caused])
+    },
+    { immediate: true, flush: 'sync' },
+  )
+
+  // --- Ids -----------------------------------------------------------------
+
+  /*
+   * Default ids prefix a `useGhostId` value so two builders on a page never
+   * share ids, plus a per-instance counter. `useGhostId` needs a component
+   * instance; outside one (tests, a store) a fixed prefix is used. Ids are
+   * only minted on client edits, so neither choice affects hydration.
+   */
+  const idPrefix = getCurrentInstance() ? useGhostId('query') : undefined
+  let counter = 0
+  const mintDefaultId = (
+    kind: 'rule' | 'group',
+    taken: ReadonlySet<string>,
+  ): string => {
+    let id: string
+    do {
+      counter += 1
+      id = `${idPrefix?.value ?? 'ghost-query'}-${kind === 'rule' ? 'r' : 'g'}${String(counter)}`
+    } while (taken.has(id))
+    return id
+  }
+
+  const mintId = (kind: 'rule' | 'group', taken: Set<string>): string => {
+    let id: string
+    if (options.createId) {
+      const proposed: unknown = options.createId(kind)
+      if (
+        typeof proposed === 'string' &&
+        proposed !== '' &&
+        proposed !== 'root' &&
+        !taken.has(proposed)
+      ) {
+        id = proposed
+      } else {
+        id = mintDefaultId(kind, taken)
+        if (process.env.NODE_ENV !== 'production') {
+          logGhostCode('GHOST041', {
+            kind,
+            id: describeQueryValue(proposed),
+            replacement: id,
+          })
+        }
+      }
+    } else {
+      id = mintDefaultId(kind, taken)
+    }
+    taken.add(id)
+    return id
+  }
+
+  // --- Helpers -------------------------------------------------------------
+
+  const ignored = (method: string, id: string, reason: string): void => {
+    if (process.env.NODE_ENV !== 'production') {
+      logGhostCode('GHOST040', { method, id, reason })
+    }
+  }
+
+  /** Locates a node of the given kind, warning in development when it is missing. */
+  const locate = (method: string, id: string, kind: 'rule' | 'group') => {
+    const found = findQueryNode(draft.value, id)
+    if (found?.node.kind !== kind) {
+      ignored(method, id, `the draft has no ${kind} with this id`)
+      return undefined
+    }
+    return found
+  }
+
+  const setPendingMap = (next: Map<string, string>): void => {
+    pending.value = next
+  }
+
+  /** Drops pending editor text for nodes that are no longer in the draft. */
+  const prunePending = (): void => {
+    if (pending.value.size === 0) return
+    const ids = collectQueryNodeIds(draft.value)
+    const next = new Map([...pending.value].filter(([id]) => ids.has(id)))
+    if (next.size !== pending.value.size) setPendingMap(next)
+  }
+
+  const replaceDraft = (next: FrozenDraft): void => {
+    draft.value = next
+    prunePending()
+  }
+
+  const resolveMaxDepth = (): number => {
+    const value = toValue(options.maxDepth)
+    return typeof value === 'number' && Number.isFinite(value)
+      ? Math.max(1, Math.floor(value))
+      : DEFAULT_MAX_DEPTH
+  }
+
+  // --- Apply, restore, reset, clear ------------------------------------------
+
+  function apply(): GhostQueryApplyResult<Fields> {
+    const current = issues.value
+    if (current.length > 0) {
+      showAll.value = true
+      return { ok: false, issues: current }
+    }
+    const expression = queryDraftToExpression(draft.value, schema.value)
+    if (!expression) {
+      // Unreachable while `issues` and the conversion share `checkRule`;
+      // fails closed rather than applying an unvalidated expression.
+      showAll.value = true
+      return { ok: false, issues: current }
+    }
+    const typed = asValidatedQueryExpression<Fields>(expression)
+    // Apply normalizes the draft (de-duplicated choices, `-0` as `0`). Ids,
+    // order and pending state are unchanged, so no editor remounts; an
+    // unchanged draft keeps its object.
+    const normalized = queryExpressionToDraft(expression)
+    if (!queryDataEqual(normalized, draft.value)) draft.value = normalized
+    appliedSnapshot.value = expression
+    revision.value += 1
+    showAll.value = false
+    liveNodes.value = new Set()
+    const nextRevision = revision.value
+    options.onApply?.({ expression: typed, revision: nextRevision })
+    return { ok: true, expression: typed, revision: nextRevision }
+  }
+
+  function restore(
+    input: unknown,
+    restoreOptions?: { apply?: boolean },
+  ): GhostQueryRestoreResult {
+    const result = validateQueryInput<Fields>(input, schema.value)
+    if (result.status === 'malformed')
+      return { ok: false, reason: result.reason }
+    // Restore discards unapplied draft edits; the app confirms first when
+    // `dirty` is true (spec §State model).
+    replaceDraft(result.draft)
+    baseline = result.draft
+    showAll.value = false
+    liveNodes.value = new Set(result.issues.map((issue) => issue.nodeId))
+    let didApply = false
+    if (restoreOptions?.apply === true && result.status === 'valid') {
+      // Pending text kept for a rule that survived the restore still blocks,
+      // so a restore never applies past an editor's uncommitted value.
+      didApply = apply().ok
+    }
+    return { ok: true, issues: result.issues, applied: didApply }
+  }
+
+  function reset(): void {
+    const current = appliedSnapshot.value
+    const next = current
+      ? queryExpressionToDraft(current)
+      : (baseline ?? createEmptyQueryDraft(draft.value.root.id))
+    replaceDraft(queryDataEqual(next, draft.value) ? draft.value : next)
+    showAll.value = false
+    // Display returns to restore-time issues: whatever the baseline itself
+    // carries under the current schema.
+    liveNodes.value = nodesWithIssues(draft.value)
+  }
+
+  function clear(): void {
+    replaceDraft(createEmptyQueryDraft(draft.value.root.id))
+    showAll.value = false
+    liveNodes.value = new Set()
+  }
+
+  // --- Tree edits ------------------------------------------------------------
+  // While disabled or read-only every edit is a silent no-op (spec
+  // §Composable); apply, restore, reset and clear still work.
+
+  function addRule(groupId: string): string | null {
+    if (isLocked()) return null
+    if (!locate('addRule', groupId, 'group')) return null
+    const taken = collectQueryNodeIds(draft.value)
+    const ruleId = mintId('rule', taken)
+    draft.value = updateQueryNode(draft.value, groupId, (node) =>
+      node.kind === 'group'
+        ? appendQueryChild(node, createQueryRule(ruleId))
+        : node,
+    )
+    return ruleId
+  }
+
+  function addGroup(groupId: string): string | null {
+    if (isLocked()) return null
+    const found = locate('addGroup', groupId, 'group')
+    // Restored deeper groups are kept and stay editable, but a group at or
+    // beyond `maxDepth` offers no Add group action.
+    if (!found || found.depth >= resolveMaxDepth()) return null
+    const taken = collectQueryNodeIds(draft.value)
+    const newGroupId = mintId('group', taken)
+    const ruleId = mintId('rule', taken)
+    draft.value = updateQueryNode(draft.value, groupId, (node) =>
+      node.kind === 'group'
+        ? appendQueryChild(node, createQueryGroup(newGroupId, ruleId))
+        : node,
+    )
+    return newGroupId
+  }
+
+  function removeNode(nodeId: string): void {
+    if (isLocked()) return
+    if (nodeId === draft.value.root.id) {
+      ignored(
+        'removeNode',
+        nodeId,
+        'the root group is never removed; call clear() to empty it',
+      )
+      return
+    }
+    if (!findQueryNode(draft.value, nodeId)) {
+      ignored('removeNode', nodeId, 'the draft has no node with this id')
+      return
+    }
+    replaceDraft(updateQueryNode(draft.value, nodeId, () => null))
+  }
+
+  function setCombinator(groupId: string, combinator: 'and' | 'or'): void {
+    if (isLocked()) return
+    const found = locate('setCombinator', groupId, 'group')
+    if (found?.node.kind !== 'group' || found.node.combinator === combinator)
+      return
+    draft.value = updateQueryNode(draft.value, groupId, (node) =>
+      node.kind === 'group'
+        ? withQueryGroupFlags(node, combinator, node.not)
+        : node,
+    )
+  }
+
+  function setNot(groupId: string, not: boolean): void {
+    if (isLocked()) return
+    const found = locate('setNot', groupId, 'group')
+    if (found?.node.kind !== 'group' || found.node.not === not) return
+    // The NOT control is disabled while its group is empty: NOT on an empty
+    // group would match nothing.
+    if (not && found.node.children.length === 0) return
+    draft.value = updateQueryNode(draft.value, groupId, (node) =>
+      node.kind === 'group'
+        ? withQueryGroupFlags(node, node.combinator, not)
+        : node,
+    )
+  }
+
+  function setField(ruleId: string, fieldId: string): void {
+    if (isLocked()) return
+    const found = locate('setField', ruleId, 'rule')
+    if (found?.node.kind !== 'rule' || found.node.field === fieldId) return
+    const info = schema.value.byId.get(fieldId)
+    if (!isOfferedQueryField(info)) {
+      ignored(
+        'setField',
+        ruleId,
+        `field "${fieldId}" is unknown, retired or set up incorrectly, so it is not offered`,
+      )
+      return
+    }
+    const rule = found.node
+    // The operator is kept when the new field supports it; otherwise the
+    // field's first operator is the default. The value is kept only when it
+    // still fits the field and operator.
+    const keepOperator =
+      rule.operator !== null && info.operators.includes(rule.operator)
+    const operator = keepOperator ? rule.operator : (info.operators[0] ?? null)
+    const value =
+      keepOperator &&
+      operator !== null &&
+      rule.value !== undefined &&
+      queryValueFitsField(rule.value, info, operator)
+        ? rule.value
+        : undefined
+    draft.value = updateQueryNode(draft.value, ruleId, () =>
+      withQueryRule(rule, fieldId, operator, value),
+    )
+    // A field change replaces the value editor, so its uncommitted text goes.
+    if (pending.value.has(ruleId)) {
+      const next = new Map(pending.value)
+      next.delete(ruleId)
+      setPendingMap(next)
+    }
+  }
+
+  function setOperator(ruleId: string, operator: string): void {
+    if (isLocked()) return
+    const found = locate('setOperator', ruleId, 'rule')
+    if (found?.node.kind !== 'rule' || found.node.operator === operator) return
+    const rule = found.node
+    const info =
+      rule.field === null ? undefined : schema.value.byId.get(rule.field)
+    if (!isOfferedQueryField(info) || !info.operators.includes(operator)) {
+      ignored(
+        'setOperator',
+        ruleId,
+        `operator "${operator}" is not offered for this rule's field`,
+      )
+      return
+    }
+    // A value that does not fit the new operator is kept and reports
+    // `value-invalid` on Apply; only a valueless operator removes it.
+    const value = isValuelessQueryOperator(operator) ? undefined : rule.value
+    draft.value = updateQueryNode(draft.value, ruleId, () =>
+      withQueryRule(rule, rule.field, operator, value),
+    )
+  }
+
+  function setValue(
+    ruleId: string,
+    value: GhostQueryDraftValue | undefined,
+  ): void {
+    if (isLocked()) return
+    const found = locate('setValue', ruleId, 'rule')
+    if (found?.node.kind !== 'rule') return
+    const rule = found.node
+    // An operator without a value never carries a `value` key.
+    if (rule.operator === null || isValuelessQueryOperator(rule.operator))
+      return
+    const next = value === undefined ? undefined : freezeQueryDraftValue(value)
+    if (queryDataEqual(next, rule.value)) return
+    draft.value = updateQueryNode(draft.value, ruleId, () =>
+      withQueryRule(rule, rule.field, rule.operator, next),
+    )
+  }
+
+  function setPending(ruleId: string, message: string | null): void {
+    if (isLocked()) return
+    if (!locate('setPending', ruleId, 'rule')) return
+    const current = pending.value.get(ruleId)
+    if (message === null ? current === undefined : current === message) return
+    const next = new Map(pending.value)
+    if (message === null) next.delete(ruleId)
+    else next.set(ruleId, message)
+    setPendingMap(next)
+  }
+
+  return {
+    draft: computed(() => draft.value),
+    applied,
+    revision: computed(() => revision.value),
+    dirty,
+    appliedIssues,
+    issues,
+    shownIssues,
+    apply,
+    restore,
+    reset,
+    clear,
+    addRule,
+    addGroup,
+    removeNode,
+    setCombinator,
+    setNot,
+    setField,
+    setOperator,
+    setValue,
+    setPending,
+  }
+}
