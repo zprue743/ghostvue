@@ -69,6 +69,71 @@ describe('component registries', () => {
     ])
   })
 
+  it('fails the check for a family registry missing from familyOrder', async () => {
+    const tempRoot = await mkdtemp(join(tmpdir(), 'ghostvue-registries-'))
+    try {
+      const registryDir = join(tempRoot, 'packages/vue/registry')
+      await mkdir(registryDir, { recursive: true })
+      await writeFile(
+        join(registryDir, 'primitives.registry.json'),
+        JSON.stringify({
+          schemaVersion: '1.0.0',
+          slug: 'primitives',
+          familyOrder: ['badge'],
+        }),
+      )
+      const family = (slug: string, title: string) => ({
+        schemaVersion: '1.0.0',
+        slug,
+        docs: {
+          title,
+          specStatus: 'approved',
+          link: `/components/${slug}`,
+          specLink: `/specs/${slug}`,
+          category: 'feedback',
+          sidebarLabel: title.replace('Ghost', ''),
+        },
+        vueBarrel: [`export { default as ${title} } from './${title}.vue'`],
+        examples: [
+          {
+            id: `${slug}/basic`,
+            title: 'Basic',
+            description: 'Basic usage.',
+            layer: 'headless',
+          },
+        ],
+      })
+      await writeFile(
+        join(registryDir, 'badge.registry.json'),
+        JSON.stringify(family('badge', 'GhostBadge')),
+      )
+      // Hand-written family registry: `pnpm new:component` would have added
+      // the slug to familyOrder, so only this path can leave it out.
+      await writeFile(
+        join(registryDir, 'tag.registry.json'),
+        JSON.stringify(family('tag', 'GhostTag')),
+      )
+
+      await syncRepositoryRegistries({ repositoryRoot: tempRoot, write: true })
+      const catalog = await readFile(
+        join(tempRoot, 'examples/.registries/examples-catalog.generated.ts'),
+        'utf8',
+      )
+      expect(catalog).toContain('badge/basic')
+      expect(catalog).not.toContain('tag/basic')
+
+      const check = await syncRepositoryRegistries({
+        repositoryRoot: tempRoot,
+        write: false,
+      })
+      expect(check.violations).toEqual([
+        'packages/vue/registry/tag.registry.json slug "tag" is missing from familyOrder in packages/vue/registry/primitives.registry.json, so its examples are left out of the examples catalog. Add it to familyOrder.',
+      ])
+    } finally {
+      await rm(tempRoot, { recursive: true, force: true })
+    }
+  })
+
   it('derives auto-import names from barrel value exports only', () => {
     const names = buildAutoImportNames(
       {

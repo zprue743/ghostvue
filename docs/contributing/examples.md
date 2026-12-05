@@ -33,6 +33,11 @@ Use the existing themed DataTable example as a reference.
    `data-table/themed-invoices` and its layer is `themed`.
 2. Add the id, title, description, and layer to the `examples` array in
    [`packages/vue/registry/data-table.registry.json`](https://github.com/zprue743/ghostvue/blob/master/packages/vue/registry/data-table.registry.json).
+   The catalog includes only families listed in `familyOrder` in
+   [`packages/vue/registry/primitives.registry.json`](https://github.com/zprue743/ghostvue/blob/master/packages/vue/registry/primitives.registry.json).
+   `pnpm new:component` adds the slug for you. When you write a family registry
+   by hand, add its slug to `familyOrder` yourself; `pnpm registries` fails
+   until you do.
 3. List the id under `examples` in the manifest for the package whose
    component contract the sample demonstrates. This id belongs to
    [the themed DataTable manifest](https://github.com/zprue743/ghostvue/blob/master/packages/themes/manifests/ghost-data-table.manifest.json).
