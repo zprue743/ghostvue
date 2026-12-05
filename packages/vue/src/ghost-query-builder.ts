@@ -1,0 +1,496 @@
+import type { MaybeRefOrGetter, Ref } from 'vue'
+
+/*
+ * Types for the query builder expression model
+ * (docs/components/query-builder-spec.md §Field schema, §Expression, §Draft,
+ * §Validation, §Composable). They follow the approved spec verbatim so later
+ * slices (the `GhostQueryBuilder` component, value editors) build on the same
+ * names. The component's props, slots and messages are added with that slice.
+ *
+ * The serialized expression is a durable contract: apps persist it. Renaming
+ * an operator, changing a value shape or changing the reference semantics is
+ * a breaking change (spec §Compatibility and release impact).
+ */
+
+/** Value type of a field. Fixes its operators and value shapes. */
+export type GhostQueryFieldType =
+  'choice' | 'boolean' | 'date' | 'text' | 'number'
+
+/** Properties every field type shares. */
+export interface GhostQueryFieldBase<Id extends string = string> {
+  /** Stable identifier stored in expressions. Never reuse a retired id. */
+  id: Id
+  /** Visible name. May change between releases of the app. */
+  label: string
+  description?: string
+  /** Key passed to the `value` slot so the app can choose a custom editor. */
+  editor?: string
+  /**
+   * Keeps the label for rules in saved filters. A retired field is never
+   * offered for a new rule, and a rule that uses it blocks Apply.
+   */
+  retired?: boolean
+  /**
+   * Synchronous business validation of a complete value. Return a message to
+   * block Apply with `value-rejected`, or `null` to accept. Must be pure.
+   */
+  validate?: (value: unknown, operator: string) => string | null
+}
+
+/** One choice of a `choice` field. */
+export interface GhostQueryChoiceOption<Value extends string = string> {
+  /** Non-empty and unique within the field. */
+  value: Value
+  label: string
+  /** Kept for saved filters. Not offered for new values. Blocks Apply. */
+  retired?: boolean
+}
+
+/** Operators every field type supports. They test for an absent or `null` record value. */
+export type GhostQueryPresenceOperator = 'isMissing' | 'isPresent'
+export type GhostQueryChoiceOperator =
+  'is' | 'isNot' | 'isAnyOf' | 'isNoneOf' | GhostQueryPresenceOperator
+export type GhostQueryBooleanOperator = 'is' | GhostQueryPresenceOperator
+export type GhostQueryDateOperator =
+  'on' | 'before' | 'after' | 'between' | GhostQueryPresenceOperator
+export type GhostQueryTextOperator =
+  | 'equals'
+  | 'notEquals'
+  | 'contains'
+  | 'notContains'
+  | 'startsWith'
+  | 'isEmpty'
+  | 'isNotEmpty'
+  | GhostQueryPresenceOperator
+export type GhostQueryNumberOperator =
+  | 'equals'
+  | 'notEquals'
+  | 'lessThan'
+  | 'lessThanOrEqual'
+  | 'greaterThan'
+  | 'greaterThanOrEqual'
+  | 'between'
+  | GhostQueryPresenceOperator
+
+/** Operators that never take a value, whatever the field's options. */
+export type GhostQueryValuelessOperator =
+  GhostQueryPresenceOperator | 'isEmpty' | 'isNotEmpty'
+
+/** Non-empty subset and order of a type's operators. The first is the default. */
+export type GhostQueryOperatorList<Operator extends string> = readonly [
+  Operator,
+  ...Operator[],
+]
+
+/**
+ * Consumer-owned field definition. The builder reads it and never mutates
+ * it. An omitted `operators` list means every operator of the type, in the
+ * order of the spec's operator table.
+ */
+export type GhostQueryField =
+  | (GhostQueryFieldBase & {
+      type: 'choice'
+      options: readonly GhostQueryChoiceOption[]
+      operators?: GhostQueryOperatorList<GhostQueryChoiceOperator>
+    })
+  | (GhostQueryFieldBase & {
+      type: 'boolean'
+      operators?: GhostQueryOperatorList<GhostQueryBooleanOperator>
+    })
+  | (GhostQueryFieldBase & {
+      type: 'date'
+      /** Earliest allowed date, `'YYYY-MM-DD'`. */
+      min?: string
+      /** Latest allowed date, `'YYYY-MM-DD'`. */
+      max?: string
+      operators?: GhostQueryOperatorList<GhostQueryDateOperator>
+    })
+  | (GhostQueryFieldBase & {
+      type: 'text'
+      operators?: GhostQueryOperatorList<GhostQueryTextOperator>
+    })
+  | (GhostQueryFieldBase & {
+      type: 'number'
+      min?: number
+      max?: number
+      /** Finite and greater than `0` when given. */
+      step?: number
+      operators?: GhostQueryOperatorList<GhostQueryNumberOperator>
+    })
+
+/** A field schema. Field ids must be unique, non-empty strings. */
+export type GhostQueryFields = readonly GhostQueryField[]
+
+/** Serialized, validated filter. JSON-native, so it round-trips through `JSON.stringify`. */
+export interface GhostQueryExpression<
+  Fields extends GhostQueryFields = GhostQueryFields,
+> {
+  version: 1
+  root: GhostQueryGroup<Fields>
+}
+
+/** AND/OR group of rules and nested groups. */
+export interface GhostQueryGroup<
+  Fields extends GhostQueryFields = GhostQueryFields,
+> {
+  kind: 'group'
+  /** Stable node id, unique within the expression. */
+  id: string
+  combinator: 'and' | 'or'
+  /** NOT on the whole group: matches records the group does not match. */
+  not: boolean
+  children: readonly (GhostQueryRule<Fields> | GhostQueryGroup<Fields>)[]
+}
+
+/**
+ * One member per usable field, operator and value shape. Retired and
+ * option-less choice fields are excluded.
+ */
+export type GhostQueryRule<Fields extends GhostQueryFields = GhostQueryFields> =
+  GhostQueryRuleForField<Fields[number]>
+
+/*
+ * The conditional types below distribute over the field union and then over
+ * each field's operator union, so checking `rule.field` narrows `operator`,
+ * and checking `operator` narrows `value`. Whether a member has `value`
+ * depends only on the operator, never on the inferred value type.
+ */
+
+/** Rule members for one field. */
+export type GhostQueryRuleForField<F> = F extends GhostQueryField
+  ? F extends { retired: true }
+    ? never
+    : F extends { type: 'choice' } // a choice field with no options is unusable
+      ? [GhostQueryOptionValueOf<F>] extends [never]
+        ? never
+        : GhostQueryRuleForOperator<F, GhostQueryOperatorOf<F>>
+      : GhostQueryRuleForOperator<F, GhostQueryOperatorOf<F>>
+  : never
+
+/** Rule members for one field and each of the given operators. */
+export type GhostQueryRuleForOperator<
+  F extends GhostQueryField,
+  Op extends string,
+> = Op extends string // distributes over the operator union
+  ? Op extends GhostQueryValuelessOperator
+    ? { kind: 'rule'; id: string; field: F['id']; operator: Op }
+    : {
+        kind: 'rule'
+        id: string
+        field: F['id']
+        operator: Op
+        value: GhostQueryValueOf<F, Op>
+      }
+  : never
+
+/** Every operator of each field type, keyed by type. */
+export interface GhostQueryOperatorsByType {
+  choice: GhostQueryChoiceOperator
+  boolean: GhostQueryBooleanOperator
+  date: GhostQueryDateOperator
+  text: GhostQueryTextOperator
+  number: GhostQueryNumberOperator
+}
+
+/** The field's own `operators` list when given, else every operator of its type. */
+export type GhostQueryOperatorOf<F extends GhostQueryField> = F extends {
+  operators: GhostQueryOperatorList<infer Op>
+}
+  ? Op
+  : GhostQueryOperatorsByType[F['type']]
+
+/** Complete value for one operator; `never` for valueless operators. */
+export type GhostQueryValueOf<
+  F extends GhostQueryField,
+  Op extends string,
+> = Op extends GhostQueryValuelessOperator
+  ? never
+  : F extends { type: 'choice' }
+    ? Op extends 'isAnyOf' | 'isNoneOf'
+      ? readonly [GhostQueryOptionValueOf<F>, ...GhostQueryOptionValueOf<F>[]]
+      : GhostQueryOptionValueOf<F>
+    : F extends { type: 'boolean' }
+      ? boolean
+      : F extends { type: 'date' }
+        ? Op extends 'between'
+          ? { start: string; end: string }
+          : string
+        : F extends { type: 'number' }
+          ? Op extends 'between'
+            ? { min: number; max: number }
+            : number
+          : F extends { type: 'text' }
+            ? string
+            : never
+
+/** The schema-wide value union, used where no field is known. */
+export type GhostQueryValue =
+  | string
+  | number
+  | boolean
+  | readonly string[]
+  | { start: string; end: string }
+  | { min: number; max: number }
+
+/** The draft root. Mirrors {@link GhostQueryExpression} node for node. */
+export interface GhostQueryDraft {
+  version: 1
+  root: GhostQueryDraftGroup
+}
+
+/** Draft group. Same shape as {@link GhostQueryGroup}. */
+export interface GhostQueryDraftGroup {
+  kind: 'group'
+  id: string
+  combinator: 'and' | 'or'
+  not: boolean
+  /** Document order. An empty nested group is a `group-empty` issue. */
+  children: readonly GhostQueryDraftNode[]
+}
+
+/** Draft rule. Wider than {@link GhostQueryRule} so half-edited and restored rules are kept for repair. */
+export interface GhostQueryDraftRule {
+  kind: 'rule'
+  id: string
+  /** `null` until the user picks a field. May name an unknown field. */
+  field: string | null
+  /** `null` until a field is picked. May be incompatible with the field. */
+  operator: string | null
+  /** Absent when no value has been entered or the operator takes none. */
+  value?: GhostQueryDraftValue
+}
+
+export type GhostQueryDraftNode = GhostQueryDraftGroup | GhostQueryDraftRule
+
+/** Any value a draft rule can hold, complete or not. */
+export type GhostQueryDraftValue =
+  | GhostQueryValue
+  | GhostQueryPartialDateRange
+  | GhostQueryPartialNumberRange
+  | GhostQueryStoredValue
+
+/** Date `between` with one or both ends still empty. */
+export interface GhostQueryPartialDateRange {
+  start: string | null
+  end: string | null
+}
+
+/** Number `between` with one or both ends still empty. */
+export interface GhostQueryPartialNumberRange {
+  min: number | null
+  max: number | null
+}
+
+/** A restored value that fits no shape for its field, kept verbatim for display. */
+export interface GhostQueryStoredValue {
+  kind: 'stored'
+  raw: unknown
+}
+
+/** The field with id `Id` in `Fields`. */
+export type GhostQueryFieldById<
+  Fields extends readonly GhostQueryField[],
+  Id extends string,
+> = Extract<Fields[number], { id: Id }>
+
+/** Literal option values of a choice field, from `defineQueryFields`; `never` for `options: []`. */
+export type GhostQueryOptionValueOf<F> = F extends {
+  type: 'choice'
+  options: infer Options extends readonly GhostQueryChoiceOption[]
+}
+  ? Options[number]['value']
+  : never
+
+/** Values an editor may propose for one field, for any of its operators. */
+export type GhostQueryDraftValueForField<F extends GhostQueryField> =
+  F extends {
+    type: 'choice'
+  }
+    ? GhostQueryOptionValueOf<F> | readonly GhostQueryOptionValueOf<F>[]
+    : F extends { type: 'boolean' }
+      ? boolean
+      : F extends { type: 'date' }
+        ? string | GhostQueryPartialDateRange
+        : F extends { type: 'number' }
+          ? number | GhostQueryPartialNumberRange
+          : F extends { type: 'text' }
+            ? string
+            : never
+
+/** Values an editor may propose for the field with id `Id`. */
+export type GhostQueryDraftValueFor<
+  Fields extends readonly GhostQueryField[],
+  Id extends string,
+> = GhostQueryDraftValueForField<GhostQueryFieldById<Fields, Id>>
+
+/** What a rule on this field can hold: proposals plus a restored stored value. */
+export type GhostQueryDraftValueReadFor<
+  Fields extends readonly GhostQueryField[],
+  Id extends string,
+> = GhostQueryDraftValueFor<Fields, Id> | GhostQueryStoredValue
+
+/** Recursively read-only view of a frozen draft or expression snapshot. */
+export type GhostQueryDeepReadonly<T> = T extends object
+  ? { readonly [K in keyof T]: GhostQueryDeepReadonly<T[K]> }
+  : T
+
+/** Why input could not be read as an expression. No draft is produced. */
+export type GhostQueryMalformedReason =
+  'malformed' | 'unsupported-version' | 'duplicate-id'
+
+/** Result of {@link validateQueryExpression}. */
+export type GhostQueryValidationResult<Fields extends GhostQueryFields> =
+  | {
+      status: 'valid'
+      /** Frozen, normalized expression ready to execute or apply. */
+      expression: GhostQueryDeepReadonly<GhostQueryExpression<Fields>>
+      draft: GhostQueryDeepReadonly<GhostQueryDraft>
+      issues: readonly []
+    }
+  | {
+      status: 'needs-repair'
+      /** Every node in its original position, for display and repair. */
+      draft: GhostQueryDeepReadonly<GhostQueryDraft>
+      issues: readonly [GhostQueryIssue, ...GhostQueryIssue[]]
+    }
+  | { status: 'malformed'; reason: GhostQueryMalformedReason }
+
+/** Payload of a successful Apply. */
+export interface GhostQueryApplyEvent<Fields extends GhostQueryFields> {
+  /** Fresh, frozen, normalized expression. */
+  expression: GhostQueryDeepReadonly<GhostQueryExpression<Fields>>
+  /** Increases by one on every successful Apply; never decreases. */
+  revision: number
+}
+
+/** Result of `apply()`. A failure leaves the applied expression unchanged. */
+export type GhostQueryApplyResult<Fields extends GhostQueryFields> =
+  | {
+      ok: true
+      expression: GhostQueryDeepReadonly<GhostQueryExpression<Fields>>
+      revision: number
+    }
+  | { ok: false; issues: readonly GhostQueryIssue[] }
+
+/** Mirrors the validation result: `issues` is empty when status was `valid`. */
+export type GhostQueryRestoreResult =
+  | { ok: true; issues: readonly GhostQueryIssue[]; applied: boolean }
+  | { ok: false; reason: GhostQueryMalformedReason }
+
+/** A blocking problem attached to one control of one draft node. */
+export interface GhostQueryIssue {
+  /** Id of the rule or group the issue belongs to. */
+  nodeId: string
+  code: GhostQueryIssueCode
+  /** Which control the issue is attached to. */
+  target: 'field' | 'operator' | 'value' | 'group'
+  /** English default text. */
+  message: string
+}
+
+export type GhostQueryIssueCode =
+  | 'field-required'
+  | 'field-unknown'
+  | 'field-retired'
+  | 'field-duplicate'
+  | 'field-misconfigured'
+  | 'operator-incompatible'
+  | 'value-required'
+  | 'value-incomplete'
+  | 'value-pending'
+  | 'value-invalid'
+  | 'value-out-of-range'
+  | 'range-order'
+  | 'option-retired'
+  | 'value-rejected'
+  | 'group-empty'
+
+/** Options for {@link useGhostQueryBuilder}. */
+export interface UseGhostQueryBuilderOptions<
+  Fields extends readonly GhostQueryField[],
+> {
+  /**
+   * Consumer-owned schema. Read shallowly: replacing the array, or an entry
+   * of a reactive array, revalidates the draft and `appliedIssues`. A field
+   * object mutated in place is not detected.
+   */
+  fields: MaybeRefOrGetter<Fields>
+  /**
+   * Initial draft, read once at setup through `validateQueryExpression`.
+   * Malformed input starts an empty draft and warns in development.
+   */
+  defaultExpression?: unknown
+  /**
+   * When the default expression has no blocking issue, it is also the
+   * initial applied expression at revision `1`. `onApply` is not called.
+   */
+  applyDefault?: boolean
+  /**
+   * Mints ids for nodes the user adds. Never called during setup. A returned
+   * id that is empty, `'root'` or already in the draft is a development error
+   * and is replaced.
+   */
+  createId?: (kind: 'rule' | 'group') => string
+  /** Nesting levels the user can create, counting the root as 1. Default `3`. */
+  maxDepth?: MaybeRefOrGetter<number>
+  /** Default `false`. Edit methods do nothing while `true`. */
+  disabled?: MaybeRefOrGetter<boolean>
+  /** Default `false`. Edit methods do nothing while `true`. */
+  readonly?: MaybeRefOrGetter<boolean>
+  /** Called after every successful Apply, including a refresh of an unchanged draft. */
+  onApply?: (event: GhostQueryApplyEvent<Fields>) => void
+}
+
+/** State and actions returned by {@link useGhostQueryBuilder}. */
+export interface UseGhostQueryBuilderReturn<Fields extends GhostQueryFields> {
+  /** Current frozen draft. Every edit replaces it, so it can be watched by reference. */
+  draft: Readonly<Ref<GhostQueryDeepReadonly<GhostQueryDraft>>>
+  /** Last applied expression, or `null` before the first Apply. */
+  applied: Readonly<
+    Ref<GhostQueryDeepReadonly<GhostQueryExpression<Fields>> | null>
+  >
+  /** Revision of `applied`; `0` before the first Apply. */
+  revision: Readonly<Ref<number>>
+  /** `true` when the draft differs from `applied` (or from an empty root when nothing is applied). */
+  dirty: Readonly<Ref<boolean>>
+  /** Non-empty when a schema change made `applied` stale. */
+  appliedIssues: Readonly<Ref<readonly GhostQueryIssue[]>>
+  /** All current blocking issues of the draft, in document order. */
+  issues: Readonly<Ref<readonly GhostQueryIssue[]>>
+  /** Issues to display under the timing rule in the state model. */
+  shownIssues: Readonly<Ref<readonly GhostQueryIssue[]>>
+  /**
+   * Validates the draft. Success replaces the applied expression, increments
+   * `revision` and calls `onApply`; failure keeps them and shows every issue.
+   */
+  apply(): GhostQueryApplyResult<Fields>
+  /**
+   * Replaces the draft with a parsed expression. With `apply: true` it then
+   * applies. Malformed input changes nothing.
+   */
+  restore(
+    input: unknown,
+    options?: { apply?: boolean },
+  ): GhostQueryRestoreResult
+  /** Replaces the draft with the applied expression, else the last restored or default input, else an empty root. */
+  reset(): void
+  /** Replaces the draft with an empty root group, keeping the root id. Does not apply. */
+  clear(): void
+  /** Appends an empty rule. New rule id, or `null` when nothing was inserted. */
+  addRule(groupId: string): string | null
+  /** Appends a group with one empty rule. New group id, or `null` when nothing was inserted. */
+  addGroup(groupId: string): string | null
+  /** Removes a rule or nested group. The root is never removed; use `clear()`. */
+  removeNode(nodeId: string): void
+  setCombinator(groupId: string, combinator: 'and' | 'or'): void
+  /** Sets NOT on a group. Turning NOT on does nothing while the group is empty. */
+  setNot(groupId: string, not: boolean): void
+  /** Picks an offered field and carries over the operator and value when they still fit. */
+  setField(ruleId: string, fieldId: string): void
+  /** Picks one of the rule's field operators. A valueless operator removes the value. */
+  setOperator(ruleId: string, operator: string): void
+  /** Stores a frozen copy of `value`; `undefined` removes it. Never applies. */
+  setValue(ruleId: string, value: GhostQueryDraftValue | undefined): void
+  /** Reports uncommitted editor text. While set, Apply reports `value-pending`. */
+  setPending(ruleId: string, message: string | null): void
+}

@@ -295,6 +295,28 @@ export const ghostCodes = {
       'GhostListbox is inside a GhostContextMenuTrigger with focusTarget="self", which takes focus away from the option the user opened the menu on. Set focus-target="descendant" on the trigger.',
     relatedDocs: './components/listbox.md',
   },
+  GHOST039: {
+    level: 'warn',
+    title: 'Query builder field set up incorrectly',
+    message: 'Query builder field {field}: {problem}. {consequence}',
+  },
+  GHOST040: {
+    level: 'warn',
+    title: 'Query builder edit ignored',
+    message: 'useGhostQueryBuilder {method}("{id}") did nothing: {reason}.',
+  },
+  GHOST041: {
+    level: 'error',
+    title: 'Query builder createId returned an unusable id',
+    message:
+      'createId("{kind}") returned {id}, which is empty, "root", or already used in the draft. The builder used "{replacement}" instead. Return a unique, non-empty string for every call.',
+  },
+  GHOST042: {
+    level: 'warn',
+    title: 'Query builder default expression malformed',
+    message:
+      'defaultExpression could not be read ({reason}). The builder starts with an empty filter. Check the saved filter with validateQueryExpression before passing it.',
+  },
 } as const satisfies Record<string, GhostCodeEntry>
 
 /**
