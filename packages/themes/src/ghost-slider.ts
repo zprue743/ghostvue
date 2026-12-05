@@ -1,4 +1,4 @@
-import { defineComponent, h, normalizeStyle, ref, type PropType } from 'vue'
+import { defineComponent, normalizeStyle, ref, type PropType } from 'vue'
 
 import {
   GhostSlider as GhostUnstyledSlider,
@@ -7,7 +7,7 @@ import {
   type GhostSliderValue,
 } from '@ghostvue/vue'
 
-import { useConsumerScopeAttrs } from './consumer-scope-attrs'
+import { useThemedScopeWrapper } from './themed-scope-wrapper'
 import type { GhostThemedComponent } from './themed-component'
 
 export type GhostSliderSize = 'sm' | 'md' | 'lg'
@@ -67,7 +67,7 @@ const GhostSliderComponent = defineComponent({
       typeof value === 'number' || Array.isArray(value),
   },
   setup(props, { attrs, emit, slots, expose }) {
-    const scopeAttrs = useConsumerScopeAttrs()
+    const themedScope = useThemedScopeWrapper('contents')
     const inner = ref<GhostSliderExposed | null>(null)
 
     expose({
@@ -86,44 +86,40 @@ const GhostSliderComponent = defineComponent({
     } satisfies GhostSliderExposed)
 
     return () =>
-      h('span', { class: 'ghost-themed-scope' }, [
-        h(
-          GhostUnstyledSlider,
-          {
-            ...attrs,
-            ...scopeAttrs(),
-            ref: inner,
-            ...(props.modelValue === undefined
-              ? {}
-              : { modelValue: props.modelValue }),
-            ...(props.defaultValue === undefined
-              ? {}
-              : { defaultValue: props.defaultValue }),
-            min: props.min,
-            max: props.max,
-            step: props.step,
-            range: props.range,
-            orientation: props.orientation,
-            disabled: props.disabled,
-            ...(props.name ? { name: props.name } : {}),
-            ...(props.nameMax ? { nameMax: props.nameMax } : {}),
-            ...(props.form ? { form: props.form } : {}),
-            ...(props.valueText ? { valueText: props.valueText } : {}),
-            ...(props.messages ? { messages: props.messages } : {}),
-            'data-size': props.size === 'md' ? undefined : props.size,
-            'data-tone': props.tone === 'accent' ? undefined : props.tone,
-            // The headless root reads only object styles; the array form
-            // normalizes a consumer string style into one.
-            ...(props.orientation === 'horizontal'
-              ? { style: normalizeStyle([HORIZONTAL_AUTO_SIZE, attrs.style]) }
-              : {}),
-            'onUpdate:modelValue': (next: GhostSliderValue) => {
-              emit('update:modelValue', next)
-            },
+      themedScope(
+        GhostUnstyledSlider,
+        {
+          ref: inner,
+          ...(props.modelValue === undefined
+            ? {}
+            : { modelValue: props.modelValue }),
+          ...(props.defaultValue === undefined
+            ? {}
+            : { defaultValue: props.defaultValue }),
+          min: props.min,
+          max: props.max,
+          step: props.step,
+          range: props.range,
+          orientation: props.orientation,
+          disabled: props.disabled,
+          ...(props.name ? { name: props.name } : {}),
+          ...(props.nameMax ? { nameMax: props.nameMax } : {}),
+          ...(props.form ? { form: props.form } : {}),
+          ...(props.valueText ? { valueText: props.valueText } : {}),
+          ...(props.messages ? { messages: props.messages } : {}),
+          'data-size': props.size === 'md' ? undefined : props.size,
+          'data-tone': props.tone === 'accent' ? undefined : props.tone,
+          // The headless root reads only object styles; the array form
+          // normalizes a consumer string style into one.
+          ...(props.orientation === 'horizontal'
+            ? { style: normalizeStyle([HORIZONTAL_AUTO_SIZE, attrs.style]) }
+            : {}),
+          'onUpdate:modelValue': (next: GhostSliderValue) => {
+            emit('update:modelValue', next)
           },
-          slots,
-        ),
-      ])
+        },
+        slots,
+      )
   },
 })
 

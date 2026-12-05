@@ -1,11 +1,4 @@
-import {
-  defineComponent,
-  h,
-  shallowRef,
-  type PropType,
-  type SlotsType,
-  type VNode,
-} from 'vue'
+import { defineComponent, shallowRef, type PropType, type SlotsType } from 'vue'
 
 import {
   GhostCodeBlock as GhostUnstyledCodeBlock,
@@ -17,7 +10,7 @@ import {
   type GhostCodeBlockProps,
 } from '@ghostvue/vue'
 
-import { useConsumerScopeAttrs } from './consumer-scope-attrs'
+import { useThemedScopeWrapper } from './themed-scope-wrapper'
 import type { GhostThemedComponent } from './themed-component'
 
 /*
@@ -68,8 +61,8 @@ const GhostCodeBlockComponent = defineComponent({
       typeof event === 'object',
   } satisfies Record<keyof GhostCodeBlockEmits, unknown>,
   slots: Object as SlotsType<ThemedCodeBlockSlots>,
-  setup(props, { attrs, emit, expose, slots }) {
-    const scopeAttrs = useConsumerScopeAttrs()
+  setup(props, { emit, expose, slots }) {
+    const themedScope = useThemedScopeWrapper('code-block')
     const inner = shallowRef<GhostCodeBlockExposed | null>(null)
 
     expose({
@@ -82,37 +75,31 @@ const GhostCodeBlockComponent = defineComponent({
     } satisfies GhostCodeBlockExposed)
 
     return () =>
-      h('div', { class: 'ghost-themed-scope' }, [
-        h(
-          GhostUnstyledCodeBlock,
-          {
-            ...attrs,
-            ...scopeAttrs(),
-            ref: inner,
-            code: props.code,
-            copyText: props.copyText,
-            title: props.title,
-            language: props.language,
-            copyable: props.copyable,
-            foldLines: props.foldLines,
-            // Forward only when bound, so the headless component stays
-            // uncontrolled and reads defaultExpanded.
-            ...(props.expanded === undefined
-              ? {}
-              : { expanded: props.expanded }),
-            defaultExpanded: props.defaultExpanded,
-            copiedDuration: props.copiedDuration,
-            messages: props.messages,
-            'onUpdate:expanded': (expanded: boolean) => {
-              emit('update:expanded', expanded)
-            },
-            onCopySettled: (event: GhostCodeBlockCopySettledEvent) => {
-              emit('copySettled', event)
-            },
+      themedScope(
+        GhostUnstyledCodeBlock,
+        {
+          ref: inner,
+          code: props.code,
+          copyText: props.copyText,
+          title: props.title,
+          language: props.language,
+          copyable: props.copyable,
+          foldLines: props.foldLines,
+          // Forward only when bound, so the headless component stays
+          // uncontrolled and reads defaultExpanded.
+          ...(props.expanded === undefined ? {} : { expanded: props.expanded }),
+          defaultExpanded: props.defaultExpanded,
+          copiedDuration: props.copiedDuration,
+          messages: props.messages,
+          'onUpdate:expanded': (expanded: boolean) => {
+            emit('update:expanded', expanded)
           },
-          slots as Record<string, (...args: never[]) => VNode[]>,
-        ),
-      ])
+          onCopySettled: (event: GhostCodeBlockCopySettledEvent) => {
+            emit('copySettled', event)
+          },
+        },
+        slots,
+      )
   },
 })
 

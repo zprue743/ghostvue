@@ -1,11 +1,11 @@
-import { defineComponent, h, type PropType } from 'vue'
+import { defineComponent, type PropType } from 'vue'
 
 import {
   GhostKbd as GhostUnstyledKbd,
   type GhostKbdPlatform,
 } from '@ghostvue/vue'
 
-import { useConsumerScopeAttrs } from './consumer-scope-attrs'
+import { useThemedScopeWrapper } from './themed-scope-wrapper'
 import type { GhostThemedComponent } from './themed-component'
 
 /** Visual size. Omitting it selects `md`. */
@@ -27,23 +27,19 @@ const GhostKbdComponent = defineComponent({
     },
     size: { type: String as PropType<GhostKbdSize>, default: 'md' },
   },
-  setup(props, { attrs, slots }) {
-    const scopeAttrs = useConsumerScopeAttrs()
+  setup(props, { slots }) {
+    const themedScope = useThemedScopeWrapper('contents')
     return () =>
-      h('span', { class: 'ghost-themed-scope' }, [
-        h(
-          GhostUnstyledKbd,
-          {
-            ...attrs,
-            ...scopeAttrs(),
-            keys: props.keys ?? [],
-            platform: props.platform,
-            // CSS treats a missing attribute as the default (md).
-            'data-size': props.size === 'md' ? undefined : props.size,
-          },
-          slots,
-        ),
-      ])
+      themedScope(
+        GhostUnstyledKbd,
+        {
+          keys: props.keys ?? [],
+          platform: props.platform,
+          // CSS treats a missing attribute as the default (md).
+          'data-size': props.size === 'md' ? undefined : props.size,
+        },
+        slots,
+      )
   },
 })
 

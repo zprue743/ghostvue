@@ -1,8 +1,5 @@
 import {
-  createVNode,
   defineComponent,
-  h,
-  resolveDynamicComponent,
   shallowRef,
   type PropType,
   type SetupContext,
@@ -21,7 +18,7 @@ import {
   type GhostHostAttributes,
 } from '@ghostvue/vue'
 
-import { useConsumerScopeAttrs } from './consumer-scope-attrs'
+import { useThemedScopeWrapper } from './themed-scope-wrapper'
 
 /** Trigger and indicator sizing. Omitting it selects `md`. */
 export type GhostStepperSize = 'sm' | 'md' | 'lg'
@@ -91,9 +88,9 @@ const Stepper = Object.assign(
       props: ThemedStepperProps<TStep> &
         StepperListeners<TStep> &
         GhostHostAttributes<'div'>,
-      { attrs, emit, expose, slots }: SetupContext,
+      { emit, expose, slots }: SetupContext,
     ) => {
-      const scopeAttrs = useConsumerScopeAttrs()
+      const themedScope = useThemedScopeWrapper('contents')
       const inner = shallowRef<GhostStepperExposed | null>(null)
 
       expose({
@@ -109,37 +106,33 @@ const Stepper = Object.assign(
       } satisfies GhostStepperExposed)
 
       return () =>
-        h('span', { class: 'ghost-themed-scope' }, [
-          createVNode(
-            resolveDynamicComponent(GhostUnstyledStepper),
-            {
-              ...attrs,
-              ...scopeAttrs(),
-              ref: inner,
-              steps: props.steps,
-              ...(props.modelValue === undefined
-                ? {}
-                : { modelValue: props.modelValue }),
-              ...(props.defaultValue === undefined
-                ? {}
-                : { defaultValue: props.defaultValue }),
-              navigation: props.navigation,
-              orientation: props.orientation,
-              disabled: props.disabled,
-              ariaLabel: props.ariaLabel,
-              ...(props.getPositionLabel
-                ? { getPositionLabel: props.getPositionLabel }
-                : {}),
-              completeLabel: props.completeLabel,
-              invalidLabel: props.invalidLabel,
-              'data-size': props.size === 'md' ? undefined : props.size,
-              'onUpdate:modelValue': (value: GhostStepperValue<TStep>) => {
-                emit('update:modelValue', value)
-              },
+        themedScope(
+          GhostUnstyledStepper,
+          {
+            ref: inner,
+            steps: props.steps,
+            ...(props.modelValue === undefined
+              ? {}
+              : { modelValue: props.modelValue }),
+            ...(props.defaultValue === undefined
+              ? {}
+              : { defaultValue: props.defaultValue }),
+            navigation: props.navigation,
+            orientation: props.orientation,
+            disabled: props.disabled,
+            ariaLabel: props.ariaLabel,
+            ...(props.getPositionLabel
+              ? { getPositionLabel: props.getPositionLabel }
+              : {}),
+            completeLabel: props.completeLabel,
+            invalidLabel: props.invalidLabel,
+            'data-size': props.size === 'md' ? undefined : props.size,
+            'onUpdate:modelValue': (value: GhostStepperValue<TStep>) => {
+              emit('update:modelValue', value)
             },
-            slots,
-          ),
-        ])
+          },
+          slots,
+        )
     },
     { name: 'GhostStepper', inheritAttrs: false },
   ),

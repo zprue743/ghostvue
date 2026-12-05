@@ -1,4 +1,4 @@
-import { defineComponent, h, ref, type PropType } from 'vue'
+import { defineComponent, ref, type PropType } from 'vue'
 
 import {
   GhostRadioGroup as GhostUnstyledRadioGroup,
@@ -6,7 +6,7 @@ import {
   type GhostRadioGroupOrientation,
 } from '@ghostvue/vue'
 
-import { useConsumerScopeAttrs } from './consumer-scope-attrs'
+import { useThemedScopeWrapper } from './themed-scope-wrapper'
 import type { GhostThemedComponent } from './themed-component'
 
 /** Visual density for radio stacks. */
@@ -37,8 +37,8 @@ const GhostRadioGroupComponent = defineComponent({
   emits: {
     'update:modelValue': (value: string) => typeof value === 'string',
   },
-  setup(props, { attrs, slots, emit, expose }) {
-    const scopeAttrs = useConsumerScopeAttrs()
+  setup(props, { slots, emit, expose }) {
+    const themedScope = useThemedScopeWrapper('contents')
     const inner = ref<GhostRadioGroupExposed | null>(null)
 
     expose({
@@ -54,30 +54,26 @@ const GhostRadioGroupComponent = defineComponent({
     } satisfies GhostRadioGroupExposed)
 
     return () =>
-      h('span', { class: 'ghost-themed-scope' }, [
-        h(
-          GhostUnstyledRadioGroup,
-          {
-            ...attrs,
-            ...scopeAttrs(),
-            ref: inner,
-            ...(props.modelValue !== undefined
-              ? { modelValue: props.modelValue }
-              : {}),
-            defaultValue: props.defaultValue,
-            name: props.name,
-            disabled: props.disabled,
-            required: props.required,
-            invalid: props.invalid,
-            orientation: props.orientation,
-            'data-size': props.size === 'md' ? undefined : props.size,
-            'onUpdate:modelValue': (value: string) => {
-              emit('update:modelValue', value)
-            },
+      themedScope(
+        GhostUnstyledRadioGroup,
+        {
+          ref: inner,
+          ...(props.modelValue !== undefined
+            ? { modelValue: props.modelValue }
+            : {}),
+          defaultValue: props.defaultValue,
+          name: props.name,
+          disabled: props.disabled,
+          required: props.required,
+          invalid: props.invalid,
+          orientation: props.orientation,
+          'data-size': props.size === 'md' ? undefined : props.size,
+          'onUpdate:modelValue': (value: string) => {
+            emit('update:modelValue', value)
           },
-          slots,
-        ),
-      ])
+        },
+        slots,
+      )
   },
 })
 

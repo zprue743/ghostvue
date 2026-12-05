@@ -1,11 +1,11 @@
-import { defineComponent, h, ref, type PropType } from 'vue'
+import { defineComponent, ref, type PropType } from 'vue'
 
 import {
   GhostCheckbox as GhostUnstyledCheckbox,
   type GhostCheckboxExposed,
 } from '@ghostvue/vue'
 
-import { useConsumerScopeAttrs } from './consumer-scope-attrs'
+import { useThemedScopeWrapper } from './themed-scope-wrapper'
 import type { GhostThemedComponent } from './themed-component'
 
 /** Visual size. Omitting it selects `md`. */
@@ -33,8 +33,8 @@ const GhostCheckboxComponent = defineComponent({
   emits: {
     'update:modelValue': (value: boolean) => typeof value === 'boolean',
   },
-  setup(props, { attrs, emit, expose }) {
-    const scopeAttrs = useConsumerScopeAttrs()
+  setup(props, { emit, expose }) {
+    const themedScope = useThemedScopeWrapper('contents')
     const inner = ref<GhostCheckboxExposed | null>(null)
 
     expose({
@@ -50,25 +50,21 @@ const GhostCheckboxComponent = defineComponent({
     } satisfies GhostCheckboxExposed)
 
     return () =>
-      h('span', { class: 'ghost-themed-scope' }, [
-        h(GhostUnstyledCheckbox, {
-          ...attrs,
-          ...scopeAttrs(),
-          ref: inner,
-          ...(props.modelValue !== undefined
-            ? { modelValue: props.modelValue }
-            : {}),
-          defaultValue: props.defaultValue,
-          indeterminate: props.indeterminate,
-          disabled: props.disabled,
-          // CSS treats missing attributes as the defaults (md / accent).
-          'data-size': props.size === 'md' ? undefined : props.size,
-          'data-tone': props.tone === 'accent' ? undefined : props.tone,
-          'onUpdate:modelValue': (value: boolean) => {
-            emit('update:modelValue', value)
-          },
-        }),
-      ])
+      themedScope(GhostUnstyledCheckbox, {
+        ref: inner,
+        ...(props.modelValue !== undefined
+          ? { modelValue: props.modelValue }
+          : {}),
+        defaultValue: props.defaultValue,
+        indeterminate: props.indeterminate,
+        disabled: props.disabled,
+        // CSS treats missing attributes as the defaults (md / accent).
+        'data-size': props.size === 'md' ? undefined : props.size,
+        'data-tone': props.tone === 'accent' ? undefined : props.tone,
+        'onUpdate:modelValue': (value: boolean) => {
+          emit('update:modelValue', value)
+        },
+      })
   },
 })
 
