@@ -24,6 +24,7 @@ import {
   type GhostPopoverStrategy,
 } from './ghost-popover'
 import type { GhostPortalTarget } from './ghost-portal'
+import { useConsumerScopeAttrs } from './consumer-scope-attrs'
 import GhostPortal from './GhostPortal.vue'
 import { useDismissableLayer } from './use-dismissable-layer'
 import { useFloating } from './use-floating'
@@ -279,6 +280,10 @@ defineExpose<GhostPopoverContentExposed>({
     presentElement.value?.blur()
   },
 })
+
+// The portal root never carries the consumer's scope id, so the element that
+// receives `class` takes it directly. Read during render.
+const consumerScopeAttrs = useConsumerScopeAttrs()
 </script>
 
 <template>
@@ -289,7 +294,7 @@ defineExpose<GhostPopoverContentExposed>({
       ref="host"
       :class="['ghost-popover-content', attrs.class]"
       :style="contentStyle"
-      v-bind="contentAttrs"
+      v-bind="{ ...contentAttrs, ...consumerScopeAttrs() }"
     >
       <slot />
     </component>

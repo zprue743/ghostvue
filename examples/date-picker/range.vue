@@ -65,11 +65,11 @@ const today = new CalendarDate(2026, 11, 17)
 <style>
 /*
  * Headless GhostDatePicker ships behavior and positioning only, so this
- * sample brings its own consumer CSS. It is unscoped on purpose: the calendar
- * surface renders in a body portal, outside this component's scoped
- * attribute, and the `date-picker-demo` prefix keeps the classes from
- * colliding with page styles. Every headless date picker example carries
- * this same block (a test keeps them identical), so copy it once per app.
+ * sample brings its own consumer CSS. It is unscoped on purpose so the block
+ * can be copied into an app stylesheet as is, and the `date-picker-demo`
+ * prefix keeps the classes from colliding with page styles. Every headless
+ * date picker example carries this same block (a test keeps them identical),
+ * so copy it once per app.
  *
  * Colors read GhostVue semantic tokens when a theme is loaded and fall back
  * to CSS system colors, which follow light and dark on their own. The month

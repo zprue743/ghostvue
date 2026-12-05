@@ -96,9 +96,9 @@ function onCommand({ id }: GhostCommandPaletteCommandPayload): void {
 /*
  * Headless GhostCommandPalette ships behavior only: the overlay and content
  * are portaled to <body> with no position, surface or item states. This
- * consumer CSS is unscoped on purpose, because portaled parts do not carry
- * the component's scoped attribute, and prefixed so it cannot collide with
- * page styles. Parts below the content are reached through `data-part`.
+ * consumer CSS is unscoped on purpose, so the block can be copied into an app
+ * stylesheet as is, and prefixed so it cannot collide with page styles. Parts
+ * below the content are reached through `data-part`.
  *
  * Colors read GhostVue semantic tokens when a theme is loaded and fall back
  * to CSS system colors, which follow light and dark on their own. Rows keep

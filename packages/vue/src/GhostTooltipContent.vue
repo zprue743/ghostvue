@@ -10,6 +10,7 @@ import {
 
 import type { GhostHostAttributes } from './ghost-host-attributes'
 import type { GhostPortalTarget } from './ghost-portal'
+import { useConsumerScopeAttrs } from './consumer-scope-attrs'
 import GhostPortal from './GhostPortal.vue'
 import {
   ghostTooltipContextKey,
@@ -204,6 +205,10 @@ defineExpose<GhostTooltipContentExposed>({
     contentElement.value?.blur()
   },
 })
+
+// The portal root never carries the consumer's scope id, so the element that
+// receives `class` takes it directly. Read during render.
+const consumerScopeAttrs = useConsumerScopeAttrs()
 </script>
 
 <template>
@@ -214,7 +219,7 @@ defineExpose<GhostTooltipContentExposed>({
       ref="host"
       :class="['ghost-tooltip-content', attrs.class]"
       :style="contentStyle"
-      v-bind="contentAttrs"
+      v-bind="{ ...contentAttrs, ...consumerScopeAttrs() }"
       @pointerenter="handlePointerEnter"
       @pointerleave="handlePointerLeave"
     >

@@ -23,6 +23,7 @@ import {
 } from './ghost-dropdown-menu'
 import type { GhostHostAttributes } from './ghost-host-attributes'
 import type { GhostPortalTarget } from './ghost-portal'
+import { useConsumerScopeAttrs } from './consumer-scope-attrs'
 import GhostPortal from './GhostPortal.vue'
 import { useFloating } from './use-floating'
 import { useFocusScope } from './use-focus-scope'
@@ -206,6 +207,10 @@ defineExpose<GhostDropdownMenuContentExposed>({
     contentElement.value?.blur()
   },
 })
+
+// The portal root never carries the consumer's scope id, so the element that
+// receives `class` takes it directly. Read during render.
+const consumerScopeAttrs = useConsumerScopeAttrs()
 </script>
 
 <template>
@@ -216,7 +221,7 @@ defineExpose<GhostDropdownMenuContentExposed>({
       ref="host"
       :class="['ghost-dropdown-menu-content', attrs.class]"
       :style="contentStyle"
-      v-bind="contentAttrs"
+      v-bind="{ ...contentAttrs, ...consumerScopeAttrs() }"
     >
       <slot />
     </component>

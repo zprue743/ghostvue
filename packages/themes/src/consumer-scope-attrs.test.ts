@@ -2,6 +2,7 @@ import { mount } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { defineComponent, h, type Component, type VNode } from 'vue'
 
+import ScopedCommentRootConsumer from './fixtures/ScopedCommentRootConsumer.vue'
 import ScopedWrapperConsumer from './fixtures/ScopedWrapperConsumer.vue'
 import { GhostAvatar } from './ghost-avatar'
 import { GhostBadge } from './ghost-badge'
@@ -143,6 +144,25 @@ describe('consumer scope ids on themed wrapper roots', () => {
         selector,
       ).toBe(true)
     }
+    wrapper.unmount()
+  })
+
+  it('passes the scope id through a compiled wrapper with a root comment', () => {
+    // `CommentRootSave` keeps `<!-- … -->` beside its GhostButton, so a
+    // development build gives it a dev root fragment instead of a plain root.
+    const wrapper = mount(ScopedCommentRootConsumer, {
+      attachTo: document.body,
+    })
+    const scopeId = wrapper
+      .get('.layout')
+      .element.getAttributeNames()
+      .find((name) => name.startsWith('data-v-'))
+    if (!scopeId) throw new Error('Expected the compiled SFC scope id')
+    const save = wrapper.get('.save').element
+    expect(save.closest('.ghost-themed-scope')?.hasAttribute(scopeId)).toBe(
+      true,
+    )
+    expect(save.hasAttribute(scopeId)).toBe(true)
     wrapper.unmount()
   })
 
