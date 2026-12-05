@@ -363,16 +363,20 @@ to change and never writes. The board has no selection state.
 
 ### Suggested placement {#board-suggested-placement}
 
-- `suggestPlacement` is called when the dialog opens, for the card's own
-  column, and each time the user selects a destination column. It is not
-  called again when records change.
+- `suggestPlacement` is called once when the dialog opens, for the column it
+  opens on, unless `openMove` supplied a valid `initial.placement`, and
+  again each time the user selects a destination column. It is not called
+  again when records change.
 - **Opening on a suggested column.** An app action can open the dialog on
   another column with `openMove(id, { toColumnId, placement? })`, for example
   a **Return to backlog** menu item. A missing `toColumnId` falls back to the
   card's own column. A given `placement` is validated like a suggestion; when
-  it is omitted, `suggestPlacement` is called for that column. Either way the
-  check happens **when the action opens**, so a remembered neighbor that is
-  already gone falls back to **end of column**. The user still confirms.
+  it is omitted or invalid, `suggestPlacement` is called for that column.
+  Either way the check happens **when the action opens**, so a remembered
+  neighbor that is already gone falls back as below (**end of column** in
+  another column, the current position in the card's own). The user still
+  confirms. On a card with an outstanding request, `initial` is ignored:
+  the dialog opens in its pending state and `openMove` returns `true`.
 - A suggestion is used only if it is valid at that moment: `end`, or `before`
   a card that is in the selected column and is not the moving card. An
   invalid or missing suggestion falls back silently to the card's **current
@@ -560,8 +564,10 @@ value and the field's error), which changes no existing component:
   card is shown, and `movedOutOfView` if it is not. Focus never moves, apart
   from [focus continuity](#board-focus).
 - **Acceptance of a card that is not shown** always announces
-  `movedOutOfView`, whether the application removed the card before, in the
-  same tick as, or after the outcome. When a card with an outstanding request
+  `movedOutOfView`, whether the application removed the card before or in
+  the same tick as the outcome. A removal after that DOM update is an
+  ordinary record change and is not announced, which is why acceptance
+  requires the records to be applied first. When a card with an outstanding request
   leaves `cards`, the board closes its dialog if open and recovers focus, but
   announces nothing until the outcome, so the user hears one result.
 - **Announcement order.** Outcomes that settle in the same tick are combined
@@ -725,13 +731,19 @@ has pending text or a late rejection. Card content is read in list order.
 - `GhostBoard` renders the structure; the `card`, `column-heading`,
   `column-empty` and `empty` slots provide content. Internal wrapper nesting
   is not public API.
-- **Styling hooks.** `data-part` values: `root`, `region`, `column`,
-  `column-heading`, `column-count`, `cards`, `card`, `card-content`,
-  `move-button`, `move-status`, `column-empty`, `status`, `dialog`,
-  `column-field`, `position-field`, `move-notice`, `move-error`,
-  `move-confirm`, `move-cancel`. State attributes on cards: `data-card-id`,
-  `data-pending`, `data-move-error`, `data-movable`. On columns:
-  `data-column-id`, `data-empty`. On the move notice: `data-tone`.
+- **Styling hooks.** `data-part` values on the board's own elements:
+  `root`, `region`, `column`, `column-heading`, `column-count`, `cards`,
+  `card`, `card-content`, `move-button`, `move-status`, `column-empty`,
+  `status`. State attributes on cards: `data-card-id`, `data-pending`,
+  `data-move-error`, `data-movable`. On columns: `data-column-id`,
+  `data-empty`.
+- **Hooks on reused components.** `GhostDialogContent`, `GhostField`,
+  `GhostInlineAlert` and `GhostButton` already render their own `data-part`
+  on their root, so the board marks those roots with `data-board-part`
+  instead: `dialog` on the dialog content, `column-field` and
+  `position-field` on the two field roots, `move-notice` (with `data-tone`)
+  and `move-error` on the two alert roots, and `move-confirm` and
+  `move-cancel` on the two button elements themselves.
 - **Layout** is the consumer's: columns are laid out with CSS on the `region`
   and `column` parts. The board sets no layout styles. Column headings can
   be made sticky inside the scroll region.
@@ -746,8 +758,9 @@ scope. Dialog and select content teleport out of the board, so:
 
 - the recipes apply when the theme host is on `<html>` or `<body>`, or when
   `portalTo` points at an element inside the theme scope;
-- the board's own parts (`move-button`, `move-confirm`, `move-cancel`,
-  `column-field`, `position-field`, `move-notice`, `move-error`) let a
+- the board's hooks (`move-button`, and the `data-board-part` values
+  `move-confirm`, `move-cancel`, `column-field`, `position-field`,
+  `move-notice` and `move-error`) let a
   stylesheet give the buttons their variants and the notice its tone, since
   the themed wrappers' `data-variant` attributes are not set on headless
   parts.
@@ -1040,7 +1053,7 @@ Browser tests assert real focus with `toBeFocused()` and accessible state.
 **Vue component tests.**
 
 - Rendering of the fixture: sections named by headings, lists, counts,
-  `data-*` hooks, the default slots, and no Move to… button without
+  `data-*` and `data-board-part` hooks, the default slots, and no Move to… button without
   `requestMove` or on `movable: false`.
 - `requestMove` is called once per confirmed, changed choice, and never for
   an unchanged choice, Cancel, `Escape`, an incomplete choice, removal, or a
@@ -1119,7 +1132,11 @@ Browser tests assert real focus with `toBeFocused()` and accessible state.
 **Accessibility and AT.** Screen-reader checks (NVDA with Firefox, VoiceOver
 with Safari) of column and card reading, the Move to… name and description,
 the dialog, and every announcement in the table, before the manifest leaves
-`experimental`.
+`experimental`. Include a rejection that arrives after the anchor left: the
+intended order is the rejection reason (polite status) and then the Position
+field error (assertive alert). If a screen reader drops the reason, the
+implementation sends the reason first and delays the re-created field's
+error until after it.
 
 **Type tests.** `TCard` flows to the `card` slot, `suggestPlacement` and
 `describeMove`; `BoardPlacement` and `BoardMoveOutcome` narrow by `kind` and
