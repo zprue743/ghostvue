@@ -67,6 +67,27 @@ configuration (`package.json`, `pnpm-lock.yaml`, `pnpm-workspace.yaml`,
 `vitest.config.ts`, or `.github/workflows/ci.yml`). Raising the `engines` floor
 needs its own reviewed change.
 
+## Guarded paths
+
+The `Guarded paths` workflow fails a pull request that changes the files other
+checks depend on, until the PR carries an approval label for each tier it
+touches. The path list and labels live in
+`scripts/lib/guarded-paths-check.js`.
+
+| Tier          | Paths                                                                                                                                  | Accepted label                                        |
+| ------------- | -------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------- |
+| Maintainer    | `.github/`, `AGENTS.md`, `CLAUDE.md`, `docs/agents/`, the component gate, and the scripts that implement checks, release and baselines | `guarded-change-approved`                             |
+| Second review | `scripts/bundle-size-budgets.json` and Playwright snapshot directories                                                                 | `second-review-approved` or `guarded-change-approved` |
+
+Only a maintainer applies `guarded-change-approved`. A reviewer other than the
+PR's author applies `second-review-approved` after checking the posted budget
+report or screenshots. The label stays on later pushes, so re-check the diff
+before merging if guarded files changed after approval.
+
+The workflow runs the script from a checkout of the base branch, so a PR is
+judged by the rules already merged. A PR that edits the workflow file itself is
+in the maintainer tier.
+
 ## Path-scoped checks and caching
 
 The `changes` job classifies pull request diffs via
