@@ -156,7 +156,7 @@ function onEditRequest(request: GanttEditRequest): void {
         Move Build to June 5–7 in 3 s
       </button>
       <button type="button" @click="later(makeBuildMilestone)">
-        Make Build a milestone in 3 s
+        Make Build a June 8 marker in 3 s
       </button>
       <button type="button" @click="later(makeBuildReadOnly)">
         Make Build read-only in 3 s
