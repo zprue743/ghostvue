@@ -5,7 +5,9 @@ components:
   - GhostBoard
 packages:
   - '@ghostvue/vue'
-specStatus: proposed
+specStatus: approved
+approval:
+  evidence: 'zprue743 approved the specification on 2026-12-05, accepting each of the decisions B1–B11 as written, after an independent first review and follow-up whose recommended changes were all applied; recorded in PR #790: https://github.com/zprue743/ghostvue/pull/790. Design approval only; not merge approval of any implementation. No implementation release is assigned by this approval.'
 manifests: []
 sections:
   purpose:
@@ -34,18 +36,19 @@ sections:
     applicable: true
   compatibility:
     applicable: true
-unresolvedQuestions:
-  - question: 'Maintainer sign-off on decisions B1–B11 in "Decisions for review".'
-    blocking: false
+unresolvedQuestions: []
 ---
 
 # GhostBoard specification
 
 > [!IMPORTANT]
-> **Status:** Proposed. This specification is not approved. The decisions in
-> [Decisions for review](#board-decisions) need maintainer sign-off. The
+> **Status:** Approved. The maintainer approved this specification on
+> 2026-12-05, accepting each of the decisions in
+> [Decisions for review](#board-decisions) as written; see
+> [Approval](#approval). The
 > [implementation gate](#board-implementation-gate) records the order of the
-> dependent implementation work.
+> dependent implementation work. Approval does not assign an implementation
+> release.
 
 ## Purpose and user problems
 
@@ -1202,6 +1205,10 @@ is the gate record.
 
 ## Open architectural questions
 
+**Resolved 2026-12-05.** The maintainer approved each decision below as
+written in [PR #790](https://github.com/zprue743/ghostvue/pull/790). The
+alternatives stay listed as the record of what was considered.
+
 ### Decisions for review {#board-decisions}
 
 1. **B1: `GhostBoard`, headless, one component.** A generic name rather than
@@ -1252,3 +1259,14 @@ is the gate record.
     optional `BoardMoveInitial` for actions such as **Return to backlog**,
     with the suggestion checked when the action opens. The column field
     stays editable and the user still confirms.
+
+## Approval {#approval}
+
+Approved by @zprue743 on 2026-12-05 in
+[PR #790](https://github.com/zprue743/ghostvue/pull/790), at the revision that
+PR merges, after an independent first review and follow-up whose recommended
+changes were all applied. Decisions B1–B11 take the option described in
+[Open architectural questions](#open-architectural-questions). This is design
+approval of the public API only. It releases the
+[implementation gate](#board-implementation-gate) and is not merge approval
+of any implementation.
