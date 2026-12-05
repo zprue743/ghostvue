@@ -1364,11 +1364,69 @@ describe('schema changes', () => {
       builder.appliedIssues.value.map((issue) => [issue.nodeId, issue.code]),
     ).toEqual([['r-status', 'value-rejected']])
 
+    // The schema-caused rejection behind the pending text shows once the
+    // editor clears pending without changing the committed value.
+    builder.setPending('r-status', null)
+    expect(
+      builder.shownIssues.value.map((issue) => [issue.nodeId, issue.code]),
+    ).toEqual([['r-status', 'value-rejected']])
+
     // A field-level schema issue still shows at once on the same rule.
     schema[index] = { ...fields[0], retired: true }
     expect(
       builder.shownIssues.value.map((issue) => [issue.nodeId, issue.code]),
     ).toEqual([['r-status', 'field-retired']])
+  })
+
+  it('shows an out-of-range value from a stricter bound once pending text clears', () => {
+    const schema = reactive<GhostQueryField[]>(
+      fields.map((field) => ({ ...field })),
+    )
+    const builder = useGhostQueryBuilder({
+      fields: schema,
+      defaultExpression: {
+        version: 1,
+        root: {
+          kind: 'group',
+          id: 'g',
+          combinator: 'and',
+          not: false,
+          children: [
+            {
+              kind: 'rule',
+              id: 'r',
+              field: 'estimate',
+              operator: 'equals',
+              value: 3,
+            },
+          ],
+        },
+      },
+      applyDefault: true,
+    })
+    builder.setPending('r', 'Finish typing a number.')
+    const index = schema.findIndex((field) => field.id === 'estimate')
+    schema[index] = {
+      id: 'estimate',
+      label: 'Estimate',
+      type: 'number',
+      max: 2,
+    }
+    expect(builder.issues.value.map((issue) => issue.code)).toEqual([
+      'value-pending',
+    ])
+    expect(builder.shownIssues.value).toEqual([])
+    builder.setPending('r', null)
+    expect(
+      builder.shownIssues.value.map((issue) => [issue.nodeId, issue.code]),
+    ).toEqual([['r', 'value-out-of-range']])
+    // The user's own pending text on that live rule still waits for Apply.
+    builder.setPending('r', 'Finish typing a number.')
+    expect(builder.shownIssues.value).toEqual([])
+    expect(builder.apply().ok).toBe(false)
+    expect(builder.shownIssues.value.map((issue) => issue.code)).toEqual([
+      'value-pending',
+    ])
   })
 
   it('warns once per schema about configuration problems', () => {

@@ -160,7 +160,15 @@ export function useGhostQueryBuilder<
   const shownIssues = computed<readonly GhostQueryIssue[]>(() => {
     if (showAll.value) return issues.value
     const live = liveNodes.value
-    return Object.freeze(issues.value.filter((issue) => live.has(issue.nodeId)))
+    // `value-pending` is always the user's own uncommitted text, so it waits
+    // for a failed Apply even on a live node. Hiding it here, rather than in
+    // the schema comparison, lets a schema-caused issue it masks show as soon
+    // as the editor clears its pending state.
+    return Object.freeze(
+      issues.value.filter(
+        (issue) => live.has(issue.nodeId) && issue.code !== 'value-pending',
+      ),
+    )
   })
 
   const appliedIssues = computed<readonly GhostQueryIssue[]>(() => {
@@ -212,18 +220,16 @@ export function useGhostQueryBuilder<
       // node displays at once. Issues the draft already had, such as a
       // user's empty value, keep their timing.
       //
-      // Both sides include pending editor state, exactly as `issues` does.
-      // Display is per node, so comparing without it would promote a rule
-      // whose visible issue is the user's own `value-pending` (it outranks
-      // value checks) whenever the schema adds a value issue behind it. With
-      // it, such a rule reports `value-pending` under both schemas and keeps
-      // its timing, while a field-level change (a retired field) still shows.
+      // The comparison ignores pending editor text, so an issue the schema
+      // adds behind a rule's `value-pending` is still recorded and shows once
+      // the editor commits or clears; `shownIssues` keeps the pending message
+      // itself hidden until a failed Apply.
       const key = (issue: GhostQueryIssue): string =>
         `${issue.nodeId}\u0000${issue.code}\u0000${issue.target}`
       const before = new Set(
-        collectQueryDraftIssues(draft.value, previous, pending.value).map(key),
+        collectQueryDraftIssues(draft.value, previous).map(key),
       )
-      const caused = collectQueryDraftIssues(draft.value, next, pending.value)
+      const caused = collectQueryDraftIssues(draft.value, next)
         .filter((issue) => !before.has(key(issue)))
         .map((issue) => issue.nodeId)
       if (caused.length > 0)
