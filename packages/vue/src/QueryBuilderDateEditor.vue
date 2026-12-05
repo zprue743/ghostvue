@@ -27,6 +27,9 @@ import { QueryBuilderPendingProbe } from './query-builder-pending-probe'
  * and reports `range-order` (spec §Incomplete date range). A range-mode
  * picker commits only complete, ordered ranges, so it could hold neither.
  *
+ * Calendar buttons take ids derived from the rule, so focus returns to them
+ * when the editor remounts (a native form reset).
+ *
  * Typed text a picker has not committed (half-typed or unparseable) is not
  * in the draft. Each picker's `pending` slot state is reported through the
  * same pending path a custom editor uses, so Apply reports `value-pending`
@@ -157,6 +160,7 @@ const reporters = {
         :aria-describedby="editor.controlProps.value['aria-describedby']"
       />
       <GhostDatePickerTrigger
+        :id="`${editor.controlProps.value.id}-calendar`"
         :aria-describedby="editor.ids.value.valueStartLabel"
       />
       <GhostDatePickerContent class="ghost-query-builder-calendar" />
@@ -183,6 +187,7 @@ const reporters = {
         :aria-describedby="editor.controlProps.value['aria-describedby']"
       />
       <GhostDatePickerTrigger
+        :id="`${editor.ids.value.valueEnd}-calendar`"
         :aria-describedby="editor.ids.value.valueEndLabel"
       />
       <GhostDatePickerContent class="ghost-query-builder-calendar" />
@@ -207,7 +212,7 @@ const reporters = {
       :aria-labelledby="editor.controlProps.value['aria-labelledby']"
       :aria-describedby="editor.controlProps.value['aria-describedby']"
     />
-    <GhostDatePickerTrigger />
+    <GhostDatePickerTrigger :id="`${editor.controlProps.value.id}-calendar`" />
     <GhostDatePickerContent class="ghost-query-builder-calendar" />
     <QueryBuilderPendingProbe
       :message="pendingMessage(pending, errors)"

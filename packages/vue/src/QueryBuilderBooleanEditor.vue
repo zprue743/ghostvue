@@ -14,7 +14,9 @@ import { useQueryEditorSeed, useQueryRuleEditor } from './query-builder-context'
  *
  * The radio group is seeded rather than controlled (see
  * useQueryEditorSeed). The group itself carries the control id: a failed
- * Apply focuses its checked radio, else its first radio.
+ * Apply focuses its checked radio, else its first radio. The radios take
+ * ids derived from the rule, so focus returns to the same radio when the
+ * group remounts (a native form reset, a reseed).
  */
 
 const { ctx, editor } = useQueryRuleEditor()
@@ -49,11 +51,17 @@ function onChange(value: string): void {
     @update:model-value="onChange"
   >
     <label>
-      <GhostRadioGroupItem value="true" />
+      <GhostRadioGroupItem
+        :id="`${editor.controlProps.value.id}-yes`"
+        value="true"
+      />
       {{ yes }}
     </label>
     <label>
-      <GhostRadioGroupItem value="false" />
+      <GhostRadioGroupItem
+        :id="`${editor.controlProps.value.id}-no`"
+        value="false"
+      />
       {{ no }}
     </label>
   </GhostRadioGroup>

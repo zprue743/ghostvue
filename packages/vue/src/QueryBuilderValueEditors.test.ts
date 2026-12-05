@@ -757,6 +757,43 @@ describe('query builder value editors: native form reset', () => {
     ).toBe('crash')
   })
 
+  it('keeps focus on the same yes/no radio or calendar button when the editors remount', async () => {
+    mountInForm(
+      expression(
+        rule('r-1', 'overdue', 'is', true),
+        rule('r-2', 'dueDate', 'on', '2026-12-01'),
+      ),
+    )
+    const form = within(document, 'form')
+    if (!(form instanceof HTMLFormElement)) throw new Error('Missing form')
+    const reset = async () => {
+      form.reset()
+      await waitForFormResetDeferral()
+      await settle()
+    }
+
+    const no = inputIn(ruleNamed('Condition 1'), 'input[value="false"]')
+    no.click()
+    no.focus()
+    await settle()
+    await reset()
+    const remounted = inputIn(ruleNamed('Condition 1'), 'input[value="false"]')
+    expect(remounted).not.toBe(no)
+    expect(document.activeElement).toBe(remounted)
+
+    within(
+      ruleNamed('Condition 2'),
+      '[data-part="value"] button[aria-haspopup="dialog"]',
+    ).focus()
+    await reset()
+    expect(document.activeElement).toBe(
+      within(
+        ruleNamed('Condition 2'),
+        '[data-part="value"] button[aria-haspopup="dialog"]',
+      ),
+    )
+  })
+
   it('leaves the draft and controls alone when the reset is canceled', async () => {
     const { exposed, form } = mountInForm(
       expression(rule('r-1', 'overdue', 'is', true)),
