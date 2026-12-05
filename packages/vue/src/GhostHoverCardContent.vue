@@ -10,6 +10,7 @@ import {
 
 import type { GhostHostAttributes } from './ghost-host-attributes'
 import type { GhostPortalTarget } from './ghost-portal'
+import { useConsumerScopeAttrs } from './consumer-scope-attrs'
 import GhostPortal from './GhostPortal.vue'
 import {
   ghostHoverCardContextKey,
@@ -270,6 +271,10 @@ defineExpose<GhostHoverCardContentExposed>({
     presentElement.value?.blur()
   },
 })
+
+// The portal root never carries the consumer's scope id, so the element that
+// receives `class` takes it directly. Read during render.
+const consumerScopeAttrs = useConsumerScopeAttrs()
 </script>
 
 <template>
@@ -280,7 +285,7 @@ defineExpose<GhostHoverCardContentExposed>({
       ref="host"
       :class="['ghost-hover-card-content', attrs.class]"
       :style="contentStyle"
-      v-bind="contentAttrs"
+      v-bind="{ ...contentAttrs, ...consumerScopeAttrs() }"
       @pointerenter="handlePointerEnter"
       @pointerleave="handlePointerLeave"
       @focusin="handleFocusIn"

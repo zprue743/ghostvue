@@ -24,6 +24,7 @@ import {
   type GhostMenubarStrategy,
 } from './ghost-menubar'
 import type { GhostPortalTarget } from './ghost-portal'
+import { useConsumerScopeAttrs } from './consumer-scope-attrs'
 import GhostPortal from './GhostPortal.vue'
 import { isImeComposing } from './is-ime-composing'
 import { useFloating } from './use-floating'
@@ -229,6 +230,10 @@ defineExpose<GhostMenubarContentExposed>({
     contentElement.value?.blur()
   },
 })
+
+// The portal root never carries the consumer's scope id, so the element that
+// receives `class` takes it directly. Read during render.
+const consumerScopeAttrs = useConsumerScopeAttrs()
 </script>
 
 <template>
@@ -239,7 +244,7 @@ defineExpose<GhostMenubarContentExposed>({
       ref="host"
       :class="['ghost-menubar-content', attrs.class]"
       :style="contentStyle"
-      v-bind="contentAttrs"
+      v-bind="{ ...contentAttrs, ...consumerScopeAttrs() }"
       @keydown="handleKeydown"
     >
       <slot />

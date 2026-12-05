@@ -9,6 +9,7 @@ import type {
 } from './ghost-command-palette'
 import type { GhostHostAttributes } from './ghost-host-attributes'
 import type { GhostPortalTarget } from './ghost-portal'
+import { useConsumerScopeAttrs } from './consumer-scope-attrs'
 import GhostPortal from './GhostPortal.vue'
 
 defineOptions({
@@ -43,6 +44,10 @@ const { attrs, isPresent, overlayAttrs, exposed } = useDialogOverlayPart(
 )
 
 defineExpose<GhostCommandPaletteOverlayExposed>(exposed)
+
+// The portal root never carries the consumer's scope id, so the element that
+// receives `class` takes it directly. Read during render.
+const consumerScopeAttrs = useConsumerScopeAttrs()
 </script>
 
 <template>
@@ -52,7 +57,7 @@ defineExpose<GhostCommandPaletteOverlayExposed>(exposed)
       v-if="isPresent"
       ref="host"
       :class="['ghost-command-palette-overlay', attrs['class']]"
-      v-bind="overlayAttrs"
+      v-bind="{ ...overlayAttrs, ...consumerScopeAttrs() }"
     >
       <slot />
     </component>

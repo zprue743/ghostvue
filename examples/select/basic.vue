@@ -44,9 +44,9 @@ const fruit = ref('banana')
 <style>
 /*
  * Headless GhostSelect ships behavior and positioning only, so this sample
- * brings its own consumer CSS. It is unscoped on purpose: the list renders
- * in a body portal, outside this component's scoped attribute, and the
- * prefix keeps the classes from colliding with page styles.
+ * brings its own consumer CSS. It is unscoped on purpose so the block can be
+ * copied into an app stylesheet as is, and the prefix keeps the classes from
+ * colliding with page styles.
  *
  * Colors read GhostVue semantic tokens when a theme is loaded and fall back
  * to CSS system colors, which follow light and dark on their own. Options

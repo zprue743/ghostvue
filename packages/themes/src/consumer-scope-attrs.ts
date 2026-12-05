@@ -16,6 +16,10 @@ import { getCurrentInstance, type ComponentInternalInstance } from 'vue'
  * root inheritance: the component's own scope id, then each parent's while this
  * component is that parent's single root. `:slotted()` ids and render-function
  * parents (no scope id) contribute nothing, as in Vue.
+ *
+ * Intentional duplicate of `packages/vue/src/consumer-scope-attrs.ts`, which
+ * covers portaled content parts: that helper is internal to `@ghostvue/vue`,
+ * and this package may import only its public API. Keep the two in step.
  */
 export function useConsumerScopeAttrs(): () => Record<string, ''> {
   const instance = getCurrentInstance()

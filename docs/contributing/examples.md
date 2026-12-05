@@ -371,8 +371,10 @@ These constraints apply to every example the docs frame renders:
   menus, popover, hover card, tooltip) must bring its own consumer CSS, or the
   panel renders transparent, under the example frame, on top of the docs
   prose. Put a prefixed class on the content part and style it in an
-  unscoped `<style>` block, because portaled and inline content roots do not
-  carry the example's scoped attribute. Give the panel an opaque background,
+  unscoped `<style>` block. The content root carries the example's scoped
+  attribute, but the elements the parts render for themselves (listboxes,
+  item indicators, calendar grids) do not, and one unscoped block is what a
+  reader copies into an app stylesheet. Give the panel an opaque background,
   a border, a `z-index`, and visible highlighted, selected and disabled item
   states. Read semantic tokens with system-color fallbacks
   (`var(--ghost-elevation-3-bg, Canvas)`) so the copied source also works

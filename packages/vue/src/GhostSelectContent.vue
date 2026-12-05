@@ -12,6 +12,7 @@ import {
 
 import type { GhostHostAttributes } from './ghost-host-attributes'
 import type { GhostPortalTarget } from './ghost-portal'
+import { useConsumerScopeAttrs } from './consumer-scope-attrs'
 import GhostPortal from './GhostPortal.vue'
 import {
   ghostSelectContextKey,
@@ -335,11 +336,19 @@ defineExpose<GhostSelectContentExposed>({
     resolveSelectHtmlElement(hostRef.value)?.blur()
   },
 })
+
+// The portal root never carries the consumer's scope id, so the element that
+// receives `class` takes it directly. Read during render.
+const consumerScopeAttrs = useConsumerScopeAttrs()
 </script>
 
 <template>
   <GhostPortal :to="portalTo" :disabled="!portalActive">
-    <component :is="as" ref="host" v-bind="contentAttrs">
+    <component
+      :is="as"
+      ref="host"
+      v-bind="{ ...contentAttrs, ...consumerScopeAttrs() }"
+    >
       <div ref="listbox" v-bind="listboxAttrs" @keydown="onListboxKeydown">
         <slot />
       </div>

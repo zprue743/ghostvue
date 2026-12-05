@@ -10,6 +10,7 @@ import {
   useTemplateRef,
 } from 'vue'
 
+import { useConsumerScopeAttrs } from './consumer-scope-attrs'
 import GhostPortal from './GhostPortal.vue'
 import GhostToast from './GhostToast.vue'
 import GhostToastAction from './GhostToastAction.vue'
@@ -155,11 +156,19 @@ defineExpose<GhostToastViewportExposed>({
     return host.value
   },
 })
+
+// The portal root never carries the consumer's scope id, so the element that
+// receives `class` takes it directly. Read during render.
+const consumerScopeAttrs = useConsumerScopeAttrs()
 </script>
 
 <template>
   <GhostPortal :disabled="!props.portal">
-    <component :is="props.as" ref="host" v-bind="bindings">
+    <component
+      :is="props.as"
+      ref="host"
+      v-bind="{ ...bindings, ...consumerScopeAttrs() }"
+    >
       <slot :toasts="toasts" :dismiss="dismiss">
         <template v-for="toast in toasts" :key="toast.id">
           <slot name="toast" :toast="toast" :dismiss="dismiss">

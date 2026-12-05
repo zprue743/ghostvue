@@ -9,6 +9,7 @@ import type {
 } from './ghost-command-palette'
 import type { GhostHostAttributes } from './ghost-host-attributes'
 import type { GhostPortalTarget } from './ghost-portal'
+import { useConsumerScopeAttrs } from './consumer-scope-attrs'
 import GhostPortal from './GhostPortal.vue'
 
 defineOptions({
@@ -97,6 +98,10 @@ const { attrs, isPresent, contentAttrs, exposed } = useDialogContentPart(
 const { liveRegionProps, announceMessage } = context
 
 defineExpose<GhostCommandPaletteContentExposed>(exposed)
+
+// The portal root never carries the consumer's scope id, so the element that
+// receives `class` takes it directly. Read during render.
+const consumerScopeAttrs = useConsumerScopeAttrs()
 </script>
 
 <!--
@@ -111,7 +116,7 @@ defineExpose<GhostCommandPaletteContentExposed>(exposed)
       v-if="isPresent"
       ref="host"
       :class="['ghost-command-palette-content', attrs['class']]"
-      v-bind="contentAttrs"
+      v-bind="{ ...contentAttrs, ...consumerScopeAttrs() }"
       @focusout="context.notifyFocusOut"
     >
       <slot />

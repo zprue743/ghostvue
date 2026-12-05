@@ -132,8 +132,11 @@ attribute on the headless root, a `display: contents`
 container. The choice changes which element a consumer's `<style scoped>`
 block reaches. Vue puts the parent's scope attribute on the wrapper's own root
 node, while the wrapper forwards `class` and other attributes to the headless
-component. Portaled content roots receive no scope attribute at all. The
-per-component table and the consumer workarounds are in
+component, so wrappers copy the scope attribute to the element that receives
+`class`. Headless content parts, overlays, and the toast viewport render a
+portal as their root, which gives Vue no element to mark, so they bind the
+consumer's scope attribute on the element inside the portal that receives
+`class` (`packages/vue/src/consumer-scope-attrs.ts`). The per-component table and the consumer workarounds are in
 [styling themed components from your app](../themes/default.md#styling-themed-components-from-your-app).
 Update that table when a wrapper changes strategy.
 

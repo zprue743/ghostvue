@@ -10,6 +10,7 @@ import {
 
 import type { GhostHostAttributes } from './ghost-host-attributes'
 import type { GhostPortalTarget } from './ghost-portal'
+import { useConsumerScopeAttrs } from './consumer-scope-attrs'
 import GhostPortal from './GhostPortal.vue'
 import { isImeComposing } from './is-ime-composing'
 import { useFloating } from './use-floating'
@@ -102,13 +103,17 @@ function handleKeydown(event: KeyboardEvent): void {
 function onPointerEnter(event: PointerEvent): void {
   if (event.pointerType === 'mouse') submenu.keepHoveredBranch()
 }
+
+// The portal root never carries the consumer's scope id, so the element that
+// receives `class` takes it directly. Read during render.
+const consumerScopeAttrs = useConsumerScopeAttrs()
 </script>
 
 <template>
   <GhostPortal :to="props.portalTo" :disabled="!props.portal">
     <div
       v-if="level.visible()"
-      v-bind="$attrs"
+      v-bind="{ ...$attrs, ...consumerScopeAttrs() }"
       :id="submenu.contentId()"
       ref="surface"
       role="menu"

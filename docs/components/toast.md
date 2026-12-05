@@ -321,8 +321,8 @@ plain elements with `data-part` hooks and no styles, and the headless layer has
 no animation. Stack position, gaps, and stacking order are yours to set. The
 example renders its own toast content through the `toast` slot, keeps the
 viewport in place with `:portal="false"`, and styles the stack with a scoped
-class. A portaled headless viewport needs an unscoped stylesheet, because the
-teleported region does not carry the component's scoped attribute.
+class. A scoped class on the viewport itself also works, portaled or inline,
+because the viewport region carries the component's scoped attribute.
 
 The [GhostToast reference page](/reference/vue/ghost-toast) also renders the
 headless `toast/basic` (one informational toast) and `toast/persist-error`
