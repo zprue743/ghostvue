@@ -67,6 +67,33 @@ configuration (`package.json`, `pnpm-lock.yaml`, `pnpm-workspace.yaml`,
 `vitest.config.ts`, or `.github/workflows/ci.yml`). Raising the `engines` floor
 needs its own reviewed change.
 
+## Guarded paths
+
+The `Guarded paths` workflow fails a pull request that changes the files other
+checks depend on, until the PR carries an approval label for each tier it
+touches. The path list and labels live in
+`scripts/lib/guarded-paths-check.js`.
+
+| Tier          | Paths                                                                                                                                  | Accepted label                                        |
+| ------------- | -------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------- |
+| Maintainer    | `.github/`, `AGENTS.md`, `CLAUDE.md`, `docs/agents/`, the component gate, and the scripts that implement checks, release and baselines | `guarded-change-approved`                             |
+| Second review | `scripts/bundle-size-budgets.json` and Playwright snapshot directories                                                                 | `second-review-approved` or `guarded-change-approved` |
+
+Only a maintainer applies `guarded-change-approved`. A reviewer other than the
+PR's author applies `second-review-approved` after checking the posted budget
+report or screenshots. The label stays on later pushes, so re-check the diff
+before merging if guarded files changed after approval.
+
+A helper module that a maintainer-tier script imports, directly or through
+another helper, is in the maintainer tier too, along with its `.d.ts`.
+
+The workflow runs on `pull_request_target`: GitHub takes the workflow file and
+the checked-out scripts from the base branch, and the job reads the PR's
+changed files and labels from the API without checking out PR code. A PR is
+therefore judged by the rules already merged, and can't edit the step that
+judges it. The repository's Actions policy must allow `pull_request_target`
+for `.github/workflows/guarded-paths.yml`.
+
 ## Path-scoped checks and caching
 
 The `changes` job classifies pull request diffs via
