@@ -820,6 +820,28 @@ export function findSidebarLabelCasingViolations(families) {
   return violations
 }
 
+/**
+ * Flags family registries whose slug is missing from `familyOrder` in
+ * `primitives.registry.json`. The examples catalog walks only `familyOrder`,
+ * while the package barrels append unlisted families, so an unlisted family
+ * still exports and typechecks but its examples drop out of the catalog.
+ * The catalog order is a deliberate choice, so the check reports the gap
+ * rather than appending the family in an arbitrary position.
+ *
+ * @param {PrimitivesRegistry} primitives
+ * @param {FamilyRegistry[]} families
+ * @returns {string[]}
+ */
+export function findFamilyOrderViolations(primitives, families) {
+  const listed = new Set(primitives.familyOrder ?? [])
+  return families
+    .filter((family) => !listed.has(family.slug))
+    .map(
+      (family) =>
+        `packages/vue/registry/${family.slug}.registry.json slug "${family.slug}" is missing from familyOrder in packages/vue/registry/primitives.registry.json, so its examples are left out of the examples catalog. Add it to familyOrder.`,
+    )
+}
+
 export async function syncRepositoryRegistries({ repositoryRoot, write }) {
   const primitives = await readPrimitives(repositoryRoot)
   const familyPaths = await listFamilyRegistryFiles(repositoryRoot)
@@ -942,9 +964,11 @@ export async function syncRepositoryRegistries({ repositoryRoot, write }) {
     return { violations, written: [...outputs.keys()], checked: [] }
   }
 
-  // Check mode only: a label typo should fail `pnpm registries` and CI, not
-  // the `registries:write` that `pnpm install` runs through `prepare`.
+  // Check mode only: a label typo or an unlisted family should fail
+  // `pnpm registries` and CI, not the `registries:write` that `pnpm install`
+  // runs through `prepare`.
   violations.push(...findSidebarLabelCasingViolations(families))
+  violations.push(...findFamilyOrderViolations(primitives, families))
 
   for (const [relativePath, expected] of outputs) {
     const absolutePath = join(repositoryRoot, relativePath)
