@@ -118,6 +118,97 @@ export interface DataTableHeaderSelectionState {
   someSelected: boolean
 }
 
+/*
+ * Query-wide server selection (spec "Query-wide server selection
+ * amendment", decisions QS1-QS10). A `query` selection describes the rows
+ * instead of listing them: the server filters that define membership plus
+ * the ids the operator excluded. Only the server can expand it.
+ */
+
+/**
+ * Filters that define query-selection membership. Sorting and pagination are
+ * left out because they do not change which rows match. A deep, frozen
+ * snapshot taken by `selectAllMatching()`; it never shares references with
+ * the committed filters.
+ */
+export interface DataTableSelectionQuery {
+  /**
+   * Active entries of the committed `columnFilters`, in order. Values hold
+   * only primitives, frozen arrays, and frozen plain objects: each `Date` is
+   * stored as its ISO 8601 string (`toISOString()`).
+   */
+  readonly columnFilters: readonly DataTableColumnFilter[]
+  /**
+   * The committed `globalFilter`, with `undefined` and `''` normalized to
+   * `null` so the snapshot round-trips through JSON unchanged.
+   */
+  readonly globalFilter: unknown
+}
+
+/** Explicit ids: the `selectedRowIds` contract. */
+export interface DataTableIdSelection {
+  mode: 'ids'
+  ids: readonly DataTableRowId[]
+}
+
+/** Every row matching `query` on the server, minus `excludedIds`. */
+export interface DataTableQuerySelection {
+  mode: 'query'
+  query: DataTableSelectionQuery
+  /** Rows the operator unchecked after opting in, in the order they were excluded. */
+  excludedIds: readonly DataTableRowId[]
+  /** `rowCount` when the operator opted in. Never updated afterwards. */
+  matchCount: number
+  /** `rowCountExact` when the operator opted in. */
+  matchCountExact: boolean
+  /**
+   * Opaque app token passed to `selectAllMatching()`, such as a request or
+   * audit correlation id. It must not change which rows the action touches.
+   */
+  queryKey?: string
+}
+
+/**
+ * Selection model of a table with `enableQuerySelection`. Branch on `mode`:
+ * an `ids` selection is a complete list, a `query` selection is a
+ * description only the server can expand.
+ */
+export type DataTableSelection = DataTableIdSelection | DataTableQuerySelection
+
+/**
+ * How exact `selectedCount` is. `'exact'` for explicit ids and for a query
+ * selection with no exclusions and an exact `rowCount`; `'atLeast'` once a
+ * row is excluded (an excluded row may have left the query since);
+ * `'estimate'` when `rowCountExact` is `false`.
+ */
+export type DataTableSelectionCountKind = 'exact' | 'atLeast' | 'estimate'
+
+/** Options of `selectAllMatching()`. */
+export interface DataTableSelectAllMatchingOptions {
+  /** Stored on the selection as opaque correlation metadata; never compared. */
+  queryKey?: string
+}
+
+/** Input of `selectionAnnouncementLabel`. */
+export interface DataTableSelectionAnnouncementContext {
+  /**
+   * `page-selected`: a user action made the visible page fully selected and
+   * every matching row can be selected. `all-matching`:
+   * `selectAllMatching()` ran. `cleared`: the selection was cleared through
+   * `clearSelection()` or `resetRowSelection()`. `filter-changed`: a filter
+   * committed through the table cleared a query selection.
+   */
+  reason: 'page-selected' | 'all-matching' | 'cleared' | 'filter-changed'
+  /** `selectedCount` after the action. */
+  count: number
+  /** Current `rowCount`. */
+  matchCount: number
+  /** How exact `count` is (`selectedCountKind`). */
+  countKind: DataTableSelectionCountKind
+  /** `rowCountExact`, which describes `matchCount`. */
+  matchCountExact: boolean
+}
+
 /** Options shared by every {@link useGhostDataTable} configuration. */
 export interface UseGhostDataTableBaseOptions<TData> {
   /**
@@ -194,6 +285,28 @@ export interface UseGhostDataTableBaseOptions<TData> {
   expandedRowIds?: MaybeRefOrGetter<DataTableRowId[] | undefined>
   /** Initial uncontrolled expanded row ids. @default [] */
   defaultExpandedRowIds?: MaybeRefOrGetter<DataTableRowId[] | undefined>
+  /**
+   * Turns on the `selection` model and `selectAllMatching()`. Requires
+   * `enableRowSelection`, `manualPagination`, and `manualFiltering`;
+   * without both manual flags it warns in development and the opt-in stays
+   * inert. While `true`, `selection` is the source of truth and
+   * `selectedRowIds` is a read-only projection (`[]` in `query` mode).
+   * @default false
+   */
+  enableQuerySelection?: MaybeRefOrGetter<boolean | undefined>
+  /** Controlled selection. Read only while `enableQuerySelection` is `true`. */
+  selection?: MaybeRefOrGetter<DataTableSelection | undefined>
+  /** Initial uncontrolled selection. @default { mode: 'ids', ids: [] } */
+  defaultSelection?: MaybeRefOrGetter<DataTableSelection | undefined>
+  /**
+   * Set to `false` when the server's `rowCount` is an estimate. Query
+   * selection counts and default labels then avoid exact numbers, and a
+   * `pageCount` override is ignored. `rowCount` still bounds pagination, so
+   * it must cover every row already reached plus one while more rows
+   * follow. Read only while `enableQuerySelection` is `true`.
+   * @default true
+   */
+  rowCountExact?: MaybeRefOrGetter<boolean | undefined>
 
   /** `update:sorting` writer. */
   onSortingChange?: (sorting: DataTableColumnSort[]) => void
@@ -207,6 +320,11 @@ export interface UseGhostDataTableBaseOptions<TData> {
   onSelectedRowIdsChange?: (selectedRowIds: DataTableRowId[]) => void
   /** `update:expandedRowIds` writer. */
   onExpandedRowIdsChange?: (expandedRowIds: DataTableRowId[]) => void
+  /**
+   * `update:selection` writer. Selection changes never emit `stateChange`
+   * and never cause a fetch.
+   */
+  onSelectionChange?: (selection: DataTableSelection) => void
   /**
    * Fired once per action that changes the server query (a dimension whose
    * `manual*` flag is `true`), after every `on*Change` writer and reset rule
@@ -286,7 +404,10 @@ export interface UseGhostDataTableReturn<TData> {
   getRowModel: () => readonly DataTableRow<TData>[]
   /** Alias of {@link getRowModel} in phase one (same reference). */
   getPaginationRowModel: () => readonly DataTableRow<TData>[]
-  /** Rows of {@link getRowModel} whose ids are selected. */
+  /**
+   * Rows of {@link getRowModel} that are selected: listed ids, or loaded rows
+   * that are not excluded in `query` mode (display only).
+   */
   getSelectedRowModel: () => readonly DataTableRow<TData>[]
 
   /** Resolved `enableMultiSort`. */
@@ -321,16 +442,55 @@ export interface UseGhostDataTableReturn<TData> {
   setPageIndex: (pageIndex: number) => void
   setPageSize: (pageSize: number) => void
 
+  /**
+   * Effective selection. Without `enableQuerySelection` it is always an
+   * `ids` selection that mirrors `selectedRowIds`.
+   */
+  selection: ComputedRef<DataTableSelection>
+  /**
+   * `ids.length` in `ids` mode. In `query` mode,
+   * `max(0, rowCount - excludedIds.length)` with the current `rowCount`;
+   * {@link selectedCountKind} says how exact it is.
+   */
+  selectedCount: ComputedRef<number>
+  /** Always `'exact'` in `ids` mode. See {@link DataTableSelectionCountKind}. */
+  selectedCountKind: ComputedRef<DataTableSelectionCountKind>
+  /**
+   * `true` when query selection is enabled and operable, the selection is in
+   * `ids` mode, at least one row is visible and every visible row is
+   * selected, the committed filters and visible row ids are JSON-safe, and
+   * `rowCount` exceeds the visible row count (or is an estimate).
+   */
+  canSelectAllMatching: ComputedRef<boolean>
+  /**
+   * Replaces the selection with a `query` selection built from a frozen
+   * snapshot of the committed filters, `rowCount`, and `rowCountExact`.
+   * Inert unless {@link canSelectAllMatching}.
+   */
+  selectAllMatching: (options?: DataTableSelectAllMatchingOptions) => void
+  /**
+   * Polite live-region text for the last selection action, while
+   * `enableQuerySelection` is `true`. Empty on SSR, mount, after prop-driven
+   * changes, and once the selection no longer matches the announced state.
+   */
+  selectionAnnouncement: ComputedRef<string>
+
+  /** In `query` mode, `true` for a loaded row whose id is not excluded. */
   isRowSelected: (rowId: DataTableRowId) => boolean
-  /** Toggles (or sets with `value`) one row. Inert when selection is off or disabled. */
+  /**
+   * Toggles (or sets with `value`) one row. Inert when selection is off or
+   * disabled. In `query` mode, unchecking adds the id to `excludedIds` and
+   * checking removes it; inert for a non-finite numeric id.
+   */
   toggleRowSelected: (rowId: DataTableRowId, value?: boolean) => void
   /**
    * Selects or clears every id in the select-all target (local:
    * pre-pagination rows; server: {@link getRowModel}) without touching ids
-   * outside that set. Without `value`, selects unless all are selected.
+   * outside that set. Without `value`, selects unless all are selected. In
+   * `query` mode it adds or removes the visible ids in `excludedIds`.
    */
   toggleAllRowsSelected: (value?: boolean) => void
-  /** Clears every selected id. */
+  /** Clears the selection (`{ mode: 'ids', ids: [] }` in either mode). */
   resetRowSelection: () => void
 
   isRowExpanded: (rowId: DataTableRowId) => boolean
@@ -461,7 +621,11 @@ export interface DataTableSortAnnouncementEntry {
  */
 export interface DataTableSelectionCheckboxProps {
   'aria-label'?: string
-  /** `true` while selection is not enabled or the table is disabled. */
+  /**
+   * `true` while selection is not enabled or the table is disabled. Root
+   * bindings also disable a `query`-mode control whose row id (or a visible
+   * row id, for select-all) is a non-finite number.
+   */
   disabled: boolean
 }
 
@@ -622,6 +786,26 @@ export interface GhostDataTableProps<TData> {
   defaultSelectedRowIds?: DataTableRowId[]
   expandedRowIds?: DataTableRowId[]
   defaultExpandedRowIds?: DataTableRowId[]
+  /**
+   * Opts a server-paged, server-filtered table (`manualPagination` and
+   * `manualFiltering`) into query-wide selection: the `selection` v-model
+   * and `selectAllMatching()`. While `true`, `selection` is the source of
+   * truth, `selectedRowIds` is a read-only projection that is `[]` in
+   * `query` mode, and a bound `selectedRowIds` is ignored with a warning.
+   * @default false
+   */
+  enableQuerySelection?: boolean
+  /** Controlled selection (`v-model:selection`). Read only with `enableQuerySelection`. */
+  selection?: DataTableSelection
+  /** Initial uncontrolled selection. @default { mode: 'ids', ids: [] } */
+  defaultSelection?: DataTableSelection
+  /**
+   * Set to `false` when `rowCount` is a server estimate: query selection
+   * counts use estimate wording and a `pageCount` override is ignored. Read
+   * only with `enableQuerySelection`.
+   * @default true
+   */
+  rowCountExact?: boolean
 }
 
 /** Model updates and query events from a DataTable root. */
@@ -632,6 +816,7 @@ export interface GhostDataTableEmits {
   'update:pagination': [pagination: DataTablePaginationState]
   'update:selectedRowIds': [selectedRowIds: DataTableRowId[]]
   'update:expandedRowIds': [expandedRowIds: DataTableRowId[]]
+  'update:selection': [selection: DataTableSelection]
   stateChange: [payload: DataTableStateChangePayload]
 }
 
@@ -678,6 +863,30 @@ export interface GhostDataTableSlotProps<TData> {
   ) => DataTableExpandButtonProps
   /** Same id set as `headerSelectionState`; accepts the checkbox's next value. */
   toggleAllRowsSelected: (value?: boolean) => void
+  /** Toggles (or sets) one row; see `UseGhostDataTableReturn.toggleRowSelected`. */
+  toggleRowSelected: (rowId: DataTableRowId, value?: boolean) => void
+  /** Whether a row is selected; in `query` mode, a loaded row that is not excluded. */
+  isRowSelected: (rowId: DataTableRowId) => boolean
+  /** Clears the selection to `{ mode: 'ids', ids: [] }`. */
+  resetRowSelection: () => void
+  /** Rendered rows that are selected (display only in `query` mode). */
+  getSelectedRowModel: () => readonly DataTableRow<TData>[]
+  /** Effective selection; send this, not `selectedRowIds`, to a bulk action. */
+  selection: DataTableSelection
+  /** Selected rows, counted as `UseGhostDataTableReturn.selectedCount`. */
+  selectedCount: number
+  /** How exact `selectedCount` is. */
+  selectedCountKind: DataTableSelectionCountKind
+  /** Whether `selectAllMatching()` would extend the selection to every match. */
+  canSelectAllMatching: boolean
+  /** Extends a fully selected page to every server row matching the filters. */
+  selectAllMatching: (options?: DataTableSelectAllMatchingOptions) => void
+  /**
+   * Polite live-region text from the default selection labels, while
+   * `enableQuerySelection` is `true`. Render it in a visually hidden
+   * `aria-live="polite"` region outside the `<table>`.
+   */
+  selectionAnnouncement: string
   /**
    * Effective pagination: `pageIndex` is already clamped to `[1, pageCount]`.
    * Bind `pagination.pageIndex` to `GhostPagination`'s `modelValue`.
@@ -721,4 +930,14 @@ export interface GhostDataTableExposed<TData> {
   getRowModel: () => readonly DataTableRow<TData>[]
   getPrePaginationRowModel: () => readonly DataTableRow<TData>[]
   getSelectedRowModel: () => readonly DataTableRow<TData>[]
+  isRowSelected: (rowId: DataTableRowId) => boolean
+  /** Extends a fully selected page to every server row matching the filters. */
+  selectAllMatching: (options?: DataTableSelectAllMatchingOptions) => void
+  /** Effective selection. */
+  readonly selection: DataTableSelection
+  readonly selectedCount: number
+  readonly selectedCountKind: DataTableSelectionCountKind
+  readonly canSelectAllMatching: boolean
+  readonly headerSelectionState: DataTableHeaderSelectionState
+  readonly selectionAnnouncement: string
 }

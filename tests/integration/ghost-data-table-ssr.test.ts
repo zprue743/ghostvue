@@ -1,9 +1,69 @@
 import { describe, expect, it } from 'vitest'
+import { defineComponent, h } from 'vue'
 
 import BasicInvoices from '../../examples/data-table/basic-invoices.vue'
 import FullInvoices from '../../examples/data-table/full-invoices.vue'
 import PresetInvoices from '../../examples/data-table/preset-invoices.vue'
+import {
+  GhostDataTable,
+  GhostDataTablePreset,
+  type DataTableSelection,
+} from '../../packages/vue/src/index'
 import { expectSsrHydration } from '../support/ssr-hydration'
+
+interface Invoice {
+  id: string
+  customer: string
+}
+
+const queryRows: Invoice[] = [
+  { id: 'INV-0061', customer: 'ACME Corp' },
+  { id: 'INV-0062', customer: 'Globex' },
+]
+const querySelection: DataTableSelection = {
+  mode: 'query',
+  query: {
+    columnFilters: [{ id: 'status', value: 'unpaid' }],
+    globalFilter: null,
+  },
+  excludedIds: ['INV-0061'],
+  matchCount: 2300,
+  matchCountExact: true,
+}
+
+// A controlled query selection restored from the URL with its filters.
+const QuerySelectionTable = defineComponent({
+  setup: () => () =>
+    h(
+      GhostDataTable<Invoice>,
+      {
+        data: queryRows,
+        columns: [
+          { id: 'customer', header: 'Customer', accessorKey: 'customer' },
+        ],
+        getRowId: (row: Invoice) => row.id,
+        ariaLabel: 'Invoices',
+        enableRowSelection: true,
+        manualPagination: true,
+        manualFiltering: true,
+        rowCount: 2300,
+        columnFilters: [{ id: 'status', value: 'unpaid' }],
+        enableQuerySelection: true,
+        selection: querySelection,
+      },
+      {
+        default: () =>
+          h(
+            GhostDataTablePreset,
+            { layoutSlots: ['bulkActions'], showGlobalFilter: false },
+            {
+              bulkActions: ({ selectedCount }: { selectedCount: number }) =>
+                h('span', `At least ${String(selectedCount)} selected`),
+            },
+          ),
+      },
+    ),
+})
 
 describe('GhostDataTable SSR hydration', () => {
   it('hydrates the basic (a) GhostDataTableTable example', async () => {
@@ -57,5 +117,24 @@ describe('GhostDataTable SSR hydration', () => {
     const controls = /aria-controls="([^"]+)"/.exec(html)?.[1] ?? ''
     expect(controls).not.toBe('')
     expect(html).toContain(`id="${controls}"`)
+  })
+
+  it('renders a controlled query selection on the server with a silent region', async () => {
+    await expectSsrHydration(QuerySelectionTable, {
+      assertServerHtml(html) {
+        expect(html).toContain('At least 2299 selected')
+        // INV-0062 is loaded and not excluded; INV-0061 is excluded.
+        expect(html.match(/data-selected="true"/g)).toHaveLength(1)
+        expect(html).toMatch(
+          /data-part="selection-status"[^>]*>(<!--[[\]]-->)*<\/span>/,
+        )
+      },
+      assertHydrated(container) {
+        expect(
+          container.querySelector('[data-part="selection-status"]')
+            ?.textContent,
+        ).toBe('')
+      },
+    })
   })
 })

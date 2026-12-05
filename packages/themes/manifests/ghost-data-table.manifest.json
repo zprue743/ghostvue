@@ -64,6 +64,7 @@
     "data-table/toolbar-date-range",
     "data-table/multi-sort-invoices",
     "data-table/empty-clear-filters",
-    "data-table/workload-by-period"
+    "data-table/workload-by-period",
+    "data-table/select-all-matching"
   ]
 }
