@@ -366,14 +366,18 @@ function groupSummary(trials, keyOf, labelsOf) {
     const repeats = [...new Set(group.map((t) => t.repeat))].sort(
       (a, b) => a - b,
     )
-    const finalCorrectRateByRepeat = repeats.map((repeat) => {
+    // A repeat with only unverified trials has no denominator, so it is left
+    // out of the rate sample rather than counted as a measured 0%.
+    const finalCorrectRateByRepeat = repeats.flatMap((repeat) => {
       const inRepeat = group.filter(
         (t) => t.repeat === repeat && t.final.correctness !== 'unverified',
       )
       return inRepeat.length === 0
-        ? 0
-        : inRepeat.filter((t) => t.final.correctness === 'correct').length /
-            inRepeat.length
+        ? []
+        : [
+            inRepeat.filter((t) => t.final.correctness === 'correct').length /
+              inRepeat.length,
+          ]
     })
     const assessed = group.filter((t) => t.feedback.falsePositives !== null)
     return {

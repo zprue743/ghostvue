@@ -24,6 +24,7 @@ import {
   FEEDBACK_HEADER,
   REVISION_PROMPT,
   buildRevisionMessage,
+  buildSnippetFeedbackSummary,
   createLintFeedbackSource,
   matchFeedbackToKey,
   runSnippetFeedbackEval,
@@ -33,6 +34,7 @@ import {
 import type {
   FeedbackSource,
   GradeDraftOptions,
+  SnippetFeedbackTrial,
 } from '../../scripts/lib/eval/snippet-feedback.d.ts'
 import { EVAL_TASKS } from '../../scripts/lib/eval/tasks.js'
 import type {
@@ -363,6 +365,61 @@ describe('snippet-feedback arms', () => {
       sd: 1,
       min: 1,
       max: 3,
+    })
+  })
+
+  it('leaves repeats with only unverified outcomes out of the correct-rate sample', () => {
+    const trial = (
+      repeat: number,
+      correctness: 'correct' | 'incorrect' | 'unverified',
+    ) =>
+      ({
+        origin: 'seeded',
+        taskId: 'login-form',
+        caseId: `case-${String(repeat)}`,
+        category: 'dynamic',
+        arm: 'immediate-feedback',
+        repeat,
+        status: 'completed',
+        toolsAvailable: [],
+        toolTrace: [],
+        revisionTurnsOffered: 1,
+        repairAttempts: 0,
+        exchanges: [],
+        timeline: [],
+        initial: { correctness, usageDiagnostics: 0 },
+        final: { correctness, usageDiagnostics: 0 },
+        feedback: {
+          turns: 1,
+          diagnosticsDelivered: 0,
+          latencyMs: 0,
+          truePositives: null,
+          falsePositives: null,
+          falseNegatives: null,
+        },
+        latencyMs: 1,
+        usage: { inputTokens: 0, outputTokens: 0, totalTokens: 0, costUsd: 0 },
+      }) as unknown as SnippetFeedbackTrial
+
+    const onlyUnverified = buildSnippetFeedbackSummary([
+      trial(1, 'unverified'),
+      trial(2, 'unverified'),
+    ])
+    expect(onlyUnverified.byTask[0]?.finalCorrectRateByRepeat).toEqual({
+      n: 0,
+      mean: null,
+      sd: null,
+      min: null,
+      max: null,
+    })
+
+    const mixed = buildSnippetFeedbackSummary([
+      trial(1, 'unverified'),
+      trial(2, 'correct'),
+    ])
+    expect(mixed.byTask[0]?.finalCorrectRateByRepeat).toMatchObject({
+      n: 1,
+      mean: 1,
     })
   })
 })
