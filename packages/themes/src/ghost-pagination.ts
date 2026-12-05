@@ -1,11 +1,11 @@
-import { defineComponent, h, ref, type PropType } from 'vue'
+import { defineComponent, ref, type PropType } from 'vue'
 
 import {
   GhostPagination as GhostUnstyledPagination,
   type GhostPaginationExposed,
 } from '@ghostvue/vue'
 
-import { useConsumerScopeAttrs } from './consumer-scope-attrs'
+import { useThemedScopeWrapper } from './themed-scope-wrapper'
 import type { GhostThemedComponent } from './themed-component'
 
 /** Control sizing. Omitting it selects `md`. */
@@ -35,8 +35,8 @@ const GhostPaginationComponent = defineComponent({
     size: { type: String as PropType<GhostPaginationSize>, default: 'md' },
   },
   emits: ['update:modelValue'],
-  setup(props, { attrs, emit, expose }) {
-    const scopeAttrs = useConsumerScopeAttrs()
+  setup(props, { emit, expose }) {
+    const themedScope = useThemedScopeWrapper('contents')
     const inner = ref<GhostPaginationExposed | null>(null)
 
     expose({
@@ -52,33 +52,29 @@ const GhostPaginationComponent = defineComponent({
     } satisfies GhostPaginationExposed)
 
     return () =>
-      h('span', { class: 'ghost-themed-scope' }, [
-        h(GhostUnstyledPagination, {
-          ref: inner,
-          ...attrs,
-          ...scopeAttrs(),
-          ...(props.modelValue === undefined
-            ? {}
-            : { modelValue: props.modelValue }),
-          defaultPage: props.defaultPage,
-          pageCount: props.pageCount,
-          siblingCount: props.siblingCount,
-          boundaryCount: props.boundaryCount,
-          showEdges: props.showEdges,
-          disabled: props.disabled,
-          ariaLabel: props.ariaLabel,
-          ...(props.getPageLabel ? { getPageLabel: props.getPageLabel } : {}),
-          previousLabel: props.previousLabel,
-          nextLabel: props.nextLabel,
-          firstLabel: props.firstLabel,
-          lastLabel: props.lastLabel,
-          ellipsisLabel: props.ellipsisLabel,
-          'data-size': props.size === 'md' ? undefined : props.size,
-          'onUpdate:modelValue': (page: number) => {
-            emit('update:modelValue', page)
-          },
-        }),
-      ])
+      themedScope(GhostUnstyledPagination, {
+        ref: inner,
+        ...(props.modelValue === undefined
+          ? {}
+          : { modelValue: props.modelValue }),
+        defaultPage: props.defaultPage,
+        pageCount: props.pageCount,
+        siblingCount: props.siblingCount,
+        boundaryCount: props.boundaryCount,
+        showEdges: props.showEdges,
+        disabled: props.disabled,
+        ariaLabel: props.ariaLabel,
+        ...(props.getPageLabel ? { getPageLabel: props.getPageLabel } : {}),
+        previousLabel: props.previousLabel,
+        nextLabel: props.nextLabel,
+        firstLabel: props.firstLabel,
+        lastLabel: props.lastLabel,
+        ellipsisLabel: props.ellipsisLabel,
+        'data-size': props.size === 'md' ? undefined : props.size,
+        'onUpdate:modelValue': (page: number) => {
+          emit('update:modelValue', page)
+        },
+      })
   },
 })
 

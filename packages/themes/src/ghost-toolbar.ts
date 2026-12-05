@@ -1,18 +1,18 @@
-import { defineComponent, h, ref } from 'vue'
+import { defineComponent, ref } from 'vue'
 
 import {
   GhostToolbar as GhostUnstyledToolbar,
   type GhostToolbarExposed,
 } from '@ghostvue/vue'
 
-import { useConsumerScopeAttrs } from './consumer-scope-attrs'
+import { useThemedScopeWrapper } from './themed-scope-wrapper'
 import type { GhostThemedComponent } from './themed-component'
 
 const GhostToolbarComponent = defineComponent({
   name: 'GhostToolbar',
   inheritAttrs: false,
-  setup(_props, { attrs, slots, expose }) {
-    const scopeAttrs = useConsumerScopeAttrs()
+  setup(_props, { slots, expose }) {
+    const themedScope = useThemedScopeWrapper('contents')
     const inner = ref<GhostToolbarExposed | null>(null)
 
     expose({
@@ -27,14 +27,7 @@ const GhostToolbarComponent = defineComponent({
       },
     } satisfies GhostToolbarExposed)
 
-    return () =>
-      h('span', { class: 'ghost-themed-scope' }, [
-        h(
-          GhostUnstyledToolbar,
-          { ...attrs, ...scopeAttrs(), ref: inner },
-          slots,
-        ),
-      ])
+    return () => themedScope(GhostUnstyledToolbar, { ref: inner }, slots)
   },
 })
 

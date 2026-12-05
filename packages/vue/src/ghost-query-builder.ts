@@ -1,11 +1,11 @@
-import type { MaybeRefOrGetter, Ref } from 'vue'
+import type { Component, MaybeRefOrGetter, Ref } from 'vue'
 
 /*
  * Types for the query builder expression model
  * (docs/components/query-builder-spec.md §Field schema, §Expression, §Draft,
  * §Validation, §Composable). They follow the approved spec verbatim so later
  * slices (the `GhostQueryBuilder` component, value editors) build on the same
- * names. The component's props, slots and messages are added with that slice.
+ * names.
  *
  * The serialized expression is a durable contract: apps persist it. Renaming
  * an operator, changing a value shape or changing the reference semantics is
@@ -493,4 +493,250 @@ export interface UseGhostQueryBuilderReturn<Fields extends GhostQueryFields> {
   setValue(ruleId: string, value: GhostQueryDraftValue | undefined): void
   /** Reports uncommitted editor text. While set, Apply reports `value-pending`. */
   setPending(ruleId: string, message: string | null): void
+}
+
+// ---------------------------------------------------------------------------
+// GhostQueryBuilder component (spec §Props and configuration, §Events, slots,
+// and exposed methods, §Value editor customization, §Messages)
+// ---------------------------------------------------------------------------
+
+/** Context passed to {@link GhostQueryBuilderMessages.issue}. */
+export interface GhostQueryIssueContext {
+  /** The schema field the issue's rule uses, when the schema has one with that id. */
+  field: GhostQueryField | undefined
+  /** The draft rule or group the issue belongs to. */
+  node: GhostQueryDeepReadonly<GhostQueryDraftNode>
+}
+
+/**
+ * Every component-owned string. Overrides are read when text is produced, so
+ * a locale change updates names and the next announcement. Formatters receive
+ * positions and labels and handle plurals.
+ */
+export interface GhostQueryBuilderMessages {
+  /** Name of a nested group from its dotted position, such as `2` or `2.1`. Default `Group {path}`. */
+  groupName(path: string): string
+  /**
+   * Visible heading that names a nested group, built from its name and the
+   * current combinator text. Default `Group 2: Any condition (OR)`, or
+   * `Group 2: NOT any condition (OR)` while NOT is on.
+   */
+  groupHeading(name: string, combinatorText: string, not: boolean): string
+  /** Name of the AND/OR radio group. Default `Match`. */
+  combinatorLabel: string
+  /** Default `All conditions (AND)`. */
+  combinatorAnd: string
+  /** Default `Any condition (OR)`. */
+  combinatorOr: string
+  /** Visible connector between the items of a group. Hidden from assistive technology. Default `AND` / `OR`. */
+  connector(combinator: 'and' | 'or'): string
+  /** Label of the NOT checkbox. Default `NOT: exclude issues that match this group`. */
+  notLabel: string
+  /** Name of a condition from its 1-based position in its group. Default `Condition {index}`. */
+  ruleName(index: number): string
+  /** Default `Field`. */
+  fieldLabel: string
+  /** Default `Operator`. */
+  operatorLabel: string
+  /** Default `Value`. */
+  valueLabel: string
+  /** Label of the first input of a range editor. Default `From`. */
+  rangeStart: string
+  /** Label of the second input of a range editor. Default `To`. */
+  rangeEnd: string
+  /** Default `Add condition`. */
+  addRule: string
+  /** Default `Add group`. */
+  addGroup: string
+  /** Name of a condition's remove button. Default `Remove condition {index}: {summary}`. */
+  removeRule(index: number, summary: string): string
+  /** Name of a group's remove button. Default `Remove group {path}`. */
+  removeGroup(path: string): string
+  /** Text of an operator for a field type, such as `is`, `is any of` or `is empty text`. */
+  operator(operator: string, type: GhostQueryFieldType): string
+  /**
+   * Readable text of a stored value in summaries and read-only output, such
+   * as option labels, `Yes`/`No` or `1 to 5`.
+   */
+  value(
+    value: GhostQueryDeepReadonly<GhostQueryDraftValue>,
+    field: GhostQueryField | undefined,
+  ): string
+  /** Text of a blocking issue. Default: the issue's English `message`. */
+  issue(issue: GhostQueryIssue, context: GhostQueryIssueContext): string
+  /** Default `Filter applied.` */
+  announceApplied: string
+  /** Default `Filter not applied. {count} conditions need attention.` */
+  announceBlocked(count: number): string
+  /** Default `Saved filter opened. {count} conditions need attention.` */
+  announceRestored(count: number): string
+  /** Default `Condition added.` (also after Add group, which adds one condition). */
+  announceAdded: string
+  /**
+   * Announcement after a removal, from the removed item's 1-based position in
+   * its group. Default `Condition {index} removed.`, or `Group {path} removed.`
+   * for a group.
+   */
+  announceRemoved(index: number, kind: 'rule' | 'group', path: string): string
+  /** Default content of the `empty` slot. Default `No conditions. All issues match.` */
+  emptyRoot: string
+}
+
+/** Props of {@link GhostQueryBuilder}. Name the root with native `aria-label` or `aria-labelledby`. */
+export interface GhostQueryBuilderProps<
+  Fields extends readonly GhostQueryField[],
+> {
+  /** Consumer-owned schema. Reactive: a change revalidates the draft and never changes the applied expression. */
+  fields: Fields
+  /**
+   * Initial draft, read once at setup through `validateQueryExpression`.
+   * Malformed input starts an empty draft and warns in development.
+   */
+  defaultExpression?: unknown
+  /**
+   * When the default expression has no blocking issue, it is also the
+   * initial applied expression at revision `1`. No `apply` event is emitted.
+   */
+  applyDefault?: boolean
+  /**
+   * Mints ids for nodes the user adds. Never called during setup, so a random
+   * or counter id is SSR-safe. A returned duplicate is a development error
+   * and is replaced.
+   */
+  createId?: ((kind: 'rule' | 'group') => string) | undefined
+  /** Nesting levels the user can create, counting the root as 1. */
+  maxDepth?: number
+  /** Disables every control. Programmatic `restore`, `reset`, `clear` and `apply` still work. */
+  disabled?: boolean
+  /**
+   * Renders the draft as static text with no form controls and no add or
+   * remove actions. `disabled` takes precedence.
+   */
+  readonly?: boolean
+  /** Reactive overrides for every component-owned string. Omitted entries use the English defaults. */
+  messages?: Partial<GhostQueryBuilderMessages> | undefined
+}
+
+/** Events of {@link GhostQueryBuilder}. */
+export interface GhostQueryBuilderEmits<
+  Fields extends readonly GhostQueryField[],
+> {
+  /**
+   * After every successful Apply, including a programmatic one, a restore
+   * with `apply: true` and an Apply of an unchanged draft (a refresh). The
+   * expression is a fresh, frozen, deep copy. Never emitted for
+   * `applyDefault`.
+   */
+  apply: [payload: GhostQueryApplyEvent<Fields>]
+}
+
+/** Bindings of the `actions` slot. The same members are exposed on the template ref. */
+export interface GhostQueryActionsSlotProps<
+  Fields extends readonly GhostQueryField[],
+> {
+  apply(options?: { focus?: boolean }): GhostQueryApplyResult<Fields>
+  reset(): void
+  clear(): void
+  applied: GhostQueryDeepReadonly<GhostQueryExpression<Fields>> | null
+  revision: number
+  dirty: boolean
+  issues: readonly GhostQueryIssue[]
+  appliedIssues: readonly GhostQueryIssue[]
+}
+
+/** Bindings for a value editor's labelled control(s). */
+export interface GhostQueryValueControlProps {
+  id: string
+  'aria-labelledby': string
+  'aria-describedby'?: string
+  'aria-invalid'?: 'true'
+  disabled: boolean
+  readonly: boolean
+}
+
+/** `value` slot bindings for the field with id `Id`. */
+export interface GhostQueryValueSlotPropsFor<
+  Fields extends readonly GhostQueryField[],
+  Id extends string,
+> {
+  /** Top-level discriminant: TypeScript does not narrow on `field.id`. */
+  fieldId: Id
+  fieldType: GhostQueryFieldById<Fields, Id>['type']
+  field: GhostQueryFieldById<Fields, Id>
+  rule: GhostQueryDeepReadonly<GhostQueryDraftRule>
+  /** The rule's operator, which takes a value for this slot to render. */
+  operator: string
+  /** Current draft value, possibly incomplete, stored or absent. */
+  value:
+    GhostQueryDeepReadonly<GhostQueryDraftValueReadFor<Fields, Id>> | undefined
+  /** Proposes a new draft value for this field only; `undefined` removes it. Never applies. */
+  setValue(value: GhostQueryDraftValueFor<Fields, Id> | undefined): void
+  /**
+   * Reports text the editor holds but has not committed yet. While set,
+   * Apply reports `value-pending` with this message on the rule.
+   */
+  setPending(message: string | null): void
+  /** Bindings for the editor's labelled control(s). */
+  controlProps: GhostQueryValueControlProps
+  /** Renders the built-in editor for this rule. */
+  DefaultEditor: Component
+}
+
+/** One member per field id, so checking `fieldId` (or `fieldType`) narrows every binding. */
+export type GhostQueryValueSlotProps<
+  Fields extends readonly GhostQueryField[] = readonly GhostQueryField[],
+> = {
+  [Id in Fields[number]['id']]: GhostQueryValueSlotPropsFor<Fields, Id>
+}[Fields[number]['id']]
+
+/** Slots of {@link GhostQueryBuilder}. */
+export interface GhostQueryBuilderSlots<
+  Fields extends readonly GhostQueryField[],
+> {
+  /** Renders after the root group, typically Apply, Reset and the app's Save button. Bindings: `GhostQueryActionsSlotProps<Fields>`. */
+  actions?(props: GhostQueryActionsSlotProps<Fields>): unknown
+  /**
+   * Replaces the value editor of every rule that has a usable field and an
+   * operator that takes a value. Bindings: `GhostQueryValueSlotProps<Fields>`,
+   * one member per field, so checking `fieldId` narrows them.
+   */
+  value?(props: GhostQueryValueSlotProps<Fields>): unknown
+  /** Renders inside an empty root group, before its Add condition button. */
+  empty?(): unknown
+}
+
+/** Members of a {@link GhostQueryBuilder} template ref. */
+export interface GhostQueryBuilderExposed<
+  Fields extends readonly GhostQueryField[],
+> {
+  /**
+   * Validates the draft. Success replaces the applied expression and emits
+   * `apply`. Failure keeps it, shows every issue and, unless `focus: false`,
+   * focuses the first invalid control.
+   */
+  apply(options?: { focus?: boolean }): GhostQueryApplyResult<Fields>
+  /**
+   * Replaces the draft with a parsed expression. With `apply: true` it then
+   * applies without moving focus. Malformed input changes nothing.
+   */
+  restore(
+    input: unknown,
+    options?: { apply?: boolean },
+  ): GhostQueryRestoreResult
+  /** Replaces the draft with the applied expression, else the last restored or default input, else an empty root. */
+  reset(): void
+  /** Replaces the draft with an empty root group, keeping the root id. Does not apply. */
+  clear(): void
+  /** Current draft. Read-only; edit through the UI or `restore`. */
+  readonly draft: GhostQueryDeepReadonly<GhostQueryDraft>
+  /** Last applied expression, or `null` before the first Apply. */
+  readonly applied: GhostQueryDeepReadonly<GhostQueryExpression<Fields>> | null
+  /** Revision of `applied`; `0` before the first Apply. */
+  readonly revision: number
+  /** `true` when the draft differs from `applied` (or from an empty root when nothing is applied). */
+  readonly dirty: boolean
+  /** Current blocking issues of the draft, in document order, whether or not they are displayed yet. */
+  readonly issues: readonly GhostQueryIssue[]
+  /** Issues found when `applied` is revalidated against the current `fields`. */
+  readonly appliedIssues: readonly GhostQueryIssue[]
 }

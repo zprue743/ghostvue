@@ -1,4 +1,4 @@
-import { defineComponent, h, ref, type PropType } from 'vue'
+import { defineComponent, ref, type PropType } from 'vue'
 
 import {
   GhostInput as GhostUnstyledInput,
@@ -6,7 +6,7 @@ import {
   type GhostInputType,
 } from '@ghostvue/vue'
 
-import { useConsumerScopeAttrs } from './consumer-scope-attrs'
+import { useThemedScopeWrapper } from './themed-scope-wrapper'
 import type { GhostThemedComponent } from './themed-component'
 
 /** Visual size. Omitting it selects `md`. */
@@ -29,8 +29,8 @@ const GhostInputComponent = defineComponent({
   emits: {
     'update:modelValue': (value: string) => typeof value === 'string',
   },
-  setup(props, { attrs, emit, expose }) {
-    const scopeAttrs = useConsumerScopeAttrs()
+  setup(props, { emit, expose }) {
+    const themedScope = useThemedScopeWrapper('contents')
     const inner = ref<GhostInputExposed | null>(null)
 
     expose({
@@ -46,29 +46,25 @@ const GhostInputComponent = defineComponent({
     } satisfies GhostInputExposed)
 
     return () =>
-      h('span', { class: 'ghost-themed-scope' }, [
-        h(GhostUnstyledInput, {
-          ...attrs,
-          ...scopeAttrs(),
-          ref: inner,
-          // Omit modelValue when unset so uncontrolled mode stays intact.
-          ...(props.modelValue !== undefined
-            ? { modelValue: props.modelValue }
-            : {}),
-          defaultValue: props.defaultValue,
-          type: props.type,
-          disabled: props.disabled,
-          readonly: props.readonly,
-          invalid: props.invalid,
-          required: props.required,
-          'onUpdate:modelValue': (value: string) => {
-            emit('update:modelValue', value)
-          },
-          // CSS treats missing attributes as the defaults (md).
-          'data-size': props.size === 'md' ? undefined : props.size,
-          'data-block': props.block ? '' : undefined,
-        }),
-      ])
+      themedScope(GhostUnstyledInput, {
+        ref: inner,
+        // Omit modelValue when unset so uncontrolled mode stays intact.
+        ...(props.modelValue !== undefined
+          ? { modelValue: props.modelValue }
+          : {}),
+        defaultValue: props.defaultValue,
+        type: props.type,
+        disabled: props.disabled,
+        readonly: props.readonly,
+        invalid: props.invalid,
+        required: props.required,
+        'onUpdate:modelValue': (value: string) => {
+          emit('update:modelValue', value)
+        },
+        // CSS treats missing attributes as the defaults (md).
+        'data-size': props.size === 'md' ? undefined : props.size,
+        'data-block': props.block ? '' : undefined,
+      })
   },
 })
 

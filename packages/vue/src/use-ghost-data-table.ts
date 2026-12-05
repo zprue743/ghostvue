@@ -932,7 +932,7 @@ export function useGhostDataTable<TData>(
     const warn = (problem: string, consequence: string): void => {
       if (reported.has(problem)) return
       reported.add(problem)
-      logGhostCode('GHOST043', { problem, consequence })
+      logGhostCode('GHOST044', { problem, consequence })
     }
     watch(
       () =>

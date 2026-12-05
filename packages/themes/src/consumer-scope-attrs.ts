@@ -17,7 +17,8 @@ import {
  * rule would never match the element that has `my-class`. Spreading this
  * record beside `attrs` puts the scope attribute on the same element as
  * `class`. The outer node keeps its own copy, so rules that already matched it
- * still do.
+ * still do. Wrapper roots get this through `useThemedScopeWrapper()` in
+ * `themed-scope-wrapper.ts`, which spreads both records on the inner root.
  *
  * Call it in `setup()` and read the getter during render. It mirrors Vue's own
  * root inheritance: the component's own scope id, then each parent's while this

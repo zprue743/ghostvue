@@ -171,7 +171,7 @@ function harness(options: HarnessOptions = {}) {
 function ghostWarnings(): string[] {
   return warn.mock.calls
     .map((call) => String(call[0]))
-    .filter((message) => message.includes('GHOST043'))
+    .filter((message) => message.includes('GHOST044'))
 }
 
 /** Page 1 fully selected, then the opt-in. */

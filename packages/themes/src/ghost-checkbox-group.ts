@@ -1,8 +1,5 @@
 import {
-  createVNode,
   defineComponent,
-  h,
-  resolveDynamicComponent,
   shallowRef,
   type PropType,
   type SetupContext,
@@ -17,7 +14,7 @@ import {
   type GhostHostAttributes,
 } from '@ghostvue/vue'
 
-import { useConsumerScopeAttrs } from './consumer-scope-attrs'
+import { useThemedScopeWrapper } from './themed-scope-wrapper'
 
 type CheckboxGroupListeners<TValue extends string> = {
   [
@@ -53,9 +50,9 @@ const CheckboxGroup = Object.assign(
       props: GhostCheckboxGroupProps<TValue> &
         CheckboxGroupListeners<TValue> &
         GhostHostAttributes<'fieldset', 'disabled' | 'name'>,
-      { attrs, emit, expose, slots }: SetupContext,
+      { emit, expose, slots }: SetupContext,
     ) => {
-      const scopeAttrs = useConsumerScopeAttrs()
+      const themedScope = useThemedScopeWrapper('contents')
       const inner = shallowRef<GhostCheckboxGroupExposed | null>(null)
 
       expose({
@@ -71,30 +68,26 @@ const CheckboxGroup = Object.assign(
       } satisfies GhostCheckboxGroupExposed)
 
       return () =>
-        h('span', { class: 'ghost-themed-scope' }, [
-          createVNode(
-            resolveDynamicComponent(GhostUnstyledCheckboxGroup),
-            {
-              ...attrs,
-              ...scopeAttrs(),
-              ref: inner,
-              ...(props.modelValue !== undefined
-                ? { modelValue: props.modelValue }
-                : {}),
-              ...(props.defaultValue !== undefined
-                ? { defaultValue: props.defaultValue }
-                : {}),
-              name: props.name,
-              disabled: props.disabled,
-              invalid: props.invalid,
-              as: props.as,
-              'onUpdate:modelValue': (value: TValue[]) => {
-                emit('update:modelValue', value)
-              },
+        themedScope(
+          GhostUnstyledCheckboxGroup,
+          {
+            ref: inner,
+            ...(props.modelValue !== undefined
+              ? { modelValue: props.modelValue }
+              : {}),
+            ...(props.defaultValue !== undefined
+              ? { defaultValue: props.defaultValue }
+              : {}),
+            name: props.name,
+            disabled: props.disabled,
+            invalid: props.invalid,
+            as: props.as,
+            'onUpdate:modelValue': (value: TValue[]) => {
+              emit('update:modelValue', value)
             },
-            slots,
-          ),
-        ])
+          },
+          slots,
+        )
     },
     { name: 'GhostCheckboxGroup', inheritAttrs: false },
   ),

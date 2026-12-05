@@ -8,7 +8,8 @@ packages:
 specStatus: approved
 approval:
   evidence: 'zprue743 approved the public API on 2026-12-04, choosing the recommended option for each of Q1–Q7 (Q7: read-only renders static text with no form controls); recorded in PR #768: https://github.com/zprue743/ghostvue/pull/768. Design approval only; not merge approval of any implementation.'
-manifests: []
+manifests:
+  - packages/vue/manifests/ghost-query-builder.manifest.json
 sections:
   purpose:
     applicable: true
@@ -1357,9 +1358,12 @@ is blocked until the user fixes or removes it.
   items is `aria-hidden="true"` because the group name states it once.
 - Each rule is an `<li>` containing a `role="group"` named "Condition 2".
   Its field, operator and value controls are named "Field", "Operator" and
-  "Value" (or "From"/"To"), shown as visually hidden labels by default and
-  linked by `aria-labelledby` so names stay correct when consumers display
-  them visibly.
+  "Value" (or "From"/"To"), shown as visible labels (the `label` part) and
+  linked by `aria-labelledby` so names stay correct when consumers restyle
+  them. (Amended during implementation: the maintainer chose visible labels
+  over a visually hidden default in
+  [PR #783](https://github.com/zprue743/ghostvue/pull/783), so a control that
+  shows an issue still has a visible label.)
 - The combinator is a `GhostRadioGroup` named "Match" with two options. NOT is
   a `GhostCheckbox` labelled by `messages.notLabel`. The root group also offers
   NOT.
@@ -1442,7 +1446,7 @@ From simplest to most flexible:
    custom editors; `empty` for the empty root.
 3. **Styling hooks.** Stable `data-part` values: `root`, `group`,
    `group-header`, `group-name`, `combinator`, `not`, `children`,
-   `connector`, `rule`, `field`, `operator`, `value`, `remove`, `add-rule`,
+   `connector`, `rule`, `field`, `operator`, `value`, `label`, `remove`, `add-rule`,
    `add-group`, `issue`, `status`. State attributes: `data-combinator="and|or"`
    and `data-negated` on groups, `data-depth` on groups and rules,
    `data-invalid` on rules and groups with shown issues, `data-retired` on a

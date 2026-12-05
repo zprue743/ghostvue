@@ -1,4 +1,4 @@
-import { defineComponent, h, ref } from 'vue'
+import { defineComponent, ref } from 'vue'
 
 import {
   GhostField as GhostUnstyledField,
@@ -30,8 +30,8 @@ const GhostFieldComponent = defineComponent({
       default: false,
     },
   },
-  setup(props, { attrs, slots, expose }) {
-    const scopeAttrs = useConsumerScopeAttrs()
+  setup(props, { slots, expose }) {
+    const themedScope = useThemedScopeWrapper('contents')
     const inner = ref<GhostFieldExposed | null>(null)
 
     expose({
@@ -41,22 +41,18 @@ const GhostFieldComponent = defineComponent({
     } satisfies GhostFieldExposed)
 
     return () =>
-      h('span', { class: 'ghost-themed-scope' }, [
-        h(
-          GhostUnstyledField,
-          {
-            ...attrs,
-            ...scopeAttrs(),
-            ref: inner,
-            id: props.id,
-            name: props.name,
-            disabled: props.disabled,
-            invalid: props.invalid,
-            required: props.required,
-          },
-          slots,
-        ),
-      ])
+      themedScope(
+        GhostUnstyledField,
+        {
+          ref: inner,
+          id: props.id,
+          name: props.name,
+          disabled: props.disabled,
+          invalid: props.invalid,
+          required: props.required,
+        },
+        slots,
+      )
   },
 })
 
@@ -78,5 +74,5 @@ export {
   type GhostFieldSlotProps,
 } from '@ghostvue/vue'
 
-import { useConsumerScopeAttrs } from './consumer-scope-attrs'
+import { useThemedScopeWrapper } from './themed-scope-wrapper'
 import type { GhostThemedComponent } from './themed-component'

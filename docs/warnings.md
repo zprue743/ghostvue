@@ -347,6 +347,14 @@ defaultExpression could not be read ({reason}). The builder starts with an empty
 
 ## GHOST043
 
+**Warning:** GhostQueryBuilder without an accessible name
+
+GhostQueryBuilder has neither aria-label nor aria-labelledby. Name the builder, for example with the id of the visible heading "Issue filter".
+
+Related: [./components/query-builder.md](./components/query-builder.md)
+
+## GHOST044
+
 **Warning:** DataTable query selection unavailable
 
 GhostDataTable query selection: {problem}. {consequence}

@@ -1,4 +1,4 @@
-import { defineComponent, h, ref, type PropType } from 'vue'
+import { defineComponent, ref, type PropType } from 'vue'
 
 import {
   GhostInteractiveSurface as GhostUnstyledInteractiveSurface,
@@ -7,7 +7,7 @@ import {
   type GhostInteractiveSurfaceExposed,
 } from '@ghostvue/vue'
 
-import { useConsumerScopeAttrs } from './consumer-scope-attrs'
+import { useThemedScopeWrapper } from './themed-scope-wrapper'
 import type { GhostThemedComponent } from './themed-component'
 
 const GhostInteractiveSurfaceComponent = defineComponent({
@@ -23,8 +23,8 @@ const GhostInteractiveSurfaceComponent = defineComponent({
       default: () => ['spotlight'],
     },
   },
-  setup(props, { attrs, slots, expose }) {
-    const scopeAttrs = useConsumerScopeAttrs()
+  setup(props, { slots, expose }) {
+    const themedScope = useThemedScopeWrapper('contents')
     const inner = ref<GhostInteractiveSurfaceExposed | null>(null)
 
     expose({
@@ -34,19 +34,15 @@ const GhostInteractiveSurfaceComponent = defineComponent({
     } satisfies GhostInteractiveSurfaceExposed)
 
     return () =>
-      h('span', { class: 'ghost-themed-scope' }, [
-        h(
-          GhostUnstyledInteractiveSurface,
-          {
-            ...attrs,
-            ...scopeAttrs(),
-            ref: inner,
-            as: props.as,
-            effects: props.effects,
-          },
-          slots,
-        ),
-      ])
+      themedScope(
+        GhostUnstyledInteractiveSurface,
+        {
+          ref: inner,
+          as: props.as,
+          effects: props.effects,
+        },
+        slots,
+      )
   },
 })
 

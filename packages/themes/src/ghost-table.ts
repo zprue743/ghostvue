@@ -1,11 +1,11 @@
-import { defineComponent, h, ref } from 'vue'
+import { defineComponent, ref } from 'vue'
 
 import {
   GhostTable as GhostUnstyledTable,
   type GhostTableExposed,
 } from '@ghostvue/vue'
 
-import { useConsumerScopeAttrs } from './consumer-scope-attrs'
+import { useThemedScopeWrapper } from './themed-scope-wrapper'
 import type { GhostThemedComponent } from './themed-component'
 
 const GhostTableComponent = defineComponent({
@@ -21,8 +21,8 @@ const GhostTableComponent = defineComponent({
       default: undefined,
     },
   },
-  setup(props, { attrs, slots, expose }) {
-    const scopeAttrs = useConsumerScopeAttrs()
+  setup(props, { slots, expose }) {
+    const themedScope = useThemedScopeWrapper('table')
     const inner = ref<GhostTableExposed | null>(null)
 
     expose({
@@ -32,19 +32,15 @@ const GhostTableComponent = defineComponent({
     } satisfies GhostTableExposed)
 
     return () =>
-      h('div', { class: 'ghost-themed-scope' }, [
-        h(
-          GhostUnstyledTable,
-          {
-            ...attrs,
-            ...scopeAttrs(),
-            containHorizontal: props.containHorizontal,
-            ...(props.scrollLabel ? { scrollLabel: props.scrollLabel } : {}),
-            ref: inner,
-          },
-          slots,
-        ),
-      ])
+      themedScope(
+        GhostUnstyledTable,
+        {
+          containHorizontal: props.containHorizontal,
+          ...(props.scrollLabel ? { scrollLabel: props.scrollLabel } : {}),
+          ref: inner,
+        },
+        slots,
+      )
   },
 })
 

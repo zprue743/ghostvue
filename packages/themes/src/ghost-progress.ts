@@ -1,8 +1,8 @@
-import { defineComponent, h, type PropType } from 'vue'
+import { defineComponent, type PropType } from 'vue'
 
 import { GhostProgress as GhostUnstyledProgress } from '@ghostvue/vue'
 
-import { useConsumerScopeAttrs } from './consumer-scope-attrs'
+import { useThemedScopeWrapper } from './themed-scope-wrapper'
 import type { GhostThemedComponent } from './themed-component'
 
 /**
@@ -31,24 +31,20 @@ const GhostProgressComponent = defineComponent({
     tone: { type: String as PropType<GhostProgressTone>, default: 'accent' },
     size: { type: String as PropType<GhostProgressSize>, default: 'md' },
   },
-  setup(props, { attrs }) {
-    const scopeAttrs = useConsumerScopeAttrs()
+  setup(props) {
+    const themedScope = useThemedScopeWrapper('contents')
     return () =>
-      h('span', { class: 'ghost-themed-scope' }, [
-        h(GhostUnstyledProgress, {
-          ...attrs,
-          ...scopeAttrs(),
-          // Omit unset optionals so exactOptionalPropertyTypes stays satisfied
-          // and `null` still reaches the unstyled indeterminate fallback.
-          ...(props.value === undefined ? {} : { value: props.value }),
-          max: props.max,
-          ...(props.label ? { label: props.label } : {}),
-          ...(props.valueText ? { valueText: props.valueText } : {}),
-          // CSS treats missing attributes as the defaults (accent / md).
-          'data-tone': props.tone === 'accent' ? undefined : props.tone,
-          'data-size': props.size === 'md' ? undefined : props.size,
-        }),
-      ])
+      themedScope(GhostUnstyledProgress, {
+        // Omit unset optionals so exactOptionalPropertyTypes stays satisfied
+        // and `null` still reaches the unstyled indeterminate fallback.
+        ...(props.value === undefined ? {} : { value: props.value }),
+        max: props.max,
+        ...(props.label ? { label: props.label } : {}),
+        ...(props.valueText ? { valueText: props.valueText } : {}),
+        // CSS treats missing attributes as the defaults (accent / md).
+        'data-tone': props.tone === 'accent' ? undefined : props.tone,
+        'data-size': props.size === 'md' ? undefined : props.size,
+      })
   },
 })
 
