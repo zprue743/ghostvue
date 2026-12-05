@@ -48,7 +48,7 @@ the capture phase.
 <GhostExample id="link/router" />
 
 Pass your framework link component (`RouterLink`, `NuxtLink`, …) to `as` and
-keep supplying its ordinary props (`to`, `href`, or custom equivalents) through
+keep supplying its ordinary props (`to` or custom equivalents) through
 fallthrough attributes. The themed styles land on the anchor the router
 component renders. GhostVue does not bundle or import `vue-router`; the example
 defines a small stand-in so it runs on its own.
@@ -56,7 +56,9 @@ defines a small stand-in so it runs on its own.
 `as` is a type parameter, so with `vueCompilerOptions.strictTemplates` the
 target's props are checked: `<GhostLink :as="RouterLink" to="/settings">`
 types `to`, and leaving out a required prop is a compile-time error. An element
-target keeps that element's attributes.
+target keeps that element's attributes. `GhostLink` sets `href` only on a
+native anchor, so it never passes `href` to a component target, and the type
+rejects it there; give the component its own prop (`to`) instead.
 
 ## Inline and subtle variants {#themed-use}
 

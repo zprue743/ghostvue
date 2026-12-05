@@ -82,6 +82,12 @@ type GhostAsTargetProps<Target> =
  * - Anything else (a custom element name, a component typed only as
  *   `Component`) admits the attributes of `DefaultTag`.
  *
+ * `Intercepted` lists attributes the component consumes instead of passing
+ * them to a component target (`GhostLink` keeps `href` for native anchors
+ * only). For a component target they are typed `?: never`, so the type does
+ * not promise the target a value it never receives, even when the target
+ * declares that prop.
+ *
  * The tuple checks keep the type non-distributive, so a union target such as
  * the unresolved constraint is not split into a union of attribute types.
  *
@@ -92,6 +98,7 @@ export type GhostAsAttributes<
   Target,
   DefaultTag extends keyof IntrinsicElementAttributes,
   Declared extends PropertyKey = never,
+  Intercepted extends PropertyKey = never,
 > =
   // Always true for a concrete target. While `Target` is still a type
   // parameter (inside the generic SFC), TypeScript takes the union of both
@@ -108,9 +115,10 @@ export type GhostAsAttributes<
         ? GhostHostAttributes<DefaultTag, Declared>
         : [GhostAsTargetProps<Target>] extends [never]
           ? GhostHostAttributes<DefaultTag, Declared>
-          : Omit<GhostAsTargetProps<Target>, Declared> &
+          : Omit<GhostAsTargetProps<Target>, Declared | Intercepted> &
               GhostHostAttributes<
                 DefaultTag,
-                Declared | keyof GhostAsTargetProps<Target>
-              >
+                Declared | Intercepted | keyof GhostAsTargetProps<Target>
+              > &
+              Partial<Record<Exclude<Intercepted, Declared>, never>>
     : object

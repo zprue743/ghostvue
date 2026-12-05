@@ -191,6 +191,11 @@ The pattern, as `GhostLink` uses it:
   error) plus the `DefaultTag` attributes the target does not declare, because
   the target usually renders that element and receives them as fallthrough
   attributes. `Declared` lists the component's own props, which always win.
+  `Intercepted` lists attributes the component consumes instead of passing
+  to a component target (`GhostLink` sets `href` on a native anchor only).
+  They are typed `?: never` for a component target, even when the target
+  declares them, so the type never promises the target a value it does not
+  receive.
   Anything else (no `as`, an unknown custom element name, a value typed only
   as `Component`) falls back to `DefaultTag`.
 

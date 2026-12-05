@@ -38,7 +38,10 @@ const {
   } & /* @vue-ignore */ GhostAsAttributes<
     TTarget,
     'a',
-    'as' | 'disabled' | 'external' | 'newTabLabel'
+    'as' | 'disabled' | 'external' | 'newTabLabel',
+    // `hostAttrs` drops `href` and `useGhostLink` restores it only on a
+    // native anchor, so a component target never receives it.
+    'href'
   >
 >()
 

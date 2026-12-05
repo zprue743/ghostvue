@@ -447,6 +447,7 @@ export type GhostAsAttributes<
   Target,
   DefaultTag extends keyof IntrinsicElementAttributes,
   Declared extends PropertyKey = never,
+  Intercepted extends PropertyKey = never,
 > = {}
 export type GhostHostAttributeTags = IntrinsicElementAttributes
 `

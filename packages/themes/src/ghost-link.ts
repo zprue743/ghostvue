@@ -99,7 +99,9 @@ const GhostLinkComponent = defineComponent({
 export const GhostLink = GhostLinkComponent as GhostThemedPolymorphicComponent<
   typeof GhostLinkComponent,
   GhostLinkElement,
-  'a'
+  'a',
+  // The unstyled link forwards `href` to native anchors only.
+  'href'
 >
 
 export type { GhostLinkExposed }

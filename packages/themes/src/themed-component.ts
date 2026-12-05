@@ -50,18 +50,21 @@ export type GhostThemedComponent<
  * only its erased signature. The generic construct signature here takes the
  * props as its parameter, which is what lets Vue's template type checker infer
  * `Target` from `:as`, as the hand-written `GhostSelect` cast does.
+ * `Intercepted` is passed through to `GhostAsAttributes`: attributes the
+ * unstyled component does not forward to a component target.
  */
 export type GhostThemedPolymorphicComponent<
   // eslint-disable-next-line @typescript-eslint/no-explicit-any -- any constructor arity
   Wrapper extends abstract new (...args: any) => any,
   AsTarget,
   DefaultTag extends AsTarget & keyof IntrinsicElementAttributes,
+  Intercepted extends PropertyKey = never,
 > = (new <Target extends AsTarget = DefaultTag>(
-  props: GhostThemedPolymorphicProps<Wrapper, Target, DefaultTag>,
+  props: GhostThemedPolymorphicProps<Wrapper, Target, DefaultTag, Intercepted>,
   // eslint-disable-next-line @typescript-eslint/no-explicit-any -- mirrors DefineComponent
   ...args: any[]
 ) => Omit<InstanceType<Wrapper>, '$props'> & {
-  $props: GhostThemedPolymorphicProps<Wrapper, Target, DefaultTag>
+  $props: GhostThemedPolymorphicProps<Wrapper, Target, DefaultTag, Intercepted>
 }) &
   Wrapper
 
@@ -70,6 +73,12 @@ type GhostThemedPolymorphicProps<
   Wrapper extends abstract new (...args: any) => any,
   Target,
   DefaultTag extends keyof IntrinsicElementAttributes,
+  Intercepted extends PropertyKey,
 > = Omit<InstanceType<Wrapper>['$props'], 'as'> & {
   as?: Target
-} & GhostAsAttributes<Target, DefaultTag, keyof InstanceType<Wrapper>['$props']>
+} & GhostAsAttributes<
+    Target,
+    DefaultTag,
+    keyof InstanceType<Wrapper>['$props'],
+    Intercepted
+  >
