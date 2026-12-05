@@ -11,5 +11,7 @@ fields use `GhostDatePicker`. "Is between" shows "From" and "To" controls,
 and a range with one end blocks Apply with "Enter both dates." or "Enter both
 numbers." and focuses the missing end. `0` and `false` are ordinary values,
 and a cleared input removes the value. Date text that a picker has not
-committed blocks Apply as pending. Date popups carry the
-`ghost-query-builder-calendar` class.
+committed blocks Apply as pending. A retained value an editor cannot show
+(such as a restored unparseable date) is printed next to it as the
+`value-text` part. A native reset of the enclosing form does not change the
+draft. Date popups carry the `ghost-query-builder-calendar` class.

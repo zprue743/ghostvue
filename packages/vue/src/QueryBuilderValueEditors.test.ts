@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { createSSRApp, defineComponent, h, nextTick, shallowRef } from 'vue'
 import { renderToString } from 'vue/server-renderer'
 
+import { waitForFormResetDeferral } from './form-reset'
 import GhostQueryBuilder from './GhostQueryBuilder.vue'
 import type {
   GhostQueryApplyEvent,
@@ -635,6 +636,144 @@ describe('query builder value editors: development warnings', () => {
       'Closed',
     )
     expect(warn).not.toHaveBeenCalled()
+  })
+})
+
+describe('query builder value editors: retained values they cannot show', () => {
+  it('prints a restored malformed value next to the editor and describes the control with it', async () => {
+    const { exposed } = mountBuilder({
+      defaultExpression: expression(
+        rule('r-1', 'dueDate', 'on', '2026-02-30'),
+        rule('r-2', 'estimate', 'equals', 'abc'),
+        rule('r-3', 'overdue', 'is', 'yes'),
+      ),
+    })
+    await settle()
+    const date = ruleNamed('Condition 1')
+    const stored = within(date, '[data-part="value-text"]')
+    expect(stored.textContent).toBe('2026-02-30')
+    const input = inputIn(date, '[data-part="value"] input')
+    expect(input.value).toBe('')
+    expect(input.getAttribute('aria-describedby')?.split(' ')).toContain(
+      stored.id,
+    )
+    expect(
+      within(ruleNamed('Condition 2'), '[data-part="value-text"]').textContent,
+    ).toBe('"abc"')
+    const yesNo = ruleNamed('Condition 3')
+    expect(within(yesNo, '[data-part="value-text"]').textContent).toBe('"yes"')
+    expect(
+      within(yesNo, '[role="radiogroup"]')
+        .getAttribute('aria-describedby')
+        ?.split(' '),
+    ).toContain(within(yesNo, '[data-part="value-text"]').id)
+    expect(exposed.issues.map((issue) => issue.code)).toEqual([
+      'value-invalid',
+      'value-invalid',
+      'value-invalid',
+    ])
+
+    // The first edit replaces the retained value and its text.
+    await typeAndBlur(input, '2026-02-28')
+    expect(draftValue(exposed)).toBe('2026-02-28')
+    expect(date.querySelector('[data-part="value-text"]')).toBeNull()
+  })
+
+  it('prints a value kept across an operator change until it is replaced', async () => {
+    mountBuilder({
+      defaultExpression: expression(rule('r-1', 'estimate', 'equals', 5)),
+    })
+    const condition = ruleNamed('Condition 1')
+    expect(condition.querySelector('[data-part="value-text"]')).toBeNull()
+    await choose(trigger(condition, 'operator'), 'between')
+    expect(within(condition, '[data-part="value-text"]').textContent).toBe('5')
+  })
+})
+
+describe('query builder value editors: native form reset', () => {
+  function mountInForm(defaultExpression: unknown) {
+    const builder = shallowRef<Exposed | null>(null)
+    const Host = defineComponent({
+      setup() {
+        return () =>
+          h('form', [
+            h(GhostQueryBuilder, {
+              ref: builder,
+              fields: FIELDS,
+              defaultExpression,
+              'aria-label': 'Issue filter',
+            }),
+          ])
+      },
+    })
+    const wrapper = mount(Host, { attachTo: document.body })
+    cleanups.push(() => {
+      wrapper.unmount()
+    })
+    const exposed = builder.value
+    if (!exposed) throw new Error('Missing template ref')
+    return { exposed, form: within(document, 'form') }
+  }
+
+  it('keeps yes/no and choice controls showing the draft after a form reset', async () => {
+    const { exposed, form } = mountInForm(
+      expression(
+        rule('r-1', 'overdue', 'is', true),
+        rule('r-2', 'status', 'is', 'open'),
+        rule('r-3', 'estimate', 'equals', 0),
+        rule('r-4', 'title', 'contains', 'crash'),
+      ),
+    )
+    const yesNo = ruleNamed('Condition 1')
+    inputIn(yesNo, 'input[value="false"]').click()
+    await settle()
+    await choose(trigger(ruleNamed('Condition 2'), 'value'), 'closed')
+    expect(draftValue(exposed, 0)).toBe(false)
+    expect(draftValue(exposed, 1)).toBe('closed')
+
+    if (!(form instanceof HTMLFormElement)) throw new Error('Missing form')
+    form.reset()
+    await waitForFormResetDeferral()
+    await settle()
+
+    // The draft is unchanged, and the controls show it again.
+    expect(draftValue(exposed, 0)).toBe(false)
+    expect(draftValue(exposed, 1)).toBe('closed')
+    const radios = ruleNamed('Condition 1').querySelectorAll<HTMLInputElement>(
+      'input[type="radio"]',
+    )
+    expect([...radios].map((radio) => radio.checked)).toEqual([false, true])
+    expect(trigger(ruleNamed('Condition 2'), 'value').textContent).toContain(
+      'Closed',
+    )
+    // Controlled editors are not cleared by the reset either.
+    expect(draftValue(exposed, 2)).toBe(0)
+    expect(draftValue(exposed, 3)).toBe('crash')
+    expect(inputIn(ruleNamed('Condition 3'), '[role="spinbutton"]').value).toBe(
+      '0',
+    )
+    expect(
+      inputIn(ruleNamed('Condition 4'), '[data-part="value"] input').value,
+    ).toBe('crash')
+  })
+
+  it('leaves the draft and controls alone when the reset is canceled', async () => {
+    const { exposed, form } = mountInForm(
+      expression(rule('r-1', 'overdue', 'is', true)),
+    )
+    inputIn(ruleNamed('Condition 1'), 'input[value="false"]').click()
+    await settle()
+    if (!(form instanceof HTMLFormElement)) throw new Error('Missing form')
+    form.addEventListener('reset', (event) => {
+      event.preventDefault()
+    })
+    form.reset()
+    await waitForFormResetDeferral()
+    await settle()
+    expect(draftValue(exposed, 0)).toBe(false)
+    expect(
+      inputIn(ruleNamed('Condition 1'), 'input[value="false"]').checked,
+    ).toBe(true)
   })
 })
 

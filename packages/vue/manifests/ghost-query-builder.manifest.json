@@ -206,6 +206,10 @@
         "description": "Wrapper of a condition's value editor (the `value` slot or the built-in editor), its label and its issue; static text in read-only mode or for an unavailable field. A range editor holds a role=\"group\" named by the Value label with \"From\" and \"To\" labels and controls. Date popups are portaled to <body> and carry the class ghost-query-builder-calendar; choice popups carry ghost-query-builder-listbox."
       },
       {
+        "name": "value-text",
+        "description": "Text of a retained value the built-in editor cannot show in its control, such as a restored unparseable date or a value kept across an operator change. It is part of the control's description and disappears once an edit replaces the value."
+      },
+      {
         "name": "label",
         "description": "Visible Field, Operator and Value label of a condition's control, and the From and To labels of a range editor, referenced by the control's aria-labelledby."
       },

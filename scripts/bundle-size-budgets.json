@@ -115,7 +115,7 @@
   "@ghostvue/vue:GhostPortal": 400,
   "@ghostvue/vue:GhostPresence": 2900,
   "@ghostvue/vue:GhostProgress": 800,
-  "@ghostvue/vue:GhostQueryBuilder": 53300,
+  "@ghostvue/vue:GhostQueryBuilder": 53700,
   "@ghostvue/vue:GhostRadioCard": 1800,
   "@ghostvue/vue:GhostRadioGroup": 2200,
   "@ghostvue/vue:GhostRadioGroupItem": 1100,

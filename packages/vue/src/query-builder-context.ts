@@ -18,6 +18,7 @@ import type {
   GhostQueryIssue,
   GhostQueryValueControlProps,
 } from './ghost-query-builder'
+import { parseIsoDate } from './date-picker-value'
 import {
   describeQueryValue,
   queryDataEqual,
@@ -148,6 +149,8 @@ export interface QueryNodeDomIds {
   value: string
   valueLabel: string
   valueIssue: string
+  /** Text of a retained value the built-in editor cannot show. */
+  valueStored: string
   /** The "To" control of a range editor; the "From" control uses `value`. */
   valueEnd: string
   valueStartLabel: string
@@ -173,6 +176,7 @@ export function queryNodeDomIds(base: string, nodeId: string): QueryNodeDomIds {
     value: `${prefix}-value`,
     valueLabel: `${prefix}-value-label`,
     valueIssue: `${prefix}-value-issue`,
+    valueStored: `${prefix}-value-stored`,
     valueEnd: `${prefix}-value-end`,
     valueStartLabel: `${prefix}-value-start-label`,
     valueEndLabel: `${prefix}-value-end-label`,
@@ -294,5 +298,56 @@ export function useQueryEditorSeed<T>(read: () => T): {
     propose(next) {
       seed.value = next
     },
+  }
+}
+
+function isIsoDateOrNull(value: unknown): boolean {
+  return value === null || (typeof value === 'string' && !!parseIsoDate(value))
+}
+
+function isNumberOrNull(value: unknown): boolean {
+  return value === null || (typeof value === 'number' && Number.isFinite(value))
+}
+
+/**
+ * Whether the built-in editor for `type` and `operator` can show `value` in
+ * its control. A restored value of the wrong shape (an unparseable date, a
+ * string on a number field, a stored value) or one kept across an operator
+ * change cannot be shown there, so the editor prints it as text instead and
+ * the user can see what they are repairing (spec §Draft: the value is kept
+ * for display).
+ */
+export function queryEditorShowsValue(
+  value: GhostQueryDeepReadonly<GhostQueryDraftValue>,
+  type: GhostQueryFieldType,
+  operator: string | null,
+): boolean {
+  if (typeof value === 'object' && !Array.isArray(value) && 'kind' in value)
+    return false
+  const range = operator === 'between'
+  switch (type) {
+    case 'text':
+      return typeof value === 'string'
+    case 'boolean':
+      return typeof value === 'boolean'
+    case 'choice':
+      return operator === 'isAnyOf' || operator === 'isNoneOf'
+        ? Array.isArray(value) &&
+            value.every((item: unknown) => typeof item === 'string')
+        : typeof value === 'string'
+    case 'number':
+      return range
+        ? typeof value === 'object' &&
+            'min' in value &&
+            isNumberOrNull(value.min) &&
+            isNumberOrNull(value.max)
+        : typeof value === 'number' && Number.isFinite(value)
+    case 'date':
+      return range
+        ? typeof value === 'object' &&
+            'start' in value &&
+            isIsoDateOrNull(value.start) &&
+            isIsoDateOrNull(value.end)
+        : typeof value === 'string' && isIsoDateOrNull(value)
   }
 }

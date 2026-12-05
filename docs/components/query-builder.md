@@ -71,6 +71,13 @@ empty text", "is not empty text") show no Value control.
 - **Operator changes** keep the editor and its value. A value that does not
   fit the new operator (one date after switching to "is between") is kept and
   reported on Apply until the user replaces it.
+- **Values the editor cannot show**, such as a restored date that is not a
+  real date or text saved on a number field, are kept and printed next to
+  the editor (the `value-text` part, which also describes the control) with
+  their issue, until the first edit replaces them.
+- **Native form reset.** Resetting the enclosing `<form>` does not change
+  the draft: the editors show the draft again. Use the builder's `reset()`
+  to return the draft to its baseline.
 
 The Yes and No labels come from the `messages.value` formatter, and the From
 and To labels from `messages.rangeStart` and `messages.rangeEnd`.
@@ -194,7 +201,7 @@ text.
 
 Style the builder's `data-part` values: `root`, `group`, `group-header`,
 `group-name`, `combinator`, `not`, `children`, `connector`, `rule`, `field`,
-`operator`, `value`, `label`, `remove`, `add-rule`, `add-group`, `issue`,
+`operator`, `value`, `value-text`, `label`, `remove`, `add-rule`, `add-group`, `issue`,
 `empty` and
 `status`. Groups carry `data-combinator`, `data-negated` and `data-depth`;
 rules carry `data-depth` and `data-retired`; both carry `data-invalid` while

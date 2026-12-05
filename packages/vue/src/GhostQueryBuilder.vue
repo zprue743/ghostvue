@@ -6,6 +6,7 @@
 import {
   computed,
   nextTick,
+  onBeforeUnmount,
   onMounted,
   provide,
   shallowRef,
@@ -16,6 +17,7 @@ import {
 } from 'vue'
 
 import { logGhostCode } from './dev-codes'
+import { afterNativeFormResetSettled } from './form-reset'
 import type { GhostHostAttributes } from './ghost-host-attributes'
 import GhostVisuallyHidden from './GhostVisuallyHidden.vue'
 import type {
@@ -424,6 +426,40 @@ function afterReplace(focus: FocusSnapshot): void {
   })
 }
 
+/*
+ * A native reset of the enclosing form makes each primitive propose its own
+ * default (GhostRadioGroup its setup-time value, the controlled inputs an
+ * empty value), which would rewrite parts of the draft behind the user's
+ * back. The draft is the builder's state and only its own `reset()` changes
+ * it, so value proposals are ignored until every primitive has finished its
+ * reset, and the editors then remount from the unchanged draft. The window
+ * starts during the `reset` dispatch, after the primitives scheduled their
+ * reconciliation, and ends when those have all run.
+ */
+let formResetting = false
+let cancelFormReset: (() => void) | null = null
+
+function onDocumentReset(event: Event): void {
+  const form = root.value?.closest('form')
+  if (!form || event.target !== form) return
+  cancelFormReset?.()
+  formResetting = true
+  cancelFormReset = afterNativeFormResetSettled(event, () => {
+    cancelFormReset = null
+    formResetting = false
+    if (!event.defaultPrevented) afterReplace(captureFocus())
+  })
+}
+
+onMounted(() => {
+  document.addEventListener('reset', onDocumentReset)
+})
+
+onBeforeUnmount(() => {
+  document.removeEventListener('reset', onDocumentReset)
+  cancelFormReset?.()
+})
+
 // --- Public methods ------------------------------------------------------------
 
 function apply(options?: { focus?: boolean }): GhostQueryApplyResult<Fields> {
@@ -509,6 +545,7 @@ const context: QueryBuilderContext = {
     builder.setOperator(ruleId, operator)
   },
   setValue: (ruleId, value) => {
+    if (formResetting) return
     builder.setValue(ruleId, value)
   },
   setPending: (ruleId, pendingMessage) => {
