@@ -1,0 +1,616 @@
+import type { CalendarDate } from '@internationalized/date'
+
+import type {
+  GanttDateFormatter,
+  GanttDependency,
+  GanttDependencyTextContext,
+  GanttEditIntent,
+  GanttGestureKind,
+  GanttMessages,
+  GanttRange,
+  GanttSchedule,
+  GanttScheduledDates,
+  GanttTask,
+  GanttTaskId,
+} from './ghost-gantt'
+
+/*
+ * Framework-neutral GhostGantt model (docs/components/gantt-spec.md). Nothing
+ * here touches Vue, the DOM, or the clock, so the rules can be tested alone
+ * and run identically on the server.
+ *
+ * Date rules: values are `CalendarDate`s compared with `compare()`. They are
+ * never converted to `Date` for layout, so a span never shifts across time
+ * zones or DST transitions. Formatting goes through `toDate('UTC')` with
+ * `timeZone: 'UTC'` for the same reason.
+ */
+
+// ---- Dates ------------------------------------------------------------------
+
+/** Inclusive day count of a span: June 1–3 is 3. */
+export function spanDays(start: CalendarDate, finish: CalendarDate): number {
+  return finish.compare(start) + 1
+}
+
+/** True when two schedules have the same kind and the same dates. */
+export function sameSchedule(a: GanttSchedule, b: GanttSchedule): boolean {
+  if (a.kind !== b.kind) return false
+  if (a.kind === 'span' && b.kind === 'span') {
+    return a.start.compare(b.start) === 0 && a.finish.compare(b.finish) === 0
+  }
+  if (a.kind === 'milestone' && b.kind === 'milestone') {
+    return a.date.compare(b.date) === 0
+  }
+  return true
+}
+
+/**
+ * The schedule the chart renders. A span whose `finish` is before its `start`
+ * is invalid app data and is rendered as unscheduled (with a development
+ * warning from the component).
+ */
+export function effectiveSchedule(task: GanttTask): GanttSchedule {
+  const schedule = task.schedule
+  if (schedule.kind === 'span' && schedule.finish.compare(schedule.start) < 0) {
+    return { kind: 'unscheduled' }
+  }
+  return schedule
+}
+
+/** True when `range.finish` is not before `range.start`. */
+export function isValidRange(range: GanttRange): boolean {
+  return range.finish.compare(range.start) >= 0
+}
+
+/** Day columns covered by `range`. */
+export function rangeDays(range: GanttRange): number {
+  return isValidRange(range) ? spanDays(range.start, range.finish) : 0
+}
+
+/** Where a bar or marker sits in the timeline, in whole day columns. */
+export type GanttBarLayout =
+  | {
+      readonly kind: 'span'
+      /** Day columns from `range.start` to the first visible day. */
+      readonly offset: number
+      /** Visible day columns. */
+      readonly days: number
+      readonly clippedStart: boolean
+      readonly clippedFinish: boolean
+    }
+  | {
+      readonly kind: 'milestone'
+      /** Day column of the marker's date. */
+      readonly offset: number
+    }
+
+/**
+ * Clips a schedule to the range. `undefined` means no timeline element: the
+ * task is unscheduled, wholly outside the range, or the range is invalid.
+ */
+export function layoutBar(
+  schedule: GanttSchedule,
+  range: GanttRange,
+): GanttBarLayout | undefined {
+  if (!isValidRange(range)) return undefined
+  if (schedule.kind === 'milestone') {
+    if (
+      schedule.date.compare(range.start) < 0 ||
+      schedule.date.compare(range.finish) > 0
+    ) {
+      return undefined
+    }
+    return { kind: 'milestone', offset: schedule.date.compare(range.start) }
+  }
+  if (schedule.kind !== 'span') return undefined
+  const clippedStart = schedule.start.compare(range.start) < 0
+  const clippedFinish = schedule.finish.compare(range.finish) > 0
+  const first = clippedStart ? range.start : schedule.start
+  const last = clippedFinish ? range.finish : schedule.finish
+  if (last.compare(first) < 0) return undefined
+  return {
+    kind: 'span',
+    offset: first.compare(range.start),
+    days: spanDays(first, last),
+    clippedStart,
+    clippedFinish,
+  }
+}
+
+// ---- Intent derivation --------------------------------------------------------
+
+/**
+ * Intent of a completed edit (spec "Intent derivation"), or `undefined` when
+ * the proposal equals the authoritative schedule and nothing is emitted.
+ *
+ * A proposal of a different kind than a scheduled authoritative value cannot
+ * come from the editor (its field set follows the authoritative kind), so it
+ * is reported as `change-dates` rather than dropped.
+ */
+export function deriveEditIntent(
+  authoritative: GanttSchedule,
+  proposed: GanttScheduledDates,
+): GanttEditIntent | undefined {
+  if (authoritative.kind === 'unscheduled') return 'schedule'
+  if (sameSchedule(authoritative, proposed)) return undefined
+  if (authoritative.kind === 'milestone' || proposed.kind === 'milestone') {
+    return authoritative.kind === proposed.kind ? 'move' : 'change-dates'
+  }
+  const startShift = proposed.start.compare(authoritative.start)
+  const finishShift = proposed.finish.compare(authoritative.finish)
+  if (startShift !== 0 && finishShift === 0) return 'change-start'
+  if (startShift === 0 && finishShift !== 0) return 'change-finish'
+  return startShift === finishShift ? 'move' : 'change-dates'
+}
+
+// ---- Hierarchy ------------------------------------------------------------------
+
+/** One task in depth-first display order. */
+export interface GanttRowEntry {
+  readonly task: GanttTask
+  readonly id: GanttTaskId
+  /** 1-based level. */
+  readonly level: number
+  /** Effective parent: `null` for a root, an orphan, or a task in a cycle. */
+  readonly parentId: GanttTaskId | null
+  /** 1-based position among its effective siblings. */
+  readonly posInSet: number
+  readonly setSize: number
+  /** True when at least one task has this row as its effective parent. */
+  readonly hasChildren: boolean
+}
+
+/** Data problems the component reports as development warnings. */
+export interface GanttHierarchyProblems {
+  /** Task IDs that occur more than once (first occurrence wins). */
+  readonly duplicateIds: readonly GanttTaskId[]
+  /** Tasks whose `parentId` names no task; they render at the root. */
+  readonly missingParents: readonly {
+    id: GanttTaskId
+    parentId: GanttTaskId
+  }[]
+  /** Tasks whose parent chain loops back to them; they render at the root. */
+  readonly cyclicParents: readonly {
+    id: GanttTaskId
+    parentId: GanttTaskId
+  }[]
+}
+
+export interface GanttHierarchy {
+  /** First task for each ID. */
+  readonly byId: ReadonlyMap<GanttTaskId, GanttTask>
+  /** Every task (first occurrence per ID) in depth-first order. */
+  readonly rows: readonly GanttRowEntry[]
+  readonly entries: ReadonlyMap<GanttTaskId, GanttRowEntry>
+  /** IDs of tasks with at least one child, in display order. */
+  readonly parentIds: readonly GanttTaskId[]
+  readonly problems: GanttHierarchyProblems
+}
+
+/**
+ * Builds the depth-first hierarchy in O(n): root tasks in array order, each
+ * followed by its children in array order. A missing or cyclic `parentId`
+ * renders the row at the root. Every task in a cycle becomes a root, so the
+ * remaining tasks attached to it keep their place under it.
+ */
+export function buildGanttHierarchy(
+  tasks: readonly GanttTask[],
+): GanttHierarchy {
+  const byId = new Map<GanttTaskId, GanttTask>()
+  const duplicateIds: GanttTaskId[] = []
+  for (const task of tasks) {
+    if (byId.has(task.id)) duplicateIds.push(task.id)
+    else byId.set(task.id, task)
+  }
+  const unique = [...byId.values()]
+
+  const missingParents: { id: GanttTaskId; parentId: GanttTaskId }[] = []
+  const declaredParent = new Map<GanttTaskId, GanttTaskId | null>()
+  for (const task of unique) {
+    const parentId = task.parentId ?? null
+    if (parentId !== null && !byId.has(parentId)) {
+      missingParents.push({ id: task.id, parentId })
+      declaredParent.set(task.id, null)
+    } else {
+      declaredParent.set(task.id, parentId)
+    }
+  }
+
+  // Each task has at most one parent pointer, so cycles are found by walking
+  // each chain once and marking the nodes that close a loop (O(n) overall).
+  const cyclic = new Set<GanttTaskId>()
+  const state = new Map<GanttTaskId, 'visiting' | 'done'>()
+  for (const task of unique) {
+    const path: GanttTaskId[] = []
+    let current: GanttTaskId | null = task.id
+    while (current !== null && !state.has(current)) {
+      state.set(current, 'visiting')
+      path.push(current)
+      current = declaredParent.get(current) ?? null
+    }
+    if (current !== null && state.get(current) === 'visiting') {
+      const loopStart = path.indexOf(current)
+      for (const id of path.slice(loopStart)) cyclic.add(id)
+    }
+    for (const id of path) state.set(id, 'done')
+  }
+  const cyclicParents: { id: GanttTaskId; parentId: GanttTaskId }[] = []
+  for (const task of unique) {
+    if (cyclic.has(task.id)) {
+      cyclicParents.push({ id: task.id, parentId: task.parentId ?? '' })
+    }
+  }
+
+  const effectiveParent = (id: GanttTaskId): GanttTaskId | null =>
+    cyclic.has(id) ? null : (declaredParent.get(id) ?? null)
+
+  const children = new Map<GanttTaskId | null, GanttTask[]>()
+  for (const task of unique) {
+    const parent = effectiveParent(task.id)
+    const list = children.get(parent)
+    if (list) list.push(task)
+    else children.set(parent, [task])
+  }
+
+  const rows: GanttRowEntry[] = []
+  const entries = new Map<GanttTaskId, GanttRowEntry>()
+  const parentIds: GanttTaskId[] = []
+  // Iterative depth-first walk, so a deep hierarchy cannot overflow the stack.
+  const stack: { tasks: GanttTask[]; index: number; level: number }[] = [
+    { tasks: children.get(null) ?? [], index: 0, level: 1 },
+  ]
+  while (stack.length > 0) {
+    const frame = stack[stack.length - 1]
+    if (!frame || frame.index >= frame.tasks.length) {
+      stack.pop()
+      continue
+    }
+    const task = frame.tasks[frame.index]
+    frame.index += 1
+    if (!task) continue
+    const own = children.get(task.id)
+    const entry: GanttRowEntry = {
+      task,
+      id: task.id,
+      level: frame.level,
+      parentId: effectiveParent(task.id),
+      posInSet: frame.index,
+      setSize: frame.tasks.length,
+      hasChildren: own !== undefined && own.length > 0,
+    }
+    rows.push(entry)
+    entries.set(task.id, entry)
+    if (own && own.length > 0) {
+      parentIds.push(task.id)
+      stack.push({ tasks: own, index: 0, level: frame.level + 1 })
+    }
+  }
+
+  return {
+    byId,
+    rows,
+    entries,
+    parentIds,
+    problems: { duplicateIds, missingParents, cyclicParents },
+  }
+}
+
+/**
+ * Rows not hidden by a collapsed ancestor, in display order. `expanded` may
+ * hold IDs that are not parents or not in `tasks`; they are ignored here.
+ */
+export function visibleGanttRows(
+  hierarchy: GanttHierarchy,
+  expanded: ReadonlySet<GanttTaskId>,
+): GanttRowEntry[] {
+  const visible: GanttRowEntry[] = []
+  const shown = new Set<GanttTaskId>()
+  for (const entry of hierarchy.rows) {
+    const parent = entry.parentId
+    if (parent === null || (shown.has(parent) && expanded.has(parent))) {
+      visible.push(entry)
+      shown.add(entry.id)
+    }
+  }
+  return visible
+}
+
+/**
+ * The visible, collapsed ancestor row that hides `id`: the outermost
+ * collapsed ancestor, since every ancestor above it is expanded. `undefined`
+ * when the task is visible or not in the hierarchy.
+ */
+export function hiddenInAncestor(
+  hierarchy: GanttHierarchy,
+  expanded: ReadonlySet<GanttTaskId>,
+  id: GanttTaskId,
+): GanttRowEntry | undefined {
+  let outermost: GanttRowEntry | undefined
+  let current = hierarchy.entries.get(id)
+  while (current && current.parentId !== null) {
+    const parent = hierarchy.entries.get(current.parentId)
+    if (!parent) break
+    if (!expanded.has(parent.id)) outermost = parent
+    current = parent
+  }
+  return outermost
+}
+
+// ---- Dependencies ------------------------------------------------------------------
+
+/** One line of a row's Dependencies cell. */
+export interface GanttDependencyLine {
+  readonly dependency: GanttDependency
+  /** `after` for an incoming link, `before` for an outgoing one. */
+  readonly direction: 'after' | 'before'
+  readonly context: GanttDependencyTextContext
+  /** The other endpoint is not in `tasks`. */
+  readonly dangling: boolean
+}
+
+/** First dependency per ID, and the IDs repeated after it. */
+export function uniqueDependencies(dependencies: readonly GanttDependency[]): {
+  dependencies: GanttDependency[]
+  duplicateIds: string[]
+} {
+  const seen = new Set<string>()
+  const unique: GanttDependency[] = []
+  const duplicateIds: string[] = []
+  for (const dependency of dependencies) {
+    if (seen.has(dependency.id)) {
+      duplicateIds.push(dependency.id)
+      continue
+    }
+    seen.add(dependency.id)
+    unique.push(dependency)
+  }
+  return { dependencies: unique, duplicateIds }
+}
+
+/**
+ * Dependencies cell lines per task, in `dependencies` array order, built in
+ * O(n + m). A link with both endpoints missing produces nothing.
+ */
+export function buildDependencyLines(
+  hierarchy: GanttHierarchy,
+  dependencies: readonly GanttDependency[],
+  expanded: ReadonlySet<GanttTaskId>,
+): Map<GanttTaskId, GanttDependencyLine[]> {
+  const lines = new Map<GanttTaskId, GanttDependencyLine[]>()
+  const push = (id: GanttTaskId, line: GanttDependencyLine) => {
+    const list = lines.get(id)
+    if (list) list.push(line)
+    else lines.set(id, [line])
+  }
+  const contextFor = (
+    dependency: GanttDependency,
+    otherId: GanttTaskId,
+  ): GanttDependencyTextContext => ({
+    dependency,
+    other: hierarchy.byId.get(otherId),
+    otherId,
+    otherHiddenIn: hiddenInAncestor(hierarchy, expanded, otherId)?.task,
+  })
+  for (const dependency of dependencies) {
+    const { predecessorId, successorId } = dependency
+    if (hierarchy.byId.has(successorId)) {
+      push(successorId, {
+        dependency,
+        direction: 'after',
+        context: contextFor(dependency, predecessorId),
+        dangling: !hierarchy.byId.has(predecessorId),
+      })
+    }
+    if (hierarchy.byId.has(predecessorId)) {
+      push(predecessorId, {
+        dependency,
+        direction: 'before',
+        context: contextFor(dependency, successorId),
+        dangling: !hierarchy.byId.has(successorId),
+      })
+    }
+  }
+  return lines
+}
+
+/** Geometry of one connector, in day columns and visible-row indexes. */
+export interface GanttConnectorLayout {
+  readonly dependency: GanttDependency
+  /** Day column position of the predecessor's finish edge (or marker centre). */
+  readonly fromDay: number
+  readonly fromRow: number
+  /** Day column position of the successor's start edge (or marker centre). */
+  readonly toDay: number
+  readonly toRow: number
+}
+
+/**
+ * Connectors for links whose endpoints are both visible and scheduled, from
+ * the predecessor's finish edge to the successor's start edge. Positions use
+ * the unclipped dates, so a connector to a clipped bar points past the range
+ * edge rather than to the clip. Overlapping or backwards links are laid out
+ * as supplied.
+ */
+export function layoutConnectors(
+  visibleRows: readonly GanttRowEntry[],
+  dependencies: readonly GanttDependency[],
+  range: GanttRange,
+): GanttConnectorLayout[] {
+  if (!isValidRange(range)) return []
+  const rowIndex = new Map<GanttTaskId, number>()
+  visibleRows.forEach((entry, index) => rowIndex.set(entry.id, index))
+  const result: GanttConnectorLayout[] = []
+  for (const dependency of dependencies) {
+    const fromRow = rowIndex.get(dependency.predecessorId)
+    const toRow = rowIndex.get(dependency.successorId)
+    if (fromRow === undefined || toRow === undefined) continue
+    const from = visibleRows[fromRow]
+    const to = visibleRows[toRow]
+    if (!from || !to) continue
+    const fromSchedule = effectiveSchedule(from.task)
+    const toSchedule = effectiveSchedule(to.task)
+    if (
+      fromSchedule.kind === 'unscheduled' ||
+      toSchedule.kind === 'unscheduled'
+    )
+      continue
+    const fromDay =
+      fromSchedule.kind === 'span'
+        ? fromSchedule.finish.compare(range.start) + 1
+        : fromSchedule.date.compare(range.start) + 0.5
+    const toDay =
+      toSchedule.kind === 'span'
+        ? toSchedule.start.compare(range.start)
+        : toSchedule.date.compare(range.start) + 0.5
+    result.push({ dependency, fromDay, fromRow, toDay, toRow })
+  }
+  return result
+}
+
+// ---- Focus recovery --------------------------------------------------------------
+
+/**
+ * Where focus goes when the focused row's task is removed (spec "Recovery
+ * after removal"): the next visible row after the removed row's previous
+ * position, else the previous visible row, else `null` for the empty chart.
+ * `previousOrder` is the visible order before the update.
+ */
+export function recoveryTarget(
+  previousOrder: readonly GanttTaskId[],
+  removedId: GanttTaskId,
+  nextVisible: ReadonlySet<GanttTaskId>,
+): GanttTaskId | null {
+  const index = previousOrder.indexOf(removedId)
+  if (index !== -1) {
+    for (let next = index + 1; next < previousOrder.length; next += 1) {
+      const id = previousOrder[next]
+      if (id !== undefined && nextVisible.has(id)) return id
+    }
+    for (let previous = index - 1; previous >= 0; previous -= 1) {
+      const id = previousOrder[previous]
+      if (id !== undefined && nextVisible.has(id)) return id
+    }
+  }
+  const [first] = nextVisible
+  return first ?? null
+}
+
+// ---- Text ----------------------------------------------------------------------------
+
+/**
+ * Month and day in `locale`, formatted in UTC from the date's UTC midnight,
+ * so no viewing time zone can shift it.
+ */
+export function createGanttDateFormatter(locale: string): GanttDateFormatter {
+  const formatter = new Intl.DateTimeFormat(locale, {
+    month: 'long',
+    day: 'numeric',
+    timeZone: 'UTC',
+  })
+  return (date) => formatter.format(date.toDate('UTC'))
+}
+
+/** "June 1 to June 3", "June 7", "June 9", or "not scheduled". */
+function briefDates(
+  schedule: GanttSchedule,
+  format: GanttDateFormatter,
+): string {
+  if (schedule.kind === 'milestone') return format(schedule.date)
+  if (schedule.kind === 'unscheduled') return 'not scheduled'
+  return schedule.start.compare(schedule.finish) === 0
+    ? format(schedule.start)
+    : `${format(schedule.start)} to ${format(schedule.finish)}`
+}
+
+const gestureWord = (gesture: GanttGestureKind) =>
+  gesture === 'move' ? 'Move' : 'Resize'
+
+function endpointName(context: GanttDependencyTextContext): string {
+  return context.other
+    ? context.other.title
+    : `a missing task, ${context.otherId},`
+}
+
+function endpointNotes(context: GanttDependencyTextContext): string {
+  if (!context.other) return ' (finish-to-start; not in this schedule)'
+  let notes = ' (finish-to-start)'
+  if (effectiveSchedule(context.other).kind === 'unscheduled') {
+    notes += ' (not scheduled)'
+  }
+  if (context.otherHiddenIn) {
+    notes += ` (hidden in ${context.otherHiddenIn.title})`
+  }
+  return notes
+}
+
+/** English defaults for every {@link GanttMessages} member. */
+export const defaultGanttMessages: GanttMessages = {
+  columnTask: 'Task',
+  columnDates: 'Dates',
+  columnDependencies: 'Dependencies',
+  editDates: (task) => `Edit dates: ${task.title}`,
+  editDatesButton: (task) => `Edit dates for ${task.title}`,
+  fieldStart: 'Start',
+  fieldFinish: 'Finish',
+  fieldDate: 'Date',
+  save: 'Save',
+  cancel: 'Cancel',
+  dateRequired: (field) =>
+    field === 'start'
+      ? 'Enter a start date.'
+      : field === 'finish'
+        ? 'Enter a finish date.'
+        : 'Enter a date.',
+  finishBeforeStart: 'Finish must be on or after start.',
+  dates: (schedule, format) => {
+    if (schedule.kind === 'unscheduled') return 'Not scheduled'
+    if (schedule.kind === 'milestone') {
+      return `Milestone, ${format(schedule.date)}`
+    }
+    const days = spanDays(schedule.start, schedule.finish)
+    const unit = days === 1 ? 'day' : 'days'
+    return `${briefDates(schedule, format)}, ${String(days)} ${unit}`
+  },
+  dependencyBefore: (context) =>
+    `Before ${endpointName(context)} starts${endpointNotes(context)}`,
+  dependencyAfter: (context) =>
+    `After ${endpointName(context)} finishes${endpointNotes(context)}`,
+  changedDuringEdit: (task, gesture, format) =>
+    `${task.title} changed to ${briefDates(effectiveSchedule(task), format)}. ${gestureWord(gesture)} canceled.`,
+  editorRefreshed: (task, format) =>
+    `${task.title} changed to ${briefDates(effectiveSchedule(task), format)}. Review the dates and save again.`,
+  noLongerShown: (title) => `${title} is no longer shown.`,
+  canceled: (_title, gesture) => `${gestureWord(gesture)} canceled.`,
+  scheduleUpdated: (task, format) =>
+    `${task.title}: ${briefDates(effectiveSchedule(task), format)}.`,
+}
+
+/** Defaults merged with consumer overrides; `undefined` members keep the default. */
+export function resolveGanttMessages(
+  overrides: Partial<GanttMessages> | undefined,
+): GanttMessages {
+  if (!overrides) return defaultGanttMessages
+  const d = defaultGanttMessages
+  return {
+    columnTask: overrides.columnTask ?? d.columnTask,
+    columnDates: overrides.columnDates ?? d.columnDates,
+    columnDependencies: overrides.columnDependencies ?? d.columnDependencies,
+    editDates: overrides.editDates ?? d.editDates,
+    editDatesButton: overrides.editDatesButton ?? d.editDatesButton,
+    fieldStart: overrides.fieldStart ?? d.fieldStart,
+    fieldFinish: overrides.fieldFinish ?? d.fieldFinish,
+    fieldDate: overrides.fieldDate ?? d.fieldDate,
+    save: overrides.save ?? d.save,
+    cancel: overrides.cancel ?? d.cancel,
+    dateRequired: overrides.dateRequired ?? d.dateRequired,
+    finishBeforeStart: overrides.finishBeforeStart ?? d.finishBeforeStart,
+    dates: overrides.dates ?? d.dates,
+    dependencyBefore: overrides.dependencyBefore ?? d.dependencyBefore,
+    dependencyAfter: overrides.dependencyAfter ?? d.dependencyAfter,
+    changedDuringEdit: overrides.changedDuringEdit ?? d.changedDuringEdit,
+    editorRefreshed: overrides.editorRefreshed ?? d.editorRefreshed,
+    noLongerShown: overrides.noLongerShown ?? d.noLongerShown,
+    canceled: overrides.canceled ?? d.canceled,
+    scheduleUpdated: overrides.scheduleUpdated ?? d.scheduleUpdated,
+  }
+}
