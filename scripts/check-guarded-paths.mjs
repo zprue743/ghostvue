@@ -50,8 +50,17 @@ const apiUrl = (process.env.GITHUB_API_URL || 'https://api.github.com').replace(
  * @returns {Promise<string[]>}
  */
 async function changedFiles() {
+  // The list-files endpoint stops at 3,000 files. A shorter list than the
+  // PR's own count could hide a guarded file, so fail closed instead.
+  const expected = Number(pullRequest.changed_files)
+  if (!Number.isInteger(expected) || expected > 3000) {
+    throw new Error(
+      `Cannot list every changed file (changed_files: ${pullRequest.changed_files}); split the PR or have a maintainer review it.`,
+    )
+  }
   /** @type {string[]} */
   const files = []
+  let listed = 0
   for (let page = 1; ; page += 1) {
     const response = await fetch(
       `${apiUrl}/repos/${repository}/pulls/${pullRequest.number}/files?per_page=100&page=${page}`,
@@ -70,10 +79,18 @@ async function changedFiles() {
     /** @type {{ filename: string; previous_filename?: string }[]} */
     const batch = await response.json()
     for (const file of batch) {
+      listed += 1
       files.push(file.filename)
       if (file.previous_filename) files.push(file.previous_filename)
     }
-    if (batch.length < 100) return files
+    if (batch.length < 100) {
+      if (listed < expected) {
+        throw new Error(
+          `Listed ${listed} of ${expected} changed files; failing closed.`,
+        )
+      }
+      return files
+    }
   }
 }
 
