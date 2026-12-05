@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { shallowRef, useTemplateRef } from 'vue'
+import { reactive, shallowRef, useTemplateRef } from 'vue'
 
 import {
   defineQueryFields,
@@ -44,19 +44,37 @@ const applied = shallowRef<GhostQueryApplyEvent<Fields> | null>(null)
  * input and is reported with setPending, so Apply cannot silently use the
  * previous value.
  */
+/*
+ * Uncommitted text per rule id. The input shows it rather than the draft
+ * value, so a re-render (for example when a failed Apply shows the pending
+ * issue) never replaces what the user is still typing.
+ */
+const typed = reactive(new Map<string, string>())
+
+function personText(slot: GhostQueryValueSlotPropsFor<Fields, 'assignee'>) {
+  return (
+    typed.get(slot.rule.id) ??
+    (typeof slot.value === 'string' ? slot.value : '')
+  )
+}
+
 function onPersonInput(
   slot: GhostQueryValueSlotPropsFor<Fields, 'assignee'>,
   event: Event,
 ): void {
   if (!(event.target instanceof HTMLInputElement)) return
-  const text = event.target.value.trim().toLowerCase()
+  const raw = event.target.value
+  const text = raw.trim().toLowerCase()
   if (text === '') {
+    typed.delete(slot.rule.id)
     slot.setPending(null)
     slot.setValue(undefined)
   } else if (people.includes(text)) {
+    typed.delete(slot.rule.id)
     slot.setPending(null)
     slot.setValue(text)
   } else {
+    typed.set(slot.rule.id, raw)
     slot.setPending(`Pick one of: ${people.join(', ')}.`)
   }
 }
@@ -82,7 +100,7 @@ function onPersonInput(
             v-bind="slot.controlProps"
             list="qb-person-filter-people"
             autocomplete="off"
-            :value="typeof slot.value === 'string' ? slot.value : ''"
+            :value="personText(slot)"
             @input="onPersonInput(slot, $event)"
           />
           <datalist id="qb-person-filter-people">

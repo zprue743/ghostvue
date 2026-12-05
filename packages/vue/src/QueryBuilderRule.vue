@@ -90,6 +90,16 @@ const valueText = computed(() =>
 )
 const summary = computed(() => ctx.ruleSummary(props.rule))
 
+/** In read-only mode the condition group itself references its shown issues. */
+const readonlyDescribedBy = computed(() => {
+  const refs = [
+    fieldIssue.value ? ids.value.fieldIssue : '',
+    operatorIssue.value ? ids.value.operatorIssue : '',
+    valueIssue.value ? ids.value.valueIssue : '',
+  ].filter((id) => id !== '')
+  return refs.length > 0 ? refs.join(' ') : undefined
+})
+
 /** Operators offered for the rule's field, plus a stored incompatible one so it stays visible. */
 const operators = computed<readonly string[]>(() => {
   const offered = usable.value ? (info.value?.operators ?? []) : []
@@ -187,11 +197,23 @@ function onOperator(value: string | undefined): void {
     :data-depth="depth"
     :data-invalid="fieldIssue || operatorIssue || valueIssue ? '' : undefined"
     :data-retired="unavailable ? '' : undefined"
+    :aria-describedby="editable ? undefined : readonlyDescribedBy"
   >
     <template v-if="!editable">
       <span data-part="field">{{ fieldText }}</span>
       <span data-part="operator">{{ operatorText }}</span>
       <span v-if="valueText" data-part="value">{{ valueText }}</span>
+      <!-- Read-only still shows the issues (a retired field in a saved filter),
+           described by the condition itself since there are no controls. -->
+      <p v-if="fieldIssue" :id="ids.fieldIssue" data-part="issue">
+        {{ ctx.issueText(fieldIssue) }}
+      </p>
+      <p v-if="operatorIssue" :id="ids.operatorIssue" data-part="issue">
+        {{ ctx.issueText(operatorIssue) }}
+      </p>
+      <p v-if="valueIssue" :id="ids.valueIssue" data-part="issue">
+        {{ ctx.issueText(valueIssue) }}
+      </p>
     </template>
     <template v-else>
       <div data-part="field">

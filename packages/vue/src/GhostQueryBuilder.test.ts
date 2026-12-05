@@ -784,6 +784,23 @@ describe('GhostQueryBuilder disabled and read-only', () => {
     )
   })
 
+  it('shows restore-time issues as text described by the condition while read-only', () => {
+    mountBuilder({
+      props: { defaultExpression: SAVED_WITH_RETIRED, readonly: true },
+    })
+    const group = query('[data-part="group"][role="group"]')
+    const sev = ruleNamed('Condition 2', group)
+    const issue = sev.querySelector('[data-part="issue"]')
+    expect(issue?.textContent.trim()).toBe(
+      'Severity is no longer available. Choose another field or remove this condition.',
+    )
+    expect(sev.getAttribute('aria-describedby')).toBe(issue?.id)
+    expect(sev.hasAttribute('data-invalid')).toBe(true)
+    expect(
+      ruleNamed('Condition 1', group).hasAttribute('aria-describedby'),
+    ).toBe(false)
+  })
+
   it('lets disabled win over read-only', () => {
     mountBuilder({
       props: { defaultExpression: VALID, readonly: true, disabled: true },

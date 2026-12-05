@@ -405,6 +405,8 @@ test.describe('GhostQueryBuilder @component:GhostQueryBuilder', () => {
     await expect(person).toHaveAccessibleDescription(
       'Pick one of: ana, ben, cy.',
     )
+    // The failed Apply re-renders the slot; the uncommitted text stays.
+    await expect(person).toHaveValue('be')
     await person.fill('cy')
     await root.getByRole('button', { name: 'Apply filter' }).click()
     await expect(page.getByTestId('applied-summary')).toContainText(
