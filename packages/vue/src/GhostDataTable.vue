@@ -12,7 +12,10 @@ import type {
   GhostDataTableSlotProps,
 } from './ghost-data-table'
 import { ghostDataTableContextKey } from './ghost-data-table-table'
-import { useGhostDataTable } from './use-ghost-data-table'
+import {
+  getDataTableSelectionAnnouncementContext,
+  useGhostDataTable,
+} from './use-ghost-data-table'
 import { useGhostId } from './use-ghost-id'
 
 /*
@@ -34,6 +37,8 @@ const props = withDefaults(defineProps<GhostDataTableProps<TData>>(), {
   loading: false,
   disabled: false,
   enableMultiSort: false,
+  enableQuerySelection: false,
+  rowCountExact: true,
 })
 
 const emit = defineEmits<GhostDataTableEmits>()
@@ -100,6 +105,10 @@ const table = useGhostDataTable<TData>({
   defaultSelectedRowIds: () => props.defaultSelectedRowIds,
   expandedRowIds: () => props.expandedRowIds,
   defaultExpandedRowIds: () => props.defaultExpandedRowIds,
+  enableQuerySelection: () => props.enableQuerySelection,
+  selection: () => props.selection,
+  defaultSelection: () => props.defaultSelection,
+  rowCountExact: () => props.rowCountExact,
   onSortingChange: (next) => {
     sortAnnouncementEntries.value = toAnnouncementEntries(next)
     emit('update:sorting', next)
@@ -118,6 +127,9 @@ const table = useGhostDataTable<TData>({
   },
   onExpandedRowIdsChange: (next) => {
     emit('update:expandedRowIds', next)
+  },
+  onSelectionChange: (next) => {
+    emit('update:selection', next)
   },
   onStateChange: (payload) => {
     emit('stateChange', payload)
@@ -181,6 +193,9 @@ provide(ghostDataTableContextKey, {
   // Multi-sort queries carry exactly the honored entries.
   sortCount: () => table.query.value.sorting.length,
   sortAnnouncementEntries: () => currentSortAnnouncementEntries.value,
+  querySelectionEnabled: () => props.enableQuerySelection,
+  selectionAnnouncementContext: () =>
+    getDataTableSelectionAnnouncementContext(table),
 })
 
 defineExpose<GhostDataTableExposed<TData>>({
@@ -201,6 +216,27 @@ defineExpose<GhostDataTableExposed<TData>>({
   getRowModel: table.getRowModel,
   getPrePaginationRowModel: table.getPrePaginationRowModel,
   getSelectedRowModel: table.getSelectedRowModel,
+  isRowSelected: table.isRowSelected,
+  selectAllMatching: table.selectAllMatching,
+  // Getters, so reads through a template ref stay reactive.
+  get selection() {
+    return table.selection.value
+  },
+  get selectedCount() {
+    return table.selectedCount.value
+  },
+  get selectedCountKind() {
+    return table.selectedCountKind.value
+  },
+  get canSelectAllMatching() {
+    return table.canSelectAllMatching.value
+  },
+  get headerSelectionState() {
+    return table.headerSelectionState.value
+  },
+  get selectionAnnouncement() {
+    return table.selectionAnnouncement.value
+  },
 })
 </script>
 

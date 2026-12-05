@@ -317,6 +317,12 @@ export const ghostCodes = {
     message:
       'defaultExpression could not be read ({reason}). The builder starts with an empty filter. Check the saved filter with validateQueryExpression before passing it.',
   },
+  GHOST043: {
+    level: 'warn',
+    title: 'DataTable query selection unavailable',
+    message: 'GhostDataTable query selection: {problem}. {consequence}',
+    relatedDocs: './components/data-table.md',
+  },
 } as const satisfies Record<string, GhostCodeEntry>
 
 /**

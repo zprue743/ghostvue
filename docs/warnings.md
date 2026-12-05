@@ -345,3 +345,11 @@ createId("{kind}") returned {id}, which is empty, "root", or already used in the
 
 defaultExpression could not be read ({reason}). The builder starts with an empty filter. Check the saved filter with validateQueryExpression before passing it.
 
+## GHOST043
+
+**Warning:** DataTable query selection unavailable
+
+GhostDataTable query selection: {problem}. {consequence}
+
+Related: [./components/data-table.md](./components/data-table.md)
+

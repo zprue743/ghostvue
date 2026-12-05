@@ -4,7 +4,11 @@ import { ref } from 'vue'
 import GhostDataTable from '../src/GhostDataTable.vue'
 import GhostDataTablePreset from '../src/GhostDataTablePreset.vue'
 import { defineDataTableColumns } from '../src/define-data-table-columns'
-import type { DataTableRowId } from '../src/ghost-data-table'
+import type {
+  DataTableRowId,
+  DataTableSelection,
+  DataTableSelectionAnnouncementContext,
+} from '../src/ghost-data-table'
 
 /*
  * GhostDataTablePreset slot and prop types (spec "Default rendering
@@ -31,6 +35,18 @@ const emptyActionsColumn = [
 ]
 
 const data = ref<Invoice[]>([{ id: 'inv-1', customer: 'ACME', amount: 1 }])
+
+const selection = ref<DataTableSelection>({ mode: 'ids', ids: [] })
+
+function selectionLabel(
+  context: DataTableSelectionAnnouncementContext,
+): string {
+  return `${context.reason}: ${String(context.count)}`
+}
+
+function send(next: DataTableSelection): string {
+  return next.mode === 'query' ? next.excludedIds.join() : next.ids.join()
+}
 
 function selectLabel(rowId: DataTableRowId): string {
   return `Pick ${String(rowId)}`
@@ -116,5 +132,45 @@ function selectLabel(rowId: DataTableRowId): string {
         {{ value.toUpperCase() }}
       </template>
     </GhostDataTablePreset>
+  </GhostDataTable>
+  <!-- Query-wide selection: v-model:selection and the bulk-action props. -->
+  <GhostDataTable
+    v-model:selection="selection"
+    :data="data"
+    :columns="columns"
+    :get-row-id="(row) => row.id"
+    :row-count="2300"
+    :row-count-exact="false"
+    enable-row-selection
+    enable-query-selection
+    manual-pagination
+    manual-filtering
+  >
+    <template #default="{ selectAllMatching, canSelectAllMatching }">
+      <button :disabled="!canSelectAllMatching" @click="selectAllMatching()">
+        Select all
+      </button>
+      <GhostDataTablePreset
+        :columns="columns"
+        :layout-slots="['bulkActions']"
+        :selection-announcement-label="selectionLabel"
+      >
+        <template
+          #bulkActions="{
+            selection: current,
+            selectedCount,
+            selectedCountKind,
+            excludedCount,
+            selectAllMatching: optIn,
+          }"
+        >
+          {{ send(current) }} {{ selectedCount.toFixed(0) }}
+          {{ selectedCountKind.toUpperCase() }} {{ excludedCount.toFixed(0) }}
+          <button @click="optIn({ queryKey: 'audit' })">Opt in</button>
+          <!-- @vue-expect-error excludedIds needs a narrowed query selection. -->
+          {{ current.excludedIds }}
+        </template>
+      </GhostDataTablePreset>
+    </template>
   </GhostDataTable>
 </template>
