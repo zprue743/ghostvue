@@ -120,8 +120,8 @@ Name the builder with `aria-label` or `aria-labelledby`, for example the id
 of a visible "Issue filter" heading; a development warning
 ([GHOST043](../warnings.md#ghost043)) reports a missing name. Nested groups
 are named by their visible heading ("Group 2: Any condition (OR)"), and each
-condition is a group named "Condition 2" whose controls are labelled
-"Field", "Operator" and "Value". Conditions are list items, so screen readers
+condition is a group named "Condition 2" whose controls are labelled by
+visible "Field", "Operator" and "Value" labels (the `label` part). Conditions are list items, so screen readers
 report how many a group holds; the AND/OR connectors are hidden from
 assistive technology because the group name states the combinator. A shown
 issue is rendered next to its control, which gets `aria-invalid` and an
@@ -148,7 +148,8 @@ text.
 
 Style the builder's `data-part` values: `root`, `group`, `group-header`,
 `group-name`, `combinator`, `not`, `children`, `connector`, `rule`, `field`,
-`operator`, `value`, `remove`, `add-rule`, `add-group`, `issue`, `empty` and
+`operator`, `value`, `label`, `remove`, `add-rule`, `add-group`, `issue`,
+`empty` and
 `status`. Groups carry `data-combinator`, `data-negated` and `data-depth`;
 rules carry `data-depth` and `data-retired`; both carry `data-invalid` while
 an issue is shown. The root carries `data-disabled` and `data-readonly`.

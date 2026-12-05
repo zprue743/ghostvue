@@ -195,7 +195,7 @@
       },
       {
         "name": "field",
-        "description": "Wrapper of a condition's Field GhostSelect, its visually hidden label and its issue; static text in read-only mode. Its popup, and the Operator popup, are portaled to <body> and carry the class ghost-query-builder-listbox."
+        "description": "Wrapper of a condition's Field GhostSelect, its label and its issue; static text in read-only mode. Its popup, and the Operator popup, are portaled to <body> and carry the class ghost-query-builder-listbox."
       },
       {
         "name": "operator",
@@ -208,6 +208,10 @@
       {
         "name": "value-text",
         "description": "The built-in editor's static value text for field types whose editor has not shipped yet (choice, yes/no, date and number)."
+      },
+      {
+        "name": "label",
+        "description": "Visible Field, Operator and Value label of a condition's control, referenced by the control's aria-labelledby."
       },
       {
         "name": "remove",

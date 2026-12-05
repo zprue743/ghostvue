@@ -6,7 +6,6 @@ import GhostSelectContent from './GhostSelectContent.vue'
 import GhostSelectOption from './GhostSelectOption.vue'
 import GhostSelectTrigger from './GhostSelectTrigger.vue'
 import GhostSelectValue from './GhostSelectValue.vue'
-import GhostVisuallyHidden from './GhostVisuallyHidden.vue'
 import type {
   GhostQueryDeepReadonly,
   GhostQueryDraftRule,
@@ -30,8 +29,11 @@ import {
  * (spec §Semantics and relationships). Private: rules are not public
  * components in the first slice.
  *
- * Controls are named through `aria-labelledby` by visually hidden labels, so
- * names stay correct when consumers show the labels. A shown issue renders
+ * Controls are named through `aria-labelledby` by visible labels (the
+ * `label` part), so names stay correct when consumers restyle or reword
+ * them. The maintainer chose visible labels over the spec's original
+ * visually hidden default so every control has a visible label, including
+ * when an issue adds `aria-describedby`. A shown issue renders
  * next to its control, which gets `aria-invalid` and `aria-describedby`.
  *
  * The Field and Operator popups are portaled to <body>, outside the builder's
@@ -217,9 +219,9 @@ function onOperator(value: string | undefined): void {
     </template>
     <template v-else>
       <div data-part="field">
-        <GhostVisuallyHidden :id="ids.fieldLabel">{{
+        <span :id="ids.fieldLabel" data-part="label">{{
           ctx.message('fieldLabel')
-        }}</GhostVisuallyHidden>
+        }}</span>
         <GhostSelect
           :key="ctx.generation.value"
           :model-value="rule.field ?? undefined"
@@ -263,9 +265,9 @@ function onOperator(value: string | undefined): void {
       </template>
       <template v-else-if="usable">
         <div data-part="operator">
-          <GhostVisuallyHidden :id="ids.operatorLabel">{{
+          <span :id="ids.operatorLabel" data-part="label">{{
             ctx.message('operatorLabel')
-          }}</GhostVisuallyHidden>
+          }}</span>
           <GhostSelect
             :key="ctx.generation.value"
             :model-value="rule.operator ?? undefined"
@@ -296,9 +298,9 @@ function onOperator(value: string | undefined): void {
           </p>
         </div>
         <div v-if="takesValue" data-part="value">
-          <GhostVisuallyHidden :id="ids.valueLabel">{{
+          <span :id="ids.valueLabel" data-part="label">{{
             ctx.message('valueLabel')
-          }}</GhostVisuallyHidden>
+          }}</span>
           <ValueSlotOutlet v-if="ctx.valueSlot()" :key="editorKey" />
           <component :is="queryBuilderDefaultEditor" v-else :key="editorKey" />
           <p v-if="valueIssue" :id="ids.valueIssue" data-part="issue">

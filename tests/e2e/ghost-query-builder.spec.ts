@@ -1,6 +1,6 @@
 import type { Locator, Page } from '@playwright/test'
 
-import { AxeBuilder, expectNoAxeViolations } from '../support/axe'
+import { expectNoAxeViolations } from '../support/axe'
 import { expect, playgroundTest as test } from '../support/playground'
 
 /*
@@ -66,24 +66,6 @@ function header(group: Locator): Locator {
 
 function status(root: Locator): Locator {
   return root.locator(':scope > [data-part="status"]')
-}
-
-/*
- * axe scan of a builder that shows issues. The spec names controls with
- * visually hidden labels by default (§Semantics and relationships), and the
- * best-practice rule label-title-only reports a control whose only label is
- * hidden once an issue adds aria-describedby. The names are correct (they
- * are asserted above); whether the default labels should be visible is a
- * contract question recorded on the PR, so only that rule is skipped here.
- */
-async function expectNoInvalidStateViolations(
-  page: Page,
-  include: readonly string[],
-): Promise<void> {
-  let builder = new AxeBuilder({ page }).disableRules(['label-title-only'])
-  for (const selector of include) builder = builder.include(selector)
-  const results = await builder.analyze()
-  expect(results.violations.map((violation) => violation.id)).toEqual([])
 }
 
 async function runApplyScenario(root: Locator): Promise<void> {
@@ -377,16 +359,15 @@ test.describe('GhostQueryBuilder @component:GhostQueryBuilder', () => {
     await expect(added).toHaveAccessibleDescription('Choose a field.')
     // The applied expression is unchanged.
     await expect(page.getByText('Applied filter (revision 1)')).toBeVisible()
-    await expectNoInvalidStateViolations(page, ['.qb-text-filter'])
+    await expectNoAxeViolations(page, { include: '.qb-text-filter' })
 
     // axe with a picker open.
     await added.focus()
     await page.keyboard.press('ArrowDown')
     await expect(page.getByRole('listbox')).toBeVisible()
-    await expectNoInvalidStateViolations(page, [
-      '.qb-text-filter',
-      '.ghost-query-builder-listbox',
-    ])
+    await expectNoAxeViolations(page, {
+      include: ['.qb-text-filter', '.ghost-query-builder-listbox'],
+    })
   })
 
   test('custom editor: pending text blocks Apply and focus moves to the editor', async ({
