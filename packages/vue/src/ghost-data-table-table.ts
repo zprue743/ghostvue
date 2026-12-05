@@ -3,6 +3,7 @@ import type { InjectionKey } from 'vue'
 import type { DataTableTypedCellContext } from './define-data-table-columns'
 import type {
   DataTableRowId,
+  DataTableSelectionAnnouncementContext,
   DataTableSortAnnouncementEntry,
   DataTableSortDescriptionContext,
   GhostDataTableSlotProps,
@@ -98,6 +99,16 @@ export interface GhostDataTableTableProps<
   sortAnnouncementLabel?: (
     entries: readonly DataTableSortAnnouncementEntry[],
   ) => string
+  /**
+   * Localized polite announcement after a selection action, while the
+   * parent has `enableQuerySelection` (rendered outside the table). The
+   * default reads "25 rows selected. All 2,300 matching rows can be
+   * selected.", "All 2,300 matching rows selected.", "Selection cleared.",
+   * or "Selection cleared because the filter changed."
+   */
+  selectionAnnouncementLabel?: (
+    context: DataTableSelectionAnnouncementContext,
+  ) => string
 }
 
 /**
@@ -137,6 +148,11 @@ export interface GhostDataTableContext {
   /** Entries of the last user-made sort change; `undefined` before one. */
   sortAnnouncementEntries: () =>
     readonly DataTableSortAnnouncementEntry[] | undefined
+  /** Resolved `enableQuerySelection`. */
+  querySelectionEnabled: () => boolean
+  /** Context of the current selection announcement; `undefined` when empty. */
+  selectionAnnouncementContext: () =>
+    DataTableSelectionAnnouncementContext | undefined
 }
 
 export const ghostDataTableContextKey: InjectionKey<GhostDataTableContext> =

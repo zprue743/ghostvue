@@ -1,4 +1,4 @@
-import { computed, toValue, watch } from 'vue'
+import { computed, shallowRef, toValue, watch } from 'vue'
 
 import {
   filterRows,
@@ -7,6 +7,15 @@ import {
   mapDataTableRows,
   sortRows,
 } from './data-table-processing'
+import {
+  defaultSelectionAnnouncementLabel,
+  filtersMatchSelectionQuery,
+  isSendableRowId,
+  sameSelection,
+  snapshotSelectionQuery,
+  type SelectionQuerySnapshot,
+} from './data-table-query-selection'
+import { logGhostCode } from './dev-codes'
 import type {
   DataTableColumnDef,
   DataTableColumnFilter,
@@ -16,6 +25,10 @@ import type {
   DataTableQueryState,
   DataTableRow,
   DataTableRowId,
+  DataTableSelectAllMatchingOptions,
+  DataTableSelection,
+  DataTableSelectionAnnouncementContext,
+  DataTableSelectionCountKind,
   DataTableSortDirection,
   UseGhostDataTableOptions,
   UseGhostDataTableReturn,
@@ -89,6 +102,32 @@ function sameColumnFilters(
   )
 }
 
+const EMPTY_IDS: readonly DataTableRowId[] = Object.freeze([])
+
+function emptySelection(): DataTableSelection {
+  return { mode: 'ids', ids: [] }
+}
+
+/*
+ * Renderers apply their own `selectionAnnouncementLabel` to the context of
+ * the last announced action. Kept off the public return type: the composable
+ * contract exposes only the default-labelled `selectionAnnouncement` string.
+ */
+const selectionAnnouncementContexts = new WeakMap<
+  object,
+  () => DataTableSelectionAnnouncementContext | undefined
+>()
+
+/**
+ * Context of the selection announcement currently shown by `table`, or
+ * `undefined` when the region is empty. Internal to the DataTable renderers.
+ */
+export function getDataTableSelectionAnnouncementContext(
+  table: object,
+): DataTableSelectionAnnouncementContext | undefined {
+  return selectionAnnouncementContexts.get(table)?.()
+}
+
 /**
  * Headless DataTable state and local processing pipeline (ADR 0014).
  *
@@ -125,6 +164,27 @@ export function useGhostDataTable<TData>(
   )
   const selectionEnabled = computed(
     () => toValue(options.enableRowSelection) === true,
+  )
+  /*
+   * Query-wide selection (spec amendment, QS2). The `selection` model is the
+   * source of truth whenever the option is on, so the public shape never
+   * flips with the manual flags; the opt-in itself needs a server-paged,
+   * server-filtered table, because only then does a server query match what
+   * the operator sees.
+   */
+  const querySelectionEnabled = computed(
+    () => toValue(options.enableQuerySelection) === true,
+  )
+  const querySelectionSupported = computed(
+    () =>
+      querySelectionEnabled.value &&
+      manualPagination.value &&
+      manualFiltering.value,
+  )
+  // Ignored (always exact) unless query selection is on.
+  const rowCountExact = computed(
+    () =>
+      !querySelectionEnabled.value || toValue(options.rowCountExact) !== false,
   )
   const expansionEnabled = computed(
     () => toValue(options.enableRowExpansion) === true,
@@ -168,10 +228,22 @@ export function useGhostDataTable<TData>(
       },
     onChange: (next) => options.onPaginationChange?.(next),
   })
+  // With query selection on, `selectedRowIds` is a read-only projection of
+  // `selection`, so its props are ignored and this state is never written.
   const selectedState = useControllableState<DataTableRowId[]>({
-    prop: () => toValue(options.selectedRowIds),
-    defaultValue: () => toValue(options.defaultSelectedRowIds) ?? [],
+    prop: () =>
+      querySelectionEnabled.value ? undefined : toValue(options.selectedRowIds),
+    defaultValue: () =>
+      querySelectionEnabled.value
+        ? []
+        : (toValue(options.defaultSelectedRowIds) ?? []),
     onChange: (next) => options.onSelectedRowIdsChange?.(next),
+  })
+  const selectionModel = useControllableState<DataTableSelection>({
+    prop: () =>
+      querySelectionEnabled.value ? toValue(options.selection) : undefined,
+    defaultValue: () => toValue(options.defaultSelection) ?? emptySelection(),
+    onChange: (next) => options.onSelectionChange?.(next),
   })
   const expandedState = useControllableState<DataTableRowId[]>({
     prop: () => toValue(options.expandedRowIds),
@@ -240,7 +312,13 @@ export function useGhostDataTable<TData>(
     // Pagination turned off: the whole set is one page, whatever the override.
     if (rowCount.value === 0 || !paginationEnabled.value) return 1
     const override = toValue(options.pageCount)
-    if (override !== undefined && Number.isFinite(override)) {
+    // An estimated total alone sets the page count (spec "Estimated
+    // totals"), so the documented lower bounds keep every row reachable.
+    if (
+      override !== undefined &&
+      Number.isFinite(override) &&
+      rowCountExact.value
+    ) {
       return Math.max(1, Math.floor(override))
     }
     return Math.max(1, Math.ceil(rowCount.value / pageSize.value))
@@ -284,11 +362,16 @@ export function useGhostDataTable<TData>(
   ): void {
     requestId += 1
     lastTrigger = trigger
-    options.onStateChange?.({
-      requestId,
-      trigger,
-      query: { ...query.value, ...overrides },
-    })
+    const next = { ...query.value, ...overrides }
+    // A filter committed through the table, or one the app edited in place,
+    // would change what this request returns: clear a query selection first,
+    // so the new rows never render as selected (QS8).
+    clearQuerySelectionOnFilterChange(
+      next.columnFilters,
+      next.globalFilter,
+      true,
+    )
+    options.onStateChange?.({ requestId, trigger, query: next })
   }
 
   function getSortIndex(columnId: string): number {
@@ -466,8 +549,61 @@ export function useGhostDataTable<TData>(
     }
   })
 
-  const selectedSet = computed(() => new Set(selectedState.value))
+  /*
+   * Effective selection. Without query selection it mirrors the legacy
+   * `selectedRowIds` state, so every existing path keeps its exact behavior.
+   */
+  const selection = computed((): DataTableSelection =>
+    querySelectionEnabled.value
+      ? selectionModel.value
+      : { mode: 'ids', ids: selectedState.value },
+  )
+  const selectedIds = computed((): readonly DataTableRowId[] => {
+    const current = selection.value
+    return current.mode === 'ids' ? current.ids : EMPTY_IDS
+  })
+  /*
+   * Explicitly selected ids. In `query` mode this is `[]`, never the loaded
+   * rows: an app reading it for a bulk action acts on nothing instead of on
+   * one page of a 2,300-row selection (QS3).
+   */
+  const selectedRowIds = computed((): DataTableRowId[] =>
+    querySelectionEnabled.value ? [...selectedIds.value] : selectedState.value,
+  )
+  const selectedSet = computed(() => new Set(selectedIds.value))
+  const excludedSet = computed(() => {
+    const current = selection.value
+    return new Set(current.mode === 'query' ? current.excludedIds : EMPTY_IDS)
+  })
+  const loadedIdSet = computed(
+    () => new Set(coreRows.value.map((entry) => entry.rowId)),
+  )
   const expandedSet = computed(() => new Set(expandedState.value))
+
+  function writeIds(next: DataTableRowId[]): void {
+    if (querySelectionEnabled.value) {
+      selectionModel.value = { mode: 'ids', ids: next }
+    } else {
+      selectedState.value = next
+    }
+  }
+
+  // The projection emits whenever it changes, including after a controlled
+  // `selection` update, so `update:selectedRowIds` listeners stay in sync.
+  watch(
+    selectedRowIds,
+    (next, previous) => {
+      if (!querySelectionEnabled.value) return
+      if (
+        next.length === previous.length &&
+        next.every((id, index) => Object.is(id, previous[index]))
+      ) {
+        return
+      }
+      options.onSelectedRowIdsChange?.(next)
+    },
+    { flush: 'sync' },
+  )
 
   // Local mode selects across pages (all filtered rows); server mode only
   // selects what is visible on the loaded page.
@@ -475,7 +611,27 @@ export function useGhostDataTable<TData>(
     manualPagination.value ? rowModel.value : filteredRows.value,
   )
 
+  /** Visible rows with ids that cannot be sent in a query selection. */
+  const hasUnsendableVisibleId = computed(() =>
+    rowModel.value.some((entry) => !isSendableRowId(entry.rowId)),
+  )
+
   const headerSelectionState = computed((): DataTableHeaderSelectionState => {
+    const current = selection.value
+    if (current.mode === 'query') {
+      // The checkbox describes the visible rows only (QS6).
+      const visible = rowModel.value
+      if (visible.length === 0)
+        return { allSelected: false, someSelected: false }
+      let excluded = 0
+      for (const entry of visible) {
+        if (excludedSet.value.has(entry.rowId)) excluded += 1
+      }
+      return {
+        allSelected: excluded === 0,
+        someSelected: excluded > 0 && excluded < visible.length,
+      }
+    }
     const target = selectAllTarget.value
     let selected = 0
     for (const entry of target) {
@@ -490,39 +646,388 @@ export function useGhostDataTable<TData>(
   const expansionInert = (): boolean =>
     !expansionEnabled.value || disabled.value
 
+  /*
+   * The query the visible page was offered for, taken eagerly whenever the
+   * filter refs change. A lazy computed would first be read when the page
+   * becomes fully selected (production has no watcher reading it earlier),
+   * so a nested filter edited in place while the page was partly selected
+   * would be mistaken for the offered query. `selectAllMatching()` takes a
+   * fresh snapshot, so an in-place edit can never reach the stored query.
+   * Skipped (`undefined`) while query selection is off, so other tables
+   * pay nothing.
+   */
+  const filterSnapshot = shallowRef<SelectionQuerySnapshot | undefined>()
+  watch(
+    () =>
+      [
+        querySelectionEnabled.value,
+        columnFiltersState.value,
+        globalFilterState.value,
+      ] as const,
+    ([enabled, columnFilters, globalFilter]) => {
+      filterSnapshot.value = enabled
+        ? snapshotSelectionQuery(columnFilters, globalFilter)
+        : undefined
+    },
+    { immediate: true, flush: 'sync' },
+  )
+
+  function pageFullySelected(ids: readonly DataTableRowId[]): boolean {
+    const visible = rowModel.value
+    if (visible.length === 0) return false
+    const set = new Set(ids)
+    return visible.every((entry) => set.has(entry.rowId))
+  }
+
+  /**
+   * `canSelectAllMatching` for a candidate selection. Actions pass the value
+   * they just wrote, because a controlled v-model may not reflect it yet.
+   */
+  function canSelectAllMatchingFor(candidate: DataTableSelection): boolean {
+    if (!querySelectionSupported.value || selectionInert()) return false
+    if (candidate.mode !== 'ids') return false
+    if (!pageFullySelected(candidate.ids)) return false
+    if (hasUnsendableVisibleId.value || !filterSnapshot.value?.ok) return false
+    // An estimate cannot prove there are no more rows (QS9).
+    return !rowCountExact.value || rowCount.value > rowModel.value.length
+  }
+
+  const canSelectAllMatching = computed(() =>
+    canSelectAllMatchingFor(selection.value),
+  )
+
+  function selectedCountOf(candidate: DataTableSelection): number {
+    if (candidate.mode === 'ids') return candidate.ids.length
+    return Math.max(0, rowCount.value - candidate.excludedIds.length)
+  }
+
+  function countKindOf(
+    candidate: DataTableSelection,
+  ): DataTableSelectionCountKind {
+    if (candidate.mode === 'ids') return 'exact'
+    if (!rowCountExact.value) return 'estimate'
+    return candidate.excludedIds.length > 0 ? 'atLeast' : 'exact'
+  }
+
+  const selectedCount = computed(() => selectedCountOf(selection.value))
+  const selectedCountKind = computed(() => countKindOf(selection.value))
+
+  /*
+   * Announcements (spec "Announcements"). Only actions record one; props,
+   * SSR, and mount never do. The record speaks only while the selection
+   * still matches the state it announced, so repeating a transition after
+   * any change announces again. A v-model echo matches and keeps the text.
+   */
+  const announcementRecord = shallowRef<
+    | {
+        context: DataTableSelectionAnnouncementContext
+        selection: DataTableSelection
+      }
+    | undefined
+  >(undefined)
+
+  function announce(
+    reason: DataTableSelectionAnnouncementContext['reason'],
+    next: DataTableSelection,
+  ): void {
+    if (!querySelectionEnabled.value) return
+    announcementRecord.value = {
+      selection: next,
+      context: {
+        reason,
+        count: selectedCountOf(next),
+        matchCount: rowCount.value,
+        countKind: countKindOf(next),
+        matchCountExact: rowCountExact.value,
+      },
+    }
+  }
+
+  const currentAnnouncement = computed(() => {
+    const record = announcementRecord.value
+    if (
+      !record ||
+      !querySelectionEnabled.value ||
+      !sameSelection(record.selection, selection.value)
+    ) {
+      return undefined
+    }
+    return record.context
+  })
+  // Discard a mismatch for good, so returning to the announced state later
+  // stays silent instead of bringing the old text back.
+  watch(currentAnnouncement, (context) => {
+    if (context === undefined) announcementRecord.value = undefined
+  })
+  // Turning the option off discards the record at once, so re-enabling it
+  // later never brings back stale text.
+  watch(
+    querySelectionEnabled,
+    (enabled) => {
+      if (!enabled) announcementRecord.value = undefined
+    },
+    { flush: 'sync' },
+  )
+  const selectionAnnouncement = computed(() => {
+    const context = currentAnnouncement.value
+    return context ? defaultSelectionAnnouncementLabel(context) : ''
+  })
+
+  /** Writes an `ids` selection and announces a newly completed page. */
+  function commitIds(next: DataTableRowId[]): void {
+    // Without query selection nothing announces, so skip the page scan.
+    if (!querySelectionEnabled.value) {
+      writeIds(next)
+      return
+    }
+    const wasFull = pageFullySelected(selectedIds.value)
+    writeIds(next)
+    if (wasFull) return
+    const candidate: DataTableSelection = { mode: 'ids', ids: next }
+    // The only cue that the opt-in exists for a screen-reader user, since
+    // the bulk-actions bar sits before the table in the Tab order.
+    if (canSelectAllMatchingFor(candidate)) announce('page-selected', candidate)
+  }
+
+  function clearQuerySelectionOnFilterChange(
+    columnFilters: readonly DataTableColumnFilter[],
+    globalFilter: unknown,
+    announced: boolean,
+  ): void {
+    if (!querySelectionEnabled.value) return
+    const current = selectionModel.value
+    if (current.mode !== 'query') return
+    if (
+      filtersMatchSelectionQuery(columnFilters, globalFilter, current.query)
+    ) {
+      return
+    }
+    const next = emptySelection()
+    selectionModel.value = next
+    if (announced) announce('filter-changed', next)
+  }
+
+  /*
+   * Prop-driven filter changes (URL restore, Back) clear a query selection
+   * silently: the app owns that navigation. Commits through the table clear
+   * (and announce) earlier, in `emitStateChange`, so this finds nothing left.
+   */
+  watch([() => columnFiltersState.value, () => globalFilterState.value], () => {
+    clearQuerySelectionOnFilterChange(
+      columnFiltersState.value,
+      globalFilterState.value,
+      false,
+    )
+  })
+
   function isRowSelected(rowId: DataTableRowId): boolean {
+    const current = selection.value
+    if (current.mode === 'query') {
+      // Rows in `data` are the server's answer to the committed query.
+      return loadedIdSet.value.has(rowId) && !excludedSet.value.has(rowId)
+    }
     return selectedSet.value.has(rowId)
   }
 
   function toggleRowSelected(rowId: DataTableRowId, value?: boolean): void {
     if (selectionInert()) return
+    const current = selection.value
+    if (current.mode === 'query') {
+      // A non-finite id would reach the server as `null` (spec "Row ids").
+      if (!isSendableRowId(rowId)) return
+      const excluded = excludedSet.value.has(rowId)
+      const select = value ?? excluded
+      if (select !== excluded) return
+      selectionModel.value = {
+        ...current,
+        excludedIds: select
+          ? current.excludedIds.filter((id) => !Object.is(id, rowId))
+          : [...current.excludedIds, rowId],
+      }
+      return
+    }
     const selected = selectedSet.value.has(rowId)
     const next = value ?? !selected
     if (next === selected) return
-    selectedState.value = next
-      ? [...selectedState.value, rowId]
-      : selectedState.value.filter((id) => id !== rowId)
+    commitIds(
+      next
+        ? [...selectedIds.value, rowId]
+        : selectedIds.value.filter((id) => id !== rowId),
+    )
   }
 
   function toggleAllRowsSelected(value?: boolean): void {
     if (selectionInert()) return
     const select = value ?? !headerSelectionState.value.allSelected
+    const current = selection.value
+    if (current.mode === 'query') {
+      if (hasUnsendableVisibleId.value) return
+      const visibleIds = rowModel.value.map((entry) => entry.rowId)
+      if (select) {
+        const visible = new Set(visibleIds)
+        const next = current.excludedIds.filter((id) => !visible.has(id))
+        if (next.length === current.excludedIds.length) return
+        selectionModel.value = { ...current, excludedIds: next }
+        return
+      }
+      const missing = visibleIds.filter((id) => !excludedSet.value.has(id))
+      if (missing.length === 0) return
+      selectionModel.value = {
+        ...current,
+        excludedIds: [...current.excludedIds, ...missing],
+      }
+      return
+    }
     const targetIds = selectAllTarget.value.map((entry) => entry.rowId)
-    const current = selectedState.value
+    const ids = selectedIds.value
     if (select) {
       const missing = targetIds.filter((id) => !selectedSet.value.has(id))
       if (missing.length === 0) return
-      selectedState.value = [...current, ...missing]
+      commitIds([...ids, ...missing])
       return
     }
     // Ids outside the target (other server pages, filtered-out rows) stay.
     const targetSet = new Set(targetIds)
-    const next = current.filter((id) => !targetSet.has(id))
-    if (next.length !== current.length) selectedState.value = next
+    const next = ids.filter((id) => !targetSet.has(id))
+    if (next.length !== ids.length) writeIds(next)
   }
 
   function resetRowSelection(): void {
-    if (selectedState.value.length > 0) selectedState.value = []
+    if (!querySelectionEnabled.value) {
+      if (selectedState.value.length > 0) selectedState.value = []
+      return
+    }
+    const current = selectionModel.value
+    if (current.mode === 'ids' && current.ids.length === 0) return
+    const next = emptySelection()
+    selectionModel.value = next
+    announce('cleared', next)
+  }
+
+  /*
+   * Opting in replaces explicit ids (QS7): ids on this page match the query,
+   * and ids kept from an earlier filter could not be told apart from matches
+   * without an unbounded `includedIds` list.
+   */
+  function selectAllMatching(
+    selectOptions?: DataTableSelectAllMatchingOptions,
+  ): void {
+    if (!canSelectAllMatching.value) return
+    // `filterSnapshot` is the query the visible page was offered for. An
+    // in-place edit of a nested filter object does not invalidate it (the
+    // snapshot reads raw values), so refuse when the live filters no longer
+    // match it: the visible rows would describe a different query.
+    const offered = filterSnapshot.value
+    if (!offered?.ok) return
+    const snapshot = snapshotSelectionQuery(
+      columnFiltersState.value,
+      globalFilterState.value,
+    )
+    if (
+      !snapshot.ok ||
+      !filtersMatchSelectionQuery(
+        columnFiltersState.value,
+        globalFilterState.value,
+        offered.query,
+      )
+    ) {
+      return
+    }
+    const next: DataTableSelection = {
+      mode: 'query',
+      query: snapshot.query,
+      excludedIds: [],
+      matchCount: rowCount.value,
+      matchCountExact: rowCountExact.value,
+    }
+    if (selectOptions?.queryKey !== undefined) {
+      next.queryKey = selectOptions.queryKey
+    }
+    selectionModel.value = next
+    announce('all-matching', next)
+  }
+
+  // process.env.NODE_ENV stays replaceable in the library build.
+  if (process.env.NODE_ENV !== 'production') {
+    const reported = new Set<string>()
+    const warn = (problem: string, consequence: string): void => {
+      if (reported.has(problem)) return
+      reported.add(problem)
+      logGhostCode('GHOST044', { problem, consequence })
+    }
+    watch(
+      () =>
+        [
+          querySelectionEnabled.value,
+          manualPagination.value,
+          manualFiltering.value,
+        ] as const,
+      ([enabled, pages, filters]) => {
+        if (!enabled || (pages && filters)) return
+        const missing = [
+          pages ? undefined : 'manualPagination',
+          filters ? undefined : 'manualFiltering',
+        ].filter((name) => name !== undefined)
+        warn(
+          `enableQuerySelection requires ${missing.join(' and ')}`,
+          'selectAllMatching() stays inert until the table is server-paged and server-filtered.',
+        )
+      },
+      { immediate: true },
+    )
+    watch(
+      () =>
+        querySelectionEnabled.value &&
+        (toValue(options.selectedRowIds) !== undefined ||
+          toValue(options.defaultSelectedRowIds) !== undefined),
+      (ignored) => {
+        if (!ignored) return
+        warn(
+          'selectedRowIds and defaultSelectedRowIds are ignored while enableQuerySelection is true',
+          'Bind v-model:selection instead; selectedRowIds is a read-only projection of it.',
+        )
+      },
+      { immediate: true },
+    )
+    watch(
+      () =>
+        querySelectionEnabled.value &&
+        !rowCountExact.value &&
+        toValue(options.pageCount) !== undefined,
+      (ignored) => {
+        if (!ignored) return
+        warn(
+          'pageCount is ignored while rowCountExact is false',
+          'The estimated rowCount alone sets the page count; omit pageCount.',
+        )
+      },
+      { immediate: true },
+    )
+    watch(
+      () => (querySelectionSupported.value ? filterSnapshot.value : undefined),
+      (snapshot) => {
+        if (!snapshot || snapshot.ok) return
+        warn(
+          `the ${snapshot.source} filter holds an unsupported ${snapshot.type} value`,
+          'selectAllMatching() is unavailable. Serialize the filter to strings, finite numbers, booleans, null, Dates, arrays, or plain objects first.',
+        )
+      },
+      { immediate: true },
+    )
+    watch(
+      () =>
+        querySelectionSupported.value
+          ? rowModel.value.find((entry) => !isSendableRowId(entry.rowId))
+          : undefined,
+      (entry) => {
+        if (!entry) return
+        warn(
+          `row ${String(entry.rowId)} at index ${String(entry.rowIndex)} has a non-finite numeric id`,
+          'Query selection cannot send it, so selectAllMatching() and its selection controls are unavailable while it is visible. Use string or finite numeric ids.',
+        )
+      },
+      { immediate: true },
+    )
   }
 
   function isRowExpanded(rowId: DataTableRowId): boolean {
@@ -562,13 +1067,20 @@ export function useGhostDataTable<TData>(
         const next = state.value.filter((id) => present.has(id))
         if (next.length !== state.value.length) state.value = next
       }
-      prune(selectedState, selectionEnabled.value)
+      if (querySelectionEnabled.value) {
+        const ids = { value: [...selectedIds.value] }
+        const before = ids.value.length
+        prune(ids, selectionEnabled.value)
+        if (ids.value.length !== before) writeIds(ids.value)
+      } else {
+        prune(selectedState, selectionEnabled.value)
+      }
       prune(expandedState, expansionEnabled.value)
     },
   )
 
   const selectedRows = computed(() =>
-    rowModel.value.filter((entry) => selectedSet.value.has(entry.rowId)),
+    rowModel.value.filter((entry) => isRowSelected(entry.rowId)),
   )
 
   function retry(): void {
@@ -579,12 +1091,12 @@ export function useGhostDataTable<TData>(
 
   // Read-only views: writes go through the actions so reset rules and
   // stateChange coalescing cannot be bypassed.
-  return {
+  const result: UseGhostDataTableReturn<TData> = {
     sorting: computed(() => sortingState.value),
     columnFilters: computed(() => columnFiltersState.value),
     globalFilter: computed(() => globalFilterState.value),
     pagination,
-    selectedRowIds: computed(() => selectedState.value),
+    selectedRowIds,
     expandedRowIds: computed(() => expandedState.value),
     rowCount,
     pageCount,
@@ -595,6 +1107,12 @@ export function useGhostDataTable<TData>(
     rowExpansionEnabled: expansionEnabled,
     enableMultiSort,
     headerSelectionState,
+    selection,
+    selectedCount,
+    selectedCountKind,
+    canSelectAllMatching,
+    selectAllMatching,
+    selectionAnnouncement,
     getCoreRowModel: () => coreRows.value,
     getSortedRowModel: () => sortedRows.value,
     getFilteredRowModel: () => filteredRows.value,
@@ -622,6 +1140,8 @@ export function useGhostDataTable<TData>(
     toggleRowExpanded,
     retry,
   }
+  selectionAnnouncementContexts.set(result, () => currentAnnouncement.value)
+  return result
 }
 
 /**

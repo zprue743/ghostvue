@@ -84,6 +84,11 @@ const propOptions = {
   defaultSelectedRowIds: null,
   expandedRowIds: null,
   defaultExpandedRowIds: null,
+  enableQuerySelection: Boolean,
+  selection: null,
+  defaultSelection: null,
+  // The inner root defaults this to `true`. Preserve omission when forwarding it.
+  rowCountExact: { type: Boolean, default: undefined },
   size: null,
   variant: null,
   stickyHeader: Boolean,
@@ -96,6 +101,7 @@ const emits = {
   'update:pagination': null,
   'update:selectedRowIds': null,
   'update:expandedRowIds': null,
+  'update:selection': null,
   stateChange: null,
 } satisfies Record<keyof GhostDataTableEmits, null>
 
@@ -134,6 +140,33 @@ const DataTable = Object.assign(
         getPrePaginationRowModel: () =>
           inner.value?.getPrePaginationRowModel() ?? [],
         getSelectedRowModel: () => inner.value?.getSelectedRowModel() ?? [],
+        isRowSelected: (id) => inner.value?.isRowSelected(id) ?? false,
+        selectAllMatching: (options) => inner.value?.selectAllMatching(options),
+        // Before mount the inner root has no state yet: report an empty,
+        // exact selection, as the root itself starts.
+        get selection() {
+          return inner.value?.selection ?? { mode: 'ids', ids: [] }
+        },
+        get selectedCount() {
+          return inner.value?.selectedCount ?? 0
+        },
+        get selectedCountKind() {
+          return inner.value?.selectedCountKind ?? 'exact'
+        },
+        get canSelectAllMatching() {
+          return inner.value?.canSelectAllMatching ?? false
+        },
+        get headerSelectionState() {
+          return (
+            inner.value?.headerSelectionState ?? {
+              allSelected: false,
+              someSelected: false,
+            }
+          )
+        },
+        get selectionAnnouncement() {
+          return inner.value?.selectionAnnouncement ?? ''
+        },
       }
       expose(exposed)
 
@@ -150,6 +183,7 @@ const DataTable = Object.assign(
         'onUpdate:pagination': forward('update:pagination'),
         'onUpdate:selectedRowIds': forward('update:selectedRowIds'),
         'onUpdate:expandedRowIds': forward('update:expandedRowIds'),
+        'onUpdate:selection': forward('update:selection'),
         onStateChange: forward('stateChange'),
       } satisfies Required<TableListeners>
 

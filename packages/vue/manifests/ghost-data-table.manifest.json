@@ -86,6 +86,13 @@
       "deprecated": false
     },
     {
+      "name": "defaultSelection",
+      "type": "DataTableSelection",
+      "required": false,
+      "description": "Initial uncontrolled selection.",
+      "deprecated": false
+    },
+    {
       "name": "defaultSorting",
       "type": "DataTableColumnSort[]",
       "required": false,
@@ -114,6 +121,14 @@
       "default": true,
       "required": false,
       "description": "When `false`, a local table renders every filtered and sorted row as one\npage and ignores the `pagination` v-model (do not render a pager).\nIgnored with `manualPagination`.",
+      "deprecated": false
+    },
+    {
+      "name": "enableQuerySelection",
+      "type": "boolean",
+      "default": false,
+      "required": false,
+      "description": "Opts a server-paged, server-filtered table (`manualPagination` and\n`manualFiltering`) into query-wide selection: the `selection` v-model\nand `selectAllMatching()`. While `true`, `selection` is the source of\ntruth, `selectedRowIds` is a read-only projection that is `[]` in\n`query` mode, and a bound `selectedRowIds` is ignored with a warning.",
       "deprecated": false
     },
     {
@@ -221,10 +236,25 @@
       "deprecated": false
     },
     {
+      "name": "rowCountExact",
+      "type": "boolean",
+      "default": true,
+      "required": false,
+      "description": "Set to `false` when `rowCount` is a server estimate: query selection\ncounts use estimate wording and a `pageCount` override is ignored. Read\nonly with `enableQuerySelection`.",
+      "deprecated": false
+    },
+    {
       "name": "selectedRowIds",
       "type": "DataTableRowId[]",
       "required": false,
       "description": "Declared prop `selectedRowIds`.",
+      "deprecated": false
+    },
+    {
+      "name": "selection",
+      "type": "DataTableSelection",
+      "required": false,
+      "description": "Controlled selection (`v-model:selection`). Read only with `enableQuerySelection`.",
       "deprecated": false
     },
     {
@@ -267,6 +297,12 @@
       "description": "v-model binding for `selectedRowIds`."
     },
     {
+      "prop": "selection",
+      "event": "update:selection",
+      "type": "DataTableSelection",
+      "description": "v-model binding for `selection`."
+    },
+    {
       "prop": "sorting",
       "event": "update:sorting",
       "type": "DataTableColumnSort[]",
@@ -288,6 +324,12 @@
     }
   ],
   "exposed": [
+    {
+      "name": "canSelectAllMatching",
+      "kind": "property",
+      "type": "boolean",
+      "description": "Exposed property `canSelectAllMatching`."
+    },
     {
       "name": "clearSorting",
       "kind": "method",
@@ -313,6 +355,18 @@
       "description": "Exposed method `getSelectedRowModel`."
     },
     {
+      "name": "headerSelectionState",
+      "kind": "property",
+      "type": "import('./ghost-data-table').DataTableHeaderSelectionState",
+      "description": "Exposed property `headerSelectionState`."
+    },
+    {
+      "name": "isRowSelected",
+      "kind": "method",
+      "type": "(rowId: import('./ghost-data-table').DataTableRowId) => boolean",
+      "description": "Exposed method `isRowSelected`."
+    },
+    {
       "name": "resetRowSelection",
       "kind": "method",
       "type": "() => void",
@@ -323,6 +377,36 @@
       "kind": "method",
       "type": "() => void",
       "description": "Re-emits `stateChange` with the current query and a fresh `requestId`."
+    },
+    {
+      "name": "selectAllMatching",
+      "kind": "method",
+      "type": "(options?: import('./ghost-data-table').DataTableSelectAllMatchingOptions) => void",
+      "description": "Extends a fully selected page to every server row matching the filters."
+    },
+    {
+      "name": "selectedCount",
+      "kind": "property",
+      "type": "number",
+      "description": "Exposed property `selectedCount`."
+    },
+    {
+      "name": "selectedCountKind",
+      "kind": "property",
+      "type": "import('./ghost-data-table').DataTableSelectionCountKind",
+      "description": "Exposed property `selectedCountKind`."
+    },
+    {
+      "name": "selection",
+      "kind": "property",
+      "type": "import('./ghost-data-table').DataTableSelection",
+      "description": "Effective selection."
+    },
+    {
+      "name": "selectionAnnouncement",
+      "kind": "property",
+      "type": "string",
+      "description": "Exposed property `selectionAnnouncement`."
     },
     {
       "name": "setColumnFilter",

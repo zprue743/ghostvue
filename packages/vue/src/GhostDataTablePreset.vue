@@ -35,6 +35,7 @@ import {
   renderDataTableCell,
   type DataTableRenderedCell,
 } from './data-table-render'
+import { defaultSelectionAnnouncementLabel } from './data-table-query-selection'
 import {
   defaultSortAnnouncementLabel,
   defaultSortDescriptionLabel,
@@ -44,6 +45,7 @@ import type {
   DataTableDetailRowProps,
   DataTableExpandButtonProps,
   DataTableRowId,
+  DataTableSelectAllMatchingOptions,
   DataTableSelectionCheckboxProps,
   DataTableSlotRow,
   GhostDataTableSlotProps,
@@ -62,6 +64,7 @@ import {
   type DataTableTableColumnRef,
 } from './ghost-data-table-table'
 import type { GhostHostAttributes } from './ghost-host-attributes'
+import { getTabbableElements } from './get-tabbable-elements'
 import { useGhostId } from './use-ghost-id'
 
 /*
@@ -84,6 +87,10 @@ import { useGhostId } from './use-ghost-id'
  * - With `enableMultiSort` on the root, rank descriptions and the polite
  *   sort live region render after the table (never in a `<th>`, where text
  *   would join the header name), and each rank badge is `aria-hidden`.
+ *
+ * - With `enableQuerySelection` on the root, the polite selection live region
+ *   renders after the table, and `#bulkActions` gets the query-selection
+ *   props (see "Focus" below for the opt-in control).
  *
  * `disabled` and `loading` come from the parent root: the root disables the
  * sort, selection, and expand controls and sets `aria-busy`; the preset also
@@ -114,6 +121,7 @@ const props = withDefaults(
       `Show details for ${String(rowId)}`,
     sortDescriptionLabel: defaultSortDescriptionLabel,
     sortAnnouncementLabel: defaultSortAnnouncementLabel,
+    selectionAnnouncementLabel: defaultSelectionAnnouncementLabel,
   },
 )
 
@@ -218,6 +226,11 @@ const sortAnnouncement = computed(() => {
   return entries ? props.sortAnnouncementLabel(entries) : ''
 })
 
+const selectionAnnouncement = computed(() => {
+  const context = table.selectionAnnouncementContext()
+  return context ? props.selectionAnnouncementLabel(context) : ''
+})
+
 const sortActivation = createDataTableSortActivation()
 
 // Consumer attributes override the root's, as fallthrough would. The root
@@ -246,13 +259,65 @@ function clearSelection(): void {
     table.resetRowSelection()
 }
 
-const selectedCount = computed(() => table.selectedRowIds().length)
+const selectionState = computed(() =>
+  table.withBindings((bindings) => ({
+    selection: bindings.selection,
+    selectedCount: bindings.selectedCount,
+    selectedCountKind: bindings.selectedCountKind,
+    canSelectAllMatching: bindings.canSelectAllMatching,
+    selectAllMatching: bindings.selectAllMatching,
+  })),
+)
+
+/*
+ * The bar renders while the selection is non-empty: explicit ids, or any
+ * `query` selection, even one whose count reached zero (it never clears
+ * itself; the operator or the app clears it).
+ */
+const hasSelection = computed(() => {
+  const current = selectionState.value.selection
+  return current.mode === 'query' || current.ids.length > 0
+})
+
+/*
+ * Spec "Focus": the recommended bar keeps one mounted button whose label
+ * switches between the opt-in and Clear selection. If the focused control
+ * unmounts instead, move focus to the bar's first tabbable element rather
+ * than letting it fall to `<body>`.
+ */
+function selectAllMatching(options?: DataTableSelectAllMatchingOptions): void {
+  const bar = bulkActions.value
+  const active = bar?.ownerDocument.activeElement
+  const focusInBar = Boolean(bar && active && bar.contains(active))
+  selectionState.value.selectAllMatching(options)
+  if (!bar || !focusInBar || !(active instanceof HTMLElement)) return
+  void nextTick(() => {
+    const document = bar.ownerDocument
+    if (active.isConnected || !bar.isConnected) return
+    if (document.activeElement && document.activeElement !== document.body) {
+      return
+    }
+    getTabbableElements(bar)[0]?.focus()
+  })
+}
+
 const bulkActionsSlotProps = computed<GhostDataTablePresetBulkActionsSlotProps>(
-  () => ({
-    selectedRowIds: table.selectedRowIds(),
-    selectedCount: selectedCount.value,
-    clearSelection,
-  }),
+  () => {
+    const current = selectionState.value
+    return {
+      selectedRowIds: table.selectedRowIds(),
+      selectedCount: current.selectedCount,
+      clearSelection,
+      selection: current.selection,
+      excludedCount:
+        current.selection.mode === 'query'
+          ? current.selection.excludedIds.length
+          : 0,
+      selectedCountKind: current.selectedCountKind,
+      canSelectAllMatching: current.canSelectAllMatching,
+      selectAllMatching,
+    }
+  },
 )
 const footerSlotProps = computed<GhostDataTablePresetFooterSlotProps>(() =>
   table.withBindings(({ pagination, pageCount, rowCount, setPageIndex }) => ({
@@ -265,13 +330,9 @@ const footerSlotProps = computed<GhostDataTablePresetFooterSlotProps>(() =>
 
 const bulkActions = useTemplateRef<HTMLElement>('bulkActions')
 const selectAll = useTemplateRef<GhostCheckboxExposed>('selectAll')
-watch(selectedCount, (count, previous) => {
+watch(hasSelection, (visible, previous) => {
   const bar = bulkActions.value
-  if (
-    count !== 0 ||
-    previous === 0 ||
-    !bar?.contains(bar.ownerDocument.activeElement)
-  )
+  if (visible || !previous || !bar?.contains(bar.ownerDocument.activeElement))
     return
   // Read focus before Vue removes the slot. Respect a consumer that moves it elsewhere.
   void nextTick(() => {
@@ -353,9 +414,7 @@ function renderDetail(row: PresetRowExtra): VNodeChild {
     </div>
   </div>
   <div
-    v-if="
-      rendered.selectAll && selectedCount > 0 && hasLayoutSlot('bulkActions')
-    "
+    v-if="rendered.selectAll && hasSelection && hasLayoutSlot('bulkActions')"
     ref="bulkActions"
     class="ghost-data-table-bulk-actions"
     data-part="bulk-actions"
@@ -471,6 +530,13 @@ function renderDetail(row: PresetRowExtra): VNodeChild {
       >{{ sortAnnouncement }}</GhostVisuallyHidden
     >
   </template>
+  <GhostVisuallyHidden
+    v-if="table.querySelectionEnabled()"
+    data-part="selection-status"
+    aria-live="polite"
+    aria-atomic="true"
+    >{{ selectionAnnouncement }}</GhostVisuallyHidden
+  >
   <div
     v-if="hasLayoutSlot('footer')"
     class="ghost-data-table-footer"

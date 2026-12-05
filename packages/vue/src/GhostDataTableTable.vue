@@ -22,6 +22,7 @@ import {
   renderDataTableCell,
   type DataTableRenderedCell,
 } from './data-table-render'
+import { defaultSelectionAnnouncementLabel } from './data-table-query-selection'
 import {
   defaultSortAnnouncementLabel,
   defaultSortDescriptionLabel,
@@ -52,6 +53,11 @@ import { useGhostId } from './use-ghost-id'
  * live region render after the table, never inside it: text in a `<th>`
  * would join the header name and be re-read for every cell in the column.
  * The rank badge inside each button is `aria-hidden` for the same reason.
+ *
+ * With `enableQuerySelection` on the root, a polite selection live region
+ * renders after the table for the same reason. It is mounted from the start
+ * (an inserted live region is often not announced) and is empty until a
+ * selection action.
  */
 defineOptions({ inheritAttrs: false })
 
@@ -63,6 +69,7 @@ const props = withDefaults(
   {
     sortDescriptionLabel: defaultSortDescriptionLabel,
     sortAnnouncementLabel: defaultSortAnnouncementLabel,
+    selectionAnnouncementLabel: defaultSelectionAnnouncementLabel,
   },
 )
 
@@ -104,6 +111,11 @@ const sortDescriptions = computed(() =>
 const sortAnnouncement = computed(() => {
   const entries = table.sortAnnouncementEntries()
   return entries ? props.sortAnnouncementLabel(entries) : ''
+})
+
+const selectionAnnouncement = computed(() => {
+  const context = table.selectionAnnouncementContext()
+  return context ? props.selectionAnnouncementLabel(context) : ''
 })
 
 const tableProps = computed(() => ({
@@ -178,4 +190,11 @@ function renderCell(cell: DataTableRenderedCell): VNodeChild {
       >{{ sortAnnouncement }}</GhostVisuallyHidden
     >
   </template>
+  <GhostVisuallyHidden
+    v-if="table.querySelectionEnabled()"
+    data-part="selection-status"
+    aria-live="polite"
+    aria-atomic="true"
+    >{{ selectionAnnouncement }}</GhostVisuallyHidden
+  >
 </template>
