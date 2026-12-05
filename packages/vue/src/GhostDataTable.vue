@@ -27,6 +27,7 @@ const props = withDefaults(defineProps<GhostDataTableProps<TData>>(), {
   manualSorting: false,
   manualFiltering: false,
   manualPagination: false,
+  enablePagination: true,
   enableRowSelection: false,
   enableRowExpansion: false,
   allowMultipleExpanded: true,
@@ -79,6 +80,7 @@ const table = useGhostDataTable<TData>({
   // passing it explicitly keeps the option type honest without a cast.
   rowCount: () => props.rowCount ?? props.data.length,
   pageCount: () => props.pageCount,
+  enablePagination: () => props.enablePagination,
   enableRowSelection: () => props.enableRowSelection,
   enableRowExpansion: () => props.enableRowExpansion,
   allowMultipleExpanded: () => props.allowMultipleExpanded,

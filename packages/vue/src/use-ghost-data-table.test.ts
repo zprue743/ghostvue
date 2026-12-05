@@ -932,6 +932,150 @@ describe('useGhostDataTable pagination', () => {
   })
 })
 
+describe('useGhostDataTable enablePagination', () => {
+  it('defaults to paging local rows', () => {
+    const table = setup({ data: invoices(30), columns, getRowId })
+    expect(table.getRowModel()).toHaveLength(10)
+    expect(table.pageCount.value).toBe(3)
+  })
+
+  it('shows the whole filtered and sorted set as one page when false', () => {
+    const table = setup({
+      data: invoices(30),
+      columns,
+      getRowId,
+      enablePagination: false,
+      pageCount: 7,
+      defaultSorting: [{ id: 'amount', desc: true }],
+      defaultPagination: { pageIndex: 2, pageSize: 10 },
+    })
+    expect(table.getRowModel()).toHaveLength(30)
+    expect(table.getRowModel()).toBe(table.getPrePaginationRowModel())
+    expect(table.getPaginationRowModel()).toBe(table.getRowModel())
+    expect(table.getRowModel()[0]?.rowId).toBe('inv-30')
+    expect(table.pageCount.value).toBe(1)
+    expect(table.pagination.value).toEqual({ pageIndex: 1, pageSize: 10 })
+    expect(table.query.value.pagination).toEqual({ pageIndex: 1, pageSize: 10 })
+    expect(table.rowCount.value).toBe(30)
+
+    table.setGlobalFilter('Customer 1')
+    // "Customer 1" matches customers 1 and 10–19: 11 rows, still one page.
+    expect(table.getRowModel()).toHaveLength(11)
+    expect(table.getRowModel()).toBe(table.getPrePaginationRowModel())
+  })
+
+  it('ignores the pagination v-model and page actions while false', async () => {
+    const onPaginationChange = vi.fn()
+    const onStateChange = vi.fn()
+    const pagination = ref<DataTablePaginationState>({
+      pageIndex: 3,
+      pageSize: 10,
+    })
+    const table = setup({
+      data: invoices(30),
+      columns,
+      getRowId,
+      enablePagination: false,
+      pagination,
+      onPaginationChange,
+      onStateChange,
+    })
+    expect(table.getRowModel()).toHaveLength(30)
+    table.setPageIndex(2)
+    table.setPageSize(5)
+    table.setPagination({ pageIndex: 1, pageSize: 20 })
+    // A filter shrink would clamp a paged table; the forced single page must not.
+    table.setGlobalFilter('Customer 2')
+    await nextTick()
+    expect(onPaginationChange).not.toHaveBeenCalled()
+    expect(onStateChange).not.toHaveBeenCalled()
+    expect(pagination.value).toEqual({ pageIndex: 3, pageSize: 10 })
+    expect(table.pagination.value).toEqual({ pageIndex: 1, pageSize: 10 })
+  })
+
+  it('restores the stored page when pagination is turned back on', async () => {
+    const onPaginationChange = vi.fn()
+    const enablePagination = ref(true)
+    const table = setup({
+      data: invoices(30),
+      columns,
+      getRowId,
+      enablePagination,
+      defaultPagination: { pageIndex: 3, pageSize: 10 },
+      onPaginationChange,
+    })
+    expect(ids(table.getRowModel())[0]).toBe('inv-21')
+    enablePagination.value = false
+    await nextTick()
+    expect(table.getRowModel()).toHaveLength(30)
+    expect(table.pageCount.value).toBe(1)
+    enablePagination.value = true
+    await nextTick()
+    expect(table.pagination.value.pageIndex).toBe(3)
+    expect(ids(table.getRowModel())[0]).toBe('inv-21')
+    expect(onPaginationChange).not.toHaveBeenCalled()
+  })
+
+  it('keeps the ignored v-model on a server filter change while false', async () => {
+    const onPaginationChange = vi.fn()
+    const onStateChange =
+      vi.fn<(payload: DataTableStateChangePayload) => void>()
+    const enablePagination = ref(false)
+    const table = setup({
+      data: invoices(30),
+      columns,
+      getRowId,
+      manualFiltering: true,
+      enablePagination,
+      defaultPagination: { pageIndex: 3, pageSize: 10 },
+      onPaginationChange,
+      onStateChange,
+    })
+    table.setGlobalFilter('Customer 2')
+    await nextTick()
+    expect(onPaginationChange).not.toHaveBeenCalled()
+    expect(onStateChange).toHaveBeenCalledTimes(1)
+    expect(onStateChange.mock.calls[0]?.[0].query).toMatchObject({
+      globalFilter: 'Customer 2',
+      pagination: { pageIndex: 1, pageSize: 10 },
+    })
+    enablePagination.value = true
+    await nextTick()
+    expect(table.pagination.value.pageIndex).toBe(3)
+  })
+
+  it('is ignored with manualPagination', () => {
+    const onStateChange = vi.fn()
+    const table = setup({
+      data: invoices(10),
+      columns,
+      getRowId,
+      manualPagination: true,
+      rowCount: 100,
+      enablePagination: false,
+      defaultPagination: { pageIndex: 2, pageSize: 10 },
+      onStateChange,
+    })
+    expect(table.pageCount.value).toBe(10)
+    expect(table.pagination.value.pageIndex).toBe(2)
+    table.setPageIndex(3)
+    expect(table.pagination.value.pageIndex).toBe(3)
+    expect(onStateChange).toHaveBeenCalledTimes(1)
+  })
+
+  it('keeps local select-all across the whole set while false', () => {
+    const table = setup({
+      data: invoices(30),
+      columns,
+      getRowId,
+      enableRowSelection: true,
+      enablePagination: false,
+    })
+    table.toggleAllRowsSelected(true)
+    expect(table.selectedRowIds.value).toHaveLength(30)
+  })
+})
+
 describe('useGhostDataTable stateChange and retry', () => {
   it('retry re-emits the current query with a fresh requestId', () => {
     const onStateChange =

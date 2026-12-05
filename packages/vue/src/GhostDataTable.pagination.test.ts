@@ -323,3 +323,49 @@ describe('GhostDataTable + GhostPagination (server pagination)', () => {
     expect(table.onStateChange).not.toHaveBeenCalled()
   })
 })
+
+describe('GhostDataTable enablePagination', () => {
+  function mountRows(props: Record<string, unknown>) {
+    let captured: GhostDataTableSlotProps<Invoice> | undefined
+    mount(
+      defineComponent({
+        setup() {
+          return () =>
+            h(
+              GhostDataTable<Invoice>,
+              {
+                ...props,
+                data: invoices(30),
+                columns,
+                getRowId: (row: Invoice) => row.id,
+              },
+              {
+                default: (bindings: GhostDataTableSlotProps<Invoice>) => {
+                  captured = bindings
+                  return null
+                },
+              },
+            )
+        },
+      }),
+    )
+    if (!captured) throw new Error('slot did not render')
+    return captured
+  }
+
+  it('pages by default', () => {
+    const bindings = mountRows({})
+    expect(bindings.rows).toHaveLength(10)
+    expect(bindings.pageCount).toBe(3)
+  })
+
+  it('renders every row as one page when false', () => {
+    const bindings = mountRows({
+      enablePagination: false,
+      defaultPagination: { pageIndex: 2, pageSize: 10 },
+    })
+    expect(bindings.rows).toHaveLength(30)
+    expect(bindings.pageCount).toBe(1)
+    expect(bindings.pagination.pageIndex).toBe(1)
+  })
+})

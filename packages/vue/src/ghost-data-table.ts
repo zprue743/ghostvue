@@ -173,6 +173,15 @@ export interface UseGhostDataTableBaseOptions<TData> {
   globalFilter?: MaybeRefOrGetter<unknown>
   /** Initial uncontrolled global filter. @default undefined */
   defaultGlobalFilter?: MaybeRefOrGetter<unknown>
+  /**
+   * When `false`, a local table shows every filtered and sorted row as one
+   * page: `getRowModel()` returns `getPrePaginationRowModel()`, `pageCount`
+   * is `1`, `pagination` reads as page 1, and the `pagination` v-model is
+   * ignored (page actions neither write it nor emit). Ignored with
+   * `manualPagination: true`, where `data` is the server page.
+   * @default true
+   */
+  enablePagination?: MaybeRefOrGetter<boolean | undefined>
   /** Controlled pagination (1-based `pageIndex`). Omit for uncontrolled. */
   pagination?: MaybeRefOrGetter<DataTablePaginationState | undefined>
   /** Initial uncontrolled pagination. @default { pageIndex: 1, pageSize: 10 } */
@@ -557,8 +566,15 @@ export interface GhostDataTableProps<TData> {
   manualPagination?: boolean
   /** Total rows matching the query on the server. Required with `manualPagination`. */
   rowCount?: number
-  /** Optional page-count override. */
+  /** Optional page-count override. Ignored while `enablePagination` is `false`. */
   pageCount?: number
+  /**
+   * When `false`, a local table renders every filtered and sorted row as one
+   * page and ignores the `pagination` v-model (do not render a pager).
+   * Ignored with `manualPagination`.
+   * @default true
+   */
+  enablePagination?: boolean
   /** @default false */
   enableRowSelection?: boolean
   /** @default false */
