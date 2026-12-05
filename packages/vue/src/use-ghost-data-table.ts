@@ -13,6 +13,7 @@ import {
   isSendableRowId,
   sameSelection,
   snapshotSelectionQuery,
+  type SelectionQuerySnapshot,
 } from './data-table-query-selection'
 import { logGhostCode } from './dev-codes'
 import type {
@@ -645,10 +646,30 @@ export function useGhostDataTable<TData>(
   const expansionInert = (): boolean =>
     !expansionEnabled.value || disabled.value
 
-  // Recomputed when the filter refs change. `selectAllMatching()` takes a
-  // fresh snapshot, so an in-place edit can never reach the stored query.
-  const filterSnapshot = computed(() =>
-    snapshotSelectionQuery(columnFiltersState.value, globalFilterState.value),
+  /*
+   * The query the visible page was offered for, taken eagerly whenever the
+   * filter refs change. A lazy computed would first be read when the page
+   * becomes fully selected (production has no watcher reading it earlier),
+   * so a nested filter edited in place while the page was partly selected
+   * would be mistaken for the offered query. `selectAllMatching()` takes a
+   * fresh snapshot, so an in-place edit can never reach the stored query.
+   * Skipped (`undefined`) while query selection is off, so other tables
+   * pay nothing.
+   */
+  const filterSnapshot = shallowRef<SelectionQuerySnapshot | undefined>()
+  watch(
+    () =>
+      [
+        querySelectionEnabled.value,
+        columnFiltersState.value,
+        globalFilterState.value,
+      ] as const,
+    ([enabled, columnFilters, globalFilter]) => {
+      filterSnapshot.value = enabled
+        ? snapshotSelectionQuery(columnFilters, globalFilter)
+        : undefined
+    },
+    { immediate: true, flush: 'sync' },
   )
 
   function pageFullySelected(ids: readonly DataTableRowId[]): boolean {
@@ -666,7 +687,7 @@ export function useGhostDataTable<TData>(
     if (!querySelectionSupported.value || selectionInert()) return false
     if (candidate.mode !== 'ids') return false
     if (!pageFullySelected(candidate.ids)) return false
-    if (hasUnsendableVisibleId.value || !filterSnapshot.value.ok) return false
+    if (hasUnsendableVisibleId.value || !filterSnapshot.value?.ok) return false
     // An estimate cannot prove there are no more rows (QS9).
     return !rowCountExact.value || rowCount.value > rowModel.value.length
   }
@@ -897,7 +918,7 @@ export function useGhostDataTable<TData>(
     // snapshot reads raw values), so refuse when the live filters no longer
     // match it: the visible rows would describe a different query.
     const offered = filterSnapshot.value
-    if (!offered.ok) return
+    if (!offered?.ok) return
     const snapshot = snapshotSelectionQuery(
       columnFiltersState.value,
       globalFilterState.value,

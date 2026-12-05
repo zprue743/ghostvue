@@ -470,6 +470,25 @@ describe('useGhostDataTable query selection: transitions', () => {
     expect(h.table.selection.value.mode).toBe('ids')
   })
 
+  it('refuses the opt-in after a nested filter edit made while the page was partly selected, in production', () => {
+    // Production drops the development-only watchers, so nothing reads the
+    // filters until the page is fully selected. The offered query must still
+    // be the one the visible rows were loaded for.
+    vi.stubEnv('NODE_ENV', 'production')
+    try {
+      const meta = reactive({ region: 'emea' })
+      const h = harness({ columnFilters: [{ id: 'meta', value: meta }] })
+      h.table.toggleRowSelected('INV-0001')
+      expect(h.table.canSelectAllMatching.value).toBe(false)
+      meta.region = 'apac'
+      h.table.toggleAllRowsSelected(true)
+      h.table.selectAllMatching()
+      expect(h.table.selection.value.mode).toBe('ids')
+    } finally {
+      vi.unstubAllEnvs()
+    }
+  })
+
   it('snapshots filters so in-place edits never change the stored query', () => {
     const due = new Date('2026-12-01T00:00:00.000Z')
     const range = [100, 500]
