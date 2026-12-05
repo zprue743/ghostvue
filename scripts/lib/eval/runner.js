@@ -581,6 +581,12 @@ export function parseEvalCliArgs(argv) {
     throw new Error(
       '--experiment snippet-feedback runs both arms under one condition; pass a single --conditions value.',
     )
+  } else if ('mockProfile' in parsed) {
+    // The experiment uses its own scripted mock agent; a benchmark mock
+    // profile would otherwise be ignored without notice.
+    throw new Error(
+      '--mock-profile applies only to the default benchmark; --experiment snippet-feedback uses its own scripted mock agent.',
+    )
   }
   return /** @type {import('./runner.d.ts').RunEvalOptions & { help?: boolean }} */ (
     parsed

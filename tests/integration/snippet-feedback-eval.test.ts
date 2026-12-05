@@ -866,5 +866,13 @@ describe('offline snippet-feedback run (deterministic mock)', () => {
     expect(() => parseEvalCliArgs(['--experiment', 'other'])).toThrow(
       /Unknown eval experiment/,
     )
+    expect(() =>
+      parseEvalCliArgs([
+        '--experiment',
+        'snippet-feedback',
+        '--mock-profile',
+        'reference',
+      ]),
+    ).toThrow(/--mock-profile applies only to the default benchmark/)
   })
 })

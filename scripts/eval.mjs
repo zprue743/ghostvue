@@ -22,7 +22,7 @@ Options:
   --allow-paid                               Explicitly authorize live paid API calls (blocked in CI)
   --tasks <id1,id2,...>                      Comma-separated subset of the 5 tasks
   --conditions <docs-only,docs+mcp>          Comparison conditions (default: docs-only,docs+mcp)
-  --mock-profile <comparison|reference>      Offline mock behavior (default: comparison)
+  --mock-profile <comparison|reference>      Benchmark only: offline mock behavior (default: comparison)
   --max-turns <n>                            Max turns per trial (default: 6)
   --max-input-tokens <n>                     Max input tokens bound per turn (default: 24000)
   --max-output-tokens <n>                    Max output tokens bound per turn (default: 4096)
