@@ -14,8 +14,13 @@
  *   reviewer other than the PR's author can confirm from posted evidence. They
  *   accept `second-review-approved` or the maintainer label.
  *
- * The workflow runs this file from the base branch, so a PR cannot weaken the
- * path list it is judged by.
+ * A helper module imported by a guarded script is guarded too: editing the
+ * helper changes the check as surely as editing the script.
+ * {@link collectGuardedImports} walks those imports on the base branch.
+ *
+ * The workflow runs on `pull_request_target` from the base branch and never
+ * checks out PR code, so a PR cannot weaken the path list, the script, or the
+ * workflow step that judges it.
  */
 
 /**
@@ -85,25 +90,101 @@ export function matchGuardTier(filePath, tiers = GUARD_TIERS) {
   )
 }
 
+const RELATIVE_IMPORT_PATTERN =
+  /(?:\bfrom\s*|\bimport\s*\(?\s*)['"](\.{1,2}\/[^'"]+)['"]/gu
+
+/**
+ * Resolve a relative import specifier against the importing file's directory.
+ *
+ * @param {string} fromFile
+ * @param {string} specifier
+ * @returns {string}
+ */
+function resolveRelative(fromFile, specifier) {
+  const parts = fromFile.split('/').slice(0, -1)
+  for (const segment of specifier.split('/')) {
+    if (segment === '..') parts.pop()
+    else if (segment !== '.') parts.push(segment)
+  }
+  return parts.join('/')
+}
+
+/**
+ * Collect every repository file reachable through relative imports from the
+ * maintainer-tier scripts, plus each module's `.d.ts`/`.d.mts` declaration.
+ * Only `scripts/` files are walked; imports that leave it are ignored.
+ *
+ * @param {{
+ *   scriptPaths: readonly string[]
+ *   readFile: (path: string) => string | null
+ *   tiers?: readonly GuardTier[]
+ * }} params
+ * @returns {Set<string>}
+ */
+export function collectGuardedImports({
+  scriptPaths,
+  readFile,
+  tiers = GUARD_TIERS,
+}) {
+  const entries = scriptPaths
+    .map(normalizePath)
+    .filter(
+      (path) =>
+        path.startsWith('scripts/') &&
+        /\.(?:m?js)$/u.test(path) &&
+        matchGuardTier(path, tiers)?.id === 'maintainer',
+    )
+  const seen = new Set(entries)
+  const queue = [...entries]
+  while (queue.length > 0) {
+    const file = queue.pop()
+    if (file === undefined) break
+    const source = readFile(file)
+    if (source === null) continue
+    for (const match of source.matchAll(RELATIVE_IMPORT_PATTERN)) {
+      const target = resolveRelative(file, match[1] ?? '')
+      if (!target.startsWith('scripts/') || seen.has(target)) continue
+      seen.add(target)
+      queue.push(target)
+    }
+  }
+  const guarded = new Set()
+  for (const path of seen) {
+    guarded.add(path)
+    const declaration = path.replace(/\.(m?)js$/u, '.d.$1ts')
+    if (declaration !== path) guarded.add(declaration)
+  }
+  return guarded
+}
+
 /**
  * @param {{
  *   files: readonly (string | { path: string })[]
  *   labels: readonly string[]
  *   tiers?: readonly GuardTier[]
+ *   guardedImports?: ReadonlySet<string>
  * }} params
  * @returns {{
  *   status: 'pass' | 'fail'
  *   guarded: { tier: GuardTier['id']; labels: readonly string[]; description: string; paths: string[]; approved: boolean }[]
  * }}
  */
-export function evaluateGuardedPaths({ files, labels, tiers = GUARD_TIERS }) {
+export function evaluateGuardedPaths({
+  files,
+  labels,
+  tiers = GUARD_TIERS,
+  guardedImports = new Set(),
+}) {
   const labelSet = new Set(labels)
+  const maintainerTier = tiers.find((tier) => tier.id === 'maintainer') ?? null
   /** @type {Map<GuardTier, string[]>} */
   const byTier = new Map()
 
   for (const entry of files) {
     const path = normalizePath(typeof entry === 'string' ? entry : entry.path)
-    const tier = matchGuardTier(path, tiers)
+    const tier =
+      matchGuardTier(path, tiers) ??
+      (guardedImports.has(path) ? maintainerTier : null)
     if (!tier) continue
     const paths = byTier.get(tier) ?? []
     paths.push(path)

@@ -29,10 +29,17 @@ export function matchGuardTier(
   tiers?: readonly GuardTier[],
 ): GuardTier | null
 
+export function collectGuardedImports(params: {
+  scriptPaths: readonly string[]
+  readFile: (path: string) => string | null
+  tiers?: readonly GuardTier[]
+}): Set<string>
+
 export function evaluateGuardedPaths(params: {
   files: readonly (string | { path: string })[]
   labels: readonly string[]
   tiers?: readonly GuardTier[]
+  guardedImports?: ReadonlySet<string>
 }): GuardedPathsEvaluation
 
 export function formatGuardedPathsReport(result: GuardedPathsEvaluation): string

@@ -84,9 +84,15 @@ PR's author applies `second-review-approved` after checking the posted budget
 report or screenshots. The label stays on later pushes, so re-check the diff
 before merging if guarded files changed after approval.
 
-The workflow runs the script from a checkout of the base branch, so a PR is
-judged by the rules already merged. A PR that edits the workflow file itself is
-in the maintainer tier.
+A helper module that a maintainer-tier script imports, directly or through
+another helper, is in the maintainer tier too, along with its `.d.ts`.
+
+The workflow runs on `pull_request_target`: GitHub takes the workflow file and
+the checked-out scripts from the base branch, and the job reads the PR's
+changed files and labels from the API without checking out PR code. A PR is
+therefore judged by the rules already merged, and can't edit the step that
+judges it. The repository's Actions policy must allow `pull_request_target`
+for `.github/workflows/guarded-paths.yml`.
 
 ## Path-scoped checks and caching
 

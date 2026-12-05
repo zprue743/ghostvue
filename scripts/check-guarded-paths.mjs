@@ -1,18 +1,19 @@
 #!/usr/bin/env node
 /**
  * Fails a pull request that changes guarded paths (CI, release policy, check
- * scripts, agent guidance, budgets, baselines) until it carries the approval
- * label for each tier it touches. Path tiers and labels live in
- * scripts/lib/guarded-paths-check.js.
+ * scripts and their helpers, agent guidance, budgets, baselines) until it
+ * carries the approval label for each tier it touches. Path tiers and labels
+ * live in scripts/lib/guarded-paths-check.js.
  *
- * The Guarded paths workflow runs this script from a checkout of the base
- * branch, with the pull request checked out in the working directory, so the
- * rules a PR is judged by are the ones already on the base branch.
+ * Runs from the Guarded paths workflow on `pull_request_target`, with the base
+ * branch checked out. It reads the PR's changed files from the GitHub API and
+ * never checks out or runs PR code.
  */
-import { execFileSync } from 'node:child_process'
-import { readFileSync } from 'node:fs'
+import { existsSync, readFileSync, readdirSync } from 'node:fs'
+import { join } from 'node:path'
 
 import {
+  collectGuardedImports,
   evaluateGuardedPaths,
   formatGuardedPathsReport,
 } from './lib/guarded-paths-check.js'
@@ -20,49 +21,92 @@ import { resolvePrLabels } from './lib/pr-changeset-check.js'
 
 const eventName = process.env.GITHUB_EVENT_NAME ?? 'unknown'
 
-if (eventName !== 'pull_request') {
+if (eventName !== 'pull_request_target') {
   console.log(
-    `Skipping Guarded paths check on '${eventName}' event (pull_request only).`,
+    `Skipping Guarded paths check on '${eventName}' event (pull_request_target only).`,
   )
   process.exit(0)
 }
 
 const eventPath = process.env.GITHUB_EVENT_PATH
-if (!eventPath) {
-  throw new Error('check-guarded-paths.mjs requires GITHUB_EVENT_PATH')
-}
-
-const pullRequest = JSON.parse(readFileSync(eventPath, 'utf8')).pull_request
-if (!pullRequest?.base?.sha) {
+const token = process.env.GITHUB_TOKEN
+const repository = process.env.GITHUB_REPOSITORY
+if (!eventPath || !token || !repository) {
   throw new Error(
-    'check-guarded-paths.mjs expected pull_request.base.sha in GITHUB_EVENT_PATH',
+    'check-guarded-paths.mjs requires GITHUB_EVENT_PATH, GITHUB_TOKEN and GITHUB_REPOSITORY',
   )
 }
 
-// `--no-renames` reports a rename as a delete plus an add, so moving a guarded
-// file out of a guarded directory still counts as a guarded change.
-const rawDiff = execFileSync(
-  'git',
-  [
-    'diff',
-    '--name-only',
-    '--no-renames',
-    `${pullRequest.base.sha}...${pullRequest.head?.sha ?? 'HEAD'}`,
-  ],
-  { encoding: 'utf8' },
-).trim()
+const pullRequest = JSON.parse(readFileSync(eventPath, 'utf8')).pull_request
+const apiUrl = (process.env.GITHUB_API_URL || 'https://api.github.com').replace(
+  /\/+$/u,
+  '',
+)
 
-const files = rawDiff ? rawDiff.split(/\r?\n/u).filter(Boolean) : []
+/**
+ * List every file the PR changes. A rename lists both names, so moving a file
+ * out of a guarded directory still counts as a guarded change.
+ *
+ * @returns {Promise<string[]>}
+ */
+async function changedFiles() {
+  /** @type {string[]} */
+  const files = []
+  for (let page = 1; ; page += 1) {
+    const response = await fetch(
+      `${apiUrl}/repos/${repository}/pulls/${pullRequest.number}/files?per_page=100&page=${page}`,
+      {
+        headers: {
+          Accept: 'application/vnd.github+json',
+          Authorization: `Bearer ${token}`,
+          'User-Agent': 'ghostvue-guarded-paths-check',
+          'X-GitHub-Api-Version': '2022-11-28',
+        },
+      },
+    )
+    if (!response.ok) {
+      throw new Error(`Listing PR files failed with HTTP ${response.status}`)
+    }
+    /** @type {{ filename: string; previous_filename?: string }[]} */
+    const batch = await response.json()
+    for (const file of batch) {
+      files.push(file.filename)
+      if (file.previous_filename) files.push(file.previous_filename)
+    }
+    if (batch.length < 100) return files
+  }
+}
+
+/**
+ * @param {string} directory
+ * @returns {string[]}
+ */
+function listFiles(directory) {
+  if (!existsSync(directory)) return []
+  return readdirSync(directory, { withFileTypes: true }).flatMap((entry) => {
+    const path = join(directory, entry.name)
+    return entry.isDirectory() ? listFiles(path) : [path]
+  })
+}
+
+const guardedImports = collectGuardedImports({
+  scriptPaths: listFiles('scripts'),
+  readFile: (path) => (existsSync(path) ? readFileSync(path, 'utf8') : null),
+})
 
 const labels = await resolvePrLabels({
   payloadLabels: pullRequest.labels,
-  repository: process.env.GITHUB_REPOSITORY,
+  repository,
   prNumber: pullRequest.number,
-  token: process.env.GITHUB_TOKEN,
-  apiUrl: process.env.GITHUB_API_URL || undefined,
+  token,
+  apiUrl,
 })
 
-const result = evaluateGuardedPaths({ files, labels })
+const result = evaluateGuardedPaths({
+  files: await changedFiles(),
+  labels,
+  guardedImports,
+})
 const report = formatGuardedPathsReport(result)
 
 if (result.status === 'fail') {
