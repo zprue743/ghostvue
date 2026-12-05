@@ -239,11 +239,28 @@ function elementById(id: string): HTMLElement | null {
   return element && host.contains(element) ? element : null
 }
 
+/**
+ * The element itself, or for a control id on a wrapper (the yes/no radio
+ * group) its checked radio, else its first enabled form control.
+ */
+function focusable(element: HTMLElement): HTMLElement {
+  if (element.matches('input, button, select, textarea, [tabindex]'))
+    return element
+  return (
+    element.querySelector<HTMLElement>('input:checked') ??
+    element.querySelector<HTMLElement>(
+      'input:not([type="hidden"]):not(:disabled), button:not(:disabled), [tabindex]:not([tabindex="-1"])',
+    ) ??
+    element
+  )
+}
+
 /** Focuses the first element that exists and accepts focus. */
 function focusFirst(ids: readonly string[]): boolean {
   for (const id of ids) {
-    const element = elementById(id)
-    if (!element) continue
+    const found = elementById(id)
+    if (!found) continue
+    const element = focusable(found)
     element.focus()
     if (element.ownerDocument.activeElement === element) return true
   }
@@ -255,6 +272,26 @@ function focusWithin(element: Element | null): boolean {
   return !!element && !!active && element.contains(active)
 }
 
+/**
+ * A range with its start set and its end missing: the issue belongs to the
+ * "To" control (spec §Incomplete date range).
+ */
+function missesRangeEnd(nodeId: string): boolean {
+  const node = findQueryNode(builder.draft.value, nodeId)?.node
+  const value = node?.kind === 'rule' ? node.value : undefined
+  if (typeof value !== 'object' || Array.isArray(value)) return false
+  if ('start' in value) return value.start !== null && value.end === null
+  if ('min' in value) return value.min !== null && value.max === null
+  return false
+}
+
+/**
+ * DOM id of the control holding a rule's uncommitted text, reported by the
+ * built-in date editor so a failed Apply focuses "To" when that is the one.
+ * Only read when focusing, so it is not reactive.
+ */
+const pendingControls = new Map<string, string>()
+
 /** Control ids that can hold an issue, best target first. */
 function issueTargets(issue: GhostQueryIssue): string[] {
   const ids = queryNodeDomIds(baseId.value, issue.nodeId)
@@ -264,6 +301,14 @@ function issueTargets(issue: GhostQueryIssue): string[] {
     case 'operator':
       return [ids.operator, ids.field, ids.remove]
     case 'value':
+      if (issue.code === 'value-incomplete' && missesRangeEnd(issue.nodeId))
+        return [ids.valueEnd, ids.value, ids.operator, ids.remove]
+      if (issue.code === 'value-pending') {
+        // A built-in range editor names the input that holds the text.
+        const pendingControl = pendingControls.get(issue.nodeId)
+        if (pendingControl)
+          return [pendingControl, ids.value, ids.operator, ids.remove]
+      }
       return [ids.value, ids.operator, ids.remove]
     case 'group':
       // Group issues are referenced by the group's Add condition button.
@@ -467,7 +512,19 @@ const context: QueryBuilderContext = {
     builder.setValue(ruleId, value)
   },
   setPending: (ruleId, pendingMessage) => {
+    // A built-in editor clears its pending text when it unmounts, which can
+    // happen after its rule was removed; that is not an unknown-id mistake.
+    if (
+      pendingMessage === null &&
+      !findQueryNode(builder.draft.value, ruleId)
+    ) {
+      return
+    }
     builder.setPending(ruleId, pendingMessage)
+  },
+  setPendingControl: (ruleId, controlId) => {
+    if (controlId === null) pendingControls.delete(ruleId)
+    else pendingControls.set(ruleId, controlId)
   },
 }
 provide(queryBuilderContextKey, context)

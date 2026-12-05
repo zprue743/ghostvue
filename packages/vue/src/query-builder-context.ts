@@ -1,4 +1,12 @@
-import type { ComputedRef, InjectionKey, Ref, Slot } from 'vue'
+import {
+  inject,
+  shallowRef,
+  watch,
+  type ComputedRef,
+  type InjectionKey,
+  type Ref,
+  type Slot,
+} from 'vue'
 
 import type {
   GhostQueryBuilderMessages,
@@ -12,6 +20,7 @@ import type {
 } from './ghost-query-builder'
 import {
   describeQueryValue,
+  queryDataEqual,
   queryOperatorText,
   type QuerySchema,
 } from './query-builder-model'
@@ -139,6 +148,10 @@ export interface QueryNodeDomIds {
   value: string
   valueLabel: string
   valueIssue: string
+  /** The "To" control of a range editor; the "From" control uses `value`. */
+  valueEnd: string
+  valueStartLabel: string
+  valueEndLabel: string
   remove: string
   addRule: string
   addGroup: string
@@ -160,6 +173,9 @@ export function queryNodeDomIds(base: string, nodeId: string): QueryNodeDomIds {
     value: `${prefix}-value`,
     valueLabel: `${prefix}-value-label`,
     valueIssue: `${prefix}-value-issue`,
+    valueEnd: `${prefix}-value-end`,
+    valueStartLabel: `${prefix}-value-start-label`,
+    valueEndLabel: `${prefix}-value-end-label`,
     remove: `${prefix}-remove`,
     addRule: `${prefix}-add-rule`,
     addGroup: `${prefix}-add-group`,
@@ -214,6 +230,8 @@ export interface QueryBuilderContext {
   setOperator(ruleId: string, operator: string): void
   setValue(ruleId: string, value: GhostQueryDraftValue | undefined): void
   setPending(ruleId: string, message: string | null): void
+  /** Which control holds the rule's pending text, for focus on a failed Apply. */
+  setPendingControl(ruleId: string, controlId: string | null): void
 }
 
 export const queryBuilderContextKey: InjectionKey<QueryBuilderContext> =
@@ -224,7 +242,57 @@ export interface QueryBuilderRuleEditorContext {
   rule: ComputedRef<FrozenRule>
   field: ComputedRef<GhostQueryField | undefined>
   controlProps: ComputedRef<GhostQueryValueControlProps>
+  /** DOM ids of the rule, for the From/To labels and "To" control of ranges. */
+  ids: ComputedRef<QueryNodeDomIds>
 }
 
 export const queryBuilderRuleEditorKey: InjectionKey<QueryBuilderRuleEditorContext> =
   Symbol('GhostQueryBuilderRuleEditor')
+
+/**
+ * Builder and rule context for a built-in value editor. The editors take no
+ * props, so `<component :is="slot.DefaultEditor" />` works unchanged inside
+ * the `value` slot.
+ */
+export function useQueryRuleEditor(): {
+  ctx: QueryBuilderContext
+  editor: QueryBuilderRuleEditorContext
+} {
+  const ctx = inject(queryBuilderContextKey, null)
+  const editor = inject(queryBuilderRuleEditorKey, null)
+  if (!ctx || !editor) {
+    throw new Error(
+      'The query builder DefaultEditor must be rendered by GhostQueryBuilder',
+    )
+  }
+  return { ctx, editor }
+}
+
+/**
+ * Seed for a primitive used uncontrolled. GhostSelect (single) and
+ * GhostRadioGroup treat an `undefined` model as uncontrolled and warn
+ * (GHOST001) when it later becomes defined, but an empty yes/no or choice
+ * rule has no value yet. Their editors therefore pass the draft value as
+ * `defaultValue` and remount (through `key`) only when the draft changes
+ * to something the editor did not propose itself, such as normalization.
+ */
+export function useQueryEditorSeed<T>(read: () => T): {
+  seed: Readonly<Ref<T>>
+  key: Readonly<Ref<number>>
+  propose(next: T): void
+} {
+  const seed = shallowRef(read())
+  const key = shallowRef(0)
+  watch(read, (next) => {
+    if (queryDataEqual(next, seed.value)) return
+    seed.value = next
+    key.value += 1
+  })
+  return {
+    seed,
+    key,
+    propose(next) {
+      seed.value = next
+    },
+  }
+}

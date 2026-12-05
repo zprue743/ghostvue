@@ -1,33 +1,23 @@
 <script setup lang="ts">
-import { computed, inject } from 'vue'
+import { computed } from 'vue'
 
 import GhostInput from './GhostInput.vue'
-import {
-  queryBuilderContextKey,
-  queryBuilderRuleEditorKey,
-} from './query-builder-context'
+import QueryBuilderBooleanEditor from './QueryBuilderBooleanEditor.vue'
+import QueryBuilderChoiceEditor from './QueryBuilderChoiceEditor.vue'
+import QueryBuilderDateEditor from './QueryBuilderDateEditor.vue'
+import QueryBuilderNumberEditor from './QueryBuilderNumberEditor.vue'
+import { useQueryRuleEditor } from './query-builder-context'
 
 /*
  * Built-in value editor, passed to the `value` slot as `DefaultEditor` and
  * rendered when there is no slot. It takes no props: it reads the rule that
  * renders it through injection, so `<component :is="slot.DefaultEditor" />`
- * works unchanged inside the slot.
- *
- * This slice ships the text editor (spec §Implementation gate, step 2). The
- * choice, yes/no, date and number editors follow; until then those fields
- * show their stored value as text, and an app supplies editors through the
- * `value` slot.
+ * works unchanged inside the slot. It picks the editor for the field's type
+ * (spec §Composition); the text editor lives here, the others in their own
+ * private components.
  */
 
-const builder = inject(queryBuilderContextKey)
-const rule = inject(queryBuilderRuleEditorKey)
-if (!builder || !rule) {
-  throw new Error(
-    'The query builder DefaultEditor must be rendered by GhostQueryBuilder',
-  )
-}
-const ctx = builder
-const editor = rule
+const { ctx, editor } = useQueryRuleEditor()
 
 const value = computed(() => editor.rule.value.value)
 const type = computed(() => editor.field.value?.type)
@@ -42,12 +32,6 @@ const type = computed(() => editor.field.value?.type)
 function onText(next: string): void {
   ctx.setValue(editor.rule.value.id, next === '' ? undefined : next)
 }
-
-const storedText = computed(() =>
-  value.value === undefined
-    ? ''
-    : ctx.valueText(value.value, editor.field.value),
-)
 </script>
 
 <template>
@@ -58,7 +42,8 @@ const storedText = computed(() =>
     :model-value="typeof value === 'string' ? value : ''"
     @update:model-value="onText"
   />
-  <span v-else :id="editor.controlProps.value.id" data-part="value-text">{{
-    storedText
-  }}</span>
+  <QueryBuilderChoiceEditor v-else-if="type === 'choice'" />
+  <QueryBuilderBooleanEditor v-else-if="type === 'boolean'" />
+  <QueryBuilderNumberEditor v-else-if="type === 'number'" />
+  <QueryBuilderDateEditor v-else-if="type === 'date'" />
 </template>

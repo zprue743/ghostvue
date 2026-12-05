@@ -4,7 +4,7 @@
   "name": "GhostQueryBuilder",
   "package": "@ghostvue/vue",
   "status": "experimental",
-  "description": "Headless editor for a saved, grouped filter: a tree of conditions and nested AND/OR groups with NOT on a whole group, built from GhostSelect, GhostRadioGroup, GhostCheckbox and GhostInput. Edits change only the draft; Apply validates it and emits a frozen, JSON-serializable expression with an increasing revision, and an invalid draft keeps the last applied expression. Restored filters keep unknown or retired fields in place with an explanation until the user repairs or removes them. Ships the text value editor and the `value` slot for app-supplied editors; choice, yes/no, date and number editors follow.",
+  "description": "Headless editor for a saved, grouped filter: a tree of conditions and nested AND/OR groups with NOT on a whole group, built from GhostSelect, GhostRadioGroup, GhostCheckbox, GhostInput, GhostNumberInput and GhostDatePicker. Edits change only the draft; Apply validates it and emits a frozen, JSON-serializable expression with an increasing revision, and an invalid draft keeps the last applied expression. Restored filters keep unknown or retired fields in place with an explanation until the user repairs or removes them. Ships choice, yes/no, date, text and number value editors that offer only the operators of their field type, with \"From\" and \"To\" controls for ranges, and the `value` slot for app-supplied editors. `0` and `false` are ordinary values, and a cleared input removes the value.",
   "summary": "Editor for saved filters with grouped AND/OR conditions.",
   "props": [
     {
@@ -203,15 +203,11 @@
       },
       {
         "name": "value",
-        "description": "Wrapper of a condition's value editor (the `value` slot or the built-in editor), its label and its issue; static text in read-only mode or for an unavailable field."
-      },
-      {
-        "name": "value-text",
-        "description": "The built-in editor's static value text for field types whose editor has not shipped yet (choice, yes/no, date and number)."
+        "description": "Wrapper of a condition's value editor (the `value` slot or the built-in editor), its label and its issue; static text in read-only mode or for an unavailable field. A range editor holds a role=\"group\" named by the Value label with \"From\" and \"To\" labels and controls. Date popups are portaled to <body> and carry the class ghost-query-builder-calendar; choice popups carry ghost-query-builder-listbox."
       },
       {
         "name": "label",
-        "description": "Visible Field, Operator and Value label of a condition's control, referenced by the control's aria-labelledby."
+        "description": "Visible Field, Operator and Value label of a condition's control, and the From and To labels of a range editor, referenced by the control's aria-labelledby."
       },
       {
         "name": "remove",
@@ -289,15 +285,15 @@
     "role": "group",
     "apgPattern": "https://www.w3.org/WAI/ARIA/apg/patterns/",
     "keyboard": {
-      "Tab": "Moves through the builder in document order: each group header (Match, NOT, Remove group), its conditions (Field, Operator, Value, Remove condition), then Add condition and Add group. Every control is its own Tab stop; there is no roving tabindex.",
+      "Tab": "Moves through the builder in document order: each group header (Match, NOT, Remove group), its conditions (Field, Operator, Value or From and To, Remove condition), then Add condition and Add group. Every control is its own Tab stop; there is no roving tabindex.",
       "Shift+Tab": "Moves backward through the same order.",
-      "ArrowRight": "On the Match radio group, selects the other combinator (GhostRadioGroup contract); the group name and connectors update. In a text value, moves the caret.",
-      "ArrowLeft": "On the Match radio group, selects the other combinator. In a text value, moves the caret.",
-      "ArrowDown": "On a Field or Operator control, opens its list (GhostSelect contract); in the open list, moves to the next option.",
-      "ArrowUp": "On a Field or Operator control, opens its list at the end; in the open list, moves to the previous option.",
-      "Space": "On the NOT checkbox, toggles NOT for the whole group (disabled while the group is empty). On Add or Remove buttons, activates them.",
-      "Enter": "On Add condition or Add group, appends and focuses the new condition's Field control. On a Remove button, removes the item and recovers focus. In a text value inside a <form>, performs native implicit submission; the builder binds no Enter of its own.",
-      "Escape": "In an open Field or Operator list, closes only the popup and returns focus to its control. The builder binds no Escape of its own."
+      "ArrowRight": "On the Match radio group or a yes/no value, selects the other option (GhostRadioGroup contract); the group name and connectors update. In a text, number or date value, moves the caret.",
+      "ArrowLeft": "On the Match radio group or a yes/no value, selects the other option. In a text, number or date value, moves the caret.",
+      "ArrowDown": "On a Field, Operator or choice value control, opens its list (GhostSelect contract); in the open list, moves to the next option. In a number value, steps down (GhostNumberInput).",
+      "ArrowUp": "On a Field, Operator or choice value control, opens its list at the end; in the open list, moves to the previous option. In a number value, steps up (GhostNumberInput).",
+      "Space": "On the NOT checkbox, toggles NOT for the whole group (disabled while the group is empty). In an open multiple choice list, toggles the active option and keeps the list open. On Add or Remove buttons, activates them.",
+      "Enter": "On Add condition or Add group, appends and focuses the new condition's Field control. On a Remove button, removes the item and recovers focus. In an open choice list, picks the active option. In a date value, commits typed text (GhostDatePicker); on its calendar button, opens the calendar dialog. In a text or number value inside a <form>, performs native implicit submission; the builder binds no Enter of its own.",
+      "Escape": "In an open Field, Operator or choice list, or an open date calendar, closes only the popup and returns focus to its control. The builder binds no Escape of its own."
     },
     "requiredAriaAttributes": [
       "aria-label",
@@ -316,6 +312,11 @@
             {
               "spec": "tests/e2e/ghost-query-builder.spec.ts",
               "title": "GhostQueryBuilder @component:GhostQueryBuilder › read-only renders text with no Tab stops; right-to-left keeps the keyboard contract; narrow widths do not overflow",
+              "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/ghost-query-builder.spec.ts",
+              "title": "GhostQueryBuilder @component:GhostQueryBuilder › number value: arrows step, Enter applies, a half range focuses its To input",
               "package": "@ghostvue/vue"
             }
           ],
@@ -336,6 +337,11 @@
               "spec": "tests/e2e/ghost-query-builder.spec.ts",
               "title": "GhostQueryBuilder @component:GhostQueryBuilder › read-only renders text with no Tab stops; right-to-left keeps the keyboard contract; narrow widths do not overflow",
               "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/ghost-query-builder.spec.ts",
+              "title": "GhostQueryBuilder @component:GhostQueryBuilder › yes/no value: no selection until picked, arrows select, a failed Apply focuses the group",
+              "package": "@ghostvue/vue"
             }
           ],
           "ArrowLeft": [
@@ -347,6 +353,11 @@
             {
               "spec": "tests/e2e/ghost-query-builder.spec.ts",
               "title": "GhostQueryBuilder @component:GhostQueryBuilder › read-only renders text with no Tab stops; right-to-left keeps the keyboard contract; narrow widths do not overflow",
+              "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/ghost-query-builder.spec.ts",
+              "title": "GhostQueryBuilder @component:GhostQueryBuilder › yes/no value: no selection until picked, arrows select, a failed Apply focuses the group",
               "package": "@ghostvue/vue"
             }
           ],
@@ -360,12 +371,27 @@
               "spec": "tests/e2e/ghost-query-builder.spec.ts",
               "title": "GhostQueryBuilder @component:GhostQueryBuilder › Enter applies through the form; a failed Apply focuses the first invalid control and is announced",
               "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/ghost-query-builder.spec.ts",
+              "title": "GhostQueryBuilder @component:GhostQueryBuilder › choice value: Select keys pick one or many active options; Escape closes only the popup",
+              "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/ghost-query-builder.spec.ts",
+              "title": "GhostQueryBuilder @component:GhostQueryBuilder › number value: arrows step, Enter applies, a half range focuses its To input",
+              "package": "@ghostvue/vue"
             }
           ],
           "ArrowUp": [
             {
               "spec": "tests/e2e/ghost-query-builder.spec.ts",
               "title": "GhostQueryBuilder @component:GhostQueryBuilder › Field and Operator selects: arrows open and move, Enter picks, Escape closes only the popup",
+              "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/ghost-query-builder.spec.ts",
+              "title": "GhostQueryBuilder @component:GhostQueryBuilder › number value: arrows step, Enter applies, a half range focuses its To input",
               "package": "@ghostvue/vue"
             }
           ],
@@ -378,6 +404,11 @@
             {
               "spec": "tests/e2e/ghost-query-builder.spec.ts",
               "title": "GhostQueryBuilder @component:GhostQueryBuilder › Enter and Space on Add actions append and focus the new Field control",
+              "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/ghost-query-builder.spec.ts",
+              "title": "GhostQueryBuilder @component:GhostQueryBuilder › choice value: Select keys pick one or many active options; Escape closes only the popup",
               "package": "@ghostvue/vue"
             }
           ],
@@ -401,12 +432,37 @@
               "spec": "tests/e2e/ghost-query-builder.spec.ts",
               "title": "GhostQueryBuilder @component:GhostQueryBuilder › Enter applies through the form; a failed Apply focuses the first invalid control and is announced",
               "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/ghost-query-builder.spec.ts",
+              "title": "GhostQueryBuilder @component:GhostQueryBuilder › choice value: Select keys pick one or many active options; Escape closes only the popup",
+              "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/ghost-query-builder.spec.ts",
+              "title": "GhostQueryBuilder @component:GhostQueryBuilder › number value: arrows step, Enter applies, a half range focuses its To input",
+              "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/ghost-query-builder.spec.ts",
+              "title": "GhostQueryBuilder @component:GhostQueryBuilder › date value: Enter commits typed dates, an incomplete range keeps the applied filter and focuses To",
+              "package": "@ghostvue/vue"
             }
           ],
           "Escape": [
             {
               "spec": "tests/e2e/ghost-query-builder.spec.ts",
               "title": "GhostQueryBuilder @component:GhostQueryBuilder › Field and Operator selects: arrows open and move, Enter picks, Escape closes only the popup",
+              "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/ghost-query-builder.spec.ts",
+              "title": "GhostQueryBuilder @component:GhostQueryBuilder › choice value: Select keys pick one or many active options; Escape closes only the popup",
+              "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/ghost-query-builder.spec.ts",
+              "title": "GhostQueryBuilder @component:GhostQueryBuilder › date value: Enter commits typed dates, an incomplete range keeps the applied filter and focuses To",
               "package": "@ghostvue/vue"
             }
           ]
