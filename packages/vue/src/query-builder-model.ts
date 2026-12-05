@@ -797,22 +797,6 @@ function issue(
 const FIELD_UNAVAILABLE = 'Choose another field or remove this condition.'
 
 /**
- * Issue codes a schema change or a restored filter can cause without any
- * user edit. The composable shows these at once (spec §State model).
- */
-export const QUERY_SCHEMA_ISSUE_CODES: ReadonlySet<GhostQueryIssueCode> =
-  new Set<GhostQueryIssueCode>([
-    'field-unknown',
-    'field-retired',
-    'field-duplicate',
-    'field-misconfigured',
-    'operator-incompatible',
-    'option-retired',
-    'value-invalid',
-    'value-out-of-range',
-  ])
-
-/**
  * Every blocking issue of a draft, in document order. `pending` holds the
  * messages of editors with uncommitted text; only a mounted editor can
  * report one, so `validateQueryExpression` passes none.

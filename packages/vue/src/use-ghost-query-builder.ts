@@ -21,7 +21,6 @@ import type {
   UseGhostQueryBuilderReturn,
 } from './ghost-query-builder'
 import {
-  QUERY_SCHEMA_ISSUE_CODES,
   analyzeQueryFields,
   appendQueryChild,
   asValidatedQueryExpression,
@@ -178,22 +177,19 @@ export function useGhostQueryBuilder<
     return !queryDataEqual(current, reference)
   })
 
-  const nodesWithIssues = (
-    target: FrozenDraft,
-    filter: (issue: GhostQueryIssue) => boolean = () => true,
-  ): Set<string> =>
+  const nodesWithIssues = (target: FrozenDraft): Set<string> =>
     new Set(
-      collectQueryDraftIssues(target, schema.value)
-        .filter(filter)
-        .map((issue) => issue.nodeId),
+      collectQueryDraftIssues(target, schema.value).map(
+        (issue) => issue.nodeId,
+      ),
     )
 
   liveNodes.value = nodesWithIssues(initialDraft)
 
   /*
    * A schema change revalidates through the computeds above. Here it only
-   * reports configuration problems and makes newly caused schema issues
-   * (a retired field, a removed option) display at once. `immediate` reports
+   * reports configuration problems and makes issues the change caused
+   * display at once. `immediate` reports
    * the initial schema's problems; Vue runs an immediate callback once during
    * SSR too, which is only a development warning.
    */
@@ -210,10 +206,20 @@ export function useGhostQueryBuilder<
         }
       }
       if (previous === undefined) return
-      const caused = nodesWithIssues(draft.value, (issue) =>
-        QUERY_SCHEMA_ISSUE_CODES.has(issue.code),
+      // Any issue the new schema reports that the previous schema did not
+      // was caused by the schema change, not by the user, whatever its code
+      // (a retired field, a removed option, a stricter `validate`), so its
+      // node displays at once. Issues the draft already had, such as a
+      // user's empty value, keep their timing.
+      const key = (issue: GhostQueryIssue): string =>
+        `${issue.nodeId}\u0000${issue.code}\u0000${issue.target}`
+      const before = new Set(
+        collectQueryDraftIssues(draft.value, previous).map(key),
       )
-      if (caused.size > 0)
+      const caused = collectQueryDraftIssues(draft.value, next)
+        .filter((issue) => !before.has(key(issue)))
+        .map((issue) => issue.nodeId)
+      if (caused.length > 0)
         liveNodes.value = new Set([...liveNodes.value, ...caused])
     },
     { immediate: true, flush: 'sync' },
@@ -299,9 +305,25 @@ export function useGhostQueryBuilder<
     if (next.size !== pending.value.size) setPendingMap(next)
   }
 
+  /** Drops one rule's pending editor text, when it has any. */
+  const dropPending = (ruleId: string): void => {
+    if (!pending.value.has(ruleId)) return
+    const next = new Map(pending.value)
+    next.delete(ruleId)
+    setPendingMap(next)
+  }
+
+  /*
+   * Restore, reset and clear replace the whole draft and discard unapplied
+   * edits (spec §State model), and uncommitted editor text is one of them.
+   * Pending state is cleared even for rule ids that survive, otherwise
+   * `restore(valid, { apply: true })` could fail to apply over a stale
+   * message. The component remounts value editors on these replacements, so
+   * no editor keeps text the draft no longer reflects.
+   */
   const replaceDraft = (next: FrozenDraft): void => {
     draft.value = next
-    prunePending()
+    if (pending.value.size > 0) setPendingMap(new Map())
   }
 
   const resolveMaxDepth = (): number => {
@@ -356,8 +378,6 @@ export function useGhostQueryBuilder<
     liveNodes.value = new Set(result.issues.map((issue) => issue.nodeId))
     let didApply = false
     if (restoreOptions?.apply === true && result.status === 'valid') {
-      // Pending text kept for a rule that survived the restore still blocks,
-      // so a restore never applies past an editor's uncommitted value.
       didApply = apply().ok
     }
     return { ok: true, issues: result.issues, applied: didApply }
@@ -429,7 +449,8 @@ export function useGhostQueryBuilder<
       ignored('removeNode', nodeId, 'the draft has no node with this id')
       return
     }
-    replaceDraft(updateQueryNode(draft.value, nodeId, () => null))
+    draft.value = updateQueryNode(draft.value, nodeId, () => null)
+    prunePending()
   }
 
   function setCombinator(groupId: string, combinator: 'and' | 'or'): void {
@@ -489,11 +510,7 @@ export function useGhostQueryBuilder<
       withQueryRule(rule, fieldId, operator, value),
     )
     // A field change replaces the value editor, so its uncommitted text goes.
-    if (pending.value.has(ruleId)) {
-      const next = new Map(pending.value)
-      next.delete(ruleId)
-      setPendingMap(next)
-    }
+    dropPending(ruleId)
   }
 
   function setOperator(ruleId: string, operator: string): void {
@@ -517,6 +534,10 @@ export function useGhostQueryBuilder<
     draft.value = updateQueryNode(draft.value, ruleId, () =>
       withQueryRule(rule, rule.field, operator, value),
     )
+    // A valueless operator unmounts the value editor. Its uncommitted text
+    // must not survive to block Apply again when a value-taking operator
+    // returns with a fresh editor.
+    if (isValuelessQueryOperator(operator)) dropPending(ruleId)
   }
 
   function setValue(

@@ -1073,6 +1073,77 @@ describe('tree edits', () => {
   })
 })
 
+describe('pending state on draft replacement', () => {
+  it('clears pending text for surviving rules on restore, so a valid restore applies', () => {
+    const builder = useGhostQueryBuilder({
+      fields,
+      defaultExpression: openAndUrgent,
+      applyDefault: true,
+    })
+    builder.setValue('r-priority', 'low')
+    builder.setPending('r-priority', 'Finish typing a priority.')
+    expect(builder.restore(openAndUrgent, { apply: true })).toEqual({
+      ok: true,
+      issues: [],
+      applied: true,
+    })
+    expect(builder.revision.value).toBe(2)
+    expect(builder.issues.value).toEqual([])
+  })
+
+  it('clears pending text on reset and clear', () => {
+    const builder = useGhostQueryBuilder({
+      fields,
+      defaultExpression: openAndUrgent,
+      applyDefault: true,
+    })
+    builder.setPending('r-priority', 'typing')
+    builder.reset()
+    expect(builder.issues.value).toEqual([])
+    expect(builder.apply().ok).toBe(true)
+
+    builder.setPending('r-status', 'typing')
+    builder.clear()
+    builder.restore(openAndUrgent)
+    expect(builder.apply().ok).toBe(true)
+  })
+
+  it('clears pending text when the operator changes to one without a value', () => {
+    const builder = useGhostQueryBuilder({
+      fields,
+      defaultExpression: openAndUrgent,
+      applyDefault: true,
+    })
+    builder.setPending('r-priority', 'typing')
+    builder.setOperator('r-priority', 'isMissing')
+    expect(builder.apply().ok).toBe(true)
+    builder.setOperator('r-priority', 'is')
+    builder.setValue('r-priority', 'high')
+    expect(builder.issues.value).toEqual([])
+    // A value-taking operator change keeps the editor, and its text.
+    builder.setPending('r-priority', 'typing')
+    builder.setOperator('r-priority', 'isNot')
+    expect(builder.issues.value.map((issue) => issue.code)).toEqual([
+      'value-pending',
+    ])
+  })
+
+  it('keeps pending text for other rules when one node is removed', () => {
+    const builder = useGhostQueryBuilder({
+      fields,
+      defaultExpression: openAndUrgent,
+      applyDefault: true,
+    })
+    builder.setPending('r-priority', 'typing')
+    builder.setPending('r-overdue', 'typing')
+    builder.removeNode('r-overdue')
+    expect(builder.apply()).toMatchObject({
+      ok: false,
+      issues: [{ nodeId: 'r-priority', code: 'value-pending' }],
+    })
+  })
+})
+
 describe('ids', () => {
   it('never calls createId during setup and bootstraps the root as "root"', () => {
     const createId = vi.fn(() => `id-${String(Math.random())}`)
@@ -1202,6 +1273,37 @@ describe('schema changes', () => {
     schema[index] = fields[1]
     expect(builder.appliedIssues.value).toEqual([])
     expect(JSON.stringify(schema)).toBe(before)
+  })
+
+  it('shows a value rejection that a replaced field validate introduces at once', () => {
+    const schema = reactive<GhostQueryField[]>(
+      fields.map((field) => ({ ...field })),
+    )
+    const builder = useGhostQueryBuilder({
+      fields: schema,
+      defaultExpression: openAndUrgent,
+      applyDefault: true,
+      createId: idQueue('r-new'),
+    })
+    // A user's own incomplete rule keeps its timing: hidden until Apply.
+    builder.addRule('g-root')
+    expect(builder.shownIssues.value).toEqual([])
+
+    const index = schema.findIndex((field) => field.id === 'status')
+    schema[index] = {
+      ...fields[0],
+      validate: (value) => (value === 'open' ? 'Open is not allowed.' : null),
+    }
+    expect(
+      builder.appliedIssues.value.map((issue) => [issue.nodeId, issue.code]),
+    ).toEqual([['r-status', 'value-rejected']])
+    expect(
+      builder.shownIssues.value.map((issue) => [
+        issue.nodeId,
+        issue.code,
+        issue.message,
+      ]),
+    ).toEqual([['r-status', 'value-rejected', 'Open is not allowed.']])
   })
 
   it('warns once per schema about configuration problems', () => {
