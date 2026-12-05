@@ -1,0 +1,30 @@
+{
+  "schemaVersion": "1.0.0",
+  "slug": "board",
+  "docs": {
+    "title": "GhostBoard",
+    "specStatus": "approved",
+    "link": "/components/board",
+    "specLink": "/specs/board",
+    "category": "utilities",
+    "sidebarLabel": "Board"
+  },
+  "vueBarrel": [
+    "export { default as GhostBoard } from './GhostBoard.vue'",
+    "export type {\n  BoardCard,\n  BoardCardId,\n  BoardCardSlotProps,\n  BoardColumn,\n  BoardColumnId,\n  BoardColumnSlotProps,\n  BoardExposed,\n  BoardHeadingLevel,\n  BoardMessages,\n  BoardMoveInitial,\n  BoardMoveNotice,\n  BoardMoveOutcome,\n  BoardMoveRequest,\n  BoardPlacement,\n  BoardPlacementContext,\n  BoardPosition,\n  GhostBoardProps,\n  GhostBoardSlots,\n} from './ghost-board'"
+  ],
+  "examples": [
+    {
+      "id": "board/triage",
+      "title": "Triage board",
+      "description": "Themed card content in a headless board. Move to… reorders within a column with the motion tokens, moves a card before another card or into an empty column, and shows a rejected save with its reason while the dialog stays open.",
+      "layer": "themed"
+    },
+    {
+      "id": "board/move-to",
+      "title": "Move to… with app-owned order",
+      "description": "The headless board renders the application's columns and cards. Move to… requests a placement by stable IDs; the application applies it, rejects it with a reason, or reorders cards on its own.",
+      "layer": "headless"
+    }
+  ]
+}

@@ -1,0 +1,1128 @@
+import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { defineComponent, h, nextTick, shallowRef, type ShallowRef } from 'vue'
+
+import GhostBoard from './GhostBoard.vue'
+import type {
+  BoardCard,
+  BoardColumn,
+  BoardExposed,
+  BoardMessages,
+  BoardMoveNotice,
+  BoardMoveOutcome,
+  BoardMoveRequest,
+  BoardPlacement,
+  BoardPlacementContext,
+} from './ghost-board'
+
+/*
+ * GhostBoard component behavior (docs/components/board-spec.md, "Test
+ * plan", Vue component tests) on the worked triage fixture.
+ */
+
+const COLUMNS: readonly BoardColumn[] = [
+  { id: 'triage', title: 'Triage' },
+  { id: 'todo', title: 'To do' },
+  { id: 'doing', title: 'In progress' },
+  { id: 'done', title: 'Done' },
+]
+
+interface Issue extends BoardCard {
+  readonly label?: string
+}
+
+const fixture = (): Issue[] => [
+  { id: 'crash', columnId: 'triage', title: 'Crash on save' },
+  { id: 'csv', columnId: 'triage', title: 'Add CSV export' },
+  { id: 'login', columnId: 'todo', title: 'Fix login' },
+  { id: 'docs', columnId: 'todo', title: 'Update docs' },
+  { id: 'auth', columnId: 'todo', title: 'Refactor auth' },
+  { id: 'vue', columnId: 'doing', title: 'Upgrade Vue' },
+]
+
+function applyMove(list: readonly Issue[], request: BoardMoveRequest): Issue[] {
+  const moving = list.find((issue) => issue.id === request.cardId)
+  if (!moving) return [...list]
+  const rest = list.filter((issue) => issue.id !== request.cardId)
+  let at = rest.length
+  const { placement } = request
+  if (placement.kind === 'before') {
+    at = rest.findIndex((issue) => issue.id === placement.cardId)
+  } else {
+    rest.forEach((issue, i) => {
+      if (issue.columnId === request.toColumnId) at = i + 1
+    })
+  }
+  return [
+    ...rest.slice(0, at),
+    { ...moving, columnId: request.toColumnId },
+    ...rest.slice(at),
+  ]
+}
+
+interface Deferred {
+  request: BoardMoveRequest
+  resolve: (outcome: unknown) => void
+  reject: (error: unknown) => void
+}
+
+interface HarnessOptions {
+  requestMove?:
+    | ((
+        request: BoardMoveRequest,
+      ) => BoardMoveOutcome | PromiseLike<BoardMoveOutcome>)
+    | null
+  suggestPlacement?: (
+    context: BoardPlacementContext<Issue>,
+  ) => BoardPlacement | undefined
+  describeMove?: (
+    request: BoardMoveRequest,
+    card: Issue,
+  ) => BoardMoveNotice | undefined
+  messages?: Partial<BoardMessages>
+  attrs?: Record<string, unknown>
+  slots?: Record<string, (props: never) => unknown>
+}
+
+interface Harness {
+  wrapper: VueWrapper
+  cards: ShallowRef<readonly Issue[]>
+  columns: ShallowRef<readonly BoardColumn[]>
+  deferred: Deferred[]
+  requestMove: ReturnType<typeof vi.fn>
+  board: () => BoardExposed
+}
+
+const mounted: VueWrapper[] = []
+
+afterEach(() => {
+  for (const wrapper of mounted.splice(0)) wrapper.unmount()
+  document.body.innerHTML = ''
+  vi.restoreAllMocks()
+})
+
+function mountBoard(options: HarnessOptions = {}): Harness {
+  const cards = shallowRef<readonly Issue[]>(fixture())
+  const columns = shallowRef<readonly BoardColumn[]>(COLUMNS)
+  const deferred: Deferred[] = []
+  const requestMove = vi.fn(
+    options.requestMove === undefined
+      ? (request: BoardMoveRequest) =>
+          new Promise<BoardMoveOutcome>((resolve, reject) => {
+            deferred.push({
+              request,
+              resolve: resolve as (outcome: unknown) => void,
+              reject,
+            })
+          })
+      : (options.requestMove ?? undefined),
+  )
+  const boardRef = shallowRef<BoardExposed | null>(null)
+  const Host = defineComponent({
+    setup() {
+      return () =>
+        h(
+          GhostBoard<Issue>,
+          {
+            ref: (value: unknown) => {
+              boardRef.value = value as BoardExposed | null
+            },
+            'aria-label': 'Triage board',
+            columns: columns.value,
+            cards: cards.value,
+            requestMove: options.requestMove === null ? undefined : requestMove,
+            suggestPlacement: options.suggestPlacement,
+            describeMove: options.describeMove,
+            messages: options.messages,
+            ...options.attrs,
+          },
+          options.slots,
+        )
+    },
+  })
+  const wrapper = mount(Host, { attachTo: document.body })
+  mounted.push(wrapper)
+  return {
+    wrapper,
+    cards,
+    columns,
+    deferred,
+    requestMove,
+    board: () => {
+      if (!boardRef.value) throw new Error('board not mounted')
+      return boardRef.value
+    },
+  }
+}
+
+const $ = (selector: string) => document.querySelector<HTMLElement>(selector)
+const $button = (selector: string) =>
+  document.querySelector<HTMLButtonElement>(selector)
+
+/** Indexed access that fails the test instead of asserting non-null. */
+function at<T>(list: readonly T[], index: number): T {
+  const value = list[index]
+  if (value === undefined) throw new Error(`Nothing at index ${String(index)}`)
+  return value
+}
+const $$ = (selector: string) => [
+  ...document.querySelectorAll<HTMLElement>(selector),
+]
+
+function cardEl(id: string): HTMLElement | null {
+  return (
+    $$('[data-part="card"]').find((el) => el.dataset['cardId'] === id) ?? null
+  )
+}
+
+function moveButton(id: string): HTMLButtonElement | null {
+  return (
+    cardEl(id)?.querySelector<HTMLButtonElement>('[data-part="move-button"]') ??
+    null
+  )
+}
+
+function columnCards(columnId: string): string[] {
+  const column = $$('[data-part="column"]').find(
+    (el) => el.dataset['columnId'] === columnId,
+  )
+  return [
+    ...(column?.querySelectorAll<HTMLElement>('[data-part="card"]') ?? []),
+  ].map((el) => el.dataset['cardId'] ?? '')
+}
+
+const dialog = () => $('[data-board-part="dialog"]')
+const rootStatus = () => $('[data-ghost-board] > [data-part="status"]')
+const dialogStatus = () => $('[data-board-part="dialog"] [data-part="status"]')
+const trigger = (field: 'column' | 'position') =>
+  $(`[data-board-part="${field}-field"] [data-part="trigger"]`)
+const fieldError = (field: 'column' | 'position') =>
+  $(`[data-board-part="${field}-field"] [data-part="error"]:not([hidden])`)
+const confirmButton = () => $button('[data-board-part="move-confirm"]')
+const cancelButton = () => $button('[data-board-part="move-cancel"]')
+
+async function settle(): Promise<void> {
+  await flushPromises()
+  await nextTick()
+  await flushPromises()
+  await nextTick()
+}
+
+async function open(id: string): Promise<void> {
+  moveButton(id)?.click()
+  await settle()
+}
+
+async function choose(
+  field: 'column' | 'position',
+  label: string,
+): Promise<void> {
+  trigger(field)?.click()
+  await settle()
+  const option = $$(`[data-board-list="${field}"] [role="option"]`).find(
+    (el) => el.textContent.trim() === label,
+  )
+  if (!option) {
+    throw new Error(
+      `No ${field} option "${label}" in ${$$(
+        `[data-board-list="${field}"] [role="option"]`,
+      )
+        .map((el) => el.textContent.trim())
+        .join(', ')}`,
+    )
+  }
+  option.click()
+  await settle()
+}
+
+async function submit(): Promise<void> {
+  confirmButton()?.click()
+  await settle()
+}
+
+function optionLabels(field: 'column' | 'position'): string[] {
+  return $$(`[data-board-list="${field}"] [role="option"]`).map((el) =>
+    el.textContent.trim(),
+  )
+}
+
+async function openList(field: 'column' | 'position'): Promise<void> {
+  trigger(field)?.click()
+  await settle()
+}
+
+describe('GhostBoard rendering', () => {
+  it('renders named columns, ordered lists, counts and hooks', () => {
+    mountBoard()
+    const region = $('[data-part="region"]')
+    expect(region?.getAttribute('role')).toBe('region')
+    expect(region?.getAttribute('aria-label')).toBe('Triage board')
+    expect(region?.getAttribute('tabindex')).toBe('0')
+    const sections = $$('section[data-part="column"]')
+    expect(sections.map((el) => el.dataset['columnId'])).toEqual([
+      'triage',
+      'todo',
+      'doing',
+      'done',
+    ])
+    const todo = sections[1]
+    const heading = todo?.querySelector('h3[data-part="column-heading"]')
+    expect(todo?.getAttribute('aria-labelledby')).toBe(heading?.id)
+    expect(todo?.getAttribute('tabindex')).toBe('-1')
+    expect(heading?.textContent).toBe('To do 3 cards')
+    expect(columnCards('todo')).toEqual(['login', 'docs', 'auth'])
+    expect(todo?.querySelector('ol[data-part="cards"]')).not.toBeNull()
+    const done = sections[3]
+    expect(done?.hasAttribute('data-empty')).toBe(true)
+    expect(done?.querySelector('ol')).toBeNull()
+    expect(done?.querySelector('[data-part="column-empty"]')?.textContent).toBe(
+      'No cards',
+    )
+    const login = cardEl('login')
+    expect(login?.tagName).toBe('LI')
+    expect(login?.getAttribute('tabindex')).toBe('-1')
+    expect(login?.hasAttribute('data-movable')).toBe(true)
+    expect(
+      login?.querySelector('[data-part="card-content"]')?.textContent,
+    ).toBe('Fix login')
+    const button = moveButton('login')
+    expect(button?.getAttribute('type')).toBe('button')
+    expect(button?.textContent).toBe('Move to… Fix login')
+    expect(button?.hasAttribute('aria-describedby')).toBe(false)
+    expect(rootStatus()?.getAttribute('role')).toBe('status')
+    expect(rootStatus()?.getAttribute('aria-live')).toBe('polite')
+    expect(dialog()).toBeNull()
+  })
+
+  it('applies class and style to the root and headingLevel to headings', () => {
+    mountBoard({
+      attrs: { class: 'mine', style: 'color: red', headingLevel: 2 },
+    })
+    const root = $('[data-ghost-board]')
+    expect(root?.classList.contains('mine')).toBe(true)
+    expect(root?.getAttribute('style')).toContain('color: red')
+    expect($('[data-part="region"]')?.classList.contains('mine')).toBe(false)
+    expect($$('h2[data-part="column-heading"]')).toHaveLength(4)
+  })
+
+  it('offers no Move to… without requestMove or on movable: false', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+    const harness = mountBoard({ requestMove: null })
+    expect($$('[data-part="move-button"]')).toHaveLength(0)
+    expect(cardEl('login')?.hasAttribute('data-movable')).toBe(false)
+    expect(harness.board().openMove('login')).toBe(false)
+    warn.mockRestore()
+    const movable = mountBoard()
+    movable.cards.value = movable.cards.value.map((card) =>
+      card.id === 'login' ? { ...card, movable: false } : card,
+    )
+    return nextTick().then(() => {
+      expect(
+        $$('[data-part="move-button"]').filter(
+          (el) =>
+            el.closest<HTMLElement>('[data-card-id]')?.dataset['cardId'] ===
+            'login',
+        ),
+      ).toHaveLength(0)
+      expect(movable.board().openMove('login')).toBe(false)
+    })
+  })
+
+  it('renders the slots with the record, position and state', () => {
+    mountBoard({
+      slots: {
+        card: (props: never) => {
+          const { card, position, pending, moveError } = props as {
+            card: Issue
+            position: { index: number; count: number; column: BoardColumn }
+            pending: boolean
+            moveError: string | undefined
+          }
+          return `${card.title} ${String(position.index)}/${String(position.count)} ${position.column.title} ${String(pending)} ${String(moveError)}`
+        },
+        columnHeading: (props: never) => {
+          const { column, count } = props as {
+            column: BoardColumn
+            count: number
+          }
+          return `${column.title} (${String(count)})`
+        },
+        columnEmpty: (props: never) => {
+          const { column } = props as { column: BoardColumn }
+          return `Nothing in ${column.title}`
+        },
+      },
+    })
+    expect(
+      cardEl('docs')?.querySelector('[data-part="card-content"]')?.textContent,
+    ).toBe('Update docs 2/3 To do false undefined')
+    expect($$('[data-part="column-heading"]')[1]?.textContent).toBe('To do (3)')
+    expect($('[data-part="column-empty"]')?.textContent).toBe('Nothing in Done')
+  })
+
+  it('renders the empty slot when there are no columns', async () => {
+    const harness = mountBoard({ slots: { empty: () => 'No board yet' } })
+    harness.columns.value = []
+    await nextTick()
+    expect($('[data-part="region"]')?.textContent).toBe('No board yet')
+  })
+
+  it('warns in development for a missing name, duplicates, unknown columns and movable without requestMove', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+    const harness = mountBoard({
+      requestMove: null,
+      attrs: { 'aria-label': undefined },
+    })
+    harness.columns.value = [...COLUMNS, { id: 'todo', title: 'Again' }]
+    harness.cards.value = [
+      ...fixture(),
+      { id: 'login', columnId: 'done', title: 'Again' },
+      { id: 'lost', columnId: 'sprint', title: 'Lost' },
+      { id: 'flag', columnId: 'done', title: 'Flag', movable: true },
+    ]
+    await nextTick()
+    const codes = warn.mock.calls.map(
+      (call) => /GHOST\d+/.exec(String(call[0]))?.[0],
+    )
+    expect(codes).toEqual(
+      expect.arrayContaining(['GHOST051', 'GHOST052', 'GHOST053', 'GHOST054']),
+    )
+    expect(codes.filter((code) => code === 'GHOST052')).toHaveLength(2)
+    expect(cardEl('lost')).toBeNull()
+  })
+})
+
+describe('GhostBoard Move to…', () => {
+  it('opens on the card with its current position and focuses Column', async () => {
+    mountBoard()
+    await open('auth')
+    expect(dialog()?.getAttribute('role')).toBe('dialog')
+    expect(
+      dialog()?.querySelector('[data-part="title"], h2')?.textContent,
+    ).toContain('Move Refactor auth')
+    const describedBy = dialog()?.getAttribute('aria-describedby') ?? ''
+    expect(
+      document.getElementById(describedBy.split(' ')[0] ?? '')?.textContent,
+    ).toBe('Currently in To do, 3 of 3.')
+    expect(trigger('column')?.textContent).toContain('To do')
+    expect(trigger('position')?.textContent).toContain(
+      'End of column (current position)',
+    )
+    expect(document.activeElement).toBe(trigger('column'))
+    await openList('position')
+    expect(optionLabels('position')).toEqual([
+      'Before Fix login',
+      'Before Update docs',
+      'End of column (current position)',
+    ])
+    const before = $$('[data-board-list="position"] [role="option"]')[0]
+    expect(before).toBeDefined()
+  })
+
+  it('requests a same-column reorder once and announces the app order after acceptance', async () => {
+    const harness = mountBoard()
+    await open('auth')
+    await choose('position', 'Before Fix login')
+    await submit()
+    expect(harness.requestMove).toHaveBeenCalledTimes(1)
+    expect(harness.requestMove).toHaveBeenCalledWith({
+      cardId: 'auth',
+      fromColumnId: 'todo',
+      toColumnId: 'todo',
+      placement: { kind: 'before', cardId: 'login' },
+    })
+    // Pending: fields disabled, Move busy with pending text, Close.
+    expect(confirmButton()?.getAttribute('aria-busy')).toBe('true')
+    expect(confirmButton()?.textContent).toBe('Moving to To do…')
+    expect(cancelButton()?.textContent).toBe('Close')
+    expect(cardEl('auth')?.hasAttribute('data-pending')).toBe(true)
+    expect(dialogStatus()?.textContent).toBe('')
+    // A second press while pending makes no request.
+    await submit()
+    expect(harness.requestMove).toHaveBeenCalledTimes(1)
+
+    const request = at(harness.deferred, 0)
+    harness.cards.value = applyMove(harness.cards.value, request.request)
+    request.resolve({ status: 'accepted' })
+    await settle()
+    expect(dialog()).toBeNull()
+    expect(columnCards('todo')).toEqual(['auth', 'login', 'docs'])
+    expect(document.activeElement).toBe(moveButton('auth'))
+    expect(rootStatus()?.textContent).toBe(
+      'Refactor auth moved to To do, 1 of 3.',
+    )
+    expect(cardEl('auth')?.hasAttribute('data-pending')).toBe(false)
+  })
+
+  it('moves across columns and into an empty column with the same request terms', async () => {
+    const harness = mountBoard()
+    await open('login')
+    await choose('column', 'In progress')
+    expect(trigger('position')?.textContent).toContain('End of column')
+    await choose('position', 'Before Upgrade Vue')
+    await submit()
+    expect(harness.deferred[0]?.request).toEqual({
+      cardId: 'login',
+      fromColumnId: 'todo',
+      toColumnId: 'doing',
+      placement: { kind: 'before', cardId: 'vue' },
+    })
+    harness.cards.value = applyMove(
+      harness.cards.value,
+      at(harness.deferred, 0).request,
+    )
+    at(harness.deferred, 0).resolve({ status: 'accepted' })
+    await settle()
+    expect(columnCards('doing')).toEqual(['login', 'vue'])
+    expect(rootStatus()?.textContent).toBe(
+      'Fix login moved to In progress, 1 of 2.',
+    )
+
+    await open('vue')
+    await choose('column', 'Done')
+    await openList('position')
+    expect(optionLabels('position')).toEqual(['End of column'])
+    await openList('position')
+    await submit()
+    expect(harness.deferred[1]?.request).toEqual({
+      cardId: 'vue',
+      fromColumnId: 'doing',
+      toColumnId: 'done',
+      placement: { kind: 'end' },
+    })
+    harness.cards.value = applyMove(
+      harness.cards.value,
+      at(harness.deferred, 1).request,
+    )
+    at(harness.deferred, 1).resolve({ status: 'accepted' })
+    await settle()
+    expect(columnCards('done')).toEqual(['vue'])
+    expect(document.activeElement).toBe(moveButton('vue'))
+    expect(rootStatus()?.textContent).toBe('Upgrade Vue moved to Done, 1 of 1.')
+  })
+
+  it('closes an unchanged choice, Cancel and Escape without a request', async () => {
+    const harness = mountBoard()
+    await open('login')
+    await submit()
+    expect(dialog()).toBeNull()
+    expect(document.activeElement).toBe(moveButton('login'))
+    await open('login')
+    await choose('column', 'Done')
+    cancelButton()?.click()
+    await settle()
+    expect(dialog()).toBeNull()
+    expect(document.activeElement).toBe(moveButton('login'))
+    await open('login')
+    document.activeElement?.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }),
+    )
+    await settle()
+    expect(dialog()).toBeNull()
+    expect(harness.requestMove).not.toHaveBeenCalled()
+    expect(rootStatus()?.textContent).toBe('')
+  })
+
+  it('handles synchronous outcomes, throws, rejected promises and invalid values as moveFailed', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+    let mode: 'sync' | 'throw' | 'reject' | 'invalid' = 'sync'
+    const harness = mountBoard({
+      requestMove: (request) => {
+        if (mode === 'throw') throw new Error('offline')
+        if (mode === 'reject') return Promise.reject(new Error('offline'))
+        if (mode === 'invalid') {
+          return { status: 'nope' } as unknown as BoardMoveOutcome
+        }
+        harness.cards.value = applyMove(harness.cards.value, request)
+        return { status: 'accepted' }
+      },
+    })
+    await open('vue')
+    await choose('column', 'Done')
+    await submit()
+    expect(columnCards('done')).toEqual(['vue'])
+    expect(rootStatus()?.textContent).toBe('Upgrade Vue moved to Done, 1 of 1.')
+
+    for (const next of ['throw', 'reject', 'invalid'] as const) {
+      mode = next
+      await open('login')
+      await choose('column', 'Done')
+      await submit()
+      expect(dialog()).not.toBeNull()
+      expect($('[data-board-part="move-error"]')?.textContent).toBe(
+        'Fix login was not moved. Try again.',
+      )
+      expect(cancelButton()?.textContent).toBe('Cancel')
+      cancelButton()?.click()
+      await settle()
+    }
+    expect(
+      warn.mock.calls.filter((call) => String(call[0]).includes('GHOST056')),
+    ).toHaveLength(3)
+  })
+
+  it('keeps the dialog open on rejection with the reason, then revises or cancels', async () => {
+    const harness = mountBoard()
+    await open('crash')
+    await choose('column', 'Done')
+    await submit()
+    const focusedBefore = document.activeElement
+    at(harness.deferred, 0).resolve({
+      status: 'rejected',
+      message: 'Crash on save needs a fix version before it can be done.',
+    })
+    await settle()
+    expect(dialog()).not.toBeNull()
+    const alert = $('[data-board-part="move-error"]')
+    expect(alert?.textContent).toBe(
+      'Crash on save needs a fix version before it can be done.',
+    )
+    expect(confirmButton()?.getAttribute('aria-describedby')).toBe(alert?.id)
+    expect(dialogStatus()?.textContent).toBe(
+      'Crash on save needs a fix version before it can be done.',
+    )
+    expect(rootStatus()?.textContent).toBe('')
+    expect(trigger('column')?.textContent).toContain('Done')
+    expect(trigger('position')?.textContent).toContain('End of column')
+    expect(document.activeElement).toBe(focusedBefore)
+    expect(columnCards('triage')).toEqual(['crash', 'csv'])
+    expect(cardEl('crash')?.hasAttribute('data-move-error')).toBe(false)
+
+    await choose('column', 'In progress')
+    await submit()
+    expect($('[data-board-part="move-error"]')).toBeNull()
+    expect(harness.deferred[1]?.request).toEqual({
+      cardId: 'crash',
+      fromColumnId: 'triage',
+      toColumnId: 'doing',
+      placement: { kind: 'end' },
+    })
+    harness.cards.value = applyMove(
+      harness.cards.value,
+      at(harness.deferred, 1).request,
+    )
+    at(harness.deferred, 1).resolve({ status: 'accepted' })
+    await settle()
+    expect(rootStatus()?.textContent).toBe(
+      'Crash on save moved to In progress, 2 of 2.',
+    )
+    expect(document.activeElement).toBe(moveButton('crash'))
+  })
+
+  it('keeps a late rejection on the card until its next request', async () => {
+    const harness = mountBoard()
+    await open('login')
+    await choose('column', 'Done')
+    await submit()
+    cancelButton()?.click()
+    await settle()
+    expect(dialog()).toBeNull()
+    expect(document.activeElement).toBe(moveButton('login'))
+    expect(
+      cardEl('login')?.querySelector('[data-part="move-status"]')?.textContent,
+    ).toBe('Moving to Done…')
+    // Reopening a card with an outstanding request shows it pending.
+    await open('login')
+    expect(cancelButton()?.textContent).toBe('Close')
+    expect(document.activeElement).toBe(cancelButton())
+    cancelButton()?.click()
+    await settle()
+    moveButton('docs')?.focus()
+    at(harness.deferred, 0).resolve({
+      status: 'rejected',
+      message: 'Login is locked.',
+    })
+    await settle()
+    expect(document.activeElement).toBe(moveButton('docs'))
+    expect(rootStatus()?.textContent).toBe('Login is locked.')
+    const card = cardEl('login')
+    expect(card?.hasAttribute('data-move-error')).toBe(true)
+    const status = card?.querySelector('[data-part="move-status"]')
+    expect(status?.textContent).toBe('Login is locked.')
+    expect(moveButton('login')?.getAttribute('aria-describedby')).toBe(
+      status?.id,
+    )
+    await open('login')
+    expect($('[data-board-part="move-error"]')?.textContent).toBe(
+      'Login is locked.',
+    )
+    await choose('column', 'In progress')
+    await submit()
+    expect(cardEl('login')?.hasAttribute('data-move-error')).toBe(false)
+  })
+
+  it('announces out-of-order outcomes once each, combining those in one tick', async () => {
+    const harness = mountBoard()
+    await open('login')
+    await choose('column', 'Done')
+    await submit()
+    cancelButton()?.click()
+    await settle()
+    await open('docs')
+    await choose('column', 'Done')
+    await submit()
+    cancelButton()?.click()
+    await settle()
+    const login = at(harness.deferred, 0)
+    const docs = at(harness.deferred, 1)
+    harness.cards.value = applyMove(harness.cards.value, docs.request)
+    docs.resolve({ status: 'accepted' })
+    await settle()
+    expect(rootStatus()?.textContent).toBe('Update docs moved to Done, 1 of 1.')
+    login.resolve({ status: 'rejected', message: 'Login is locked.' })
+    await settle()
+    expect(rootStatus()?.textContent).toBe('Login is locked.')
+
+    // Two outcomes in one tick become one message, in settle order.
+    await open('auth')
+    await choose('column', 'Done')
+    await submit()
+    cancelButton()?.click()
+    await settle()
+    await open('crash')
+    await choose('column', 'Done')
+    await submit()
+    cancelButton()?.click()
+    await settle()
+    const auth = at(harness.deferred, 2)
+    const crash = at(harness.deferred, 3)
+    crash.resolve({ status: 'rejected', message: 'Crash is blocked.' })
+    auth.resolve({ status: 'rejected', message: 'Auth is blocked.' })
+    await settle()
+    expect(rootStatus()?.textContent).toBe('Crash is blocked. Auth is blocked.')
+  })
+
+  it('renders fresh records while pending and announces the actual position on acceptance', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+    const harness = mountBoard()
+    await open('login')
+    await choose('column', 'Done')
+    await submit()
+    cancelButton()?.click()
+    await settle()
+    // Another cause reorders To do and moves Fix login itself.
+    harness.cards.value = [
+      ...harness.cards.value.filter((card) => card.id !== 'login'),
+      { id: 'login', columnId: 'doing', title: 'Fix login' },
+    ]
+    await settle()
+    expect(rootStatus()?.textContent).toBe('')
+    expect(columnCards('doing')).toEqual(['vue', 'login'])
+    at(harness.deferred, 0).resolve({ status: 'accepted' })
+    await settle()
+    expect(rootStatus()?.textContent).toBe(
+      'Fix login moved to In progress, 2 of 2.',
+    )
+
+    // An acceptance that left the card where it was warns in development.
+    await open('docs')
+    await choose('column', 'Done')
+    await submit()
+    at(harness.deferred, 1).resolve({ status: 'accepted' })
+    await settle()
+    expect(
+      warn.mock.calls.some((call) => String(call[0]).includes('GHOST055')),
+    ).toBe(true)
+  })
+
+  it('announces movedOutOfView whether the card leaves one tick before or in the same tick', async () => {
+    const harness = mountBoard()
+    await open('csv')
+    await choose('column', 'Done')
+    await submit()
+    harness.cards.value = harness.cards.value.filter(
+      (card) => card.id !== 'csv',
+    )
+    await settle()
+    // Removed while pending: the dialog closes and focus recovers, silently.
+    expect(dialog()).toBeNull()
+    expect(document.activeElement).toBe(moveButton('crash'))
+    expect(rootStatus()?.textContent).toBe('')
+    at(harness.deferred, 0).resolve({ status: 'accepted' })
+    await settle()
+    expect(rootStatus()?.textContent).toBe(
+      'Add CSV export moved. It is no longer shown.',
+    )
+
+    await open('crash')
+    await choose('column', 'Done')
+    await submit()
+    cancelButton()?.click()
+    await settle()
+    harness.cards.value = harness.cards.value.filter(
+      (card) => card.id !== 'crash',
+    )
+    at(harness.deferred, 1).resolve({ status: 'accepted' })
+    await settle()
+    expect(rootStatus()?.textContent).toBe(
+      'Crash on save moved. It is no longer shown.',
+    )
+  })
+})
+
+describe('GhostBoard record changes while choosing', () => {
+  it('re-creates Position empty when its anchor leaves, and requires a new position', async () => {
+    const harness = mountBoard()
+    await open('csv')
+    await choose('column', 'To do')
+    await choose('position', 'Before Update docs')
+    confirmButton()?.focus()
+    const positionTrigger = trigger('position')
+    harness.cards.value = applyMove(harness.cards.value, {
+      cardId: 'docs',
+      fromColumnId: 'todo',
+      toColumnId: 'done',
+      placement: { kind: 'end' },
+    })
+    await settle()
+    expect(trigger('column')?.textContent).toContain('To do')
+    expect(trigger('position')).not.toBe(positionTrigger)
+    expect(trigger('position')?.textContent.trim()).toBe('')
+    const error = fieldError('position')
+    expect(error?.getAttribute('role')).toBe('alert')
+    expect(error?.textContent).toBe(
+      'Update docs is no longer in To do. Choose a new position.',
+    )
+    expect(document.activeElement).toBe(confirmButton())
+    expect(dialogStatus()?.textContent).toBe('')
+
+    await submit()
+    expect(harness.requestMove).not.toHaveBeenCalled()
+    expect(fieldError('position')?.textContent).toBe('Choose a position.')
+    expect(document.activeElement).toBe(trigger('position'))
+    await choose('position', 'End of column')
+    await submit()
+    expect(harness.deferred[0]?.request).toEqual({
+      cardId: 'csv',
+      fromColumnId: 'triage',
+      toColumnId: 'todo',
+      placement: { kind: 'end' },
+    })
+  })
+
+  it('keeps a placement whose anchor only moved within the column', async () => {
+    const harness = mountBoard()
+    await open('csv')
+    await choose('column', 'To do')
+    await choose('position', 'Before Update docs')
+    harness.cards.value = [
+      ...harness.cards.value.filter((card) => card.id !== 'docs'),
+      { id: 'docs', columnId: 'todo', title: 'Update docs' },
+    ]
+    await settle()
+    expect(fieldError('position')).toBeNull()
+    expect(trigger('position')?.textContent).toContain('Before Update docs')
+  })
+
+  it('moves focus to the new Position trigger only when focus was in that field', async () => {
+    const harness = mountBoard()
+    await open('csv')
+    await choose('column', 'To do')
+    await choose('position', 'Before Update docs')
+    trigger('position')?.focus()
+    harness.cards.value = harness.cards.value.filter(
+      (card) => card.id !== 'docs',
+    )
+    await settle()
+    expect(document.activeElement).toBe(trigger('position'))
+    expect(fieldError('position')).not.toBeNull()
+  })
+
+  it('clears both fields when the selected column leaves', async () => {
+    const harness = mountBoard()
+    await open('login')
+    await choose('column', 'Done')
+    trigger('column')?.focus()
+    harness.columns.value = COLUMNS.filter((column) => column.id !== 'done')
+    await settle()
+    expect(fieldError('column')?.textContent).toBe(
+      'Done is no longer shown. Choose a column.',
+    )
+    expect(document.activeElement).toBe(trigger('column'))
+    await submit()
+    expect(harness.requestMove).not.toHaveBeenCalled()
+    expect(fieldError('column')?.textContent).toBe('Choose a column.')
+  })
+
+  it('announces movedElsewhere and keeps the draft when the card moves by another cause', async () => {
+    const harness = mountBoard()
+    await open('login')
+    await choose('column', 'Done')
+    harness.cards.value = [
+      ...harness.cards.value.filter((card) => card.id !== 'login'),
+      { id: 'login', columnId: 'doing', title: 'Fix login' },
+    ]
+    await settle()
+    expect(dialogStatus()?.textContent).toBe(
+      'Fix login is now in In progress, 2 of 2.',
+    )
+    expect(trigger('column')?.textContent).toContain('Done')
+  })
+
+  it('closes and recovers when the card is removed or becomes read-only', async () => {
+    const harness = mountBoard()
+    await open('csv')
+    harness.cards.value = harness.cards.value.filter(
+      (card) => card.id !== 'csv',
+    )
+    await settle()
+    expect(dialog()).toBeNull()
+    expect(document.activeElement).toBe(moveButton('crash'))
+    expect(rootStatus()?.textContent).toBe(
+      'Add CSV export is no longer shown. Move canceled.',
+    )
+
+    await open('login')
+    harness.cards.value = harness.cards.value.map((card) =>
+      card.id === 'login' ? { ...card, movable: false } : card,
+    )
+    await settle()
+    expect(dialog()).toBeNull()
+    expect(document.activeElement).toBe(cardEl('login'))
+    expect(rootStatus()?.textContent).toBe('Fix login can no longer be moved.')
+  })
+})
+
+describe('GhostBoard suggestions, notices and exposed methods', () => {
+  it('calls suggestPlacement on open and per column choice, validating each', async () => {
+    const suggest = vi.fn(
+      ({
+        toColumn,
+      }: BoardPlacementContext<Issue>): BoardPlacement | undefined =>
+        toColumn.id === 'todo'
+          ? { kind: 'before', cardId: 'docs' }
+          : toColumn.id === 'doing'
+            ? { kind: 'before', cardId: 'gone' }
+            : undefined,
+    )
+    mountBoard({ suggestPlacement: suggest })
+    await open('csv')
+    expect(suggest).toHaveBeenCalledTimes(1)
+    expect(suggest.mock.calls[0]?.[0].card.id).toBe('csv')
+    expect(trigger('position')?.textContent).toContain(
+      'End of column (current position)',
+    )
+    await choose('column', 'To do')
+    expect(trigger('position')?.textContent).toContain('Before Update docs')
+    await choose('column', 'In progress')
+    expect(trigger('position')?.textContent).toContain('End of column')
+    expect(suggest).toHaveBeenCalledTimes(3)
+  })
+
+  it('shows and announces a move notice reactively, not again for the same message', async () => {
+    const capacity = shallowRef(10)
+    mountBoard({
+      describeMove: (request) =>
+        request.toColumnId === 'done'
+          ? {
+              tone: 'warning',
+              message: `Done would have ${String(capacity.value)} hours.`,
+            }
+          : undefined,
+    })
+    await open('login')
+    expect($('[data-board-part="move-notice"]')).toBeNull()
+    await choose('column', 'Done')
+    const notice = $('[data-board-part="move-notice"]')
+    expect(notice?.textContent).toBe('Done would have 10 hours.')
+    expect(notice?.getAttribute('data-tone')).toBe('warning')
+    expect(confirmButton()?.getAttribute('aria-describedby')).toBe(notice?.id)
+    expect(dialog()?.getAttribute('aria-describedby')).toContain(notice?.id)
+    expect(dialogStatus()?.textContent).toBe('Done would have 10 hours.')
+    capacity.value = 14
+    await settle()
+    expect(dialogStatus()?.textContent).toBe('Done would have 14 hours.')
+  })
+
+  it('focusCard, openMove and announce', async () => {
+    const harness = mountBoard()
+    expect(harness.board().focusCard('docs')).toBe(true)
+    expect(document.activeElement).toBe(moveButton('docs'))
+    expect(harness.board().focusCard('missing')).toBe(false)
+    harness.board().announce('Board synced.')
+    await settle()
+    expect(rootStatus()?.textContent).toBe('Board synced.')
+
+    expect(harness.board().openMove('missing')).toBe(false)
+    expect(
+      harness.board().openMove('csv', {
+        toColumnId: 'todo',
+        placement: { kind: 'before', cardId: 'docs' },
+      }),
+    ).toBe(true)
+    await settle()
+    expect(trigger('column')?.textContent).toContain('To do')
+    expect(trigger('position')?.textContent).toContain('Before Update docs')
+    expect(harness.board().openMove('login')).toBe(false)
+    harness.board().announce('In dialog.')
+    await settle()
+    expect(dialogStatus()?.textContent).toBe('In dialog.')
+    cancelButton()?.click()
+    await settle()
+    expect(document.activeElement).toBe(moveButton('csv'))
+
+    // A remembered neighbor that is already gone falls back to the end.
+    expect(
+      harness.board().openMove('csv', {
+        toColumnId: 'todo',
+        placement: { kind: 'before', cardId: 'gone' },
+      }),
+    ).toBe(true)
+    await settle()
+    expect(trigger('position')?.textContent).toContain('End of column')
+  })
+
+  it('overrides every rendered and announced string through messages', async () => {
+    const harness = mountBoard({
+      messages: {
+        moveButton: 'Verschieben',
+        moveButtonContext: (card) => `«${card.title}»`,
+        dialogTitle: (card) => `${card.title} verschieben`,
+        currentPosition: (p) => `Jetzt ${p.column.title} ${String(p.index)}`,
+        columnField: 'Spalte',
+        positionField: 'Stelle',
+        beforeOption: (anchor) => `Vor ${anchor.title}`,
+        endOption: 'Ende',
+        currentOption: (label) => `${label} (jetzt)`,
+        confirm: 'OK',
+        cancel: 'Abbrechen',
+        pending: (column) => `Nach ${column.title}…`,
+        close: 'Schließen',
+        moved: (card, p) =>
+          `${card.title} → ${p.column.title} ${String(p.index)}`,
+        emptyColumn: 'Leer',
+        columnCount: (count) => `${String(count)} Karten`,
+      },
+    })
+    expect(moveButton('login')?.textContent).toBe('Verschieben «Fix login»')
+    expect($$('[data-part="column-heading"]')[0]?.textContent).toBe(
+      'Triage 2 Karten',
+    )
+    expect($('[data-part="column-empty"]')?.textContent).toBe('Leer')
+    await open('auth')
+    expect(dialog()?.textContent).toContain('Refactor auth verschieben')
+    expect(dialog()?.textContent).toContain('Jetzt To do 3')
+    expect(dialog()?.textContent).toContain('Spalte')
+    expect(dialog()?.textContent).toContain('Stelle')
+    expect(trigger('position')?.textContent).toContain('Ende (jetzt)')
+    expect(cancelButton()?.textContent).toBe('Abbrechen')
+    await choose('position', 'Vor Fix login')
+    expect(confirmButton()?.textContent).toBe('OK')
+    await submit()
+    expect(confirmButton()?.textContent).toBe('Nach To do…')
+    expect(cancelButton()?.textContent).toBe('Schließen')
+    harness.cards.value = applyMove(
+      harness.cards.value,
+      at(harness.deferred, 0).request,
+    )
+    at(harness.deferred, 0).resolve({ status: 'accepted' })
+    await settle()
+    expect(rootStatus()?.textContent).toBe('Refactor auth → To do 1')
+  })
+
+  it('registers anchor titles as option text values for type-ahead', async () => {
+    mountBoard()
+    await open('csv')
+    await choose('column', 'To do')
+    await openList('position')
+    const option = $$('[data-board-list="position"] [role="option"]')[0]
+    option?.focus()
+    option?.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'U', bubbles: true }),
+    )
+    await settle()
+    // "U" matches only through the anchor title; the label starts with "Before".
+    expect(document.activeElement?.textContent.trim()).toBe(
+      'Before Update docs',
+    )
+  })
+
+  it('ignores outcomes after unmount', async () => {
+    const harness = mountBoard()
+    await open('login')
+    await choose('column', 'Done')
+    await submit()
+    harness.wrapper.unmount()
+    mounted.splice(mounted.indexOf(harness.wrapper), 1)
+    at(harness.deferred, 0).resolve({ status: 'accepted' })
+    await settle()
+    expect(document.querySelector('[data-ghost-board]')).toBeNull()
+  })
+})
+
+describe('GhostBoard consumer data', () => {
+  it('reads frozen records by reference, passes them unchanged and never writes them', async () => {
+    const records = Object.freeze(fixture().map((card) => Object.freeze(card)))
+    const columns = Object.freeze(
+      COLUMNS.map((column) => Object.freeze(column)),
+    )
+    const seen: unknown[] = []
+    const harness = mountBoard({
+      slots: {
+        card: (props: never) => {
+          seen.push((props as { card: Issue }).card)
+          return (props as { card: Issue }).card.title
+        },
+      },
+    })
+    harness.cards.value = records
+    harness.columns.value = columns
+    await settle()
+    expect(seen).toContain(records[2])
+    await open('login')
+    await choose('column', 'Done')
+    await submit()
+    harness.cards.value = applyMove(records, at(harness.deferred, 0).request)
+    at(harness.deferred, 0).resolve({ status: 'accepted' })
+    await settle()
+    expect(columnCards('done')).toEqual(['login'])
+    // The original records are untouched; the board rendered the app's new array.
+    expect(records.map((card) => `${card.id}:${card.columnId}`)).toEqual(
+      fixture().map((card) => `${card.id}:${card.columnId}`),
+    )
+    expect(columns).toEqual(COLUMNS)
+  })
+})
+
+describe('GhostBoard focus continuity', () => {
+  it('keeps focus on the same card button when records reorder or move it', async () => {
+    const harness = mountBoard()
+    moveButton('docs')?.focus()
+    harness.cards.value = [...harness.cards.value].reverse()
+    await settle()
+    expect(document.activeElement).toBe(moveButton('docs'))
+    harness.cards.value = applyMove(harness.cards.value, {
+      cardId: 'docs',
+      fromColumnId: 'todo',
+      toColumnId: 'done',
+      placement: { kind: 'end' },
+    })
+    await settle()
+    expect(columnCards('done')).toEqual(['docs'])
+    expect(document.activeElement).toBe(moveButton('docs'))
+  })
+
+  it('recovers focus when a focused card is removed and leaves outside focus alone', async () => {
+    const harness = mountBoard()
+    moveButton('docs')?.focus()
+    harness.cards.value = harness.cards.value.filter(
+      (card) => card.id !== 'docs',
+    )
+    await settle()
+    expect(document.activeElement).toBe(moveButton('auth'))
+    const outside = document.createElement('button')
+    document.body.append(outside)
+    outside.focus()
+    harness.cards.value = harness.cards.value.filter(
+      (card) => card.id !== 'auth',
+    )
+    await settle()
+    expect(document.activeElement).toBe(outside)
+    moveButton('vue')?.focus()
+    harness.cards.value = harness.cards.value.filter(
+      (card) => card.id !== 'vue',
+    )
+    await settle()
+    expect(document.activeElement?.getAttribute('data-column-id')).toBe('doing')
+  })
+})

@@ -409,3 +409,51 @@ GhostGantt has no tasks and no empty slot, so the focused chart has nothing to d
 
 Related: [./components/gantt.md](./components/gantt.md)
 
+## GHOST051
+
+**Warning:** GhostBoard without an accessible name
+
+GhostBoard has neither aria-label nor aria-labelledby. Name the board; the name goes to its scroll region, which is focusable so keyboard users can scroll it.
+
+Related: [./components/board.md](./components/board.md)
+
+## GHOST052
+
+**Warning:** Duplicate GhostBoard ID
+
+GhostBoard has more than one {kind} with the ID "{id}". IDs must be unique; the first occurrence is used and later ones are not rendered.
+
+Related: [./components/board.md](./components/board.md)
+
+## GHOST053
+
+**Warning:** GhostBoard card in an unknown column
+
+GhostBoard card "{id}" has columnId "{columnId}", which names no column in columns, so the card is not rendered.
+
+Related: [./components/board.md](./components/board.md)
+
+## GHOST054
+
+**Warning:** Movable GhostBoard card without requestMove
+
+GhostBoard card "{id}" sets movable: true, but requestMove is not bound, so no card offers Move to…. Bind requestMove to make the board movable.
+
+Related: [./components/board.md](./components/board.md)
+
+## GHOST055
+
+**Warning:** Accepted GhostBoard move did not change the records
+
+GhostBoard accepted a move of card "{id}", but after the next update the card is still where it was. Apply the move to cards before or in the same tick as resolving { status: 'accepted' }.
+
+Related: [./components/board.md](./components/board.md)
+
+## GHOST056
+
+**Warning:** GhostBoard requestMove failed
+
+GhostBoard requestMove for card "{id}" {problem}. The move is treated as rejected with messages.moveFailed. Return { status: 'accepted' } or { status: 'rejected', message }.
+
+Related: [./components/board.md](./components/board.md)
+

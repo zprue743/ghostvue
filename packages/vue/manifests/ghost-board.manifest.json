@@ -1,0 +1,442 @@
+{
+  "schemaVersion": "1.2.0",
+  "source": "generated",
+  "name": "GhostBoard",
+  "package": "@ghostvue/vue",
+  "status": "experimental",
+  "description": "Headless board over app-owned columns and cards: columns render as headed sections and cards as ordered lists inside one named, focusable scroll region. Each movable card offers a native Move to… button that opens a modal dialog with Column and Position fields; confirming calls requestMove once with stable IDs ({ cardId, fromColumnId, toColumnId, placement }) and the application answers accepted, after applying the move to its records, or rejected with a reason that stays visible. The board never sorts, clones or mutates records, keeps focus on a card by ID through reorders, and announces outcomes. Direct dragging is not included.",
+  "summary": "Headless issue board with an accessible Move to… dialog.",
+  "props": [
+    {
+      "name": "cards",
+      "type": "readonly TCard[]",
+      "required": true,
+      "description": "App-owned cards. Order within a column is array order. Never sorted, filtered, cloned or mutated.",
+      "deprecated": false
+    },
+    {
+      "name": "columns",
+      "type": "readonly BoardColumn[]",
+      "required": true,
+      "description": "App-owned columns. Column order is array order. Never sorted, cloned or mutated.",
+      "deprecated": false
+    },
+    {
+      "name": "describeMove",
+      "type": "((request: BoardMoveRequest, card: TCard) => BoardMoveNotice | undefined)",
+      "required": false,
+      "description": "Guidance shown for the current complete, changed choice before\nconfirmation. Synchronous and free of side effects; re-evaluated\nreactively.",
+      "deprecated": false
+    },
+    {
+      "name": "headingLevel",
+      "type": "BoardHeadingLevel",
+      "default": 3,
+      "required": false,
+      "description": "Level of each column heading.",
+      "deprecated": false
+    },
+    {
+      "name": "messages",
+      "type": "Partial<BoardMessages>",
+      "required": false,
+      "description": "Overrides for labels, descriptions and announcements.",
+      "deprecated": false
+    },
+    {
+      "name": "moveTransition",
+      "type": "string",
+      "required": false,
+      "description": "Class prefix for animating reorders within a column: `<prefix>-move` is\napplied while a card slides from its previous on-screen position.",
+      "deprecated": false
+    },
+    {
+      "name": "portalTo",
+      "type": "GhostPortalTarget",
+      "default": "body",
+      "required": false,
+      "description": "Teleport target for the dialog and its select lists, so they can render\ninside a theme scope.",
+      "deprecated": false
+    },
+    {
+      "name": "requestMove",
+      "type": "((request: BoardMoveRequest) => BoardMoveOutcome | PromiseLike<BoardMoveOutcome>)",
+      "required": false,
+      "description": "Makes the board movable: called once per confirmed, changed move and\nanswered with an outcome or a promise of one. Without it no card offers\nMove to….",
+      "deprecated": false
+    },
+    {
+      "name": "suggestPlacement",
+      "type": "((context: BoardPlacementContext<TCard>) => BoardPlacement | undefined)",
+      "required": false,
+      "description": "Initial placement each time a destination column is chosen. An invalid\nor missing suggestion falls back to the current position in the card's\nown column and to the end of any other column.",
+      "deprecated": false
+    }
+  ],
+  "models": [],
+  "events": [],
+  "slots": [
+    {
+      "name": "card",
+      "props": [],
+      "description": "Card content. May hold the app's own links and buttons. Bindings: `BoardCardSlotProps<TCard>` (`card`, `position`, `pending`, `moveError`). Default: `card.title`."
+    },
+    {
+      "name": "columnEmpty",
+      "props": [
+        {
+          "name": "column",
+          "type": "BoardColumn",
+          "description": "The app's column record, unchanged."
+        },
+        {
+          "name": "count",
+          "type": "number",
+          "description": "Number of cards supplied for the column."
+        }
+      ],
+      "description": "Content of a column with no cards. Default: `messages.emptyColumn`."
+    },
+    {
+      "name": "columnHeading",
+      "props": [
+        {
+          "name": "column",
+          "type": "BoardColumn",
+          "description": "The app's column record, unchanged."
+        },
+        {
+          "name": "count",
+          "type": "number",
+          "description": "Number of cards supplied for the column."
+        }
+      ],
+      "description": "Column heading content. Must render text; it names the column. Default: the title and count."
+    },
+    {
+      "name": "empty",
+      "props": [],
+      "description": "Content of the scroll region when `columns` is empty."
+    }
+  ],
+  "exposed": [
+    {
+      "name": "announce",
+      "kind": "method",
+      "type": "(message: string) => void",
+      "description": "Sends a polite message through the board's status element."
+    },
+    {
+      "name": "focusCard",
+      "kind": "method",
+      "type": "(id: BoardCardId) => boolean",
+      "description": "Moves focus to the card's Move to… button, or to the card itself when it\nhas none, and scrolls it into view. `false` when the card is not shown."
+    },
+    {
+      "name": "openMove",
+      "kind": "method",
+      "type": "(id: BoardCardId, initial?: import('./ghost-board').BoardMoveInitial) => boolean",
+      "description": "Opens Move to… for the card, as its button does, so an app menu or\nshortcut can start a move. `initial` preselects a destination column and\noptionally a placement; it is validated like a suggestion and still\nneeds confirmation. `false` when the card is not shown, is not movable,\n`requestMove` is not bound, or a dialog is already open."
+    }
+  ],
+  "styling": {
+    "parts": [
+      {
+        "name": "root",
+        "description": "Outer element. Consumer class and style land here."
+      },
+      {
+        "name": "region",
+        "description": "The named role=\"region\" scroll surface (tabindex=\"0\"). Every other fallthrough attribute, including aria-label or aria-labelledby, lands here. Lay out columns with CSS on this part."
+      },
+      {
+        "name": "column",
+        "description": "A column <section> named by its heading (tabindex=\"-1\" for focus recovery only)."
+      },
+      {
+        "name": "column-heading",
+        "description": "The column heading (h3 by default; headingLevel). Holds the columnHeading slot."
+      },
+      {
+        "name": "column-count",
+        "description": "Default count text inside the heading."
+      },
+      {
+        "name": "cards",
+        "description": "The <ol> of a column with cards. An empty column renders no list."
+      },
+      {
+        "name": "card",
+        "description": "A card <li> (tabindex=\"-1\" for programmatic focus only)."
+      },
+      {
+        "name": "card-content",
+        "description": "Wrapper of the card slot."
+      },
+      {
+        "name": "move-button",
+        "description": "Native Move to… button after the card content. Its name is the visible label plus the card title."
+      },
+      {
+        "name": "move-status",
+        "description": "Pending text or a late rejection reason on the card; describes the Move to… button."
+      },
+      {
+        "name": "column-empty",
+        "description": "Content of a column with no cards (columnEmpty slot)."
+      },
+      {
+        "name": "status",
+        "description": "Visually hidden polite status element; one in the root and one inside the dialog."
+      }
+    ],
+    "states": [],
+    "cssProperties": [],
+    "attributes": [
+      {
+        "name": "data-ghost-board",
+        "values": [],
+        "description": "Present on the root."
+      },
+      {
+        "name": "data-card-id",
+        "values": [],
+        "description": "On cards: the card ID."
+      },
+      {
+        "name": "data-column-id",
+        "values": [],
+        "description": "On columns: the column ID."
+      },
+      {
+        "name": "data-empty",
+        "values": [],
+        "description": "Present on a column with no cards."
+      },
+      {
+        "name": "data-movable",
+        "values": [],
+        "description": "Present on cards that offer Move to…."
+      },
+      {
+        "name": "data-pending",
+        "values": [],
+        "description": "Present on a card while a request for it is outstanding."
+      },
+      {
+        "name": "data-move-error",
+        "values": [],
+        "description": "Present on a card with a rejection that arrived after its dialog closed."
+      },
+      {
+        "name": "data-board-part",
+        "values": [
+          "dialog",
+          "column-field",
+          "position-field",
+          "move-notice",
+          "move-error",
+          "move-confirm",
+          "move-cancel"
+        ],
+        "description": "On the roots of the reused dialog, field, alert and button parts, which keep their own data-part."
+      },
+      {
+        "name": "data-board-dialog",
+        "values": [],
+        "description": "On the dialog content: an ID that ties the teleported dialog to its board."
+      },
+      {
+        "name": "data-board-list",
+        "values": [
+          "column",
+          "position"
+        ],
+        "description": "On the Column and Position select lists, which are teleported with portalTo."
+      },
+      {
+        "name": "data-tone",
+        "values": [
+          "info",
+          "warning"
+        ],
+        "description": "On the move notice: the tone describeMove returned."
+      },
+      {
+        "name": "data-current",
+        "values": [],
+        "description": "On the Position option that matches where the card already is."
+      }
+    ]
+  },
+  "accessibility": {
+    "role": "region",
+    "apgPattern": "https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/",
+    "keyboard": {
+      "Tab": "Moves through the scroll region, then each card's own focusable content and its Move to… button, in column order. Inside the dialog, moves between its fields and buttons; focus stays in the dialog.",
+      "Shift+Tab": "The same order backward.",
+      "Enter": "On a Move to… button, opens the dialog. On Column or Position, opens the list or chooses the focused option. On Move, confirms; on Cancel or Close, activates.",
+      "Space": "On a Move to… button, opens the dialog. On a dialog button, activates it.",
+      "Escape": "In the dialog: an open list closes first; otherwise Cancel while choosing and Close while a request is outstanding. Focus returns to the card's Move to… button.",
+      "ArrowDown": "In an open Column or Position list, the next option. On the focused scroll region, native scrolling.",
+      "ArrowUp": "In an open Column or Position list, the previous option. On the focused scroll region, native scrolling.",
+      "ArrowRight": "On the focused scroll region, native horizontal scrolling.",
+      "ArrowLeft": "On the focused scroll region, native horizontal scrolling.",
+      "Home": "In an open list, the first option. On the focused scroll region, native scrolling to the start.",
+      "End": "In an open list, the last option. On the focused scroll region, native scrolling to the end.",
+      "PageDown": "On the focused scroll region, native scrolling by a page.",
+      "PageUp": "On the focused scroll region, native scrolling by a page."
+    },
+    "requiredAriaAttributes": [
+      "aria-label",
+      "aria-labelledby",
+      "aria-describedby",
+      "aria-busy"
+    ],
+    "verification": {
+      "automatedKeyboard": {
+        "status": "passed",
+        "keys": {
+          "Tab": [
+            {
+              "spec": "tests/e2e/ghost-board.spec.ts",
+              "title": "GhostBoard @component:GhostBoard › same-column reorder by keyboard: Tab, Enter, Space, select keys, Escape, and focus on the moved card",
+              "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/ghost-board.spec.ts",
+              "title": "GhostBoard @component:GhostBoard › late outcomes after focus left keep focus by card ID",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "Shift+Tab": [
+            {
+              "spec": "tests/e2e/ghost-board.spec.ts",
+              "title": "GhostBoard @component:GhostBoard › same-column reorder by keyboard: Tab, Enter, Space, select keys, Escape, and focus on the moved card",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "Enter": [
+            {
+              "spec": "tests/e2e/ghost-board.spec.ts",
+              "title": "GhostBoard @component:GhostBoard › same-column reorder by keyboard: Tab, Enter, Space, select keys, Escape, and focus on the moved card",
+              "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/ghost-board.spec.ts",
+              "title": "GhostBoard @component:GhostBoard › rejected save: reason shown and announced, dialog stays open, revise and cancel",
+              "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/ghost-board.spec.ts",
+              "title": "GhostBoard @component:GhostBoard › missing anchor: Position is re-created empty, announced, and a new position is required",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "Space": [
+            {
+              "spec": "tests/e2e/ghost-board.spec.ts",
+              "title": "GhostBoard @component:GhostBoard › same-column reorder by keyboard: Tab, Enter, Space, select keys, Escape, and focus on the moved card",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "Escape": [
+            {
+              "spec": "tests/e2e/ghost-board.spec.ts",
+              "title": "GhostBoard @component:GhostBoard › same-column reorder by keyboard: Tab, Enter, Space, select keys, Escape, and focus on the moved card",
+              "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/ghost-board.spec.ts",
+              "title": "GhostBoard @component:GhostBoard › late outcomes after focus left keep focus by card ID",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "ArrowDown": [
+            {
+              "spec": "tests/e2e/ghost-board.spec.ts",
+              "title": "GhostBoard @component:GhostBoard › missing anchor: Position is re-created empty, announced, and a new position is required",
+              "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/ghost-board.spec.ts",
+              "title": "GhostBoard @component:GhostBoard › narrow viewport: the named region scrolls by keys and the page does not scroll sideways",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "ArrowUp": [
+            {
+              "spec": "tests/e2e/ghost-board.spec.ts",
+              "title": "GhostBoard @component:GhostBoard › narrow viewport: the named region scrolls by keys and the page does not scroll sideways",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "ArrowRight": [
+            {
+              "spec": "tests/e2e/ghost-board.spec.ts",
+              "title": "GhostBoard @component:GhostBoard › narrow viewport: the named region scrolls by keys and the page does not scroll sideways",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "ArrowLeft": [
+            {
+              "spec": "tests/e2e/ghost-board.spec.ts",
+              "title": "GhostBoard @component:GhostBoard › narrow viewport: the named region scrolls by keys and the page does not scroll sideways",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "Home": [
+            {
+              "spec": "tests/e2e/ghost-board.spec.ts",
+              "title": "GhostBoard @component:GhostBoard › same-column reorder by keyboard: Tab, Enter, Space, select keys, Escape, and focus on the moved card",
+              "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/ghost-board.spec.ts",
+              "title": "GhostBoard @component:GhostBoard › narrow viewport: the named region scrolls by keys and the page does not scroll sideways",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "End": [
+            {
+              "spec": "tests/e2e/ghost-board.spec.ts",
+              "title": "GhostBoard @component:GhostBoard › narrow viewport: the named region scrolls by keys and the page does not scroll sideways",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "PageDown": [
+            {
+              "spec": "tests/e2e/ghost-board.spec.ts",
+              "title": "GhostBoard @component:GhostBoard › narrow viewport: the named region scrolls by keys and the page does not scroll sideways",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "PageUp": [
+            {
+              "spec": "tests/e2e/ghost-board.spec.ts",
+              "title": "GhostBoard @component:GhostBoard › narrow viewport: the named region scrolls by keys and the page does not scroll sideways",
+              "package": "@ghostvue/vue"
+            }
+          ]
+        }
+      },
+      "manual": {
+        "status": "not-reviewed",
+        "evidence": []
+      },
+      "assistiveTechnology": {
+        "status": "not-reviewed",
+        "evidence": []
+      }
+    }
+  },
+  "examples": [
+    "board/triage",
+    "board/move-to"
+  ],
+  "spec": {
+    "path": "docs/components/board-spec.md",
+    "status": "approved",
+    "evidence": "zprue743 approved the specification on 2026-12-05, accepting each of the decisions B1–B11 as written, after an independent first review and follow-up whose recommended changes were all applied; recorded in PR #790: https://github.com/zprue743/ghostvue/pull/790. Design approval only; not merge approval of any implementation. No implementation release is assigned by this approval."
+  }
+}
