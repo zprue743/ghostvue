@@ -609,6 +609,14 @@ export async function runSnippetFeedbackEval(options = {}) {
       `Unknown origin(s) ${JSON.stringify(unknownOrigins)} for the snippet-feedback experiment; use natural, seeded, or both.`,
     )
   }
+  // A selector for an origin that is not running would be silently ignored,
+  // so a run could cover a different unit set than requested.
+  if (options.cases && !origins.includes('seeded')) {
+    throw new Error('--cases selects seeded cases; add seeded to --origins.')
+  }
+  if (options.tasks && !origins.includes('natural')) {
+    throw new Error('--tasks selects natural tasks; add natural to --origins.')
+  }
   const allTasks = resolveEvalTasks(undefined)
   const tasks = origins.includes('natural')
     ? resolveEvalTasks(options.tasks)

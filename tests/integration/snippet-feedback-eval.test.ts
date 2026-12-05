@@ -705,6 +705,23 @@ describe('offline snippet-feedback run (deterministic mock)', () => {
         origins: ['natural', 'seede'] as unknown as ['natural'],
       }),
     ).rejects.toThrow(/Unknown origin/)
+    // Selectors for an origin that is not running must not be ignored.
+    await expect(
+      runSnippetFeedbackEval({
+        ...base,
+        provider: 'mock',
+        origins: ['natural'],
+        cases: ['typo'],
+      }),
+    ).rejects.toThrow(/--cases selects seeded cases/)
+    await expect(
+      runSnippetFeedbackEval({
+        ...base,
+        provider: 'mock',
+        origins: ['seeded'],
+        tasks: ['typo'],
+      }),
+    ).rejects.toThrow(/--tasks selects natural tasks/)
   })
 
   it(
