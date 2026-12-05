@@ -92,6 +92,14 @@
       "deprecated": false
     },
     {
+      "name": "selectionAnnouncementLabel",
+      "type": "((context: DataTableSelectionAnnouncementContext) => string)",
+      "default": "defaultSelectionAnnouncementLabel",
+      "required": false,
+      "description": "Localized polite announcement after a selection action, while the\nparent has `enableQuerySelection` (rendered outside the table). The\ndefault reads \"25 rows selected. All 2,300 matching rows can be\nselected.\", \"All 2,300 matching rows selected.\", \"Selection cleared.\",\nor \"Selection cleared because the filter changed.\"",
+      "deprecated": false
+    },
+    {
       "name": "selectionHeaderLabel",
       "type": "string",
       "default": "Selection",

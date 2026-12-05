@@ -9,6 +9,7 @@ import {
   useDataTableDetailRowFocus,
 } from './data-table-interaction'
 import { getCellValue } from './data-table-processing'
+import { isSendableRowId } from './data-table-query-selection'
 import { defaultSortAnnouncementLabel } from './data-table-sort-labels'
 import type {
   DataTableCellContext,
@@ -20,6 +21,7 @@ import type {
   DataTableHeaderCellProps,
   DataTableRowId,
   DataTableRowProps,
+  DataTableSelectAllMatchingOptions,
   DataTableSelectionCheckboxProps,
   DataTableSlotRow,
   DataTableSortAnnouncementEntry,
@@ -199,17 +201,38 @@ export function useDataTableSlotBindings<TData>(
     return getDataTableSortButtonProps(table, columnId, controlOptions)
   }
 
+  const queryMode = (): boolean => table.selection.value.mode === 'query'
+
+  /*
+   * In `query` mode a non-finite numeric id cannot reach the server intact,
+   * so its checkbox (and the select-all checkbox while it is visible) is
+   * disabled; the matching actions are inert in the composable as well.
+   */
   function getRowSelectionCheckboxProps(
     rowId: DataTableRowId,
     controlOptions?: DataTableControlLabelOptions,
   ): DataTableSelectionCheckboxProps {
-    return getDataTableRowSelectionCheckboxProps(table, rowId, controlOptions)
+    const props = getDataTableRowSelectionCheckboxProps(
+      table,
+      rowId,
+      controlOptions,
+    )
+    return queryMode() && !isSendableRowId(rowId)
+      ? { ...props, disabled: true }
+      : props
   }
 
   function getHeaderSelectionCheckboxProps(
     controlOptions?: DataTableControlLabelOptions,
   ): DataTableSelectionCheckboxProps {
-    return getDataTableHeaderSelectionCheckboxProps(table, controlOptions)
+    const props = getDataTableHeaderSelectionCheckboxProps(
+      table,
+      controlOptions,
+    )
+    const blocked =
+      queryMode() &&
+      table.getRowModel().some((entry) => !isSendableRowId(entry.rowId))
+    return blocked ? { ...props, disabled: true } : props
   }
 
   /*
@@ -232,6 +255,20 @@ export function useDataTableSlotBindings<TData>(
 
   function toggleAllRowsSelected(value?: boolean): void {
     table.toggleAllRowsSelected(value)
+  }
+
+  function toggleRowSelected(rowId: DataTableRowId, value?: boolean): void {
+    table.toggleRowSelected(rowId, value)
+  }
+
+  function resetRowSelection(): void {
+    table.resetRowSelection()
+  }
+
+  function selectAllMatching(
+    selectOptions?: DataTableSelectAllMatchingOptions,
+  ): void {
+    table.selectAllMatching(selectOptions)
   }
 
   /*
@@ -275,6 +312,16 @@ export function useDataTableSlotBindings<TData>(
     getHeaderSelectionCheckboxProps,
     getRowExpandButtonProps,
     toggleAllRowsSelected,
+    toggleRowSelected,
+    isRowSelected: table.isRowSelected,
+    resetRowSelection,
+    getSelectedRowModel: table.getSelectedRowModel,
+    selection: table.selection.value,
+    selectedCount: table.selectedCount.value,
+    selectedCountKind: table.selectedCountKind.value,
+    canSelectAllMatching: table.canSelectAllMatching.value,
+    selectAllMatching,
+    selectionAnnouncement: table.selectionAnnouncement.value,
     pagination: table.pagination.value,
     rowCount: table.rowCount.value,
     pageCount: table.pageCount.value,

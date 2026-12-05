@@ -6,6 +6,9 @@ import {
   type DataTableCellContext,
   type DataTableColumnDef,
   type DataTableRowId,
+  type DataTableSelection,
+  type DataTableSelectionAnnouncementContext,
+  type DataTableSelectionCountKind,
   type DataTableSortAnnouncementEntry,
   type DataTableSortButtonOptions,
   type DataTableSortDescriptionContext,
@@ -148,3 +151,67 @@ markUsed(badColumn)
 markUsed(typedValue)
 markUsed(firstRow)
 markUsed(firstId)
+
+// Query-wide server selection (spec "Query-wide server selection amendment").
+const selectionModel = ref<DataTableSelection>({ mode: 'ids', ids: [] })
+const queryTable = useGhostDataTable({
+  data,
+  columns,
+  getRowId: (row) => row.id,
+  enableRowSelection: true,
+  manualPagination: true,
+  manualFiltering: true,
+  rowCount: 2300,
+  rowCountExact: false,
+  enableQuerySelection: true,
+  selection: selectionModel,
+  onSelectionChange: (next: DataTableSelection) => {
+    selectionModel.value = next
+  },
+})
+queryTable.selectAllMatching()
+queryTable.selectAllMatching({ queryKey: 'audit-1' })
+// @ts-expect-error queryKey is an opaque string
+queryTable.selectAllMatching({ queryKey: 1 })
+const canOptIn: boolean = queryTable.canSelectAllMatching.value
+const countKind: DataTableSelectionCountKind =
+  queryTable.selectedCountKind.value
+const selectedTotal: number = queryTable.selectedCount.value
+const liveText: string = queryTable.selectionAnnouncement.value
+
+const current = queryTable.selection.value
+// @ts-expect-error excludedIds exists only on a narrowed query selection
+markUsed(current.excludedIds)
+// @ts-expect-error ids exists only on a narrowed id selection
+markUsed(current.ids)
+if (current.mode === 'query') {
+  const excluded: readonly DataTableRowId[] = current.excludedIds
+  const matchCount: number = current.matchCount
+  const exact: boolean = current.matchCountExact
+  const key: string | undefined = current.queryKey
+  const filters: readonly { id: string; value: unknown }[] =
+    current.query.columnFilters
+  // @ts-expect-error the stored selection is read-only
+  current.excludedIds[0] = 'inv-2'
+  markUsed([excluded, matchCount, exact, key, filters])
+} else {
+  const ids: readonly DataTableRowId[] = current.ids
+  markUsed(ids)
+}
+
+useGhostDataTable({
+  data,
+  columns,
+  getRowId: (row) => row.id,
+  // @ts-expect-error a selection needs a mode discriminant
+  defaultSelection: { ids: [] },
+})
+
+const selectionLabel = (context: DataTableSelectionAnnouncementContext) =>
+  `${context.reason} ${String(context.count)} ${context.countKind}`
+
+markUsed(canOptIn)
+markUsed(countKind)
+markUsed(selectedTotal)
+markUsed(liveText)
+markUsed(selectionLabel)

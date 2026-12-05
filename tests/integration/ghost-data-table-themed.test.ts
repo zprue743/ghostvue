@@ -362,6 +362,63 @@ describe('themed DataTable wrappers', () => {
     wrapper.unmount()
   })
 
+  it('forwards query selection props, update:selection, and exposed selection state', async () => {
+    const table = shallowRef<GhostDataTableThemedExposed<Invoice> | null>(null)
+    const onSelection = vi.fn()
+    const onStateChange = vi.fn()
+    const wrapper = mount(
+      defineComponent({
+        setup: () => () =>
+          h(
+            GhostDataTable<Invoice>,
+            {
+              data,
+              columns: [idColumn, totalColumn],
+              getRowId: (row: Invoice) => row.id,
+              ref: table,
+              enableRowSelection: true,
+              manualPagination: true,
+              manualFiltering: true,
+              enableQuerySelection: true,
+              rowCount: 40,
+              rowCountExact: false,
+              defaultPagination: { pageIndex: 1, pageSize: 2 },
+              'onUpdate:selection': onSelection,
+              onStateChange,
+            },
+            {
+              default: () =>
+                h(GhostDataTablePreset, { showGlobalFilter: false }),
+            },
+          ),
+      }),
+    )
+    const exposed = table.value
+    if (!exposed) throw new Error('Expected themed DataTable ref')
+    expect(exposed.selection).toEqual({ mode: 'ids', ids: [] })
+    exposed.toggleAllRowsSelected(true)
+    await nextTick()
+    expect(exposed.canSelectAllMatching).toBe(true)
+    exposed.selectAllMatching()
+    await nextTick()
+    expect(onSelection).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        mode: 'query',
+        matchCount: 40,
+        matchCountExact: false,
+      }),
+    )
+    expect(exposed.selectedCountKind).toBe('estimate')
+    expect(exposed.selectionAnnouncement).toBe(
+      'About 40 matching rows selected.',
+    )
+    expect(wrapper.get('[data-part="selection-status"]').text()).toBe(
+      'About 40 matching rows selected.',
+    )
+    expect(onStateChange).not.toHaveBeenCalled()
+    wrapper.unmount()
+  })
+
   it('preserves selection action, layout and name markup across hydration', async () => {
     const { html } = await expectSsrHydration(ThemedInvoices)
     expect(html).toContain('aria-label="Invoices"')

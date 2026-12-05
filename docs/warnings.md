@@ -353,6 +353,14 @@ GhostQueryBuilder has neither aria-label nor aria-labelledby. Name the builder, 
 
 Related: [./components/query-builder.md](./components/query-builder.md)
 
+## GHOST044
+
+**Warning:** DataTable query selection unavailable
+
+GhostDataTable query selection: {problem}. {consequence}
+
+Related: [./components/data-table.md](./components/data-table.md)
+
 ## GHOST045
 
 **Warning:** GhostGantt without an accessible name

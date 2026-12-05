@@ -7,11 +7,9 @@ a server, shows the results and stores saved filters. The builder edits a
 draft, validates it on Apply and emits a frozen, JSON-serializable expression.
 It is headless: import it from `@ghostvue/vue` and bring your own styles.
 
-This release ships the editor structure and the text value editor. Choice,
-yes/no, date and number fields show their stored value as text until their
-built-in editors ship; supply editors for them through the
-[`value` slot](#custom-editors) in the meantime. See the
-[approved specification](/specs/query-builder) for the full contract.
+Every field type has a built-in [value editor](#value-editors), and the
+[`value` slot](#custom-editors) replaces it where an app needs its own. See
+the [approved specification](/specs/query-builder) for the full contract.
 
 ## Build and apply a filter {#basic}
 
@@ -34,6 +32,55 @@ const fields = defineQueryFields([
 `defineQueryFields` keeps the literal ids and types, so the `apply` payload
 and the `value` slot narrow by field. A field's `id` is what saved
 expressions store; its `label` may change.
+
+## Value editors {#value-editors}
+
+The Operator list of a condition offers only the operators of its field's
+type (or the field's own `operators` subset), and the Value control matches
+the operator. Operators without a value ("is missing", "is present", "is
+empty text", "is not empty text") show no Value control.
+
+| Field type | Operators                                                       | Value editor                                                                       |
+| ---------- | --------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
+| `choice`   | is, is not                                                      | [GhostSelect](/components/select) with the field's active options                  |
+| `choice`   | is any of, is none of                                           | GhostSelect with `multiple`                                                        |
+| `boolean`  | is                                                              | [GhostRadioGroup](/components/radio-group) with Yes and No                         |
+| `date`     | is on, is before, is after                                      | [GhostDatePicker](/components/date-picker) bounded by the field's `min`/`max`      |
+| `date`     | is between                                                      | Two date pickers labelled From and To                                              |
+| `text`     | equals, does not equal, contains, does not contain, starts with | [GhostInput](/components/input)                                                    |
+| `number`   | comparisons                                                     | [GhostNumberInput](/components/number-input) with the field's `min`, `max`, `step` |
+| `number`   | is between                                                      | Two number inputs labelled From and To                                             |
+
+- **Missing, empty, zero and false stay distinct.** Clearing an input removes
+  the value, so the condition reports "Enter a value." and never stores `""`
+  or `0` in its place. `0` and "No" (`false`) are ordinary values, and a
+  yes/no condition has no selection until the user picks one. Use "is
+  missing" for an absent value and "is empty text" for `""`.
+- **Ranges.** "is between" stores `{ min, max }` or `{ start, end }`,
+  inclusive. While only one end is set, Apply is blocked with "Enter both
+  numbers." or "Enter both dates.", focus moves to the missing To control,
+  and the last applied expression stays in place. A start after the end
+  reports "The start must be on or before the end."
+- **Typed dates.** A date picker commits typed text on Enter or when focus
+  leaves it. Text it cannot commit yet (half typed or not a date) blocks
+  Apply as pending, with the picker's message when it shows one.
+- **Retired options.** A restored value that names a retired or unknown
+  option stays selected with its issue. Retired options are never offered
+  for new values; in a multiple select the stored option stays listed until
+  the user deselects it.
+- **Operator changes** keep the editor and its value. A value that does not
+  fit the new operator (one date after switching to "is between") is kept and
+  reported on Apply until the user replaces it.
+- **Values the editor cannot show**, such as a restored date that is not a
+  real date or text saved on a number field, are kept and printed next to
+  the editor (the `value-text` part, which also describes the control) with
+  their issue, until the first edit replaces them.
+- **Native form reset.** Resetting the enclosing `<form>` does not change
+  the draft: the editors show the draft again. Use the builder's `reset()`
+  to return the draft to its baseline.
+
+The Yes and No labels come from the `messages.value` formatter, and the From
+and To labels from `messages.rangeStart` and `messages.rangeEnd`.
 
 ## Draft versus applied {#draft-applied}
 
@@ -95,21 +142,26 @@ fields.
 ## Keyboard and focus {#keyboard}
 
 The builder is a structured form, not a composite widget. Every control is its
-own Tab stop and keeps its primitive's keys: the Field and Operator controls
-are [GhostSelect](/components/select) comboboxes, Match is a
-[GhostRadioGroup](/components/radio-group) (arrow keys), NOT is a
-[GhostCheckbox](/components/checkbox) (Space), and the text value is a
-[GhostInput](/components/input). The builder binds no Enter, Delete or Escape
-of its own. Wrap it in a `<form>` whose submit handler calls `apply()`, so
-Enter in a text value applies through native implicit submission.
+own Tab stop and keeps its primitive's keys: the Field, Operator and choice
+Value controls are [GhostSelect](/components/select) comboboxes, Match and
+the yes/no value are [GhostRadioGroup](/components/radio-group)s (arrow
+keys), NOT is a [GhostCheckbox](/components/checkbox) (Space), the text
+value is a [GhostInput](/components/input), the number value is a
+[GhostNumberInput](/components/number-input) (Arrow Up and Down step), and
+the date value is a [GhostDatePicker](/components/date-picker) (Enter
+commits typed text; its calendar button opens a dialog). The builder binds no
+Enter, Delete or Escape of its own. Wrap it in a `<form>` whose submit
+handler calls `apply()`, so Enter in a text or number value applies through
+native implicit submission.
 
 - **Add condition** and **Add group** append and focus the new condition's
   Field control.
 - **Remove** moves focus, when it was inside the removed item, to the remove
   button of the item now at that position, else the previous item's, else
   the group's Add condition button.
-- A failed Apply focuses the first invalid control in document order. Pass
-  `apply({ focus: false })` to leave focus alone.
+- A failed Apply focuses the first invalid control in document order: the
+  missing To control of a half range, or the checked (else first) radio of a
+  yes/no value. Pass `apply({ focus: false })` to leave focus alone.
 - When `restore`, `reset` or `clear` removes the node that held focus, focus
   moves to the root's Add condition button.
 - Changing a field keeps focus on the Field control.
@@ -121,7 +173,8 @@ of a visible "Issue filter" heading; a development warning
 ([GHOST043](../warnings.md#ghost043)) reports a missing name. Nested groups
 are named by their visible heading ("Group 2: Any condition (OR)"), and each
 condition is a group named "Condition 2" whose controls are labelled by
-visible "Field", "Operator" and "Value" labels (the `label` part). Conditions are list items, so screen readers
+visible "Field", "Operator" and "Value" labels (the `label` part). A range
+value is a group named "Value" holding "From" and "To" controls. Conditions are list items, so screen readers
 report how many a group holds; the AND/OR connectors are hidden from
 assistive technology because the group name states the combinator. A shown
 issue is rendered next to its control, which gets `aria-invalid` and an
@@ -148,15 +201,16 @@ text.
 
 Style the builder's `data-part` values: `root`, `group`, `group-header`,
 `group-name`, `combinator`, `not`, `children`, `connector`, `rule`, `field`,
-`operator`, `value`, `label`, `remove`, `add-rule`, `add-group`, `issue`,
+`operator`, `value`, `value-text`, `label`, `remove`, `add-rule`, `add-group`, `issue`,
 `empty` and
 `status`. Groups carry `data-combinator`, `data-negated` and `data-depth`;
 rules carry `data-depth` and `data-retired`; both carry `data-invalid` while
 an issue is shown. The root carries `data-disabled` and `data-readonly`.
 The nested primitives keep their own parts (a select's `trigger` and `value`,
 a radio group's `root`), so scope selectors with child combinators, as the
-examples do. The Field and Operator popups are portaled to `<body>` and carry
-the `ghost-query-builder-listbox` class. Wrapper nesting between parts is not
+examples do. The Field, Operator and choice Value popups are portaled to
+`<body>` and carry the `ghost-query-builder-listbox` class; date calendars
+carry `ghost-query-builder-calendar`. Wrapper nesting between parts is not
 a contract.
 
 ## Custom markup {#use-ghost-query-builder}

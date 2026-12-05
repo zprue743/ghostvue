@@ -1,6 +1,9 @@
 import type {
   DataTablePaginationState,
   DataTableRowId,
+  DataTableSelectAllMatchingOptions,
+  DataTableSelection,
+  DataTableSelectionCountKind,
 } from './ghost-data-table'
 import type { GhostEmptyStateHeadingLevel } from './ghost-empty-state'
 import type {
@@ -37,14 +40,44 @@ export interface GhostDataTablePresetSearchSlotProps {
   disabled: boolean
 }
 
-/** State and command for an opted-in `bulkActions` slot with selected rows. */
+/**
+ * State and commands for an opted-in `bulkActions` slot. The slot renders
+ * while the selection is non-empty: explicit ids, or any `query` selection.
+ */
 export interface GhostDataTablePresetBulkActionsSlotProps {
-  /** Includes selections on other server pages. Treat the IDs as read-only. */
+  /**
+   * Explicitly selected ids, including selections on other server pages.
+   * Treat the IDs as read-only. `[]` for a `query` selection: send
+   * `selection` to a bulk action instead.
+   */
   selectedRowIds: readonly DataTableRowId[]
-  /** Count of all selected IDs. */
+  /**
+   * Count of all selected IDs. With `enableQuerySelection`, the root's
+   * `selectedCount`: `rowCount - excludedIds.length` in `query` mode, worded
+   * by `selectedCountKind`.
+   */
   selectedCount: number
   /** Clears all selections while selection is enabled and the table is operable. */
   clearSelection: () => void
+  /** The selection an action sends. Branch on `mode`. */
+  selection: DataTableSelection
+  /** `excludedIds.length` in `query` mode; `0` otherwise. */
+  excludedCount: number
+  /**
+   * How exact `selectedCount` is: show "2,300 selected" for `'exact'`,
+   * "At least 2,298 selected" for `'atLeast'`, and "About 2,300 selected"
+   * for `'estimate'`.
+   */
+  selectedCountKind: DataTableSelectionCountKind
+  /** Whether the visible page is fully selected and more rows match. */
+  canSelectAllMatching: boolean
+  /**
+   * Extends the selection to every row matching the committed filters. If
+   * the focused control unmounts as a result, focus moves to the first
+   * tabbable element in the bar. Keep one mounted button whose label
+   * switches between the opt-in and Clear selection so focus never moves.
+   */
+  selectAllMatching: (options?: DataTableSelectAllMatchingOptions) => void
 }
 
 /** Pager state for an opted-in `footer` slot. */

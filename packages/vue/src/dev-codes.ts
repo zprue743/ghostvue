@@ -324,6 +324,12 @@ export const ghostCodes = {
       'GhostQueryBuilder has neither aria-label nor aria-labelledby. Name the builder, for example with the id of the visible heading "Issue filter".',
     relatedDocs: './components/query-builder.md',
   },
+  GHOST044: {
+    level: 'warn',
+    title: 'DataTable query selection unavailable',
+    message: 'GhostDataTable query selection: {problem}. {consequence}',
+    relatedDocs: './components/data-table.md',
+  },
   GHOST045: {
     level: 'warn',
     title: 'GhostGantt without an accessible name',

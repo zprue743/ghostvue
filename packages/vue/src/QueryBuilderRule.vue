@@ -144,6 +144,7 @@ provide(queryBuilderRuleEditorKey, {
   rule: computed(() => props.rule),
   field,
   controlProps,
+  ids,
 })
 
 function setValue(value: GhostQueryDraftValue | undefined): void {
