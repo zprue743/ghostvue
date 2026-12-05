@@ -180,17 +180,30 @@ export function useBoardController<TCard extends BoardCard>(
    * they go through its own status element, because a modal dialog hides
    * the rest of the page from some screen readers.
    */
-  function queueAnnouncement(message: string): void {
+  const afterAnnounced: (() => void)[] = []
+
+  function queueAnnouncement(message: string, then?: () => void): void {
     if (message.length === 0 || isDisposed()) return
     queued.push(message)
+    if (then) afterAnnounced.push(then)
     if (flushScheduled) return
     flushScheduled = true
     void nextTick(() => {
       flushScheduled = false
       const combined = queued.join(' ')
+      const callbacks = afterAnnounced.splice(0)
       queued.length = 0
       if (isDisposed()) return
       write(dialog.value ? dialogStatus : rootStatus, combined)
+      if (callbacks.length === 0) return
+      // Run once the status text has rendered (write() may defer it a tick
+      // to repeat an identical message), so it is in the live region first.
+      void nextTick(() =>
+        nextTick(() => {
+          if (isDisposed()) return
+          for (const callback of callbacks) callback()
+        }),
+      )
     })
   }
 
@@ -539,8 +552,16 @@ export function useBoardController<TCard extends BoardCard>(
         seenIndex: entry.index,
       }
       dialog.value = choosing
-      queueAnnouncement(reason)
-      applyDraftRules(choosing, idx)
+      // Spec "Accessibility and AT": the rejection reason (polite status)
+      // comes first, then any field error the anchor or column rule mounts
+      // (assertive alert). Re-check the rules only after the reason is in
+      // the status element, against the records current at that point.
+      queueAnnouncement(reason, () => {
+        const latest = dialog.value
+        if (latest?.cardId === id && latest.phase === 'choosing') {
+          applyDraftRules(latest, index.value)
+        }
+      })
       return
     }
     if (entry) {

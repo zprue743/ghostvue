@@ -1050,6 +1050,50 @@ describe('GhostBoard suggestions, notices and exposed methods', () => {
   })
 })
 
+describe('GhostBoard rejection after the anchor left', () => {
+  it('puts the reason in the status element before the re-created field error mounts', async () => {
+    const harness = mountBoard()
+    await open('csv')
+    await choose('column', 'To do')
+    await choose('position', 'Before Update docs')
+    await submit()
+    // The anchor leaves while the request is outstanding: no rule yet.
+    harness.cards.value = harness.cards.value.filter((c) => c.id !== 'docs')
+    await settle()
+    expect(fieldError('position')).toBeNull()
+
+    const events: string[] = []
+    const observer = new MutationObserver(() => {
+      const status = dialogStatus()?.textContent ?? ''
+      if (status === 'Docs moved.' && !events.includes('status')) {
+        events.push('status')
+      }
+      if (fieldError('position') && !events.includes('field-error')) {
+        events.push('field-error')
+      }
+    })
+    observer.observe(document.body, {
+      subtree: true,
+      childList: true,
+      characterData: true,
+      attributes: true,
+    })
+    at(harness.deferred, 0).resolve({
+      status: 'rejected',
+      message: 'Docs moved.',
+    })
+    await settle()
+    await settle()
+    observer.disconnect()
+    expect(events).toEqual(['status', 'field-error'])
+    expect(fieldError('position')?.textContent).toBe(
+      'Update docs is no longer in To do. Choose a new position.',
+    )
+    expect(dialogStatus()?.textContent).toBe('Docs moved.')
+    expect($('[data-board-part="move-error"]')?.textContent).toBe('Docs moved.')
+  })
+})
+
 describe('GhostBoard eligibility while pending', () => {
   it('closes on a rejection when the card became read-only while pending', async () => {
     const harness = mountBoard()
