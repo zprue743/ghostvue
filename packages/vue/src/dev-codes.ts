@@ -299,27 +299,23 @@ export const ghostCodes = {
     level: 'warn',
     title: 'Query builder field set up incorrectly',
     message: 'Query builder field {field}: {problem}. {consequence}',
-    relatedDocs: './components/query-builder-spec.md',
   },
   GHOST040: {
     level: 'warn',
     title: 'Query builder edit ignored',
     message: 'useGhostQueryBuilder {method}("{id}") did nothing: {reason}.',
-    relatedDocs: './components/query-builder-spec.md',
   },
   GHOST041: {
     level: 'error',
     title: 'Query builder createId returned an unusable id',
     message:
       'createId("{kind}") returned {id}, which is empty, "root", or already used in the draft. The builder used "{replacement}" instead. Return a unique, non-empty string for every call.',
-    relatedDocs: './components/query-builder-spec.md',
   },
   GHOST042: {
     level: 'warn',
     title: 'Query builder default expression malformed',
     message:
       'defaultExpression could not be read ({reason}). The builder starts with an empty filter. Check the saved filter with validateQueryExpression before passing it.',
-    relatedDocs: './components/query-builder-spec.md',
   },
 } as const satisfies Record<string, GhostCodeEntry>
 

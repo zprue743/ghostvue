@@ -327,15 +327,11 @@ Related: [./components/listbox.md](./components/listbox.md)
 
 Query builder field {field}: {problem}. {consequence}
 
-Related: [./components/query-builder-spec.md](./components/query-builder-spec.md)
-
 ## GHOST040
 
 **Warning:** Query builder edit ignored
 
 useGhostQueryBuilder {method}("{id}") did nothing: {reason}.
-
-Related: [./components/query-builder-spec.md](./components/query-builder-spec.md)
 
 ## GHOST041
 
@@ -343,13 +339,9 @@ Related: [./components/query-builder-spec.md](./components/query-builder-spec.md
 
 createId("{kind}") returned {id}, which is empty, "root", or already used in the draft. The builder used "{replacement}" instead. Return a unique, non-empty string for every call.
 
-Related: [./components/query-builder-spec.md](./components/query-builder-spec.md)
-
 ## GHOST042
 
 **Warning:** Query builder default expression malformed
 
 defaultExpression could not be read ({reason}). The builder starts with an empty filter. Check the saved filter with validateQueryExpression before passing it.
-
-Related: [./components/query-builder-spec.md](./components/query-builder-spec.md)
 
