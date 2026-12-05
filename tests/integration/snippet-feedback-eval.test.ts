@@ -696,7 +696,59 @@ describe('offline snippet-feedback run (deterministic mock)', () => {
         condition: 'docs+mpc' as unknown as 'docs+mcp',
       }),
     ).rejects.toThrow(/Unknown condition "docs\+mpc"/)
+    // A mistyped origin must not silently run a partial experiment.
+    await expect(
+      runSnippetFeedbackEval({
+        ...base,
+        provider: 'mock',
+        origins: ['natural', 'seede'] as unknown as ['natural'],
+      }),
+    ).rejects.toThrow(/Unknown origin/)
   })
+
+  it(
+    'counts neither feedback nor outcomes for a request that fails, but keeps its latency',
+    async () => {
+      const outDir = await makeTempDir('ghostvue-snippet-feedback-fail-')
+      const seed = findCase('settings-dialog/button-variant-soft-vue')
+      const stubFetch: typeof fetch = () =>
+        Promise.resolve(new Response('upstream error', { status: 500 }))
+
+      const { report } = await runSnippetFeedbackEval({
+        repositoryRoot,
+        provider: 'openai',
+        model: 'gpt-4.1-mini',
+        allowPaid: true,
+        env: { OPENAI_API_KEY: 'test-stub-key' },
+        fetchImpl: stubFetch,
+        origins: ['seeded'],
+        cases: [seed.id],
+        settings: {
+          maxTurnsPerTrial: 2,
+          maxInputTokensPerTurn: 1_000,
+          maxOutputTokensPerTurn: 500,
+        },
+        budgetUsd: 1,
+        outDir,
+        toolEnv: fakeToolEnv,
+        now: fakeClock(),
+      })
+
+      expect(report.trials).toHaveLength(2)
+      for (const trial of report.trials) {
+        expect(trial.status).toBe('failed')
+        expect(trial.feedback.turns).toBe(0)
+        expect(trial.feedback.diagnosticsDelivered).toBe(0)
+        expect(trial.timeline.some((e) => e.event === 'feedback')).toBe(false)
+        expect(trial.latencyMs).toBeGreaterThan(0)
+      }
+      for (const row of report.summary.byTask) {
+        expect(row).toMatchObject({ completed: 0, finalCorrect: 0 })
+        expect(row.feedbackDiagnosticsDelivered).toBe(0)
+      }
+    },
+    LINT_TIMEOUT_MS,
+  )
 
   it(
     'continues one live conversation per trial with a stubbed provider and sends feedback only in the feedback arm',

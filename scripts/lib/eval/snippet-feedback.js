@@ -600,6 +600,15 @@ export async function runSnippetFeedbackEval(options = {}) {
     )
   }
   const origins = options.origins ?? ['natural', 'seeded']
+  // Fail closed on a mistyped origin instead of silently running a partial set.
+  const unknownOrigins = origins.filter(
+    (origin) => origin !== 'natural' && origin !== 'seeded',
+  )
+  if (origins.length === 0 || unknownOrigins.length > 0) {
+    throw new Error(
+      `Unknown origin(s) ${JSON.stringify(unknownOrigins)} for the snippet-feedback experiment; use natural, seeded, or both.`,
+    )
+  }
   const allTasks = resolveEvalTasks(undefined)
   const tasks = origins.includes('natural')
     ? resolveEvalTasks(options.tasks)
@@ -897,13 +906,28 @@ async function runSnippetTrial(ctx) {
     return liveSend(message)
   }
 
+  // Times one model request. Elapsed time is added in `finally`, so a request
+  // that waits and then throws still counts toward the trial's latency.
+  const timedSend = async (
+    /** @type {string} */ message,
+    /** @type {number} */ index,
+  ) => {
+    const started = now()
+    /** @type {number | null} */
+    let elapsed = null
+    try {
+      const text = await send(message, index)
+      elapsed = now() - started
+      return { text, elapsed }
+    } finally {
+      latencyMs += elapsed ?? now() - started
+    }
+  }
+
   try {
     let exchange = 0
     if (unit.origin === 'natural') {
-      const started = now()
-      const text = await send(task.prompt, exchange)
-      const elapsed = now() - started
-      latencyMs += elapsed
+      const { text, elapsed } = await timedSend(task.prompt, exchange)
       initialDraft = extractVueSfc(text)
       latestDraft = initialDraft
       exchanges.push({
@@ -934,27 +958,30 @@ async function runSnippetTrial(ctx) {
         const fbStarted = now()
         diagnostics = [...(await ctx.feedbackSource(draftBefore))]
         feedbackLatencyMs += now() - fbStarted
-        feedbackTurns += 1
-        diagnosticsDelivered += diagnostics.length
-        if (seededCase && attempt === 1) {
-          seedFeedbackMatch = matchFeedbackToKey(seededCase, diagnostics)
-        }
-        timeline.push({
-          event: 'feedback',
-          exchange,
-          diagnostics: diagnostics.length,
-        })
       }
       const revision = buildRevisionMessage(arm, diagnostics)
       const message =
         seededCase && attempt === 1
           ? `${buildSeededPreamble(seededCase, task)}\n\n${revision}`
           : revision
+      const requestAt = timeline.length
       timeline.push({ event: 'revision-request', exchange })
-      const started = now()
-      const text = await send(message, exchange)
-      const elapsed = now() - started
-      latencyMs += elapsed
+      const { text, elapsed } = await timedSend(message, exchange)
+      // Feedback counts as delivered only once the model has answered the
+      // request that carried it; a send that throws first (missing key,
+      // budget abort, HTTP error) leaves these counters untouched.
+      if (diagnostics !== null) {
+        feedbackTurns += 1
+        diagnosticsDelivered += diagnostics.length
+        if (seededCase && attempt === 1) {
+          seedFeedbackMatch = matchFeedbackToKey(seededCase, diagnostics)
+        }
+        timeline.splice(requestAt, 0, {
+          event: 'feedback',
+          exchange,
+          diagnostics: diagnostics.length,
+        })
+      }
       // A reply without a component keeps the previous draft, so a formatting
       // slip is scored as "no repair" rather than as a missing component.
       const next = extractVueSfc(text) ?? draftBefore
