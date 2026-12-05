@@ -62,7 +62,8 @@
     "stepper",
     "listbox",
     "chat-message",
-    "code-block"
+    "code-block",
+    "query-builder"
   ],
   "vueBarrel": [
     "export { useGhostId } from './use-ghost-id'",

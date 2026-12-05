@@ -1,7 +1,7 @@
 {
   "@ghostvue/shared": 100,
   "@ghostvue/core": 100,
-  "@ghostvue/vue": 143000,
+  "@ghostvue/vue": 162400,
   "@ghostvue/vue/resolver": 1100,
   "@ghostvue/vue:GhostAccordion": 1800,
   "@ghostvue/vue:GhostAccordionContent": 1900,
@@ -115,6 +115,7 @@
   "@ghostvue/vue:GhostPortal": 400,
   "@ghostvue/vue:GhostPresence": 2900,
   "@ghostvue/vue:GhostProgress": 800,
+  "@ghostvue/vue:GhostQueryBuilder": 36600,
   "@ghostvue/vue:GhostRadioCard": 1800,
   "@ghostvue/vue:GhostRadioGroup": 2200,
   "@ghostvue/vue:GhostRadioGroupItem": 1100,

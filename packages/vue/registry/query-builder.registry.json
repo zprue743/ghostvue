@@ -1,0 +1,32 @@
+{
+  "schemaVersion": "1.0.0",
+  "slug": "query-builder",
+  "docs": {
+    "title": "GhostQueryBuilder",
+    "specStatus": "approved",
+    "link": "/components/query-builder",
+    "specLink": "/specs/query-builder",
+    "category": "forms",
+    "sidebarLabel": "Query builder"
+  },
+  "vueBarrel": [
+    "export { default as GhostQueryBuilder } from './GhostQueryBuilder.vue'",
+    "export { useGhostQueryBuilder } from './use-ghost-query-builder'",
+    "export {\n  defineQueryFields,\n  validateQueryExpression,\n} from './query-builder-model'",
+    "export type {\n  GhostQueryActionsSlotProps,\n  GhostQueryApplyEvent,\n  GhostQueryApplyResult,\n  GhostQueryBooleanOperator,\n  GhostQueryBuilderEmits,\n  GhostQueryBuilderExposed,\n  GhostQueryBuilderMessages,\n  GhostQueryBuilderProps,\n  GhostQueryBuilderSlots,\n  GhostQueryChoiceOperator,\n  GhostQueryChoiceOption,\n  GhostQueryDateOperator,\n  GhostQueryDeepReadonly,\n  GhostQueryDraft,\n  GhostQueryDraftGroup,\n  GhostQueryDraftNode,\n  GhostQueryDraftRule,\n  GhostQueryDraftValue,\n  GhostQueryDraftValueFor,\n  GhostQueryDraftValueForField,\n  GhostQueryDraftValueReadFor,\n  GhostQueryExpression,\n  GhostQueryField,\n  GhostQueryFieldBase,\n  GhostQueryFieldById,\n  GhostQueryFieldType,\n  GhostQueryFields,\n  GhostQueryGroup,\n  GhostQueryIssue,\n  GhostQueryIssueCode,\n  GhostQueryIssueContext,\n  GhostQueryMalformedReason,\n  GhostQueryNumberOperator,\n  GhostQueryOperatorList,\n  GhostQueryOperatorOf,\n  GhostQueryOperatorsByType,\n  GhostQueryOptionValueOf,\n  GhostQueryPartialDateRange,\n  GhostQueryPartialNumberRange,\n  GhostQueryPresenceOperator,\n  GhostQueryRestoreResult,\n  GhostQueryRule,\n  GhostQueryRuleForField,\n  GhostQueryRuleForOperator,\n  GhostQueryStoredValue,\n  GhostQueryTextOperator,\n  GhostQueryValidationResult,\n  GhostQueryValue,\n  GhostQueryValueControlProps,\n  GhostQueryValueOf,\n  GhostQueryValueSlotProps,\n  GhostQueryValueSlotPropsFor,\n  GhostQueryValuelessOperator,\n  UseGhostQueryBuilderOptions,\n  UseGhostQueryBuilderReturn,\n} from './ghost-query-builder'"
+  ],
+  "examples": [
+    {
+      "id": "query-builder/text-filter",
+      "title": "Filter by text fields",
+      "description": "Build `Title contains \"crash\" AND (Assignee is missing OR Reporter equals \"ana\")` with the keyboard, apply it, and see the applied expression and revision. An empty text value blocks Apply and focus moves to it.",
+      "layer": "headless"
+    },
+    {
+      "id": "query-builder/custom-editor",
+      "title": "Custom value editor",
+      "description": "A `value` slot editor for the Assignee field proposes typed values and reports half-typed text as pending, which blocks Apply; other fields keep the built-in editor.",
+      "layer": "headless"
+    }
+  ]
+}
