@@ -109,6 +109,14 @@
       "deprecated": false
     },
     {
+      "name": "enablePagination",
+      "type": "boolean",
+      "default": true,
+      "required": false,
+      "description": "When `false`, a local table renders every filtered and sorted row as one\npage and ignores the `pagination` v-model (do not render a pager).\nIgnored with `manualPagination`.",
+      "deprecated": false
+    },
+    {
       "name": "enableRowExpansion",
       "type": "boolean",
       "default": false,

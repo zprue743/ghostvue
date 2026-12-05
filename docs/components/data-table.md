@@ -216,6 +216,14 @@ local filter keeps the current page and clamps; it does not jump to page 1.
 For a pager outside a renderer, see
 [Pagination in a manual composition](#manual-pagination).
 
+To show every matching row at once, set `:enable-pagination="false"` on a
+local table. The root then renders the whole filtered and sorted set as one
+page, reports page 1 of 1, and ignores the `pagination` v-model, so leave the
+pager out. Turning pagination back on returns to the stored page. A server
+table (`manual-pagination`) ignores the option, because `data` is already one
+server page. Rendering thousands of rows is slow, so keep this for sets of
+modest size until row virtualization ships.
+
 ## Load rows from a server {#server-data}
 
 Turn on manual sorting, filtering, and pagination for each kind of work the
@@ -506,6 +514,7 @@ and the cell padding.
 | `defaultSorting`        | `DataTableColumnSort[]`                             | —        | Declared prop `defaultSorting`.                                                                                                                                                                                                   |
 | `disabled`              | `boolean`                                           | `false`  | Makes sort, selection, and expansion inert and disables their controls.                                                                                                                                                           |
 | `enableMultiSort`       | `boolean`                                           | `false`  | Opts into multi-column sorting.                                                                                                                                                                                                   |
+| `enablePagination`      | `boolean`                                           | `true`   | When `false`, a local table renders every filtered and sorted row as one page and ignores the `pagination` v-model (do not render a pager). Ignored with `manualPagination`.                                                      |
 | `enableRowExpansion`    | `boolean`                                           | `false`  | Turns on detail rows.                                                                                                                                                                                                             |
 | `enableRowSelection`    | `boolean`                                           | `false`  | Turns on selection.                                                                                                                                                                                                               |
 | `expandedRowIds`        | `DataTableRowId[]`                                  | —        | Declared prop `expandedRowIds`.                                                                                                                                                                                                   |

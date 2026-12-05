@@ -59,6 +59,8 @@ const propOptions = {
   manualPagination: Boolean,
   rowCount: null,
   pageCount: null,
+  // The inner root defaults this to `true`. Preserve omission when forwarding it.
+  enablePagination: { type: Boolean, default: undefined },
   enableRowSelection: Boolean,
   enableRowExpansion: Boolean,
   // The inner root owns this default. Preserve omission when forwarding it.

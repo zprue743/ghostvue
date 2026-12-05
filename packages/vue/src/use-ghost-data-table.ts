@@ -114,6 +114,15 @@ export function useGhostDataTable<TData>(
   const manualPagination = computed(
     () => toValue(options.manualPagination) === true,
   )
+  /*
+   * `enablePagination: false` lets a local table show its whole filtered and
+   * sorted set as one page (the virtualization spec's V2, for a windowed
+   * 10k-row list). A server table always pages: `data` is the server page,
+   * so the option is ignored there rather than pretending one page is all.
+   */
+  const paginationEnabled = computed(
+    () => manualPagination.value || toValue(options.enablePagination) !== false,
+  )
   const selectionEnabled = computed(
     () => toValue(options.enableRowSelection) === true,
   )
@@ -228,7 +237,8 @@ export function useGhostDataTable<TData>(
 
   const pageCount = computed(() => {
     // Query-wide empty: always one page so GhostPagination shows page 1 of 1.
-    if (rowCount.value === 0) return 1
+    // Pagination turned off: the whole set is one page, whatever the override.
+    if (rowCount.value === 0 || !paginationEnabled.value) return 1
     const override = toValue(options.pageCount)
     if (override !== undefined && Number.isFinite(override)) {
       return Math.max(1, Math.floor(override))
@@ -248,6 +258,7 @@ export function useGhostDataTable<TData>(
   const rowModel = computed(() => {
     // Server pages are displayed as processed; the server already paged them.
     if (manualPagination.value) return filteredRows.value
+    if (!paginationEnabled.value) return filteredRows.value
     const { pageIndex, pageSize: size } = pagination.value
     const start = (pageIndex - 1) * size
     return filteredRows.value.slice(start, start + size)
@@ -397,6 +408,9 @@ export function useGhostDataTable<TData>(
   }
 
   function setPagination(next: DataTablePaginationState): void {
+    // With pagination off the v-model is ignored, so page actions neither
+    // write it nor change the rows; the stored page survives re-enabling.
+    if (!paginationEnabled.value) return
     const raw = paginationState.value
     const nextSize = normalizePageSize(next.pageSize)
     const normalized: DataTablePaginationState =
@@ -437,7 +451,9 @@ export function useGhostDataTable<TData>(
    */
   watch(pageCount, (count) => {
     const raw = paginationState.value
-    if (raw.pageIndex <= count) return
+    // The forced single page of `enablePagination: false` is not a shrink of
+    // the real page range: leave the ignored v-model as the consumer set it.
+    if (!paginationEnabled.value || raw.pageIndex <= count) return
     const next: DataTablePaginationState = {
       pageIndex: count,
       pageSize: pageSize.value,
