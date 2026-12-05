@@ -1,11 +1,11 @@
-import { defineComponent, h, ref, type PropType } from 'vue'
+import { defineComponent, ref, type PropType } from 'vue'
 
 import {
   GhostAvatar as GhostUnstyledAvatar,
   type GhostAvatarExposed,
 } from '@ghostvue/vue'
 
-import { useConsumerScopeAttrs } from './consumer-scope-attrs'
+import { useThemedScopeWrapper } from './themed-scope-wrapper'
 import type { GhostThemedComponent } from './themed-component'
 
 /** Square avatar dimensions. Omitting selects `md`. */
@@ -21,8 +21,8 @@ const GhostAvatarComponent = defineComponent({
     as: { type: String as PropType<'span' | 'div'>, default: 'span' },
     size: { type: String as PropType<GhostAvatarSize>, default: 'md' },
   },
-  setup(props, { attrs, slots, expose }) {
-    const scopeAttrs = useConsumerScopeAttrs()
+  setup(props, { slots, expose }) {
+    const themedScope = useThemedScopeWrapper('contents')
     const inner = ref<GhostAvatarExposed | null>(null)
 
     expose({
@@ -33,8 +33,6 @@ const GhostAvatarComponent = defineComponent({
 
     return () => {
       const avatarProps = {
-        ...attrs,
-        ...scopeAttrs(),
         ref: inner,
         as: props.as,
         'data-size': props.size === 'md' ? undefined : props.size,
@@ -43,9 +41,7 @@ const GhostAvatarComponent = defineComponent({
         ...(props.name !== undefined ? { name: props.name } : {}),
       }
 
-      return h('span', { class: 'ghost-themed-scope' }, [
-        h(GhostUnstyledAvatar, avatarProps, slots),
-      ])
+      return themedScope(GhostUnstyledAvatar, avatarProps, slots)
     }
   },
 })

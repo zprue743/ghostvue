@@ -1,11 +1,11 @@
-import { defineComponent, h, ref, type PropType } from 'vue'
+import { defineComponent, ref, type PropType } from 'vue'
 
 import {
   GhostSwitch as GhostUnstyledSwitch,
   type GhostSwitchExposed,
 } from '@ghostvue/vue'
 
-import { useConsumerScopeAttrs } from './consumer-scope-attrs'
+import { useThemedScopeWrapper } from './themed-scope-wrapper'
 import type { GhostThemedComponent } from './themed-component'
 
 /** Visual size. Omitting it selects `md`. */
@@ -34,8 +34,8 @@ const GhostSwitchComponent = defineComponent({
   emits: {
     'update:modelValue': (checked: boolean) => typeof checked === 'boolean',
   },
-  setup(props, { attrs, emit, slots, expose }) {
-    const scopeAttrs = useConsumerScopeAttrs()
+  setup(props, { emit, slots, expose }) {
+    const themedScope = useThemedScopeWrapper('contents')
     const inner = ref<GhostSwitchExposed | null>(null)
 
     expose({
@@ -57,32 +57,28 @@ const GhostSwitchComponent = defineComponent({
     } satisfies GhostSwitchExposed)
 
     return () =>
-      h('span', { class: 'ghost-themed-scope' }, [
-        h(
-          GhostUnstyledSwitch,
-          {
-            ...attrs,
-            ...scopeAttrs(),
-            ref: inner,
-            ...(props.modelValue === undefined
-              ? {}
-              : { modelValue: props.modelValue }),
-            defaultValue: props.defaultValue,
-            disabled: props.disabled,
-            readonly: props.readonly,
-            ...(props.name ? { name: props.name } : {}),
-            value: props.value,
-            ...(props.form ? { form: props.form } : {}),
-            // CSS treats missing attributes as the defaults (md / accent).
-            'data-size': props.size === 'md' ? undefined : props.size,
-            'data-tone': props.tone === 'accent' ? undefined : props.tone,
-            'onUpdate:modelValue': (next: boolean) => {
-              emit('update:modelValue', next)
-            },
+      themedScope(
+        GhostUnstyledSwitch,
+        {
+          ref: inner,
+          ...(props.modelValue === undefined
+            ? {}
+            : { modelValue: props.modelValue }),
+          defaultValue: props.defaultValue,
+          disabled: props.disabled,
+          readonly: props.readonly,
+          ...(props.name ? { name: props.name } : {}),
+          value: props.value,
+          ...(props.form ? { form: props.form } : {}),
+          // CSS treats missing attributes as the defaults (md / accent).
+          'data-size': props.size === 'md' ? undefined : props.size,
+          'data-tone': props.tone === 'accent' ? undefined : props.tone,
+          'onUpdate:modelValue': (next: boolean) => {
+            emit('update:modelValue', next)
           },
-          slots,
-        ),
-      ])
+        },
+        slots,
+      )
   },
 })
 

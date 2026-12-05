@@ -1,4 +1,4 @@
-import { defineComponent, h, type SetupContext } from 'vue'
+import { defineComponent, type SetupContext } from 'vue'
 
 import {
   GhostDataTableTable as UnstyledDataTableTable,
@@ -9,7 +9,7 @@ import {
   type GhostHostAttributes,
 } from '@ghostvue/vue'
 
-import { useConsumerScopeAttrs } from './consumer-scope-attrs'
+import { useThemedScopeWrapper } from './themed-scope-wrapper'
 
 const DataTableTable = Object.assign(
   defineComponent(
@@ -20,24 +20,13 @@ const DataTableTable = Object.assign(
       // Host attributes are type-only: the runtime props option lists the
       // declared props, so these stay fallthrough attributes.
       props: GhostDataTableTableProps<TColumns> & GhostHostAttributes<'table'>,
-      { attrs, slots }: SetupContext,
+      { slots }: SetupContext,
     ) => {
-      const scopeAttrs = useConsumerScopeAttrs()
-      return () =>
-        h(
-          'div',
-          {
-            class: 'ghost-data-table-table ghost-themed-scope',
-            'data-themed': '',
-          },
-          [
-            h(
-              UnstyledDataTableTable,
-              { ...attrs, ...scopeAttrs(), ...props },
-              slots,
-            ),
-          ],
-        )
+      const themedScope = useThemedScopeWrapper('table', {
+        class: 'ghost-data-table-table',
+        'data-themed': '',
+      })
+      return () => themedScope(UnstyledDataTableTable, { ...props }, slots)
     },
     { name: 'GhostDataTableTable', inheritAttrs: false },
   ),

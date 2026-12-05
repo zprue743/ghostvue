@@ -1,4 +1,4 @@
-import { defineComponent, h, ref, type PropType } from 'vue'
+import { defineComponent, ref, type PropType } from 'vue'
 
 import {
   GhostLink as GhostUnstyledLink,
@@ -6,7 +6,7 @@ import {
   type GhostLinkExposed,
 } from '@ghostvue/vue'
 
-import { useConsumerScopeAttrs } from './consumer-scope-attrs'
+import { useThemedScopeWrapper } from './themed-scope-wrapper'
 
 import type {
   GhostButtonSize,
@@ -46,8 +46,8 @@ const GhostLinkComponent = defineComponent({
     tone: { type: String as PropType<GhostLinkTone>, default: 'accent' },
     size: { type: String as PropType<GhostLinkSize>, default: 'md' },
   },
-  setup(props, { attrs, slots, expose }) {
-    const scopeAttrs = useConsumerScopeAttrs()
+  setup(props, { slots, expose }) {
+    const themedScope = useThemedScopeWrapper('contents')
     const inner = ref<GhostLinkExposed | null>(null)
 
     expose({
@@ -67,27 +67,22 @@ const GhostLinkComponent = defineComponent({
       const defaultVariant = isButton ? 'solid' : 'inline'
       const resolvedVariant = props.variant ?? defaultVariant
 
-      return h('span', { class: 'ghost-themed-scope' }, [
-        h(
-          GhostUnstyledLink,
-          {
-            ...attrs,
-            ...scopeAttrs(),
-            ref: inner,
-            as: props.as,
-            disabled: props.disabled,
-            external: props.external,
-            newTabLabel: props.newTabLabel,
-            'data-appearance': isButton ? 'button' : undefined,
-            'data-variant':
-              resolvedVariant === defaultVariant ? undefined : resolvedVariant,
-            'data-tone': props.tone === 'accent' ? undefined : props.tone,
-            'data-size':
-              isButton && props.size !== 'md' ? props.size : undefined,
-          },
-          slots,
-        ),
-      ])
+      return themedScope(
+        GhostUnstyledLink,
+        {
+          ref: inner,
+          as: props.as,
+          disabled: props.disabled,
+          external: props.external,
+          newTabLabel: props.newTabLabel,
+          'data-appearance': isButton ? 'button' : undefined,
+          'data-variant':
+            resolvedVariant === defaultVariant ? undefined : resolvedVariant,
+          'data-tone': props.tone === 'accent' ? undefined : props.tone,
+          'data-size': isButton && props.size !== 'md' ? props.size : undefined,
+        },
+        slots,
+      )
     }
   },
 })

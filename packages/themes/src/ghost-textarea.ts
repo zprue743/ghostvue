@@ -1,11 +1,11 @@
-import { defineComponent, h, ref, type PropType } from 'vue'
+import { defineComponent, ref, type PropType } from 'vue'
 
 import {
   GhostTextarea as GhostUnstyledTextarea,
   type GhostTextareaExposed,
 } from '@ghostvue/vue'
 
-import { useConsumerScopeAttrs } from './consumer-scope-attrs'
+import { useThemedScopeWrapper } from './themed-scope-wrapper'
 import type { GhostThemedComponent } from './themed-component'
 
 /** Visual size. Omitting it selects `md`. */
@@ -33,8 +33,8 @@ const GhostTextareaComponent = defineComponent({
   emits: {
     'update:modelValue': (value: string) => typeof value === 'string',
   },
-  setup(props, { attrs, emit, expose }) {
-    const scopeAttrs = useConsumerScopeAttrs()
+  setup(props, { emit, expose }) {
+    const themedScope = useThemedScopeWrapper('contents')
     const inner = ref<GhostTextareaExposed | null>(null)
 
     expose({
@@ -50,34 +50,30 @@ const GhostTextareaComponent = defineComponent({
     } satisfies GhostTextareaExposed)
 
     return () =>
-      h('span', { class: 'ghost-themed-scope' }, [
-        h(GhostUnstyledTextarea, {
-          ...attrs,
-          ...scopeAttrs(),
-          ref: inner,
-          // Omit unset optionals so exactOptionalPropertyTypes stays satisfied
-          // and uncontrolled v-model still applies.
-          ...(props.modelValue === undefined
-            ? {}
-            : { modelValue: props.modelValue }),
-          defaultValue: props.defaultValue,
-          disabled: props.disabled,
-          readonly: props.readonly,
-          invalid: props.invalid,
-          required: props.required,
-          rows: props.rows,
-          ...(props.maxRows === undefined ? {} : { maxRows: props.maxRows }),
-          autoResize: props.autoResize,
-          // Consumer `onKeydown` stays in attrs, so the unstyled textarea
-          // still runs it before its submitOnEnter handler (SE5).
-          submitOnEnter: props.submitOnEnter,
-          // CSS treats a missing hook as md.
-          'data-size': props.size === 'md' ? undefined : props.size,
-          'onUpdate:modelValue': (value: string) => {
-            emit('update:modelValue', value)
-          },
-        }),
-      ])
+      themedScope(GhostUnstyledTextarea, {
+        ref: inner,
+        // Omit unset optionals so exactOptionalPropertyTypes stays satisfied
+        // and uncontrolled v-model still applies.
+        ...(props.modelValue === undefined
+          ? {}
+          : { modelValue: props.modelValue }),
+        defaultValue: props.defaultValue,
+        disabled: props.disabled,
+        readonly: props.readonly,
+        invalid: props.invalid,
+        required: props.required,
+        rows: props.rows,
+        ...(props.maxRows === undefined ? {} : { maxRows: props.maxRows }),
+        autoResize: props.autoResize,
+        // Consumer `onKeydown` stays in attrs, so the unstyled textarea
+        // still runs it before its submitOnEnter handler (SE5).
+        submitOnEnter: props.submitOnEnter,
+        // CSS treats a missing hook as md.
+        'data-size': props.size === 'md' ? undefined : props.size,
+        'onUpdate:modelValue': (value: string) => {
+          emit('update:modelValue', value)
+        },
+      })
   },
 })
 
