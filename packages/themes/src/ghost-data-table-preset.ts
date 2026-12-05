@@ -1,4 +1,4 @@
-import { defineComponent, h, type SetupContext } from 'vue'
+import { defineComponent, type SetupContext } from 'vue'
 
 import {
   GhostDataTablePreset as UnstyledDataTablePreset,
@@ -10,7 +10,7 @@ import {
   type GhostHostAttributes,
 } from '@ghostvue/vue'
 
-import { useConsumerScopeAttrs } from './consumer-scope-attrs'
+import { useThemedScopeWrapper } from './themed-scope-wrapper'
 
 const DataTablePreset = Object.assign(
   defineComponent(
@@ -23,24 +23,13 @@ const DataTablePreset = Object.assign(
       // declared props, so these stay fallthrough attributes.
       props: GhostDataTablePresetProps<TColumns, TLayout> &
         GhostHostAttributes<'table'>,
-      { attrs, slots }: SetupContext,
+      { slots }: SetupContext,
     ) => {
-      const scopeAttrs = useConsumerScopeAttrs()
-      return () =>
-        h(
-          'div',
-          {
-            class: 'ghost-data-table-preset ghost-themed-scope',
-            'data-themed': '',
-          },
-          [
-            h(
-              UnstyledDataTablePreset,
-              { ...attrs, ...scopeAttrs(), ...props },
-              slots,
-            ),
-          ],
-        )
+      const themedScope = useThemedScopeWrapper('table', {
+        class: 'ghost-data-table-preset',
+        'data-themed': '',
+      })
+      return () => themedScope(UnstyledDataTablePreset, { ...props }, slots)
     },
     {
       name: 'GhostDataTablePreset',

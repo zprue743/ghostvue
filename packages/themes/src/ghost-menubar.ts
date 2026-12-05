@@ -1,4 +1,4 @@
-import { defineComponent, h, ref, type PropType } from 'vue'
+import { defineComponent, ref, type PropType } from 'vue'
 
 import {
   GhostMenubar as GhostUnstyledMenubar,
@@ -6,7 +6,7 @@ import {
   type GhostMenubarProps,
 } from '@ghostvue/vue'
 
-import { useConsumerScopeAttrs } from './consumer-scope-attrs'
+import { useThemedScopeWrapper } from './themed-scope-wrapper'
 import type { GhostThemedComponent } from './themed-component'
 
 const GhostMenubarComponent = defineComponent({
@@ -24,8 +24,8 @@ const GhostMenubarComponent = defineComponent({
       default: undefined,
     },
   },
-  setup(props, { attrs, slots, expose }) {
-    const scopeAttrs = useConsumerScopeAttrs()
+  setup(props, { slots, expose }) {
+    const themedScope = useThemedScopeWrapper('contents')
     const inner = ref<GhostMenubarExposed | null>(null)
 
     expose({
@@ -35,19 +35,15 @@ const GhostMenubarComponent = defineComponent({
     } satisfies GhostMenubarExposed)
 
     return () =>
-      h('span', { class: 'ghost-themed-scope' }, [
-        h(
-          GhostUnstyledMenubar,
-          {
-            ...attrs,
-            ...scopeAttrs(),
-            ref: inner,
-            as: props.as,
-            dir: props.dir,
-          },
-          slots,
-        ),
-      ])
+      themedScope(
+        GhostUnstyledMenubar,
+        {
+          ref: inner,
+          as: props.as,
+          dir: props.dir,
+        },
+        slots,
+      )
   },
 })
 

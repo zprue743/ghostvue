@@ -7,7 +7,7 @@ import {
   type GhostButtonType,
 } from '@ghostvue/vue'
 
-import { useConsumerScopeAttrs } from './consumer-scope-attrs'
+import { useThemedScopeWrapper } from './themed-scope-wrapper'
 import type { GhostThemedComponent } from './themed-component'
 
 /** Visual treatment for the themed button. Omitting it selects `solid`. */
@@ -39,8 +39,8 @@ const GhostButtonComponent = defineComponent({
       default: undefined,
     },
   },
-  setup(props, { attrs, slots, expose }) {
-    const scopeAttrs = useConsumerScopeAttrs()
+  setup(props, { slots, expose }) {
+    const themedScope = useThemedScopeWrapper('contents')
     const inner = ref<GhostButtonExposed | null>(null)
 
     expose({
@@ -64,37 +64,32 @@ const GhostButtonComponent = defineComponent({
     )
 
     return () =>
-      h('span', { class: 'ghost-themed-scope' }, [
-        h(
-          GhostUnstyledButton,
-          {
-            ...attrs,
-            ...scopeAttrs(),
-            ref: inner,
-            type: props.type,
-            disabled: props.disabled,
-            loading: props.loading,
-            // CSS treats missing attributes as the defaults (solid / accent / md).
-            'data-variant':
-              props.variant === 'solid' ? undefined : props.variant,
-            'data-tone': props.tone === 'accent' ? undefined : props.tone,
-            'data-size': props.size === 'md' ? undefined : props.size,
-            'data-block': props.block ? '' : undefined,
-            'data-icon-only': props.iconOnly ? '' : undefined,
-            'data-interactive':
-              props.interactive === 'spotlight' ? 'spotlight' : undefined,
-            'data-interactive-state': rootProps.value['data-interactive-state'],
-          },
-          props.interactive === 'spotlight'
-            ? {
-                default: () => [
-                  h('span', { 'data-part': 'glow', 'aria-hidden': 'true' }),
-                  slots['default']?.(),
-                ],
-              }
-            : slots,
-        ),
-      ])
+      themedScope(
+        GhostUnstyledButton,
+        {
+          ref: inner,
+          type: props.type,
+          disabled: props.disabled,
+          loading: props.loading,
+          // CSS treats missing attributes as the defaults (solid / accent / md).
+          'data-variant': props.variant === 'solid' ? undefined : props.variant,
+          'data-tone': props.tone === 'accent' ? undefined : props.tone,
+          'data-size': props.size === 'md' ? undefined : props.size,
+          'data-block': props.block ? '' : undefined,
+          'data-icon-only': props.iconOnly ? '' : undefined,
+          'data-interactive':
+            props.interactive === 'spotlight' ? 'spotlight' : undefined,
+          'data-interactive-state': rootProps.value['data-interactive-state'],
+        },
+        props.interactive === 'spotlight'
+          ? {
+              default: () => [
+                h('span', { 'data-part': 'glow', 'aria-hidden': 'true' }),
+                slots['default']?.(),
+              ],
+            }
+          : slots,
+      )
   },
 })
 

@@ -63,6 +63,7 @@
     "listbox",
     "chat-message",
     "code-block",
+    "query-builder",
     "gantt"
   ],
   "vueBarrel": [

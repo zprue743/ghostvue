@@ -1117,13 +1117,13 @@ describe('GhostGantt messages and diagnostics', () => {
       (call) => /GHOST\d+/.exec(String(call[0]))?.[0],
     )
     expect(codes).toEqual(
-      expect.arrayContaining(['GHOST043', 'GHOST044', 'GHOST045', 'GHOST046']),
+      expect.arrayContaining(['GHOST045', 'GHOST046', 'GHOST047', 'GHOST048']),
     )
     mounted?.unmount()
     warn.mockClear()
     mountGantt({ tasks: [] })
     expect(warn.mock.calls.map((call) => String(call[0]))).toEqual([
-      expect.stringContaining('GHOST048'),
+      expect.stringContaining('GHOST050'),
     ])
   })
 })

@@ -38,6 +38,7 @@ import CheckboxGroupReference from './CheckboxGroupReference.vue'
 import ChoiceCardReference from './ChoiceCardReference.vue'
 import DataGridReference from './DataGridReference.vue'
 import GanttReference from './GanttReference.vue'
+import QueryBuilderReference from './QueryBuilderReference.vue'
 import StepperReference from './StepperReference.vue'
 import StickToBottomReference from './StickToBottomReference.vue'
 import CodeBlockReference from './CodeBlockReference.vue'
@@ -2041,6 +2042,8 @@ function submitPlaygroundComment(event: Event): void {
     <StepperReference />
     <CodeBlockReference />
     <FormReference />
+    <!-- Mounts only on ?query-builder, so it adds nothing to the default page. -->
+    <QueryBuilderReference />
     <!-- Last on purpose: sections above keep their page offsets, which the
          playground visual baselines (for example the choice-card gallery,
          whose shot is wider than its scroll container) are sensitive to. -->

@@ -100,7 +100,11 @@ const OPERATORS_BY_TYPE: {
   ],
 }
 
-const FIELD_TYPES: ReadonlySet<string> = new Set(Object.keys(OPERATORS_BY_TYPE))
+// Pure annotation: without it a consumer bundle that never uses the query
+// builder still keeps this module-level call and the operator table.
+const FIELD_TYPES: ReadonlySet<string> = /* @__PURE__ */ new Set(
+  Object.keys(OPERATORS_BY_TYPE),
+)
 
 /** Operators that never take a value, whatever the field's type. */
 const VALUELESS_OPERATORS: ReadonlySet<string> = new Set([

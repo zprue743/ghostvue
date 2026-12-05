@@ -1,0 +1,48 @@
+name: Guarded paths
+
+# pull_request_target runs this file and the checked-out scripts from the base
+# branch, so a pull request cannot edit the step that judges it. The job never
+# checks out or runs pull request code: it reads the changed file list and
+# labels from the API.
+on:
+  pull_request_target:
+    branches: [master]
+    types: [opened, synchronize, reopened, labeled, unlabeled]
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+permissions: {}
+
+jobs:
+  guarded-paths:
+    name: guarded-paths
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      # Lists the pull request's changed files and current labels.
+      pull-requests: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # The base branch's current tip, not the PR's recorded base commit:
+          # a PR opened before a rules change would otherwise be judged by
+          # the old rules, or by none.
+          ref: ${{ github.sha }}
+          sparse-checkout: scripts
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+      - name: Check guarded paths
+        env:
+          GITHUB_EVENT_NAME: ${{ github.event_name }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if [ ! -f scripts/check-guarded-paths.mjs ]; then
+            echo "The base branch has no guarded-paths rules yet; nothing to enforce."
+            exit 0
+          fi
+          node scripts/check-guarded-paths.mjs

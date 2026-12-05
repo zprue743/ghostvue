@@ -68,7 +68,7 @@ const DEFAULT_MAX_DEPTH = 3
 
 /**
  * Draft/applied state, tree edits, Apply, restore, reset and clear for a
- * query builder. `GhostQueryBuilder` (a later slice) adds names, focus
+ * query builder. `GhostQueryBuilder` adds names, focus
  * movement and announcements on top.
  */
 export function useGhostQueryBuilder<

@@ -1,0 +1,1272 @@
+---
+schemaVersion: 1.0.0
+component: GhostBoard
+components:
+  - GhostBoard
+packages:
+  - '@ghostvue/vue'
+specStatus: approved
+approval:
+  evidence: 'zprue743 approved the specification on 2026-12-05, accepting each of the decisions B1–B11 as written, after an independent first review and follow-up whose recommended changes were all applied; recorded in PR #790: https://github.com/zprue743/ghostvue/pull/790. Design approval only; not merge approval of any implementation. No implementation release is assigned by this approval.'
+manifests: []
+sections:
+  purpose:
+    applicable: true
+  nonGoals:
+    applicable: true
+  publicApi:
+    applicable: true
+  stateModel:
+    applicable: true
+  consumerData:
+    applicable: true
+  accessibility:
+    applicable: true
+  rendering:
+    applicable: true
+  environment:
+    applicable: true
+  performance:
+    applicable: true
+  composition:
+    applicable: true
+  testPlan:
+    applicable: true
+  documentationPlan:
+    applicable: true
+  compatibility:
+    applicable: true
+unresolvedQuestions: []
+---
+
+# GhostBoard specification
+
+> [!IMPORTANT]
+> **Status:** Approved. The maintainer approved this specification on
+> 2026-12-05, accepting each of the decisions in
+> [Decisions for review](#board-decisions) as written; see
+> [Approval](#approval). The
+> [implementation gate](#board-implementation-gate) records the order of the
+> dependent implementation work. Approval does not assign an implementation
+> release.
+
+## Purpose and user problems
+
+A team member triaging issues needs to move a card to another status, put it
+into an empty column, or place it before a specific card, and must be able to
+do that with a keyboard, a pointer, or touch. `GhostBoard` is a headless Vue
+board that renders **columns and cards supplied by the application** and lets
+the user **request** a move through a named **Move to…** action.
+
+The board never decides an order. It reads app-owned columns and cards,
+collects a destination in a dialog, and asks the application to make the
+move. The application saves the move and answers with an outcome: accepted,
+after it has supplied the new order, or rejected with a reason. Records,
+ordering, permissions, persistence and planning policy stay with the
+application.
+
+The first delivery covers:
+
+- **Rendering.** Ordered columns with stable IDs, ordered cards per column,
+  custom card content, empty columns, and an accessible name for each column
+  and the board.
+- **Move to….** A dialog that chooses a destination column and a placement:
+  **before a named card** in that column, or **end of column**, including an
+  empty column. Same-column reorder uses the same terms.
+- **Outcome handling.** A pending state, rejection with the reason shown and
+  announced while the dialog stays open, acceptance announced with the new
+  position, and late outcomes that respect where focus is.
+- **App-provided placement and feedback.** An app-suggested initial
+  placement, such as before a remembered neighbor, and an app-supplied
+  message about the chosen destination before confirmation, such as a
+  capacity warning.
+
+The [worked fixture](#board-fixture) and [traces](#board-traces) show the
+requested IDs and placement, rendered order, announcement and final focus for
+each case listed in the user outcome.
+
+## Non-goals
+
+- **Direct dragging.** No pointer or touch drag, drop indicators or edge
+  auto-scroll in this slice. **Move to…** is the only way to move a card, and
+  it works the same for keyboard, pointer and touch. Dragging and any shared
+  drag infrastructure are later designs, informed by the planning-view
+  move study and the [Gantt gestures](/specs/gantt#gantt-gestures).
+- **Ordering, permissions and persistence.** The board does not sort, store
+  ranks, enforce work-in-progress limits or check permissions. The
+  application rejects a move it does not allow.
+- **Column management.** No adding, removing, renaming, collapsing or
+  reordering columns. Columns are app data.
+- **Swimlanes, filters and search.** The application supplies the cards it
+  wants shown. A filtered view is ordinary app data ([Consumer data](#consumer-data)).
+- **Creating, editing or deleting cards.** These are app actions that the
+  application can render inside card content.
+- **Multi-card moves and selection.** One card moves at a time. There is no
+  selection state.
+- **Cell-style keyboard navigation.** No arrow-key grid across columns and
+  cards ([B4](#board-decisions)).
+- **Per-column scrolling.** The board has one scroll surface
+  ([B5](#board-decisions)).
+- **A themed `GhostBoard` in `@ghostvue/themes`.** This is the headless
+  contract. The themed triage example uses themed card content and styles
+  the built-in dialog through the existing recipes
+  ([B10](#board-decisions)). A themed recipe is separate work.
+- **Undo.** The application may offer undo through its own controls and
+  `announce()`.
+
+## Public API
+
+### Exports
+
+| Export                               | Package         | Role                                                                |
+| ------------------------------------ | --------------- | ------------------------------------------------------------------- |
+| `GhostBoard`                         | `@ghostvue/vue` | Headless component that renders columns, cards and the move dialog. |
+| `BoardCard`, `BoardMoveRequest`, `…` | `@ghostvue/vue` | Public types listed in [Types](#board-types).                       |
+
+The composable behind the component stays internal in the first delivery
+([B1](#board-decisions)).
+
+### Types (exact contracts) {#board-types}
+
+```ts
+/** Stable identities. Never an array index or DOM position. */
+export type BoardColumnId = string
+export type BoardCardId = string
+
+/** One app-owned column. Read by reference; never cloned or mutated. */
+export interface BoardColumn {
+  readonly id: BoardColumnId
+  /** Plain text. The column heading and the name used in announcements. */
+  readonly title: string
+}
+
+/**
+ * The fields the board reads from a card. Application records extend this
+ * type; the board passes the whole record to slots and callbacks unchanged.
+ */
+export interface BoardCard {
+  readonly id: BoardCardId
+  /** The column the card is in. Order within a column is `cards` array order. */
+  readonly columnId: BoardColumnId
+  /** Plain text. Used in the Move to… name, the dialog and announcements. */
+  readonly title: string
+  /** Whether Move to… is offered for this card. @default true */
+  readonly movable?: boolean
+}
+
+/** Where the card goes in the destination column. */
+export type BoardPlacement =
+  | { readonly kind: 'before'; readonly cardId: BoardCardId }
+  | { readonly kind: 'end' }
+
+/** The single request made for a confirmed, changed move. */
+export interface BoardMoveRequest {
+  readonly cardId: BoardCardId
+  /** The card's column when the request was made. */
+  readonly fromColumnId: BoardColumnId
+  readonly toColumnId: BoardColumnId
+  /** `before` never names the moving card itself. */
+  readonly placement: BoardPlacement
+}
+
+/** The application's answer to one request. */
+export type BoardMoveOutcome =
+  | { readonly status: 'accepted' }
+  | {
+      readonly status: 'rejected'
+      /** Complete, localized sentence. Shown visibly and announced. */
+      readonly message: string
+    }
+
+/** Input to `suggestPlacement`. */
+export interface BoardPlacementContext<TCard extends BoardCard = BoardCard> {
+  readonly card: TCard
+  /** The destination column the user has just selected, or the card's own column on open. */
+  readonly toColumn: BoardColumn
+}
+
+/** A destination to preselect when an app action opens Move to…. */
+export interface BoardMoveInitial {
+  readonly toColumnId: BoardColumnId
+  /** Omit to use `suggestPlacement` for that column, then its fallback. */
+  readonly placement?: BoardPlacement
+}
+
+/** App-supplied guidance about a chosen destination, shown before confirmation. */
+export interface BoardMoveNotice {
+  readonly tone: 'info' | 'warning'
+  /** Complete, localized sentence. */
+  readonly message: string
+}
+
+/** A card's position, 1-based, among the cards supplied for its column. */
+export interface BoardPosition {
+  readonly column: BoardColumn
+  readonly index: number
+  readonly count: number
+}
+
+export interface BoardCardSlotProps<TCard extends BoardCard = BoardCard> {
+  readonly card: TCard
+  readonly position: BoardPosition
+  /** `true` while a request for this card is outstanding. */
+  readonly pending: boolean
+  /** The reason from a rejection that arrived after the dialog closed. */
+  readonly moveError: string | undefined
+}
+
+export interface BoardColumnSlotProps {
+  readonly column: BoardColumn
+  readonly count: number
+}
+
+/**
+ * Localizable text. Every member has an English default, shown here. This is
+ * the only label override path: every string the board renders or announces
+ * itself comes from one of these members.
+ */
+export interface BoardMessages {
+  /** Visible text of each card's action. "Move to…" */
+  moveButton: string
+  /** Visually hidden text after `moveButton`, so the name is "Move to… Fix login". */
+  moveButtonContext: (card: BoardCard) => string
+  /** Dialog title. "Move Fix login" */
+  dialogTitle: (card: BoardCard) => string
+  /** Dialog description. "Currently in To do, 2 of 3." */
+  currentPosition: (position: BoardPosition) => string
+  /** Field labels. "Column", "Position" */
+  columnField: string
+  positionField: string
+  /** Position option text. "Before Fix login", "End of column" */
+  beforeOption: (anchor: BoardCard) => string
+  endOption: string
+  /** Marks the option matching where the card already is. "End of column (current position)" */
+  currentOption: (label: string) => string
+  /** Buttons. "Move", "Cancel", and "Close" while a request is outstanding. */
+  confirm: string
+  cancel: string
+  close: string
+  /** Visible pending text on the card and in the dialog. "Moving to Done…" */
+  pending: (toColumn: BoardColumn) => string
+  /** Field errors on Move with an incomplete choice. */
+  chooseColumn: string
+  choosePosition: string
+  /** "Update docs is no longer in To do. Choose a new position." */
+  anchorLeft: (anchorTitle: string, column: BoardColumn) => string
+  /** "Sprint 12 is no longer shown. Choose a column." */
+  columnLeft: (columnTitle: string) => string
+  /** Acceptance. "Fix login moved to Done, 1 of 1." */
+  moved: (card: BoardCard, position: BoardPosition) => string
+  /** Acceptance when the card is no longer supplied. "Fix login moved. It is no longer shown." */
+  movedOutOfView: (title: string) => string
+  /** A `requestMove` that threw or whose promise rejected. "Fix login was not moved. Try again." */
+  moveFailed: (card: BoardCard) => string
+  /** The card is no longer in `cards`. "Fix login is no longer shown." */
+  noLongerShown: (title: string) => string
+  /** Appended when an unconfirmed choice is discarded. "Move canceled." */
+  moveCanceled: string
+  /** "Fix login can no longer be moved." */
+  noLongerMovable: (title: string) => string
+  /** The card moved by another cause while the dialog was open. "Fix login is now in Done, 1 of 3." */
+  movedElsewhere: (card: BoardCard, position: BoardPosition) => string
+  /** Default empty-column content. "No cards" */
+  emptyColumn: string
+  /** Default count text in each column heading. "3 cards" */
+  columnCount: (count: number) => string
+}
+
+export interface BoardExposed {
+  /**
+   * Moves focus to the card's Move to… button, or to the card itself when it
+   * has none, and scrolls it into view. `false` when the card is not shown.
+   */
+  focusCard: (id: BoardCardId) => boolean
+  /**
+   * Opens Move to… for the card, as its button does, so an app menu or
+   * shortcut can start a move. `initial` preselects a destination column and
+   * optionally a placement; it is validated like a suggestion and still
+   * needs confirmation. `false` when the card is not shown, is not movable,
+   * `requestMove` is not bound, or a dialog is already open.
+   */
+  openMove: (id: BoardCardId, initial?: BoardMoveInitial) => boolean
+  /** Sends a polite message through the board's status element. */
+  announce: (message: string) => void
+}
+```
+
+### Props and configuration
+
+`GhostBoard` is generic over the card record:
+`<script setup lang="ts" generic="TCard extends BoardCard">`.
+
+| Prop               | Type                                                                               | Default     | Contract                                                                                                                  |
+| ------------------ | ---------------------------------------------------------------------------------- | ----------- | ------------------------------------------------------------------------------------------------------------------------- |
+| `columns`          | `readonly BoardColumn[]`                                                           | required    | Column order is array order. Never sorted, cloned or mutated.                                                             |
+| `cards`            | `readonly TCard[]`                                                                 | required    | Order within a column is array order. Never sorted, filtered, cloned or mutated.                                          |
+| `requestMove`      | `(request: BoardMoveRequest) => BoardMoveOutcome \| PromiseLike<BoardMoveOutcome>` | `undefined` | Makes the board movable. Without it no card offers Move to…. See [Move request](#board-move-request).                     |
+| `suggestPlacement` | `(context: BoardPlacementContext<TCard>) => BoardPlacement \| undefined`           | `undefined` | Initial placement each time a destination column is chosen. See [Suggested placement](#board-suggested-placement).        |
+| `describeMove`     | `(request: BoardMoveRequest, card: TCard) => BoardMoveNotice \| undefined`         | `undefined` | Guidance shown for the current complete, changed choice before confirmation. See [Move notice](#board-move-notice).       |
+| `headingLevel`     | `2 \| 3 \| 4 \| 5 \| 6`                                                            | `3`         | Level of each column heading.                                                                                             |
+| `moveTransition`   | `string`                                                                           | `undefined` | Class prefix for animating reorders within a column ([Motion](#board-motion)).                                            |
+| `portalTo`         | `GhostPortalTarget`                                                                | `'body'`    | Teleport target for the dialog and the select lists, so they can render inside a theme scope ([Theming](#board-theming)). |
+| `messages`         | `Partial<BoardMessages>`                                                           | English     | Overrides for labels, descriptions and announcements.                                                                     |
+
+- **Accessible name.** `aria-label` and `aria-labelledby` are fallthrough
+  attributes applied to the board's scroll region (`inheritAttrs: false`).
+  `class` and `style` go to the root. Development builds warn once when
+  neither name attribute is present.
+- **Validation in development.** The board warns once per duplicate column
+  or card ID (the first occurrence wins), per card whose `columnId` names no
+  column (the card is not rendered), and when a card has `movable: true`
+  explicitly but `requestMove` is not bound.
+- Callbacks are read when they are called, so replacing a callback prop
+  takes effect on the next call.
+
+### v-model contracts
+
+There is no v-model. `columns` and `cards` are app state that the board asks
+to change and never writes. The board has no selection state.
+
+### Move request {#board-move-request}
+
+- **When it is called.** `requestMove` is called **at most once** per
+  confirmation, and only when the chosen column and placement differ from
+  where the card is when the user presses Move. Pressing Move with the
+  card's current position closes the dialog and calls nothing
+  ([B7](#board-decisions)). Cancel, `Escape`, removal of the card, and any
+  incomplete choice never call it.
+- **Same terms everywhere.** A same-column reorder, a cross-column move and a
+  move into an empty column all use the same `BoardMoveRequest` fields.
+  `placement.kind === 'before'` names a card that is in
+  `toColumnId` when the request is made and is not the moving card.
+- **Outcome.** `requestMove` returns a `BoardMoveOutcome` or a promise of
+  one. A synchronous return is handled like an immediately settled promise.
+  A synchronous throw, a rejected promise, or a value that is not a valid
+  outcome is treated as `{ status: 'rejected', message: messages.moveFailed(card) }`,
+  and development builds log the error ([B2](#board-decisions)).
+- **Acceptance means the records are updated.** The application applies the
+  move to its records **before or in the same tick as** returning or
+  resolving `{ status: 'accepted' }`. After an acceptance the board waits for
+  the next DOM update and reads the card's position from the current `cards`.
+  It announces that position, even if the application placed the card
+  somewhere other than requested. Development builds warn when an accepted
+  card is still in its original column before its original neighbor. An
+  application that refetches after saving resolves only after the refetched
+  records are applied.
+- **One outstanding request per card.** While a request for a card is
+  outstanding, Move to… on that card reopens the dialog in its pending
+  state; it cannot start a second request ([B3](#board-decisions)).
+  Requests for different cards are independent and may settle in any order.
+- **No announcement on request.** Only outcomes are announced. The Move
+  button shows the pending text while the request is outstanding
+  ([B8](#board-decisions)).
+- **Optimistic display** is application state. An application may move the
+  card in its records when the request is made and restore it on rejection;
+  the board renders whatever `cards` contains.
+
+### Suggested placement {#board-suggested-placement}
+
+- `suggestPlacement` is called once when the dialog opens, for the column it
+  opens on, unless `openMove` supplied a valid `initial.placement`, and
+  again each time the user selects a destination column. It is not called
+  again when records change.
+- **Opening on a suggested column.** An app action can open the dialog on
+  another column with `openMove(id, { toColumnId, placement? })`, for example
+  a **Return to backlog** menu item. A missing `toColumnId` falls back to the
+  card's own column. A given `placement` is validated like a suggestion; when
+  it is omitted or invalid, `suggestPlacement` is called for that column.
+  Either way the check happens **when the action opens**, so a remembered
+  neighbor that is already gone falls back as below (**end of column** in
+  another column, the current position in the card's own). The user still
+  confirms. On a card with an outstanding request, `initial` is ignored:
+  the dialog opens in its pending state and `openMove` returns `true`.
+- A suggestion is used only if it is valid at that moment: `end`, or `before`
+  a card that is in the selected column and is not the moving card. An
+  invalid or missing suggestion falls back silently to the card's **current
+  position** for its own column, and to **end of column** for any other
+  column. The fallback is not announced, because nothing the user chose has
+  changed.
+- The user can change the suggested position before confirming. A suggested
+  anchor that leaves the column after it was chosen follows the
+  [anchor rule](#board-anchor-rule), the same as an anchor the user picked.
+- The application owns anything it remembers for a suggestion, such as a
+  former neighbor's ID.
+
+### Move notice {#board-move-notice}
+
+- `describeMove` is evaluated reactively while the choice is complete and
+  differs from the card's current position: it re-runs when the choice,
+  `cards`, `columns`, or any reactive state it reads changes, whether or not
+  a notice is showing. Capacity kept in an app store therefore updates the
+  notice as soon as the store changes. It must be synchronous and free of
+  side effects.
+- A returned notice is shown in the dialog above the buttons, with its tone
+  as `data-tone`, and is part of the Move button's description. When its
+  message appears or changes while the dialog is open, it is announced
+  politely. A notice that reappears with the same message after a rejection
+  is not announced again; the rejection reason is. It never blocks
+  confirmation; an application that does not allow a move rejects the
+  request.
+- No notice is shown for an incomplete or unchanged choice, or while a
+  request is outstanding.
+
+### Events, callbacks, slots, and exposed methods
+
+The board emits no events. `requestMove`, `suggestPlacement` and
+`describeMove` are the callbacks described above.
+
+**Slots.**
+
+- `card` (`BoardCardSlotProps<TCard>`): card content. Default: `card.title`.
+  The slot may contain the application's own links and buttons. The board
+  renders the Move to… button and the move status after the slot content,
+  inside the card.
+- `column-heading` (`BoardColumnSlotProps`): heading content. Default:
+  `column.title` followed by the count text `messages.columnCount(count)`.
+  The slot must render text, because the heading names the column.
+- `column-empty` (`BoardColumnSlotProps`): content of a column with no cards.
+  Default: `messages.emptyColumn`.
+- `empty`: content when `columns` is empty.
+
+**Exposed methods** (`BoardExposed`): `focusCard`, `openMove` and
+`announce`, as typed above. `focusCard` and `openMove` never change records,
+and `openMove` follows the same rules as pressing the card's button.
+
+## State model
+
+The board has one dialog, so one card at a time can be in the dialog. Any
+number of cards can have an outstanding request in the background.
+
+- **Idle.** No dialog is open.
+- **Choosing.** The dialog is open for one card ID with no outstanding
+  request. It holds a draft: a column ID and a placement, either of which can
+  be empty.
+- **Pending (open).** The dialog is open for a card with an outstanding
+  request. The fields are disabled and show the requested choice. The
+  secondary button reads **Close**.
+- **Outstanding (closed).** A request for a card is outstanding and its
+  dialog is closed. The card shows `messages.pending` and `data-pending`.
+
+| From        | Trigger                                                              | To       | Calls `requestMove` | Focus                                                                     |
+| ----------- | -------------------------------------------------------------------- | -------- | ------------------- | ------------------------------------------------------------------------- |
+| Idle        | Move to… or `openMove` on a movable card with no outstanding request | Choosing | no                  | Column field                                                              |
+| Idle        | Move to… or `openMove` on a card with an outstanding request         | Pending  | no                  | Close button                                                              |
+| Choosing    | Move with a complete, changed choice                                 | Pending  | once                | Stays on the Move button, which becomes busy                              |
+| Choosing    | Move with the card's current position                                | Idle     | no                  | The card's Move to… button                                                |
+| Choosing    | Move with an empty column or position                                | Choosing | no                  | First empty field, which shows its error                                  |
+| Choosing    | Cancel, `Escape`                                                     | Idle     | no                  | The card's Move to… button                                                |
+| Choosing    | Anchor leaves the selected column                                    | Choosing | no                  | [Anchor rule](#board-anchor-rule)                                         |
+| Choosing    | Selected column is no longer in `columns`                            | Choosing | no                  | [Cleared fields](#board-cleared-fields); `columnLeft` as the Column error |
+| Choosing    | The card's own position changes by another cause                     | Choosing | no                  | Unchanged; `movedElsewhere` announced; draft kept                         |
+| Choosing    | The card is no longer in `cards`                                     | Idle     | no                  | [Recovery](#board-focus); `noLongerShown` + `moveCanceled`                |
+| Choosing    | The card becomes not movable, or `requestMove` is unbound            | Idle     | no                  | The card element; `noLongerMovable` announced                             |
+| Pending     | Accepted, card shown                                                 | Idle     | —                   | The card's Move to… button at its new position; `moved`                   |
+| Pending     | Accepted, card not shown                                             | Idle     | —                   | [Recovery](#board-focus) if not already done; `movedOutOfView`            |
+| Pending     | Rejected                                                             | Choosing | —                   | Unchanged; reason shown and announced; draft kept, then rules re-checked  |
+| Pending     | Close, `Escape`                                                      | Idle     | —                   | The card's Move to… button; the request stays outstanding                 |
+| Pending     | The card is no longer in `cards`                                     | Idle     | —                   | [Recovery](#board-focus); nothing announced until the outcome             |
+| Outstanding | Accepted                                                             | —        | —                   | Never moved; `moved`, or `movedOutOfView` if the card is not shown        |
+| Outstanding | Rejected                                                             | —        | —                   | Never moved; reason announced and shown on the card                       |
+| Any         | Cards added, removed, reordered or moved between columns             | Same     | no                  | Same card by ID ([focus continuity](#board-focus))                        |
+| Any         | Unmount                                                              | —        | no                  | Outstanding outcomes are ignored                                          |
+
+### Choosing a destination {#board-choosing}
+
+- **Opening.** The draft starts with the card's own column, or the column
+  given to `openMove`, and the
+  [suggested placement](#board-suggested-placement), which defaults to the
+  card's current position in its own column and to **End of column** in
+  another. The dialog's description states the current position: "Currently
+  in To do, 2 of 3."
+- **Column field.** Lists every column in `columns` order, by title. The
+  card's own column is included, so a same-column reorder needs no extra
+  step.
+- **Position field.** Lists **Before _title_** for each card in the selected
+  column except the moving card, in column order, followed by **End of
+  column**. The option that matches where the card already is carries
+  `messages.currentOption` ("Before Update docs (current position)"). An
+  empty column, or a column whose only card is the moving card, offers only
+  **End of column**. Each **Before** option registers the anchor card's
+  title as its `textValue`, so `GhostSelect` type-ahead finds "Update docs"
+  by typing "U"; the trigger shows the full option label through
+  `GhostSelectValue`.
+- **Changing the column** replaces the position with the suggestion for the
+  new column, or **End of column** when there is none.
+- **Live options.** Both fields reflect the current `columns` and `cards`
+  while the dialog is open: options are added, removed, renamed and
+  reordered as the records change, and the selected values are kept by ID.
+  If an open list's option that holds focus is removed, the board closes
+  that list and focuses the field's trigger, so focus never falls to the
+  page. The field keeps its value unless a rule below clears it.
+- **Pending.** Confirming a changed choice disables both fields, keeps their
+  values visible, and sets the Move button to its loading state with the
+  pending text. The secondary button reads **Close**.
+
+### Anchor rule {#board-anchor-rule}
+
+If the card named by a `before` placement is no longer in the selected
+column, for any reason (moved to another column, filtered out or deleted),
+while the dialog is in Choosing:
+
+1. The selected column stays selected.
+2. The Position field is [cleared](#board-cleared-fields) and shows
+   `messages.anchorLeft` ("Update docs is no longer in To do. Choose a new
+   position.") as its error. The field error is the announcement.
+3. Focus stays where it is, unless it was in the Position field; then it is
+   on the new, empty Position trigger.
+4. Move with the empty position does nothing except show
+   `messages.choosePosition` and focus the Position field. The user must
+   confirm a valid destination.
+
+An anchor that only moves within the selected column keeps the placement:
+"before Update docs" still means before Update docs, and the option list
+shows its new order. While a request is outstanding the rule is not applied;
+the application decides what a missing anchor means for the request. If the
+request is rejected, the rule is checked again against the current records
+when the dialog returns to Choosing.
+
+### Cleared fields {#board-cleared-fields}
+
+`GhostSelect` cannot return a controlled single value to "no selection", and
+removing the selected option does not change its value. The board therefore
+clears a field by re-creating it empty (a new `GhostSelect` instance with no
+value and the field's error), which changes no existing component:
+
+- The Position field is cleared by the anchor rule, and both fields are
+  cleared when the selected column is no longer in `columns`.
+- If focus was in the cleared field, on its trigger or in its open list, the
+  list closes and focus is on the new field's trigger. Otherwise focus does
+  not move.
+- The field's error text comes through `GhostFieldError`, which is a live
+  alert, so it is announced once, assertively, and the board's status
+  element does not repeat it.
+
+### Rejection and acceptance {#board-outcomes}
+
+- **Rejection while the dialog is open.** The dialog returns to Choosing and
+  stays open. The reason appears in an error alert above the buttons,
+  referenced by the Move button's description, and is announced once
+  through the status element. The column and position stay selected if they
+  are still valid; otherwise the anchor and column rules apply, and their
+  field errors announce themselves. The board shows the application's current
+  order, including any reverted optimistic move. Focus does not move. The
+  user can revise the choice and press Move again, which clears the alert
+  and makes a new request, or press Cancel.
+- **Rejection after the dialog closed.** The reason is announced, and the
+  card shows it as text in its move status (`moveError` in the `card` slot,
+  `data-move-error` on the card). It is referenced by the card's Move to…
+  button description. The reason stays until the next request for that card
+  or until the card is no longer shown. Reopening the dialog shows it in the
+  error alert. Focus never moves.
+- **Acceptance while the dialog is open.** After the next DOM update the
+  dialog closes, focus goes to the card's Move to… button at its new
+  position, the button is scrolled into view (`nearest`), and the board
+  announces `moved` ("Fix login moved to Done, 1 of 1."). If the card is no
+  longer movable, focus goes to the card element.
+- **Acceptance after the dialog closed.** The board announces `moved` if the
+  card is shown, and `movedOutOfView` if it is not. Focus never moves, apart
+  from [focus continuity](#board-focus).
+- **Acceptance of a card that is not shown** always announces
+  `movedOutOfView`, whether the application removed the card before or in
+  the same tick as the outcome. A removal after that DOM update is an
+  ordinary record change and is not announced, which is why acceptance
+  requires the records to be applied first. When a card with an outstanding request
+  leaves `cards`, the board closes its dialog if open and recovers focus, but
+  announces nothing until the outcome, so the user hears one result.
+- **Announcement order.** Outcomes that settle in the same tick are combined
+  into one status message, in the order they settled.
+
+### Loading, empty, disabled, read-only, and error states
+
+- **Read-only** is per card (`movable: false`) or for the whole board
+  (`requestMove` not bound). A read-only card has no Move to… button. There
+  is no board-wide `disabled` prop.
+- **Empty column.** The column renders its heading and the `column-empty`
+  slot, and is a valid destination with the single placement **End of
+  column**.
+- **Empty board.** With no columns, the scroll region shows the `empty` slot.
+- **Error** is a rejected outcome. The board has no other error state.
+- There is no loading state; the application renders its own.
+
+### Async behavior
+
+The board's only async work is waiting for outcomes. Each outstanding request
+is keyed by card ID. An outcome for a card that is no longer shown is still
+announced: the reason for a rejection, `movedOutOfView` for an acceptance.
+Outcomes that arrive after unmount are ignored. Fresh `columns` and `cards`
+can arrive at any time, including while a request is outstanding; the board
+renders them immediately and does not treat them as an outcome
+([B2](#board-decisions)). Ordering of concurrent saves belongs to the
+application, as in the [DataGrid async guidance](/specs/data-grid#async-behavior).
+
+## Consumer data
+
+- **Ordinary records with stable IDs.** `columns` and `cards` are read by
+  reference. The board never clones, sorts, deep-watches or mutates them.
+  The whole card record is passed to the `card` slot, `suggestPlacement` and
+  `describeMove`, so the application can read its own fields.
+- **Order.** Columns render in `columns` order. Each column's cards render in
+  `cards` array order, filtered by `columnId`. Positions are 1-based among
+  the cards supplied for that column.
+- **Filtered views.** The board knows only the cards it is given. A
+  placement names a supplied card or the end of the supplied cards. An
+  application showing a filtered subset decides what **end of column** and
+  **before** mean in its full order (for example, after the last shown
+  card), and documents it to its users.
+- **Change detection** uses Vue reactivity: a new array or a reactive change
+  to a read field. A new card object with the same ID, column and title is
+  not a change.
+- **Identity** is the card ID. An application that mints new IDs on save
+  loses outstanding requests, focus continuity and error association for
+  that card.
+
+## Accessibility contract
+
+### Semantics and relationships {#board-semantics}
+
+- **Board.** The root contains one scroll surface: an element with
+  `role="region"`, named by the fallthrough `aria-label` or
+  `aria-labelledby`, and `tabindex="0"`, so keyboard users can scroll a
+  board with no other focusable content ([B5](#board-decisions)). It
+  scrolls in both directions.
+- **Columns.** Each column is a `<section>` with `aria-labelledby` pointing
+  at its heading (`h3` by default, `headingLevel`), so screen-reader users
+  can move between columns by heading or region. The section has
+  `tabindex="-1"` for focus recovery only.
+- **Cards.** Each column's cards are an `<ol>` of `<li>` elements, so
+  position and count are exposed as list semantics. Each `<li>` has
+  `tabindex="-1"` for programmatic focus only. An empty column renders no
+  list.
+- **Move to… button.** A native `<button type="button">` whose visible text is
+  `messages.moveButton` ("Move to…"), followed by visually hidden
+  `messages.moveButtonContext(card)`, so its name is "Move to… Fix login"
+  and contains its visible label. Its description references the card's
+  move status (pending text or a late rejection) when present.
+- **Dialog.** A modal `GhostDialog` titled `messages.dialogTitle(card)`
+  ("Move Fix login") and described by the current position and any move
+  notice. Fields are `GhostField`s with `GhostSelect` controls labelled
+  **Column** and **Position**, with field errors through `GhostFieldError`.
+  The move notice and rejection reason are `GhostInlineAlert`s with
+  `announce="off"`; the board's status element announces them, so they are
+  not read twice. Field errors come from `GhostFieldError`, which is a live
+  alert, so the status element never repeats them.
+- **Status elements.** The board renders a visually hidden polite status
+  element in its root, and a second one inside the dialog. While the dialog
+  is open, announcements go through the dialog's element, because a modal
+  dialog hides content outside it from some screen readers. Otherwise they
+  go through the root's element.
+
+### Keyboard interaction {#board-keyboard}
+
+The board adds no keys of its own and has no composite widget
+([B4](#board-decisions)). Every focusable element is in the normal Tab
+order: the scroll region, then for each column in order, each card's own
+focusable content followed by its Move to… button.
+
+| Context             | Key                                           | Behavior                                                                                |
+| ------------------- | --------------------------------------------- | --------------------------------------------------------------------------------------- |
+| Scroll region       | Arrow keys, `PageUp`/`PageDown`, `Home`/`End` | Native scrolling.                                                                       |
+| Move to… button     | `Enter`, `Space`                              | Opens the dialog.                                                                       |
+| Dialog              | `Tab` / `Shift+Tab`                           | Moves within the dialog (focus is contained).                                           |
+| Dialog              | `Escape`                                      | Cancel in Choosing; Close in Pending. An open select closes first, as in `GhostSelect`. |
+| Column, Position    | `GhostSelect` keys                            | Open, move, type-ahead and choose, as documented for `GhostSelect`.                     |
+| Move, Cancel, Close | `Enter`, `Space`                              | Activate.                                                                               |
+
+Card content keys are the application's. The board never handles printable
+characters.
+
+### Focus behavior {#board-focus}
+
+- **Opening** moves focus to the Column field, or to the Close button in the
+  Pending state.
+- **Closing** by Cancel, `Escape`, Close, an unchanged Move or an acceptance
+  returns focus to the card's Move to… button, found by card ID wherever the
+  card now is, and scrolls it into view. If the card no longer has the
+  button, focus goes to the card element.
+- **Rejection** never moves focus.
+- **Focus continuity, by card ID.** A new order can make Vue move a card's
+  element, which can drop focus, or recreate it, because each column is its
+  own list and a card that changes column is a new element. If focus was in
+  a card before an update and that card ID is still shown after it:
+  - focus on the card's Move to… button or the card element is on that
+    card's Move to… button (or card element) after the update, whether the
+    element was moved or recreated;
+  - focus inside slot content returns to the same element if it is still
+    connected, otherwise to that card's Move to… button (or card element).
+
+  The restored element is scrolled into view (`nearest`). This applies to
+  every cause of reorder, including outcomes that arrive after the user left
+  the dialog and changes made by other people.
+
+- **Recovery after removal.** If the card whose dialog owns focus, or a card
+  containing focus, is no longer in `cards`, the board focuses, in order: the
+  next card in that card's former column at its former position, else the
+  previous card, else the column section. "Focuses a card" means its Move
+  to… button, or the card element when it has none. If the column itself is
+  gone, the board focuses the scroll region. Recovery runs once per update,
+  against the order before the update.
+- **Focus elsewhere.** When focus is outside the board's cards and dialog,
+  outcomes, reorders and removals never move it.
+
+### Assistive technology expectations
+
+| Event                                          | Announcement                                                                                        |
+| ---------------------------------------------- | --------------------------------------------------------------------------------------------------- |
+| Acceptance, card shown                         | Polite, `moved`: "Fix login moved to Done, 1 of 1."                                                 |
+| Acceptance, card not shown                     | Polite, `movedOutOfView`: "Fix login moved. It is no longer shown."                                 |
+| Rejection, at any time                         | Polite, the reason, once.                                                                           |
+| Anchor left the selected column                | Assertive, by the Position field error: "Update docs is no longer in To do. Choose a new position." |
+| Selected column no longer shown                | Assertive, by the Column field error: "Sprint 12 is no longer shown. Choose a column."              |
+| Move with an empty field                       | Assertive, by the field error: "Choose a position." or "Choose a column."                           |
+| The card's own position changed while choosing | Polite, `movedElsewhere`: "Fix login is now in Done, 1 of 3."                                       |
+| Card removed while choosing                    | Polite, `noLongerShown` + `moveCanceled`: "Fix login is no longer shown. Move canceled."            |
+| Card removed while a request is outstanding    | none until the outcome                                                                              |
+| Card became read-only while choosing           | Polite, `noLongerMovable`: "Fix login can no longer be moved."                                      |
+| Move notice appears or changes                 | Polite, the notice message.                                                                         |
+| Request made, Cancel, Close, unchanged Move    | none                                                                                                |
+| `announce(message)`                            | Polite, the message.                                                                                |
+
+Focus on a Move to… button reads its name, and its description when the card
+has pending text or a late rejection. Card content is read in list order.
+
+## Rendering and customization
+
+- `GhostBoard` renders the structure; the `card`, `column-heading`,
+  `column-empty` and `empty` slots provide content. Internal wrapper nesting
+  is not public API.
+- **Styling hooks.** `data-part` values on the board's own elements:
+  `root`, `region`, `column`, `column-heading`, `column-count`, `cards`,
+  `card`, `card-content`, `move-button`, `move-status`, `column-empty`,
+  `status`. State attributes on cards: `data-card-id`, `data-pending`,
+  `data-move-error`, `data-movable`. On columns: `data-column-id`,
+  `data-empty`.
+- **Hooks on reused components.** `GhostDialogContent`, `GhostField`,
+  `GhostInlineAlert` and `GhostButton` already render their own `data-part`
+  on their root, so the board marks those roots with `data-board-part`
+  instead: `dialog` on the dialog content, `column-field` and
+  `position-field` on the two field roots, `move-notice` (with `data-tone`)
+  and `move-error` on the two alert roots, and `move-confirm` and
+  `move-cancel` on the two button elements themselves.
+- **Layout** is the consumer's: columns are laid out with CSS on the `region`
+  and `column` parts. The board sets no layout styles. Column headings can
+  be made sticky inside the scroll region.
+
+### Theming the built-in dialog {#board-theming}
+
+The board renders the headless `GhostDialog`, `GhostField`, `GhostSelect`,
+`GhostInlineAlert` and `GhostButton` parts itself, and the dialog's content
+cannot be replaced in the first delivery. Their usual part classes are
+present, so the theme recipes style them when they render inside a theme
+scope. Dialog and select content teleport out of the board, so:
+
+- the recipes apply when the theme host is on `<html>` or `<body>`, or when
+  `portalTo` points at an element inside the theme scope;
+- the board's hooks (`move-button`, and the `data-board-part` values
+  `move-confirm`, `move-cancel`, `column-field`, `position-field`,
+  `move-notice` and `move-error`) let a
+  stylesheet give the buttons their variants and the notice its tone, since
+  the themed wrappers' `data-variant` attributes are not set on headless
+  parts.
+
+Card content is the consumer's and can use themed components such as
+`GhostCard` directly.
+
+### Motion {#board-motion}
+
+`moveTransition` names a class prefix for animating reorders **within a
+column**. When it is set, the board applies `<moveTransition>-move` to cards
+that change position in the same column and animates them from their
+previous on-screen position, as Vue's `TransitionGroup` does for moves (the
+implementation may use its own FLIP step). A move
+that arrives while an earlier one is still animating starts from the card's
+current on-screen position. Enter and leave classes are not part of the
+contract: a card that changes column is removed from its old column and
+appears in its new one in the same update, with no leaving copy, so a card
+ID is never rendered twice. The consumer's CSS honors
+`prefers-reduced-motion`, and [focus continuity](#board-focus) applies
+during animation. Without `moveTransition`, cards are not animated.
+
+## Environment behavior
+
+### SSR and hydration
+
+- Server markup is deterministic for `columns`, `cards`, `headingLevel`,
+  `messages` and the slots. There are no measurements or random IDs; IDs use
+  the library's SSR-stable ID helper.
+- No dialog renders on the server. Status elements render empty. Pending and
+  late-rejection state exist only on the client.
+- Hydration never moves focus or opens the dialog.
+
+### Mobile and touch
+
+- Move to… is a single tap, with the same dialog as keyboard and pointer, so
+  no path needs a drag, a hold or a precise gesture.
+- The themed example gives the Move to… button and dialog controls the
+  shared `control.size.*` sizes, at least 24×24 CSS pixels.
+- The dialog follows `GhostDialog` mobile behavior, and the fields follow
+  `GhostSelect` touch behavior. There are no text inputs, so the virtual
+  keyboard does not open.
+- The scroll region scrolls natively by touch in both directions. The page
+  does not scroll horizontally because of the board.
+
+## Performance
+
+- **Representative scale.** The performance fixture has 8 columns and 480
+  cards (one column of 300, one empty), with 20 cards non-movable. The
+  first delivery supports about 1,000 mounted cards; larger boards need a
+  virtualization design.
+- **Complexity.** Grouping cards by column and the ID-to-position index are
+  O(columns + cards) per change of `columns` or `cards`. Position options are
+  computed only while the dialog is open, in O(cards in the selected
+  column). `describeMove` and `suggestPlacement` are called only as
+  [described](#board-move-notice), never per card.
+- **Listeners.** One `focusin` listener on the root supports focus
+  continuity. There are no scroll or resize listeners.
+- **Verification.** A Vitest benchmark covers grouping and indexing at the
+  representative scale, and a browser test opens the dialog on the 300-card
+  column and confirms a move.
+
+## Composition
+
+- Uses `GhostDialog` for the modal interaction, `GhostField` and
+  `GhostSelect` for **Column** and **Position**, `GhostInlineAlert` for the
+  move notice and rejection reason, `GhostButton` with `loading` for Move,
+  and `GhostVisuallyHidden` for the status elements and the Move to…
+  context.
+- The themed example renders card content with `GhostCard`, and can offer
+  Move to… from an app `GhostDropdownMenu` through `openMove`.
+- Does not use `GhostScrollArea`: the board needs one named, focusable scroll
+  surface in both directions, which a plain element with `role="region"`
+  provides.
+- Follows the editing pattern of DataGrid and Gantt: app-owned records,
+  stable IDs, one request per completed choice, and ID-based focus recovery.
+  It differs in keeping the interaction open while the request is pending,
+  because a rejection must be revisable in place ([B2](#board-decisions),
+  [B3](#board-decisions)).
+- **Planning views.** The [traces](#board-traces) are the board's worked move
+  for the planning-view move study. No private mechanics are shared with
+  Gantt in this slice.
+
+## Worked fixture {#board-fixture}
+
+The fixture is a triage board in LTR named "Triage board", with an
+app-owned details panel before the board in page order.
+
+| Column ID | Title       | Cards, in order                                                   |
+| --------- | ----------- | ----------------------------------------------------------------- |
+| `triage`  | Triage      | Crash on save (`crash`), Add CSV export (`csv`)                   |
+| `todo`    | To do       | Fix login (`login`), Update docs (`docs`), Refactor auth (`auth`) |
+| `doing`   | In progress | Upgrade Vue (`vue`)                                               |
+| `done`    | Done        | none                                                              |
+
+Every card is movable. Each trace starts from this fixture, and the
+application applies an accepted move to its records before resolving.
+
+A second fixture for app-provided placement is a sprint board with
+**Backlog** (`backlog`): Add CSV export (`csv`), Fix login (`login`), Update
+docs (`docs`); and **Sprint 12** (`s12`): Refactor auth (`auth`). Each card
+record carries the app's assignee and estimate.
+
+## Traces {#board-traces}
+
+### Same-column reorder
+
+1. Focus is on Refactor auth's **Move to… Refactor auth** button. Enter opens
+   "Move Refactor auth", described "Currently in To do, 3 of 3." Column is
+   **To do**; Position is **End of column (current position)**; the options
+   are Before Fix login, Before Update docs, End of column. Focus is on
+   Column.
+2. The user chooses **Before Fix login** and presses Move. The board calls
+   `requestMove` once with
+   `{ cardId: 'auth', fromColumnId: 'todo', toColumnId: 'todo', placement: { kind: 'before', cardId: 'login' } }`.
+   The Move button shows "Moving to To do…" and focus stays on it.
+3. The application saves, updates its records, and resolves
+   `{ status: 'accepted' }`. To do renders Refactor auth, Fix login, Update
+   docs. The dialog closes, focus is on Refactor auth's Move to… button at
+   position 1, and the board announces "Refactor auth moved to To do, 1 of 3."
+
+### Cross-column move
+
+1. On Fix login, the user chooses **In progress** (Position becomes **End of
+   column**), then **Before Upgrade Vue**, and presses Move.
+2. Request:
+   `{ cardId: 'login', fromColumnId: 'todo', toColumnId: 'doing', placement: { kind: 'before', cardId: 'vue' } }`.
+3. Accepted. To do renders Update docs, Refactor auth; In progress renders Fix
+   login, Upgrade Vue. Focus is on Fix login's Move to… button in In
+   progress. Announcement: "Fix login moved to In progress, 1 of 2."
+
+### Empty target
+
+1. On Upgrade Vue, the user chooses **Done**. Done is empty, so Position
+   offers only **End of column**, which is selected.
+2. Request:
+   `{ cardId: 'vue', fromColumnId: 'doing', toColumnId: 'done', placement: { kind: 'end' } }`.
+3. Accepted. In progress renders its `column-empty` content ("No cards");
+   Done renders Upgrade Vue. Focus is on Upgrade Vue's Move to… button in
+   Done. Announcement: "Upgrade Vue moved to Done, 1 of 1."
+
+### Missing anchor
+
+1. On Add CSV export, the user chooses **To do** and **Before Update docs**,
+   and tabs to Move.
+2. Before the user presses Move, the application receives a teammate's change
+   and supplies records with Update docs in Done. The board keeps **To do**
+   selected, re-creates Position empty, and shows "Update docs is no longer
+   in To do. Choose a new position." as the Position field error, which
+   announces itself. Focus stays on Move.
+3. The user presses Move. Nothing is requested; "Choose a position." is shown
+   and focus moves to Position. The user chooses **End of column** and
+   presses Move. Request:
+   `{ cardId: 'csv', fromColumnId: 'triage', toColumnId: 'todo', placement: { kind: 'end' } }`.
+4. Accepted. Triage renders Crash on save; To do renders Fix login,
+   Refactor auth, Add CSV export. The dialog closes, focus is on Add CSV
+   export's Move to… button at the end of To do, and the board announces
+   "Add CSV export moved to To do, 3 of 3."
+
+If Update docs had left To do **after** the user pressed Move, the request
+would already name `docs`. The application decides: in the fixture it
+rejects with "Update docs moved. Choose a new position.", and the dialog
+returns to Choosing. The status element announces the reason, the anchor
+rule re-creates Position empty, and its field error announces itself.
+
+### Rejected save
+
+1. On Crash on save, the user chooses **Done**, **End of column**, and
+   presses Move. Request:
+   `{ cardId: 'crash', fromColumnId: 'triage', toColumnId: 'done', placement: { kind: 'end' } }`.
+2. The application resolves
+   `{ status: 'rejected', message: 'Crash on save needs a fix version before it can be done.' }`.
+   The dialog stays open, **Done** and **End of column** stay selected, the
+   reason appears in the error alert and is announced, and focus stays on
+   Move. Crash on save is still first in Triage.
+3. The user chooses **In progress** (Position becomes **End of column**) and
+   presses Move. The alert clears and a new request is made:
+   `{ cardId: 'crash', fromColumnId: 'triage', toColumnId: 'doing', placement: { kind: 'end' } }`.
+   Accepted. Triage renders Add CSV export; In progress renders Upgrade
+   Vue, Crash on save. The dialog closes, focus is on Crash on save's Move
+   to… button in In progress, and the board announces "Crash on save moved
+   to In progress, 2 of 2."
+4. Alternatively, after step 2 the user presses Cancel. Nothing is
+   requested, and focus returns to Crash on save's Move to… button in
+   Triage.
+
+If the application had moved Crash on save to Done optimistically in step 1,
+the board would show it there while pending and back in Triage after the
+application reverted it, with the same dialog behavior.
+
+### Successful move after focus has left
+
+1. On Fix login, the user chooses **Done** and presses Move. Request:
+   `{ cardId: 'login', fromColumnId: 'todo', toColumnId: 'done', placement: { kind: 'end' } }`.
+   The save takes a few seconds.
+2. The user presses `Escape`. The button read **Close**, so the request
+   stays outstanding. Focus returns to Fix login's Move to… button; the card
+   shows "Moving to Done…" and `data-pending`.
+3. The user tabs to Update docs' Move to… button.
+4. The application updates its records and resolves accepted. To do renders
+   Update docs, Refactor auth; Done renders Fix login. The board announces
+   "Fix login moved to Done, 1 of 1." Focus stays on Update docs' Move to…
+   button, now first in To do; if moving the list detached it, focus
+   continuity restores it.
+5. Variant: if focus had stayed on Fix login's Move to… button, focus is on
+   Fix login's Move to… button in Done after the update, even though the
+   card's element was recreated in the new column, and it is scrolled into
+   view ([focus continuity](#board-focus)). The same holds with
+   `moveTransition` set.
+6. Variant: had the application rejected after step 3, the board would
+   announce the reason and show it on Fix login's card. Focus stays on
+   Update docs. Reopening Move to… on Fix login shows the reason in the
+   dialog.
+
+### Cancellation and source card removal
+
+- **Cancel.** On Fix login, the user chooses Done and presses Cancel or
+  `Escape`. Nothing is requested or announced, and focus is on Fix login's
+  Move to… button.
+- **Removed while choosing.** The dialog is open on Add CSV export (Triage,
+  2 of 2) when the application supplies records without it. The dialog
+  closes, the board announces "Add CSV export is no longer shown. Move
+  canceled." and focuses Crash on save's Move to… button, the previous card,
+  because no card followed it.
+- **Removed while pending.** The same removal while a request is
+  outstanding closes the dialog and recovers focus the same way, and
+  announces nothing yet. The outcome is announced when it arrives: "Add CSV
+  export moved. It is no longer shown." for an acceptance, or the reason
+  for a rejection. This happens when the move put the card into a column
+  the application's filter hides.
+- **Read-only while choosing.** The application sets `movable: false` on Add
+  CSV export. The dialog closes, the board announces "Add CSV export can no
+  longer be moved.", and focuses the card element.
+
+### Suggested placement and move notice
+
+1. In the sprint fixture, on Add CSV export in Backlog, the user chooses
+   **Sprint 12**. `suggestPlacement` returns `undefined`, so Position is **End
+   of column**.
+2. The card is assigned to Maya, who has 10 of 12 hours this sprint, and is
+   estimated at 4 hours. `describeMove` returns
+   `{ tone: 'warning', message: 'Maya would have 14 of 12 hours this sprint (2 hours over).' }`.
+   The notice is shown and announced. Move stays available. Choosing
+   **Before Refactor auth** keeps the same notice and does not announce it
+   again; the user returns to **End of column**. If the app's capacity store
+   changes while the dialog is open (for example Maya's availability drops
+   to 10 hours), `describeMove` re-runs and the changed notice is announced.
+3. The user presses Move. Request:
+   `{ cardId: 'csv', fromColumnId: 'backlog', toColumnId: 's12', placement: { kind: 'end' } }`.
+   The application remembers that Fix login followed Add CSV export in
+   Backlog. Accepted: Sprint 12 renders Refactor auth, Add CSV export. Focus
+   is on Add CSV export's Move to… button in Sprint 12, and the board
+   announces "Add CSV export moved to Sprint 12, 2 of 2."
+4. Later, on Add CSV export in Sprint 12, the user chooses **Backlog**.
+   `suggestPlacement` returns `{ kind: 'before', cardId: 'login' }`, and
+   **Before Fix login** is selected. The user can choose another position.
+5. If Fix login had already left Backlog when the user chose Backlog, the
+   suggestion would be invalid and **End of column** would be selected
+   without an announcement. If Fix login leaves Backlog after it was
+   selected, the [anchor rule](#board-anchor-rule) applies.
+6. The app also offers **Return to backlog** in the card's own menu, which
+   calls `openMove('csv', { toColumnId: 'backlog' })`. The dialog opens on
+   **Backlog** with **Before Fix login** selected, or **End of column** if
+   Fix login is already gone when the action opens. The user confirms with
+   Move.
+
+## Test plan
+
+The fixtures above are the shared mounted fixtures for Vue and browser tests.
+Browser tests assert real focus with `toBeFocused()` and accessible state.
+
+**Framework-neutral unit tests (internal model).**
+
+- Grouping and 1-based positions by column; duplicate IDs and unknown
+  `columnId` handling.
+- Position options for the card's own column, another column, an empty
+  column and a column holding only the moving card; the current-position
+  marker for each.
+- "Unchanged" detection for every placement, including `before` the card
+  that already follows it and `end` for the last card.
+- Suggestion validation and fallback (own column to current position, other
+  column to end) for `before` a missing card, the moving card, and a card in
+  another column.
+- Anchor and column rules against record changes, including an anchor that
+  only moves within the column.
+- `openMove` initial destinations: a valid column and placement, a missing
+  column, a placement naming an absent card (falls back to end), and an
+  omitted placement (uses `suggestPlacement`).
+
+**Vue component tests.**
+
+- Rendering of the fixture: sections named by headings, lists, counts,
+  `data-*` and `data-board-part` hooks, the default slots, and no Move to… button without
+  `requestMove` or on `movable: false`.
+- `requestMove` is called once per confirmed, changed choice, and never for
+  an unchanged choice, Cancel, `Escape`, an incomplete choice, removal, or a
+  card with an outstanding request.
+- Synchronous and promise outcomes; a throw, a rejected promise and an
+  invalid value become `moveFailed`.
+- Rejection while open keeps the dialog in Choosing with the draft; a new
+  Move clears the alert. Rejection after close sets `moveError` on the card
+  until the next request or removal.
+- Out-of-order outcomes: requests for Fix login, then Update docs, closed
+  in turn; Update docs is accepted first, then Fix login is rejected. Each
+  outcome is announced once with its own card, and outcomes that settle in
+  the same tick are combined into one message.
+- Fresh records while pending: a reorder of other cards, and a move of the
+  pending card by another cause, are rendered and not announced as an
+  outcome; the later acceptance announces the card's actual position.
+- Acceptance announcement reads positions after the DOM update; the
+  development warning fires when an accepted card has not moved.
+- Every `messages` member overrides its rendered or announced text.
+- `suggestPlacement` is called only as specified. `describeMove` re-runs
+  when the choice, `cards`, `columns` or app state it reads changes, including
+  when no notice is showing; a notice is announced when it appears or
+  changes, not on every run, and not again when it reappears after a
+  rejection.
+- Acceptance of a card that is not shown announces `movedOutOfView` in both
+  orders: the app removes the card one tick before resolving, and in the same
+  tick. Removal while pending announces nothing before the outcome.
+- Cleared fields: the anchor rule and a removed column re-create the field
+  empty with its error; focus moves to the new trigger only when it was in
+  that field; the status element does not repeat field errors.
+- Position options register the anchor title as `textValue`.
+- Exposed methods: `focusCard` on a shown card (Move to… button, or card
+  element when not movable) and on an absent card (`false`); `openMove` from
+  an app control, with and without `initial`, and its `false` returns (not
+  shown, not movable, no `requestMove`, dialog already open); `announce`
+  through the root status element and, while the dialog is open, the
+  dialog's element.
+- Development warnings for a missing name, duplicate IDs, unknown columns and
+  `movable: true` without `requestMove`.
+
+**Browser tests (Playwright).**
+
+- Each trace above, by keyboard: Tab to the Move to… button, `Enter` and
+  `Space` to open, `GhostSelect` keys to choose, `Enter` on Move, `Escape` in
+  Choosing and in Pending. Assert the requested payload, rendered order,
+  announcement text and the focused element after each step.
+- The same-column and cross-column traces by pointer click and by touch tap
+  on a mobile viewport.
+- Focus continuity: with focus on Update docs' button, accept a move that
+  reorders To do, with and without `moveTransition`; assert `toBeFocused()`.
+  With the dialog closed and focus on Fix login's button, accept a late move
+  of Fix login from To do to Done, with and without `moveTransition`; focus
+  is on Fix login's button in Done. Repeat with focus on a link in Fix
+  login's slot content.
+- Motion: with `moveTransition`, a same-column reorder applies the move
+  class; a second update during the animation ends at the latest order; a
+  cross-column move renders the card once, in its new column only, in the
+  same update.
+- Type-ahead in the Position field on the 300-card column.
+- Opening Move to… from an app `GhostDropdownMenu` item through `openMove`,
+  then closing, returns focus to the card's Move to… button.
+- Themed example: with the dialog open, a computed style of the dialog
+  surface and the Move button comes from the theme recipes.
+- Recovery after removal: next card, previous card, column section and scroll
+  region, with focus in the dialog and on a card.
+- Announcements go through the dialog's status element while the dialog is
+  open and through the root's element otherwise.
+- At a narrow viewport, the named region scrolls horizontally, axe
+  `scrollable-region-focusable` passes on a read-only board, and the page
+  does not scroll horizontally.
+- Axe with the dialog closed, open in Choosing, open in Pending, with a
+  rejection alert, with a move notice, and with a late rejection on a card.
+- The performance fixture: open the dialog on the 300-card column and
+  confirm a move.
+
+**Accessibility and AT.** Screen-reader checks (NVDA with Firefox, VoiceOver
+with Safari) of column and card reading, the Move to… name and description,
+the dialog, and every announcement in the table, before the manifest leaves
+`experimental`. Include a rejection that arrives after the anchor left: the
+intended order is the rejection reason (polite status) and then the Position
+field error (assertive alert). If a screen reader drops the reason, the
+implementation sends the reason first and delays the re-created field's
+error until after it.
+
+**Type tests.** `TCard` flows to the `card` slot, `suggestPlacement` and
+`describeMove`; `BoardPlacement` and `BoardMoveOutcome` narrow by `kind` and
+`status`; `requestMove` accepts a synchronous or promise return; `openMove`
+accepts an optional `BoardMoveInitial`; `columns` and `cards` are required.
+
+**SSR tests.** Server markup matches the hydrated client; no dialog, pending
+state or announcement renders on the server; hydration does not move focus.
+
+## Documentation plan
+
+- Canonical spec at `docs/components/board-spec.md` and a public guide at
+  `docs/components/board.md` with generated API tables.
+- Executable examples under `examples/board/`: a headless board with
+  same-column, cross-column and empty-column moves and a rejection, and a
+  themed triage example. The themed example renders card content with
+  themed `GhostCard`, styles the built-in dialog through the theme recipes
+  and the board's parts ([Theming](#board-theming)), lays out columns with
+  example-owned CSS on theme tokens, and animates same-column reorders with
+  `moveTransition` and the motion tokens.
+- Guide sections: why the board requests and the app orders, wiring
+  `requestMove` to a save, accepted outcomes and record updates, rejection,
+  optimistic updates, filtered views, suggested placement and move notices,
+  opening Move to… from an app menu with `openMove`, theming the built-in
+  dialog, and accessibility notes (Move to… as the path for every input, and
+  adding app links that jump between columns with `focusCard` on large
+  boards).
+- A playground section exercising external reorders, a removed anchor, a
+  slow save closed with `Escape`, and out-of-order outcomes.
+
+## Compatibility and release impact
+
+- New additive exports in `@ghostvue/vue`, released as `experimental` with a
+  minor Changeset when implemented. This specification changes no existing
+  component.
+- **Room for later work.** `BoardPlacement` and `BoardMoveOutcome` are unions
+  so placements such as **after** or **top**, or an outcome that suggests a
+  different placement, can be added. Adding a union member is a type-level
+  change for exhaustive consumer `switch` statements; such additions ship
+  with a Changeset noting it. Dragging can produce the same
+  `BoardMoveRequest`, so it does not require a change to `requestMove`.
+- **Package boundary.** All code lives in `@ghostvue/vue`; no new package and
+  no new runtime dependency. `@ghostvue/themes` gains nothing in the first
+  delivery and is not required. A themed wrapper would live in
+  `@ghostvue/themes`.
+
+## Implementation gate {#board-implementation-gate}
+
+Implementation proceeds in one piece of work, waiting for this
+specification to be merged on `master` with `specStatus: approved`,
+`approval.evidence`, and no blocking `unresolvedQuestions`:
+
+1. **Headless board and themed triage example.** `GhostBoard`, its types,
+   the Move to… dialog, outcomes, focus behavior, `moveTransition`, the
+   tests in the [test plan](#test-plan), the guide, the headless and themed
+   examples, playground coverage, the manifest and a Changeset.
+
+Examples that compose the board with planning data, such as sprint
+assignment and the schedule-to-board round trip, follow that work. The
+dependent work is tracked outside the public issue queue, so this change adds
+no `implementationGates` entry to `.github/release-scope.json`; this section
+is the gate record.
+
+## Open architectural questions
+
+**Resolved 2026-12-05.** The maintainer approved each decision below as
+written in [PR #790](https://github.com/zprue743/ghostvue/pull/790). The
+alternatives stay listed as the record of what was considered.
+
+### Decisions for review {#board-decisions}
+
+1. **B1: `GhostBoard`, headless, one component.** A generic name rather than
+   `GhostIssueBoard`, because nothing in the contract is specific to issues.
+   Only the component and its types are exported; a `useGhostBoard` escape
+   hatch waits for a demonstrated need.
+2. **B2: Outcome through a `requestMove` callback.** The callback returns an
+   outcome or a promise of one, so the board knows which answer belongs to
+   which request even when fresh records arrive while it is pending.
+   Alternative: an event plus an app-controlled errors prop, as in DataGrid
+   and Gantt. That cannot tell an acceptance from an unrelated update of the
+   same card, and cannot keep a dialog pending.
+3. **B3: The dialog stays open while pending and can be closed.** Close does
+   not cancel the request. One outstanding request per card; reopening shows
+   it. Alternative: block closing until the outcome, which traps a user
+   behind a slow save.
+4. **B4: Native Tab order, no composite widget.** Columns are headed
+   sections and cards are lists, so screen-reader users navigate by heading
+   and list, and card content may hold the application's own controls.
+   Sighted keyboard users reach later columns in linear Tab order; on large
+   boards the application can add its own jump links that call `focusCard`,
+   and the guide shows how. Alternative: a roving-focus grid with arrow keys
+   between cards and columns, which needs an interaction mode for controls
+   inside cards, or a built-in skip link per column.
+5. **B5: One scroll surface.** The named board region, focusable, scrolls in
+   both directions; columns do not scroll individually. Alternative:
+   per-column scroll regions, each named and focusable, which adds a Tab
+   stop per column.
+6. **B6: Two `GhostSelect` fields, Column and Position, in a `GhostDialog`.**
+   A field is cleared by re-creating it empty, and Position options
+   type-ahead by card title, so no `GhostSelect` change is needed.
+   Alternative: radio groups, which do not scale to long columns, or one
+   combined list of every column and position.
+7. **B7: An unchanged choice closes without a request,** as Gantt's
+   unchanged Save does.
+8. **B8: Outcomes are announced, requests are not.** The Move button shows
+   pending text instead, as Gantt D5.
+9. **B9: A late rejection stays on the card** until the next request for it,
+   so a user who left the dialog can still find the reason. Alternative:
+   announce only, which leaves no visible record.
+10. **B10: No themed board recipe in the first delivery.** The themed
+    example uses themed card content, styles the built-in dialog through the
+    theme recipes, `portalTo` and the board's parts, and animates
+    same-column reorders with the move-only `moveTransition` hook.
+    Alternative: a `dialog` slot that lets the app render its own themed
+    dialog, which is a larger contract.
+11. **B11: Apps can open Move to… on a chosen column.** `openMove` takes an
+    optional `BoardMoveInitial` for actions such as **Return to backlog**,
+    with the suggestion checked when the action opens. The column field
+    stays editable and the user still confirms.
+
+## Approval {#approval}
+
+Approved by @zprue743 on 2026-12-05 in
+[PR #790](https://github.com/zprue743/ghostvue/pull/790), at the revision that
+PR merges, after an independent first review and follow-up whose recommended
+changes were all applied. Decisions B1–B11 take the option described in
+[Open architectural questions](#open-architectural-questions). This is design
+approval of the public API only. It releases the
+[implementation gate](#board-implementation-gate) and is not merge approval
+of any implementation.

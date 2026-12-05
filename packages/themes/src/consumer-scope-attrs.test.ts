@@ -1,114 +1,17 @@
 import { mount } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { defineComponent, h, type Component, type VNode } from 'vue'
+import { defineComponent, h } from 'vue'
 
 import ScopedCommentRootConsumer from './fixtures/ScopedCommentRootConsumer.vue'
 import ScopedWrapperConsumer from './fixtures/ScopedWrapperConsumer.vue'
-import { GhostAvatar } from './ghost-avatar'
-import { GhostBadge } from './ghost-badge'
 import { GhostButton } from './ghost-button'
-import { GhostCheckbox } from './ghost-checkbox'
-import { GhostCheckboxGroup } from './ghost-checkbox-group'
-import { GhostCodeBlock } from './ghost-code-block'
-import { GhostDataTable } from './ghost-data-table'
-import { GhostDataTablePreset } from './ghost-data-table-preset'
-import { GhostDataTableTable } from './ghost-data-table-table'
-import { GhostField } from './ghost-field'
-import { GhostInput } from './ghost-input'
-import { GhostInteractiveSurface } from './ghost-interactive-surface'
-import { GhostKbd } from './ghost-kbd'
-import { GhostLink } from './ghost-link'
-import { GhostMenubar } from './ghost-menubar'
-import { GhostPagination } from './ghost-pagination'
-import { GhostProgress } from './ghost-progress'
 import { GhostRadioGroup } from './ghost-radio-group'
-import { GhostSeparator } from './ghost-separator'
-import { GhostSlider } from './ghost-slider'
-import { GhostSpinner } from './ghost-spinner'
-import { GhostStepper } from './ghost-stepper'
-import { GhostSwitch } from './ghost-switch'
-import { GhostTable } from './ghost-table'
-import { GhostTextarea } from './ghost-textarea'
-import { GhostToolbar } from './ghost-toolbar'
 
 const consumerScope = 'data-v-consumer'
 
-/**
- * Mounts `component` with `class="target"` from a parent that carries a scope
- * id the same way a compiled `<style scoped>` SFC does (`__scopeId`).
- * `wrap` supplies the context a part needs, such as its DataTable root.
- */
-function mountFromScopedParent(
-  component: Component,
-  props: Record<string, unknown> = {},
-  wrap: (child: () => VNode) => VNode = (child) => child(),
-) {
-  return mount(
-    defineComponent({
-      __scopeId: consumerScope,
-      setup: () => () =>
-        h('div', [wrap(() => h(component, { ...props, class: 'target' }))]),
-    }),
-    { attachTo: document.body },
-  )
-}
-
-// DataTable parts throw outside a DataTable root, so they mount inside one.
-function insideDataTable(child: () => VNode): VNode {
-  return h(
-    GhostDataTable,
-    {
-      data: [],
-      columns: [],
-      getRowId: (_row: unknown, index: number) => String(index),
-    },
-    { default: child },
-  )
-}
-
-const wrappers: [
-  string,
-  Component,
-  Record<string, unknown>,
-  ((child: () => VNode) => VNode)?,
-][] = [
-  ['GhostAvatar', GhostAvatar, { name: 'Ada Lovelace' }],
-  ['GhostBadge', GhostBadge, {}],
-  ['GhostButton', GhostButton, {}],
-  ['GhostCheckbox', GhostCheckbox, { 'aria-label': 'Agree' }],
-  ['GhostCheckboxGroup', GhostCheckboxGroup, {}],
-  ['GhostCodeBlock', GhostCodeBlock, { code: 'pnpm add ghostvue' }],
-  [
-    'GhostDataTablePreset',
-    GhostDataTablePreset,
-    { columns: [] },
-    insideDataTable,
-  ],
-  [
-    'GhostDataTableTable',
-    GhostDataTableTable,
-    { columns: [] },
-    insideDataTable,
-  ],
-  ['GhostField', GhostField, {}],
-  ['GhostInput', GhostInput, { 'aria-label': 'Name' }],
-  ['GhostInteractiveSurface', GhostInteractiveSurface, {}],
-  ['GhostKbd', GhostKbd, {}],
-  ['GhostLink', GhostLink, { href: '/docs' }],
-  ['GhostMenubar', GhostMenubar, {}],
-  ['GhostPagination', GhostPagination, { pageCount: 3 }],
-  ['GhostProgress', GhostProgress, { value: 40, 'aria-label': 'Upload' }],
-  ['GhostRadioGroup', GhostRadioGroup, {}],
-  ['GhostSeparator', GhostSeparator, {}],
-  ['GhostSlider', GhostSlider, { 'aria-label': 'Volume' }],
-  ['GhostSpinner', GhostSpinner, {}],
-  ['GhostStepper', GhostStepper, { steps: [{ value: 'a', label: 'A' }] }],
-  ['GhostSwitch', GhostSwitch, { 'aria-label': 'Wi-Fi' }],
-  ['GhostTable', GhostTable, {}],
-  ['GhostTextarea', GhostTextarea, { 'aria-label': 'Notes' }],
-  ['GhostToolbar', GhostToolbar, { 'aria-label': 'Format' }],
-]
-
+// How Vue's scope ids reach the class target. That every themed wrapper
+// forwards them is checked in `themed-scope-wrapper.test.ts`, over the wrapper
+// list it derives from the source.
 describe('consumer scope ids on themed wrapper roots', () => {
   beforeEach(() => {
     // jsdom has no matchMedia; GhostInteractiveSurface reads reduced motion.
@@ -165,18 +68,6 @@ describe('consumer scope ids on themed wrapper roots', () => {
     expect(save.hasAttribute(scopeId)).toBe(true)
     wrapper.unmount()
   })
-
-  it.each(wrappers)(
-    '%s forwards the scope id with class',
-    (_, c, props, wrap) => {
-      const wrapper = mountFromScopedParent(c, props, wrap)
-      const target = wrapper.get('.target').element
-      expect(target.closest('.ghost-themed-scope')).not.toBeNull()
-      expect(target.classList.contains('ghost-themed-scope')).toBe(false)
-      expect(target.hasAttribute(consumerScope)).toBe(true)
-      wrapper.unmount()
-    },
-  )
 
   it('carries every scope id Vue passes down a chain of single roots', () => {
     // `Outer` renders `Card` as its root, and `Card` renders the wrapper as

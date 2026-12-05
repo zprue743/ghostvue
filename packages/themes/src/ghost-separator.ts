@@ -1,4 +1,4 @@
-import { defineComponent, h, type PropType } from 'vue'
+import { defineComponent, type PropType } from 'vue'
 
 import {
   GhostSeparator as GhostUnstyledSeparator,
@@ -6,7 +6,7 @@ import {
   type GhostSeparatorOrientation,
 } from '@ghostvue/vue'
 
-import { useConsumerScopeAttrs } from './consumer-scope-attrs'
+import { useThemedScopeWrapper } from './themed-scope-wrapper'
 import type { GhostThemedComponent } from './themed-component'
 
 const GhostSeparatorComponent = defineComponent({
@@ -23,20 +23,16 @@ const GhostSeparatorComponent = defineComponent({
       default: 'horizontal',
     },
   },
-  setup(props, { attrs }) {
-    const scopeAttrs = useConsumerScopeAttrs()
+  setup(props) {
+    const themedScope = useThemedScopeWrapper('contents')
     return () =>
-      h('span', { class: 'ghost-themed-scope' }, [
-        h(GhostUnstyledSeparator, {
-          ...attrs,
-          ...scopeAttrs(),
-          // Omit `as` when unset so exactOptionalPropertyTypes stays satisfied
-          // and the unstyled default (hr vs div) still applies.
-          ...(props.as ? { as: props.as } : {}),
-          decorative: props.decorative,
-          orientation: props.orientation,
-        }),
-      ])
+      themedScope(GhostUnstyledSeparator, {
+        // Omit `as` when unset so exactOptionalPropertyTypes stays satisfied
+        // and the unstyled default (hr vs div) still applies.
+        ...(props.as ? { as: props.as } : {}),
+        decorative: props.decorative,
+        orientation: props.orientation,
+      })
   },
 })
 

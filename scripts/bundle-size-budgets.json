@@ -1,7 +1,7 @@
 {
   "@ghostvue/shared": 100,
   "@ghostvue/core": 100,
-  "@ghostvue/vue": 145600,
+  "@ghostvue/vue": 171200,
   "@ghostvue/vue/resolver": 1100,
   "@ghostvue/vue:GhostAccordion": 1800,
   "@ghostvue/vue:GhostAccordionContent": 1900,
@@ -87,6 +87,7 @@
   "@ghostvue/vue:GhostFileUploadList": 500,
   "@ghostvue/vue:GhostFileUploadTrigger": 800,
   "@ghostvue/vue:GhostForm": 7400,
+  "@ghostvue/vue:GhostGantt": 41600,
   "@ghostvue/vue:GhostHoverCard": 1400,
   "@ghostvue/vue:GhostHoverCardContent": 11000,
   "@ghostvue/vue:GhostHoverCardTrigger": 1400,
@@ -115,6 +116,7 @@
   "@ghostvue/vue:GhostPortal": 400,
   "@ghostvue/vue:GhostPresence": 2900,
   "@ghostvue/vue:GhostProgress": 800,
+  "@ghostvue/vue:GhostQueryBuilder": 36600,
   "@ghostvue/vue:GhostRadioCard": 1800,
   "@ghostvue/vue:GhostRadioGroup": 2200,
   "@ghostvue/vue:GhostRadioGroupItem": 1100,
@@ -331,6 +333,5 @@
   "@ghostvue/vue:GhostListboxLabel": 700,
   "@ghostvue/vue:GhostListboxOption": 1100,
   "@ghostvue/themes/recipes/listbox.css": 800,
-  "@ghostvue/themes:GhostListbox": 41700,
-  "@ghostvue/vue:GhostGantt": 41600
+  "@ghostvue/themes:GhostListbox": 41700
 }

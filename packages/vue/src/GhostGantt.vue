@@ -298,7 +298,7 @@ if (process.env.NODE_ENV !== 'production') {
   onMounted(() => {
     if (!attrs['aria-label'] && !attrs['aria-labelledby']) {
       warnOnce('name', () => {
-        logGhostCode('GHOST043')
+        logGhostCode('GHOST045')
       })
     }
   })
@@ -307,17 +307,17 @@ if (process.env.NODE_ENV !== 'production') {
     ([hierarchy, duplicateDependencies]) => {
       for (const id of hierarchy.problems.duplicateIds) {
         warnOnce(`task:${id}`, () => {
-          logGhostCode('GHOST044', { kind: 'task', id })
+          logGhostCode('GHOST046', { kind: 'task', id })
         })
       }
       for (const id of duplicateDependencies) {
         warnOnce(`dependency:${id}`, () => {
-          logGhostCode('GHOST044', { kind: 'dependency', id })
+          logGhostCode('GHOST046', { kind: 'dependency', id })
         })
       }
       for (const { id, parentId } of hierarchy.problems.missingParents) {
         warnOnce(`missing:${id}:${parentId}`, () => {
-          logGhostCode('GHOST045', {
+          logGhostCode('GHOST047', {
             id,
             parentId,
             problem: 'names no task in tasks',
@@ -326,7 +326,7 @@ if (process.env.NODE_ENV !== 'production') {
       }
       for (const { id, parentId } of hierarchy.problems.cyclicParents) {
         warnOnce(`cycle:${id}:${parentId}`, () => {
-          logGhostCode('GHOST045', {
+          logGhostCode('GHOST047', {
             id,
             parentId,
             problem: 'forms a parent cycle',
@@ -340,7 +340,7 @@ if (process.env.NODE_ENV !== 'production') {
           schedule.finish.compare(schedule.start) < 0
         ) {
           warnOnce(`span:${entry.id}`, () => {
-            logGhostCode('GHOST046', { id: entry.id })
+            logGhostCode('GHOST048', { id: entry.id })
           })
         }
       }
@@ -354,7 +354,7 @@ if (process.env.NODE_ENV !== 'production') {
         warnOnce(
           `range:${range.start.toString()}:${range.finish.toString()}`,
           () => {
-            logGhostCode('GHOST047', {
+            logGhostCode('GHOST049', {
               start: range.start.toString(),
               finish: range.finish.toString(),
             })
@@ -369,7 +369,7 @@ if (process.env.NODE_ENV !== 'production') {
     (missing) => {
       if (missing) {
         warnOnce('empty', () => {
-          logGhostCode('GHOST048')
+          logGhostCode('GHOST050')
         })
       }
     },

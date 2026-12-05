@@ -347,13 +347,21 @@ defaultExpression could not be read ({reason}). The builder starts with an empty
 
 ## GHOST043
 
+**Warning:** GhostQueryBuilder without an accessible name
+
+GhostQueryBuilder has neither aria-label nor aria-labelledby. Name the builder, for example with the id of the visible heading "Issue filter".
+
+Related: [./components/query-builder.md](./components/query-builder.md)
+
+## GHOST045
+
 **Warning:** GhostGantt without an accessible name
 
 GhostGantt has neither aria-label nor aria-labelledby. Name the chart; the element named by aria-labelledby is also where focus goes when the last row is removed.
 
 Related: [./components/gantt.md](./components/gantt.md)
 
-## GHOST044
+## GHOST046
 
 **Warning:** Duplicate GhostGantt ID
 
@@ -361,7 +369,7 @@ GhostGantt has more than one {kind} with the ID "{id}". IDs must be unique; the 
 
 Related: [./components/gantt.md](./components/gantt.md)
 
-## GHOST045
+## GHOST047
 
 **Warning:** GhostGantt parentId cannot be used
 
@@ -369,7 +377,7 @@ GhostGantt task "{id}" has parentId "{parentId}", which {problem}. The row rende
 
 Related: [./components/gantt.md](./components/gantt.md)
 
-## GHOST046
+## GHOST048
 
 **Warning:** GhostGantt span finishes before it starts
 
@@ -377,7 +385,7 @@ GhostGantt task "{id}" has a span whose finish is before its start, so it render
 
 Related: [./components/gantt.md](./components/gantt.md)
 
-## GHOST047
+## GHOST049
 
 **Warning:** GhostGantt range finishes before it starts
 
@@ -385,7 +393,7 @@ GhostGantt range runs from {start} to {finish}, which is backwards, so no timeli
 
 Related: [./components/gantt.md](./components/gantt.md)
 
-## GHOST048
+## GHOST050
 
 **Warning:** Empty GhostGantt without an empty slot
 
