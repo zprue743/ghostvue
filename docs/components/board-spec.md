@@ -765,7 +765,9 @@ The board renders the headless `GhostDialog`, `GhostField`, `GhostSelect`,
 `GhostInlineAlert` and `GhostButton` parts itself, and the dialog's content
 cannot be replaced in the first delivery. Their usual part classes are
 present, so the theme recipes style them when they render inside a theme
-scope. Dialog and select content teleport out of the board, so:
+scope. (Corrected 2026-12-06: not every one of these parts carries its
+recipe class yet; giving them those classes is prerequisite work for the
+[themed recipe amendment](#board-themed-recipe-amendment).) Dialog and select content teleport out of the board, so:
 
 - the recipes apply when the theme host is on `<html>` or `<body>`, or when
   `portalTo` points at an element inside the theme scope;
@@ -1304,15 +1306,27 @@ that copy.
   into `default.css` and the all-in `@ghostvue/themes` import does not load
   it, so apps that already style the board see no change until they import
   it. It needs a palette and `base.css`, as every recipe does.
+- **Opt-in build path.** Today `copy-css.mjs` publishes every
+  `src/ghost-*.css` file and `themes-css-imports.test.ts` requires each one
+  in `default.css`. The Gantt recipe, which ships first, adds an
+  explicit opt-in list that `copy-css.mjs` publishes to `dist/recipes/` and
+  the test excludes from `default.css`, and updates `docs/themes/default.md`
+  ("Both paths use the same recipe files") and the `default.css` header
+  ("every component recipe") to name the opt-in recipes. The board
+  recipe adds one entry to that list.
 - **No new API.** No component, export, prop, slot, part or attribute is
   added. The recipe styles only the documented
   [styling hooks](#rendering-and-customization), including the
   `data-board-part` hooks on reused components, so internal wrapper nesting
   stays private.
-- **Scope.** Every selector on the board itself starts at the root marker
-  `[data-ghost-board]` that the root already renders; this amendment makes it a
-  documented, stable hook. The Move to… dialog portals out of the root, so its
-  rules start at `[data-board-part='dialog']`.
+- **Scope.** As in the other recipes, every selector on the board itself
+  starts at a theme scope (`.ghost-theme` or `.ghost-themed-scope`) followed
+  by the root marker `[data-ghost-board]` that the root already renders; this
+  amendment makes it a documented, stable hook. Outside a theme scope the
+  recipe does nothing. The Move to… dialog portals out of the root, so its
+  rules start at the theme scope followed by `[data-board-part='dialog']`,
+  and apply only under the host or `portalTo` conditions in
+  [Theming the built-in dialog](#board-theming).
 - **Cascade.** Every rule sits in the `ghostvue-theme` layer and every
   complete selector is wrapped in `:where()`, as in the other recipes, so any
   consumer rule wins and an app's existing board CSS keeps working when it
@@ -1338,7 +1352,12 @@ that copy.
   fields, alerts and buttons are themed by the standalone recipe classes
   those controls carry (separate prerequisite work), so `board.css` only adds
   what the board itself owns: the confirm and cancel button variants and the
-  notice tone through the `data-board-part` hooks.
+  notice tone through the `data-board-part` hooks. It sets those only through
+  the custom properties the button and inline alert recipes read, never with
+  declarations that compete with theirs, so the order in which an app
+  imports `board.css`, `button.css` and `inline-alert.css` does not matter.
+  Where a control recipe has no such property, the board recipe's build adds
+  one to that recipe rather than overriding it.
 - **Motion.** The recipe does not animate moves. Same-column reorders stay
   with the move-only `moveTransition` hook ([Motion](#board-motion)), so
   apps keep control of it.

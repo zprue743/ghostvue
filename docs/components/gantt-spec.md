@@ -1237,14 +1237,26 @@ recipe replaces that copy.
   into `default.css` and the all-in `@ghostvue/themes` import does not load
   it, so apps that already style the chart see no change until they import
   it. It needs a palette and `base.css`, as every recipe does.
+- **Opt-in build path.** Today `copy-css.mjs` publishes every
+  `src/ghost-*.css` file and `themes-css-imports.test.ts` requires each one
+  in `default.css`. The first opt-in recipe to ship (the Gantt's) adds an
+  explicit opt-in list that `copy-css.mjs` publishes to `dist/recipes/` and
+  the test excludes from `default.css`, and updates `docs/themes/default.md`
+  ("Both paths use the same recipe files") and the `default.css` header
+  ("every component recipe") to name the opt-in recipes. Later opt-in
+  recipes (board, query builder, layout) add one entry to that list.
 - **No new API.** No component, export, prop, slot, part or attribute is
   added. The recipe styles only the documented
   [styling hooks and state attributes](#rendering-and-customization) and the
   geometry variables, so internal wrapper nesting stays private.
-- **Scope.** Every selector starts at the root marker
-  `[data-ghost-gantt]` that the root already renders; this amendment makes it a
-  documented, stable hook. The editor dialog portals out of the root, so its
-  rules start at its `data-ghost-gantt-editor` hooks instead.
+- **Scope.** As in the other recipes, every selector starts at a theme scope
+  (`.ghost-theme` or `.ghost-themed-scope`) followed by the root marker
+  `[data-ghost-gantt]` that the root already renders; this amendment makes it
+  a documented, stable hook. Outside a theme scope the recipe does nothing.
+  The editor dialog portals out of the root, so its rules start at the theme
+  scope followed by its `data-ghost-gantt-editor` hooks, and they apply only
+  when the dialog portals into a theme scope (the theme host on `<html>` or
+  `<body>`, or a portal target inside the scope).
 - **Cascade.** Every rule sits in the `ghostvue-theme` layer and every
   complete selector is wrapped in `:where()`, as in the other recipes, so any
   consumer rule wins and an app's existing chart CSS keeps working when it
@@ -1256,9 +1268,11 @@ recipe replaces that copy.
   properties so `dir="rtl"` mirrors. Under `forced-colors: active`, bars,
   milestones, connectors, the today line and the selected and invalid states
   stay distinguishable without relying on fill color.
-- **Geometry defaults.** The recipe sets density-aware defaults for
-  `--ghost-gantt-day-width` and `--ghost-gantt-row-height` on the root. Apps
-  override either on the root or an ancestor.
+- **Geometry defaults.** The component never sets
+  `--ghost-gantt-day-width` or `--ghost-gantt-row-height`; they are the
+  app's. The recipe reads them as `var(--ghost-gantt-day-width, <density
+default>)` and `var(--ghost-gantt-row-height, <density default>)` and never
+  declares them, so a value the app sets on the root or any ancestor wins.
 - **Every state is visible.** `data-selected`, `data-state="previewing"`,
   `data-invalid`, `data-clipped-start`, `data-clipped-finish`,
   `data-dangling`, `data-kind` (milestone and summary rows), the `today`

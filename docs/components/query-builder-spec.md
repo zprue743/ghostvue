@@ -1764,17 +1764,23 @@ means.
 ```ts
 type GhostQueryPositiveTextOperator = 'equals' | 'contains' | 'startsWith'
 
-interface GhostQueryMatchOptions<Fields extends GhostQueryFields, R> {
+interface GhostQueryMatchOptions<
+  Fields extends GhostQueryFields,
+  R extends object,
+> {
   /**
-   * Reads a field's value from a record. Default: `record[fieldId]`.
-   * Use it for nested data or to turn a `Date` into `'YYYY-MM-DD'`.
+   * Reads a field's value from a record. Default: the record's own property
+   * named by the field id (`Object.hasOwn`), otherwise `undefined`, so a
+   * field id such as `constructor` never reads the prototype. Returning
+   * `undefined` or `null` means missing. Use it for nested data or to turn a
+   * `Date` into `'YYYY-MM-DD'`.
    */
   getValue?: (record: R, fieldId: Fields[number]['id']) => unknown
   /**
    * Compares two present strings for a positive text operator.
    * Default: case-insensitive, `toLowerCase()` on both sides, no trimming.
    * `notEquals` and `notContains` are always the exact complement of
-   * `equals` and `contains` on a present value.
+   * `equals` and `contains` on a present string.
    */
   compareText?: (
     recordText: string,
@@ -1783,37 +1789,50 @@ interface GhostQueryMatchOptions<Fields extends GhostQueryFields, R> {
   ) => boolean
 }
 
-function matchQueryExpression<Fields extends GhostQueryFields, R>(
+function matchQueryExpression<
+  Fields extends GhostQueryFields,
+  R extends object,
+>(
   expression: GhostQueryDeepReadonly<GhostQueryExpression<Fields>> | null,
   record: R,
   options?: GhostQueryMatchOptions<Fields, R>,
 ): boolean
 ```
 
-| Export                   | Kind     | Contract                                                                                           |
-| ------------------------ | -------- | -------------------------------------------------------------------------------------------------- |
-| `matchQueryExpression`   | Function | Pure, synchronous. Returns whether one record matches an expression under the reference semantics. |
-| `GhostQueryMatchOptions` | Type     | The options above.                                                                                 |
+| Export                           | Kind     | Contract                                                                                           |
+| -------------------------------- | -------- | -------------------------------------------------------------------------------------------------- |
+| `matchQueryExpression`           | Function | Pure, synchronous. Returns whether one record matches an expression under the reference semantics. |
+| `GhostQueryMatchOptions`         | Type     | The options above.                                                                                 |
+| `GhostQueryPositiveTextOperator` | Type     | The operators `compareText` receives.                                                              |
 
 ### Behavior {#query-matcher-behavior}
 
-- **`null` matches every record**, so `matchQueryExpression(builder.applied,
-record)` works before the first Apply. An empty root matches every record
-  whatever its combinator.
+- **`null` matches every record**, so passing the builder's `applied` value
+  (`builder.applied.value` from `useGhostQueryBuilder`, or `applied` from the
+  component's exposed members) works before the first Apply. An empty root
+  matches every record whatever its combinator.
 - It follows the [reference semantics](#reference-semantics) and the
   [missing, empty, zero and false](#missing-empty-zero-and-false) table
   exactly, including Q3: a missing value matches no value comparison, NOT on
   a group is the exact complement.
-- **Value types.** Choice and boolean values compare with `===`. Number
-  operators match only a finite `number`. Date operators match only an ISO
-  calendar date string `'YYYY-MM-DD'`, compared as calendar dates; use
-  `getValue` to convert other date shapes. A present value of the wrong type
-  for the operator matches no value comparison, including the negative ones,
-  as a missing value does.
+- **Value types.** Choice operators match only a `string` record value and
+  compare with `===`; boolean `is` matches only a `boolean`. An array record
+  value (a multi-value field) is wrong-typed for every operator. Number
+  operators match only a finite `number`. Date operators match only a valid
+  ISO calendar date string `'YYYY-MM-DD'` (the `parseIsoDate` check the
+  model already uses), compared as calendar dates; a date-time string such
+  as `'2026-12-10T08:00:00Z'` or an impossible date such as `'2026-13-45'` is
+  wrong-typed. Use `getValue` to convert other date shapes. A present value
+  of the wrong type for the operator matches no value comparison, including
+  the negative ones (`isNot`, `isNoneOf`, `notEquals`, `notContains`), as a
+  missing value does. This is deliberately stricter than the earlier test
+  and example matchers, which returned `true` for a negative operator on a
+  wrong-typed value: a type mismatch is a data error, and treating it like
+  missing keeps local results aligned with a typed server column.
 - **Text.** Text operators match only a string. `compareText` decides
   `equals`, `contains` and `startsWith`; the matcher derives `notEquals` and
-  `notContains` as their complement, so a custom comparison cannot break the
-  semantics. `isEmpty` and `isNotEmpty` never call it.
+  `notContains` as their complement on a present string, so a custom
+  comparison cannot break the semantics. `isEmpty` and `isNotEmpty` never call it.
 - **Trusted input.** It expects an expression from the builder (`applied` or
   an `apply` payload) or from `validateQueryExpression`, and does not
   validate. Apps run untrusted input through `validateQueryExpression`
@@ -1828,15 +1847,21 @@ record)` works before the first Apply. An empty root matches every record
 
 - Unit tests run every [worked example](#worked-example) against the
   exported function, including the negated group, the missing, empty, zero
-  and false table, both `between` forms, an empty OR root and `null`.
+  and false table, both `between` forms, an empty OR root, `null`, a
+  wrong-typed value under each negative operator, a date-time string, an
+  array value and a field id that names a prototype property.
 - Type tests: `getValue` receives the schema's field ids; the record type is
-  inferred; `compareText` receives only the three positive operators.
+  inferred and an interface type (not only a `Record`) is accepted;
+  `compareText` receives only the three positive operators.
 - The test-local matcher and the issue-triage example's matcher are deleted
   and both use the export.
 - The bundle budget for `@ghostvue/vue` is measured with and without an
-  import of the matcher, and the export gets its own entry; a Changeset for
-  `@ghostvue/vue`; the guide's "writing a server translation" section points
-  to the matcher as the local reference.
+  import of the matcher, and the export gets its own entry; a minor
+  Changeset for `@ghostvue/vue`. The guide's
+  [Match records](/components/query-builder#matching) section, which today
+  says GhostVue ships no such function, is rewritten around the export, and
+  its server translation section points to the matcher as the local
+  reference.
 
 ## Themed recipe stylesheet amendment (approved) {#query-builder-themed-recipe-amendment}
 
@@ -1859,14 +1884,23 @@ record)` works before the first Apply. An empty root matches every record
   does not load it, so apps that already style the builder see no change
   until they import it. It needs a palette and `base.css`, as every recipe
   does.
+- **Opt-in build path.** The Gantt recipe, which ships first, adds the
+  opt-in list that `copy-css.mjs` publishes to `dist/recipes/` and that
+  `themes-css-imports.test.ts` excludes from `default.css` (today every
+  `src/ghost-*.css` must be in `default.css`). This recipe adds one entry to
+  that list.
 - **No new API.** No component, export, prop, slot, part or attribute is
   added. The recipe styles only the documented
   [styling hooks and state attributes](#rendering-and-customization), so
   wrapper nesting between parts stays private.
-- **Scope.** Every selector starts at the root's `ghost-query-builder` class,
-  which the root already renders; this amendment makes it a documented,
-  stable hook. Select and popover content that portals out is themed by its
-  own recipe, not by this file.
+- **Scope.** As in the other recipes, every selector starts at a theme scope
+  (`.ghost-theme` or `.ghost-themed-scope`) followed by the root's
+  `ghost-query-builder` class, which the root already renders; this
+  amendment makes it a documented, stable hook. The builder scopes on a class
+  where Gantt and board use `data-ghost-*` attributes because its root has no
+  such attribute; the class names no themed wrapper. Outside a theme scope
+  the recipe does nothing. Select and popover content that portals out is
+  themed by its own recipe, not by this file.
 - **Cascade.** Every rule sits in the `ghostvue-theme` layer and every
   complete selector is wrapped in `:where()`, so any consumer rule wins and
   an app's existing builder CSS keeps working when it adds the import.

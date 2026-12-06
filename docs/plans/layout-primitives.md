@@ -287,7 +287,10 @@ Approved by @zprue743 on 2026-12-06, target 0.6.0.
 - **Where it loads.** An opt-in `@ghostvue/themes/recipes/layout.css`, not
   `base.css` and not `default.css`, so apps that do not use it pay nothing and
   apps that already use their own `data-layout` attribute see no change until
-  they import it.
+  they import it. Source `packages/themes/src/ghost-layout.css`, added to the
+  opt-in recipe list that the Gantt recipe introduces (see the
+  [Gantt themed recipe amendment](/specs/gantt#gantt-recipe-contract)),
+  so `copy-css.mjs` publishes it and `default.css` leaves it out.
 - **Cascade.** As in the prototype: the `ghostvue-theme` layer and `:where()`
   on every selector, so any consumer rule, including a media or container
   query that turns a stack into a row, wins.
@@ -299,4 +302,8 @@ utilities, nesting, density, and the app shell and three-pane recipes), a
 visual reference test at each density including the nested cases measured
 in section 4, typing for `data-layout`, `data-layout-gap` and
 `--ghost-layout-min` so `strictTemplates` consumers get completions and
-errors, a bundle budget entry, and the Changeset.
+errors, a bundle budget entry, and the Changeset. The typing ships as an
+opt-in type augmentation in `@ghostvue/themes` (for example a
+`@ghostvue/themes/layout` types entry an app references alongside the
+stylesheet), so apps that do not use the utilities see no new attribute
+types.
