@@ -1,5 +1,44 @@
 # @ghostvue/vue
 
+## 0.5.0
+
+### Minor Changes
+
+- 8403010: Add the experimental headless `GhostBoard`: an issue board over app-owned columns and cards. Columns render as headed sections and cards as ordered lists inside one named, focusable scroll region. Each movable card has a **Move to…** button that opens a dialog with Column and Position fields and makes one `requestMove({ cardId, fromColumnId, toColumnId, placement })` call; the app answers `{ status: 'accepted' }` after applying the move to its records, or `{ status: 'rejected', message }`, which stays visible in the dialog or on the card. The board keeps focus on cards by ID through reorders, announces outcomes, supports `suggestPlacement`, `describeMove`, `openMove`, and same-column reorder animation through `moveTransition`. Exports `GhostBoard` and its `Board*` types. Dragging is not included yet.
+- 569fe68: `GhostDataTable` and `useGhostDataTable` accept `enablePagination` (default `true`). When `false`, a local table shows every filtered and sorted row as one page: `getRowModel()` returns the pre-pagination rows, `pageCount` is `1`, and the `pagination` v-model is ignored. Server tables (`manualPagination`) ignore the option. The themed `GhostDataTable` forwards it.
+- 95264ed: `GhostDataTable` and `useGhostDataTable` add opt-in query-wide selection for server-paged, server-filtered tables. Set `enableQuerySelection` (with `manualPagination` and `manualFiltering`) and bind `v-model:selection`: once the visible page is fully selected, `selectAllMatching()` turns the selection into `{ mode: 'query', query, excludedIds, matchCount, matchCountExact }`, a frozen snapshot of the committed filters plus the rows the operator unchecked afterwards, so a bulk action can send it to the server without downloading every matching id. New bindings and template ref members: `selection`, `selectedCount`, `selectedCountKind`, `canSelectAllMatching`, `selectAllMatching`, and `selectionAnnouncement`; `rowCountExact: false` marks an estimated total. A filter change clears a query selection. `GhostDataTablePreset` and `GhostDataTableTable` render a polite selection live region (localize it with `selectionAnnouncementLabel`), and the preset's `#bulkActions` slot gets `selection`, `excludedCount`, `selectedCountKind`, `canSelectAllMatching`, and `selectAllMatching`. The themed `GhostDataTable` forwards the new props, event, and exposed members.
+
+  Existing tables are unchanged unless they opt in. With `enableQuerySelection`, `selection` is the source of truth: `selectedRowIds` becomes a read-only projection that is `[]` in `query` mode, a bound `selectedRowIds` is ignored with a development warning (`GHOST044`), and `#bulkActions` `selectedCount` counts the whole query selection.
+
+- addb7d7: Add the experimental headless `GhostGantt`: a date-only Gantt chart over an app-owned schedule. It renders a named `treegrid` with hierarchical task rows (title, inclusive dates, and finish-to-start dependencies, including links to tasks that are not in the schedule) aligned with an `aria-hidden` timeline of bars, milestones, connectors, and a today marker positioned by day-offset custom properties. Rows have one Tab stop, hierarchy keys, controlled `v-model:expanded` and `v-model:selected`, and an Edit dates dialog that proposes one `editRequest` (`{ taskId, intent, proposed }`); the app accepts by supplying revised `tasks` or rejects with a `taskErrors` entry. Exports `GhostGantt` and its `Gantt*` types. Dragging bars and resizing edges are not included yet.
+- 3beb7a9: Scoped styles now reach portaled content roots. The `*Content` parts of dialog, drawer, popover, hover card, tooltip, dropdown, context and menubar menus, submenus, select, combobox, command palette and date picker, the dialog, drawer and command palette overlays, and the toast viewport put the consumer's `<style scoped>` attribute on the element that receives `class`. This holds whether the part teleports or renders with `:portal="false"`, for both the headless parts in `@ghostvue/vue` and the themed parts in `@ghostvue/themes`. When the part is the single root of your component, it also gets the scope attributes Vue passes down from that component's parents, as an element root would.
+
+  A scoped `.booking-dialog { inline-size: 40rem }` on `GhostDialogContent` used to match nothing and now applies. Review scoped rules on these parts before upgrading: rules that silently did nothing will start to apply. Unscoped and `:global()` rules keep working, and `:slotted()` rules and parts rendered from render functions (no scope id) are unchanged.
+
+- e462284: Add `GhostQueryBuilder`, an experimental headless editor for saved, grouped
+  filters, with `useGhostQueryBuilder`, `defineQueryFields`,
+  `validateQueryExpression` and their types. It renders nested AND/OR groups
+  with NOT, adds and removes conditions with focus recovery, names every group,
+  condition and control, links issues to their controls, announces results in a
+  polite status region, and ships the text value editor plus the `value` slot
+  for app-supplied editors.
+- 4807f49: `GhostQueryBuilder` ships built-in choice, yes/no, date and number value
+  editors, also rendered by the `value` slot's `DefaultEditor`. Choice fields
+  use a `GhostSelect` (with `multiple` for "is any of" and "is none of") that
+  offers only active options; yes/no fields use a `GhostRadioGroup` with no
+  selection until one is picked; number fields use `GhostNumberInput`; date
+  fields use `GhostDatePicker`. "Is between" shows "From" and "To" controls,
+  and a range with one end blocks Apply with "Enter both dates." or "Enter both
+  numbers." and focuses the missing end. `0` and `false` are ordinary values,
+  and a cleared input removes the value. Date text that a picker has not
+  committed blocks Apply as pending. A retained value an editor cannot show
+  (such as a restored unparseable date) is printed next to it as the
+  `value-text` part. A native reset of the enclosing form does not change the
+  draft. Date popups carry the `ghost-query-builder-calendar` class.
+- 6b9c45e: `GhostLink` and `GhostBreadcrumbLink` (headless and themed) type their `as` target. `as` is now a type parameter (`TTarget`), so with `vueCompilerOptions.strictTemplates` the props of a component target are checked: `<GhostLink :as="RouterLink" to="/settings">` types `to`, and a missing or mistyped required prop of the target is a compile-time error. Attributes of the anchor that the target does not declare (`aria-label`, `@click`) are still accepted. An element target admits that element's attributes, so `GhostBreadcrumbLink as="button"` no longer accepts anchor-only attributes such as `href`. `GhostLink` sets `href` only on a native anchor, as before, so `href` is now a type error with a component target. Default usage and `as="a"` are unchanged, and nothing changes at runtime.
+
+  `@ghostvue/vue` exports `GhostAsAttributes`, the attribute type that follows an `as` target. The headless `GhostLink` slots (`default`, `externalIndicator`) are typed as optional, which they always were at runtime. Both components' manifests list the `as` prop type as `GhostLinkElement | TTarget` (`GhostBreadcrumbLinkElement | TTarget`).
+
 ## 0.4.0
 
 ### Minor Changes

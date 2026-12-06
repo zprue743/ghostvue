@@ -23,6 +23,8 @@ checkbox choice cards, chat building blocks, and a code block with prose styles.
 ## In development
 
 The focus for 0.5.0 is a headless query builder for saved, grouped filters.
+It also adds an experimental board and Gantt chart, and query-wide selection
+for server-paged tables.
 
 - **Query builder**: nested AND/OR groups with NOT on a whole group, an editing
   draft kept separate from the applied filter, and save and restore that keep
@@ -33,6 +35,12 @@ The focus for 0.5.0 is a headless query builder for saved, grouped filters.
   supported path for your own editor.
 - **Example**: a runnable issue-triage example that applies, saves, and
   reopens a filter.
+- **Board**: an experimental headless [`GhostBoard`](./components/board.md)
+  whose cards move between columns through an accessible Move to… dialog.
+- **Gantt chart**: an experimental date-only
+  [`GhostGantt`](./components/gantt.md) with an Edit dates dialog.
+- **DataTable**: opt-in selection of every row that matches a server query,
+  and `enablePagination` to show a local table on one page.
 
 ## Component implementation history
 
