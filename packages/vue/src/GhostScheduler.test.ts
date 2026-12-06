@@ -1222,6 +1222,27 @@ describe('GhostScheduler', () => {
       )
     })
 
+    it('keeps the requested instant when a rejection and a zone switch land in the same tick', async () => {
+      const harness = mountScheduler()
+      await openEditor('workshop')
+      await typeTime('11:00 AM')
+      await save()
+      const first = must(harness.deferred[0]).request.proposed
+      // The app answers and switches zones before Vue flushes.
+      must(harness.deferred[0]).resolve({
+        status: 'rejected',
+        message: 'Booked.',
+      })
+      harness.timeZone.value = 'America/New_York'
+      await settle()
+      expect(editorStatus()).toBe('Booked.')
+      expect(must(timeInput()).value).toBe('12:00 PM')
+      await save()
+      const second = must(harness.deferred[1]).request.proposed
+      expect(second.start.compare(first.start)).toBe(0)
+      expect(second.end.compare(first.end)).toBe(0)
+    })
+
     it('expresses a request after a zone switch in the new zone', async () => {
       const harness = mountScheduler()
       harness.timeZone.value = 'Europe/Berlin'

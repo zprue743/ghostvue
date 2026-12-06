@@ -92,6 +92,12 @@ export interface SchedulerEditorState {
   readonly title: string
   /** Bumped to re-create the date picker after its value is rewritten. */
   readonly dateKey: number
+  /**
+   * The requested start while pending. Kept on the editor, not read from the
+   * outstanding request, because settlement removes that entry before the
+   * render that applies a zone change made in the same tick.
+   */
+  readonly requested?: ZonedDateTime | undefined
 }
 
 interface OutstandingRequest<TEvent extends SchedulerEvent> {
@@ -522,6 +528,7 @@ export function useSchedulerController<TEvent extends SchedulerEvent>(
           seenEndMs: entry.endMs,
           title: entry.event.title,
           dateKey: 0,
+          requested: request.request.proposed.start,
         },
         request.request.proposed.start,
         entry.event,
@@ -747,6 +754,7 @@ export function useSchedulerController<TEvent extends SchedulerEvent>(
     editor.value = {
       ...classified,
       phase: 'pending',
+      requested: request.proposed.start,
       error: undefined,
       errors: {},
     }
@@ -857,6 +865,7 @@ export function useSchedulerController<TEvent extends SchedulerEvent>(
       editor.value = {
         ...state,
         phase: 'editing',
+        requested: undefined,
         error: reason,
         seenStartMs: entry.startMs,
         seenEndMs: entry.endMs,
@@ -935,16 +944,17 @@ export function useSchedulerController<TEvent extends SchedulerEvent>(
         } else if (entry) {
           remembered.delete(state.eventId)
         }
-        const request = outstanding.value.get(state.eventId)
-        if (zone !== previousZone && request) {
+        const requested = state.requested
+        const record =
+          entry?.event ??
+          outstanding.value.get(state.eventId)?.event ??
+          findRecord(state.eventId)
+        if (zone !== previousZone && requested && record) {
           // The fields show the requested start; a zone change rewrites them
           // and keeps that instant (spec "Display zone"), so Save after a
-          // rejection proposes the same instant again.
-          editor.value = draftAt(
-            state,
-            request.request.proposed.start,
-            request.event,
-          )
+          // rejection proposes the same instant again, even when the outcome
+          // settled in the same tick as the zone change.
+          editor.value = draftAt(state, requested, record)
         }
         return
       }
