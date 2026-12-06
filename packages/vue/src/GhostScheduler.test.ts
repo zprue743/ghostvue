@@ -1454,6 +1454,43 @@ describe('GhostScheduler', () => {
       )
     })
 
+    it('keeps malformed date text across a zone change and reports it on Save', async () => {
+      const harness = mountScheduler()
+      await openEditor('workshop')
+      await typeDate('2027-13-45')
+      expect(must(timeInput()).value).toBe('9:00 AM')
+      harness.timeZone.value = 'America/New_York'
+      await settle()
+      // Uncommitted text is an edit, so the draft is invalid: its typed text
+      // stays and is checked again at Save (spec "Display zone").
+      expect(must(dateInput()).value).toBe('2027-13-45')
+      expect(must(timeInput()).value).toBe('9:00 AM')
+      await save()
+      expect(editor()).not.toBeNull()
+      expect(
+        q('[data-scheduler-part="date-field"] [data-part="error"]')
+          ?.textContent,
+      ).toBe('Enter a date like 2027-06-08.')
+      expect(harness.requestReschedule).not.toHaveBeenCalled()
+    })
+
+    it('keeps an edited time and malformed date text across a zone change', async () => {
+      const harness = mountScheduler()
+      await openEditor('workshop')
+      await typeTime('11:00 AM')
+      await typeDate('2027-13-45')
+      harness.timeZone.value = 'Europe/Berlin'
+      await settle()
+      expect(must(dateInput()).value).toBe('2027-13-45')
+      expect(must(timeInput()).value).toBe('11:00 AM')
+      await save()
+      expect(
+        q('[data-scheduler-part="date-field"] [data-part="error"]')
+          ?.textContent,
+      ).toBe('Enter a date like 2027-06-08.')
+      expect(harness.requestReschedule).not.toHaveBeenCalled()
+    })
+
     it('expresses a request after a zone switch in the new zone', async () => {
       const harness = mountScheduler()
       harness.timeZone.value = 'Europe/Berlin'

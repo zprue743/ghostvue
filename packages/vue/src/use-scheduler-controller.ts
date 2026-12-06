@@ -130,6 +130,12 @@ export interface SchedulerControllerOptions<TEvent extends SchedulerEvent> {
   /** The current view's named scroll surface: the timeline grid or the agenda region. */
   surface: Readonly<Ref<HTMLElement | null>>
   onUpdateSelected: (next: SchedulerEventId[]) => void
+  /**
+   * Whether the open editor's Date field holds text its picker has not
+   * committed (unreadable or unconfirmed). The picker emits no value for it,
+   * so only the component can tell.
+   */
+  uncommittedDate: () => boolean
 }
 
 const activeDocument = () => (typeof document === 'undefined' ? null : document)
@@ -1037,6 +1043,13 @@ export function useSchedulerController<TEvent extends SchedulerEvent>(
     event: SchedulerEvent,
     previousZone: string,
   ): SchedulerEditorState {
+    if (options.uncommittedDate()) {
+      // Date text the picker could not commit is an edit (see save), and the
+      // draft it leaves is invalid: keep every field as typed, so the Date
+      // field is not re-created and its text survives, and classify the
+      // reading again in the new zone. Save checks it again.
+      return classify({ ...state, untouched: false }, event)
+    }
     if (state.untouched) {
       return classify(
         untouchedState(

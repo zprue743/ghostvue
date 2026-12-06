@@ -134,6 +134,10 @@ const scheduler = useSchedulerController<TEvent>({
   onUpdateSelected: (next) => {
     emit('update:selectedEvents', next)
   },
+  uncommittedDate: () => {
+    const state = fieldElement('date')?.dataset['schedulerDateState']
+    return state === 'unreadable' || state === 'unconfirmed'
+  },
 })
 
 const text = scheduler.messages
