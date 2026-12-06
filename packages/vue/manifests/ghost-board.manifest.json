@@ -432,7 +432,8 @@
   },
   "examples": [
     "board/triage",
-    "board/move-to"
+    "board/move-to",
+    "board/sprint-planning"
   ],
   "spec": {
     "path": "docs/components/board-spec.md",
