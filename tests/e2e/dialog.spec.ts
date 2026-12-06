@@ -1,12 +1,15 @@
 import { expect, test, type Page } from '@playwright/test'
 
 import {
-  AxeBuilder,
   classicScrollbarLaunchOptions,
   expectMeasuredScrollbar,
+  expectNoAxeViolations,
   expectScrollbarCompensation,
+  playgroundAxeScope,
 } from '../support'
 import { startStaticServer } from './static-server'
+
+const DIALOG_AXE_SCOPE = playgroundAxeScope('dialog')
 
 // Show classic scrollbars in headless Chromium so scroll-lock padding-right
 // compensation and zero horizontal layout shift are genuinely exercised.
@@ -71,8 +74,7 @@ test.describe('GhostDialog', () => {
 
       await trigger.scrollIntoViewIfNeeded()
 
-      const closedAxe = await new AxeBuilder({ page }).analyze()
-      expect(closedAxe.violations).toEqual([])
+      await expectNoAxeViolations(page, { include: DIALOG_AXE_SCOPE })
 
       await trigger.click()
       await expect(overlay).toBeVisible()
@@ -83,8 +85,7 @@ test.describe('GhostDialog', () => {
       await expect(trigger).toHaveAttribute('aria-expanded', 'true')
       await expect(firstAction).toBeFocused()
 
-      const openAxe = await new AxeBuilder({ page }).analyze()
-      expect(openAxe.violations).toEqual([])
+      await expectNoAxeViolations(page, { include: DIALOG_AXE_SCOPE })
 
       // Tab forward wraps from last -> first; Shift+Tab wraps from first -> last.
       await page.keyboard.press('Tab')
@@ -256,8 +257,7 @@ test.describe('GhostDialog', () => {
       await innerTrigger.click()
       await expect(innerContent).toBeVisible()
 
-      const nestedAxe = await new AxeBuilder({ page }).analyze()
-      expect(nestedAxe.violations).toEqual([])
+      await expectNoAxeViolations(page, { include: DIALOG_AXE_SCOPE })
 
       // First Escape closes only the inner dialog and restores focus to innerTrigger.
       await page.keyboard.press('Escape')
@@ -366,8 +366,7 @@ test.describe('GhostDialog', () => {
       await expect(themedOverlay).toBeVisible()
       await expect(themedContent).toBeVisible()
       await expect(themedContent).toHaveAttribute('data-themed', '')
-      const themedAxe = await new AxeBuilder({ page }).analyze()
-      expect(themedAxe.violations).toEqual([])
+      await expectNoAxeViolations(page, { include: DIALOG_AXE_SCOPE })
       await page.keyboard.press('Escape')
       await expect(themedContent).toHaveCount(0)
       await expect(themedTrigger).toBeFocused()
@@ -382,8 +381,7 @@ test.describe('GhostDialog', () => {
       await expect(alertContent).toBeVisible()
       await expect(alertContent).toHaveAttribute('role', 'alertdialog')
 
-      const alertAxe = await new AxeBuilder({ page }).analyze()
-      expect(alertAxe.violations).toEqual([])
+      await expectNoAxeViolations(page, { include: DIALOG_AXE_SCOPE })
 
       await alertOverlay.click({ position: { x: 8, y: 8 } })
       await expect(alertContent).toBeVisible()
@@ -651,8 +649,7 @@ test.describe('GhostDialog deferred focus entry', () => {
       expect(insideBeforeReady).toBe(false)
 
       await markReady(page)
-      const openAxe = await new AxeBuilder({ page }).analyze()
-      expect(openAxe.violations).toEqual([])
+      await expectNoAxeViolations(page, { include: DIALOG_AXE_SCOPE })
 
       // Readiness dropping after activation keeps the trap.
       await page.getByTestId('dialog-deferred-unready').dispatchEvent('click')

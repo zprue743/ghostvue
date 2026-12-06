@@ -61,6 +61,10 @@ Shared Playwright utilities live under `tests/support/` (documented in
 - `expectFocus`, `pressSequence` — keyboard and focus assertions.
 - `axeScan`, `expectNoAxeViolations` — axe scans for example previews and the
   current page.
+- `playgroundAxeScope` — axe `include` selectors for one component's section
+  of the playground home and its portaled panels. Scope every scan of the home
+  with it: a full-page scan walks every component's section and can run past
+  the 30s test timeout on a loaded CI runner.
 
 `measureFocusChange` in `tests/e2e/focus-appearance.ts` is a screenshot-based
 focus indicator check: the area that changes by 3:1 between focused and
