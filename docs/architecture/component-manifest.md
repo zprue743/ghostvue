@@ -79,6 +79,17 @@ Every manifest lists:
   `data-disabled` or `data-orientation` (name, values, description; an empty
   value list means a presence attribute). The contract is in
   [styling](./styling.md#styling-hooks).
+  A presence attribute lists no values; `values: [""]` is invalid and fails
+  `pnpm manifests`:
+
+  ```json
+  {
+    "name": "data-disabled",
+    "values": [],
+    "description": "Present while the item is disabled."
+  }
+  ```
+
 - accessibility — role, APG pattern URL, keyboard map, required ARIA
   attributes, and optional APG conformance evidence
   ([`verification`](#accessibility-verification))
