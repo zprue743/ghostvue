@@ -250,7 +250,11 @@ export interface SchedulerEventSlotProps<
   readonly selected: boolean | undefined
   /** `true` while a request for this event is outstanding. */
   readonly pending: boolean
-  /** The reason from a rejection that arrived after the editor closed. */
+  /**
+   * The reason from a rejection that the editor did not show: one that
+   * arrived after the editor closed, or one that closed a pending editor
+   * because the event is no longer editable.
+   */
   readonly rescheduleError: string | undefined
 }
 
@@ -434,7 +438,9 @@ export interface SchedulerSkippedTime {
 export interface SchedulerExposed {
   /**
    * Moves focus to the event's focus target in the current view and scrolls
-   * it into view. `false` when the event is not shown.
+   * it into view, whether or not the event is editable. `false` when the
+   * event is not shown, the editor is open (focus stays in the dialog), or
+   * a drag is active.
    */
   focusEvent: (id: SchedulerEventId) => boolean
   /**
@@ -632,7 +638,7 @@ request in the background.
 | Pending              | Close, `Escape`                                                          | Idle     | —                         | The event's focus target; or, if it is not shown, [recovery](#scheduler-focus) and `noLongerShown`; the request stays outstanding |
 | Pending              | The event is no longer shown                                             | Pending  | —                         | Stays in the editor; nothing announced; resolved by the outcome ([S15](#scheduler-decisions))                                     |
 | Pending, Outstanding | The event becomes not editable, or `requestReschedule` is unbound        | Same     | —                         | Rendered, not announced; the outcome decides (next rows)                                                                          |
-| Pending              | Outcome for an event that is shown but no longer editable                | Idle     | —                         | The event's focus target; `moved`, or the reason                                                                                  |
+| Pending              | Outcome for an event that is shown but no longer editable                | Idle     | —                         | The event's focus target; `moved`, or the reason, also shown on the event (`rescheduleError`)                                     |
 | Editing, Pending     | The view changes                                                         | Same     | no                        | Editor stays open with its draft; on close, the focus target in the current view                                                  |
 | Idle                 | Primary press on an editable, non-pending timeline event                 | Dragging | no                        | Unchanged until activation                                                                                                        |
 | Dragging             | Reschedule, `Enter`, or `openReschedule` on any event                    | Dragging | no                        | Unchanged; the editor does not open while a drag is active                                                                        |
@@ -886,7 +892,9 @@ its wording is neutral.
   `data-reschedule-error` on the event). It is part of the event's
   description and stays until the next request for that event or until the
   event is no longer shown. Reopening the editor shows it in the alert.
-  Focus never moves.
+  Focus never moves. A rejection that closes a pending editor because the
+  event is no longer editable (state table) is shown on the event the same
+  way, so a sighted planner sees why the dialog closed.
 - **Acceptance while open.** After the next DOM update the editor closes,
   focus goes to the event's focus target at its new position, scrolled into
   view (`nearest`), and the scheduler announces `moved` ("Workshop moved to
@@ -1619,15 +1627,18 @@ tests. Browser tests press every documented key and assert real focus with
   description; outside the range it adds nothing.
 - An event set to `editable: false`, and `requestReschedule` unbound, while
   its request is pending: nothing is announced; at the outcome the editor
-  closes to the event's focus target with `moved` or the reason. A late
+  closes to the event's focus target with `moved`, or with the reason
+  announced and shown on the event (`data-reschedule-error`). A late
   rejection of a read-only event shows the reason without Reschedule or a
   drag target. The same changes mid-drag cancel with `noLongerEditable`.
 - A `timeZone` switch in the timeline: every event's offset variables stay
   equal while text, hour labels and markers change; a request made after
   the switch is expressed in the new zone; a drag in progress continues.
-- `focusEvent` and `openReschedule` succeed for a shown, editable event and
-  return `false` for a hidden event, a read-only event, an unbound
-  `requestReschedule`, an open editor, and an active drag; `announce`
+- `focusEvent` succeeds for a shown event, editable or read-only (Lunch in
+  the day fixture), and returns `false` for a hidden event, an open editor,
+  and an active drag. `openReschedule` succeeds for a shown, editable event
+  and returns `false` for a hidden event, a read-only event, an unbound
+  `requestReschedule`, an open editor, and an active drag. `announce`
   speaks through the root status element, or the editor's while it is open.
 - An outcome for another event while the editor is open is announced
   through the editor's status element.
