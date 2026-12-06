@@ -270,7 +270,7 @@ async function checkViteApp(temporary, tarballs, pins) {
     )
   }
   console.log(
-    'Vite + Vue consumer: production build of the documented setup emitted @layer ghostvue-theme base and calm CSS; mounted Field, Input, Select, Dialog, Drawer, and Toast in jsdom; submitted and reset CheckboxGroup, bare-multiple Select, fieldset, and input group forms; edited a DataGrid estimate that re-sorts with focus following the row, and Shift+clicked a two-column DataTable sort; drove the 0.4.0 Listbox, Stepper, choice cards, stick-to-bottom chat log, code block Copy, sizes, tones, and a DatePicker range error in GhostForm.',
+    'Vite + Vue consumer: production build of the documented setup emitted @layer ghostvue-theme base and calm CSS; mounted Field, Input, Select, Dialog, Drawer, and Toast in jsdom; submitted and reset CheckboxGroup, bare-multiple Select, fieldset, and input group forms; edited a DataGrid estimate that re-sorts with focus following the row, and Shift+clicked a two-column DataTable sort; drove the 0.4.0 Listbox, Stepper, choice cards, stick-to-bottom chat log, code block Copy, sizes, tones, and a DatePicker range error in GhostForm; built, applied, saved, restored, and repaired a 0.5.0 GhostQueryBuilder filter with every value editor and a custom one.',
   )
   console.log(
     'Vite + Vue opt-in theme CSS: calm palette, base, and button/dialog/field/input recipes only; no default palette or unrelated recipes; mounted Field, Input, Button, and a portaled Dialog under the <html> palette host in jsdom.',

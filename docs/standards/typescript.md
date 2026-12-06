@@ -58,6 +58,9 @@ Each failure group has a fixture in `packages/themes/type-tests-strict/`:
 `AllComponents.ts` checks groups 1 and 4 for every component exported from
 `@ghostvue/vue` and `@ghostvue/themes`, so a new component that does not admit
 its host attributes fails without anyone adding it to a fixture.
+`QueryBuilder.vue` covers a generic component in a template: `GhostQueryBuilder`
+inferred from its `fields`, a typed template ref, and the `value` slot narrowed
+by `fieldId` for a custom editor. It passes.
 `pnpm types:strict-templates` prints the counts, and
 `pnpm types:strict-templates --check` runs in `pnpm verify:static`: it fails on
 any fixture diagnostic outside the known gaps, and when a known gap's count

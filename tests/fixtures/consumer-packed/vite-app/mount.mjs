@@ -610,6 +610,201 @@ if (smoke('listbox-host')) {
   document.activeElement?.blur()
 }
 
+// 0.5.0 query builder (QueryRecipes.vue), absent on the opt-in page. Like the
+// sections above, it runs before the modal Dialog and Drawer.
+if (smoke('qb-host')) {
+  const host = smoke('qb-host')
+  const text = (node) => node?.textContent.replace(/\s+/g, ' ').trim() ?? null
+  const read = (name) => JSON.parse(smoke(name)?.textContent || 'null')
+  const press = async (key) => {
+    document.activeElement?.dispatchEvent(
+      new window.KeyboardEvent('keydown', {
+        key,
+        bubbles: true,
+        cancelable: true,
+      }),
+    )
+    await settle()
+  }
+  const click = async (node) => {
+    node?.click()
+    await settle()
+  }
+  const groups = () => [...host.querySelectorAll('[data-part="group"]')]
+  /** Direct action button of a group, not one of a nested group's. */
+  const groupButton = (group, part) =>
+    group?.querySelector(`:scope > [data-part="${part}"]`) ?? null
+  const rules = () => [...host.querySelectorAll('[data-part="rule"]')]
+  const lastRule = () => rules().at(-1)
+  /** A rule's own Field, Operator or Value part (selects have inner parts too). */
+  const rulePart = (rule, part) =>
+    rule?.querySelector(`:scope > [data-part="${part}"]`) ?? null
+  /** Open a rule's Field, Operator or choice Value select and click an option. */
+  const choose = async (rule, part, label) => {
+    const trigger = rulePart(rule, part)?.querySelector('[role="combobox"]')
+    await click(trigger)
+    const listbox = document.getElementById(
+      trigger?.getAttribute('aria-controls') ?? '',
+    )
+    await click(
+      [...(listbox?.querySelectorAll('[role="option"]') ?? [])].find(
+        (option) => text(option) === label,
+      ),
+    )
+  }
+  /** Click the radio whose label reads `label` inside `scope`. */
+  const radio = async (scope, label) => {
+    await click(
+      [...(scope?.querySelectorAll('label') ?? [])]
+        .find((node) => text(node) === label)
+        ?.querySelector('input[type="radio"]'),
+    )
+  }
+  const typeInto = async (input, value, commitKey) => {
+    if (!input) return
+    input.focus()
+    input.value = value
+    input.dispatchEvent(new window.Event('input', { bubbles: true }))
+    await settle()
+    if (commitKey) await press(commitKey)
+    input.dispatchEvent(new window.Event('change', { bubbles: true }))
+    input.blur()
+    await settle()
+  }
+  const valueInput = (rule) => rulePart(rule, 'value')?.querySelector('input')
+  const apply = () => click(smoke('qb-apply'))
+  /** Applied conditions as `field operator value` lines, groups in brackets. */
+  const describe = (node) =>
+    node === null || node === undefined
+      ? null
+      : node.kind === 'group'
+        ? `${node.not ? 'NOT ' : ''}(${node.children
+            .map(describe)
+            .join(` ${node.combinator.toUpperCase()} `)})`
+        : [node.field, node.operator, JSON.stringify(node.value)]
+            .filter((part) => part !== undefined)
+            .join(' ')
+  const applied = () => describe(read('qb-applied')?.root)
+
+  // Build Status is Open AND NOT (Overdue is Yes OR Estimate > 4) with the
+  // UI: choice, yes/no and number editors, a nested group, OR and NOT.
+  const root = groups()[0]
+  await click(groupButton(root, 'add-rule'))
+  await choose(lastRule(), 'field', 'Status')
+  await choose(lastRule(), 'value', 'Open')
+  await click(groupButton(root, 'add-group'))
+  const nested = groups()[1]
+  await radio(
+    nested?.querySelector('[data-part="group-header"]'),
+    'Any condition (OR)',
+  )
+  await click(
+    nested
+      ?.querySelector('[data-part="group-header"] [data-part="not"]')
+      ?.querySelector('input[type="checkbox"], [role="checkbox"]'),
+  )
+  await choose(lastRule(), 'field', 'Overdue')
+  await radio(rulePart(lastRule(), 'value'), 'Yes')
+  await click(groupButton(nested, 'add-rule'))
+  await choose(lastRule(), 'field', 'Estimate')
+  await choose(lastRule(), 'operator', 'is greater than')
+  await typeInto(valueInput(lastRule()), '4', 'Enter')
+  result.queryBuilder = {
+    nestedRole: nested?.getAttribute('role') ?? null,
+    nestedNegated: nested?.hasAttribute('data-negated') ?? null,
+    stateBeforeApply: read('qb-state'),
+  }
+  await apply()
+  result.queryBuilder.built = {
+    applied: applied(),
+    state: read('qb-state'),
+    results: read('qb-results'),
+  }
+
+  // Editing the draft leaves the applied filter and its results alone.
+  await click(groupButton(root, 'add-rule'))
+  await choose(lastRule(), 'field', 'Title')
+  await typeInto(valueInput(lastRule()), 'export drops rows')
+  result.queryBuilder.whileEditing = {
+    applied: applied(),
+    state: read('qb-state'),
+    results: read('qb-results'),
+  }
+
+  // Date and custom editors. Unknown text in the person picker is pending,
+  // so Apply fails and keeps the previous filter until a person is picked.
+  await click(groupButton(root, 'add-rule'))
+  await choose(lastRule(), 'field', 'Due date')
+  await choose(lastRule(), 'operator', 'is before')
+  await typeInto(valueInput(lastRule()), '2027-01-01', 'Enter')
+  await click(groupButton(root, 'add-rule'))
+  await choose(lastRule(), 'field', 'Assignee')
+  const person = smoke('qb-person')
+  await typeInto(person, 'zed')
+  await apply()
+  result.queryBuilder.pending = {
+    state: read('qb-state'),
+    results: read('qb-results'),
+    personInvalid: smoke('qb-person')?.getAttribute('aria-invalid') ?? null,
+    issues: [...host.querySelectorAll('[data-part="issue"]')].map(text),
+  }
+  await typeInto(smoke('qb-person'), 'Ana')
+  await apply()
+  result.queryBuilder.editors = {
+    applied: applied(),
+    state: read('qb-state'),
+    results: read('qb-results'),
+  }
+
+  // Save stores the applied JSON. Clearing and applying the empty filter
+  // matches every issue; reopening the saved JSON applies the same filter
+  // again and matches the same issues as before the save.
+  const beforeSave = read('qb-results')
+  await click(smoke('qb-save'))
+  await click(smoke('qb-clear'))
+  await apply()
+  result.queryBuilder.cleared = {
+    rules: rules().length,
+    state: read('qb-state'),
+    results: read('qb-results'),
+  }
+  await click(smoke('qb-open-saved'))
+  const reopened = read('qb-results')
+  result.queryBuilder.restored = {
+    message: text(smoke('qb-message')),
+    rules: rules().length,
+    applied: applied(),
+    state: read('qb-state'),
+    sameIds: JSON.stringify(reopened?.ids) === JSON.stringify(beforeSave?.ids),
+    results: reopened,
+  }
+
+  // A saved filter that uses a retired field restores but does not apply;
+  // Apply stays blocked until the condition is removed.
+  await click(smoke('qb-open-legacy'))
+  const retired = rules().find((rule) => rule.hasAttribute('data-retired'))
+  result.queryBuilder.retired = {
+    message: text(smoke('qb-message')),
+    marked: Boolean(retired),
+    issue: text(retired?.querySelector('[data-part="issue"]')),
+    state: read('qb-state'),
+    results: read('qb-results'),
+  }
+  await apply()
+  result.queryBuilder.retired.afterApply = {
+    state: read('qb-state'),
+    results: read('qb-results'),
+  }
+  await click(retired?.querySelector('[data-part="remove"]'))
+  await apply()
+  result.queryBuilder.repaired = {
+    applied: applied(),
+    state: read('qb-state'),
+    results: read('qb-results'),
+  }
+  document.activeElement?.blur()
+}
+
 smoke('dialog-trigger')?.click()
 await settle()
 result.dialog = {

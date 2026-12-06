@@ -368,8 +368,49 @@ export function cssTransferSize(stylesheets) {
  *     errorAfterEscape?: string | null
  *     bookedAfterEscape?: string | null
  *   }
+ *   queryBuilder?: QueryBuilderObservation
  *   errors?: string[]
  * }} MountObservation
+ */
+
+/**
+ * Revision and dirty flag from the actions slot, and the app's results for
+ * the last applied revision. `applied` is the applied expression flattened to
+ * `field operator value` text, groups in brackets.
+ *
+ * @typedef {{
+ *   state?: { revision?: number, dirty?: boolean } | null
+ *   results?: { revision?: number, ids?: string[] } | null
+ *   applied?: string | null
+ * }} QueryBuilderStep
+ */
+
+/**
+ * @typedef {{
+ *   nestedRole?: string | null
+ *   nestedNegated?: boolean | null
+ *   stateBeforeApply?: QueryBuilderStep['state']
+ *   built?: QueryBuilderStep
+ *   whileEditing?: QueryBuilderStep
+ *   pending?: QueryBuilderStep & {
+ *     personInvalid?: string | null
+ *     issues?: (string | null)[]
+ *   }
+ *   editors?: QueryBuilderStep
+ *   cleared?: QueryBuilderStep & { rules?: number }
+ *   restored?: QueryBuilderStep & {
+ *     message?: string | null
+ *     rules?: number
+ *     sameIds?: boolean
+ *   }
+ *   retired?: QueryBuilderStep & {
+ *     message?: string | null
+ *     marked?: boolean
+ *     issue?: string | null
+ *     afterApply?: QueryBuilderStep
+ *   }
+ *   repaired?: QueryBuilderStep
+ * }} QueryBuilderObservation
  */
 
 /** @param {unknown} actual @param {unknown} expected */
@@ -738,6 +779,100 @@ function componentRecipeMountProblems(result) {
   return problems
 }
 
+/** The nested filter `mount.mjs` builds through the UI. */
+const QUERY_BUILT =
+  '(status is "open" AND NOT (overdue is true OR estimate greaterThan 4))'
+/** The same filter after the text, date and custom person editors add rules. */
+const QUERY_WITH_EDITORS =
+  '(status is "open" AND NOT (overdue is true OR estimate greaterThan 4) AND title equals "export drops rows" AND dueDate before "2027-01-01" AND assignee equals "ana")'
+
+/**
+ * Checks for the 0.5.0 query builder in `vite-app/src/QueryRecipes.vue`. The
+ * applied expression is compared as text, so an editor that commits a string
+ * for a number or yes/no value, or a group that loses its NOT, fails here.
+ * Results are the app's own matches for the applied revision, so they show
+ * which filter the app ran and that a draft edit or blocked Apply ran none.
+ *
+ * @param {MountObservation} result
+ * @returns {string[]}
+ */
+function queryBuilderMountProblems(result) {
+  /** @type {string[]} */
+  const problems = []
+  /** @param {boolean} condition @param {string} message */
+  const expect = (condition, message) => {
+    if (!condition) problems.push(message)
+  }
+  const qb = result.queryBuilder
+  const at = (
+    /** @type {QueryBuilderStep | undefined} */ step,
+    /** @type {number} */ revision,
+    /** @type {boolean} */ dirty,
+    /** @type {string[]} */ ids,
+  ) =>
+    same(step?.state, { revision, dirty }) &&
+    same(step?.results, { revision, ids })
+
+  expect(
+    qb?.nestedRole === 'group' &&
+      qb.nestedNegated === true &&
+      same(qb.stateBeforeApply, { revision: 0, dirty: true }),
+    `GhostQueryBuilder did not render a negated nested group before the first Apply (${JSON.stringify({ role: qb?.nestedRole, negated: qb?.nestedNegated, state: qb?.stateBeforeApply })})`,
+  )
+  expect(
+    qb?.built?.applied === QUERY_BUILT && at(qb.built, 1, false, ['GV-1']),
+    `building Status is Open AND NOT (Overdue is Yes OR Estimate > 4) with the choice, yes/no and number editors applied ${JSON.stringify(qb?.built)}`,
+  )
+  expect(
+    qb?.whileEditing?.applied === QUERY_BUILT &&
+      at(qb.whileEditing, 1, true, ['GV-1']),
+    `editing the draft changed the applied filter or its results (${JSON.stringify(qb?.whileEditing)})`,
+  )
+  expect(
+    at(qb?.pending, 1, true, ['GV-1']) &&
+      qb?.pending?.personInvalid === 'true' &&
+      same(qb.pending.issues, ['Pick one of: ana, ben, cy.']),
+    `a custom editor's setPending text did not block Apply and mark the control invalid (${JSON.stringify(qb?.pending)})`,
+  )
+  expect(
+    qb?.editors?.applied === QUERY_WITH_EDITORS &&
+      at(qb.editors, 2, false, ['GV-1']),
+    `the text, date and custom editors applied ${JSON.stringify(qb?.editors)}`,
+  )
+  expect(
+    qb?.cleared?.rules === 0 &&
+      at(qb.cleared, 3, false, ['GV-1', 'GV-2', 'GV-3', 'GV-4']),
+    `Clear then Apply did not apply an empty filter that matches every issue (${JSON.stringify(qb?.cleared)})`,
+  )
+  expect(
+    qb?.restored?.message === 'Opened the saved filter.' &&
+      qb.restored.rules === 6 &&
+      qb.restored.applied === QUERY_WITH_EDITORS &&
+      qb.restored.sameIds === true &&
+      at(qb.restored, 4, false, ['GV-1']),
+    `restoring the saved JSON with apply did not bring back the same filter and matching issues (${JSON.stringify(qb?.restored)})`,
+  )
+  expect(
+    qb?.retired?.message ===
+      'The saved filter needs repair before it applies.' &&
+      qb.retired.marked === true &&
+      qb.retired.issue ===
+        'Severity is no longer available. Choose another field or remove this condition.' &&
+      at(qb.retired, 4, true, ['GV-1']),
+    `a saved filter with a retired field was applied or not marked for repair (${JSON.stringify(qb?.retired)})`,
+  )
+  expect(
+    at(qb?.retired?.afterApply, 4, true, ['GV-1']),
+    `Apply went through while a retired-field condition remained (${JSON.stringify(qb?.retired?.afterApply)})`,
+  )
+  expect(
+    qb?.repaired?.applied === '(status is "open")' &&
+      at(qb.repaired, 5, false, ['GV-1', 'GV-2', 'GV-4']),
+    `removing the retired-field condition did not let Apply run (${JSON.stringify(qb?.repaired)})`,
+  )
+  return problems
+}
+
 /**
  * Mount and Field/Input checks both fixture pages share.
  *
@@ -875,6 +1010,7 @@ export function viteAppMountProblems(result) {
   problems.push(...formRecipeMountProblems(result))
   problems.push(...dataRecipeMountProblems(result))
   problems.push(...componentRecipeMountProblems(result))
+  problems.push(...queryBuilderMountProblems(result))
   return [...problems, ...runtimeErrorProblems(result)]
 }
 
