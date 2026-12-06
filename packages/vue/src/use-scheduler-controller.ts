@@ -643,7 +643,8 @@ export function useSchedulerController<TEvent extends SchedulerEvent>(
     const state = editor.value
     const event = editorEvent()
     if (state?.phase !== 'editing' || !event) return
-    if (state.timeText.trim().length === 0) return
+    // An emptied field clears the reading, its occurrence and its previews;
+    // the required-time error itself waits for Save.
     editor.value = classify(state, event)
   }
 
@@ -704,7 +705,13 @@ export function useSchedulerController<TEvent extends SchedulerEvent>(
     const time = timeText.length > 0 ? parseTime(timeText) : undefined
     if (timeText.length === 0) errors.time = text.timeRequired
     else if (!time) errors.time = text.timeUnreadable
-    let classified = state
+    // Without a readable date and time the draft names no reading, so no
+    // earlier classification (occurrence field, previews) is kept.
+    let classified: SchedulerEditorState = {
+      ...state,
+      typed: undefined,
+      occurrence: undefined,
+    }
     if (errors.date === undefined && time && state.date !== null) {
       classified = classify(state, entry.event)
       const typed = classified.typed

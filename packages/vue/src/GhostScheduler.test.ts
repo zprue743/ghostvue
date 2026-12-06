@@ -1333,6 +1333,82 @@ describe('GhostScheduler', () => {
       ).toBe(false)
     })
 
+    it('clears the reading and its previews when Start time is emptied', async () => {
+      const harness = mountScheduler()
+      await openEditor('workshop')
+      await typeTime('11:00 AM')
+      expect(q('[data-scheduler-part="ends-at"]')?.textContent).toContain(
+        'Ends 12:00 PM.',
+      )
+      expect(q('[data-scheduler-part="draft-overlaps"]')).not.toBeNull()
+      await typeTime('')
+      expect(q('[data-scheduler-part="ends-at"]')).toBeNull()
+      expect(q('[data-scheduler-part="draft-overlaps"]')).toBeNull()
+      await save()
+      expect(
+        q('[data-scheduler-part="time-field"] [data-part="error"]')
+          ?.textContent,
+      ).toBe('Enter a start time.')
+      expect(q('[data-scheduler-part="ends-at"]')).toBeNull()
+      expect(harness.requestReschedule).not.toHaveBeenCalled()
+    })
+
+    it('clears the previews when the Date field is emptied', async () => {
+      mountScheduler()
+      await openEditor('workshop')
+      await typeTime('11:00 AM')
+      await typeDate('')
+      expect(q('[data-scheduler-part="ends-at"]')).toBeNull()
+      expect(q('[data-scheduler-part="draft-overlaps"]')).toBeNull()
+      await save()
+      expect(
+        q('[data-scheduler-part="date-field"] [data-part="error"]')
+          ?.textContent,
+      ).toBe('Enter a date.')
+    })
+
+    it('removes the occurrence field when a repeated Start time is emptied', async () => {
+      mountScheduler({
+        range: FALL,
+        events: [
+          {
+            id: 'backup',
+            title: 'Backup',
+            start: chicago('2027-11-07T00:30', '-05:00'),
+            end: chicago('2027-11-07T01:30', '-05:00'),
+            editable: true,
+          },
+        ],
+      })
+      await openEditor('backup')
+      await typeTime('1:15 AM')
+      expect(q('[data-scheduler-part="occurrence-field"]')).not.toBeNull()
+      await typeTime('')
+      expect(q('[data-scheduler-part="occurrence-field"]')).toBeNull()
+      await save()
+      expect(q('[data-scheduler-part="occurrence-field"]')).toBeNull()
+    })
+
+    it('drops malformed date text when an untouched draft follows another change', async () => {
+      const harness = mountScheduler()
+      await openEditor('workshop')
+      await typeDate('2027-13-45')
+      expect(must(dateInput()).value).toBe('2027-13-45')
+      harness.events.value = harness.events.value.map((event) =>
+        event.id === 'workshop'
+          ? { ...event, start: june8('10:00'), end: june8('11:00') }
+          : event,
+      )
+      await settle()
+      expect(must(dateInput()).value).toBe('2027-06-08')
+      expect(must(timeInput()).value).toBe('10:00 AM')
+      // Focus stays in the Date field of the re-created picker.
+      expect(document.activeElement).toBe(dateInput())
+      await save()
+      expect(harness.requestReschedule).not.toHaveBeenCalled()
+      expect(editor()).toBeNull()
+    })
+
     it('expresses a request after a zone switch in the new zone', async () => {
       const harness = mountScheduler()
       harness.timeZone.value = 'Europe/Berlin'

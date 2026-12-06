@@ -373,6 +373,32 @@ function initialFocus(): HTMLElement | null {
   return fieldElement('date')
 }
 
+/*
+ * A rewrite re-creates the date picker. When its input held focus, focus
+ * goes to the new input, because an external change never moves focus.
+ */
+let dateFocusedBeforeRewrite = false
+watch(
+  () => scheduler.editor.value?.dateKey,
+  () => {
+    const input = fieldElement('date')
+    dateFocusedBeforeRewrite =
+      input !== null &&
+      typeof document !== 'undefined' &&
+      document.activeElement === input
+  },
+  { flush: 'pre' },
+)
+watch(
+  () => scheduler.editor.value?.dateKey,
+  () => {
+    if (!dateFocusedBeforeRewrite) return
+    dateFocusedBeforeRewrite = false
+    fieldElement('date')?.focus()
+  },
+  { flush: 'post' },
+)
+
 watch(
   scheduler.fieldFocusRequests,
   ({ field }) => {
@@ -852,7 +878,10 @@ defineExpose<SchedulerExposed>({
             data-scheduler-part="date-field"
           >
             <GhostFieldLabel>{{ text.fieldDate }}</GhostFieldLabel>
+            <!-- Re-created when the controller rewrites the draft, so text the
+                 picker could not commit does not survive the rewrite. -->
             <GhostDatePicker
+              :key="scheduler.editor.value.dateKey"
               :model-value="scheduler.editor.value.date"
               :locale="props.locale"
               :format-hint="text.dateFormatHint"
