@@ -23,7 +23,7 @@
     {
       "id": "gantt/edit-dates",
       "title": "Edit dates",
-      "description": "Enter opens Edit dates on an editable row. The chart proposes one edit request; the application accepts it by supplying revised tasks, announces its own downstream changes with announce(), or rejects it with a taskErrors entry that is shown and announced.",
+      "description": "Enter opens Edit dates on an editable row, and dragging a bar or its start or finish edge previews new dates snapped to whole days. Either way the chart proposes one edit request; the application accepts it by supplying revised tasks, announces its own downstream changes with announce(), or rejects it with a taskErrors entry that is shown and announced.",
       "layer": "headless"
     }
   ]

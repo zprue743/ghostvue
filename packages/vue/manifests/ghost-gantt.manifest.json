@@ -4,8 +4,8 @@
   "name": "GhostGantt",
   "package": "@ghostvue/vue",
   "status": "experimental",
-  "description": "Headless, date-only Gantt chart over an app-owned schedule: a named treegrid whose rows read a task's title, inclusive dates, and finish-to-start dependencies (including links to tasks that are not in the schedule), aligned with an aria-hidden timeline of bars, milestones, connectors, and a today marker. One Tab stop with row focus, hierarchy keys, controlled selection, and an Edit dates dialog that proposes one editRequest; the application accepts by supplying revised tasks or rejects through taskErrors. The chart never schedules.",
-  "summary": "Headless Gantt chart with keyboard row navigation and an Edit dates dialog.",
+  "description": "Headless, date-only Gantt chart over an app-owned schedule: a named treegrid whose rows read a task's title, inclusive dates, and finish-to-start dependencies (including links to tasks that are not in the schedule), aligned with an aria-hidden timeline of bars, milestones, connectors, and a today marker. One Tab stop with row focus, hierarchy keys, controlled selection, an Edit dates dialog, and pointer and touch dragging of bars and their start and finish edges with calendar-day snapping and edge auto-scroll. Each completed edit proposes one editRequest; the application accepts by supplying revised tasks or rejects through taskErrors. The chart never schedules.",
+  "summary": "Headless Gantt chart with keyboard rows, Edit dates, and bar dragging.",
   "props": [
     {
       "name": "defaultExpanded",
@@ -115,7 +115,7 @@
     {
       "name": "editRequest",
       "payloadType": "GanttEditRequest",
-      "description": "Proposes a completed, changed edit once, after Save in the Edit dates dialog: the dialog has closed and focus is back on the row. Not emitted for unchanged dates, Cancel, Escape, or when the task is removed or becomes read-only. The intent is derived from the authoritative and proposed dates. Answer every request with revised tasks or a new taskErrors entry object."
+      "description": "Proposes a completed, changed edit once: after Save in the Edit dates dialog (the dialog has closed and focus is back on the row), or on release of an activated bar or edge drag (the preview is removed first). The editor and a drag produce the same payload for the same dates. Not emitted for unchanged dates, Cancel, Escape, an interrupted drag, or when the task's dates change, it is removed, or it becomes read-only first. The intent is derived from the authoritative and proposed dates. Answer every request with revised tasks or a new taskErrors entry object."
     }
   ],
   "slots": [
@@ -255,11 +255,19 @@
       },
       {
         "name": "bar",
-        "description": "A span's bar, positioned by --ghost-gantt-offset and --ghost-gantt-days. Holds the bar slot."
+        "description": "A span's bar, positioned by --ghost-gantt-offset and --ghost-gantt-days. Holds the bar slot. On an editable task, pressing the body moves the task."
       },
       {
         "name": "milestone",
-        "description": "A milestone marker, positioned by --ghost-gantt-offset (the day column of its date)."
+        "description": "A milestone marker, positioned by --ghost-gantt-offset (the day column of its date). On an editable task, pressing it moves the milestone."
+      },
+      {
+        "name": "start-edge",
+        "description": "Resize target for an editable span's start, inside its bar. Absent on milestones, read-only tasks, and a start clipped by range. Give it at least a 24×24 CSS pixel target."
+      },
+      {
+        "name": "finish-edge",
+        "description": "Resize target for an editable span's finish, inside its bar. Absent on milestones, read-only tasks, and a finish clipped by range. Give it at least a 24×24 CSS pixel target."
       },
       {
         "name": "connector",
@@ -306,7 +314,12 @@
         "description": "The editor's Cancel button."
       }
     ],
-    "states": [],
+    "states": [
+      {
+        "name": "previewing",
+        "description": "Applied on data-state of the bar or milestone of an active drag: it is drawn at the preview dates, and the row's Dates text shows them. Removed on release or cancellation."
+      }
+    ],
     "cssProperties": [
       {
         "name": "--ghost-gantt-day-width",
@@ -449,7 +462,7 @@
       "Enter": "On an editable row, opens the Edit dates dialog with focus in its first field. Otherwise nothing.",
       "F2": "Same as Enter.",
       "Space": "When selected is bound: selects the row in single mode, toggles it in multiple mode. Otherwise nothing.",
-      "Escape": "In the Edit dates dialog: closes it without emitting and returns focus to the row. On a row: not handled, so an enclosing dialog may close."
+      "Escape": "During an active bar or edge drag: cancels it without emitting (default-prevented). In the Edit dates dialog: closes it without emitting and returns focus to the row. Otherwise not handled on a row, so an enclosing dialog may close."
     },
     "requiredAriaAttributes": [
       "aria-label",
@@ -588,6 +601,11 @@
             {
               "spec": "tests/e2e/ghost-gantt.spec.ts",
               "title": "GhostGantt @component:GhostGantt › rejected edit: authoritative dates, visible and announced reason, retry available",
+              "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/ghost-gantt.spec.ts",
+              "title": "GhostGantt @component:GhostGantt › Escape cancels a drag without emitting, and is not handled otherwise",
               "package": "@ghostvue/vue"
             }
           ]

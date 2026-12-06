@@ -4,7 +4,7 @@
 app supplies: a task list with titles, dates, and dependencies, aligned with a
 timeline of bars, milestones, and finish-to-start connectors. Planners can
 inspect what blocks a task from the keyboard and propose new dates with
-**Edit dates**. The chart never schedules: it emits one `editRequest`, and
+**Edit dates**, or by dragging a bar or its edges. The chart never schedules: it emits one `editRequest`, and
 your app accepts it by supplying revised `tasks` or rejects it through
 `taskErrors`.
 
@@ -94,6 +94,46 @@ the dates and save again."). If the task is removed, the dialog closes and
 focus moves to a nearby row. If it becomes read-only, the dialog closes as if
 canceled.
 
+## Drag bars and edges {#gestures}
+
+An editable span has three drag targets: its body moves the task, and its
+start and finish edges (`data-part="start-edge"` and `"finish-edge"`) resize
+it. A milestone has only its body. Read-only tasks have no targets.
+
+- **Mouse and pen.** Press and move 4 pixels to start. Less movement is a
+  click, which focuses the row. Pressing does not move focus; starting the
+  drag focuses the task's row.
+- **Touch.** Press and hold the bar or an edge for half a second. A swipe
+  that starts sooner scrolls the page or the chart as usual, and a long press
+  opens no callout. A second finger cancels.
+- **Days, not pixels.** The drag snaps to whole calendar days (weekends are
+  ordinary days). A move keeps the duration; a resize keeps at least one day.
+  In right-to-left layouts dragging left is later.
+- **Range.** A drag never leaves `range`: a move stops when either date
+  reaches a boundary, and an edge stops at the boundary. Extend `range` when
+  later or earlier dates should be reachable by dragging. An edge already
+  outside `range` has no target, and a task that covers the whole range has
+  no move target; Edit dates still works for both.
+- **Preview.** While dragging, the bar has `data-state="previewing"`, the
+  row's Dates text shows the preview dates, and its connectors follow. Near
+  the timeline's left or right edge the chart scrolls itself, never the page.
+
+Releasing emits the same `editRequest` as Edit dates would for the same
+dates: dragging Design's finish edge from June 3 to June 6 is
+`{ taskId: 'design', intent: 'change-finish', proposed: { kind: 'span', start: 2027-06-01, finish: 2027-06-06 } }`.
+A body drag is always a `move`; an edge drag is a `change-start` or
+`change-finish`. The preview is removed before the request, so the bar shows
+the authoritative dates until you answer, exactly as after Save.
+
+`Escape`, the window losing focus, the page being hidden, or the browser
+canceling the pointer stops the drag without emitting. Your updates also stop
+it: when the task's dates change, it is removed, its row is collapsed away,
+or it becomes read-only, the drag ends, emits nothing, and the chart
+announces why ("Design changed to June 2 to June 4. Move canceled." or
+"Resize canceled."). Renaming or reordering tasks does not interrupt it.
+
+Edit dates stays the keyboard path and the precise one on touch screens.
+
 ## Selection {#selection}
 
 Rows have no selection state unless you bind `v-model:selected`. Then `Space`
@@ -112,17 +152,17 @@ in the emitted array.
 The chart is one `Tab` stop. Rows are the focus unit; cells are not focused
 separately.
 
-| Key                     | Action                                                                                          |
-| ----------------------- | ----------------------------------------------------------------------------------------------- |
-| `Tab` / `Shift+Tab`     | Enter the chart on the remembered row (the first row the first time), or leave it.              |
-| `ArrowDown` / `ArrowUp` | Next or previous visible row. No wrap.                                                          |
-| `Home` / `End`          | First or last visible row. `Ctrl+Home` and `Ctrl+End` do the same.                              |
-| `PageDown` / `PageUp`   | Move by the number of fully visible rows.                                                       |
-| `ArrowRight`            | Expand a collapsed parent, or move to the first child of an expanded one.                       |
-| `ArrowLeft`             | Collapse an expanded parent, or move from a child to its parent.                                |
-| `Enter` / `F2`          | Open Edit dates on an editable row.                                                             |
-| `Space`                 | Select or toggle the row when `selected` is bound.                                              |
-| `Escape`                | In Edit dates, close without saving. On a row it is not handled, so an enclosing dialog closes. |
+| Key                     | Action                                                                                           |
+| ----------------------- | ------------------------------------------------------------------------------------------------ |
+| `Tab` / `Shift+Tab`     | Enter the chart on the remembered row (the first row the first time), or leave it.               |
+| `ArrowDown` / `ArrowUp` | Next or previous visible row. No wrap.                                                           |
+| `Home` / `End`          | First or last visible row. `Ctrl+Home` and `Ctrl+End` do the same.                               |
+| `PageDown` / `PageUp`   | Move by the number of fully visible rows.                                                        |
+| `ArrowRight`            | Expand a collapsed parent, or move to the first child of an expanded one.                        |
+| `ArrowLeft`             | Collapse an expanded parent, or move from a child to its parent.                                 |
+| `Enter` / `F2`          | Open Edit dates on an editable row.                                                              |
+| `Space`                 | Select or toggle the row when `selected` is bound.                                               |
+| `Escape`                | Cancel a drag, or close Edit dates without saving. Otherwise not handled, so a dialog may close. |
 
 In right-to-left layouts `ArrowRight` and `ArrowLeft` swap. Pass `dir`, or let
 the chart read the root's computed direction when a key is pressed.
@@ -142,9 +182,10 @@ the chart read the root's computed direction when a key is pressed.
   it is inside a collapsed parent, "(not scheduled)", or "a missing task, qa,
   … (finish-to-start; not in this schedule)" when it is not in `tasks`.
 - One polite status element after the chart carries every announcement: an
-  accepted request, a new rejection, a refreshed dialog, a removed row that
-  had focus, and your own `announce()` messages. Emitting a request is not
-  announced.
+  accepted request, a new rejection, a refreshed dialog, a drag canceled by
+  your update, a removed row that had focus, and your own `announce()`
+  messages. Emitting a request is not announced, and neither is a drag you
+  cancel yourself with `Escape`.
 - When the focused row's task is removed, focus moves to the next visible row,
   else the previous one, else the empty chart, and "Design is no longer shown."
   is announced. When focus is outside the chart, updates never move it.
@@ -158,12 +199,19 @@ overrides to localize them. Set `locale` for date text.
 
 The chart adds `data-part` values for each piece: `root`, `treegrid`,
 `header`, `row`, `title`, `toggle`, `dates`, `edit-button`, `dependencies`,
-`timeline`, `bar`, `milestone`, `connector`, `today`, `error`, `empty`, and
-`status`. Rows, bars, and markers carry state attributes such as
-`data-kind`, `data-level`, `data-expanded`, `data-selected`,
-`data-editable`, `data-invalid`, `data-clipped-start`, and
-`data-clipped-finish`; a dependency line whose other task is missing has
+`timeline`, `bar`, `start-edge`, `finish-edge`, `milestone`, `connector`,
+`today`, `error`, `empty`, and `status`. Rows, bars, and markers carry state
+attributes such as `data-kind`, `data-level`, `data-expanded`,
+`data-selected`, `data-editable`, `data-invalid`, `data-clipped-start`, and
+`data-clipped-finish`; the bar or marker being dragged has
+`data-state="previewing"`; a dependency line whose other task is missing has
 `data-dangling`.
+
+Edges are empty elements inside the bar. Give each one at least a 24×24 pixel
+target, and place them outside bars too narrow to hold both edges and a body.
+Editable bars carry inline `touch-action`, `user-select`, and callout styles
+that make dragging work; they are behavior, not theming hooks, so do not
+override them.
 
 Positions are integer day offsets in custom properties, never pixels:
 
@@ -200,9 +248,9 @@ copy. The Edit dates dialog is portaled to the body; style it through
 | `tasks`           | `readonly GanttTask[]`       | Required   | App-owned tasks. Sibling order is array order. Never sorted, filtered, cloned, or mutated.            |
 | `today`           | `CalendarDate`               | —          | Optional today marker. Never computed with `new Date()`.                                              |
 
-| Event         | Payload            | Description                                                                                                                                                                                                                                                                                                                                                                     |
-| ------------- | ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `editRequest` | `GanttEditRequest` | Proposes a completed, changed edit once, after Save in the Edit dates dialog: the dialog has closed and focus is back on the row. Not emitted for unchanged dates, Cancel, Escape, or when the task is removed or becomes read-only. The intent is derived from the authoritative and proposed dates. Answer every request with revised tasks or a new taskErrors entry object. |
+| Event         | Payload            | Description                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| ------------- | ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `editRequest` | `GanttEditRequest` | Proposes a completed, changed edit once: after Save in the Edit dates dialog (the dialog has closed and focus is back on the row), or on release of an activated bar or edge drag (the preview is removed first). The editor and a drag produce the same payload for the same dates. Not emitted for unchanged dates, Cancel, Escape, an interrupted drag, or when the task's dates change, it is removed, or it becomes read-only first. The intent is derived from the authoritative and proposed dates. Answer every request with revised tasks or a new taskErrors entry object. |
 
 | Slot    | Slot props                                                                                                                                                                        | Description                                                                                  |
 | ------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
@@ -221,8 +269,6 @@ copy. The Edit dates dialog is portaled to the body; style it through
 
 ## Not in this release {#not-yet}
 
-- Dragging a bar or resizing its edges with pointer and touch. Edit dates is
-  the way to change dates in this release.
 - Scheduling: rescheduling, dependency enforcement, critical paths, and
   parent roll-ups. Linked tasks that overlap are drawn as supplied.
 - Timed work, working calendars, zoom levels beyond days, dependency types
