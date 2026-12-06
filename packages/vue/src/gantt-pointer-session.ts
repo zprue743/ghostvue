@@ -9,8 +9,9 @@ import type { GanttDirection } from './ghost-gantt'
  * offsets apply to, and what to emit, belong to the controller.
  *
  * Listener lifetime: a press registers only what the pending phase needs
- * (move, release, cancel, and a second touch). Activation adds the rest
- * (Escape, blur, page visibility, lost capture, touch scroll blocking).
+ * (move, release, cancel, a second touch, window blur, and page
+ * visibility). Activation adds the rest (Escape, lost capture, touch scroll
+ * blocking).
  * Every exit path removes all of them, cancels the hold timer and the
  * animation frame, and releases capture. Nothing runs on the server: a
  * session starts only from a browser `pointerdown`.
@@ -172,6 +173,10 @@ export function startGanttPointerSession(
         if (Math.hypot(dx, next.clientY - startY) >= GANTT_TOUCH_SLOP) {
           finish({ type: 'cancel' })
         }
+      } else if ((next.buttons & 1) === 0) {
+        // The release was lost (outside the window, for example): a hover
+        // with no button held never starts a drag.
+        finish({ type: 'cancel' })
       } else if (Math.abs(dx) >= GANTT_POINTER_THRESHOLD) {
         activate()
       }
@@ -233,12 +238,13 @@ export function startGanttPointerSession(
     win?.addEventListener('pointerup', onPointerUp)
     win?.addEventListener('pointercancel', onPointerCancel)
     win?.addEventListener('pointerdown', onOtherPointerDown, capture)
+    // Leaving the window or page interrupts a pending press too.
+    win?.addEventListener('blur', onBlur)
+    doc.addEventListener('visibilitychange', onVisibilityChange)
   }
 
   function addActiveListeners(): void {
     win?.addEventListener('keydown', onKeyDown, capture)
-    win?.addEventListener('blur', onBlur)
-    doc.addEventListener('visibilitychange', onVisibilityChange)
     container.addEventListener('lostpointercapture', onLostCapture)
     if (touch) win?.addEventListener('touchmove', onTouchMove, blocking)
   }

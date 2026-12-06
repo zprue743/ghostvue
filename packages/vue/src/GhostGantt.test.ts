@@ -1115,6 +1115,8 @@ describe('GhostGantt gestures', () => {
       cancelable: true,
       isPrimary: true,
       button: 0,
+      // The primary button is held until it is released.
+      buttons: type === 'pointerup' ? 0 : 1,
       pointerType: 'mouse',
       ...init,
     })
@@ -1519,6 +1521,33 @@ describe('GhostGantt gestures', () => {
     expect(dialog()).toBeNull()
     await release(pointerId, 1)
     expect(harness.requests).toHaveLength(1)
+  })
+
+  it.each([
+    ['a window blur', () => window.dispatchEvent(new Event('blur'))],
+    [
+      'a later hover with no button held',
+      () =>
+        pointer('pointermove', window, {
+          pointerId: 95,
+          clientX: 100 + 2 * DAY,
+          buttons: 0,
+        }),
+    ],
+  ])('never activates a pending press after %s', async (_name, interrupt) => {
+    const harness = mountForGestures()
+    const design = timelineElement('Design')
+    pointer('pointerdown', design, { pointerId: 95, clientX: 100 })
+    interrupt()
+    pointer('pointermove', window, { pointerId: 95, clientX: 100 + 2 * DAY })
+    await frame()
+    await flushPromises()
+    expect(design.hasAttribute('data-state')).toBe(false)
+    // Nothing is left blocking the next drag or the editor.
+    const pointerId = await startDrag(timelineElement('Build'), 1)
+    await release(pointerId, 1)
+    expect(harness.requests).toHaveLength(1)
+    await openEditor('Design')
   })
 
   it('replaces a pending press whose release was lost', async () => {
