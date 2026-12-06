@@ -69,3 +69,14 @@ Docker, add the `update-baselines` label to the PR; see
 [regenerating baselines in CI](../standards/testing.md#regenerating-baselines-in-ci)). Add a
 Changeset when the component changes a published package's output. The scaffold
 generator itself is tooling and requires no Changeset.
+
+## Diagnostic codes
+
+Development diagnostics use `GHOST0xx` codes from
+`packages/vue/src/dev-codes.ts`. Before an implementation branch adds codes,
+reserve a range for the component on master in a small PR: add an entry after
+the last one in `reservedGhostCodeRanges` and leave room for the warnings the
+spec lists. The branch then assigns codes from its own range, so parallel
+component PRs cannot take the same number. `dev-codes.test.ts` fails when a new
+code falls outside its range or when ranges overlap. A component that runs out
+of codes reserves a second range the same way.
