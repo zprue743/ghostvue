@@ -15,6 +15,43 @@ const BUNDLE_SIZE_BUDGETS_PATH = 'scripts/bundle-size-budgets.json'
 const SCAFFOLD_BUNDLE_BUDGET_BYTES = 2000
 const SCAFFOLD_RECIPE_BUDGET_BYTES = 300
 
+const THEME_DOC_PATH = 'docs/themes/default.md'
+const WRAPPER_TABLE_HEADING = '### Scoped styles and wrapper roots'
+const CONTENTS_ROW_LABEL = '`display: contents` span'
+
+/**
+ * Add `name` to the components cell of the `display: contents` row in the
+ * wrapper table of docs/themes/default.md, keeping the list alphabetical.
+ * Prettier realigns the table afterwards.
+ */
+function addContentsWrapperRow(markdown, name) {
+  const headingIndex = markdown.indexOf(WRAPPER_TABLE_HEADING)
+  const lines = markdown.split('\n')
+  let offset = 0
+  for (const [index, line] of lines.entries()) {
+    const start = offset
+    offset += line.length + 1
+    if (headingIndex === -1 || start < headingIndex || !line.startsWith('|'))
+      continue
+    const cells = line.split('|')
+    if (cells[1]?.trim() !== CONTENTS_ROW_LABEL) continue
+    const names = [...(cells[2] ?? '').matchAll(/`(Ghost\w+)`/g)].map(
+      ([, component]) => component,
+    )
+    if (names.includes(name))
+      throw new Error(`${name} is already listed in ${THEME_DOC_PATH}`)
+    cells[2] = ` ${[...names, name]
+      .sort()
+      .map((component) => `\`${component}\``)
+      .join(', ')} `
+    lines[index] = cells.join('|')
+    return lines.join('\n')
+  }
+  throw new Error(
+    `No "${CONTENTS_ROW_LABEL}" row under "${WRAPPER_TABLE_HEADING}" in ${THEME_DOC_PATH}`,
+  )
+}
+
 function stableStringify(value) {
   return `${JSON.stringify(value, null, 2)}\n`
 }
@@ -363,16 +400,18 @@ defineExpose<${name}Exposed>({
     ],
     [
       `packages/themes/src/${base}.ts`,
-      `import { defineComponent, h, ref } from 'vue'
+      `import { defineComponent, ref } from 'vue'
 
 import { ${name} as GhostUnstyled${suffix}, type ${name}Exposed } from '@ghostvue/vue'
 
+import { useThemedScopeWrapper } from './themed-scope-wrapper'
 import type { GhostThemedComponent } from './themed-component'
 
 const ${name}Component = defineComponent({
   name: '${name}',
   inheritAttrs: false,
-  setup(_props, { attrs, slots, expose }) {
+  setup(_props, { slots, expose }) {
+    const themedScope = useThemedScopeWrapper('contents')
     const inner = ref<${name}Exposed | null>(null)
 
     expose({
@@ -381,9 +420,7 @@ const ${name}Component = defineComponent({
       },
     } satisfies ${name}Exposed)
 
-    return () => h('span', { class: 'ghost-themed-scope' }, [
-      h(GhostUnstyled${suffix}, { ...attrs, ref: inner }, slots),
-    ])
+    return () => themedScope(GhostUnstyled${suffix}, { ref: inner }, slots)
   },
 })
 
@@ -631,6 +668,18 @@ test('${name} scaffold renders accessible content', async ({ page }) => {
       budgets[id] = budget
     }
     edits.set(BUNDLE_SIZE_BUDGETS_PATH, stableStringify(budgets))
+  }
+
+  // themed-scope-wrapper.test.ts requires every wrapper that renders through
+  // useThemedScopeWrapper('contents') to be listed in this docs table row.
+  if (!headlessOnly) {
+    const themeDocPath = join(repositoryRoot, THEME_DOC_PATH)
+    if (existsSync(themeDocPath)) {
+      edits.set(
+        THEME_DOC_PATH,
+        addContentsWrapperRow(await readFile(themeDocPath, 'utf8'), name),
+      )
+    }
   }
 
   for (const [path, source] of [...files, ...edits]) {

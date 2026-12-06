@@ -35,7 +35,9 @@ The scaffold creates:
 
 It registers the example in `packages/vue/registry/<slug>.registry.json`, adds
 the family to `familyOrder` (and the recipe to `themesCssImports`) in
-`registry/primitives.registry.json`, and runs `pnpm registries:write` so public
+`registry/primitives.registry.json`, lists the themed wrapper in the
+wrapper-root table of `docs/themes/default.md` (the themed wrapper renders
+through `useThemedScopeWrapper('contents')`), and runs `pnpm registries:write` so public
 barrels, examples, and docs sidebar slices regenerate locally (gitignored
 `.registries/` output). It also seeds provisional gzip budgets in
 `scripts/bundle-size-budgets.json`: 2 kB for the headless import, 2 kB plus the

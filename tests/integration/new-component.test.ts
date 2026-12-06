@@ -341,6 +341,20 @@ describe('component scaffolding', () => {
       expect(primitives.docsComponentNavOrder ?? []).not.toContain(
         'scaffold-probe',
       )
+      // The themed wrapper renders through useThemedScopeWrapper('contents'),
+      // so the docs wrapper table must list it (themed-scope-wrapper.test.ts).
+      expect(result.updated).toContain('docs/themes/default.md')
+      expect(
+        await readFile(
+          join(root, 'packages/themes/src/ghost-scaffold-probe.ts'),
+          'utf8',
+        ),
+      ).toContain("useThemedScopeWrapper('contents')")
+      expect(
+        (await readFile(join(root, 'docs/themes/default.md'), 'utf8'))
+          .split('\n')
+          .find((line) => line.startsWith('| `display: contents` span')),
+      ).toContain('`GhostScaffoldProbe`')
       expect(result.updated).toContain('scripts/bundle-size-budgets.json')
       const budgets: unknown = JSON.parse(
         await readFile(join(root, 'scripts/bundle-size-budgets.json'), 'utf8'),
@@ -466,6 +480,7 @@ describe('component scaffolding', () => {
       expect(result.updated).toEqual(dryRun.updated)
       expect(result.kept).toEqual([specPath])
       expect(await readFile(join(root, specPath), 'utf8')).toBe(spec)
+      expect(result.updated).not.toContain('docs/themes/default.md')
 
       for (const path of [
         'packages/themes/src/ghost-scaffold-probe.ts',
