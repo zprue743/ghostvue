@@ -5,6 +5,13 @@
  *
  *   pnpm consumer:packed            # part of `pnpm verify:build`
  *   node scripts/consumer-packed-smoke.mjs --ensure-built
+ *   node scripts/consumer-packed-smoke.mjs --only vite --keep <dir>
+ *
+ * `--only vite` runs only the Vite consumer. `--keep <dir>` (which requires
+ * `--only vite`) packs and installs into `<dir>` instead of a scratch
+ * directory and leaves it in place, passing or failing, so fixture edits can
+ * be rebuilt and mounted there without packing or installing again; see
+ * "Iterating on the Vite consumer" in the fixture README.
  *
  * Packs every publishable package with `pnpm pack` and installs the tarballs
  * with npm into scratch projects outside the monorepo (no workspace links or
@@ -37,11 +44,19 @@
  */
 import { execFileSync, spawn } from 'node:child_process'
 import { existsSync } from 'node:fs'
-import { cp, mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises'
+import {
+  cp,
+  mkdir,
+  mkdtemp,
+  readFile,
+  readdir,
+  rm,
+  writeFile,
+} from 'node:fs/promises'
 import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { join, resolve } from 'node:path'
 import { createInterface } from 'node:readline'
-import { fileURLToPath } from 'node:url'
+import { fileURLToPath, pathToFileURL } from 'node:url'
 
 import {
   componentRecipeCssProblems,
@@ -72,6 +87,96 @@ const builtArtifactMarkers = [
   'packages/nuxt/dist/index.js',
   'packages/eslint-plugin/dist/index.js',
 ]
+
+const viteAppFixture = 'vite-app'
+
+/**
+ * @typedef {object} ConsumerPackedOptions
+ * @property {boolean} ensureBuilt Build the workspace first when artifacts are
+ *   missing.
+ * @property {'vite' | null} only Run just this consumer; null runs all three.
+ * @property {string | null} keep Absolute directory to install into and leave
+ *   in place; null installs into a scratch directory that is removed.
+ */
+
+/**
+ * Parse the smoke script's command line. Unknown options are rejected rather
+ * than ignored so a mistyped `--keep` cannot fall back to a full run that
+ * deletes its scratch directory.
+ *
+ * @param {string[]} argv Arguments after the script path.
+ * @param {string} [cwd] Base for a relative `--keep` directory.
+ * @returns {ConsumerPackedOptions}
+ */
+export function parseConsumerPackedArgs(argv, cwd = process.cwd()) {
+  /** @type {ConsumerPackedOptions} */
+  const options = { ensureBuilt: false, only: null, keep: null }
+  for (let index = 0; index < argv.length; index += 1) {
+    const argument = argv[index]
+    if (argument === '--ensure-built') {
+      options.ensureBuilt = true
+    } else if (argument === '--only' || argument === '--keep') {
+      const value = argv[index + 1]
+      if (value === undefined || value.startsWith('--')) {
+        throw new Error(
+          argument === '--only'
+            ? '--only needs a consumer name: --only vite'
+            : '--keep needs a directory: --keep <dir>',
+        )
+      }
+      index += 1
+      if (argument === '--only') {
+        // Only the Vite consumer is selectable for now; keeping Nuxt or
+        // ESLint consumers has had no iteration need yet.
+        if (value !== 'vite') {
+          throw new Error(`Unknown --only value "${value}". Supported: vite.`)
+        }
+        options.only = value
+      } else {
+        options.keep = resolve(cwd, value)
+      }
+    } else {
+      throw new Error(
+        `Unknown option "${argument}". Supported: --ensure-built, --only vite, --keep <dir>.`,
+      )
+    }
+  }
+  if (options.keep !== null && options.only !== 'vite') {
+    throw new Error('--keep keeps only the Vite consumer; add --only vite.')
+  }
+  return options
+}
+
+/**
+ * Commands that rebuild and mount both Vite pages inside a kept consumer,
+ * mirroring `buildViteVariant` and `mountViteVariant`.
+ *
+ * @param {string} app Installed Vite consumer directory.
+ */
+function viteRerunCommands(app) {
+  const vite = 'node node_modules/vite/bin/vite.js build'
+  return [
+    `cd ${JSON.stringify(app)}`,
+    `NODE_ENV=production ${vite} && node mount.mjs`,
+    `NODE_ENV=production GHOSTVUE_SMOKE_VARIANT=opt-in ${vite} && node mount.mjs dist-opt-in opt-in.html`,
+  ]
+}
+
+/**
+ * Refuse a `--keep` directory that already has content: the script never
+ * deletes it, and copying the fixture and tarballs over an older install
+ * would mix stale files into the consumer.
+ *
+ * @param {string} directory
+ */
+async function prepareKeepDirectory(directory) {
+  if (existsSync(directory) && (await readdir(directory)).length > 0) {
+    throw new Error(
+      `--keep directory ${directory} is not empty. Choose a new directory, or remove it yourself first; this script never deletes it.`,
+    )
+  }
+  await mkdir(directory, { recursive: true })
+}
 
 /**
  * @param {string} message
@@ -211,7 +316,7 @@ const optInAbsentRecipes = [
  * @param {Record<string, string>} pins
  */
 async function checkViteApp(temporary, tarballs, pins) {
-  const app = await installConsumer(temporary, 'vite-app', {
+  const app = await installConsumer(temporary, viteAppFixture, {
     '@ghostvue/vue': `file:${tarballs['@ghostvue/vue']}`,
     '@ghostvue/themes': `file:${tarballs['@ghostvue/themes']}`,
     vue: pins.vue,
@@ -448,41 +553,112 @@ async function checkEslintConsumer(temporary, tarballs, pins) {
   )
 }
 
-const temporary = await mkdtemp(join(tmpdir(), 'ghostvue-consumer-packed-'))
-try {
-  const missing = builtArtifactMarkers.filter(
-    (relative) => !existsSync(join(root, relative)),
-  )
-  if (missing.length > 0) {
-    if (!process.argv.includes('--ensure-built')) {
-      throw new Error(
-        `Publishable packages are not built (${missing.join(', ')}). Run \`pnpm build\` first.`,
-      )
-    }
-    ensureWorkspaceBuilt({
-      root,
-      isBuilt: () =>
-        builtArtifactMarkers.every((relative) =>
-          existsSync(join(root, relative)),
-        ),
-      build: () =>
-        execPackageManagerSync('pnpm', ['build'], { cwd: root, stdio: 'pipe' }),
-    })
+/** @param {string[]} argv */
+async function main(argv) {
+  /** @type {ConsumerPackedOptions} */
+  let options
+  try {
+    options = parseConsumerPackedArgs(argv)
+  } catch (error) {
+    console.error(error instanceof Error ? error.message : error)
+    process.exitCode = 2
+    return
   }
+  const { keep } = options
+  if (keep !== null) {
+    try {
+      await prepareKeepDirectory(keep)
+    } catch (error) {
+      console.error(error instanceof Error ? error.message : error)
+      process.exitCode = 1
+      return
+    }
+  }
+  // A kept directory holds the tarballs too (`pack/`), so the consumer's
+  // `file:` dependencies still resolve if it is reinstalled there later.
+  const temporary =
+    keep ?? (await mkdtemp(join(tmpdir(), 'ghostvue-consumer-packed-')))
+  try {
+    const missing = builtArtifactMarkers.filter(
+      (relative) => !existsSync(join(root, relative)),
+    )
+    if (missing.length > 0) {
+      if (!options.ensureBuilt) {
+        throw new Error(
+          `Publishable packages are not built (${missing.join(', ')}). Run \`pnpm build\` first.`,
+        )
+      }
+      ensureWorkspaceBuilt({
+        root,
+        isBuilt: () =>
+          builtArtifactMarkers.every((relative) =>
+            existsSync(join(root, relative)),
+          ),
+        build: () =>
+          execPackageManagerSync('pnpm', ['build'], {
+            cwd: root,
+            stdio: 'pipe',
+          }),
+      })
+    }
 
-  const tarballs = await packGhostvueTarballs(
-    join(temporary, 'pack'),
-    publishableWorkspacePackages.map(({ directory }) => directory),
+    const tarballs = await packGhostvueTarballs(
+      join(temporary, 'pack'),
+      publishableWorkspacePackages.map(({ directory }) => directory),
+    )
+    const pins = await consumerDependencyPins(root)
+
+    await checkViteApp(temporary, tarballs, pins)
+    if (options.only === 'vite') {
+      console.log(
+        'Packed Vite consumer smoke passed; Nuxt and ESLint consumers skipped. Nothing was published.',
+      )
+      return
+    }
+    await checkNuxtApp(temporary, tarballs, pins)
+    await checkEslintConsumer(temporary, tarballs, pins)
+    console.log('Packed consumer smoke passed. Nothing was published.')
+  } catch (error) {
+    console.error(error instanceof Error ? error.message : error)
+    process.exitCode = 1
+  } finally {
+    if (keep === null) {
+      await rm(temporary, { recursive: true, force: true })
+    } else {
+      reportKeptConsumer(keep)
+    }
+  }
+}
+
+/**
+ * Print where a `--keep` run left its files and how to iterate there. Runs
+ * after a pass or a failure, so a failing mount can be debugged in place.
+ *
+ * @param {string} keep
+ */
+function reportKeptConsumer(keep) {
+  const app = join(keep, viteAppFixture)
+  if (!existsSync(join(app, 'node_modules', 'vite'))) {
+    console.error(
+      `Kept ${keep}, but the Vite consumer was not installed there. Fix the error above, then rerun with a new or empty --keep directory.`,
+    )
+    return
+  }
+  console.log(
+    [
+      `Kept the installed Vite consumer in ${app}`,
+      'Copy changed fixture files in from the repository root:',
+      `  cp -R tests/fixtures/consumer-packed/${viteAppFixture}/. ${JSON.stringify(app)}/`,
+      'Then rebuild and mount the all-in and opt-in pages there:',
+      ...viteRerunCommands(app).map((command) => `  ${command}`),
+    ].join('\n'),
   )
-  const pins = await consumerDependencyPins(root)
+}
 
-  await checkViteApp(temporary, tarballs, pins)
-  await checkNuxtApp(temporary, tarballs, pins)
-  await checkEslintConsumer(temporary, tarballs, pins)
-  console.log('Packed consumer smoke passed. Nothing was published.')
-} catch (error) {
-  console.error(error instanceof Error ? error.message : error)
-  process.exitCode = 1
-} finally {
-  await rm(temporary, { recursive: true, force: true })
+// Importing the module (for `parseConsumerPackedArgs`) must not run the smoke.
+if (
+  process.argv[1] &&
+  import.meta.url === pathToFileURL(process.argv[1]).href
+) {
+  await main(process.argv.slice(2))
 }

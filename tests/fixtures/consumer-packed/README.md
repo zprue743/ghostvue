@@ -42,3 +42,40 @@ workspace build, lint, or typecheck; the consumer's own tools check them.
 - `nuxt-app/`: Nuxt app that relies only on `@ghostvue/nuxt` auto-imports.
 - `eslint/`: flat config with `@ghostvue/eslint-plugin` and one valid and one
   invalid SFC.
+
+## Iterating on the Vite consumer
+
+`pnpm consumer:packed` packs every package, installs each consumer into a fresh
+scratch directory, and deletes it afterwards. When changing `vite-app/` (for
+example `mount.mjs` or a recipe `.vue` file), install the packed Vite consumer
+once into a directory you choose and iterate there. After `pnpm build`, from
+the repository root:
+
+```bash
+node scripts/consumer-packed-smoke.mjs --only vite --keep ../ghostvue-vite-consumer
+```
+
+This packs the tarballs into `<dir>/pack`, installs the Vite consumer into
+`<dir>/vite-app`, runs the Vite checks, and skips the Nuxt and ESLint
+consumers. The directory is left in place whether the checks pass or fail, and
+the script prints its path and the commands below. `<dir>` must be new or
+empty; the script never deletes it, so remove it yourself when you are done.
+
+After editing the fixture, copy it over the installed consumer (the fixture has
+no `package.json`, so the installed one is kept) and rebuild and mount there:
+
+```bash
+cp -R tests/fixtures/consumer-packed/vite-app/. ../ghostvue-vite-consumer/vite-app/
+cd ../ghostvue-vite-consumer/vite-app
+
+# All-in page (dist/)
+NODE_ENV=production node node_modules/vite/bin/vite.js build && node mount.mjs
+
+# Opt-in theme CSS page (dist-opt-in/)
+NODE_ENV=production GHOSTVUE_SMOKE_VARIANT=opt-in node node_modules/vite/bin/vite.js build && node mount.mjs dist-opt-in opt-in.html
+```
+
+`mount.mjs` prints what it observed as JSON; the smoke script's judges are not
+run there. Rerun `pnpm consumer:packed` (or the `--only vite --keep` command
+with a new directory) to check the result, and after changing a package
+source, since the kept tarballs do not follow `pnpm build`.
