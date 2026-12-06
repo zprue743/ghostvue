@@ -358,6 +358,35 @@ test.describe('Sprint planning board example @component:GhostBoard', () => {
     expect(await cardIds(region, 'Sprint 12')).toEqual(['auth', 'login'])
   })
 
+  test('a teammate move during a pending save keeps the neighbor recorded when the card left', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    const { region, preview } = await openExample(page, playgroundUrl)
+    await moveTo(region, 'Fix login').focus()
+    await page.keyboard.press('Enter')
+    await pickWithKeys(page, columnField(page), 'Sprint 12')
+    await moveButton(page).focus()
+    await page.keyboard.press('Enter')
+    // The teammate's change lands before the 300 ms save settles.
+    await preview
+      .getByRole('button', {
+        name: 'Teammate moves Fix login to Sprint 12',
+        includeHidden: true,
+      })
+      .evaluate((button) => {
+        ;(button as HTMLButtonElement).click()
+      })
+    await expect(dialog(page)).toBeHidden()
+    expect(await cardIds(region, 'Backlog')).toEqual(['csv', 'docs'])
+    expect(await cardIds(region, 'Sprint 12')).toEqual(['auth', 'login'])
+
+    await menuAction(page, region, 'Fix login', 'Return to backlog…')
+    await expect(positionField(page)).toHaveText('Before Update docs')
+    await page.keyboard.press('Escape')
+    await expect(dialog(page)).toBeHidden()
+  })
+
   test('a chosen neighbor that leaves while the dialog is open keeps Backlog and asks for a new position', async ({
     page,
     playgroundUrl,

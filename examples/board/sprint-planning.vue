@@ -221,6 +221,9 @@ function rememberNeighbor(request: BoardMoveRequest): void {
   } else if (request.fromColumnId === 'backlog') {
     const backlog = issues.value.filter((issue) => issue.columnId === 'backlog')
     const index = backlog.findIndex((issue) => issue.id === request.cardId)
+    // Already gone, for example moved by a teammate while this save was
+    // pending: keep the history recorded when it actually left.
+    if (index < 0) return
     next.set(request.cardId, backlog[index + 1]?.id ?? null)
   }
   formerNeighbors.value = next
