@@ -1884,11 +1884,13 @@ function matchQueryExpression<
   does not load it, so apps that already style the builder see no change
   until they import it. It needs a palette and `base.css`, as every recipe
   does.
-- **Opt-in build path.** The Gantt recipe, which ships first, adds the
-  opt-in list that `copy-css.mjs` publishes to `dist/recipes/` and that
-  `themes-css-imports.test.ts` excludes from `default.css` (today every
-  `src/ghost-*.css` must be in `default.css`). This recipe adds one entry to
-  that list.
+- **Opt-in build path.** `copy-css.mjs` already publishes every
+  `src/ghost-*.css` file to `dist/recipes/`. The Gantt recipe, which ships
+  first, introduces the opt-in list: an opt-in recipe stays out of
+  `themesCssImports` in `packages/vue/registry/primitives.registry.json`
+  (which composes `default.css`) and is listed where
+  `themes-css-imports.test.ts` excludes it from its every-recipe check. This
+  recipe adds one entry.
 - **No new API.** No component, export, prop, slot, part or attribute is
   added. The recipe styles only the documented
   [styling hooks and state attributes](#rendering-and-customization), so

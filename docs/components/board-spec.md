@@ -1306,14 +1306,13 @@ that copy.
   into `default.css` and the all-in `@ghostvue/themes` import does not load
   it, so apps that already style the board see no change until they import
   it. It needs a palette and `base.css`, as every recipe does.
-- **Opt-in build path.** Today `copy-css.mjs` publishes every
-  `src/ghost-*.css` file and `themes-css-imports.test.ts` requires each one
-  in `default.css`. The Gantt recipe, which ships first, adds an
-  explicit opt-in list that `copy-css.mjs` publishes to `dist/recipes/` and
-  the test excludes from `default.css`, and updates `docs/themes/default.md`
-  ("Both paths use the same recipe files") and the `default.css` header
-  ("every component recipe") to name the opt-in recipes. The board
-  recipe adds one entry to that list.
+- **Opt-in build path.** `copy-css.mjs` already publishes every
+  `src/ghost-*.css` file to `dist/recipes/`. The Gantt recipe, which ships
+  first, introduces the opt-in list: an opt-in recipe stays out of
+  `themesCssImports` in `packages/vue/registry/primitives.registry.json`
+  (which composes `default.css`) and is listed where
+  `themes-css-imports.test.ts` excludes it from its every-recipe check. The
+  board recipe adds one entry.
 - **No new API.** No component, export, prop, slot, part or attribute is
   added. The recipe styles only the documented
   [styling hooks](#rendering-and-customization), including the
@@ -1353,11 +1352,13 @@ that copy.
   those controls carry (separate prerequisite work), so `board.css` only adds
   what the board itself owns: the confirm and cancel button variants and the
   notice tone through the `data-board-part` hooks. It sets those only through
-  the custom properties the button and inline alert recipes read, never with
-  declarations that compete with theirs, so the order in which an app
-  imports `board.css`, `button.css` and `inline-alert.css` does not matter.
-  Where a control recipe has no such property, the board recipe's build adds
-  one to that recipe rather than overriding it.
+  input custom properties that the button and inline alert recipes read with
+  a fallback and never declare, so the order in which an app imports
+  `board.css`, `button.css` and `inline-alert.css` does not matter. No such
+  inputs exist today (the private `--_ghost-button-*` and
+  `--_ghost-inline-alert-*` properties are declared by those recipes on the
+  same element), so the board recipe's build adds them to the two control
+  recipes.
 - **Motion.** The recipe does not animate moves. Same-column reorders stay
   with the move-only `moveTransition` hook ([Motion](#board-motion)), so
   apps keep control of it.

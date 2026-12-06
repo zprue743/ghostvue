@@ -1,7 +1,7 @@
 # Layout primitives: components, `data-layout` utilities, or recipes (exploration)
 
 **Status:** decided 2026-12-06. @zprue743 approved the
-[recommendation](#6-recommendation) with the answers recorded in
+[recommendation](#recommendation) with the answers recorded in
 [Decisions](#decisions). The approved contract is the
 [decisions](#decisions) section; the sketches in sections 2 to 5 are the
 exploration that led to it, and where they differ (attribute names, gap
@@ -233,7 +233,7 @@ and a grid nested in a parent that set `--ghost-layout-min: 8rem` kept the
 | Removes duplicated CSS | Layouts 1–3                                    | Layouts 1–3                           | None, but documents it once |
 | New public API         | Three components                               | Two attributes, two custom properties | None                        |
 
-## 6. Recommendation
+## 6. Recommendation {#recommendation}
 
 1. **Do not ship layout components.** They have no behavior or accessibility
    to own, cost more than the CSS they replace, and repeat the wrapper-root
@@ -287,10 +287,11 @@ Approved by @zprue743 on 2026-12-06, target 0.6.0.
 - **Where it loads.** An opt-in `@ghostvue/themes/recipes/layout.css`, not
   `base.css` and not `default.css`, so apps that do not use it pay nothing and
   apps that already use their own `data-layout` attribute see no change until
-  they import it. Source `packages/themes/src/ghost-layout.css`, added to the
-  opt-in recipe list that the Gantt recipe introduces (see the
-  [Gantt themed recipe amendment](/specs/gantt#gantt-recipe-contract)),
-  so `copy-css.mjs` publishes it and `default.css` leaves it out.
+  they import it. Source `packages/themes/src/ghost-layout.css`, left out of
+  `themesCssImports` (which composes `default.css`) and added to the opt-in
+  recipe list that the Gantt recipe introduces (see the
+  [Gantt themed recipe amendment](/specs/gantt#gantt-recipe-contract)).
+  `copy-css.mjs` already publishes it.
 - **Cascade.** As in the prototype: the `ghostvue-theme` layer and `:where()`
   on every selector, so any consumer rule, including a media or container
   query that turns a stack into a row, wins.

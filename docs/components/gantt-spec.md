@@ -1237,14 +1237,16 @@ recipe replaces that copy.
   into `default.css` and the all-in `@ghostvue/themes` import does not load
   it, so apps that already style the chart see no change until they import
   it. It needs a palette and `base.css`, as every recipe does.
-- **Opt-in build path.** Today `copy-css.mjs` publishes every
-  `src/ghost-*.css` file and `themes-css-imports.test.ts` requires each one
-  in `default.css`. The first opt-in recipe to ship (the Gantt's) adds an
-  explicit opt-in list that `copy-css.mjs` publishes to `dist/recipes/` and
-  the test excludes from `default.css`, and updates `docs/themes/default.md`
-  ("Both paths use the same recipe files") and the `default.css` header
-  ("every component recipe") to name the opt-in recipes. Later opt-in
-  recipes (board, query builder, layout) add one entry to that list.
+- **Opt-in build path.** `copy-css.mjs` already publishes every
+  `src/ghost-*.css` file to `dist/recipes/`, and `default.css` is composed
+  from `themesCssImports` in `packages/vue/registry/primitives.registry.json`.
+  The Gantt recipe, which ships first, leaves its file out of
+  `themesCssImports` and adds an explicit opt-in list that
+  `themes-css-imports.test.ts` excludes from its every-recipe check. It also
+  updates `docs/themes/default.md` ("Both paths use the same recipe files")
+  and the `default.css` header ("every component recipe") to name the opt-in
+  recipes. Later opt-in recipes (board, query builder, layout) add one entry
+  to that list.
 - **No new API.** No component, export, prop, slot, part or attribute is
   added. The recipe styles only the documented
   [styling hooks and state attributes](#rendering-and-customization) and the
@@ -1256,7 +1258,8 @@ recipe replaces that copy.
   The editor dialog portals out of the root, so its rules start at the theme
   scope followed by its `data-ghost-gantt-editor` hooks, and they apply only
   when the dialog portals into a theme scope (the theme host on `<html>` or
-  `<body>`, or a portal target inside the scope).
+  `<body>`; the chart has no `portalTo` prop, so under a nested theme scope
+  the editor is not themed).
 - **Cascade.** Every rule sits in the `ghostvue-theme` layer and every
   complete selector is wrapped in `:where()`, as in the other recipes, so any
   consumer rule wins and an app's existing chart CSS keeps working when it
