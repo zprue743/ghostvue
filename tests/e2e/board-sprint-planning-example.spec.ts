@@ -194,7 +194,7 @@ test.describe('Sprint planning board example @component:GhostBoard', () => {
     await expect(dialogStatus(page)).toHaveText(capacityAndDates)
     await expect(moveButton(page)).toBeEnabled()
     await expect(moveButton(page)).toHaveAccessibleDescription(
-      new RegExp(capacityAndDates.replace(/[().]/g, '\\$&')),
+      new RegExp(capacityAndDates.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')),
     )
     expect(capacityAndDates).not.toMatch(/miss|late/i)
     await expectNoAxeViolations(page)
