@@ -1409,6 +1409,51 @@ describe('GhostScheduler', () => {
       expect(editor()).toBeNull()
     })
 
+    it('keeps focus inside an open calendar when another change rewrites the draft', async () => {
+      const harness = mountScheduler()
+      await openEditor('workshop')
+      must(
+        q('[data-scheduler-part="date-field"] [data-part="trigger"]'),
+      ).click()
+      await settle()
+      const calendar = must(q('[data-ghost-date-picker][role="dialog"]'))
+      const cell = must(
+        calendar.querySelector<HTMLElement>('button, [tabindex="0"]'),
+      )
+      cell.focus()
+      expect(calendar.contains(document.activeElement)).toBe(true)
+      const focused = document.activeElement
+      harness.events.value = harness.events.value.map((event) =>
+        event.id === 'workshop'
+          ? { ...event, start: june8('10:00'), end: june8('11:00') }
+          : event,
+      )
+      await settle()
+      expect(must(timeInput()).value).toBe('10:00 AM')
+      expect(document.activeElement).toBe(focused)
+      expect(must(focused).isConnected).toBe(true)
+      expect(calendar.isConnected).toBe(true)
+    })
+
+    it('puts focus back on the Date trigger when malformed text is reset', async () => {
+      const harness = mountScheduler()
+      await openEditor('workshop')
+      await typeDate('2027-13-45')
+      must(
+        q('[data-scheduler-part="date-field"] [data-part="trigger"]'),
+      ).focus()
+      harness.events.value = harness.events.value.map((event) =>
+        event.id === 'workshop'
+          ? { ...event, start: june8('10:00'), end: june8('11:00') }
+          : event,
+      )
+      await settle()
+      expect(must(dateInput()).value).toBe('2027-06-08')
+      expect(document.activeElement).toBe(
+        q('[data-scheduler-part="date-field"] [data-part="trigger"]'),
+      )
+    })
+
     it('expresses a request after a zone switch in the new zone', async () => {
       const harness = mountScheduler()
       harness.timeZone.value = 'Europe/Berlin'

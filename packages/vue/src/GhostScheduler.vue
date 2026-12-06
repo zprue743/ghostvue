@@ -3,6 +3,7 @@ import {
   computed,
   nextTick,
   onMounted,
+  shallowRef,
   useAttrs,
   useTemplateRef,
   watch,
@@ -374,27 +375,48 @@ function initialFocus(): HTMLElement | null {
 }
 
 /*
- * A rewrite re-creates the date picker. When its input held focus, focus
- * goes to the new input, because an external change never moves focus.
+ * When the controller rewrites the draft, the picker shows the new date by
+ * itself unless it holds text it could not commit. Only then is it
+ * re-created, and only while its calendar is closed, so the focused control
+ * is never destroyed inside an open calendar. Focus on the re-created
+ * input or trigger is put back, because an external change never moves
+ * focus. Malformed text typed before opening the calendar survives a
+ * rewrite while it is open, and Save reports it.
  */
-let dateFocusedBeforeRewrite = false
+const pickerKey = shallowRef(0)
+let restoreDateFocus: 'input' | 'trigger' | null = null
 watch(
   () => scheduler.editor.value?.dateKey,
   () => {
     const input = fieldElement('date')
-    dateFocusedBeforeRewrite =
-      input !== null &&
-      typeof document !== 'undefined' &&
-      document.activeElement === input
+    if (input?.dataset['schedulerDateState'] === undefined) return
+    if (input.dataset['schedulerDateOpen'] !== undefined) return
+    const active =
+      typeof document === 'undefined' ? null : document.activeElement
+    const field = input.closest('[data-scheduler-part="date-field"]')
+    restoreDateFocus =
+      active === input
+        ? 'input'
+        : active instanceof HTMLElement && field?.contains(active)
+          ? 'trigger'
+          : null
+    pickerKey.value += 1
   },
   { flush: 'pre' },
 )
 watch(
-  () => scheduler.editor.value?.dateKey,
+  pickerKey,
   () => {
-    if (!dateFocusedBeforeRewrite) return
-    dateFocusedBeforeRewrite = false
-    fieldElement('date')?.focus()
+    const target = restoreDateFocus
+    restoreDateFocus = null
+    if (target === 'input') fieldElement('date')?.focus()
+    else if (target === 'trigger') {
+      editorElement()
+        ?.querySelector<HTMLElement>(
+          '[data-scheduler-part="date-field"] [data-part="trigger"]',
+        )
+        ?.focus()
+    }
   },
   { flush: 'post' },
 )
@@ -878,10 +900,10 @@ defineExpose<SchedulerExposed>({
             data-scheduler-part="date-field"
           >
             <GhostFieldLabel>{{ text.fieldDate }}</GhostFieldLabel>
-            <!-- Re-created when the controller rewrites the draft, so text the
-                 picker could not commit does not survive the rewrite. -->
+            <!-- Re-created when a rewrite meets text the picker could not
+                 commit; see pickerKey. -->
             <GhostDatePicker
-              :key="scheduler.editor.value.dateKey"
+              :key="pickerKey"
               :model-value="scheduler.editor.value.date"
               :locale="props.locale"
               :format-hint="text.dateFormatHint"
@@ -894,6 +916,7 @@ defineExpose<SchedulerExposed>({
                   <GhostDatePickerInput
                     v-bind="field"
                     :data-scheduler-date-state="dateState(picker)"
+                    :data-scheduler-date-open="picker.open ? '' : undefined"
                     @keydown="onDateKeydown($event, picker)"
                   />
                 </GhostFieldControl>
