@@ -684,8 +684,10 @@ export function useSchedulerController<TEvent extends SchedulerEvent>(
       announce(messages.value.noLongerEditable(entry.event.title))
       return
     }
-    if (state.untouched) {
+    if (state.untouched && dateProblem === undefined) {
       // The draft is the authoritative instant itself: nothing to request.
+      // Date text the picker could not commit is an edit too, even though
+      // the picker emitted no value for it, so it is validated below.
       closeEditor({ kind: 'event', id: state.eventId })
       return
     }
@@ -1000,6 +1002,12 @@ export function useSchedulerController<TEvent extends SchedulerEvent>(
           )
           announce(messages.value.changedElsewhere(entry.event, format.value))
         } else {
+          // An edited draft is kept; when the zone changed in the same
+          // update, it is rewritten in the new zone like any other change
+          // of zone, so its fields never show old-zone readings.
+          if (zone !== previousZone) {
+            next = rewriteForZone(next, entry.event, previousZone)
+          }
           announce(messages.value.changedElsewhere(entry.event, format.value))
           announce(messages.value.reviewDraft)
         }
@@ -1014,7 +1022,8 @@ export function useSchedulerController<TEvent extends SchedulerEvent>(
    * Display-zone change in an open editor (spec "Display zone"): an
    * untouched draft follows the authoritative start; an edited, valid draft
    * keeps its instant and is rewritten in the new zone; an incomplete or
-   * invalid draft keeps its text and is checked again at the next Save.
+   * invalid draft keeps its text, is classified again in the new zone, and
+   * is checked again at the next Save.
    */
   function rewriteForZone(
     state: SchedulerEditorState,
@@ -1036,7 +1045,10 @@ export function useSchedulerController<TEvent extends SchedulerEvent>(
       )
     }
     const instant = draftInstant(state, previousZone)
-    if (!instant) return state
+    // An incomplete or invalid draft keeps its text; its reading is
+    // classified again in the new zone, so a repeated or skipped reading
+    // shows the new zone's occurrences or gap rather than the old ones.
+    if (!instant) return classify(state, event)
     return draftAt(state, instant, event)
   }
 

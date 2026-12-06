@@ -1243,6 +1243,96 @@ describe('GhostScheduler', () => {
       expect(second.end.compare(first.end)).toBe(0)
     })
 
+    it('reports malformed date text on Save even when nothing else was edited', async () => {
+      const harness = mountScheduler()
+      await openEditor('workshop')
+      await typeDate('2027-13-45')
+      await save()
+      expect(editor()).not.toBeNull()
+      expect(
+        q('[data-scheduler-part="date-field"] [data-part="error"]')
+          ?.textContent,
+      ).toBe('Enter a date like 2027-06-08.')
+      expect(document.activeElement).toBe(dateInput())
+      expect(harness.requestReschedule).not.toHaveBeenCalled()
+    })
+
+    it('rewrites an edited draft in the new zone when the times and the zone change together', async () => {
+      const harness = mountScheduler()
+      await openEditor('workshop')
+      await typeTime('11:00 AM')
+      const chosen = june8('11:00')
+      harness.events.value = harness.events.value.map((event) =>
+        event.id === 'workshop'
+          ? { ...event, start: june8('10:00'), end: june8('11:30') }
+          : event,
+      )
+      harness.timeZone.value = 'America/New_York'
+      await settle()
+      expect(must(timeInput()).value).toBe('12:00 PM')
+      // The day range spans two New York dates, so the times carry dates.
+      expect(editorStatus()).toMatch(
+        /^Workshop changed to .*11:00 AM to .*12:30 PM\. Review the new start and save again\.$/,
+      )
+      await save()
+      const request = must(harness.deferred[0]).request
+      expect(request.proposed.start.compare(chosen)).toBe(0)
+      expect(request.proposed.end.compare(june8('12:30'))).toBe(0)
+    })
+
+    it('follows the new start in the new zone for an untouched draft when the times and the zone change together', async () => {
+      const harness = mountScheduler()
+      await openEditor('workshop')
+      harness.events.value = harness.events.value.map((event) =>
+        event.id === 'workshop'
+          ? { ...event, start: june8('10:00'), end: june8('11:00') }
+          : event,
+      )
+      harness.timeZone.value = 'America/New_York'
+      await settle()
+      expect(must(timeInput()).value).toBe('11:00 AM')
+      await save()
+      expect(harness.requestReschedule).not.toHaveBeenCalled()
+    })
+
+    it('classifies an incomplete repeated draft again in the new zone', async () => {
+      const harness = mountScheduler({
+        range: FALL,
+        events: [
+          {
+            id: 'backup',
+            title: 'Backup',
+            start: chicago('2027-11-07T00:30', '-05:00'),
+            end: chicago('2027-11-07T01:30', '-05:00'),
+            editable: true,
+          },
+        ],
+      })
+      await openEditor('backup')
+      await typeTime('1:15 AM')
+      const labels = () =>
+        qa(
+          '[data-scheduler-part="occurrence-field"] [data-part="occurrence-option"]',
+        ).map((label) => label.textContent.trim())
+      expect(labels()).toEqual([
+        'First 1:15 AM (UTC-5)',
+        'Second 1:15 AM (UTC-6)',
+      ])
+      // New York repeats 1:15 AM on the same date, one hour earlier.
+      harness.timeZone.value = 'America/New_York'
+      await settle()
+      expect(must(timeInput()).value).toBe('1:15 AM')
+      expect(labels()).toEqual([
+        'First 1:15 AM (UTC-4)',
+        'Second 1:15 AM (UTC-5)',
+      ])
+      expect(
+        qa('[data-scheduler-part="occurrence-field"] input[type="radio"]').some(
+          (radio) => (radio as HTMLInputElement).checked,
+        ),
+      ).toBe(false)
+    })
+
     it('expresses a request after a zone switch in the new zone', async () => {
       const harness = mountScheduler()
       harness.timeZone.value = 'Europe/Berlin'
