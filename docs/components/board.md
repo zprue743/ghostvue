@@ -123,6 +123,29 @@ as a work-in-progress or capacity warning, shown above the buttons with its
 is announced when its message appears or changes, and never blocks the move.
 Keep it synchronous and free of side effects.
 
+### Plan a sprint {#sprint-planning}
+
+The board knows columns and cards, not sprints. In this example the page owns
+Sprint 12's membership and order, each person's available hours, milestone
+targets, and the Backlog neighbor each issue had when it left.
+
+<GhostExample id="board/sprint-planning" />
+
+Move **Add CSV export** to Sprint 12. Position starts at **End of column**,
+and you can choose **Before Refactor auth** instead. Before you confirm,
+`describeMove` warns that Maya would have 14 of 12 hours (2 hours over) and
+that the Reporting beta milestone targets June 12 while Sprint 12 ends June 19. Move still works, and Cancel leaves the board and the workload table as
+they were. After the move, the card shows both dates to review; the page does
+not claim the issue will miss its milestone. **Update docs** has no assignee,
+so it is listed in the **Unassigned work** row while it is in the sprint.
+
+**Return to backlog…** in a card's **More** menu calls
+`openMove(card.id, { toColumnId: 'backlog' })`. `suggestPlacement` returns
+`before` the issue that followed it in Backlog, so the dialog opens on
+**Before Fix login**. If Fix login has already left Backlog, the board falls
+back to **End of column**. If it leaves while the dialog is open, Backlog
+stays selected and Position asks for a new choice.
+
 ## Open Move to… from an app menu {#open-move}
 
 `openMove(id, initial?)` on the template ref opens Move to… as the card's

@@ -25,6 +25,12 @@
       "title": "Move to… with app-owned order",
       "description": "The headless board renders the application's columns and cards. Move to… requests a placement by stable IDs; the application applies it, rejects it with a reason, or reorders cards on its own.",
       "layer": "headless"
+    },
+    {
+      "id": "board/sprint-planning",
+      "title": "Sprint planning with Move to…",
+      "description": "Assign backlog issues to Sprint 12 and return them with Move to…. The app owns sprint membership, order, availability and milestone dates: it previews an assignee's hours and a milestone date to review before the move, lists unassigned work, and suggests the issue's former Backlog neighbor on return.",
+      "layer": "themed"
     }
   ]
 }
