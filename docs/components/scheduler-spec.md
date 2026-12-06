@@ -5,7 +5,9 @@ components:
   - GhostScheduler
 packages:
   - '@ghostvue/vue'
-specStatus: proposed
+specStatus: approved
+approval:
+  evidence: 'zprue743 approved the specification on 2026-12-06, accepting each of the decisions S1–S16 as written, after independent reviews whose recommended changes were all applied; recorded in PR #804: https://github.com/zprue743/ghostvue/pull/804. Design approval only; not merge approval of any implementation. No implementation release is assigned by this approval.'
 manifests: []
 sections:
   purpose:
@@ -34,19 +36,19 @@ sections:
     applicable: true
   compatibility:
     applicable: true
-unresolvedQuestions:
-  - question: 'Maintainer sign-off on decisions S1–S16 in "Decisions for review".'
-    blocking: false
-    reviewer: zprue743
+unresolvedQuestions: []
 ---
 
 # GhostScheduler specification
 
 > [!IMPORTANT]
-> **Status:** Proposed. This specification is not approved. The decisions in
-> [Decisions for review](#scheduler-decisions) need maintainer sign-off. The
+> **Status:** Approved. The maintainer approved this specification on
+> 2026-12-06, accepting each of the decisions in
+> [Decisions for review](#scheduler-decisions) as written; see
+> [Approval](#approval). The
 > [implementation gate](#scheduler-implementation-gate) records the order of
-> the dependent implementation work.
+> the dependent implementation work. Approval does not assign an
+> implementation release.
 
 ## Purpose and user problems
 
@@ -1781,8 +1783,9 @@ section is the gate record.
 
 ## Open architectural questions
 
-The decisions below need maintainer sign-off. Each lists the alternative
-considered.
+**Resolved 2026-12-06.** The maintainer approved each decision below as
+written in [PR #804](https://github.com/zprue743/ghostvue/pull/804). The
+alternatives stay listed as the record of what was considered.
 
 ### Decisions for review {#scheduler-decisions}
 
@@ -1858,3 +1861,14 @@ considered.
     appear in a panel attached to the block while the row is focused,
     dragged, pending, or showing a rejection reason. Alternative: a minimum
     block height, which misstates duration and covers the next event.
+
+## Approval {#approval}
+
+Approved by @zprue743 on 2026-12-06 in
+[PR #804](https://github.com/zprue743/ghostvue/pull/804), at the revision that
+PR merges, after independent reviews whose recommended changes were all
+applied. Decisions S1–S16 take the option described in
+[Open architectural questions](#open-architectural-questions). This is design
+approval of the public API only. It releases the
+[implementation gate](#scheduler-implementation-gate) and is not merge
+approval of any implementation.
