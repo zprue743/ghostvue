@@ -1477,6 +1477,29 @@ describe('GhostGantt gestures', () => {
     expect(harness.requests).toEqual([])
   })
 
+  it('announces removal but leaves focus alone when it already left the chart', async () => {
+    const harness = mountForGestures()
+    const pointerId = await startDrag(timelineElement('Design'), 2)
+    outside().focus()
+    harness.tasks.value = TASKS.filter((task) => task.id !== 'design')
+    await flushPromises()
+    expect(status()).toBe('Design is no longer shown.')
+    expect(document.activeElement).toBe(outside())
+    await release(pointerId, 2)
+    expect(harness.requests).toEqual([])
+  })
+
+  it('recovers focus to the empty chart when the last task is removed mid-gesture', async () => {
+    const harness = mountForGestures({ tasks: [DESIGN], empty: true })
+    const pointerId = await startDrag(timelineElement('Design'), 2)
+    harness.tasks.value = []
+    await flushPromises()
+    expect(status()).toBe('Design is no longer shown.')
+    expect(document.activeElement).toBe(treegrid())
+    await release(pointerId, 2)
+    expect(harness.requests).toEqual([])
+  })
+
   it('cancels when a controlled collapse hides the row and focuses the parent', async () => {
     const harness = mountForGestures({ expanded: ['release'] })
     const pointerId = await startDrag(timelineElement('Design'), 2)
