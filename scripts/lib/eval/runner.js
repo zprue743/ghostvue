@@ -58,12 +58,15 @@ function readGitRevision(repositoryRoot) {
 }
 
 /**
+ * Records the Git revision, package versions, and MCP stamp for a run. Shared
+ * with the snippet-feedback experiment so both reports pin the same fields.
+ *
  * @param {string} repositoryRoot
  * @param {import('./types.d.ts').McpStampMetadata | null} mcpStamp
  * @param {number} docsCorpusPageCount
  * @returns {Promise<import('./types.d.ts').EvalEnvironmentMetadata>}
  */
-async function collectEnvironmentMetadata(
+export async function collectEnvironmentMetadata(
   repositoryRoot,
   mcpStamp,
   docsCorpusPageCount,
@@ -523,6 +526,33 @@ export function parseEvalCliArgs(argv) {
     } else if (arg === '--max-input-tokens') {
       settings.maxInputTokensPerTurn = Number(requireValue(i, arg))
       i += 1
+    } else if (arg === '--experiment') {
+      const value = requireValue(i, arg)
+      if (value !== 'snippet-feedback') {
+        throw new Error(
+          `Unknown eval experiment "${value}". Supported: snippet-feedback.`,
+        )
+      }
+      parsed.experiment = value
+      i += 1
+    } else if (arg === '--repeats') {
+      parsed.repeats = Number(requireValue(i, arg))
+      i += 1
+    } else if (arg === '--repair-budget') {
+      parsed.repairBudget = Number(requireValue(i, arg))
+      i += 1
+    } else if (arg === '--cases') {
+      parsed.cases = requireValue(i, arg)
+        .split(',')
+        .map((s) => s.trim())
+        .filter(Boolean)
+      i += 1
+    } else if (arg === '--origins') {
+      parsed.origins = requireValue(i, arg)
+        .split(',')
+        .map((s) => s.trim())
+        .filter(Boolean)
+      i += 1
     } else if (arg === '--temperature') {
       settings.temperature = Number(requireValue(i, arg))
       i += 1
@@ -533,6 +563,30 @@ export function parseEvalCliArgs(argv) {
 
   if (Object.keys(settings).length > 0) {
     parsed.settings = settings
+  }
+
+  // Experiment-only flags must not silently change the default benchmark.
+  const experimentFlags = ['repeats', 'repairBudget', 'cases', 'origins']
+  if (!parsed.experiment) {
+    const stray = experimentFlags.filter((key) => key in parsed)
+    if (stray.length > 0) {
+      throw new Error(
+        `Flags for ${stray.join(', ')} require --experiment snippet-feedback.`,
+      )
+    }
+  } else if (
+    Array.isArray(parsed.conditions) &&
+    parsed.conditions.length !== 1
+  ) {
+    throw new Error(
+      '--experiment snippet-feedback runs both arms under one condition; pass a single --conditions value.',
+    )
+  } else if ('mockProfile' in parsed) {
+    // The experiment uses its own scripted mock agent; a benchmark mock
+    // profile would otherwise be ignored without notice.
+    throw new Error(
+      '--mock-profile applies only to the default benchmark; --experiment snippet-feedback uses its own scripted mock agent.',
+    )
   }
   return /** @type {import('./runner.d.ts').RunEvalOptions & { help?: boolean }} */ (
     parsed
