@@ -81,6 +81,50 @@ describe('component manifest schema', () => {
     }
   })
 
+  // `pnpm manifests` reports these strings verbatim, so a bad authored value
+  // must name its file and JSON path instead of surfacing later as an opaque
+  // package build failure.
+  it('names the manifest file and attribute path for an empty attribute value', async () => {
+    const fixture =
+      'tests/fixtures/component-manifests/invalid/attribute-empty-string-value.json'
+
+    expect(await validateManifestSchemas(repositoryRoot, [fixture])).toEqual([
+      `${fixture}: data/styling/attributes/0/values/0 must match pattern "^[a-z0-9][a-z0-9-]*$"`,
+    ])
+  })
+
+  it('accepts a presence attribute written with an empty values list', async () => {
+    const schema = await readJsonObject(schemaPath)
+    const ajv = new Ajv2020({ allErrors: true, strict: true })
+    const validate = ajv.compile(schema)
+    const fixture = await readJsonObject(
+      resolve(
+        repositoryRoot,
+        'tests/fixtures/component-manifests/invalid/attribute-empty-string-value.json',
+      ),
+    )
+    const styling = fixture['styling']
+    if (typeof styling !== 'object' || styling === null) {
+      throw new Error('fixture must declare styling')
+    }
+
+    expect(
+      validate({
+        ...fixture,
+        styling: {
+          ...styling,
+          attributes: [
+            {
+              name: 'data-disabled',
+              values: [],
+              description: 'Present while the button is disabled.',
+            },
+          ],
+        },
+      }),
+    ).toBe(true)
+  })
+
   // `summary` is additive in schemaVersion 1.2.0 (ADR 0006): documents written
   // before it stay valid under the v1 $id, and the 12-word card limit is part
   // of the contract when the field is present.

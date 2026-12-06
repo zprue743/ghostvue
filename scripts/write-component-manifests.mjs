@@ -13,6 +13,7 @@ import {
 import {
   syncRepositoryManifests,
   validateExampleManifests,
+  validateManifestSchemas,
 } from './lib/component-manifests.js'
 import { validateRepositoryStatus } from './lib/component-status.js'
 import {
@@ -32,6 +33,15 @@ const exampleViolations = await validateExampleManifests(repositoryRoot)
 // tests, evidence identity, schemaVersion). Execution is checked separately
 // by scripts/check-keyboard-evidence.mjs.
 const repositoryManifests = await loadRepositoryManifests(repositoryRoot)
+// The package build validates the bundled manifest collection against the same
+// schema, but it reports only an opaque build failure. Checking every
+// repository manifest here fails verify:static first and names the file and
+// the failing JSON path (for example a styling.attributes value that breaks
+// the value pattern). It runs after a --write so it sees the refreshed files.
+const schemaViolations = await validateManifestSchemas(
+  repositoryRoot,
+  repositoryManifests.map(({ file }) => file),
+)
 const verificationViolations = validateRepositoryVerification(
   repositoryRoot,
   repositoryManifests,
@@ -54,6 +64,7 @@ const summaryViolations = validateRepositorySummaries(repositoryManifests)
 const violations = [
   ...result.violations,
   ...exampleViolations,
+  ...schemaViolations,
   ...verificationViolations,
   ...statusViolations,
   ...descriptionViolations,
@@ -84,4 +95,5 @@ if (violations.length > 0) {
       : `Component manifests match Vue sources (${String(generated)} generated).`,
   )
   console.log('Example files match manifest example ids.')
+  console.log('Component manifests match the manifest schema.')
 }
