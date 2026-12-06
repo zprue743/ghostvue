@@ -1687,6 +1687,23 @@ describe('GhostScheduler', () => {
       expect(document.activeElement).toBe(q('[data-part="day"]'))
     })
 
+    it('moves focus from the empty grid to the new Tab stop row when events appear', async () => {
+      const harness = mountScheduler({ events: [] })
+      const grid = must(q('[role="grid"]'))
+      expect(grid.getAttribute('tabindex')).toBe('0')
+      grid.focus()
+      harness.events.value = dayFixture()
+      await settle()
+      // The grid stops being a Tab stop, so focus follows the roving stop
+      // instead of staying where the row keys are not handled.
+      expect(grid.hasAttribute('tabindex')).toBe(false)
+      expect(document.activeElement).toBe(row('workshop'))
+      expect(row('workshop')?.getAttribute('tabindex')).toBe('0')
+      key(must(row('workshop')), 'ArrowDown')
+      expect(document.activeElement).toBe(row('standup'))
+      expect(rootStatus()).toBe('')
+    })
+
     it('keeps focus on the same event by ID across a reorder', async () => {
       const harness = mountScheduler()
       must(row('review')).focus()

@@ -273,6 +273,41 @@ test.describe('GhostScheduler @component:GhostScheduler', () => {
     await expect(row(grid, 'standup')).toHaveAttribute('aria-selected', 'true')
   })
 
+  test('an empty grid that holds focus hands it to the first row when events appear, and the row keys work', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    await page.clock.install()
+    await gotoPlayground(page, playgroundUrl)
+    const section = page.getByTestId('scheduler-reference')
+    await section.scrollIntoViewIfNeeded()
+    const grid = section.getByRole('grid', { name: 'GhostScheduler' })
+    await section.getByRole('button', { name: 'Clear scheduler' }).click()
+    await expect(grid).toHaveAttribute('tabindex', '0')
+    await expect(grid).toContainText('No appointments.')
+    await section
+      .getByRole('button', { name: 'Reset scheduler in 3 s' })
+      .click()
+    // Keyboard entry: the empty grid is the single Tab stop after the controls.
+    await section
+      .getByRole('button', { name: 'Reset scheduler in 3 s' })
+      .focus()
+    await page.keyboard.press('Tab')
+    await expect(grid).toBeFocused()
+    await page.clock.runFor(3000)
+    await expect(row(grid, 'workshop')).toBeFocused()
+    await expect(grid).not.toHaveAttribute('tabindex')
+    await expect(row(grid, 'workshop')).toHaveAttribute('tabindex', '0')
+    await page.keyboard.press('ArrowDown')
+    await expect(row(grid, 'standup')).toBeFocused()
+    await page.keyboard.press('Space')
+    await expect(row(grid, 'standup')).toHaveAttribute('aria-selected', 'true')
+    await page.keyboard.press('Enter')
+    await expect(dateField(page)).toBeFocused()
+    await page.keyboard.press('Escape')
+    await expect(row(grid, 'standup')).toBeFocused()
+  })
+
   test('agenda: Tab order through the region and Reschedule buttons, and a keyboard reschedule', async ({
     page,
     playgroundUrl,

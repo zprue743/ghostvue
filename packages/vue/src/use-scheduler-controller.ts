@@ -1275,6 +1275,20 @@ export function useSchedulerController<TEvent extends SchedulerEvent>(
         if (target) focusAndReveal(target)
         return
       }
+      if (
+        focus.kind === 'surface' &&
+        view === 'timeline' &&
+        previous.entries.length === 0 &&
+        current.entries.length > 0
+      ) {
+        // The empty grid was the Tab stop and held focus. Rows replace it as
+        // the stop and the grid loses its tabindex, so focus follows the new
+        // roving stop (spec "Entry"); left on the grid, the row keys would
+        // have no target. Nothing was removed, so nothing is announced.
+        const target = tabTargetElement()
+        if (target) focusAndReveal(target)
+        return
+      }
       if (focus.kind !== 'event' || focus.id === undefined) return
       if (current.entryById.has(focus.id)) {
         // Focus continuity by ID: a reorder or time change can recreate or

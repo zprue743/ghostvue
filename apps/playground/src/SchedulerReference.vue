@@ -97,6 +97,10 @@ const reset = () => {
   requests.value = []
 }
 
+const clear = () => {
+  events.value = []
+}
+
 async function requestReschedule(
   request: SchedulerRequest,
 ): Promise<SchedulerOutcome> {
@@ -167,6 +171,10 @@ async function requestReschedule(
         Announce in the scheduler
       </button>
       <button type="button" @click="reset">Reset scheduler</button>
+      <button type="button" @click="clear">Clear scheduler</button>
+      <button type="button" @click="later(reset)">
+        Reset scheduler in 3 s
+      </button>
     </div>
     <GhostScheduler
       ref="scheduler"
