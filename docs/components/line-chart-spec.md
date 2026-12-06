@@ -671,7 +671,10 @@ have no listeners.
   already handled it. The grid sets a marker on that `pointerup` only when it
   also received the same pointer's `pointerdown`, and records the
   `pointerId` and client coordinates. The next `click` is ignored only when
-  it matches the marker; any other `click` discards the marker and is
+  it matches the marker: the same `pointerId` when the click exposes one,
+  otherwise client coordinates within 1 CSS pixel of the recorded `pointerup`
+  (coordinates are never compared for exact equality, because a `click` can
+  report rounded coordinates); any other `click` discards the marker and is
   treated as exact. `pointercancel`, a non-primary button, and the next
   `pointerdown` clear the marker. Every other `click` on a cell (screen-reader
   activation that arrives as a bare `click`, voice control,
@@ -761,7 +764,11 @@ have no listeners.
   from the plot height before the plotting region is laid out, and is
   reserved whether or not the readout is visible, so showing or hiding the
   readout never moves the plot. The band abuts the plotting region with no
-  gap; padding belongs inside the band. The readout sets
+  gap; padding belongs inside the band. The readout box is confined to the
+  band: the 40px default fits the two-series reference fixture on one line
+  at 375 pixels, and themes or consumers raise
+  `--ghost-line-chart-readout-band-height` (per layout if needed) for more
+  series. The readout sets
   `--ghost-line-chart-readout-x` (the guide line's position as a percentage
   of the plot width) and `data-side="start|end"`, so a wide theme can align
   it with the guide line within the band, and a narrow theme can stretch it
@@ -1182,7 +1189,10 @@ state.
   slot, moving straight up into the band and onto the readout keeps the same
   point and the readout; leaving the band hides it.
 - The plotting region's box is identical with the readout hidden and shown,
-  at 375 and 960 pixels.
+  at 375 and 960 pixels, and the readout's box lies inside the band for the
+  reference fixture at both widths.
+- A touch tap and a mouse click at fractional client coordinates (page zoom
+  125%) are handled once by press resolution: the first tap only focuses.
 - After a touch scrub, or a mouse press that starts outside the grid and is
   released over it, `dispatchEvent('click')` on a cell activates it.
 - Touch: tap, scrub and second-tap activation with `touch-action: pan-y`.
