@@ -19,5 +19,10 @@ export {
   expectMeasuredScrollbar,
   expectScrollbarCompensation,
 } from './scrollbars'
-export { gotoPlayground, playgroundTest, expect } from './playground'
+export {
+  gotoPlayground,
+  playgroundAxeScope,
+  playgroundTest,
+  expect,
+} from './playground'
 export { docsTest } from './docs'

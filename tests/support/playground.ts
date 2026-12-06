@@ -35,4 +35,23 @@ export async function gotoPlayground(
   await page.goto(playgroundUrl)
 }
 
+/**
+ * Axe `include` selectors for one component's section of the playground home:
+ * the `<section aria-labelledby="<component>-heading">` plus every
+ * `<component>-*-content` and `<component>-*-overlay` test id, because overlay
+ * panels portal to `<body>` and sit outside the section.
+ *
+ * Scan the playground home with this scope, never the whole page. The home
+ * renders every component's section (over 10,000 nodes), so one full-page
+ * scan takes about 8s on an idle machine and two or three of them overran the
+ * 30s test budget on loaded CI runners. Each section is scanned by its own spec.
+ */
+export function playgroundAxeScope(component: string): readonly string[] {
+  return [
+    `section[aria-labelledby="${component}-heading"]`,
+    `[data-testid^="${component}-"][data-testid$="-content"]`,
+    `[data-testid^="${component}-"][data-testid$="-overlay"]`,
+  ]
+}
+
 export { expect }

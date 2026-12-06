@@ -1,8 +1,9 @@
 import { expect, test, type Locator, type Page } from '@playwright/test'
 
 import { startStaticServer } from './static-server'
-import { AxeBuilder } from '../support'
+import { expectNoAxeViolations, playgroundAxeScope } from '../support'
 
+const DRAWER_AXE_SCOPE = playgroundAxeScope('drawer')
 const VIEWPORT = { width: 1024, height: 700 }
 
 async function box(locator: Locator) {
@@ -40,8 +41,7 @@ test.describe('GhostDrawer', () => {
       const close = page.getByTestId('drawer-basic-close')
 
       await trigger.scrollIntoViewIfNeeded()
-      const closedAxe = await new AxeBuilder({ page }).analyze()
-      expect(closedAxe.violations).toEqual([])
+      await expectNoAxeViolations(page, { include: DRAWER_AXE_SCOPE })
 
       await expect(trigger).toHaveAttribute('aria-haspopup', 'dialog')
       await expect(trigger).toHaveAttribute('aria-expanded', 'false')
@@ -59,8 +59,7 @@ test.describe('GhostDrawer', () => {
         'hidden',
       )
 
-      const openAxe = await new AxeBuilder({ page }).analyze()
-      expect(openAxe.violations).toEqual([])
+      await expectNoAxeViolations(page, { include: DRAWER_AXE_SCOPE })
 
       await page.keyboard.press('Tab')
       await expect(close).toBeFocused()
@@ -162,8 +161,7 @@ test.describe('GhostDrawer', () => {
       await expect(start.content).toHaveAttribute('dir', 'rtl')
       const startBox = await box(start.content)
       expect(Math.round(startBox.x + startBox.width)).toBe(VIEWPORT.width)
-      const rtlAxe = await new AxeBuilder({ page }).analyze()
-      expect(rtlAxe.violations).toEqual([])
+      await expectNoAxeViolations(page, { include: DRAWER_AXE_SCOPE })
       await page.keyboard.press('Escape')
       await expect(start.trigger).toBeFocused()
 
@@ -243,8 +241,7 @@ test.describe('GhostDrawer', () => {
       expect(await page.evaluate(() => document.body.style.overflow)).toBe('')
       await expect(page.getByTestId('drawer-nonmodal-close')).toBeFocused()
 
-      const nonModalAxe = await new AxeBuilder({ page }).analyze()
-      expect(nonModalAxe.violations).toEqual([])
+      await expectNoAxeViolations(page, { include: DRAWER_AXE_SCOPE })
 
       // Escape closes and restores focus to the trigger.
       await page.keyboard.press('Escape')
@@ -282,8 +279,7 @@ test.describe('GhostDrawer', () => {
       await expect(dialog).toBeVisible()
       await expect(page.getByTestId('drawer-nested-dialog-close')).toBeFocused()
 
-      const nestedAxe = await new AxeBuilder({ page }).analyze()
-      expect(nestedAxe.violations).toEqual([])
+      await expectNoAxeViolations(page, { include: DRAWER_AXE_SCOPE })
 
       await page.keyboard.press('Escape')
       await expect(dialog).toHaveCount(0)
