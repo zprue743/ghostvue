@@ -28,7 +28,22 @@ an experimental [Board](./components/board.md) and
 
 ## In development
 
-The focus for 0.6.0 is large tables and tighter `v-model` types.
+The focus for 0.6.0 is planning views: the issue board and Gantt chart from
+0.5.0 grow into working examples, and a timed Scheduler is being specified.
+
+- **Issue board examples**: runnable examples that assign issues to a sprint
+  and return them to the backlog with the
+  [`GhostBoard`](./components/board.md) Move to… dialog, and that open a
+  scheduled task's board card from the timeline.
+- **Gantt dragging**: drag a [`GhostGantt`](./components/gantt.md) bar to move
+  it, or drag its start or finish edge to resize it, with a mouse, pen, or
+  touch. Drops snap to whole days and go to the app as the same request the
+  Edit dates dialog makes. See the [approved specification](/specs/gantt#gantt-gestures).
+- **Scheduler specification**: a timed Scheduler with an elapsed-time axis
+  and rescheduling the app owns. The specification comes first; the component
+  follows once it is approved.
+
+Also in 0.6.0:
 
 - **DataTable virtualization**: render only the visible rows of long local
   tables and large server pages, so audit logs, ledgers, and 10k-row lists
