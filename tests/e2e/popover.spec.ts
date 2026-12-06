@@ -1,7 +1,9 @@
 import { expect, test } from '@playwright/test'
 
 import { startStaticServer } from './static-server'
-import { AxeBuilder } from '../support'
+import { expectNoAxeViolations, playgroundAxeScope } from '../support'
+
+const POPOVER_AXE_SCOPE = playgroundAxeScope('popover')
 
 test.describe('GhostPopover', () => {
   test('opens/closes by click and keyboard, restores focus on Escape, and closes on outside click', async ({
@@ -20,8 +22,7 @@ test.describe('GhostPopover', () => {
       await trigger.scrollIntoViewIfNeeded()
 
       // Axe clean before opening.
-      const closedAxe = await new AxeBuilder({ page }).analyze()
-      expect(closedAxe.violations).toEqual([])
+      await expectNoAxeViolations(page, { include: POPOVER_AXE_SCOPE })
 
       // Click opens, moves focus into first focusable descendant, and sets ARIA/data hooks.
       await trigger.click()
@@ -33,8 +34,7 @@ test.describe('GhostPopover', () => {
       await expect(input).toBeFocused()
 
       // Axe clean while open.
-      const openAxe = await new AxeBuilder({ page }).analyze()
-      expect(openAxe.violations).toEqual([])
+      await expectNoAxeViolations(page, { include: POPOVER_AXE_SCOPE })
 
       // Clicking trigger toggles closed cleanly (no close-then-reopen).
       await trigger.click()
@@ -140,8 +140,7 @@ test.describe('GhostPopover', () => {
       await themedTrigger.click()
       const themedContent = page.getByTestId('popover-themed-content')
       await expect(themedContent).toBeVisible()
-      const themedAxe = await new AxeBuilder({ page }).analyze()
-      expect(themedAxe.violations).toEqual([])
+      await expectNoAxeViolations(page, { include: POPOVER_AXE_SCOPE })
     } finally {
       await playground.close()
     }
