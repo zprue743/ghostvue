@@ -1,8 +1,12 @@
 # Layout primitives: components, `data-layout` utilities, or recipes (exploration)
 
-**Status:** exploration for maintainer decision. Nothing here is approved
-public API. No production code, token, or stylesheet changes ship with this
-document.
+**Status:** decided 2026-12-06. @zprue743 approved the
+[recommendation](#6-recommendation) with the answers recorded in
+[Decisions](#decisions). The approved contract is the
+[decisions](#decisions) section; the sketches in sections 2 to 5 are the
+exploration that led to it, and where they differ (attribute names, gap
+scale), the decisions win. No production code, token, or stylesheet changes
+ship with this document.
 
 **Related:** [ADR 0004](../adr/0004-headless-styled-layering.md),
 [ADR 0005](../adr/0005-design-token-taxonomy.md),
@@ -248,6 +252,9 @@ and a grid nested in a parent that set `--ghost-layout-min: 8rem` kept the
 
 ### Decisions needed before implementation
 
+These were the open questions. Each is answered in [Decisions](#decisions)
+below.
+
 - **Names.** `data-layout` plus `data-gap`, or a namespaced
   `data-layout-gap` to avoid colliding with consumer `data-gap` attributes.
 - **Gap scale.** Whether `data-gap` reads `space.stack.*` for every layout (as
@@ -260,3 +267,36 @@ and a grid nested in a parent that set `--ghost-layout-min: 8rem` kept the
 If approved, the implementation is a recipe, a docs page under
 `docs/themes/`, a visual reference test at each density, a bundle budget
 entry, and a Changeset.
+
+## 7. Decisions {#decisions}
+
+Approved by @zprue743 on 2026-12-06, target 0.6.0.
+
+- **No layout components.** The app shell and three-pane layouts stay
+  documented recipes on the new docs page, starting from section 2.
+- **Names.** `data-layout="stack | inline | grid"` and a namespaced
+  `data-layout-gap="sm | md | lg"`, so the utility cannot collide with an
+  app's own `data-gap` attribute. `--ghost-layout-min` sets the grid track
+  minimum on the grid itself, as proposed, and is reset on each child of a
+  layout so nested grids keep their own default.
+- **Gap scale.** Every layout reads the existing `space.stack.*` scale for
+  its gap: `data-layout-gap` maps `sm`, `md` and `lg` to
+  `--ghost-space-stack-sm`, `-md` and `-lg`. Without the attribute, every
+  layout uses `md`. No new tokens. The prototype's `space.gap.*` defaults for
+  `inline` and `grid` are not used.
+- **Where it loads.** An opt-in `@ghostvue/themes/recipes/layout.css`, not
+  `base.css` and not `default.css`, so apps that do not use it pay nothing and
+  apps that already use their own `data-layout` attribute see no change until
+  they import it.
+- **Cascade.** As in the prototype: the `ghostvue-theme` layer and `:where()`
+  on every selector, so any consumer rule, including a media or container
+  query that turns a stack into a row, wins.
+- **Release.** New public attributes and a new custom property, so a minor
+  Changeset for `@ghostvue/themes`, targeted at 0.6.0.
+
+The implementation is the recipe, a docs page under `docs/themes/` (the three
+utilities, nesting, density, and the app shell and three-pane recipes), a
+visual reference test at each density including the nested cases measured
+in section 4, typing for `data-layout`, `data-layout-gap` and
+`--ghost-layout-min` so `strictTemplates` consumers get completions and
+errors, a bundle budget entry, and the Changeset.
