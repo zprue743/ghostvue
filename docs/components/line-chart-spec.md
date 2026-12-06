@@ -5,7 +5,9 @@ components:
   - GhostLineChart
 packages:
   - '@ghostvue/vue'
-specStatus: proposed
+specStatus: approved
+approval:
+  evidence: 'zprue743 approved the specification on 2026-12-06, accepting each of the decisions L1–L17 as written, after independent reviews whose recommended changes were all applied; the specification merged in PR #808: https://github.com/zprue743/ghostvue/pull/808. Design approval only; not merge approval of any implementation. No implementation release is assigned by this approval.'
 manifests: []
 sections:
   purpose:
@@ -34,19 +36,19 @@ sections:
     applicable: true
   compatibility:
     applicable: true
-unresolvedQuestions:
-  - question: 'Maintainer sign-off on decisions L1–L17 in "Decisions for review".'
-    blocking: false
-    reviewer: zprue743
+unresolvedQuestions: []
 ---
 
 # GhostLineChart specification
 
 > [!IMPORTANT]
-> **Status:** Proposed. This specification is not approved. The decisions in
-> [Decisions for review](#line-chart-decisions) need maintainer sign-off. The
+> **Status:** Approved. The maintainer approved this specification on
+> 2026-12-06, accepting each of the decisions in
+> [Decisions for review](#line-chart-decisions) as written; see
+> [Approval](#approval). The
 > [implementation gate](#line-chart-implementation-gate) records the
-> dependent implementation work.
+> dependent implementation work. Approval does not assign an implementation
+> release.
 
 ## Purpose and user problems
 
@@ -1282,7 +1284,8 @@ section is the gate record.
 
 ## Open architectural questions
 
-None block the specification. Each decision below needs maintainer sign-off.
+**Resolved 2026-12-06.** The maintainer approved each decision below as
+written. The alternatives stay listed as the record of what was considered.
 
 ### Decisions for review {#line-chart-decisions}
 
@@ -1367,6 +1370,11 @@ None block the specification. Each decision below needs maintainer sign-off.
 
 ## Approval {#approval}
 
-Pending. Approval will be recorded here, in the frontmatter (`specStatus:
-approved` with `approval.evidence`), and in the pull request, after
-maintainer sign-off on decisions L1–L17.
+Approved by @zprue743 on 2026-12-06, at the revision merged in
+[PR #808](https://github.com/zprue743/ghostvue/pull/808), after independent
+reviews whose recommended changes were all applied. Decisions L1–L17 take the
+option described in
+[Open architectural questions](#open-architectural-questions). This is design
+approval of the public API only. It releases the
+[implementation gate](#line-chart-implementation-gate) and is not merge
+approval of any implementation.
