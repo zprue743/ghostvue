@@ -56,6 +56,11 @@ obtain design approval, then replace the scaffolding with the approved contract
 and behavior tests. Keep the headless component thin and behavior in its composable.
 Do not ship the starter as a production widget.
 
+When you change the generator itself, run its integration test with the full
+nested verify before pushing; see
+[path-scoped checks](./ci.md#path-scoped-checks-and-caching) for the command,
+duration and memory needs.
+
 The generator prints a short version of these steps when it finishes. After
 implementation, run `pnpm manifests:write`, fill out manifest prose, run
 `pnpm docs:api:write` to refresh the page's generated API tables, and run
