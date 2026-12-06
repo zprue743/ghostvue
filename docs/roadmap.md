@@ -20,27 +20,40 @@ success and warning tones, typings that pass `vueCompilerOptions.strictTemplates
 and new components: [Listbox](./components/listbox.md), [Stepper](./components/stepper.md), radio and
 checkbox choice cards, chat building blocks, and a code block with prose styles.
 
+0.5.0 added the experimental [Query builder](./components/query-builder.md)
+for saved, grouped filters with text, choice, yes/no, date, and number editors,
+an experimental [Board](./components/board.md) and
+[Gantt chart](./components/gantt.md), and query-wide selection for server-paged
+[DataTable](./components/data-table.md)s.
+
 ## In development
 
-The focus for 0.5.0 is a headless query builder for saved, grouped filters.
-It also adds an experimental board and Gantt chart, and query-wide selection
-for server-paged tables.
+The focus for 0.6.0 is planning views: the issue board and Gantt chart from
+0.5.0 grow into working examples, and a timed Scheduler is being specified.
 
-- **Query builder**: nested AND/OR groups with NOT on a whole group, an editing
-  draft kept separate from the applied filter, and save and restore that keep
-  the same meaning. The app owns the field schema, runs the query, and stores
-  saved filters. See the
-  [approved specification](/specs/query-builder).
-- **Editors**: choice, yes/no, date, text, and number value editors, plus a
-  supported path for your own editor.
-- **Example**: a runnable issue-triage example that applies, saves, and
-  reopens a filter.
-- **Board**: an experimental headless [`GhostBoard`](./components/board.md)
-  whose cards move between columns through an accessible Move to… dialog.
-- **Gantt chart**: an experimental date-only
-  [`GhostGantt`](./components/gantt.md) with an Edit dates dialog.
-- **DataTable**: opt-in selection of every row that matches a server query,
-  and `enablePagination` to show a local table on one page.
+- **Issue board examples**: runnable examples that assign issues to a sprint
+  and return them to the backlog with the
+  [`GhostBoard`](./components/board.md) Move to… dialog, and that open a
+  scheduled task's board card from the timeline.
+- **Gantt dragging**: drag a [`GhostGantt`](./components/gantt.md) bar to move
+  it, or drag its start or finish edge to resize it, with a mouse, pen, or
+  touch. Drops snap to whole days and go to the app as the same request the
+  Edit dates dialog makes. See the [approved specification](/specs/gantt#gantt-gestures).
+- **Scheduler specification**: a timed Scheduler with an elapsed-time axis
+  and rescheduling the app owns. The specification comes first; the component
+  follows once it is approved.
+
+Also in 0.6.0:
+
+- **DataTable virtualization**: render only the visible rows of long local
+  tables and large server pages, so audit logs, ledgers, and 10k-row lists
+  scroll as one list. Pagination stays the default. See the
+  [approved specification](/specs/data-table-virtualization).
+- **Slider and Select typing**: narrower `update:modelValue` types, so
+  `v-model` on a plain `number` ref (Slider) or `string` ref (Select) compiles
+  under `vueCompilerOptions.strictTemplates`. Types only; nothing changes at
+  runtime. See the [Slider](/specs/slider#narrowed-model-typing-amendment)
+  and [Select](/specs/select#narrowed-model-typing-amendment) amendments.
 
 ## Component implementation history
 
