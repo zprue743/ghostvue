@@ -372,6 +372,48 @@ export const ghostCodes = {
       'GhostGantt has no tasks and no empty slot, so the focused chart has nothing to describe it. Provide an empty slot that says why the schedule is empty.',
     relatedDocs: './components/gantt.md',
   },
+  GHOST051: {
+    level: 'warn',
+    title: 'GhostBoard without an accessible name',
+    message:
+      'GhostBoard has neither aria-label nor aria-labelledby. Name the board; the name goes to its scroll region, which is focusable so keyboard users can scroll it.',
+    relatedDocs: './components/board.md',
+  },
+  GHOST052: {
+    level: 'warn',
+    title: 'Duplicate GhostBoard ID',
+    message:
+      'GhostBoard has more than one {kind} with the ID "{id}". IDs must be unique; the first occurrence is used and later ones are not rendered.',
+    relatedDocs: './components/board.md',
+  },
+  GHOST053: {
+    level: 'warn',
+    title: 'GhostBoard card in an unknown column',
+    message:
+      'GhostBoard card "{id}" has columnId "{columnId}", which names no column in columns, so the card is not rendered.',
+    relatedDocs: './components/board.md',
+  },
+  GHOST054: {
+    level: 'warn',
+    title: 'Movable GhostBoard card without requestMove',
+    message:
+      'GhostBoard card "{id}" sets movable: true, but requestMove is not bound, so no card offers Move to…. Bind requestMove to make the board movable.',
+    relatedDocs: './components/board.md',
+  },
+  GHOST055: {
+    level: 'warn',
+    title: 'Accepted GhostBoard move did not change the records',
+    message:
+      'GhostBoard accepted a move of card "{id}", but after the next update the card is still where it was. Apply the move to cards before or in the same tick as resolving { status: \'accepted\' }.',
+    relatedDocs: './components/board.md',
+  },
+  GHOST056: {
+    level: 'warn',
+    title: 'GhostBoard requestMove failed',
+    message:
+      "GhostBoard requestMove for card \"{id}\" {problem}. The move is treated as rejected with messages.moveFailed. Return { status: 'accepted' } or { status: 'rejected', message }.",
+    relatedDocs: './components/board.md',
+  },
 } as const satisfies Record<string, GhostCodeEntry>
 
 /**

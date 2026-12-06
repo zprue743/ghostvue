@@ -33,6 +33,7 @@ import {
 } from '@ghostvue/themes'
 
 import AmbientReference from './AmbientReference.vue'
+import BoardReference from './BoardReference.vue'
 import ButtonStateMatrix from './ButtonStateMatrix.vue'
 import CheckboxGroupReference from './CheckboxGroupReference.vue'
 import ChoiceCardReference from './ChoiceCardReference.vue'
@@ -2050,6 +2051,7 @@ function submitPlaygroundComment(event: Event): void {
     <StickToBottomReference />
     <!-- After the last section, so no section above changes its offset. -->
     <GanttReference />
+    <BoardReference />
   </main>
 </template>
 

@@ -8,7 +8,8 @@ packages:
 specStatus: approved
 approval:
   evidence: 'zprue743 approved the specification on 2026-12-05, accepting each of the decisions B1–B11 as written, after an independent first review and follow-up whose recommended changes were all applied; recorded in PR #790: https://github.com/zprue743/ghostvue/pull/790. Design approval only; not merge approval of any implementation. No implementation release is assigned by this approval.'
-manifests: []
+manifests:
+  - packages/vue/manifests/ghost-board.manifest.json
 sections:
   purpose:
     applicable: true
@@ -421,12 +422,17 @@ The board emits no events. `requestMove`, `suggestPlacement` and
   The slot may contain the application's own links and buttons. The board
   renders the Move to… button and the move status after the slot content,
   inside the card.
-- `column-heading` (`BoardColumnSlotProps`): heading content. Default:
+- `columnHeading` (`BoardColumnSlotProps`): heading content. Default:
   `column.title` followed by the count text `messages.columnCount(count)`.
   The slot must render text, because the heading names the column.
-- `column-empty` (`BoardColumnSlotProps`): content of a column with no cards.
+- `columnEmpty` (`BoardColumnSlotProps`): content of a column with no cards.
   Default: `messages.emptyColumn`.
 - `empty`: content when `columns` is empty.
+
+Slot names are camelCase, as the
+[component manifest schema](https://github.com/zprue743/ghostvue/blob/master/packages/core/manifest.schema.json)
+requires for every public slot; the matching `data-part` hooks stay
+kebab-case.
 
 **Exposed methods** (`BoardExposed`): `focusCard`, `openMove` and
 `announce`, as typed above. `focusCard` and `openMove` never change records,
@@ -581,7 +587,7 @@ value and the field's error), which changes no existing component:
 - **Read-only** is per card (`movable: false`) or for the whole board
   (`requestMove` not bound). A read-only card has no Move to… button. There
   is no board-wide `disabled` prop.
-- **Empty column.** The column renders its heading and the `column-empty`
+- **Empty column.** The column renders its heading and the `columnEmpty`
   slot, and is a valid destination with the single placement **End of
   column**.
 - **Empty board.** With no columns, the scroll region shows the `empty` slot.
@@ -731,8 +737,8 @@ has pending text or a late rejection. Card content is read in list order.
 
 ## Rendering and customization
 
-- `GhostBoard` renders the structure; the `card`, `column-heading`,
-  `column-empty` and `empty` slots provide content. Internal wrapper nesting
+- `GhostBoard` renders the structure; the `card`, `columnHeading`,
+  `columnEmpty` and `empty` slots provide content. Internal wrapper nesting
   is not public API.
 - **Styling hooks.** `data-part` values on the board's own elements:
   `root`, `region`, `column`, `column-heading`, `column-count`, `cards`,
@@ -901,7 +907,7 @@ record carries the app's assignee and estimate.
    offers only **End of column**, which is selected.
 2. Request:
    `{ cardId: 'vue', fromColumnId: 'doing', toColumnId: 'done', placement: { kind: 'end' } }`.
-3. Accepted. In progress renders its `column-empty` content ("No cards");
+3. Accepted. In progress renders its `columnEmpty` content ("No cards");
    Done renders Upgrade Vue. Focus is on Upgrade Vue's Move to… button in
    Done. Announcement: "Upgrade Vue moved to Done, 1 of 1."
 

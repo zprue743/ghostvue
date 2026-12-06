@@ -64,7 +64,8 @@
     "chat-message",
     "code-block",
     "query-builder",
-    "gantt"
+    "gantt",
+    "board"
   ],
   "vueBarrel": [
     "export { useGhostId } from './use-ghost-id'",
