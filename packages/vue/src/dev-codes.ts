@@ -417,6 +417,41 @@ export const ghostCodes = {
 } as const satisfies Record<string, GhostCodeEntry>
 
 /**
+ * Last code assigned before ranges were reserved. Codes up to and including
+ * this one keep their numbers and need no range.
+ */
+export const LAST_UNRESERVED_GHOST_CODE = 'GHOST056'
+
+export interface ReservedGhostCodeRange {
+  /** Component or subsystem that owns the range, e.g. `GhostGantt`. */
+  readonly component: string
+  /** First code in the range, inclusive. */
+  readonly first: `GHOST${string}`
+  /** Last code in the range, inclusive. */
+  readonly last: `GHOST${string}`
+}
+
+/**
+ * Code ranges reserved on master so parallel branches cannot pick the same
+ * number. A new code above `LAST_UNRESERVED_GHOST_CODE` must fall inside its
+ * owner's range; `dev-codes.test.ts` enforces this. Reserve a range in a small
+ * PR before the implementation branch adds codes (see
+ * docs/contributing/new-component.md#diagnostic-codes). Ranges are never
+ * removed or shrunk, and unused numbers in them are simply left unassigned.
+ *
+ * Tooling only: nothing at runtime reads this table, so the library build
+ * tree-shakes it, and the package entry does not export it.
+ */
+export const reservedGhostCodeRanges: readonly ReservedGhostCodeRange[] = [
+  // Row virtualization (docs/components/data-table-virtualization-spec.md).
+  { component: 'GhostDataTable', first: 'GHOST057', last: 'GHOST076' },
+  // Bar dragging and edge resizing after the first Gantt delivery.
+  { component: 'GhostGantt', first: 'GHOST077', last: 'GHOST086' },
+  // Follow-up GhostBoard work.
+  { component: 'GhostBoard', first: 'GHOST087', last: 'GHOST096' },
+]
+
+/**
  * Formerly assigned codes. Kept so the number cannot be given to a new meaning.
  */
 export const retiredGhostCodes: Readonly<

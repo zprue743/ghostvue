@@ -3,6 +3,8 @@ import { describe, expect, expectTypeOf, it, vi } from 'vitest'
 import {
   formatGhostCodeMessage,
   logGhostCode,
+  LAST_UNRESERVED_GHOST_CODE,
+  reservedGhostCodeRanges,
   retiredGhostCodes,
   warnGhostDeprecation,
   GHOST_CODE_DOCS_URL,
@@ -11,6 +13,10 @@ import {
 } from './dev-codes'
 
 const CODE_PATTERN = /^GHOST\d{3}$/
+
+function codeNumber(code: string): number {
+  return Number(code.slice('GHOST'.length))
+}
 
 describe('ghost diagnostic codes', () => {
   it('assigns unique GHOST0xx keys that are never listed as retired', () => {
@@ -23,6 +29,65 @@ describe('ghost diagnostic codes', () => {
     for (const code of assigned) {
       expect(code).toMatch(CODE_PATTERN)
     }
+  })
+
+  describe('reserved code ranges', () => {
+    const lastUnreserved = codeNumber(LAST_UNRESERVED_GHOST_CODE)
+
+    it('declares well-formed ranges above the unreserved block', () => {
+      expect(reservedGhostCodeRanges.length).toBeGreaterThan(0)
+      for (const range of reservedGhostCodeRanges) {
+        expect(range.component).not.toBe('')
+        expect(range.first).toMatch(CODE_PATTERN)
+        expect(range.last).toMatch(CODE_PATTERN)
+        expect(codeNumber(range.first)).toBeGreaterThan(lastUnreserved)
+        expect(codeNumber(range.last)).toBeGreaterThanOrEqual(
+          codeNumber(range.first),
+        )
+      }
+    })
+
+    it('keeps ranges from overlapping', () => {
+      const sorted = [...reservedGhostCodeRanges].sort(
+        (a, b) => codeNumber(a.first) - codeNumber(b.first),
+      )
+      for (const [index, current] of sorted.entries()) {
+        const previous = sorted[index - 1]
+        if (!previous) continue
+        expect(
+          codeNumber(current.first),
+          `${current.component} ${current.first}–${current.last} overlaps ${previous.component} ${previous.first}–${previous.last}`,
+        ).toBeGreaterThan(codeNumber(previous.last))
+      }
+    })
+
+    it('places every code above the unreserved block in exactly one range', () => {
+      const assigned = [
+        ...Object.keys(ghostCodes),
+        ...Object.keys(retiredGhostCodes),
+      ]
+      for (const code of assigned) {
+        const value = codeNumber(code)
+        if (value <= lastUnreserved) continue
+        const owners = reservedGhostCodeRanges.filter(
+          (range) =>
+            value >= codeNumber(range.first) && value <= codeNumber(range.last),
+        )
+        expect(
+          owners.map((range) => range.component),
+          `${code} must sit in one reserved range; reserve one on master first`,
+        ).toHaveLength(1)
+      }
+    })
+
+    it('accepts the codes assigned before ranges were reserved', () => {
+      expect(LAST_UNRESERVED_GHOST_CODE).toMatch(CODE_PATTERN)
+      expect(Object.keys(ghostCodes)).toContain(LAST_UNRESERVED_GHOST_CODE)
+      for (let value = 1; value <= lastUnreserved; value += 1) {
+        const code = `GHOST${String(value).padStart(3, '0')}`
+        expect(code in ghostCodes || code in retiredGhostCodes, code).toBe(true)
+      }
+    })
   })
 
   it('formats the catalog message with a code prefix and docs URL', () => {
