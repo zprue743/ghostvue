@@ -157,7 +157,10 @@ function viteRerunCommands(app) {
   const vite = 'node node_modules/vite/bin/vite.js build'
   return [
     `cd ${JSON.stringify(app)}`,
-    `NODE_ENV=production ${vite} && node mount.mjs`,
+    // Set the variant explicitly, as `buildViteVariant` does: an inherited
+    // `GHOSTVUE_SMOKE_VARIANT=opt-in` would otherwise build the opt-in page and
+    // leave `node mount.mjs` reading a stale `dist/`.
+    `NODE_ENV=production GHOSTVUE_SMOKE_VARIANT=all-in ${vite} && node mount.mjs`,
     `NODE_ENV=production GHOSTVUE_SMOKE_VARIANT=opt-in ${vite} && node mount.mjs dist-opt-in opt-in.html`,
   ]
 }

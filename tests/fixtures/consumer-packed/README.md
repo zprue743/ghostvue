@@ -69,7 +69,7 @@ cp -R tests/fixtures/consumer-packed/vite-app/. ../ghostvue-vite-consumer/vite-a
 cd ../ghostvue-vite-consumer/vite-app
 
 # All-in page (dist/)
-NODE_ENV=production node node_modules/vite/bin/vite.js build && node mount.mjs
+NODE_ENV=production GHOSTVUE_SMOKE_VARIANT=all-in node node_modules/vite/bin/vite.js build && node mount.mjs
 
 # Opt-in theme CSS page (dist-opt-in/)
 NODE_ENV=production GHOSTVUE_SMOKE_VARIANT=opt-in node node_modules/vite/bin/vite.js build && node mount.mjs dist-opt-in opt-in.html
