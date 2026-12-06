@@ -35,7 +35,7 @@ sections:
   compatibility:
     applicable: true
 unresolvedQuestions:
-  - question: 'Maintainer sign-off on decisions L1–L16 in "Decisions for review".'
+  - question: 'Maintainer sign-off on decisions L1–L17 in "Decisions for review".'
     blocking: false
     reviewer: zprue743
 ---
@@ -403,7 +403,7 @@ typed above. Neither changes data or emits.
 | Tab stop        | Chart       | One `LineChartPointRef`, starting at the first series and first point. Moves with focus; tracked by keys, not indexes.       |
 | Inspected point | Chart       | The observation shown in the readout: the pointer's when one is inspecting, otherwise the Tab stop while the plot has focus. |
 | Readout hidden  | Chart       | Set by Escape; cleared when the inspected observation changes.                                                               |
-| Readout frozen  | Chart       | While the pointer is over the readout ([WCAG 1.4.13](#line-chart-pointer)).                                                  |
+| Readout frozen  | Chart       | While a mouse or pen pointer is over the readout ([WCAG 1.4.13](#line-chart-pointer)).                                       |
 | Table open      | Either      | `v-model:valuesTableOpen`.                                                                                                   |
 | Opened point    | Application | `openedPoint`.                                                                                                               |
 | Plot size       | Chart       | `initialSize` until the first measurement, then the measured content box of the plot.                                        |
@@ -618,14 +618,13 @@ the summary, the switch to focus mode, per-cell reading while arrowing, Enter
 on measured, zero, missing and non-activatable cells, browse-mode reading of
 the summary and the table, and the return from the results; VoiceOver on iOS
 and TalkBack on Android for swipe navigation to cells and double-tap
-activation of a cell and of a table button. For NVDA + Firefox, NVDA or JAWS
-
-- Chrome, VoiceOver on iOS and TalkBack, activate "Design, Week 5" (a tie)
-  and "Design, Week 4" and record the event sequence that arrives (bare
-  `click` or pointer press). If the desktop pairs cannot reach or read cells in
-  the grid layer, or a supported pair activates a different observation than
-  the one it read, the implementation stops and the grid design returns to
-  review.
+activation of a cell and of a table button. With NVDA and Firefox, NVDA or
+JAWS with Chrome, VoiceOver on iOS, and TalkBack, activate "Design, Week 5" (a
+tie) and "Design, Week 4" and record the event sequence that arrives (bare
+`click` or pointer press). If the desktop pairs cannot reach or read cells in
+the grid layer, or a supported pair activates a different observation than
+the one it read, or does not activate on the first activation, the
+implementation stops and the grid design returns to review.
 
 ## Pointer, touch and assistive technology {#line-chart-pointer}
 
@@ -665,14 +664,17 @@ have no listeners.
   second tap a few pixels off still lands on the focused value. The trade-off
   is that a second tap aimed at a neighbor inside the focused box activates
   the focused value; a horizontal drag moves the inspection instead.
-- **Assistive technology and programmatic clicks.** A `click` counts as an
-  assistive or programmatic click only when no `pointerdown` reached the grid
-  since the previous `click` (screen-reader activation that arrives as a bare
-  `click`, voice control, `element.click()`). It acts on its target cell
-  exactly: activation for an activatable measured value, otherwise the
-  matching announcement, with no proximity test and no second tap. A `click`
-  that ends a pointer sequence is ignored, because the press rules above have
-  already handled it. Assistive technology that delivers a real pointer press
+- **Assistive technology and programmatic clicks.** The grid ignores a
+  `click` only when it is the click of a primary-button pointer sequence
+  whose `pointerup` the grid received, because the press rules above have
+  already handled it. The grid sets a marker on that `pointerup`; the next
+  `click` consumes it; `pointercancel`, a non-primary button, and the next
+  `pointerdown` clear it. Every other `click` on a cell (screen-reader
+  activation that arrives as a bare `click`, voice control,
+  `element.click()`), including one after a right-click, a touch pan or a
+  press released outside the grid, acts on its target cell exactly:
+  activation for an activatable measured value, otherwise the matching
+  announcement, with no proximity test and no second tap. Assistive technology that delivers a real pointer press
   at the cell's center goes through press resolution like any press; the
   table button is the exact path in that case.
 - **Ties.** When two series have the same value at a point, a press with
@@ -687,16 +689,18 @@ have no listeners.
 - **Target size.** At 52 points on a phone, markers cannot each have a
   separate 24-pixel target. Focused-box resolution, the keyboard, and the
   table buttons are the equivalent controls.
-- **Readout and WCAG 1.4.13.** The readout never covers the inspected marker.
-  It is dismissible: while it is visible, from the pointer or from focus, the
+- **Readout and WCAG 1.4.13.** The readout sits in a band above the
+  plotting region in every layout, so it never covers the plot or the
+  pointer's inspection path ([L17](#line-chart-decisions)). It is dismissible: while it is visible, from the pointer or from focus, the
   chart registers it with the shared Escape layer stack
   (`useEscapeDismissableLayer`, as `GhostTooltipContent` does), so one Escape
   hides it from any focus position and the next Escape goes to an enclosing
-  overlay. It is hoverable: inspection does not change while the pointer is
-  between the guide line and the readout's near edge, on the readout's side,
-  or over the readout, so the pointer can travel onto it and it stays. It is
-  persistent: it stays until the pointer leaves the grid and the readout, the
-  inspection changes, or Escape is pressed.
+  overlay. It is hoverable: moving the pointer straight up from the plot keeps
+  the inspected point (nearest x does not change), and while a mouse or pen
+  pointer is over the readout, inspection is frozen and the readout stays.
+  Touch drags never freeze inspection. It is persistent: it stays until the
+  pointer leaves the grid and the readout, the inspection changes, or Escape
+  is pressed.
 
 ## Rendering and customization
 
@@ -744,10 +748,12 @@ have no listeners.
   `--ghost-line-chart-direct-label-width` (96px),
   `--ghost-line-chart-tick-spacing` (56px). The plot height comes from CSS
   (the reference example uses `aspect-ratio` with a minimum height).
-- **Readout position.** The readout sets `--ghost-line-chart-readout-x` (a
-  percentage of the plot width) and `data-side="start|end"` so it sits beside
-  the guide line without covering the inspected marker. In a narrow layout
-  the reference theme pins it above the plot instead.
+- **Readout position.** The readout is rendered in a band above the plotting
+  region, outside the grid layer, in every layout. It sets
+  `--ghost-line-chart-readout-x` (the guide line's position as a percentage
+  of the plot width) and `data-side="start|end"`, so a wide theme can align
+  it with the guide line within the band, and a narrow theme can stretch it
+  across the band.
 
 ## Layout sketches {#line-chart-layouts}
 
@@ -757,10 +763,11 @@ Wide (container 960 pixels), reference dashboard:
 Weekly issue closures by team                       [filter: Bugs ▾]
 ● Platform ──    ■ Design - -
 ┌───────────────────────────────────────────────────────────────┐
-│15┤                         ┊ ┌ Week 4 ─────────┐               │
-│10┤       ●                 ┊ │ ● Platform    6 │   ● Platform  │
-│ 5┤ ●──●  ╵  ●──●──●        ┊ │ ■ Design      0 │               │
-│ 0┼■- -■- -■- -■- -■- -■- - ┊ └─────────────────┘   ■ Design    │
+│      ┌ Week 4 · ● Platform 6 · ■ Design 0 ┐                    │
+│15┤      ┊                                                      │
+│10┤      ┊ ●                                        ● Platform  │
+│ 5┤ ●──● ┊╵  ●──●──●                                            │
+│ 0┼■- -■-┊-■- -■- -■- -■- -                         ■ Design    │
 │  W1    W9    W17   W25   W33   W41   W49                       │
 └───────────────────────────────────────────────────────────────┘
 [Show exact values]
@@ -774,7 +781,7 @@ Platform · Week 4                          (focus lands here)
 ```
 
 Narrow (container 375 pixels): the legend wraps above the plot, the readout
-is pinned above the plot, direct labels are hidden, x ticks label every
+stretches across its band above the plot, direct labels are hidden, x ticks label every
 ninth week, and the results follow the chart in one column.
 
 ```text
@@ -1055,9 +1062,10 @@ activates the same way with `origin: 'plot'`.
   Week 4 without activating; a second tap three pixels to the right still
   falls inside the focused box and activates it. A vertical swipe scrolls the
   page.
-- VoiceOver on iOS: swiping reaches "Design, Week 4, Jan 25 to Jan 31: 0"; a
-  double tap delivers a `click` on that cell, which activates exactly Design,
-  Week 4 with no second tap.
+- VoiceOver on iOS: swiping reaches "Design, Week 4, Jan 25 to Jan 31: 0". If
+  the double tap arrives as a bare `click` on that cell, it activates exactly
+  Design, Week 4 with no second tap; if it arrives as a pointer press, press
+  resolution applies. Which one arrives is recorded by the manual checks.
 
 ### Route and dialog destinations
 
@@ -1154,7 +1162,11 @@ state.
   overlapping cell on `mousedown`); a press on a measured marker with a
   missing cell focused.
 - A drag of more than 4 pixels inside one cell neither activates nor counts
-  as an assistive click.
+  as an assistive click. After a right-click, a touch pan starting on the
+  plot, or a press released outside the grid, `dispatchEvent('click')` on a
+  cell activates it.
+- A horizontal mouse sweep at the readout band's height and across the plot
+  inspects every point in turn; moving onto the readout keeps it.
 - Touch: tap, scrub and second-tap activation with `touch-action: pan-y`.
 - `click()` dispatched on a gridcell for measured, zero, missing and
   non-activatable cells.
@@ -1318,9 +1330,15 @@ None block the specification. Each decision below needs maintainer sign-off.
 16. **L16: The plot mirrors in RTL and Left/Right swap,** following Gantt.
     Alternative: always lay the plot out left to right with visual arrows,
     which differs from the other planning views.
+17. **L17: The readout lives in a band above the plotting region,** aligned
+    with the guide line, so it never sits in the pointer's inspection path
+    and can be hovered by moving straight up. Alternative: a floating readout
+    beside the guide line inside the plot, which either blocks inspection
+    while the pointer travels toward it or moves away before it can be
+    hovered.
 
 ## Approval {#approval}
 
 Pending. Approval will be recorded here, in the frontmatter (`specStatus:
 approved` with `approval.evidence`), and in the pull request, after
-maintainer sign-off on decisions L1–L16.
+maintainer sign-off on decisions L1–L17.
