@@ -148,11 +148,6 @@ function requestReschedule(request: SchedulerRequest): SchedulerOutcome {
   gap: var(--ghost-space-gap-sm, 0.5rem);
 }
 
-.clock-change-week .scheduler-demo [data-part='timeline'] {
-  /* A week at half the day example's scale. */
-  --ghost-scheduler-hour-size: 24px;
-}
-
 .clock-change-week__heading {
   color: var(--ghost-text-default, CanvasText);
   font-size: var(--ghost-control-size-md-font, 1rem);
@@ -235,10 +230,24 @@ function requestReschedule(request: SchedulerRequest): SchedulerOutcome {
 }
 
 .scheduler-demo [data-part='clock-change'] {
-  border-top: 2px dashed var(--ghost-status-warning-border, CanvasText);
   color: var(--ghost-status-warning-fg, CanvasText);
   font-size: 0.75rem;
   padding-inline-start: var(--scheduler-demo-gutter);
+}
+
+/*
+ * The dashed line is drawn above event blocks, so a change inside an event
+ * (a backup across the repeated 1:00 AM) stays visible; the span itself
+ * stays unstacked, so its text never covers an event's title or controls.
+ */
+.scheduler-demo [data-part='clock-change']::before {
+  border-top: 2px dashed var(--ghost-status-warning-border, CanvasText);
+  content: '';
+  inset-block-start: 0;
+  inset-inline: 0;
+  pointer-events: none;
+  position: absolute;
+  z-index: 1;
 }
 
 .scheduler-demo [data-part='day-start'] {
@@ -401,6 +410,48 @@ function requestReschedule(request: SchedulerRequest): SchedulerOutcome {
     max-inline-size: 18rem;
     padding: 0.375rem;
     white-space: normal;
+  }
+}
+
+/*
+ * Short titles: a block under 3rem drops its block padding and gives the
+ * title a fixed 1rem line, so one line fits whole from 1.25rem up and the
+ * title ellipsizes rather than wrapping. A block shorter than that line (a
+ * 15-minute event at 48px an hour) hides the title visually instead of
+ * cutting its glyphs at the border; the row header still names the row, and
+ * focus shows the title as a label above the block, beside the details panel
+ * below it. A minimum block height would misstate the duration (spec S16).
+ */
+@container (max-height: 3rem) {
+  .scheduler-demo [data-part='event'] {
+    padding-block: 0;
+  }
+
+  .scheduler-demo [data-part='row'] [data-part='title'] {
+    line-height: 1rem;
+  }
+}
+
+@container (height < 1.25rem) {
+  .scheduler-demo [data-part='row'] [data-part='title'] {
+    block-size: 1px;
+    clip-path: inset(50%);
+    inline-size: 1px;
+    position: absolute;
+  }
+
+  .scheduler-demo [data-part='row']:focus-within [data-part='title'] {
+    background: var(--ghost-elevation-2-bg, Canvas);
+    block-size: auto;
+    border: 1px solid var(--ghost-border-default, CanvasText);
+    border-radius: var(--ghost-radius-sm, 0.25rem);
+    box-shadow: var(--ghost-elevation-2-shadow, none);
+    clip-path: none;
+    inline-size: max-content;
+    inset-block-end: 100%;
+    inset-inline-start: 0;
+    max-inline-size: 18rem;
+    padding: 0.125rem 0.375rem;
   }
 }
 
