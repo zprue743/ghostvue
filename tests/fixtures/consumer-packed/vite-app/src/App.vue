@@ -33,6 +33,7 @@ import {
 import ComponentRecipes from './ComponentRecipes.vue'
 import DataRecipes from './DataRecipes.vue'
 import FormRecipes from './FormRecipes.vue'
+import QueryRecipes from './QueryRecipes.vue'
 import ToastButton from './ToastButton.vue'
 
 const workspace = ref('Ada')
@@ -106,6 +107,8 @@ const semanticCssVars = Object.values(semanticTokens).map(
       <DataRecipes />
 
       <ComponentRecipes />
+
+      <QueryRecipes />
 
       <ul data-smoke="semantic-tokens" hidden>
         <li v-for="cssVar in semanticCssVars" :key="cssVar">{{ cssVar }}</li>

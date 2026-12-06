@@ -159,7 +159,40 @@ export interface MountObservation {
     errorAfterEscape?: string | null
     bookedAfterEscape?: string | null
   }
+  queryBuilder?: QueryBuilderObservation
   errors?: string[]
+}
+
+export interface QueryBuilderStep {
+  state?: { revision?: number; dirty?: boolean } | null
+  results?: { revision?: number; ids?: string[] } | null
+  applied?: string | null
+}
+
+export interface QueryBuilderObservation {
+  nestedRole?: string | null
+  nestedNegated?: boolean | null
+  stateBeforeApply?: QueryBuilderStep['state']
+  built?: QueryBuilderStep
+  whileEditing?: QueryBuilderStep
+  pending?: QueryBuilderStep & {
+    personInvalid?: string | null
+    issues?: (string | null)[]
+  }
+  editors?: QueryBuilderStep
+  cleared?: QueryBuilderStep & { rules?: number }
+  restored?: QueryBuilderStep & {
+    message?: string | null
+    rules?: number
+    sameIds?: boolean
+  }
+  retired?: QueryBuilderStep & {
+    message?: string | null
+    marked?: boolean
+    issue?: string | null
+    afterApply?: QueryBuilderStep
+  }
+  repaired?: QueryBuilderStep
 }
 
 export function viteAppMountProblems(result: MountObservation): string[]

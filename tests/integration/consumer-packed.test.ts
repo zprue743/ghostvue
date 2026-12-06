@@ -174,6 +174,66 @@ const passingMount: MountObservation = {
     errorAfterEscape: '',
     bookedAfterEscape: '2026-11-18 to 2026-11-23',
   },
+  queryBuilder: {
+    nestedRole: 'group',
+    nestedNegated: true,
+    stateBeforeApply: { revision: 0, dirty: true },
+    built: {
+      applied:
+        '(status is "open" AND NOT (overdue is true OR estimate greaterThan 4))',
+      state: { revision: 1, dirty: false },
+      results: { revision: 1, ids: ['GV-1'] },
+    },
+    whileEditing: {
+      applied:
+        '(status is "open" AND NOT (overdue is true OR estimate greaterThan 4))',
+      state: { revision: 1, dirty: true },
+      results: { revision: 1, ids: ['GV-1'] },
+    },
+    pending: {
+      state: { revision: 1, dirty: true },
+      results: { revision: 1, ids: ['GV-1'] },
+      personInvalid: 'true',
+      issues: ['Pick one of: ana, ben, cy.'],
+    },
+    editors: {
+      applied:
+        '(status is "open" AND NOT (overdue is true OR estimate greaterThan 4) AND title equals "export drops rows" AND dueDate before "2027-01-01" AND assignee equals "ana")',
+      state: { revision: 2, dirty: false },
+      results: { revision: 2, ids: ['GV-1'] },
+    },
+    cleared: {
+      rules: 0,
+      state: { revision: 3, dirty: false },
+      results: { revision: 3, ids: ['GV-1', 'GV-2', 'GV-3', 'GV-4'] },
+    },
+    restored: {
+      message: 'Opened the saved filter.',
+      rules: 6,
+      applied:
+        '(status is "open" AND NOT (overdue is true OR estimate greaterThan 4) AND title equals "export drops rows" AND dueDate before "2027-01-01" AND assignee equals "ana")',
+      state: { revision: 4, dirty: false },
+      sameIds: true,
+      results: { revision: 4, ids: ['GV-1'] },
+    },
+    retired: {
+      message: 'The saved filter needs repair before it applies.',
+      marked: true,
+      issue:
+        'Severity is no longer available. Choose another field or remove this condition.',
+      state: { revision: 4, dirty: true },
+      results: { revision: 4, ids: ['GV-1'] },
+      afterApply: {
+        state: { revision: 4, dirty: true },
+        results: { revision: 4, ids: ['GV-1'] },
+      },
+    },
+    repaired: {
+      applied: '(status is "open")',
+      state: { revision: 5, dirty: false },
+      results: { revision: 5, ids: ['GV-1', 'GV-2', 'GV-4'] },
+    },
+  },
   errors: [],
 }
 
@@ -409,6 +469,48 @@ describe('viteAppMountProblems', () => {
       'GhostCodeBlock Copy wrote ["$ pnpm add @ghostvue/vue @ghostvue/themes\\n$ pnpm dev"], expected copyText without prompts',
       'size="sm" rendered data-size=null on size-tabs-list',
       'GhostForm submitted, or did not focus the invalid input, despite the picker error (committed "2026-11-18 to 2026-11-23", booked "2026-11-18 to 2026-11-23")',
+    ])
+  })
+
+  it('reports a query builder that commits strings, leaks the draft, or applies a retired field', () => {
+    const qb = passingMount.queryBuilder
+    const built = qb?.built?.applied ?? ''
+    expect(
+      viteAppMountProblems({
+        ...passingMount,
+        queryBuilder: {
+          ...qb,
+          // A number editor that commits the typed text instead of a number.
+          built: {
+            ...qb?.built,
+            applied: built.replace('greaterThan 4', 'greaterThan "4"'),
+          },
+          // A draft edit that reached the applied filter without an Apply.
+          whileEditing: {
+            ...qb?.whileEditing,
+            applied: built.replace(
+              ')',
+              ' AND title equals "export drops rows")',
+            ),
+          },
+          // A restored filter with a retired field that applied anyway.
+          retired: {
+            ...qb?.retired,
+            state: { revision: 5, dirty: false },
+            results: { revision: 5, ids: ['GV-1', 'GV-2', 'GV-4'] },
+          },
+        },
+      }),
+    ).toEqual([
+      expect.stringContaining(
+        'with the choice, yes/no and number editors applied',
+      ),
+      expect.stringContaining(
+        'editing the draft changed the applied filter or its results',
+      ),
+      expect.stringContaining(
+        'a saved filter with a retired field was applied or not marked for repair',
+      ),
     ])
   })
 
