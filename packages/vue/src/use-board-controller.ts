@@ -414,6 +414,14 @@ export function useBoardController<TCard extends BoardCard>(
     const idx = index.value
     const entry = idx.entryById.get(state.cardId)
     if (!entry) return
+    if (!isMovable(entry.card)) {
+      // Last-moment guard, before any other outcome of Move: a card that can
+      // no longer move gets the read-only transition, even for an unchanged
+      // or incomplete choice, so the change is always announced.
+      closeDialog({ kind: 'card-element', id: state.cardId })
+      queueAnnouncement(messages.value.noLongerMovable(entry.card.title))
+      return
+    }
     const { columnId, placement } = state
     if (columnId === undefined || !idx.columnById.has(columnId)) {
       dialog.value = { ...state, columnError: messages.value.chooseColumn }
@@ -428,13 +436,6 @@ export function useBoardController<TCard extends BoardCard>(
     if (isUnchangedMove(idx, state.cardId, columnId, placement)) {
       // B7: an unchanged choice closes without a request.
       closeDialog({ kind: 'card', id: state.cardId })
-      return
-    }
-    if (!isMovable(entry.card)) {
-      // Last-moment guard: never request a move for a card that can no
-      // longer move; apply the read-only transition instead.
-      closeDialog({ kind: 'card-element', id: state.cardId })
-      queueAnnouncement(messages.value.noLongerMovable(entry.card.title))
       return
     }
     const requestMove = options.requestMove()

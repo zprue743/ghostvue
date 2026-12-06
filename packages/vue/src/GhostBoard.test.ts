@@ -1139,6 +1139,21 @@ describe('GhostBoard in-place record changes', () => {
     expect(rootStatus()?.textContent).toBe('Fix login can no longer be moved.')
   })
 
+  it('takes the read-only path for an unchanged choice made read-only just before Move', async () => {
+    const { harness, cards } = mountReactive()
+    await settle()
+    // The draft is the card's current position: Move would be unchanged.
+    await open('login')
+    const login = cards.find((card) => card.id === 'login')
+    if (login) login.movable = false
+    confirmButton()?.click()
+    await settle()
+    expect(harness.requestMove).not.toHaveBeenCalled()
+    expect(dialog()).toBeNull()
+    expect(document.activeElement).toBe(cardEl('login'))
+    expect(rootStatus()?.textContent).toBe('Fix login can no longer be moved.')
+  })
+
   it('names a column renamed in place when it later leaves', async () => {
     const harness = mountBoard()
     const columns = COLUMNS.map((column) => reactive({ ...column }))
