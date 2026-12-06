@@ -336,6 +336,7 @@ describe('GhostScheduler', () => {
         '-1',
         '-1',
       ])
+      expect(q('[role="grid"]')?.getAttribute('aria-rowcount')).toBe('6')
       expect(
         rows.map((element) => element.getAttribute('aria-rowindex')),
       ).toEqual(['2', '3', '4', '5', '6'])
@@ -474,6 +475,13 @@ describe('GhostScheduler', () => {
       })
       const grid = must(q('[role="grid"]'))
       expect(grid.getAttribute('tabindex')).toBe('0')
+      // The header and the empty-state row.
+      expect(grid.getAttribute('aria-rowcount')).toBe('2')
+      expect(
+        qa('[role="row"]', grid).map((element) =>
+          element.getAttribute('aria-rowindex'),
+        ),
+      ).toEqual(['1', '2'])
       const described = (grid.getAttribute('aria-describedby') ?? '').split(' ')
       expect(
         described.map((id) => document.getElementById(id)?.textContent.trim()),

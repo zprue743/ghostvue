@@ -484,6 +484,23 @@ describe('scheduler model', () => {
       expect(readings).toContain('3:00 AM')
     })
 
+    it('skips a local date that never occurs in the display zone', () => {
+      const apia = 'Pacific/Apia'
+      const range = {
+        start: zoned('2011-12-29T12:00-10:00[Pacific/Apia]'),
+        end: zoned('2011-12-31T12:00+14:00[Pacific/Apia]'),
+      }
+      const layout = layoutSchedule([], range, apia)
+      expect(layout.days.map((day) => day.key)).toEqual([
+        '2011-12-29',
+        '2011-12-31',
+      ])
+      const marks = dayStartMarks(layout, apia)
+      expect(marks.map((mark) => mark.key)).toEqual(['2011-12-31'])
+      // 2011-12-29T12:00-10:00 to 2011-12-31T00:00+14:00 is 12 elapsed hours.
+      expect(marks[0]?.offset).toBe(12 * 60)
+    })
+
     it('marks each local day start after the range start', () => {
       const range = {
         start: june8('00:00'),

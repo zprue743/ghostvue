@@ -573,7 +573,7 @@ defineExpose<SchedulerExposed>({
       role="grid"
       data-part="timeline"
       :tabindex="isEmpty ? 0 : undefined"
-      :aria-rowcount="layout.entries.length + 1"
+      :aria-rowcount="isEmpty ? 2 : layout.entries.length + 1"
       :aria-multiselectable="
         props.selectedEvents !== undefined && props.selectionMode === 'multiple'
           ? 'true'

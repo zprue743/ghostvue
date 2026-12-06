@@ -250,6 +250,12 @@ export function startOfLocalDay(date: CalendarDate, timeZone: string): number {
     : instantMs(later)
 }
 
+/** Whether a local date has at least one instant in the zone. */
+export function localDateOccurs(date: CalendarDate, timeZone: string): boolean {
+  const start = zonedAt(startOfLocalDay(date, timeZone), timeZone)
+  return toCalendarDate(start).compare(date) === 0
+}
+
 // ---- Typed times ----------------------------------------------------------------
 
 /** A typed date and time classified in the display zone (spec "Typed times"). */
@@ -870,6 +876,9 @@ export function layoutSchedule<TEvent extends SchedulerEvent>(
       date.compare(last) <= 0;
       date = date.add({ days: 1 })
     ) {
+      // A date skipped by a clock change (Pacific/Apia, 2011-12-30) has no
+      // instant of its own: its first instant reads as the next date.
+      if (!localDateOccurs(date, timeZone)) continue
       const key = date.toString()
       days.push({ date, key, entries: byDay.get(key) ?? [] })
     }
