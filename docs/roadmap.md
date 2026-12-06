@@ -42,6 +42,11 @@ The focus for 0.6.0 is planning views: the issue board and Gantt chart from
 - **Scheduler specification**: a timed Scheduler with an elapsed-time axis
   and rescheduling the app owns. The specification comes first; the component
   follows once it is approved.
+- **Line chart specification**: a multi-series native SVG line chart with
+  gaps for missing values, one keyboard stop for the plot, an exact-values
+  table, and activation that hands the app stable keys so it can open the
+  matching records. The specification comes first; the component follows
+  once it is approved.
 
 Also in 0.6.0:
 
