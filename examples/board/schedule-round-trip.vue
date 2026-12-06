@@ -433,7 +433,7 @@ function teammateReordersSchedule(): void {
       <GhostGantt
         ref="gantt"
         v-model:selected="selectedTasks"
-        class="gantt-demo"
+        class="round-trip-gantt"
         aria-label="Sprint schedule"
         :tasks="shownTasks"
         :range="range"
@@ -775,22 +775,24 @@ function teammateReordersSchedule(): void {
  * gantt/release-plan example: list and timeline columns, rows, bars and the
  * today marker. The chart publishes integer day offsets as custom
  * properties; these rules multiply them by --ghost-gantt-day-width and
- * --ghost-gantt-row-height.
+ * --ghost-gantt-row-height. Its own class keeps these sizes from reaching
+ * the Gantt examples' `.gantt-demo` charts, since example styles stay loaded
+ * after client-side navigation.
  */
-.gantt-demo {
+.round-trip-gantt {
   --ghost-gantt-day-width: 1.5rem;
   --ghost-gantt-row-height: 3rem;
   /* No task here has dependencies, so that column stays narrow. */
-  --gantt-demo-columns: 9rem 11rem 7rem;
-  --gantt-demo-list-width: 27rem;
-  --gantt-demo-header-height: 3rem;
+  --round-trip-gantt-columns: 9rem 11rem 7rem;
+  --round-trip-gantt-list-width: 27rem;
+  --round-trip-gantt-header-height: 3rem;
 
   color: var(--ghost-surface-fg, CanvasText);
   font-size: 0.875rem;
   max-inline-size: 100%;
 }
 
-.gantt-demo [data-part='treegrid'] {
+.round-trip-gantt [data-part='treegrid'] {
   border: 1px solid var(--ghost-border-default, GrayText);
   border-radius: var(--ghost-radius-md, 0.375rem);
   max-block-size: 28rem;
@@ -798,28 +800,28 @@ function teammateReordersSchedule(): void {
   position: relative;
 }
 
-.gantt-demo [role='row'] {
+.round-trip-gantt [role='row'] {
   display: grid;
   grid-template-columns:
-    var(--gantt-demo-columns)
+    var(--round-trip-gantt-columns)
     calc(var(--ghost-gantt-range-days) * var(--ghost-gantt-day-width));
   inline-size: max-content;
 }
 
-.gantt-demo [data-part='row'] {
+.round-trip-gantt [data-part='row'] {
   block-size: var(--ghost-gantt-row-height);
 }
 
-.gantt-demo [data-part='header'] {
+.round-trip-gantt [data-part='header'] {
   background-color: var(--ghost-surface-muted-bg, Canvas);
-  block-size: var(--gantt-demo-header-height);
+  block-size: var(--round-trip-gantt-header-height);
   font-weight: 600;
   inset-block-start: 0;
   position: sticky;
   z-index: 3;
 }
 
-.gantt-demo :is([data-part='header'], [data-part='row']) > * {
+.round-trip-gantt :is([data-part='header'], [data-part='row']) > * {
   align-content: center;
   align-items: center;
   border-block-end: 1px solid var(--ghost-border-subtle, GrayText);
@@ -831,34 +833,36 @@ function teammateReordersSchedule(): void {
   padding: 0.25rem 0.5rem;
 }
 
-.gantt-demo :is([data-part='header'], [data-part='row']) > [data-part='title'] {
+.round-trip-gantt
+  :is([data-part='header'], [data-part='row'])
+  > [data-part='title'] {
   background-color: var(--ghost-surface-bg, Canvas);
   inset-inline-start: 0;
   position: sticky;
   z-index: 2;
 }
 
-.gantt-demo [data-part='header'] > [data-part='title'] {
+.round-trip-gantt [data-part='header'] > [data-part='title'] {
   background-color: var(--ghost-surface-muted-bg, Canvas);
 }
 
-.gantt-demo [data-part='row']:focus-visible {
+.round-trip-gantt [data-part='row']:focus-visible {
   outline: 2px solid var(--ghost-focus-ring-color, Highlight);
   outline-offset: -2px;
 }
 
-.gantt-demo [data-part='row'][data-selected] > * {
+.round-trip-gantt [data-part='row'][data-selected] > * {
   background-color: var(--ghost-surface-selected-bg, Highlight);
   color: var(--ghost-surface-selected-fg, HighlightText);
 }
 
-.gantt-demo [data-part='dependencies'] {
+.round-trip-gantt [data-part='dependencies'] {
   color: var(--ghost-text-muted, GrayText);
   font-size: 0.75rem;
   line-height: 1.25;
 }
 
-.gantt-demo [data-part='timeline'] {
+.round-trip-gantt [data-part='timeline'] {
   background-image: linear-gradient(
     to right,
     var(--ghost-border-subtle, GrayText) 1px,
@@ -869,12 +873,12 @@ function teammateReordersSchedule(): void {
   position: relative;
 }
 
-.gantt-demo [data-part='header'] > [data-part='timeline'] {
+.round-trip-gantt [data-part='header'] > [data-part='timeline'] {
   background-image: none;
 }
 
-.gantt-demo [data-gantt-month],
-.gantt-demo [data-gantt-day] {
+.round-trip-gantt [data-gantt-month],
+.round-trip-gantt [data-gantt-day] {
   inline-size: calc(var(--ghost-gantt-days) * var(--ghost-gantt-day-width));
   inset-inline-start: calc(
     var(--ghost-gantt-offset) * var(--ghost-gantt-day-width)
@@ -883,21 +887,21 @@ function teammateReordersSchedule(): void {
   text-align: center;
 }
 
-.gantt-demo [data-gantt-month] {
+.round-trip-gantt [data-gantt-month] {
   inset-block-start: 0.25rem;
   overflow: hidden;
   text-align: start;
   white-space: nowrap;
 }
 
-.gantt-demo [data-gantt-day] {
+.round-trip-gantt [data-gantt-day] {
   color: var(--ghost-text-muted, GrayText);
   font-size: 0.75rem;
   font-weight: 400;
   inset-block-end: 0.25rem;
 }
 
-.gantt-demo [data-part='bar'] {
+.round-trip-gantt [data-part='bar'] {
   background-color: var(--ghost-action-primary-bg, Highlight);
   block-size: 1.25rem;
   border-radius: var(--ghost-radius-sm, 0.25rem);
@@ -909,19 +913,19 @@ function teammateReordersSchedule(): void {
   position: absolute;
 }
 
-.gantt-demo [data-gantt-layer] {
+.round-trip-gantt [data-gantt-layer] {
   block-size: calc(var(--ghost-gantt-rows) * var(--ghost-gantt-row-height));
   inline-size: calc(
     var(--ghost-gantt-range-days) * var(--ghost-gantt-day-width)
   );
-  inset-block-start: var(--gantt-demo-header-height);
-  inset-inline-start: var(--gantt-demo-list-width);
+  inset-block-start: var(--round-trip-gantt-header-height);
+  inset-inline-start: var(--round-trip-gantt-list-width);
   pointer-events: none;
   position: absolute;
   z-index: 1;
 }
 
-.gantt-demo [data-part='today'] {
+.round-trip-gantt [data-part='today'] {
   border-inline-start: 2px solid var(--ghost-status-danger-fg, CanvasText);
   inset-block: 0;
   inset-inline-start: calc(
@@ -931,7 +935,7 @@ function teammateReordersSchedule(): void {
 }
 
 @media (forced-colors: active) {
-  .gantt-demo [data-part='bar'] {
+  .round-trip-gantt [data-part='bar'] {
     background-color: CanvasText;
     forced-color-adjust: none;
   }
