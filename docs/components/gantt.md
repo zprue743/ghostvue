@@ -267,6 +267,10 @@ copy. The Edit dates dialog is portaled to the body; style it through
 | `focusTask(id)`  | Focuses a visible row and makes it the `Tab` stop. Returns `false` for a hidden or missing task.     |
 | `announce(text)` | Sends a polite message through the chart's status element, for changes your app made to other tasks. |
 
+The [schedule-to-board round trip](./board.md#schedule-round-trip) on the
+board page uses `focusTask(id)` to return focus to the task a planner left
+from, after the schedule was reordered.
+
 ## Not in this release {#not-yet}
 
 - Scheduling: rescheduling, dependency enforcement, critical paths, and
