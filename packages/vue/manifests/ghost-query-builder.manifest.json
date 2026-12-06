@@ -484,6 +484,7 @@
   },
   "examples": [
     "query-builder/custom-editor",
+    "query-builder/issue-triage",
     "query-builder/text-filter"
   ],
   "spec": {

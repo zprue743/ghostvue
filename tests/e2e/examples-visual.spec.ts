@@ -109,6 +109,14 @@ test.describe('example visual baselines', { tag: '@visual' }, () => {
             preview.locator('[data-ghost-data-table][aria-busy="true"]'),
           ).toHaveCount(0)
 
+          // The issue-triage example searches on mount as well; its results
+          // table appears, idle, once the first search answers.
+          if (example.id === 'query-builder/issue-triage') {
+            await expect(
+              preview.getByRole('region', { name: 'Matching issues' }),
+            ).toHaveAttribute('aria-busy', 'false')
+          }
+
           if (example.id.startsWith('scroll-spy/')) {
             await stabilizeScrollSpyExample(preview)
           }
