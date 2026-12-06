@@ -304,12 +304,15 @@ const loginInBacklog = computed(() =>
 function teammateStartsLogin(): void {
   const login = issues.value.find((issue) => issue.id === 'login')
   if (login?.columnId !== 'backlog') return
-  issues.value = applyMove(issues.value, {
+  const request: BoardMoveRequest = {
     cardId: 'login',
     fromColumnId: 'backlog',
     toColumnId: sprint.id,
     placement: { kind: 'end' },
-  })
+  }
+  // Same history as a planner's move, so Return to backlog… can suggest it.
+  rememberNeighbor(request)
+  issues.value = applyMove(issues.value, request)
   board.value?.announce(`A teammate moved Fix login to ${sprint.title}.`)
 }
 

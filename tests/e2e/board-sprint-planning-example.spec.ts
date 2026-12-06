@@ -348,6 +348,14 @@ test.describe('Sprint planning board example @component:GhostBoard', () => {
     await expect(boardStatus(region)).toHaveText(
       'Add CSV export moved to Backlog, 2 of 2.',
     )
+
+    // The teammate's move records history too: Fix login left before Update docs.
+    await menuAction(page, region, 'Fix login', 'Return to backlog…')
+    await expect(columnField(page)).toHaveText('Backlog')
+    await expect(positionField(page)).toHaveText('Before Update docs')
+    await page.keyboard.press('Escape')
+    await expect(dialog(page)).toBeHidden()
+    expect(await cardIds(region, 'Sprint 12')).toEqual(['auth', 'login'])
   })
 
   test('a chosen neighbor that leaves while the dialog is open keeps Backlog and asks for a new position', async ({
