@@ -117,6 +117,138 @@ export function layoutBar(
   }
 }
 
+// ---- Gestures ----------------------------------------------------------------------
+
+const earlier = (a: CalendarDate, b: CalendarDate) =>
+  a.compare(b) <= 0 ? a : b
+const later = (a: CalendarDate, b: CalendarDate) => (a.compare(b) >= 0 ? a : b)
+const clampDate = (date: CalendarDate, min: CalendarDate, max: CalendarDate) =>
+  earlier(later(date, min), max)
+
+/** Inclusive day-offset bounds of a move gesture. */
+export interface GanttMoveBounds {
+  readonly min: number
+  readonly max: number
+}
+
+/**
+ * Day offsets a move gesture may reach (spec "Range clamping"): with
+ * authoritative dates `s`–`f`, `[min(0, range.start − s), max(0, range.finish
+ * − f)]`. A task inside the range moves until either date reaches a boundary;
+ * a clipped task can move back towards the range but never further out.
+ * `undefined` when both bounds are `0`: the body has no move target.
+ */
+export function moveOffsetBounds(
+  schedule: GanttSchedule,
+  range: GanttRange,
+): GanttMoveBounds | undefined {
+  if (!isValidRange(range) || schedule.kind === 'unscheduled') return undefined
+  const first = schedule.kind === 'span' ? schedule.start : schedule.date
+  const last = schedule.kind === 'span' ? schedule.finish : schedule.date
+  const min = Math.min(0, range.start.compare(first))
+  const max = Math.max(0, range.finish.compare(last))
+  return min === 0 && max === 0 ? undefined : { min, max }
+}
+
+/** Which gesture targets a task's timeline element has (spec "Gestures"). */
+export interface GanttGestureTargets {
+  /** The body moves the task. */
+  readonly move: boolean
+  /** The start edge resizes; absent on a clipped start or a milestone. */
+  readonly start: boolean
+  /** The finish edge resizes; absent on a clipped finish or a milestone. */
+  readonly finish: boolean
+}
+
+const NO_TARGETS: GanttGestureTargets = {
+  move: false,
+  start: false,
+  finish: false,
+}
+
+const withinRange = (date: CalendarDate, range: GanttRange) =>
+  date.compare(range.start) >= 0 && date.compare(range.finish) <= 0
+
+/** Gesture targets of an editable task; callers pass non-editable tasks no targets. */
+export function gestureTargets(
+  schedule: GanttSchedule,
+  range: GanttRange,
+): GanttGestureTargets {
+  if (!isValidRange(range) || schedule.kind === 'unscheduled') return NO_TARGETS
+  const move = moveOffsetBounds(schedule, range) !== undefined
+  if (schedule.kind === 'milestone')
+    return { move, start: false, finish: false }
+  return {
+    move,
+    start: withinRange(schedule.start, range),
+    finish: withinRange(schedule.finish, range),
+  }
+}
+
+/**
+ * Whole-day offset for a horizontal pointer movement (spec "Day snapping").
+ * `deltaPixels` is the physical movement plus the chart's horizontal scroll
+ * since activation; it is negated in RTL before rounding, so a half day
+ * rounds the same way in both directions. Returns `0` (never `-0`) for an
+ * unmeasurable day width.
+ */
+export function snapDayOffset(
+  deltaPixels: number,
+  dayWidth: number,
+  dir: 'ltr' | 'rtl',
+): number {
+  if (!(dayWidth > 0) || !Number.isFinite(deltaPixels)) return 0
+  const logical = dir === 'rtl' ? -deltaPixels : deltaPixels
+  const days = Math.round(logical / dayWidth)
+  return days === 0 ? 0 : days
+}
+
+/**
+ * Preview dates of a gesture `offset` days from the authoritative schedule
+ * (spec "Day snapping" and "Range clamping"). A move keeps the duration and
+ * clamps the offset; a resize moves one edge, clamped to the range and to
+ * the other edge (minimum one day). `undefined` when the schedule has no such
+ * target.
+ */
+export function gesturePreview(
+  schedule: GanttSchedule,
+  kind: GanttGestureKind,
+  offset: number,
+  range: GanttRange,
+): GanttScheduledDates | undefined {
+  if (schedule.kind === 'unscheduled' || !isValidRange(range)) return undefined
+  if (kind === 'move') {
+    const bounds = moveOffsetBounds(schedule, range)
+    if (!bounds) return undefined
+    const days = Math.min(bounds.max, Math.max(bounds.min, offset))
+    return schedule.kind === 'milestone'
+      ? { kind: 'milestone', date: schedule.date.add({ days }) }
+      : {
+          kind: 'span',
+          start: schedule.start.add({ days }),
+          finish: schedule.finish.add({ days }),
+        }
+  }
+  if (schedule.kind !== 'span') return undefined
+  const targets = gestureTargets(schedule, range)
+  if (kind === 'change-start') {
+    if (!targets.start) return undefined
+    const start = clampDate(
+      schedule.start.add({ days: offset }),
+      range.start,
+      earlier(schedule.finish, range.finish),
+    )
+    return { kind: 'span', start, finish: schedule.finish }
+  }
+  if (!targets.finish) return undefined
+  const finish = clampDate(
+    schedule.finish.add({ days: offset }),
+    later(schedule.start, range.start),
+    range.finish,
+  )
+  return { kind: 'span', start: schedule.start, finish }
+}
+
 // ---- Intent derivation --------------------------------------------------------
 
 /**
@@ -435,6 +567,8 @@ export function layoutConnectors(
   visibleRows: readonly GanttRowEntry[],
   dependencies: readonly GanttDependency[],
   range: GanttRange,
+  /** The schedule drawn for a task; a gesture preview substitutes its dates. */
+  scheduleOf: (task: GanttTask) => GanttSchedule = effectiveSchedule,
 ): GanttConnectorLayout[] {
   if (!isValidRange(range)) return []
   const rowIndex = new Map<GanttTaskId, number>()
@@ -447,8 +581,8 @@ export function layoutConnectors(
     const from = visibleRows[fromRow]
     const to = visibleRows[toRow]
     if (!from || !to) continue
-    const fromSchedule = effectiveSchedule(from.task)
-    const toSchedule = effectiveSchedule(to.task)
+    const fromSchedule = scheduleOf(from.task)
+    const toSchedule = scheduleOf(to.task)
     if (
       fromSchedule.kind === 'unscheduled' ||
       toSchedule.kind === 'unscheduled'

@@ -14,6 +14,7 @@ import { logGhostCode } from './dev-codes'
 import { rangeDays } from './gantt-model'
 import type {
   GanttExposed,
+  GanttTask,
   GanttTaskId,
   GhostGanttEmits,
   GhostGanttProps,
@@ -205,6 +206,24 @@ const position = (offset: number, days?: number) =>
         '--ghost-gantt-offset': String(offset),
         '--ghost-gantt-days': String(days),
       }
+
+// ---- Gestures -----------------------------------------------------------------------
+
+/*
+ * Listeners of an editable bar or milestone. Read-only bars get none, so
+ * touch over them stays passive. The body's press is a move; an edge's
+ * press stops before it reaches the body.
+ */
+function gestureListeners(task: GanttTask): Record<string, unknown> {
+  if (!task.editable) return {}
+  return {
+    pointerdown: (event: PointerEvent) => {
+      gantt.onGesturePointerDown(task.id, 'move', event)
+    },
+    touchmove: gantt.onGestureTouchMove,
+    contextmenu: gantt.onGestureContextMenu,
+  }
+}
 
 // ---- Editor -------------------------------------------------------------------------
 
@@ -515,9 +534,40 @@ defineExpose<GanttExposed>({
                 :data-clipped-start="flag(bar.clippedStart)"
                 :data-clipped-finish="flag(bar.clippedFinish)"
                 :data-editable="flag(entry.task.editable)"
-                :style="position(bar.offset, bar.days)"
+                :data-state="
+                  gantt.isPreviewing(entry.id) ? 'previewing' : undefined
+                "
+                :style="[
+                  position(bar.offset, bar.days),
+                  gantt.getGestureStyle(entry.task),
+                ]"
+                v-on="gestureListeners(entry.task)"
               >
+                <span
+                  v-if="
+                    gantt.getGestureTargets(entry.task).start &&
+                    !bar.clippedStart
+                  "
+                  data-part="start-edge"
+                  @pointerdown="
+                    gantt.onGesturePointerDown(entry.id, 'change-start', $event)
+                  "
+                />
                 <slot name="bar" v-bind="gantt.getSlotProps(entry)" />
+                <span
+                  v-if="
+                    gantt.getGestureTargets(entry.task).finish &&
+                    !bar.clippedFinish
+                  "
+                  data-part="finish-edge"
+                  @pointerdown="
+                    gantt.onGesturePointerDown(
+                      entry.id,
+                      'change-finish',
+                      $event,
+                    )
+                  "
+                />
               </span>
               <span
                 v-else-if="bar?.kind === 'milestone'"
@@ -525,7 +575,14 @@ defineExpose<GanttExposed>({
                 data-part="milestone"
                 data-kind="milestone"
                 :data-editable="flag(entry.task.editable)"
-                :style="position(bar.offset)"
+                :data-state="
+                  gantt.isPreviewing(entry.id) ? 'previewing' : undefined
+                "
+                :style="[
+                  position(bar.offset),
+                  gantt.getGestureStyle(entry.task),
+                ]"
+                v-on="gestureListeners(entry.task)"
               >
                 <slot name="bar" v-bind="gantt.getSlotProps(entry)" />
               </span>

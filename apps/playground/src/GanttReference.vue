@@ -12,10 +12,11 @@ import {
 
 /*
  * Manual fixture for GhostGantt (docs/components/gantt-spec.md, "Documentation
- * plan"): hierarchy, RTL, and external updates while a row or the Edit dates
- * dialog has focus. Each update button waits three seconds, so there is time
- * to focus a row or open the editor first. Requests are listed, never applied,
- * so the authoritative dates stay visible.
+ * plan"): hierarchy, gestures, RTL, and external updates while a row has
+ * focus, the Edit dates dialog is open, or a bar is being dragged. Each update
+ * button waits three seconds, so there is time to focus a row, open the
+ * editor, or start a drag first. Requests are listed, never applied, so the
+ * authoritative dates stay visible.
  */
 
 const day = (value: number) => new CalendarDate(2027, 6, value)
@@ -105,6 +106,14 @@ const moveBuild = () => {
 const makeBuildMilestone = () => {
   updateTask('build', { schedule: { kind: 'milestone', date: day(8) } })
 }
+const renameBuild = () => {
+  updateTask('build', { title: 'Build and test' })
+}
+const moveBuildLast = () => {
+  const build = tasks.value.find((task) => task.id === 'build')
+  if (!build) return
+  tasks.value = [...tasks.value.filter((task) => task.id !== 'build'), build]
+}
 const makeBuildReadOnly = () => {
   updateTask('build', { editable: false })
 }
@@ -157,6 +166,12 @@ function onEditRequest(request: GanttEditRequest): void {
       </button>
       <button type="button" @click="later(makeBuildMilestone)">
         Make Build a June 8 marker in 3 s
+      </button>
+      <button type="button" @click="later(renameBuild)">
+        Rename Build in 3 s
+      </button>
+      <button type="button" @click="later(moveBuildLast)">
+        Move Build after Launch in 3 s
       </button>
       <button type="button" @click="later(makeBuildReadOnly)">
         Make Build read-only in 3 s
@@ -265,6 +280,28 @@ function onEditRequest(request: GanttEditRequest): void {
 .gantt-reference__chart [data-part='milestone'] {
   inline-size: 0.75rem;
   rotate: 45deg;
+}
+
+/* 24 px resize targets straddling each end of an editable bar. */
+.gantt-reference__chart
+  :is([data-part='start-edge'], [data-part='finish-edge']) {
+  block-size: 1.5rem;
+  cursor: ew-resize;
+  inline-size: 1.5rem;
+  inset-block-start: calc(50% - 0.75rem);
+  position: absolute;
+}
+
+.gantt-reference__chart [data-part='start-edge'] {
+  inset-inline-start: -0.75rem;
+}
+
+.gantt-reference__chart [data-part='finish-edge'] {
+  inset-inline-end: -0.75rem;
+}
+
+.gantt-reference__chart [data-state='previewing'] {
+  outline: 2px dashed Highlight;
 }
 
 .gantt-reference__chart [data-gantt-day],
