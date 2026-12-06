@@ -403,7 +403,7 @@ typed above. Neither changes data or emits.
 | Tab stop        | Chart       | One `LineChartPointRef`, starting at the first series and first point. Moves with focus; tracked by keys, not indexes.       |
 | Inspected point | Chart       | The observation shown in the readout: the pointer's when one is inspecting, otherwise the Tab stop while the plot has focus. |
 | Readout hidden  | Chart       | Set by Escape; cleared when the inspected observation changes.                                                               |
-| Readout frozen  | Chart       | While a mouse or pen pointer is over the readout ([WCAG 1.4.13](#line-chart-pointer)).                                       |
+| Readout frozen  | Chart       | While a mouse or pen pointer is in the readout band ([WCAG 1.4.13](#line-chart-pointer)).                                    |
 | Table open      | Either      | `v-model:valuesTableOpen`.                                                                                                   |
 | Opened point    | Application | `openedPoint`.                                                                                                               |
 | Plot size       | Chart       | `initialSize` until the first measurement, then the measured content box of the plot.                                        |
@@ -421,9 +421,10 @@ typed above. Neither changes data or emits.
 - A changed value at the Tab stop updates the cell name without an
   announcement.
 
-**Pointer inspection** starts on `pointermove` over the grid layer and ends on
-`pointerleave` from both the grid layer and the readout, after which the
-readout returns to the Tab stop when the plot has focus, or hides.
+**Pointer inspection** starts on `pointermove` over the grid layer and ends
+when the pointer leaves the union of the grid layer and the readout band,
+after which the readout returns to the Tab stop when the plot has focus, or
+hides.
 
 ### Loading, empty, disabled, read-only, and error states
 
@@ -667,12 +668,15 @@ have no listeners.
 - **Assistive technology and programmatic clicks.** The grid ignores a
   `click` only when it is the click of a primary-button pointer sequence
   whose `pointerup` the grid received, because the press rules above have
-  already handled it. The grid sets a marker on that `pointerup`; the next
-  `click` consumes it; `pointercancel`, a non-primary button, and the next
-  `pointerdown` clear it. Every other `click` on a cell (screen-reader
+  already handled it. The grid sets a marker on that `pointerup` only when it
+  also received the same pointer's `pointerdown`, and records the
+  `pointerId` and client coordinates. The next `click` is ignored only when
+  it matches the marker; any other `click` discards the marker and is
+  treated as exact. `pointercancel`, a non-primary button, and the next
+  `pointerdown` clear the marker. Every other `click` on a cell (screen-reader
   activation that arrives as a bare `click`, voice control,
-  `element.click()`), including one after a right-click, a touch pan or a
-  press released outside the grid, acts on its target cell exactly:
+  `element.click()`), including one after a right-click, a touch pan or
+  scrub, or a press that started or ended outside the grid, acts on its target cell exactly:
   activation for an activatable measured value, otherwise the matching
   announcement, with no proximity test and no second tap. Assistive technology that delivers a real pointer press
   at the cell's center goes through press resolution like any press; the
@@ -689,18 +693,20 @@ have no listeners.
 - **Target size.** At 52 points on a phone, markers cannot each have a
   separate 24-pixel target. Focused-box resolution, the keyboard, and the
   table buttons are the equivalent controls.
-- **Readout and WCAG 1.4.13.** The readout sits in a band above the
-  plotting region in every layout, so it never covers the plot or the
-  pointer's inspection path ([L17](#line-chart-decisions)). It is dismissible: while it is visible, from the pointer or from focus, the
+- **Readout and WCAG 1.4.13.** The readout sits in a band
+  (`data-part="readout-band"`) that abuts the top edge of the plotting region
+  in every layout, so it never covers the plot or the pointer's inspection
+  path ([L17](#line-chart-decisions)). It is dismissible: while it is visible, from the pointer or from focus, the
   chart registers it with the shared Escape layer stack
   (`useEscapeDismissableLayer`, as `GhostTooltipContent` does), so one Escape
   hides it from any focus position and the next Escape goes to an enclosing
-  overlay. It is hoverable: moving the pointer straight up from the plot keeps
-  the inspected point (nearest x does not change), and while a mouse or pen
-  pointer is over the readout, inspection is frozen and the readout stays.
-  Touch drags never freeze inspection. It is persistent: it stays until the
-  pointer leaves the grid and the readout, the inspection changes, or Escape
-  is pressed.
+  overlay. It is hoverable: the band, not only the readout box, keeps the
+  inspection alive. While a mouse or pen pointer is anywhere in the band,
+  inspection is frozen and the readout stays, so the pointer can leave the
+  plot upward at any x and reach the readout wherever the theme places it in
+  the band. Touch drags never freeze inspection. It is persistent: it stays
+  until the pointer leaves the grid and the band, the inspection changes, or
+  Escape is pressed.
 
 ## Rendering and customization
 
@@ -718,7 +724,7 @@ have no listeners.
 - **Styling hooks.** `data-part` values: `root`, `legend`, `legend-item`,
   `legend-sample`, `summary`, `plot`, `drawing` (the `<svg>`), `axis-x`,
   `axis-y`, `axis-title`, `tick`, `gridline`, `baseline`, `series`, `line`,
-  `marker`, `guide`, `direct-label`, `grid`, `row`, `cell`, `readout`,
+  `marker`, `guide`, `direct-label`, `grid`, `row`, `cell`, `readout-band`, `readout`,
   `readout-heading`, `readout-row`, `status`, `table-toggle`, `table`,
   `table-button`, `empty`. State attributes: `data-layout="wide|narrow"` and
   `data-dir` on the root; `data-series-index`, `data-marker`, `data-dash` on
@@ -746,10 +752,16 @@ have no listeners.
   `--ghost-line-chart-y-axis-width` (40px),
   `--ghost-line-chart-x-axis-height` (28px),
   `--ghost-line-chart-direct-label-width` (96px),
-  `--ghost-line-chart-tick-spacing` (56px). The plot height comes from CSS
+  `--ghost-line-chart-tick-spacing` (56px),
+  `--ghost-line-chart-readout-band-height` (40px). The plot height comes from CSS
   (the reference example uses `aspect-ratio` with a minimum height).
-- **Readout position.** The readout is rendered in a band above the plotting
-  region, outside the grid layer, in every layout. It sets
+- **Readout position.** The readout is rendered in the readout band above the
+  plotting region, outside the grid layer, in every layout. The band's block
+  size comes from `--ghost-line-chart-readout-band-height`, is subtracted
+  from the plot height before the plotting region is laid out, and is
+  reserved whether or not the readout is visible, so showing or hiding the
+  readout never moves the plot. The band abuts the plotting region with no
+  gap; padding belongs inside the band. The readout sets
   `--ghost-line-chart-readout-x` (the guide line's position as a percentage
   of the plot width) and `data-side="start|end"`, so a wide theme can align
   it with the guide line within the band, and a narrow theme can stretch it
@@ -1165,8 +1177,14 @@ state.
   as an assistive click. After a right-click, a touch pan starting on the
   plot, or a press released outside the grid, `dispatchEvent('click')` on a
   cell activates it.
-- A horizontal mouse sweep at the readout band's height and across the plot
-  inspects every point in turn; moving onto the readout keeps it.
+- A horizontal mouse sweep along the top row of the plotting region inspects
+  every point in turn. From the start-side and end-side edges of a point's
+  slot, moving straight up into the band and onto the readout keeps the same
+  point and the readout; leaving the band hides it.
+- The plotting region's box is identical with the readout hidden and shown,
+  at 375 and 960 pixels.
+- After a touch scrub, or a mouse press that starts outside the grid and is
+  released over it, `dispatchEvent('click')` on a cell activates it.
 - Touch: tap, scrub and second-tap activation with `touch-action: pan-y`.
 - `click()` dispatched on a gridcell for measured, zero, missing and
   non-activatable cells.
