@@ -140,7 +140,7 @@ async function requestReschedule(
             timeZone === 'America/Chicago' ? 'Europe/Berlin' : 'America/Chicago'
         "
       >
-        Scheduler zone: {{ timeZone }}
+        Scheduler display: {{ timeZone }}
       </button>
       <button
         type="button"
