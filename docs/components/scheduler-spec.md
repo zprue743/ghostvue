@@ -293,15 +293,25 @@ export interface SchedulerMessages {
   save: string
   cancel: string
   close: string
-  /** Strings passed to the Date field's `GhostDatePicker`. */
+  /**
+   * Names passed to the Date field's date picker parts. "Choose date",
+   * "Choose date", "Close date picker", "Previous month", "Next month",
+   * "Calendar navigation"
+   */
   datePickerTrigger: string
+  datePickerDialog: string
   datePickerClose: string
+  calendarPrevious: string
+  calendarNext: string
+  calendarNavigation: string
   /** "YYYY-MM-DD" */
   dateFormatHint: string
   /** Field errors. */
   dateRequired: string
   /** "Enter a date like 2027-06-08." Incomplete or unreadable date text. */
   dateUnreadable: string
+  /** "Confirm the date, or choose one from the calendar." Typed date not yet committed. */
+  dateUnconfirmed: string
   timeRequired: string
   /** "Enter a time like 9:30 AM or 21:30." */
   timeUnreadable: string
@@ -497,7 +507,11 @@ their fields, so an event supplied in UTC and the same event supplied in
 - **Changes while a request is outstanding.** Time changes to an event whose
   own request is outstanding, such as an optimistic update, are rendered but
   never announced as `changedElsewhere`, and never reset or refresh a pending
-  editor. Only the outcome is announced.
+  editor. If such a change takes the event out of the shown set (for
+  example an optimistic move outside `range`), a pending editor stays open
+  in its pending state, showing the requested start, and nothing is
+  announced; the outcome decides what follows ([S15](#scheduler-decisions)).
+  Only the outcome is announced.
 - **One outstanding request per event.** While a request for an event is
   outstanding, its Reschedule action reopens the editor in its pending state
   and the event cannot be dragged. Requests for different events are
@@ -552,40 +566,41 @@ request in the background.
 - **Outstanding (closed).** A request for an event is outstanding and its
   editor is closed. The event shows `messages.pending` and `data-pending`.
 
-| From             | Trigger                                                                  | To       | Calls `requestReschedule` | Focus                                                                                          |
-| ---------------- | ------------------------------------------------------------------------ | -------- | ------------------------- | ---------------------------------------------------------------------------------------------- |
-| Idle             | Reschedule, `Enter` / `F2` on a timeline row, or `openReschedule`        | Editing  | no                        | Date field                                                                                     |
-| Idle             | The same on an event with an outstanding request                         | Pending  | no                        | Close button                                                                                   |
-| Editing          | Save with a valid, changed start                                         | Pending  | once                      | Stays on Save, which becomes busy                                                              |
-| Editing          | Save with the authoritative start                                        | Idle     | no                        | The event's [focus target](#scheduler-focus)                                                   |
-| Editing          | Save with an incomplete or invalid draft                                 | Editing  | no                        | First field with an error                                                                      |
-| Editing          | Cancel, `Escape`                                                         | Idle     | no                        | The event's focus target                                                                       |
-| Editing          | The event's times change by another cause, untouched draft               | Editing  | no                        | Unchanged; draft rewritten to the new start; `changedElsewhere`                                |
-| Editing          | The event's times change by another cause, edited draft                  | Editing  | no                        | Unchanged; draft kept; `changedElsewhere` + `reviewDraft`                                      |
-| Editing          | The event is no longer shown                                             | Idle     | no                        | [Recovery](#scheduler-focus); `noLongerShown` + `moveCanceled`                                 |
-| Editing          | The event becomes not editable, or `requestReschedule` is unbound        | Idle     | no                        | The event's focus target; `noLongerEditable`                                                   |
-| Pending          | Accepted, event shown                                                    | Idle     | —                         | The event's focus target at its new position; `moved`                                          |
-| Pending          | Accepted, event not shown                                                | Idle     | —                         | [Recovery](#scheduler-focus); `movedOutOfView`                                                 |
-| Pending          | Rejected                                                                 | Editing  | —                         | Unchanged; reason shown and announced; draft kept                                              |
-| Pending          | Close, `Escape`                                                          | Idle     | —                         | The event's focus target; the request stays outstanding                                        |
-| Pending          | The event is no longer shown                                             | Idle     | —                         | [Recovery](#scheduler-focus); removal announced with the outcome ([S15](#scheduler-decisions)) |
-| Editing, Pending | The view changes                                                         | Same     | no                        | Editor stays open with its draft; on close, the focus target in the current view               |
-| Idle             | Primary press on an editable, non-pending timeline event                 | Dragging | no                        | Unchanged until activation                                                                     |
-| Dragging         | Reschedule, `Enter`, or `openReschedule` on any event                    | Dragging | no                        | Unchanged; the editor does not open while a drag is active                                     |
-| Dragging         | Movement past 4 px (pointer) or a 500 ms hold (touch)                    | Dragging | no                        | The event's row (activated)                                                                    |
-| Dragging         | Touch movement before hold activation                                    | Idle     | no                        | Unchanged; the timeline or page scrolls normally                                               |
-| Dragging         | Release with a changed preview                                           | Idle     | once                      | The row                                                                                        |
-| Dragging         | Release with an unchanged preview, or before activation                  | Idle     | no                        | The row on a click; otherwise unchanged                                                        |
-| Dragging         | `Escape`, `pointercancel`, lost capture, blur, hidden page, second touch | Idle     | no                        | The row if it held focus; nothing announced                                                    |
-| Dragging         | The event's times change by another cause                                | Idle     | no                        | The row; `changedElsewhere` + `moveCanceled`                                                   |
-| Dragging         | The event is no longer shown                                             | Idle     | no                        | [Recovery](#scheduler-focus) if it held focus; `noLongerShown` + `moveCanceled`                |
-| Dragging         | The event becomes not editable                                           | Idle     | no                        | The row; `noLongerEditable`                                                                    |
-| Dragging         | The view changes to agenda, or unmount                                   | Idle     | no                        | [View change](#scheduler-focus); nothing announced                                             |
-| Outstanding      | Accepted                                                                 | —        | —                         | Never moved; `moved`, or `movedOutOfView`                                                      |
-| Outstanding      | Rejected                                                                 | —        | —                         | Never moved; reason announced and shown on the event                                           |
-| Any              | Title change, insertion, reorder, other events' times change             | Same     | no                        | Same event by ID                                                                               |
-| Any              | `timeZone` changes                                                       | Same     | no                        | Same event by ID ([Display zone](#scheduler-display-zone))                                     |
-| Any              | Unmount                                                                  | —        | no                        | Outstanding outcomes are ignored                                                               |
+| From             | Trigger                                                                  | To       | Calls `requestReschedule` | Focus                                                                                                       |
+| ---------------- | ------------------------------------------------------------------------ | -------- | ------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| Idle             | Reschedule, `Enter` / `F2` on a timeline row, or `openReschedule`        | Editing  | no                        | Date field                                                                                                  |
+| Idle             | The same on an event with an outstanding request                         | Pending  | no                        | Close button                                                                                                |
+| Editing          | Save with a valid, changed start                                         | Pending  | once                      | Stays on Save, which becomes busy                                                                           |
+| Editing          | Save with the authoritative start                                        | Idle     | no                        | The event's [focus target](#scheduler-focus)                                                                |
+| Editing          | Save with an incomplete or invalid draft                                 | Editing  | no                        | First field with an error                                                                                   |
+| Editing          | Cancel, `Escape`                                                         | Idle     | no                        | The event's focus target                                                                                    |
+| Editing          | The event's times change by another cause, untouched draft               | Editing  | no                        | Unchanged; draft rewritten to the new start; `changedElsewhere`                                             |
+| Editing          | The event's times change by another cause, edited draft                  | Editing  | no                        | Unchanged; draft kept; `changedElsewhere` + `reviewDraft`                                                   |
+| Editing          | The event is no longer shown                                             | Idle     | no                        | [Recovery](#scheduler-focus); `noLongerShown` + `moveCanceled`                                              |
+| Editing          | The event becomes not editable, or `requestReschedule` is unbound        | Idle     | no                        | The event's focus target; `noLongerEditable`                                                                |
+| Pending          | Accepted, event shown                                                    | Idle     | —                         | The event's focus target at its new position; `moved`                                                       |
+| Pending          | Accepted, event not shown                                                | Idle     | —                         | [Recovery](#scheduler-focus); `movedOutOfView`                                                              |
+| Pending          | Rejected, event not shown                                                | Idle     | —                         | [Recovery](#scheduler-focus); the reason + `noLongerShown`                                                  |
+| Pending          | Rejected, event shown                                                    | Editing  | —                         | Unchanged; reason shown and announced; draft kept                                                           |
+| Pending          | Close, `Escape`                                                          | Idle     | —                         | The event's focus target, or [recovery](#scheduler-focus) if it is not shown; the request stays outstanding |
+| Pending          | The event is no longer shown                                             | Pending  | —                         | Stays in the editor; nothing announced; resolved by the outcome ([S15](#scheduler-decisions))               |
+| Editing, Pending | The view changes                                                         | Same     | no                        | Editor stays open with its draft; on close, the focus target in the current view                            |
+| Idle             | Primary press on an editable, non-pending timeline event                 | Dragging | no                        | Unchanged until activation                                                                                  |
+| Dragging         | Reschedule, `Enter`, or `openReschedule` on any event                    | Dragging | no                        | Unchanged; the editor does not open while a drag is active                                                  |
+| Dragging         | Movement past 4 px (pointer) or a 500 ms hold (touch)                    | Dragging | no                        | The event's row (activated)                                                                                 |
+| Dragging         | Touch movement before hold activation                                    | Idle     | no                        | Unchanged; the timeline or page scrolls normally                                                            |
+| Dragging         | Release with a changed preview                                           | Idle     | once                      | The row                                                                                                     |
+| Dragging         | Release with an unchanged preview, or before activation                  | Idle     | no                        | The row on a click; otherwise unchanged                                                                     |
+| Dragging         | `Escape`, `pointercancel`, lost capture, blur, hidden page, second touch | Idle     | no                        | The row if it held focus; nothing announced                                                                 |
+| Dragging         | The event's times change by another cause                                | Idle     | no                        | The row; `changedElsewhere` + `moveCanceled`                                                                |
+| Dragging         | The event is no longer shown                                             | Idle     | no                        | [Recovery](#scheduler-focus) if it held focus; `noLongerShown` + `moveCanceled`                             |
+| Dragging         | The event becomes not editable                                           | Idle     | no                        | The row; `noLongerEditable`                                                                                 |
+| Dragging         | The view changes to agenda, or unmount                                   | Idle     | no                        | [View change](#scheduler-focus); nothing announced                                                          |
+| Outstanding      | Accepted                                                                 | —        | —                         | Never moved; `moved`, or `movedOutOfView`                                                                   |
+| Outstanding      | Rejected                                                                 | —        | —                         | Never moved; reason announced and shown on the event                                                        |
+| Any              | Title change, insertion, reorder, other events' times change             | Same     | no                        | Same event by ID                                                                                            |
+| Any              | `timeZone` changes                                                       | Same     | no                        | Same event by ID ([Display zone](#scheduler-display-zone))                                                  |
+| Any              | Unmount                                                                  | —        | no                        | Outstanding outcomes are ignored                                                                            |
 
 "Shown" means the event is in `events`, valid, and intersects `range`. The
 scheduler cannot tell deletion from filtering or a move outside the range, so
@@ -658,8 +673,9 @@ its wording is neutral.
   authoritative start in the new zone and stays untouched. An edited, valid
   draft keeps its instant and its fields are rewritten in the new zone
   (the date and time text change, and an occurrence choice is set to match
-  the instant if the new reading is repeated). An incomplete or invalid draft keeps its typed text and is
-  checked again in the new zone at the next Save.
+  the instant if the new reading is repeated). An incomplete or invalid
+  draft keeps its typed text and is checked again in the new zone at the
+  next Save.
 
 ### Snapping {#scheduler-snapping}
 
@@ -741,13 +757,18 @@ its wording is neutral.
 - The editor is a modal `GhostDialog` titled `messages.editorTitle(event)`
   ("Reschedule Workshop") and described by `editorCurrent` and the zone
   label. Its fields are `GhostField`s: **Date** (`GhostDatePicker`, single
-  date, the scheduler's `locale`, with `datePickerTrigger`,
-  `datePickerClose` and `dateFormatHint` passed to it), **Start time**
-  (`GhostInput`, text, with `timeHint` as its description), and the
-  conditional occurrence `GhostRadioGroup`. Field errors use each field's
-  error flow, with the scheduler's messages: an incomplete or unreadable
-  date shows `dateUnreadable`, never the date picker's own default text.
-- Validation happens on Save, in field order: date present, date readable,
+  date, the scheduler's `locale`), **Start time** (`GhostInput`, text, with
+  `timeHint` as its description), and the conditional occurrence
+  `GhostRadioGroup`. The scheduler composes the date picker's parts itself
+  and passes `datePickerTrigger`, `datePickerDialog`, `datePickerClose`,
+  `calendarPrevious`, `calendarNext`, `calendarNavigation` and
+  `dateFormatHint` as their labels (the parts already accept `aria-label`
+  and the picker's label props), so no date picker text is left in English.
+  Its `validationMessage` maps every picker error code to a scheduler
+  message: a missing date to `dateRequired`, `uncommitted` to
+  `dateUnconfirmed`, and every other code to `dateUnreadable`.
+- Validation happens on Save, in field order: date present, date committed
+  and readable,
   time present, time readable, time not skipped, occurrence chosen when
   repeated. The first failing field receives focus. Nothing else blocks
   Save. An untouched draft skips validation.
@@ -936,6 +957,12 @@ the [DataGrid async guidance](/specs/data-grid#async-behavior).
   its pending text, rejection reason and drag preview times are always
   visible while they apply. When the panel is hidden, its cells stay in the
   accessibility tree, visually hidden.
+- **Panel stacking.** The focused or dragged row's panel is always drawn on
+  top. A persistent panel (pending or rejection) of another event never
+  covers the focused row's Reschedule button: it is drawn beneath, and is
+  shown again on top when its own row is focused. Each row's pending text
+  and rejection reason are also part of its row description, so the
+  information stays available while a panel is covered.
 - **Axis.** Hour labels, day separators, clock-change markers, the selected
   interval band, and the `now` marker are `aria-hidden`; every fact they
   show is also in text (event Time cells and the zone description).
@@ -970,15 +997,15 @@ the [DataGrid async guidance](/specs/data-grid#async-behavior).
 **Timeline.** The grid is one page Tab stop with a roving `tabindex` on rows
 ([S9](#scheduler-decisions)).
 
-| Key                     | Behavior                                                                                                              |
-| ----------------------- | --------------------------------------------------------------------------------------------------------------------- |
-| `ArrowDown` / `ArrowUp` | Next / previous row in display order. No wrap.                                                                        |
-| `Home` / `End`          | First / last row. `Ctrl+Home` / `Ctrl+End` do the same.                                                               |
-| `PageDown` / `PageUp`   | The first row whose start is at least one visible timeline height of elapsed time later / earlier, else last / first. |
-| `Enter` / `F2`          | Editable row: open Reschedule. Otherwise nothing.                                                                     |
-| `Space`                 | When `selectedEvents` is bound: toggle in `multiple` mode, select in `single` mode. Otherwise nothing.                |
-| `Escape`                | Active drag: cancel. Otherwise not handled, so an enclosing dialog may close.                                         |
-| `Tab` / `Shift+Tab`     | Leave the grid. Not default-prevented.                                                                                |
+| Key                     | Behavior                                                                                                                                                                              |
+| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `ArrowDown` / `ArrowUp` | Next / previous row in display order. No wrap.                                                                                                                                        |
+| `Home` / `End`          | First / last row. `Ctrl+Home` / `Ctrl+End` do the same.                                                                                                                               |
+| `PageDown` / `PageUp`   | The first row whose start is at least one visible timeline height of elapsed time later / earlier, else last / first.                                                                 |
+| `Enter` / `F2`          | Editable row: open Reschedule. Otherwise nothing.                                                                                                                                     |
+| `Space`                 | When `selectedEvents` is bound: toggle the row, as the [selection rule](#v-model-contracts) defines for both modes (in `single` mode, `[]` on the selected event). Otherwise nothing. |
+| `Escape`                | Active drag: cancel. Otherwise not handled, so an enclosing dialog may close.                                                                                                         |
+| `Tab` / `Shift+Tab`     | Leave the grid. Not default-prevented.                                                                                                                                                |
 
 `ArrowLeft` and `ArrowRight` are not handled; lanes are not a navigation
 dimension. Printable characters are not handled.
@@ -1030,11 +1057,22 @@ those of `GhostDatePicker`, `GhostInput` and `GhostRadioGroup`.
 
   Recovery runs once per update, against the order before the update.
 
-  When the event's request is outstanding (Pending), the editor closes and
-  focus recovers at once, but the removal is announced together with the
-  outcome, so the planner hears one message that still says the event is
-  gone: `movedOutOfView` for an acceptance, or the rejection reason followed
-  by `noLongerShown` ([S15](#scheduler-decisions)).
+  The exceptions are events with their own outstanding request
+  ([S15](#scheduler-decisions)):
+  - **Editor open (Pending).** Focus is in the editor, which stays open in
+    its pending state and announces nothing when the event leaves the shown
+    set. The outcome is checked against the shown set **when it settles**:
+    an acceptance of an event not shown closes the editor, recovers focus
+    and announces `movedOutOfView`; a rejection of an event not shown closes
+    it, recovers focus and announces the reason followed by `noLongerShown`;
+    an outcome for an event that is shown again (for example an optimistic
+    move restored on rejection) behaves as for any shown event, so the
+    planner hears the reason alone and keeps the draft. Close before the
+    outcome recovers focus and announces `noLongerShown`.
+  - **Editor closed (Outstanding), focus on the event.** Recovery and
+    `noLongerShown` happen at once, as for any removal. The later outcome
+    announces the reason alone, `moved`, or `movedOutOfView`, by whether the
+    event is shown when it settles.
 
 - **Focus elsewhere.** When focus is outside the scheduler, removal, reorder,
   acceptance and rejection only update the remembered row; the scheduler
@@ -1044,22 +1082,23 @@ those of `GhostDatePicker`, `GhostInput` and `GhostRadioGroup`.
 
 ### Assistive technology expectations
 
-| Event                                                    | Announcement (polite unless noted)                                                              |
-| -------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
-| Acceptance, event shown                                  | `moved`: "Workshop moved to 11:00 AM to 12:00 PM. Overlaps Design review."                      |
-| Acceptance, event not shown                              | `movedOutOfView`: "Workshop moved. It is no longer shown."                                      |
-| Rejection, at any time                                   | The reason, once.                                                                               |
-| Times changed by another cause during a drag             | `changedElsewhere` + `moveCanceled`: "Workshop changed to 10:00 AM to 11:00 AM. Move canceled." |
-| Times changed by another cause while editing             | `changedElsewhere`, plus `reviewDraft` when the draft was edited.                               |
-| Times changed while the event's own request is pending   | none                                                                                            |
-| Event no longer shown during a drag or edit              | `noLongerShown` + `moveCanceled`.                                                               |
-| Event no longer shown while focused, idle                | `noLongerShown`.                                                                                |
-| Event no longer shown while its request is pending       | With the outcome: `movedOutOfView`, or the reason + `noLongerShown`.                            |
-| Event became read-only during a drag or edit             | `noLongerEditable`.                                                                             |
-| Save with an invalid field                               | Assertive, by the field error.                                                                  |
-| Typed time becomes repeated                              | None of its own; the occurrence field appears with its label, and Save explains if needed.      |
-| Request made, Cancel, Close, `Escape`, drag interruption | none                                                                                            |
-| `announce(message)`                                      | The message.                                                                                    |
+| Event                                                     | Announcement (polite unless noted)                                                              |
+| --------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| Acceptance, event shown                                   | `moved`: "Workshop moved to 11:00 AM to 12:00 PM. Overlaps Design review."                      |
+| Acceptance, event not shown                               | `movedOutOfView`: "Workshop moved. It is no longer shown."                                      |
+| Rejection, at any time                                    | The reason, once.                                                                               |
+| Times changed by another cause during a drag              | `changedElsewhere` + `moveCanceled`: "Workshop changed to 10:00 AM to 11:00 AM. Move canceled." |
+| Times changed by another cause while editing              | `changedElsewhere`, plus `reviewDraft` when the draft was edited.                               |
+| Times changed while the event's own request is pending    | none                                                                                            |
+| Event no longer shown during a drag or edit               | `noLongerShown` + `moveCanceled`.                                                               |
+| Event no longer shown while focused, idle                 | `noLongerShown`.                                                                                |
+| Event not shown when its own outcome settles, editor open | `movedOutOfView`, or the reason + `noLongerShown`.                                              |
+| Event shown again when its own outcome settles            | `moved`, or the reason alone.                                                                   |
+| Event became read-only during a drag or edit              | `noLongerEditable`.                                                                             |
+| Save with an invalid field                                | Assertive, by the field error.                                                                  |
+| Typed time becomes repeated                               | None of its own; the occurrence field appears with its label, and Save explains if needed.      |
+| Request made, Cancel, Close, `Escape`, drag interruption  | none                                                                                            |
+| `announce(message)`                                       | The message.                                                                                    |
 
 Focus on a timeline row reads its title, times, overlaps, selected state,
 and any pending text or rejection reason. The zone label and clock changes
@@ -1073,8 +1112,8 @@ are read as the grid's or region's description on entry.
   `root`, `time-zone`, `timeline`, `axis`, `hour`, `day-start`,
   `clock-change`, `selected-interval`, `now`, `row`, `event`, `title`,
   `time`, `overlaps`, `event-details`, `reschedule-button`,
-  `event-status`, `agenda`, `day`, `day-heading`, `day-events`, `item`, `select-button`, `empty-day`,
-  `status`. State attributes: `data-event-id`, `data-editable`,
+  `event-status`, `agenda`, `day`, `day-heading`, `day-events`, `item`,
+  `select-button`, `empty-day`, `status`. State attributes: `data-event-id`, `data-editable`,
   `data-selected`, `data-pending`, `data-reschedule-error`,
   `data-state="previewing"`, `data-overlapping`, `data-clipped-start`,
   `data-clipped-end`, `data-repeated` (an hour label or time inside a
@@ -1363,6 +1402,15 @@ review." Save calls
   11:00 in its records when the request is made, then restores 9:00 in the
   same tick as resolving the rejection. The editor shows the reason; no
   `changedElsewhere` is announced for either change.
+- **Optimistic move out of the range, then rejection.** The range is June 8.
+  The planner sets Date to June 9 and saves; the application moves Workshop
+  to June 9 in its records, so it leaves the shown set. The editor stays
+  open and pending, focus stays in it, and nothing is announced. The
+  application restores June 8 and rejects in the same tick: Workshop is
+  shown again, the editor returns to its draft (June 9), and only the reason
+  is announced, never `noLongerShown`. If the application had accepted
+  instead, the editor would close, focus would recover, and "Workshop moved.
+  It is no longer shown." would be announced.
 - **Removal while focused.** Standup's row has focus; the application
   removes Standup. "Standup is no longer shown." is announced and focus goes
   to Design review (the next row). In the agenda the same case focuses
@@ -1441,6 +1489,14 @@ tests. Browser tests press every documented key and assert real focus with
 - Optimistic update then rejection, both orders of restore and resolve within
   one tick: the reason is announced and `changedElsewhere` is not. An
   acceptance with unchanged records warns in development.
+- Optimistic move out of `range` while the editor is pending: the editor
+  stays open and focused with nothing announced; a rejection with a restore
+  announces the reason alone and keeps the draft; an acceptance closes the
+  editor, recovers focus and announces `movedOutOfView`; a rejection with
+  the event still not shown announces the reason and `noLongerShown`; Close
+  before the outcome recovers focus and announces `noLongerShown`. With the
+  editor closed and focus on the row, removal recovers and announces at
+  once, and the later rejection announces the reason alone.
 - `openReschedule` returns `false` during an active drag.
 - Late rejection on the event: visible, described, cleared by the next
   request or by removal, and shown again on reopening.
@@ -1478,7 +1534,9 @@ tests. Browser tests press every documented key and assert real focus with
 - Short events: on Standup (15 minutes, 12 px), a click shows the details
   panel with a visible Reschedule button at least 24×24 px that opens the
   editor; the drag preview times, the pending text and a rejected drop's
-  reason are visible.
+  reason are visible. With Standup showing a rejection panel and an
+  adjacent 15-minute event at 9:45 focused, the focused row's panel and
+  Reschedule button are on top and clickable.
 - At a 320 px wide viewport in the agenda, the page does not scroll
   horizontally and each Reschedule button is at least 24×24 px. Opening the
   editor from the agenda there keeps the page from scrolling horizontally,
@@ -1557,9 +1615,9 @@ considered.
 
 1. **S1: One `GhostScheduler` with two app-chosen views.** `view` is a plain
    prop that selects timeline or agenda; the scheduler never switches by
-   itself and has no view model, so server markup is deterministic. Alternative: separate `GhostTimeline` and
-   `GhostAgenda` components sharing a composable, which doubles the editor
-   and outcome wiring.
+   itself and has no view model, so server markup is deterministic.
+   Alternative: separate `GhostTimeline` and `GhostAgenda` components
+   sharing a composable, which doubles the editor and outcome wiring.
 2. **S2: A vertical, continuous, elapsed-time axis.** One column for the
    whole range, equal height per elapsed hour, clock changes as markers.
    Alternative: a horizontal axis like Gantt, or one column per local day,
@@ -1612,11 +1670,16 @@ considered.
     is kept with a notice to review it. This differs from Gantt D3, which
     always resets the draft. Alternative: always reset, as Gantt does, which
     discards a typed time the planner may still want.
-15. **S15: Removal of an event with a pending request is announced with its
-    outcome.** Focus recovers at once; the planner then hears one message,
-    `movedOutOfView` or the reason followed by `noLongerShown`. Alternative:
-    announce `noLongerShown` at removal, which, with an accepted move out of
-    the range, says the same thing twice.
+15. **S15: A pending editor waits for the outcome when its event leaves the
+    shown set.** Focus stays in the editor, so nothing moves silently; the
+    outcome, judged by whether the event is shown when it settles, announces
+    the removal (`movedOutOfView`, or the reason and `noLongerShown`) and
+    recovers focus, or, when an optimistic change was restored, returns to
+    the draft with the reason alone. With the editor closed, removal of the
+    focused event is announced and recovered at once, as the maintainer
+    decision requires. Alternative: close the pending editor at removal and
+    announce `noLongerShown`, which tells the planner an event is gone when
+    an optimistic update is about to be restored, and loses the draft.
 16. **S16: Short events show their controls in a details panel.** When an
     event block is too short for its Time cell and Reschedule button, they
     appear in a panel attached to the block while the row is focused,
