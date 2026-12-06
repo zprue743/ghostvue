@@ -35,7 +35,7 @@ sections:
   compatibility:
     applicable: true
 unresolvedQuestions:
-  - question: 'Maintainer sign-off on decisions L1–L14 in "Decisions for review".'
+  - question: 'Maintainer sign-off on decisions L1–L16 in "Decisions for review".'
     blocking: false
     reviewer: zprue743
 ---
@@ -75,8 +75,8 @@ The first delivery covers:
 - **One Tab stop** for the plot, with arrow keys that move between points
   (Left/Right) and between series at the same point (Up/Down), and Enter to
   activate a measured value, including zero.
-- **Pointer and touch inspection** with a readout that lists every series at
-  the inspected point, and pointer activation equivalent to Enter.
+- **Pointer, touch and assistive-technology activation** equivalent to Enter,
+  with a readout that lists every series at the inspected point.
 - **Non-color series cues**: a marker shape and dash pattern per series, a
   legend, and direct labels at the line ends when there is room.
 - An **exact-values table** with "No data" for missing observations and an
@@ -101,12 +101,10 @@ was charted.
   rendering, streaming append, or virtualization. The supported scale is in
   [Performance](#performance).
 - **A data or analytics engine.** No aggregation, grouping, filtering,
-  forecasting, trend lines or statistics. The application supplies values;
-  `ghostvue-internal` processing investigations may reuse the fixture
-  separately.
+  forecasting, trend lines or statistics. The application supplies values.
 - **Fetching or showing drill-down records.** The chart emits an activation.
   The application resolves records and chooses the destination; the reference
-  dashboard uses `GhostDataTable` ([Composition](#composition)).
+  dashboard uses `GhostDataTablePreset` ([Composition](#composition)).
 - **Curved interpolation.** Segments are straight between adjacent measured
   points ([L11](#line-chart-decisions)).
 - **Series visibility toggles and selection.** The legend is not
@@ -147,7 +145,7 @@ export interface LineChartPoint {
   readonly key: LineChartPointKey
   /** Plain text. Axis tick, readout heading, table row header, cell names. "Week 4" */
   readonly label: string
-  /** Optional plain text added to the cell name and row header. "Jan 25 to Jan 31" */
+  /** Optional plain text added to cell names and the table row header. "Jan 25 to Jan 31" */
   readonly description?: string
 }
 
@@ -188,7 +186,7 @@ export interface LineChartPointRef {
   readonly pointKey: LineChartPointKey
 }
 
-/** One observation slot, passed to callbacks and slots. */
+/** One observation slot, measured or missing. */
 export interface LineChartObservation<
   TSeries extends LineChartSeries = LineChartSeries,
   TPoint extends LineChartPoint = LineChartPoint,
@@ -202,6 +200,14 @@ export interface LineChartObservation<
   readonly pointIndex: number
 }
 
+/** An observation that has a value. Passed to `activatable` and `formatValue`. */
+export interface LineChartMeasuredObservation<
+  TSeries extends LineChartSeries = LineChartSeries,
+  TPoint extends LineChartPoint = LineChartPoint,
+> extends LineChartObservation<TSeries, TPoint> {
+  readonly value: number
+}
+
 /** Emitted once per activation of a measured, activatable value. */
 export interface LineChartActivation<
   TSeries extends LineChartSeries = LineChartSeries,
@@ -213,8 +219,6 @@ export interface LineChartActivation<
   readonly value: number
   /** Where activation happened. Pass it to `focusPoint` to return there. */
   readonly origin: 'plot' | 'table'
-  /** `keyboard` for Enter (or a keyboard-activated table button). */
-  readonly input: 'keyboard' | 'pointer'
 }
 
 /** One row of the readout: every series at the inspected point. */
@@ -244,21 +248,23 @@ export interface LineChartReadoutSlotProps<
  * Localizable text. Every member has an English default, shown here. This is
  * the only label override path: every string the chart renders or announces
  * itself comes from one of these members, from `formatValue`, or from
- * application labels.
+ * application labels. Members receive the base record types; they read
+ * `label` and `description` only.
  */
 export interface LineChartMessages {
   /** Missing observation text in cells, the readout and the table. "No data" */
   noData: string
   /**
-   * Cell name. "Platform, Week 4: 6"; with a point description
-   * "Platform, Week 4, Jan 25 to Jan 31: 6"; for a missing observation
-   * "Platform, Week 3: No data".
+   * Cell name. "Platform, Week 4, Jan 25 to Jan 31: 6"; without a point
+   * description "Platform, Week 4: 6"; for a missing observation
+   * "Platform, Week 3, Jan 18 to Jan 24: No data".
    */
   cellName: (observation: LineChartObservation, valueText: string) => string
   /**
-   * Plot description, read after the name. "Line chart, 2 series: Platform,
-   * Design. 52 points from Week 1 to Week 52. Use the arrow keys to inspect
-   * values."
+   * Plot summary, rendered as visually hidden text before the grid and
+   * referenced by `aria-describedby` on the grid. "Line chart, 2 series:
+   * Platform, Design. 52 points from Week 1 to Week 52. Use the arrow keys to
+   * inspect values."
    */
   summary: (context: {
     readonly series: ReadonlyArray<LineChartSeries>
@@ -266,8 +272,10 @@ export interface LineChartMessages {
   }) => string
   /** Appended to `summary` when any value is activatable. "Press Enter to open a value." */
   activateHint: string
-  /** Announced when Enter is pressed on a missing observation. "No data for Platform, Week 3. There is nothing to open." */
+  /** Announced when a missing observation is activated. "No data for Platform, Week 3. There is nothing to open." */
   noDataToOpen: (observation: LineChartObservation) => string
+  /** Announced when a measured value that is not activatable is activated. "Platform, Week 4 cannot be opened." */
+  notOpenable: (observation: LineChartObservation) => string
   /** Table disclosure. "Show exact values", "Hide exact values" */
   showTable: string
   hideTable: string
@@ -275,7 +283,10 @@ export interface LineChartMessages {
   tableCaption: (label: string) => string
   /** First column header when `xLabel` is not set. "Point" */
   pointColumn: string
-  /** Visually hidden text after a table button's value. ", Platform, Week 4" */
+  /**
+   * Visually hidden text after a table button's value. ", Platform, Week 4".
+   * The point description is not repeated; the row header carries it.
+   */
   tableButtonContext: (observation: LineChartObservation) => string
   /** Legend name. "Series" */
   legendLabel: string
@@ -295,8 +306,10 @@ export interface LineChartFocusOptions {
 export interface LineChartExposed {
   /**
    * Focuses the observation and makes it the plot's Tab stop. Missing
-   * observations can be focused. `false`, with focus unchanged, when the
-   * series or the point is not supplied.
+   * observations can be focused. Resolves against the data the chart has
+   * rendered: after changing props, call it after `nextTick()`. Works before
+   * the first size measurement. `false`, with focus unchanged, when the
+   * series or the point is not rendered.
    */
   focusPoint: (
     ref: LineChartPointRef,
@@ -304,8 +317,6 @@ export interface LineChartExposed {
   ) => boolean
   /** Focuses the plot's current Tab stop. `false` when nothing is charted. */
   focusPlot: () => boolean
-  /** Sends a polite message through the chart's status element. */
-  announce: (message: string) => void
 }
 ```
 
@@ -313,27 +324,29 @@ export interface LineChartExposed {
 
 `GhostLineChart` is generic over the series and point records:
 `<script setup lang="ts" generic="TSeries extends LineChartSeries, TPoint extends LineChartPoint">`.
-Both are inferred from `series` and `points`; `activate`, slots and callbacks
-receive the application's own record types.
+Both are inferred from `series` and `points`; `activate`, `activatable`,
+`formatValue` and the `readout` slot receive the application's own record
+types without casts. `messages` members receive the base types.
 
-| Prop              | Type                                                                           | Default                       | Notes                                                                                                                                                                 |
-| ----------------- | ------------------------------------------------------------------------------ | ----------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `label`           | `string`                                                                       | required                      | Accessible name of the plot and the base of the table caption. Use the visible chart title.                                                                           |
-| `points`          | `ReadonlyArray<TPoint>`                                                        | required                      | Ordered x positions shared by every series.                                                                                                                           |
-| `series`          | `ReadonlyArray<TSeries>`                                                       | required                      | Order is legend, Up/Down, readout and table column order.                                                                                                             |
-| `xLabel`          | `string`                                                                       | —                             | Visible x-axis title and the table's first column header (`messages.pointColumn` when unset).                                                                         |
-| `yLabel`          | `string`                                                                       | —                             | Visible y-axis title. Not part of cell names; put units in `formatValue`.                                                                                             |
-| `yDomain`         | `readonly [number, number]`                                                    | automatic                     | Fixed y range. Automatic: from `min(0, smallest value)` to a rounded top tick above the largest value, so zero is always on the scale ([L11](#line-chart-decisions)). |
-| `formatValue`     | `(value: number, observation?: LineChartObservation) => string`                | `Intl.NumberFormat(locale)`   | Text for cells, readout, table and y ticks. `observation` is `undefined` for ticks.                                                                                   |
-| `locale`          | `string`                                                                       | `'en-US'`                     | Locale of the default formatter. A fixed default keeps server and client text equal.                                                                                  |
-| `activatable`     | `boolean \| ((observation: LineChartObservation<TSeries, TPoint>) => boolean)` | `false`                       | Which measured values can be activated. Missing observations never are.                                                                                               |
-| `openedPoint`     | `LineChartPointRef`                                                            | —                             | The observation whose records the application is showing. Marks its cell and table button with `aria-current="true"` and `data-opened`. Unknown refs are ignored.     |
-| `directLabels`    | `'auto' \| 'always' \| 'never'`                                                | `'auto'`                      | `auto` draws series labels at the line ends when the plot is at least `narrowBelow` wide.                                                                             |
-| `narrowBelow`     | `number`                                                                       | `480`                         | CSS pixels. Below this plot width the root has `data-layout="narrow"` and `auto` hides direct labels.                                                                 |
-| `valuesTable`     | `'toggle' \| 'visible'`                                                        | `'toggle'`                    | `toggle` renders a disclosure button for the table; `visible` always renders the table and no button ([L7](#line-chart-decisions)).                                   |
-| `valuesTableOpen` | `boolean` (`v-model:valuesTableOpen`)                                          | uncontrolled, `false`         | Open state in `toggle` mode. Ignored in `visible` mode.                                                                                                               |
-| `initialSize`     | `{ width: number; height: number }`                                            | `{ width: 640, height: 320 }` | Layout size for server rendering and the first client render, before the plot is measured.                                                                            |
-| `messages`        | `Partial<LineChartMessages>`                                                   | English defaults              | Merged over the defaults.                                                                                                                                             |
+| Prop              | Type                                                                                     | Default                       | Notes                                                                                                                                                                 |
+| ----------------- | ---------------------------------------------------------------------------------------- | ----------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `label`           | `string`                                                                                 | required                      | Accessible name of the grid and the base of the table caption. Use the visible chart title.                                                                           |
+| `points`          | `ReadonlyArray<TPoint>`                                                                  | required                      | Ordered x positions shared by every series.                                                                                                                           |
+| `series`          | `ReadonlyArray<TSeries>`                                                                 | required                      | Order is legend, Up/Down, readout and table column order.                                                                                                             |
+| `xLabel`          | `string`                                                                                 | —                             | Visible x-axis title and the table's first column header (`messages.pointColumn` when unset).                                                                         |
+| `yLabel`          | `string`                                                                                 | —                             | Visible y-axis title. Not part of cell names; put units in `formatValue`.                                                                                             |
+| `yDomain`         | `readonly [number, number]`                                                              | automatic                     | Fixed y range. Automatic: from `min(0, smallest value)` to a rounded top tick above the largest value, so zero is always on the scale ([L11](#line-chart-decisions)). |
+| `formatValue`     | `(value: number, observation?: LineChartMeasuredObservation<TSeries, TPoint>) => string` | `Intl.NumberFormat(locale)`   | Text for cells, readout, table and y ticks. `observation` is `undefined` for ticks.                                                                                   |
+| `locale`          | `string`                                                                                 | `'en-US'`                     | Locale of the default formatter. A fixed default keeps server and client text equal.                                                                                  |
+| `dir`             | `'ltr' \| 'rtl'`                                                                         | `undefined`                   | Plot and arrow direction ([RTL](#line-chart-rtl)). When omitted, read from the root's computed `direction` in the browser.                                            |
+| `activatable`     | `boolean \| ((observation: LineChartMeasuredObservation<TSeries, TPoint>) => boolean)`   | `false`                       | Which measured values can be activated. Missing observations never are.                                                                                               |
+| `openedPoint`     | `LineChartPointRef`                                                                      | —                             | The observation whose records the application is showing. Marks its cell and table button with `aria-current="true"` and `data-opened`. Unknown refs are ignored.     |
+| `directLabels`    | `'auto' \| 'always' \| 'never'`                                                          | `'auto'`                      | `auto` draws series labels at the line ends when the plot is at least `narrowBelow` wide.                                                                             |
+| `narrowBelow`     | `number`                                                                                 | `480`                         | CSS pixels. Below this plot width the root has `data-layout="narrow"` and `auto` hides direct labels.                                                                 |
+| `valuesTable`     | `'toggle' \| 'visible'`                                                                  | `'toggle'`                    | `toggle` renders a disclosure button for the table; `visible` always renders the table and no button ([L7](#line-chart-decisions)).                                   |
+| `valuesTableOpen` | `boolean` (`v-model:valuesTableOpen`)                                                    | uncontrolled, `false`         | Open state in `toggle` mode. Ignored in `visible` mode.                                                                                                               |
+| `initialSize`     | `{ width: number; height: number }`                                                      | `{ width: 640, height: 320 }` | Layout size for server rendering and the first client render, before the plot is measured.                                                                            |
+| `messages`        | `Partial<LineChartMessages>`                                                             | English defaults              | Merged over the defaults.                                                                                                                                             |
 
 Invariants:
 
@@ -342,7 +355,7 @@ Invariants:
   development warning; the first wins.
 - A value whose `pointKey` is not in `points`, or whose `value` is not
   finite, is dropped with a development warning. The slot stays missing.
-- `activatable` is read for measured observations only, during render; it
+- `activatable` is called for measured observations only, during render; it
   must be synchronous and side-effect free.
 - With a fixed `yDomain`, values outside it are drawn clipped at the plot
   edge with `data-clipped` on their marker; their cell names and table text
@@ -363,22 +376,24 @@ There is no model for the focused or inspected observation; `focusPoint` and
 
 - `activate(activation: LineChartActivation<TSeries, TPoint>)`: once per
   activation of a measured, activatable observation, from Enter on a plot
-  cell, a qualifying pointer press ([Pointer](#line-chart-pointer)), or a
+  cell, a qualifying press or click
+  ([Pointer, touch and assistive technology](#line-chart-pointer)), or a
   table button. Emitted after focus is on the activated cell or button, so
   the handler can move focus elsewhere. Never emitted for a missing
-  observation or when `activatable` returns `false`. Repeated activations
-  emit again; the application decides whether to reload.
+  observation or when `activatable` returns `false`; those announce
+  `messages.noDataToOpen` or `messages.notOpenable` instead. Repeated
+  activations emit again; the application decides whether to reload.
 - `update:valuesTableOpen(open: boolean)`.
 
 **Slots.**
 
 - `readout` (`LineChartReadoutSlotProps<TSeries, TPoint>`): replaces the
   readout content. The container, its position and its `aria-hidden` stay
-  the chart's.
+  the chart's. Content must be non-interactive.
 - `empty`: replaces the empty-state content (`messages.empty` by default).
 
-**Exposed methods** (`LineChartExposed`): `focusPoint`, `focusPlot` and
-`announce`, as typed above. None of them changes data or emits.
+**Exposed methods** (`LineChartExposed`): `focusPoint` and `focusPlot`, as
+typed above. Neither changes data or emits.
 
 ## State model
 
@@ -388,12 +403,13 @@ There is no model for the focused or inspected observation; `focusPoint` and
 | Tab stop        | Chart       | One `LineChartPointRef`, starting at the first series and first point. Moves with focus; tracked by keys, not indexes.       |
 | Inspected point | Chart       | The observation shown in the readout: the pointer's when one is inspecting, otherwise the Tab stop while the plot has focus. |
 | Readout hidden  | Chart       | Set by Escape; cleared when the inspected observation changes.                                                               |
+| Readout frozen  | Chart       | While the pointer is over the readout ([WCAG 1.4.13](#line-chart-pointer)).                                                  |
 | Table open      | Either      | `v-model:valuesTableOpen`.                                                                                                   |
 | Opened point    | Application | `openedPoint`.                                                                                                               |
 | Plot size       | Chart       | `initialSize` until the first measurement, then the measured content box of the plot.                                        |
 
 **Data changes.** Layout is recomputed when `points`, `series`, `yDomain`,
-`formatValue` or the plot size changes. The Tab stop is kept by keys:
+`formatValue`, `dir` or the plot size changes. The Tab stop is kept by keys:
 
 - If its series is gone, it moves to the series now at the same index
   (clamped to the last), at the same point.
@@ -405,9 +421,9 @@ There is no model for the focused or inspected observation; `focusPoint` and
 - A changed value at the Tab stop updates the cell name without an
   announcement.
 
-**Pointer inspection** starts on `pointermove` over the plot and ends on
-`pointerleave`, after which the readout returns to the Tab stop when the plot
-has focus, or hides.
+**Pointer inspection** starts on `pointermove` over the grid layer and ends on
+`pointerleave` from both the grid layer and the readout, after which the
+readout returns to the Tab stop when the plot has focus, or hides.
 
 ### Loading, empty, disabled, read-only, and error states
 
@@ -416,19 +432,25 @@ has focus, or hides.
   `data-part="empty"`. A chart with points and series but no measured values
   is not empty: it renders the axes, a grid of "No data" cells, and a table
   of "No data".
-- **Loading and errors** belong to the application, which renders a skeleton
-  or an inline alert in place of the chart. The chart has no loading prop.
-- **Read-only.** With `activatable` false, cells are inspectable and Enter
-  does nothing; the table shows plain text.
+- **Loading and errors** belong to the application. For a first load, render
+  a skeleton or an inline alert in place of the chart. For a refresh while a
+  drill-down is open, keep the chart mounted with its previous data, so
+  `focusPoint` still has its cell. If the chart is unmounted instead, call
+  `focusPoint` once it is mounted again and has rendered the data, and fall
+  back to `focusPlot()`.
+- **Read-only.** With `activatable` false, cells are inspectable, the summary
+  has no activation hint, and Enter on a measured value announces
+  `messages.notOpenable`; the table shows plain text.
 - **Disabled.** Not supported: a chart that cannot be inspected should not be
   rendered.
 
 ### Async behavior
 
-The chart performs no async work. Activation is fire-and-forget: the
+The chart performs no async work. Activation is fire-and-forget. The
 application may resolve records, change `series`, set `openedPoint` and call
-`focusPoint` in any order. `focusPoint` reads the current data, so a return
-after a data refresh lands on the same keys or reports `false`.
+`focusPoint`; `focusPoint` reads the rendered data, so after a prop change in
+the same tick it must wait for `nextTick()`. A return after a data refresh
+lands on the same keys or reports `false`.
 
 ## Consumer data
 
@@ -446,29 +468,34 @@ after a data refresh lands on the same keys or reports `false`.
   records triggers a relayout; mutating a `values` array in place also works
   when it is reactive. `markRaw` data is read once per relayout.
 - **Typed records.** `TSeries` and `TPoint` may carry extra fields (team ID,
-  ISO week bounds); they come back in `activate`, `readout` and callbacks
-  without casts.
+  ISO week bounds); they come back in `activate`, `activatable`,
+  `formatValue` and `readout` without casts.
 
 ## Accessibility contract
 
 ### Semantics and relationships {#line-chart-semantics}
 
-The plot is an ARIA **grid**: series are rows and points are cells
-([L3](#line-chart-decisions)).
+The drawing is a decorative SVG. Interaction and semantics live in a
+**positioned HTML grid layer** over it, with series as rows and points as
+cells ([L3](#line-chart-decisions)).
 
-- The `<svg>` has `role="grid"`, `aria-label` from `label`,
-  `aria-describedby` pointing to a visually hidden element with
-  `messages.summary` (plus `messages.activateHint` when anything is
-  activatable), `aria-readonly="true"`, `aria-rowcount` (series count) and
-  `aria-colcount` (point count).
-- Each series is a `<g role="row">` with `aria-rowindex` and `aria-label`
+- A visually hidden element with `messages.summary` (plus
+  `messages.activateHint` when anything is activatable) comes before the grid
+  in reading order, so browse-mode reading reaches it; the grid also
+  references it with `aria-describedby`.
+- The grid is a `<div role="grid">` with `aria-label` from `label`,
+  `aria-readonly="true"`, `aria-rowcount` (series count) and
+  `aria-colcount` (point count). It covers the plotting region.
+- Each series is a `<div role="row">` with `aria-rowindex` and `aria-label`
   from the series label.
-- Each observation is a `<g role="gridcell">` with `aria-colindex`, the name
+- Each observation is a `<div role="gridcell">` with `aria-colindex`, the name
   from `messages.cellName`, `tabindex` (0 for the Tab stop, -1 otherwise),
-  and `aria-current="true"` when it is `openedPoint`. Its marker, focus ring
-  and hit area are its children.
-- Axes, grid lines, line paths, the guide line and direct labels are inside
-  `aria-hidden="true"` groups, so the grid owns only rows and cells.
+  and `aria-current="true"` when it is `openedPoint`. It is absolutely
+  positioned over its observation: a 24×24 pixel box centered on the marker
+  for a measured value, or a full-height column band at least 24 pixels wide
+  for a missing one. It has no children and no listeners.
+- The `<svg>` drawing (axes, grid lines, line paths, markers, guide line and
+  direct labels) is `aria-hidden="true"`.
 - The legend is a `<ul>` named by `messages.legendLabel`; each item has a
   decorative SVG sample (`aria-hidden`) of its marker and dash, and the series
   label as text.
@@ -479,28 +506,28 @@ The plot is an ARIA **grid**: series are rows and points are cells
   `scope="col"`), and a row header per point (`scope="row"`, label and
   description). Rows are points and columns are series, so a row reads as
   "every team in Week 4". Cells hold the formatted value, `messages.noData`,
-  or, for an activatable value, a native `<button>` whose text is the value
-  followed by visually hidden `messages.tableButtonContext`, giving a name
-  like "6, Platform, Week 4".
+  or, for an activatable value, a native `<button tabindex="-1">` whose text
+  is the value followed by visually hidden `messages.tableButtonContext`,
+  giving a name like "6, Platform, Week 4" ([L7](#line-chart-decisions)).
 - The disclosure button has `aria-expanded` and `aria-controls` pointing at
   the table. A closed table is not rendered.
 - A visually hidden `role="status"` element carries announcements.
 
 ### Keyboard interaction {#line-chart-keyboard}
 
-With focus on a plot cell:
+With focus on a plot cell (LTR; see [RTL](#line-chart-rtl)):
 
-| Key                  | Behavior                                                                                                                                                                    |
-| -------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Right Arrow          | Next point in the same series. Stops at the last point.                                                                                                                     |
-| Left Arrow           | Previous point in the same series. Stops at the first point.                                                                                                                |
-| Down Arrow           | Same point, next series in `series` order. Stops at the last series.                                                                                                        |
-| Up Arrow             | Same point, previous series. Stops at the first series.                                                                                                                     |
-| Home / End           | First / last point in the same series.                                                                                                                                      |
-| Ctrl+Home / Ctrl+End | First point of the first series / last point of the last series.                                                                                                            |
-| Enter                | Activatable measured value: emit `activate` (`origin: 'plot'`, `input: 'keyboard'`). Missing observation: announce `messages.noDataToOpen`, focus stays. Otherwise nothing. |
-| Escape               | Hides the readout until the inspected observation changes. Focus stays.                                                                                                     |
-| Tab / Shift+Tab      | Leaves the plot. The plot is one Tab stop.                                                                                                                                  |
+| Key                  | Behavior                                                                                                                                                                                                                 |
+| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Right Arrow          | Next point in the same series. Stops at the last point.                                                                                                                                                                  |
+| Left Arrow           | Previous point in the same series. Stops at the first point.                                                                                                                                                             |
+| Down Arrow           | Same point, next series in `series` order. Stops at the last series.                                                                                                                                                     |
+| Up Arrow             | Same point, previous series. Stops at the first series.                                                                                                                                                                  |
+| Home / End           | First / last point in the same series.                                                                                                                                                                                   |
+| Ctrl+Home / Ctrl+End | First point of the first series / last point of the last series.                                                                                                                                                         |
+| Enter                | Activatable measured value: emit `activate` (`origin: 'plot'`). Missing observation: announce `messages.noDataToOpen`. Measured but not activatable: announce `messages.notOpenable`. Focus stays in the last two cases. |
+| Escape               | Only while the readout is visible: hide it until the inspected observation changes, and stop propagation. Otherwise not handled, so an enclosing dialog or drawer still closes.                                          |
+| Tab / Shift+Tab      | Leaves the plot. The plot is one Tab stop.                                                                                                                                                                               |
 
 Missing observations are ordinary stops for every movement key, so a gap is
 discovered where it is ([L6](#line-chart-decisions)). Up/Down follow series
@@ -510,21 +537,36 @@ Page Up, Page Down, letters) are not handled and are left to the browser and
 assistive technology. Movement keys call `preventDefault` only when they are
 handled, including at an edge, so the page does not scroll.
 
-In the values table, buttons and the disclosure use native Tab order and
-native Enter/Space.
+**Tab order.** The plot is one Tab stop and, in `toggle` mode, the disclosure
+button is another. Table buttons are not in the Tab order: keyboard users
+activate the same value from the plot with Enter, and pointer, touch and
+screen-reader users activate the buttons directly. Opening the table never
+adds Tab stops between the chart and the content after it.
+
+### RTL {#line-chart-rtl}
+
+With `dir="rtl"` the plot mirrors, as [Gantt](/specs/gantt#gantt-keyboard)
+does ([L16](#line-chart-decisions)): the first point is at the right, the y
+axis and its ticks are at the right, direct labels sit to the left of the line
+ends, and the readout's `data-side` flips. Right Arrow and Left Arrow swap, so
+Left Arrow moves to the next point; Home and End stay logical (first and last
+point). The legend and table follow the document direction. Without an
+explicit `dir`, server markup is LTR and the browser reads the root's
+computed `direction` after mount; applications with RTL server rendering pass
+`dir` so the first render matches.
 
 ### Focus behavior {#line-chart-focus}
 
 - **Entry.** Tab enters the plot at the Tab stop: the first series and first
   point on first visit, then wherever focus last was.
-- **Visible focus.** The focused cell renders `data-part="focus-ring"`: a ring
-  around its marker, or a full-height column band for a missing observation.
+- **Visible focus.** The focused cell's own box is the focus indicator: a ring
+  around the marker for a measured value, or a column band for a missing one.
   The cell carries `data-focus-visible` when the browser reports
   `:focus-visible`, and the guide line marks the point. Themes give the ring
   at least 3:1 contrast against the plot background.
 - **Pointer focus.** A mouse, pen or touch press on the plot focuses the
-  observation it inspects (with `preventScroll`), so keys continue from where
-  the user pointed.
+  observation it resolves to (with `preventScroll`), so keys continue from
+  where the user pointed.
 - **Activation.** Focus is on the activated cell or table button when
   `activate` is emitted. The chart never moves focus afterwards; the
   application's destination takes it.
@@ -533,80 +575,125 @@ native Enter/Space.
   stop. If the table was closed meanwhile, focus goes to the plot cell. If
   the keys no longer exist, it returns `false` and the application falls
   back to `focusPlot()`.
+- **Overlays.** Cells and table buttons are `HTMLElement`s, so an overlay
+  opened from `activate` (such as `GhostDialog`) records the originating cell
+  or button and restores focus to it on close without extra code, as long as
+  that element is still rendered.
 - **Removal.** See [data changes](#state-model).
 
 ### Assistive technology expectations
 
-- Tabbing in reads the plot's name, its role, the summary and the first cell,
-  for example "Weekly issue closures by team, grid. Line chart, 2 series:
-  Platform, Design. 52 points from Week 1 to Week 52. Use the arrow keys to
-  inspect values. Press Enter to open a value. Platform, Week 1: 4".
-- Grid roles put NVDA and JAWS in focus mode, so arrow keys reach the chart.
-  VoiceOver reads each focused cell. Row and column positions come from
-  `aria-rowindex` and `aria-colindex`.
-- Moving Down at Week 4 reads "Design, Week 4: 0". Moving Left from Platform,
-  Week 4 reads "Platform, Week 3: No data". Enter there reads "No data for
-  Platform, Week 3. There is nothing to open."
-- The reference dashboard's results heading takes focus after activation, so
-  the screen reader reads "Platform · Week 4, heading level 3" and then the
-  count text.
-- Manual NVDA + Firefox and VoiceOver + Safari checks are required before the
-  component leaves `experimental`
-  ([assistive-technology review](../standards/assistive-technology-review.md)).
-  No manual check is claimed by this specification.
+These are the intended behaviors. Each is listed in the manual checks below,
+and none is claimed as verified by this specification.
 
-## Pointer and touch {#line-chart-pointer}
+- Reading the page in browse mode reaches the summary before the grid.
+  Tabbing in reads the grid's name, its role and the first cell, for example
+  "Weekly issue closures by team, grid, Platform, Week 1, Jan 4 to Jan 10:
+  4"; screen readers that read a container's description on entry also read
+  the summary.
+- The grid role puts NVDA and JAWS in focus mode, so arrow keys reach the
+  chart. Row and column positions come from `aria-rowindex` and
+  `aria-colindex`.
+- Moving Down at Week 4 reads "Design, Week 4, Jan 25 to Jan 31: 0". Moving
+  Left from Platform, Week 4 reads "Platform, Week 3, Jan 18 to Jan 24: No
+  data". Enter there reads "No data for Platform, Week 3. There is nothing to
+  open."
+- A screen-reader activation of a cell (VoiceOver or TalkBack double tap, NVDA
+  browse-mode Enter, voice control) reaches the cell as a `click` and acts on
+  exactly that cell ([Pointer](#line-chart-pointer)).
+- In the reference dashboard the results heading takes focus with a
+  description pointing at the count text, so the screen reader reads
+  "Platform · Week 4, heading level 3, 7 now, 6 when charted".
 
-The plot has one transparent hit area covering the plotting region. Pointer
-events are handled there, coalesced to one update per animation frame; there
-are no per-point listeners.
+**Manual checks** required before the component leaves `experimental`
+([assistive-technology review](../standards/assistive-technology-review.md)):
+NVDA + Firefox and VoiceOver + Safari for the entry announcement including
+the summary, the switch to focus mode, per-cell reading while arrowing, Enter
+on measured, zero, missing and non-activatable cells, browse-mode reading of
+the summary and the table, and the return from the results; VoiceOver on iOS
+and TalkBack on Android for swipe navigation to cells and double-tap
+activation of a cell and of a table button. If the desktop pairs cannot reach
+or read cells in the grid layer, the implementation stops and the grid design
+returns to review.
 
-- **Inspection.** The inspected point is the one whose x position is nearest
-  the pointer. Among series with a measured value there, the inspected series
-  is the one whose marker is nearest vertically; ties go to the earlier
-  series. If no series has a value there, the first series is inspected and
-  the readout lists "No data" for every series. The guide line and readout
-  follow; DOM focus does not move on hover.
-- **Mouse and pen press.** A press and release within 4 CSS pixels focuses the
-  inspected cell. If the inspected value is measured, activatable, and within
-  12 CSS pixels vertically of the press (a 24-pixel target), it also emits
-  `activate` with `origin: 'plot'` and `input: 'pointer'`. A press farther
-  from any marker only focuses, so a stray click in empty space never opens
-  records.
-- **Touch.** The plot has `touch-action: pan-y`, so vertical page scrolling is
-  untouched. A tap focuses and inspects the nearest observation without
-  activating; a horizontal drag scrubs the inspection. A second tap within the
-  24-pixel target of the already focused, activatable value activates it
-  ([L8](#line-chart-decisions)).
-- **Target size.** At 52 points on a phone, points are about 5 pixels apart,
-  so markers cannot each have a separate 24-pixel target. Nearest-point
-  inspection and the table buttons, which are full-size native buttons, are
-  the equivalent controls.
-- **Escape** hides a hover readout without moving the pointer, and the
-  readout never covers the pointer's own point, so it is dismissible,
-  hoverable and persistent as WCAG 1.4.13 requires.
+## Pointer, touch and assistive technology {#line-chart-pointer}
+
+The grid layer receives every pointer event over the plot (delegated
+listeners on the grid, coalesced to one update per animation frame); cells
+have no listeners.
+
+- **Inspection.** On hover or touch drag, the inspected point is the one whose
+  x position is nearest the pointer. Among series with a measured value
+  there, the inspected series is the one whose marker is nearest vertically;
+  exact ties go to the earlier series. If no series has a value there, the
+  first series is inspected and the readout lists "No data" for every series.
+  The guide line and readout follow; DOM focus does not move on hover.
+- **Press resolution.** A press (pointer down and up within 4 CSS pixels)
+  resolves to an observation in this order, and the resolved observation is
+  focused:
+  1. If the press is inside the focused cell's 24×24 marker box (or the
+     focused missing cell's band), it resolves to the focused observation.
+     This keeps a chosen series when lines meet or values tie
+     ([L15](#line-chart-decisions)).
+  2. Otherwise it resolves by the inspection rule above.
+- **Mouse and pen.** The press also activates the resolved observation if it
+  is measured and activatable and the press is inside its 24×24 marker box. A
+  press farther away only focuses, so a stray click in empty space never
+  opens records. A press that resolves by rule 1 to a missing or
+  non-activatable observation announces as Enter does.
+- **Touch.** The grid has `touch-action: pan-y`, so vertical page scrolling is
+  untouched. A tap resolves and focuses without activating; a horizontal drag
+  scrubs the inspection. A tap that resolves by rule 1 (inside the already
+  focused box) activates it, or announces as Enter does for a missing or
+  non-activatable observation. On a phone, points are about 5 pixels apart,
+  so the rule 1 check runs before nearest-point resolution and a second tap a
+  few pixels off still lands on the focused value.
+- **Assistive technology and programmatic clicks.** A `click` that does not
+  follow a press handled by the grid (screen-reader activation, voice
+  control, `element.click()`) acts on its target cell exactly: activation for
+  an activatable measured value, otherwise the matching announcement. No
+  proximity test and no second tap apply.
+- **Ties.** When two series have the same value at a point, a press with
+  neither focused reaches the earlier series. Focus the later one with
+  Up/Down and the focused-box rule keeps it. Every tied value is also
+  reachable from the values table and the keyboard, and the readout lists
+  both.
+- **Affordance.** `data-activatable` marks activatable cells and their
+  markers, and the grid carries `data-press-activates` while the inspected
+  observation would activate on a mouse press there, so themes can show
+  `cursor: pointer`.
+- **Target size.** At 52 points on a phone, markers cannot each have a
+  separate 24-pixel target. Focused-box resolution, the keyboard, and the
+  table buttons are the equivalent controls.
+- **Readout and WCAG 1.4.13.** The readout never covers the inspected marker.
+  It is dismissible (Escape hides it without moving the pointer), hoverable
+  (while the pointer is over the readout, inspection is frozen and the readout
+  stays), and persistent (it stays until the pointer leaves both the grid and
+  the readout, the inspection changes, or Escape is pressed).
 
 ## Rendering and customization
 
-- **Structure.** `GhostLineChart` renders: root, legend, plot frame (SVG and
-  readout), status element, disclosure button and table. Internal wrapper
-  nesting is not public API.
-- **Native SVG.** Lines are `<path>` elements, one per run of consecutive
-  measured values. A run of one value draws no segment and its marker gets
-  `data-isolated`, so themes can keep it visible. Coordinates are CSS pixels
-  of the measured plot size, with a matching `viewBox`, so text and markers
-  never stretch ([L10](#line-chart-decisions)).
+- **Structure.** `GhostLineChart` renders: root, legend, summary, plot frame
+  (SVG drawing, grid layer and readout), status element, disclosure button
+  and table. Internal wrapper nesting is not public API.
+- **Native SVG drawing.** Lines are `<path>` elements, one per run of
+  consecutive measured values. A run of one value draws no segment and its
+  marker gets `data-isolated`, so themes can keep it visible. Coordinates are
+  CSS pixels of the measured plot size, with a matching `viewBox`, so text and
+  markers never stretch ([L10](#line-chart-decisions)). Grid cells are
+  positioned with the same pixel coordinates.
 - **Styling hooks.** `data-part` values: `root`, `legend`, `legend-item`,
-  `legend-sample`, `plot`, `grid` (the `<svg>`), `axis-x`, `axis-y`,
-  `axis-title`, `tick`, `gridline`, `baseline`, `series`, `line`, `marker`,
-  `cell`, `focus-ring`, `guide`, `direct-label`, `readout`,
+  `legend-sample`, `summary`, `plot`, `drawing` (the `<svg>`), `axis-x`,
+  `axis-y`, `axis-title`, `tick`, `gridline`, `baseline`, `series`, `line`,
+  `marker`, `guide`, `direct-label`, `grid`, `row`, `cell`, `readout`,
   `readout-heading`, `readout-row`, `status`, `table-toggle`, `table`,
-  `table-button`, `empty`. State attributes: `data-layout="wide|narrow"` on
-  the root; `data-series-index`, `data-marker`, `data-dash` on `series`,
-  `legend-item`, `readout-row` and `direct-label`; `data-missing`,
-  `data-opened`, `data-focus-visible` on `cell`; `data-isolated`,
-  `data-clipped` on `marker`; `data-inspected` on the `cell` the readout
-  shows; `data-open` on `table-toggle`.
+  `table-button`, `empty`. State attributes: `data-layout="wide|narrow"` and
+  `data-dir` on the root; `data-series-index`, `data-marker`, `data-dash` on
+  `series`, `legend-item`, `readout-row` and `direct-label`; `data-missing`,
+  `data-activatable`, `data-opened`, `data-inspected`, `data-focus-visible`
+  on `cell`; `data-activatable`, `data-isolated`, `data-clipped` on `marker`;
+  `data-press-activates` on `grid`; `data-side` on `readout`; `data-open` on
+  `table-toggle`; `data-opened` on `table-button`.
 - **Non-color cues** ([L9](#line-chart-decisions)). Series get markers in the
   order circle, square, triangle, diamond, cross, ring and dashes in the order
   solid, dashed, dotted, dash-dot, cycling independently, unless the series
@@ -617,10 +704,10 @@ are no per-point listeners.
   Labels closer than one line height are pushed apart vertically, keeping
   series order. Hidden when `directLabels` is `never`, or `auto` in a narrow
   layout; the legend is always rendered.
-- **Ticks.** Y ticks use steps of 1, 2 or 5 times a power of ten, about one per 40 pixels of
-  height, never fractional when every value and the domain are integers.
-  X ticks label every _k_-th point so labels are at least the minimum spacing
-  apart, always including the first point.
+- **Ticks.** Y ticks use steps of 1, 2 or 5 times a power of ten, about one
+  per 40 pixels of height, never fractional when every value and the domain
+  are integers. X ticks label every _k_-th point so labels are at least the
+  minimum spacing apart, always including the first point.
 - **Geometry variables**, read once per measurement from the root's computed
   style (defaults used during server rendering):
   `--ghost-line-chart-y-axis-width` (40px),
@@ -630,8 +717,8 @@ are no per-point listeners.
   (the reference example uses `aspect-ratio` with a minimum height).
 - **Readout position.** The readout sets `--ghost-line-chart-readout-x` (a
   percentage of the plot width) and `data-side="start|end"` so it sits beside
-  the guide line without covering it. In a narrow layout the reference theme
-  pins it above the plot instead.
+  the guide line without covering the inspected marker. In a narrow layout
+  the reference theme pins it above the plot instead.
 
 ## Layout sketches {#line-chart-layouts}
 
@@ -651,13 +738,15 @@ Weekly issue closures by team                       [filter: Bugs ▾]
 
 Platform · Week 4                          (focus lands here)
 7 now · 6 when charted                       [Back to chart]
-[Search……………]                                3 of 7
+[Search……………]
 ┌ Issue ─┬ Title ───────────────┬ Closed ┐
+│ …                                      │
+└────────────────────────────── 3 of 7 ──┘
 ```
 
 Narrow (container 375 pixels): the legend wraps above the plot, the readout
 is pinned above the plot, direct labels are hidden, x ticks label every
-ninth week, and the results table follows the chart in one column.
+ninth week, and the results follow the chart in one column.
 
 ```text
 Weekly issue closures by team
@@ -675,13 +764,14 @@ Platform · Week 4
 [Back to chart]
 ```
 
-**Choosing a destination.** The chart only emits `activate`. The reference
-dashboard renders a results section below the chart. Other consumers can
-navigate to a route that encodes the keys (and call `focusPoint` when the
-user comes back, from the restored view), open a `GhostDialog` (whose
-return focus can call `focusPoint`), or update a side panel. Each keeps the
-same three steps: read the keys, resolve records under the application's own
-filters, and return focus with `focusPoint`.
+**Choosing a destination.** The chart only emits `activate`. Every
+destination keeps the same three steps: read the keys, resolve records under
+the application's own filters, and return focus with `focusPoint` (or let an
+overlay restore it). The reference dashboard renders a results section below
+the chart ([trace](#drill-down-and-return)). A route destination encodes the
+keys and the origin in the URL and calls `focusPoint` when the chart view is
+restored, and a `GhostDialog` destination relies on the dialog's own focus
+restore ([traces](#route-and-dialog-destinations)).
 
 ## Environment behavior
 
@@ -692,10 +782,12 @@ filters, and return focus with `focusPoint`.
   without mismatch. Measurement starts in `onMounted` with a
   `ResizeObserver` on the plot frame; the measured layout replaces the
   initial one in the next frame. The SVG keeps `width="100%"` and
-  `height="100%"`, so the server layout scales into the real box until then.
+  `height="100%"`, and grid cells are positioned in the same initial
+  coordinates, so the server layout scales into the real box until then.
 - `data-layout` follows the same rule, so a phone gets the wide layout until
   the first measurement. The legend renders in both layouts so this does not
   move page content outside the plot.
+- Without an explicit `dir`, server markup is LTR ([RTL](#line-chart-rtl)).
 - IDs come from `useId()`. Default text uses `locale` (default `'en-US'`), not
   the runtime's default locale.
 - No `window`, `document` or `matchMedia` access during setup. The status
@@ -703,11 +795,11 @@ filters, and return focus with `focusPoint`.
 
 ### Mobile and touch
 
-See [Pointer and touch](#line-chart-pointer). The plot never scrolls
-horizontally; narrow layouts thin x ticks instead. The values table may
-scroll horizontally inside its own region when there are many series. Table
-buttons keep at least a 24×24 pixel target (the reference theme uses 44 on
-coarse pointers).
+See [Pointer, touch and assistive technology](#line-chart-pointer). The plot
+never scrolls horizontally; narrow layouts thin x ticks instead. The values
+table may scroll horizontally inside its own region when there are many
+series. Table buttons keep at least a 24×24 pixel target (the reference
+theme uses 44 on coarse pointers).
 
 ## Performance
 
@@ -718,64 +810,87 @@ coarse pointers).
 - **Complexity.** Indexing, the dense value table, runs, ticks and direct
   label placement are O(series × points) per data or size change, never per
   frame or per keypress. Pointer inspection is O(series) per frame. A
-  keypress changes the Tab stop, focus ring, guide and readout only.
-- **Listeners.** One `ResizeObserver` on the plot frame, pointer listeners on
-  the hit area, and `keydown` on the grid. No window, scroll or resize
-  listeners. Resize work is coalesced to one relayout per animation frame.
-- **DOM size.** At the budget fixture, at most 600 elements under the root
-  with the table closed and 1,000 with it open.
+  keypress changes the Tab stop, focused cell, guide and readout only.
+- **Listeners.** One `ResizeObserver` on the plot frame, and delegated
+  pointer, click and `keydown` listeners on the grid. No window, scroll or
+  resize listeners. Resize work is coalesced to one relayout per animation
+  frame.
 
 ### Measurements and budgets {#line-chart-budgets}
 
-The method is reproducible with the repository's Playwright Chromium and
-runs as `pnpm bench:line-chart` (a script added by the implementation). It
-loads a fixture page with the two-series, 52-week data in a 960-pixel
-container, applies 4× CPU throttling through the DevTools protocol, warms up
-with 5 runs, then takes 30 runs of each measurement and reports the median and
-95th percentile:
+**Method.** The implementation commits a fixture page and a script, run as
+`pnpm bench:line-chart`. It loads the two-series, 52-week fixture in a
+960-pixel container in the repository's Playwright Chromium, applies 4× CPU
+throttling through the DevTools protocol, takes 105 runs of each measurement,
+drops the first 5 as warm-up, and reports the median and 95th percentile:
 
-1. **Render**: synchronous `mount()` of the chart plus a forced layout
+1. **Render**: synchronous `mount()` plus a forced layout
    (`getBoundingClientRect()` on the root).
-2. **Resize**: from the start of the animation frame scheduled by the
+2. **Render to measured layout**: from the start of `mount()` to the DOM laid
+   out at the measured size after the first `ResizeObserver` relayout
+   (`initialSize` 640 differs from the 960 container, so this always
+   includes one relayout).
+3. **Resize relayout**: from the start of the animation frame scheduled by the
    `ResizeObserver` to the re-rendered DOM laid out, alternating the container
    between 960 and 375 pixels.
-3. **Keyboard response**: from the start of the `keydown` handler to the new
-   cell focused, the readout updated and layout forced; and from the event's
-   `timeStamp` to the next animation frame callback (input to next frame).
-4. **Bundle**: `pnpm size`, gzip of a fixture that imports only
+4. **Keyboard handler**: from the start of the `keydown` handler to the new
+   cell focused, the readout updated and layout forced.
+5. **Keyboard frames**: animation frames from the frame in which `keydown`
+   was handled to the first frame that presents the update (1 means the next
+   frame).
+6. **Bundle**: `pnpm size`, gzip of a fixture that imports only
    `GhostLineChart` from built `@ghostvue/vue`.
+7. **DOM size**: elements under the root with the table closed and open.
 
-A throwaway prototype of the planned DOM (rows and cells as SVG groups,
-line runs with gaps, markers, ticks, direct labels, readout, legend, and the
-table rendered hidden; 595 elements) was measured this way while drafting
-this specification (Chromium headless, 4 vCPU cloud container):
+**Provisional baseline.** While drafting this specification, a throwaway
+prototype of the planned DOM was measured with this method: a Vue
+render-function component (not an SFC) with the decorative SVG drawing (line
+runs with gaps, markers, ticks, guide, direct labels), the HTML grid layer of
+104 positioned cells, the legend, the readout, and a table rendered only
+when open with `tabindex="-1"` buttons and hidden context. It omitted pointer
+handling, messages, validation, warnings and exposed methods. Environment:
+Chromium 158.0.8127.88 headless (Playwright 1.63.0), Intel Xeon 2.10 GHz,
+4 vCPU cloud container. Its bundle figure is an esbuild minified ESM bundle
+with Vue external, gzip level 9.
 
-| Measurement                      | No throttling (median / p95) | 4× throttling (median / p95) |
-| -------------------------------- | ---------------------------- | ---------------------------- |
-| Render                           | 4.5 / 7.0 ms                 | 15.3 / 22.9 ms               |
-| Resize relayout                  | 1.9 / 2.9 ms                 | 7.6 / 13.7 ms                |
-| Keyboard handler to focused cell | 0.9 / 1.6 ms                 | 3.5 / 6.3 ms                 |
-| Keydown to next frame            | 8.0 / 16.7 ms                | 10.3 / 18.1 ms               |
+| Measurement                | No throttling (median / p95) | 4× throttling (median / p95) |
+| -------------------------- | ---------------------------- | ---------------------------- |
+| Render                     | 4.3 / 5.4 ms                 | 16.6 / 25.8 ms               |
+| Render to measured layout  | 19.1 / 19.8 ms               | 32.2 / 50.2 ms               |
+| Resize relayout            | 2.6 / 3.3 ms                 | 9.8 / 15.8 ms                |
+| Keyboard handler           | 0.7 / 1.1 ms                 | 3.5 / 5.6 ms                 |
+| Keyboard frames            | p95 2, max 2                 | p95 2, max 2                 |
+| Bundle (gzip)              | 2,615 bytes                  | —                            |
+| DOM elements (closed/open) | 279 / 701                    | —                            |
 
-Budgets at 4× throttling, about twice the prototype's figures to leave room
-for the full contract:
+**Budgets** at 4× throttling, set at about twice the prototype's figures and
+rounded up, to leave room for the parts the prototype omitted:
 
-| Measurement                      | Budget (median / p95) |
-| -------------------------------- | --------------------- |
-| Render                           | 30 / 45 ms            |
-| Resize relayout                  | 16 / 28 ms            |
-| Keyboard handler to focused cell | 8 / 16 ms             |
-| Keydown to next frame            | 33 / 50 ms            |
-| Bundle (gzip)                    | ceiling 10,000 bytes  |
-| DOM elements (closed / open)     | 600 / 1,000           |
+| Measurement                | Budget                                    |
+| -------------------------- | ----------------------------------------- |
+| Render                     | median 35 ms, p95 55 ms                   |
+| Render to measured layout  | median 65 ms, p95 100 ms                  |
+| Resize relayout            | median 20 ms, p95 32 ms                   |
+| Keyboard handler           | median 8 ms, p95 12 ms                    |
+| Keyboard frames            | p95 at most 2, max at most 3              |
+| DOM elements (closed/open) | 600 / 1,400                               |
+| Bundle (gzip)              | review threshold 10,000 bytes (see below) |
 
-The implementation runs the script, records its numbers in its pull request
-and in the guide, and fails the script when a median or p95 is over budget.
-Timing is not a required CI job, because shared runners vary; the bundle
-budget (measured gzip + 10%, rounded up to the next 100 bytes, as
-`pnpm size:write` does) and the DOM element counts are enforced in CI. A
-bundle budget above the ceiling, or any timing budget change, needs a
-maintainer-approved amendment to this specification.
+**Re-baseline.** The implementation's first pull request runs the committed
+script on a GitHub-hosted `ubuntu-latest` runner (the reference
+environment), records the numbers in the pull request and in the guide, and
+amends this section with them. Timing budgets then become twice that
+measurement, rounded up, by the same rule. The script exits non-zero when a
+median or p95 is over budget. Timing is not a required CI job, because shared
+runners vary.
+
+**Enforced in CI.** The DOM element counts (a Vue test at the budget
+fixture) and the bundle budget. The bundle budget is the `pnpm size` entry
+`@ghostvue/vue:GhostLineChart`, set by `pnpm size:write` (measured gzip +
+10%, rounded up to the next 100 bytes). The prototype's 2,615 bytes are not
+representative of the full component, so 10,000 bytes is a review threshold,
+not a measured budget: an implementation whose entry exceeds it needs a
+maintainer-approved amendment to this section.
 
 ## Composition
 
@@ -784,11 +899,17 @@ maintainer-approved amendment to this specification.
   than `GhostTable` parts, to keep the chart's bundle to one import; it
   carries the same semantics.
 - The roving Tab stop and grid key handling follow the row-focus grids in
-  [Gantt](/specs/gantt#gantt-keyboard) and [Scheduler](/specs/scheduler#scheduler-keyboard),
-  extended to two dimensions. No private mechanics are extracted by this work.
-- The reference dashboard composes `GhostDataTable` (search narrows only the
-  table, `#footer` `rowCount` gives "3 of 7"), `GhostButton` ("Back to
-  chart") and a heading with `tabindex="-1"`. None of them changes.
+  [Gantt](/specs/gantt#gantt-keyboard) and
+  [Scheduler](/specs/scheduler#scheduler-keyboard), extended to two
+  dimensions. No private mechanics are extracted by this work.
+- The reference dashboard composes `GhostDataTablePreset` with its `#footer`
+  layout slot listed in `layoutSlots`. The footer's `rowCount` is the
+  table's filtered count (3 after searching); the 7 is the application's own
+  count of the records it resolved. It also uses `GhostButton` ("Back to
+  chart"), `GhostInlineAlert` (a failed request) and a heading with
+  `tabindex="-1"`. None of them changes.
+- `GhostDialog` restores focus to the originating cell or table button with
+  its existing focus scope, because both are `HTMLElement`s.
 - Activation follows the hand-off style of [Board](/specs/board): the
   component reports stable keys and the application owns records, policy and
   the next view.
@@ -798,9 +919,10 @@ maintainer-approved amendment to this specification.
 The fixture is shared by unit, Vue, browser and measurement tests and by the
 reference example. Points are 52 weeks, keys `2027-W01` to `2027-W52`, labels
 `Week 1` to `Week 52`, each with a description of its Monday-to-Sunday dates
-in English. Series are **Platform** (`platform`) and **Design** (`design`).
-Values are weekly closed issues under the dashboard's applied filter
-("Bugs"):
+in English (`Jan 4 to Jan 10` for week 1, `Jan 25 to Jan 31` for week 4,
+`Dec 27 to Jan 2` for week 52). Series are **Platform** (`platform`) and
+**Design** (`design`). Values are weekly closed issues under the dashboard's
+applied filter ("Bugs"):
 
 | Week | Platform        | Design |
 | ---- | --------------- | ------ |
@@ -808,42 +930,57 @@ Values are weekly closed issues under the dashboard's applied filter
 | 2    | 5               | 1      |
 | 3    | (no entry)      | 3      |
 | 4    | 6               | 0      |
-| 5    | 3               | 2      |
-| …    | generated, 0–14 | 0–14   |
+| 5    | 3               | 3      |
+| 6    | 0               | 0      |
+| 7–52 | generated, 0–14 | 0–14   |
 
-Platform's week 4 is six issues, `GV-1041` to `GV-1046`. The example's
-issue source holds records with `team`, `closedWeek`, `labels` and `title`;
-the chart data is a count grouped by team and week under the filter. The
-first page of results loads two records; the rest load on demand.
+Week 5 is a tie and week 6 is a shared zero. Platform's week 4 is six issues,
+`GV-1041` to `GV-1046`. The example's issue source holds records with
+`team`, `closedWeek`, `labels` and `title`; the chart data is a count grouped
+by team and week under the filter. The source pages results two at a time,
+so the first response holds two records and the rest load on demand.
 
 ## Traces {#line-chart-traces}
 
 ### Keyboard: inspect, compare, activate
 
-1. Tab into the plot: focus on Platform, Week 1 ("Platform, Week 1: 4").
-2. End, then Home: Week 52, then Week 1. Right Arrow three times: Week 4,
-   "Platform, Week 4, Jan 25 to Jan 31: 6". The readout shows Week 4 with
-   Platform 6 and Design 0.
-3. Down Arrow: "Design, Week 4: 0". The marker sits on the baseline. Up Arrow
-   returns to Platform.
-4. Left Arrow: "Platform, Week 3: No data". The focus ring is a column band,
-   the line has a gap between weeks 2 and 4, and the readout says "Platform
-   No data · Design 3". Enter: status announces "No data for Platform, Week 3. There is nothing to open."; no `activate`; focus stays.
+1. Tab into the plot: focus on "Platform, Week 1, Jan 4 to Jan 10: 4".
+2. End, then Home: Week 52, then Week 1. Right Arrow three times: "Platform,
+   Week 4, Jan 25 to Jan 31: 6". The readout shows Week 4 with Platform 6
+   and Design 0.
+3. Down Arrow: "Design, Week 4, Jan 25 to Jan 31: 0". The marker sits on the
+   baseline. Up Arrow returns to Platform.
+4. Left Arrow: "Platform, Week 3, Jan 18 to Jan 24: No data". The focused
+   cell is a column band, the line has a gap between weeks 2 and 4, and the
+   readout lists "Platform No data" and "Design 3". Enter: the status element
+   announces "No data for Platform, Week 3. There is nothing to open."; no
+   `activate`; focus stays.
 5. Right Arrow, Enter: `activate` with
-   `{ seriesKey: 'platform', pointKey: '2027-W04', value: 6, origin: 'plot', input: 'keyboard' }`.
+   `{ seriesKey: 'platform', pointKey: '2027-W04', value: 6, origin: 'plot' }`.
 
 ### Drill-down and return
 
-1. The example stores the activation, sets `openedPoint`, and asks its issue
-   source for every issue matching Platform, week 4 and the applied filter.
-2. With unchanged data the source returns six records (`GV-1041`–`GV-1046`),
-   although only two were loaded with the first page. The results section
-   renders the heading "Platform · Week 4" and the text "6 issues", and moves
-   focus to the heading.
+1. On `activate`, the example stores the activation with a new request
+   number, sets `openedPoint`, renders the results section with the heading
+   "Platform · Week 4" and a loading status, and moves focus to the heading.
+   Focus moves once, immediately, never when the response arrives.
+2. It asks its issue source for every issue matching Platform, week 4 and the
+   applied filter. With unchanged data the source returns all six records
+   (`GV-1041`–`GV-1046`) across pages, although the first response held two.
+   The count text "6 issues" appears (the heading's `aria-describedby`) and
+   is announced through the example's status element.
 3. "Back to chart" calls `focusPoint(activation, { origin: 'plot' })`, which
    returns `true`; focus is on "Platform, Week 4, Jan 25 to Jan 31: 6", and
-   the cell has `aria-current="true"` until the example clears
-   `openedPoint`.
+   the cell has `aria-current="true"`. The results stay open until another
+   activation replaces them or the filter changes.
+4. **Out of order.** Activating Week 5 before Week 4's response arrives
+   gives a new request number; Week 4's late response is ignored, and the
+   section shows Week 5 only.
+5. **Failure.** A failed request shows an inline alert with "Try again" under
+   the heading; "Back to chart" still works.
+6. **Filter change.** Changing the dashboard filter closes the results and
+   clears `openedPoint`; focus stays on the filter control, and the chart
+   reloads under the new filter.
 
 ### A seventh match after charting
 
@@ -851,7 +988,8 @@ first page of results loads two records; the rest load on demand.
    chart still shows 6 because the example has not reloaded it.
 2. Activation reports `value: 6`. The source returns seven records; the
    results show "7 now · 6 when charted".
-3. Searching the table for a term in three titles shows "3 of 7"; clearing
+3. Searching the table for a term in three titles shows "3 of 7" (the
+   preset footer's filtered `rowCount` and the example's count); clearing
    search shows seven. The chart, `openedPoint` and the activation are
    unchanged by either.
 4. When the example reloads the chart data, Platform, Week 4 reads 7; the
@@ -859,31 +997,56 @@ first page of results loads two records; the rest load on demand.
 
 ### Zero
 
-Design, Week 4 activated from the table ("0, Design, Week 4" button):
-`activate` with `value: 0, origin: 'table', input: 'keyboard'`. The source
-returns no records; the results show "0 issues" with an empty table. Back to
-chart calls `focusPoint(activation, { origin: 'table' })`, which focuses the
-same table button.
+A pointer user opens the table and clicks the "0, Design, Week 4" button:
+`activate` with `value: 0, origin: 'table'`. The source returns no records;
+the results show "0 issues" with an empty table. "Back to chart" calls
+`focusPoint(activation, { origin: 'table' })`, which focuses the same table
+button. Enter on "Platform, Week 6, Feb 8 to Feb 14: 0" in the plot
+activates the same way with `origin: 'plot'`.
 
 ### Pointer and touch
 
 - A mouse hover near Week 4 at Platform's height inspects Platform, Week 4. A
-  click within 12 pixels vertically focuses that cell and emits the same
-  activation as Enter, except `input: 'pointer'`. Near Week 3 only Design is
-  measured, so Design, Week 3 is inspected and a click focuses it; the click
-  activates it only if it lands within 12 pixels of Design's marker. Platform,
-  Week 3 is reached from there with Up Arrow, or read in the readout.
-- On a phone, a tap near Week 4 focuses and inspects Platform, Week 4 without
-  activating; a second tap there activates it. A vertical swipe scrolls the
+  click inside its marker box focuses that cell and emits the same activation
+  as Enter. Near Week 3 only Design is measured, so Design, Week 3 is
+  inspected and a click focuses it, activating only inside Design's marker
+  box. Platform, Week 3 is reached from there with Up Arrow, or read in the
+  readout.
+- Week 5 is a tie at 3. A click on the shared marker, with neither focused,
+  focuses and activates Platform. To open Design, Week 5 with a mouse, the
+  user presses Down Arrow and clicks the marker again: the focused-box rule
+  resolves to Design. It is also the "3, Design, Week 5" table button.
+- On a phone at 375 pixels, a tap near Week 4 focuses and inspects Platform,
+  Week 4 without activating; a second tap three pixels to the right still
+  falls inside the focused box and activates it. A vertical swipe scrolls the
   page.
+- VoiceOver on iOS: swiping reaches "Design, Week 4, Jan 25 to Jan 31: 0"; a
+  double tap delivers a `click` on that cell, which activates exactly Design,
+  Week 4 with no second tap.
+
+### Route and dialog destinations
+
+- **Route.** A consumer's `activate` handler navigates to
+  `/issues?team=platform&week=2027-W04&from=plot`. The chart view unmounts.
+  On Back, the view remounts, loads the chart data, and once the chart has
+  rendered it (`await nextTick()` after the data arrives) calls
+  `focusPoint({ seriesKey, pointKey }, { origin })` from the URL, falling
+  back to `focusPlot()` when it returns `false`.
+- **Dialog.** A consumer opens a `GhostDialog` from `activate`. The dialog's
+  focus scope records the focused plot cell. On close, focus returns to that
+  cell. If the chart data changed while the dialog was open so that the cell
+  is no longer rendered, the dialog cannot restore it; the consumer then
+  calls `focusPoint(activation, { origin: activation.origin })` after
+  `update:open(false)` and `nextTick()`, falling back to `focusPlot()`.
 
 ### Data change while focused
 
-With focus on Design, Week 52, the application removes the Design series. The
-Tab stop moves to the series now at index 1, clamped to index 0 (Platform),
-at Week 52; focus follows and the screen reader reads "Platform, Week 52: …".
-`focusPoint({ seriesKey: 'design', pointKey: '2027-W04' })` now returns
-`false`, and the example falls back to `focusPlot()`.
+With focus on "Design, Week 52, Dec 27 to Jan 2" (its value), the application
+removes the Design series. The Tab stop moves to the series now at index 1,
+clamped to index 0 (Platform), at Week 52; focus follows and the screen reader
+reads Platform's Week 52 cell. After `nextTick()`,
+`focusPoint({ seriesKey: 'design', pointKey: '2027-W04' })` returns `false`,
+and the example falls back to `focusPlot()`.
 
 ## Test plan
 
@@ -899,30 +1062,39 @@ state.
   all-missing series draw nothing.
 - Automatic domain includes zero; negative values extend it; all-missing data
   gives `[0, 1]`; fixed domain clips and flags.
-- Ticks: 1/2/5 steps, integer-only for integer data, about one per 40 pixels;
-  x tick thinning at 960 and 375 pixels for 52 points always includes the
-  first.
-- Direct label collision pushes labels apart in series order.
-- Pointer inspection: nearest point by x, nearest measured series by y, ties
-  to the earlier series, all-missing point; 12-pixel activation tolerance.
+- Ticks: steps of 1, 2 and 5, integer-only for integer data, about one per 40
+  pixels; x tick thinning at 960 and 375 pixels for 52 points always
+  includes the first.
+- Direct label collision pushes labels apart in series order; RTL placement.
+- Press resolution: focused-box rule first; nearest point by x, nearest
+  measured series by y, ties to the earlier series; all-missing point;
+  24×24 activation box; a second tap at 5-pixel point spacing, 3 pixels off,
+  resolves to the focused value; the week 5 tie resolves to the focused
+  series.
 - Tab stop repair after series and point removal and reorder.
-- Default `messages` text for the fixture's cells, summary and announcements.
+- Default `messages` text for the fixture's cells (with descriptions),
+  summary, table button context and announcements.
 
 **Vue component tests.**
 
-- Rendering of the fixture: grid, rows, cells and counts; names, indexes,
-  `tabindex`; `aria-current` from `openedPoint`; hooks and state attributes;
-  legend samples; direct labels in wide and their absence in narrow and
-  `never`.
-- `activate` payloads for Enter, mouse press, second touch tap and table
-  buttons (keyboard and pointer); not emitted for missing, non-activatable,
-  far-away presses or first taps.
-- `activatable` as boolean and function; `formatValue`, `locale`, `xLabel`,
-  `yLabel`, `messages` overrides.
+- Rendering of the fixture: summary, grid, rows, cells and counts; names,
+  indexes, `tabindex`, cell positions; `aria-current` from `openedPoint`;
+  hooks and state attributes including `data-activatable`; legend samples;
+  direct labels in wide and their absence in narrow and `never`; `dir="rtl"`
+  mirroring.
+- `activate` payloads for Enter, a mouse press, a focused-box touch tap, a
+  programmatic `click()` on a cell, and table buttons; not emitted for
+  missing, non-activatable, far-away presses or first taps; the matching
+  announcements.
+- `activatable` as boolean and function (typed measured observation);
+  `formatValue`, `locale`, `xLabel`, `yLabel`, `messages` overrides.
 - `v-model:valuesTableOpen` controlled and uncontrolled; `visible` mode;
-  table structure, captions, scopes, buttons and "No data".
+  table structure, captions, scopes, `tabindex="-1"` buttons and "No data".
 - Exposed methods: `focusPoint` for plot and table origins, with the table
-  closed, and with unknown keys; `focusPlot` on empty; `announce`.
+  closed, with unknown keys, after a same-tick data change (`false` before
+  `nextTick`, correct after), after unmount and remount, and before the first
+  measurement; `focusPlot` on empty.
+- Escape handled only while the readout is visible; propagation otherwise.
 - Empty state and transitions into and out of it with focus inside.
 - Development warnings for each dropped input.
 - DOM element counts at the budget fixture (closed and open table).
@@ -931,15 +1103,23 @@ state.
 
 - Every key in the [keyboard table](#line-chart-keyboard), including edges,
   Ctrl+Home/End, Escape and Enter on zero, missing and non-activatable cells;
-  page scroll unchanged by arrow keys at edges.
-- Exactly one plot Tab stop in Tab order, preserved after leaving and
-  re-entering.
-- Mouse hover readout and press activation; touch tap, scrub and second-tap
-  activation with `touch-action: pan-y`.
+  page scroll unchanged by arrow keys at edges; swapped arrows in RTL.
+- Tab order: exactly one plot Tab stop and the disclosure button, unchanged
+  when the table opens, preserved after leaving and re-entering.
+- Mouse hover readout, hovering onto the readout keeps it, Escape hides it;
+  press activation inside the marker box only; the week 5 tie through the
+  focused-box rule.
+- Touch: tap, scrub and second-tap activation with `touch-action: pan-y`.
+- `click()` dispatched on a gridcell for measured, zero, missing and
+  non-activatable cells.
+- `GhostDialog` opened from a plot cell's `activate` returns focus to the cell
+  on close.
 - The reference dashboard: pointer and keyboard activation of Platform, Week
-  4 open the same six IDs; focus on the results heading; Back to chart
-  restores the cell; the seventh-match and "3 of 7" search flows; zero opens
-  empty results; Enter on Week 3 stays put.
+  4 open the same six IDs; focus on the results heading immediately; Back to
+  chart restores the cell; the seventh-match and "3 of 7" search flows; zero
+  opens empty results; Enter on Week 3 stays put; an out-of-order response is
+  ignored; a failure shows the alert and Back to chart still works; a filter
+  change closes the results.
 - Narrow (375) and wide (960) layouts: `data-layout`, legend, ticks, readout
   placement, no horizontal page scroll.
 - Axe on the reference dashboard with the table closed and open, in light
@@ -949,19 +1129,20 @@ state.
 
 **Accessibility and keyboard evidence.** Keyboard evidence entries for the
 manifest, a focus ring contrast check in the reference theme, and the manual
-assistive-technology checks listed in
-[Assistive technology expectations](#assistive-technology-expectations) before
-promotion beyond `experimental`.
+checks listed under
+[Assistive technology expectations](#assistive-technology-expectations)
+before promotion beyond `experimental`.
 
 **SSR and hydration.** Server-render the fixture and hydrate without
-mismatch warnings; markup uses `initialSize`; first measurement relayouts
-without remounting; no browser globals touched during setup (a `node`
-environment test).
+mismatch warnings; markup uses `initialSize` and LTR without `dir`; first
+measurement relayouts without remounting; no browser globals touched during
+setup (a `node` environment test).
 
 **Type tests.** `TSeries` and `TPoint` inferred from props and preserved in
-`activate`, `activatable`, `formatValue` and slot props; `openedPoint` and
-`focusPoint` accept `LineChartActivation`; `valuesTableOpen` binds to a
-`boolean` ref under `strictTemplates`; wrong key types fail to compile.
+`activate`, `activatable`, `formatValue` and slot props; `activatable` and
+`formatValue` receive `value: number`; `openedPoint` and `focusPoint` accept
+`LineChartActivation`; `valuesTableOpen` binds to a `boolean` ref under
+`strictTemplates`; wrong key types fail to compile.
 
 **Measurements.** `pnpm bench:line-chart` with the
 [budgets](#line-chart-budgets), and the `pnpm size` budget entry.
@@ -972,15 +1153,16 @@ environment test).
   `docs/components/line-chart.md` with generated API tables.
 - Executable examples under `examples/line-chart/`: a read-only two-series
   chart with a gap and a zero; and the weekly issue closures dashboard with
-  drill-down into `GhostDataTable`, "Back to chart", the seventh-match flow,
-  and narrow and wide layouts.
+  drill-down into `GhostDataTablePreset`, "Back to chart", the seventh-match
+  flow, loading and failure, and narrow and wide layouts.
 - Guide sections: data shape and why missing is "no entry", zero versus
-  missing, keyboard model, pointer and touch, non-color cues and theming
-  series, the values table, wiring activation to an inline table, a route or
-  a dialog and returning focus, charted versus current counts, SSR sizing,
-  and the measured performance.
+  missing, keyboard model and Tab order, pointer, touch and screen-reader
+  activation, ties, non-color cues and theming series, the values table,
+  wiring activation to an inline table, a route or a dialog and returning
+  focus, charted versus current counts, RTL, SSR sizing, and the measured
+  performance.
 - A playground section exercising data changes while focused, `yDomain`
-  clipping, many series, and the empty state.
+  clipping, many series, RTL and the empty state.
 - All example text in English.
 
 ## Compatibility and release impact
@@ -1001,9 +1183,9 @@ environment test).
 Implementation is one piece of work that waits for this specification to be
 merged on `master` with `specStatus: approved`, `approval.evidence`, and no
 blocking `unresolvedQuestions`. It delivers the component, the reference
-dashboard example, the guide, playground, manifest, generated API docs,
-measurements and a Changeset together, with the evidence in the
-[test plan](#test-plan).
+dashboard example, the guide, playground, manifest, generated API docs, the
+measurement fixture and script, the re-baselined budgets, and a Changeset
+together, with the evidence in the [test plan](#test-plan).
 
 The dependent work is tracked outside the public issue queue, so this change
 adds no `implementationGates` entry to `.github/release-scope.json`; this
@@ -1023,11 +1205,15 @@ None block the specification. Each decision below needs maintainer sign-off.
    missing.** Alternative: dense arrays aligned by index with `null` for
    missing, which breaks silently when one series is shorter, or a flat list
    of observations, which needs a separate series list for labels anyway.
-3. **L3: The plot is an ARIA grid** (series rows, point cells) with a roving
-   Tab stop on SVG elements. Alternatives: `role="application"`, which
-   removes every reading aid; one focusable image with a live region, which
-   has no stable focus to return to; or an HTML overlay of buttons, which
-   puts 104 Tab stops or a second structure over the SVG.
+3. **L3: An ARIA grid (series rows, point cells) in a positioned HTML layer
+   over a decorative native SVG drawing,** with a roving Tab stop. HTML cells
+   are reliably focusable and readable across browsers and screen readers,
+   receive synthesized clicks, and are restored by existing focus scopes.
+   Alternatives: grid roles on SVG `<g>` elements, which have weaker
+   VoiceOver and Safari support and are not `HTMLElement`s for focus
+   restoration; `role="application"`, which removes every reading aid; one
+   focusable image with a live region, which has no stable focus to return
+   to.
 4. **L4: Up/Down follow series order,** matching the legend, readout and
    table. Alternative: the vertical order of values at the current point,
    which changes as lines cross and has no place for missing values.
@@ -1036,15 +1222,19 @@ None block the specification. Each decision below needs maintainer sign-off.
    destination and returns with `focusPoint`.** Alternative: a built-in
    drill-down panel, which would make the chart own records and their table.
 6. **L6: Missing observations are focusable cells** that say "No data" and
-   announce that there is nothing to open on Enter. Alternative: skip them,
-   which hides gaps from keyboard and screen reader users.
+   announce that there is nothing to open. Alternative: skip them, which
+   hides gaps from keyboard and screen reader users.
 7. **L7: The chart renders the exact-values table, behind a disclosure by
-   default,** with activation buttons for activatable values. Alternatives:
-   always visible, which doubles the page length of every dashboard; or an
+   default, with `tabindex="-1"` activation buttons,** like Gantt's Edit
+   dates button. Keyboard users activate from the plot, so the table adds no
+   Tab stops. Alternatives: Tab-reachable buttons, which add up to 103 Tab
+   stops at the budget fixture; a roving table, which is a second composite
+   widget; always visible, which doubles every dashboard's length; or an
    app-supplied table, which leaves the equivalent to each consumer.
-8. **L8: Pointer activation needs a press within 12 pixels of a measured
-   marker; touch activates on a second tap.** Alternative: activate on any
-   click or first tap, which opens records from stray presses on a dense
+8. **L8: Pointer activation needs a press inside the value's 24×24 marker
+   box; touch activates with a tap inside the already focused box;
+   synthesized clicks act on their target cell.** Alternative: activate on
+   any click or first tap, which opens records from stray presses on a dense
    plot.
 9. **L9: Marker shape and dash pattern per series, a legend always, and
    direct labels when wide.** Alternative: legend only, which relies on
@@ -1060,15 +1250,25 @@ None block the specification. Each decision below needs maintainer sign-off.
 12. **L12: Internal composable.** Only `GhostLineChart` and its types are
     exported; a `useGhostLineChart` escape hatch waits for a demonstrated
     need.
-13. **L13: Budgets from a measured prototype,** enforced in CI for bundle
-    and DOM size and by a reported script for timing. Alternative: timing
-    budgets as a required CI job, which flakes on shared runners.
+13. **L13: Provisional budgets from a measured prototype, re-baselined on the
+    reference runner by the implementation,** enforced in CI for bundle and
+    DOM size and by a reported script for timing. Alternative: timing budgets
+    as a required CI job, which flakes on shared runners.
 14. **L14: No themed `GhostLineChart` in the first delivery.** The reference
     example styles the parts. Alternative: ship a themed preset now, which
     fixes series colors before the dashboard is reviewed.
+15. **L15: A press inside the focused cell's box resolves to the focused
+    observation;** otherwise nearest point, nearest measured series, ties to
+    the earlier series. Tied values are always reachable by keyboard and the
+    table. Alternatives: cycle through tied series on repeated taps, which
+    conflicts with second-tap activation; or ties resolved only through the
+    table, which leaves mouse users without a direct path.
+16. **L16: The plot mirrors in RTL and Left/Right swap,** following Gantt.
+    Alternative: always lay the plot out left to right with visual arrows,
+    which differs from the other planning views.
 
 ## Approval {#approval}
 
 Pending. Approval will be recorded here, in the frontmatter (`specStatus:
 approved` with `approval.evidence`), and in the pull request, after
-maintainer sign-off on decisions L1–L14.
+maintainer sign-off on decisions L1–L16.
