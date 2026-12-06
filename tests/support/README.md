@@ -22,6 +22,13 @@ starts `apps/playground/dist` via `startStaticServer` and closes it after each
 test. Use `gotoPlayground(page, playgroundUrl)` for the composite playground
 home. Example previews use `waitForExamplePreview` or `axeScan`.
 
+Axe scans of the playground home must be scoped with
+`expectNoAxeViolations(page, { include: playgroundAxeScope('popover') })`.
+The scope is the component's `<section aria-labelledby="<component>-heading">`
+plus its `<component>-*-content` and `<component>-*-overlay` test ids, which
+cover panels that portal to `<body>`. A full-page scan of the home walks every
+component's section and is slow enough to time tests out on loaded CI runners.
+
 ```typescript
 import { expect, gotoPlayground, playgroundTest } from '../support'
 
