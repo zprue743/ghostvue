@@ -451,11 +451,17 @@ describe('component scaffolding', () => {
     const root = await copyRepository()
     try {
       const specPath = 'docs/components/scaffold-probe-spec.md'
-      // Stand-in for a spec approved before implementation: it rules out a
-      // themed wrapper, and the scaffold must leave it byte-for-byte as is.
+      // A spec approved before implementation that rules out a themed
+      // wrapper. The scaffold must leave it byte-for-byte as is, and the
+      // manifest must carry the approval `pnpm manifests` derives from it.
+      const evidence = 'zprue743 approved the specification in a test fixture.'
       const spec = `${draftSpecification('ScaffoldProbe', {
         headlessOnly: true,
-      })}\nA themed wrapper is a non-goal.\n`
+      }).replace(
+        'specStatus: draft',
+        `specStatus: approved\napproval:\n  evidence: '${evidence}'`,
+      )}\nA themed wrapper is a non-goal.\n`
+      expect(spec).toContain('specStatus: approved')
       await mkdir(join(root, 'docs/components'), { recursive: true })
       await writeFile(join(root, specPath), spec)
       const budgetsBefore = JSON.parse(
@@ -504,6 +510,11 @@ describe('component scaffolding', () => {
         ),
       )
       expect(vueManifest).toHaveProperty('examples', ['scaffold-probe/basic'])
+      expect(vueManifest).toHaveProperty('spec', {
+        path: specPath,
+        status: 'approved',
+        evidence,
+      })
       const familyRegistry = JSON.parse(
         await readFile(
           join(root, 'packages/vue/registry/scaffold-probe.registry.json'),

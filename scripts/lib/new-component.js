@@ -5,6 +5,7 @@ import { dirname, join } from 'node:path'
 import { format, resolveConfig } from 'prettier'
 
 import { pascalToKebab, serializeManifest } from './component-manifests.js'
+import { loadApprovedSpecMetadata } from './component-specs.js'
 import { beginMarker, endMarker, renderComponentApi } from './docs-api.js'
 import { execPackageManagerSync } from './package-manager.js'
 
@@ -307,6 +308,19 @@ export async function scaffoldComponent(
   const themesManifest = manifest(name, '@ghostvue/themes', slug)
   const specPath = `docs/components/${slug}-spec.md`
   const keptSpec = await pathExists(join(repositoryRoot, specPath))
+  if (keptSpec) {
+    // `pnpm manifests` derives `spec` from approved frontmatter (see
+    // mergeManifest in component-manifests.js); write the same field so the
+    // new generated manifest is not stale on its first check.
+    const approved = (await loadApprovedSpecMetadata(repositoryRoot)).get(name)
+    if (approved?.status === 'approved') {
+      vueManifest.spec = {
+        path: approved.path,
+        status: 'approved',
+        ...(approved.evidence ? { evidence: approved.evidence } : {}),
+      }
+    }
+  }
   // Pre-render the docs-api blocks so the new page already passes
   // `pnpm docs:api`, which requires both blocks on every component page.
   const docsApiBlock = (block, entry, headless) =>
