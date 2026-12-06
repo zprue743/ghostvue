@@ -517,17 +517,17 @@ cells ([L3](#line-chart-decisions)).
 
 With focus on a plot cell (LTR; see [RTL](#line-chart-rtl)):
 
-| Key                  | Behavior                                                                                                                                                                                                                 |
-| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Right Arrow          | Next point in the same series. Stops at the last point.                                                                                                                                                                  |
-| Left Arrow           | Previous point in the same series. Stops at the first point.                                                                                                                                                             |
-| Down Arrow           | Same point, next series in `series` order. Stops at the last series.                                                                                                                                                     |
-| Up Arrow             | Same point, previous series. Stops at the first series.                                                                                                                                                                  |
-| Home / End           | First / last point in the same series.                                                                                                                                                                                   |
-| Ctrl+Home / Ctrl+End | First point of the first series / last point of the last series.                                                                                                                                                         |
-| Enter                | Activatable measured value: emit `activate` (`origin: 'plot'`). Missing observation: announce `messages.noDataToOpen`. Measured but not activatable: announce `messages.notOpenable`. Focus stays in the last two cases. |
-| Escape               | Only while the readout is visible: hide it until the inspected observation changes, and stop propagation. Otherwise not handled, so an enclosing dialog or drawer still closes.                                          |
-| Tab / Shift+Tab      | Leaves the plot. The plot is one Tab stop.                                                                                                                                                                               |
+| Key                  | Behavior                                                                                                                                                                                                                          |
+| -------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Right Arrow          | Next point in the same series. Stops at the last point.                                                                                                                                                                           |
+| Left Arrow           | Previous point in the same series. Stops at the first point.                                                                                                                                                                      |
+| Down Arrow           | Same point, next series in `series` order. Stops at the last series.                                                                                                                                                              |
+| Up Arrow             | Same point, previous series. Stops at the first series.                                                                                                                                                                           |
+| Home / End           | First / last point in the same series.                                                                                                                                                                                            |
+| Ctrl+Home / Ctrl+End | First point of the first series / last point of the last series.                                                                                                                                                                  |
+| Enter                | Activatable measured value: emit `activate` (`origin: 'plot'`). Missing observation: announce `messages.noDataToOpen`. Measured but not activatable: announce `messages.notOpenable`. Focus stays in the last two cases.          |
+| Escape               | Only while the readout is visible: hide it until the inspected observation changes, through the shared Escape layer stack ([readout](#line-chart-pointer)). Otherwise not handled, so an enclosing dialog or drawer still closes. |
+| Tab / Shift+Tab      | Leaves the plot. The plot is one Tab stop.                                                                                                                                                                                        |
 
 Missing observations are ordinary stops for every movement key, so a gap is
 discovered where it is ([L6](#line-chart-decisions)). Up/Down follow series
@@ -575,10 +575,14 @@ computed `direction` after mount; applications with RTL server rendering pass
   stop. If the table was closed meanwhile, focus goes to the plot cell. If
   the keys no longer exist, it returns `false` and the application falls
   back to `focusPlot()`.
+- **Element identity.** A cell or table button keeps the same DOM element
+  across relayouts and data changes for as long as its series key and point
+  key are rendered.
 - **Overlays.** Cells and table buttons are `HTMLElement`s, so an overlay
   opened from `activate` (such as `GhostDialog`) records the originating cell
-  or button and restores focus to it on close without extra code, as long as
-  that element is still rendered.
+  or button and restores focus to it on close without extra code, including
+  after a relayout (such as the width change from scroll lock) or a data
+  refresh that keeps its keys.
 - **Removal.** See [data changes](#state-model).
 
 ### Assistive technology expectations
@@ -598,12 +602,14 @@ and none is claimed as verified by this specification.
   Left from Platform, Week 4 reads "Platform, Week 3, Jan 18 to Jan 24: No
   data". Enter there reads "No data for Platform, Week 3. There is nothing to
   open."
-- A screen-reader activation of a cell (VoiceOver or TalkBack double tap, NVDA
-  browse-mode Enter, voice control) reaches the cell as a `click` and acts on
-  exactly that cell ([Pointer](#line-chart-pointer)).
-- In the reference dashboard the results heading takes focus with a
-  description pointing at the count text, so the screen reader reads
-  "Platform · Week 4, heading level 3, 7 now, 6 when charted".
+- When a screen-reader or voice-control activation of a cell arrives as a
+  bare `click`, it acts on exactly that cell. When it arrives as a pointer
+  press at the cell's center, press resolution applies, and the table button
+  is the exact path ([Pointer](#line-chart-pointer)).
+- In the reference dashboard, focusing the results heading reads "Platform ·
+  Week 4, heading level 3". The count is announced by the example's status
+  element when the response arrives, and the heading's `aria-describedby`
+  supplies it ("7 now, 6 when charted") on later re-reads.
 
 **Manual checks** required before the component leaves `experimental`
 ([assistive-technology review](../standards/assistive-technology-review.md)):
@@ -612,9 +618,14 @@ the summary, the switch to focus mode, per-cell reading while arrowing, Enter
 on measured, zero, missing and non-activatable cells, browse-mode reading of
 the summary and the table, and the return from the results; VoiceOver on iOS
 and TalkBack on Android for swipe navigation to cells and double-tap
-activation of a cell and of a table button. If the desktop pairs cannot reach
-or read cells in the grid layer, the implementation stops and the grid design
-returns to review.
+activation of a cell and of a table button. For NVDA + Firefox, NVDA or JAWS
+
+- Chrome, VoiceOver on iOS and TalkBack, activate "Design, Week 5" (a tie)
+  and "Design, Week 4" and record the event sequence that arrives (bare
+  `click` or pointer press). If the desktop pairs cannot reach or read cells in
+  the grid layer, or a supported pair activates a different observation than
+  the one it read, the implementation stops and the grid design returns to
+  review.
 
 ## Pointer, touch and assistive technology {#line-chart-pointer}
 
@@ -630,29 +641,40 @@ have no listeners.
   The guide line and readout follow; DOM focus does not move on hover.
 - **Press resolution.** A press (pointer down and up within 4 CSS pixels)
   resolves to an observation in this order, and the resolved observation is
-  focused:
-  1. If the press is inside the focused cell's 24×24 marker box (or the
-     focused missing cell's band), it resolves to the focused observation.
-     This keeps a chosen series when lines meet or values tie
-     ([L15](#line-chart-decisions)).
-  2. Otherwise it resolves by the inspection rule above.
+  focused. The focused observation is the one that had focus at pointer-down:
+  the grid calls `preventDefault()` on `mousedown`, so the browser never moves
+  focus by hit-testing the overlapping cells, and focus moves only to the
+  resolved observation.
+  1. If the focused observation is measured and the press is inside its 24×24
+     marker box, the press resolves to it. This keeps a chosen series when
+     lines meet or values tie ([L15](#line-chart-decisions)).
+  2. If the focused observation is missing, the press resolves to it only when
+     the nearest point is its own point and no series is measured there.
+  3. Otherwise the press resolves by the inspection rule above.
 - **Mouse and pen.** The press also activates the resolved observation if it
   is measured and activatable and the press is inside its 24×24 marker box. A
   press farther away only focuses, so a stray click in empty space never
-  opens records. A press that resolves by rule 1 to a missing or
+  opens records. A press that resolves by rule 1 or 2 to a missing or
   non-activatable observation announces as Enter does.
 - **Touch.** The grid has `touch-action: pan-y`, so vertical page scrolling is
   untouched. A tap resolves and focuses without activating; a horizontal drag
-  scrubs the inspection. A tap that resolves by rule 1 (inside the already
-  focused box) activates it, or announces as Enter does for a missing or
-  non-activatable observation. On a phone, points are about 5 pixels apart,
-  so the rule 1 check runs before nearest-point resolution and a second tap a
-  few pixels off still lands on the focused value.
-- **Assistive technology and programmatic clicks.** A `click` that does not
-  follow a press handled by the grid (screen-reader activation, voice
-  control, `element.click()`) acts on its target cell exactly: activation for
-  an activatable measured value, otherwise the matching announcement. No
-  proximity test and no second tap apply.
+  scrubs the inspection. A tap that resolves by rule 1 or 2 (on the already
+  focused observation) activates it, or announces as Enter does for a missing
+  or non-activatable observation. On a phone, points are about 5 pixels
+  apart, so the rule 1 check runs before nearest-point resolution and a
+  second tap a few pixels off still lands on the focused value. The trade-off
+  is that a second tap aimed at a neighbor inside the focused box activates
+  the focused value; a horizontal drag moves the inspection instead.
+- **Assistive technology and programmatic clicks.** A `click` counts as an
+  assistive or programmatic click only when no `pointerdown` reached the grid
+  since the previous `click` (screen-reader activation that arrives as a bare
+  `click`, voice control, `element.click()`). It acts on its target cell
+  exactly: activation for an activatable measured value, otherwise the
+  matching announcement, with no proximity test and no second tap. A `click`
+  that ends a pointer sequence is ignored, because the press rules above have
+  already handled it. Assistive technology that delivers a real pointer press
+  at the cell's center goes through press resolution like any press; the
+  table button is the exact path in that case.
 - **Ties.** When two series have the same value at a point, a press with
   neither focused reaches the earlier series. Focus the later one with
   Up/Down and the focused-box rule keeps it. Every tied value is also
@@ -666,10 +688,15 @@ have no listeners.
   separate 24-pixel target. Focused-box resolution, the keyboard, and the
   table buttons are the equivalent controls.
 - **Readout and WCAG 1.4.13.** The readout never covers the inspected marker.
-  It is dismissible (Escape hides it without moving the pointer), hoverable
-  (while the pointer is over the readout, inspection is frozen and the readout
-  stays), and persistent (it stays until the pointer leaves both the grid and
-  the readout, the inspection changes, or Escape is pressed).
+  It is dismissible: while it is visible, from the pointer or from focus, the
+  chart registers it with the shared Escape layer stack
+  (`useEscapeDismissableLayer`, as `GhostTooltipContent` does), so one Escape
+  hides it from any focus position and the next Escape goes to an enclosing
+  overlay. It is hoverable: inspection does not change while the pointer is
+  between the guide line and the readout's near edge, on the readout's side,
+  or over the readout, so the pointer can travel onto it and it stays. It is
+  persistent: it stays until the pointer leaves the grid and the readout, the
+  inspection changes, or Escape is pressed.
 
 ## Rendering and customization
 
@@ -681,7 +708,9 @@ have no listeners.
   marker gets `data-isolated`, so themes can keep it visible. Coordinates are
   CSS pixels of the measured plot size, with a matching `viewBox`, so text and
   markers never stretch ([L10](#line-chart-decisions)). Grid cells are
-  positioned with the same pixel coordinates.
+  positioned with the same pixel coordinates and keep their DOM elements
+  across relayouts and data changes while their keys are rendered
+  ([Focus behavior](#line-chart-focus)).
 - **Styling hooks.** `data-part` values: `root`, `legend`, `legend-item`,
   `legend-sample`, `summary`, `plot`, `drawing` (the `<svg>`), `axis-x`,
   `axis-y`, `axis-title`, `tick`, `gridline`, `baseline`, `series`, `line`,
@@ -812,8 +841,9 @@ theme uses 44 on coarse pointers).
   frame or per keypress. Pointer inspection is O(series) per frame. A
   keypress changes the Tab stop, focused cell, guide and readout only.
 - **Listeners.** One `ResizeObserver` on the plot frame, and delegated
-  pointer, click and `keydown` listeners on the grid. No window, scroll or
-  resize listeners. Resize work is coalesced to one relayout per animation
+  pointer, click and `keydown` listeners on the grid. While the readout is
+  visible the chart joins the shared Escape layer stack. No window, scroll or
+  resize listeners of its own. Resize work is coalesced to one relayout per animation
   frame.
 
 ### Measurements and budgets {#line-chart-budgets}
@@ -1013,9 +1043,14 @@ activates the same way with `origin: 'plot'`.
   box. Platform, Week 3 is reached from there with Up Arrow, or read in the
   readout.
 - Week 5 is a tie at 3. A click on the shared marker, with neither focused,
-  focuses and activates Platform. To open Design, Week 5 with a mouse, the
-  user presses Down Arrow and clicks the marker again: the focused-box rule
-  resolves to Design. It is also the "3, Design, Week 5" table button.
+  focuses and activates Platform, and the dashboard moves focus to its
+  results heading. To open Design, Week 5, the user presses "Back to chart"
+  (focus returns to Platform, Week 5), presses Down Arrow, and clicks the
+  marker: the focused-box rule resolves to Design. A mouse-only user uses
+  the "3, Design, Week 5" table button.
+- With Platform, Week 3 (missing) focused, a click on Design, Week 3's marker
+  resolves by the inspection rule (rule 2 does not apply, because Design is
+  measured there) and activates Design, Week 3.
 - On a phone at 375 pixels, a tap near Week 4 focuses and inspects Platform,
   Week 4 without activating; a second tap three pixels to the right still
   falls inside the focused box and activates it. A vertical swipe scrolls the
@@ -1066,8 +1101,12 @@ state.
   pixels; x tick thinning at 960 and 375 pixels for 52 points always
   includes the first.
 - Direct label collision pushes labels apart in series order; RTL placement.
-- Press resolution: focused-box rule first; nearest point by x, nearest
-  measured series by y, ties to the earlier series; all-missing point;
+- Press resolution: focused-box rule first, for a measured focused
+  observation only; a focused missing observation takes a press only at its
+  own point when no series is measured there (a press on Design, Week 3's
+  marker with Platform, Week 3 focused resolves to Design); nearest point by
+  x, nearest measured series by y, ties to the earlier series; all-missing
+  point;
   24×24 activation box; a second tap at 5-pixel point spacing, 3 pixels off,
   resolves to the focused value; the week 5 tie resolves to the focused
   series.
@@ -1094,7 +1133,8 @@ state.
   closed, with unknown keys, after a same-tick data change (`false` before
   `nextTick`, correct after), after unmount and remount, and before the first
   measurement; `focusPlot` on empty.
-- Escape handled only while the readout is visible; propagation otherwise.
+- Escape handled only while the readout is visible, through the shared
+  Escape layer stack; not handled otherwise.
 - Empty state and transitions into and out of it with focus inside.
 - Development warnings for each dropped input.
 - DOM element counts at the budget fixture (closed and open table).
@@ -1106,14 +1146,21 @@ state.
   page scroll unchanged by arrow keys at edges; swapped arrows in RTL.
 - Tab order: exactly one plot Tab stop and the disclosure button, unchanged
   when the table opens, preserved after leaving and re-entering.
-- Mouse hover readout, hovering onto the readout keeps it, Escape hides it;
-  press activation inside the marker box only; the week 5 tie through the
-  focused-box rule.
+- Mouse hover readout, moving onto the readout keeps it, Escape hides it
+  with focus outside the plot, and inside a `GhostDialog` the first Escape
+  hides the readout and the dialog stays open; press activation inside the
+  marker box only; the week 5 tie through the focused-box rule with
+  Platform focused (a real mouse press does not move focus to Design's
+  overlapping cell on `mousedown`); a press on a measured marker with a
+  missing cell focused.
+- A drag of more than 4 pixels inside one cell neither activates nor counts
+  as an assistive click.
 - Touch: tap, scrub and second-tap activation with `touch-action: pan-y`.
 - `click()` dispatched on a gridcell for measured, zero, missing and
   non-activatable cells.
 - `GhostDialog` opened from a plot cell's `activate` returns focus to the cell
-  on close.
+  on close, also after resizing the container and replacing `series` with
+  equal keys while it is open.
 - The reference dashboard: pointer and keyboard activation of Platform, Week
   4 open the same six IDs; focus on the results heading immediately; Back to
   chart restores the cell; the seventh-match and "3 of 7" search flows; zero
@@ -1160,7 +1207,9 @@ setup (a `node` environment test).
   activation, ties, non-color cues and theming series, the values table,
   wiring activation to an inline table, a route or a dialog and returning
   focus, charted versus current counts, RTL, SSR sizing, and the measured
-  performance.
+  performance. A testing note explains that Playwright's
+  `getByRole('gridcell').click()` performs a real pointer press, which goes
+  through press resolution, while `dispatchEvent('click')` is a bare click.
 - A playground section exercising data changes while focused, `yDomain`
   clipping, many series, RTL and the empty state.
 - All example text in English.
@@ -1260,9 +1309,12 @@ None block the specification. Each decision below needs maintainer sign-off.
 15. **L15: A press inside the focused cell's box resolves to the focused
     observation;** otherwise nearest point, nearest measured series, ties to
     the earlier series. Tied values are always reachable by keyboard and the
-    table. Alternatives: cycle through tied series on repeated taps, which
-    conflicts with second-tap activation; or ties resolved only through the
-    table, which leaves mouse users without a direct path.
+    table, and a mouse-only user reaches a later tied series through its
+    table button. On a phone, a second tap aimed at a neighbor inside the
+    focused box activates the focused value; dragging moves the inspection.
+    Alternatives: cycle through tied series on repeated taps, which conflicts
+    with second-tap activation; or ignore focus and always resolve by
+    proximity, which makes second taps on a phone land on neighbors.
 16. **L16: The plot mirrors in RTL and Left/Right swap,** following Gantt.
     Alternative: always lay the plot out left to right with visual arrows,
     which differs from the other planning views.
