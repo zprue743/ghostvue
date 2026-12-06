@@ -65,7 +65,8 @@
     "code-block",
     "query-builder",
     "gantt",
-    "board"
+    "board",
+    "scheduler"
   ],
   "vueBarrel": [
     "export { useGhostId } from './use-ghost-id'",

@@ -1,0 +1,176 @@
+/** @vitest-environment node */
+
+import { parseZonedDateTime } from '@internationalized/date'
+import { createSSRApp, defineComponent, h } from 'vue'
+import { renderToString } from 'vue/server-renderer'
+import { afterEach, describe, expect, it } from 'vitest'
+
+import GhostScheduler from './GhostScheduler.vue'
+import type {
+  SchedulerEvent,
+  SchedulerInterval,
+  SchedulerView,
+} from './ghost-scheduler'
+
+/* Node re-reads TZ when it is assigned; a missing value must be deleted, not set to "undefined". */
+function setTimeZone(zone: unknown): void {
+  if (typeof zone === 'string') Reflect.set(process.env, 'TZ', zone)
+  else Reflect.deleteProperty(process.env, 'TZ')
+}
+
+const chicago = (local: string, offset: string) =>
+  parseZonedDateTime(`${local}${offset}[America/Chicago]`)
+const june8 = (time: string) => chicago(`2027-06-08T${time}`, '-05:00')
+
+const fixtures: Record<
+  string,
+  { range: SchedulerInterval; events: SchedulerEvent[] }
+> = {
+  day: {
+    range: {
+      start: june8('00:00'),
+      end: chicago('2027-06-09T00:00', '-05:00'),
+    },
+    events: [
+      {
+        id: 'workshop',
+        title: 'Workshop',
+        start: june8('09:00'),
+        end: june8('10:00'),
+        editable: true,
+      },
+      {
+        id: 'standup',
+        title: 'Standup',
+        start: june8('09:30'),
+        end: june8('09:45'),
+        editable: true,
+      },
+      {
+        id: 'review',
+        title: 'Design review',
+        start: june8('11:00'),
+        end: june8('11:30'),
+        editable: true,
+      },
+      {
+        id: 'lunch',
+        title: 'Lunch',
+        start: june8('12:00'),
+        end: june8('13:00'),
+      },
+      {
+        id: 'call',
+        title: 'Planning call',
+        start: parseZonedDateTime('2027-06-08T19:00+00:00[UTC]'),
+        end: parseZonedDateTime('2027-06-08T19:45+00:00[UTC]'),
+        editable: true,
+      },
+    ],
+  },
+  spring: {
+    range: {
+      start: chicago('2027-03-14T00:00', '-06:00'),
+      end: chicago('2027-03-15T00:00', '-05:00'),
+    },
+    events: [
+      {
+        id: 'deploy',
+        title: 'Night deploy',
+        start: chicago('2027-03-14T00:00', '-06:00'),
+        end: chicago('2027-03-14T01:30', '-06:00'),
+        editable: true,
+      },
+    ],
+  },
+  fall: {
+    range: {
+      start: chicago('2027-11-07T00:00', '-05:00'),
+      end: chicago('2027-11-08T00:00', '-06:00'),
+    },
+    events: [
+      {
+        id: 'backup',
+        title: 'Backup',
+        start: chicago('2027-11-07T00:30', '-05:00'),
+        end: chicago('2027-11-07T01:30', '-05:00'),
+        editable: true,
+      },
+    ],
+  },
+}
+
+function render(name: string, view: SchedulerView = 'timeline') {
+  const fixture = fixtures[name]
+  if (!fixture) throw new Error(name)
+  return renderToString(
+    createSSRApp(
+      defineComponent({
+        setup: () => () =>
+          h(GhostScheduler, {
+            'aria-label': 'Schedule',
+            events: fixture.events,
+            range: fixture.range,
+            timeZone: 'America/Chicago',
+            view,
+            selectedEvents: ['workshop'],
+            selectedInterval: { start: june8('09:00'), end: june8('10:00') },
+            now: fixture.range.start.add({ hours: 10 }),
+            requestReschedule: () => ({ status: 'accepted' as const }),
+          }),
+      }),
+    ),
+  )
+}
+
+const tabindexes = (html: string) =>
+  [...html.matchAll(/role="row"[^>]*tabindex="(-?\d)"/g)].map(
+    (match) => match[1],
+  )
+
+describe('GhostScheduler SSR', () => {
+  const originalTz: unknown = Reflect.get(process.env, 'TZ')
+  afterEach(() => {
+    setTimeZone(originalTz)
+  })
+
+  it('renders the first row as the only Tab stop, with no editor, preview or announcement', async () => {
+    const html = await render('day')
+    expect(html).toBe(await render('day'))
+    expect(html).toContain('role="grid"')
+    expect(tabindexes(html)).toEqual(['0', '-1', '-1', '-1', '-1'])
+    expect(html).not.toContain('role="dialog"')
+    expect(html).not.toContain('<input')
+    expect(html).not.toContain('data-state="previewing"')
+    expect(html).not.toContain('data-reschedule-error')
+    expect(html).toMatch(/data-part="status"[^>]*>(?:<!--[^>]*-->|\s)*<\/span>/)
+    expect(html).toContain('2:00 PM to 2:45 PM, 45 minutes')
+    expect(html).toContain('Times in Central Time (America/Chicago)')
+  })
+
+  it.each(['day', 'spring', 'fall'])(
+    'renders identical %s markup in every runtime time zone, in both views',
+    async (name) => {
+      for (const view of ['timeline', 'agenda'] as const) {
+        setTimeZone('America/Los_Angeles')
+        const losAngeles = await render(name, view)
+        setTimeZone('Pacific/Kiritimati')
+        const kiritimati = await render(name, view)
+        setTimeZone('Pacific/Pago_Pago')
+        const pagoPago = await render(name, view)
+        expect(kiritimati).toBe(losAngeles)
+        expect(pagoPago).toBe(losAngeles)
+      }
+    },
+  )
+
+  it('renders the clock changes and repeated hours on the server', async () => {
+    const spring = await render('spring')
+    expect(spring).toContain(
+      'Clocks go forward 1 hour at 2:00 AM on Sunday, March 14 (UTC-6 to UTC-5).',
+    )
+    const fall = await render('fall')
+    expect(fall).toContain('1:00 AM (UTC-5, first)')
+    expect(fall).toContain('1:00 AM (UTC-6, second)')
+  })
+})

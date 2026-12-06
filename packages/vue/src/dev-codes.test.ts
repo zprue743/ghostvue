@@ -178,6 +178,16 @@ describe('ghost diagnostic codes', () => {
       | 'GHOST054'
       | 'GHOST055'
       | 'GHOST056'
+      | 'GHOST097'
+      | 'GHOST098'
+      | 'GHOST099'
+      | 'GHOST100'
+      | 'GHOST101'
+      | 'GHOST102'
+      | 'GHOST103'
+      | 'GHOST104'
+      | 'GHOST105'
+      | 'GHOST106'
     >()
   })
 

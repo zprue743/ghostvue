@@ -1,0 +1,1664 @@
+import {
+  parseZonedDateTime,
+  Time,
+  type ZonedDateTime,
+} from '@internationalized/date'
+import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import {
+  createSSRApp,
+  defineComponent,
+  h,
+  nextTick,
+  shallowRef,
+  type ShallowRef,
+} from 'vue'
+import { renderToString } from 'vue/server-renderer'
+
+import GhostScheduler from './GhostScheduler.vue'
+import type {
+  SchedulerEvent,
+  SchedulerExposed,
+  SchedulerInterval,
+  SchedulerMessages,
+  SchedulerOutcome,
+  SchedulerRequest,
+  SchedulerSelectionMode,
+  SchedulerView,
+} from './ghost-scheduler'
+
+/** The value, or a thrown error naming what is missing. */
+function must<T>(value: T | null | undefined): T {
+  if (value === null || value === undefined) throw new Error('missing value')
+  return value
+}
+
+/*
+ * GhostScheduler component behavior (docs/components/scheduler-spec.md,
+ * "Test plan", Vue component tests) on the worked day, spring and fall
+ * fixtures.
+ */
+
+const CHICAGO = 'America/Chicago'
+const zoned = (value: string) => parseZonedDateTime(value)
+const chicago = (local: string, offset: string) =>
+  zoned(`${local}${offset}[${CHICAGO}]`)
+const june8 = (time: string) => chicago(`2027-06-08T${time}`, '-05:00')
+const DAY: SchedulerInterval = {
+  start: june8('00:00'),
+  end: chicago('2027-06-09T00:00', '-05:00'),
+}
+const SPRING: SchedulerInterval = {
+  start: chicago('2027-03-14T00:00', '-06:00'),
+  end: chicago('2027-03-15T00:00', '-05:00'),
+}
+const FALL: SchedulerInterval = {
+  start: chicago('2027-11-07T00:00', '-05:00'),
+  end: chicago('2027-11-08T00:00', '-06:00'),
+}
+
+interface Appointment extends SchedulerEvent {
+  readonly room?: string
+}
+
+const dayFixture = (): Appointment[] => [
+  {
+    id: 'workshop',
+    title: 'Workshop',
+    start: june8('09:00'),
+    end: june8('10:00'),
+    editable: true,
+  },
+  {
+    id: 'standup',
+    title: 'Standup',
+    start: june8('09:30'),
+    end: june8('09:45'),
+    editable: true,
+  },
+  {
+    id: 'review',
+    title: 'Design review',
+    start: june8('11:00'),
+    end: june8('11:30'),
+    editable: true,
+  },
+  { id: 'lunch', title: 'Lunch', start: june8('12:00'), end: june8('13:00') },
+  {
+    id: 'call',
+    title: 'Planning call',
+    start: zoned('2027-06-08T19:00+00:00[UTC]'),
+    end: zoned('2027-06-08T19:45+00:00[UTC]'),
+    editable: true,
+  },
+]
+
+interface Deferred {
+  request: SchedulerRequest
+  resolve: (outcome: unknown) => void
+  reject: (error: unknown) => void
+}
+
+interface HarnessOptions {
+  events?: Appointment[]
+  range?: SchedulerInterval
+  timeZone?: string
+  view?: SchedulerView
+  requestReschedule?:
+    | ((
+        request: SchedulerRequest,
+      ) => SchedulerOutcome | PromiseLike<SchedulerOutcome>)
+    | null
+  selectedEvents?: string[]
+  selectionMode?: SchedulerSelectionMode
+  selectedInterval?: SchedulerInterval
+  now?: ZonedDateTime
+  locale?: string
+  messages?: Partial<SchedulerMessages>
+  parseTime?: (text: string) => Time | undefined
+  formatTime?: (time: Time) => string
+  attrs?: Record<string, unknown>
+  slots?: Record<string, (props: never) => unknown>
+}
+
+interface Harness {
+  wrapper: VueWrapper
+  events: ShallowRef<readonly Appointment[]>
+  view: ShallowRef<SchedulerView>
+  timeZone: ShallowRef<string>
+  range: ShallowRef<SchedulerInterval>
+  selected: ShallowRef<string[] | undefined>
+  bound: ShallowRef<boolean>
+  deferred: Deferred[]
+  requestReschedule: ReturnType<typeof vi.fn>
+  updates: string[][]
+  scheduler: () => SchedulerExposed
+}
+
+const mounted: VueWrapper[] = []
+
+afterEach(() => {
+  for (const wrapper of mounted.splice(0)) wrapper.unmount()
+  document.body.innerHTML = ''
+  vi.restoreAllMocks()
+})
+
+function mountScheduler(options: HarnessOptions = {}): Harness {
+  const events = shallowRef<readonly Appointment[]>(
+    options.events ?? dayFixture(),
+  )
+  const view = shallowRef<SchedulerView>(options.view ?? 'timeline')
+  const timeZone = shallowRef(options.timeZone ?? CHICAGO)
+  const range = shallowRef(options.range ?? DAY)
+  const selected = shallowRef<string[] | undefined>(options.selectedEvents)
+  const bound = shallowRef(options.requestReschedule !== null)
+  const deferred: Deferred[] = []
+  const updates: string[][] = []
+  const requestReschedule = vi.fn(
+    options.requestReschedule ??
+      ((request: SchedulerRequest) =>
+        new Promise<SchedulerOutcome>((resolve, reject) => {
+          deferred.push({
+            request,
+            resolve: resolve as (outcome: unknown) => void,
+            reject,
+          })
+        })),
+  )
+  const ref = shallowRef<SchedulerExposed | null>(null)
+  const Host = defineComponent({
+    setup() {
+      return () =>
+        h('div', [
+          h('h2', { id: 'schedule-heading' }, 'Schedule'),
+          h(
+            GhostScheduler<Appointment>,
+            {
+              ref: (value: unknown) => {
+                ref.value = value as SchedulerExposed | null
+              },
+              'aria-labelledby': 'schedule-heading',
+              events: events.value,
+              timeZone: timeZone.value,
+              range: range.value,
+              view: view.value,
+              requestReschedule: bound.value ? requestReschedule : undefined,
+              selectedEvents: selected.value,
+              ...(options.selectionMode
+                ? { selectionMode: options.selectionMode }
+                : {}),
+              selectedInterval: options.selectedInterval,
+              now: options.now,
+              ...(options.locale ? { locale: options.locale } : {}),
+              messages: options.messages,
+              parseTime: options.parseTime,
+              formatTime: options.formatTime,
+              'onUpdate:selectedEvents': (next: string[]) => {
+                updates.push(next)
+                selected.value = next
+              },
+              ...options.attrs,
+            },
+            options.slots,
+          ),
+        ])
+    },
+  })
+  const wrapper = mount(Host, { attachTo: document.body })
+  mounted.push(wrapper)
+  return {
+    wrapper,
+    events,
+    view,
+    timeZone,
+    range,
+    selected,
+    bound,
+    deferred,
+    requestReschedule,
+    updates,
+    scheduler: () => {
+      if (!ref.value) throw new Error('scheduler not mounted')
+      return ref.value
+    },
+  }
+}
+
+async function settle(): Promise<void> {
+  await flushPromises()
+  await nextTick()
+  await nextTick()
+  await flushPromises()
+}
+
+const q = (selector: string, root: ParentNode = document) =>
+  root.querySelector<HTMLElement>(selector)
+const qa = (selector: string, root: ParentNode = document) => [
+  ...root.querySelectorAll<HTMLElement>(selector),
+]
+const row = (id: string) => q(`[data-part="row"][data-event-id="${id}"]`)
+const item = (id: string) => q(`[data-part="item"][data-event-id="${id}"]`)
+const rootStatus = () =>
+  q('[data-ghost-scheduler] > [data-part="status"]')?.textContent.trim() ?? ''
+const editor = () => q('[data-scheduler-part="editor"]')
+const editorStatus = () =>
+  q('[data-part="status"]', editor() ?? document)?.textContent.trim() ?? ''
+const dateInput = () =>
+  document.querySelector<HTMLInputElement>(
+    '[data-scheduler-part="date-field"] input:not([type="hidden"])',
+  )
+const timeInput = () =>
+  document.querySelector<HTMLInputElement>(
+    '[data-scheduler-part="time-field"] input',
+  )
+const saveButton = () => q('[data-scheduler-part="save"]')
+const cancelButton = () => q('[data-scheduler-part="cancel"]')
+
+function key(
+  target: HTMLElement,
+  keyName: string,
+  init: KeyboardEventInit = {},
+): void {
+  target.dispatchEvent(
+    new KeyboardEvent('keydown', {
+      key: keyName,
+      bubbles: true,
+      cancelable: true,
+      ...init,
+    }),
+  )
+}
+
+async function openEditor(id: string): Promise<void> {
+  const target = row(id)
+  if (!target) throw new Error(`no row ${id}`)
+  target.focus()
+  key(target, 'Enter')
+  await settle()
+}
+
+async function typeTime(text: string): Promise<void> {
+  const input = timeInput()
+  if (!input) throw new Error('no time input')
+  input.focus()
+  input.value = text
+  input.dispatchEvent(new Event('input', { bubbles: true }))
+  await nextTick()
+  input.dispatchEvent(new FocusEvent('blur'))
+  input.dispatchEvent(new FocusEvent('focusout', { bubbles: true }))
+  await settle()
+}
+
+async function typeDate(text: string): Promise<void> {
+  const input = dateInput()
+  if (!input) throw new Error('no date input')
+  input.focus()
+  input.value = text
+  input.dispatchEvent(new Event('input', { bubbles: true }))
+  await nextTick()
+  input.dispatchEvent(new FocusEvent('blur'))
+  await settle()
+}
+
+async function save(): Promise<void> {
+  const form = saveButton()?.closest('form')
+  if (!form) throw new Error('no editor form')
+  form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }))
+  await settle()
+}
+
+describe('GhostScheduler', () => {
+  describe('timeline rendering', () => {
+    it('renders the day fixture as a named grid with described rows', () => {
+      mountScheduler()
+      const grid = q('[role="grid"]')
+      expect(grid?.getAttribute('aria-labelledby')).toBe('schedule-heading')
+      const zone = q('[data-part="time-zone"]')
+      expect(zone?.textContent.trim()).toBe(
+        'Times in Central Time (America/Chicago)',
+      )
+      expect(grid?.getAttribute('aria-describedby')).toBe(zone?.id)
+      expect(
+        qa('[role="columnheader"]').map((cell) => cell.textContent),
+      ).toEqual(['Event', 'Time', 'Overlaps'])
+      const rows = qa('[data-part="row"][data-event-id]')
+      expect(rows.map((element) => element.dataset['eventId'])).toEqual([
+        'workshop',
+        'standup',
+        'review',
+        'lunch',
+        'call',
+      ])
+      expect(rows.map((element) => element.getAttribute('tabindex'))).toEqual([
+        '0',
+        '-1',
+        '-1',
+        '-1',
+        '-1',
+      ])
+      expect(
+        rows.map((element) => element.getAttribute('aria-rowindex')),
+      ).toEqual(['2', '3', '4', '5', '6'])
+      expect(rows[0]?.hasAttribute('aria-selected')).toBe(false)
+
+      const workshop = must(row('workshop'))
+      expect(q('[data-part="time"]', workshop)?.textContent).toContain(
+        '9:00 AM to 10:00 AM, 1 hour',
+      )
+      expect(q('[data-part="overlaps"]', workshop)?.textContent.trim()).toBe(
+        'Overlaps Standup',
+      )
+      expect(workshop.style.getPropertyValue('--ghost-scheduler-offset')).toBe(
+        '540',
+      )
+      expect(workshop.style.getPropertyValue('--ghost-scheduler-length')).toBe(
+        '60',
+      )
+      expect(workshop.style.getPropertyValue('--ghost-scheduler-lane')).toBe(
+        '0',
+      )
+      expect(workshop.style.getPropertyValue('--ghost-scheduler-lanes')).toBe(
+        '2',
+      )
+      expect(
+        row('standup')?.style.getPropertyValue('--ghost-scheduler-lane'),
+      ).toBe('1')
+      expect(workshop.hasAttribute('data-overlapping')).toBe(true)
+      expect(workshop.hasAttribute('data-editable')).toBe(true)
+      // The name is the title and the time; the description holds overlaps.
+      const labelled = (workshop.getAttribute('aria-labelledby') ?? '').split(
+        ' ',
+      )
+      expect(
+        labelled.map((id) => document.getElementById(id)?.textContent.trim()),
+      ).toEqual(['Workshop', '9:00 AM to 10:00 AM, 1 hour'])
+      expect(
+        q('[data-part="reschedule-button"]', workshop)
+          ?.textContent.replace(/\s+/g, ' ')
+          .trim(),
+      ).toBe('Reschedule Workshop')
+      expect(
+        q('[data-part="reschedule-button"]', workshop)?.getAttribute(
+          'tabindex',
+        ),
+      ).toBe('-1')
+
+      const lunch = must(row('lunch'))
+      expect(lunch.hasAttribute('data-editable')).toBe(false)
+      expect(q('[data-part="reschedule-button"]', lunch)).toBeNull()
+      expect(
+        q('[data-part="time"]', lunch)?.getAttribute('aria-readonly'),
+      ).toBe('true')
+      // Supplied in UTC, shown at 2:00 PM Chicago time.
+      expect(q('[data-part="time"]', must(row('call')))?.textContent).toContain(
+        '2:00 PM to 2:45 PM, 45 minutes',
+      )
+      expect(qa('[data-part="hour"]')).toHaveLength(24)
+      expect(q('[data-part="axis"]')?.getAttribute('aria-hidden')).toBe('true')
+    })
+
+    it('renders the fall day with both repeated hours and the clock change', () => {
+      mountScheduler({
+        range: FALL,
+        events: [
+          {
+            id: 'backup',
+            title: 'Backup',
+            start: chicago('2027-11-07T00:30', '-05:00'),
+            end: chicago('2027-11-07T01:30', '-05:00'),
+            editable: true,
+          },
+        ],
+      })
+      expect(
+        q('[data-part="time-zone"]')?.textContent.replace(/\s+/g, ' ').trim(),
+      ).toBe(
+        'Times in Central Time (America/Chicago) Clocks go back 1 hour at 2:00 AM on Sunday, November 7 (UTC-5 to UTC-6).',
+      )
+      const hours = qa('[data-part="hour"]')
+      expect(hours.slice(0, 4).map((hour) => hour.textContent)).toEqual([
+        '12:00 AM',
+        '1:00 AM (UTC-5, first)',
+        '1:00 AM (UTC-6, second)',
+        '2:00 AM',
+      ])
+      expect(hours[1]?.hasAttribute('data-repeated')).toBe(true)
+      expect(hours[3]?.hasAttribute('data-repeated')).toBe(false)
+      const change = q('[data-part="clock-change"]')
+      expect(change?.dataset['direction']).toBe('back')
+      expect(change?.style.getPropertyValue('--ghost-scheduler-offset')).toBe(
+        '120',
+      )
+      expect(
+        q('[data-part="time"]', must(row('backup')))?.textContent,
+      ).toContain('12:30 AM to 1:30 AM (UTC-5, first), 1 hour')
+      expect(
+        q('[role="grid"]')?.style.getPropertyValue(
+          '--ghost-scheduler-range-minutes',
+        ),
+      ).toBe('1500')
+    })
+
+    it('describes the selected interval and the current time', () => {
+      mountScheduler({
+        selectedInterval: { start: june8('09:00'), end: june8('10:00') },
+        now: june8('10:33'),
+      })
+      expect(
+        q('[data-part="time-zone"]')?.textContent.replace(/\s+/g, ' ').trim(),
+      ).toBe(
+        'Times in Central Time (America/Chicago) Selected time: 9:00 AM to 10:00 AM. Now 10:33 AM.',
+      )
+      expect(
+        q('[data-part="selected-interval"]')?.style.getPropertyValue(
+          '--ghost-scheduler-length',
+        ),
+      ).toBe('60')
+      expect(
+        q('[data-part="now"]')?.style.getPropertyValue(
+          '--ghost-scheduler-offset',
+        ),
+      ).toBe(String(10 * 60 + 33))
+    })
+
+    it('omits the current time outside the range', () => {
+      mountScheduler({ now: chicago('2027-06-10T10:00', '-05:00') })
+      expect(q('[data-part="now"]')).toBeNull()
+      expect(q('[data-part="time-zone"]')?.textContent).not.toContain('Now')
+    })
+
+    it('makes the empty grid the Tab stop, described by the empty slot', () => {
+      mountScheduler({
+        events: [],
+        slots: { empty: () => 'Nothing scheduled.' },
+      })
+      const grid = must(q('[role="grid"]'))
+      expect(grid.getAttribute('tabindex')).toBe('0')
+      const described = (grid.getAttribute('aria-describedby') ?? '').split(' ')
+      expect(
+        described.map((id) => document.getElementById(id)?.textContent.trim()),
+      ).toContain('Nothing scheduled.')
+    })
+
+    it('keeps vertical positions when the display zone changes', async () => {
+      const harness = mountScheduler()
+      const before = qa('[data-part="row"][data-event-id]').map((element) =>
+        element.style.getPropertyValue('--ghost-scheduler-offset'),
+      )
+      harness.timeZone.value = 'Europe/Berlin'
+      await settle()
+      const after = qa('[data-part="row"][data-event-id]').map((element) =>
+        element.style.getPropertyValue('--ghost-scheduler-offset'),
+      )
+      expect(after).toEqual(before)
+      // In Berlin the range spans two local dates, so times carry their dates.
+      expect(
+        q('[data-part="time"]', must(row('workshop')))?.textContent,
+      ).toMatch(/June 8.*4:00 PM to .*June 8.*5:00 PM/)
+      expect(q('[data-part="time-zone"]')?.textContent).toContain(
+        '(Europe/Berlin)',
+      )
+    })
+  })
+
+  describe('agenda rendering', () => {
+    it('groups events under headed days with native buttons', () => {
+      mountScheduler({
+        view: 'agenda',
+        selectedEvents: [],
+        attrs: { 'aria-labelledby': undefined, 'aria-label': 'Agenda' },
+      })
+      const region = must(q('[role="region"]'))
+      expect(region.getAttribute('aria-label')).toBe('Agenda')
+      expect(region.getAttribute('tabindex')).toBe('0')
+      const heading = q('h3[data-part="day-heading"]')
+      expect(heading?.textContent).toBe('Tuesday, June 8')
+      expect(q('[data-part="day"]')?.getAttribute('aria-labelledby')).toBe(
+        heading?.id,
+      )
+      expect(
+        qa('[data-part="item"]').map((element) => element.dataset['eventId']),
+      ).toEqual(['workshop', 'standup', 'review', 'lunch', 'call'])
+      const workshop = must(item('workshop'))
+      expect(workshop.getAttribute('tabindex')).toBe('-1')
+      expect(q('[data-part="time"]', workshop)?.textContent).toBe(
+        '9:00 AM to 10:00 AM, 1 hour',
+      )
+      expect(q('[data-part="overlaps"]', workshop)?.textContent.trim()).toBe(
+        'Overlaps Standup',
+      )
+      expect(
+        q('[data-part="reschedule-button"]', workshop)?.hasAttribute(
+          'tabindex',
+        ),
+      ).toBe(false)
+      expect(
+        q('[data-part="select-button"]', workshop)?.getAttribute(
+          'aria-pressed',
+        ),
+      ).toBe('false')
+      expect(
+        q('[data-part="reschedule-button"]', must(item('lunch'))),
+      ).toBeNull()
+    })
+
+    it('lists an event crossing midnight once, and one starting before the range under the first day', () => {
+      const range = {
+        start: june8('00:00'),
+        end: chicago('2027-06-10T00:00', '-05:00'),
+      }
+      mountScheduler({
+        view: 'agenda',
+        range,
+        attrs: { 'aria-labelledby': undefined, 'aria-label': 'Agenda' },
+        events: [
+          {
+            id: 'early',
+            title: 'Early',
+            start: chicago('2027-06-07T23:00', '-05:00'),
+            end: june8('01:00'),
+          },
+          {
+            id: 'night',
+            title: 'Night',
+            start: june8('23:00'),
+            end: chicago('2027-06-09T01:00', '-05:00'),
+          },
+        ],
+        slots: {
+          emptyDay: ({ date }: { date: { day: number } }) =>
+            `Free on the ${String(date.day)}th`,
+        },
+      })
+      const days = qa('[data-part="day"]')
+      expect(days.map((day) => day.dataset['day'])).toEqual([
+        '2027-06-08',
+        '2027-06-09',
+      ])
+      expect(
+        qa('[data-part="item"]', must(days[0])).map(
+          (element) => element.dataset['eventId'],
+        ),
+      ).toEqual(['early', 'night'])
+      expect(q('[data-part="empty-day"]', must(days[1]))?.textContent).toBe(
+        'Free on the 9th',
+      )
+      expect(qa('[data-event-id="night"]')).toHaveLength(1)
+      expect(q('[data-part="time"]', must(item('night')))?.textContent).toMatch(
+        /Wednesday, June 9.*1:00 AM/,
+      )
+    })
+
+    it('sets the day heading level', () => {
+      mountScheduler({
+        view: 'agenda',
+        attrs: {
+          'aria-label': 'Agenda',
+          'aria-labelledby': undefined,
+          headingLevel: 2,
+        },
+      })
+      expect(q('h2[data-part="day-heading"]')?.textContent).toBe(
+        'Tuesday, June 8',
+      )
+    })
+
+    it('renders the empty slot for an inverted range in both views', async () => {
+      const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+      const harness = mountScheduler({
+        range: { start: DAY.end, end: DAY.start },
+        slots: { empty: () => 'Bad range' },
+      })
+      expect(q('[data-part="empty"]')?.textContent).toBe('Bad range')
+      harness.view.value = 'agenda'
+      await settle()
+      expect(q('[data-part="agenda"] [data-part="empty"]')?.textContent).toBe(
+        'Bad range',
+      )
+      expect(
+        warn.mock.calls.some(([message]) =>
+          String(message).includes('GHOST100'),
+        ),
+      ).toBe(true)
+    })
+  })
+
+  describe('keyboard and selection', () => {
+    it('moves between rows without wrapping and leaves selection alone', async () => {
+      const harness = mountScheduler({ selectedEvents: ['workshop'] })
+      const workshop = must(row('workshop'))
+      workshop.focus()
+      key(workshop, 'ArrowUp')
+      expect(document.activeElement).toBe(workshop)
+      key(workshop, 'ArrowDown')
+      expect(document.activeElement).toBe(row('standup'))
+      key(must(row('standup')), 'End')
+      expect(document.activeElement).toBe(row('call'))
+      key(must(row('call')), 'ArrowDown')
+      expect(document.activeElement).toBe(row('call'))
+      key(must(row('call')), 'Home', { ctrlKey: true })
+      expect(document.activeElement).toBe(workshop)
+      await settle()
+      expect(harness.updates).toEqual([])
+      expect(row('call')?.getAttribute('tabindex')).toBe('-1')
+      expect(workshop.getAttribute('tabindex')).toBe('0')
+    })
+
+    it('moves by a visible height of elapsed time with PageDown and PageUp', () => {
+      mountScheduler()
+      const grid = must(q('[role="grid"]'))
+      // 96 px at the default 48 px hour size is two elapsed hours.
+      Object.defineProperty(grid, 'clientHeight', {
+        value: 96,
+        configurable: true,
+      })
+      must(row('workshop')).focus()
+      key(must(row('workshop')), 'PageDown')
+      expect(document.activeElement).toBe(row('review'))
+      key(must(row('review')), 'PageDown')
+      expect(document.activeElement).toBe(row('call'))
+      key(must(row('call')), 'PageDown')
+      expect(document.activeElement).toBe(row('call'))
+      key(must(row('call')), 'PageUp')
+      expect(document.activeElement).toBe(row('lunch'))
+      // The nearest earlier row that starts at least two hours before 12:00 PM.
+      key(must(row('lunch')), 'PageUp')
+      expect(document.activeElement).toBe(row('standup'))
+      key(must(row('standup')), 'PageUp')
+      expect(document.activeElement).toBe(row('workshop'))
+    })
+
+    it('toggles selection with Space and the Select toggle in single mode', async () => {
+      const harness = mountScheduler({ selectedEvents: ['workshop'] })
+      expect(row('workshop')?.getAttribute('aria-selected')).toBe('true')
+      expect(q('[role="grid"]')?.hasAttribute('aria-multiselectable')).toBe(
+        false,
+      )
+      must(row('review')).focus()
+      key(must(row('review')), ' ')
+      await settle()
+      expect(harness.updates).toEqual([['review']])
+      key(must(row('review')), ' ')
+      await settle()
+      expect(harness.updates.at(-1)).toEqual([])
+      must(q('[data-part="select-button"]', must(row('lunch')))).click()
+      await settle()
+      expect(harness.updates.at(-1)).toEqual(['lunch'])
+      expect(
+        q('[data-part="select-button"]', must(row('lunch')))?.getAttribute(
+          'aria-pressed',
+        ),
+      ).toBe('true')
+    })
+
+    it('adds and removes only the acted-on ID in multiple mode, keeping absent IDs', async () => {
+      const harness = mountScheduler({
+        selectedEvents: ['workshop', 'gone'],
+        selectionMode: 'multiple',
+      })
+      expect(q('[role="grid"]')?.getAttribute('aria-multiselectable')).toBe(
+        'true',
+      )
+      must(row('review')).focus()
+      key(must(row('review')), ' ')
+      await settle()
+      expect(harness.updates).toEqual([['workshop', 'gone', 'review']])
+      harness.view.value = 'agenda'
+      await settle()
+      must(q('[data-part="select-button"]', must(item('workshop')))).click()
+      await settle()
+      expect(harness.updates.at(-1)).toEqual(['gone', 'review'])
+    })
+
+    it('opens the editor with Enter and F2 on editable rows only', async () => {
+      mountScheduler()
+      must(row('lunch')).focus()
+      key(must(row('lunch')), 'Enter')
+      await settle()
+      expect(editor()).toBeNull()
+      key(must(row('review')), 'F2')
+      must(row('review')).focus()
+      key(must(row('review')), 'F2')
+      await settle()
+      expect(editor()).not.toBeNull()
+      expect(
+        q(
+          '[role="dialog"] h2, [data-scheduler-part="editor"] [data-part="title"]',
+        )?.textContent,
+      ).toContain('Reschedule Design review')
+      expect(document.activeElement).toBe(dateInput())
+    })
+
+    it('focuses the row on a click of its body', async () => {
+      mountScheduler()
+      must(q('[data-part="title"]', must(row('review')))).click()
+      await settle()
+      expect(document.activeElement).toBe(row('review'))
+    })
+  })
+
+  describe('editor and requests', () => {
+    it('prefills the authoritative start and calls nothing for an untouched Save', async () => {
+      const harness = mountScheduler()
+      await openEditor('workshop')
+      expect(dateInput()?.value).toBe('2027-06-08')
+      expect(timeInput()?.value).toBe('9:00 AM')
+      expect(q('[data-scheduler-part="ends-at"]')?.textContent).toContain(
+        'Ends 10:00 AM. 1 hour.',
+      )
+      expect(editor()?.textContent).toContain(
+        'Currently Tuesday, June 8, 9:00 AM to 10:00 AM. 1 hour.',
+      )
+      await save()
+      expect(harness.requestReschedule).not.toHaveBeenCalled()
+      expect(editor()).toBeNull()
+      expect(document.activeElement).toBe(row('workshop'))
+    })
+
+    it('requests a changed start once, stays pending, and focuses the moved row on acceptance', async () => {
+      const harness = mountScheduler()
+      await openEditor('workshop')
+      await typeTime('11:00 AM')
+      expect(q('[data-scheduler-part="ends-at"]')?.textContent).toContain(
+        'Ends 12:00 PM. 1 hour.',
+      )
+      expect(
+        q('[data-scheduler-part="draft-overlaps"]')?.textContent,
+      ).toContain('Overlaps Design review.')
+      await save()
+      expect(harness.requestReschedule).toHaveBeenCalledTimes(1)
+      const request = must(harness.deferred[0]).request
+      expect(request.eventId).toBe('workshop')
+      expect(request.original.start.toString()).toBe(
+        '2027-06-08T09:00:00-05:00[America/Chicago]',
+      )
+      expect(request.proposed.start.toString()).toBe(
+        '2027-06-08T11:00:00-05:00[America/Chicago]',
+      )
+      expect(request.proposed.end.toString()).toBe(
+        '2027-06-08T12:00:00-05:00[America/Chicago]',
+      )
+      // Pending: Save is busy, the secondary button reads Close, fields are disabled.
+      expect(saveButton()?.textContent).toContain('Rescheduling…')
+      expect(saveButton()?.dataset['state']).toBe('loading')
+      expect(cancelButton()?.textContent).toContain('Close')
+      expect(timeInput()?.disabled).toBe(true)
+      expect(row('workshop')?.hasAttribute('data-pending')).toBe(true)
+      expect(rootStatus()).toBe('')
+
+      harness.events.value = harness.events.value.map((event) =>
+        event.id === 'workshop'
+          ? { ...event, start: june8('11:00'), end: june8('12:00') }
+          : event,
+      )
+      must(harness.deferred[0]).resolve({ status: 'accepted' })
+      await settle()
+      expect(editor()).toBeNull()
+      expect(document.activeElement).toBe(row('workshop'))
+      expect(rootStatus()).toBe(
+        'Workshop moved to 11:00 AM to 12:00 PM. Overlaps Design review.',
+      )
+      expect(
+        qa('[data-part="row"][data-event-id]').map(
+          (element) => element.dataset['eventId'],
+        ),
+      ).toEqual(['standup', 'review', 'workshop', 'lunch', 'call'])
+    })
+
+    it('keeps the draft and focus on rejection, then accepts a new start', async () => {
+      const harness = mountScheduler()
+      await openEditor('workshop')
+      await typeTime('11:00 AM')
+      must(saveButton()).focus()
+      await save()
+      must(harness.deferred[0]).resolve({
+        status: 'rejected',
+        message:
+          'Room 4 is booked from 11:00 AM to 11:30 AM for Design review.',
+      })
+      await settle()
+      expect(editor()).not.toBeNull()
+      expect(timeInput()?.value).toBe('11:00 AM')
+      expect(timeInput()?.disabled).toBe(false)
+      expect(
+        q('[data-scheduler-part="reschedule-error"]')?.textContent,
+      ).toContain('Room 4 is booked')
+      expect(saveButton()?.getAttribute('aria-describedby')).toContain(
+        q('[data-scheduler-part="reschedule-error"]')?.id ?? 'missing',
+      )
+      expect(editorStatus()).toBe(
+        'Room 4 is booked from 11:00 AM to 11:30 AM for Design review.',
+      )
+      expect(document.activeElement).toBe(saveButton())
+      expect(
+        q('[data-part="time"]', must(row('workshop')))?.textContent,
+      ).toContain('9:00 AM to 10:00 AM')
+
+      await typeTime('1:00 PM')
+      await save()
+      expect(harness.requestReschedule).toHaveBeenCalledTimes(2)
+      expect(q('[data-scheduler-part="reschedule-error"]')).toBeNull()
+      expect(must(harness.deferred[1]).request.proposed.start.toString()).toBe(
+        '2027-06-08T13:00:00-05:00[America/Chicago]',
+      )
+    })
+
+    it('validates in field order and focuses the first failing field', async () => {
+      const harness = mountScheduler()
+      await openEditor('workshop')
+      await typeTime('')
+      await save()
+      expect(
+        q('[data-scheduler-part="time-field"] [data-part="error"]')
+          ?.textContent,
+      ).toBe('Enter a start time.')
+      expect(document.activeElement).toBe(timeInput())
+      await typeTime('half past nine')
+      await save()
+      expect(
+        q('[data-scheduler-part="time-field"] [data-part="error"]')
+          ?.textContent,
+      ).toBe('Enter a time like 9:30 AM or 21:30.')
+      await typeDate('2027-13-45')
+      await save()
+      expect(
+        q('[data-scheduler-part="date-field"] [data-part="error"]')
+          ?.textContent,
+      ).toBe('Enter a date like 2027-06-08.')
+      expect(document.activeElement).toBe(dateInput())
+      await typeDate('')
+      await save()
+      expect(
+        q('[data-scheduler-part="date-field"] [data-part="error"]')
+          ?.textContent,
+      ).toBe('Enter a date.')
+      expect(harness.requestReschedule).not.toHaveBeenCalled()
+    })
+
+    it('explains a skipped time on blur, keeps the text, and refuses Save', async () => {
+      const harness = mountScheduler({
+        range: SPRING,
+        events: [
+          {
+            id: 'deploy',
+            title: 'Night deploy',
+            start: SPRING.start,
+            end: chicago('2027-03-14T01:30', '-06:00'),
+            editable: true,
+          },
+        ],
+      })
+      await openEditor('deploy')
+      const input = must(timeInput())
+      input.value = '2:30 AM'
+      input.dispatchEvent(new Event('input', { bubbles: true }))
+      await settle()
+      // Typing does not classify.
+      expect(
+        q('[data-scheduler-part="time-field"] [data-part="error"]')
+          ?.textContent ?? '',
+      ).toBe('')
+      input.dispatchEvent(new FocusEvent('blur'))
+      await settle()
+      const error = q('[data-scheduler-part="time-field"] [data-part="error"]')
+      expect(error?.textContent).toBe(
+        '2:30 AM does not occur on Sunday, March 14 in Central Time. Clocks go forward from 2:00 AM to 3:00 AM. Choose a time before 2:00 AM or from 3:00 AM.',
+      )
+      expect(error?.getAttribute('role')).toBe('alert')
+      await save()
+      expect(harness.requestReschedule).not.toHaveBeenCalled()
+      expect(timeInput()?.value).toBe('2:30 AM')
+      expect(document.activeElement).toBe(timeInput())
+
+      await typeTime('1:30 AM')
+      expect(
+        q('[data-scheduler-part="time-field"] [data-part="error"]')
+          ?.textContent ?? '',
+      ).toBe('')
+      expect(q('[data-scheduler-part="ends-at"]')?.textContent).toContain(
+        'Starts 1:30 AM (UTC-6), ends 4:00 AM (UTC-5). 1 hour 30 minutes.',
+      )
+      await save()
+      const request = must(harness.deferred[0]).request
+      expect(request.proposed.start.toString()).toBe(
+        '2027-03-14T01:30:00-06:00[America/Chicago]',
+      )
+      expect(request.proposed.end.toString()).toBe(
+        '2027-03-14T04:00:00-05:00[America/Chicago]',
+      )
+      harness.events.value = [
+        {
+          ...must(harness.events.value[0]),
+          start: request.proposed.start,
+          end: request.proposed.end,
+        },
+      ]
+      must(harness.deferred[0]).resolve({ status: 'accepted' })
+      await settle()
+      expect(rootStatus()).toBe(
+        'Night deploy moved to 1:30 AM (UTC-6) to 4:00 AM (UTC-5).',
+      )
+    })
+
+    it('makes a skipped time appear when the date commits', async () => {
+      mountScheduler()
+      await openEditor('workshop')
+      await typeTime('2:30 AM')
+      expect(
+        q('[data-scheduler-part="time-field"] [data-part="error"]')
+          ?.textContent ?? '',
+      ).toBe('')
+      await typeDate('2027-03-14')
+      expect(
+        q('[data-scheduler-part="time-field"] [data-part="error"]')
+          ?.textContent,
+      ).toContain('2:30 AM does not occur')
+    })
+
+    it('asks which repeated time, with no default, and requests the chosen occurrence', async () => {
+      const harness = mountScheduler({
+        range: FALL,
+        events: [
+          {
+            id: 'backup',
+            title: 'Backup',
+            start: chicago('2027-11-07T00:30', '-05:00'),
+            end: chicago('2027-11-07T01:30', '-05:00'),
+            editable: true,
+          },
+        ],
+      })
+      await openEditor('backup')
+      await typeTime('1:30 AM')
+      const field = must(q('[data-scheduler-part="occurrence-field"]'))
+      expect(field.textContent).toContain('Which 1:30 AM?')
+      const radios = [
+        ...field.querySelectorAll<HTMLInputElement>('input[type="radio"]'),
+      ]
+      expect(
+        radios.map((radio) => radio.closest('label')?.textContent.trim()),
+      ).toEqual(['First 1:30 AM (UTC-5)', 'Second 1:30 AM (UTC-6)'])
+      expect(radios.some((radio) => radio.checked)).toBe(false)
+      await save()
+      expect(q('[data-part="error"]', field)?.textContent).toBe(
+        'Choose which 1:30 AM.',
+      )
+      expect(document.activeElement).toBe(radios[0])
+      expect(harness.requestReschedule).not.toHaveBeenCalled()
+      must(radios[1]).click()
+      await settle()
+      await save()
+      expect(must(harness.deferred[0]).request.proposed.start.toString()).toBe(
+        '2027-11-07T01:30:00-06:00[America/Chicago]',
+      )
+    })
+
+    it('preselects the authoritative occurrence and calls nothing for an untouched Save', async () => {
+      const harness = mountScheduler({
+        range: FALL,
+        events: [
+          {
+            id: 'backup',
+            title: 'Backup',
+            start: chicago('2027-11-07T01:30', '-06:00'),
+            end: chicago('2027-11-07T02:30', '-06:00'),
+            editable: true,
+          },
+        ],
+      })
+      await openEditor('backup')
+      const radios = [
+        ...document.querySelectorAll<HTMLInputElement>(
+          '[data-scheduler-part="occurrence-field"] input[type="radio"]',
+        ),
+      ]
+      expect(radios.map((radio) => radio.checked)).toEqual([false, true])
+      await save()
+      expect(harness.requestReschedule).not.toHaveBeenCalled()
+      expect(editor()).toBeNull()
+    })
+
+    it('calls nothing for an untouched start with seconds, and zeroes seconds once edited', async () => {
+      const harness = mountScheduler({
+        events: [
+          {
+            id: 'odd',
+            title: 'Odd',
+            start: june8('09:00:30'),
+            end: june8('10:00:30'),
+            editable: true,
+          },
+        ],
+      })
+      await openEditor('odd')
+      await save()
+      expect(harness.requestReschedule).not.toHaveBeenCalled()
+      await openEditor('odd')
+      await typeDate('2027-06-09')
+      await save()
+      const request = must(harness.deferred[0]).request
+      expect(request.proposed.start.toString()).toBe(
+        '2027-06-09T09:00:00-05:00[America/Chicago]',
+      )
+      expect(request.proposed.end.toString()).toBe(
+        '2027-06-09T10:00:00-05:00[America/Chicago]',
+      )
+    })
+
+    it('Cancel and Escape close without a request and return focus to the row', async () => {
+      const harness = mountScheduler()
+      await openEditor('workshop')
+      await typeTime('11:00 AM')
+      must(cancelButton()).click()
+      await settle()
+      expect(editor()).toBeNull()
+      expect(document.activeElement).toBe(row('workshop'))
+      await openEditor('workshop')
+      key(must(timeInput()), 'Escape')
+      await settle()
+      expect(editor()).toBeNull()
+      expect(harness.requestReschedule).not.toHaveBeenCalled()
+    })
+
+    it('treats a throw, a rejected promise and an invalid value as requestFailed', async () => {
+      const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+      const responses: (() => unknown)[] = [
+        () => {
+          throw new Error('offline')
+        },
+        () => Promise.reject(new Error('offline')),
+        () => ({ status: 'maybe' }),
+      ]
+      const harness = mountScheduler({
+        requestReschedule: () => responses.shift()?.() as SchedulerOutcome,
+      })
+      for (let attempt = 0; attempt < 3; attempt += 1) {
+        await openEditor('workshop')
+        await typeTime('11:00 AM')
+        await save()
+        expect(editorStatus()).toBe('Workshop was not moved. Try again.')
+        expect(
+          q('[data-scheduler-part="reschedule-error"]')?.textContent,
+        ).toContain('Workshop was not moved. Try again.')
+        must(cancelButton()).click()
+        await settle()
+      }
+      expect(harness.requestReschedule).toHaveBeenCalledTimes(3)
+      expect(
+        warn.mock.calls.filter(([message]) =>
+          String(message).includes('GHOST106'),
+        ),
+      ).toHaveLength(3)
+    })
+
+    it('shows a rejection after Close on the event until the next request, and again on reopening', async () => {
+      const harness = mountScheduler()
+      await openEditor('workshop')
+      await typeTime('11:00 AM')
+      await save()
+      must(cancelButton()).click()
+      await settle()
+      expect(editor()).toBeNull()
+      expect(document.activeElement).toBe(row('workshop'))
+      expect(
+        q('[data-part="event-status"]', must(row('workshop')))?.textContent,
+      ).toBe('Rescheduling…')
+      // Reopening a pending event shows the pending editor with Close focused.
+      key(must(row('workshop')), 'Enter')
+      await settle()
+      expect(document.activeElement).toBe(cancelButton())
+      expect(timeInput()?.value).toBe('11:00 AM')
+      must(cancelButton()).click()
+      await settle()
+      q('[data-part="title"]', must(row('lunch')))?.click()
+      await settle()
+      must(harness.deferred[0]).resolve({
+        status: 'rejected',
+        message: 'Room 4 is booked.',
+      })
+      await settle()
+      expect(rootStatus()).toBe('Room 4 is booked.')
+      expect(document.activeElement).toBe(row('lunch'))
+      expect(row('workshop')?.hasAttribute('data-reschedule-error')).toBe(true)
+      expect(
+        q('[data-part="event-status"]', must(row('workshop')))?.textContent,
+      ).toBe('Room 4 is booked.')
+      expect(row('workshop')?.getAttribute('aria-describedby')).toContain(
+        q('[data-part="event-status"]', must(row('workshop')))?.id ?? 'x',
+      )
+      await openEditor('workshop')
+      expect(
+        q('[data-scheduler-part="reschedule-error"]')?.textContent,
+      ).toContain('Room 4 is booked.')
+      await typeTime('1:00 PM')
+      await save()
+      must(cancelButton()).click()
+      await settle()
+      expect(row('workshop')?.hasAttribute('data-reschedule-error')).toBe(false)
+    })
+
+    it('combines outcomes that settle in one tick, in settle order', async () => {
+      const harness = mountScheduler()
+      for (const [id, time] of [
+        ['workshop', '1:00 PM'],
+        ['review', '3:00 PM'],
+      ] as const) {
+        await openEditor(id)
+        await typeTime(time)
+        await save()
+        must(cancelButton()).click()
+        await settle()
+      }
+      must(harness.deferred[1]).resolve({
+        status: 'rejected',
+        message: 'Review rejected.',
+      })
+      must(harness.deferred[0]).resolve({
+        status: 'rejected',
+        message: 'Workshop rejected.',
+      })
+      await settle()
+      expect(rootStatus()).toBe('Review rejected. Workshop rejected.')
+    })
+
+    it('ignores outcomes after unmount', async () => {
+      const harness = mountScheduler()
+      await openEditor('workshop')
+      await typeTime('11:00 AM')
+      await save()
+      harness.wrapper.unmount()
+      mounted.splice(0)
+      must(harness.deferred[0]).resolve({ status: 'accepted' })
+      await settle()
+      expect(document.querySelector('[data-ghost-scheduler]')).toBeNull()
+    })
+
+    it('warns when an acceptance leaves the records unchanged', async () => {
+      const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+      const harness = mountScheduler()
+      await openEditor('workshop')
+      await typeTime('11:00 AM')
+      await save()
+      must(harness.deferred[0]).resolve({ status: 'accepted' })
+      await settle()
+      expect(
+        warn.mock.calls.some(([message]) =>
+          String(message).includes('GHOST105'),
+        ),
+      ).toBe(true)
+    })
+
+    it('expresses a request after a zone switch in the new zone', async () => {
+      const harness = mountScheduler()
+      harness.timeZone.value = 'Europe/Berlin'
+      await settle()
+      await openEditor('workshop')
+      expect(timeInput()?.value).toBe('4:00 PM')
+      await typeTime('6:00 PM')
+      await save()
+      expect(must(harness.deferred[0]).request.proposed.start.toString()).toBe(
+        '2027-06-08T18:00:00+02:00[Europe/Berlin]',
+      )
+      expect(must(harness.deferred[0]).request.original.start.toString()).toBe(
+        '2027-06-08T16:00:00+02:00[Europe/Berlin]',
+      )
+    })
+  })
+
+  describe('changes while editing', () => {
+    it('rewrites an untouched draft on another change, so Save calls nothing', async () => {
+      const harness = mountScheduler()
+      await openEditor('workshop')
+      harness.events.value = harness.events.value.map((event) =>
+        event.id === 'workshop'
+          ? { ...event, start: june8('10:00'), end: june8('11:00') }
+          : event,
+      )
+      await settle()
+      expect(timeInput()?.value).toBe('10:00 AM')
+      expect(editorStatus()).toBe('Workshop changed to 10:00 AM to 11:00 AM.')
+      await save()
+      expect(harness.requestReschedule).not.toHaveBeenCalled()
+    })
+
+    it('keeps an edited draft and asks for review', async () => {
+      const harness = mountScheduler()
+      await openEditor('workshop')
+      await typeTime('11:00 AM')
+      harness.events.value = harness.events.value.map((event) =>
+        event.id === 'workshop'
+          ? { ...event, start: june8('10:00'), end: june8('11:30') }
+          : event,
+      )
+      await settle()
+      expect(timeInput()?.value).toBe('11:00 AM')
+      expect(editorStatus()).toBe(
+        'Workshop changed to 10:00 AM to 11:30 AM. Review the new start and save again.',
+      )
+      expect(q('[data-scheduler-part="ends-at"]')?.textContent).toContain(
+        'Ends 12:30 PM. 1 hour 30 minutes.',
+      )
+    })
+
+    it('closes on removal and recovers focus to the next row', async () => {
+      const harness = mountScheduler()
+      await openEditor('standup')
+      harness.events.value = harness.events.value.filter(
+        (event) => event.id !== 'standup',
+      )
+      await settle()
+      expect(editor()).toBeNull()
+      expect(rootStatus()).toBe('Standup is no longer shown. Move canceled.')
+      expect(document.activeElement).toBe(row('review'))
+    })
+
+    it('closes when the event becomes read-only', async () => {
+      const harness = mountScheduler()
+      await openEditor('workshop')
+      harness.events.value = harness.events.value.map((event) =>
+        event.id === 'workshop' ? { ...event, editable: false } : event,
+      )
+      await settle()
+      expect(editor()).toBeNull()
+      expect(rootStatus()).toBe('Workshop can no longer be rescheduled.')
+      expect(document.activeElement).toBe(row('workshop'))
+    })
+
+    it('does not announce an optimistic change, and a restore with rejection announces only the reason', async () => {
+      const harness = mountScheduler()
+      await openEditor('workshop')
+      await typeTime('11:00 AM')
+      await save()
+      const original = harness.events.value
+      harness.events.value = original.map((event) =>
+        event.id === 'workshop'
+          ? { ...event, start: june8('11:00'), end: june8('12:00') }
+          : event,
+      )
+      await settle()
+      expect(editorStatus()).toBe('')
+      harness.events.value = original
+      must(harness.deferred[0]).resolve({
+        status: 'rejected',
+        message: 'Booked.',
+      })
+      await settle()
+      expect(editorStatus()).toBe('Booked.')
+      expect(timeInput()?.value).toBe('11:00 AM')
+    })
+
+    it('keeps a pending editor open when its event leaves, then recovers on acceptance', async () => {
+      const harness = mountScheduler()
+      await openEditor('workshop')
+      await typeDate('2027-06-09')
+      await save()
+      harness.events.value = harness.events.value.map((event) =>
+        event.id === 'workshop'
+          ? {
+              ...event,
+              start: chicago('2027-06-09T09:00', '-05:00'),
+              end: chicago('2027-06-09T10:00', '-05:00'),
+            }
+          : event,
+      )
+      await settle()
+      expect(editor()).not.toBeNull()
+      expect(rootStatus()).toBe('')
+      expect(editorStatus()).toBe('')
+      // The next row is removed meanwhile; recovery skips it.
+      harness.events.value = harness.events.value.filter(
+        (event) => event.id !== 'standup',
+      )
+      await settle()
+      must(harness.deferred[0]).resolve({ status: 'accepted' })
+      await settle()
+      expect(editor()).toBeNull()
+      expect(rootStatus()).toBe('Workshop moved. It is no longer shown.')
+      expect(document.activeElement).toBe(row('review'))
+    })
+
+    it('announces the reason and noLongerShown when a rejected event is still not shown', async () => {
+      const harness = mountScheduler()
+      await openEditor('workshop')
+      await typeDate('2027-06-09')
+      await save()
+      harness.events.value = harness.events.value.filter(
+        (event) => event.id !== 'workshop',
+      )
+      await settle()
+      must(harness.deferred[0]).resolve({
+        status: 'rejected',
+        message: 'Booked.',
+      })
+      await settle()
+      expect(editor()).toBeNull()
+      expect(rootStatus()).toBe('Booked. Workshop is no longer shown.')
+      expect(document.activeElement).toBe(row('standup'))
+    })
+
+    it('Close on a pending editor whose event left recovers and announces noLongerShown', async () => {
+      const harness = mountScheduler()
+      await openEditor('workshop')
+      await typeDate('2027-06-09')
+      await save()
+      harness.events.value = harness.events.value.filter(
+        (event) => event.id !== 'workshop',
+      )
+      await settle()
+      must(cancelButton()).click()
+      await settle()
+      expect(rootStatus()).toBe('Workshop is no longer shown.')
+      expect(document.activeElement).toBe(row('standup'))
+    })
+
+    it('closes a pending editor at the outcome when the event became read-only, keeping the reason on it', async () => {
+      const harness = mountScheduler()
+      await openEditor('workshop')
+      await typeTime('11:00 AM')
+      await save()
+      harness.bound.value = false
+      await settle()
+      expect(editor()).not.toBeNull()
+      expect(editorStatus()).toBe('')
+      must(harness.deferred[0]).resolve({
+        status: 'rejected',
+        message: 'Booked.',
+      })
+      await settle()
+      expect(editor()).toBeNull()
+      expect(document.activeElement).toBe(row('workshop'))
+      expect(row('workshop')?.hasAttribute('data-reschedule-error')).toBe(true)
+      expect(
+        q('[data-part="reschedule-button"]', must(row('workshop'))),
+      ).toBeNull()
+      expect(rootStatus()).toBe('Booked.')
+    })
+
+    it('keeps the editor open across a view change and returns focus in the new view', async () => {
+      const harness = mountScheduler({
+        attrs: { 'aria-labelledby': undefined, 'aria-label': 'Schedule' },
+      })
+      await openEditor('workshop')
+      harness.view.value = 'agenda'
+      await settle()
+      expect(editor()).not.toBeNull()
+      must(cancelButton()).click()
+      await settle()
+      expect(document.activeElement).toBe(
+        q('[data-part="reschedule-button"]', must(item('workshop'))),
+      )
+    })
+  })
+
+  describe('focus continuity and recovery', () => {
+    it('recovers focus to the next row when the focused event is removed', async () => {
+      const harness = mountScheduler()
+      must(row('standup')).focus()
+      harness.events.value = harness.events.value.filter(
+        (event) => event.id !== 'standup',
+      )
+      await settle()
+      expect(document.activeElement).toBe(row('review'))
+      expect(rootStatus()).toBe('Standup is no longer shown.')
+    })
+
+    it('recovers to the next event that day, then the day section, in the agenda', async () => {
+      const harness = mountScheduler({
+        view: 'agenda',
+        attrs: { 'aria-labelledby': undefined, 'aria-label': 'Agenda' },
+      })
+      must(q('[data-part="reschedule-button"]', must(item('standup')))).focus()
+      harness.events.value = harness.events.value.filter(
+        (event) => event.id !== 'standup',
+      )
+      await settle()
+      expect(document.activeElement).toBe(
+        q('[data-part="reschedule-button"]', must(item('review'))),
+      )
+      must(q('[data-part="reschedule-button"]', must(item('review')))).focus()
+      harness.events.value = []
+      await settle()
+      expect(document.activeElement).toBe(q('[data-part="day"]'))
+    })
+
+    it('keeps focus on the same event by ID across a reorder', async () => {
+      const harness = mountScheduler()
+      must(row('review')).focus()
+      harness.events.value = harness.events.value.map((event) =>
+        event.id === 'review'
+          ? { ...event, start: june8('08:00'), end: june8('08:30') }
+          : event,
+      )
+      await settle()
+      expect(document.activeElement).toBe(row('review'))
+      expect(
+        qa('[data-part="row"][data-event-id]')[0]?.dataset['eventId'],
+      ).toBe('review')
+    })
+
+    it('moves focus to the event in the new view on a view change', async () => {
+      const harness = mountScheduler({
+        attrs: { 'aria-labelledby': undefined, 'aria-label': 'Schedule' },
+      })
+      must(row('lunch')).focus()
+      harness.view.value = 'agenda'
+      await settle()
+      expect(document.activeElement).toBe(item('lunch'))
+      harness.view.value = 'timeline'
+      await settle()
+      expect(document.activeElement).toBe(row('lunch'))
+    })
+
+    it('does not move focus when focus is outside the scheduler', async () => {
+      const harness = mountScheduler()
+      const outside = document.createElement('button')
+      document.body.append(outside)
+      outside.focus()
+      harness.events.value = harness.events.value.filter(
+        (event) => event.id !== 'workshop',
+      )
+      await settle()
+      expect(document.activeElement).toBe(outside)
+      expect(rootStatus()).toBe('')
+    })
+  })
+
+  describe('exposed methods', () => {
+    it('focusEvent, openReschedule and announce follow their rules', async () => {
+      const harness = mountScheduler()
+      const api = harness.scheduler()
+      expect(api.focusEvent('lunch')).toBe(true)
+      expect(document.activeElement).toBe(row('lunch'))
+      expect(api.focusEvent('missing')).toBe(false)
+      expect(api.openReschedule('lunch')).toBe(false)
+      expect(api.openReschedule('missing')).toBe(false)
+      api.announce('Follow-up moved.')
+      await settle()
+      expect(rootStatus()).toBe('Follow-up moved.')
+      expect(api.openReschedule('workshop')).toBe(true)
+      await settle()
+      expect(api.openReschedule('review')).toBe(false)
+      expect(api.focusEvent('lunch')).toBe(false)
+      api.announce('Inside the editor.')
+      await settle()
+      expect(editorStatus()).toBe('Inside the editor.')
+    })
+
+    it('offers nothing without requestReschedule', () => {
+      const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+      const harness = mountScheduler({ requestReschedule: null })
+      expect(q('[data-part="reschedule-button"]')).toBeNull()
+      expect(harness.scheduler().openReschedule('workshop')).toBe(false)
+      expect(
+        warn.mock.calls.some(([message]) =>
+          String(message).includes('GHOST102'),
+        ),
+      ).toBe(true)
+    })
+  })
+
+  describe('messages and locale', () => {
+    it('passes every date picker label and renders French previous and next text', async () => {
+      mountScheduler({
+        messages: {
+          datePickerTrigger: 'Choisir la date',
+          datePickerDialog: 'Choisir une date',
+          datePickerClose: 'Fermer le calendrier',
+          calendarPrevious: 'Mois précédent',
+          calendarNext: 'Mois suivant',
+          calendarNavigation: 'Navigation du calendrier',
+        },
+      })
+      await openEditor('workshop')
+      const trigger = must(q('[data-scheduler-part="date-field"] button'))
+      expect(trigger.getAttribute('aria-label')).toBe('Choisir la date')
+      trigger.click()
+      await settle()
+      const dialog = must(q('[data-ghost-date-picker]'))
+      expect(dialog.getAttribute('aria-label')).toBe('Choisir une date')
+      expect(dialog.textContent).toContain('Mois précédent')
+      expect(dialog.textContent).toContain('Mois suivant')
+      expect(
+        q('[aria-label="Navigation du calendrier"]', dialog),
+      ).not.toBeNull()
+      expect(q('[aria-label="Fermer le calendrier"]', dialog)).not.toBeNull()
+    })
+
+    it('uses overridden messages for rendered and announced text', async () => {
+      const harness = mountScheduler({
+        locale: 'fr-FR',
+        parseTime: (text) => {
+          const match = /^(\d{1,2}) h (\d{2})$/.exec(text.trim())
+          return match
+            ? new Time(Number(match[1]), Number(match[2]))
+            : undefined
+        },
+        formatTime: (time) =>
+          `${String(time.hour)} h ${String(time.minute).padStart(2, '0')}`,
+        messages: {
+          timeRange: (start, end) => `${start} à ${end}`,
+          duration: (hours, minutes) =>
+            hours > 0
+              ? `${String(hours)} h ${String(minutes)} min`
+              : `${String(minutes)} min`,
+          eventTime: (interval, duration) => `${interval}, ${duration}`,
+          timeZoneLabel: (_format, zone) => `Heures de ${zone}`,
+          overlaps: (titles) =>
+            titles.length ? `Chevauche ${titles.join(' et ')}` : '',
+          rescheduleButton: 'Replanifier',
+          moved: (event) => `${event.title} déplacé.`,
+          endsAt: () => 'Fin bientôt.',
+          editorCurrent: () => 'Actuellement.',
+          editorTitle: (event) => `Replanifier ${event.title}`,
+        },
+      })
+      expect(q('[data-part="time-zone"]')?.textContent.trim()).toBe(
+        'Heures de America/Chicago',
+      )
+      expect(
+        q('[data-part="time"]', must(row('workshop')))?.textContent,
+      ).toMatch(/^0?9:00 à 10:00, 1 h 0 min/)
+      expect(
+        q('[data-part="overlaps"]', must(row('workshop')))?.textContent.trim(),
+      ).toBe('Chevauche Standup')
+      await openEditor('workshop')
+      expect(timeInput()?.value).toBe('9 h 00')
+      await typeDate('2027-06-09')
+      await save()
+      expect(harness.requestReschedule).toHaveBeenCalledTimes(1)
+      expect(
+        q('[data-scheduler-part="time-field"] [data-part="error"]')
+          ?.textContent ?? '',
+      ).toBe('')
+    })
+  })
+
+  describe('development warnings', () => {
+    it('warns about a missing name, duplicates, inverted events, an unknown zone and unpaired parsing', () => {
+      const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+      mountScheduler({
+        attrs: { 'aria-labelledby': undefined },
+        timeZone: 'Mars/Olympus_Mons',
+        parseTime: () => undefined,
+        events: [
+          ...dayFixture(),
+          {
+            id: 'workshop',
+            title: 'Copy',
+            start: june8('15:00'),
+            end: june8('16:00'),
+          },
+          {
+            id: 'flat',
+            title: 'Flat',
+            start: june8('15:00'),
+            end: june8('15:00'),
+          },
+        ],
+      })
+      const codes = warn.mock.calls.map(
+        ([message]) => /GHOST\d{3}/.exec(String(message))?.[0],
+      )
+      expect(codes).toEqual(
+        expect.arrayContaining([
+          'GHOST097',
+          'GHOST098',
+          'GHOST099',
+          'GHOST101',
+          'GHOST103',
+        ]),
+      )
+      // An unknown zone shows UTC, and the label says so.
+      expect(q('[data-part="time-zone"]')?.textContent).toContain('(UTC)')
+    })
+
+    it('warns when a non-English locale uses the English Start time defaults', () => {
+      const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+      mountScheduler({ locale: 'fi-FI' })
+      expect(
+        warn.mock.calls.some(([message]) =>
+          String(message).includes('GHOST104'),
+        ),
+      ).toBe(true)
+    })
+  })
+
+  describe('hydration', () => {
+    it.each(['timeline', 'agenda'] as const)(
+      'hydrates the %s without mismatches, announcements or focus moves',
+      async (view) => {
+        const Page = defineComponent({
+          setup: () => () =>
+            h(GhostScheduler, {
+              'aria-label': 'Schedule',
+              events: dayFixture(),
+              range: DAY,
+              timeZone: CHICAGO,
+              view,
+              selectedEvents: ['workshop'],
+              requestReschedule: () => ({ status: 'accepted' as const }),
+            }),
+        })
+        const host = document.createElement('div')
+        document.body.append(host)
+        host.innerHTML = await renderToString(createSSRApp(Page))
+        const serverHtml = host.innerHTML
+        const client = createSSRApp(Page)
+        const warnings: string[] = []
+        client.config.warnHandler = (message) => {
+          warnings.push(message)
+        }
+        const warn = vi
+          .spyOn(console, 'warn')
+          .mockImplementation(() => undefined)
+        client.mount(host)
+        await settle()
+        expect(warnings).toEqual([])
+        expect(warn.mock.calls.flat().join(' ')).not.toContain('Hydration')
+        expect(document.activeElement).toBe(document.body)
+        expect(host.innerHTML).toBe(serverHtml)
+        client.unmount()
+      },
+    )
+  })
+})
