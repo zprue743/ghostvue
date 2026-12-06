@@ -704,7 +704,9 @@ function display(value: string | number | boolean | null | undefined) {
  * Headless GhostQueryBuilder ships structure and behavior only, so this
  * sample brings minimal layout CSS over the builder's documented data-part
  * hooks, with child combinators because the nested primitives (selects,
- * radios, date pickers) have parts of their own.
+ * radios, date pickers) have parts of their own. A select's selected text is
+ * also `data-part="value"`, so the rule's own Value cell is
+ * `[data-part='rule'] > [data-part='value']`.
  */
 .qb-triage {
   display: grid;

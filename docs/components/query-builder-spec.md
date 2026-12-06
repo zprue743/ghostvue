@@ -1453,9 +1453,10 @@ From simplest to most flexible:
    rule with an unavailable field, and `data-disabled`/`data-readonly` on the
    root. Consumer `class` and `style` apply to the root.
 
-Wrapper nesting between those parts is not a contract. The headless output
-carries no visual styles. The executable example adds minimal CSS for
-indentation and narrow-width wrapping.
+Wrapper nesting between those parts is not a contract, except that a rule's
+`field`, `operator`, `value` and `remove` cells are direct children of `rule`.
+The headless output carries no visual styles. The executable example adds
+minimal CSS for indentation and narrow-width wrapping.
 
 ## Environment behavior
 

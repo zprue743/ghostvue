@@ -342,6 +342,61 @@ describe('GhostQueryBuilder structure and names', () => {
     ).toBe('Remove group 2')
   })
 
+  // The guide's Styling hooks section documents this selector for a rule's own
+  // Value cell, because nested selects also render `data-part="value"`.
+  it.each([
+    ['editable', false],
+    ['read-only', true],
+  ])(
+    'matches one rule-owned value cell per value-taking rule while %s',
+    (_mode, readonly) => {
+      mountBuilder({
+        props: {
+          readonly,
+          defaultExpression: {
+            version: 1,
+            root: {
+              ...SAVED_WITH_RETIRED.root,
+              children: [
+                ...SAVED_WITH_RETIRED.root.children,
+                {
+                  kind: 'rule',
+                  id: 'r-assignee',
+                  field: 'assignee',
+                  operator: 'isMissing',
+                },
+              ],
+            },
+          },
+        },
+      })
+      const rules = [
+        ...document.querySelectorAll<HTMLElement>('[data-part="rule"]'),
+      ]
+      const matches = [
+        ...document.querySelectorAll(
+          '[data-part="rule"] > [data-part="value"]',
+        ),
+      ]
+      const counts = rules.map(
+        (rule) =>
+          matches.filter((match) => match.parentElement === rule).length,
+      )
+      // Title, Priority, the retired Severity and Overdue take a value;
+      // `isMissing` on Assignee does not.
+      expect(counts).toEqual([1, 1, 1, 1, 0])
+      expect(matches).toHaveLength(4)
+      if (!readonly) {
+        // The descendant selector also reaches the Field, Operator and choice
+        // Value select values, which is why the guide uses the child combinator.
+        expect(
+          document.querySelectorAll('[data-part="rule"] [data-part="value"]')
+            .length,
+        ).toBeGreaterThan(4)
+      }
+    },
+  )
+
   it('updates the group name, connector and NOT state when edited', async () => {
     mountBuilder({ props: { defaultExpression: SAVED_WITH_RETIRED } })
     const group = query('[data-part="group"][role="group"]')
