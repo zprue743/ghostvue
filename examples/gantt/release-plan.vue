@@ -298,6 +298,39 @@ const dependencies: GanttDependency[] = [
   rotate: 45deg;
 }
 
+/*
+ * Drag targets on editable tasks: the body moves the task and the edges
+ * resize it. Each edge is a 24 px target straddling its end of the bar, so
+ * even a one-day bar keeps a body between them.
+ */
+.gantt-demo :is([data-part='bar'], [data-part='milestone'])[data-editable] {
+  cursor: grab;
+}
+
+.gantt-demo :is([data-part='start-edge'], [data-part='finish-edge']) {
+  block-size: 1.5rem;
+  cursor: ew-resize;
+  inline-size: 1.5rem;
+  inset-block-start: calc(50% - 0.75rem);
+  position: absolute;
+}
+
+.gantt-demo [data-part='start-edge'] {
+  inset-inline-start: -0.75rem;
+}
+
+.gantt-demo [data-part='finish-edge'] {
+  inset-inline-end: -0.75rem;
+}
+
+/* The bar being dragged, drawn at its preview dates. */
+.gantt-demo [data-state='previewing'] {
+  cursor: grabbing;
+  outline: 2px dashed var(--ghost-focus-ring-color, Highlight);
+  outline-offset: 2px;
+  z-index: 1;
+}
+
 /* Today marker and connectors share one layer over the timeline column. */
 .gantt-demo [data-gantt-layer] {
   block-size: calc(var(--ghost-gantt-rows) * var(--ghost-gantt-row-height));

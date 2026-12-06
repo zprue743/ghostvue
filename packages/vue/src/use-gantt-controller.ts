@@ -1,5 +1,5 @@
 import { CalendarDate } from '@internationalized/date'
-import { computed, nextTick, shallowRef, watch } from 'vue'
+import { computed, nextTick, onScopeDispose, shallowRef, watch } from 'vue'
 
 import {
   countFullyVisibleDataGridRows,
@@ -12,8 +12,11 @@ import {
   createGanttDateFormatter,
   deriveEditIntent,
   effectiveSchedule,
+  gesturePreview,
+  gestureTargets,
   hiddenInAncestor,
   isValidRange,
+  rangeDays,
   layoutBar,
   layoutConnectors,
   recoveryTarget,
@@ -24,6 +27,7 @@ import {
   type GanttBarLayout,
   type GanttConnectorLayout,
   type GanttDependencyLine,
+  type GanttGestureTargets,
   type GanttHierarchy,
   type GanttRowEntry,
 } from './gantt-model'
@@ -32,6 +36,7 @@ import type {
   GanttDependency,
   GanttDirection,
   GanttEditRequest,
+  GanttGestureKind,
   GanttMessages,
   GanttRange,
   GanttSchedule,
@@ -42,6 +47,11 @@ import type {
   GanttTaskId,
   GanttTaskSlotProps,
 } from './ghost-gantt'
+import {
+  startGanttPointerSession,
+  type GanttPointerResult,
+  type GanttPointerSession,
+} from './gantt-pointer-session'
 import { isImeComposing } from './is-ime-composing'
 import { useControllableState } from './use-controllable-state'
 
@@ -50,9 +60,11 @@ import { useControllableState } from './use-controllable-state'
  * (docs/components/gantt-spec.md). Not exported (D8): only the component
  * and its types are public.
  *
- * Interaction states (spec "State model"): navigation, or editing one task
- * ID in the Edit dates dialog. Gestures are a later, dependent delivery; the
- * slot `preview` stays `undefined` until then.
+ * Interaction states (spec "State model"): navigation, editing one task ID
+ * in the Edit dates dialog, or a pointer or touch gesture (pending or
+ * active) on one task ID. Only one is active at a time. The DOM mechanics of
+ * a gesture live in `gantt-pointer-session.ts`; this layer decides what its
+ * day offsets mean, previews them, and emits the request.
  *
  * Focus is moved only by a user action on the chart, by `focusTask`, or to
  * restore focus that was inside the chart (a row or the editor) before an
@@ -89,6 +101,41 @@ export interface GanttEditorState {
   readonly fields: GanttEditorFieldSet
   /** Authoritative schedule the draft was last reset from. */
   readonly baseline: GanttSchedule
+}
+
+/** A pointer or touch gesture on one task (spec "State model"). */
+export interface GanttGestureState {
+  readonly taskId: GanttTaskId
+  readonly kind: GanttGestureKind
+  readonly pointerType: string
+  /** Pending until the movement threshold or touch hold; then active. */
+  readonly phase: 'pending' | 'active'
+  /** Authoritative schedule at the press. A different schedule cancels. */
+  readonly origin: GanttSchedule
+}
+
+/** Preview dates of the active gesture's task. */
+export interface GanttPreview {
+  readonly taskId: GanttTaskId
+  readonly dates: GanttScheduledDates
+}
+
+/*
+ * Behavioral inline styles of a bar with gesture targets (spec "Rendering and
+ * customization"): scrolling stays available before activation, a long press
+ * selects no text and opens no callout. Not theming hooks.
+ */
+const GESTURE_STYLE: Readonly<Record<string, string>> = {
+  'touch-action': 'pan-x pan-y',
+  'user-select': 'none',
+  '-webkit-user-select': 'none',
+  '-webkit-touch-callout': 'none',
+}
+
+const NO_TARGETS: GanttGestureTargets = {
+  move: false,
+  start: false,
+  finish: false,
 }
 
 type ElementRef = (value: unknown) => void
@@ -232,6 +279,7 @@ export function useGanttController(options: GanttControllerOptions) {
       visibleRows.value,
       dependencyData.value.dependencies,
       options.range(),
+      drawnSchedule,
     ),
   )
   const hasTimeline = computed(() => isValidRange(options.range()))
@@ -247,8 +295,24 @@ export function useGanttController(options: GanttControllerOptions) {
 
   const getSchedule = (task: GanttTask) => effectiveSchedule(task)
 
+  /*
+   * While a gesture is active its task is drawn, and its Dates cell reads,
+   * at the preview dates; nothing else changes (spec "Preview").
+   */
+  const preview = shallowRef<GanttPreview | null>(null)
+  const gesture = shallowRef<GanttGestureState | null>(null)
+
+  function getPreview(id: GanttTaskId): GanttScheduledDates | undefined {
+    const current = preview.value
+    return current?.taskId === id ? current.dates : undefined
+  }
+
+  function drawnSchedule(task: GanttTask): GanttSchedule {
+    return getPreview(task.id) ?? getSchedule(task)
+  }
+
   const getDatesText = (task: GanttTask) =>
-    messages.value.dates(getSchedule(task), format.value)
+    messages.value.dates(drawnSchedule(task), format.value)
 
   const getDependencyLines = (id: GanttTaskId): GanttDependencyLine[] =>
     dependencyLines.value.get(id) ?? []
@@ -259,7 +323,24 @@ export function useGanttController(options: GanttControllerOptions) {
       : messages.value.dependencyBefore(line.context)
 
   const getBar = (task: GanttTask): GanttBarLayout | undefined =>
-    layoutBar(getSchedule(task), options.range())
+    layoutBar(drawnSchedule(task), options.range())
+
+  /* Targets follow the authoritative dates, so a preview never adds one. */
+  const getGestureTargets = (task: GanttTask): GanttGestureTargets =>
+    task.editable
+      ? gestureTargets(getSchedule(task), options.range())
+      : NO_TARGETS
+
+  function getGestureStyle(
+    task: GanttTask,
+  ): Record<string, string> | undefined {
+    const targets = getGestureTargets(task)
+    return targets.move || targets.start || targets.finish
+      ? GESTURE_STYLE
+      : undefined
+  }
+
+  const isPreviewing = (id: GanttTaskId) => preview.value?.taskId === id
 
   function getSlotProps(entry: GanttRowEntry): GanttTaskSlotProps {
     return {
@@ -267,7 +348,7 @@ export function useGanttController(options: GanttControllerOptions) {
       level: entry.level,
       expanded: isExpanded(entry),
       selected: isSelected(entry.id),
-      preview: undefined,
+      preview: getPreview(entry.id),
       error: getError(entry.id),
     }
   }
@@ -383,6 +464,8 @@ export function useGanttController(options: GanttControllerOptions) {
     const row = rowElements.get(id)
     if (!row) return
     row.focus({ preventScroll: true })
+    // An active gesture owns horizontal scrolling (spec "Reveal").
+    if (gesture.value?.phase === 'active') return
     // Reveal: the row vertically, then the start of its bar (spec "Reveal").
     scrollNearest(row.querySelector<HTMLElement>('[data-part="title"]') ?? row)
     scrollNearest(barElements.get(id))
@@ -555,6 +638,10 @@ export function useGanttController(options: GanttControllerOptions) {
   function openEditor(id: GanttTaskId): void {
     const task = hierarchy.value.byId.get(id)
     if (!task?.editable || editor.value) return
+    if (gesture.value?.phase === 'active') return
+    // A press that never activated (its release was lost outside the
+    // window, for example) yields to the keyboard.
+    cancelGesture()
     const schedule = getSchedule(task)
     activeId.value = id
     resetDraft(schedule)
@@ -637,14 +724,20 @@ export function useGanttController(options: GanttControllerOptions) {
     if (!state || !task) return
     const proposed = validateDraft(state)
     if (!proposed) return
-    const authoritative = getSchedule(task)
-    const intent = deriveEditIntent(authoritative, proposed)
     await closeEditor(returnRowFor(state.taskId))
+    emitRequest(task, proposed)
+  }
+
+  /**
+   * Emits one request when `proposed` differs from the task's authoritative
+   * dates. The editor and gestures share this path, so the same dates always
+   * produce the same payload (spec "edit-request").
+   */
+  function emitRequest(task: GanttTask, proposed: GanttScheduledDates): void {
+    const intent = deriveEditIntent(getSchedule(task), proposed)
     if (intent === undefined) return
-    const request: GanttEditRequest = { taskId: state.taskId, intent, proposed }
-    outstanding.set(state.taskId, {
-      snapshot: errorsByTask.value.get(state.taskId),
-    })
+    const request: GanttEditRequest = { taskId: task.id, intent, proposed }
+    outstanding.set(task.id, { snapshot: errorsByTask.value.get(task.id) })
     options.onEditRequest(request)
   }
 
@@ -656,6 +749,187 @@ export function useGanttController(options: GanttControllerOptions) {
 
   function onEditButtonClick(id: GanttTaskId): void {
     openEditor(id)
+  }
+
+  // ---- Gestures ---------------------------------------------------------------------------
+
+  let session: GanttPointerSession | null = null
+
+  const gestureAllowed = (
+    targets: GanttGestureTargets,
+    kind: GanttGestureKind,
+  ) =>
+    kind === 'move'
+      ? targets.move
+      : kind === 'change-start'
+        ? targets.start
+        : targets.finish
+
+  /* One day column of the row's rendered timeline, read at activation. */
+  function measureDayWidth(id: GanttTaskId): number {
+    const days = rangeDays(options.range())
+    const timeline = rowElements
+      .get(id)
+      ?.querySelector<HTMLElement>(':scope > [data-part="timeline"]')
+    if (!timeline || days === 0) return 0
+    return timeline.getBoundingClientRect().width / days
+  }
+
+  function setPreview(days: number): void {
+    const state = gesture.value
+    if (state?.phase !== 'active') return
+    const dates = gesturePreview(
+      state.origin,
+      state.kind,
+      days,
+      options.range(),
+    )
+    if (!dates) return
+    const current = preview.value
+    if (
+      current?.taskId === state.taskId &&
+      sameSchedule(current.dates, dates)
+    ) {
+      return
+    }
+    preview.value = { taskId: state.taskId, dates }
+  }
+
+  /** Ends any gesture silently, or with one announcement. */
+  function cancelGesture(announcement?: string): void {
+    session?.dispose()
+    session = null
+    gesture.value = null
+    preview.value = null
+    if (announcement !== undefined) announceOwn(announcement)
+  }
+
+  function finishGesture(result: GanttPointerResult): void {
+    const state = gesture.value
+    session = null
+    gesture.value = null
+    // The preview goes before the request (spec "Release").
+    preview.value = null
+    if (!state) return
+    if (result.type === 'click') {
+      // Less movement than the threshold is a click: it focuses the row.
+      if (visibleIndex.value.has(state.taskId)) moveFocusTo(state.taskId)
+      return
+    }
+    if (result.type !== 'release') return
+    const task = hierarchy.value.byId.get(state.taskId)
+    if (!task?.editable) return
+    const proposed = gesturePreview(
+      state.origin,
+      state.kind,
+      result.days,
+      options.range(),
+    )
+    if (proposed) emitRequest(task, proposed)
+  }
+
+  /**
+   * Primary press on a gesture target: the body (`move`) or an edge. Starts
+   * a pending gesture; focus is unchanged until activation.
+   */
+  function onGesturePointerDown(
+    id: GanttTaskId,
+    kind: GanttGestureKind,
+    event: PointerEvent,
+  ): void {
+    if (event.button !== 0 || !event.isPrimary) return
+    if (gesture.value?.phase === 'active' || editor.value) return
+    if (!treegridElement) return
+    const task = hierarchy.value.byId.get(id)
+    if (!task || !gestureAllowed(getGestureTargets(task), kind)) return
+    // A pending press whose release never arrived is replaced.
+    cancelGesture()
+    // An edge sits inside the body; its press is not also a move.
+    event.stopPropagation()
+    // Mouse and pen: no text selection, native drag, or focus on press.
+    // Touch keeps its default so a swipe still scrolls.
+    if (event.pointerType !== 'touch') event.preventDefault()
+    gesture.value = {
+      taskId: id,
+      kind,
+      pointerType: event.pointerType,
+      phase: 'pending',
+      origin: getSchedule(task),
+    }
+    session = startGanttPointerSession({
+      event,
+      container: treegridElement,
+      direction: readDirection(),
+      measureDayWidth: () => measureDayWidth(id),
+      onActivate: () => {
+        const state = gesture.value
+        if (!state) return
+        gesture.value = { ...state, phase: 'active' }
+        // A pointer gesture on a row is a deliberate move into the chart.
+        moveFocusTo(id)
+        setPreview(0)
+      },
+      onOffset: setPreview,
+      onFinish: finishGesture,
+    })
+  }
+
+  /*
+   * Bound on every editable bar so touch input over it is not treated as
+   * passive scrolling by the browser; it blocks scrolling only while a
+   * gesture on this chart is active.
+   */
+  function onGestureTouchMove(event: TouchEvent): void {
+    if (gesture.value?.phase === 'active' && event.cancelable) {
+      event.preventDefault()
+    }
+  }
+
+  /* A long press on an editable bar opens no callout or context menu. */
+  function onGestureContextMenu(event: Event): void {
+    if (gesture.value?.pointerType === 'touch') event.preventDefault()
+  }
+
+  onScopeDispose(() => {
+    cancelGesture()
+  })
+
+  /*
+   * Source updates while a gesture is pending or active (spec "Source data
+   * changes mid-gesture"). Only an active gesture is announced: a pending
+   * press has shown nothing yet. `recovered` is the removed task whose row
+   * held focus; focus recovery announces that one, so it is not repeated.
+   */
+  function reconcileGesture(
+    current: GanttHierarchy,
+    previous: GanttHierarchy,
+    visibleNow: ReadonlySet<GanttTaskId>,
+    recovered: GanttTaskId | null,
+  ): void {
+    const state = gesture.value
+    if (!state) return
+    const active = state.phase === 'active'
+    const task = current.byId.get(state.taskId)
+    if (!task) {
+      const title = previous.byId.get(state.taskId)?.title ?? state.taskId
+      cancelGesture(
+        active && recovered !== state.taskId
+          ? messages.value.noLongerShown(title)
+          : undefined,
+      )
+    } else if (!sameSchedule(getSchedule(task), state.origin)) {
+      cancelGesture(
+        active
+          ? messages.value.changedDuringEdit(task, state.kind, format.value)
+          : undefined,
+      )
+    } else if (!task.editable || !visibleNow.has(state.taskId)) {
+      cancelGesture(
+        active ? messages.value.canceled(task.title, state.kind) : undefined,
+      )
+    }
+    // Otherwise only its title, position, siblings, or other tasks changed:
+    // the gesture continues on the same ID.
   }
 
   // ---- Outstanding requests and announcements ------------------------------------------
@@ -734,6 +1008,14 @@ export function useGanttController(options: GanttControllerOptions) {
         remembered !== null && focusWithin(rowElements.get(remembered) ?? null)
       const visibleNow = new Set(rows.map((entry) => entry.id))
       const previousOrder = previousRows.map((entry) => entry.id)
+
+      // Focus recovery below announces a removed task whose row held focus.
+      reconcileGesture(
+        current,
+        previous,
+        visibleNow,
+        rowHadFocus && !current.byId.has(remembered) ? remembered : null,
+      )
 
       // The open editor: removal, read-only, and external date changes.
       if (state) {
@@ -860,6 +1142,9 @@ export function useGanttController(options: GanttControllerOptions) {
     getDependencyLines,
     getDependencyText,
     getBar,
+    getGestureTargets,
+    getGestureStyle,
+    isPreviewing,
     getSlotProps,
     treegridRef,
     rowRef,
@@ -868,6 +1153,9 @@ export function useGanttController(options: GanttControllerOptions) {
     onRowFocus,
     onToggleClick,
     onEditButtonClick,
+    onGesturePointerDown,
+    onGestureTouchMove,
+    onGestureContextMenu,
     setDraft,
     saveEditor,
     cancelEditor,

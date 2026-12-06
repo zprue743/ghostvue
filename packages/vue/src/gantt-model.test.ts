@@ -10,12 +10,16 @@ import {
   defaultGanttMessages,
   deriveEditIntent,
   effectiveSchedule,
+  gesturePreview,
+  gestureTargets,
   hiddenInAncestor,
   layoutBar,
   layoutConnectors,
+  moveOffsetBounds,
   recoveryTarget,
   resolveGanttMessages,
   sameSchedule,
+  snapDayOffset,
   spanDays,
   uniqueDependencies,
   visibleGanttRows,
@@ -207,6 +211,162 @@ describe('intent derivation', () => {
   it('returns no intent for identical dates', () => {
     expect(deriveEditIntent(span(1, 3), span(1, 3))).toBeUndefined()
     expect(deriveEditIntent(milestone(9), milestone(9))).toBeUndefined()
+  })
+})
+
+describe('gestures', () => {
+  it('snaps to whole days, rounding at half a day, in LTR and RTL', () => {
+    expect(snapDayOffset(0, 28, 'ltr')).toBe(0)
+    expect(snapDayOffset(13.9, 28, 'ltr')).toBe(0)
+    expect(snapDayOffset(14, 28, 'ltr')).toBe(1)
+    expect(snapDayOffset(-14, 28, 'ltr')).toBe(0)
+    expect(snapDayOffset(-14.1, 28, 'ltr')).toBe(-1)
+    expect(snapDayOffset(56, 28, 'ltr')).toBe(2)
+    // RTL negates the movement before rounding: moving left is later.
+    expect(snapDayOffset(-56, 28, 'rtl')).toBe(2)
+    expect(snapDayOffset(14, 28, 'rtl')).toBe(0)
+    expect(Object.is(snapDayOffset(14, 28, 'rtl'), -0)).toBe(false)
+    expect(snapDayOffset(-14, 28, 'rtl')).toBe(1)
+    // An unmeasurable timeline never moves anything.
+    expect(snapDayOffset(100, 0, 'ltr')).toBe(0)
+    expect(snapDayOffset(Number.NaN, 28, 'ltr')).toBe(0)
+  })
+
+  it('counts chart scroll during auto-scroll as movement', () => {
+    // 10 px of pointer movement plus 74 px of auto-scroll is three days.
+    expect(snapDayOffset(10 + 74, 28, 'ltr')).toBe(3)
+    // In RTL the chart scrolls towards negative scrollLeft.
+    expect(snapDayOffset(-10 - 74, 28, 'rtl')).toBe(3)
+  })
+
+  it('bounds a move so either date can reach the range but never leave it', () => {
+    expect(moveOffsetBounds(span(1, 3), JUNE)).toEqual({
+      min: 0,
+      max: 27,
+    })
+    expect(moveOffsetBounds(span(10, 12), JUNE)).toEqual({
+      min: -9,
+      max: 18,
+    })
+    expect(moveOffsetBounds(milestone(30), JUNE)).toEqual({
+      min: -29,
+      max: 0,
+    })
+    // Clipped at the start: back towards the range only.
+    const clippedStart: GanttSpan = {
+      kind: 'span',
+      start: new CalendarDate(2027, 5, 28),
+      finish: june(2),
+    }
+    expect(moveOffsetBounds(clippedStart, JUNE)).toEqual({
+      min: 0,
+      max: 28,
+    })
+    // Clipped at the finish.
+    const clippedFinish: GanttSpan = {
+      kind: 'span',
+      start: june(29),
+      finish: new CalendarDate(2027, 7, 2),
+    }
+    expect(moveOffsetBounds(clippedFinish, JUNE)).toEqual({
+      min: -28,
+      max: 0,
+    })
+    // Longer than the range: no move target.
+    const covering: GanttSpan = {
+      kind: 'span',
+      start: new CalendarDate(2027, 5, 20),
+      finish: new CalendarDate(2027, 7, 10),
+    }
+    expect(moveOffsetBounds(covering, JUNE)).toBeUndefined()
+    expect(moveOffsetBounds(span(1, 30), JUNE)).toBeUndefined()
+    expect(moveOffsetBounds({ kind: 'unscheduled' }, JUNE)).toBeUndefined()
+  })
+
+  it('keeps the duration at every move offset', () => {
+    for (const offset of [-40, -1, 0, 1, 5, 27, 40]) {
+      const preview = gesturePreview(span(1, 3), 'move', offset, JUNE)
+      expect(preview?.kind).toBe('span')
+      if (preview?.kind !== 'span') continue
+      expect(spanDays(preview.start, preview.finish)).toBe(3)
+      expect(preview.start.compare(june(1))).toBeGreaterThanOrEqual(0)
+      expect(preview.finish.compare(june(30))).toBeLessThanOrEqual(0)
+    }
+    expect(gesturePreview(span(1, 3), 'move', 2, JUNE)).toEqual(span(3, 5))
+    expect(gesturePreview(milestone(11), 'move', 2, JUNE)).toEqual(
+      milestone(13),
+    )
+    expect(gesturePreview(milestone(30), 'move', 3, JUNE)).toEqual(
+      milestone(30),
+    )
+  })
+
+  it('resizes one edge, clamped to the other edge and to the range', () => {
+    expect(gesturePreview(span(4, 6), 'change-finish', 2, JUNE)).toEqual(
+      span(4, 8),
+    )
+    // At least one day: the finish never passes the start.
+    expect(gesturePreview(span(4, 6), 'change-finish', -5, JUNE)).toEqual(
+      span(4, 4),
+    )
+    expect(gesturePreview(span(4, 6), 'change-start', 9, JUNE)).toEqual(
+      span(6, 6),
+    )
+    expect(gesturePreview(span(4, 6), 'change-start', -10, JUNE)).toEqual(
+      span(1, 6),
+    )
+    expect(gesturePreview(span(4, 6), 'change-finish', 40, JUNE)).toEqual(
+      span(4, 30),
+    )
+    // A milestone has no edges.
+    expect(
+      gesturePreview(milestone(9), 'change-finish', 1, JUNE),
+    ).toBeUndefined()
+  })
+
+  it('has no resize target on a clipped edge and no targets when unscheduled', () => {
+    const clippedStart: GanttSpan = {
+      kind: 'span',
+      start: new CalendarDate(2027, 5, 28),
+      finish: june(2),
+    }
+    expect(gestureTargets(clippedStart, JUNE)).toEqual({
+      move: true,
+      start: false,
+      finish: true,
+    })
+    expect(
+      gesturePreview(clippedStart, 'change-start', 1, JUNE),
+    ).toBeUndefined()
+    expect(gestureTargets(span(1, 30), JUNE)).toEqual({
+      move: false,
+      start: true,
+      finish: true,
+    })
+    expect(gestureTargets(milestone(9), JUNE)).toEqual({
+      move: true,
+      start: false,
+      finish: false,
+    })
+    expect(gestureTargets({ kind: 'unscheduled' }, JUNE)).toEqual({
+      move: false,
+      start: false,
+      finish: false,
+    })
+    expect(
+      gestureTargets(span(1, 3), { start: june(5), finish: june(1) }),
+    ).toEqual({ move: false, start: false, finish: false })
+  })
+
+  it('produces the same request as the editor for the same dates', () => {
+    // Dragging Design's finish edge from June 3 to June 6 equals Finish June 6.
+    const dragged = gesturePreview(span(1, 3), 'change-finish', 3, JUNE)
+    expect(dragged).toEqual(span(1, 6))
+    if (!dragged) return
+    expect(deriveEditIntent(span(1, 3), dragged)).toBe('change-finish')
+    const moved = gesturePreview(span(1, 3), 'move', 2, JUNE)
+    if (!moved) return
+    expect(deriveEditIntent(span(1, 3), moved)).toBe('move')
   })
 })
 

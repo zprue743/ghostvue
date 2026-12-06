@@ -1060,6 +1060,565 @@ describe('GhostGantt focus recovery', () => {
   })
 })
 
+describe('GhostGantt gestures', () => {
+  /*
+   * jsdom has no layout: every day column is DAY pixels wide because the
+   * timeline cell (the one element measured at activation) reports
+   * 30 × DAY pixels.
+   */
+  const DAY = 28
+  let nextPointerId = 0
+
+  function layoutTimeline() {
+    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(
+      function (this: HTMLElement) {
+        const width =
+          this.getAttribute('data-part') === 'timeline' ? 30 * DAY : 0
+        return {
+          x: 0,
+          y: 0,
+          top: 0,
+          left: 0,
+          bottom: 0,
+          right: width,
+          width,
+          height: 0,
+          toJSON: () => ({}),
+        }
+      },
+    )
+  }
+
+  /* A wide treegrid, so the test pointer stays out of the auto-scroll zones. */
+  function mountForGestures(options: Parameters<typeof mountGantt>[0] = {}) {
+    layoutTimeline()
+    const harness = mountGantt(options)
+    const grid = treegrid()
+    if (grid) Object.defineProperty(grid, 'clientWidth', { value: 2000 })
+    return harness
+  }
+
+  const frame = () =>
+    new Promise<void>((resolve) => {
+      requestAnimationFrame(() => {
+        resolve()
+      })
+    })
+
+  function pointer(
+    type: string,
+    target: EventTarget,
+    init: PointerEventInit,
+  ): PointerEvent {
+    const event = new PointerEvent(type, {
+      bubbles: true,
+      cancelable: true,
+      isPrimary: true,
+      button: 0,
+      pointerType: 'mouse',
+      ...init,
+    })
+    target.dispatchEvent(event)
+    return event
+  }
+
+  const timelineElement = (title: string, part = 'bar') => {
+    const element = row(title).querySelector<HTMLElement>(
+      `[data-part="${part}"]`,
+    )
+    if (!element) throw new Error(`No ${part} for ${title}`)
+    return element
+  }
+
+  const datesText = (title: string) =>
+    row(title).querySelector('[data-part="dates"] > span')?.textContent.trim()
+
+  /** Presses `target`, moves past the threshold to `days` columns, and waits a frame. */
+  async function startDrag(
+    target: HTMLElement,
+    days: number,
+    pointerType = 'mouse',
+  ): Promise<number> {
+    nextPointerId += 1
+    const pointerId = nextPointerId
+    pointer('pointerdown', target, { pointerId, pointerType, clientX: 100 })
+    pointer('pointermove', window, {
+      pointerId,
+      pointerType,
+      clientX: 100 + (days < 0 ? -5 : 5),
+    })
+    pointer('pointermove', window, {
+      pointerId,
+      pointerType,
+      clientX: 100 + days * DAY,
+    })
+    await frame()
+    await flushPromises()
+    return pointerId
+  }
+
+  async function release(pointerId: number, days: number) {
+    pointer('pointerup', window, { pointerId, clientX: 100 + days * DAY })
+    await flushPromises()
+  }
+
+  it('gives editable spans a body and two edges, and nothing else any target', () => {
+    const clipped: GanttTask = {
+      id: 'clipped',
+      title: 'Clipped',
+      schedule: {
+        kind: 'span',
+        start: new CalendarDate(2027, 5, 28),
+        finish: june(2),
+      },
+      editable: true,
+    }
+    mountForGestures({ tasks: [...TASKS, clipped] })
+    const design = timelineElement('Design')
+    expect(design.querySelector('[data-part="start-edge"]')).not.toBeNull()
+    expect(design.querySelector('[data-part="finish-edge"]')).not.toBeNull()
+    expect(design.style.getPropertyValue('touch-action')).toBe('pan-x pan-y')
+    // A one-day span still has both edges; a milestone has none.
+    expect(
+      timelineElement('Review').querySelectorAll('[data-part$="-edge"]'),
+    ).toHaveLength(2)
+    expect(
+      timelineElement('Launch', 'milestone').querySelectorAll(
+        '[data-part$="-edge"]',
+      ),
+    ).toHaveLength(0)
+    // Read-only bars have no targets and no behavioral styles.
+    const release = timelineElement('Release')
+    expect(release.querySelectorAll('[data-part$="-edge"]')).toHaveLength(0)
+    expect(release.style.getPropertyValue('touch-action')).toBe('')
+    // A clipped edge has no resize target.
+    const clippedBar = timelineElement('Clipped')
+    expect(clippedBar.querySelector('[data-part="start-edge"]')).toBeNull()
+    expect(clippedBar.querySelector('[data-part="finish-edge"]')).not.toBeNull()
+  })
+
+  it('previews a move, focuses the row on activation, and emits once on release', async () => {
+    const harness = mountForGestures()
+    outside().focus()
+    const design = timelineElement('Design')
+    const pointerId = await startDrag(design, 2)
+    expect(document.activeElement).toBe(row('Design'))
+    expect(design.getAttribute('data-state')).toBe('previewing')
+    expect(design.style.getPropertyValue('--ghost-gantt-offset')).toBe('2')
+    expect(datesText('Design')).toBe('June 3 to June 5, 3 days')
+    // The connector to Build follows the preview.
+    const connector = document.querySelector<HTMLElement>(
+      '[data-part="connector"]',
+    )
+    expect(connector?.style.getPropertyValue('--ghost-gantt-from-day')).toBe(
+      '5',
+    )
+    expect(harness.requests).toEqual([])
+    await release(pointerId, 2)
+    expect(harness.requests).toEqual([
+      {
+        taskId: 'design',
+        intent: 'move',
+        proposed: { kind: 'span', start: june(3), finish: june(5) },
+      },
+    ])
+    // The proposal is not shown as accepted.
+    expect(design.hasAttribute('data-state')).toBe(false)
+    expect(datesText('Design')).toBe('June 1 to June 3, 3 days')
+    expect(document.activeElement).toBe(row('Design'))
+    expect(status()).toBe('')
+  })
+
+  it('resizes each edge with the same payload the editor produces', async () => {
+    const harness = mountForGestures()
+    const finish = timelineElement('Design').querySelector<HTMLElement>(
+      '[data-part="finish-edge"]',
+    )
+    if (!finish) throw new Error('No finish edge')
+    // June 3 through June 4 and June 5 to June 6.
+    nextPointerId += 1
+    const pointerId = nextPointerId
+    pointer('pointerdown', finish, { pointerId, clientX: 100 })
+    for (const days of [1, 2, 3]) {
+      pointer('pointermove', window, { pointerId, clientX: 100 + days * DAY })
+      await frame()
+    }
+    await flushPromises()
+    expect(datesText('Design')).toBe('June 1 to June 6, 6 days')
+    await release(pointerId, 3)
+
+    await openEditor('Design')
+    await typeDate('Finish', '2027-06-06')
+    button('Save').click()
+    await flushPromises()
+    expect(harness.requests).toHaveLength(2)
+    expect(harness.requests[0]).toEqual(harness.requests[1])
+    expect(harness.requests[0]).toEqual({
+      taskId: 'design',
+      intent: 'change-finish',
+      proposed: { kind: 'span', start: june(1), finish: june(6) },
+    })
+
+    const start = timelineElement('Build').querySelector<HTMLElement>(
+      '[data-part="start-edge"]',
+    )
+    if (!start) throw new Error('No start edge')
+    // Clamped to the finish: at least one day.
+    const startId = await startDrag(start, 5)
+    expect(datesText('Build')).toBe('June 6, 1 day')
+    await release(startId, 5)
+    expect(harness.requests[2]).toEqual({
+      taskId: 'build',
+      intent: 'change-start',
+      proposed: { kind: 'span', start: june(6), finish: june(6) },
+    })
+  })
+
+  it('moves a milestone and mirrors movement in RTL', async () => {
+    const harness = mountForGestures({ dir: 'rtl' })
+    const launch = timelineElement('Launch', 'milestone')
+    // In RTL, later dates are to the left.
+    const pointerId = await startDrag(launch, -2)
+    expect(datesText('Launch')).toBe('Milestone, June 11')
+    await release(pointerId, -2)
+    expect(harness.requests).toEqual([
+      {
+        taskId: 'launch',
+        intent: 'move',
+        proposed: { kind: 'milestone', date: june(11) },
+      },
+    ])
+  })
+
+  it('treats a press without enough movement as a click that only focuses', async () => {
+    const harness = mountForGestures()
+    outside().focus()
+    const design = timelineElement('Design')
+    const down = pointer('pointerdown', design, { pointerId: 50, clientX: 10 })
+    // Focus is unchanged until activation.
+    expect(down.defaultPrevented).toBe(true)
+    expect(document.activeElement).toBe(outside())
+    pointer('pointermove', window, { pointerId: 50, clientX: 13 })
+    pointer('pointerup', window, { pointerId: 50, clientX: 13 })
+    await flushPromises()
+    expect(document.activeElement).toBe(row('Design'))
+    expect(harness.requests).toEqual([])
+    expect(design.hasAttribute('data-state')).toBe(false)
+  })
+
+  it('emits nothing for an unchanged release or a read-only bar', async () => {
+    const harness = mountForGestures()
+    const design = timelineElement('Design')
+    const pointerId = await startDrag(design, 2)
+    pointer('pointermove', window, { pointerId, clientX: 100 })
+    await frame()
+    await release(pointerId, 0)
+    expect(harness.requests).toEqual([])
+
+    const releaseBar = timelineElement('Release')
+    const down = pointer('pointerdown', releaseBar, {
+      pointerId: 60,
+      clientX: 10,
+    })
+    expect(down.defaultPrevented).toBe(false)
+    pointer('pointermove', window, { pointerId: 60, clientX: 100 })
+    await frame()
+    expect(releaseBar.hasAttribute('data-state')).toBe(false)
+    pointer('pointerup', window, { pointerId: 60, clientX: 100 })
+    await flushPromises()
+    expect(harness.requests).toEqual([])
+  })
+
+  it('cancels on Escape without emitting or announcing, and leaves focus on the row', async () => {
+    const harness = mountForGestures()
+    const design = timelineElement('Design')
+    const pointerId = await startDrag(design, 2)
+    const escape = new KeyboardEvent('keydown', {
+      key: 'Escape',
+      bubbles: true,
+      cancelable: true,
+    })
+    row('Design').dispatchEvent(escape)
+    await flushPromises()
+    expect(escape.defaultPrevented).toBe(true)
+    expect(design.hasAttribute('data-state')).toBe(false)
+    expect(datesText('Design')).toBe('June 1 to June 3, 3 days')
+    await release(pointerId, 2)
+    expect(harness.requests).toEqual([])
+    expect(status()).toBe('')
+    expect(document.activeElement).toBe(row('Design'))
+    // Without a gesture, Escape is not handled.
+    const idle = new KeyboardEvent('keydown', {
+      key: 'Escape',
+      bubbles: true,
+      cancelable: true,
+    })
+    row('Design').dispatchEvent(idle)
+    expect(idle.defaultPrevented).toBe(false)
+  })
+
+  it.each([
+    [
+      'pointercancel',
+      (id: number) => pointer('pointercancel', window, { pointerId: id }),
+    ],
+    ['window blur', () => window.dispatchEvent(new Event('blur'))],
+    [
+      'a second touch',
+      () =>
+        pointer('pointerdown', document.body, {
+          pointerId: 999,
+          pointerType: 'touch',
+          isPrimary: false,
+        }),
+    ],
+    [
+      'lost capture',
+      (id: number) =>
+        pointer('lostpointercapture', treegrid() ?? window, { pointerId: id }),
+    ],
+  ])('cancels on %s and emits nothing', async (_name, interrupt) => {
+    const harness = mountForGestures()
+    const design = timelineElement('Design')
+    const pointerId = await startDrag(design, 2)
+    interrupt(pointerId)
+    await flushPromises()
+    expect(design.hasAttribute('data-state')).toBe(false)
+    await release(pointerId, 2)
+    expect(harness.requests).toEqual([])
+    expect(status()).toBe('')
+  })
+
+  it('cancels and announces when the dates change mid-gesture, naming the gesture', async () => {
+    const harness = mountForGestures()
+    const pointerId = await startDrag(timelineElement('Design'), 2)
+    harness.tasks.value = TASKS.map((task) =>
+      task.id === 'design' ? { ...task, schedule: span(2, 4) } : task,
+    )
+    await flushPromises()
+    expect(status()).toBe('Design changed to June 2 to June 4. Move canceled.')
+    expect(datesText('Design')).toBe('June 2 to June 4, 3 days')
+    await release(pointerId, 2)
+    expect(harness.requests).toEqual([])
+
+    const finish = timelineElement('Build').querySelector<HTMLElement>(
+      '[data-part="finish-edge"]',
+    )
+    if (!finish) throw new Error('No finish edge')
+    const resizeId = await startDrag(finish, 2)
+    harness.tasks.value = harness.tasks.value.map((task) =>
+      task.id === 'build' ? { ...task, schedule: span(5, 7) } : task,
+    )
+    await flushPromises()
+    expect(status()).toBe('Build changed to June 5 to June 7. Resize canceled.')
+    await release(resizeId, 2)
+    expect(harness.requests).toEqual([])
+  })
+
+  it('cancels a resize when the task becomes read-only', async () => {
+    const harness = mountForGestures()
+    const start = timelineElement('Build').querySelector<HTMLElement>(
+      '[data-part="start-edge"]',
+    )
+    if (!start) throw new Error('No start edge')
+    const pointerId = await startDrag(start, -1)
+    harness.tasks.value = TASKS.map((task) =>
+      task.id === 'build' ? { ...task, editable: false } : task,
+    )
+    await flushPromises()
+    expect(status()).toBe('Resize canceled.')
+    await release(pointerId, -1)
+    expect(harness.requests).toEqual([])
+    expect(document.activeElement).toBe(row('Build'))
+  })
+
+  it('keeps the gesture on the same ID across rename, reorder, and insertion', async () => {
+    const harness = mountForGestures()
+    const pointerId = await startDrag(timelineElement('Design'), 2)
+    const renamed = { ...DESIGN, title: 'Design review' }
+    const inserted: GanttTask = {
+      id: 'qa',
+      parentId: 'release',
+      title: 'QA',
+      schedule: span(8, 8),
+    }
+    harness.tasks.value = [
+      RELEASE,
+      inserted,
+      BUILD,
+      renamed,
+      REVIEW,
+      LAUNCH,
+      DOCS,
+    ]
+    await flushPromises()
+    expect(status()).toBe('')
+    expect(timelineElement('Design review').getAttribute('data-state')).toBe(
+      'previewing',
+    )
+    await release(pointerId, 2)
+    expect(harness.requests).toEqual([
+      {
+        taskId: 'design',
+        intent: 'move',
+        proposed: { kind: 'span', start: june(3), finish: june(5) },
+      },
+    ])
+  })
+
+  it('cancels, announces, and recovers focus when the task is removed', async () => {
+    const harness = mountForGestures()
+    const pointerId = await startDrag(timelineElement('Design'), 2)
+    harness.tasks.value = TASKS.filter((task) => task.id !== 'design')
+    await flushPromises()
+    expect(status()).toBe('Design is no longer shown.')
+    expect(document.activeElement).toBe(row('Build'))
+    await release(pointerId, 2)
+    expect(harness.requests).toEqual([])
+  })
+
+  it('cancels when a controlled collapse hides the row and focuses the parent', async () => {
+    const harness = mountForGestures({ expanded: ['release'] })
+    const pointerId = await startDrag(timelineElement('Design'), 2)
+    harness.expanded.value = []
+    await flushPromises()
+    expect(status()).toBe('Move canceled.')
+    expect(document.activeElement).toBe(row('Release'))
+    await release(pointerId, 2)
+    expect(harness.requests).toEqual([])
+  })
+
+  it('opens no editor while a gesture is active', async () => {
+    const harness = mountForGestures()
+    const pointerId = await startDrag(timelineElement('Design'), 1)
+    await press(row('Design'), 'Enter')
+    await press(row('Design'), 'F2')
+    expect(dialog()).toBeNull()
+    await release(pointerId, 1)
+    expect(harness.requests).toHaveLength(1)
+  })
+
+  it('replaces a pending press whose release was lost', async () => {
+    const harness = mountForGestures()
+    // The first press's release happened outside the window.
+    pointer('pointerdown', timelineElement('Design'), {
+      pointerId: 90,
+      clientX: 100,
+    })
+    await openEditor('Design')
+    await press(document.activeElement as HTMLElement, 'Escape')
+    expect(dialog()).toBeNull()
+    const pointerId = await startDrag(timelineElement('Build'), 1)
+    await release(pointerId, 1)
+    expect(harness.requests).toEqual([
+      {
+        taskId: 'build',
+        intent: 'move',
+        proposed: { kind: 'span', start: june(5), finish: june(7) },
+      },
+    ])
+  })
+
+  it('activates a touch gesture after a 500 ms hold and abandons it on an early swipe', async () => {
+    const harness = mountForGestures()
+    const design = timelineElement('Design')
+    // A swipe before the hold scrolls and emits nothing.
+    const swipe = pointer('pointerdown', design, {
+      pointerId: 80,
+      pointerType: 'touch',
+      clientX: 100,
+      clientY: 10,
+    })
+    expect(swipe.defaultPrevented).toBe(false)
+    pointer('pointermove', window, {
+      pointerId: 80,
+      pointerType: 'touch',
+      clientX: 100,
+      clientY: 18,
+    })
+    await new Promise((resolve) => setTimeout(resolve, 520))
+    expect(design.hasAttribute('data-state')).toBe(false)
+    pointer('pointerup', window, { pointerId: 80, pointerType: 'touch' })
+    await flushPromises()
+    expect(harness.requests).toEqual([])
+
+    // Press and hold, then drag the finish edge.
+    const finish = design.querySelector<HTMLElement>(
+      '[data-part="finish-edge"]',
+    )
+    if (!finish) throw new Error('No finish edge')
+    pointer('pointerdown', finish, {
+      pointerId: 81,
+      pointerType: 'touch',
+      clientX: 100,
+      clientY: 10,
+    })
+    pointer('pointermove', window, {
+      pointerId: 81,
+      pointerType: 'touch',
+      clientX: 103,
+      clientY: 12,
+    })
+    const callout = new Event('contextmenu', {
+      bubbles: true,
+      cancelable: true,
+    })
+    finish.dispatchEvent(callout)
+    expect(callout.defaultPrevented).toBe(true)
+    expect(design.hasAttribute('data-state')).toBe(false)
+    await new Promise((resolve) => setTimeout(resolve, 520))
+    await flushPromises()
+    expect(design.getAttribute('data-state')).toBe('previewing')
+    expect(document.activeElement).toBe(row('Design'))
+    const scroll = new TouchEvent('touchmove', {
+      bubbles: true,
+      cancelable: true,
+    })
+    design.dispatchEvent(scroll)
+    expect(scroll.defaultPrevented).toBe(true)
+    pointer('pointermove', window, {
+      pointerId: 81,
+      pointerType: 'touch',
+      clientX: 100 + 2 * DAY,
+    })
+    await frame()
+    pointer('pointerup', window, {
+      pointerId: 81,
+      pointerType: 'touch',
+      clientX: 100 + 2 * DAY,
+    })
+    await flushPromises()
+    expect(harness.requests).toEqual([
+      {
+        taskId: 'design',
+        intent: 'change-finish',
+        proposed: { kind: 'span', start: june(1), finish: june(5) },
+      },
+    ])
+  })
+
+  it('removes its listeners when the chart unmounts mid-gesture', async () => {
+    const harness = mountForGestures()
+    const removed = vi.spyOn(window, 'removeEventListener')
+    const pointerId = await startDrag(timelineElement('Design'), 2)
+    harness.wrapper.unmount()
+    mounted = undefined
+    const types = new Set(removed.mock.calls.map(([type]) => type))
+    for (const type of [
+      'pointermove',
+      'pointerup',
+      'pointercancel',
+      'pointerdown',
+      'keydown',
+      'blur',
+    ]) {
+      expect(types.has(type)).toBe(true)
+    }
+    await release(pointerId, 2)
+    expect(harness.requests).toEqual([])
+  })
+})
+
 describe('GhostGantt messages and diagnostics', () => {
   it('uses every rendered message override', async () => {
     const messages: Partial<GanttMessages> = {
