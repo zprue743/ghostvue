@@ -507,22 +507,25 @@ export function useSchedulerController<TEvent extends SchedulerEvent>(
     const request = outstanding.value.get(id)
     if (request) {
       // One outstanding request per event: reopen it as pending.
-      const draft = draftFor(request.request.proposed.start)
-      editor.value = {
-        eventId: id,
-        phase: 'pending',
-        untouched: false,
-        date: draft.date,
-        timeText: draft.timeText,
-        occurrence: repeatedOccurrenceOf(request.request.proposed.start),
-        typed: undefined,
-        errors: {},
-        error: undefined,
-        seenStartMs: entry.startMs,
-        seenEndMs: entry.endMs,
-        title: entry.event.title,
-        dateKey: 0,
-      }
+      editor.value = draftAt(
+        {
+          eventId: id,
+          phase: 'pending',
+          untouched: false,
+          date: null,
+          timeText: '',
+          occurrence: undefined,
+          typed: undefined,
+          errors: {},
+          error: undefined,
+          seenStartMs: entry.startMs,
+          seenEndMs: entry.endMs,
+          title: entry.event.title,
+          dateKey: 0,
+        },
+        request.request.proposed.start,
+        entry.event,
+      )
       return true
     }
     const state = untouchedState(
@@ -536,19 +539,6 @@ export function useSchedulerController<TEvent extends SchedulerEvent>(
     )
     editor.value = classify(state, entry.event)
     return true
-  }
-
-  function repeatedOccurrenceOf(
-    instant: ZonedDateTime,
-  ): 'first' | 'second' | undefined {
-    const local = inZone(instant, timeZone.value)
-    const typed = classifyTypedTime(
-      toCalendarDate(local),
-      toTime(local),
-      timeZone.value,
-    )
-    if (typed.kind !== 'repeated') return undefined
-    return typed.first.compare(local) === 0 ? 'first' : 'second'
   }
 
   /*
@@ -945,6 +935,17 @@ export function useSchedulerController<TEvent extends SchedulerEvent>(
         } else if (entry) {
           remembered.delete(state.eventId)
         }
+        const request = outstanding.value.get(state.eventId)
+        if (zone !== previousZone && request) {
+          // The fields show the requested start; a zone change rewrites them
+          // and keeps that instant (spec "Display zone"), so Save after a
+          // rejection proposes the same instant again.
+          editor.value = draftAt(
+            state,
+            request.request.proposed.start,
+            request.event,
+          )
+        }
         return
       }
       if (!entry) {
@@ -1026,6 +1027,20 @@ export function useSchedulerController<TEvent extends SchedulerEvent>(
     }
     const instant = draftInstant(state, previousZone)
     if (!instant) return state
+    return draftAt(state, instant, event)
+  }
+
+  /*
+   * The draft fields for one instant in the current display zone, classified,
+   * with the occurrence that names that instant when its reading is repeated.
+   * Used for a valid draft and for a pending editor's requested start, so a
+   * zone change never changes the instant the fields stand for.
+   */
+  function draftAt(
+    state: SchedulerEditorState,
+    instant: ZonedDateTime,
+    event: SchedulerEvent,
+  ): SchedulerEditorState {
     const draft = draftFor(instant)
     const rewritten: SchedulerEditorState = {
       ...state,

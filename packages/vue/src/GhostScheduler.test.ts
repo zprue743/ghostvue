@@ -1196,6 +1196,32 @@ describe('GhostScheduler', () => {
       ).toBe(true)
     })
 
+    it('keeps the pending request instant across a zone switch, so a resubmit after rejection proposes it again', async () => {
+      const harness = mountScheduler()
+      await openEditor('workshop')
+      await typeTime('11:00 AM')
+      await save()
+      const first = must(harness.deferred[0]).request.proposed
+      harness.timeZone.value = 'America/New_York'
+      await settle()
+      // The pending fields show the requested start in the new zone.
+      expect(must(timeInput()).value).toBe('12:00 PM')
+      must(harness.deferred[0]).resolve({
+        status: 'rejected',
+        message: 'Booked.',
+      })
+      await settle()
+      expect(must(timeInput()).value).toBe('12:00 PM')
+      await save()
+      expect(harness.requestReschedule).toHaveBeenCalledTimes(2)
+      const second = must(harness.deferred[1]).request.proposed
+      expect(second.start.compare(first.start)).toBe(0)
+      expect(second.end.compare(first.end)).toBe(0)
+      expect(second.start.toString()).toBe(
+        '2027-06-08T12:00:00-04:00[America/New_York]',
+      )
+    })
+
     it('expresses a request after a zone switch in the new zone', async () => {
       const harness = mountScheduler()
       harness.timeZone.value = 'Europe/Berlin'
