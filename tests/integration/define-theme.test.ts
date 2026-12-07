@@ -580,4 +580,14 @@ describe('define-theme CLI', () => {
     expect(css).toBe('')
     expect(stderr).toMatch(/Missing value for --mono-family/)
   })
+
+  it('accepts a family value that starts with "--"', async () => {
+    const family = '--custom, monospace'
+    const { code, css } = await runCli(['--mono-family', family])
+    expect(code).toBe(0)
+    expect(css).toBe(
+      defineTheme({ name: 'ledger', primary: '#0f766e', monoFamily: family })
+        .css,
+    )
+  })
 })
