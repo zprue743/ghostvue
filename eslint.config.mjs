@@ -3,6 +3,20 @@ import vue from 'eslint-plugin-vue'
 import globals from 'globals'
 import tseslint from 'typescript-eslint'
 
+import { skipInGenericSfc } from './scripts/lib/eslint-generic-sfc.js'
+
+// vue-eslint-parser types `<script setup generic="...">` parameters as their
+// constraints. When a public type's default equals that constraint, this rule
+// calls an explicit `<TParam>` redundant and its autofix erases it; the code
+// still compiles but consumers' narrow types collapse to the base type. The
+// wrapped copy skips only generic SFCs, so the check stays on for `.ts` files
+// and for every other `.vue` file.
+const genericSfcSafeRules = {
+  'no-unnecessary-type-arguments': skipInGenericSfc(
+    tseslint.plugin.rules['no-unnecessary-type-arguments'],
+  ),
+}
+
 export default tseslint.config(
   {
     ignores: [
@@ -73,6 +87,7 @@ export default tseslint.config(
   },
   {
     files: ['**/*.vue'],
+    plugins: { ghostvue: { rules: genericSfcSafeRules } },
     languageOptions: {
       parserOptions: {
         parser: tseslint.parser,
@@ -97,13 +112,9 @@ export default tseslint.config(
         'camelCase',
         { ignoreProps: ['/^aria-/'] },
       ],
-      // vue-eslint-parser types `<script setup generic="...">` parameters as
-      // their constraints, so when a public type's default equals that
-      // constraint this rule calls an explicit `<TParam>` redundant, and its
-      // autofix erases it. The code still compiles but consumers' narrow
-      // types collapse to the base type. Type information in `.ts` files is
-      // accurate, so the rule stays on there.
+      // Replaced by the generic-SFC-aware copy defined at the top of this file.
       '@typescript-eslint/no-unnecessary-type-arguments': 'off',
+      'ghostvue/no-unnecessary-type-arguments': 'error',
     },
   },
   {
@@ -122,6 +133,8 @@ export default tseslint.config(
     },
     rules: {
       ...tseslint.configs.disableTypeChecked.rules,
+      // The generic-SFC-aware copy needs type information too.
+      'ghostvue/no-unnecessary-type-arguments': 'off',
       'no-undef': 'off',
     },
   },
