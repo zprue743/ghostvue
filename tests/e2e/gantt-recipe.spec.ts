@@ -254,6 +254,47 @@ test.describe('Gantt recipe @component:GhostGantt', () => {
     await expect(connector).toHaveCSS('border-right-width', '0px')
   })
 
+  test('a backward connector paints under its predecessor bar, not across its label', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    const chart = await openRecipe(page, playgroundUrl)
+    const bar = row(chart, 'Design').locator('[data-part="bar"]')
+    const designBar = await bar.boundingBox()
+    if (!designBar) throw new Error('Fixture bars are not rendered')
+    const connector = page.locator('[data-part="connector"]').first()
+    // Successor starts two days before Design finishes, and the connector is
+    // made hit-testable so elementFromPoint reports the paint order.
+    await connector.evaluate((element) => {
+      if (!(element instanceof HTMLElement)) return
+      const from = Number(
+        element.style.getPropertyValue('--ghost-gantt-from-day'),
+      )
+      element.style.setProperty('--ghost-gantt-to-day', String(from - 2))
+      element.style.pointerEvents = 'auto'
+    })
+    const box = await connector.boundingBox()
+    if (!box) throw new Error('Connector is not rendered')
+    const topmost = (x: number, y: number) =>
+      page.evaluate(
+        ([px, py]) => {
+          const hit = document.elementFromPoint(px, py)
+          return hit?.closest('[data-part]')?.getAttribute('data-part') ?? null
+        },
+        [x, y] as const,
+      )
+    const middle = box.x + box.width / 2
+
+    // Inside Design's bar, where the backward run overlaps it: the bar wins.
+    expect(await topmost(middle, designBar.y + designBar.height / 2 + 2)).toBe(
+      'bar',
+    )
+    // Below the bar, the run is still drawn on its way to the successor.
+    expect(await topmost(middle, designBar.y + designBar.height + 2)).toBe(
+      'connector',
+    )
+  })
+
   test('resize edges at the range boundaries stay hit-testable', async ({
     page,
     playgroundUrl,

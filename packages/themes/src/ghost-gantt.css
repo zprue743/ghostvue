@@ -603,8 +603,11 @@
     /*
      * Positioned against the treegrid's padding box: below the header, after
      * the task list columns, in whole rows. `--ghost-gantt-rows` is inherited
-     * from the component's layer. Today sits under the bars (z-index 1);
-     * connectors draw over them.
+     * from the component's layer. Today and connectors sit under the bars
+     * (z-index 0 against the bars' 1), connectors over today by DOM order.
+     * A backward run starts at the predecessor's finish edge and crosses its
+     * own bar, so the bar hides it there and the vertical run appears to
+     * leave the bar's block-end edge instead of striking through its label.
      */
     & > :where([data-part='treegrid']) :where([data-part='today']) {
       block-size: calc(var(--ghost-gantt-rows) * var(--_ghost-gantt-row));
@@ -693,7 +696,7 @@
       );
       pointer-events: none;
       position: absolute;
-      z-index: 1;
+      z-index: 0;
     }
 
     /*
