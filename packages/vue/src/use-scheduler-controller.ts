@@ -1118,6 +1118,9 @@ export function useSchedulerController<TEvent extends SchedulerEvent>(
       }, 0)
     }
     if (result.type !== 'release') return
+    // The records may have changed in this same task, before the update
+    // watcher ran: a changed record cancels and announces, never requests.
+    if (endStaleDrag(state, layout.value)) return
     const entry = layout.value.entryById.get(state.eventId)
     if (!entry || !hasDragTarget(entry)) return
     dragDistance = result.distance
@@ -1225,38 +1228,14 @@ export function useSchedulerController<TEvent extends SchedulerEvent>(
     ([current, , , view], [previous]) => {
       const state = drag.value
       if (!state) return
-      const active = state.phase === 'active'
       if (view !== 'timeline') {
         // A change to the agenda view cancels without an announcement.
         cancelDrag()
         return
       }
+      if (endStaleDrag(state, current)) return
       const entry = current.entryById.get(state.eventId)
-      if (!entry) {
-        const heldFocus = captureFocus()?.id === state.eventId
-        cancelDrag()
-        if (!active) return
-        if (heldFocus) {
-          removedDuringDrag = state.eventId
-        } else {
-          announce(messages.value.noLongerShown(state.title))
-          announce(messages.value.moveCanceled)
-        }
-        return
-      }
-      if (entry.startMs !== state.startMs || entry.endMs !== state.endMs) {
-        cancelDrag()
-        if (active) {
-          announce(messages.value.changedElsewhere(entry.event, format.value))
-          announce(messages.value.moveCanceled)
-        }
-        return
-      }
-      if (!isEditable(entry.event)) {
-        cancelDrag()
-        if (active) announce(messages.value.noLongerEditable(entry.event.title))
-        return
-      }
+      if (!entry) return
       // A title change, reorder or other events' change: the drag continues
       // on the same ID.
       if (entry.event.title !== state.title) {
@@ -1272,6 +1251,47 @@ export function useSchedulerController<TEvent extends SchedulerEvent>(
       }
     },
   )
+
+  /**
+   * Ends a drag whose record no longer matches the press (spec "Source data
+   * changes mid-drag"): removed, its times changed, or no longer editable.
+   * Announces only for an active drag. Returns whether it ended the drag.
+   * Used on every update and again at release, because an app can change
+   * the record in its own `pointerup` handler before the update is watched.
+   */
+  function endStaleDrag(
+    state: SchedulerDragState,
+    current: SchedulerLayout<TEvent>,
+  ): boolean {
+    const active = state.phase === 'active'
+    const entry = current.entryById.get(state.eventId)
+    if (!entry) {
+      const heldFocus = captureFocus()?.id === state.eventId
+      cancelDrag()
+      if (!active) return true
+      if (heldFocus) {
+        removedDuringDrag = state.eventId
+      } else {
+        announce(messages.value.noLongerShown(state.title))
+        announce(messages.value.moveCanceled)
+      }
+      return true
+    }
+    if (entry.startMs !== state.startMs || entry.endMs !== state.endMs) {
+      cancelDrag()
+      if (active) {
+        announce(messages.value.changedElsewhere(entry.event, format.value))
+        announce(messages.value.moveCanceled)
+      }
+      return true
+    }
+    if (!isEditable(entry.event)) {
+      cancelDrag()
+      if (active) announce(messages.value.noLongerEditable(entry.event.title))
+      return true
+    }
+    return false
+  }
 
   /** The active drag's preview, with its overlaps at the preview interval. */
   const dragPreview = computed<SchedulerDragPreview | undefined>(() => {

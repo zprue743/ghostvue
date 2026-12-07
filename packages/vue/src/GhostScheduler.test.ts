@@ -11,6 +11,7 @@ import {
   defineComponent,
   h,
   nextTick,
+  shallowReactive,
   shallowRef,
   type ShallowRef,
 } from 'vue'
@@ -2472,6 +2473,36 @@ describe('GhostScheduler direct dragging', () => {
     expect(describeRequest(must(harness.deferred[0]).request).proposed[0]).toBe(
       '2027-06-08T15:00:00-05:00[America/Chicago]',
     )
+  })
+
+  it('cancels instead of requesting when the app changes the record in its own pointerup handler', async () => {
+    // A reactive change to a read field is a change too (spec "Consumer
+    // data"); the scheduler sees it at once, before any update is flushed.
+    const records = dayFixture().map((record) => shallowReactive(record))
+    const harness = mountForDrag({ events: records })
+    const grid = must(q('[role="grid"]'))
+    // Runs on the way up from the row, before the session's window listener.
+    grid.addEventListener(
+      'pointerup',
+      () => {
+        Object.assign(must(records[0]), {
+          start: june8('10:00'),
+          end: june8('11:00'),
+        })
+      },
+      { once: true },
+    )
+    const pointerId = await startDrag('workshop', 120)
+    pointer('pointerup', body('workshop'), {
+      pointerId,
+      clientY: START_Y + 2 * HOUR,
+    })
+    await settle()
+    expect(harness.requestReschedule).not.toHaveBeenCalled()
+    expect(rootStatus()).toBe(
+      'Workshop changed to 10:00 AM to 11:00 AM. Move canceled.',
+    )
+    expect(timeText('workshop')).toBe('10:00 AM to 11:00 AM, 1 hour')
   })
 
   it('cancels on removal with one announcement and recovers focus, also when focus already left', async () => {
