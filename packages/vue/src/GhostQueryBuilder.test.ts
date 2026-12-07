@@ -1045,3 +1045,77 @@ describe('GhostQueryBuilder SSR and hydration', () => {
     client.unmount()
   })
 })
+
+describe('GhostQueryBuilder development warnings while editing', () => {
+  /** One field of every value type, so each default editor mounts. */
+  const TYPED_FIELDS = defineQueryFields([
+    { id: 'title', label: 'Title', type: 'text' },
+    {
+      id: 'priority',
+      label: 'Priority',
+      type: 'choice',
+      options: [
+        { value: 'low', label: 'Low' },
+        { value: 'high', label: 'High' },
+      ],
+    },
+    { id: 'overdue', label: 'Overdue', type: 'boolean' },
+    { id: 'due', label: 'Due', type: 'date' },
+    { id: 'estimate', label: 'Estimate', type: 'number' },
+  ] as const)
+
+  /** A field id of each type and an operator that is not the field's default. */
+  const PICKS = [
+    ['title', 'contains'],
+    ['priority', 'isNot'],
+    ['overdue', 'isMissing'],
+    ['due', 'before'],
+    ['estimate', 'lessThan'],
+  ] as const
+
+  /*
+   * A new condition has no field, and a select bound to `undefined` mounts
+   * uncontrolled, so picking a field used to log GHOST001 although the app
+   * passes no `modelValue` at all.
+   */
+  it('logs no warning when a new condition gets a field and operator of each type', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+    const error = vi.spyOn(console, 'error').mockImplementation(() => undefined)
+    const { exposed } = mountBuilder({ props: { fields: TYPED_FIELDS } })
+    for (const [index, [field, operator]] of PICKS.entries()) {
+      addRuleButton().click()
+      await nextTick()
+      await nextTick()
+      const rule = ruleNamed(`Condition ${String(index + 1)}`)
+      await choose(controlIn(rule, 'field'), field)
+      await choose(controlIn(rule, 'operator'), operator)
+    }
+    expect(
+      exposed.draft.root.children.map((node) =>
+        node.kind === 'rule' ? [node.field, node.operator] : null,
+      ),
+    ).toEqual(PICKS.map((pick) => [...pick]))
+    expect(warn).not.toHaveBeenCalled()
+    expect(error).not.toHaveBeenCalled()
+  })
+
+  it('logs no warning when a condition changes field across types', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+    const error = vi.spyOn(console, 'error').mockImplementation(() => undefined)
+    const { exposed } = mountBuilder({ props: { fields: TYPED_FIELDS } })
+    addRuleButton().click()
+    await nextTick()
+    await nextTick()
+    const rule = ruleNamed('Condition 1')
+    for (const [field, operator] of PICKS) {
+      await choose(controlIn(rule, 'field'), field)
+      await choose(controlIn(rule, 'operator'), operator)
+    }
+    expect(exposed.draft.root.children[0]).toMatchObject({
+      field: 'estimate',
+      operator: 'lessThan',
+    })
+    expect(warn).not.toHaveBeenCalled()
+    expect(error).not.toHaveBeenCalled()
+  })
+})
