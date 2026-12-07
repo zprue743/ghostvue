@@ -19,6 +19,13 @@ import {
  * the list of conditions and nested groups, and the Add actions. Private:
  * groups are not public components in the first slice (spec §Parts and
  * exports). Renders itself recursively for nested groups.
+ *
+ * The Add and Remove buttons are native buttons with the standalone
+ * `ghost-button` recipe class and the `data-tone` the button recipe reads, so
+ * they pick up a theme scope like a themed GhostButton (neutral, as secondary
+ * actions beside the app's own Apply). They stay plain `<button>` elements
+ * rather than the headless GhostButton: they have no loading state, and its
+ * `data-part="root"` would compete with the documented part names.
  */
 
 const props = defineProps<{
@@ -139,7 +146,9 @@ function childPath(index: number): string {
           v-if="!isRoot"
           :id="ids.remove"
           type="button"
+          class="ghost-button"
           data-part="remove"
+          data-tone="neutral"
           :disabled="ctx.disabled.value"
           @click="ctx.removeNode(group.id)"
         >
@@ -181,7 +190,9 @@ function childPath(index: number): string {
       <button
         :id="ids.addRule"
         type="button"
+        class="ghost-button"
         data-part="add-rule"
+        data-tone="neutral"
         :disabled="ctx.disabled.value"
         :aria-describedby="issue ? ids.groupIssue : undefined"
         @click="ctx.addRule(group.id)"
@@ -192,7 +203,9 @@ function childPath(index: number): string {
         v-if="canAddGroup"
         :id="ids.addGroup"
         type="button"
+        class="ghost-button"
         data-part="add-group"
+        data-tone="neutral"
         :disabled="ctx.disabled.value"
         @click="ctx.addGroup(group.id)"
       >

@@ -52,6 +52,14 @@ import { useGhostId } from './use-ghost-id'
  * `class` and `style` go to the root; every other fallthrough attribute,
  * including the required `aria-label` or `aria-labelledby`, goes to the
  * scroll region.
+ *
+ * Built-in controls carry the class and attributes of their standalone
+ * themed component, so a theme scope styles them like that component: the
+ * Move to… button and the dialog's Cancel are neutral `ghost-button`s (the
+ * Move to… button small, as it sits inside a card), Confirm is the default
+ * solid button, and the select triggers add `ghost-select-trigger`, which the
+ * headless trigger does not set. None of them sets `data-themed`, which would
+ * theme them on unthemed pages too.
  */
 defineOptions({ inheritAttrs: false })
 
@@ -401,7 +409,10 @@ defineExpose<BoardExposed>({
               <button
                 v-if="board.isMovable(card)"
                 type="button"
+                class="ghost-button"
                 data-part="move-button"
+                data-tone="neutral"
+                data-size="sm"
                 :aria-describedby="
                   moveStatus(card) !== undefined ? statusId(card.id) : undefined
                 "
@@ -465,7 +476,7 @@ defineExpose<BoardExposed>({
                 :disabled="pendingOpen"
                 @update:model-value="board.setColumn($event)"
               >
-                <GhostSelectTrigger v-bind="field">
+                <GhostSelectTrigger v-bind="field" class="ghost-select-trigger">
                   <GhostSelectValue />
                 </GhostSelectTrigger>
                 <GhostSelectContent
@@ -500,7 +511,7 @@ defineExpose<BoardExposed>({
                 "
                 @update:model-value="board.setPlacement($event)"
               >
-                <GhostSelectTrigger v-bind="field">
+                <GhostSelectTrigger v-bind="field" class="ghost-select-trigger">
                   <!-- Options type-ahead by anchor title (textValue); the
                        trigger still shows the full option label. -->
                   <GhostSelectValue v-slot="{ values }">{{
@@ -555,6 +566,7 @@ defineExpose<BoardExposed>({
           <GhostButton
             type="button"
             data-board-part="move-cancel"
+            data-tone="neutral"
             @click="board.dismissDialog()"
             >{{ pendingOpen ? text.close : text.cancel }}</GhostButton
           >

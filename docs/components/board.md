@@ -243,12 +243,13 @@ styles: lay out columns with CSS on the `region` and `column` parts, as the
 
 ### Theming the built-in dialog {#theming}
 
-The dialog's parts carry their usual classes, so the theme recipes style them
-inside a theme scope. The dialog and lists teleport out of the board, so the
-recipes apply when the theme host is on `<html>` or `<body>`, or when
-`portalTo` points at an element inside the theme scope, as in the triage
-example. Headless parts have no `data-variant`, so give the secondary button
-its look through `[data-board-part='move-cancel']`.
+The Move to… button and the dialog's parts carry the classes of their
+standalone themed components, so the theme recipes style them inside a theme
+scope: Move to… is a small neutral button, Cancel a neutral one, and the
+Column and Position triggers are select triggers. The dialog and lists
+teleport out of the board, so the recipes apply when the theme host is on
+`<html>` or `<body>`, or when `portalTo` points at an element inside the
+theme scope, as in the triage example.
 
 ### Motion {#motion}
 

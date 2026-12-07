@@ -426,6 +426,26 @@ describe('GhostBoard Move to…', () => {
     expect(before).toBeDefined()
   })
 
+  it('gives the Move to… button and dialog controls their standalone recipe classes', async () => {
+    mountBoard()
+    const move = moveButton('auth')
+    expect(move?.classList).toContain('ghost-button')
+    expect(move?.dataset['tone']).toBe('neutral')
+    expect(move?.dataset['size']).toBe('sm')
+    await open('auth')
+    for (const field of ['column', 'position'] as const) {
+      expect(trigger(field)?.classList).toContain('ghost-select-trigger')
+      // Themed only inside a theme scope, never on an unthemed page.
+      expect(trigger(field)?.hasAttribute('data-themed')).toBe(false)
+    }
+    // Confirm is the default solid button, so it sets no tone.
+    expect(confirmButton()?.classList).toContain('ghost-button')
+    expect(confirmButton()?.hasAttribute('data-tone')).toBe(false)
+    expect(cancelButton()?.classList).toContain('ghost-button')
+    expect(cancelButton()?.dataset['tone']).toBe('neutral')
+    expect(dialog()?.classList).toContain('ghost-dialog-content')
+  })
+
   it('requests a same-column reorder once and announces the app order after acceptance', async () => {
     const harness = mountBoard()
     await open('auth')

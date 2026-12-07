@@ -215,15 +215,15 @@
       },
       {
         "name": "remove",
-        "description": "Native button that removes a condition or a nested group. Its name includes the position and a summary."
+        "description": "Native button that removes a condition or a nested group. Its name includes the position and a summary. Carries the ghost-button class with data-tone=\"neutral\", so a theme scope styles it."
       },
       {
         "name": "add-rule",
-        "description": "Native button that appends a condition to a group and focuses its Field control."
+        "description": "Native button that appends a condition to a group and focuses its Field control. Carries the ghost-button class with data-tone=\"neutral\"."
       },
       {
         "name": "add-group",
-        "description": "Native button that appends a group with one condition. Absent at maxDepth."
+        "description": "Native button that appends a group with one condition. Absent at maxDepth. Carries the ghost-button class with data-tone=\"neutral\"."
       },
       {
         "name": "issue",

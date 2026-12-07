@@ -25,6 +25,9 @@ import { useQueryEditorSeed, useQueryRuleEditor } from './query-builder-context'
  * A value of the wrong shape for the operator (an array for `is`, after an
  * operator change) is kept in the draft and reports `value-invalid` on
  * Apply (spec §Draft); the select shows no selection until the user picks.
+ *
+ * Both triggers carry the standalone `ghost-select-trigger` recipe class, as
+ * the Field and Operator triggers do (see QueryBuilderRule.vue).
  */
 
 const { ctx, editor } = useQueryRuleEditor()
@@ -101,6 +104,7 @@ function onMany(value: string[]): void {
   >
     <GhostSelectTrigger
       :id="editor.controlProps.value.id"
+      class="ghost-select-trigger"
       :aria-labelledby="editor.controlProps.value['aria-labelledby']"
       :aria-describedby="editor.controlProps.value['aria-describedby']"
     >
@@ -133,6 +137,7 @@ function onMany(value: string[]): void {
   >
     <GhostSelectTrigger
       :id="editor.controlProps.value.id"
+      class="ghost-select-trigger"
       :aria-labelledby="editor.controlProps.value['aria-labelledby']"
       :aria-describedby="editor.controlProps.value['aria-describedby']"
     >

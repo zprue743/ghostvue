@@ -778,6 +778,15 @@ recipe class yet; giving them those classes is prerequisite work for the
   the themed wrappers' `data-variant` attributes are not set on headless
   parts.
 
+(Updated 2026-12-07, additive: the built-in controls now carry the class
+and attributes of their standalone themed component. The Move to… button is
+a `ghost-button` with `data-tone="neutral"` and `data-size="sm"`, Cancel a
+`ghost-button` with `data-tone="neutral"`, Confirm the default solid
+`ghost-button`, and the Column and Position triggers carry
+`ghost-select-trigger`. None sets `data-themed`, so they stay unstyled
+outside a theme scope. The hooks above still let a stylesheet override
+them; no API changes.)
+
 Card content is the consumer's and can use themed components such as
 `GhostCard` directly.
 

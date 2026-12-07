@@ -1291,6 +1291,11 @@ default>)` and `var(--ghost-gantt-row-height, <density default>)` and never
   its dialog are themed by the standalone recipe classes those controls carry
   (separate prerequisite work), so `gantt.css` does not restyle buttons,
   inputs or dialogs and stays consistent with the rest of the app.
+  (Updated 2026-12-07: that prerequisite has landed. Edit dates is a
+  `ghost-button` with `data-tone="neutral"` and `data-size="sm"`, Save the
+  default solid `ghost-button`, Cancel a neutral one, and the editor's
+  headless dialog parts carry `ghost-dialog-overlay` and
+  `ghost-dialog-content` beside the `data-ghost-gantt-editor` hooks.)
 - **Motion.** Preview and drop transitions read the motion tokens and stop
   under `prefers-reduced-motion: reduce`.
 
