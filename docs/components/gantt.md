@@ -9,7 +9,10 @@ your app accepts it by supplying revised `tasks` or rejects it through
 `taskErrors`.
 
 Import it from `@ghostvue/vue`. It is headless, so it ships structure, ARIA,
-and day offsets but no visual styles: bring your own CSS through the
+and day offsets but no visual styles. On a page themed with
+`@ghostvue/themes`, import the opt-in recipe
+`@ghostvue/themes/recipes/gantt.css` to get the grid, bars, milestones,
+connectors, and every state; otherwise bring your own CSS through the
 [styling hooks](#styling). The full contract is the
 [GhostGantt specification](/specs/gantt).
 
@@ -195,7 +198,55 @@ the chart read the root's computed direction when a key is pressed.
 Every string the chart renders or announces comes from `messages`, so pass
 overrides to localize them. Set `locale` for date text.
 
-## Styling hooks {#styling}
+## Styling {#styling}
+
+### Theme recipe {#theme-recipe}
+
+Apps that use `@ghostvue/themes` import the Gantt recipe once, next to their
+palette and the shared base (or `default.css`), and put the chart inside a
+theme scope: `.ghost-theme` on the app, or a `.ghost-themed-scope` wrapper as in
+the release plan above.
+
+```ts
+// main.ts
+import '@ghostvue/themes/default.css' // or a palette plus base.css
+import '@ghostvue/themes/recipes/gantt.css'
+```
+
+The recipe is opt-in: neither `default.css` nor any import from
+`@ghostvue/themes` loads it, so a chart you already style keeps its look until
+you add the import. Outside a theme scope it does nothing.
+
+- **Look.** Colors come from semantic tokens, so light and dark modes and every
+  palette apply. Spacing, radii, row height, and day width follow the density
+  (`data-ghost-density`).
+- **Geometry.** Set `--ghost-gantt-day-width` and `--ghost-gantt-row-height` on
+  the chart or any ancestor to change the scale; the recipe only reads them,
+  with a density default. Rows have a fixed height, so long error messages or
+  dependency lists are clipped; raise the row height if yours need more lines.
+- **States.** Selected rows, the bar being dragged, rejected edits, bars
+  clipped by `range`, dependencies on missing tasks, milestones, parent rows,
+  the today line, and focused rows each have a treatment that does not rely
+  on color alone, including under forced colors. Drop transitions stop under
+  reduced motion.
+- **Narrow charts.** The root is an inline-size container. Below 40rem the
+  Dates and Dependencies columns are hidden visually but still read by screen
+  readers, the Task column stays put, and the timeline scrolls inside the
+  chart. In a flex or grid layout, give the chart a width (for example
+  `inline-size: 100%`), because a size container does not grow to fit its
+  content.
+- **Built-in controls.** Edit dates, Save and Cancel and the editor dialog use
+  the button and dialog recipes (see below), so the Gantt recipe does not
+  restyle them. The editor is themed when the theme host is on `<html>` or
+  `<body>`, because the dialog is portaled there.
+- **Overrides.** Every rule is in the `ghostvue-theme` layer with zero
+  specificity, so any rule of yours wins, even a single class selector.
+
+### Styling hooks {#styling-hooks}
+
+Apps without `@ghostvue/themes`, or that want their own look, style the chart
+through these hooks. The [Edit dates example](#edit-request) carries a complete
+consumer stylesheet to copy.
 
 The chart adds `data-part` values for each piece: `root`, `treegrid`,
 `header`, `row`, `title`, `toggle`, `dates`, `edit-button`, `dependencies`,
@@ -223,9 +274,8 @@ Positions are integer day offsets in custom properties, never pixels:
   `--ghost-gantt-to-day`, and `--ghost-gantt-to-row`.
 
 Multiply them by your own `--ghost-gantt-day-width` and
-`--ghost-gantt-row-height`. The examples above carry a complete stylesheet to
-copy. The Edit dates dialog is portaled to the body; style it through
-`[data-ghost-gantt-editor]`.
+`--ghost-gantt-row-height`. The Edit dates dialog is portaled to the body;
+style it through `[data-ghost-gantt-editor]`.
 
 The Edit dates, Save and Cancel buttons and the editor dialog carry the
 classes of their standalone themed components, so a theme scope styles them
@@ -283,4 +333,5 @@ from, after the schedule was reordered.
   parent roll-ups. Linked tasks that overlap are drawn as supplied.
 - Timed work, working calendars, zoom levels beyond days, dependency types
   other than finish-to-start, and virtualized rows.
-- A themed `GhostGantt` in `@ghostvue/themes`.
+- A themed `GhostGantt` component in `@ghostvue/themes`. Themed apps use the
+  opt-in [recipe stylesheet](#theme-recipe) on the headless chart instead.

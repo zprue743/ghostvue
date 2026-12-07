@@ -192,8 +192,9 @@ function onEditRequest(request: GanttEditRequest) {
  * Headless GhostGantt ships structure, ARIA, and day offsets only, so this
  * sample brings its own consumer CSS. It is unscoped on purpose so the block
  * can be copied into an app stylesheet as is; the `gantt-demo` class keeps it
- * from reaching other charts. Every headless Gantt example carries this same
- * block, so copy it once per app.
+ * from reaching other charts. It is the path for apps without
+ * `@ghostvue/themes`; themed apps import `@ghostvue/themes/recipes/gantt.css`
+ * instead, as the release plan example does.
  *
  * The chart publishes integer day offsets as custom properties
  * (--ghost-gantt-offset, --ghost-gantt-days, --ghost-gantt-range-days, and

@@ -7,6 +7,29 @@ import { describe, expect, it } from 'vitest'
 
 const themesSrc = resolve(process.cwd(), 'packages/themes/src')
 
+/**
+ * Opt-in recipes (`themesOptInCssRecipes` in the primitives registry): the
+ * composite recipes an app imports one by one as
+ * `@ghostvue/themes/recipes/<slug>.css`. They stay out of
+ * `themesCssImports`, so `default.css` never loads them.
+ */
+function optInRecipeFiles(): string[] {
+  const registry = JSON.parse(
+    readFileSync(
+      resolve(process.cwd(), 'packages/vue/registry/primitives.registry.json'),
+      'utf8',
+    ),
+  ) as { themesOptInCssRecipes?: unknown }
+  const list = registry.themesOptInCssRecipes ?? []
+  if (
+    !Array.isArray(list) ||
+    !list.every((file): file is string => typeof file === 'string')
+  ) {
+    throw new TypeError('themesOptInCssRecipes must be an array of file names')
+  }
+  return list
+}
+
 function importedRecipeFiles(): string[] {
   const css = readFileSync(
     resolve(themesSrc, '.registries/component-imports.generated.css'),
@@ -18,17 +41,35 @@ function importedRecipeFiles(): string[] {
 }
 
 describe('@ghostvue/themes default.css component imports', () => {
-  it('loads every component recipe stylesheet exactly once', () => {
+  it('loads every component recipe stylesheet except the opt-in list exactly once', () => {
     // A recipe file missing from `themesCssImports` ships themed wrappers with
     // no styles (GhostCalendar rendered native buttons). Docs hid it because
-    // the VitePress reset stripped native chrome from themed demos.
+    // the VitePress reset stripped native chrome from themed demos. Only a
+    // file on the documented opt-in list may be left out on purpose.
+    const optIn = new Set(optInRecipeFiles())
     const recipes = readdirSync(themesSrc)
       .filter((file) => /^ghost-[\w-]+\.css$/.test(file))
+      .filter((file) => !optIn.has(file))
       .sort()
     const imported = importedRecipeFiles()
 
     expect([...imported].sort()).toEqual(recipes)
     expect(new Set(imported).size).toBe(imported.length)
+  })
+
+  it('keeps opt-in recipes out of default.css', () => {
+    const optIn = optInRecipeFiles()
+    const sources = new Set(readdirSync(themesSrc))
+    const imported = new Set(importedRecipeFiles())
+
+    expect(optIn).toContain('ghost-gantt.css')
+    expect(new Set(optIn).size).toBe(optIn.length)
+    for (const file of optIn) {
+      // A stale entry would hide a missing file; a listed recipe that is
+      // also imported would ship in the all-in stylesheet after all.
+      expect(sources.has(file), file).toBe(true)
+      expect(imported.has(file), file).toBe(false)
+    }
   })
 })
 

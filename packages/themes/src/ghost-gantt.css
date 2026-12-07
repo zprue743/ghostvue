@@ -1,0 +1,793 @@
+/*
+ * Opt-in recipe for the headless GhostGantt, published as
+ * `@ghostvue/themes/recipes/gantt.css`. It is listed in
+ * `themesOptInCssRecipes`, not `themesCssImports`, so `default.css` and the
+ * all-in `@ghostvue/themes` import never load it and an app that already
+ * styles the chart sees no change until it imports this file
+ * (docs/components/gantt-spec.md#gantt-recipe-contract).
+ *
+ * It styles only the documented hooks: the `[data-ghost-gantt]` root marker,
+ * `data-part` values, state attributes, and the geometry custom properties.
+ * Every rule starts at a theme scope, so outside `.ghost-theme` or
+ * `.ghost-themed-scope` the recipe does nothing. The header's month and day
+ * labels are reached as children of the header's timeline cell through the
+ * `data-gantt-month` / `data-gantt-day` attributes the guide's consumer CSS
+ * already uses; the today marker and connectors are positioned against the
+ * treegrid, so the private layer wrapper around them is never styled.
+ *
+ * Geometry: `--ghost-gantt-day-width` and `--ghost-gantt-row-height` belong to
+ * the app. The recipe only reads them with a density-aware fallback and never
+ * declares them, so a value set on the root or any ancestor wins. Row height
+ * is fixed (connectors and the today line are laid out in whole rows), so the
+ * fallback fits a Dates cell with its text, the Edit dates button, and one
+ * line of error text.
+ *
+ * Built-in controls are not restyled here: Edit dates, Save and Cancel carry
+ * `ghost-button` and the editor carries `ghost-dialog-*`, so the button and
+ * dialog recipes theme them. This file only lays out the editor's fields.
+ */
+@layer ghostvue-theme {
+  :where(
+    .ghost-theme [data-ghost-gantt],
+    .ghost-themed-scope [data-ghost-gantt]
+  ) {
+    --_ghost-gantt-day: var(
+      --ghost-gantt-day-width,
+      var(--ghost-control-size-sm-min)
+    );
+    --_ghost-gantt-row: var(
+      --ghost-gantt-row-height,
+      calc(
+        var(--ghost-control-size-sm-min) + 2.25rem + 2 *
+          var(--ghost-space-gap-xs) + 2 * var(--ghost-space-inset-xs)
+      )
+    );
+    --_ghost-gantt-header: calc(2.25rem + 2 * var(--ghost-space-inset-xs));
+    --_ghost-gantt-bar: calc(
+      var(--ghost-control-size-sm-min) - 2 * var(--ghost-space-inset-2xs)
+    );
+    /* Edge drag targets never shrink below 24×24 CSS pixels. */
+    --_ghost-gantt-edge: 1.5rem;
+    --_ghost-gantt-task: 10rem;
+    --_ghost-gantt-columns: var(--_ghost-gantt-task) 13rem 14rem;
+    --_ghost-gantt-list: calc(var(--_ghost-gantt-task) + 27rem);
+    --_ghost-gantt-line: var(--ghost-border-hairline-width) solid
+      var(--ghost-border-muted);
+
+    /* Narrow layout below is a container query on the chart's own width. */
+    container: ghost-gantt / inline-size;
+    color: var(--ghost-surface-fg);
+    font-family: var(--ghost-type-family-sans);
+    font-feature-settings: var(--ghost-type-feature-default);
+    font-size: var(--ghost-type-size-sm);
+    line-height: var(--ghost-type-line-snug);
+    min-inline-size: 0;
+
+    @media (pointer: coarse) {
+      --_ghost-gantt-edge: var(--ghost-control-touch-min);
+    }
+
+    /* The named treegrid is the one scroll surface for list and timeline. */
+    & > :where([data-part='treegrid']) {
+      background-color: var(--ghost-surface-bg);
+      border: var(--ghost-border-hairline-width) solid
+        var(--ghost-border-default);
+      border-radius: var(--ghost-radius-md);
+      box-sizing: border-box;
+      isolation: isolate;
+      max-inline-size: 100%;
+      overflow: auto;
+      position: relative;
+    }
+
+    & > :where([data-part='treegrid']:focus-visible) {
+      outline: var(--ghost-focus-ring-width) solid var(--ghost-focus-ring-color);
+      outline-offset: var(--ghost-focus-ring-offset);
+    }
+
+    & > :where([data-part='treegrid']) > :where([role='row']) {
+      display: grid;
+      grid-template-columns:
+        var(--_ghost-gantt-columns)
+        calc(var(--ghost-gantt-range-days) * var(--_ghost-gantt-day));
+      inline-size: max-content;
+      min-inline-size: 100%;
+    }
+
+    & > :where([data-part='treegrid']) > :where([data-part='header']) {
+      background-color: var(--ghost-surface-muted-bg);
+      block-size: var(--_ghost-gantt-header);
+      font-weight: var(--ghost-type-weight-semibold);
+      inset-block-start: 0;
+      position: sticky;
+      z-index: 3;
+    }
+
+    /* Fixed height, so connectors and the today line align with rows. */
+    & > :where([data-part='treegrid']) > :where([data-part='row']) {
+      block-size: var(--_ghost-gantt-row);
+      outline: none;
+      position: relative;
+    }
+
+    &
+      > :where([data-part='treegrid'])
+      > :where([data-part='header'], [data-part='row'])
+      > :where(*) {
+      align-content: center;
+      background-color: var(--ghost-surface-bg);
+      border-block-end: var(--_ghost-gantt-line);
+      box-sizing: border-box;
+      min-inline-size: 0;
+      overflow: hidden;
+      padding-block: var(--ghost-space-inset-xs);
+      padding-inline: var(--ghost-space-inset-sm);
+    }
+
+    &
+      > :where([data-part='treegrid'])
+      > :where([data-part='header'])
+      > :where(*) {
+      background-color: var(--ghost-surface-muted-bg);
+      border-block-end-color: var(--ghost-border-default);
+    }
+
+    /* The Task column stays at the inline start while the timeline scrolls. */
+    &
+      > :where([data-part='treegrid'])
+      > :where([data-part='header'], [data-part='row'])
+      > :where([data-part='title']) {
+      align-items: center;
+      border-inline-end: var(--_ghost-gantt-line);
+      display: flex;
+      gap: var(--ghost-space-gap-xs);
+      inset-inline-start: 0;
+      padding-inline-start: calc(
+        var(--ghost-space-inset-sm) + var(--_ghost-gantt-indent, 0) *
+          var(--ghost-space-inset-md)
+      );
+      position: sticky;
+      z-index: 2;
+    }
+
+    &
+      > :where([data-part='treegrid'])
+      > :where([data-part='row'][data-level='2']) {
+      --_ghost-gantt-indent: 1;
+    }
+
+    &
+      > :where([data-part='treegrid'])
+      > :where([data-part='row'][data-level='3']) {
+      --_ghost-gantt-indent: 2;
+    }
+
+    &
+      > :where([data-part='treegrid'])
+      > :where([data-part='row'][data-level='4']) {
+      --_ghost-gantt-indent: 3;
+    }
+
+    &
+      > :where([data-part='treegrid'])
+      > :where(
+        [data-part='row']:not(
+          [data-level='1'],
+          [data-level='2'],
+          [data-level='3'],
+          [data-level='4']
+        )
+      ) {
+      --_ghost-gantt-indent: 4;
+    }
+
+    /* Summary (parent) rows read heavier than their children. */
+    &
+      > :where([data-part='treegrid'])
+      > :where(
+        [data-part='row']:has(> [data-part='title'] > [data-part='toggle'])
+      )
+      > :where([data-part='title']) {
+      font-weight: var(--ghost-type-weight-semibold);
+    }
+
+    /* A logical triangle, so it points to the inline end in LTR and RTL. */
+    & :where([data-part='title'] > [data-part='toggle']) {
+      align-items: center;
+      block-size: var(--_ghost-gantt-edge);
+      cursor: pointer;
+      display: inline-flex;
+      flex: none;
+      inline-size: var(--_ghost-gantt-edge);
+      justify-content: center;
+      margin-inline-start: calc(var(--_ghost-gantt-edge) / -4);
+    }
+
+    & :where([data-part='title'] > [data-part='toggle'])::before {
+      block-size: 0;
+      border-block: 0.3125rem solid transparent;
+      border-inline-start: 0.375rem solid currentColor;
+      content: '';
+      forced-color-adjust: none;
+      inline-size: 0;
+    }
+
+    &
+      :where(
+        [data-part='title'] > [data-part='toggle'][data-expanded]
+      )::before {
+      border-block-end: 0;
+      border-block-start: 0.375rem solid currentColor;
+      border-inline: 0.3125rem solid transparent;
+    }
+
+    &
+      > :where([data-part='treegrid'])
+      > :where([data-part='row'])
+      > :where([data-part='dates']) {
+      align-items: flex-start;
+      display: flex;
+      flex-direction: column;
+      gap: var(--ghost-space-gap-xs);
+      justify-content: center;
+    }
+
+    &
+      > :where([data-part='treegrid'])
+      > :where([data-part='row'])
+      > :where([data-part='dates'])
+      > :where([data-part='error']) {
+      color: var(--ghost-text-danger);
+      font-size: var(--ghost-type-size-xs);
+      font-weight: var(--ghost-type-weight-medium);
+    }
+
+    &
+      > :where([data-part='treegrid'])
+      > :where([data-part='row'])
+      > :where([data-part='dependencies']) {
+      color: var(--ghost-text-muted);
+      font-size: var(--ghost-type-size-xs);
+    }
+
+    /* Not color alone: a missing task is italic and dotted-underlined. */
+    & :where([data-part='dependencies'] > [data-dangling]) {
+      font-style: italic;
+      text-decoration: underline dotted;
+      text-underline-offset: 0.2em;
+    }
+
+    &
+      > :where([data-part='treegrid'])
+      > :where([data-part='row'])
+      > :where([data-part='empty']) {
+      color: var(--ghost-text-muted);
+      grid-column: 1 / -1;
+    }
+
+    /* Day grid: one hairline per day column, no per-day elements. */
+    &
+      > :where([data-part='treegrid'])
+      > :where([data-part='header'], [data-part='row'])
+      > :where([data-part='timeline']) {
+      background-image: linear-gradient(
+        to right,
+        var(--ghost-border-muted) var(--ghost-border-hairline-width),
+        transparent var(--ghost-border-hairline-width)
+      );
+      background-size: var(--_ghost-gantt-day) 100%;
+      padding: 0;
+      position: relative;
+    }
+
+    &
+      > :where([data-part='treegrid'])
+      > :where([data-part='header'])
+      > :where([data-part='timeline']) {
+      background-image: none;
+    }
+
+    &
+      :where([data-part='header'] > [data-part='timeline'])
+      > :where([data-gantt-month], [data-gantt-day]) {
+      box-sizing: border-box;
+      inline-size: calc(var(--ghost-gantt-days) * var(--_ghost-gantt-day));
+      inset-inline-start: calc(
+        var(--ghost-gantt-offset) * var(--_ghost-gantt-day)
+      );
+      overflow: hidden;
+      position: absolute;
+      white-space: nowrap;
+    }
+
+    &
+      :where([data-part='header'] > [data-part='timeline'])
+      > :where([data-gantt-month]) {
+      border-inline-start: var(--_ghost-gantt-line);
+      inset-block-start: var(--ghost-space-inset-2xs);
+      padding-inline: var(--ghost-space-inset-2xs);
+    }
+
+    &
+      :where([data-part='header'] > [data-part='timeline'])
+      > :where([data-gantt-day]) {
+      color: var(--ghost-text-muted);
+      font-size: var(--ghost-type-size-xs);
+      font-variant-numeric: tabular-nums;
+      font-weight: var(--ghost-type-weight-regular);
+      inset-block-end: var(--ghost-space-inset-2xs);
+      text-align: center;
+    }
+
+    /* ---- Row states ------------------------------------------------------ */
+
+    &
+      > :where([data-part='treegrid'])
+      > :where([data-part='row']:hover)
+      > :where(*) {
+      background-color: var(--ghost-surface-subtle-bg);
+    }
+
+    &
+      > :where([data-part='treegrid'])
+      > :where([data-part='row']:focus-visible)::after {
+      /* Drawn above the sticky Task column, which would cover an outline. */
+      content: '';
+      inset: 0;
+      outline: var(--ghost-focus-ring-width) solid var(--ghost-focus-ring-color);
+      outline-offset: calc(var(--ghost-focus-ring-width) * -1);
+      pointer-events: none;
+      position: absolute;
+      z-index: 2;
+    }
+
+    /* Selected: a tinted row plus a bar at the Task column's inline start. */
+    &
+      > :where([data-part='treegrid'])
+      > :where([data-part='row'][data-selected])
+      > :where(*) {
+      background-color: color-mix(
+        in oklch,
+        var(--ghost-action-primary-bg) calc(100% * var(--ghost-state-mix-soft)),
+        var(--ghost-surface-bg)
+      );
+    }
+
+    &
+      > :where([data-part='treegrid'])
+      > :where([data-part='row'][data-selected])
+      > :where([data-part='title'])::before {
+      background-color: var(--ghost-border-primary);
+      content: '';
+      inline-size: calc(var(--ghost-focus-ring-width) + 1px);
+      inset-block: 0;
+      inset-inline-start: 0;
+      position: absolute;
+    }
+
+    /* Invalid: the title gets a wavy underline, the bar a danger outline. */
+    &
+      > :where([data-part='treegrid'])
+      > :where([data-part='row'][data-invalid])
+      > :where([data-part='title']) {
+      text-decoration: underline wavy var(--ghost-border-danger);
+      text-decoration-skip-ink: none;
+      text-underline-offset: 0.25em;
+    }
+
+    /* ---- Bars, milestones, and edges ------------------------------------- */
+
+    &
+      :where([data-part='row'] > [data-part='timeline'])
+      > :where([data-part='bar']) {
+      background-color: var(--ghost-action-primary-bg);
+      block-size: var(--_ghost-gantt-bar);
+      border-radius: var(--ghost-radius-sm);
+      box-sizing: border-box;
+      color: var(--ghost-action-primary-fg);
+      font-size: var(--ghost-type-size-xs);
+      font-weight: var(--ghost-type-weight-medium);
+      inline-size: calc(var(--ghost-gantt-days) * var(--_ghost-gantt-day));
+      inset-block-start: calc(50% - var(--_ghost-gantt-bar) / 2);
+      inset-inline-start: calc(
+        var(--ghost-gantt-offset) * var(--_ghost-gantt-day)
+      );
+      line-height: var(--_ghost-gantt-bar);
+      /* Clip the label to the bar but keep edges that sit outside it. */
+      overflow: clip;
+      overflow-clip-margin: calc(var(--_ghost-gantt-edge) * 1.5);
+      padding-inline: var(--ghost-space-inset-2xs);
+      position: absolute;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      z-index: 1;
+    }
+
+    &
+      > :where([data-part='treegrid'])
+      > :where(
+        [data-part='row']:has(> [data-part='title'] > [data-part='toggle'])
+      )
+      > :where([data-part='timeline'])
+      > :where([data-part='bar']) {
+      background-color: var(--ghost-action-neutral-bg);
+      block-size: calc(var(--_ghost-gantt-bar) / 2);
+      color: var(--ghost-action-neutral-fg);
+      font-size: 0;
+      inset-block-start: calc(50% - var(--_ghost-gantt-bar) / 4);
+    }
+
+    &
+      > :where([data-part='treegrid'])
+      > :where([data-part='row'][data-invalid])
+      > :where([data-part='timeline'])
+      > :where([data-part='bar'], [data-part='milestone']) {
+      outline: var(--ghost-focus-ring-width) solid var(--ghost-border-danger);
+      outline-offset: var(--ghost-focus-ring-offset);
+    }
+
+    /* A clipped end is square and dashed: the task continues off the range. */
+    & :where([data-part='timeline'] > [data-part='bar'][data-clipped-start]) {
+      border-end-start-radius: 0;
+      border-inline-start: var(--ghost-focus-ring-width) dashed
+        var(--ghost-surface-bg);
+      border-start-start-radius: 0;
+    }
+
+    & :where([data-part='timeline'] > [data-part='bar'][data-clipped-finish]) {
+      border-end-end-radius: 0;
+      border-inline-end: var(--ghost-focus-ring-width) dashed
+        var(--ghost-surface-bg);
+      border-start-end-radius: 0;
+    }
+
+    /* The diamond is drawn behind any label, so the label is never rotated. */
+    &
+      :where([data-part='row'] > [data-part='timeline'])
+      > :where([data-part='milestone']) {
+      block-size: max(var(--_ghost-gantt-bar), var(--_ghost-gantt-edge));
+      box-sizing: border-box;
+      font-size: var(--ghost-type-size-xs);
+      inset-block-start: calc(
+        50% - max(var(--_ghost-gantt-bar), var(--_ghost-gantt-edge)) / 2
+      );
+      inset-inline-start: calc(
+        (var(--ghost-gantt-offset) + 0.5) * var(--_ghost-gantt-day) -
+          max(var(--_ghost-gantt-bar), var(--_ghost-gantt-edge)) / 2
+      );
+      line-height: max(var(--_ghost-gantt-bar), var(--_ghost-gantt-edge));
+      min-inline-size: max(var(--_ghost-gantt-bar), var(--_ghost-gantt-edge));
+      padding-inline-start: calc(
+        max(var(--_ghost-gantt-bar), var(--_ghost-gantt-edge)) +
+          var(--ghost-space-gap-xs)
+      );
+      position: absolute;
+      white-space: nowrap;
+      z-index: 1;
+    }
+
+    & :where([data-part='timeline'] > [data-part='milestone'])::before {
+      background-color: var(--ghost-action-primary-bg);
+      clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%);
+      content: '';
+      inset-block: 0;
+      inset-inline-start: 0;
+      inline-size: max(var(--_ghost-gantt-bar), var(--_ghost-gantt-edge));
+      position: absolute;
+    }
+
+    &
+      :where(
+        [data-part='timeline'] > [data-part='bar'][data-editable],
+        [data-part='timeline'] > [data-part='milestone'][data-editable]
+      ) {
+      cursor: grab;
+    }
+
+    /*
+     * Edges straddle the bar's ends. When the bar is too narrow to keep a
+     * body as wide as one edge between them, they move outward, and on a
+     * very short bar they sit fully outside it.
+     */
+    &
+      :where(
+        [data-part='bar'] > [data-part='start-edge'],
+        [data-part='bar'] > [data-part='finish-edge']
+      ) {
+      --_ghost-gantt-edge-offset: min(
+        var(--_ghost-gantt-edge) / -2,
+        var(--ghost-gantt-days) * var(--_ghost-gantt-day) / 2 - 1.5 *
+          var(--_ghost-gantt-edge)
+      );
+
+      block-size: max(100%, var(--_ghost-gantt-edge));
+      cursor: ew-resize;
+      inline-size: var(--_ghost-gantt-edge);
+      inset-block-start: calc(50% - max(100%, var(--_ghost-gantt-edge)) / 2);
+      position: absolute;
+    }
+
+    & :where([data-part='bar'] > [data-part='start-edge']) {
+      inset-inline-start: var(--_ghost-gantt-edge-offset);
+    }
+
+    & :where([data-part='bar'] > [data-part='finish-edge']) {
+      inset-inline-end: var(--_ghost-gantt-edge-offset);
+    }
+
+    /* A grip shows where an edge is while the bar is hovered or dragged. */
+    &
+      :where(
+        [data-part='bar']:hover > [data-part='start-edge'],
+        [data-part='bar']:hover > [data-part='finish-edge'],
+        [data-part='bar'][data-state='previewing'] > [data-part='start-edge'],
+        [data-part='bar'][data-state='previewing'] > [data-part='finish-edge']
+      )::before {
+      background-color: var(--ghost-surface-bg);
+      block-size: 60%;
+      border: var(--ghost-border-hairline-width) solid
+        var(--ghost-border-strong);
+      border-radius: var(--ghost-radius-pill);
+      box-sizing: border-box;
+      content: '';
+      inline-size: var(--ghost-space-inset-2xs);
+      inset-block-start: 20%;
+      inset-inline-start: calc(50% - var(--ghost-space-inset-2xs) / 2);
+      position: absolute;
+    }
+
+    /* The bar or marker being dragged, drawn at its preview dates. */
+    &
+      :where(
+        [data-part='timeline'] > [data-part='bar'][data-state='previewing'],
+        [data-part='timeline']
+          > [data-part='milestone'][data-state='previewing']
+      ) {
+      box-shadow: var(--ghost-elevation-2-shadow);
+      cursor: grabbing;
+      outline: var(--ghost-focus-ring-width) dashed
+        var(--ghost-focus-ring-color);
+      outline-offset: var(--ghost-focus-ring-offset);
+      z-index: 1;
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+      &
+        :where(
+          [data-part='timeline'] > [data-part='bar'],
+          [data-part='timeline'] > [data-part='milestone']
+        ) {
+        transition-duration: var(--ghost-motion-duration-fast);
+        transition-property: inset-inline-start, inline-size, box-shadow;
+        transition-timing-function: var(--ghost-motion-easing-standard);
+      }
+
+      /* Follow the pointer without lag while dragging. */
+      & :where([data-part='timeline'] > [data-state='previewing']) {
+        transition-property: box-shadow;
+      }
+    }
+
+    /* ---- Today and connectors -------------------------------------------- */
+
+    /*
+     * Positioned against the treegrid's padding box: below the header, after
+     * the task list columns, in whole rows. `--ghost-gantt-rows` is inherited
+     * from the component's layer. Today sits under the bars (z-index 1);
+     * connectors draw over them.
+     */
+    & > :where([data-part='treegrid']) :where([data-part='today']) {
+      block-size: calc(var(--ghost-gantt-rows) * var(--_ghost-gantt-row));
+      border-inline-start: var(--ghost-focus-ring-width) solid
+        var(--ghost-border-danger);
+      box-sizing: border-box;
+      inset-block-start: var(--_ghost-gantt-header);
+      inset-inline-start: calc(
+        var(--_ghost-gantt-list) + (var(--ghost-gantt-offset) + 0.5) *
+          var(--_ghost-gantt-day) - var(--ghost-focus-ring-width) / 2
+      );
+      pointer-events: none;
+      position: absolute;
+      z-index: 0;
+    }
+
+    /* An elbow from the predecessor's finish to the top of the successor. */
+    & > :where([data-part='treegrid']) :where([data-part='connector']) {
+      block-size: max(
+        0px,
+        (var(--ghost-gantt-to-row) - var(--ghost-gantt-from-row)) *
+          var(--_ghost-gantt-row) - var(--_ghost-gantt-bar) / 2
+      );
+      border-block-start: var(--ghost-border-hairline-width) solid currentColor;
+      border-inline-end: var(--ghost-border-hairline-width) solid currentColor;
+      box-sizing: border-box;
+      color: var(--ghost-text-subtle);
+      inline-size: max(
+        var(--ghost-space-inset-2xs),
+        (var(--ghost-gantt-to-day) - var(--ghost-gantt-from-day)) *
+          var(--_ghost-gantt-day) + var(--ghost-space-inset-2xs)
+      );
+      inset-block-start: calc(
+        var(--_ghost-gantt-header) + (var(--ghost-gantt-from-row) + 0.5) *
+          var(--_ghost-gantt-row)
+      );
+      inset-inline-start: calc(
+        var(--_ghost-gantt-list) + var(--ghost-gantt-from-day) *
+          var(--_ghost-gantt-day)
+      );
+      pointer-events: none;
+      position: absolute;
+      z-index: 1;
+    }
+
+    & > :where([data-part='treegrid']) :where([data-part='connector'])::after {
+      block-size: 0;
+      border-block-start: 0.3125rem solid currentColor;
+      border-inline: 0.25rem solid transparent;
+      content: '';
+      forced-color-adjust: none;
+      inline-size: 0;
+      inset-block-end: -0.0625rem;
+      inset-inline-end: calc(-0.25rem - var(--ghost-border-hairline-width) / 2);
+      position: absolute;
+    }
+
+    /*
+     * Narrow layout: the Dates and Dependencies columns are visually
+     * collapsed but stay in the accessibility tree, the Task column narrows
+     * and stays sticky, and the timeline scrolls inside the treegrid.
+     */
+    @container ghost-gantt (inline-size < 40rem) {
+      & > :where([data-part='treegrid']) {
+        --_ghost-gantt-task: 8rem;
+        --_ghost-gantt-columns: var(--_ghost-gantt-task);
+        --_ghost-gantt-list: var(--_ghost-gantt-task);
+      }
+
+      &
+        > :where([data-part='treegrid'])
+        > :where([data-part='header'], [data-part='row'])
+        > :where([data-part='dates'], [data-part='dependencies']) {
+        block-size: 1px;
+        border: 0;
+        clip-path: inset(50%);
+        inline-size: 1px;
+        margin: -1px;
+        overflow: hidden;
+        padding: 0;
+        position: absolute;
+        white-space: nowrap;
+      }
+    }
+
+    /*
+     * Forced colors: fills become system colors with `forced-color-adjust:
+     * none`, so bars, milestones, the selection, the drag preview, the today
+     * line and connectors stay visible and differ by shape and line style.
+     */
+    @media (forced-colors: active) {
+      & :where([data-part='timeline'] > [data-part='bar']) {
+        background-color: CanvasText;
+        color: Canvas;
+        forced-color-adjust: none;
+      }
+
+      & :where([data-part='timeline'] > [data-part='bar'][data-clipped-start]) {
+        border-inline-start-color: Canvas;
+      }
+
+      &
+        :where(
+          [data-part='timeline'] > [data-part='bar'][data-clipped-finish]
+        ) {
+        border-inline-end-color: Canvas;
+      }
+
+      & :where([data-part='timeline'] > [data-part='milestone'])::before {
+        background-color: CanvasText;
+        forced-color-adjust: none;
+      }
+
+      & :where([data-part='timeline'] > [data-state='previewing']) {
+        outline-color: Highlight;
+      }
+
+      &
+        > :where([data-part='treegrid'])
+        > :where([data-part='row'][data-selected])
+        > :where(*) {
+        background-color: Highlight;
+        color: HighlightText;
+        forced-color-adjust: none;
+      }
+
+      &
+        > :where([data-part='treegrid'])
+        > :where([data-part='row'][data-selected])
+        > :where([data-part='title'])::before {
+        background-color: HighlightText;
+        forced-color-adjust: none;
+      }
+
+      &
+        > :where([data-part='treegrid'])
+        > :where([data-part='row']:focus-visible)::after {
+        outline-color: Highlight;
+      }
+
+      & > :where([data-part='treegrid']) :where([data-part='today']) {
+        border-inline-start-color: Mark;
+        border-inline-start-style: dashed;
+      }
+
+      & > :where([data-part='treegrid']) :where([data-part='connector']) {
+        color: CanvasText;
+      }
+    }
+  }
+
+  /*
+   * The Edit dates dialog portals out of the chart, so these rules start at
+   * the editor hook and apply when it portals into a theme scope (the theme
+   * host on <html> or <body>). The dialog surface, inputs and buttons come
+   * from their own recipes; only the field layout and messages live here.
+   */
+  :where(
+    .ghost-theme [data-ghost-gantt-editor],
+    .ghost-themed-scope [data-ghost-gantt-editor]
+  ) {
+    & > :where([data-part='editor-notice']) {
+      color: var(--ghost-text-info);
+      font-size: var(--ghost-type-size-sm);
+      margin: 0;
+    }
+
+    & > :where([data-part='error']) {
+      color: var(--ghost-text-danger);
+      font-size: var(--ghost-type-size-sm);
+      font-weight: var(--ghost-type-weight-medium);
+      margin: 0;
+    }
+
+    /* Fields fill the dialog; Save and Cancel follow at the inline end. */
+    & > :where([data-part='editor-form']) {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--ghost-space-gap-md) var(--ghost-space-gap-sm);
+      justify-content: flex-end;
+    }
+
+    /* Label above; the date input and its calendar button side by side. */
+    & > :where([data-part='editor-form']) > :where([data-part='field']) {
+      align-items: center;
+      display: grid;
+      gap: var(--ghost-space-gap-xs) var(--ghost-space-gap-sm);
+      flex: 1 0 100%;
+      grid-template-columns: minmax(0, max-content) auto;
+      justify-content: start;
+    }
+
+    &
+      > :where([data-part='editor-form'])
+      > :where([data-part='field'])
+      > :where(label, [data-part='field-error']) {
+      grid-column: 1 / -1;
+    }
+
+    &
+      > :where([data-part='editor-form'])
+      > :where([data-part='field'])
+      > :where(label) {
+      font-size: var(--ghost-type-size-sm);
+      font-weight: var(--ghost-type-weight-medium);
+    }
+
+    &
+      > :where([data-part='editor-form'])
+      > :where([data-part='field'])
+      > :where([data-part='field-error']) {
+      color: var(--ghost-text-danger);
+      font-size: var(--ghost-type-size-sm);
+    }
+  }
+}

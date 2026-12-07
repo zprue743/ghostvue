@@ -27,6 +27,9 @@ export default defineConfig({
         builtinControls: fileURLToPath(
           new URL('./builtin-controls.html', import.meta.url),
         ),
+        ganttRecipe: fileURLToPath(
+          new URL('./gantt-recipe.html', import.meta.url),
+        ),
       },
     },
   },
@@ -34,34 +37,60 @@ export default defineConfig({
     // Browser tests build the playground without `pnpm build`, so resolve the
     // Vue package to source instead of a possibly missing dist bundle. Keep
     // tsconfig.app.json `paths` in sync with this alias.
-    alias: {
-      '@ghostvue/themes/default.css': fileURLToPath(
-        new URL('../../packages/themes/src/default.css', import.meta.url),
-      ),
-      '@ghostvue/themes/calm.css': fileURLToPath(
-        new URL(
-          '../../packages/themes/src/generated/calm.css',
-          import.meta.url,
+    alias: [
+      // Opt-in recipes (`@ghostvue/themes/recipes/gantt.css`) resolve to
+      // their `src/ghost-<slug>.css` source, as copy-css.mjs publishes them.
+      {
+        find: /^@ghostvue\/themes\/recipes\/([\w-]+)\.css$/,
+        replacement: fileURLToPath(
+          new URL('../../packages/themes/src/ghost-$1.css', import.meta.url),
         ),
-      ),
-      '@ghostvue/themes/vibrant.css': fileURLToPath(
-        new URL(
-          '../../packages/themes/src/generated/vibrant.css',
-          import.meta.url,
+      },
+      {
+        find: '@ghostvue/themes/default.css',
+        replacement: fileURLToPath(
+          new URL('../../packages/themes/src/default.css', import.meta.url),
         ),
-      ),
-      '@ghostvue/themes/mono.css': fileURLToPath(
-        new URL(
-          '../../packages/themes/src/generated/mono.css',
-          import.meta.url,
+      },
+      {
+        find: '@ghostvue/themes/calm.css',
+        replacement: fileURLToPath(
+          new URL(
+            '../../packages/themes/src/generated/calm.css',
+            import.meta.url,
+          ),
         ),
-      ),
-      '@ghostvue/themes': fileURLToPath(
-        new URL('../../packages/themes/src/index.ts', import.meta.url),
-      ),
-      '@ghostvue/vue': fileURLToPath(
-        new URL('../../packages/vue/src/index.ts', import.meta.url),
-      ),
-    },
+      },
+      {
+        find: '@ghostvue/themes/vibrant.css',
+        replacement: fileURLToPath(
+          new URL(
+            '../../packages/themes/src/generated/vibrant.css',
+            import.meta.url,
+          ),
+        ),
+      },
+      {
+        find: '@ghostvue/themes/mono.css',
+        replacement: fileURLToPath(
+          new URL(
+            '../../packages/themes/src/generated/mono.css',
+            import.meta.url,
+          ),
+        ),
+      },
+      {
+        find: '@ghostvue/themes',
+        replacement: fileURLToPath(
+          new URL('../../packages/themes/src/index.ts', import.meta.url),
+        ),
+      },
+      {
+        find: '@ghostvue/vue',
+        replacement: fileURLToPath(
+          new URL('../../packages/vue/src/index.ts', import.meta.url),
+        ),
+      },
+    ],
   },
 })
