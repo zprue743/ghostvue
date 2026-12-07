@@ -240,6 +240,8 @@
       color: var(--ghost-text-danger);
       font-size: var(--ghost-type-size-xs);
       font-weight: var(--ghost-type-weight-medium);
+      /* Content sets the direction, so LTR text keeps its period in RTL. */
+      unicode-bidi: plaintext;
     }
 
     &
@@ -399,6 +401,11 @@
       padding-inline: var(--ghost-space-inset-2xs);
       position: absolute;
       text-overflow: ellipsis;
+      /*
+       * The label's own direction decides its alignment and which end is
+       * truncated, so an LTR label in an RTL chart keeps its first letters.
+       */
+      unicode-bidi: plaintext;
       white-space: nowrap;
       z-index: 1;
     }
@@ -742,8 +749,14 @@
         outline-color: Highlight;
       }
 
+      /*
+       * CanvasText keeps the line at full contrast on light and dark
+       * canvases (Mark is a background color and nearly vanishes on a light
+       * Canvas); the dash and wider stroke tell it apart from the solid
+       * hairline connectors.
+       */
       & > :where([data-part='treegrid']) :where([data-part='today']) {
-        border-inline-start-color: Mark;
+        border-inline-start-color: CanvasText;
         border-inline-start-style: dashed;
       }
 
