@@ -17,6 +17,7 @@ import {
   queryBuilderContextKey,
   queryBuilderRuleEditorKey,
   queryNodeDomIds,
+  useQueryEditorSeed,
 } from './query-builder-context'
 import {
   isOfferedQueryField,
@@ -183,12 +184,27 @@ const ValueSlotOutlet: FunctionalComponent = () => {
   return bindings ? ctx.valueSlot()?.(bindings) : undefined
 }
 
+/*
+ * The Field and Operator selects are seeded rather than controlled (see
+ * useQueryEditorSeed): a new condition has no field, and a GhostSelect bound
+ * to `undefined` mounts uncontrolled, so binding `rule.field` would log
+ * GHOST001 on the first pick. A pick is proposed so it does not remount the
+ * select (focus stays on its trigger); a change made elsewhere, such as a
+ * field change resetting the operator, remounts it with the new seed.
+ */
+const fieldSeed = useQueryEditorSeed(() => props.rule.field ?? undefined)
+const operatorSeed = useQueryEditorSeed(() => props.rule.operator ?? undefined)
+
 function onField(value: string | undefined): void {
-  if (value !== undefined) ctx.setField(props.rule.id, value)
+  if (value === undefined) return
+  fieldSeed.propose(value)
+  ctx.setField(props.rule.id, value)
 }
 
 function onOperator(value: string | undefined): void {
-  if (value !== undefined) ctx.setOperator(props.rule.id, value)
+  if (value === undefined) return
+  operatorSeed.propose(value)
+  ctx.setOperator(props.rule.id, value)
 }
 </script>
 
@@ -224,8 +240,8 @@ function onOperator(value: string | undefined): void {
           ctx.message('fieldLabel')
         }}</span>
         <GhostSelect
-          :key="ctx.generation.value"
-          :model-value="rule.field ?? undefined"
+          :key="`${String(ctx.generation.value)}:${String(fieldSeed.key.value)}`"
+          :default-value="fieldSeed.seed.value"
           :disabled="ctx.disabled.value"
           :invalid="!!fieldIssue"
           @update:model-value="onField"
@@ -270,8 +286,8 @@ function onOperator(value: string | undefined): void {
             ctx.message('operatorLabel')
           }}</span>
           <GhostSelect
-            :key="ctx.generation.value"
-            :model-value="rule.operator ?? undefined"
+            :key="`${String(ctx.generation.value)}:${String(operatorSeed.key.value)}`"
+            :default-value="operatorSeed.seed.value"
             :disabled="ctx.disabled.value"
             :invalid="!!operatorIssue"
             @update:model-value="onOperator"
