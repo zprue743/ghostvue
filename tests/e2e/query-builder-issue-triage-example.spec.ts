@@ -380,6 +380,33 @@ test.describe('Issue triage example @component:GhostQueryBuilder', () => {
     await expect(results).toHaveAttribute('aria-busy', 'false')
   })
 
+  test('labels NOT with its own issue wording instead of the neutral default', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    const { root } = await openExample(page, playgroundUrl)
+    // The example overrides messages.notLabel; the default says "records".
+    const issueNot = root.getByRole('checkbox', {
+      name: 'NOT: exclude issues that match this group',
+      exact: true,
+    })
+    await expect(issueNot).toHaveCount(2)
+    await expect(
+      rootGroup(root)
+        .locator(':scope > [data-part="group-header"]')
+        .getByRole('checkbox', {
+          name: 'NOT: exclude issues that match this group',
+          exact: true,
+        }),
+    ).toBeVisible()
+    await expect(urgentNot(root)).toHaveAccessibleName(
+      'NOT: exclude issues that match this group',
+    )
+    await expect(
+      root.getByRole('checkbox', { name: /exclude records/ }),
+    ).toHaveCount(0)
+  })
+
   test('fits a 320px viewport without page overflow', async ({
     page,
     playgroundUrl,
