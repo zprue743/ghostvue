@@ -95,7 +95,7 @@ template lightness. Defaults: `neutralTint` from the primary hue at library
 neutral chroma; status seeds from `default`; `roundness = 1`;
 `density = 'comfortable'`; `motionIntensity = 1`; `elevation = 'standard'`;
 `gradient = 'subtle'`; `interactivity = 'subtle'`; `fontFamily` unset (the
-system UI sans stack).
+system UI sans stack); `monoFamily` unset (the system monospace stack).
 
 Invalid names, hues, colors, enums, ranges, or font family lists **throw**. After the generator
 walks `*.fg` / on-color steps (and action fills so white or ink labels can
@@ -125,12 +125,9 @@ pnpm --filter @ghostvue/themes define-theme --name ledger --primary '#0f766e' \
 | `--ghost-type-family-sans`    | Body text, inputs, menus, dialogs, and other component text   |
 | `--ghost-action-label-family` | Action labels: buttons, badges, checkboxes, and similar parts |
 
-`fontFamily` does not set `--ghost-type-family-mono`, the code face that
-[prose](./prose.md) inline code, bare `pre`, and `kbd` read. A theme that
-changes its text face rarely wants to change its code face. To change the code
-face, override `--ghost-type-family-mono` on the palette host. The token is
-unrelated to the `mono` flagship theme (`@ghostvue/themes/mono.css`), which is
-a palette, not a typeface.
+`fontFamily` does not set `--ghost-type-family-mono`, the code face. A theme
+that changes its text face rarely wants to change its code face; use
+[`monoFamily`](#set-the-code-face) for that.
 
 Each entry is a quoted family name (`"JetBrains Mono"`, `"Foo, Inc."`) or
 plain identifiers (`ui-monospace`, `Helvetica Neue`). Commas inside quotes stay
@@ -141,12 +138,6 @@ newlines, unbalanced quotes, empty entries, and CSS-wide keywords such as
 `inherit` throw. `fontFamily` does not load or bundle the font: load it with
 `@font-face` or your font provider, and end the list with a generic family as
 a fallback. Leaving `fontFamily` out generates the same CSS as before.
-
-`fontFamily` does not set `--ghost-type-family-mono`, the code face used by
-`GhostCodeBlock`: a theme that changes its text face rarely wants a different
-code face. Override that token on the palette host when you want one. It is
-unrelated to the `mono` flagship theme (`@ghostvue/themes/mono.css`), which
-is a monochrome palette, not a monospace one.
 
 To change the typeface without `defineTheme`, override **both** tokens by
 hand. Setting only `--ghost-type-family-sans` leaves buttons, badges, and
@@ -159,6 +150,45 @@ it up too (see
 :root {
   --ghost-type-family-sans: 'JetBrains Mono', ui-monospace, monospace;
   --ghost-action-label-family: 'JetBrains Mono', ui-monospace, monospace;
+}
+```
+
+## Set the code face
+
+`monoFamily` sets the code face on its own. It takes a CSS `font-family` list
+and sets only `--ghost-type-family-mono`, under `[data-ghost-theme='name']`.
+That token is read by [prose](./prose.md) inline code, bare `pre`, and `kbd`,
+and by [`GhostCodeBlock`](../components/code-block.md). It does not touch the
+text faces, so it combines with `fontFamily` or stands alone:
+
+```ts
+const ledger = defineTheme({
+  name: 'ledger',
+  primary: '#0f766e',
+  monoFamily: '"JetBrains Mono", ui-monospace, monospace',
+})
+```
+
+```bash
+pnpm --filter @ghostvue/themes define-theme --name ledger --primary '#0f766e' \
+  --mono-family '"JetBrains Mono", ui-monospace, monospace' --out ledger.css
+```
+
+`monoFamily` follows the same rules as `fontFamily`: the same entry syntax,
+the same rejected characters and keywords, and no font loading. End the list
+with `monospace` as a fallback. Leaving `monoFamily` out generates the same CSS
+as before, with the system monospace stack.
+
+`monoFamily` and the token it sets are unrelated to the `mono` flagship theme
+(`@ghostvue/themes/mono.css`), which is a monochrome palette, not a monospace
+typeface.
+
+To change the code face without `defineTheme`, override
+`--ghost-type-family-mono` by hand on the palette host:
+
+```css
+:root {
+  --ghost-type-family-mono: 'JetBrains Mono', ui-monospace, monospace;
 }
 ```
 

@@ -108,6 +108,8 @@ export interface DefineThemeInput {
   gradient?: GradientFlavor
   /** CSS `font-family` list. Sets both family tokens. Default: system UI sans stack. */
   fontFamily?: string
+  /** CSS `font-family` list for code. Sets only the mono family token. Default: system monospace stack. */
+  monoFamily?: string
 }
 
 export interface DefinedTheme {
@@ -126,17 +128,18 @@ export function defineTheme(input: DefineThemeInput): DefinedTheme
 chroma; `status` = today's success/warning/danger/info seeds; `roundness
 = 1`; `density = 'comfortable'`; `motionIntensity = 1`; `elevation =
 'standard'`; `gradient = 'subtle'`; `fontFamily` unset (the authored
-`font.family.sans` system stack).
+`font.family.sans` system stack); `monoFamily` unset (the authored
+`font.family.mono` system stack).
 
 **Validation (throw, do not coerce):** `name` matches
 `/^[a-z][a-z0-9]*(-[a-z0-9]+)*$/`, length ≤ 64, not `default`. Hue is
 finite and in `[0, 360]` (`360` is equivalent to `0`). Color strings must
 parse to an absolute color (`currentColor`, `inherit`, relative colors
 rejected). `roundness` and `motionIntensity` in `[0, 1]`. Enums must be
-exact. `fontFamily` is a comma-separated list whose entries are each a
-quoted name or plain identifiers; `;`, braces, `<`, `>`, backslashes,
-parentheses, newlines, unbalanced quotes, empty entries, and CSS-wide keywords
-are rejected, because the value is written verbatim into a custom property
+exact. `fontFamily` (and `monoFamily`, with the same rules) is a
+comma-separated list whose entries are each a quoted name or plain
+identifiers; `;`, braces, `<`, `>`, backslashes, parentheses, newlines,
+unbalanced quotes, empty entries, and CSS-wide keywords are rejected, because the value is written verbatim into a custom property
 declaration. After fg auto-adjust, every WCAG AA pair from `evaluateContrast`
 must pass or `defineTheme` throws.
 
@@ -339,7 +342,8 @@ generator does not touch either token, so generated CSS is byte-identical to
 themes defined before the input existed, including the flagships.
 
 - **No `monoFamily`.** The token catalog has no monospace family token for it
-  to set. Revisit if recipes gain one.
+  to set. Revisit if recipes gain one. (Superseded by the
+  [`monoFamily` amendment](#mono-family-amendment).)
 - **No font loading.** `fontFamily` only names families. Loading or bundling
   web fonts, and a type scale input, are out of scope.
 - **Validation.** Entries are allow-listed (quoted name or plain identifiers)
@@ -347,6 +351,20 @@ themes defined before the input existed, including the flagships.
   comment or block that swallows the rest of the sheet, or close an inline
   `<style>`.
 - The CLI accepts the same value as `--font-family`.
+
+## Amendment: `monoFamily` input (2026-12-07) {#mono-family-amendment}
+
+The catalog now has `type.family.mono` (`--ghost-type-family-mono`), which
+prose inline code, bare `pre`, `kbd`, and the code block recipe read. Themes
+that wanted their own code face still had to override it by hand.
+
+Decision: add `monoFamily?: string`. When set, it replaces the value of
+`type.family.mono` under `[data-ghost-theme='<name>']` and nothing else. It is
+validated by the same allow-list as `fontFamily`. When omitted, the generator
+does not touch the token, so generated CSS, including the flagships, stays
+byte-identical. `fontFamily` keeps its scope: it still does not set the code
+face. The input is unrelated to the `mono` flagship palette. Font loading stays
+out of scope. The CLI accepts the same value as `--mono-family`.
 
 ## Amendment (proposed): browser generation and theme transitions (2026-12-03) {#browser-generation-amendment}
 

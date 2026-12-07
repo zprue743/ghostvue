@@ -61,6 +61,12 @@ const CSS_WIDE_KEYWORDS = new Set([
  * so a theme font must set both or action labels keep the system stack.
  */
 const FONT_FAMILY_TOKENS = ['type.family.sans', 'action.label.family']
+/**
+ * The code face that prose inline code, bare `pre`, `kbd`, and the code block
+ * read. Kept apart from `FONT_FAMILY_TOKENS` so a theme can change its text
+ * face without changing its code face, and the reverse.
+ */
+const MONO_FAMILY_TOKEN = 'type.family.mono'
 const KEYWORD_COLORS = new Set([
   'currentcolor',
   'inherit',
@@ -224,36 +230,39 @@ function splitFontFamilyList(raw) {
 }
 
 /**
- * Validates `fontFamily` and returns it with whitespace around entries
- * normalized. Throws on anything that is not a plain comma-separated list.
+ * Validates a `font-family` list input (`fontFamily` or `monoFamily`, named by
+ * `label` in errors) and returns it with whitespace around entries normalized.
+ * Throws on anything that is not a plain comma-separated list. Both inputs
+ * share this one allow-list because both are written verbatim into a custom
+ * property declaration.
  */
-function normalizeFontFamily(raw) {
+function normalizeFontFamily(raw, label = 'fontFamily') {
   if (typeof raw !== 'string') {
-    throw new DefineThemeError('fontFamily must be a string')
+    throw new DefineThemeError(`${label} must be a string`)
   }
   if (raw.length > MAX_FONT_FAMILY_LENGTH) {
     throw new DefineThemeError(
-      `fontFamily must be at most ${MAX_FONT_FAMILY_LENGTH} characters`,
+      `${label} must be at most ${MAX_FONT_FAMILY_LENGTH} characters`,
     )
   }
   if (/[\r\n\f]/.test(raw)) {
-    throw new DefineThemeError('fontFamily must be a single line')
+    throw new DefineThemeError(`${label} must be a single line`)
   }
   const entries = splitFontFamilyList(raw).map((entry) => entry.trim())
   if (entries.some((entry) => entry === '')) {
     throw new DefineThemeError(
-      'fontFamily must be a non-empty, comma-separated list of family names',
+      `${label} must be a non-empty, comma-separated list of family names`,
     )
   }
   for (const entry of entries) {
     if (CSS_WIDE_KEYWORDS.has(entry.toLowerCase())) {
       throw new DefineThemeError(
-        `fontFamily must name font families, not the CSS-wide keyword "${entry}"`,
+        `${label} must name font families, not the CSS-wide keyword "${entry}"`,
       )
     }
     if (!FONT_FAMILY_ENTRY.test(entry.replace(/\s+/g, ' '))) {
       throw new DefineThemeError(
-        `fontFamily entry ${JSON.stringify(entry)} must be a quoted family name or unquoted identifiers, without ; { } < > \\ or parentheses`,
+        `${label} entry ${JSON.stringify(entry)} must be a quoted family name or unquoted identifiers, without ; { } < > \\ or parentheses`,
       )
     }
   }
@@ -400,6 +409,9 @@ function validateInput(input) {
   }
   if (input.fontFamily !== undefined) {
     normalizeFontFamily(input.fontFamily)
+  }
+  if (input.monoFamily !== undefined) {
+    normalizeFontFamily(input.monoFamily, 'monoFamily')
   }
 }
 
@@ -1033,6 +1045,20 @@ export function defineTheme(input) {
         'Theme font family from defineTheme fontFamily.',
       )
     }
+  }
+  // Same contract for the code face: omitted monoFamily keeps the alias to
+  // font.family.mono, so flagship sheets stay byte-identical.
+  if (input.monoFamily !== undefined) {
+    setTokenValue(
+      semantic,
+      MONO_FAMILY_TOKEN,
+      normalizeFontFamily(input.monoFamily, 'monoFamily'),
+    )
+    setTokenDescription(
+      semantic,
+      MONO_FAMILY_TOKEN,
+      'Theme code font family from defineTheme monoFamily.',
+    )
   }
 
   const documents = [
