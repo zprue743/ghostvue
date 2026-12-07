@@ -2642,6 +2642,48 @@ describe('GhostScheduler direct dragging', () => {
     )
   })
 
+  it('re-snaps a shown preview whose snap candidates a range-start change in the same task replaced', async () => {
+    const range = shallowReactive({
+      start: june8('08:00'),
+      end: june8('16:00'),
+    })
+    const harness = mountForDrag({
+      range,
+      events: [
+        {
+          id: 'early',
+          title: 'Early shift',
+          start: june8('07:00'),
+          end: june8('09:00'),
+          editable: true,
+        },
+      ],
+    })
+    const grid = must(q('[role="grid"]'))
+    grid.addEventListener(
+      'pointerup',
+      () => {
+        range.start = june8('08:30')
+      },
+      { once: true },
+    )
+    // Clipped at the range start: one hour later previews 8:00 AM.
+    const pointerId = await startDrag('early', 60)
+    expect(timeText('early')).toBe('8:00 AM to 10:00 AM, 2 hours')
+    pointer('pointerup', body('early'), {
+      pointerId,
+      clientY: START_Y + HOUR,
+    })
+    await settle()
+    // 8:00 AM is no longer a target; the nearest candidate now is 8:30 AM.
+    expect(describeRequest(must(harness.deferred[0]).request).proposed).toEqual(
+      [
+        '2027-06-08T08:30:00-05:00[America/Chicago]',
+        '2027-06-08T10:30:00-05:00[America/Chicago]',
+      ],
+    )
+  })
+
   it('shows a rejected drop on the event, keeps Reschedule and dragging, and never moves focus', async () => {
     const harness = mountForDrag()
     const pointerId = await startDrag('workshop', 120)

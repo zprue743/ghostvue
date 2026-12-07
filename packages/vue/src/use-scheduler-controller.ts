@@ -1035,6 +1035,11 @@ export function useSchedulerController<TEvent extends SchedulerEvent>(
   let dragHourSize = 0
   /** Vertical pointer movement plus timeline scroll since the press, in CSS pixels. */
   let dragDistance = 0
+  /*
+   * What the shown preview was snapped from, other than the zone (see
+   * `snapBasis`). Release reuses the preview only while it is unchanged.
+   */
+  let previewBasis: string | undefined
   let suppressClick = false
   /*
    * A dragged event whose row held focus and left the shown set: the focus
@@ -1089,7 +1094,28 @@ export function useSchedulerController<TEvent extends SchedulerEvent>(
       cancelDrag()
       return
     }
+    // Not reactive: it changes every frame, the preview only per target.
+    previewBasis = snapBasis(state)
     if (previewMs !== state.previewMs) drag.value = { ...state, previewMs }
+  }
+
+  /*
+   * The inputs a snapped start depends on besides the display zone (spec
+   * "Snapping"): pointer distance, range bounds, the record's start and end
+   * (the authoritative-start candidate and the clamp bounds), and the snap
+   * step. The zone is left out on purpose: a zone change keeps the preview
+   * at the same instant (spec "Display zone").
+   */
+  function snapBasis(state: SchedulerDragState): string {
+    return [
+      dragDistance,
+      dragHourSize,
+      layout.value.startMs,
+      layout.value.endMs,
+      state.startMs,
+      state.endMs,
+      snapMinutes(),
+    ].join('|')
   }
 
   /** Ends any drag silently: no request, no announcement. */
@@ -1097,19 +1123,6 @@ export function useSchedulerController<TEvent extends SchedulerEvent>(
     session?.dispose()
     session = null
     drag.value = null
-  }
-
-  /** Whether a start keeps the event inside the current clamp bounds (spec "Range clamping"). */
-  function withinDragBounds(
-    entry: SchedulerEntry<TEvent>,
-    startMs: number,
-  ): boolean {
-    const bounds = dragBounds(layout.value, entry.startMs, entry.endMs)
-    return (
-      bounds !== undefined &&
-      startMs >= entry.startMs + bounds.min &&
-      startMs <= entry.startMs + bounds.max
-    )
   }
 
   function finishDrag(result: SchedulerPointerResult): void {
@@ -1136,19 +1149,15 @@ export function useSchedulerController<TEvent extends SchedulerEvent>(
     if (endStaleDrag(state, layout.value)) return
     const entry = layout.value.entryById.get(state.eventId)
     if (!entry || !hasDragTarget(entry)) return
-    // The request is the preview the planner sees (spec "Release"): a zone
-    // change keeps the preview at the same instant, and snapping again in
-    // the new zone could pick a different target. It is re-snapped against
-    // the current records instead when a final movement was not reported
-    // by any frame, or when the shown start is no longer a drop inside the
-    // current clamp bounds (a range changed in this same task).
+    // The request is the preview the planner sees (spec "Release"), reused
+    // only while everything it was snapped from except the zone is
+    // unchanged: a zone change keeps the preview at the same instant, and
+    // snapping again in the new zone could pick another target. A final
+    // movement no frame reported, or a range, record or snap step changed in
+    // this same task, re-snaps against the current inputs instead.
+    dragDistance = result.distance
     let previewMs = state.previewMs
-    if (
-      result.distance !== dragDistance ||
-      previewMs === undefined ||
-      !withinDragBounds(entry, previewMs)
-    ) {
-      dragDistance = result.distance
+    if (previewMs === undefined || snapBasis(state) !== previewBasis) {
       previewMs = snappedStart(state)
     }
     // An unchanged result ends the drag and calls nothing (spec "Requests").
@@ -1185,6 +1194,7 @@ export function useSchedulerController<TEvent extends SchedulerEvent>(
     if (event.pointerType !== 'touch') event.preventDefault()
     dragDistance = 0
     dragHourSize = 0
+    previewBasis = undefined
     drag.value = {
       eventId: id,
       pointerType: event.pointerType,
