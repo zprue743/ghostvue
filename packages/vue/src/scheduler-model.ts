@@ -1,0 +1,1103 @@
+import {
+  CalendarDate,
+  CalendarDateTime,
+  Time,
+  fromAbsolute,
+  toCalendarDate,
+  toCalendarDateTime,
+  toTimeZone,
+  toZoned,
+  type ZonedDateTime,
+} from '@internationalized/date'
+
+import type {
+  SchedulerClockChange,
+  SchedulerEvent,
+  SchedulerEventId,
+  SchedulerFormat,
+  SchedulerInterval,
+  SchedulerMessages,
+  SchedulerOutcome,
+  SchedulerSkippedTime,
+} from './ghost-scheduler'
+
+/*
+ * Framework-neutral GhostScheduler model (docs/components/scheduler-spec.md,
+ * "Time model", "Consumer data"). Everything here is a pure function of its
+ * inputs: no `new Date()`, no reading of the runtime's local zone, and no
+ * measurement, so server and client compute identical layout and text.
+ *
+ * Instants are handled as epoch milliseconds internally and converted to the
+ * display zone with `@internationalized/date`, which reads zone rules through
+ * `Intl` with an explicit zone. The runtime's own `TZ` never enters.
+ */
+
+const MINUTE = 60_000
+const HOUR = 60 * MINUTE
+const DAY = 24 * HOUR
+
+/** Epoch milliseconds of an instant, independent of the value's zone. */
+export function instantMs(value: ZonedDateTime): number {
+  return value.toDate().getTime()
+}
+
+/** Whether `Intl` accepts the zone ID. */
+export function isValidTimeZone(timeZone: string): boolean {
+  if (timeZone.length === 0) return false
+  try {
+    new Intl.DateTimeFormat('en-US', { timeZone })
+    return true
+  } catch {
+    return false
+  }
+}
+
+/**
+ * The zone actually shown. An unknown zone falls back to `UTC`, and the
+ * visible label then names `UTC`, so it never misdescribes the times shown.
+ */
+export function resolveTimeZone(timeZone: string): string {
+  return isValidTimeZone(timeZone) ? timeZone : 'UTC'
+}
+
+/** The instant in the display zone, for layout and text. */
+export function inZone(value: ZonedDateTime, timeZone: string): ZonedDateTime {
+  return value.timeZone === timeZone ? value : toTimeZone(value, timeZone)
+}
+
+function zonedAt(ms: number, timeZone: string): ZonedDateTime {
+  return fromAbsolute(ms, timeZone)
+}
+
+// ---- Offsets and clock changes --------------------------------------------------
+
+/** "UTC-5", "UTC+5:30", "UTC". Formatted here, not by `Intl` (spec SSR rules). */
+export function formatOffset(offset: number): string {
+  if (offset === 0) return 'UTC'
+  const sign = offset < 0 ? '-' : '+'
+  const totalMinutes = Math.round(Math.abs(offset) / MINUTE)
+  const hours = Math.floor(totalMinutes / 60)
+  const minutes = totalMinutes % 60
+  return minutes === 0
+    ? `UTC${sign}${String(hours)}`
+    : `UTC${sign}${String(hours)}:${String(minutes).padStart(2, '0')}`
+}
+
+function offsetAt(ms: number, timeZone: string): number {
+  return zonedAt(ms, timeZone).offset
+}
+
+/*
+ * Offsets are sampled once per elapsed hour; a difference between two
+ * samples is narrowed to the first millisecond with the new offset. Real
+ * zones never change offset twice within an hour, so hourly sampling finds
+ * every change while keeping a 31-day range to about 750 conversions.
+ */
+const SAMPLE_STEP = HOUR
+
+/** Clock changes with `start < at < end`, in instant order. */
+export function findClockChanges(
+  startMs: number,
+  endMs: number,
+  timeZone: string,
+): SchedulerClockChange[] {
+  const changes: SchedulerClockChange[] = []
+  if (!(endMs > startMs)) return changes
+  let previousMs = startMs
+  let previousOffset = offsetAt(startMs, timeZone)
+  while (previousMs < endMs) {
+    const nextMs = Math.min(previousMs + SAMPLE_STEP, endMs)
+    const nextOffset = offsetAt(nextMs, timeZone)
+    if (nextOffset !== previousOffset) {
+      // Binary search for the first instant with the new offset.
+      let low = previousMs
+      let high = nextMs
+      while (high - low > 1) {
+        const middle = Math.floor((low + high) / 2)
+        if (offsetAt(middle, timeZone) === previousOffset) low = middle
+        else high = middle
+      }
+      if (high < endMs) {
+        changes.push(describeChange(high, previousOffset, nextOffset, timeZone))
+      }
+    }
+    previousMs = nextMs
+    previousOffset = nextOffset
+  }
+  return changes
+}
+
+/** Wall reading of an instant under a fixed offset. */
+function readingAt(ms: number, offset: number): CalendarDateTime {
+  const wall = new Date(ms + offset)
+  return new CalendarDateTime(
+    wall.getUTCFullYear(),
+    wall.getUTCMonth() + 1,
+    wall.getUTCDate(),
+    wall.getUTCHours(),
+    wall.getUTCMinutes(),
+    wall.getUTCSeconds(),
+    wall.getUTCMilliseconds(),
+  )
+}
+
+function timeOf(value: CalendarDateTime): Time {
+  return new Time(value.hour, value.minute, value.second, value.millisecond)
+}
+
+function dateOf(value: CalendarDateTime): CalendarDate {
+  return new CalendarDate(value.year, value.month, value.day)
+}
+
+function describeChange(
+  atMs: number,
+  offsetBefore: number,
+  offsetAfter: number,
+  timeZone: string,
+): SchedulerClockChange {
+  const before = readingAt(atMs, offsetBefore)
+  const after = readingAt(atMs, offsetAfter)
+  return {
+    at: zonedAt(atMs, timeZone),
+    date: dateOf(after),
+    dateBefore: dateOf(before),
+    offsetBefore,
+    offsetAfter,
+    localBefore: timeOf(before),
+    localAfter: timeOf(after),
+    direction: offsetAfter > offsetBefore ? 'forward' : 'back',
+  }
+}
+
+/** A stretch of the range with one offset, `[startMs, endMs)`. */
+interface OffsetSegment {
+  readonly startMs: number
+  readonly endMs: number
+  readonly offset: number
+}
+
+function offsetSegments(
+  startMs: number,
+  endMs: number,
+  changes: readonly SchedulerClockChange[],
+  timeZone: string,
+): OffsetSegment[] {
+  const segments: OffsetSegment[] = []
+  let segmentStart = startMs
+  let offset = offsetAt(startMs, timeZone)
+  for (const change of changes) {
+    const at = instantMs(change.at)
+    segments.push({ startMs: segmentStart, endMs: at, offset })
+    segmentStart = at
+    offset = change.offsetAfter
+  }
+  segments.push({ startMs: segmentStart, endMs, offset })
+  return segments
+}
+
+/**
+ * Instants in `[startMs, endMs)` whose wall clock reads a whole multiple of
+ * `stepMinutes` with zero seconds. Within a stretch of one offset the
+ * readings are arithmetic, so no per-minute conversion is needed; a repeated
+ * hour yields both readings and a skipped hour yields none (spec "Time
+ * model", "Snapping").
+ */
+export function wallClockInstants(
+  startMs: number,
+  endMs: number,
+  stepMinutes: number,
+  changes: readonly SchedulerClockChange[],
+  timeZone: string,
+): number[] {
+  const step = stepMinutes * MINUTE
+  const result: number[] = []
+  for (const segment of offsetSegments(startMs, endMs, changes, timeZone)) {
+    // Readings that are multiples of `step` in local wall time.
+    const firstLocal = Math.ceil((segment.startMs + segment.offset) / step)
+    for (
+      let local = firstLocal * step;
+      local - segment.offset < segment.endMs;
+      local += step
+    ) {
+      result.push(local - segment.offset)
+    }
+  }
+  return result
+}
+
+/** Whether the wall reading of the instant occurs twice that date, and which one it is. */
+export function repeatedOccurrence(
+  value: ZonedDateTime,
+): 'first' | 'second' | undefined {
+  const wall = toCalendarDateTime(value)
+  const earlier = toZoned(wall, value.timeZone, 'earlier')
+  const later = toZoned(wall, value.timeZone, 'later')
+  if (earlier.compare(later) === 0) return undefined
+  return value.compare(earlier) === 0 ? 'first' : 'second'
+}
+
+/** The first instant of a local date in the zone (after a skipped midnight, the change). */
+export function startOfLocalDay(date: CalendarDate, timeZone: string): number {
+  const midnight = new CalendarDateTime(date.year, date.month, date.day)
+  const earlier = toZoned(midnight, timeZone, 'earlier')
+  const later = toZoned(midnight, timeZone, 'later')
+  if (earlier.compare(later) === 0) return instantMs(earlier)
+  // Repeated midnight: the date starts at the first reading. Skipped
+  // midnight: 'earlier' reads on the previous date, so the date starts at
+  // the first instant after the gap.
+  return toCalendarDateTime(earlier).compare(midnight) === 0
+    ? instantMs(earlier)
+    : instantMs(later)
+}
+
+/** Whether a local date has at least one instant in the zone. */
+export function localDateOccurs(date: CalendarDate, timeZone: string): boolean {
+  const start = zonedAt(startOfLocalDay(date, timeZone), timeZone)
+  return toCalendarDate(start).compare(date) === 0
+}
+
+// ---- Typed times ----------------------------------------------------------------
+
+/** A typed date and time classified in the display zone (spec "Typed times"). */
+export type SchedulerTypedTime =
+  | { readonly kind: 'unique'; readonly instant: ZonedDateTime }
+  | {
+      readonly kind: 'repeated'
+      readonly first: ZonedDateTime
+      readonly second: ZonedDateTime
+    }
+  | { readonly kind: 'skipped'; readonly gap: SchedulerSkippedTime }
+
+/**
+ * Converts with `'earlier'` and `'later'`, never `'compatible'`, which would
+ * silently pick an instant. A skipped reading's gap comes from the forward
+ * clock change that contains it, never from the shifted readings of the two
+ * conversions.
+ */
+export function classifyTypedTime(
+  date: CalendarDate,
+  time: Time,
+  timeZone: string,
+): SchedulerTypedTime {
+  const wall = new CalendarDateTime(
+    date.year,
+    date.month,
+    date.day,
+    time.hour,
+    time.minute,
+    time.second,
+    time.millisecond,
+  )
+  const earlier = toZoned(wall, timeZone, 'earlier')
+  const later = toZoned(wall, timeZone, 'later')
+  if (earlier.compare(later) === 0) return { kind: 'unique', instant: earlier }
+  if (
+    toCalendarDateTime(earlier).compare(wall) === 0 &&
+    toCalendarDateTime(later).compare(wall) === 0
+  ) {
+    return { kind: 'repeated', first: earlier, second: later }
+  }
+  // The change lies between the two conversions; widen by a day each side
+  // so a gap that starts on the previous date or ends on the next is found.
+  const changes = findClockChanges(
+    instantMs(earlier) - DAY,
+    instantMs(later) + DAY,
+    timeZone,
+  )
+  for (const change of changes) {
+    if (change.direction !== 'forward') continue
+    const gapStart = toDateTime(change.dateBefore, change.localBefore)
+    const gapEnd = toDateTime(change.date, change.localAfter)
+    if (wall.compare(gapStart) >= 0 && wall.compare(gapEnd) < 0) {
+      return {
+        kind: 'skipped',
+        gap: { date, typed: time, gapStart, gapEnd },
+      }
+    }
+  }
+  // Unreachable for real zone data; treat the reading as its earlier instant
+  // read back, which keeps the editor from proposing a time it cannot name.
+  /* v8 ignore next 2 */
+  return {
+    kind: 'skipped',
+    gap: {
+      date,
+      typed: time,
+      gapStart: toCalendarDateTime(earlier),
+      gapEnd: toCalendarDateTime(later),
+    },
+  }
+}
+
+function toDateTime(date: CalendarDate, time: Time): CalendarDateTime {
+  return new CalendarDateTime(
+    date.year,
+    date.month,
+    date.day,
+    time.hour,
+    time.minute,
+    time.second,
+    time.millisecond,
+  )
+}
+
+// ---- Default time text parser ----------------------------------------------------
+
+const TWENTY_FOUR_HOUR = /^(\d{1,2}):(\d{2})$/
+const TWELVE_HOUR = /^(\d{1,2})(?::(\d{2}))?\s*([ap])m$/i
+
+/**
+ * Default English Start time parser (spec S6): `H:mm` and `HH:mm` (24-hour),
+ * `h:mm AM`/`PM` and `h AM`/`PM` with optional space and either case, and
+ * surrounding whitespace. Anything else, including seconds and out-of-range
+ * values, is `undefined`.
+ */
+export function defaultParseTime(text: string): Time | undefined {
+  const value = text.trim()
+  const twentyFour = TWENTY_FOUR_HOUR.exec(value)
+  if (twentyFour) {
+    const hour = Number(twentyFour[1])
+    const minute = Number(twentyFour[2])
+    if (hour > 23 || minute > 59) return undefined
+    return new Time(hour, minute)
+  }
+  const twelve = TWELVE_HOUR.exec(value)
+  if (twelve) {
+    const hour = Number(twelve[1])
+    const minute = twelve[2] === undefined ? 0 : Number(twelve[2])
+    if (hour < 1 || hour > 12 || minute > 59) return undefined
+    const pm = twelve[3]?.toLowerCase() === 'p'
+    return new Time((hour % 12) + (pm ? 12 : 0), minute)
+  }
+  return undefined
+}
+
+/** Default English Start time text: `h:mm AM`, without an offset suffix. */
+export function defaultFormatTime(time: Time): string {
+  const hour = time.hour % 12 === 0 ? 12 : time.hour % 12
+  const suffix = time.hour < 12 ? 'AM' : 'PM'
+  return `${String(hour)}:${String(time.minute).padStart(2, '0')} ${suffix}`
+}
+
+/** Locales whose default English Start time text is expected. */
+export function isEnglishLocale(locale: string): boolean {
+  return /^en(?:-|$)/i.test(locale)
+}
+
+// ---- Messages and formatting ------------------------------------------------------
+
+function joinTitles(titles: readonly string[]): string {
+  if (titles.length <= 2) return titles.join(' and ')
+  return `${titles.slice(0, -1).join(', ')}, and ${titles[titles.length - 1] ?? ''}`
+}
+
+function plural(count: number, one: string, many: string): string {
+  return `${String(count)} ${count === 1 ? one : many}`
+}
+
+/** English defaults for every message (spec "Types"). */
+export const defaultSchedulerMessages: SchedulerMessages = {
+  timeRange: (start, end) => `${start} to ${end}`,
+  repeatedTime: (clock, offset, which) => `${clock} (${offset}, ${which})`,
+  offsetTime: (clock, offset) => `${clock} (${offset})`,
+  duration: (hours, minutes) => {
+    if (hours === 0) return plural(minutes, 'minute', 'minutes')
+    if (minutes === 0) return plural(hours, 'hour', 'hours')
+    return `${plural(hours, 'hour', 'hours')} ${plural(minutes, 'minute', 'minutes')}`
+  },
+  eventTime: (interval, duration) => `${interval}, ${duration}`,
+  currentTime: (now, format) => `Now ${format.time(now)}.`,
+  timeZoneLabel: (format, timeZone) =>
+    `Times in ${format.zoneName()} (${timeZone})`,
+  columnEvent: 'Event',
+  columnTime: 'Time',
+  columnOverlaps: 'Overlaps',
+  overlaps: (titles) =>
+    titles.length === 0 ? '' : `Overlaps ${joinTitles(titles)}`,
+  clockChange: (change, format) => {
+    const amount = Math.abs(change.offsetAfter - change.offsetBefore) / MINUTE
+    const size = defaultSchedulerMessages.duration(
+      Math.floor(amount / 60),
+      amount % 60,
+    )
+    const direction = change.direction === 'forward' ? 'forward' : 'back'
+    return `Clocks go ${direction} ${size} at ${format.wallTime(
+      change.localBefore,
+    )} on ${format.calendarDate(change.dateBefore)} (${format.offsetMs(
+      change.offsetBefore,
+    )} to ${format.offsetMs(change.offsetAfter)}).`
+  },
+  selectedInterval: (interval, format) =>
+    `Selected time: ${format.interval(interval)}.`,
+  emptyDay: 'No appointments',
+  rescheduleButton: 'Reschedule',
+  rescheduleButtonContext: (event) => event.title,
+  selectButton: (event) => `Select ${event.title}`,
+  editorTitle: (event) => `Reschedule ${event.title}`,
+  editorCurrent: (event, format) => {
+    const interval = format.interval(event)
+    const date = format.date(event.start)
+    // In a multi-day range the interval already starts with its date.
+    const text = interval.startsWith(date) ? interval : `${date}, ${interval}`
+    return `Currently ${text}. ${format.duration(event)}.`
+  },
+  fieldDate: 'Date',
+  fieldTime: 'Start time',
+  fieldOccurrence: (typed, format) => `Which ${format.wallTime(typed)}?`,
+  timeHint: 'For example, 9:30 AM or 21:30.',
+  occurrence: (instant, which, format) =>
+    `${which === 'first' ? 'First' : 'Second'} ${format.clock(
+      instant,
+    )} (${format.offset(instant)})`,
+  endsAt: (proposed, format) => {
+    const duration = format.duration(proposed)
+    const sameDate = format.date(proposed.start) === format.date(proposed.end)
+    const withOffset = (value: ZonedDateTime) =>
+      repeatedOccurrence(value) === undefined
+        ? `${format.clock(value)} (${format.offset(value)})`
+        : format.time(value)
+    const endDate = sameDate ? '' : ` on ${format.date(proposed.end)}`
+    if (proposed.start.offset !== proposed.end.offset) {
+      return `Starts ${withOffset(proposed.start)}, ends ${withOffset(
+        proposed.end,
+      )}${endDate}. ${duration}.`
+    }
+    return `Ends ${format.time(proposed.end)}${endDate}. ${duration}.`
+  },
+  draftOverlaps: (titles) => `Overlaps ${joinTitles(titles)}.`,
+  save: 'Save',
+  cancel: 'Cancel',
+  close: 'Close',
+  datePickerTrigger: 'Choose date',
+  datePickerDialog: 'Choose date',
+  datePickerClose: 'Close date picker',
+  calendarPrevious: 'Previous month',
+  calendarNext: 'Next month',
+  calendarNavigation: 'Calendar navigation',
+  dateFormatHint: 'YYYY-MM-DD',
+  dateRequired: 'Enter a date.',
+  dateUnreadable: 'Enter a date like 2027-06-08.',
+  dateUnconfirmed: 'Confirm the date, or choose one from the calendar.',
+  timeRequired: 'Enter a start time.',
+  timeUnreadable: 'Enter a time like 9:30 AM or 21:30.',
+  occurrenceRequired: (typed, format) =>
+    `Choose which ${format.wallTime(typed)}.`,
+  skippedTime: (gap, format) => {
+    const startDate = dateOf(gap.gapStart)
+    const endDate = dateOf(gap.gapEnd)
+    const start = format.wallTime(timeOf(gap.gapStart))
+    const end = format.wallTime(timeOf(gap.gapEnd))
+    const zone = format.zoneName()
+    if (startDate.compare(endDate) === 0) {
+      return `${format.wallTime(gap.typed)} does not occur on ${format.calendarDate(
+        gap.date,
+      )} in ${zone}. Clocks go forward from ${start} to ${end}. Choose a time before ${start} or from ${end}.`
+    }
+    const from = `${start} on ${format.calendarDate(startDate)}`
+    const to = `${end} on ${format.calendarDate(endDate)}`
+    const dayStart = new CalendarDateTime(
+      gap.date.year,
+      gap.date.month,
+      gap.date.day,
+    )
+    const wholeDate =
+      gap.gapStart.compare(dayStart) <= 0 &&
+      gap.gapEnd.compare(dayStart.add({ days: 1 })) >= 0
+    const subject = wholeDate
+      ? `${format.calendarDate(gap.date)} does not occur in ${zone}.`
+      : `${format.wallTime(gap.typed)} does not occur on ${format.calendarDate(
+          gap.date,
+        )} in ${zone}.`
+    return `${subject} Clocks go forward from ${from} to ${to}.${
+      wholeDate
+        ? ' Choose another date.'
+        : ` Choose a time before ${from} or from ${to}.`
+    }`
+  },
+  pending: 'Rescheduling…',
+  moved: (event, overlaps, format) => {
+    const base = `${event.title} moved to ${format.interval(event)}.`
+    return overlaps.length === 0
+      ? base
+      : `${base} Overlaps ${joinTitles(overlaps)}.`
+  },
+  movedOutOfView: (title) => `${title} moved. It is no longer shown.`,
+  requestFailed: (event) => `${event.title} was not moved. Try again.`,
+  noLongerShown: (title) => `${title} is no longer shown.`,
+  moveCanceled: 'Move canceled.',
+  noLongerEditable: (title) => `${title} can no longer be rescheduled.`,
+  changedElsewhere: (event, format) =>
+    `${event.title} changed to ${format.interval(event)}.`,
+  reviewDraft: 'Review the new start and save again.',
+}
+
+export function resolveSchedulerMessages(
+  overrides: Partial<SchedulerMessages> | undefined,
+): SchedulerMessages {
+  if (!overrides) return defaultSchedulerMessages
+  const resolved: Record<string, unknown> = { ...defaultSchedulerMessages }
+  // An explicit `undefined` keeps the default.
+  for (const [key, value] of Object.entries(overrides) as [string, unknown][]) {
+    if (value !== undefined) resolved[key] = value
+  }
+  return resolved as unknown as SchedulerMessages
+}
+
+/*
+ * Some ICU versions separate the clock and the day period with U+202F
+ * (narrow no-break space) and others with a plain space. Normalizing keeps
+ * server and browser text identical when their ICU data differ, so hydration
+ * does not depend on the ICU build.
+ */
+function normalizeSpaces(text: string): string {
+  return text.replace(/\u202F/g, ' ')
+}
+
+export interface SchedulerFormatOptions {
+  readonly locale: string
+  readonly timeZone: string
+  readonly messages: SchedulerMessages
+  /** Date prefixes are added when this range spans more than one local date. */
+  readonly range: SchedulerInterval | undefined
+}
+
+/** The `SchedulerFormat` helpers bound to `locale`, `timeZone` and `messages`. */
+export function createSchedulerFormat(
+  options: SchedulerFormatOptions,
+): SchedulerFormat {
+  const { locale, timeZone, messages } = options
+  const clockFormat = new Intl.DateTimeFormat(locale, {
+    hour: 'numeric',
+    minute: '2-digit',
+    timeZone,
+  })
+  const wallFormat = new Intl.DateTimeFormat(locale, {
+    hour: 'numeric',
+    minute: '2-digit',
+    timeZone: 'UTC',
+  })
+  const dateFormat = new Intl.DateTimeFormat(locale, {
+    weekday: 'long',
+    month: 'long',
+    day: 'numeric',
+    timeZone,
+  })
+  const calendarFormat = new Intl.DateTimeFormat(locale, {
+    weekday: 'long',
+    month: 'long',
+    day: 'numeric',
+    timeZone: 'UTC',
+  })
+  const dateTimeFormat = new Intl.DateTimeFormat(locale, {
+    weekday: 'long',
+    month: 'long',
+    day: 'numeric',
+    hour: 'numeric',
+    minute: '2-digit',
+    timeZone,
+  })
+
+  const range = options.range
+  const multiDay =
+    range !== undefined &&
+    instantMs(range.end) > instantMs(range.start) &&
+    toCalendarDate(inZone(range.start, timeZone)).compare(
+      toCalendarDate(zonedAt(instantMs(range.end) - 1, timeZone)),
+    ) !== 0
+
+  const clock = (instant: ZonedDateTime) =>
+    normalizeSpaces(clockFormat.format(instant.toDate()))
+  const offset = (instant: ZonedDateTime) =>
+    formatOffset(inZone(instant, timeZone).offset)
+
+  /** Clock text, with its date when asked, plus the offset suffix rules. */
+  function stamp(
+    instant: ZonedDateTime,
+    withDate: boolean,
+    withOffset: boolean,
+  ): string {
+    const local = inZone(instant, timeZone)
+    const text = withDate
+      ? normalizeSpaces(dateTimeFormat.format(local.toDate()))
+      : clock(local)
+    const which = repeatedOccurrence(local)
+    if (which) return messages.repeatedTime(text, offset(local), which)
+    return withOffset ? messages.offsetTime(text, offset(local)) : text
+  }
+
+  let zoneLabel: string | undefined
+  return {
+    clock,
+    time: (instant) => stamp(instant, false, false),
+    wallTime: (time) =>
+      normalizeSpaces(
+        wallFormat.format(
+          new Date(Date.UTC(2000, 0, 1, time.hour, time.minute, time.second)),
+        ),
+      ),
+    date: (instant) => normalizeSpaces(dateFormat.format(instant.toDate())),
+    calendarDate: (date) =>
+      normalizeSpaces(calendarFormat.format(date.toDate('UTC'))),
+    interval: (interval) => {
+      const start = inZone(interval.start, timeZone)
+      const end = inZone(interval.end, timeZone)
+      const crossesDate =
+        toCalendarDate(start).compare(toCalendarDate(end)) !== 0
+      const withOffset = start.offset !== end.offset
+      return messages.timeRange(
+        stamp(start, multiDay, withOffset),
+        stamp(end, multiDay || crossesDate, withOffset),
+      )
+    },
+    duration: (interval) => {
+      const minutes = Math.floor(
+        (instantMs(interval.end) - instantMs(interval.start)) / MINUTE,
+      )
+      return messages.duration(Math.floor(minutes / 60), minutes % 60)
+    },
+    offset,
+    offsetMs: formatOffset,
+    zoneName: () => {
+      if (zoneLabel !== undefined) return zoneLabel
+      let name: string | undefined
+      try {
+        // The generic name at the range start ("Central Time"), read once.
+        const at = range ? range.start.toDate() : new Date(0)
+        name = new Intl.DateTimeFormat(locale, {
+          timeZone,
+          timeZoneName: 'longGeneric',
+        })
+          .formatToParts(at)
+          .find((part) => part.type === 'timeZoneName')?.value
+      } catch {
+        name = undefined
+      }
+      zoneLabel = name && name.length > 0 ? name : timeZone
+      return zoneLabel
+    },
+  }
+}
+
+// ---- Layout ----------------------------------------------------------------------------
+
+/** One shown event with its derived layout (spec "Consumer data"). */
+export interface SchedulerEntry<TEvent extends SchedulerEvent> {
+  readonly event: TEvent
+  readonly id: SchedulerEventId
+  /** Index in `events`, for SSR-stable element IDs. */
+  readonly ordinal: number
+  /** Position in display order. */
+  readonly index: number
+  readonly startMs: number
+  readonly endMs: number
+  /** Elapsed minutes from `range.start`, clipped to the range. */
+  readonly offset: number
+  readonly length: number
+  readonly clippedStart: boolean
+  readonly clippedEnd: boolean
+  readonly lane: number
+  readonly lanes: number
+  /** Titles of the other shown events that overlap, in display order. */
+  readonly overlaps: readonly string[]
+  /** Local date (display zone) the agenda lists the event under. */
+  readonly day: CalendarDate
+}
+
+export interface SchedulerLayoutProblems {
+  readonly duplicateIds: readonly SchedulerEventId[]
+  readonly invertedIds: readonly SchedulerEventId[]
+}
+
+export interface SchedulerAgendaDay<TEvent extends SchedulerEvent> {
+  readonly date: CalendarDate
+  /** `YYYY-MM-DD`, a stable key. */
+  readonly key: string
+  readonly entries: readonly SchedulerEntry<TEvent>[]
+}
+
+export interface SchedulerLayout<TEvent extends SchedulerEvent> {
+  readonly validRange: boolean
+  readonly startMs: number
+  readonly endMs: number
+  /** Elapsed minutes in the range. */
+  readonly rangeMinutes: number
+  /** Shown events in display order. */
+  readonly entries: readonly SchedulerEntry<TEvent>[]
+  readonly entryById: ReadonlyMap<SchedulerEventId, SchedulerEntry<TEvent>>
+  readonly days: readonly SchedulerAgendaDay<TEvent>[]
+  readonly clockChanges: readonly SchedulerClockChange[]
+  readonly problems: SchedulerLayoutProblems
+}
+
+/** Whether two intervals overlap; `end` is exclusive, so back-to-back events do not. */
+export function intervalsOverlap(
+  aStart: number,
+  aEnd: number,
+  bStart: number,
+  bEnd: number,
+): boolean {
+  return aStart < bEnd && bStart < aEnd
+}
+
+/**
+ * Display order, overlap groups, lanes, overlap text and agenda days, in
+ * O(n log n) plus the size of each overlap group. Recomputed only when
+ * `events`, `range` or `timeZone` change.
+ */
+export function layoutSchedule<TEvent extends SchedulerEvent>(
+  events: readonly TEvent[],
+  range: SchedulerInterval,
+  timeZone: string,
+): SchedulerLayout<TEvent> {
+  const startMs = instantMs(range.start)
+  const endMs = instantMs(range.end)
+  const validRange = endMs > startMs
+  const seen = new Set<SchedulerEventId>()
+  const duplicateIds: SchedulerEventId[] = []
+  const invertedIds: SchedulerEventId[] = []
+  const candidates: {
+    event: TEvent
+    ordinal: number
+    startMs: number
+    endMs: number
+  }[] = []
+
+  events.forEach((event, ordinal) => {
+    if (seen.has(event.id)) {
+      duplicateIds.push(event.id)
+      return
+    }
+    seen.add(event.id)
+    const eventStart = instantMs(event.start)
+    const eventEnd = instantMs(event.end)
+    if (!(eventEnd > eventStart)) {
+      invertedIds.push(event.id)
+      return
+    }
+    if (!validRange || !intervalsOverlap(eventStart, eventEnd, startMs, endMs))
+      return
+    candidates.push({ event, ordinal, startMs: eventStart, endMs: eventEnd })
+  })
+
+  candidates.sort(
+    (a, b) =>
+      a.startMs - b.startMs || a.endMs - b.endMs || a.ordinal - b.ordinal,
+  )
+
+  // Groups of transitively overlapping events; each event takes the lowest
+  // free lane, and the group's lane count is its maximum concurrency.
+  const lanes = new Array<number>(candidates.length).fill(0)
+  const laneCounts = new Array<number>(candidates.length).fill(1)
+  const overlaps: string[][] = candidates.map(() => [])
+  let groupStart = 0
+  let groupEnd = -Infinity
+  let laneEnds: number[] = []
+  const closeGroup = (end: number) => {
+    const count = Math.max(1, laneEnds.length)
+    for (let index = groupStart; index < end; index += 1) {
+      laneCounts[index] = count
+      const self = candidates[index]
+      if (!self) continue
+      for (let other = groupStart; other < end; other += 1) {
+        const candidate = candidates[other]
+        if (
+          other !== index &&
+          candidate &&
+          intervalsOverlap(
+            self.startMs,
+            self.endMs,
+            candidate.startMs,
+            candidate.endMs,
+          )
+        ) {
+          overlaps[index]?.push(candidate.event.title)
+        }
+      }
+    }
+  }
+  candidates.forEach((candidate, index) => {
+    if (candidate.startMs >= groupEnd && index > 0) {
+      closeGroup(index)
+      groupStart = index
+      laneEnds = []
+      groupEnd = -Infinity
+    }
+    let lane = laneEnds.findIndex((laneEnd) => laneEnd <= candidate.startMs)
+    if (lane === -1) {
+      lane = laneEnds.length
+      laneEnds.push(candidate.endMs)
+    } else {
+      laneEnds[lane] = candidate.endMs
+    }
+    lanes[index] = lane
+    groupEnd = Math.max(groupEnd, candidate.endMs)
+  })
+  closeGroup(candidates.length)
+
+  const entries: SchedulerEntry<TEvent>[] = candidates.map(
+    (candidate, index) => {
+      const shownStart = Math.max(candidate.startMs, startMs)
+      const shownEnd = Math.min(candidate.endMs, endMs)
+      return {
+        event: candidate.event,
+        id: candidate.event.id,
+        ordinal: candidate.ordinal,
+        index,
+        startMs: candidate.startMs,
+        endMs: candidate.endMs,
+        offset: (shownStart - startMs) / MINUTE,
+        length: (shownEnd - shownStart) / MINUTE,
+        clippedStart: candidate.startMs < startMs,
+        clippedEnd: candidate.endMs > endMs,
+        lane: lanes[index] ?? 0,
+        lanes: laneCounts[index] ?? 1,
+        overlaps: overlaps[index] ?? [],
+        day: toCalendarDate(zonedAt(shownStart, timeZone)),
+      }
+    },
+  )
+
+  const entryById = new Map<SchedulerEventId, SchedulerEntry<TEvent>>()
+  for (const entry of entries) entryById.set(entry.id, entry)
+
+  const days: SchedulerAgendaDay<TEvent>[] = []
+  if (validRange) {
+    const first = toCalendarDate(zonedAt(startMs, timeZone))
+    const last = toCalendarDate(zonedAt(endMs - 1, timeZone))
+    const byDay = new Map<string, SchedulerEntry<TEvent>[]>()
+    for (const entry of entries) {
+      const key = entry.day.toString()
+      const list = byDay.get(key)
+      if (list) list.push(entry)
+      else byDay.set(key, [entry])
+    }
+    for (
+      let date = first;
+      date.compare(last) <= 0;
+      date = date.add({ days: 1 })
+    ) {
+      // A date skipped by a clock change (Pacific/Apia, 2011-12-30) has no
+      // instant of its own: its first instant reads as the next date.
+      if (!localDateOccurs(date, timeZone)) continue
+      const key = date.toString()
+      days.push({ date, key, entries: byDay.get(key) ?? [] })
+    }
+  }
+
+  return {
+    validRange,
+    startMs,
+    endMs,
+    rangeMinutes: validRange ? (endMs - startMs) / MINUTE : 0,
+    entries,
+    entryById,
+    days,
+    clockChanges: validRange ? findClockChanges(startMs, endMs, timeZone) : [],
+    problems: { duplicateIds, invertedIds },
+  }
+}
+
+/** Titles of shown events, other than `id`, that overlap an interval, in display order. */
+export function overlapsWith<TEvent extends SchedulerEvent>(
+  layout: SchedulerLayout<TEvent>,
+  id: SchedulerEventId,
+  startMs: number,
+  endMs: number,
+): string[] {
+  const titles: string[] = []
+  for (const entry of layout.entries) {
+    if (
+      entry.id !== id &&
+      intervalsOverlap(startMs, endMs, entry.startMs, entry.endMs)
+    ) {
+      titles.push(entry.event.title)
+    }
+  }
+  return titles
+}
+
+/** An aria-hidden axis mark at an instant (spec "Axis"). */
+export interface SchedulerAxisMark {
+  readonly key: string
+  readonly ms: number
+  /** Elapsed minutes from `range.start`. */
+  readonly offset: number
+  readonly instant: ZonedDateTime
+}
+
+/** Whole-hour wall-clock instants in the range, the hour labels and lines. */
+export function hourMarks(
+  layout: SchedulerLayout<SchedulerEvent>,
+  timeZone: string,
+): SchedulerAxisMark[] {
+  if (!layout.validRange) return []
+  return wallClockInstants(
+    layout.startMs,
+    layout.endMs,
+    60,
+    layout.clockChanges,
+    timeZone,
+  ).map((ms) => ({
+    key: String(ms),
+    ms,
+    offset: (ms - layout.startMs) / MINUTE,
+    instant: zonedAt(ms, timeZone),
+  }))
+}
+
+/** The first instant of each local date after the range start. */
+export function dayStartMarks(
+  layout: SchedulerLayout<SchedulerEvent>,
+  timeZone: string,
+): (SchedulerAxisMark & { readonly date: CalendarDate })[] {
+  const marks: (SchedulerAxisMark & { readonly date: CalendarDate })[] = []
+  for (const day of layout.days.slice(1)) {
+    const ms = startOfLocalDay(day.date, timeZone)
+    if (ms <= layout.startMs || ms >= layout.endMs) continue
+    marks.push({
+      key: day.key,
+      ms,
+      offset: (ms - layout.startMs) / MINUTE,
+      instant: zonedAt(ms, timeZone),
+      date: day.date,
+    })
+  }
+  return marks
+}
+
+/** Elapsed-minute offset and length of an interval clipped to the range, if it intersects. */
+export function clipToRange(
+  layout: SchedulerLayout<SchedulerEvent>,
+  interval: SchedulerInterval,
+): { offset: number; length: number } | undefined {
+  if (!layout.validRange) return undefined
+  const start = Math.max(instantMs(interval.start), layout.startMs)
+  const end = Math.min(instantMs(interval.end), layout.endMs)
+  if (!(end > start)) return undefined
+  return {
+    offset: (start - layout.startMs) / MINUTE,
+    length: (end - start) / MINUTE,
+  }
+}
+
+// ---- Requests and outcomes ---------------------------------------------------------------
+
+/**
+ * The request for moving an event to a new start: both intervals in the
+ * display zone, `proposed.end` the new start plus the authoritative elapsed
+ * duration in milliseconds (spec "Requests").
+ */
+export function buildRequest(
+  event: SchedulerEvent,
+  proposedStart: ZonedDateTime,
+  timeZone: string,
+): {
+  eventId: SchedulerEventId
+  original: SchedulerInterval
+  proposed: SchedulerInterval
+} {
+  const duration = instantMs(event.end) - instantMs(event.start)
+  const start = inZone(proposedStart, timeZone)
+  return {
+    eventId: event.id,
+    original: {
+      start: inZone(event.start, timeZone),
+      end: inZone(event.end, timeZone),
+    },
+    proposed: { start, end: start.add({ milliseconds: duration }) },
+  }
+}
+
+export function isSchedulerOutcome(value: unknown): value is SchedulerOutcome {
+  if (typeof value !== 'object' || value === null) return false
+  const status: unknown = Reflect.get(value, 'status')
+  if (status === 'accepted') return true
+  return (
+    status === 'rejected' && typeof Reflect.get(value, 'message') === 'string'
+  )
+}
+
+/** The focus target to recover to after `id` left, against the order before the update. */
+export type SchedulerRecovery =
+  | { readonly kind: 'event'; readonly id: SchedulerEventId }
+  | { readonly kind: 'day'; readonly key: string }
+  | { readonly kind: 'surface' }
+
+/**
+ * Remembered position of an event in the display order (and its agenda day)
+ * when it left the shown set, for recovery at a later moment.
+ */
+export interface SchedulerRememberedPosition {
+  /** Shown IDs before the event's position, nearest last. */
+  readonly before: readonly SchedulerEventId[]
+  /** Shown IDs after it, nearest first. */
+  readonly after: readonly SchedulerEventId[]
+  readonly dayKey: string
+  /** Same-day IDs before and after it. */
+  readonly dayBefore: readonly SchedulerEventId[]
+  readonly dayAfter: readonly SchedulerEventId[]
+}
+
+export function rememberPosition<TEvent extends SchedulerEvent>(
+  layout: SchedulerLayout<TEvent>,
+  id: SchedulerEventId,
+): SchedulerRememberedPosition | undefined {
+  const entry = layout.entryById.get(id)
+  if (!entry) return undefined
+  const ids = layout.entries.map((candidate) => candidate.id)
+  const day = layout.days.find(
+    (candidate) => candidate.key === entry.day.toString(),
+  )
+  const dayIds = day ? day.entries.map((candidate) => candidate.id) : []
+  const dayIndex = dayIds.indexOf(id)
+  return {
+    before: ids.slice(0, entry.index),
+    after: ids.slice(entry.index + 1),
+    dayKey: entry.day.toString(),
+    dayBefore: dayIds.slice(0, Math.max(0, dayIndex)),
+    dayAfter: dayIds.slice(dayIndex + 1),
+  }
+}
+
+/**
+ * Recovery target (spec "Recovery after removal"). Timeline: the next row
+ * after the remembered position still shown, else the previous, else the
+ * empty grid. Agenda: the next event that day, else the previous, else the
+ * day's section, or the region when the day left the range.
+ */
+export function recoveryTarget<TEvent extends SchedulerEvent>(
+  position: SchedulerRememberedPosition,
+  layout: SchedulerLayout<TEvent>,
+  view: 'timeline' | 'agenda',
+): SchedulerRecovery {
+  const shown = (id: SchedulerEventId) => layout.entryById.has(id)
+  if (view === 'timeline') {
+    const next = position.after.find(shown)
+    if (next !== undefined) return { kind: 'event', id: next }
+    const previous = [...position.before].reverse().find(shown)
+    if (previous !== undefined) return { kind: 'event', id: previous }
+    return { kind: 'surface' }
+  }
+  const day = layout.days.find((candidate) => candidate.key === position.dayKey)
+  if (!day) return { kind: 'surface' }
+  const inDay = (id: SchedulerEventId) =>
+    day.entries.some((entry) => entry.id === id)
+  const next = position.dayAfter.find(inDay)
+  if (next !== undefined) return { kind: 'event', id: next }
+  const previous = [...position.dayBefore].reverse().find(inDay)
+  if (previous !== undefined) return { kind: 'event', id: previous }
+  return { kind: 'day', key: day.key }
+}
+
+/** The next selection after an explicit selection action (spec "v-model contracts"). */
+export function nextSelection(
+  selected: readonly SchedulerEventId[],
+  id: SchedulerEventId,
+  mode: 'single' | 'multiple',
+): SchedulerEventId[] {
+  const has = selected.includes(id)
+  if (mode === 'single') return has ? [] : [id]
+  return has
+    ? selected.filter((candidate) => candidate !== id)
+    : [...selected, id]
+}

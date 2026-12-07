@@ -51,6 +51,38 @@ async function selectSelectAllMatchingPage(preview: Locator): Promise<void> {
   })
 }
 
+/**
+ * The clock-change week opens on Monday morning, six days before the change
+ * it documents. Scroll its timeline so the Sunday clock-change marker sits
+ * mid-scroller: the baseline then shows the day start, both 1:00 AM labels,
+ * the marker, and the Backup and Search reindex events around it.
+ */
+async function scrollToClockChange(preview: Locator): Promise<void> {
+  const timeline = preview.locator('[data-part="timeline"]')
+  const marker = timeline.locator('[data-part="clock-change"]')
+  await expect(marker).toHaveCount(1)
+  await timeline.evaluate((element) => {
+    const change = element.querySelector('[data-part="clock-change"]')
+    if (!(change instanceof HTMLElement)) return
+    const offset =
+      change.getBoundingClientRect().top -
+      element.getBoundingClientRect().top +
+      element.scrollTop
+    element.scrollTop = offset - element.clientHeight / 2
+  })
+  await expect(marker).toBeInViewport()
+  const repeated = timeline.locator('[data-part="hour"][data-repeated]')
+  await expect(repeated).toHaveCount(2)
+  for (const label of await repeated.all()) {
+    await expect(label).toBeInViewport()
+  }
+  for (const id of ['backup', 'reindex']) {
+    await expect(
+      timeline.locator(`[data-part="row"][data-event-id="${id}"]`),
+    ).toBeInViewport()
+  }
+}
+
 const modes = ['light', 'dark'] as const
 
 /**
@@ -123,6 +155,10 @@ test.describe('example visual baselines', { tag: '@visual' }, () => {
 
           if (example.id === 'data-table/select-all-matching') {
             await selectSelectAllMatchingPage(preview)
+          }
+
+          if (example.id === 'scheduler/clock-change-week') {
+            await scrollToClockChange(preview)
           }
 
           await expect(preview).toHaveScreenshot(`${slug}${suffix}-${mode}.png`)

@@ -8,7 +8,8 @@ packages:
 specStatus: approved
 approval:
   evidence: 'zprue743 approved the specification on 2026-12-06, accepting each of the decisions S1–S16 as written, after independent reviews whose recommended changes were all applied; recorded in PR #804: https://github.com/zprue743/ghostvue/pull/804. Design approval only; not merge approval of any implementation. No implementation release is assigned by this approval.'
-manifests: []
+manifests:
+  - packages/vue/manifests/ghost-scheduler.manifest.json
 sections:
   purpose:
     applicable: true

@@ -68,6 +68,7 @@ import TooltipLayersReference from './TooltipLayersReference.vue'
 import TooltipReference from './TooltipReference.vue'
 import HoverCardReference from './HoverCardReference.vue'
 import FormReference from './FormReference.vue'
+import SchedulerReference from './SchedulerReference.vue'
 import VisualReference from './VisualReference.vue'
 import {
   GhostBadge,
@@ -2052,6 +2053,7 @@ function submitPlaygroundComment(event: Event): void {
     <!-- After the last section, so no section above changes its offset. -->
     <GanttReference />
     <BoardReference />
+    <SchedulerReference />
   </main>
 </template>
 
