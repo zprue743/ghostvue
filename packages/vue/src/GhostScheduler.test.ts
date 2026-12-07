@@ -2613,6 +2613,35 @@ describe('GhostScheduler direct dragging', () => {
     )
   })
 
+  it('re-snaps a shown preview that a range change in the same task left out of bounds', async () => {
+    // A reactive change to the range's fields is seen at once, before any
+    // update is flushed.
+    const range = shallowReactive({ start: DAY.start, end: DAY.end })
+    const harness = mountForDrag({ range })
+    const grid = must(q('[role="grid"]'))
+    grid.addEventListener(
+      'pointerup',
+      () => {
+        range.end = june8('14:00')
+      },
+      { once: true },
+    )
+    const pointerId = await startDrag('workshop', 6 * 60)
+    expect(timeText('workshop')).toBe('3:00 PM to 4:00 PM, 1 hour')
+    pointer('pointerup', body('workshop'), {
+      pointerId,
+      clientY: START_Y + 6 * HOUR,
+    })
+    await settle()
+    // The latest start that still ends inside the new range.
+    expect(describeRequest(must(harness.deferred[0]).request).proposed).toEqual(
+      [
+        '2027-06-08T13:00:00-05:00[America/Chicago]',
+        '2027-06-08T14:00:00-05:00[America/Chicago]',
+      ],
+    )
+  })
+
   it('shows a rejected drop on the event, keeps Reschedule and dragging, and never moves focus', async () => {
     const harness = mountForDrag()
     const pointerId = await startDrag('workshop', 120)

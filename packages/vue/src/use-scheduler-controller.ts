@@ -1099,6 +1099,19 @@ export function useSchedulerController<TEvent extends SchedulerEvent>(
     drag.value = null
   }
 
+  /** Whether a start keeps the event inside the current clamp bounds (spec "Range clamping"). */
+  function withinDragBounds(
+    entry: SchedulerEntry<TEvent>,
+    startMs: number,
+  ): boolean {
+    const bounds = dragBounds(layout.value, entry.startMs, entry.endMs)
+    return (
+      bounds !== undefined &&
+      startMs >= entry.startMs + bounds.min &&
+      startMs <= entry.startMs + bounds.max
+    )
+  }
+
   function finishDrag(result: SchedulerPointerResult): void {
     const state = drag.value
     session = null
@@ -1123,12 +1136,18 @@ export function useSchedulerController<TEvent extends SchedulerEvent>(
     if (endStaleDrag(state, layout.value)) return
     const entry = layout.value.entryById.get(state.eventId)
     if (!entry || !hasDragTarget(entry)) return
-    // The request is the preview the planner sees (spec "Release"). It is
-    // re-snapped only for a final movement that no frame reported yet: a
-    // zone change keeps the preview at the same instant, and snapping again
-    // in the new zone could pick a different target.
+    // The request is the preview the planner sees (spec "Release"): a zone
+    // change keeps the preview at the same instant, and snapping again in
+    // the new zone could pick a different target. It is re-snapped against
+    // the current records instead when a final movement was not reported
+    // by any frame, or when the shown start is no longer a drop inside the
+    // current clamp bounds (a range changed in this same task).
     let previewMs = state.previewMs
-    if (result.distance !== dragDistance || previewMs === undefined) {
+    if (
+      result.distance !== dragDistance ||
+      previewMs === undefined ||
+      !withinDragBounds(entry, previewMs)
+    ) {
       dragDistance = result.distance
       previewMs = snappedStart(state)
     }
