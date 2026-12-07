@@ -1,5 +1,5 @@
 import { mount } from '@vue/test-utils'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { defineComponent, h, ref } from 'vue'
 
 import {
@@ -145,6 +145,49 @@ describe('themed GhostTabs', () => {
     expect(panel.classes()).toEqual(['ghost-tabs-content', 'panel'])
     expect(panel.attributes('data-themed')).toBe('')
     wrapper.unmount()
+  })
+
+  it('logs GHOST122 once instead of the Vue fragment warning for class', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+    const vueWarnings: string[] = []
+    try {
+      const wrapper = mount(
+        defineComponent({
+          setup: () => () =>
+            h(
+              GhostTabs,
+              { defaultValue: 'one', class: 'crew__tabs' },
+              {
+                default: () => [
+                  h(GhostTabsList, null, () =>
+                    h(GhostTabsTrigger, { value: 'one' }, () => 'One'),
+                  ),
+                  h(GhostTabsContent, { value: 'one' }, () => 'Panel'),
+                ],
+              },
+            ),
+        }),
+        {
+          global: {
+            config: {
+              warnHandler: (message) => {
+                vueWarnings.push(message)
+              },
+            },
+          },
+        },
+      )
+
+      expect(warn).toHaveBeenCalledTimes(1)
+      expect(warn.mock.calls[0]?.[0]).toContain(
+        '[ghostvue GHOST122] GhostTabs renders no element, so the attributes passed to it (class) are dropped.',
+      )
+      expect(vueWarnings).toEqual([])
+      expect(wrapper.find('.crew__tabs').exists()).toBe(false)
+      wrapper.unmount()
+    } finally {
+      warn.mockRestore()
+    }
   })
 
   describe('variant', () => {

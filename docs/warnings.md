@@ -537,3 +537,11 @@ GhostScheduler requestReschedule for event "{id}" {problem}. The move is treated
 
 Related: [./components/scheduler.md](./components/scheduler.md)
 
+## GHOST122
+
+**Warning:** Attributes passed to GhostTabs are dropped
+
+GhostTabs renders no element, so the attributes passed to it ({attributes}) are dropped. Put class, style, and other attributes on GhostTabsList, or on a wrapper element around GhostTabs.
+
+Related: [./components/tabs.md](./components/tabs.md)
+
