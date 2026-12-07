@@ -980,6 +980,92 @@ export function clipToRange(
   }
 }
 
+// ---- Dragging -------------------------------------------------------------------------------
+
+/**
+ * Elapsed-offset bounds of a drag in milliseconds (spec "Range clamping"):
+ * `[min(0, range.start − s), max(0, range.end − e)]`, so an event inside the
+ * range moves until it reaches a boundary and a clipped event can move back
+ * towards the range but not further out. `undefined` when both bounds are 0
+ * (an event longer than the range, or clipped at both ends) or the range is
+ * invalid: the event then has no drag target.
+ */
+export function dragBounds(
+  layout: SchedulerLayout<SchedulerEvent>,
+  startMs: number,
+  endMs: number,
+): { readonly min: number; readonly max: number } | undefined {
+  if (!layout.validRange) return undefined
+  const min = Math.min(0, layout.startMs - startMs)
+  const max = Math.max(0, layout.endMs - endMs)
+  return min === 0 && max === 0 ? undefined : { min, max }
+}
+
+/*
+ * Snap targets are looked up around the clamped raw start, not across the
+ * whole range (spec "Performance", "Drag cost"). Consecutive targets are at
+ * most one step of elapsed time apart, plus the length of a clock change
+ * between them, so this margin always contains the nearest one.
+ */
+const SNAP_MARGIN = 3 * HOUR
+
+/**
+ * The preview start of a drag, in epoch milliseconds (spec "Snapping").
+ * The raw start is the authoritative start plus `deltaMs`. Candidates are
+ * the wall-clock snap targets inside the range and inside the clamp bounds,
+ * plus the authoritative start itself, so an off-grid event dragged back to
+ * where it started is unchanged. The nearest candidate wins; a tie goes to
+ * the earlier one. Moving keeps the elapsed duration, so the preview end is
+ * the returned start plus `endMs − startMs`. `undefined` when the event has
+ * no drag target.
+ */
+export function snapDragStart(
+  layout: SchedulerLayout<SchedulerEvent>,
+  startMs: number,
+  endMs: number,
+  deltaMs: number,
+  snapMinutes: number,
+  timeZone: string,
+): number | undefined {
+  const bounds = dragBounds(layout, startMs, endMs)
+  if (!bounds) return undefined
+  const lowest = startMs + bounds.min
+  const highest = startMs + bounds.max
+  const raw = startMs + deltaMs
+  // Every candidate lies within the bounds, so the nearest to the raw start
+  // is also the nearest to the raw start clamped to them.
+  const clamped = Math.min(highest, Math.max(lowest, raw))
+  const from = Math.max(lowest, layout.startMs, clamped - SNAP_MARGIN)
+  const to = Math.min(highest, clamped + SNAP_MARGIN)
+  let best = startMs
+  let bestDistance = Math.abs(startMs - clamped)
+  if (to >= from) {
+    // `wallClockInstants` reads its changes in order from `from`; only the
+    // ones inside the window belong to it.
+    const changes = layout.clockChanges.filter((change) => {
+      const at = instantMs(change.at)
+      return at > from && at <= to
+    })
+    for (const target of wallClockInstants(
+      from,
+      to + 1,
+      snapMinutes,
+      changes,
+      timeZone,
+    )) {
+      const distance = Math.abs(target - clamped)
+      if (
+        distance < bestDistance ||
+        (distance === bestDistance && target < best)
+      ) {
+        best = target
+        bestDistance = distance
+      }
+    }
+  }
+  return best
+}
+
 // ---- Requests and outcomes ---------------------------------------------------------------
 
 /**

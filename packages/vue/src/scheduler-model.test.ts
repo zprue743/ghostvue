@@ -17,6 +17,7 @@ import {
   defaultFormatTime,
   defaultParseTime,
   defaultSchedulerMessages,
+  dragBounds,
   findClockChanges,
   formatOffset,
   hourMarks,
@@ -28,6 +29,7 @@ import {
   rememberPosition,
   resolveSchedulerMessages,
   resolveTimeZone,
+  snapDragStart,
   wallClockInstants,
 } from './scheduler-model'
 
@@ -816,6 +818,208 @@ describe('scheduler model', () => {
             CHICAGO,
           ).kind,
         ).toBe('skipped')
+      },
+    )
+  })
+
+  describe('drag snapping and clamping', () => {
+    const event = (
+      id: string,
+      start: ZonedDateTime,
+      end: ZonedDateTime,
+    ): SchedulerEvent => ({ id, title: id, start, end, editable: true })
+
+    /** The preview start of `item` dragged by `minutes` of elapsed time. */
+    function snap(
+      range: { start: ZonedDateTime; end: ZonedDateTime },
+      item: SchedulerEvent,
+      minutes: number,
+      snapMinutes = 15,
+      timeZone = CHICAGO,
+    ): number | undefined {
+      const layout = layoutSchedule([item], range, timeZone)
+      return snapDragStart(
+        layout,
+        ms(item.start),
+        ms(item.end),
+        minutes * MIN,
+        snapMinutes,
+        timeZone,
+      )
+    }
+
+    it('proposes drops A and B one hour apart in the fall fixture', () => {
+      const backup = event(
+        'backup',
+        chicago('2027-11-07T00:30', '-05:00'),
+        chicago('2027-11-07T01:30', '-05:00'),
+      )
+      const dropA = must(snap(fallRange, backup, 60))
+      const dropB = must(snap(fallRange, backup, 120))
+      expect(dropA).toBe(ms(chicago('2027-11-07T01:30', '-05:00')))
+      expect(dropB).toBe(ms(chicago('2027-11-07T01:30', '-06:00')))
+      expect(dropB - dropA).toBe(60 * MIN)
+      // The repeated hour has both readings as targets: one per 15 elapsed minutes.
+      for (let minutes = 0; minutes <= 180; minutes += 15) {
+        expect(snap(fallRange, backup, minutes)).toBe(
+          ms(backup.start) + minutes * MIN,
+        )
+      }
+    })
+
+    it('never proposes a skipped reading in the spring fixture, and keeps the elapsed duration', () => {
+      const deploy = event(
+        'deploy',
+        chicago('2027-03-14T00:00', '-06:00'),
+        chicago('2027-03-14T01:30', '-06:00'),
+      )
+      // The trace: 90 elapsed minutes later is 1:30 AM (UTC-6).
+      expect(snap(springRange, deploy, 90)).toBe(
+        ms(chicago('2027-03-14T01:30', '-06:00')),
+      )
+      // 1:45 AM (UTC-6) and 3:00 AM (UTC-5) are 15 elapsed minutes apart.
+      expect(snap(springRange, deploy, 112)).toBe(
+        ms(chicago('2027-03-14T01:45', '-06:00')),
+      )
+      expect(snap(springRange, deploy, 113)).toBe(
+        ms(chicago('2027-03-14T03:00', '-05:00')),
+      )
+      for (let minutes = 0; minutes <= 300; minutes += 1) {
+        const start = fromAbsolute(
+          must(snap(springRange, deploy, minutes)),
+          CHICAGO,
+        )
+        expect(start.hour === 2 && start.day === 14).toBe(false)
+        expect(start.minute % 15).toBe(0)
+        expect(start.second).toBe(0)
+      }
+      const request = buildRequest(
+        deploy,
+        fromAbsolute(must(snap(springRange, deploy, 90)), CHICAGO),
+        CHICAGO,
+      )
+      expect(request.proposed.end.toString()).toBe(
+        '2027-03-14T04:00:00-05:00[America/Chicago]',
+      )
+    })
+
+    it('snaps to wall-clock quarters at +5:45 and follows snapMinutes', () => {
+      const kathmandu = 'Asia/Kathmandu'
+      const range = {
+        start: zoned('2027-06-08T00:00+00:00[UTC]'),
+        end: zoned('2027-06-09T00:00+00:00[UTC]'),
+      }
+      // 5:45 AM local; dragged 20 minutes lands on 6:00 AM, not 6:05.
+      const item = event(
+        'item',
+        zoned('2027-06-08T03:00+00:00[UTC]'),
+        zoned('2027-06-08T04:00+00:00[UTC]'),
+      )
+      const quarter = fromAbsolute(
+        must(snap(range, item, 20, 15, kathmandu)),
+        kathmandu,
+      )
+      expect([quarter.hour, quarter.minute]).toEqual([9, 0])
+      const hourly = fromAbsolute(
+        must(snap(range, item, 40, 60, kathmandu)),
+        kathmandu,
+      )
+      expect([hourly.hour, hourly.minute]).toEqual([9, 0])
+      const fine = fromAbsolute(
+        must(snap(range, item, 7, 5, kathmandu)),
+        kathmandu,
+      )
+      expect([fine.hour, fine.minute]).toEqual([8, 50])
+    })
+
+    it('keeps an off-grid start as a candidate and breaks ties towards the earlier one', () => {
+      const offGrid = event('item', june8('09:07'), june8('10:07'))
+      expect(snap(dayRange, offGrid, 0)).toBe(ms(june8('09:07')))
+      expect(snap(dayRange, offGrid, 3)).toBe(ms(june8('09:07')))
+      expect(snap(dayRange, offGrid, 8)).toBe(ms(june8('09:15')))
+      expect(snap(dayRange, offGrid, 30)).toBe(ms(june8('09:30')))
+      expect(snap(dayRange, offGrid, 31)).toBe(ms(june8('09:45')))
+      // Dragged back near where it started, it is unchanged.
+      expect(snap(dayRange, offGrid, -2)).toBe(ms(june8('09:07')))
+
+      const onGrid = event('item', june8('09:00'), june8('10:00'))
+      expect(snap(dayRange, onGrid, 7.5)).toBe(ms(june8('09:00')))
+      expect(snap(dayRange, onGrid, 7.6)).toBe(ms(june8('09:15')))
+    })
+
+    it('clamps before snapping and never changes the duration to fit the range', () => {
+      // A 50-minute event dragged far past a range ending at midnight.
+      const late = event('late', june8('20:00'), june8('20:50'))
+      expect(snap(dayRange, late, 24 * 60)).toBe(ms(june8('23:00')))
+      expect(snap(dayRange, late, -24 * 60)).toBe(ms(june8('00:00')))
+      expect(
+        dragBounds(
+          layoutSchedule([late], dayRange, CHICAGO),
+          ms(late.start),
+          ms(late.end),
+        ),
+      ).toEqual({
+        min: -20 * 60 * MIN,
+        max: (3 * 60 + 10) * MIN,
+      })
+    })
+
+    it('lets a clipped event move back towards the range but not further out', () => {
+      const clipped = event(
+        'clipped',
+        chicago('2027-06-07T23:00', '-05:00'),
+        june8('01:00'),
+      )
+      const layout = layoutSchedule([clipped], dayRange, CHICAGO)
+      expect(dragBounds(layout, ms(clipped.start), ms(clipped.end))).toEqual({
+        min: 0,
+        max: 23 * 60 * MIN,
+      })
+      expect(snap(dayRange, clipped, -60)).toBe(ms(clipped.start))
+      expect(snap(dayRange, clipped, 6)).toBe(ms(clipped.start))
+      expect(snap(dayRange, clipped, 60)).toBe(ms(june8('00:00')))
+      expect(snap(dayRange, clipped, 120)).toBe(ms(june8('01:00')))
+    })
+
+    it('offers no drag target for an event longer than the range or clipped at both ends', () => {
+      const long = event(
+        'long',
+        chicago('2027-06-07T22:00', '-05:00'),
+        chicago('2027-06-09T02:00', '-05:00'),
+      )
+      const layout = layoutSchedule([long], dayRange, CHICAGO)
+      expect(dragBounds(layout, ms(long.start), ms(long.end))).toBeUndefined()
+      expect(snap(dayRange, long, 60)).toBeUndefined()
+      const invalid = layoutSchedule(
+        [],
+        { start: dayRange.end, end: dayRange.start },
+        CHICAGO,
+      )
+      expect(
+        dragBounds(invalid, ms(june8('09:00')), ms(june8('10:00'))),
+      ).toBeUndefined()
+    })
+
+    it.each(['America/Los_Angeles', 'Pacific/Kiritimati', 'Pacific/Pago_Pago'])(
+      'snaps identically under TZ=%s',
+      (tz) => {
+        setTimeZone(tz)
+        const backup = event(
+          'backup',
+          chicago('2027-11-07T00:30', '-05:00'),
+          chicago('2027-11-07T01:30', '-05:00'),
+        )
+        expect(snap(fallRange, backup, 118)).toBe(
+          ms(chicago('2027-11-07T01:30', '-06:00')),
+        )
+        const deploy = event(
+          'deploy',
+          chicago('2027-03-14T00:00', '-06:00'),
+          chicago('2027-03-14T01:30', '-06:00'),
+        )
+        expect(snap(springRange, deploy, 113)).toBe(
+          ms(chicago('2027-03-14T03:00', '-05:00')),
+        )
       },
     )
   })

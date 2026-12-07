@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { parseZonedDateTime } from '@internationalized/date'
-import { shallowRef, useTemplateRef } from 'vue'
+import { computed, shallowRef, useTemplateRef } from 'vue'
 
 import {
   GhostScheduler,
@@ -13,19 +13,55 @@ import {
 
 /*
  * Manual fixture for GhostScheduler (docs/components/scheduler-spec.md,
- * "Documentation plan"): both views, zone changes, and external updates
- * while a row has focus or the Reschedule editor is open. Each update
- * button waits three seconds, so there is time to focus a row or open the
- * editor first. Requests are answered after a second with the chosen
- * outcome; accepted moves are applied to the events.
+ * "Documentation plan"): both views, dragging, zone changes, and external
+ * updates while a row has focus, the Reschedule editor is open, or an event
+ * is being dragged. Each update button waits three seconds, so there is
+ * time to focus a row, open the editor or start a drag first. Requests are
+ * listed, then answered after a second with the chosen outcome; accepted
+ * moves are applied to the events. The spring and fall fixtures are the
+ * specification's clock-change traces in America/Chicago.
  */
 
 const chicago = (time: string, offset = '-05:00') =>
   parseZonedDateTime(`2027-06-08T${time}${offset}[America/Chicago]`)
+const zonedChicago = (value: string) =>
+  parseZonedDateTime(`${value}[America/Chicago]`)
 
-const range = { start: chicago('08:00'), end: chicago('16:00') }
+type Fixture = 'day' | 'spring' | 'fall'
 
-const initialEvents = (): SchedulerEvent[] => [
+const ranges = {
+  day: { start: chicago('08:00'), end: chicago('16:00') },
+  spring: {
+    start: zonedChicago('2027-03-14T00:00-06:00'),
+    end: zonedChicago('2027-03-15T00:00-05:00'),
+  },
+  fall: {
+    start: zonedChicago('2027-11-07T00:00-05:00'),
+    end: zonedChicago('2027-11-08T00:00-06:00'),
+  },
+} as const
+
+const springEvents = (): SchedulerEvent[] => [
+  {
+    id: 'deploy',
+    title: 'Night deploy',
+    start: zonedChicago('2027-03-14T00:00-06:00'),
+    end: zonedChicago('2027-03-14T01:30-06:00'),
+    editable: true,
+  },
+]
+
+const fallEvents = (): SchedulerEvent[] => [
+  {
+    id: 'backup',
+    title: 'Backup',
+    start: zonedChicago('2027-11-07T00:30-05:00'),
+    end: zonedChicago('2027-11-07T01:30-05:00'),
+    editable: true,
+  },
+]
+
+const dayEvents = (): SchedulerEvent[] => [
   {
     id: 'workshop',
     title: 'Workshop',
@@ -62,6 +98,15 @@ const initialEvents = (): SchedulerEvent[] => [
   },
 ]
 
+const fixture = shallowRef<Fixture>('day')
+const initialEvents = (): SchedulerEvent[] =>
+  fixture.value === 'spring'
+    ? springEvents()
+    : fixture.value === 'fall'
+      ? fallEvents()
+      : dayEvents()
+const range = computed(() => ranges[fixture.value])
+
 const events = shallowRef<readonly SchedulerEvent[]>(initialEvents())
 const view = shallowRef<SchedulerView>('timeline')
 const timeZone = shallowRef('America/Chicago')
@@ -91,6 +136,30 @@ const makeWorkshopReadOnly = () => {
 }
 const removeStandup = () => {
   events.value = events.value.filter((event) => event.id !== 'standup')
+}
+const removeWorkshop = () => {
+  events.value = events.value.filter((event) => event.id !== 'workshop')
+}
+/* A reorder: a new record first in `events`, before every other one. */
+const insertBreakfast = () => {
+  events.value = [
+    {
+      id: 'breakfast',
+      title: 'Breakfast',
+      start: chicago('08:00'),
+      end: chicago('08:30'),
+    },
+    ...events.value,
+  ]
+}
+const nextFixture = () => {
+  fixture.value =
+    fixture.value === 'day'
+      ? 'spring'
+      : fixture.value === 'spring'
+        ? 'fall'
+        : 'day'
+  reset()
 }
 const reset = () => {
   events.value = initialEvents()
@@ -146,6 +215,9 @@ async function requestReschedule(
       >
         Scheduler display: {{ timeZone }}
       </button>
+      <button type="button" @click="nextFixture">
+        Scheduler fixture: {{ fixture }}
+      </button>
       <button
         type="button"
         @click="outcome = outcome === 'accept' ? 'reject' : 'accept'"
@@ -163,6 +235,12 @@ async function requestReschedule(
       </button>
       <button type="button" @click="later(removeStandup)">
         Remove Standup in 3 s
+      </button>
+      <button type="button" @click="later(removeWorkshop)">
+        Remove Workshop in 3 s
+      </button>
+      <button type="button" @click="later(insertBreakfast)">
+        Insert Breakfast first in 3 s
       </button>
       <button
         type="button"
