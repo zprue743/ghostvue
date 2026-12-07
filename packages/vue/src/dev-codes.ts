@@ -484,6 +484,13 @@ export const ghostCodes = {
       "GhostScheduler requestReschedule for event \"{id}\" {problem}. The move is treated as rejected with messages.requestFailed. Return { status: 'accepted' } or { status: 'rejected', message }.",
     relatedDocs: './components/scheduler.md',
   },
+  GHOST122: {
+    level: 'warn',
+    title: 'Attributes passed to GhostTabs are dropped',
+    message:
+      'GhostTabs renders no element, so the attributes passed to it ({attributes}) are dropped. Put class, style, and other attributes on GhostTabsList, or on a wrapper element around GhostTabs.',
+    relatedDocs: './components/tabs.md',
+  },
 } as const satisfies Record<string, GhostCodeEntry>
 
 /**
@@ -521,6 +528,8 @@ export const reservedGhostCodeRanges: readonly ReservedGhostCodeRange[] = [
   { component: 'GhostBoard', first: 'GHOST087', last: 'GHOST096' },
   // GhostScheduler (docs/components/scheduler-spec.md), including dragging.
   { component: 'GhostScheduler', first: 'GHOST097', last: 'GHOST111' },
+  // Attributes passed to the renderless GhostTabs root (docs/components/tabs.md).
+  { component: 'GhostTabs', first: 'GHOST122', last: 'GHOST122' },
 ]
 
 /**

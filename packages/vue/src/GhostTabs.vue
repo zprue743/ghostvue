@@ -1,9 +1,15 @@
 <script setup lang="ts">
-import { provide } from 'vue'
+import { onBeforeUpdate, provide, useAttrs } from 'vue'
 
+import { logGhostCode } from './dev-codes'
 import { ghostTabsContextKey, type GhostTabsExposed } from './ghost-tabs'
 import { applyTabsSelectionTabStops } from './sync-tabs-selection-tab-stops'
 import { useGhostTabs } from './use-ghost-tabs'
+
+// GhostTabs renders only its slot, so Vue has no element to put fallthrough
+// attributes on. Turning inheritAttrs off replaces Vue's generic fragment
+// warning with GHOST122, which says where the attributes belong instead.
+defineOptions({ inheritAttrs: false })
 
 // Explicit `modelValue: undefined` prevents Vue from coercing an omitted string prop,
 // preserving uncontrolled mode in useControllableState.
@@ -37,6 +43,22 @@ const emit = defineEmits<{
 defineSlots<{
   default(props: { modelValue: string | undefined }): unknown
 }>()
+
+if (process.env.NODE_ENV !== 'production') {
+  const attrs = useAttrs()
+  // Once per instance, so re-renders do not repeat it. A change to attrs
+  // re-renders this component, so attributes added after mount are caught in
+  // onBeforeUpdate; the setup check also covers server rendering.
+  let warned = false
+  const warnOnAttrs = () => {
+    const names = Object.keys(attrs)
+    if (warned || names.length === 0) return
+    warned = true
+    logGhostCode('GHOST122', { attributes: names.join(', ') })
+  }
+  warnOnAttrs()
+  onBeforeUpdate(warnOnAttrs)
+}
 
 const tabs = useGhostTabs({
   modelValue: () => props.modelValue,
