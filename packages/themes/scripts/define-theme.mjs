@@ -3,6 +3,7 @@
  *
  * Usage: node scripts/define-theme.mjs --name acme --primary '#0f766e' --out acme.css
  *   [--font-family '"Inter", system-ui, sans-serif']
+ *   [--mono-family '"JetBrains Mono", ui-monospace, monospace']
  */
 import { writeFile } from 'node:fs/promises'
 import { resolve } from 'node:path'
@@ -31,6 +32,7 @@ const motionIntensity = maybeNumber(readArg(args, '--motion-intensity'))
 const elevation = readArg(args, '--elevation')
 const gradient = readArg(args, '--gradient')
 const fontFamily = readArg(args, '--font-family')
+const monoFamily = readArg(args, '--mono-family')
 const neutralRaw = readArg(args, '--neutral-tint')
 const neutralTint =
   neutralRaw === undefined
@@ -57,6 +59,7 @@ if (!name || primary === undefined || !out) {
     ...(elevation ? { elevation } : {}),
     ...(gradient ? { gradient } : {}),
     ...(fontFamily !== undefined ? { fontFamily } : {}),
+    ...(monoFamily !== undefined ? { monoFamily } : {}),
   })
   const outPath = resolve(out)
   await writeFile(outPath, theme.css)

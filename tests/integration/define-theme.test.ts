@@ -1,7 +1,9 @@
 /** @vitest-environment node */
 
-import { readdir, readFile } from 'node:fs/promises'
-import { resolve } from 'node:path'
+import { spawnSync } from 'node:child_process'
+import { mkdtemp, readdir, readFile, rm } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join, resolve } from 'node:path'
 
 import { describe, expect, it } from 'vitest'
 
@@ -243,6 +245,12 @@ describe('flagship themes', () => {
   })
 })
 
+function declarations(css: string, cssVar: string): string[] {
+  return [...css.matchAll(new RegExp(`${cssVar}: ([^;]*);`, 'g'))].map(
+    (match) => match[1] ?? '',
+  )
+}
+
 describe('defineTheme fontFamily', () => {
   const recipesDir = resolve(process.cwd(), 'packages/themes/src')
   const family = '"JetBrains Mono", ui-monospace, monospace'
@@ -259,12 +267,6 @@ describe('defineTheme fontFamily', () => {
       }
     }
     return vars
-  }
-
-  function declarations(css: string, cssVar: string): string[] {
-    return [...css.matchAll(new RegExp(`${cssVar}: ([^;]*);`, 'g'))].map(
-      (match) => match[1] ?? '',
-    )
   }
 
   it('sets every family token the themed recipes read', async () => {
@@ -402,5 +404,172 @@ describe('defineTheme fontFamily', () => {
     expect(declarations(theme.css, '--ghost-action-label-family')[0]).toBe(
       value,
     )
+  })
+})
+
+describe('defineTheme monoFamily', () => {
+  const mono = '"JetBrains Mono", ui-monospace, monospace'
+  const systemMono =
+    'ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace'
+
+  it('sets only the code face token', () => {
+    const input = { name: 'ledger', primary: '#0f766e' }
+    const plain = defineTheme(input)
+    const themed = defineTheme({ ...input, monoFamily: mono })
+
+    const values = declarations(themed.css, '--ghost-type-family-mono')
+    expect(values.length).toBeGreaterThan(0)
+    expect(new Set(values)).toEqual(new Set([mono]))
+    const token = themed.tokens.find(
+      (entry) => entry.cssVar === '--ghost-type-family-mono',
+    )
+    expect(token?.value).toEqual({ light: mono, dark: mono })
+
+    // The text faces keep the system sans stack.
+    for (const cssVar of [
+      '--ghost-type-family-sans',
+      '--ghost-action-label-family',
+    ]) {
+      expect(declarations(themed.css, cssVar), cssVar).toEqual(
+        declarations(plain.css, cssVar),
+      )
+    }
+    // Nothing else in the sheet moves.
+    expect(themed.css).not.toBe(plain.css)
+    expect(declarations(plain.css, '--ghost-type-family-mono')[0]).toBe(
+      systemMono,
+    )
+    expect(themed.css.replaceAll(mono, systemMono)).toBe(plain.css)
+  })
+
+  it('combines with fontFamily without either overwriting the other', () => {
+    const sans = '"Inter", system-ui, sans-serif'
+    const theme = defineTheme({
+      name: 'ledger',
+      primary: 200,
+      fontFamily: sans,
+      monoFamily: mono,
+    })
+    expect(
+      new Set(declarations(theme.css, '--ghost-type-family-mono')),
+    ).toEqual(new Set([mono]))
+    for (const cssVar of [
+      '--ghost-type-family-sans',
+      '--ghost-action-label-family',
+    ]) {
+      expect(new Set(declarations(theme.css, cssVar)), cssVar).toEqual(
+        new Set([sans]),
+      )
+    }
+  })
+
+  it('normalizes spacing between entries like fontFamily', () => {
+    const theme = defineTheme({
+      name: 'ledger',
+      primary: 200,
+      monoFamily: '  "Fira Code"  ,ui-monospace,   monospace ',
+    })
+    expect(declarations(theme.css, '--ghost-type-family-mono')[0]).toBe(
+      '"Fira Code", ui-monospace, monospace',
+    )
+  })
+
+  it('leaves CSS byte-identical when omitted', () => {
+    const input = { name: 'acme', primary: '#0f766e' }
+    expect(defineTheme({ ...input, monoFamily: undefined }).css).toBe(
+      defineTheme(input).css,
+    )
+    // Flagships omit monoFamily; the flagship suite above pins their CSS to
+    // the checked-in sheets. The `mono` flagship is a palette, not a typeface.
+    for (const input of FLAGSHIP_THEME_INPUTS) {
+      expect(input).not.toHaveProperty('monoFamily')
+    }
+  })
+
+  it('rejects the same values as fontFamily and names the input', () => {
+    for (const bad of [
+      'Fira Code; color: red',
+      'Fira Code } body { color: red',
+      '</style><script>',
+      'Fira Code\nmonospace',
+      '"Fira Code',
+      'Fira /* x',
+      'url(x)',
+      'Fira, , monospace',
+      '',
+      'inherit',
+      '123',
+    ]) {
+      expect(
+        () => defineTheme({ name: 'acme', primary: 200, monoFamily: bad }),
+        JSON.stringify(bad),
+      ).toThrow(/^monoFamily /)
+    }
+    expect(() =>
+      defineTheme({ name: 'acme', primary: 200, monoFamily: 42 } as never),
+    ).toThrow(/monoFamily must be a string/)
+    expect(() =>
+      defineTheme({
+        name: 'acme',
+        primary: 200,
+        monoFamily: 'a'.repeat(600),
+      }),
+    ).toThrow(/monoFamily must be at most/)
+  })
+})
+
+describe('define-theme CLI', () => {
+  const cli = resolve(process.cwd(), 'packages/themes/scripts/define-theme.mjs')
+  const mono = '"JetBrains Mono", ui-monospace, monospace'
+
+  async function runCli(
+    args: string[],
+  ): Promise<{ code: number | null; css: string; stderr: string }> {
+    const dir = await mkdtemp(join(tmpdir(), 'ghost-define-theme-'))
+    const out = join(dir, 'theme.css')
+    try {
+      const result = spawnSync(
+        process.execPath,
+        [
+          cli,
+          '--name',
+          'ledger',
+          '--primary',
+          '#0f766e',
+          ...args,
+          '--out',
+          out,
+        ],
+        { encoding: 'utf8' },
+      )
+      const css = await readFile(out, 'utf8').catch(() => '')
+      return { code: result.status, css, stderr: result.stderr }
+    } finally {
+      await rm(dir, { recursive: true, force: true })
+    }
+  }
+
+  it('passes --mono-family through as monoFamily', async () => {
+    const { code, css } = await runCli(['--mono-family', mono])
+    expect(code).toBe(0)
+    expect(css).toBe(
+      defineTheme({ name: 'ledger', primary: '#0f766e', monoFamily: mono }).css,
+    )
+  })
+
+  it('writes the same CSS as the API when --mono-family is omitted', async () => {
+    const { code, css } = await runCli([])
+    expect(code).toBe(0)
+    expect(css).toBe(defineTheme({ name: 'ledger', primary: '#0f766e' }).css)
+  })
+
+  it('fails without writing a sheet for an invalid --mono-family', async () => {
+    const { code, css, stderr } = await runCli([
+      '--mono-family',
+      'Fira; color: red',
+    ])
+    expect(code).not.toBe(0)
+    expect(css).toBe('')
+    expect(stderr).toMatch(/monoFamily entry/)
   })
 })
