@@ -66,7 +66,7 @@ export const defaultQueryBuilderMessages: GhostQueryBuilderMessages = {
   combinatorAnd: 'All conditions (AND)',
   combinatorOr: 'Any condition (OR)',
   connector: (combinator) => (combinator === 'and' ? 'AND' : 'OR'),
-  notLabel: 'NOT: exclude issues that match this group',
+  notLabel: 'NOT: exclude records that match this group',
   ruleName: (index) => `Condition ${String(index)}`,
   fieldLabel: 'Field',
   operatorLabel: 'Operator',

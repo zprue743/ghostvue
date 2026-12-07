@@ -812,6 +812,20 @@ describe('GhostQueryBuilder disabled and read-only', () => {
 })
 
 describe('GhostQueryBuilder messages', () => {
+  it('labels every NOT checkbox with the domain-neutral default', () => {
+    const { wrapper } = mountBuilder({
+      props: { defaultExpression: SAVED_WITH_RETIRED },
+    })
+    // The root group and the nested group each offer NOT; the checkbox is
+    // labelled by its wrapping <label>, so the label text is its name.
+    const labels = wrapper.findAll('label[data-part="not"]')
+    expect(labels).toHaveLength(2)
+    for (const label of labels) {
+      expect(label.find('input[type="checkbox"]').exists()).toBe(true)
+      expect(label.text()).toBe('NOT: exclude records that match this group')
+    }
+  })
+
   it('reads overrides when text is produced, so a locale change updates names', async () => {
     const messages = ref<Partial<GhostQueryBuilderMessages>>({
       ruleName: (index) => `Bedingung ${String(index)}`,

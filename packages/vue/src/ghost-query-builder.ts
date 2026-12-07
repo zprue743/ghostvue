@@ -530,7 +530,7 @@ export interface GhostQueryBuilderMessages {
   combinatorOr: string
   /** Visible connector between the items of a group. Hidden from assistive technology. Default `AND` / `OR`. */
   connector(combinator: 'and' | 'or'): string
-  /** Label of the NOT checkbox. Default `NOT: exclude issues that match this group`. */
+  /** Label of the NOT checkbox. Default `NOT: exclude records that match this group`. */
   notLabel: string
   /** Name of a condition from its 1-based position in its group. Default `Condition {index}`. */
   ruleName(index: number): string
