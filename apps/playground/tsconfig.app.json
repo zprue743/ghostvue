@@ -23,6 +23,7 @@
     "../../packages/vue/src/**/*.ts",
     "../../packages/vue/src/**/*.vue",
     "../../packages/vue/src/.registries/**/*.ts",
+    "../../packages/vue/test-fixtures/**/*.ts",
     "../../packages/themes/src/**/*.ts",
     "../../packages/themes/src/**/*.d.ts",
     "../../packages/themes/src/.registries/**/*.ts"

@@ -1,0 +1,694 @@
+import type { CDPSession, Locator, Page } from '@playwright/test'
+
+import { axeScan, expectNoAxeViolations } from '../support/axe'
+import { waitForExamplePreview } from '../support/examples'
+import {
+  expect,
+  gotoPlayground,
+  playgroundAxeScope,
+  playgroundTest as test,
+} from '../support/playground'
+
+/*
+ * GhostLineChart browser evidence (docs/components/line-chart-spec.md, "Test
+ * plan", browser tests). Keys are pressed for real and focus is asserted
+ * with toBeFocused() and ARIA names. Pointer cases press real markers with
+ * the mouse and, through the Chrome DevTools Protocol, with touch.
+ */
+
+const CHART = 'Weekly issue closures by team'
+const W1 = 'Platform, Week 1, Jan 4 to Jan 10: 4'
+const W4 = 'Platform, Week 4, Jan 25 to Jan 31: 6'
+const W3_MISSING = 'Platform, Week 3, Jan 18 to Jan 24: No data'
+
+async function openDashboard(
+  page: Page,
+  playgroundUrl: string,
+): Promise<{ preview: Locator; grid: Locator }> {
+  const preview = await waitForExamplePreview(
+    page,
+    playgroundUrl,
+    'line-chart/weekly-closures',
+  )
+  const grid = preview.getByRole('grid', { name: CHART })
+  await expect(grid).toBeVisible()
+  // Wait for the measured layout so pointer targets are final.
+  await expect(preview.locator('[data-part="drawing"]')).not.toHaveAttribute(
+    'viewBox',
+    '0 0 640 320',
+  )
+  return { preview, grid }
+}
+
+function cell(scope: Locator, name: string): Locator {
+  return scope.getByRole('gridcell', { name, exact: true })
+}
+
+async function center(target: Locator): Promise<{ x: number; y: number }> {
+  const box = await target.boundingBox()
+  if (!box) throw new Error('Target is not rendered')
+  return { x: box.x + box.width / 2, y: box.y + box.height / 2 }
+}
+
+/** Focuses a cell by entering the plot and pressing keys, never by clicking. */
+async function focusCell(page: Page, grid: Locator, keys: string[]) {
+  await grid
+    .getByRole('gridcell')
+    .first()
+    .evaluate((element) => {
+      // Enter at the current Tab stop.
+      const stop = element
+        .closest('[role="grid"]')
+        ?.querySelector<HTMLElement>('[tabindex="0"]')
+      stop?.focus()
+    })
+  for (const key of keys) await page.keyboard.press(key)
+}
+
+function touchscreen(cdp: CDPSession) {
+  return {
+    tap: async (x: number, y: number) => {
+      await cdp.send('Input.dispatchTouchEvent', {
+        type: 'touchStart',
+        touchPoints: [{ x, y, id: 1 }],
+      })
+      await cdp.send('Input.dispatchTouchEvent', {
+        type: 'touchEnd',
+        touchPoints: [],
+      })
+    },
+    drag: async (
+      from: { x: number; y: number },
+      to: { x: number; y: number },
+    ) => {
+      await cdp.send('Input.dispatchTouchEvent', {
+        type: 'touchStart',
+        touchPoints: [{ ...from, id: 1 }],
+      })
+      for (let step = 1; step <= 6; step++) {
+        await cdp.send('Input.dispatchTouchEvent', {
+          type: 'touchMove',
+          touchPoints: [
+            {
+              x: from.x + ((to.x - from.x) * step) / 6,
+              y: from.y + ((to.y - from.y) * step) / 6,
+              id: 1,
+            },
+          ],
+        })
+      }
+      await cdp.send('Input.dispatchTouchEvent', {
+        type: 'touchEnd',
+        touchPoints: [],
+      })
+    },
+  }
+}
+
+test.describe('GhostLineChart @component:GhostLineChart', () => {
+  test('navigation keys: Tab entry and exit, arrows, Home, End, Ctrl+Home, Ctrl+End', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    const { preview, grid } = await openDashboard(page, playgroundUrl)
+    const filter = preview.getByLabel('Issue type')
+    await filter.focus()
+    await page.keyboard.press('Tab')
+    await expect(cell(grid, W1)).toBeFocused()
+    await expect(cell(grid, W1)).toHaveAttribute('data-focus-visible', '')
+
+    const scrollBefore = await page.evaluate(() => window.scrollY)
+    await page.keyboard.press('ArrowLeft')
+    await page.keyboard.press('ArrowUp')
+    await expect(cell(grid, W1)).toBeFocused()
+    expect(await page.evaluate(() => window.scrollY)).toBe(scrollBefore)
+
+    await page.keyboard.press('End')
+    await expect(
+      grid.getByRole('gridcell', {
+        name: /^Platform, Week 52, Dec 27 to Jan 2: /,
+      }),
+    ).toBeFocused()
+    await page.keyboard.press('Home')
+    for (let i = 0; i < 3; i++) await page.keyboard.press('ArrowRight')
+    await expect(cell(grid, W4)).toBeFocused()
+    await expect(preview.locator('[data-part="readout-heading"]')).toHaveText(
+      'Week 4',
+    )
+    await page.keyboard.press('ArrowDown')
+    await expect(
+      cell(grid, 'Design, Week 4, Jan 25 to Jan 31: 0'),
+    ).toBeFocused()
+    await page.keyboard.press('ArrowDown')
+    await expect(
+      cell(grid, 'Design, Week 4, Jan 25 to Jan 31: 0'),
+    ).toBeFocused()
+    await page.keyboard.press('ArrowUp')
+    await page.keyboard.press('ArrowLeft')
+    await expect(cell(grid, W3_MISSING)).toBeFocused()
+    await expect(preview.locator('[data-part="readout-row"]')).toHaveText([
+      'Platform No data',
+      'Design 3',
+    ])
+    await page.keyboard.press('Control+End')
+    await expect(
+      grid.getByRole('gridcell', { name: /^Design, Week 52/ }),
+    ).toBeFocused()
+    await page.keyboard.press('Control+Home')
+    await expect(cell(grid, W1)).toBeFocused()
+
+    // One Tab stop: Tab leaves for the disclosure button, Shift+Tab returns
+    // to the remembered cell.
+    await page.keyboard.press('ArrowRight')
+    await page.keyboard.press('Tab')
+    const toggle = preview.getByRole('button', { name: 'Show exact values' })
+    await expect(toggle).toBeFocused()
+    await page.keyboard.press('Enter')
+    await expect(
+      preview.getByRole('button', { name: 'Hide exact values' }),
+    ).toHaveAttribute('aria-expanded', 'true')
+    await page.keyboard.press('Shift+Tab')
+    await expect(
+      cell(grid, 'Platform, Week 2, Jan 11 to Jan 17: 5'),
+    ).toBeFocused()
+    // Opening the table adds no Tab stops between the chart and what follows.
+    await page.keyboard.press('Tab')
+    await page.keyboard.press('Tab')
+    await expect(
+      preview.getByRole('button', {
+        name: 'Close GV-1047 in Platform, week 4',
+      }),
+    ).toBeFocused()
+  })
+
+  test('Enter opens a value, says why a gap or a read-only value cannot open', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    const { preview, grid } = await openDashboard(page, playgroundUrl)
+    await focusCell(page, grid, ['ArrowRight', 'ArrowRight'])
+    await expect(cell(grid, W3_MISSING)).toBeFocused()
+    await page.keyboard.press('Enter')
+    await expect(preview.locator('[data-part="status"]')).toHaveText(
+      'No data for Platform, Week 3. There is nothing to open.',
+    )
+    await expect(cell(grid, W3_MISSING)).toBeFocused()
+
+    await page.keyboard.press('ArrowRight')
+    await page.keyboard.press('Enter')
+    const heading = preview.getByRole('heading', {
+      name: 'Platform · Week 4',
+      level: 3,
+    })
+    await expect(heading).toBeFocused()
+    await expect(preview.locator('.closures-demo__count')).toHaveText(
+      '6 issues',
+    )
+    await expect(heading).toHaveAccessibleDescription('6 issues')
+    const ids = preview
+      .getByRole('table', { name: /Issues for/ })
+      .getByRole('cell', { name: /^GV-10/ })
+    await expect(ids).toHaveText([
+      'GV-1041',
+      'GV-1042',
+      'GV-1043',
+      'GV-1044',
+      'GV-1045',
+      'GV-1046',
+    ])
+    await preview.getByRole('button', { name: 'Back to chart' }).click()
+    await expect(cell(grid, W4)).toBeFocused()
+    await expect(cell(grid, W4)).toHaveAttribute('aria-current', 'true')
+
+    // Read-only chart: Enter announces that the value cannot be opened.
+    const readOnly = await waitForExamplePreview(
+      page,
+      playgroundUrl,
+      'line-chart/read-only',
+    )
+    const readOnlyGrid = readOnly.getByRole('grid', { name: CHART })
+    await focusCell(page, readOnlyGrid, [])
+    await page.keyboard.press('Enter')
+    await expect(readOnly.locator('[data-part="status"]')).toHaveText(
+      'Platform, Week 1 cannot be opened.',
+    )
+  })
+
+  test('pointer and keyboard activation open the same records; a press far away only focuses', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    const { preview, grid } = await openDashboard(page, playgroundUrl)
+    const target = cell(grid, W4)
+    const point = await center(target)
+    // Far from any marker: focuses the nearest observation, opens nothing.
+    await page.mouse.click(point.x, point.y - 60)
+    await expect(
+      grid.getByRole('gridcell').and(page.locator(':focus')),
+    ).toHaveCount(1)
+    await expect(preview.getByRole('heading', { level: 3 })).toHaveCount(0)
+
+    await page.mouse.move(point.x, point.y)
+    await expect(grid).toHaveAttribute('data-press-activates', '')
+    await page.mouse.click(point.x, point.y)
+    await expect(
+      preview.getByRole('heading', { name: 'Platform · Week 4', level: 3 }),
+    ).toBeFocused()
+    await expect(preview.locator('.closures-demo__count')).toHaveText(
+      '6 issues',
+    )
+  })
+
+  test('the week 5 tie keeps the focused series under a mouse press', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    const { preview, grid } = await openDashboard(page, playgroundUrl)
+    // Platform, Week 5 focused, then Down to Design, Week 5.
+    await focusCell(page, grid, [
+      'ArrowRight',
+      'ArrowRight',
+      'ArrowRight',
+      'ArrowRight',
+      'ArrowDown',
+    ])
+    const design = cell(grid, 'Design, Week 5, Feb 1 to Feb 7: 3')
+    await expect(design).toBeFocused()
+    const point = await center(design)
+    await page.mouse.click(point.x, point.y)
+    await expect(
+      preview.getByRole('heading', { name: 'Design · Week 5', level: 3 }),
+    ).toBeFocused()
+
+    // With nothing focused in the plot, the same press reaches Platform.
+    await preview.getByLabel('Issue type').focus()
+    await page.mouse.click(point.x, point.y)
+    await expect(
+      preview.getByRole('heading', { name: 'Platform · Week 5', level: 3 }),
+    ).toBeFocused()
+  })
+
+  test('a press on a measured marker with a missing cell focused resolves by inspection', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    const { preview, grid } = await openDashboard(page, playgroundUrl)
+    await focusCell(page, grid, ['ArrowRight', 'ArrowRight'])
+    await expect(cell(grid, W3_MISSING)).toBeFocused()
+    const design = await center(
+      cell(grid, 'Design, Week 3, Jan 18 to Jan 24: 3'),
+    )
+    await page.mouse.click(design.x, design.y)
+    await expect(
+      preview.getByRole('heading', { name: 'Design · Week 3', level: 3 }),
+    ).toBeFocused()
+  })
+
+  test('bare clicks act on their cell exactly; drags are not clicks', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    const { preview, grid } = await openDashboard(page, playgroundUrl)
+    const status = preview.locator('[data-part="status"]')
+    await cell(grid, W3_MISSING).dispatchEvent('click')
+    await expect(status).toHaveText(
+      'No data for Platform, Week 3. There is nothing to open.',
+    )
+    await expect(cell(grid, W3_MISSING)).toBeFocused()
+    await cell(grid, 'Design, Week 4, Jan 25 to Jan 31: 0').dispatchEvent(
+      'click',
+    )
+    await expect(
+      preview.getByRole('heading', { name: 'Design · Week 4', level: 3 }),
+    ).toBeFocused()
+    await expect(preview.locator('.closures-demo__count')).toHaveText(
+      '0 issues',
+    )
+
+    // A drag of more than 4 pixels inside one cell neither activates nor
+    // counts as an assistive click.
+    const point = await center(cell(grid, W4))
+    await page.mouse.move(point.x - 3, point.y)
+    await page.mouse.down()
+    await page.mouse.move(point.x + 3, point.y, { steps: 4 })
+    await page.mouse.up()
+    await expect(
+      preview.getByRole('heading', { name: 'Design · Week 4', level: 3 }),
+    ).toBeVisible()
+
+    // After a right-click and after a press released outside the grid, a
+    // bare click still acts on its cell.
+    await page.mouse.click(point.x, point.y, { button: 'right' })
+    await cell(grid, W4).dispatchEvent('click')
+    await expect(
+      preview.getByRole('heading', { name: 'Platform · Week 4', level: 3 }),
+    ).toBeFocused()
+  })
+
+  test('touch: a tap focuses, a second tap opens, a horizontal drag scrubs', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    const { preview, grid } = await openDashboard(page, playgroundUrl)
+    await expect(grid).toHaveCSS('touch-action', 'pan-y')
+    const cdp = await page.context().newCDPSession(page)
+    const touch = touchscreen(cdp)
+    const point = await center(cell(grid, W4))
+    await touch.tap(point.x, point.y)
+    await expect(cell(grid, W4)).toBeFocused()
+    await expect(preview.getByRole('heading', { level: 3 })).toHaveCount(0)
+    await touch.tap(point.x + 3, point.y)
+    await expect(
+      preview.getByRole('heading', { name: 'Platform · Week 4', level: 3 }),
+    ).toBeFocused()
+
+    const start = await center(cell(grid, W1))
+    await touch.drag(start, { x: point.x, y: start.y })
+    // After a scrub, a bare click acts on its cell.
+    await cell(grid, 'Design, Week 5, Feb 1 to Feb 7: 3').dispatchEvent('click')
+    await expect(
+      preview.getByRole('heading', { name: 'Design · Week 5', level: 3 }),
+    ).toBeFocused()
+  })
+
+  test('hover readout: the band keeps it, Escape hides it, leaving hides it', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    const { preview, grid } = await openDashboard(page, playgroundUrl)
+    const readout = preview.locator('[data-part="readout"]')
+    const band = preview.locator('[data-part="readout-band"]')
+    const gridBox = await grid.boundingBox()
+    const bandBox = await band.boundingBox()
+    if (!gridBox || !bandBox) throw new Error('Plot not rendered')
+    // The band abuts the plotting region.
+    expect(
+      Math.abs(bandBox.y + bandBox.height - gridBox.y),
+    ).toBeLessThanOrEqual(1)
+
+    // A sweep along the top row of the plotting region inspects each point.
+    const top = gridBox.y + 2
+    const w4 = await center(cell(grid, W4))
+    await page.mouse.move(w4.x, top)
+    await expect(readout.locator('[data-part="readout-heading"]')).toHaveText(
+      'Week 4',
+    )
+    const plotBefore = await grid.boundingBox()
+    // Straight up into the band and onto the readout keeps the same point.
+    await page.mouse.move(w4.x, bandBox.y + bandBox.height / 2, { steps: 4 })
+    await expect(readout.locator('[data-part="readout-heading"]')).toHaveText(
+      'Week 4',
+    )
+    const readoutBox = await readout.boundingBox()
+    if (!readoutBox) throw new Error('Readout not rendered')
+    expect(readoutBox.y).toBeGreaterThanOrEqual(bandBox.y - 0.5)
+    expect(readoutBox.y + readoutBox.height).toBeLessThanOrEqual(
+      bandBox.y + bandBox.height + 0.5,
+    )
+    expect(await grid.boundingBox()).toEqual(plotBefore)
+
+    // Escape hides it with focus outside the plot.
+    await preview.getByLabel('Issue type').focus()
+    await page.keyboard.press('Escape')
+    await expect(readout).toHaveCount(0)
+    // Inspecting another point shows it again; leaving the band and the
+    // grid ends the inspection.
+    const w1 = await center(cell(grid, W1))
+    await page.mouse.move(w1.x, top)
+    await expect(readout.locator('[data-part="readout-heading"]')).toHaveText(
+      'Week 1',
+    )
+    await page.mouse.move(
+      gridBox.x + gridBox.width / 2,
+      gridBox.y + gridBox.height + 120,
+    )
+    await expect(readout).toHaveCount(0)
+    expect(await grid.boundingBox()).toEqual(plotBefore)
+  })
+
+  test('drill-down: a seventh match, search, zero, a late response, a failure and a filter change', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    const { preview, grid } = await openDashboard(page, playgroundUrl)
+    await preview
+      .getByRole('button', { name: 'Close GV-1047 in Platform, week 4' })
+      .click()
+    await cell(grid, W4).dispatchEvent('click')
+    await expect(preview.getByText('7 now · 6 when charted')).toBeVisible()
+    const search = preview
+      .getByRole('searchbox', { name: 'Search issues' })
+      .or(preview.getByRole('textbox', { name: 'Search issues' }))
+    await search.fill('login')
+    await expect(preview.getByText('3 of 7')).toBeVisible()
+    await search.fill('')
+    await expect(preview.getByText('7 of 7')).toBeVisible()
+    // The chart still shows the charted value until it reloads.
+    await expect(cell(grid, W4)).toHaveAttribute('aria-current', 'true')
+    await preview.getByRole('button', { name: 'Reload chart' }).click()
+    await expect(
+      cell(grid, 'Platform, Week 4, Jan 25 to Jan 31: 7'),
+    ).toBeVisible()
+    await expect(preview.getByText('7 now · 6 when charted')).toBeVisible()
+
+    // A late response for week 4 is ignored once week 5 was activated.
+    await preview.getByLabel('Slow responses').check()
+    await cell(grid, 'Platform, Week 4, Jan 25 to Jan 31: 7').dispatchEvent(
+      'click',
+    )
+    await cell(grid, 'Platform, Week 5, Feb 1 to Feb 7: 3').dispatchEvent(
+      'click',
+    )
+    await expect(preview.locator('.closures-demo__count')).toHaveText(
+      '3 issues',
+      {
+        timeout: 10_000,
+      },
+    )
+    await expect(
+      preview.getByRole('heading', { name: 'Platform · Week 5', level: 3 }),
+    ).toBeVisible()
+    await expect(preview.getByText(/when charted/)).toHaveCount(0)
+    await preview.getByLabel('Slow responses').uncheck()
+
+    // A failure shows an alert; Back to chart still works.
+    await preview.getByLabel('Fail the next request').check()
+    await cell(grid, 'Design, Week 4, Jan 25 to Jan 31: 0').dispatchEvent(
+      'click',
+    )
+    await expect(preview.getByText('Issues could not be loaded')).toBeVisible()
+    await preview.getByRole('button', { name: 'Back to chart' }).click()
+    await expect(
+      cell(grid, 'Design, Week 4, Jan 25 to Jan 31: 0'),
+    ).toBeFocused()
+
+    // A filter change closes the results; focus stays on the filter.
+    const filter = preview.getByLabel('Issue type')
+    await filter.focus()
+    await filter.selectOption('feature')
+    await expect(filter).toBeFocused()
+    await expect(preview.getByRole('heading', { level: 3 })).toHaveCount(0)
+    await expect(grid.locator('[aria-current]')).toHaveCount(0)
+    await expect(
+      cell(grid, 'Platform, Week 4, Jan 25 to Jan 31: 1'),
+    ).toBeVisible()
+  })
+
+  test('the values table activates with a table origin and returns there', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    const { preview } = await openDashboard(page, playgroundUrl)
+    await preview.getByRole('button', { name: 'Show exact values' }).click()
+    const table = preview.getByRole('table', {
+      name: `${CHART}, exact values`,
+    })
+    await expect(
+      table.getByRole('rowheader', { name: 'Week 3, Jan 18 to Jan 24' }),
+    ).toBeVisible()
+    // Chromium separates the visually hidden context with a space.
+    const zero = table.getByRole('button', { name: /^0 ?, Design, Week 4$/ })
+    await expect(zero).toHaveAttribute('tabindex', '-1')
+    await zero.click()
+    await expect(
+      preview.getByRole('heading', { name: 'Design · Week 4', level: 3 }),
+    ).toBeFocused()
+    await preview.getByRole('button', { name: 'Back to chart' }).click()
+    await expect(zero).toBeFocused()
+    await expect(zero).toHaveAttribute('aria-current', 'true')
+  })
+
+  test('narrow and wide layouts keep the plot box when the readout shows', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    for (const width of [375, 960]) {
+      const preview = await waitForExamplePreview(
+        page,
+        playgroundUrl,
+        'line-chart/weekly-closures',
+      )
+      await preview.locator('.closures-demo').evaluate((element, size) => {
+        if (element instanceof HTMLElement)
+          element.style.width = `${String(size)}px`
+      }, width)
+      const grid = preview.getByRole('grid', { name: CHART })
+      await expect(preview.locator('[data-part="drawing"]')).toHaveAttribute(
+        'viewBox',
+        new RegExp(`^0 0 ${String(width)} `),
+      )
+      const root = preview.locator('[data-ghost-line-chart]')
+      await expect(root).toHaveAttribute(
+        'data-layout',
+        width < 480 ? 'narrow' : 'wide',
+      )
+      await expect(preview.locator('[data-part="direct-label"]')).toHaveCount(
+        width < 480 ? 0 : 2,
+      )
+      await expect(preview.locator('[data-part="legend-item"]')).toHaveCount(2)
+      const hidden = await grid.boundingBox()
+      await focusCell(page, grid, ['ArrowRight'])
+      await expect(preview.locator('[data-part="readout"]')).toBeVisible()
+      expect(await grid.boundingBox()).toEqual(hidden)
+      const band = await preview
+        .locator('[data-part="readout-band"]')
+        .boundingBox()
+      const readout = await preview
+        .locator('[data-part="readout"]')
+        .boundingBox()
+      if (!band || !readout) throw new Error('Readout not rendered')
+      expect(readout.y).toBeGreaterThanOrEqual(band.y - 0.5)
+      expect(readout.y + readout.height).toBeLessThanOrEqual(
+        band.y + band.height + 0.5,
+      )
+      expect(
+        await page.evaluate(
+          () => document.documentElement.scrollWidth <= window.innerWidth,
+        ),
+      ).toBe(true)
+    }
+  })
+
+  test('playground: data changes while focused, RTL arrows, empty state and dialogs', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    await gotoPlayground(page, playgroundUrl)
+    const section = page.locator(
+      'section[aria-labelledby="line-chart-heading"]',
+    )
+    await section.scrollIntoViewIfNeeded()
+    const grid = section.getByRole('grid', { name: 'Reference closures' })
+    await focusCell(page, grid, ['Control+End'])
+    await expect(
+      grid.getByRole('gridcell', { name: /^Design, Week 52/ }),
+    ).toBeFocused()
+    await page.evaluate(() => {
+      const button = [...document.querySelectorAll('button')].find(
+        (entry) => entry.textContent.trim() === 'Remove Design',
+      )
+      button?.click()
+    })
+    // Focus follows the moved Tab stop: Platform at the same week.
+    await expect(
+      grid.getByRole('gridcell', { name: /^Platform, Week 52/ }),
+    ).toBeFocused()
+
+    await section.getByRole('button', { name: 'Restore series' }).click()
+    await section.getByLabel('Direction').selectOption('rtl')
+    await focusCell(page, grid, ['Home'])
+    await page.keyboard.press('ArrowLeft')
+    await expect(
+      grid.getByRole('gridcell', { name: /^Platform, Week 2,/ }),
+    ).toBeFocused()
+    await page.keyboard.press('ArrowRight')
+    await expect(
+      grid.getByRole('gridcell', { name: /^Platform, Week 1,/ }),
+    ).toBeFocused()
+    await section.getByLabel('Direction').selectOption('ltr')
+
+    // A dialog opened from activate returns focus to the cell on close, also
+    // after a resize and a same-key data replacement while it is open.
+    await focusCell(page, grid, ['ArrowRight'])
+    await page.keyboard.press('Enter')
+    const dialog = page.getByRole('dialog', { name: /Opened Platform, Week 2/ })
+    await expect(dialog).toBeVisible()
+    await dialog.getByRole('button', { name: 'Resize chart' }).click()
+    await dialog
+      .getByRole('button', { name: 'Replace series (same keys)' })
+      .click()
+    await dialog.getByRole('button', { name: 'Close' }).click()
+    await expect(
+      grid.getByRole('gridcell', { name: /^Platform, Week 2,/ }),
+    ).toBeFocused()
+
+    // Escape inside a dialog: the first hides the readout, the dialog stays.
+    await section
+      .getByRole('button', { name: 'Open chart in a dialog' })
+      .click()
+    const chartDialog = page.getByRole('dialog', { name: 'Quarterly revenue' })
+    const small = chartDialog.getByRole('grid', { name: 'Quarterly revenue' })
+    await focusCell(page, small, [])
+    await expect(chartDialog.locator('[data-part="readout"]')).toBeVisible()
+    await page.keyboard.press('Escape')
+    await expect(chartDialog.locator('[data-part="readout"]')).toHaveCount(0)
+    await expect(chartDialog).toBeVisible()
+    await page.keyboard.press('Escape')
+    await expect(chartDialog).toHaveCount(0)
+
+    // Removing every series moves focus to the empty state.
+    await focusCell(page, grid, [])
+    await page.evaluate(() => {
+      const button = [...document.querySelectorAll('button')].find(
+        (entry) => entry.textContent.trim() === 'Clear series',
+      )
+      button?.click()
+    })
+    await expect(section.locator('[data-part="empty"]')).toBeFocused()
+    await expectNoAxeViolations(page, {
+      include: playgroundAxeScope('line-chart'),
+    })
+  })
+
+  test('axe: dashboard with the table closed and open, light and dark', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    for (const mode of ['light', 'dark'] as const) {
+      await axeScan(page, playgroundUrl, 'line-chart/weekly-closures', { mode })
+      await page.getByRole('button', { name: 'Show exact values' }).click()
+      await expectNoAxeViolations(page)
+    }
+    await axeScan(page, playgroundUrl, 'line-chart/read-only')
+  })
+})
+
+test.describe('GhostLineChart roles @cross-browser @component:GhostLineChart', () => {
+  test('grid and cells are reachable by role and name', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    const preview = await waitForExamplePreview(
+      page,
+      playgroundUrl,
+      'line-chart/read-only',
+    )
+    const grid = preview.getByRole('grid', { name: CHART })
+    await expect(grid).toBeVisible()
+    await expect(grid.getByRole('row', { name: 'Design' })).toBeAttached()
+    await expect(
+      grid.getByRole('gridcell', { name: 'Design, Week 4: 0', exact: true }),
+    ).toBeAttached()
+    await expect(
+      grid.getByRole('gridcell', {
+        name: 'Platform, Week 3: No data',
+        exact: true,
+      }),
+    ).toBeAttached()
+    await grid.getByRole('gridcell').first().focus()
+    await page.keyboard.press('ArrowRight')
+    await expect(
+      grid.getByRole('gridcell', { name: 'Platform, Week 2: 5', exact: true }),
+    ).toBeFocused()
+  })
+})

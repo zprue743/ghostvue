@@ -1,0 +1,142 @@
+<script setup lang="ts">
+import { nextTick, ref, shallowRef } from 'vue'
+
+import {
+  GhostLineChart,
+  type LineChartActivation,
+  type LineChartExposed,
+  type LineChartMeasuredObservation,
+  type LineChartMessages,
+  type LineChartPoint,
+  type LineChartPointRef,
+  type LineChartReadoutSlotProps,
+  type LineChartSeries,
+} from '../src'
+
+import { markUsed } from './mark-used'
+
+/* TSeries and TPoint flow from `series` and `points` to every callback. */
+interface Team extends LineChartSeries {
+  readonly teamId: string
+}
+
+interface Week extends LineChartPoint {
+  readonly start: string
+}
+
+const points: Week[] = [
+  { key: '2027-W01', label: 'Week 1', start: '2027-01-04' },
+]
+const series = shallowRef<Team[]>([
+  {
+    key: 'platform',
+    label: 'Platform',
+    teamId: 'T-1',
+    values: [{ pointKey: '2027-W01', value: 4 }],
+  },
+])
+const chart = ref<LineChartExposed | null>(null)
+const tableOpen = ref(false)
+const opened = shallowRef<LineChartActivation<Team, Week> | undefined>()
+
+function onActivate(activation: LineChartActivation<Team, Week>): void {
+  const team: string = activation.series.teamId
+  const start: string = activation.point.start
+  const value: number = activation.value
+  markUsed(team, start, value)
+  opened.value = activation
+  // A LineChartActivation is a LineChartPointRef: it returns focus directly.
+  void nextTick(() => {
+    if (!chart.value?.focusPoint(activation, { origin: activation.origin })) {
+      chart.value?.focusPlot()
+    }
+  })
+}
+
+function activatable(
+  observation: LineChartMeasuredObservation<Team, Week>,
+): boolean {
+  // `value` is a number for measured observations.
+  return observation.value > 0 && observation.series.teamId !== ''
+}
+
+function formatValue(
+  value: number,
+  observation?: LineChartMeasuredObservation<Team, Week>,
+): string {
+  return observation
+    ? `${String(value)} (${observation.point.start})`
+    : String(value)
+}
+
+function readoutText(props: LineChartReadoutSlotProps<Team, Week>): string {
+  return props.rows.map((row) => `${row.series.teamId} ${row.text}`).join()
+}
+
+const messages: Partial<LineChartMessages> = {
+  noData: 'No closures',
+  cellName: (observation, valueText) =>
+    `${observation.series.label} ${observation.point.label} ${valueText}`,
+}
+
+const ref1: LineChartPointRef = { seriesKey: 'platform', pointKey: '2027-W01' }
+
+// @ts-expect-error Keys are strings, never indexes.
+const badRef: LineChartPointRef = { seriesKey: 0, pointKey: 1 }
+
+const badSeries: LineChartSeries = {
+  key: 'a',
+  label: 'A',
+  // @ts-expect-error A missing observation has no entry; there is no null value.
+  values: [{ pointKey: 'p', value: null }],
+}
+
+markUsed(readoutText, ref1, badRef, badSeries)
+</script>
+
+<template>
+  <GhostLineChart
+    ref="chart"
+    v-model:values-table-open="tableOpen"
+    label="Weekly issue closures by team"
+    :points="points"
+    :series="series"
+    :activatable="activatable"
+    :format-value="formatValue"
+    :opened-point="opened"
+    :messages="messages"
+    x-label="Week"
+    y-label="Issues closed"
+    :y-domain="[0, 20]"
+    dir="rtl"
+    class="chart"
+    @activate="onActivate"
+  >
+    <template #readout="{ point, rows, activeSeriesKey }"
+      >{{ point.start }} {{ rows[0]?.series.teamId }}
+      {{ activeSeriesKey }}</template
+    >
+    <template #empty>Nothing to chart</template>
+  </GhostLineChart>
+
+  <GhostLineChart
+    label="Read-only"
+    :points="points"
+    :series="series"
+    :activatable="false"
+    values-table="visible"
+    direct-labels="never"
+    :initial-size="{ width: 375, height: 280 }"
+  />
+
+  <!-- @vue-expect-error series is required. -->
+  <GhostLineChart label="Missing series" :points="points" />
+
+  <!-- @vue-expect-error valuesTable accepts only toggle or visible. -->
+  <GhostLineChart
+    label="Bad"
+    :points="points"
+    :series="series"
+    values-table="hidden"
+  />
+</template>
