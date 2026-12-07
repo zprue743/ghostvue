@@ -161,11 +161,11 @@ test.describe('docs theme switcher', () => {
     page,
     browserName,
   }) => {
-    // Quarantined on WebKit only (weekly flaky-test report, 2026-12-07; see
-    // the "fix(flaky)" PR for this test). In about 1 in 4 CI runs, after an
-    // arrow key, the radio is focused and checked but `data-ghost-theme` keeps
-    // the previous theme for the whole 5 s expect timeout. A retry on the same
-    // SHA passes. It never fails on the first switch, only on one that starts
+    // Quarantined on WebKit only. Weekly flaky-test report, 2026-12-07:
+    // https://github.com/zprue743/ghostvue/pull/828
+    // In about 1 in 5 CI runs, after an arrow key, the radio is focused and
+    // checked but `data-ghost-theme` keeps the previous theme for the whole
+    // 5 s expect timeout. A retry on the same SHA passes. It never fails on the first switch, only on one that starts
     // while the previous crossfade is still running. That points at WebKit
     // not running the update of a view transition started over an active one.
     // It is not reproduced locally yet. Chromium and Firefox still run it.
