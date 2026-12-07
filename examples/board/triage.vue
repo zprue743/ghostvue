@@ -292,29 +292,6 @@ function teammateRanksLogin(): void {
   justify-content: space-between;
 }
 
-/* The board's own action uses the shared small control size. */
-.triage__board [data-part='move-button'] {
-  background: var(--ghost-action-neutral-bg);
-  border: var(--ghost-border-hairline-width) solid
-    var(--ghost-action-neutral-border);
-  border-radius: var(--ghost-action-radius);
-  color: var(--ghost-action-neutral-fg);
-  cursor: pointer;
-  font: inherit;
-  font-size: var(--ghost-control-size-sm-font);
-  min-block-size: var(--ghost-control-size-sm-min);
-  padding-inline: var(--ghost-control-size-sm-padding-inline);
-}
-
-.triage__board [data-part='move-button']:hover {
-  background: var(--ghost-action-neutral-bg-hover);
-}
-
-.triage__board [data-part='move-button']:focus-visible {
-  outline: 2px solid var(--ghost-border-focus);
-  outline-offset: 2px;
-}
-
 .triage__board [data-part='move-status'] {
   color: var(--ghost-text-muted);
   font-size: var(--ghost-control-size-sm-font);
@@ -336,17 +313,9 @@ function teammateRanksLogin(): void {
   }
 }
 
-/* Headless parts carry no data-variant, so the secondary button is styled here. */
 [data-board-part='dialog'] form {
   display: grid;
   gap: var(--ghost-space-gap-md);
-}
-
-[data-board-part='move-cancel'] {
-  background-color: var(--ghost-action-neutral-bg);
-  background-image: none;
-  border-color: var(--ghost-action-neutral-border);
-  color: var(--ghost-action-neutral-fg);
 }
 
 [data-board-part='move-error'] {

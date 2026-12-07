@@ -227,6 +227,12 @@ Multiply them by your own `--ghost-gantt-day-width` and
 copy. The Edit dates dialog is portaled to the body; style it through
 `[data-ghost-gantt-editor]`.
 
+The Edit dates, Save and Cancel buttons and the editor dialog carry the
+classes of their standalone themed components, so a theme scope styles them
+without consumer CSS: Edit dates is a small neutral button, Save the default
+button and Cancel a neutral one. The dialog is portaled to the body, so the
+recipes reach it when the theme host is on `<html>` or `<body>`.
+
 ## API
 
 <!-- @generated docs-api:vue/ghost-gantt begin -->

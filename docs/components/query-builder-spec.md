@@ -1925,6 +1925,9 @@ function matchQueryExpression<
   the Add condition, Add group and Remove buttons are themed by the
   standalone recipe classes those controls carry (separate prerequisite
   work), so `query-builder.css` does not restyle buttons, selects or inputs.
+  (Updated 2026-12-07: that prerequisite has landed. Add condition, Add
+  group and Remove are `ghost-button`s with `data-tone="neutral"`, and the
+  Field, Operator and choice Value triggers carry `ghost-select-trigger`.)
 
 ### Evidence {#query-builder-recipe-evidence}
 

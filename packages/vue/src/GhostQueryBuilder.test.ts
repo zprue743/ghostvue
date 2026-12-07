@@ -363,6 +363,30 @@ describe('GhostQueryBuilder structure and names', () => {
     expect(name.textContent).toBe('Group 2: NOT all conditions (AND)')
     expect(group.hasAttribute('data-negated')).toBe(true)
   })
+
+  it('gives built-in buttons and select triggers their standalone recipe classes', () => {
+    mountBuilder({ props: { defaultExpression: SAVED_WITH_RETIRED } })
+    const root = query('[data-part="root"]')
+    const buttons = [...root.querySelectorAll<HTMLElement>('button')]
+    // Add condition and Add group twice, Remove for the nested group and its
+    // four conditions, and the Field, Operator and choice Value triggers.
+    expect(buttons.length).toBeGreaterThanOrEqual(11)
+    for (const button of buttons) {
+      if (button.getAttribute('role') === 'combobox') {
+        expect(button.classList.contains('ghost-select-trigger')).toBe(true)
+      } else {
+        expect(button.classList.contains('ghost-button')).toBe(true)
+        expect(button.dataset['tone']).toBe('neutral')
+      }
+      // Themed only inside a theme scope, never on an unthemed page.
+      expect(button.hasAttribute('data-themed')).toBe(false)
+    }
+    // The choice Value editor of the Priority condition is among them.
+    const valueTriggers = root.querySelectorAll(
+      '[data-part="rule"] > [data-part="value"] [role="combobox"]',
+    )
+    expect(valueTriggers.length).toBeGreaterThan(0)
+  })
 })
 
 describe('GhostQueryBuilder adding and editing', () => {

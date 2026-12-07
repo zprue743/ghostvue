@@ -40,6 +40,12 @@ import {
  * The Field and Operator popups are portaled to <body>, outside the builder's
  * parts, so they carry the `ghost-query-builder-listbox` class as their
  * styling hook.
+ *
+ * The headless GhostSelectTrigger sets no recipe class, so the triggers add
+ * `ghost-select-trigger` and the Remove button `ghost-button` (neutral, like
+ * the group's buttons in QueryBuilderGroup.vue): inside a theme scope they
+ * then match the standalone themed controls. They omit `data-themed`, which
+ * would theme them on unthemed pages too.
  */
 
 const props = defineProps<{
@@ -248,6 +254,7 @@ function onOperator(value: string | undefined): void {
         >
           <GhostSelectTrigger
             :id="ids.field"
+            class="ghost-select-trigger"
             :aria-labelledby="ids.fieldLabel"
             :aria-describedby="fieldIssue ? ids.fieldIssue : undefined"
           >
@@ -294,6 +301,7 @@ function onOperator(value: string | undefined): void {
           >
             <GhostSelectTrigger
               :id="ids.operator"
+              class="ghost-select-trigger"
               :aria-labelledby="ids.operatorLabel"
               :aria-describedby="operatorIssue ? ids.operatorIssue : undefined"
             >
@@ -328,7 +336,9 @@ function onOperator(value: string | undefined): void {
       <button
         :id="ids.remove"
         type="button"
+        class="ghost-button"
         data-part="remove"
+        data-tone="neutral"
         :disabled="ctx.disabled.value"
         @click="ctx.removeNode(rule.id)"
       >

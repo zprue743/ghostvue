@@ -660,6 +660,32 @@ describe('GhostGantt Edit dates', () => {
     expect(dialog()?.textContent).toContain('Edit dates: Review')
   })
 
+  it('gives the Edit dates, Save and Cancel buttons and the editor their standalone recipe classes', async () => {
+    mountGantt()
+    const edit = row('Review').querySelector<HTMLElement>(
+      '[data-part="edit-button"]',
+    )
+    expect(edit?.classList).toContain('ghost-button')
+    expect(edit?.dataset['tone']).toBe('neutral')
+    expect(edit?.dataset['size']).toBe('sm')
+    await openEditor('Build')
+    const editor = dialog()
+    expect(editor?.classList).toContain('ghost-dialog-content')
+    expect(editor?.hasAttribute('data-ghost-gantt-editor')).toBe(true)
+    // Themed only inside a theme scope, never on an unthemed page.
+    expect(editor?.hasAttribute('data-themed')).toBe(false)
+    expect(
+      document.querySelector('[data-ghost-gantt-editor-overlay]')?.classList,
+    ).toContain('ghost-dialog-overlay')
+    const save = editor?.querySelector<HTMLElement>('[data-part="save"]')
+    expect(save?.classList).toContain('ghost-button')
+    // Save is the default solid button, so it sets no tone.
+    expect(save?.hasAttribute('data-tone')).toBe(false)
+    const cancel = editor?.querySelector<HTMLElement>('[data-part="cancel"]')
+    expect(cancel?.classList).toContain('ghost-button')
+    expect(cancel?.dataset['tone']).toBe('neutral')
+  })
+
   it('refreshes the draft on an external date change without closing', async () => {
     const harness = mountGantt()
     await openEditor('Build')

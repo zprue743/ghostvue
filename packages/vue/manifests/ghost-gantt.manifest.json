@@ -243,7 +243,7 @@
       },
       {
         "name": "edit-button",
-        "description": "Native Edit dates button (tabindex=\"-1\") in an editable row's Dates cell. Keyboard users press Enter or F2 on the row."
+        "description": "Native Edit dates button (tabindex=\"-1\") in an editable row's Dates cell. Keyboard users press Enter or F2 on the row. Carries the ghost-button class with data-tone=\"neutral\" and data-size=\"sm\", so a theme scope styles it."
       },
       {
         "name": "dependencies",
@@ -307,11 +307,11 @@
       },
       {
         "name": "save",
-        "description": "The editor's Save (submit) button."
+        "description": "The editor's Save (submit) button. Carries the ghost-button class, so a theme scope styles it as the default button."
       },
       {
         "name": "cancel",
-        "description": "The editor's Cancel button."
+        "description": "The editor's Cancel button. Carries the ghost-button class with data-tone=\"neutral\", so a theme scope styles it."
       }
     ],
     "states": [
