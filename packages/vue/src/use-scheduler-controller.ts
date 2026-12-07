@@ -1329,6 +1329,14 @@ export function useSchedulerController<TEvent extends SchedulerEvent>(
     return false
   }
 
+  /*
+   * A new snap step changes the snap targets: the shown preview is snapped
+   * again, so release requests what the row shows.
+   */
+  watch(snapMinutes, () => {
+    updatePreview()
+  })
+
   /** The active drag's preview, with its overlaps at the preview interval. */
   const dragPreview = computed<SchedulerDragPreview | undefined>(() => {
     const state = drag.value

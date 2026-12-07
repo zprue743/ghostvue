@@ -12,7 +12,8 @@
  *
  * Listener lifetime: a press registers only what the pending phase needs
  * (move, release, cancel, a second touch, window blur and page visibility).
- * Activation adds the rest (Escape, lost capture, touch scroll blocking).
+ * Activation adds the rest (Escape, lost capture, timeline scroll, touch
+ * scroll blocking).
  * Every exit path removes all of them, cancels the hold timer and the
  * animation frame, and releases capture. Nothing runs on the server: a
  * session starts only from a browser `pointerdown`.
@@ -215,6 +216,15 @@ export function startSchedulerPointerSession(
     if (doc.visibilityState === 'hidden') finish({ type: 'cancel' })
   }
 
+  /*
+   * The timeline can scroll by other means during a drag (a wheel, a
+   * trackpad, the app). Scroll is part of the distance, so the preview
+   * follows it, and release never requests other than what is shown.
+   */
+  function onScroll(): void {
+    requestFrame()
+  }
+
   /* After activation, the page and the timeline do not scroll under a touch. */
   function onTouchMove(next: TouchEvent): void {
     if (next.cancelable) next.preventDefault()
@@ -222,6 +232,7 @@ export function startSchedulerPointerSession(
 
   const capture = { capture: true } as const
   const blocking = { passive: false } as const
+  const passive = { passive: true } as const
 
   function addPendingListeners(): void {
     win?.addEventListener('pointermove', onPointerMove)
@@ -236,6 +247,7 @@ export function startSchedulerPointerSession(
   function addActiveListeners(): void {
     win?.addEventListener('keydown', onKeyDown, capture)
     container.addEventListener('lostpointercapture', onLostCapture)
+    container.addEventListener('scroll', onScroll, passive)
     if (touch) win?.addEventListener('touchmove', onTouchMove, blocking)
   }
 
@@ -248,6 +260,7 @@ export function startSchedulerPointerSession(
     win?.removeEventListener('blur', onBlur)
     doc.removeEventListener('visibilitychange', onVisibilityChange)
     container.removeEventListener('lostpointercapture', onLostCapture)
+    container.removeEventListener('scroll', onScroll)
     win?.removeEventListener('touchmove', onTouchMove)
   }
 

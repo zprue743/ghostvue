@@ -131,6 +131,7 @@ interface Harness {
   view: ShallowRef<SchedulerView>
   timeZone: ShallowRef<string>
   range: ShallowRef<SchedulerInterval>
+  snap: ShallowRef<SchedulerSnapMinutes | undefined>
   selected: ShallowRef<string[] | undefined>
   bound: ShallowRef<boolean>
   deferred: Deferred[]
@@ -154,6 +155,7 @@ function mountScheduler(options: HarnessOptions = {}): Harness {
   const view = shallowRef<SchedulerView>(options.view ?? 'timeline')
   const timeZone = shallowRef(options.timeZone ?? CHICAGO)
   const range = shallowRef(options.range ?? DAY)
+  const snap = shallowRef(options.snapMinutes)
   const selected = shallowRef<string[] | undefined>(options.selectedEvents)
   const bound = shallowRef(options.requestReschedule !== null)
   const deferred: Deferred[] = []
@@ -192,9 +194,7 @@ function mountScheduler(options: HarnessOptions = {}): Harness {
                 ? { selectionMode: options.selectionMode }
                 : {}),
               selectedInterval: options.selectedInterval,
-              ...(options.snapMinutes
-                ? { snapMinutes: options.snapMinutes }
-                : {}),
+              ...(snap.value ? { snapMinutes: snap.value } : {}),
               now: options.now,
               ...(options.locale ? { locale: options.locale } : {}),
               messages: options.messages,
@@ -219,6 +219,7 @@ function mountScheduler(options: HarnessOptions = {}): Harness {
     view,
     timeZone,
     range,
+    snap,
     selected,
     bound,
     deferred,
@@ -2684,6 +2685,39 @@ describe('GhostScheduler direct dragging', () => {
     )
   })
 
+  it('snaps the shown preview again when snapMinutes changes mid-drag, and releases it', async () => {
+    const harness = mountForDrag()
+    const pointerId = await startDrag('workshop', 40)
+    expect(timeText('workshop')).toBe('9:45 AM to 10:45 AM, 1 hour')
+    harness.snap.value = 60
+    await settle()
+    // Raw 9:40 AM is nearest 10:00 AM on the hourly grid.
+    expect(timeText('workshop')).toBe('10:00 AM to 11:00 AM, 1 hour')
+    await release(pointerId, 40)
+    expect(describeRequest(must(harness.deferred[0]).request).proposed[0]).toBe(
+      '2027-06-08T10:00:00-05:00[America/Chicago]',
+    )
+  })
+
+  it('follows timeline scrolling by other means during a drag, and stops listening after it', async () => {
+    const harness = mountForDrag()
+    const grid = must(q('[role="grid"]'))
+    const removed = vi.spyOn(grid, 'removeEventListener')
+    const pointerId = await startDrag('workshop', 60)
+    expect(timeText('workshop')).toBe('10:00 AM to 11:00 AM, 1 hour')
+    // A wheel or the app scrolls the timeline one hour; the pointer is still.
+    grid.scrollTop += HOUR
+    grid.dispatchEvent(new Event('scroll'))
+    await frame()
+    await flushPromises()
+    expect(timeText('workshop')).toBe('11:00 AM to 12:00 PM, 1 hour')
+    await release(pointerId, 60)
+    expect(describeRequest(must(harness.deferred[0]).request).proposed[0]).toBe(
+      '2027-06-08T11:00:00-05:00[America/Chicago]',
+    )
+    expect(removed.mock.calls.map(([type]) => type)).toContain('scroll')
+  })
+
   it('shows a rejected drop on the event, keeps Reschedule and dragging, and never moves focus', async () => {
     const harness = mountForDrag()
     const pointerId = await startDrag('workshop', 120)
@@ -2803,8 +2837,15 @@ describe('GhostScheduler direct dragging', () => {
   it('removes its listeners when the scheduler unmounts mid-drag', async () => {
     const harness = mountForDrag()
     const removed = vi.spyOn(window, 'removeEventListener')
+    const gridRemoved = vi.spyOn(
+      must(q('[role="grid"]')),
+      'removeEventListener',
+    )
     const pointerId = await startDrag('workshop', 120)
     harness.wrapper.unmount()
+    expect(gridRemoved.mock.calls.map(([type]) => type)).toEqual(
+      expect.arrayContaining(['scroll', 'lostpointercapture']),
+    )
     mounted.length = 0
     const types = new Set(removed.mock.calls.map(([type]) => type))
     for (const type of [
