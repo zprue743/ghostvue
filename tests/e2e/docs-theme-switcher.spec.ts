@@ -159,7 +159,20 @@ test.describe('docs theme switcher', () => {
 
   test('is one Tab stop and arrow keys move focus and the checked theme @cross-browser', async ({
     page,
+    browserName,
   }) => {
+    // Quarantined on WebKit only (weekly flaky-test report, 2026-12-07; see
+    // the "fix(flaky)" PR for this test). In about 1 in 4 CI runs, after an
+    // arrow key, the radio is focused and checked but `data-ghost-theme` keeps
+    // the previous theme for the whole 5 s expect timeout. A retry on the same
+    // SHA passes. It never fails on the first switch, only on one that starts
+    // while the previous crossfade is still running. That points at WebKit
+    // not running the update of a view transition started over an active one.
+    // It is not reproduced locally yet. Chromium and Firefox still run it.
+    test.fixme(
+      browserName === 'webkit',
+      'Flaky on WebKit: overlapping docs theme view transitions can leave data-ghost-theme stale.',
+    )
     const docs = await startStaticServer('apps/docs/.vitepress/dist')
     try {
       await page.goto(`${docs.url}/components/button`)
