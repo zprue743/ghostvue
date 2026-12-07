@@ -572,4 +572,12 @@ describe('define-theme CLI', () => {
     expect(css).toBe('')
     expect(stderr).toMatch(/monoFamily entry/)
   })
+
+  it('fails without writing a sheet when a flag value is missing', async () => {
+    // runCli appends `--out <file>`, so a bare trailing flag is followed by it.
+    const { code, css, stderr } = await runCli(['--mono-family'])
+    expect(code).not.toBe(0)
+    expect(css).toBe('')
+    expect(stderr).toMatch(/Missing value for --mono-family/)
+  })
 })

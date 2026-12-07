@@ -13,7 +13,15 @@ import { defineTheme } from './lib/define-theme.js'
 function readArg(args, flag) {
   const index = args.indexOf(flag)
   if (index === -1) return undefined
-  return args[index + 1]
+  const value = args[index + 1]
+  // A missing value would otherwise swallow the next flag (for example
+  // `--mono-family --out x.css` used "--out" as the font). No valid value
+  // starts with "--", so treat that as malformed input and write nothing.
+  if (value === undefined || value.startsWith('--')) {
+    console.error(`Missing value for ${flag}`)
+    process.exit(1)
+  }
+  return value
 }
 
 function maybeNumber(value) {
