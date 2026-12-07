@@ -88,20 +88,22 @@ base, and only the recipes you use, with components from
 add behavior but no styles of their own ship from `@ghostvue/vue` only, and a
 themed app imports them from there next to its themed components:
 
-| Import from `@ghostvue/vue`                                                                                                          | Why it is not in `@ghostvue/themes`                                                                  |
-| ------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------- |
-| `GhostTooltipProvider`                                                                                                               | Renders nothing. It shares open and skip delays between the themed tooltips inside it.               |
-| `GhostForm`, `useGhostForm`                                                                                                          | Renders a plain `<form>` and feeds validation errors to the themed fields inside it.                 |
-| `GhostTableCaption`, `GhostTableHead`, `GhostTableBody`, `GhostTableFoot`, `GhostTableRow`, `GhostTableHeaderCell`, `GhostTableCell` | The themed `GhostTable` styles these parts, so they have no wrapper of their own.                    |
-| `GhostVisuallyHidden`, `GhostPortal`, `GhostPresence`                                                                                | Utilities with no visual design: screen-reader-only text, teleporting, and mount and unmount timing. |
-| `GhostDataGrid`, `useGhostDataGrid`                                                                                                  | Headless only for now; style it with its `ghost-*` classes and `data-part` hooks.                    |
-| Most `useGhost*` composables, plus shared ones such as `useGhostId` and `useFloating`                                                | Composables drive your own markup, so they carry no theme.                                           |
+| Import from `@ghostvue/vue`                                                                                                          | Why it is not in `@ghostvue/themes`                                                                                                                                                                        |
+| ------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GhostTooltipProvider`                                                                                                               | Renders nothing. It shares open and skip delays between the themed tooltips inside it.                                                                                                                     |
+| `GhostForm`, `useGhostForm`                                                                                                          | Renders a plain `<form>` and feeds validation errors to the themed fields inside it.                                                                                                                       |
+| `GhostTableCaption`, `GhostTableHead`, `GhostTableBody`, `GhostTableFoot`, `GhostTableRow`, `GhostTableHeaderCell`, `GhostTableCell` | The themed `GhostTable` styles these parts, so they have no wrapper of their own.                                                                                                                          |
+| `GhostVisuallyHidden`, `GhostPortal`, `GhostPresence`                                                                                | Utilities with no visual design: screen-reader-only text, teleporting, and mount and unmount timing.                                                                                                       |
+| `GhostDataGrid`, `useGhostDataGrid`                                                                                                  | Headless only for now; style it with its `ghost-*` classes and `data-part` hooks.                                                                                                                          |
+| `GhostBoard`, `GhostGantt`, `GhostQueryBuilder`, `useGhostQueryBuilder`, `defineQueryFields`                                         | Headless only for now; style them with their `data-part` hooks: [board](/components/board#advanced-styling), [Gantt chart](/components/gantt#styling), [query builder](/components/query-builder#styling). |
+| Most `useGhost*` composables, plus shared ones such as `useGhostId` and `useFloating`                                                | Composables drive your own markup, so they carry no theme.                                                                                                                                                 |
 
-Types for these parts, such as `GhostFormSubmitPayload` and
-`StandardSchemaV1`, come from `@ghostvue/vue` too. A few composables that
-themed components need at the call site, such as `useGhostToast`,
-`useGhostSelect`, and `useGhostDataTable`, are exported by both packages; import
-them from either.
+Types for these parts, such as `GhostFormSubmitPayload`, `StandardSchemaV1`,
+`BoardColumn`, `GanttTask`, and `GhostQueryFields`, come from `@ghostvue/vue`
+too. A few helpers that themed components need at the call site, such as
+`useGhostToast`, `useGhostSelect`, `useGhostDataTable`,
+`useGhostDataTableServerRequest`, and `parseDate`, are exported by both
+packages; import them from either.
 
 An `App.vue` that wraps the app in one tooltip provider and submits a
 validated form imports from both packages:
