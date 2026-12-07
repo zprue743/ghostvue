@@ -163,6 +163,50 @@ test.describe('Gantt recipe @component:GhostGantt', () => {
     await expect(design).toHaveCSS('width', '120px')
   })
 
+  test('connectors reach successors in later and earlier rows', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    const chart = await openRecipe(page, playgroundUrl)
+    const design = row(chart, 'Design')
+    const build = row(chart, 'Build')
+    const designBar = await design.locator('[data-part="bar"]').boundingBox()
+    const buildBar = await build.locator('[data-part="bar"]').boundingBox()
+    const designRow = await design.boundingBox()
+    const buildRow = await build.boundingBox()
+    if (!designBar || !buildBar || !designRow || !buildRow) {
+      throw new Error('Fixture rows are not rendered')
+    }
+    const connector = page.locator('[data-part="connector"]').first()
+    const center = (box: { y: number; height: number }) =>
+      box.y + box.height / 2
+    // Within 1.5px: borders and centers land on device pixels.
+    const expectNear = (actual: number | undefined, expected: number) => {
+      expect(Math.abs((actual ?? Number.NaN) - expected)).toBeLessThanOrEqual(
+        1.5,
+      )
+    }
+
+    // Design (row 2) finishes before Build (row 3) starts: the elbow runs
+    // along Design's row and stops at the top of Build's bar.
+    let box = await connector.boundingBox()
+    expectNear(box?.y, center(designRow))
+    expectNear((box?.y ?? 0) + (box?.height ?? 0), buildBar.y)
+
+    // The same link drawn backwards (successor in the earlier row) must
+    // run along the predecessor's row and stop at the successor's bottom.
+    await connector.evaluate((element) => {
+      if (!(element instanceof HTMLElement)) return
+      element.style.setProperty('--ghost-gantt-from-row', '3')
+      element.style.setProperty('--ghost-gantt-to-row', '2')
+    })
+    box = await connector.boundingBox()
+    expectNear(box?.y, designBar.y + designBar.height)
+    expectNear((box?.y ?? 0) + (box?.height ?? 0), center(buildRow))
+    await expect(connector).toHaveCSS('border-bottom-width', '1px')
+    await expect(connector).toHaveCSS('border-top-width', '0px')
+  })
+
   test('narrow layout collapses Dates and Dependencies visually but not for assistive technology', async ({
     page,
     playgroundUrl,

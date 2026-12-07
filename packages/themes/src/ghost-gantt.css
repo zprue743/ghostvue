@@ -591,14 +591,37 @@
       z-index: 0;
     }
 
-    /* An elbow from the predecessor's finish to the top of the successor. */
+    /*
+     * An elbow from the predecessor's finish edge to the successor's bar: a
+     * horizontal run along the predecessor's row, then a vertical run with
+     * an arrow that stops at the successor's top edge, or at its bottom edge
+     * when the successor is in an earlier row. `--_ghost-gantt-up` is 1 for
+     * those backwards links and 0 otherwise, so both directions are drawn
+     * as supplied without sign().
+     */
     & > :where([data-part='treegrid']) :where([data-part='connector']) {
+      --_ghost-gantt-up: clamp(
+        0,
+        var(--ghost-gantt-from-row) - var(--ghost-gantt-to-row),
+        1
+      );
+
       block-size: max(
         0px,
-        (var(--ghost-gantt-to-row) - var(--ghost-gantt-from-row)) *
+        max(
+            var(--ghost-gantt-to-row) - var(--ghost-gantt-from-row),
+            var(--ghost-gantt-from-row) - var(--ghost-gantt-to-row)
+          ) *
           var(--_ghost-gantt-row) - var(--_ghost-gantt-bar) / 2
       );
-      border-block-start: var(--ghost-border-hairline-width) solid currentColor;
+      border-block-end: calc(
+          var(--_ghost-gantt-up) * var(--ghost-border-hairline-width)
+        )
+        solid currentColor;
+      border-block-start: calc(
+          (1 - var(--_ghost-gantt-up)) * var(--ghost-border-hairline-width)
+        )
+        solid currentColor;
       border-inline-end: var(--ghost-border-hairline-width) solid currentColor;
       box-sizing: border-box;
       color: var(--ghost-text-subtle);
@@ -608,8 +631,10 @@
           var(--_ghost-gantt-day) + var(--ghost-space-inset-2xs)
       );
       inset-block-start: calc(
-        var(--_ghost-gantt-header) + (var(--ghost-gantt-from-row) + 0.5) *
-          var(--_ghost-gantt-row)
+        var(--_ghost-gantt-header) +
+          (min(var(--ghost-gantt-from-row), var(--ghost-gantt-to-row)) + 0.5) *
+          var(--_ghost-gantt-row) + var(--_ghost-gantt-up) *
+          var(--_ghost-gantt-bar) / 2
       );
       inset-inline-start: calc(
         var(--_ghost-gantt-list) + var(--ghost-gantt-from-day) *
@@ -620,6 +645,7 @@
       z-index: 1;
     }
 
+    /* The arrow sits at the successor's end and points toward its bar. */
     & > :where([data-part='treegrid']) :where([data-part='connector'])::after {
       block-size: 0;
       border-block-start: 0.3125rem solid currentColor;
@@ -627,9 +653,10 @@
       content: '';
       forced-color-adjust: none;
       inline-size: 0;
-      inset-block-end: -0.0625rem;
+      inset-block-start: calc((1 - var(--_ghost-gantt-up)) * (100% - 0.25rem));
       inset-inline-end: calc(-0.25rem - var(--ghost-border-hairline-width) / 2);
       position: absolute;
+      rotate: calc(var(--_ghost-gantt-up) * 180deg);
     }
 
     /*
