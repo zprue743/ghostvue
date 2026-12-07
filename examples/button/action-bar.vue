@@ -43,7 +43,7 @@ onBeforeUnmount(() => {
 <template>
   <div class="publish-bar">
     <div class="publish-bar__summary">
-      <span class="publish-bar__title">Quarterly product update</span>
+      <span class="publish-bar__title">checkout-api 2.14 release notes</span>
       <!-- Announces save, discard, and publish results politely. -->
       <span class="publish-bar__status" role="status">{{ status }}</span>
     </div>

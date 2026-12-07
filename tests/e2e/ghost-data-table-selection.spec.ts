@@ -78,7 +78,7 @@ test.describe('GhostDataTable selection @component:GhostDataTable', () => {
     const search = page.getByRole('searchbox', { name: 'Search' })
     const header = selectAll(page)
 
-    // "o" matches ACME Corp (inv-1) and Globex (inv-2), not Initech (inv-3).
+    // "o" matches Fieldwork Labs (inv-1) and Northstar Studio (inv-2) only.
     await search.fill('o')
     await expect(rowCheckbox(page, 'inv-3')).toHaveCount(0)
     await expect(header).toHaveJSProperty('indeterminate', true)

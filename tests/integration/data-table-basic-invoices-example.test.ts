@@ -35,8 +35,8 @@ describe('data-table/basic-invoices example (spec example a)', () => {
       expect(th.text()).not.toBe('')
     }
     expect(bodyRows(wrapper)).toEqual([
-      ['ACME Corp', '1200.00 USD'],
-      ['Globex', '980.50 USD'],
+      ['Fieldwork Labs', '1200.00 USD'],
+      ['Northstar Studio', '980.50 USD'],
     ])
   })
 
@@ -47,16 +47,16 @@ describe('data-table/basic-invoices example (spec example a)', () => {
     await amountHeader?.get('button').trigger('click')
     expect(amountHeader?.attributes('aria-sort')).toBe('ascending')
     expect(bodyRows(wrapper).map((row) => row[0])).toEqual([
-      'Globex',
-      'ACME Corp',
+      'Northstar Studio',
+      'Fieldwork Labs',
     ])
 
     await customerHeader?.get('button').trigger('click')
     expect(customerHeader?.attributes('aria-sort')).toBe('ascending')
     expect(amountHeader?.attributes('aria-sort')).toBeUndefined()
     expect(bodyRows(wrapper).map((row) => row[0])).toEqual([
-      'ACME Corp',
-      'Globex',
+      'Fieldwork Labs',
+      'Northstar Studio',
     ])
   })
 

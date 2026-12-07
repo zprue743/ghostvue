@@ -20,8 +20,8 @@ const columns = [
 ]
 
 const data = ref<Invoice[]>([
-  { id: 'inv-1', customer: 'ACME Corp', amount: 1200 },
-  { id: 'inv-2', customer: 'Globex', amount: 980.5 },
+  { id: 'inv-1', customer: 'Fieldwork Labs', amount: 1200 },
+  { id: 'inv-2', customer: 'Northstar Studio', amount: 980.5 },
 ])
 
 const pagination = ref({ pageIndex: 1, pageSize: 25 })

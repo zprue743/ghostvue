@@ -31,13 +31,18 @@ const columns: DataTableColumnDef<Invoice>[] = [
   },
 ]
 
-const customers = ['ACME Corp', 'Globex', 'Initech', 'Umbrella']
+const customers = [
+  'Fieldwork Labs',
+  'Northstar Studio',
+  'Summit Supply',
+  'Canopy Digital',
+]
 
 // 23 rows at 5 per page: the last page is partial, so clamping is visible.
 const data = ref<Invoice[]>(
   Array.from({ length: 23 }, (_, index) => ({
     id: `inv-${String(index + 1).padStart(2, '0')}`,
-    customer: customers[index % customers.length] ?? 'ACME Corp',
+    customer: customers[index % customers.length] ?? 'Fieldwork Labs',
     amount: 100 + index * 37.5,
   })),
 )
