@@ -97,6 +97,13 @@ export default tseslint.config(
         'camelCase',
         { ignoreProps: ['/^aria-/'] },
       ],
+      // vue-eslint-parser types `<script setup generic="...">` parameters as
+      // their constraints, so when a public type's default equals that
+      // constraint this rule calls an explicit `<TParam>` redundant, and its
+      // autofix erases it. The code still compiles but consumers' narrow
+      // types collapse to the base type. Type information in `.ts` files is
+      // accurate, so the rule stays on there.
+      '@typescript-eslint/no-unnecessary-type-arguments': 'off',
     },
   },
   {
