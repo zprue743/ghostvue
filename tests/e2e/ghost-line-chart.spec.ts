@@ -44,7 +44,12 @@ function cell(scope: Locator, name: string): Locator {
   return scope.getByRole('gridcell', { name, exact: true })
 }
 
+/*
+ * Viewport coordinates of a target's center. Moving focus (to a results
+ * heading, a select) can scroll the page, so measure right before pressing.
+ */
 async function center(target: Locator): Promise<{ x: number; y: number }> {
+  await target.scrollIntoViewIfNeeded()
   const box = await target.boundingBox()
   if (!box) throw new Error('Target is not rendered')
   return { x: box.x + box.width / 2, y: box.y + box.height / 2 }
@@ -263,6 +268,8 @@ test.describe('GhostLineChart @component:GhostLineChart', () => {
     page,
     playgroundUrl,
   }) => {
+    // Short enough that focusing the results heading scrolls the page.
+    await page.setViewportSize({ width: 1280, height: 560 })
     const { preview, grid } = await openDashboard(page, playgroundUrl)
     // Platform, Week 5 focused, then Down to Design, Week 5.
     await focusCell(page, grid, [
@@ -281,8 +288,10 @@ test.describe('GhostLineChart @component:GhostLineChart', () => {
     ).toBeFocused()
 
     // With nothing focused in the plot, the same press reaches Platform.
+    // Focusing the filter can scroll the page, so measure the marker again.
     await preview.getByLabel('Issue type').focus()
-    await page.mouse.click(point.x, point.y)
+    const again = await center(design)
+    await page.mouse.click(again.x, again.y)
     await expect(
       preview.getByRole('heading', { name: 'Platform · Week 5', level: 3 }),
     ).toBeFocused()
