@@ -146,6 +146,36 @@ so it is listed in the **Unassigned work** row while it is in the sprint.
 back to **End of column**. If it leaves while the dialog is open, Backlog
 stays selected and Position asks for a new choice.
 
+## Link a schedule to the board {#schedule-round-trip}
+
+A board card and a scheduled task are often the same piece of work seen from
+two places. Neither `GhostBoard` nor [`GhostGantt`](./gantt.md) knows about
+the other: in this example the page owns the link from each task ID to its
+card ID, both views' filters, and where to go back to.
+
+<GhostExample id="board/schedule-round-trip" />
+
+The schedule starts on **This sprint**. Select **Fix login** with `Space` and
+press **Show on board**. The board has two cards called Fix login, and the
+task's ID differs from its card's, so the page resolves the link by card ID
+only. **Teammate renames Maya's Fix login card** shows that a new title does
+not break it.
+
+The board opens on **Assigned to me**, which hides Maya's card. The board only
+renders the cards it is given, so the page explains why the card is missing
+and offers **Show card anyway**. Revealing adds that one card back to `cards`
+at its place in the full order, so it appears in its real column and position
+with a **Shown outside filter** label, and `focusCard` moves focus to its
+Move to… button and scrolls it into view. The filter, the other cards, the
+open details and the selection stay as they were. **End reveal**, choosing
+another filter, or leaving the board ends the reveal, and the next visit
+starts without one.
+
+**Back to schedule** restores the schedule's filter and calls
+`focusTask(id)` on the chart. **Teammate reorders the schedule** moves Fix
+login while you are on the board; focus still returns to Fix login, at its new
+position.
+
 ## Open Move to… from an app menu {#open-move}
 
 `openMove(id, initial?)` on the template ref opens Move to… as the card's
