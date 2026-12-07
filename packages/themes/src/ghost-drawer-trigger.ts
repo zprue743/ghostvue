@@ -6,7 +6,7 @@ import {
   type GhostDrawerTriggerExposed,
 } from '@ghostvue/vue'
 
-import type { GhostThemedComponent } from './themed-component'
+import type { GhostThemedPolymorphicComponent } from './themed-component'
 
 const GhostDrawerTriggerComponent = defineComponent({
   name: 'GhostDrawerTrigger',
@@ -52,9 +52,10 @@ const GhostDrawerTriggerComponent = defineComponent({
 
 /** Themed {@link GhostDrawerTrigger} wrapper. */
 export const GhostDrawerTrigger =
-  GhostDrawerTriggerComponent as GhostThemedComponent<
+  GhostDrawerTriggerComponent as GhostThemedPolymorphicComponent<
     typeof GhostDrawerTriggerComponent,
-    typeof GhostUnstyledDrawerTrigger
+    GhostDrawerTriggerElement,
+    'button'
   >
 
 export type { GhostDrawerTriggerElement, GhostDrawerTriggerExposed }

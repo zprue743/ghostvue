@@ -9,7 +9,7 @@
   "props": [
     {
       "name": "as",
-      "type": "GhostHoverCardTriggerElement",
+      "type": "GhostHoverCardTriggerElement | TTarget",
       "default": "button",
       "required": false,
       "description": "Tag name or component rendered for the trigger control.",

@@ -6,7 +6,7 @@ import {
   type GhostPopoverTriggerExposed,
 } from '@ghostvue/vue'
 
-import type { GhostThemedComponent } from './themed-component'
+import type { GhostThemedPolymorphicComponent } from './themed-component'
 
 const GhostPopoverTriggerComponent = defineComponent({
   name: 'GhostPopoverTrigger',
@@ -52,9 +52,10 @@ const GhostPopoverTriggerComponent = defineComponent({
 
 /** Themed {@link GhostPopoverTrigger} wrapper. */
 export const GhostPopoverTrigger =
-  GhostPopoverTriggerComponent as GhostThemedComponent<
+  GhostPopoverTriggerComponent as GhostThemedPolymorphicComponent<
     typeof GhostPopoverTriggerComponent,
-    typeof GhostUnstyledPopoverTrigger
+    GhostPopoverTriggerElement,
+    'button'
   >
 
 export type { GhostPopoverTriggerElement, GhostPopoverTriggerExposed }
