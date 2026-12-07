@@ -38,12 +38,27 @@ function firstTwoGraphemes(word: string): string {
   return Array.from(word).slice(0, 2).join('')
 }
 
-/** Derive up to two uppercase initials from a display name. */
-export function deriveGhostAvatarInitials(name: string): string {
-  const trimmed = name.trim()
-  if (!trimmed) return ''
+/**
+ * A word can supply an initial only if it contains a letter, a number, or a
+ * pictographic emoji. Standalone separators such as `&`, `+`, `-`, `/` or `·`
+ * ("Lumen & Daughter") are skipped so they never become an initial.
+ * Extended_Pictographic is included because emoji words already supplied
+ * initials ("😀 Smith" gives "😀S") and avatars keep that behavior. Keycap
+ * bases such as `#` and `*` are not pictographic, so they are still skipped.
+ */
+const INITIALS_WORD_PATTERN = /[\p{L}\p{N}\p{Extended_Pictographic}]/u
 
-  const parts = trimmed.split(/\s+/).filter(Boolean)
+/**
+ * Derive up to two uppercase initials from a display name. Words without a
+ * letter, number, or emoji are ignored; returns `''` when none remain so the
+ * host's fallback content decides what shows.
+ */
+export function deriveGhostAvatarInitials(name: string): string {
+  const parts = name
+    .trim()
+    .split(/\s+/)
+    .filter((part) => INITIALS_WORD_PATTERN.test(part))
+  if (parts.length === 0) return ''
   if (parts.length >= 2) {
     return (
       firstGrapheme(parts[0] ?? '') + firstGrapheme(parts[1] ?? '')

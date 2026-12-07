@@ -31,6 +31,32 @@ describe('deriveGhostAvatarInitials', () => {
     expect(deriveGhostAvatarInitials('𠮷 太郎')).toBe('𠮷太')
     expect(deriveGhostAvatarInitials('😀 Smith')).toBe('😀S')
   })
+
+  it('ignores extra whitespace between and around words', () => {
+    expect(deriveGhostAvatarInitials('  Jane \t  Doe \n')).toBe('JD')
+  })
+
+  it('skips words with no letter, number, or emoji', () => {
+    expect(deriveGhostAvatarInitials('Lumen & Daughter')).toBe('LD')
+    expect(deriveGhostAvatarInitials('Odile + Fen')).toBe('OF')
+    expect(deriveGhostAvatarInitials('Ada - Byron / King')).toBe('AB')
+    expect(deriveGhostAvatarInitials('Mira · Okafor')).toBe('MO')
+    expect(deriveGhostAvatarInitials('& Co')).toBe('CO')
+  })
+
+  it('keeps words that mix punctuation with letters or numbers', () => {
+    expect(deriveGhostAvatarInitials('AT&T')).toBe('AT')
+    expect(deriveGhostAvatarInitials('Studio 54')).toBe('S5')
+  })
+
+  it('returns empty when every word is punctuation', () => {
+    expect(deriveGhostAvatarInitials('&')).toBe('')
+    expect(deriveGhostAvatarInitials(' & + / ')).toBe('')
+  })
+
+  it('keeps emoji-only words as initials sources', () => {
+    expect(deriveGhostAvatarInitials('& 😀 Smith')).toBe('😀S')
+  })
 })
 
 describe('useGhostAvatar image probe', () => {
