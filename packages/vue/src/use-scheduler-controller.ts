@@ -1123,8 +1123,15 @@ export function useSchedulerController<TEvent extends SchedulerEvent>(
     if (endStaleDrag(state, layout.value)) return
     const entry = layout.value.entryById.get(state.eventId)
     if (!entry || !hasDragTarget(entry)) return
-    dragDistance = result.distance
-    const previewMs = snappedStart(state)
+    // The request is the preview the planner sees (spec "Release"). It is
+    // re-snapped only for a final movement that no frame reported yet: a
+    // zone change keeps the preview at the same instant, and snapping again
+    // in the new zone could pick a different target.
+    let previewMs = state.previewMs
+    if (result.distance !== dragDistance || previewMs === undefined) {
+      dragDistance = result.distance
+      previewMs = snappedStart(state)
+    }
     // An unchanged result ends the drag and calls nothing (spec "Requests").
     if (previewMs === undefined || previewMs === entry.startMs) return
     const requestReschedule = options.requestReschedule()

@@ -2586,6 +2586,33 @@ describe('GhostScheduler direct dragging', () => {
     })
   })
 
+  it('releases the visible preview after a zone change, and re-snaps only a final unreported movement', async () => {
+    const harness = mountForDrag({ snapMinutes: 60 })
+    let pointerId = await startDrag('workshop', 120)
+    expect(timeText('workshop')).toBe('11:00 AM to 12:00 PM, 1 hour')
+    // At +5:30 the same instant reads 9:30 PM, halfway between hourly targets.
+    harness.timeZone.value = 'Asia/Kolkata'
+    await settle()
+    expect(timeText('workshop')).toContain('9:30 PM')
+    await release(pointerId, 120)
+    expect(describeRequest(must(harness.deferred[0]).request).proposed).toEqual(
+      [
+        '2027-06-08T21:30:00+05:30[Asia/Kolkata]',
+        '2027-06-08T22:30:00+05:30[Asia/Kolkata]',
+      ],
+    )
+    must(harness.deferred[0]).resolve({ status: 'rejected', message: 'No.' })
+    await settle()
+
+    // Movement no frame reported yet is snapped in the current zone.
+    pointerId = await startDrag('review', 0)
+    // 9:30 PM plus 30 minutes: 10:00 PM, a whole hour in this zone.
+    await release(pointerId, 30)
+    expect(describeRequest(must(harness.deferred[1]).request).proposed[0]).toBe(
+      '2027-06-08T22:00:00+05:30[Asia/Kolkata]',
+    )
+  })
+
   it('shows a rejected drop on the event, keeps Reschedule and dragging, and never moves focus', async () => {
     const harness = mountForDrag()
     const pointerId = await startDrag('workshop', 120)
