@@ -107,8 +107,10 @@ edit, a dangling dependency, and selection during editing.
   mounted ([Performance](#performance)).
 - **Cell-by-cell navigation, typeahead, and range selection.** Rows are the
   focus unit in the first delivery ([D1](#gantt-decisions)).
-- **A themed `GhostGantt` in `@ghostvue/themes`.** This is the headless
-  contract; a themed wrapper is separate work, as it was for DataGrid.
+- **A themed `GhostGantt` component in `@ghostvue/themes`.** This is the
+  headless contract and no themed wrapper is planned. An opt-in recipe
+  stylesheet for the headless chart is approved separately; see the
+  [themed recipe amendment](#gantt-themed-recipe-amendment).
 - **Undo, optimistic display, and pending-save UI.** The application may supply
   optimistic dates itself or render pending state through the `task` slot.
 
@@ -1160,8 +1162,8 @@ hydration does not move focus.
 - A scheduling engine can consume `GanttEditRequest` as-is and return revised
   `tasks`, so it does not require a chart API change.
 - **Package boundary.** All code lives in `@ghostvue/vue`; no new package and
-  no new runtime dependency. A themed wrapper would live in
-  `@ghostvue/themes`.
+  no new runtime dependency. The opt-in recipe stylesheet lives in
+  `@ghostvue/themes` ([themed recipe amendment](#gantt-themed-recipe-amendment)).
 
 ## Implementation gate {#gantt-implementation-gate}
 
@@ -1210,3 +1212,102 @@ alternatives stay listed as the record of what was considered.
 7. **D7: Touch hold of 500 ms and 8-pixel slop**, fixed in the first delivery.
 8. **D8: Internal composable.** Only `GhostGantt` and its types are exported;
    a `useGhostGantt` escape hatch waits for a demonstrated need.
+
+## Themed recipe stylesheet amendment (approved) {#gantt-themed-recipe-amendment}
+
+> [!IMPORTANT]
+> **Approved by @zprue743 on 2026-12-06; target 0.6.0.** The maintainer chose
+> an opt-in recipe stylesheet in `@ghostvue/themes` for each headless
+> composite (Gantt, board and query builder) rather than themed wrapper
+> components, and chose the Gantt to ship first because it is the least
+> usable without consumer CSS. This narrows the
+> [non-goal](#non-goals): there is still no themed `GhostGantt` component,
+> but there is a themed recipe for the headless one. Nothing in the approved
+> public API above changes.
+
+App builders on 0.5.0 reported that on a page themed with `@ghostvue/themes`,
+the chart renders without bars or grid lines until the app copies about 250
+lines of consumer CSS from the guide and retypes it onto theme tokens. The
+recipe replaces that copy.
+
+### Contract {#gantt-recipe-contract}
+
+- **File.** Source `packages/themes/src/ghost-gantt.css`, published as
+  `@ghostvue/themes/recipes/gantt.css`. It is opt-in: it is not concatenated
+  into `default.css` and the all-in `@ghostvue/themes` import does not load
+  it, so apps that already style the chart see no change until they import
+  it. It needs a palette and `base.css`, as every recipe does.
+- **Opt-in build path.** `copy-css.mjs` already publishes every
+  `src/ghost-*.css` file to `dist/recipes/`, and `default.css` is composed
+  from `themesCssImports` in `packages/vue/registry/primitives.registry.json`.
+  The Gantt recipe, which ships first, leaves its file out of
+  `themesCssImports` and adds an explicit opt-in list that
+  `themes-css-imports.test.ts` excludes from its every-recipe check. It also
+  updates `docs/themes/default.md` ("Both paths use the same recipe files")
+  and the `default.css` header ("every component recipe") to name the opt-in
+  recipes. Later opt-in recipes (board, query builder, layout) add one entry
+  to that list.
+- **No new API.** No component, export, prop, slot, part or attribute is
+  added. The recipe styles only the documented
+  [styling hooks and state attributes](#rendering-and-customization) and the
+  geometry variables, so internal wrapper nesting stays private.
+- **Scope.** As in the other recipes, every selector starts at a theme scope
+  (`.ghost-theme` or `.ghost-themed-scope`) followed by the root marker
+  `[data-ghost-gantt]` that the root already renders; this amendment makes it
+  a documented, stable hook. Outside a theme scope the recipe does nothing.
+  The editor dialog portals out of the root, so its rules start at the theme
+  scope followed by its `data-ghost-gantt-editor` hooks, and they apply only
+  when the dialog portals into a theme scope (the theme host on `<html>` or
+  `<body>`; the chart has no `portalTo` prop, so under a nested theme scope
+  the editor is not themed).
+- **Cascade.** Every rule sits in the `ghostvue-theme` layer and every
+  complete selector is wrapped in `:where()`, as in the other recipes, so any
+  consumer rule wins and an app's existing chart CSS keeps working when it
+  adds the import.
+- **Tokens.** Colors read semantic tokens only, so color modes and every
+  `defineTheme` palette apply without mode branches. Sizes read `space.*`,
+  `radius.*` and `control.size.*`, so `data-ghost-density` changes the row
+  height and spacing. Insets, borders and the sticky Task column use logical
+  properties so `dir="rtl"` mirrors. Under `forced-colors: active`, bars,
+  milestones, connectors, the today line and the selected and invalid states
+  stay distinguishable without relying on fill color.
+- **Geometry defaults.** The component never sets
+  `--ghost-gantt-day-width` or `--ghost-gantt-row-height`; they are the
+  app's. The recipe reads them as `var(--ghost-gantt-day-width, <density
+default>)` and `var(--ghost-gantt-row-height, <density default>)` and never
+  declares them, so a value the app sets on the root or any ancestor wins.
+- **Every state is visible.** `data-selected`, `data-state="previewing"`,
+  `data-invalid`, `data-clipped-start`, `data-clipped-finish`,
+  `data-dangling`, `data-kind` (milestone and summary rows), the `today`
+  part, focus-visible rows and the `error` part each get a treatment that
+  does not depend on color alone.
+- **Narrow layouts.** The recipe implements the
+  [narrow layout](#rendering-and-customization) behavior with a container
+  query: below the threshold the Dates and Dependencies columns are visually
+  collapsed but stay in the accessibility tree, the Task column stays sticky
+  and the timeline scrolls inside the treegrid. Edge targets keep at least
+  24×24 CSS pixels and grow under `pointer: coarse`.
+- **Built-in controls.** The **Edit dates** button, the editor's buttons and
+  its dialog are themed by the standalone recipe classes those controls carry
+  (separate prerequisite work), so `gantt.css` does not restyle buttons,
+  inputs or dialogs and stays consistent with the rest of the app.
+- **Motion.** Preview and drop transitions read the motion tokens and stop
+  under `prefers-reduced-motion: reduce`.
+
+### Evidence {#gantt-recipe-evidence}
+
+- Visual reference tests of the release plan fixture with the recipe at each
+  density, in light and dark, at 1280 and 390 CSS pixels, in `dir="rtl"` and
+  under forced colors, with a selected row, a previewing drag, an invalid
+  edit, a clipped bar, a dangling dependency and a milestone in view.
+- An axe scan of the themed chart and the open editor, and a contrast check
+  on bar labels against their fills in every flagship palette.
+- A test that a consumer rule with a single class selector overrides a
+  recipe declaration.
+- A bundle budget entry for `recipes/gantt.css`, and a minor Changeset for
+  `@ghostvue/themes`.
+- Docs: the guide leads its styling section with the import, the release
+  plan example uses the recipe instead of its own CSS, and the consumer CSS
+  stays documented as the path for apps that do not use `@ghostvue/themes`.
+  The guide's [Not in this release](/components/gantt#not-yet) line changes
+  when the recipe ships.

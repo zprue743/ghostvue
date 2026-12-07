@@ -81,11 +81,12 @@ The component solves these problems:
 
 - **Quick-filter chips** or a single-row filter bar. A later design can map a
   chip row onto the same expression.
-- **A general row evaluator.** GhostVue does not ship a function that runs an
-  expression against records. This spec defines
+- **A general row evaluator** in the first slice. This spec defines
   [reference semantics](#reference-semantics) so a local matcher and a server
-  translation agree. The executable example contains a small local matcher
-  for its own data only.
+  translation agree. **Reversed 2026-12-06:** `matchQueryExpression` ships as
+  a tree-shakable export; see the
+  [expression matcher amendment](#query-matcher-amendment). Server
+  translation stays the app's.
 - **Fetching and persistence.** The component never loads records, sends
   requests or writes saved filters.
 - **Report definitions.** Column selection, sorting, grouping, aggregation
@@ -96,7 +97,9 @@ The component solves these problems:
   picker that loads its options.
 - **Reordering rules or groups** by keyboard or drag in the first slice (see
   Q4). New rules and groups are appended. Restored order is always kept.
-- **A themed recipe** in `@ghostvue/themes` in the first slice (see Q6).
+- **A themed recipe** in `@ghostvue/themes` in the first slice (see Q6). An
+  opt-in recipe stylesheet follows; see the
+  [themed recipe amendment](#query-builder-themed-recipe-amendment).
 
 ## Public API
 
@@ -1627,7 +1630,9 @@ true })` and shows the same IDs, includes a person picker through the
   delay that can resolve out of order. A second saved filter contains the
   retired `severity` rule to show repair. The example's local matcher
   implements the [reference semantics](#reference-semantics) for its own
-  fields and is labelled as example code, not a GhostVue API.
+  fields and is labelled as example code, not a GhostVue API, until
+  `matchQueryExpression` ships and replaces it
+  ([expression matcher amendment](#query-matcher-amendment)).
 - Guide sections: draft versus applied, saving and restoring, repairing a
   saved filter, missing versus empty, writing a server translation, custom
   editors, keyboard and focus, and the out-of-order results pattern.
@@ -1655,7 +1660,10 @@ import), the component and the types. It depends only on existing
 `@ghostvue/vue` primitives and adds no runtime dependency. `@ghostvue/themes`
 gains nothing in the first slice and must not be required. The example lives
 under the unpublished `examples/` tree. No application concern (fetching,
-persistence, row evaluation) enters a package.
+persistence) enters a package. Local row evaluation does, as
+`matchQueryExpression` ([expression matcher amendment](#query-matcher-amendment)),
+and the opt-in recipe stylesheet lives in `@ghostvue/themes`
+([themed recipe amendment](#query-builder-themed-recipe-amendment)).
 
 ## Implementation gate
 
@@ -1711,7 +1719,9 @@ as the record of what was considered.
    through nested groups through the root, types its bindings per field and
    adds no registry.
 6. **Q6. Headless only in the first slice.** A themed recipe follows as a
-   separate proposal once the headless parts are stable.
+   separate proposal once the headless parts are stable. **Settled
+   2026-12-06:** an opt-in recipe stylesheet, not a themed wrapper; see the
+   [themed recipe amendment](#query-builder-themed-recipe-amendment).
 7. **Q7. What `readonly` renders.** The `readonly` prop promises focusable,
    non-editable controls, but `GhostCheckbox`, `GhostRadioGroup` and
    `GhostSelect` offer only `disabled`, and the checkbox spec rejects a
@@ -1732,3 +1742,201 @@ option (a): read-only renders static text with no form controls. This is
 design approval of the public API only. It releases the first step of the
 [implementation gate](#implementation-gate) and is not merge approval of any
 implementation.
+
+## Expression matcher amendment (approved) {#query-matcher-amendment}
+
+> [!IMPORTANT]
+> **Approved by @zprue743 on 2026-12-06; target 0.6.0.** This reverses the
+> "general row evaluator" [non-goal](#non-goals): `@ghostvue/vue` exports a
+> tree-shakable `matchQueryExpression` that implements the
+> [reference semantics](#reference-semantics) for local data. Fetching,
+> persistence and server translation stay the app's.
+
+Every app that filters records in the browser wrote the same matcher from
+the reference semantics, and the test fixtures and the executable example
+each carry their own copy, which have already drifted (the test copy does
+not treat an empty OR root as matching every record). Shipping the tested
+matcher keeps every local runner on one definition of what an expression
+means.
+
+### API {#query-matcher-api}
+
+```ts
+type GhostQueryPositiveTextOperator = 'equals' | 'contains' | 'startsWith'
+
+interface GhostQueryMatchOptions<
+  Fields extends GhostQueryFields,
+  R extends object,
+> {
+  /**
+   * Reads a field's value from a record. Default: the record's own property
+   * named by the field id (`Object.hasOwn`), otherwise `undefined`, so a
+   * field id such as `constructor` never reads the prototype. Returning
+   * `undefined` or `null` means missing. Use it for nested data or to turn a
+   * `Date` into `'YYYY-MM-DD'`.
+   */
+  getValue?: (record: R, fieldId: Fields[number]['id']) => unknown
+  /**
+   * Compares two present strings for a positive text operator.
+   * Default: case-insensitive, `toLowerCase()` on both sides, no trimming.
+   * `notEquals` and `notContains` are always the exact complement of
+   * `equals` and `contains` on a present string.
+   */
+  compareText?: (
+    recordText: string,
+    ruleText: string,
+    operator: GhostQueryPositiveTextOperator,
+  ) => boolean
+}
+
+function matchQueryExpression<
+  Fields extends GhostQueryFields,
+  R extends object,
+>(
+  expression: GhostQueryDeepReadonly<GhostQueryExpression<Fields>> | null,
+  record: R,
+  options?: GhostQueryMatchOptions<Fields, R>,
+): boolean
+```
+
+| Export                           | Kind     | Contract                                                                                           |
+| -------------------------------- | -------- | -------------------------------------------------------------------------------------------------- |
+| `matchQueryExpression`           | Function | Pure, synchronous. Returns whether one record matches an expression under the reference semantics. |
+| `GhostQueryMatchOptions`         | Type     | The options above.                                                                                 |
+| `GhostQueryPositiveTextOperator` | Type     | The operators `compareText` receives.                                                              |
+
+### Behavior {#query-matcher-behavior}
+
+- **`null` matches every record**, so passing the builder's `applied` value
+  (`builder.applied.value` from `useGhostQueryBuilder`, or `applied` from the
+  component's exposed members) works before the first Apply. An empty root
+  matches every record whatever its combinator.
+- It follows the [reference semantics](#reference-semantics) and the
+  [missing, empty, zero and false](#missing-empty-zero-and-false) table
+  exactly, including Q3: a missing value matches no value comparison, NOT on
+  a group is the exact complement.
+- **Value types.** Choice operators match only a `string` record value and
+  compare with `===`; boolean `is` matches only a `boolean`. An array record
+  value (a multi-value field) is wrong-typed for every operator. Number
+  operators match only a finite `number`. Date operators match only a valid
+  ISO calendar date string `'YYYY-MM-DD'` (the `parseIsoDate` check the
+  model already uses), compared as calendar dates; a date-time string such
+  as `'2026-12-10T08:00:00Z'` or an impossible date such as `'2026-13-45'` is
+  wrong-typed. Use `getValue` to convert other date shapes. A present value
+  of the wrong type for the operator matches no value comparison, including
+  the negative ones (`isNot`, `isNoneOf`, `notEquals`, `notContains`), as a
+  missing value does. This is deliberately stricter than the earlier test
+  and example matchers, which returned `true` for a negative operator on a
+  wrong-typed value: a type mismatch is a data error, and treating it like
+  missing keeps local results aligned with a typed server column.
+- **Text.** Text operators match only a string. `compareText` decides
+  `equals`, `contains` and `startsWith`; the matcher derives `notEquals` and
+  `notContains` as their complement on a present string, so a custom
+  comparison cannot break the semantics. `isEmpty` and `isNotEmpty` never call it.
+- **Trusted input.** It expects an expression from the builder (`applied` or
+  an `apply` payload) or from `validateQueryExpression`, and does not
+  validate. Apps run untrusted input through `validateQueryExpression`
+  first.
+- **Package boundary.** It lives with the framework-neutral expression model
+  (no Vue import) and adds no runtime dependency. Apps that do not import it
+  pay no bundle cost. It does not filter arrays, sort, fetch or translate to
+  a query language; `records.filter((r) => matchQueryExpression(e, r))` is
+  the intended use.
+
+### Evidence {#query-matcher-evidence}
+
+- Unit tests run every [worked example](#worked-example) against the
+  exported function, including the negated group, the missing, empty, zero
+  and false table, both `between` forms, an empty OR root, `null`, a
+  wrong-typed value under each negative operator, a date-time string, an
+  array value and a field id that names a prototype property.
+- Type tests: `getValue` receives the schema's field ids; the record type is
+  inferred and an interface type (not only a `Record`) is accepted;
+  `compareText` receives only the three positive operators.
+- The test-local matcher and the issue-triage example's matcher are deleted
+  and both use the export.
+- The bundle budget for `@ghostvue/vue` is measured with and without an
+  import of the matcher, and the export gets its own entry; a minor
+  Changeset for `@ghostvue/vue`. The guide's
+  [Match records](/components/query-builder#matching) section, which today
+  says GhostVue ships no such function, is rewritten around the export, and
+  its server translation section points to the matcher as the local
+  reference.
+
+## Themed recipe stylesheet amendment (approved) {#query-builder-themed-recipe-amendment}
+
+> [!IMPORTANT]
+> **Approved by @zprue743 on 2026-12-06; target 0.6.0.** The maintainer chose
+> an opt-in recipe stylesheet in `@ghostvue/themes` for each headless
+> composite (Gantt, board and query builder) rather than themed wrapper
+> components, in the order Gantt, board, query builder. This settles
+> [Q6](#open-architectural-questions) and the matching
+> [non-goal](#non-goals): there is still no themed `GhostQueryBuilder`
+> component, but there is a themed recipe for the headless one. The query
+> builder's recipe comes last, after the themed query builder examples
+> land. Nothing in the approved public API above changes.
+
+### Contract {#query-builder-recipe-contract}
+
+- **File.** Source `packages/themes/src/ghost-query-builder.css`, published
+  as `@ghostvue/themes/recipes/query-builder.css`. It is opt-in: it is not
+  concatenated into `default.css` and the all-in `@ghostvue/themes` import
+  does not load it, so apps that already style the builder see no change
+  until they import it. It needs a palette and `base.css`, as every recipe
+  does.
+- **Opt-in build path.** `copy-css.mjs` already publishes every
+  `src/ghost-*.css` file to `dist/recipes/`. The Gantt recipe, which ships
+  first, introduces the opt-in list: an opt-in recipe stays out of
+  `themesCssImports` in `packages/vue/registry/primitives.registry.json`
+  (which composes `default.css`) and is listed where
+  `themes-css-imports.test.ts` excludes it from its every-recipe check. This
+  recipe adds one entry.
+- **No new API.** No component, export, prop, slot, part or attribute is
+  added. The recipe styles only the documented
+  [styling hooks and state attributes](#rendering-and-customization), so
+  wrapper nesting between parts stays private.
+- **Scope.** As in the other recipes, every selector starts at a theme scope
+  (`.ghost-theme` or `.ghost-themed-scope`) followed by the root's
+  `ghost-query-builder` class, which the root already renders; this
+  amendment makes it a documented, stable hook. The builder scopes on a class
+  where Gantt and board use `data-ghost-*` attributes because its root has no
+  such attribute; the class names no themed wrapper. Outside a theme scope
+  the recipe does nothing. Select and popover content that portals out is
+  themed by its own recipe, not by this file.
+- **Cascade.** Every rule sits in the `ghostvue-theme` layer and every
+  complete selector is wrapped in `:where()`, so any consumer rule wins and
+  an app's existing builder CSS keeps working when it adds the import.
+- **Tokens.** Colors read semantic tokens only, so color modes and every
+  `defineTheme` palette apply without mode branches. Sizes read `space.*`,
+  `radius.*` and `control.size.*`, so `data-ghost-density` changes the
+  indentation and row spacing. Group indentation and the connector use
+  logical properties so `dir="rtl"` mirrors. Under `forced-colors: active`,
+  nesting, negated groups and invalid rules stay distinguishable without
+  relying on fill color.
+- **Every state is visible.** `data-depth` indents and frames groups,
+  `data-negated` and `data-combinator` mark the group header, `data-invalid`
+  and the `issue` part show errors next to their rule, `data-retired` marks a
+  rule that needs repair, and `data-disabled` and `data-readonly` on the root
+  read as unavailable without dimming text below contrast.
+- **Narrow layouts.** A rule's field, operator and value wrap onto separate
+  lines below a container width, and deep nesting reduces its indent so the
+  page never scrolls horizontally at 390 CSS pixels.
+- **Built-in controls.** The field and operator selects, value editors and
+  the Add condition, Add group and Remove buttons are themed by the
+  standalone recipe classes those controls carry (separate prerequisite
+  work), so `query-builder.css` does not restyle buttons, selects or inputs.
+
+### Evidence {#query-builder-recipe-evidence}
+
+- Visual reference tests of the issue-triage fixture with the recipe at each
+  density, in light and dark, at 1280 and 390 CSS pixels, in `dir="rtl"` and
+  under forced colors, with a negated nested group, an invalid rule, a
+  retired field and the read-only state.
+- An axe scan of the themed builder.
+- A test that a consumer rule with a single class selector overrides a
+  recipe declaration.
+- A bundle budget entry for `recipes/query-builder.css`, and a minor
+  Changeset for `@ghostvue/themes`.
+- Docs: the guide's themed examples use the recipe instead of their own CSS,
+  and the consumer CSS stays documented as the path for apps that do not use
+  `@ghostvue/themes`.
