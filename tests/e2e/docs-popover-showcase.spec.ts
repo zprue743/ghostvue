@@ -159,10 +159,10 @@ test.describe('docs Popover sharing settings showcase', () => {
 
       // Native radios: arrows move the checked option and focus together.
       await page.keyboard.press('ArrowDown')
-      await expect(access('Northwind workspace')).toBeFocused()
-      await expect(access('Northwind workspace')).toBeChecked()
+      await expect(access('Northstar Studio workspace')).toBeFocused()
+      await expect(access('Northstar Studio workspace')).toBeChecked()
       await expect(status).toContainText(
-        'Anyone at Northwind can view this plan.',
+        'Anyone at Northstar Studio can view this plan.',
       )
       await page.keyboard.press('ArrowDown')
       await expect(access('Anyone with the link')).toBeFocused()
@@ -463,7 +463,7 @@ test.describe('docs Popover sharing settings showcase', () => {
       expect(list).toEqual({ margin: '0px', padding: '0px', style: 'none' })
 
       await openPanel(trigger, panel)
-      const option = access('Northwind workspace')
+      const option = access('Northstar Studio workspace')
       // The ring and the checked dot share one grid cell, so the dot is drawn
       // inside the ring rather than above it.
       await option.check()

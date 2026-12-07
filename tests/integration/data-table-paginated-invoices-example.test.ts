@@ -55,8 +55,8 @@ describe('data-table/paginated-invoices example (GhostPagination wiring)', () =>
     const wrapper = mount(PaginatedInvoices, { attachTo: document.body })
     await wrapper.get('button[aria-label="Page 5"]').trigger('click')
 
-    // Six Initech invoices → two pages; page 5 clamps to the last page.
-    await search(wrapper, 'initech')
+    // Six Summit Supply invoices → two pages; page 5 clamps to the last page.
+    await search(wrapper, 'summit')
     expect(status(wrapper)).toBe('6 invoices, page 2 of 2')
     expect(currentPage(wrapper)).toBe('2')
     expect(invoiceIds(wrapper)).toEqual(['inv-23'])
