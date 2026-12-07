@@ -207,6 +207,89 @@ test.describe('Gantt recipe @component:GhostGantt', () => {
     await expect(connector).toHaveCSS('border-top-width', '0px')
   })
 
+  test('connectors reach successors that start before or after the predecessor finishes', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    const chart = await openRecipe(page, playgroundUrl)
+    const designBar = await row(chart, 'Design')
+      .locator('[data-part="bar"]')
+      .boundingBox()
+    if (!designBar) throw new Error('Fixture bars are not rendered')
+    const connector = page.locator('[data-part="connector"]').first()
+    const designFinish = designBar.x + designBar.width
+    const day = designBar.width / 3
+    const moveSuccessor = (days: number) =>
+      connector.evaluate((element, by) => {
+        if (!(element instanceof HTMLElement)) return
+        const from = Number(
+          element.style.getPropertyValue('--ghost-gantt-from-day'),
+        )
+        element.style.setProperty('--ghost-gantt-to-day', String(from + by))
+      }, days)
+    // The vertical run lands just inside the successor's start edge.
+    const landsOnStart = (x: number, start: number) => {
+      expect(x).toBeGreaterThanOrEqual(start - 1)
+      expect(x).toBeLessThanOrEqual(start + 8)
+    }
+
+    // Successor starting two days after Design finishes: the run heads
+    // forward from Design's finish.
+    await moveSuccessor(2)
+    let box = await connector.boundingBox()
+    if (!box) throw new Error('Connector is not rendered')
+    expect(Math.abs(box.x - designFinish)).toBeLessThanOrEqual(1.5)
+    landsOnStart(box.x + box.width, designFinish + 2 * day)
+    await expect(connector).toHaveCSS('border-left-width', '0px')
+    await expect(connector).toHaveCSS('border-right-width', '1px')
+
+    // Successor starting two days before Design finishes (an overlap drawn
+    // as supplied): the run heads back to the successor's start.
+    await moveSuccessor(-2)
+    box = await connector.boundingBox()
+    if (!box) throw new Error('Connector is not rendered')
+    landsOnStart(box.x, designFinish - 2 * day)
+    expect(Math.abs(box.x + box.width - designFinish)).toBeLessThanOrEqual(1.5)
+    await expect(connector).toHaveCSS('border-left-width', '1px')
+    await expect(connector).toHaveCSS('border-right-width', '0px')
+  })
+
+  test('resize edges at the range boundaries stay hit-testable', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    const chart = await openRecipe(page, playgroundUrl)
+    const bar = row(chart, 'Design').locator('[data-part="bar"]')
+    // Edge centers that hit-test to their own element, not a clipped one.
+    const hits = async (part: 'start-edge' | 'finish-edge') =>
+      bar.locator(`[data-part="${part}"]`).evaluate((edge, name) => {
+        const rect = edge.getBoundingClientRect()
+        const hit = document.elementFromPoint(
+          rect.x + rect.width / 2,
+          rect.y + rect.height / 2,
+        )
+        if (hit && edge.contains(hit)) return name
+        return hit?.getAttribute('data-part') ?? hit?.tagName ?? 'nothing'
+      }, part)
+
+    // A one-day bar has its edges fully outside it, past the timeline cell.
+    await bar.evaluate((element) => {
+      if (!(element instanceof HTMLElement)) return
+      element.style.setProperty('--ghost-gantt-offset', '0')
+      element.style.setProperty('--ghost-gantt-days', '1')
+    })
+    expect(await hits('start-edge')).toBe('start-edge')
+
+    await bar.evaluate((element) => {
+      if (!(element instanceof HTMLElement)) return
+      element.style.setProperty('--ghost-gantt-offset', '29')
+    })
+    await chart.evaluate((element) => {
+      element.scrollLeft = element.scrollWidth
+    })
+    expect(await hits('finish-edge')).toBe('finish-edge')
+  })
+
   test('narrow layout collapses Dates and Dependencies visually but not for assistive technology', async ({
     page,
     playgroundUrl,
