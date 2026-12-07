@@ -923,7 +923,7 @@ plurals.
 | `groupName(path)`                             | `Group {path}` (root: the root's accessible name)                     |
 | `combinatorLabel`                             | `Match`                                                               |
 | `combinatorAnd` / `Or`                        | `All conditions (AND)` / `Any condition (OR)`                         |
-| `notLabel`                                    | `NOT: exclude issues that match this group`                           |
+| `notLabel`                                    | `NOT: exclude records that match this group`                          |
 | `ruleName(index)`                             | `Condition {index}`                                                   |
 | `fieldLabel` / `operatorLabel` / `valueLabel` | `Field` / `Operator` / `Value`                                        |
 | `rangeStart` / `rangeEnd`                     | `From` / `To`                                                         |

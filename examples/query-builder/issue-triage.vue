@@ -8,6 +8,7 @@ import {
   useGhostDataTableServerRequest,
   type GhostQueryApplyEvent,
   type GhostQueryBuilderExposed,
+  type GhostQueryBuilderMessages,
   type GhostQueryDeepReadonly,
   type GhostQueryExpression,
   type GhostQueryGroup,
@@ -65,6 +66,11 @@ const fields = defineQueryFields([
 ] as const)
 type Fields = typeof fields
 type TriageExpression = GhostQueryDeepReadonly<GhostQueryExpression<Fields>>
+
+// The default NOT label says "records"; this builder filters issues.
+const messages = {
+  notLabel: 'NOT: exclude issues that match this group',
+} satisfies Partial<GhostQueryBuilderMessages>
 
 /** Returns the ids of the issues that match, like a search endpoint. */
 type SearchIssues = (expression: TriageExpression) => Promise<string[]>
@@ -600,6 +606,7 @@ function display(value: string | number | boolean | null | undefined) {
         ref="builder"
         aria-labelledby="qb-triage-heading"
         :fields="fields"
+        :messages="messages"
         :default-expression="urgent"
         apply-default
         @apply="onApply"
