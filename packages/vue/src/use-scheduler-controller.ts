@@ -7,6 +7,7 @@ import {
   type Ref,
 } from 'vue'
 import {
+  fromAbsolute,
   toCalendarDate,
   toCalendarDateTime,
   toTime,
@@ -31,9 +32,11 @@ import { isImeComposing } from './is-ime-composing'
 import {
   buildRequest,
   classifyTypedTime,
+  clipToRange,
   createSchedulerFormat,
   defaultFormatTime,
   defaultParseTime,
+  dragBounds,
   inZone,
   instantMs,
   isSchedulerOutcome,
@@ -44,12 +47,18 @@ import {
   rememberPosition,
   resolveSchedulerMessages,
   resolveTimeZone,
+  snapDragStart,
   type SchedulerEntry,
   type SchedulerLayout,
   type SchedulerRecovery,
   type SchedulerRememberedPosition,
   type SchedulerTypedTime,
 } from './scheduler-model'
+import {
+  startSchedulerPointerSession,
+  type SchedulerPointerResult,
+  type SchedulerPointerSession,
+} from './scheduler-pointer-session'
 
 /*
  * Internal state machine behind GhostScheduler (docs/components/
@@ -58,6 +67,12 @@ import {
  * reasons, the remembered timeline row and the status messages. Times stay
  * with the application; every position is read from the current `events`.
  * The composable stays internal in the first delivery (spec S12).
+ *
+ * Direct dragging (spec "Dragging") keeps one drag at a time here: which
+ * event, whether it has activated, and its snapped preview start. The
+ * listeners, capture and auto-scroll of a gesture live in
+ * `scheduler-pointer-session.ts`. A released drag makes the same request,
+ * through the same path, as Save in the editor.
  */
 
 export type SchedulerEditorField = 'date' | 'time' | 'occurrence'
@@ -100,6 +115,48 @@ export interface SchedulerEditorState {
   readonly requested?: ZonedDateTime | undefined
 }
 
+/** A pointer or touch drag on one timeline event (spec "State model", Dragging). */
+export interface SchedulerDragState {
+  readonly eventId: SchedulerEventId
+  readonly pointerType: string
+  /** Pending until 4 px of movement or a 500 ms touch hold; then active. */
+  readonly phase: 'pending' | 'active'
+  /** Authoritative times at the press; another cause's change cancels. */
+  readonly startMs: number
+  readonly endMs: number
+  /** Title last seen, so an announcement can name an event that left. */
+  readonly title: string
+  /** The snapped preview start while active, in epoch milliseconds. */
+  readonly previewMs: number | undefined
+}
+
+/** The preview of the active drag, derived from the current records. */
+interface SchedulerDragPreview {
+  readonly id: SchedulerEventId
+  readonly interval: SchedulerInterval
+  readonly startMs: number
+  readonly endMs: number
+  readonly overlaps: readonly string[]
+}
+
+/*
+ * Behavioral inline styles of an event body with a drag target (spec
+ * "Touch", "Rendering and customization"): scrolling stays available before
+ * activation, and a long press selects no text and opens no callout. Not
+ * theming hooks.
+ */
+const DRAG_STYLE: Readonly<Record<string, string>> = {
+  'touch-action': 'pan-x pan-y',
+  'user-select': 'none',
+  '-webkit-user-select': 'none',
+  '-webkit-touch-callout': 'none',
+}
+
+/** Supported `snapMinutes`; anything else falls back to the default. */
+const SNAP_STEPS: ReadonlySet<number> = new Set([1, 5, 10, 15, 30, 60])
+
+const HOUR_MS = 3_600_000
+
 interface OutstandingRequest<TEvent extends SchedulerEvent> {
   readonly token: number
   readonly request: SchedulerRequest
@@ -122,6 +179,7 @@ export interface SchedulerControllerOptions<TEvent extends SchedulerEvent> {
     | undefined
   selectedEvents: () => readonly SchedulerEventId[] | undefined
   selectionMode: () => SchedulerSelectionMode
+  snapMinutes: () => number
   locale: () => string
   parseTime: () => ((text: string) => Time | undefined) | undefined
   formatTime: () => ((time: Time) => string) | undefined
@@ -170,6 +228,23 @@ function hourSizePx(surface: HTMLElement): number {
     getComputedStyle(surface).getPropertyValue('--ghost-scheduler-hour-size'),
   )
   return Number.isFinite(value) && value > 0 ? value : 48
+}
+
+/*
+ * The hour size a drag converts pixels with, read once at activation (spec
+ * "Measurement"). A probe resolves `--ghost-scheduler-hour-size` in any CSS
+ * unit, the way the stylesheet that positions events does; 0 when it is
+ * not set, and the drag then cancels instead of guessing a scale.
+ */
+function measureHourSize(surface: HTMLElement): number {
+  const probe = surface.ownerDocument.createElement('div')
+  probe.setAttribute('aria-hidden', 'true')
+  probe.style.cssText =
+    'position:absolute;visibility:hidden;pointer-events:none;inline-size:0;block-size:var(--ghost-scheduler-hour-size)'
+  surface.append(probe)
+  const size = probe.getBoundingClientRect().height
+  probe.remove()
+  return size
 }
 
 export function useSchedulerController<TEvent extends SchedulerEvent>(
@@ -225,6 +300,9 @@ export function useSchedulerController<TEvent extends SchedulerEvent>(
   const lateErrors = shallowRef<ReadonlyMap<SchedulerEventId, string>>(
     new Map(),
   )
+  /** At most one drag, pending or active (spec "State model"). */
+  const drag = shallowRef<SchedulerDragState | null>(null)
+  const dragActive = () => drag.value?.phase === 'active'
   const lifecycle = { disposed: false }
   // A call, so a check after an await reads the current value.
   const isDisposed = () => lifecycle.disposed
@@ -383,6 +461,12 @@ export function useSchedulerController<TEvent extends SchedulerEvent>(
     // Keys from the row's buttons bubble here; only the row's own count.
     if (event.target !== event.currentTarget) return
     if (event.defaultPrevented || isImeComposing(event)) return
+    if (dragActive()) {
+      // The row keys wait for the drag; `Escape` cancels it from the
+      // session's own listener, and Tab still leaves.
+      if (event.key !== 'Tab') event.preventDefault()
+      return
+    }
     if (event.altKey || event.metaKey) return
     const entries = layout.value.entries
     const index = entry.index
@@ -448,6 +532,13 @@ export function useSchedulerController<TEvent extends SchedulerEvent>(
   function onRowClick(id: SchedulerEventId, event: MouseEvent): void {
     const target = event.target
     if (target instanceof Element && target.closest('button')) return
+    if (suppressClick) {
+      // The click that ends an activated drag is not a click on the row;
+      // focus is already there, and revealing it would scroll the timeline
+      // back from where the planner dropped.
+      suppressClick = false
+      return
+    }
     focusRow(id)
   }
 
@@ -512,8 +603,13 @@ export function useSchedulerController<TEvent extends SchedulerEvent>(
 
   function openReschedule(id: SchedulerEventId): boolean {
     if (editor.value || isDisposed()) return false
+    // The editor does not open while a drag is active (spec "State model").
+    if (dragActive()) return false
     const entry = layout.value.entryById.get(id)
     if (!entry || !isEditable(entry.event)) return false
+    // A press that never activated (its release was lost outside the
+    // window, for example) yields to the keyboard.
+    cancelDrag()
     editorStatus.value = ''
     returnTarget = { kind: 'event', id }
     const request = outstanding.value.get(id)
@@ -759,13 +855,6 @@ export function useSchedulerController<TEvent extends SchedulerEvent>(
       instant,
       timeZone.value,
     )
-    const token = (requestSeq += 1)
-    outstanding.value = withEntry(outstanding.value, state.eventId, {
-      token,
-      request,
-      event: entry.event,
-    })
-    lateErrors.value = withEntry(lateErrors.value, state.eventId, undefined)
     editor.value = {
       ...classified,
       phase: 'pending',
@@ -773,17 +862,41 @@ export function useSchedulerController<TEvent extends SchedulerEvent>(
       error: undefined,
       errors: {},
     }
+    issueRequest(entry.event, request, requestReschedule)
+  }
+
+  /*
+   * The one path that calls `requestReschedule`, for Save and for a released
+   * drag, so both make the same request for the same start (spec
+   * "Requests"). The request becomes the event's one outstanding request,
+   * and its earlier late rejection is cleared.
+   */
+  function issueRequest(
+    event: TEvent,
+    request: SchedulerRequest,
+    requestReschedule: (
+      request: SchedulerRequest,
+    ) => SchedulerOutcome | PromiseLike<SchedulerOutcome>,
+  ): void {
+    const id = request.eventId
+    const token = (requestSeq += 1)
+    outstanding.value = withEntry(outstanding.value, id, {
+      token,
+      request,
+      event,
+    })
+    lateErrors.value = withEntry(lateErrors.value, id, undefined)
     let result: SchedulerOutcome | PromiseLike<SchedulerOutcome>
     try {
       result = requestReschedule(request)
     } catch (error) {
-      void settle(state.eventId, token, undefined, error, true)
+      void settle(id, token, undefined, error, true)
       return
     }
     // A synchronous outcome is handled like an immediately settled promise.
     Promise.resolve(result).then(
-      (value) => settle(state.eventId, token, value, undefined, false),
-      (error: unknown) => settle(state.eventId, token, undefined, error, true),
+      (value) => settle(id, token, value, undefined, false),
+      (error: unknown) => settle(id, token, undefined, error, true),
     )
   }
 
@@ -914,6 +1027,302 @@ export function useSchedulerController<TEvent extends SchedulerEvent>(
     )
     announce(messages.value.noLongerShown(state.title))
   }
+
+  // ---- Dragging ----------------------------------------------------------------------
+
+  let session: SchedulerPointerSession | null = null
+  /** Measured at activation (spec "Measurement"). */
+  let dragHourSize = 0
+  /** Vertical pointer movement plus timeline scroll since the press, in CSS pixels. */
+  let dragDistance = 0
+  let suppressClick = false
+  /*
+   * A dragged event whose row held focus and left the shown set: the focus
+   * watcher announces `noLongerShown` with its recovery and appends
+   * `moveCanceled` for it, so the removal is announced once.
+   */
+  let removedDuringDrag: SchedulerEventId | null = null
+
+  const snapMinutes = () => {
+    const value = options.snapMinutes()
+    return SNAP_STEPS.has(value) ? value : 15
+  }
+
+  /*
+   * An editable, non-pending, shown event in the timeline whose drag range
+   * is not empty has one drag target: its whole body (spec "Targets").
+   */
+  function hasDragTarget(entry: SchedulerEntry<TEvent>): boolean {
+    return (
+      options.view() === 'timeline' &&
+      isEditable(entry.event) &&
+      !outstanding.value.has(entry.id) &&
+      dragBounds(layout.value, entry.startMs, entry.endMs) !== undefined
+    )
+  }
+
+  function dragStyle(
+    entry: SchedulerEntry<TEvent>,
+  ): Readonly<Record<string, string>> | undefined {
+    return hasDragTarget(entry) ? DRAG_STYLE : undefined
+  }
+
+  /** The snapped preview start for the current distance, against the current records. */
+  function snappedStart(state: SchedulerDragState): number | undefined {
+    if (!(dragHourSize > 0)) return undefined
+    return snapDragStart(
+      layout.value,
+      state.startMs,
+      state.endMs,
+      (dragDistance / dragHourSize) * HOUR_MS,
+      snapMinutes(),
+      timeZone.value,
+    )
+  }
+
+  function updatePreview(): void {
+    const state = drag.value
+    if (state?.phase !== 'active') return
+    const previewMs = snappedStart(state)
+    if (previewMs === undefined) {
+      // The range changed under the drag and left the event no target.
+      cancelDrag()
+      return
+    }
+    if (previewMs !== state.previewMs) drag.value = { ...state, previewMs }
+  }
+
+  /** Ends any drag silently: no request, no announcement. */
+  function cancelDrag(): void {
+    session?.dispose()
+    session = null
+    drag.value = null
+  }
+
+  function finishDrag(result: SchedulerPointerResult): void {
+    const state = drag.value
+    session = null
+    // The preview goes before the request (spec "Release").
+    drag.value = null
+    if (!state) return
+    if (result.type === 'click') {
+      // Less movement than the threshold is a click or tap: it focuses the row.
+      if (layout.value.entryById.has(state.eventId)) focusRow(state.eventId)
+      return
+    }
+    if (state.phase === 'active') {
+      suppressClick = true
+      // The click, if any, is dispatched with the release; a later one is real.
+      setTimeout(() => {
+        suppressClick = false
+      }, 0)
+    }
+    if (result.type !== 'release') return
+    const entry = layout.value.entryById.get(state.eventId)
+    if (!entry || !hasDragTarget(entry)) return
+    dragDistance = result.distance
+    const previewMs = snappedStart(state)
+    // An unchanged result ends the drag and calls nothing (spec "Requests").
+    if (previewMs === undefined || previewMs === entry.startMs) return
+    const requestReschedule = options.requestReschedule()
+    if (!requestReschedule) return
+    issueRequest(
+      entry.event,
+      buildRequest(
+        entry.event,
+        fromAbsolute(previewMs, timeZone.value),
+        timeZone.value,
+      ),
+      requestReschedule,
+    )
+  }
+
+  /**
+   * Primary press on an event body: starts a pending drag. Focus is
+   * unchanged until activation. Presses on the row's buttons are theirs.
+   */
+  function onRowPointerDown(id: SchedulerEventId, event: PointerEvent): void {
+    if (event.button !== 0 || !event.isPrimary) return
+    const target = event.target
+    if (target instanceof Element && target.closest('button')) return
+    if (dragActive() || editor.value || isDisposed()) return
+    const surface = options.surface.value
+    const entry = layout.value.entryById.get(id)
+    if (!surface || !entry || !hasDragTarget(entry)) return
+    // A pending press whose release never arrived is replaced.
+    cancelDrag()
+    // Mouse and pen: no text selection, native drag, or focus on press.
+    // Touch keeps its default so a swipe still scrolls.
+    if (event.pointerType !== 'touch') event.preventDefault()
+    dragDistance = 0
+    dragHourSize = 0
+    drag.value = {
+      eventId: id,
+      pointerType: event.pointerType,
+      phase: 'pending',
+      startMs: entry.startMs,
+      endMs: entry.endMs,
+      title: entry.event.title,
+      previewMs: undefined,
+    }
+    session = startSchedulerPointerSession({
+      event,
+      container: surface,
+      measureHourSize: () => measureHourSize(surface),
+      onActivate: (hourSize) => {
+        const state = drag.value
+        if (!state) return
+        dragHourSize = hourSize
+        drag.value = { ...state, phase: 'active' }
+        // A drag on an event is a deliberate move into the timeline (spec
+        // "Focus behavior"). The row is under the pointer, so it is not
+        // scrolled into view while the drag is active.
+        activeId.value = id
+        const row = eventElement(id)
+        if (row && activeDocument()?.activeElement !== row) {
+          row.focus({ preventScroll: true })
+        }
+        updatePreview()
+      },
+      onMove: (distance) => {
+        dragDistance = distance
+        updatePreview()
+      },
+      onFinish: finishDrag,
+    })
+  }
+
+  /*
+   * Bound on every event body with a drag target so the browser does not
+   * treat touch over it as passive scrolling; it blocks scrolling only while
+   * a drag is active.
+   */
+  function onRowTouchMove(event: TouchEvent): void {
+    if (dragActive() && event.cancelable) event.preventDefault()
+  }
+
+  /* A long press on an editable event opens no callout or context menu. */
+  function onRowContextMenu(event: Event): void {
+    if (drag.value?.pointerType === 'touch') event.preventDefault()
+  }
+
+  /*
+   * Source updates during a drag (spec "Source data changes mid-drag"). The
+   * active event is looked up by ID on every update. Only an active drag is
+   * announced: a pending press has shown nothing yet. `editable` is not part
+   * of the layout, so the dragged record's flag is tracked as well.
+   */
+  const dragEditable = computed(() => {
+    const state = drag.value
+    const event = state
+      ? layout.value.entryById.get(state.eventId)?.event
+      : undefined
+    return event ? isEditable(event) : undefined
+  })
+
+  watch(
+    [layout, bound, dragEditable, () => options.view()],
+    ([current, , , view], [previous]) => {
+      const state = drag.value
+      if (!state) return
+      const active = state.phase === 'active'
+      if (view !== 'timeline') {
+        // A change to the agenda view cancels without an announcement.
+        cancelDrag()
+        return
+      }
+      const entry = current.entryById.get(state.eventId)
+      if (!entry) {
+        const heldFocus = captureFocus()?.id === state.eventId
+        cancelDrag()
+        if (!active) return
+        if (heldFocus) {
+          removedDuringDrag = state.eventId
+        } else {
+          announce(messages.value.noLongerShown(state.title))
+          announce(messages.value.moveCanceled)
+        }
+        return
+      }
+      if (entry.startMs !== state.startMs || entry.endMs !== state.endMs) {
+        cancelDrag()
+        if (active) {
+          announce(messages.value.changedElsewhere(entry.event, format.value))
+          announce(messages.value.moveCanceled)
+        }
+        return
+      }
+      if (!isEditable(entry.event)) {
+        cancelDrag()
+        if (active) announce(messages.value.noLongerEditable(entry.event.title))
+        return
+      }
+      // A title change, reorder or other events' change: the drag continues
+      // on the same ID.
+      if (entry.event.title !== state.title) {
+        drag.value = { ...state, title: entry.event.title }
+      }
+      // A new range moves the clamp bounds. A zone change keeps the preview
+      // start as the same instant; its snap targets follow at the next move.
+      if (
+        current.startMs !== previous.startMs ||
+        current.endMs !== previous.endMs
+      ) {
+        updatePreview()
+      }
+    },
+  )
+
+  /** The active drag's preview, with its overlaps at the preview interval. */
+  const dragPreview = computed<SchedulerDragPreview | undefined>(() => {
+    const state = drag.value
+    if (state?.phase !== 'active' || state.previewMs === undefined) {
+      return undefined
+    }
+    const entry = layout.value.entryById.get(state.eventId)
+    if (!entry) return undefined
+    const interval = buildRequest(
+      entry.event,
+      fromAbsolute(state.previewMs, timeZone.value),
+      timeZone.value,
+    ).proposed
+    const startMs = state.previewMs
+    const endMs = startMs + (entry.endMs - entry.startMs)
+    return {
+      id: entry.id,
+      interval,
+      startMs,
+      endMs,
+      overlaps: overlapsWith(layout.value, entry.id, startMs, endMs),
+    }
+  })
+
+  function previewOf(id: SchedulerEventId): SchedulerDragPreview | undefined {
+    const preview = dragPreview.value
+    return preview?.id === id ? preview : undefined
+  }
+
+  /** Elapsed-minute position of an event: at its preview while it is dragged. */
+  function positionOf(entry: SchedulerEntry<TEvent>): {
+    offset: number
+    length: number
+  } {
+    const preview = previewOf(entry.id)
+    if (!preview) return { offset: entry.offset, length: entry.length }
+    return (
+      clipToRange(layout.value, preview.interval) ?? {
+        offset: entry.offset,
+        length: entry.length,
+      }
+    )
+  }
+
+  /** Overlap titles of the shown times, or of the preview while dragged. */
+  function overlapsOf(entry: SchedulerEntry<TEvent>): readonly string[] {
+    return previewOf(entry.id)?.overlaps ?? entry.overlaps
+  }
+
+  const isPreviewing = (id: SchedulerEventId) => previewOf(id) !== undefined
 
   // ---- Record changes ----------------------------------------------------------------
 
@@ -1255,6 +1664,8 @@ export function useSchedulerController<TEvent extends SchedulerEvent>(
     ([current, view], [previous, previousView]) => {
       const focus = captured
       captured = null
+      const removedDrag = removedDuringDrag
+      removedDuringDrag = null
       const removedActive =
         activeId.value !== null &&
         !current.entryById.has(activeId.value) &&
@@ -1336,17 +1747,21 @@ export function useSchedulerController<TEvent extends SchedulerEvent>(
         focusAndReveal(target)
       }
       announce(messages.value.noLongerShown(title))
+      // A drag of that event was discarded (spec "Removal mid-drag").
+      if (removedDrag === focus.id) announce(messages.value.moveCanceled)
     },
     { flush: 'post' },
   )
 
   // ---- Slot props and text ---------------------------------------------------------------
 
+  /** The Time cell text: the proposed times while the event is dragged (spec "Preview"). */
   function timeText(entry: SchedulerEntry<TEvent>): string {
     const text = messages.value
+    const interval = previewOf(entry.id)?.interval ?? entry.event
     return text.eventTime(
-      format.value.interval(entry.event),
-      format.value.duration(entry.event),
+      format.value.interval(interval),
+      format.value.duration(interval),
     )
   }
 
@@ -1363,9 +1778,8 @@ export function useSchedulerController<TEvent extends SchedulerEvent>(
     return {
       event: entry.event,
       view,
-      // Direct dragging is not part of this delivery; nothing previews.
-      preview: undefined,
-      overlaps: entry.overlaps,
+      preview: view === 'timeline' ? previewOf(entry.id)?.interval : undefined,
+      overlaps: view === 'timeline' ? overlapsOf(entry) : entry.overlaps,
       selected: isSelected(entry.id),
       pending: outstanding.value.has(entry.id),
       rescheduleError: lateErrors.value.get(entry.id),
@@ -1375,7 +1789,9 @@ export function useSchedulerController<TEvent extends SchedulerEvent>(
   // ---- Exposed ---------------------------------------------------------------------------
 
   function focusEvent(id: SchedulerEventId): boolean {
-    if (editor.value || !layout.value.entryById.has(id)) return false
+    if (editor.value || dragActive() || !layout.value.entryById.has(id)) {
+      return false
+    }
     const target = focusTargetOf(id)
     if (!target) return false
     if (options.view() === 'timeline') activeId.value = id
@@ -1384,8 +1800,10 @@ export function useSchedulerController<TEvent extends SchedulerEvent>(
   }
 
   onBeforeUnmount(() => {
-    // Outstanding outcomes are ignored after unmount.
+    // Outstanding outcomes are ignored after unmount, and a drag releases
+    // its listeners, capture and auto-scroll without a request.
     lifecycle.disposed = true
+    cancelDrag()
   })
 
   return {
@@ -1412,6 +1830,13 @@ export function useSchedulerController<TEvent extends SchedulerEvent>(
     onRowFocus,
     onRowKeydown,
     onRowClick,
+    onRowPointerDown,
+    onRowTouchMove,
+    onRowContextMenu,
+    dragStyle,
+    positionOf,
+    overlapsOf,
+    isPreviewing,
     openReschedule,
     setDraftDate,
     setDraftTimeText,

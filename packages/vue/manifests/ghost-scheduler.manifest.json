@@ -4,8 +4,8 @@
   "name": "GhostScheduler",
   "package": "@ghostvue/vue",
   "status": "experimental",
-  "description": "Headless scheduler for timed, app-owned appointments, shown in one labeled, app-selected time zone as a timeline (a grid on an elapsed-time axis, so a clock-change day is 23 or 25 hours tall and a repeated hour appears twice with its offsets) or a compact agenda of headed days. Overlapping events sit side by side in lanes and each row says what it overlaps. Editable events offer a Reschedule action in both views that opens a modal editor with Date and Start time fields; a typed time that occurs twice needs an explicit occurrence and one that does not occur is explained. Save calls requestReschedule once with the original and proposed intervals in the display zone, keeping the elapsed duration, and the application answers accepted, after applying the move to its records, or rejected with a reason that stays visible. The scheduler never books, sorts, clones or mutates events, keeps focus on an event by ID, and announces outcomes through a polite status element.",
-  "summary": "Headless timeline and agenda for timed appointments, with Reschedule.",
+  "description": "Headless scheduler for timed, app-owned appointments, shown in one labeled, app-selected time zone as a timeline (a grid on an elapsed-time axis, so a clock-change day is 23 or 25 hours tall and a repeated hour appears twice with its offsets) or a compact agenda of headed days. Overlapping events sit side by side in lanes and each row says what it overlaps. Editable events offer a Reschedule action in both views that opens a modal editor with Date and Start time fields; a typed time that occurs twice needs an explicit occurrence and one that does not occur is explained. Editable timeline events can also be dragged with a pointer or touch (a 4 px move, or a 500 ms hold), with wall-clock snapping, overlap feedback at the preview times and edge auto-scroll inside the timeline. Save, or a drop, calls requestReschedule once with the original and proposed intervals in the display zone, keeping the elapsed duration, and the application answers accepted, after applying the move to its records, or rejected with a reason that stays visible. The scheduler never books, sorts, clones or mutates events, keeps focus on an event by ID, and announces outcomes through a polite status element.",
+  "summary": "Headless timeline and agenda for timed appointments, with Reschedule and dragging.",
   "props": [
     {
       "name": "events",
@@ -107,7 +107,7 @@
       "type": "SchedulerSnapMinutes",
       "default": 15,
       "required": false,
-      "description": "Wall-clock snapping step for direct dragging on the timeline. Direct\ndragging is not available yet; the value is accepted and kept for it.",
+      "description": "Wall-clock snapping step for direct dragging on the timeline. A drag\nsnaps to instants whose wall clock in `timeZone` reads a whole multiple\nof this many minutes, plus the event's own start; a repeated hour has\nboth readings and a skipped hour has none.",
       "deprecated": false
     },
     {
@@ -218,7 +218,7 @@
       },
       {
         "name": "row",
-        "description": "A timeline event row (role=\"row\"), the roving focus target, positioned by --ghost-scheduler-offset, --ghost-scheduler-length, --ghost-scheduler-lane and --ghost-scheduler-lanes. The empty grid's row also uses this part."
+        "description": "A timeline event row (role=\"row\"), the roving focus target, positioned by --ghost-scheduler-offset, --ghost-scheduler-length, --ghost-scheduler-lane and --ghost-scheduler-lanes. An editable, non-pending row is also the drag target, with behavioral touch-action and user-select inline styles. The empty grid's row also uses this part."
       },
       {
         "name": "event",
@@ -238,7 +238,7 @@
       },
       {
         "name": "event-details",
-        "description": "Wrapper of the Time and Overlaps cells in a timeline row. Show it as a panel attached to a short event while the row has focus, is pending or shows a rejection; otherwise keep it visually hidden but readable."
+        "description": "Wrapper of the Time and Overlaps cells in a timeline row. Show it as a panel attached to a short event while the row has focus, is dragged, is pending or shows a rejection; otherwise keep it visually hidden but readable."
       },
       {
         "name": "reschedule-button",
@@ -293,11 +293,16 @@
         "description": "Label of an occurrence radio in the editor."
       }
     ],
-    "states": [],
+    "states": [
+      {
+        "name": "previewing",
+        "description": "Applied on data-state of a timeline row while it is dragged: it is drawn at the preview times, and its Time and Overlaps cells read them. Removed on release or cancellation."
+      }
+    ],
     "cssProperties": [
       {
         "name": "--ghost-scheduler-hour-size",
-        "description": "Consumer-set height of one elapsed hour on the timeline. PageUp and PageDown read it; defaults to 48px when unset."
+        "description": "Consumer-set height of one elapsed hour on the timeline, in any CSS unit. PageUp and PageDown read it (48px when unset); a drag measures it when it activates and does not start when it is unset."
       },
       {
         "name": "--ghost-scheduler-range-minutes",
@@ -305,11 +310,11 @@
       },
       {
         "name": "--ghost-scheduler-offset",
-        "description": "Set on rows, hour labels and markers: elapsed minutes from range.start, clipped to the range."
+        "description": "Set on rows, hour labels and markers: elapsed minutes from range.start, clipped to the range. A dragged row carries its preview position."
       },
       {
         "name": "--ghost-scheduler-length",
-        "description": "Set on rows and the selected interval: elapsed minutes shown in the range."
+        "description": "Set on rows and the selected interval: elapsed minutes shown in the range. A dragged row carries its preview length."
       },
       {
         "name": "--ghost-scheduler-lane",
@@ -431,7 +436,7 @@
       "Enter": "Timeline: on an editable row, opens Reschedule with focus in the Date field; otherwise nothing. On a Reschedule or Select button, activates it. In Start time, the Date input with its calendar closed, or the occurrence group, commits the field and saves.",
       "F2": "Timeline: same as Enter on a row.",
       "Space": "Timeline: when selectedEvents is bound, toggles the row's selection (single mode selects it, or clears it when it is the selected event). On a button, activates it.",
-      "Escape": "In the editor: an open date picker closes first; otherwise Cancel while editing and Close while a request is outstanding, with focus back on the event. Not handled on a row, so an enclosing dialog may close."
+      "Escape": "During an active drag on the timeline: cancels it without a request (default-prevented only then). In the editor: an open date picker closes first; otherwise Cancel while editing and Close while a request is outstanding, with focus back on the event. Otherwise not handled on a row, so an enclosing dialog may close."
     },
     "requiredAriaAttributes": [
       "aria-label",
@@ -587,6 +592,11 @@
             {
               "spec": "tests/e2e/ghost-scheduler.spec.ts",
               "title": "GhostScheduler @component:GhostScheduler › room booking rejects an overlapping move: the editor keeps the draft and focus, and Close leaves the request outstanding",
+              "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/ghost-scheduler.spec.ts",
+              "title": "GhostScheduler direct dragging @component:GhostScheduler › Escape, lost capture, window blur and a hidden page cancel without a request and stop auto-scroll",
               "package": "@ghostvue/vue"
             }
           ]

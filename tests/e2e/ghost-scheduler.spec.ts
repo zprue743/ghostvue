@@ -1,4 +1,4 @@
-import type { Locator, Page } from '@playwright/test'
+import type { CDPSession, Locator, Page } from '@playwright/test'
 
 import { expectNoAxeViolations } from '../support/axe'
 import { waitForExamplePreview } from '../support/examples'
@@ -529,5 +529,703 @@ test.describe('GhostScheduler @component:GhostScheduler', () => {
     await page.keyboard.press('Enter')
     await expect(editor(page)).toHaveCount(0)
     await expectNoAxeViolations(page, { include: '[data-ghost-scheduler]' })
+  })
+})
+
+/*
+ * Direct dragging evidence (spec "Dragging" and the browser tests in "Test
+ * plan"). Pointer cases use the mouse; touch cases dispatch touch input
+ * through the Chrome DevTools Protocol, so pointer events carry pointerType
+ * "touch". Every timeline uses 48 px per elapsed hour. The playground
+ * reference lists each request before answering it after a second.
+ */
+const HOUR = 48
+
+/** The reference section, its grid, its request list and its status element. */
+async function openReference(page: Page, playgroundUrl: string) {
+  await gotoPlayground(page, playgroundUrl)
+  const section = page.getByTestId('scheduler-reference')
+  const grid = section.getByRole('grid', { name: 'GhostScheduler' })
+  await grid.scrollIntoViewIfNeeded()
+  await expect(grid).toBeVisible()
+  return {
+    section,
+    grid,
+    requests: section.getByTestId('scheduler-reference-requests').locator('li'),
+    status: rootStatus(section),
+    button: (name: string) =>
+      section.getByRole('button', { name, exact: true }),
+  }
+}
+
+/*
+ * A shorter timeline leaves room to auto-scroll: the reference shows eight
+ * hours (384 px) in 20rem. Set on the test page only.
+ */
+async function shortenTimeline(grid: Locator): Promise<void> {
+  await grid.evaluate((element) => {
+    element.style.maxBlockSize = '160px'
+    element.scrollTop = 0
+  })
+  await grid.scrollIntoViewIfNeeded()
+}
+
+/*
+ * Inside the edge zone but far from the edge, auto-scroll moves 2 px a
+ * frame, so it is still running when an interruption arrives.
+ */
+const SLOW_EDGE = 28
+
+/* An event body's grip: its title, clear of the Reschedule and Select buttons. */
+async function grip(target: Locator): Promise<{ x: number; y: number }> {
+  const title = target.locator('[data-part="title"]')
+  const box = (await title.boundingBox()) ?? (await target.boundingBox())
+  if (!box) throw new Error('Drag target is not rendered')
+  return { x: box.x + Math.min(12, box.width / 2), y: box.y + box.height / 2 }
+}
+
+/** Presses `target` with the mouse and moves `dy` pixels down, holding the button. */
+async function pressAndDrag(
+  page: Page,
+  target: Locator,
+  dy: number,
+): Promise<{ x: number; y: number }> {
+  const start = await grip(target)
+  await page.mouse.move(start.x, start.y)
+  await page.mouse.down()
+  await page.mouse.move(start.x, start.y + dy, { steps: 8 })
+  return start
+}
+
+const pageScroll = (page: Page) =>
+  page.evaluate(() => [window.scrollX, window.scrollY])
+const gridScroll = (grid: Locator) =>
+  grid.evaluate((element) => element.scrollTop)
+
+/** The request text the reference lists. */
+const listed = (id: string, start: string, end: string) =>
+  `${id}: ${start}[America/Chicago] to ${end}[America/Chicago]`
+
+/** One-finger touch through CDP, plus a second finger. */
+function touchscreen(cdp: CDPSession) {
+  const point = (x: number, y: number, id = 1) => ({ x, y, id })
+  return {
+    start: (x: number, y: number) =>
+      cdp.send('Input.dispatchTouchEvent', {
+        type: 'touchStart',
+        touchPoints: [point(x, y)],
+      }),
+    move: (x: number, y: number) =>
+      cdp.send('Input.dispatchTouchEvent', {
+        type: 'touchMove',
+        touchPoints: [point(x, y)],
+      }),
+    second: (x: number, y: number, other: { x: number; y: number }) =>
+      cdp.send('Input.dispatchTouchEvent', {
+        type: 'touchStart',
+        touchPoints: [point(x, y), point(other.x, other.y, 2)],
+      }),
+    end: () =>
+      cdp.send('Input.dispatchTouchEvent', {
+        type: 'touchEnd',
+        touchPoints: [],
+      }),
+  }
+}
+
+test.describe('GhostScheduler direct dragging @component:GhostScheduler', () => {
+  test('pointer drag: snapped preview with overlaps, focus on activation, one request on release, click only focuses', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    const { grid, requests, status, button } = await openReference(
+      page,
+      playgroundUrl,
+    )
+    const workshop = row(grid, 'workshop')
+    const outside = button('Reset scheduler')
+    await outside.focus()
+    const scroll = await pageScroll(page)
+
+    // Pressing does not move focus; 4 px of vertical movement activates.
+    const start = await grip(workshop)
+    await page.mouse.move(start.x, start.y)
+    await page.mouse.down()
+    await page.mouse.move(start.x + 20, start.y + 3)
+    await expect(outside).toBeFocused()
+    await expect(workshop).not.toHaveAttribute('data-state', 'previewing')
+    await page.mouse.move(start.x, start.y + 1.9 * HOUR, { steps: 8 })
+    await expect(workshop).toBeFocused()
+    await expect(workshop).toHaveAttribute('data-state', 'previewing')
+    await expect(workshop).toHaveAccessibleName(
+      'Workshop 11:00 AM to 12:00 PM, 1 hour',
+    )
+    await expect(workshop).toHaveAccessibleDescription('Overlaps Design review')
+    await expect(workshop.locator('[data-part="time"]')).toBeVisible()
+    await expectNoAxeViolations(page, { include: '[data-ghost-scheduler]' })
+    // 15-minute wall-clock snapping.
+    await page.mouse.move(start.x, start.y + 0.6 * HOUR, { steps: 4 })
+    await expect(workshop).toHaveAccessibleName(
+      'Workshop 9:30 AM to 10:30 AM, 1 hour',
+    )
+    await expect(workshop).toHaveAccessibleDescription('Overlaps Standup')
+    await page.mouse.move(start.x, start.y + 2 * HOUR, { steps: 4 })
+    await expect(requests).toHaveCount(0)
+    await page.mouse.up()
+    await expect(requests).toHaveText([
+      listed(
+        'workshop',
+        '2027-06-08T11:00:00-05:00',
+        '2027-06-08T12:00:00-05:00',
+      ),
+    ])
+    // The proposal is not shown as booked while the request is outstanding.
+    await expect(workshop).not.toHaveAttribute('data-state', 'previewing')
+    await expect(workshop).toHaveAttribute('data-pending', '')
+    await expect(workshop).toHaveAccessibleName(
+      'Workshop 9:00 AM to 10:00 AM, 1 hour',
+    )
+    await expect(workshop).toBeFocused()
+    await expect(status).toHaveText(
+      'Workshop moved to 11:00 AM to 12:00 PM. Overlaps Design review.',
+    )
+    await expect(workshop).toHaveAccessibleName(
+      'Workshop 11:00 AM to 12:00 PM, 1 hour',
+    )
+    await expect(workshop).toBeFocused()
+    expect(await pageScroll(page)).toEqual(scroll)
+
+    // A click without movement focuses the row and proposes nothing; so
+    // does a drag back to where it started.
+    await outside.focus()
+    const review = row(grid, 'review')
+    const reviewGrip = await grip(review)
+    await page.mouse.click(reviewGrip.x, reviewGrip.y)
+    await expect(review).toBeFocused()
+    await pressAndDrag(page, review, 0.4 * HOUR)
+    await page.mouse.move(reviewGrip.x, reviewGrip.y + 2, { steps: 4 })
+    await expect(review).toHaveAccessibleName(
+      'Design review 11:00 AM to 11:30 AM, 30 minutes',
+    )
+    await page.mouse.up()
+    await expect(requests).toHaveCount(1)
+    expect(await pageScroll(page)).toEqual(scroll)
+  })
+
+  test('spring and fall traces: drop positions, previewed offsets and request payloads', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    const { grid, requests, status, button } = await openReference(
+      page,
+      playgroundUrl,
+    )
+    await button('Scheduler fixture: day').click()
+    const deploy = row(grid, 'deploy')
+    await expect(deploy).toHaveAccessibleName(
+      'Night deploy 12:00 AM to 1:30 AM, 1 hour 30 minutes',
+    )
+    await pressAndDrag(page, deploy, 1.5 * HOUR)
+    await expect(deploy).toHaveAccessibleName(
+      'Night deploy 1:30 AM (UTC-6) to 4:00 AM (UTC-5), 1 hour 30 minutes',
+    )
+    // No drop target names a skipped reading: 1:45 AM is followed by 3:00 AM.
+    const start = await grip(deploy)
+    await page.mouse.move(start.x, start.y + 0.25 * HOUR + 2, { steps: 4 })
+    await expect(deploy).toHaveAccessibleName(
+      'Night deploy 1:45 AM (UTC-6) to 4:15 AM (UTC-5), 1 hour 30 minutes',
+    )
+    await page.mouse.move(start.x, start.y + 0.25 * HOUR + 7, { steps: 4 })
+    await expect(deploy).toHaveAccessibleName(
+      'Night deploy 3:00 AM to 4:30 AM, 1 hour 30 minutes',
+    )
+    await page.mouse.move(start.x, start.y, { steps: 4 })
+    await page.mouse.up()
+    await expect(requests).toHaveText([
+      listed(
+        'deploy',
+        '2027-03-14T01:30:00-06:00',
+        '2027-03-14T04:00:00-05:00',
+      ),
+    ])
+    await expect(status).toHaveText(
+      'Night deploy moved to 1:30 AM (UTC-6) to 4:00 AM (UTC-5).',
+    )
+
+    // Fall: drops A and B propose instants one hour apart. The reference
+    // rejects both, so each drop starts from the authoritative 12:30 AM.
+    await button('Scheduler fixture: spring').click()
+    await button('Scheduler outcome: accept').click()
+    const backup = row(grid, 'backup')
+    await pressAndDrag(page, backup, HOUR)
+    await expect(backup).toHaveAccessibleName(
+      'Backup 1:30 AM (UTC-5, first) to 1:30 AM (UTC-6, second), 1 hour',
+    )
+    await page.mouse.up()
+    await expect(status).toHaveText(
+      'The scheduler reference rejects every move.',
+    )
+    await pressAndDrag(page, backup, 2 * HOUR)
+    await expect(backup).toHaveAccessibleName(
+      'Backup 1:30 AM (UTC-6, second) to 2:30 AM, 1 hour',
+    )
+    await page.mouse.up()
+    await expect(requests).toHaveText([
+      listed(
+        'backup',
+        '2027-11-07T01:30:00-05:00',
+        '2027-11-07T01:30:00-06:00',
+      ),
+      listed(
+        'backup',
+        '2027-11-07T01:30:00-06:00',
+        '2027-11-07T02:30:00-06:00',
+      ),
+    ])
+  })
+
+  test('Escape, lost capture, window blur and a hidden page cancel without a request and stop auto-scroll', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    const { grid, requests, status } = await openReference(page, playgroundUrl)
+    await shortenTimeline(grid)
+    const workshop = row(grid, 'workshop')
+    // Escape is default-prevented only during a drag, so an enclosing
+    // dialog's dismissable layer, which ignores prevented keys, stays open.
+    await page.evaluate(() => {
+      const record = window as unknown as { escapes: boolean[] }
+      record.escapes = []
+      document.addEventListener('keydown', (event) => {
+        if (event.key === 'Escape') record.escapes.push(event.defaultPrevented)
+      })
+    })
+    const escapes = () =>
+      page.evaluate(() => (window as unknown as { escapes: boolean[] }).escapes)
+    await workshop.focus()
+    await page.keyboard.press('Escape')
+
+    const interruptions: [string, () => Promise<unknown>][] = [
+      ['Escape', () => page.keyboard.press('Escape')],
+      [
+        'lost capture',
+        () =>
+          grid.evaluate((element) => {
+            for (const id of [1, 2, 3]) {
+              if (element.hasPointerCapture(id)) {
+                element.releasePointerCapture(id)
+              }
+            }
+          }),
+      ],
+      [
+        'blur',
+        () => page.evaluate(() => window.dispatchEvent(new Event('blur'))),
+      ],
+      [
+        'hidden page',
+        () =>
+          page.evaluate(() => {
+            Object.defineProperty(document, 'visibilityState', {
+              configurable: true,
+              get: () => 'hidden',
+            })
+            document.dispatchEvent(new Event('visibilitychange'))
+            Reflect.deleteProperty(document, 'visibilityState')
+          }),
+      ],
+    ]
+    for (const [name, interrupt] of interruptions) {
+      // Held at the bottom edge, so auto-scroll is running when interrupted.
+      const box = await grid.boundingBox()
+      if (!box) throw new Error('No grid')
+      const start = await grip(workshop)
+      await page.mouse.move(start.x, start.y)
+      await page.mouse.down()
+      await page.mouse.move(start.x, box.y + box.height - SLOW_EDGE, {
+        steps: 6,
+      })
+      await expect(workshop, name).toHaveAttribute('data-state', 'previewing')
+      await expect
+        .poll(() => gridScroll(grid), { message: name })
+        .toBeGreaterThan(4)
+      await interrupt()
+      await expect(workshop, name).not.toHaveAttribute(
+        'data-state',
+        'previewing',
+      )
+      const stopped = await gridScroll(grid)
+      await page.waitForTimeout(250)
+      expect(await gridScroll(grid), name).toBe(stopped)
+      await page.mouse.up()
+      await expect(workshop, name).toHaveAccessibleName(
+        'Workshop 9:00 AM to 10:00 AM, 1 hour',
+      )
+      await expect(workshop, name).toBeFocused()
+      await grid.evaluate((element) => {
+        element.scrollTop = 0
+      })
+    }
+    await expect(requests).toHaveCount(0)
+    await expect(status).toHaveText('')
+    expect(await escapes()).toEqual([false, true])
+  })
+
+  test('edge auto-scroll: the timeline scrolls and the preview advances, the page never scrolls', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    const { grid, requests } = await openReference(page, playgroundUrl)
+    await shortenTimeline(grid)
+    const workshop = row(grid, 'workshop')
+    const box = await grid.boundingBox()
+    if (!box) throw new Error('No grid')
+    const scroll = await pageScroll(page)
+    const start = await grip(workshop)
+    await page.mouse.move(start.x, start.y)
+    await page.mouse.down()
+    await page.mouse.move(start.x, box.y + box.height - 4, { steps: 8 })
+    const before = await gridScroll(grid)
+    await expect.poll(() => gridScroll(grid)).toBeGreaterThan(before + 30)
+    // The preview reaches the end of the range: 3:00 PM to 4:00 PM.
+    await expect(workshop).toHaveAccessibleName(
+      'Workshop 3:00 PM to 4:00 PM, 1 hour',
+    )
+    expect(await pageScroll(page)).toEqual(scroll)
+
+    // Leaving the edge zone stops scrolling; the top edge scrolls back.
+    await page.mouse.move(start.x, box.y + box.height / 2, { steps: 4 })
+    const stopped = await gridScroll(grid)
+    await page.waitForTimeout(250)
+    expect(await gridScroll(grid)).toBe(stopped)
+    await page.mouse.move(start.x, box.y + 4, { steps: 4 })
+    await expect.poll(() => gridScroll(grid)).toBeLessThan(stopped - 30)
+    await expect(workshop).not.toHaveAccessibleName(
+      'Workshop 3:00 PM to 4:00 PM, 1 hour',
+    )
+    const top = await gridScroll(grid)
+    await page.mouse.move(start.x, box.y + box.height - 4, { steps: 4 })
+    await expect.poll(() => gridScroll(grid)).toBeGreaterThan(top + 30)
+    await expect(workshop).toHaveAccessibleName(
+      'Workshop 3:00 PM to 4:00 PM, 1 hour',
+    )
+    await page.mouse.up()
+    const released = await gridScroll(grid)
+    await page.waitForTimeout(250)
+    expect(await gridScroll(grid)).toBe(released)
+    await expect(requests).toHaveCount(1)
+    await expect(requests.first()).toHaveText(
+      listed(
+        'workshop',
+        '2027-06-08T15:00:00-05:00',
+        '2027-06-08T16:00:00-05:00',
+      ),
+    )
+    expect(await pageScroll(page)).toEqual(scroll)
+  })
+
+  test('external updates during a drag: time change, title change, reorder and removal', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    const { grid, requests, status, button } = await openReference(
+      page,
+      playgroundUrl,
+    )
+    const workshop = row(grid, 'workshop')
+
+    // The times change: the drag cancels and announces; release calls nothing.
+    await button('Move Workshop to 10:00 AM in 3 s').click()
+    await pressAndDrag(page, workshop, 2 * HOUR)
+    await expect(status).toHaveText(
+      'Workshop changed to 10:00 AM to 11:00 AM. Move canceled.',
+      { timeout: 6000 },
+    )
+    await expect(workshop).not.toHaveAttribute('data-state', 'previewing')
+    await expect(workshop).toHaveAccessibleName(
+      'Workshop 10:00 AM to 11:00 AM, 1 hour',
+    )
+    await expect(workshop).toBeFocused()
+    await page.mouse.up()
+    await expect(requests).toHaveCount(0)
+    await button('Reset scheduler').click()
+
+    // A title change keeps the drag on the same ID; one request.
+    await button('Rename Workshop in 3 s').click()
+    await pressAndDrag(page, workshop, 2 * HOUR)
+    await expect(workshop.getByRole('rowheader')).toHaveText('Team workshop', {
+      timeout: 6000,
+    })
+    await expect(workshop).toHaveAttribute('data-state', 'previewing')
+    await page.mouse.up()
+    await expect(requests).toHaveText([
+      listed(
+        'workshop',
+        '2027-06-08T11:00:00-05:00',
+        '2027-06-08T12:00:00-05:00',
+      ),
+    ])
+    await expect(status).toHaveText(
+      'Team workshop moved to 11:00 AM to 12:00 PM. Overlaps Design review.',
+    )
+    await button('Reset scheduler').click()
+
+    // A reorder: an event inserted first in `events`. The drag continues.
+    await button('Insert Breakfast first in 3 s').click()
+    await pressAndDrag(page, workshop, 2 * HOUR)
+    await expect(row(grid, 'breakfast')).toBeVisible({ timeout: 6000 })
+    await expect(workshop).toHaveAttribute('data-state', 'previewing')
+    await expect(workshop).toBeFocused()
+    await page.mouse.up()
+    await expect(requests).toHaveCount(1)
+    await expect(status).toHaveText(
+      'Workshop moved to 11:00 AM to 12:00 PM. Overlaps Design review.',
+    )
+    await button('Reset scheduler').click()
+
+    // Removal: announced once with the cancellation; focus recovers to the
+    // next row; release calls nothing.
+    await button('Remove Workshop in 3 s').click()
+    await pressAndDrag(page, workshop, 2 * HOUR)
+    await expect(status).toHaveText(
+      'Workshop is no longer shown. Move canceled.',
+      {
+        timeout: 6000,
+      },
+    )
+    await expect(row(grid, 'standup')).toBeFocused()
+    await page.mouse.up()
+    await expect(requests).toHaveCount(0)
+  })
+
+  test('rejected drop: authoritative times, visible and announced reason, Reschedule and another drag available, focus left outside', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    const { grid, requests, status, button } = await openReference(
+      page,
+      playgroundUrl,
+    )
+    await button('Scheduler outcome: accept').click()
+    const workshop = row(grid, 'workshop')
+    await pressAndDrag(page, workshop, 2 * HOUR)
+    await page.mouse.up()
+    await expect(requests).toHaveCount(1)
+    // The planner leaves before the late outcome arrives.
+    const outside = button('Announce in the scheduler')
+    await outside.focus()
+    await expect(status).toHaveText(
+      'The scheduler reference rejects every move.',
+    )
+    await expect(outside).toBeFocused()
+    await expect(workshop).toHaveAttribute('data-reschedule-error', '')
+    await expect(workshop.locator('[data-part="event-status"]')).toHaveText(
+      'The scheduler reference rejects every move.',
+    )
+    await expect(workshop.locator('[data-part="event-status"]')).toBeVisible()
+    await expect(workshop).toHaveAccessibleName(
+      'Workshop 9:00 AM to 10:00 AM, 1 hour',
+    )
+    await expect(workshop).toHaveAccessibleDescription(
+      'Overlaps Standup The scheduler reference rejects every move.',
+    )
+    await expect(
+      workshop.getByRole('button', { name: 'Reschedule Workshop' }),
+    ).toBeVisible()
+    // Another drag is available, and its request clears the reason.
+    await pressAndDrag(page, workshop, HOUR)
+    await page.mouse.up()
+    await expect(requests).toHaveCount(2)
+    await expect(workshop).not.toHaveAttribute('data-reschedule-error')
+    await expectNoAxeViolations(page, { include: '[data-ghost-scheduler]' })
+  })
+
+  test('short events: a dragged 15-minute event shows its proposed times in the details panel', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    const preview = await openExample(
+      page,
+      playgroundUrl,
+      'scheduler/team-calendar',
+    )
+    const grid = preview.getByRole('grid', { name: 'Tuesday meetings' })
+    await grid.scrollIntoViewIfNeeded()
+    const standup = row(grid, 'standup')
+    const box = await standup.boundingBox()
+    if (!box) throw new Error('No Standup block')
+    expect(box.height).toBeLessThan(16)
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
+    await page.mouse.down()
+    await page.mouse.move(
+      box.x + box.width / 2,
+      box.y + box.height / 2 + HOUR,
+      {
+        steps: 6,
+      },
+    )
+    await expect(standup).toHaveAttribute('data-state', 'previewing')
+    const time = standup.locator('[data-part="time"]')
+    await expect(time).toBeVisible()
+    await expect(time).toContainText('10:30 AM to 10:45 AM, 15 minutes')
+    const details = await standup
+      .locator('[data-part="event-details"]')
+      .boundingBox()
+    expect(details?.height ?? 0).toBeGreaterThan(20)
+    await page.mouse.up()
+    await expect(standup.locator('[data-part="event-status"]')).toHaveText(
+      'Rescheduling…',
+    )
+    await expect(standup.locator('[data-part="event-status"]')).toBeVisible()
+    await expect(rootStatus(preview)).toHaveText(
+      'Standup moved to 10:30 AM to 10:45 AM.',
+    )
+  })
+
+  test.describe('touch', () => {
+    test.use({ hasTouch: true })
+
+    test('a swipe before the hold scrolls and calls nothing; a hold moves; a second touch cancels', async ({
+      page,
+      playgroundUrl,
+    }) => {
+      const { grid, requests } = await openReference(page, playgroundUrl)
+      const touch = touchscreen(await page.context().newCDPSession(page))
+      const workshop = row(grid, 'workshop')
+      const scroll = await pageScroll(page)
+
+      // Swipe up from Workshop before 500 ms: the timeline scrolls.
+      const swipe = await grip(workshop)
+      await touch.start(swipe.x, swipe.y)
+      for (let step = 1; step <= 6; step += 1) {
+        await touch.move(swipe.x, swipe.y - step * 10)
+      }
+      await touch.end()
+      await expect.poll(() => gridScroll(grid)).toBeGreaterThan(0)
+      await expect(workshop).not.toHaveAttribute('data-state', 'previewing')
+      await page.waitForTimeout(600)
+      await expect(workshop).not.toHaveAttribute('data-state', 'previewing')
+      await expect(requests).toHaveCount(0)
+      await grid.evaluate((element) => {
+        element.scrollTop = 0
+      })
+
+      // Press and hold for 500 ms, then drag one hour down.
+      // A finger moves a little while it holds; less than 8 px keeps the hold.
+      const body = await grip(workshop)
+      await touch.start(body.x, body.y)
+      await touch.move(body.x + 2, body.y + 2)
+      await page.waitForTimeout(650)
+      await expect(workshop).toHaveAttribute('data-state', 'previewing')
+      await expect(workshop).toBeFocused()
+      const pageBefore = await pageScroll(page)
+      const gridBefore = await gridScroll(grid)
+      for (let step = 1; step <= 4; step += 1) {
+        await touch.move(body.x, body.y + (step * HOUR) / 4)
+      }
+      await expect(workshop).toHaveAccessibleName(
+        'Workshop 10:00 AM to 11:00 AM, 1 hour',
+      )
+      expect(await pageScroll(page)).toEqual(pageBefore)
+      expect(await gridScroll(grid)).toBe(gridBefore)
+      await touch.end()
+      await expect(requests).toHaveText([
+        listed(
+          'workshop',
+          '2027-06-08T10:00:00-05:00',
+          '2027-06-08T11:00:00-05:00',
+        ),
+      ])
+
+      // A second touch point cancels.
+      const review = row(grid, 'review')
+      const reviewBody = await grip(review)
+      await touch.start(reviewBody.x, reviewBody.y)
+      await page.waitForTimeout(650)
+      await expect(review).toHaveAttribute('data-state', 'previewing')
+      await touch.move(reviewBody.x, reviewBody.y + HOUR)
+      await expect(review).toHaveAccessibleName(
+        'Design review 12:00 PM to 12:30 PM, 30 minutes',
+      )
+      await touch.second(reviewBody.x, reviewBody.y + HOUR, {
+        x: reviewBody.x + 40,
+        y: reviewBody.y,
+      })
+      await expect(review).not.toHaveAttribute('data-state', 'previewing')
+      await touch.end()
+      await expect(requests).toHaveCount(1)
+      expect(await pageScroll(page)).toEqual(scroll)
+    })
+
+    test('holding near an edge scrolls the timeline and advances the preview while the page stays fixed; edge exit, release and cancellation stop it', async ({
+      page,
+      playgroundUrl,
+    }) => {
+      const { grid, requests } = await openReference(page, playgroundUrl)
+      await shortenTimeline(grid)
+      const touch = touchscreen(await page.context().newCDPSession(page))
+      const workshop = row(grid, 'workshop')
+      const box = await grid.boundingBox()
+      if (!box) throw new Error('No grid')
+      const scroll = await pageScroll(page)
+
+      const body = await grip(workshop)
+      await touch.start(body.x, body.y)
+      await page.waitForTimeout(650)
+      await expect(workshop).toHaveAttribute('data-state', 'previewing')
+      for (let step = 1; step <= 6; step += 1) {
+        await touch.move(
+          body.x,
+          body.y + ((box.y + box.height - 4 - body.y) * step) / 6,
+        )
+      }
+      const before = await gridScroll(grid)
+      await expect.poll(() => gridScroll(grid)).toBeGreaterThan(before + 30)
+      await expect(workshop).toHaveAccessibleName(
+        'Workshop 3:00 PM to 4:00 PM, 1 hour',
+      )
+      expect(await pageScroll(page)).toEqual(scroll)
+      // Edge exit stops it; the top edge scrolls back.
+      await touch.move(body.x, box.y + box.height / 2)
+      const stopped = await gridScroll(grid)
+      await page.waitForTimeout(250)
+      expect(await gridScroll(grid)).toBe(stopped)
+      await touch.move(body.x, box.y + 4)
+      await expect.poll(() => gridScroll(grid)).toBeLessThan(stopped - 30)
+      // Release stops it and makes one request.
+      await touch.move(body.x, box.y + box.height / 2)
+      const top = await gridScroll(grid)
+      await touch.move(body.x, box.y + box.height - SLOW_EDGE)
+      await expect.poll(() => gridScroll(grid)).toBeGreaterThan(top + 4)
+      expect(await pageScroll(page)).toEqual(scroll)
+      await touch.end()
+      const released = await gridScroll(grid)
+      await page.waitForTimeout(250)
+      expect(await gridScroll(grid)).toBe(released)
+      await expect(requests).toHaveCount(1)
+
+      // Cancellation by a second touch stops it too.
+      await grid.evaluate((element) => {
+        element.scrollTop = 0
+      })
+      const review = row(grid, 'review')
+      const reviewBody = await grip(review)
+      await touch.start(reviewBody.x, reviewBody.y)
+      await page.waitForTimeout(650)
+      await expect(review).toHaveAttribute('data-state', 'previewing')
+      await touch.move(reviewBody.x, box.y + box.height - SLOW_EDGE)
+      await expect.poll(() => gridScroll(grid)).toBeGreaterThan(4)
+      await touch.second(reviewBody.x, box.y + box.height - 4, {
+        x: reviewBody.x + 40,
+        y: box.y + 40,
+      })
+      await expect(review).not.toHaveAttribute('data-state', 'previewing')
+      const canceled = await gridScroll(grid)
+      await page.waitForTimeout(250)
+      expect(await gridScroll(grid)).toBe(canceled)
+      await touch.end()
+      await expect(requests).toHaveCount(1)
+      expect(await pageScroll(page)).toEqual(scroll)
+    })
   })
 })

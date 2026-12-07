@@ -1,6 +1,7 @@
 import {
   parseZonedDateTime,
   Time,
+  toTimeZone,
   type ZonedDateTime,
 } from '@internationalized/date'
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
@@ -24,6 +25,7 @@ import type {
   SchedulerOutcome,
   SchedulerRequest,
   SchedulerSelectionMode,
+  SchedulerSnapMinutes,
   SchedulerView,
 } from './ghost-scheduler'
 
@@ -112,6 +114,7 @@ interface HarnessOptions {
   selectedEvents?: string[]
   selectionMode?: SchedulerSelectionMode
   selectedInterval?: SchedulerInterval
+  snapMinutes?: SchedulerSnapMinutes
   now?: ZonedDateTime
   locale?: string
   messages?: Partial<SchedulerMessages>
@@ -188,6 +191,9 @@ function mountScheduler(options: HarnessOptions = {}): Harness {
                 ? { selectionMode: options.selectionMode }
                 : {}),
               selectedInterval: options.selectedInterval,
+              ...(options.snapMinutes
+                ? { snapMinutes: options.snapMinutes }
+                : {}),
               now: options.now,
               ...(options.locale ? { locale: options.locale } : {}),
               messages: options.messages,
@@ -1980,5 +1986,709 @@ describe('GhostScheduler', () => {
         client.unmount()
       },
     )
+  })
+})
+
+describe('GhostScheduler direct dragging', () => {
+  /*
+   * jsdom has no layout. The hour-size probe the scheduler measures at
+   * activation reports HOUR pixels, and the grid reports a tall viewport, so
+   * the test pointer stays out of the auto-scroll zones.
+   */
+  const HOUR = 48
+  const START_Y = 500
+  const toChicago = (value: ZonedDateTime) => toTimeZone(value, CHICAGO)
+  let nextPointerId = 0
+
+  function mountForDrag(options: HarnessOptions = {}): Harness {
+    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(
+      function (this: HTMLElement) {
+        const height = this.style.cssText.includes(
+          '--ghost-scheduler-hour-size',
+        )
+          ? HOUR
+          : 0
+        return {
+          x: 0,
+          y: 0,
+          top: 0,
+          left: 0,
+          bottom: height,
+          right: 0,
+          width: 0,
+          height,
+          toJSON: () => ({}),
+        }
+      },
+    )
+    const harness = mountScheduler(options)
+    tallGrid()
+    return harness
+  }
+
+  /* The grid is re-created when the view returns to the timeline. */
+  function tallGrid(): void {
+    const grid = q('[role="grid"]')
+    if (grid) Object.defineProperty(grid, 'clientHeight', { value: 2000 })
+  }
+
+  const frame = () =>
+    new Promise<void>((resolve) => {
+      requestAnimationFrame(() => {
+        resolve()
+      })
+    })
+
+  function pointer(
+    type: string,
+    target: EventTarget,
+    init: PointerEventInit,
+  ): PointerEvent {
+    const event = new PointerEvent(type, {
+      bubbles: true,
+      cancelable: true,
+      isPrimary: true,
+      button: 0,
+      buttons: type === 'pointerup' ? 0 : 1,
+      pointerType: 'mouse',
+      clientX: 100,
+      ...init,
+    })
+    target.dispatchEvent(event)
+    return event
+  }
+
+  function body(id: string): HTMLElement {
+    const element = row(id)
+    if (!element) throw new Error(`no row ${id}`)
+    return element
+  }
+
+  const timeText = (id: string) =>
+    q(
+      `#${CSS.escape(body(id).getAttribute('aria-labelledby')?.split(' ')[1] ?? '')}`,
+    )?.textContent.trim()
+  const overlapsCell = (id: string) =>
+    q('[data-part="overlaps"]', body(id))?.textContent.trim()
+
+  /** Presses an event body, passes the threshold, moves `minutes` of elapsed time, waits a frame. */
+  async function startDrag(
+    id: string,
+    minutes: number,
+    pointerType = 'mouse',
+  ): Promise<number> {
+    nextPointerId += 1
+    const pointerId = nextPointerId
+    pointer('pointerdown', body(id), {
+      pointerId,
+      pointerType,
+      clientY: START_Y,
+    })
+    pointer('pointermove', window, {
+      pointerId,
+      pointerType,
+      clientY: START_Y + (minutes < 0 ? -5 : 5),
+    })
+    await moveTo(pointerId, minutes, pointerType)
+    return pointerId
+  }
+
+  async function moveTo(
+    pointerId: number,
+    minutes: number,
+    pointerType = 'mouse',
+  ): Promise<void> {
+    pointer('pointermove', window, {
+      pointerId,
+      pointerType,
+      clientY: START_Y + (minutes / 60) * HOUR,
+    })
+    await frame()
+    await flushPromises()
+  }
+
+  async function release(pointerId: number, minutes: number): Promise<void> {
+    pointer('pointerup', window, {
+      pointerId,
+      clientY: START_Y + (minutes / 60) * HOUR,
+    })
+    await settle()
+  }
+
+  const describeRequest = (request: SchedulerRequest) => ({
+    eventId: request.eventId,
+    original: [
+      request.original.start.toString(),
+      request.original.end.toString(),
+    ],
+    proposed: [
+      request.proposed.start.toString(),
+      request.proposed.end.toString(),
+    ],
+  })
+
+  it('gives editable, non-pending timeline events a drag target and behavioral styles, and nothing else', async () => {
+    const harness = mountForDrag({
+      events: [
+        ...dayFixture(),
+        {
+          id: 'allday',
+          title: 'All day',
+          start: chicago('2027-06-07T22:00', '-05:00'),
+          end: chicago('2027-06-09T02:00', '-05:00'),
+          editable: true,
+        },
+      ],
+    })
+    expect(body('workshop').style.getPropertyValue('touch-action')).toBe(
+      'pan-x pan-y',
+    )
+    expect(body('workshop').style.getPropertyValue('user-select')).toBe('none')
+    // Read-only, and longer than the range: no target, touch stays passive.
+    expect(body('lunch').style.getPropertyValue('touch-action')).toBe('')
+    expect(body('allday').style.getPropertyValue('touch-action')).toBe('')
+    const down = pointer('pointerdown', body('lunch'), {
+      pointerId: 1,
+      clientY: START_Y,
+    })
+    expect(down.defaultPrevented).toBe(false)
+
+    // Pending: no target until the outcome.
+    await openEditor('workshop')
+    await typeTime('11:00 AM')
+    await save()
+    expect(body('workshop').style.getPropertyValue('touch-action')).toBe('')
+    const pending = pointer('pointerdown', body('workshop'), {
+      pointerId: 2,
+      clientY: START_Y,
+    })
+    expect(pending.defaultPrevented).toBe(false)
+
+    // Without requestReschedule nothing is draggable.
+    harness.bound.value = false
+    await settle()
+    expect(body('call').style.getPropertyValue('touch-action')).toBe('')
+  })
+
+  it('previews a snapped move with its overlaps, focuses the row on activation, and requests once on release', async () => {
+    const harness = mountForDrag()
+    const outside = document.createElement('button')
+    document.body.append(outside)
+    outside.focus()
+    nextPointerId += 1
+    const pointerId = nextPointerId
+    const down = pointer('pointerdown', body('workshop'), {
+      pointerId,
+      clientY: START_Y,
+    })
+    // Mouse presses select no text and do not move focus.
+    expect(down.defaultPrevented).toBe(true)
+    pointer('pointermove', window, { pointerId, clientY: START_Y + 3 })
+    await frame()
+    expect(document.activeElement).toBe(outside)
+    expect(body('workshop').hasAttribute('data-state')).toBe(false)
+
+    // 116 minutes snaps to 11:00 AM.
+    await moveTo(pointerId, 116)
+    expect(document.activeElement).toBe(body('workshop'))
+    expect(body('workshop').getAttribute('data-state')).toBe('previewing')
+    expect(
+      body('workshop').style.getPropertyValue('--ghost-scheduler-offset'),
+    ).toBe(String(11 * 60))
+    expect(timeText('workshop')).toBe('11:00 AM to 12:00 PM, 1 hour')
+    expect(overlapsCell('workshop')).toBe('Overlaps Design review')
+    expect(body('workshop').hasAttribute('data-overlapping')).toBe(true)
+    // Lanes of other events do not change during a drag.
+    expect(
+      body('standup').style.getPropertyValue('--ghost-scheduler-lanes'),
+    ).toBe('2')
+    expect(harness.requestReschedule).not.toHaveBeenCalled()
+    expect(harness.scheduler().focusEvent('review')).toBe(false)
+    expect(harness.scheduler().openReschedule('review')).toBe(false)
+    // Row keys wait for the drag.
+    key(body('workshop'), 'ArrowDown')
+    expect(document.activeElement).toBe(body('workshop'))
+
+    await release(pointerId, 120)
+    expect(harness.requestReschedule).toHaveBeenCalledTimes(1)
+    expect(describeRequest(must(harness.deferred[0]).request)).toEqual({
+      eventId: 'workshop',
+      original: [
+        '2027-06-08T09:00:00-05:00[America/Chicago]',
+        '2027-06-08T10:00:00-05:00[America/Chicago]',
+      ],
+      proposed: [
+        '2027-06-08T11:00:00-05:00[America/Chicago]',
+        '2027-06-08T12:00:00-05:00[America/Chicago]',
+      ],
+    })
+    // The proposal is not shown as booked: authoritative times and pending text.
+    expect(body('workshop').hasAttribute('data-state')).toBe(false)
+    expect(timeText('workshop')).toBe('9:00 AM to 10:00 AM, 1 hour')
+    expect(body('workshop').hasAttribute('data-pending')).toBe(true)
+    expect(document.activeElement).toBe(body('workshop'))
+    // The click that ends a drag does not reveal or refocus anything.
+    body('workshop').click()
+    expect(rootStatus()).toBe('')
+  })
+
+  it('makes the same request as the editor for the same start', async () => {
+    const dragged = mountForDrag({ events: dayFixture() })
+    const pointerId = await startDrag('workshop', 120)
+    await release(pointerId, 120)
+    const fromDrag = describeRequest(must(dragged.deferred[0]).request)
+    dragged.wrapper.unmount()
+    mounted.length = 0
+    document.body.innerHTML = ''
+
+    const edited = mountScheduler({ events: dayFixture() })
+    await openEditor('workshop')
+    await typeTime('11:00 AM')
+    await save()
+    expect(describeRequest(must(edited.deferred[0]).request)).toEqual(fromDrag)
+  })
+
+  it('proposes the fall drops one hour apart, and keeps the elapsed duration across the spring change', async () => {
+    const backup: Appointment = {
+      id: 'backup',
+      title: 'Backup',
+      start: chicago('2027-11-07T00:30', '-05:00'),
+      end: chicago('2027-11-07T01:30', '-05:00'),
+      editable: true,
+    }
+    const fall = mountForDrag({ events: [backup], range: FALL })
+    let pointerId = await startDrag('backup', 60)
+    expect(timeText('backup')).toBe(
+      '1:30 AM (UTC-5, first) to 1:30 AM (UTC-6, second), 1 hour',
+    )
+    await release(pointerId, 60)
+    // One outstanding request per event: drop B waits for drop A's outcome.
+    expect(fall.requestReschedule).toHaveBeenCalledTimes(1)
+    fall.deferred[0]?.resolve({ status: 'rejected', message: 'No.' })
+    await settle()
+    pointerId = await startDrag('backup', 120)
+    expect(timeText('backup')).toBe(
+      '1:30 AM (UTC-6, second) to 2:30 AM, 1 hour',
+    )
+    await release(pointerId, 120)
+    expect(
+      fall.deferred.map((entry) => describeRequest(entry.request).proposed[0]),
+    ).toEqual([
+      '2027-11-07T01:30:00-05:00[America/Chicago]',
+      '2027-11-07T01:30:00-06:00[America/Chicago]',
+    ])
+    fall.wrapper.unmount()
+    mounted.length = 0
+    document.body.innerHTML = ''
+
+    const spring = mountForDrag({
+      events: [
+        {
+          id: 'deploy',
+          title: 'Night deploy',
+          start: chicago('2027-03-14T00:00', '-06:00'),
+          end: chicago('2027-03-14T01:30', '-06:00'),
+          editable: true,
+        },
+      ],
+      range: SPRING,
+    })
+    pointerId = await startDrag('deploy', 90)
+    expect(timeText('deploy')).toBe(
+      '1:30 AM (UTC-6) to 4:00 AM (UTC-5), 1 hour 30 minutes',
+    )
+    await release(pointerId, 90)
+    expect(describeRequest(must(spring.deferred[0]).request)).toEqual({
+      eventId: 'deploy',
+      original: [
+        '2027-03-14T00:00:00-06:00[America/Chicago]',
+        '2027-03-14T01:30:00-06:00[America/Chicago]',
+      ],
+      proposed: [
+        '2027-03-14T01:30:00-06:00[America/Chicago]',
+        '2027-03-14T04:00:00-05:00[America/Chicago]',
+      ],
+    })
+  })
+
+  it('follows snapMinutes', async () => {
+    const harness = mountForDrag({ snapMinutes: 60 })
+    const pointerId = await startDrag('workshop', 100)
+    expect(timeText('workshop')).toBe('11:00 AM to 12:00 PM, 1 hour')
+    await release(pointerId, 80)
+    expect(describeRequest(must(harness.deferred[0]).request).proposed).toEqual(
+      [
+        '2027-06-08T10:00:00-05:00[America/Chicago]',
+        '2027-06-08T11:00:00-05:00[America/Chicago]',
+      ],
+    )
+  })
+
+  it('treats a press without movement as a click that focuses the row, and an unchanged drop as nothing', async () => {
+    const harness = mountForDrag()
+    pointer('pointerdown', body('review'), { pointerId: 40, clientY: START_Y })
+    pointer('pointermove', window, { pointerId: 40, clientY: START_Y + 2 })
+    pointer('pointerup', window, { pointerId: 40, clientY: START_Y + 2 })
+    await settle()
+    expect(document.activeElement).toBe(body('review'))
+    expect(body('review').hasAttribute('data-state')).toBe(false)
+
+    const pointerId = await startDrag('workshop', 30)
+    await moveTo(pointerId, 4)
+    expect(timeText('workshop')).toBe('9:00 AM to 10:00 AM, 1 hour')
+    await release(pointerId, 4)
+    expect(harness.requestReschedule).not.toHaveBeenCalled()
+    expect(rootStatus()).toBe('')
+  })
+
+  it('cancels on Escape, prevented only while a drag is active, and on every interruption', async () => {
+    const harness = mountForDrag()
+    const idle = new KeyboardEvent('keydown', {
+      key: 'Escape',
+      bubbles: true,
+      cancelable: true,
+    })
+    body('workshop').dispatchEvent(idle)
+    expect(idle.defaultPrevented).toBe(false)
+
+    const interruptions: [string, (pointerId: number) => void][] = [
+      [
+        'Escape',
+        () => {
+          const escape = new KeyboardEvent('keydown', {
+            key: 'Escape',
+            bubbles: true,
+            cancelable: true,
+          })
+          body('workshop').dispatchEvent(escape)
+          expect(escape.defaultPrevented).toBe(true)
+        },
+      ],
+      [
+        'pointercancel',
+        (pointerId) => pointer('pointercancel', window, { pointerId }),
+      ],
+      [
+        'lost capture',
+        (pointerId) => {
+          // The pressed row losing its implicit touch capture to the grid
+          // bubbles to the grid too, and is not an interruption.
+          body('workshop').dispatchEvent(
+            new PointerEvent('lostpointercapture', {
+              pointerId,
+              bubbles: true,
+            }),
+          )
+          expect(body('workshop').getAttribute('data-state')).toBe('previewing')
+          q('[role="grid"]')?.dispatchEvent(
+            new PointerEvent('lostpointercapture', { pointerId }),
+          )
+        },
+      ],
+      ['blur', () => window.dispatchEvent(new Event('blur'))],
+      [
+        'hidden page',
+        () => {
+          const hidden = vi
+            .spyOn(document, 'visibilityState', 'get')
+            .mockReturnValue('hidden')
+          document.dispatchEvent(new Event('visibilitychange'))
+          hidden.mockRestore()
+        },
+      ],
+      [
+        'second touch',
+        () =>
+          pointer('pointerdown', document.body, {
+            pointerId: 999,
+            pointerType: 'touch',
+            isPrimary: false,
+          }),
+      ],
+    ]
+    for (const [name, interrupt] of interruptions) {
+      const pointerId = await startDrag('workshop', 120)
+      expect(body('workshop').getAttribute('data-state'), name).toBe(
+        'previewing',
+      )
+      interrupt(pointerId)
+      await settle()
+      expect(body('workshop').hasAttribute('data-state'), name).toBe(false)
+      expect(timeText('workshop'), name).toBe('9:00 AM to 10:00 AM, 1 hour')
+      await release(pointerId, 120)
+      expect(harness.requestReschedule, name).not.toHaveBeenCalled()
+      expect(document.activeElement, name).toBe(body('workshop'))
+    }
+    expect(rootStatus()).toBe('')
+  })
+
+  it('cancels and announces when the dragged times change elsewhere, and continues on a title change or reorder', async () => {
+    const harness = mountForDrag()
+    let pointerId = await startDrag('workshop', 120)
+    harness.events.value = harness.events.value.map((event) =>
+      event.id === 'workshop'
+        ? { ...event, start: june8('10:00'), end: june8('11:00') }
+        : event,
+    )
+    await settle()
+    expect(rootStatus()).toBe(
+      'Workshop changed to 10:00 AM to 11:00 AM. Move canceled.',
+    )
+    expect(body('workshop').hasAttribute('data-state')).toBe(false)
+    expect(timeText('workshop')).toBe('10:00 AM to 11:00 AM, 1 hour')
+    expect(document.activeElement).toBe(body('workshop'))
+    await release(pointerId, 120)
+    expect(harness.requestReschedule).not.toHaveBeenCalled()
+
+    // The same instants in another zone are not a change.
+    pointerId = await startDrag('call', 60)
+    harness.events.value = harness.events.value.map((event) =>
+      event.id === 'call'
+        ? {
+            ...event,
+            title: 'Team call',
+            start: toChicago(event.start),
+            end: toChicago(event.end),
+          }
+        : event,
+    )
+    await settle()
+    // A reorder: an event inserted first in `events`.
+    harness.events.value = [
+      {
+        id: 'early',
+        title: 'Early',
+        start: june8('07:00'),
+        end: june8('07:30'),
+      },
+      ...harness.events.value,
+    ]
+    await settle()
+    expect(body('call').getAttribute('data-state')).toBe('previewing')
+    expect(document.activeElement).toBe(body('call'))
+    await release(pointerId, 60)
+    expect(harness.requestReschedule).toHaveBeenCalledTimes(1)
+    expect(harness.deferred[0]?.request.eventId).toBe('call')
+    expect(describeRequest(must(harness.deferred[0]).request).proposed[0]).toBe(
+      '2027-06-08T15:00:00-05:00[America/Chicago]',
+    )
+  })
+
+  it('cancels on removal with one announcement and recovers focus, also when focus already left', async () => {
+    const harness = mountForDrag()
+    let pointerId = await startDrag('standup', 60)
+    harness.events.value = harness.events.value.filter(
+      (event) => event.id !== 'standup',
+    )
+    await settle()
+    expect(rootStatus()).toBe('Standup is no longer shown. Move canceled.')
+    expect(document.activeElement).toBe(body('review'))
+    await release(pointerId, 60)
+    expect(harness.requestReschedule).not.toHaveBeenCalled()
+
+    pointerId = await startDrag('review', 60)
+    const outside = document.createElement('button')
+    document.body.append(outside)
+    outside.focus()
+    harness.events.value = harness.events.value.filter(
+      (event) => event.id !== 'review',
+    )
+    await settle()
+    expect(rootStatus()).toBe(
+      'Design review is no longer shown. Move canceled.',
+    )
+    expect(document.activeElement).toBe(outside)
+    await release(pointerId, 60)
+    expect(harness.requestReschedule).not.toHaveBeenCalled()
+  })
+
+  it('cancels with noLongerEditable when the event becomes read-only or requestReschedule is unbound', async () => {
+    const harness = mountForDrag()
+    let pointerId = await startDrag('workshop', 120)
+    harness.events.value = harness.events.value.map((event) =>
+      event.id === 'workshop' ? { ...event, editable: false } : event,
+    )
+    await settle()
+    expect(rootStatus()).toBe('Workshop can no longer be rescheduled.')
+    expect(document.activeElement).toBe(body('workshop'))
+    await release(pointerId, 120)
+
+    pointerId = await startDrag('review', 60)
+    harness.bound.value = false
+    await settle()
+    expect(rootStatus()).toBe('Design review can no longer be rescheduled.')
+    await release(pointerId, 60)
+    expect(harness.requestReschedule).not.toHaveBeenCalled()
+  })
+
+  it('cancels silently on a change to the agenda, and continues across a zone change at the same instant', async () => {
+    const harness = mountForDrag()
+    let pointerId = await startDrag('workshop', 120)
+    harness.view.value = 'agenda'
+    await settle()
+    harness.view.value = 'timeline'
+    await settle()
+    tallGrid()
+    await release(pointerId, 120)
+    expect(harness.requestReschedule).not.toHaveBeenCalled()
+    expect(rootStatus()).toBe('')
+
+    pointerId = await startDrag('workshop', 120)
+    harness.timeZone.value = 'Europe/Berlin'
+    await settle()
+    expect(body('workshop').getAttribute('data-state')).toBe('previewing')
+    // The range spans two Berlin dates, so the text carries the date.
+    expect(timeText('workshop')).toBe(
+      'Tuesday, June 8 at 6:00 PM to Tuesday, June 8 at 7:00 PM, 1 hour',
+    )
+    await release(pointerId, 120)
+    expect(describeRequest(must(harness.deferred[0]).request)).toEqual({
+      eventId: 'workshop',
+      original: [
+        '2027-06-08T16:00:00+02:00[Europe/Berlin]',
+        '2027-06-08T17:00:00+02:00[Europe/Berlin]',
+      ],
+      proposed: [
+        '2027-06-08T18:00:00+02:00[Europe/Berlin]',
+        '2027-06-08T19:00:00+02:00[Europe/Berlin]',
+      ],
+    })
+  })
+
+  it('shows a rejected drop on the event, keeps Reschedule and dragging, and never moves focus', async () => {
+    const harness = mountForDrag()
+    const pointerId = await startDrag('workshop', 120)
+    await release(pointerId, 120)
+    const outside = document.createElement('button')
+    document.body.append(outside)
+    outside.focus()
+    harness.deferred[0]?.resolve({
+      status: 'rejected',
+      message: 'Room 4 is booked.',
+    })
+    await settle()
+    expect(rootStatus()).toBe('Room 4 is booked.')
+    expect(document.activeElement).toBe(outside)
+    expect(body('workshop').hasAttribute('data-reschedule-error')).toBe(true)
+    expect(q('[data-part="event-status"]', body('workshop'))?.textContent).toBe(
+      'Room 4 is booked.',
+    )
+    expect(timeText('workshop')).toBe('9:00 AM to 10:00 AM, 1 hour')
+    expect(
+      q('[data-part="reschedule-button"]', body('workshop')),
+    ).not.toBeNull()
+    expect(body('workshop').style.getPropertyValue('touch-action')).toBe(
+      'pan-x pan-y',
+    )
+    // A second drag clears the reason with its request.
+    const again = await startDrag('workshop', 60)
+    await release(again, 60)
+    expect(harness.requestReschedule).toHaveBeenCalledTimes(2)
+    expect(body('workshop').hasAttribute('data-reschedule-error')).toBe(false)
+  })
+
+  it('activates a touch drag after a 500 ms hold, abandons it on an early swipe, and blocks scrolling only while active', async () => {
+    const harness = mountForDrag()
+    const swipe = pointer('pointerdown', body('workshop'), {
+      pointerId: 80,
+      pointerType: 'touch',
+      clientY: START_Y,
+    })
+    expect(swipe.defaultPrevented).toBe(false)
+    const early = new TouchEvent('touchmove', {
+      bubbles: true,
+      cancelable: true,
+    })
+    body('workshop').dispatchEvent(early)
+    expect(early.defaultPrevented).toBe(false)
+    pointer('pointermove', window, {
+      pointerId: 80,
+      pointerType: 'touch',
+      clientY: START_Y + 8,
+    })
+    await new Promise((resolve) => setTimeout(resolve, 520))
+    expect(body('workshop').hasAttribute('data-state')).toBe(false)
+    pointer('pointerup', window, { pointerId: 80, pointerType: 'touch' })
+    await settle()
+    expect(harness.requestReschedule).not.toHaveBeenCalled()
+
+    pointer('pointerdown', body('workshop'), {
+      pointerId: 81,
+      pointerType: 'touch',
+      clientY: START_Y,
+    })
+    pointer('pointermove', window, {
+      pointerId: 81,
+      pointerType: 'touch',
+      clientX: 103,
+      clientY: START_Y + 4,
+    })
+    const callout = new Event('contextmenu', {
+      bubbles: true,
+      cancelable: true,
+    })
+    body('workshop').dispatchEvent(callout)
+    expect(callout.defaultPrevented).toBe(true)
+    await new Promise((resolve) => setTimeout(resolve, 520))
+    await flushPromises()
+    expect(body('workshop').getAttribute('data-state')).toBe('previewing')
+    expect(document.activeElement).toBe(body('workshop'))
+    const scroll = new TouchEvent('touchmove', {
+      bubbles: true,
+      cancelable: true,
+    })
+    body('workshop').dispatchEvent(scroll)
+    expect(scroll.defaultPrevented).toBe(true)
+    pointer('pointermove', window, {
+      pointerId: 81,
+      pointerType: 'touch',
+      clientY: START_Y + HOUR,
+    })
+    await frame()
+    pointer('pointerup', window, {
+      pointerId: 81,
+      pointerType: 'touch',
+      clientY: START_Y + HOUR,
+    })
+    await settle()
+    expect(harness.requestReschedule).toHaveBeenCalledTimes(1)
+    expect(describeRequest(must(harness.deferred[0]).request).proposed[0]).toBe(
+      '2027-06-08T10:00:00-05:00[America/Chicago]',
+    )
+  })
+
+  it('cancels when the hour size cannot be measured', async () => {
+    const harness = mountScheduler()
+    pointer('pointerdown', body('workshop'), {
+      pointerId: 70,
+      clientY: START_Y,
+    })
+    pointer('pointermove', window, { pointerId: 70, clientY: START_Y + 96 })
+    await frame()
+    expect(body('workshop').hasAttribute('data-state')).toBe(false)
+    pointer('pointerup', window, { pointerId: 70, clientY: START_Y + 96 })
+    await settle()
+    expect(harness.requestReschedule).not.toHaveBeenCalled()
+  })
+
+  it('removes its listeners when the scheduler unmounts mid-drag', async () => {
+    const harness = mountForDrag()
+    const removed = vi.spyOn(window, 'removeEventListener')
+    const pointerId = await startDrag('workshop', 120)
+    harness.wrapper.unmount()
+    mounted.length = 0
+    const types = new Set(removed.mock.calls.map(([type]) => type))
+    for (const type of [
+      'pointermove',
+      'pointerup',
+      'pointercancel',
+      'pointerdown',
+      'keydown',
+      'blur',
+    ]) {
+      expect(types.has(type)).toBe(true)
+    }
+    await release(pointerId, 120)
+    expect(harness.requestReschedule).not.toHaveBeenCalled()
   })
 })
