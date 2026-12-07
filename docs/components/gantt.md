@@ -209,7 +209,23 @@ the release plan above.
 
 ```ts
 // main.ts
-import '@ghostvue/themes/default.css' // or a palette plus base.css
+import '@ghostvue/themes/default.css'
+import '@ghostvue/themes/recipes/gantt.css'
+```
+
+The Gantt recipe styles only the chart. Its **Edit dates** button, the editor
+dialog and its date pickers are themed by their own recipes, which
+`default.css` already includes. With a palette plus `base.css` instead, import
+those recipes too:
+
+```ts
+// main.ts
+import '@ghostvue/themes/calm.css'
+import '@ghostvue/themes/base.css'
+import '@ghostvue/themes/recipes/button.css'
+import '@ghostvue/themes/recipes/dialog.css'
+import '@ghostvue/themes/recipes/date-picker.css'
+import '@ghostvue/themes/recipes/calendar.css'
 import '@ghostvue/themes/recipes/gantt.css'
 ```
 
