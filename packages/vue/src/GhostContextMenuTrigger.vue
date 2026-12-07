@@ -1,4 +1,8 @@
-<script setup lang="ts">
+<script
+  setup
+  lang="ts"
+  generic="TTarget extends GhostContextMenuTriggerElement = 'span'"
+>
 import {
   computed,
   inject,
@@ -21,34 +25,45 @@ import {
   type GhostContextMenuTriggerElement,
   type GhostContextMenuTriggerExposed,
 } from './ghost-context-menu'
-import type { GhostHostAttributes } from './ghost-host-attributes'
+import type { GhostAsAttributes } from './ghost-host-attributes'
 import { invokeAttrHandler } from './invoke-attr-handler'
 
 defineOptions({
   inheritAttrs: false,
 })
 
-const props = withDefaults(
-  defineProps<
-    {
-      as?: GhostContextMenuTriggerElement
-      disabled?: boolean
-      longPressDelay?: number
-      /**
-       * `'self'` makes the trigger the focus target. `'descendant'` makes it a
-       * passive wrapper for a composite (such as a listbox) whose items hold
-       * focus: no tab stop or popup attributes, and focus returns to the item.
-       */
-      focusTarget?: GhostContextMenuFocusTarget
-    } & /* @vue-ignore */ GhostHostAttributes<'span'>
-  >(),
+// Destructure defaults rather than `withDefaults`, which cannot resolve the
+// declared keys next to the type-parameterized `@vue-ignore` attributes. See
+// docs/standards/typescript.md#polymorphic-as.
+const {
+  as = 'span',
+  // Vue already casts an absent Boolean prop to `false`; the default keeps it
+  // in the manifest and docs API table.
+  // eslint-disable-next-line @typescript-eslint/no-useless-default-assignment
+  disabled = false,
+  longPressDelay = 500,
+  focusTarget = 'self',
+} = defineProps<
   {
-    as: 'span',
-    disabled: false,
-    longPressDelay: 500,
-    focusTarget: 'self',
-  },
-)
+    // `| GhostContextMenuTriggerElement` keeps `h(Component, props)` and `mount()`
+    // working: relating this generic SFC to a non-generic function type can
+    // infer a single member of the constraint, which then rejects the props.
+    // eslint-disable-next-line @typescript-eslint/no-duplicate-type-constituents -- see above
+    as?: TTarget | GhostContextMenuTriggerElement
+    disabled?: boolean
+    longPressDelay?: number
+    /**
+     * `'self'` makes the trigger the focus target. `'descendant'` makes it a
+     * passive wrapper for a composite (such as a listbox) whose items hold
+     * focus: no tab stop or popup attributes, and focus returns to the item.
+     */
+    focusTarget?: GhostContextMenuFocusTarget
+  } & /* @vue-ignore */ GhostAsAttributes<
+    TTarget,
+    'span',
+    'as' | 'disabled' | 'longPressDelay' | 'focusTarget'
+  >
+>()
 
 const injected = inject(ghostContextMenuContextKey)
 if (!injected) {
@@ -59,10 +74,10 @@ if (!injected) {
 const context = injected
 const focusState = inject(ghostContextMenuFocusStateKey, null)
 
-const isDescendant = computed(() => props.focusTarget === 'descendant')
+const isDescendant = computed(() => focusTarget === 'descendant')
 
 watch(
-  () => props.focusTarget,
+  () => focusTarget,
   (mode) => {
     if (focusState) focusState.focusTarget.value = mode
   },
@@ -73,7 +88,7 @@ watch(
 // wrapper registers here. The injection key is internal, not public API.
 const composite = shallowRef<ContextMenuComposite | null>(null)
 provide(ghostContextMenuCompositeKey, {
-  focusTarget: () => props.focusTarget,
+  focusTarget: () => focusTarget,
   register(entry) {
     composite.value = entry
     return () => {
@@ -183,7 +198,7 @@ function openDescendant(
   origin: Element | null,
   point: { x: number; y: number } | null,
 ): boolean {
-  if (props.disabled) {
+  if (disabled) {
     return false
   }
   const target = resolveRestoreTarget(source, origin)
@@ -205,7 +220,7 @@ function openDescendant(
 }
 
 function openAtClientPoint(clientX: number, clientY: number): boolean {
-  if (props.disabled) {
+  if (disabled) {
     return false
   }
   const el = element.value
@@ -217,7 +232,7 @@ function openAtClientPoint(clientX: number, clientY: number): boolean {
 }
 
 function openAtKeyboard(): boolean {
-  if (props.disabled) {
+  if (disabled) {
     return false
   }
   const el = element.value
@@ -232,7 +247,7 @@ function openAtKeyboard(): boolean {
 
 function handleContextMenu(event: MouseEvent): void {
   invokeAttrHandler(attrs['onContextmenu'], event)
-  if (props.disabled || event.defaultPrevented) {
+  if (disabled || event.defaultPrevented) {
     return
   }
   const opened = isDescendant.value
@@ -254,7 +269,7 @@ function handlePointerDown(event: PointerEvent): void {
   // descendant such as a listbox option) opts out of long-press opening, as
   // a prevented contextmenu or keydown does.
   invokeAttrHandler(attrs['onPointerdown'], event)
-  if (props.disabled || event.defaultPrevented || event.button !== 0) {
+  if (disabled || event.defaultPrevented || event.button !== 0) {
     return
   }
   if (event.pointerType === 'mouse') {
@@ -294,7 +309,7 @@ function handlePointerDown(event: PointerEvent): void {
       )
     }
     longPressPointerId = undefined
-  }, props.longPressDelay)
+  }, longPressDelay)
 }
 
 function handlePointerMove(event: PointerEvent): void {
@@ -338,10 +353,10 @@ function handlePointerCancel(event: PointerEvent): void {
 }
 
 function handleKeydown(event: KeyboardEvent): void {
-  if (!props.disabled) {
+  if (!disabled) {
     invokeAttrHandler(attrs['onKeydown'], event)
   }
-  if (event.defaultPrevented || props.disabled) {
+  if (event.defaultPrevented || disabled) {
     return
   }
   if (event.key === 'ContextMenu' || (event.key === 'F10' && event.shiftKey)) {
@@ -391,7 +406,7 @@ const triggerAttrs = computed(() => {
     'aria-controls': context.isOpen.value ? context.contentId.value : undefined,
     'data-part': 'trigger',
     'data-state': context.isOpen.value ? 'open' : 'closed',
-    'aria-disabled': props.disabled ? 'true' : undefined,
+    'aria-disabled': disabled ? 'true' : undefined,
   }
 })
 

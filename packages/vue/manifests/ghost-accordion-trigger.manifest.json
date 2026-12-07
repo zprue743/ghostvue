@@ -9,7 +9,7 @@
   "props": [
     {
       "name": "as",
-      "type": "GhostCollapsibleTriggerElement",
+      "type": "GhostCollapsibleTriggerElement | TTarget",
       "default": "button",
       "required": false,
       "description": "Tag name or component forwarded to the inner disclosure trigger.",

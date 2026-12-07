@@ -2,10 +2,11 @@ import { defineComponent, h, ref, type PropType } from 'vue'
 
 import {
   GhostAccordionTrigger as GhostUnstyledAccordionTrigger,
+  type GhostAccordionTriggerElement,
   type GhostAccordionTriggerExposed,
 } from '@ghostvue/vue'
 
-import type { GhostThemedComponent } from './themed-component'
+import type { GhostThemedPolymorphicComponent } from './themed-component'
 
 const GhostAccordionTriggerComponent = defineComponent({
   name: 'GhostAccordionTrigger',
@@ -47,7 +48,8 @@ const GhostAccordionTriggerComponent = defineComponent({
 
 /** Themed {@link GhostAccordionTrigger} wrapper. */
 export const GhostAccordionTrigger =
-  GhostAccordionTriggerComponent as GhostThemedComponent<
+  GhostAccordionTriggerComponent as GhostThemedPolymorphicComponent<
     typeof GhostAccordionTriggerComponent,
-    typeof GhostUnstyledAccordionTrigger
+    GhostAccordionTriggerElement,
+    'button'
   >
