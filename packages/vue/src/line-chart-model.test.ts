@@ -204,6 +204,28 @@ describe('computeYScale', () => {
     expect(computeYScale([[4]], [0, Number.NaN], 200).fixed).toBe(false)
   })
 
+  it('keeps tiny finite values on a nondegenerate domain with distinct ticks', () => {
+    const scale = computeYScale([[1e-13, 2e-13]], undefined, 240)
+    expect(scale.domain[0]).toBe(0)
+    expect(scale.domain[1]).toBeGreaterThanOrEqual(2e-13)
+    expect(new Set(scale.ticks).size).toBe(scale.ticks.length)
+    expect(scale.ticks.length).toBeGreaterThan(1)
+    const nearPicometre = computeYScale([[1e-12, 3e-12]], undefined, 240)
+    expect(new Set(nearPicometre.ticks).size).toBe(nearPicometre.ticks.length)
+  })
+
+  it('returns for a fixed domain at the floating-point limit', () => {
+    const scale = computeYScale([[1]], [1, 1 + Number.EPSILON], 240)
+    expect(scale.domain).toEqual([1, 1 + Number.EPSILON])
+    expect(scale.ticks.length).toBeLessThanOrEqual(100)
+    for (let i = 1; i < scale.ticks.length; i++) {
+      expect(scale.ticks[i]).toBeGreaterThan(scale.ticks[i - 1] ?? -Infinity)
+    }
+    expect(
+      computeYScale([[1e20]], [1e20, 1e20 + 1e5], 240).ticks.length,
+    ).toBeLessThanOrEqual(100)
+  })
+
   it('picks steps of 1, 2 or 5 times a power of ten', () => {
     expect(niceStep(0.3, false)).toBe(0.5)
     expect(niceStep(3, false)).toBe(5)

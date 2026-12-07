@@ -304,10 +304,18 @@ export function niceStep(raw: number, integerOnly: boolean): number {
   return integerOnly ? Math.max(1, step) : step
 }
 
+/*
+ * Decimals that keep a multiple of `step` exact, relative to the step rather
+ * than a fixed cap, so tiny finite measurements keep distinct ticks.
+ * `toFixed` accepts at most 100.
+ */
 function decimalsOf(step: number): number {
   if (Number.isInteger(step)) return 0
-  return Math.min(12, Math.max(0, -Math.floor(Math.log10(step)) + 1))
+  return Math.min(100, Math.max(0, -Math.floor(Math.log10(step)) + 1))
 }
+
+/* More ticks than any plot height asks for; bounds the loop below. */
+const MAX_TICKS = 100
 
 function roundTo(value: number, decimals: number): number {
   const rounded = Number(value.toFixed(decimals))
@@ -358,11 +366,24 @@ export function computeYScale(
     low = roundTo(Math.floor(low / step + 1e-9) * step, decimals)
     high = roundTo(Math.ceil(high / step - 1e-9) * step, decimals)
     if (high <= low) high = roundTo(low + step, decimals)
+    // Rounding can still collapse a domain at the floating-point limit.
+    if (high <= low) high = low + Math.max(step, Math.abs(low) * 1e-9, 1e-300)
   }
+  /*
+   * The tick count is bounded and every tick must be above the previous one.
+   * Near the limits of floating point (a domain such as [1, 1 + EPSILON], or
+   * an index beyond the safe integers) a step can stop moving the value, and
+   * an unbounded loop would hang render or SSR.
+   */
   const ticks: number[] = []
   const first = Math.ceil(low / step - 1e-9)
-  const last = Math.floor(high / step + 1e-9)
-  for (let k = first; k <= last; k++) ticks.push(roundTo(k * step, decimals))
+  for (let i = 0; i < MAX_TICKS; i++) {
+    const tick = roundTo((first + i) * step, decimals)
+    if (tick > high + step * 1e-9) break
+    const previous = ticks[ticks.length - 1]
+    if (previous !== undefined && tick <= previous) break
+    ticks.push(tick)
+  }
   return { domain: [low, high], ticks, fixed }
 }
 
