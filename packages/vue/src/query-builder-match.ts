@@ -257,9 +257,14 @@ function matchBetween(actual: unknown, range: unknown): boolean {
  * or `toString` from reading the prototype. `Reflect.get` (not the property
  * descriptor) still runs getters and is tracked by Vue's reactive proxies, so
  * a `computed` that filters reactive records updates when a value changes.
+ *
+ * `Reflect.has` comes first because `Object.hasOwn` goes through the
+ * `getOwnPropertyDescriptor` trap, which Vue does not track. Its `has` trap
+ * is tracked, so a field that is absent (never set, or deleted) still
+ * re-runs the filter when it is added. A plain object pays one extra lookup.
  */
 function readOwnValue(record: object, fieldId: string): unknown {
-  return Object.hasOwn(record, fieldId)
+  return Reflect.has(record, fieldId) && Object.hasOwn(record, fieldId)
     ? (Reflect.get(record, fieldId) as unknown)
     : undefined
 }

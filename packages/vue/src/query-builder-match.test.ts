@@ -464,6 +464,33 @@ describe('reading values', () => {
     expect(matched.value).toBe(true)
   })
 
+  it('tracks a reactive field that is absent at first', () => {
+    const record = reactive<{ status?: string }>({})
+    const open = computed(() =>
+      matchQueryExpression(expression([rule('status', 'is', 'open')]), record),
+    )
+    const missing = computed(() =>
+      matchQueryExpression(expression([rule('status', 'isMissing')]), record),
+    )
+    expect(open.value).toBe(false)
+    expect(missing.value).toBe(true)
+    record.status = 'open'
+    expect(open.value).toBe(true)
+    expect(missing.value).toBe(false)
+  })
+
+  it('tracks a reactive field that is deleted and then restored', () => {
+    const record = reactive<{ status?: string }>({ status: 'open' })
+    const open = computed(() =>
+      matchQueryExpression(expression([rule('status', 'is', 'open')]), record),
+    )
+    expect(open.value).toBe(true)
+    delete record.status
+    expect(open.value).toBe(false)
+    record.status = 'open'
+    expect(open.value).toBe(true)
+  })
+
   it('mutates neither the expression nor the record', () => {
     const record = Object.freeze({ status: 'open', overdue: true })
     expect(Object.isFrozen(openAndUrgent)).toBe(true)
