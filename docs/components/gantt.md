@@ -195,6 +195,11 @@ the chart read the root's computed direction when a key is pressed.
 Every string the chart renders or announces comes from `messages`, so pass
 overrides to localize them. Set `locale` for date text.
 
+The row's Edit dates button shows `messages.editDatesButtonLabel` ("Edit
+dates") and takes its accessible name, such as "Edit dates for Build", from
+`messages.editDatesButton`. Start the name with the visible text so
+speech-input users can activate the button by what they see.
+
 ## Styling hooks {#styling}
 
 The chart adds `data-part` values for each piece: `root`, `treegrid`,

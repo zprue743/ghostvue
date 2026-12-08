@@ -548,8 +548,17 @@ export interface GhostQueryBuilderMessages {
   addRule: string
   /** Default `Add group`. */
   addGroup: string
-  /** Name of a condition's remove button. Default `Remove condition {index}: {summary}`. */
+  /**
+   * Accessible name of a condition's remove button, set as its `aria-label`.
+   * Start it with the `removeRuleLabel` text so the visible label stays part
+   * of the name. Default `Remove condition {index}: {summary}`.
+   */
   removeRule(index: number, summary: string): string
+  /**
+   * Visible text of a condition's remove button. Kept short so the button
+   * fits narrow layouts; `removeRule` supplies the full name. Default `Remove`.
+   */
+  removeRuleLabel: string
   /** Name of a group's remove button. Default `Remove group {path}`. */
   removeGroup(path: string): string
   /** Text of an operator for a field type, such as `is`, `is any of` or `is empty text`. */

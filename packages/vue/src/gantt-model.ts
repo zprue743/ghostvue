@@ -684,6 +684,7 @@ export const defaultGanttMessages: GanttMessages = {
   columnDependencies: 'Dependencies',
   editDates: (task) => `Edit dates: ${task.title}`,
   editDatesButton: (task) => `Edit dates for ${task.title}`,
+  editDatesButtonLabel: 'Edit dates',
   fieldStart: 'Start',
   fieldFinish: 'Finish',
   fieldDate: 'Date',
@@ -731,6 +732,8 @@ export function resolveGanttMessages(
     columnDependencies: overrides.columnDependencies ?? d.columnDependencies,
     editDates: overrides.editDates ?? d.editDates,
     editDatesButton: overrides.editDatesButton ?? d.editDatesButton,
+    editDatesButtonLabel:
+      overrides.editDatesButtonLabel ?? d.editDatesButtonLabel,
     fieldStart: overrides.fieldStart ?? d.fieldStart,
     fieldFinish: overrides.fieldFinish ?? d.fieldFinish,
     fieldDate: overrides.fieldDate ?? d.fieldDate,

@@ -929,6 +929,7 @@ plurals.
 | `rangeStart` / `rangeEnd`                     | `From` / `To`                                                         |
 | `addRule` / `addGroup`                        | `Add condition` / `Add group`                                         |
 | `removeRule(index, summary)`                  | `Remove condition {index}: {summary}`                                 |
+| `removeRuleLabel`                             | `Remove`                                                              |
 | `removeGroup(path)`                           | `Remove group {path}`                                                 |
 | `operator(op, type)`                          | `is`, `is not`, `is any of`, `is missing`, `is empty text`, and so on |
 | `issue(issue, context)`                       | See [issue messages](#issue-messages)                                 |
@@ -1372,7 +1373,11 @@ is blocked until the user fixes or removes it.
   NOT.
 - Add and remove actions are native `<button type="button">` elements. Remove
   names include the condition's position and a summary, for example
-  "Remove condition 2: Priority is High".
+  "Remove condition 2: Priority is High". A condition's Remove button shows
+  the short `removeRuleLabel` text ("Remove") so it fits narrow rules, and
+  takes its name from `removeRule` through `aria-label`. The name starts with
+  the visible text (WCAG 2.5.3 Label in Name); overrides keep that order.
+  (Amended 2026-12-08: the button previously showed the full name.)
 - An issue's text is rendered next to its control, which gets
   `aria-invalid="true"` and an `aria-describedby` reference to that text.
   Group issues are referenced by the group element and its Add condition
