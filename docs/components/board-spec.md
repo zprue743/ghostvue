@@ -1614,8 +1614,12 @@ The board has one scroll surface that scrolls in both directions
   - Only its index within its column, its title, or other cards and columns
     changed: the drag continues on the same ID and the target is resolved
     again.
-  - It is no longer in `cards`: cancel, announce `noLongerShown` and
-    `moveCanceled`, and recover focus as in [Focus behavior](#board-focus).
+  - It is no longer rendered in the board: it left `cards`, or its
+    `columnId` now names no column in `columns` (the board does not render
+    such a card, even though it is still in `cards`). Cancel, announce
+    `noLongerShown` and `moveCanceled`, and recover focus as in
+    [Focus behavior](#board-focus), which focuses the scroll region when the
+    source column itself is gone.
   - It became not movable, or `requestMove` was unbound: cancel, announce
     `noLongerMovable`, and focus the card element if focus was on its Move
     to… button.
@@ -1646,7 +1650,7 @@ The board has one scroll surface that scrolls in both directions
 | Release target had a move notice                                   | The notice message, once, after the request is made.                          |
 | Outcome of a dropped move                                          | As for any outstanding request: `moved`, `movedOutOfView`, or the reason.     |
 | Dragged card's column changed by another cause                     | `movedElsewhere` + `moveCanceled`.                                            |
-| Dragged card no longer in `cards`                                  | `noLongerShown` + `moveCanceled`.                                             |
+| Dragged card no longer rendered (left `cards`, or its column left) | `noLongerShown` + `moveCanceled`.                                             |
 | Dragged card became read-only or `requestMove` was unbound         | `noLongerMovable`.                                                            |
 
 Announcements go through the root's status element, since no dialog is
@@ -1827,6 +1831,10 @@ request payload, rendered order and announcement text.
   columns, the page's scroll offset does not change, and scrolling stops at
   each limit and on release.
 - A drag in `dir="rtl"`, and with `moveTransition` set.
+- Removing the dragged card's source column from `columns` mid-drag, with
+  the card kept in `cards`: the drag cancels, `noLongerShown` and
+  `moveCanceled` are announced, focus moves to the scroll region if it was
+  on the card, and release requests nothing.
 - A drop while destination cards are crossing during a `moveTransition`
   reorder of that column: placement is before the first card in record
   order whose rendered midpoint is below the pointer, the same result as
