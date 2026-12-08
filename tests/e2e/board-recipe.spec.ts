@@ -226,6 +226,38 @@ test.describe('Board recipe @component:GhostBoard', () => {
     await expect(card(region, 'docs')).toHaveCSS('transition-duration', '0s')
   })
 
+  test('every column heading stays in view when an uneven board scrolls vertically', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    const region = await openRecipe(page, playgroundUrl)
+    // The guide's advice: give the region a block size so it scrolls. To do
+    // is the tallest column; Done is empty and In progress has one card.
+    await page.addStyleTag({
+      content: ".triage-board [data-part='region'] { max-block-size: 12rem; }",
+    })
+    const scrolled = await region.evaluate((element) => {
+      element.scrollTop = element.scrollHeight
+      return element.scrollTop
+    })
+    expect(scrolled).toBeGreaterThan(40)
+    const tops = await region.evaluate((element) => {
+      const top = element.getBoundingClientRect().top
+      return [
+        ...element.querySelectorAll<HTMLElement>(
+          '[data-part="column-heading"]',
+        ),
+      ].map((heading) => heading.getBoundingClientRect().top - top)
+    })
+    expect(tops).toHaveLength(4)
+    // Each heading sticks at the region's top edge (inside its padding),
+    // whatever its own column's card count.
+    for (const top of tops) {
+      expect(top).toBeGreaterThanOrEqual(0)
+      expect(top).toBeLessThanOrEqual(8)
+    }
+  })
+
   test('density changes column gaps and card spacing', async ({
     page,
     playgroundUrl,

@@ -47,10 +47,13 @@
 
     /*
      * The one scroll surface. `position: relative` contains the visually
-     * hidden text inside cards, so the page never scrolls sideways.
+     * hidden text inside cards, so the page never scrolls sideways. Columns
+     * stretch to the tallest one: a sticky heading is held inside its own
+     * column, so a short column must span the scrollable height for its
+     * heading to stay in view when the region scrolls vertically.
      */
     & > :where([data-part='region']) {
-      align-items: start;
+      align-items: stretch;
       box-sizing: border-box;
       display: grid;
       gap: var(--ghost-space-gap-md);

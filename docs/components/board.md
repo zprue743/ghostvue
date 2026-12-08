@@ -268,9 +268,9 @@ you add the import. Outside a theme scope it does nothing.
 - **Layout.** Columns sit in one row that scrolls inside the region, so the
   page never scrolls sideways, even at phone widths. Set
   `--ghost-board-column-min-width` on the board or any ancestor to change the
-  minimum column width (16rem by default); the recipe only reads it. Column
-  headings are sticky inside the region, so they stay in view when you give
-  the region a `max-block-size`.
+  minimum column width (16rem by default); the recipe only reads it. Columns
+  stretch to the tallest one and their headings are sticky inside the region,
+  so every heading stays in view when you give the region a `max-block-size`.
 - **Cards.** The recipe draws the card frame: its surface, border and focus
   ring. A pending card gets a bar at its inline start, a card whose move
   failed gets a double danger bar and surface, and a card that cannot move
