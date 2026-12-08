@@ -485,7 +485,10 @@
   "examples": [
     "query-builder/custom-editor",
     "query-builder/issue-triage",
-    "query-builder/text-filter"
+    "query-builder/text-filter",
+    "query-builder/themed-custom-editor",
+    "query-builder/themed-issue-report",
+    "query-builder/themed-saved-filters"
   ],
   "spec": {
     "path": "docs/components/query-builder-spec.md",

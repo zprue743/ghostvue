@@ -24,10 +24,13 @@ the [approved specification](/specs/query-builder) for the full contract.
 
 The report imports `GhostQueryBuilder` from `@ghostvue/vue` and every visible
 control from `@ghostvue/themes`. Its `value` slot renders a themed
-`GhostSelect` for the Status, Priority and Overdue fields, a `GhostInput` for
-Title, a `GhostNumberInput` for Estimate and a `GhostDatePicker` for Due date,
-each bound to the slot's `controlProps`. The radios and the NOT checkbox the
-builder renders pick up their recipes inside `.ghost-themed-scope`.
+`GhostSelect` for the Status, Priority and Customer reported fields, a
+`GhostInput` for Title, a `GhostNumberInput` for Estimate and a
+`GhostDatePicker` for Due date, each bound to the slot's `controlProps`.
+Inside `.ghost-themed-scope`, the controls the builder renders itself pick up
+their recipes too: the Field and Operator triggers render as themed select
+triggers, Add condition, Add group and Remove as neutral themed buttons, and
+the radios and NOT checkbox as themed choices.
 
 Change a condition and the toolbar shows "Unapplied changes", while the table
 keeps the results of revision 1. **Apply filter** replaces the results,
@@ -36,10 +39,11 @@ while the draft differs), and **Reset** returns the draft to what is applied.
 Clear the Title value and apply: the builder keeps the previous results,
 shows "Enter a value." next to the input and moves focus there.
 
-The Field and Operator selects, the Add and Remove buttons and the group
-frames are rendered by the builder, not by themed parts, so each themed
-example ends with one block of token CSS for them, built on the
-[styling hooks](#styling).
+Each themed example ends with one block of layout CSS over the
+[styling hooks](#styling): condition rows, wrapping at phone width, and a
+frame for nested groups. It also paints the Field and Operator lists, which
+are portaled to `<body>` and so sit outside an example's theme scope. An app
+that puts its theme host on `<html>` or `<body>` does not need that rule.
 
 ```ts
 const fields = defineQueryFields([

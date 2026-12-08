@@ -25,13 +25,13 @@ import {
 } from '@ghostvue/vue'
 
 /*
- * Saved filters for the fictional Tidewater support queue. Opening one calls
+ * Saved filters for the Tideline support queue. Opening one calls
  * `restore(saved, { apply: true })`. A filter saved before Severity was
  * retired opens with that condition marked: Apply is blocked until the user
  * picks another field or removes the condition, and the previous results
- * stay on screen under a themed alert. The builder's own editors (choice,
- * yes/no, number) sit inside `.ghost-themed-scope`; the token CSS at the end
- * paints the controls the builder renders itself.
+ * stay on screen under a themed alert. The builder's own controls and
+ * editors (choice, yes/no, number) pick up their recipes inside
+ * `.ghost-themed-scope`, so the CSS at the end only lays the screen out.
  */
 
 const fields = defineQueryFields([
@@ -78,6 +78,7 @@ type QueueExpression = GhostQueryDeepReadonly<GhostQueryExpression<Fields>>
 interface Ticket {
   key: string
   subject: string
+  workspace: string
   channel: 'email' | 'chat' | 'phone'
   plan: 'free' | 'team' | 'business'
   escalated: boolean
@@ -87,7 +88,8 @@ interface Ticket {
 const tickets: readonly Ticket[] = [
   {
     key: 'SUP-410',
-    subject: 'Invoices export as an empty file',
+    subject: 'Invoice INV-1048 downloads as an empty PDF',
+    workspace: 'Northstar Studio',
     channel: 'email',
     plan: 'business',
     escalated: true,
@@ -95,7 +97,8 @@ const tickets: readonly Ticket[] = [
   },
   {
     key: 'SUP-411',
-    subject: 'Cannot invite a second admin',
+    subject: 'Cannot invite a second workspace admin',
+    workspace: 'Fieldwork Labs',
     channel: 'chat',
     plan: 'team',
     escalated: false,
@@ -103,7 +106,8 @@ const tickets: readonly Ticket[] = [
   },
   {
     key: 'SUP-412',
-    subject: 'Calendar sync stopped overnight',
+    subject: 'Usage alerts stopped overnight',
+    workspace: 'Canopy Digital',
     channel: 'phone',
     plan: 'business',
     escalated: false,
@@ -112,6 +116,7 @@ const tickets: readonly Ticket[] = [
   {
     key: 'SUP-413',
     subject: 'Password reset link expired',
+    workspace: 'Harbor & Co.',
     channel: 'email',
     plan: 'free',
     escalated: false,
@@ -411,7 +416,10 @@ const channelLabels = { email: 'Email', chat: 'Chat', phone: 'Phone' }
       <ul class="qb-saved__tickets">
         <li v-for="ticket in results.rows" :key="ticket.key">
           <span class="qb-saved__ticket-key">{{ ticket.key }}</span>
-          <span class="qb-saved__ticket-subject">{{ ticket.subject }}</span>
+          <span class="qb-saved__ticket-subject">
+            {{ ticket.subject }}
+            <span class="qb-saved__wait">{{ ticket.workspace }}</span>
+          </span>
           <span class="qb-saved__ticket-meta">
             <GhostBadge tone="neutral" variant="soft">
               {{ channelLabels[ticket.channel] }}
@@ -507,6 +515,7 @@ const channelLabels = { email: 'Email', chat: 'Chat', phone: 'Phone' }
 }
 
 .qb-saved__ticket-subject {
+  display: grid;
   flex: 1 1 12rem;
   min-inline-size: 0;
 }
@@ -515,17 +524,18 @@ const channelLabels = { email: 'Email', chat: 'Chat', phone: 'Phone' }
   align-items: center;
   display: flex;
   flex-wrap: wrap;
-  gap: var(--ghost-space-gap-xs);
+  gap: var(--ghost-space-gap-sm);
 }
 
 /*
- * Builder-owned controls. @ghostvue/themes has no query builder recipe, so
- * the parts GhostQueryBuilder renders itself (group frames, connectors, the
- * Field and Operator selects and their portaled lists, Remove, Add condition
- * and Add group, issues) are painted here from semantic tokens. Selectors
- * use child combinators because nested primitives have parts of their own,
- * and never the value part's name, which nested selects reuse. The same
- * block appears in every themed query builder example.
+ * Builder layout. GhostQueryBuilder renders its groups, conditions and
+ * controls itself. Inside `.ghost-themed-scope` its Field and Operator
+ * triggers and its Add and Remove buttons already carry the select trigger
+ * and button recipes, so this block only lays the parts out: Field, Operator
+ * and Value side by side, wrapping at phone width, and nested groups framed.
+ * Selectors use child combinators because nested primitives have parts of
+ * their own, and never the value part's name, which nested selects reuse.
+ * The same block appears in every themed query builder example.
  */
 .qb-themed .ghost-query-builder {
   display: grid;
@@ -565,16 +575,15 @@ const channelLabels = { email: 'Email', chat: 'Chat', phone: 'Phone' }
 }
 
 .qb-themed [data-part='group-name'] {
-  color: var(--ghost-text-default);
   flex-basis: 100%;
   font-weight: var(--ghost-type-weight-semibold);
 }
 
 .qb-themed [data-part='combinator'] > span,
-.qb-themed [data-part='rule'] > * > [data-part='label'] {
+.qb-themed [data-part='rule'] > * > [data-part='label'],
+.qb-themed [data-part='connector'] {
   color: var(--ghost-text-muted);
   font-size: var(--ghost-type-size-sm);
-  font-weight: var(--ghost-type-weight-medium);
 }
 
 .qb-themed [data-part='children'] {
@@ -590,12 +599,6 @@ const channelLabels = { email: 'Email', chat: 'Chat', phone: 'Phone' }
   gap: var(--ghost-space-gap-xs);
   margin: 0;
   min-inline-size: 0;
-}
-
-.qb-themed [data-part='connector'] {
-  color: var(--ghost-text-muted);
-  font-size: var(--ghost-type-size-xs);
-  font-weight: var(--ghost-type-weight-semibold);
 }
 
 .qb-themed [data-part='rule'] {
@@ -615,13 +618,12 @@ const channelLabels = { email: 'Email', chat: 'Chat', phone: 'Phone' }
   min-inline-size: 0;
 }
 
-/* A restored condition on a retired or unknown field, until it is repaired. */
+/* A restored condition on a retired field is marked until it is repaired. */
 .qb-themed [data-part='rule'][data-retired] {
   border-inline-start: 3px solid var(--ghost-border-danger);
   padding-inline-start: var(--ghost-space-inset-sm);
 }
 
-/* Its stored operator and value show as text, beside the Field control. */
 .qb-themed [data-part='rule'][data-retired] > span {
   align-self: center;
   color: var(--ghost-text-muted);
@@ -633,90 +635,19 @@ const channelLabels = { email: 'Email', chat: 'Chat', phone: 'Phone' }
   margin: 0;
 }
 
-/* Builder-owned select triggers; slot editors bring their own recipe. */
-.qb-themed
-  [data-part='rule']
-  > *
-  > button[role='combobox']:not(.ghost-select-trigger) {
-  align-items: center;
-  background-color: var(--ghost-surface-bg);
-  border: var(--ghost-border-hairline-width) solid var(--ghost-border-default);
-  border-radius: var(--ghost-action-radius);
-  box-sizing: border-box;
-  color: var(--ghost-text-default);
-  display: flex;
-  font: inherit;
-  font-size: var(--ghost-control-size-md-font);
-  min-block-size: var(--ghost-control-size-md-min);
-  padding-block: var(--ghost-control-size-md-padding-block);
-  padding-inline: var(--ghost-control-size-md-padding-inline);
-  text-align: start;
-}
-
-.qb-themed
-  [data-part='rule']
-  > *
-  > button[role='combobox']:not(.ghost-select-trigger):hover {
-  border-color: var(--ghost-border-strong);
-}
-
-.qb-themed
-  [data-part='rule']
-  > *
-  > button[role='combobox']:not(.ghost-select-trigger)[aria-invalid='true'] {
-  border-color: var(--ghost-border-danger);
-}
-
-.qb-themed [data-part='remove'],
-.qb-themed [data-part='add-rule'],
-.qb-themed [data-part='add-group'] {
-  background-color: var(--ghost-surface-bg);
-  border: var(--ghost-border-hairline-width) solid var(--ghost-border-default);
-  border-radius: var(--ghost-action-radius);
-  color: var(--ghost-text-default);
-  cursor: pointer;
-  font: inherit;
-  font-size: var(--ghost-control-size-sm-font);
-  min-block-size: var(--ghost-control-size-sm-min);
-  padding-inline: var(--ghost-control-size-sm-padding-inline);
-  text-align: start;
-}
-
-.qb-themed [data-part='remove'] {
-  background-color: transparent;
-  border-color: transparent;
-  color: var(--ghost-text-muted);
-}
-
-.qb-themed
-  :is(
-    [data-part='remove'],
-    [data-part='add-rule'],
-    [data-part='add-group']
-  ):hover {
-  background-color: var(--ghost-surface-muted-bg);
-}
-
-.qb-themed
-  :is(
-    [data-part='remove'],
-    [data-part='add-rule'],
-    [data-part='add-group'],
-    [data-part='rule'] > * > button[role='combobox']
-  ):focus-visible {
-  outline: var(--ghost-focus-ring-width) solid var(--ghost-focus-ring-color);
-  outline-offset: var(--ghost-focus-ring-offset);
-}
-
-/* The Field, Operator and choice Value lists are portaled to <body>. */
+/*
+ * The Field, Operator and built-in choice lists are portaled to <body>,
+ * outside this example's theme scope, and a headless list paints nothing.
+ * An app with its theme host on <html> or <body> can drop this rule: the
+ * select recipe then reaches them.
+ */
 .ghost-query-builder-listbox {
-  background-color: var(--ghost-elevation-3-bg);
-  border: var(--ghost-border-hairline-width) solid
-    var(--ghost-elevation-3-border);
+  background-color: var(--ghost-elevation-3-bg, Canvas);
+  border: var(--ghost-border-hairline-width, 1px) solid
+    var(--ghost-elevation-3-border, CanvasText);
   border-radius: var(--ghost-radius-lg);
   box-shadow: var(--ghost-elevation-3-shadow);
-  box-sizing: border-box;
-  color: var(--ghost-surface-fg);
+  color: var(--ghost-surface-fg, CanvasText);
   font-family: var(--ghost-type-family-sans);
   padding: var(--ghost-space-inset-2xs);
   z-index: 50;

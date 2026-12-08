@@ -49,13 +49,13 @@ import {
 } from '@ghostvue/vue'
 
 /*
- * A themed issue report for the fictional Tidewater mobile app. The builder
- * is the headless GhostQueryBuilder: @ghostvue/themes has no query builder
- * recipe yet. Every value editor is a themed part rendered in the `value`
- * slot, the toolbar and results are themed parts, and the radios and NOT
- * checkbox the builder renders pick up their recipes through
- * `.ghost-themed-scope`. Only the controls the builder paints itself need
- * the token CSS at the end of this file.
+ * A themed release-blocker report for the Tideline platform team. The
+ * builder is the headless GhostQueryBuilder: @ghostvue/themes has no query
+ * builder recipe yet. Every value editor is a themed part rendered in the
+ * `value` slot, and the toolbar and results are themed parts. Inside
+ * `.ghost-themed-scope` the builder's own Field and Operator selects, Add and
+ * Remove buttons, radios and NOT checkbox pick up their recipes, so the CSS
+ * at the end of this file only lays the builder out.
  */
 
 const fields = defineQueryFields([
@@ -82,7 +82,12 @@ const fields = defineQueryFields([
       { value: 'low', label: 'Low' },
     ],
   },
-  { id: 'overdue', label: 'Overdue', type: 'boolean', operators: ['is'] },
+  {
+    id: 'customerReported',
+    label: 'Customer reported',
+    type: 'boolean',
+    operators: ['is'],
+  },
   {
     id: 'title',
     label: 'Title',
@@ -122,70 +127,70 @@ interface Issue {
   title: string
   status: Status
   priority: Priority
-  overdue: boolean
+  customerReported: boolean
   estimate: number
   dueDate: string
 }
 
 const issues: readonly Issue[] = [
   {
-    key: 'TW-201',
-    title: 'Offline sync drops the last edit',
+    key: 'TL-201',
+    title: 'Rollback skips the last config change',
     status: 'open',
     priority: 'urgent',
-    overdue: true,
+    customerReported: true,
     estimate: 5,
     dueDate: '2026-12-03',
   },
   {
-    key: 'TW-202',
-    title: 'Crash when rotating the photo editor',
+    key: 'TL-202',
+    title: 'Deploy log viewer crashes on long builds',
     status: 'open',
     priority: 'high',
-    overdue: false,
+    customerReported: false,
     estimate: 3,
     dueDate: '2026-12-18',
   },
   {
-    key: 'TW-203',
-    title: 'Push badge never clears after reading',
+    key: 'TL-203',
+    title: 'Usage alerts never clear after failover',
     status: 'inProgress',
     priority: 'high',
-    overdue: true,
+    customerReported: true,
     estimate: 2,
     dueDate: '2026-11-30',
   },
   {
-    key: 'TW-204',
-    title: 'Settings rows lack contrast in dark mode',
+    key: 'TL-204',
+    title: 'Status badges lack contrast in dark mode',
     status: 'open',
     priority: 'low',
-    overdue: false,
+    customerReported: false,
     estimate: 1,
     dueDate: '2027-01-15',
   },
   {
-    key: 'TW-205',
+    key: 'TL-205',
     title: 'Sign-in loops after a password reset',
     status: 'open',
     priority: 'urgent',
-    overdue: false,
+    customerReported: false,
     estimate: 8,
     dueDate: '2026-12-09',
   },
   {
-    key: 'TW-206',
-    title: 'Search ignores accented letters',
+    key: 'TL-206',
+    title: 'Search ignores accented workspace names',
     status: 'closed',
     priority: 'normal',
-    overdue: false,
+    customerReported: false,
     estimate: 2,
     dueDate: '2026-11-20',
   },
 ]
 
 // Status is not Closed AND Estimate ≤ 5 AND Due before 2026-12-31
-// AND (Priority is Urgent OR Overdue is Yes OR Title contains "crash").
+// AND (Priority is Urgent OR Customer reported is Yes OR Title contains "crash").
 const releaseBlockers = {
   version: 1,
   root: {
@@ -230,8 +235,8 @@ const releaseBlockers = {
           },
           {
             kind: 'rule',
-            id: 'r-overdue',
-            field: 'overdue',
+            id: 'r-reported',
+            field: 'customerReported',
             operator: 'is',
             value: true,
           },
@@ -468,7 +473,9 @@ const today = new CalendarDate(2026, 12, 6)
           <h2 id="qb-report-heading" class="qb-report__title">
             Release blockers
           </h2>
-          <span class="qb-report__meta">Tidewater mobile · 0.9 release</span>
+          <span class="qb-report__meta"
+            >Tideline platform · December release</span
+          >
         </div>
       </template>
       <!-- Enter in a text or number value submits the form, which applies. -->
@@ -512,7 +519,7 @@ const today = new CalendarDate(2026, 12, 6)
             </GhostSelect>
             <!-- Yes and No as a select: a new condition has no answer until one is picked. -->
             <GhostSelect
-              v-else-if="slot.fieldId === 'overdue'"
+              v-else-if="slot.fieldId === 'customerReported'"
               :model-value="yesNo(slot.value)"
               :disabled="slot.controlProps.disabled"
               :invalid="slot.controlProps['aria-invalid'] === 'true'"
@@ -639,7 +646,18 @@ const today = new CalendarDate(2026, 12, 6)
             <GhostTableHeaderCell scope="row" class="qb-report__key">
               {{ issue.key }}
             </GhostTableHeaderCell>
-            <GhostTableCell>{{ issue.title }}</GhostTableCell>
+            <GhostTableCell>
+              <span class="qb-report__issue">
+                {{ issue.title }}
+                <GhostBadge
+                  v-if="issue.customerReported"
+                  tone="accent"
+                  variant="outline"
+                >
+                  Customer reported
+                </GhostBadge>
+              </span>
+            </GhostTableCell>
             <GhostTableCell>
               <GhostBadge :tone="statusTones[issue.status]" variant="soft">
                 {{ statusLabels[issue.status] }}
@@ -650,9 +668,7 @@ const today = new CalendarDate(2026, 12, 6)
                 {{ priorityLabels[issue.priority] }}
               </GhostBadge>
             </GhostTableCell>
-            <GhostTableCell>
-              {{ issue.dueDate }}{{ issue.overdue ? ' · Overdue' : '' }}
-            </GhostTableCell>
+            <GhostTableCell>{{ issue.dueDate }}</GhostTableCell>
           </GhostTableRow>
           <GhostTableRow v-if="results.rows.length === 0">
             <GhostTableCell colspan="5"
@@ -714,19 +730,28 @@ const today = new CalendarDate(2026, 12, 6)
   white-space: nowrap;
 }
 
+/* Title with its Customer reported badge, wrapping under it when narrow. */
+.qb-report__issue {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ghost-space-gap-xs) var(--ghost-space-gap-sm);
+}
+
 .qb-report__date {
   display: flex;
   gap: var(--ghost-space-gap-xs);
 }
 
 /*
- * Builder-owned controls. @ghostvue/themes has no query builder recipe, so
- * the parts GhostQueryBuilder renders itself (group frames, connectors, the
- * Field and Operator selects and their portaled lists, Remove, Add condition
- * and Add group, issues) are painted here from semantic tokens. Selectors
- * use child combinators because nested primitives have parts of their own,
- * and never the value part's name, which nested selects reuse. The same
- * block appears in every themed query builder example.
+ * Builder layout. GhostQueryBuilder renders its groups, conditions and
+ * controls itself. Inside `.ghost-themed-scope` its Field and Operator
+ * triggers and its Add and Remove buttons already carry the select trigger
+ * and button recipes, so this block only lays the parts out: Field, Operator
+ * and Value side by side, wrapping at phone width, and nested groups framed.
+ * Selectors use child combinators because nested primitives have parts of
+ * their own, and never the value part's name, which nested selects reuse.
+ * The same block appears in every themed query builder example.
  */
 .qb-themed .ghost-query-builder {
   display: grid;
@@ -766,16 +791,15 @@ const today = new CalendarDate(2026, 12, 6)
 }
 
 .qb-themed [data-part='group-name'] {
-  color: var(--ghost-text-default);
   flex-basis: 100%;
   font-weight: var(--ghost-type-weight-semibold);
 }
 
 .qb-themed [data-part='combinator'] > span,
-.qb-themed [data-part='rule'] > * > [data-part='label'] {
+.qb-themed [data-part='rule'] > * > [data-part='label'],
+.qb-themed [data-part='connector'] {
   color: var(--ghost-text-muted);
   font-size: var(--ghost-type-size-sm);
-  font-weight: var(--ghost-type-weight-medium);
 }
 
 .qb-themed [data-part='children'] {
@@ -791,12 +815,6 @@ const today = new CalendarDate(2026, 12, 6)
   gap: var(--ghost-space-gap-xs);
   margin: 0;
   min-inline-size: 0;
-}
-
-.qb-themed [data-part='connector'] {
-  color: var(--ghost-text-muted);
-  font-size: var(--ghost-type-size-xs);
-  font-weight: var(--ghost-type-weight-semibold);
 }
 
 .qb-themed [data-part='rule'] {
@@ -816,13 +834,12 @@ const today = new CalendarDate(2026, 12, 6)
   min-inline-size: 0;
 }
 
-/* A restored condition on a retired or unknown field, until it is repaired. */
+/* A restored condition on a retired field is marked until it is repaired. */
 .qb-themed [data-part='rule'][data-retired] {
   border-inline-start: 3px solid var(--ghost-border-danger);
   padding-inline-start: var(--ghost-space-inset-sm);
 }
 
-/* Its stored operator and value show as text, beside the Field control. */
 .qb-themed [data-part='rule'][data-retired] > span {
   align-self: center;
   color: var(--ghost-text-muted);
@@ -834,90 +851,19 @@ const today = new CalendarDate(2026, 12, 6)
   margin: 0;
 }
 
-/* Builder-owned select triggers; slot editors bring their own recipe. */
-.qb-themed
-  [data-part='rule']
-  > *
-  > button[role='combobox']:not(.ghost-select-trigger) {
-  align-items: center;
-  background-color: var(--ghost-surface-bg);
-  border: var(--ghost-border-hairline-width) solid var(--ghost-border-default);
-  border-radius: var(--ghost-action-radius);
-  box-sizing: border-box;
-  color: var(--ghost-text-default);
-  display: flex;
-  font: inherit;
-  font-size: var(--ghost-control-size-md-font);
-  min-block-size: var(--ghost-control-size-md-min);
-  padding-block: var(--ghost-control-size-md-padding-block);
-  padding-inline: var(--ghost-control-size-md-padding-inline);
-  text-align: start;
-}
-
-.qb-themed
-  [data-part='rule']
-  > *
-  > button[role='combobox']:not(.ghost-select-trigger):hover {
-  border-color: var(--ghost-border-strong);
-}
-
-.qb-themed
-  [data-part='rule']
-  > *
-  > button[role='combobox']:not(.ghost-select-trigger)[aria-invalid='true'] {
-  border-color: var(--ghost-border-danger);
-}
-
-.qb-themed [data-part='remove'],
-.qb-themed [data-part='add-rule'],
-.qb-themed [data-part='add-group'] {
-  background-color: var(--ghost-surface-bg);
-  border: var(--ghost-border-hairline-width) solid var(--ghost-border-default);
-  border-radius: var(--ghost-action-radius);
-  color: var(--ghost-text-default);
-  cursor: pointer;
-  font: inherit;
-  font-size: var(--ghost-control-size-sm-font);
-  min-block-size: var(--ghost-control-size-sm-min);
-  padding-inline: var(--ghost-control-size-sm-padding-inline);
-  text-align: start;
-}
-
-.qb-themed [data-part='remove'] {
-  background-color: transparent;
-  border-color: transparent;
-  color: var(--ghost-text-muted);
-}
-
-.qb-themed
-  :is(
-    [data-part='remove'],
-    [data-part='add-rule'],
-    [data-part='add-group']
-  ):hover {
-  background-color: var(--ghost-surface-muted-bg);
-}
-
-.qb-themed
-  :is(
-    [data-part='remove'],
-    [data-part='add-rule'],
-    [data-part='add-group'],
-    [data-part='rule'] > * > button[role='combobox']
-  ):focus-visible {
-  outline: var(--ghost-focus-ring-width) solid var(--ghost-focus-ring-color);
-  outline-offset: var(--ghost-focus-ring-offset);
-}
-
-/* The Field, Operator and choice Value lists are portaled to <body>. */
+/*
+ * The Field, Operator and built-in choice lists are portaled to <body>,
+ * outside this example's theme scope, and a headless list paints nothing.
+ * An app with its theme host on <html> or <body> can drop this rule: the
+ * select recipe then reaches them.
+ */
 .ghost-query-builder-listbox {
-  background-color: var(--ghost-elevation-3-bg);
-  border: var(--ghost-border-hairline-width) solid
-    var(--ghost-elevation-3-border);
+  background-color: var(--ghost-elevation-3-bg, Canvas);
+  border: var(--ghost-border-hairline-width, 1px) solid
+    var(--ghost-elevation-3-border, CanvasText);
   border-radius: var(--ghost-radius-lg);
   box-shadow: var(--ghost-elevation-3-shadow);
-  box-sizing: border-box;
-  color: var(--ghost-surface-fg);
+  color: var(--ghost-surface-fg, CanvasText);
   font-family: var(--ghost-type-family-sans);
   padding: var(--ghost-space-inset-2xs);
   z-index: 50;

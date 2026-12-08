@@ -27,8 +27,8 @@ import {
 /*
  * A themed person lookup in the `value` slot. The Assignee and Reviewer
  * fields (`editor: 'person'`) render a themed GhostCombobox that searches
- * the fictional Tidewater team directory; Title keeps the built-in editor,
- * which picks up the input recipe through `.ghost-themed-scope`.
+ * the Tideline team directory; Title keeps the built-in editor, which
+ * picks up the input recipe through `.ghost-themed-scope`.
  */
 
 const fields = defineQueryFields([
@@ -58,11 +58,11 @@ interface Person {
 }
 
 const people: readonly Person[] = [
-  { id: 'maya', name: 'Maya Chen', team: 'Mobile' },
-  { id: 'marcus', name: 'Marcus Reed', team: 'Mobile' },
-  { id: 'priya', name: 'Priya Natarajan', team: 'Sync' },
-  { id: 'jonas', name: 'Jonas Weber', team: 'Sync' },
-  { id: 'amara', name: 'Amara Okafor', team: 'Quality' },
+  { id: 'maya', name: 'Maya Chen', team: 'Deploys' },
+  { id: 'marcus', name: 'Marcus Reed', team: 'Deploys' },
+  { id: 'priya', name: 'Priya Raman', team: 'Billing' },
+  { id: 'jonas', name: 'Jonas Weber', team: 'Billing' },
+  { id: 'amara', name: 'Amara Osei', team: 'Edge' },
 ]
 
 interface Issue {
@@ -75,26 +75,26 @@ interface Issue {
 
 const issues: readonly Issue[] = [
   {
-    key: 'TW-301',
-    title: 'Sync conflict dialog cuts off long names',
+    key: 'TL-301',
+    title: 'Rollback dialog cuts off long project names',
     assignee: 'priya',
     reviewer: 'maya',
   },
   {
-    key: 'TW-302',
-    title: 'Widget shows yesterday after midnight',
+    key: 'TL-302',
+    title: 'Usage chart shows yesterday after midnight',
     assignee: 'marcus',
     reviewer: null,
   },
   {
-    key: 'TW-303',
-    title: 'Sync retries forever on a revoked token',
+    key: 'TL-303',
+    title: 'Invoice webhook retries forever on a revoked token',
     assignee: 'priya',
     reviewer: 'amara',
   },
   {
-    key: 'TW-304',
-    title: 'Onboarding skips the notification prompt',
+    key: 'TL-304',
+    title: 'Onboarding skips the billing contact step',
     assignee: null,
     reviewer: null,
   },
@@ -426,13 +426,14 @@ function onSearch(slot: PersonSlot, query: string): void {
 }
 
 /*
- * Builder-owned controls. @ghostvue/themes has no query builder recipe, so
- * the parts GhostQueryBuilder renders itself (group frames, connectors, the
- * Field and Operator selects and their portaled lists, Remove, Add condition
- * and Add group, issues) are painted here from semantic tokens. Selectors
- * use child combinators because nested primitives have parts of their own,
- * and never the value part's name, which nested selects reuse. The same
- * block appears in every themed query builder example.
+ * Builder layout. GhostQueryBuilder renders its groups, conditions and
+ * controls itself. Inside `.ghost-themed-scope` its Field and Operator
+ * triggers and its Add and Remove buttons already carry the select trigger
+ * and button recipes, so this block only lays the parts out: Field, Operator
+ * and Value side by side, wrapping at phone width, and nested groups framed.
+ * Selectors use child combinators because nested primitives have parts of
+ * their own, and never the value part's name, which nested selects reuse.
+ * The same block appears in every themed query builder example.
  */
 .qb-themed .ghost-query-builder {
   display: grid;
@@ -472,16 +473,15 @@ function onSearch(slot: PersonSlot, query: string): void {
 }
 
 .qb-themed [data-part='group-name'] {
-  color: var(--ghost-text-default);
   flex-basis: 100%;
   font-weight: var(--ghost-type-weight-semibold);
 }
 
 .qb-themed [data-part='combinator'] > span,
-.qb-themed [data-part='rule'] > * > [data-part='label'] {
+.qb-themed [data-part='rule'] > * > [data-part='label'],
+.qb-themed [data-part='connector'] {
   color: var(--ghost-text-muted);
   font-size: var(--ghost-type-size-sm);
-  font-weight: var(--ghost-type-weight-medium);
 }
 
 .qb-themed [data-part='children'] {
@@ -497,12 +497,6 @@ function onSearch(slot: PersonSlot, query: string): void {
   gap: var(--ghost-space-gap-xs);
   margin: 0;
   min-inline-size: 0;
-}
-
-.qb-themed [data-part='connector'] {
-  color: var(--ghost-text-muted);
-  font-size: var(--ghost-type-size-xs);
-  font-weight: var(--ghost-type-weight-semibold);
 }
 
 .qb-themed [data-part='rule'] {
@@ -522,13 +516,12 @@ function onSearch(slot: PersonSlot, query: string): void {
   min-inline-size: 0;
 }
 
-/* A restored condition on a retired or unknown field, until it is repaired. */
+/* A restored condition on a retired field is marked until it is repaired. */
 .qb-themed [data-part='rule'][data-retired] {
   border-inline-start: 3px solid var(--ghost-border-danger);
   padding-inline-start: var(--ghost-space-inset-sm);
 }
 
-/* Its stored operator and value show as text, beside the Field control. */
 .qb-themed [data-part='rule'][data-retired] > span {
   align-self: center;
   color: var(--ghost-text-muted);
@@ -540,90 +533,19 @@ function onSearch(slot: PersonSlot, query: string): void {
   margin: 0;
 }
 
-/* Builder-owned select triggers; slot editors bring their own recipe. */
-.qb-themed
-  [data-part='rule']
-  > *
-  > button[role='combobox']:not(.ghost-select-trigger) {
-  align-items: center;
-  background-color: var(--ghost-surface-bg);
-  border: var(--ghost-border-hairline-width) solid var(--ghost-border-default);
-  border-radius: var(--ghost-action-radius);
-  box-sizing: border-box;
-  color: var(--ghost-text-default);
-  display: flex;
-  font: inherit;
-  font-size: var(--ghost-control-size-md-font);
-  min-block-size: var(--ghost-control-size-md-min);
-  padding-block: var(--ghost-control-size-md-padding-block);
-  padding-inline: var(--ghost-control-size-md-padding-inline);
-  text-align: start;
-}
-
-.qb-themed
-  [data-part='rule']
-  > *
-  > button[role='combobox']:not(.ghost-select-trigger):hover {
-  border-color: var(--ghost-border-strong);
-}
-
-.qb-themed
-  [data-part='rule']
-  > *
-  > button[role='combobox']:not(.ghost-select-trigger)[aria-invalid='true'] {
-  border-color: var(--ghost-border-danger);
-}
-
-.qb-themed [data-part='remove'],
-.qb-themed [data-part='add-rule'],
-.qb-themed [data-part='add-group'] {
-  background-color: var(--ghost-surface-bg);
-  border: var(--ghost-border-hairline-width) solid var(--ghost-border-default);
-  border-radius: var(--ghost-action-radius);
-  color: var(--ghost-text-default);
-  cursor: pointer;
-  font: inherit;
-  font-size: var(--ghost-control-size-sm-font);
-  min-block-size: var(--ghost-control-size-sm-min);
-  padding-inline: var(--ghost-control-size-sm-padding-inline);
-  text-align: start;
-}
-
-.qb-themed [data-part='remove'] {
-  background-color: transparent;
-  border-color: transparent;
-  color: var(--ghost-text-muted);
-}
-
-.qb-themed
-  :is(
-    [data-part='remove'],
-    [data-part='add-rule'],
-    [data-part='add-group']
-  ):hover {
-  background-color: var(--ghost-surface-muted-bg);
-}
-
-.qb-themed
-  :is(
-    [data-part='remove'],
-    [data-part='add-rule'],
-    [data-part='add-group'],
-    [data-part='rule'] > * > button[role='combobox']
-  ):focus-visible {
-  outline: var(--ghost-focus-ring-width) solid var(--ghost-focus-ring-color);
-  outline-offset: var(--ghost-focus-ring-offset);
-}
-
-/* The Field, Operator and choice Value lists are portaled to <body>. */
+/*
+ * The Field, Operator and built-in choice lists are portaled to <body>,
+ * outside this example's theme scope, and a headless list paints nothing.
+ * An app with its theme host on <html> or <body> can drop this rule: the
+ * select recipe then reaches them.
+ */
 .ghost-query-builder-listbox {
-  background-color: var(--ghost-elevation-3-bg);
-  border: var(--ghost-border-hairline-width) solid
-    var(--ghost-elevation-3-border);
+  background-color: var(--ghost-elevation-3-bg, Canvas);
+  border: var(--ghost-border-hairline-width, 1px) solid
+    var(--ghost-elevation-3-border, CanvasText);
   border-radius: var(--ghost-radius-lg);
   box-shadow: var(--ghost-elevation-3-shadow);
-  box-sizing: border-box;
-  color: var(--ghost-surface-fg);
+  color: var(--ghost-surface-fg, CanvasText);
   font-family: var(--ghost-type-family-sans);
   padding: var(--ghost-space-inset-2xs);
   z-index: 50;

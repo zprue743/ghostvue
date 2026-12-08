@@ -45,7 +45,7 @@ test.describe('Themed issue report example @component:GhostQueryBuilder', () => 
   async function openReport(page: Page) {
     const root = page.getByRole('group', { name: 'Release blockers' })
     await expect(root).toBeVisible()
-    await expect(issueKeys(page)).toHaveText(['TW-201', 'TW-202', 'TW-203'])
+    await expect(issueKeys(page)).toHaveText(['TL-201', 'TL-202', 'TL-203'])
     await expect(resultsStatus(page)).toHaveText('Revision 1: 3 issues match.')
     return root
   }
@@ -81,7 +81,7 @@ test.describe('Themed issue report example @component:GhostQueryBuilder', () => 
     await expect(
       root.getByRole('button', { name: 'Save applied filter' }),
     ).toBeEnabled()
-    await expect(issueKeys(page)).toHaveText(['TW-201', 'TW-202', 'TW-203'])
+    await expect(issueKeys(page)).toHaveText(['TL-201', 'TL-202', 'TL-203'])
 
     // Enter in the themed text value submits the form, which applies.
     const title = group.getByRole('textbox', { name: 'Value' })
@@ -89,7 +89,7 @@ test.describe('Themed issue report example @component:GhostQueryBuilder', () => 
     await press(title, 'Enter')
     await expect(builderStatus(root)).toHaveText('Filter applied.')
     await expect(title).toBeFocused()
-    await expect(issueKeys(page)).toHaveText(['TW-201', 'TW-203'])
+    await expect(issueKeys(page)).toHaveText(['TL-201', 'TL-203'])
     await expect(resultsStatus(page)).toHaveText('Revision 2: 2 issues match.')
     await expect(root.getByText('Unapplied changes')).toBeHidden()
     await expect(root.getByRole('button', { name: 'Reset' })).toBeDisabled()
@@ -114,7 +114,7 @@ test.describe('Themed issue report example @component:GhostQueryBuilder', () => 
     await expect(title).toBeFocused()
     await expect(title).toHaveAttribute('aria-invalid', 'true')
     await expect(title).toHaveAccessibleDescription(/^Enter a value\./)
-    await expect(issueKeys(page)).toHaveText(['TW-201', 'TW-202', 'TW-203'])
+    await expect(issueKeys(page)).toHaveText(['TL-201', 'TL-202', 'TL-203'])
     await expect(resultsStatus(page)).toHaveText('Revision 1: 3 issues match.')
 
     // Reset returns the draft to the applied filter.
@@ -180,7 +180,9 @@ test.describe('Themed issue report example @component:GhostQueryBuilder', () => 
       'Enter',
     )
     await expect(
-      group.getByRole('button', { name: /^Remove condition 1: Overdue/ }),
+      group.getByRole('button', {
+        name: /^Remove condition 1: Customer reported/,
+      }),
     ).toBeFocused()
     await expect(builderStatus(root)).not.toHaveText('')
 
@@ -204,7 +206,7 @@ test.describe('Themed issue report example @component:GhostQueryBuilder', () => 
     ).toBeFocused()
 
     // The applied results do not change until Apply.
-    await expect(issueKeys(page)).toHaveText(['TW-201', 'TW-202', 'TW-203'])
+    await expect(issueKeys(page)).toHaveText(['TL-201', 'TL-202', 'TL-203'])
     await expectNoAxeViolations(page, { include: '.qb-report' })
   })
 
@@ -228,7 +230,7 @@ test.describe('Themed issue report example @component:GhostQueryBuilder', () => 
     await press(input, 'Enter')
     await expect(input).toHaveValue('2026-12-10')
     await press(root.getByRole('button', { name: 'Apply filter' }), 'Enter')
-    await expect(issueKeys(page)).toHaveText(['TW-201', 'TW-203'])
+    await expect(issueKeys(page)).toHaveText(['TL-201', 'TL-203'])
     await expect(resultsStatus(page)).toHaveText('Revision 2: 2 issues match.')
 
     const calendar = due.getByRole('button', { name: /^Choose date/ })
@@ -404,12 +406,12 @@ test.describe('Themed person lookup example @component:GhostQueryBuilder', () =>
   }) => {
     await waitForExamplePreview(page, playgroundUrl, EXAMPLE_ID)
     const root = page.getByRole('group', { name: 'Review queue' })
-    await expect(issueKeys(page)).toHaveText(['TW-301', 'TW-303'])
+    await expect(issueKeys(page)).toHaveText(['TL-301', 'TL-303'])
 
     const lookup = rootRules(root)
       .first()
       .getByRole('combobox', { name: 'Value' })
-    await expect(lookup).toHaveValue('Priya Natarajan')
+    await expect(lookup).toHaveValue('Priya Raman')
     await lookup.fill('mar')
     const listbox = page.getByRole('listbox')
     await expect(listbox).toBeVisible()
@@ -430,7 +432,7 @@ test.describe('Themed person lookup example @component:GhostQueryBuilder', () =>
       }),
     ).toBeVisible()
 
-    // The reviewer condition is present, and TW-302 has none: nothing matches.
+    // The reviewer condition is present, and TL-302 has none: nothing matches.
     await press(root.getByRole('button', { name: 'Apply filter' }), 'Enter')
     await expect(page.getByRole('status').last()).toHaveText(
       'Revision 2: 0 issues match.',
