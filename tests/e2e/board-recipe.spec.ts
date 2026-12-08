@@ -122,6 +122,16 @@ async function showStates(page: Page, region: Locator): Promise<void> {
   await expect(card(region, 'login')).not.toHaveAttribute('data-pending', '')
   // Move focus off the cards, so no focus ring is in the screenshots.
   await page.locator('h1').click()
+  // Opening Move to… on Fix login scrolled a narrow region toward To do;
+  // return it to its start edge so Triage and the pending card show whole.
+  await scrollToStart(region)
+}
+
+/** Scrolls the region to its inline-start edge (0 in LTR and RTL). */
+async function scrollToStart(region: Locator): Promise<void> {
+  await region.evaluate((element) => {
+    element.scrollLeft = 0
+  })
 }
 
 /** Opens Move to… on Crash on save and rejects its move to Done in place. */
@@ -485,16 +495,27 @@ const densities = ['compact', 'comfortable', 'spacious'] as const
 const widths = [1280, 390] as const
 const modes = ['light', 'dark'] as const
 
-/** Screenshots the board with its states, then the open, rejected dialog. */
+/**
+ * Screenshots the board with its states, then the open, rejected dialog. A
+ * narrow board also gets a capture with To do scrolled to the region's start,
+ * so the failed card shows whole.
+ */
 async function expectSnapshots(
   page: Page,
   region: Locator,
   name: string,
+  narrow = false,
 ): Promise<void> {
   await showStates(page, region)
-  await expect(page.locator('[data-ghost-board]')).toHaveScreenshot(
-    `${name}-board.png`,
-  )
+  const board = page.locator('[data-ghost-board]')
+  await expect(board).toHaveScreenshot(`${name}-board.png`)
+  if (narrow) {
+    await region.locator('[data-column-id="todo"]').evaluate((element) => {
+      element.scrollIntoView({ block: 'nearest', inline: 'start' })
+    })
+    await expect(board).toHaveScreenshot(`${name}-board-todo.png`)
+    await scrollToStart(region)
+  }
   await openRejectedDialog(page, region)
   // No focus ring or caret in the screenshot; the dialog stays open.
   await page.evaluate(() => {
@@ -524,6 +545,7 @@ test.describe('Board recipe visual references', { tag: '@visual' }, () => {
             page,
             region,
             `board-recipe-${density}-${String(width)}-${mode}`,
+            width === 390,
           )
         }
       })
@@ -538,7 +560,12 @@ test.describe('Board recipe visual references', { tag: '@visual' }, () => {
       await page.setViewportSize({ width, height: 900 })
       await page.emulateMedia({ reducedMotion: 'reduce' })
       const region = await openRecipe(page, playgroundUrl, { dir: 'rtl' })
-      await expectSnapshots(page, region, `board-recipe-rtl-${String(width)}`)
+      await expectSnapshots(
+        page,
+        region,
+        `board-recipe-rtl-${String(width)}`,
+        width === 390,
+      )
     })
   }
 
