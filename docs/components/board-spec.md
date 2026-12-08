@@ -1487,7 +1487,11 @@ rendered layout, in the board's own terms: a column and a
   **end of column**. An empty column, or a column holding only the dragged
   card, offers only the end. Boxes are read as rendered, including a
   running [move animation](#board-motion). Each column is expected to stack
-  its cards in the block direction, as every documented layout does.
+  its cards in the block direction, as every documented layout does. The
+  rule is "the first card in current record order", not "the first box
+  found": while a reorder animation runs in the column, rendered midpoints
+  need not be sorted in record order, so placement scans the column's cards
+  in record order instead of searching their boxes.
 - **Unchanged target.** A target equal to the card's current position, by
   the same rule as an unchanged **Move** ([B7](#board-decisions)), is no
   target: no indicator is shown and release requests nothing.
@@ -1719,7 +1723,10 @@ budget.
   listeners exist only from a press until its end. There are still no
   resize listeners, and scroll listeners exist only during an active drag.
 - **Cost per frame.** O(columns) box reads to find the column, a binary
-  search over card boxes in that column, one box read for the edge zone,
+  search over card boxes in that column when its layout is monotonic, and a
+  linear scan in record order while a `moveTransition` reorder is running in
+  it (rendered midpoints can then be out of order), one box read for the
+  edge zone,
   and attribute changes on at most two old and two new elements.
   `describeMove` runs only when the target changes or the state it reads
   changes. Pointer moves are coalesced per animation frame.
@@ -1820,6 +1827,10 @@ request payload, rendered order and announcement text.
   columns, the page's scroll offset does not change, and scrolling stops at
   each limit and on release.
 - A drag in `dir="rtl"`, and with `moveTransition` set.
+- A drop while destination cards are crossing during a `moveTransition`
+  reorder of that column: placement is before the first card in record
+  order whose rendered midpoint is below the pointer, the same result as
+  the linear rule, not whatever card a binary search lands on.
 - A click on a card without movement focuses the card element; text in a
   link inside a card still activates the link.
 - Axe with a drag active (indicators shown) and after a rejected drop.
