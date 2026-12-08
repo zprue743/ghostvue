@@ -368,6 +368,11 @@ for example `ruleName: (index) => \`Bedingung ${index}\``. The `issue`
 formatter receives each issue with its field and node, for localized issue
 text.
 
+A condition's Remove button shows `messages.removeRuleLabel` ("Remove") and
+takes its accessible name, such as "Remove condition 2: Priority is High",
+from `messages.removeRule`. Start the name with the visible text so
+speech-input users can activate the button by what they see.
+
 ## Advanced: headless composition {#advanced-headless-composition}
 
 This section is for teams that bring their own design system and style every

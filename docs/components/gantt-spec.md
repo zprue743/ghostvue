@@ -241,8 +241,10 @@ export interface GanttMessages {
   columnDependencies: string
   /** Editor dialog title. Default: "Edit dates: Build". */
   editDates: (task: GanttTask) => string
-  /** Row Edit dates button name. Default: "Edit dates for Build". */
+  /** Row Edit dates button accessible name (`aria-label`). Default: "Edit dates for Build". */
   editDatesButton: (task: GanttTask) => string
+  /** Row Edit dates button visible text. Default: "Edit dates". */
+  editDatesButtonLabel: string
   /** Editor field labels. Defaults: "Start", "Finish", "Date". */
   fieldStart: string
   fieldFinish: string
@@ -712,7 +714,11 @@ the application, as in the [DataGrid async guidance](/specs/data-grid#async-beha
   `aria-hidden`; every fact they show is also in text.
 - An editable row's Dates cell contains an **Edit dates** native
   `<button type="button">`, named "Edit dates for Build", with
-  `tabindex="-1"`. Pointer and screen-reader virtual-cursor users can activate
+  `tabindex="-1"`. It shows the short `editDatesButtonLabel` text ("Edit
+  dates") so it fits a narrow Dates cell, and takes its name from
+  `editDatesButton` through `aria-label`. The name starts with the visible
+  text (WCAG 2.5.3 Label in Name); overrides keep that order. (Amended
+  2026-12-08: the button previously showed the full name.) Pointer and screen-reader virtual-cursor users can activate
   it; keyboard users use `Enter` / `F2` on the row.
 - A polite status element (`GhostVisuallyHidden`) outside the treegrid carries
   every announcement in this specification.
