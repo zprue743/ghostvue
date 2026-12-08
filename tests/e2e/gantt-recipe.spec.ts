@@ -46,12 +46,21 @@ function row(chart: Locator, title: string): Locator {
   })
 }
 
-/** Presses Design's bar and drags it two days later without releasing. */
-async function holdPreview(page: Page, chart: Locator): Promise<void> {
-  const bar = row(chart, 'Design').locator('[data-part="bar"]')
+/** Presses a bar (Design by default) and drags it two days later without releasing. */
+async function holdPreview(
+  page: Page,
+  chart: Locator,
+  title = 'Design',
+): Promise<void> {
+  const bar = row(chart, title).locator('[data-part="bar"]')
   const box = await bar.boundingBox()
-  if (!box) throw new Error('Design bar is not rendered')
-  const day = box.width / 3
+  if (!box) throw new Error(`${title} bar is not rendered`)
+  const days = Number(
+    await bar.evaluate((element) =>
+      getComputedStyle(element).getPropertyValue('--ghost-gantt-days'),
+    ),
+  )
+  const day = box.width / days
   const y = box.y + box.height / 2
   // Inside the body, clear of the start edge.
   const x = box.x + box.width / 2
@@ -64,6 +73,37 @@ async function holdPreview(page: Page, chart: Locator): Promise<void> {
   await page.mouse.down()
   await page.mouse.move(x + later * 2 * day, y, { steps: 6 })
   await expect(bar).toHaveAttribute('data-state', 'previewing')
+}
+
+/**
+ * Where a connector's arrow tip lands, in page coordinates: the arrow is a
+ * zero-height border triangle in `::after`, rotated half a turn when the
+ * successor is in an earlier row.
+ */
+async function arrowTipY(connector: Locator): Promise<number> {
+  const box = await connector.boundingBox()
+  if (!box) throw new Error('Connector is not rendered')
+  const arrow = await connector.evaluate((element) => {
+    const style = getComputedStyle(element, '::after')
+    return {
+      top: Number.parseFloat(style.top),
+      depth: Number.parseFloat(style.borderTopWidth),
+      up: style.rotate === '180deg',
+    }
+  })
+  return box.y + arrow.top + (arrow.up ? 0 : arrow.depth)
+}
+
+/** How far a bar's outline reaches past its top edge (0 without one). */
+async function outlineReach(bar: Locator): Promise<number> {
+  return bar.evaluate((element) => {
+    const style = getComputedStyle(element)
+    if (style.outlineStyle === 'none') return 0
+    return (
+      Number.parseFloat(style.outlineOffset) +
+      Number.parseFloat(style.outlineWidth)
+    )
+  })
 }
 
 async function releasePreview(page: Page): Promise<void> {
@@ -187,11 +227,22 @@ test.describe('Gantt recipe @component:GhostGantt', () => {
       )
     }
 
+    // The vertical run stops one focus ring (offset plus width) short of
+    // the successor, outside any outline the successor may draw.
+    const ring = await connector.evaluate((element) => {
+      const style = getComputedStyle(element)
+      return (
+        Number.parseFloat(style.getPropertyValue('--ghost-focus-ring-offset')) +
+        Number.parseFloat(style.getPropertyValue('--ghost-focus-ring-width'))
+      )
+    })
+    expect(ring).toBeGreaterThan(0)
+
     // Design (row 2) finishes before Build (row 3) starts: the elbow runs
-    // along Design's row and stops at the top of Build's bar.
+    // along Design's row and stops just above the top of Build's bar.
     let box = await connector.boundingBox()
     expectNear(box?.y, center(designRow))
-    expectNear((box?.y ?? 0) + (box?.height ?? 0), buildBar.y)
+    expectNear((box?.y ?? 0) + (box?.height ?? 0), buildBar.y - ring)
 
     // The same link drawn backwards (successor in the earlier row) must
     // run along the predecessor's row and stop at the successor's bottom.
@@ -201,7 +252,7 @@ test.describe('Gantt recipe @component:GhostGantt', () => {
       element.style.setProperty('--ghost-gantt-to-row', '2')
     })
     box = await connector.boundingBox()
-    expectNear(box?.y, designBar.y + designBar.height)
+    expectNear(box?.y, designBar.y + designBar.height + ring)
     expectNear((box?.y ?? 0) + (box?.height ?? 0), center(buildRow))
     await expect(connector).toHaveCSS('border-bottom-width', '1px')
     await expect(connector).toHaveCSS('border-top-width', '0px')
@@ -293,6 +344,32 @@ test.describe('Gantt recipe @component:GhostGantt', () => {
     expect(await topmost(middle, designBar.y + designBar.height + 2)).toBe(
       'connector',
     )
+  })
+
+  test('arrow tips land outside the outline of an invalid or previewing successor', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    const chart = await openRecipe(page, playgroundUrl)
+    const connectors = page.locator('[data-part="connector"]')
+    // Review is invalid (danger outline); Build gets the dashed preview
+    // outline while it is dragged. Bars paint over connectors, so an arrow
+    // tip inside the outline would be hidden by it.
+    const expectTipClear = async (connector: Locator, successor: string) => {
+      const bar = row(chart, successor).locator('[data-part="bar"]')
+      const box = await bar.boundingBox()
+      if (!box) throw new Error(`${successor} bar is not rendered`)
+      const reach = await outlineReach(bar)
+      expect(reach).toBeGreaterThan(0)
+      expect(await arrowTipY(connector)).toBeLessThanOrEqual(
+        box.y - reach + 0.5,
+      )
+    }
+
+    await expectTipClear(connectors.nth(1), 'Review')
+    await holdPreview(page, chart, 'Build')
+    await expectTipClear(connectors.nth(0), 'Build')
+    await releasePreview(page)
   })
 
   test('resize edges at the range boundaries stay hit-testable', async ({

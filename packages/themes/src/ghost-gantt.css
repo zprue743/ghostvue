@@ -634,8 +634,14 @@
      * successor starts before the predecessor finishes (days can differ by
      * half a day at a milestone, hence the large factor): the run then heads
      * toward the inline start and the vertical run sits at its start side.
+     * The vertical run stops `--_ghost-gantt-ring` short of the successor's
+     * edge, so the arrow tip lands outside the outline an invalid or
+     * previewing bar draws there (bars paint over connectors).
      */
     & > :where([data-part='treegrid']) :where([data-part='connector']) {
+      --_ghost-gantt-ring: calc(
+        var(--ghost-focus-ring-offset) + var(--ghost-focus-ring-width)
+      );
       --_ghost-gantt-up: clamp(
         0,
         var(--ghost-gantt-from-row) - var(--ghost-gantt-to-row),
@@ -653,7 +659,8 @@
             var(--ghost-gantt-to-row) - var(--ghost-gantt-from-row),
             var(--ghost-gantt-from-row) - var(--ghost-gantt-to-row)
           ) *
-          var(--_ghost-gantt-row) - var(--_ghost-gantt-bar) / 2
+          var(--_ghost-gantt-row) - var(--_ghost-gantt-bar) / 2 -
+          var(--_ghost-gantt-ring)
       );
       border-block-end: calc(
           var(--_ghost-gantt-up) * var(--ghost-border-hairline-width)
@@ -686,7 +693,7 @@
         var(--_ghost-gantt-header) +
           (min(var(--ghost-gantt-from-row), var(--ghost-gantt-to-row)) + 0.5) *
           var(--_ghost-gantt-row) + var(--_ghost-gantt-up) *
-          var(--_ghost-gantt-bar) / 2
+          (var(--_ghost-gantt-bar) / 2 + var(--_ghost-gantt-ring))
       );
       inset-inline-start: calc(
         var(--_ghost-gantt-list) +
@@ -701,7 +708,8 @@
 
     /*
      * The arrow sits on the vertical run (the inline-end border, or the
-     * inline-start one for a backward link) and points toward the bar.
+     * inline-start one for a backward link) and points toward the bar. Its
+     * tip ends exactly at the run's end, outside the successor's outline.
      */
     & > :where([data-part='treegrid']) :where([data-part='connector'])::after {
       block-size: 0;
@@ -710,7 +718,9 @@
       content: '';
       forced-color-adjust: none;
       inline-size: 0;
-      inset-block-start: calc((1 - var(--_ghost-gantt-up)) * (100% - 0.25rem));
+      inset-block-start: calc(
+        (1 - var(--_ghost-gantt-up)) * (100% - 0.3125rem)
+      );
       inset-inline-end: calc(
         var(--_ghost-gantt-back) * 100% - 0.25rem +
           (2 * var(--_ghost-gantt-back) - 1) *
