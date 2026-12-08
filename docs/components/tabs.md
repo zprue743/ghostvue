@@ -15,6 +15,13 @@ selected tab is raised on the elevation-2 surface, an unselected tab tints on
 hover, and focus draws an outline ring, so neither hover nor focus moves the
 strip.
 
+::: tip GhostTabs takes no class
+`GhostTabs` renders no element, so `class`, `style` and other attributes on it
+have nowhere to go and are dropped. Put them on `GhostTabsList`, or wrap
+`GhostTabs` in your own element for grid placement or other layout. In
+development, passing them logs [GHOST122](../warnings.md#ghost122).
+:::
+
 The **Tab layout** switch exercises long labels and right-to-left layout with
 deterministic local copy. **Long** swaps in labels such as **Members and
 permissions**, which wrap inside their tab, and the strip wraps whole tabs onto

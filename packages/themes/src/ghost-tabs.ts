@@ -42,6 +42,8 @@ const GhostTabsComponent = defineComponent({
       h(
         GhostUnstyledTabs,
         {
+          // Forwarded so the unstyled root reports GHOST122 for attributes it
+          // cannot place; this wrapper renders no element either.
           ...attrs,
           modelValue: props.modelValue,
           defaultValue: props.defaultValue,

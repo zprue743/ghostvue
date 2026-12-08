@@ -1,0 +1,351 @@
+# GhostScheduler
+
+`GhostScheduler` is a headless scheduler for timed appointments. It renders
+the events your app supplies on a **timeline** or in a compact **agenda**, in
+one time zone your app chooses, and lets people move an event with a
+**Reschedule** action that works the same with a keyboard, a pointer, touch,
+or a screen reader, or by dragging it on the timeline. The scheduler never
+books anything: it asks your app to make a move, and your app answers with an
+outcome after it has saved the move, or with a reason it was not made.
+
+Import `GhostScheduler` from `@ghostvue/vue`. `@ghostvue/themes` has no
+scheduler recipe, so a themed app pairs the headless scheduler with its own
+timeline styles and lets the theme recipes style the built-in editor, as the
+first example does. Event times are `ZonedDateTime` values from
+[`@internationalized/date`](https://react-spectrum.adobe.com/internationalized/date/),
+which your app installs and imports itself. The [advanced section](#advanced-styling)
+covers styling, and the full contract is the
+[GhostScheduler specification](/specs/scheduler).
+
+<GhostExample id="scheduler/team-calendar" />
+
+Focus the timeline and press `Enter` on **Workshop**, or press its
+**Reschedule** button, and change Start time to 11:00 AM. The editor previews
+"Ends 12:00 PM. 1 hour." and notes that the move overlaps Design review. As a
+**Team calendar** the page accepts the move: the editor closes, focus stays
+on Workshop at its new place, and the move is announced. Switch to **Room
+booking** and the same move is rejected because Room 4 is taken; the reason
+stays in the editor, with your draft, so you can choose another time. Drag
+Workshop down to 11:00 AM instead and the same request is made when you let
+go.
+
+## Instants and the display zone {#display-zone}
+
+Every time the scheduler handles is an **instant**, a point on the global
+timeline. Events may carry any zone: an event stored in UTC and the same
+event in `America/Chicago` are equal, because the scheduler compares them
+with `compare()`. It converts them to `timeZone` only for layout and text,
+and labels that zone above the active view ("Times in Central Time
+(America/Chicago)").
+
+Changing `timeZone` changes text and the agenda's local days, never an
+instant. On the timeline every event keeps its vertical position, because a
+position is the elapsed time from `range.start`. An open editor keeps its
+proposal: an untouched draft follows the event's start, and a typed, valid
+draft is rewritten in the new zone.
+
+```ts
+import { parseZonedDateTime } from '@internationalized/date'
+
+const range = {
+  start: parseZonedDateTime('2027-06-08T07:00-05:00[America/Chicago]'),
+  end: parseZonedDateTime('2027-06-08T18:00-05:00[America/Chicago]'),
+}
+```
+
+`range` is required and `end` is exclusive, so server and client markup
+agree. The scheduler never reads the current time or the viewer's zone; pass
+`now` to draw a current-time marker.
+
+## The elapsed axis and clock changes {#elapsed-axis}
+
+The timeline gives every **elapsed** hour the same height. A day when the
+clocks go forward is 23 hours tall, a day when they go back is 25, and two
+events an hour apart are an hour apart on screen even when their clock
+readings are equal. Each clock change in the range is drawn as a marker and
+described with the zone label; a repeated hour is labeled twice with its
+offsets, "1:00 AM (UTC-5, first)" and "1:00 AM (UTC-6, second)", and a
+skipped hour does not appear.
+
+<GhostExample id="scheduler/clock-change-week" />
+
+Switch the display zone: Backup and Search reindex keep their places, one
+elapsed hour apart, while their text changes. Rescheduling keeps an event's
+elapsed duration. In Chicago on March 14, 2027, a 90-minute event moved to
+1:30 AM (UTC-6) ends at 4:00 AM (UTC-5), and every time text for it names both
+offsets so its clock span and duration agree.
+
+## Dragging on the timeline {#dragging}
+
+Editable events can also be dragged up and down the timeline with a mouse, a
+pen or touch. Dragging is a shortcut for the same move: when you let go, the
+scheduler calls `requestReschedule` once with exactly the request the editor
+would make for that start, and your app answers it the same way. The
+Reschedule action stays available in both views for keyboard and screen
+reader users, for precise times, and for anyone who cannot hold or drag.
+
+- **Starting.** With a mouse or pen, press an event and move it 4 pixels. On
+  touch, press and hold it for half a second; a swipe that starts sooner
+  scrolls the timeline as usual. A press without movement only focuses the
+  event.
+- **Preview.** While you drag, the event is drawn at the proposed times, and
+  its Time and Overlaps cells say what they would be ("11:00 AM to 12:00 PM,
+  1 hour", "Overlaps Design review"), in the display zone and with offsets
+  around a clock change. The row carries `data-state="previewing"`. Nothing
+  is booked until your app accepts: after you let go the event shows its
+  saved times and "Rescheduling…" until the outcome.
+- **Snapping.** Starts snap to `snapMinutes` (15 by default) on the wall
+  clock of the display zone, so a `+5:45` zone still lands on :00, :15, :30
+  and :45, and an event that starts off the grid can be dropped back where it
+  was. The move is elapsed time: an event keeps its duration, dragging across
+  the spring change from 12:00 AM to 1:30 AM ends at 4:00 AM, and the two
+  1:30 AMs of the fall change are two separate drop positions an hour apart.
+  A drag stays inside `range`; extend the range to reach other times.
+- **Scrolling.** Hold an event near the timeline's top or bottom edge and the
+  timeline scrolls; the page never does.
+- **Cancelling.** `Escape`, a second finger, switching windows or tabs, or a
+  browser interruption ends the drag without a request. `Escape` is only
+  claimed while a drag is active, so an enclosing dialog still closes on it
+  otherwise.
+- **Changes while you drag.** If your app changes the event's times, removes
+  it or makes it read-only, the drag ends without a request and the reason is
+  announced ("Workshop changed to 10:00 AM to 11:00 AM. Move canceled.").
+  A title change or a new order keeps the drag going.
+
+Set `--ghost-scheduler-hour-size` on the timeline or an ancestor; the drag
+reads it, in any CSS unit, when it starts, and an unstyled timeline offers no
+drag. Events with a drag target get `touch-action: pan-x pan-y` and
+`user-select: none` inline, so a long press opens no text selection or
+callout; these are behavior, not styling hooks.
+
+## Repeated and skipped typed times {#typed-times}
+
+The editor's Start time is a text field. The default parser reads English
+times such as `9:30 AM`, `9 pm` and `21:30`. When you type a date and time:
+
+- A time that occurs **twice**, such as 1:30 AM on November 7, 2027 in
+  Chicago, shows a required "Which 1:30 AM?" choice. Nothing is preselected,
+  except the event's own unchanged start.
+- A time that **does not occur**, such as 2:30 AM on March 14, 2027, is
+  explained as soon as Start time loses focus: "2:30 AM does not occur on
+  Sunday, March 14 in Central Time. Clocks go forward from 2:00 AM to 3:00
+  AM." The text you typed is kept until you change it; nothing is adjusted
+  for you.
+
+Until you edit a field, the draft stands for the event's exact start, so Save
+without changes closes the editor and requests nothing, even for a start
+with seconds. For another language, supply `parseTime` and `formatTime`
+together, so the time the editor writes can always be read back.
+
+## Wire `requestReschedule` to a save {#request-reschedule}
+
+`requestReschedule` is called once per confirmed, changed move. Both
+intervals are in the display zone, and `proposed` always has the
+`original` elapsed duration. Apply the move to `events` before or in the same
+tick as answering `accepted`; the scheduler then reads the event's times from
+`events` and announces those.
+
+```ts
+async function requestReschedule(
+  request: SchedulerRequest,
+): Promise<SchedulerOutcome> {
+  const saved = await api.moveMeeting(request.eventId, request.proposed)
+  if (!saved.ok) return { status: 'rejected', message: saved.reason }
+  meetings.value = meetings.value.map((meeting) =>
+    meeting.id === request.eventId ? { ...meeting, ...saved.times } : meeting,
+  )
+  return { status: 'accepted' }
+}
+```
+
+While a request is outstanding the event shows "Rescheduling…", the editor's
+fields are disabled and its secondary button reads **Close**. Closing it
+keeps the request outstanding; a later rejection is announced and shown on
+the event until its next request. A throw, a rejected promise or a value
+that is not an outcome is treated as a rejection with
+`messages.requestFailed`. An app that updates its records optimistically
+restores them before or in the same tick as rejecting; the scheduler never
+announces those changes.
+
+## Why the scheduler proposes and the app books {#requests}
+
+The application owns availability, overlap rules, persistence and the
+authoritative times. The scheduler reads `events` by reference and never
+sorts, filters, clones or mutates them. That is why the same scheduler can
+serve a team calendar that allows double booking and a room booking that
+does not: only `requestReschedule` differs. When another person changes an
+event while its editor is open, an untouched draft follows the new time and
+an edited draft is kept with a note to review it, so Save never silently
+reverts someone else's change.
+
+## Overlaps and lanes {#overlaps}
+
+Two events overlap when each starts before the other ends; `end` is
+exclusive, so back-to-back events do not. Overlapping events are placed side
+by side: each takes the lowest free lane in its group, and the group's lane
+count is its largest number of simultaneous events. Every row describes what
+it overlaps ("Overlaps Standup"), and the editor notes overlaps for the
+draft. Overlaps are information; the scheduler never blocks or styles them as
+conflicts.
+
+<GhostExample id="scheduler/read-only-day" />
+
+## Selection {#selection}
+
+Bind `v-model:selectedEvents` to make events selectable. `Space` on a
+timeline row and the **Select** toggle in either view add or remove only that
+event's ID (`selectionMode="multiple"`), or select it and clear it again
+(`single`). Arrow keys never change selection, and the scheduler never drops
+an ID because its event is hidden, outside `range`, or absent; remove it
+yourself after you confirm a deletion. `selectedInterval` draws an app-owned
+time span and is described with the zone label.
+
+## Choosing the agenda for narrow containers {#agenda}
+
+`view` is yours: the scheduler never switches views itself. The agenda lists
+each local date of the range under a heading, with native buttons in the
+normal Tab order and no gestures, so it suits phones and screen readers.
+Switch on your container's width, for example:
+
+```ts
+const view = computed(() => (width.value < 480 ? 'agenda' : 'timeline'))
+```
+
+An open editor stays open across a view change, and focus returns to the
+event in the view that is current when it closes.
+
+## Keyboard {#keyboard}
+
+The timeline is one Tab stop with a roving focus on its rows.
+
+| Key                     | Timeline                                                                 |
+| ----------------------- | ------------------------------------------------------------------------ |
+| `ArrowDown` / `ArrowUp` | Next or previous event in time order. No wrap.                           |
+| `Home` / `End`          | First or last event, also with `Ctrl`.                                   |
+| `PageDown` / `PageUp`   | The event at least one visible timeline height of time later or earlier. |
+| `Enter` / `F2`          | Opens Reschedule on an editable event.                                   |
+| `Space`                 | Toggles selection when `selectedEvents` is bound.                        |
+| `Tab`                   | Leaves the timeline; returning focuses the last event you were on.       |
+| `Escape`                | Cancels an active drag. Otherwise not handled on the timeline.           |
+
+In the agenda every Reschedule and Select button is in the normal Tab order.
+In the editor, `Enter` in Start time, in the date text, or in the occurrence
+choice saves; `Escape` closes an open calendar first and then cancels the
+editor, or closes it while a request is outstanding.
+
+## Accessibility {#accessibility}
+
+- The timeline is a named `grid` with a visually hidden Event, Time and
+  Overlaps header; each event row reads its title and times, and is
+  described by its overlaps, pending text or rejection reason. Name the
+  scheduler with `aria-label` or `aria-labelledby`; it goes to the timeline
+  grid or the agenda region, both described by the zone label.
+- The axis is `aria-hidden`; every fact it shows is also in text.
+- Reschedule is a native button named "Reschedule Workshop". On the timeline
+  it is reached with `Enter` or `F2` on the row, so the row stays the single
+  Tab stop. Dragging is never the only way to move an event.
+- Starting a drag focuses the event's row, and the row's name reads the
+  proposed times while it is dragged. A drop is announced only by its
+  outcome; a drag ended by a change in your data is announced with the
+  reason.
+- Outcomes are announced once through a polite status element, through the
+  editor's own one while it is open. Field errors announce themselves.
+- Focus stays on an event by ID through reorders and time changes. When the
+  focused event leaves, focus moves to the next event, then the previous,
+  then the empty timeline or the day.
+
+## Time-zone data and hydration {#hydration}
+
+Server markup depends only on the props, never on the server's own zone:
+layout uses elapsed time and text uses `Intl` with the explicit `locale` and
+`timeZone`. The server and the browser must still share zone rules for the
+dates you show. When a zone's rules differ between the server's and the
+browser's time-zone data, for example right after a government changes its
+clocks, hydration can mismatch; keep Node and browsers current, or render
+the scheduler on the client only for such dates. No editor, preview or
+announcement renders on the server.
+
+## Advanced: styling {#advanced-styling}
+
+For teams that bring their own design system. The scheduler draws nothing
+itself: positions are custom properties in elapsed minutes from
+`range.start`, which your stylesheet multiplies by an hour size, so markup
+never contains measured pixels.
+
+```css
+.my-schedule [data-part='timeline'] {
+  --ghost-scheduler-hour-size: 48px;
+  max-block-size: 24rem;
+  overflow-y: auto;
+  position: relative;
+}
+
+.my-schedule [data-part='axis'] {
+  block-size: calc(
+    var(--ghost-scheduler-range-minutes) * var(--ghost-scheduler-hour-size) / 60
+  );
+}
+
+.my-schedule [data-part='row'][data-event-id] {
+  position: absolute;
+  top: calc(
+    var(--ghost-scheduler-offset) * var(--ghost-scheduler-hour-size) / 60
+  );
+  block-size: calc(
+    var(--ghost-scheduler-length) * var(--ghost-scheduler-hour-size) / 60
+  );
+  inline-size: calc(100% / var(--ghost-scheduler-lanes));
+  inset-inline-start: calc(
+    100% * var(--ghost-scheduler-lane) / var(--ghost-scheduler-lanes)
+  );
+}
+```
+
+A short event's Time and Overlaps cells sit in `data-part="event-details"`.
+Show them as a panel attached to the event while the row has focus, is
+dragged (`data-state="previewing"`), is pending (`data-pending`) or shows a
+rejection (`data-reschedule-error`), and
+keep them visually hidden but readable otherwise; the examples do this with a
+container query. Keep the Reschedule button at least 24 by 24 pixels. The
+editor's reused parts carry `data-scheduler-part` (`editor`, `date-field`,
+`time-field`, `occurrence-field`, `ends-at`, `draft-overlaps`,
+`reschedule-error`, `save`, `cancel`); pass `portalTo` an element inside your
+theme scope so the theme recipes style them.
+
+## API
+
+<!-- @generated docs-api:vue/ghost-scheduler begin -->
+
+<!-- Source: packages/vue/manifests/ghost-scheduler.manifest.json. Run pnpm docs:api:write after it changes. -->
+
+| Prop                | Type                                                                                 | Default      | Description                                                                                                                                                                                                                                                                                                                                                                                |
+| ------------------- | ------------------------------------------------------------------------------------ | ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `events`            | `readonly TEvent[]`                                                                  | Required     | App-owned events. Never sorted, filtered, cloned or mutated. Display order is derived: by start instant, then end instant, then array order.                                                                                                                                                                                                                                               |
+| `formatTime`        | `((time: Time) => string)`                                                           | —            | Writes a time into the Start time field. Supply it with `parseTime`; `parseTime(formatTime(t))` must equal `t` for whole minutes. Defaults to English `h:mm AM`.                                                                                                                                                                                                                           |
+| `headingLevel`      | `SchedulerHeadingLevel`                                                              | `3`          | Level of the agenda's day headings.                                                                                                                                                                                                                                                                                                                                                        |
+| `locale`            | `string`                                                                             | `"en-US"`    | `Intl` locale for text. Explicit so server and client format identically.                                                                                                                                                                                                                                                                                                                  |
+| `messages`          | `Partial<SchedulerMessages>`                                                         | —            | Overrides for labels, descriptions and announcements.                                                                                                                                                                                                                                                                                                                                      |
+| `now`               | `ZonedDateTime`                                                                      | —            | Optional current-time marker. Never computed by the scheduler.                                                                                                                                                                                                                                                                                                                             |
+| `parseTime`         | `((text: string) => Time \| undefined)`                                              | —            | Parses the editor's Start time text into a time, or `undefined` when it cannot. Supply it together with `formatTime`. Defaults to an English parser of `H:mm`, `HH:mm`, `h:mm AM` and `h AM`.                                                                                                                                                                                              |
+| `portalTo`          | `GhostPortalTarget`                                                                  | `"body"`     | Teleport target for the editor and its pickers, so they can render inside a theme scope.                                                                                                                                                                                                                                                                                                   |
+| `range`             | `SchedulerInterval`                                                                  | Required     | Visible instants, `end` exclusive. Required so server and client markup agree; never derived from the current time.                                                                                                                                                                                                                                                                        |
+| `requestReschedule` | `((request: SchedulerRequest) => PromiseLike<SchedulerOutcome> \| SchedulerOutcome)` | —            | Makes editable events reschedulable. Called at most once per confirmed, changed move with the original and proposed intervals in the display zone. Return or resolve `{ status: 'accepted' }` after applying the move to `events`, or `{ status: 'rejected', message }`. Without it no event offers Reschedule. Read when called, so a replaced callback takes effect on the next request. |
+| `selectedEvents`    | `readonly string[]`                                                                  | —            | Controlled event selection (`v-model:selectedEvents`). When omitted, events have no selection state. IDs of hidden or absent events are kept.                                                                                                                                                                                                                                              |
+| `selectedInterval`  | `SchedulerInterval`                                                                  | —            | App-supplied selected time span. Display only; the scheduler never changes it.                                                                                                                                                                                                                                                                                                             |
+| `selectionMode`     | `SchedulerSelectionMode`                                                             | `"single"`   | Used only when `selectedEvents` is bound.                                                                                                                                                                                                                                                                                                                                                  |
+| `snapMinutes`       | `SchedulerSnapMinutes`                                                               | `15`         | Wall-clock snapping step for direct dragging on the timeline. A drag snaps to instants whose wall clock in `timeZone` reads a whole multiple of this many minutes, plus the event's own start; a repeated hour has both readings and a skipped hour has none.                                                                                                                              |
+| `timeZone`          | `string`                                                                             | Required     | IANA zone ID used for every layout and text. Never read from the viewer's environment. An ID that `Intl` does not accept shows `UTC`.                                                                                                                                                                                                                                                      |
+| `view`              | `SchedulerView`                                                                      | `"timeline"` | Which view renders. App-owned; the scheduler never changes it.                                                                                                                                                                                                                                                                                                                             |
+
+| Slot       | Slot props           | Description                                                                                                                                    |
+| ---------- | -------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| `empty`    | —                    | Content when the range is invalid or no events intersect it.                                                                                   |
+| `emptyDay` | `date: CalendarDate` | Content of an agenda day with no events. Default: `messages.emptyDay`.                                                                         |
+| `event`    | —                    | Event content in both views. Default: `event.title`. In the timeline it must not contain focusable content, because the row is the focus unit. |
+
+<!-- @generated docs-api:vue/ghost-scheduler end -->
+
+## Not in this release {#not-yet}
+
+- Resizing, editing an end time, creating events, recurrence, all-day events,
+  and more than one zone at a time.

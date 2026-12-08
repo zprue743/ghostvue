@@ -670,7 +670,13 @@ function exportInvoices(): void {
     >
       <GhostDataTablePreset
         :columns="columns"
-        :layout-slots="['toolbarStart', 'toolbarEnd', 'bulkActions', 'footer']"
+        :layout-slots="[
+          'toolbarStart',
+          'toolbarEnd',
+          'bulkActions',
+          'emptyActions',
+          'footer',
+        ]"
         contain-horizontal
         scroll-label="Invoices table scroll region"
         :empty-title="emptyTitle"
@@ -782,6 +788,17 @@ function exportInvoices(): void {
             </GhostDatePickerContent>
           </GhostDatePicker>
         </template>
+        <!--
+          The recovery action sits under the title that names what to undo,
+          so the empty row is one place to read and act. It is the only Clear
+          filters control: a second copy in the footer would put two
+          identically named buttons in the reading order.
+        -->
+        <template #emptyActions>
+          <GhostButton variant="outline" size="sm" @click="clearFilters"
+            >Clear filters</GhostButton
+          >
+        </template>
         <template #bulkActions="{ selectedCount, clearSelection }">
           <span>{{ selectionSummary(selectedCount) }}</span>
           <GhostButton
@@ -886,15 +903,9 @@ function exportInvoices(): void {
             >{{ rowCount }} {{ rowCount === 1 ? 'invoice' : 'invoices' }}
             <span v-if="sortDescription"> · {{ sortDescription }}</span></span
           >
-          <GhostButton
-            v-if="rowCount === 0"
-            variant="outline"
-            size="sm"
-            @click="clearFilters"
-            >Clear filters</GhostButton
-          >
+          <!-- No rows means no pages; Clear filters is in the empty row. -->
           <GhostPagination
-            v-else
+            v-if="rowCount > 0"
             :model-value="page.pageIndex"
             :page-count="pageCount"
             size="sm"

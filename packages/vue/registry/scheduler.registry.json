@@ -1,0 +1,36 @@
+{
+  "schemaVersion": "1.0.0",
+  "slug": "scheduler",
+  "docs": {
+    "title": "GhostScheduler",
+    "specStatus": "approved",
+    "link": "/components/scheduler",
+    "specLink": "/specs/scheduler",
+    "category": "utilities",
+    "sidebarLabel": "Scheduler"
+  },
+  "vueBarrel": [
+    "export { default as GhostScheduler } from './GhostScheduler.vue'",
+    "export type {\n  GhostSchedulerEmits,\n  GhostSchedulerProps,\n  GhostSchedulerSlots,\n  SchedulerClockChange,\n  SchedulerEmptyDaySlotProps,\n  SchedulerEvent,\n  SchedulerEventId,\n  SchedulerEventSlotProps,\n  SchedulerExposed,\n  SchedulerFormat,\n  SchedulerHeadingLevel,\n  SchedulerInterval,\n  SchedulerLocalTimeKind,\n  SchedulerMessages,\n  SchedulerOutcome,\n  SchedulerRequest,\n  SchedulerSelectionMode,\n  SchedulerSkippedTime,\n  SchedulerSnapMinutes,\n  SchedulerView,\n} from './ghost-scheduler'"
+  ],
+  "examples": [
+    {
+      "id": "scheduler/team-calendar",
+      "title": "Reschedule with overlaps",
+      "description": "Reschedule a meeting from the timeline or the agenda. The team calendar accepts a move that overlaps another meeting; the room booking rejects it with a reason that stays visible while the editor stays open.",
+      "layer": "themed"
+    },
+    {
+      "id": "scheduler/read-only-day",
+      "title": "Read-only day with overlaps",
+      "description": "One day on an elapsed-time axis. Overlapping events sit side by side and each row reads its times and what it overlaps; the app-supplied selected interval is described with the zone label.",
+      "layer": "headless"
+    },
+    {
+      "id": "scheduler/clock-change-week",
+      "title": "Clock-change week",
+      "description": "A week in America/Chicago that ends the day the clocks go back. The repeated hour appears twice with its offsets, and switching the display zone changes the text and agenda days but never an event's instant.",
+      "layer": "themed"
+    }
+  ]
+}

@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Built-in controls on a themed page</title>
+  </head>
+  <!-- The theme host is on <body>, so the portaled dialogs are in scope too. -->
+  <body class="ghost-theme">
+    <main id="app"></main>
+    <script type="module">
+      import { createApp } from 'vue'
+      import '@ghostvue/themes/default.css'
+      import BuiltinControls from './src/BuiltinControls.vue'
+
+      createApp(BuiltinControls).mount('#app')
+    </script>
+  </body>
+</html>

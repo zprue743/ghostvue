@@ -1,4 +1,8 @@
-<script setup lang="ts">
+<script
+  setup
+  lang="ts"
+  generic="TTarget extends GhostAccordionTriggerElement = 'button'"
+>
 import { computed, inject, useTemplateRef } from 'vue'
 
 import {
@@ -9,23 +13,25 @@ import {
 } from './ghost-accordion'
 import GhostCollapsibleTrigger from './GhostCollapsibleTrigger.vue'
 import type { GhostCollapsibleTriggerExposed } from './ghost-collapsible'
-import type { GhostHostAttributes } from './ghost-host-attributes'
+import type { GhostAsAttributes } from './ghost-host-attributes'
 
 defineOptions({
   inheritAttrs: false,
 })
 
-withDefaults(
-  defineProps<
-    {
-      /** Tag name or component forwarded to the inner disclosure trigger. */
-      as?: GhostAccordionTriggerElement
-    } & /* @vue-ignore */ GhostHostAttributes<'button'>
-  >(),
+// Destructure defaults rather than `withDefaults`, which cannot resolve the
+// declared keys next to the type-parameterized `@vue-ignore` attributes. See
+// docs/standards/typescript.md#polymorphic-as.
+const { as = 'button' } = defineProps<
   {
-    as: 'button',
-  },
-)
+    // `| GhostAccordionTriggerElement` keeps `h(Component, props)` and `mount()`
+    // working: relating this generic SFC to a non-generic function type can
+    // infer a single member of the constraint, which then rejects the props.
+    /** Tag name or component forwarded to the inner disclosure trigger. */
+    // eslint-disable-next-line @typescript-eslint/no-duplicate-type-constituents -- see above
+    as?: TTarget | GhostAccordionTriggerElement
+  } & /* @vue-ignore */ GhostAsAttributes<TTarget, 'button', 'as'>
+>()
 
 const accordionContext = inject(ghostAccordionContextKey)
 if (!accordionContext) {

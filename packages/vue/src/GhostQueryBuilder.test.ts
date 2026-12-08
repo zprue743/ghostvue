@@ -363,6 +363,30 @@ describe('GhostQueryBuilder structure and names', () => {
     expect(name.textContent).toBe('Group 2: NOT all conditions (AND)')
     expect(group.hasAttribute('data-negated')).toBe(true)
   })
+
+  it('gives built-in buttons and select triggers their standalone recipe classes', () => {
+    mountBuilder({ props: { defaultExpression: SAVED_WITH_RETIRED } })
+    const root = query('[data-part="root"]')
+    const buttons = [...root.querySelectorAll<HTMLElement>('button')]
+    // Add condition and Add group twice, Remove for the nested group and its
+    // four conditions, and the Field, Operator and choice Value triggers.
+    expect(buttons.length).toBeGreaterThanOrEqual(11)
+    for (const button of buttons) {
+      if (button.getAttribute('role') === 'combobox') {
+        expect(button.classList.contains('ghost-select-trigger')).toBe(true)
+      } else {
+        expect(button.classList.contains('ghost-button')).toBe(true)
+        expect(button.dataset['tone']).toBe('neutral')
+      }
+      // Themed only inside a theme scope, never on an unthemed page.
+      expect(button.hasAttribute('data-themed')).toBe(false)
+    }
+    // The choice Value editor of the Priority condition is among them.
+    const valueTriggers = root.querySelectorAll(
+      '[data-part="rule"] > [data-part="value"] [role="combobox"]',
+    )
+    expect(valueTriggers.length).toBeGreaterThan(0)
+  })
 })
 
 describe('GhostQueryBuilder adding and editing', () => {
@@ -812,6 +836,20 @@ describe('GhostQueryBuilder disabled and read-only', () => {
 })
 
 describe('GhostQueryBuilder messages', () => {
+  it('labels every NOT checkbox with the domain-neutral default', () => {
+    const { wrapper } = mountBuilder({
+      props: { defaultExpression: SAVED_WITH_RETIRED },
+    })
+    // The root group and the nested group each offer NOT; the checkbox is
+    // labelled by its wrapping <label>, so the label text is its name.
+    const labels = wrapper.findAll('label[data-part="not"]')
+    expect(labels).toHaveLength(2)
+    for (const label of labels) {
+      expect(label.find('input[type="checkbox"]').exists()).toBe(true)
+      expect(label.text()).toBe('NOT: exclude records that match this group')
+    }
+  })
+
   it('reads overrides when text is produced, so a locale change updates names', async () => {
     const messages = ref<Partial<GhostQueryBuilderMessages>>({
       ruleName: (index) => `Bedingung ${String(index)}`,
@@ -1043,5 +1081,79 @@ describe('GhostQueryBuilder SSR and hydration', () => {
       [...builders].every((button) => button.id.endsWith('-root-add-rule')),
     ).toBe(true)
     client.unmount()
+  })
+})
+
+describe('GhostQueryBuilder development warnings while editing', () => {
+  /** One field of every value type, so each default editor mounts. */
+  const TYPED_FIELDS = defineQueryFields([
+    { id: 'title', label: 'Title', type: 'text' },
+    {
+      id: 'priority',
+      label: 'Priority',
+      type: 'choice',
+      options: [
+        { value: 'low', label: 'Low' },
+        { value: 'high', label: 'High' },
+      ],
+    },
+    { id: 'overdue', label: 'Overdue', type: 'boolean' },
+    { id: 'due', label: 'Due', type: 'date' },
+    { id: 'estimate', label: 'Estimate', type: 'number' },
+  ] as const)
+
+  /** A field id of each type and an operator that is not the field's default. */
+  const PICKS = [
+    ['title', 'contains'],
+    ['priority', 'isNot'],
+    ['overdue', 'isMissing'],
+    ['due', 'before'],
+    ['estimate', 'lessThan'],
+  ] as const
+
+  /*
+   * A new condition has no field, and a select bound to `undefined` mounts
+   * uncontrolled, so picking a field used to log GHOST001 although the app
+   * passes no `modelValue` at all.
+   */
+  it('logs no warning when a new condition gets a field and operator of each type', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+    const error = vi.spyOn(console, 'error').mockImplementation(() => undefined)
+    const { exposed } = mountBuilder({ props: { fields: TYPED_FIELDS } })
+    for (const [index, [field, operator]] of PICKS.entries()) {
+      addRuleButton().click()
+      await nextTick()
+      await nextTick()
+      const rule = ruleNamed(`Condition ${String(index + 1)}`)
+      await choose(controlIn(rule, 'field'), field)
+      await choose(controlIn(rule, 'operator'), operator)
+    }
+    expect(
+      exposed.draft.root.children.map((node) =>
+        node.kind === 'rule' ? [node.field, node.operator] : null,
+      ),
+    ).toEqual(PICKS.map((pick) => [...pick]))
+    expect(warn).not.toHaveBeenCalled()
+    expect(error).not.toHaveBeenCalled()
+  })
+
+  it('logs no warning when a condition changes field across types', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+    const error = vi.spyOn(console, 'error').mockImplementation(() => undefined)
+    const { exposed } = mountBuilder({ props: { fields: TYPED_FIELDS } })
+    addRuleButton().click()
+    await nextTick()
+    await nextTick()
+    const rule = ruleNamed('Condition 1')
+    for (const [field, operator] of PICKS) {
+      await choose(controlIn(rule, 'field'), field)
+      await choose(controlIn(rule, 'operator'), operator)
+    }
+    expect(exposed.draft.root.children[0]).toMatchObject({
+      field: 'estimate',
+      operator: 'lessThan',
+    })
+    expect(warn).not.toHaveBeenCalled()
+    expect(error).not.toHaveBeenCalled()
   })
 })

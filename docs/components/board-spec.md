@@ -111,7 +111,9 @@ each case listed in the user outcome.
 - **A themed `GhostBoard` in `@ghostvue/themes`.** This is the headless
   contract. The themed triage example uses themed card content and styles
   the built-in dialog through the existing recipes
-  ([B10](#board-decisions)). A themed recipe is separate work.
+  ([B10](#board-decisions)). An opt-in recipe stylesheet for the headless
+  board is approved separately; see the
+  [themed recipe amendment](#board-themed-recipe-amendment).
 - **Undo.** The application may offer undo through its own controls and
   `announce()`.
 
@@ -763,7 +765,9 @@ The board renders the headless `GhostDialog`, `GhostField`, `GhostSelect`,
 `GhostInlineAlert` and `GhostButton` parts itself, and the dialog's content
 cannot be replaced in the first delivery. Their usual part classes are
 present, so the theme recipes style them when they render inside a theme
-scope. Dialog and select content teleport out of the board, so:
+scope. (Corrected 2026-12-06: not every one of these parts carries its
+recipe class yet; giving them those classes is prerequisite work for the
+[themed recipe amendment](#board-themed-recipe-amendment).) Dialog and select content teleport out of the board, so:
 
 - the recipes apply when the theme host is on `<html>` or `<body>`, or when
   `portalTo` points at an element inside the theme scope;
@@ -773,6 +777,15 @@ scope. Dialog and select content teleport out of the board, so:
   stylesheet give the buttons their variants and the notice its tone, since
   the themed wrappers' `data-variant` attributes are not set on headless
   parts.
+
+(Updated 2026-12-07, additive: the built-in controls now carry the class
+and attributes of their standalone themed component. The Move to… button is
+a `ghost-button` with `data-tone="neutral"` and `data-size="sm"`, Cancel a
+`ghost-button` with `data-tone="neutral"`, Confirm the default solid
+`ghost-button`, and the Column and Position triggers carry
+`ghost-select-trigger`. None sets `data-themed`, so they stay unstyled
+outside a theme scope. The hooks above still let a stylesheet override
+them; no API changes.)
 
 Card content is the consumer's and can use themed components such as
 `GhostCard` directly.
@@ -1189,8 +1202,9 @@ state or announcement renders on the server; hydration does not move focus.
   `BoardMoveRequest`, so it does not require a change to `requestMove`.
 - **Package boundary.** All code lives in `@ghostvue/vue`; no new package and
   no new runtime dependency. `@ghostvue/themes` gains nothing in the first
-  delivery and is not required. A themed wrapper would live in
-  `@ghostvue/themes`.
+  delivery and is not required. The opt-in recipe stylesheet that follows
+  lives in `@ghostvue/themes`
+  ([themed recipe amendment](#board-themed-recipe-amendment)).
 
 ## Implementation gate {#board-implementation-gate}
 
@@ -1260,7 +1274,9 @@ alternatives stay listed as the record of what was considered.
     theme recipes, `portalTo` and the board's parts, and animates
     same-column reorders with the move-only `moveTransition` hook.
     Alternative: a `dialog` slot that lets the app render its own themed
-    dialog, which is a larger contract.
+    dialog, which is a larger contract. **Narrowed 2026-12-06:** an opt-in
+    recipe stylesheet follows the first delivery; see the
+    [themed recipe amendment](#board-themed-recipe-amendment).
 11. **B11: Apps can open Move to… on a chosen column.** `openMove` takes an
     optional `BoardMoveInitial` for actions such as **Return to backlog**,
     with the suggestion checked when the action opens. The column field
@@ -1276,3 +1292,99 @@ changes were all applied. Decisions B1–B11 take the option described in
 approval of the public API only. It releases the
 [implementation gate](#board-implementation-gate) and is not merge approval
 of any implementation.
+
+## Themed recipe stylesheet amendment (approved) {#board-themed-recipe-amendment}
+
+> [!IMPORTANT]
+> **Approved by @zprue743 on 2026-12-06; target 0.6.0.** The maintainer chose
+> an opt-in recipe stylesheet in `@ghostvue/themes` for each headless
+> composite (Gantt, board and query builder) rather than themed wrapper
+> components, in the order Gantt, board, query builder. This narrows
+> [B10](#board-decisions) and the matching [non-goal](#non-goals): there is
+> still no themed `GhostBoard` component, but there is a themed recipe for
+> the headless one. Nothing in the approved public API above changes.
+
+App builders on 0.5.0 reported copying about 130 lines of consumer CSS from
+the guide into every themed app that uses the board. The recipe replaces
+that copy.
+
+### Contract {#board-recipe-contract}
+
+- **File.** Source `packages/themes/src/ghost-board.css`, published as
+  `@ghostvue/themes/recipes/board.css`. It is opt-in: it is not concatenated
+  into `default.css` and the all-in `@ghostvue/themes` import does not load
+  it, so apps that already style the board see no change until they import
+  it. It needs a palette and `base.css`, as every recipe does.
+- **Opt-in build path.** `copy-css.mjs` already publishes every
+  `src/ghost-*.css` file to `dist/recipes/`. The Gantt recipe, which ships
+  first, introduces the opt-in list: an opt-in recipe stays out of
+  `themesCssImports` in `packages/vue/registry/primitives.registry.json`
+  (which composes `default.css`) and is listed where
+  `themes-css-imports.test.ts` excludes it from its every-recipe check. The
+  board recipe adds one entry.
+- **No new API.** No component, export, prop, slot, part or attribute is
+  added. The recipe styles only the documented
+  [styling hooks](#rendering-and-customization), including the
+  `data-board-part` hooks on reused components, so internal wrapper nesting
+  stays private.
+- **Scope.** As in the other recipes, every selector on the board itself
+  starts at a theme scope (`.ghost-theme` or `.ghost-themed-scope`) followed
+  by the root marker `[data-ghost-board]` that the root already renders; this
+  amendment makes it a documented, stable hook. Outside a theme scope the
+  recipe does nothing. The Move to… dialog portals out of the root, so its
+  rules start at the theme scope followed by `[data-board-part='dialog']`,
+  and apply only under the host or `portalTo` conditions in
+  [Theming the built-in dialog](#board-theming).
+- **Cascade.** Every rule sits in the `ghostvue-theme` layer and every
+  complete selector is wrapped in `:where()`, as in the other recipes, so any
+  consumer rule wins and an app's existing board CSS keeps working when it
+  adds the import.
+- **Tokens.** Colors read semantic tokens only, so color modes and every
+  `defineTheme` palette apply without mode branches. Sizes read `space.*`,
+  `radius.*` and `control.size.*`, so `data-ghost-density` changes column
+  gaps and card spacing. Logical properties make `dir="rtl"` mirror. Under
+  `forced-colors: active`, pending, failed and focused cards stay
+  distinguishable without relying on fill color.
+- **Layout.** The recipe gives the `region` and `column` parts a default
+  horizontally scrolling column layout with a token gap and a minimum column
+  width an app can override through a custom property the recipe documents.
+  Column headings stay sticky inside the scroll region. The page never
+  scrolls horizontally; at 390 CSS pixels the region scrolls inside itself.
+  An app that wants another layout overrides the two parts, as it does today.
+- **Card content stays the app's.** The recipe styles the `card` frame
+  (surface, border, focus-visible ring, `data-pending`, `data-move-error`,
+  `data-movable`) and the `move-button` and `move-status` parts, never the
+  slot content. Apps keep rendering themed components such as `GhostCard`
+  inside it.
+- **Built-in controls.** The Move to… button and the dialog's selects,
+  fields, alerts and buttons are themed by the standalone recipe classes
+  those controls carry (separate prerequisite work), so `board.css` only adds
+  what the board itself owns: the confirm and cancel button variants and the
+  notice tone through the `data-board-part` hooks. It sets those only through
+  input custom properties that the button and inline alert recipes read with
+  a fallback and never declare, so the order in which an app imports
+  `board.css`, `button.css` and `inline-alert.css` does not matter. No such
+  inputs exist today (the private `--_ghost-button-*` and
+  `--_ghost-inline-alert-*` properties are declared by those recipes on the
+  same element), so the board recipe's build adds them to the two control
+  recipes.
+- **Motion.** The recipe does not animate moves. Same-column reorders stay
+  with the move-only `moveTransition` hook ([Motion](#board-motion)), so
+  apps keep control of it.
+
+### Evidence {#board-recipe-evidence}
+
+- Visual reference tests of the triage fixture with the recipe at each
+  density, in light and dark, at 1280 and 390 CSS pixels, in `dir="rtl"` and
+  under forced colors, with a pending card, a failed move, an empty column
+  and the open Move to… dialog.
+- An axe scan of the themed board and the open dialog.
+- A test that a consumer rule with a single class selector overrides a
+  recipe declaration.
+- A bundle budget entry for `recipes/board.css`, and a minor Changeset for
+  `@ghostvue/themes`.
+- Docs: the guide leads its styling section with the import, the themed
+  triage example uses the recipe instead of its own CSS, and the consumer CSS
+  stays documented as the path for apps that do not use `@ghostvue/themes`.
+  The guide's [Not in this release](/components/board#not-yet) line changes
+  when the recipe ships.

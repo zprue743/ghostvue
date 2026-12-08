@@ -414,6 +414,83 @@ export const ghostCodes = {
       "GhostBoard requestMove for card \"{id}\" {problem}. The move is treated as rejected with messages.moveFailed. Return { status: 'accepted' } or { status: 'rejected', message }.",
     relatedDocs: './components/board.md',
   },
+  GHOST097: {
+    level: 'warn',
+    title: 'GhostScheduler without an accessible name',
+    message:
+      'GhostScheduler has neither aria-label nor aria-labelledby. Name the scheduler; the name goes to the timeline grid or the agenda region, and the element named by aria-labelledby is the heading focus returns to when the timeline is empty.',
+    relatedDocs: './components/scheduler.md',
+  },
+  GHOST098: {
+    level: 'warn',
+    title: 'Duplicate GhostScheduler event ID',
+    message:
+      'GhostScheduler has more than one event with the ID "{id}". IDs must be unique; the first occurrence is used and later ones are not rendered.',
+    relatedDocs: './components/scheduler.md',
+  },
+  GHOST099: {
+    level: 'warn',
+    title: 'GhostScheduler event ends before it starts',
+    message:
+      'GhostScheduler event "{id}" has an end that is not after its start, so it is not rendered. end is exclusive and must be after start.',
+    relatedDocs: './components/scheduler.md',
+  },
+  GHOST100: {
+    level: 'warn',
+    title: 'GhostScheduler range ends before it starts',
+    message:
+      'GhostScheduler range ends at {end}, which is not after its start {start}. No timeline or agenda days are rendered; the empty slot shows instead.',
+    relatedDocs: './components/scheduler.md',
+  },
+  GHOST101: {
+    level: 'warn',
+    title: 'Unknown GhostScheduler time zone',
+    message:
+      'GhostScheduler timeZone "{timeZone}" is not a zone Intl accepts, so times are shown in UTC and the zone label says so. Pass an IANA zone ID such as America/Chicago.',
+    relatedDocs: './components/scheduler.md',
+  },
+  GHOST102: {
+    level: 'warn',
+    title: 'Editable GhostScheduler event without requestReschedule',
+    message:
+      'GhostScheduler event "{id}" sets editable: true, but requestReschedule is not bound, so no event offers Reschedule. Bind requestReschedule to make events reschedulable.',
+    relatedDocs: './components/scheduler.md',
+  },
+  GHOST103: {
+    level: 'warn',
+    title: 'GhostScheduler time parser and formatter not paired',
+    message:
+      'GhostScheduler received {supplied} without {missing}. Supply parseTime and formatTime together so the Start time the editor writes can always be read back.',
+    relatedDocs: './components/scheduler.md',
+  },
+  GHOST104: {
+    level: 'warn',
+    title: 'GhostScheduler Start time stays English',
+    message:
+      'GhostScheduler locale "{locale}" is not English, but parseTime and formatTime are not supplied, so the editor\'s Start time field reads and writes English times such as 9:30 AM. Supply both for this locale.',
+    relatedDocs: './components/scheduler.md',
+  },
+  GHOST105: {
+    level: 'warn',
+    title: 'Accepted GhostScheduler move did not change the records',
+    message:
+      'GhostScheduler accepted a reschedule of event "{id}", but after the next update its start and end are unchanged. Apply the move to events before or in the same tick as resolving { status: \'accepted\' }.',
+    relatedDocs: './components/scheduler.md',
+  },
+  GHOST106: {
+    level: 'warn',
+    title: 'GhostScheduler requestReschedule failed',
+    message:
+      "GhostScheduler requestReschedule for event \"{id}\" {problem}. The move is treated as rejected with messages.requestFailed. Return { status: 'accepted' } or { status: 'rejected', message }.",
+    relatedDocs: './components/scheduler.md',
+  },
+  GHOST122: {
+    level: 'warn',
+    title: 'Attributes passed to GhostTabs are dropped',
+    message:
+      'GhostTabs renders no element, so the attributes passed to it ({attributes}) are dropped. Put class, style, and other attributes on GhostTabsList, or on a wrapper element around GhostTabs.',
+    relatedDocs: './components/tabs.md',
+  },
 } as const satisfies Record<string, GhostCodeEntry>
 
 /**
@@ -449,6 +526,10 @@ export const reservedGhostCodeRanges: readonly ReservedGhostCodeRange[] = [
   { component: 'GhostGantt', first: 'GHOST077', last: 'GHOST086' },
   // Follow-up GhostBoard work.
   { component: 'GhostBoard', first: 'GHOST087', last: 'GHOST096' },
+  // GhostScheduler (docs/components/scheduler-spec.md), including dragging.
+  { component: 'GhostScheduler', first: 'GHOST097', last: 'GHOST111' },
+  // Attributes passed to the renderless GhostTabs root (docs/components/tabs.md).
+  { component: 'GhostTabs', first: 'GHOST122', last: 'GHOST122' },
 ]
 
 /**

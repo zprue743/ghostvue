@@ -175,7 +175,7 @@
       },
       {
         "name": "move-button",
-        "description": "Native Move to… button after the card content. Its name is the visible label plus the card title."
+        "description": "Native Move to… button after the card content. Its name is the visible label plus the card title. Carries the ghost-button class with data-tone=\"neutral\" and data-size=\"sm\", so a theme scope styles it."
       },
       {
         "name": "move-status",
@@ -433,7 +433,8 @@
   "examples": [
     "board/triage",
     "board/move-to",
-    "board/sprint-planning"
+    "board/sprint-planning",
+    "board/schedule-round-trip"
   ],
   "spec": {
     "path": "docs/components/board-spec.md",

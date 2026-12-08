@@ -72,7 +72,7 @@ import {
         <GhostBadge>Draft</GhostBadge>
         <GhostBadge tone="accent">Beta</GhostBadge>
         <GhostBadge tone="accent" variant="solid">New</GhostBadge>
-        <GhostBadge tone="danger" variant="outline">Overdue</GhostBadge>
+        <GhostBadge tone="danger" variant="outline">Past due</GhostBadge>
       </div>
       <GhostProgress label="Uploading report" size="sm" :value="40" />
       <GhostInlineAlert :heading-level="3" tone="danger" variant="soft">
@@ -86,7 +86,7 @@ import {
       <GhostField>
         <GhostFieldLabel>Workspace name</GhostFieldLabel>
         <GhostFieldControl v-slot="field">
-          <GhostInput v-bind="field" default-value="Northwind" />
+          <GhostInput v-bind="field" default-value="Northstar Studio" />
         </GhostFieldControl>
       </GhostField>
       <div class="theme-sheet__row">

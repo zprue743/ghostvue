@@ -48,6 +48,16 @@ import { useGhostId } from './use-ghost-id'
  * `--ghost-gantt-days`, …) that a stylesheet multiplies by
  * `--ghost-gantt-day-width`, so markup contains no measured pixels and is
  * identical on the server and the client.
+ *
+ * Built-in controls carry the class and attributes of their standalone
+ * themed component, so a theme scope styles them like that component: the
+ * Edit dates button is a small neutral `ghost-button` (it sits in a row),
+ * Save the default solid one and Cancel a neutral one. They stay plain
+ * `<button>` elements rather than the headless GhostButton, which would add
+ * `data-part="root"` beside the documented part names and nothing else they
+ * need. The editor's headless dialog parts already carry
+ * `ghost-dialog-overlay` and `ghost-dialog-content`; none of these sets
+ * `data-themed`, which would theme them on unthemed pages too.
  */
 defineOptions({ inheritAttrs: false })
 
@@ -490,7 +500,10 @@ defineExpose<GanttExposed>({
               v-if="entry.task.editable"
               type="button"
               tabindex="-1"
+              class="ghost-button"
               data-part="edit-button"
+              data-tone="neutral"
+              data-size="sm"
               @click="gantt.onEditButtonClick(entry.id)"
             >
               {{ text.editDatesButton(entry.task) }}
@@ -687,10 +700,14 @@ defineExpose<GanttExposed>({
               >{{ gantt.fieldErrors.value[field] }}</span
             >
           </div>
-          <button type="submit" data-part="save">{{ text.save }}</button>
+          <button type="submit" class="ghost-button" data-part="save">
+            {{ text.save }}
+          </button>
           <button
             type="button"
+            class="ghost-button"
             data-part="cancel"
+            data-tone="neutral"
             @click="gantt.cancelEditor()"
           >
             {{ text.cancel }}

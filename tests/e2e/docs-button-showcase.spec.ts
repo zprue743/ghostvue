@@ -200,7 +200,7 @@ test.describe('docs Button action bar showcase', () => {
     try {
       const frame = await openButtonPage(page, docs.url)
       const { preview, status } = actionsOf(frame)
-      const title = preview.getByText('Quarterly product update')
+      const title = preview.getByText('checkout-api 2.14 release notes')
       const read = (locator: Locator) =>
         locator.evaluate((element) => {
           const computed = getComputedStyle(element)

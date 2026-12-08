@@ -495,6 +495,104 @@ describe('GhostTabs', () => {
     expect(list.classes()).toEqual(['ghost-tabs-list', 'strip', 'two'])
   })
 
+  describe('attributes on the renderless root', () => {
+    function mountWithRootAttrs(rootAttrs: () => Record<string, unknown>) {
+      const vueWarnings: string[] = []
+      const wrapper = mount(
+        defineComponent({
+          setup: () => () =>
+            h(
+              GhostTabs,
+              { defaultValue: 'a', ...rootAttrs() },
+              {
+                default: () => [
+                  h(GhostTabsList, null, () =>
+                    h(GhostTabsTrigger, { value: 'a' }, () => 'A'),
+                  ),
+                  h(GhostTabsContent, { value: 'a' }, () => 'Panel'),
+                ],
+              },
+            ),
+        }),
+        {
+          global: {
+            config: {
+              warnHandler: (message) => {
+                vueWarnings.push(message)
+              },
+            },
+          },
+        },
+      )
+      attached.push(wrapper)
+      return { wrapper, vueWarnings }
+    }
+
+    it('logs GHOST122 once instead of the Vue fragment warning for class', async () => {
+      const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+      const tone = ref('one')
+      try {
+        const { wrapper, vueWarnings } = mountWithRootAttrs(() => ({
+          class: ['crew__tabs', tone.value],
+        }))
+        // A re-render with a changed class must not repeat the warning.
+        tone.value = 'two'
+        await nextTick()
+
+        const ghostWarnings = warn.mock.calls
+          .map(([message]) => String(message))
+          .filter((message) => message.includes('[ghostvue GHOST122]'))
+        expect(ghostWarnings).toEqual([
+          expect.stringContaining('passed to it (class) are dropped'),
+        ])
+        expect(ghostWarnings[0]).toContain('GhostTabsList')
+        expect(vueWarnings).toEqual([])
+        // The class still lands nowhere; the parts keep their own classes.
+        expect(wrapper.find('.crew__tabs').exists()).toBe(false)
+        expect(wrapper.get('[role="tablist"]').classes()).toEqual([
+          'ghost-tabs-list',
+        ])
+      } finally {
+        warn.mockRestore()
+      }
+    })
+
+    it('names every dropped attribute, including ones added after mount', async () => {
+      const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+      const extra = ref<Record<string, unknown>>({})
+      try {
+        const { vueWarnings } = mountWithRootAttrs(() => extra.value)
+        expect(warn).not.toHaveBeenCalled()
+
+        extra.value = { style: { gridArea: 'tabs' }, 'data-x': '1' }
+        await nextTick()
+        extra.value = { id: 'later' }
+        await nextTick()
+
+        expect(warn).toHaveBeenCalledTimes(1)
+        expect(warn.mock.calls[0]?.[0]).toContain(
+          '[ghostvue GHOST122] GhostTabs renders no element, so the attributes passed to it (style, data-x) are dropped.',
+        )
+        expect(vueWarnings).toEqual([])
+      } finally {
+        warn.mockRestore()
+      }
+    })
+
+    it('logs nothing when only props are passed', () => {
+      const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+      try {
+        const { vueWarnings } = mountWithRootAttrs(() => ({
+          orientation: 'vertical',
+        }))
+        expect(warn).not.toHaveBeenCalled()
+        expect(vueWarnings).toEqual([])
+      } finally {
+        warn.mockRestore()
+      }
+    })
+  })
+
   it('resolveTabsHtmlElement reads exposed refs and component roots', () => {
     const el = document.createElement('button')
     expect(resolveTabsHtmlElement(el)).toBe(el)

@@ -23,7 +23,8 @@ Rows stack on narrow previews and align on one line from `24rem`, using
 ## Initials
 
 Provide `name` to derive fallback initials, up to two characters ("Alan Turing"
-becomes "AT"). With no `src`, the fallback is shown immediately and the root has
+becomes "AT"). Words with no letter, number, or emoji, such as a standalone `&`,
+are skipped, so "Lumen & Daughter" becomes "LD". With no `src`, the fallback is shown immediately and the root has
 no `data-state`.
 
 ## Loaded image

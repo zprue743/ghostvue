@@ -457,3 +457,91 @@ GhostBoard requestMove for card "{id}" {problem}. The move is treated as rejecte
 
 Related: [./components/board.md](./components/board.md)
 
+## GHOST097
+
+**Warning:** GhostScheduler without an accessible name
+
+GhostScheduler has neither aria-label nor aria-labelledby. Name the scheduler; the name goes to the timeline grid or the agenda region, and the element named by aria-labelledby is the heading focus returns to when the timeline is empty.
+
+Related: [./components/scheduler.md](./components/scheduler.md)
+
+## GHOST098
+
+**Warning:** Duplicate GhostScheduler event ID
+
+GhostScheduler has more than one event with the ID "{id}". IDs must be unique; the first occurrence is used and later ones are not rendered.
+
+Related: [./components/scheduler.md](./components/scheduler.md)
+
+## GHOST099
+
+**Warning:** GhostScheduler event ends before it starts
+
+GhostScheduler event "{id}" has an end that is not after its start, so it is not rendered. end is exclusive and must be after start.
+
+Related: [./components/scheduler.md](./components/scheduler.md)
+
+## GHOST100
+
+**Warning:** GhostScheduler range ends before it starts
+
+GhostScheduler range ends at {end}, which is not after its start {start}. No timeline or agenda days are rendered; the empty slot shows instead.
+
+Related: [./components/scheduler.md](./components/scheduler.md)
+
+## GHOST101
+
+**Warning:** Unknown GhostScheduler time zone
+
+GhostScheduler timeZone "{timeZone}" is not a zone Intl accepts, so times are shown in UTC and the zone label says so. Pass an IANA zone ID such as America/Chicago.
+
+Related: [./components/scheduler.md](./components/scheduler.md)
+
+## GHOST102
+
+**Warning:** Editable GhostScheduler event without requestReschedule
+
+GhostScheduler event "{id}" sets editable: true, but requestReschedule is not bound, so no event offers Reschedule. Bind requestReschedule to make events reschedulable.
+
+Related: [./components/scheduler.md](./components/scheduler.md)
+
+## GHOST103
+
+**Warning:** GhostScheduler time parser and formatter not paired
+
+GhostScheduler received {supplied} without {missing}. Supply parseTime and formatTime together so the Start time the editor writes can always be read back.
+
+Related: [./components/scheduler.md](./components/scheduler.md)
+
+## GHOST104
+
+**Warning:** GhostScheduler Start time stays English
+
+GhostScheduler locale "{locale}" is not English, but parseTime and formatTime are not supplied, so the editor's Start time field reads and writes English times such as 9:30 AM. Supply both for this locale.
+
+Related: [./components/scheduler.md](./components/scheduler.md)
+
+## GHOST105
+
+**Warning:** Accepted GhostScheduler move did not change the records
+
+GhostScheduler accepted a reschedule of event "{id}", but after the next update its start and end are unchanged. Apply the move to events before or in the same tick as resolving { status: 'accepted' }.
+
+Related: [./components/scheduler.md](./components/scheduler.md)
+
+## GHOST106
+
+**Warning:** GhostScheduler requestReschedule failed
+
+GhostScheduler requestReschedule for event "{id}" {problem}. The move is treated as rejected with messages.requestFailed. Return { status: 'accepted' } or { status: 'rejected', message }.
+
+Related: [./components/scheduler.md](./components/scheduler.md)
+
+## GHOST122
+
+**Warning:** Attributes passed to GhostTabs are dropped
+
+GhostTabs renders no element, so the attributes passed to it ({attributes}) are dropped. Put class, style, and other attributes on GhostTabsList, or on a wrapper element around GhostTabs.
+
+Related: [./components/tabs.md](./components/tabs.md)
+

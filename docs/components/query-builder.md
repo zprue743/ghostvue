@@ -425,6 +425,12 @@ editors.
 
 ## Styling hooks {#styling}
 
+The Add condition, Add group and Remove buttons are neutral buttons and the
+Field, Operator and choice Value triggers are select triggers with the
+classes of their standalone themed components, so a theme scope styles them
+without consumer CSS. Their popups are portaled to `<body>`, so the theme
+host must be on `<html>` or `<body>` for the recipes to reach them.
+
 Style the builder's `data-part` values: `root`, `group`, `group-header`,
 `group-name`, `combinator`, `not`, `children`, `connector`, `rule`, `field`,
 `operator`, `value`, `value-text`, `label`, `remove`, `add-rule`, `add-group`, `issue`,

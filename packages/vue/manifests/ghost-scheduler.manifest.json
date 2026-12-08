@@ -1,0 +1,625 @@
+{
+  "schemaVersion": "1.2.0",
+  "source": "generated",
+  "name": "GhostScheduler",
+  "package": "@ghostvue/vue",
+  "status": "experimental",
+  "description": "Headless scheduler for timed, app-owned appointments, shown in one labeled, app-selected time zone as a timeline (a grid on an elapsed-time axis, so a clock-change day is 23 or 25 hours tall and a repeated hour appears twice with its offsets) or a compact agenda of headed days. Overlapping events sit side by side in lanes and each row says what it overlaps. Editable events offer a Reschedule action in both views that opens a modal editor with Date and Start time fields; a typed time that occurs twice needs an explicit occurrence and one that does not occur is explained. Editable timeline events can also be dragged with a pointer or touch (a 4 px move, or a 500 ms hold), with wall-clock snapping, overlap feedback at the preview times and edge auto-scroll inside the timeline. Save, or a drop, calls requestReschedule once with the original and proposed intervals in the display zone, keeping the elapsed duration, and the application answers accepted, after applying the move to its records, or rejected with a reason that stays visible. The scheduler never books, sorts, clones or mutates events, keeps focus on an event by ID, and announces outcomes through a polite status element.",
+  "summary": "Headless timeline and agenda for timed appointments, with Reschedule and dragging.",
+  "props": [
+    {
+      "name": "events",
+      "type": "readonly TEvent[]",
+      "required": true,
+      "description": "App-owned events. Never sorted, filtered, cloned or mutated. Display\norder is derived: by start instant, then end instant, then array order.",
+      "deprecated": false
+    },
+    {
+      "name": "formatTime",
+      "type": "((time: Time) => string)",
+      "required": false,
+      "description": "Writes a time into the Start time field. Supply it with `parseTime`;\n`parseTime(formatTime(t))` must equal `t` for whole minutes. Defaults to\nEnglish `h:mm AM`.",
+      "deprecated": false
+    },
+    {
+      "name": "headingLevel",
+      "type": "SchedulerHeadingLevel",
+      "default": 3,
+      "required": false,
+      "description": "Level of the agenda's day headings.",
+      "deprecated": false
+    },
+    {
+      "name": "locale",
+      "type": "string",
+      "default": "en-US",
+      "required": false,
+      "description": "`Intl` locale for text. Explicit so server and client format identically.",
+      "deprecated": false
+    },
+    {
+      "name": "messages",
+      "type": "Partial<SchedulerMessages>",
+      "required": false,
+      "description": "Overrides for labels, descriptions and announcements.",
+      "deprecated": false
+    },
+    {
+      "name": "now",
+      "type": "ZonedDateTime",
+      "required": false,
+      "description": "Optional current-time marker. Never computed by the scheduler.",
+      "deprecated": false
+    },
+    {
+      "name": "parseTime",
+      "type": "((text: string) => Time | undefined)",
+      "required": false,
+      "description": "Parses the editor's Start time text into a time, or `undefined` when it\ncannot. Supply it together with `formatTime`. Defaults to an English\nparser of `H:mm`, `HH:mm`, `h:mm AM` and `h AM`.",
+      "deprecated": false
+    },
+    {
+      "name": "portalTo",
+      "type": "GhostPortalTarget",
+      "default": "body",
+      "required": false,
+      "description": "Teleport target for the editor and its pickers, so they can render\ninside a theme scope.",
+      "deprecated": false
+    },
+    {
+      "name": "range",
+      "type": "SchedulerInterval",
+      "required": true,
+      "description": "Visible instants, `end` exclusive. Required so server and client markup\nagree; never derived from the current time.",
+      "deprecated": false
+    },
+    {
+      "name": "requestReschedule",
+      "type": "((request: SchedulerRequest) => PromiseLike<SchedulerOutcome> | SchedulerOutcome)",
+      "required": false,
+      "description": "Makes editable events reschedulable. Called at most once per confirmed,\nchanged move with the original and proposed intervals in the display\nzone. Return or resolve `{ status: 'accepted' }` after applying the move\nto `events`, or `{ status: 'rejected', message }`. Without it no event\noffers Reschedule. Read when called, so a replaced callback takes effect\non the next request.",
+      "deprecated": false
+    },
+    {
+      "name": "selectedEvents",
+      "type": "readonly string[]",
+      "required": false,
+      "description": "Controlled event selection (`v-model:selectedEvents`). When omitted,\nevents have no selection state. IDs of hidden or absent events are kept.",
+      "deprecated": false
+    },
+    {
+      "name": "selectedInterval",
+      "type": "SchedulerInterval",
+      "required": false,
+      "description": "App-supplied selected time span. Display only; the scheduler never\nchanges it.",
+      "deprecated": false
+    },
+    {
+      "name": "selectionMode",
+      "type": "SchedulerSelectionMode",
+      "default": "single",
+      "required": false,
+      "description": "Used only when `selectedEvents` is bound.",
+      "deprecated": false
+    },
+    {
+      "name": "snapMinutes",
+      "type": "SchedulerSnapMinutes",
+      "default": 15,
+      "required": false,
+      "description": "Wall-clock snapping step for direct dragging on the timeline. A drag\nsnaps to instants whose wall clock in `timeZone` reads a whole multiple\nof this many minutes, plus the event's own start; a repeated hour has\nboth readings and a skipped hour has none.",
+      "deprecated": false
+    },
+    {
+      "name": "timeZone",
+      "type": "string",
+      "required": true,
+      "description": "IANA zone ID used for every layout and text. Never read from the\nviewer's environment. An ID that `Intl` does not accept shows `UTC`.",
+      "deprecated": false
+    },
+    {
+      "name": "view",
+      "type": "SchedulerView",
+      "default": "timeline",
+      "required": false,
+      "description": "Which view renders. App-owned; the scheduler never changes it.",
+      "deprecated": false
+    }
+  ],
+  "models": [
+    {
+      "prop": "selectedEvents",
+      "event": "update:selectedEvents",
+      "type": "readonly string[]",
+      "description": "v-model binding for `selectedEvents`."
+    }
+  ],
+  "events": [],
+  "slots": [
+    {
+      "name": "empty",
+      "props": [],
+      "description": "Content when the range is invalid or no events intersect it."
+    },
+    {
+      "name": "emptyDay",
+      "props": [
+        {
+          "name": "date",
+          "type": "CalendarDate",
+          "description": "The agenda day's local date in the display zone."
+        }
+      ],
+      "description": "Content of an agenda day with no events. Default: `messages.emptyDay`."
+    },
+    {
+      "name": "event",
+      "props": [],
+      "description": "Event content in both views. Default: `event.title`. In the timeline it\nmust not contain focusable content, because the row is the focus unit."
+    }
+  ],
+  "exposed": [
+    {
+      "name": "announce",
+      "kind": "method",
+      "type": "(message: string) => void",
+      "description": "Sends a polite message through the scheduler's status element."
+    },
+    {
+      "name": "focusEvent",
+      "kind": "method",
+      "type": "(id: SchedulerEventId) => boolean",
+      "description": "Moves focus to the event's focus target in the current view and scrolls\nit into view, whether or not the event is editable. `false` when the\nevent is not shown, the editor is open (focus stays in the dialog), or\na drag is active."
+    },
+    {
+      "name": "openReschedule",
+      "kind": "method",
+      "type": "(id: SchedulerEventId) => boolean",
+      "description": "Opens Reschedule for the event, as its button does. `false` when the\nevent is not shown, not editable, `requestReschedule` is not bound, the\neditor is already open, or a drag is active."
+    }
+  ],
+  "styling": {
+    "parts": [
+      {
+        "name": "root",
+        "description": "Outer element. Consumer class and style land here; data-view names the current view."
+      },
+      {
+        "name": "time-zone",
+        "description": "Visible zone label, followed by a sentence for each clock change in the range, the selected interval and the current time. Both views are described by it."
+      },
+      {
+        "name": "timeline",
+        "description": "The named role=\"grid\" scroll surface of the timeline. Every fallthrough attribute other than class and style lands here; it sets --ghost-scheduler-range-minutes."
+      },
+      {
+        "name": "axis",
+        "description": "aria-hidden layer for hour labels, day starts, clock-change markers, the selected interval and the now marker. Give it the timeline's height."
+      },
+      {
+        "name": "hour",
+        "description": "An hour label at a whole-hour wall-clock instant, positioned by --ghost-scheduler-offset."
+      },
+      {
+        "name": "day-start",
+        "description": "The first instant of each later local date in the range."
+      },
+      {
+        "name": "clock-change",
+        "description": "A clock-change marker with its sentence; data-direction is forward or back."
+      },
+      {
+        "name": "selected-interval",
+        "description": "The app-supplied selected interval, clipped to the range (offset and length)."
+      },
+      {
+        "name": "now",
+        "description": "The current-time marker when now is inside the range."
+      },
+      {
+        "name": "row",
+        "description": "A timeline event row (role=\"row\"), the roving focus target, positioned by --ghost-scheduler-offset, --ghost-scheduler-length, --ghost-scheduler-lane and --ghost-scheduler-lanes. An editable, non-pending row is also the drag target, with behavioral touch-action and user-select inline styles. The empty grid's row also uses this part."
+      },
+      {
+        "name": "event",
+        "description": "The visual event block inside a timeline row."
+      },
+      {
+        "name": "title",
+        "description": "The event slot content: the row header in the timeline, the first line of an agenda item."
+      },
+      {
+        "name": "time",
+        "description": "Event time text: the Time cell in the timeline (with the pending text, rejection reason and buttons), a line in the agenda."
+      },
+      {
+        "name": "overlaps",
+        "description": "The Overlaps cell or line: the titles of other shown events that overlap."
+      },
+      {
+        "name": "event-details",
+        "description": "Wrapper of the Time and Overlaps cells in a timeline row. Show it as a panel attached to a short event while the row has focus, is dragged, is pending or shows a rejection; otherwise keep it visually hidden but readable."
+      },
+      {
+        "name": "reschedule-button",
+        "description": "Native Reschedule button of an editable event (tabindex=\"-1\" in the timeline, where Enter or F2 on the row opens the editor). Its name adds the event title."
+      },
+      {
+        "name": "select-button",
+        "description": "Native toggle button with aria-pressed when selectedEvents is bound (tabindex=\"-1\" in the timeline)."
+      },
+      {
+        "name": "event-status",
+        "description": "Pending text while a request is outstanding, or a rejection that arrived after the editor closed. Part of the row's or button's description."
+      },
+      {
+        "name": "agenda",
+        "description": "The named role=\"region\" scroll surface of the agenda (tabindex=\"0\")."
+      },
+      {
+        "name": "day",
+        "description": "An agenda day <section>, labeled by its heading (tabindex=\"-1\" for focus recovery only)."
+      },
+      {
+        "name": "day-heading",
+        "description": "The day heading (h3 by default; headingLevel)."
+      },
+      {
+        "name": "day-events",
+        "description": "The <ul> of a day's events."
+      },
+      {
+        "name": "item",
+        "description": "An agenda event <li> (tabindex=\"-1\" for programmatic focus only)."
+      },
+      {
+        "name": "empty-day",
+        "description": "Content of an agenda day with no events (emptyDay slot)."
+      },
+      {
+        "name": "empty",
+        "description": "Content of the empty slot: no events in the range, or an invalid range."
+      },
+      {
+        "name": "status",
+        "description": "Visually hidden polite status element; one in the root and one inside the editor."
+      },
+      {
+        "name": "header",
+        "description": "Visually hidden header row of the timeline grid (Event, Time, Overlaps)."
+      },
+      {
+        "name": "occurrence-option",
+        "description": "Label of an occurrence radio in the editor."
+      }
+    ],
+    "states": [
+      {
+        "name": "previewing",
+        "description": "Applied on data-state of a timeline row while it is dragged: it is drawn at the preview times, and its Time and Overlaps cells read them. Removed on release or cancellation."
+      }
+    ],
+    "cssProperties": [
+      {
+        "name": "--ghost-scheduler-hour-size",
+        "description": "Consumer-set height of one elapsed hour on the timeline, in any CSS unit. PageUp and PageDown read it (48px when unset); a drag measures it when it activates and does not start when it is unset."
+      },
+      {
+        "name": "--ghost-scheduler-range-minutes",
+        "description": "Set on the timeline: elapsed minutes in the range."
+      },
+      {
+        "name": "--ghost-scheduler-offset",
+        "description": "Set on rows, hour labels and markers: elapsed minutes from range.start, clipped to the range. A dragged row carries its preview position."
+      },
+      {
+        "name": "--ghost-scheduler-length",
+        "description": "Set on rows and the selected interval: elapsed minutes shown in the range. A dragged row carries its preview length."
+      },
+      {
+        "name": "--ghost-scheduler-lane",
+        "description": "Set on rows: the event's lane in its overlap group, from 0."
+      },
+      {
+        "name": "--ghost-scheduler-lanes",
+        "description": "Set on rows: the number of lanes in the event's overlap group."
+      }
+    ],
+    "attributes": [
+      {
+        "name": "data-ghost-scheduler",
+        "values": [],
+        "description": "Present on the root."
+      },
+      {
+        "name": "data-view",
+        "values": [
+          "timeline",
+          "agenda"
+        ],
+        "description": "On the root: the current view."
+      },
+      {
+        "name": "data-event-id",
+        "values": [],
+        "description": "On rows and agenda items: the event ID."
+      },
+      {
+        "name": "data-editable",
+        "values": [],
+        "description": "Present on events that offer Reschedule."
+      },
+      {
+        "name": "data-selected",
+        "values": [],
+        "description": "Present on selected events when selectedEvents is bound."
+      },
+      {
+        "name": "data-pending",
+        "values": [],
+        "description": "Present on an event while a request for it is outstanding."
+      },
+      {
+        "name": "data-reschedule-error",
+        "values": [],
+        "description": "Present on an event with a rejection the editor did not show."
+      },
+      {
+        "name": "data-overlapping",
+        "values": [],
+        "description": "Present on events that overlap another shown event."
+      },
+      {
+        "name": "data-clipped-start",
+        "values": [],
+        "description": "Present on events that start before the range."
+      },
+      {
+        "name": "data-clipped-end",
+        "values": [],
+        "description": "Present on events that end after the range."
+      },
+      {
+        "name": "data-repeated",
+        "values": [],
+        "description": "Present on an hour label inside a repeated hour."
+      },
+      {
+        "name": "data-direction",
+        "values": [
+          "forward",
+          "back"
+        ],
+        "description": "On clock-change markers."
+      },
+      {
+        "name": "data-day",
+        "values": [],
+        "description": "On agenda days: the local date as YYYY-MM-DD."
+      },
+      {
+        "name": "data-scheduler-part",
+        "values": [
+          "editor",
+          "date-field",
+          "time-field",
+          "occurrence-field",
+          "ends-at",
+          "draft-overlaps",
+          "reschedule-error",
+          "save",
+          "cancel"
+        ],
+        "description": "On the roots of the reused dialog, field, alert and button parts of the editor, which keep their own data-part."
+      },
+      {
+        "name": "data-scheduler-editor",
+        "values": [],
+        "description": "On the editor content: an ID that ties the teleported editor to its scheduler."
+      }
+    ]
+  },
+  "accessibility": {
+    "role": "grid",
+    "apgPattern": "https://www.w3.org/WAI/ARIA/apg/patterns/grid/",
+    "keyboard": {
+      "Tab": "Into the timeline: the remembered row, or the first row on first entry, or the named empty grid. From a row, leaves the grid. In the agenda: the region, then each event's own focusable content, Reschedule button and Select toggle, day by day. Inside the editor, moves between its fields and buttons.",
+      "Shift+Tab": "The same order backward.",
+      "ArrowDown": "Timeline: next row in display order. No wrap. In the occurrence group, the next occurrence.",
+      "ArrowUp": "Timeline: previous row in display order. No wrap. In the occurrence group, the previous occurrence.",
+      "Home": "Timeline: first row.",
+      "End": "Timeline: last row.",
+      "Ctrl+Home": "Timeline: first row.",
+      "Ctrl+End": "Timeline: last row.",
+      "PageDown": "Timeline: the first row whose start is at least one visible timeline height of elapsed time later, else the last row.",
+      "PageUp": "Timeline: the nearest earlier row whose start is at least one visible timeline height of elapsed time earlier, else the first row.",
+      "Enter": "Timeline: on an editable row, opens Reschedule with focus in the Date field; otherwise nothing. On a Reschedule or Select button, activates it. In Start time, the Date input with its calendar closed, or the occurrence group, commits the field and saves.",
+      "F2": "Timeline: same as Enter on a row.",
+      "Space": "Timeline: when selectedEvents is bound, toggles the row's selection (single mode selects it, or clears it when it is the selected event). On a button, activates it.",
+      "Escape": "During an active drag on the timeline: cancels it without a request (default-prevented only then). In the editor: an open date picker closes first; otherwise Cancel while editing and Close while a request is outstanding, with focus back on the event. Otherwise not handled on a row, so an enclosing dialog may close."
+    },
+    "requiredAriaAttributes": [
+      "aria-label",
+      "aria-labelledby",
+      "aria-describedby",
+      "aria-rowindex",
+      "aria-selected",
+      "aria-multiselectable",
+      "aria-readonly",
+      "aria-pressed"
+    ],
+    "verification": {
+      "automatedKeyboard": {
+        "status": "passed",
+        "keys": {
+          "Tab": [
+            {
+              "spec": "tests/e2e/ghost-scheduler.spec.ts",
+              "title": "GhostScheduler @component:GhostScheduler › timeline keys: Tab entry and exit, arrows, Home, End, Ctrl+Home, Ctrl+End, Page keys",
+              "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/ghost-scheduler.spec.ts",
+              "title": "GhostScheduler @component:GhostScheduler › agenda: Tab order through the region and Reschedule buttons, and a keyboard reschedule",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "Shift+Tab": [
+            {
+              "spec": "tests/e2e/ghost-scheduler.spec.ts",
+              "title": "GhostScheduler @component:GhostScheduler › timeline keys: Tab entry and exit, arrows, Home, End, Ctrl+Home, Ctrl+End, Page keys",
+              "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/ghost-scheduler.spec.ts",
+              "title": "GhostScheduler @component:GhostScheduler › agenda: Tab order through the region and Reschedule buttons, and a keyboard reschedule",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "ArrowDown": [
+            {
+              "spec": "tests/e2e/ghost-scheduler.spec.ts",
+              "title": "GhostScheduler @component:GhostScheduler › timeline keys: Tab entry and exit, arrows, Home, End, Ctrl+Home, Ctrl+End, Page keys",
+              "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/ghost-scheduler.spec.ts",
+              "title": "GhostScheduler @component:GhostScheduler › Space and the Select toggle select by ID in the playground reference; arrows never change selection",
+              "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/ghost-scheduler.spec.ts",
+              "title": "GhostScheduler @component:GhostScheduler › repeated and skipped typed times: occurrence choice with arrow keys and Enter, and the gap explanation",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "ArrowUp": [
+            {
+              "spec": "tests/e2e/ghost-scheduler.spec.ts",
+              "title": "GhostScheduler @component:GhostScheduler › timeline keys: Tab entry and exit, arrows, Home, End, Ctrl+Home, Ctrl+End, Page keys",
+              "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/ghost-scheduler.spec.ts",
+              "title": "GhostScheduler @component:GhostScheduler › repeated and skipped typed times: occurrence choice with arrow keys and Enter, and the gap explanation",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "Home": [
+            {
+              "spec": "tests/e2e/ghost-scheduler.spec.ts",
+              "title": "GhostScheduler @component:GhostScheduler › timeline keys: Tab entry and exit, arrows, Home, End, Ctrl+Home, Ctrl+End, Page keys",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "End": [
+            {
+              "spec": "tests/e2e/ghost-scheduler.spec.ts",
+              "title": "GhostScheduler @component:GhostScheduler › timeline keys: Tab entry and exit, arrows, Home, End, Ctrl+Home, Ctrl+End, Page keys",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "Ctrl+Home": [
+            {
+              "spec": "tests/e2e/ghost-scheduler.spec.ts",
+              "title": "GhostScheduler @component:GhostScheduler › timeline keys: Tab entry and exit, arrows, Home, End, Ctrl+Home, Ctrl+End, Page keys",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "Ctrl+End": [
+            {
+              "spec": "tests/e2e/ghost-scheduler.spec.ts",
+              "title": "GhostScheduler @component:GhostScheduler › timeline keys: Tab entry and exit, arrows, Home, End, Ctrl+Home, Ctrl+End, Page keys",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "PageDown": [
+            {
+              "spec": "tests/e2e/ghost-scheduler.spec.ts",
+              "title": "GhostScheduler @component:GhostScheduler › timeline keys: Tab entry and exit, arrows, Home, End, Ctrl+Home, Ctrl+End, Page keys",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "PageUp": [
+            {
+              "spec": "tests/e2e/ghost-scheduler.spec.ts",
+              "title": "GhostScheduler @component:GhostScheduler › timeline keys: Tab entry and exit, arrows, Home, End, Ctrl+Home, Ctrl+End, Page keys",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "Enter": [
+            {
+              "spec": "tests/e2e/ghost-scheduler.spec.ts",
+              "title": "GhostScheduler @component:GhostScheduler › Enter and F2 open Reschedule on editable rows; Escape cancels and returns focus to the row",
+              "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/ghost-scheduler.spec.ts",
+              "title": "GhostScheduler @component:GhostScheduler › keyboard-only reschedule: the team calendar accepts an overlapping move and focus follows the row",
+              "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/ghost-scheduler.spec.ts",
+              "title": "GhostScheduler @component:GhostScheduler › agenda: Tab order through the region and Reschedule buttons, and a keyboard reschedule",
+              "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/ghost-scheduler.spec.ts",
+              "title": "GhostScheduler @component:GhostScheduler › repeated and skipped typed times: occurrence choice with arrow keys and Enter, and the gap explanation",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "F2": [
+            {
+              "spec": "tests/e2e/ghost-scheduler.spec.ts",
+              "title": "GhostScheduler @component:GhostScheduler › Enter and F2 open Reschedule on editable rows; Escape cancels and returns focus to the row",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "Space": [
+            {
+              "spec": "tests/e2e/ghost-scheduler.spec.ts",
+              "title": "GhostScheduler @component:GhostScheduler › Space and the Select toggle select by ID in the playground reference; arrows never change selection",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "Escape": [
+            {
+              "spec": "tests/e2e/ghost-scheduler.spec.ts",
+              "title": "GhostScheduler @component:GhostScheduler › Enter and F2 open Reschedule on editable rows; Escape cancels and returns focus to the row",
+              "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/ghost-scheduler.spec.ts",
+              "title": "GhostScheduler @component:GhostScheduler › room booking rejects an overlapping move: the editor keeps the draft and focus, and Close leaves the request outstanding",
+              "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/ghost-scheduler.spec.ts",
+              "title": "GhostScheduler direct dragging @component:GhostScheduler › Escape, lost capture, window blur and a hidden page cancel without a request and stop auto-scroll",
+              "package": "@ghostvue/vue"
+            }
+          ]
+        }
+      },
+      "manual": {
+        "status": "not-reviewed",
+        "evidence": []
+      },
+      "assistiveTechnology": {
+        "status": "not-reviewed",
+        "evidence": []
+      }
+    }
+  },
+  "examples": [
+    "scheduler/team-calendar",
+    "scheduler/read-only-day",
+    "scheduler/clock-change-week"
+  ],
+  "spec": {
+    "path": "docs/components/scheduler-spec.md",
+    "status": "approved",
+    "evidence": "zprue743 approved the specification on 2026-12-06, accepting each of the decisions S1–S16 as written, after independent reviews whose recommended changes were all applied; recorded in PR #804: https://github.com/zprue743/ghostvue/pull/804. Design approval only; not merge approval of any implementation. No implementation release is assigned by this approval."
+  }
+}

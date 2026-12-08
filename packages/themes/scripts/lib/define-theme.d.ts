@@ -41,6 +41,14 @@ export interface DefineThemeInput {
    * system UI sans stack.
    */
   fontFamily?: string
+  /**
+   * CSS `font-family` list for the code face, such as
+   * `'"JetBrains Mono", ui-monospace, monospace'`. Sets only
+   * `--ghost-type-family-mono` (prose inline code, bare `pre`, `kbd`, and the
+   * code block). Validated like `fontFamily`. Unrelated to the `mono` flagship
+   * palette. Does not load the font. Default: the system monospace stack.
+   */
+  monoFamily?: string
 }
 
 export interface DefinedTheme {

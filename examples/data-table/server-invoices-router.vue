@@ -108,10 +108,16 @@ function isInvoiceStatus(value: unknown): value is InvoiceStatus {
  * ------------------------------------------------------------------------- */
 
 const SERVER_LATENCY_MS = 600
-const customers = ['ACME Corp', 'Globex', 'Initech', 'Umbrella', 'Hooli']
+const customers = [
+  'Fieldwork Labs',
+  'Northstar Studio',
+  'Summit Supply',
+  'Canopy Digital',
+  'Harbor & Co.',
+]
 const invoices: Invoice[] = Array.from({ length: 47 }, (_, index) => ({
   id: `INV-${String(1001 + index)}`,
-  customer: customers[index % customers.length] ?? 'ACME Corp',
+  customer: customers[index % customers.length] ?? 'Fieldwork Labs',
   status: STATUSES[index % STATUSES.length] ?? 'open',
   amount: 120 + ((index * 7919) % 4800),
 }))
