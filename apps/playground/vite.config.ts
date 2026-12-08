@@ -30,6 +30,9 @@ export default defineConfig({
         ganttRecipe: fileURLToPath(
           new URL('./gantt-recipe.html', import.meta.url),
         ),
+        boardRecipe: fileURLToPath(
+          new URL('./board-recipe.html', import.meta.url),
+        ),
       },
     },
   },

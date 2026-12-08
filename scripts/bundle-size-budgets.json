@@ -213,6 +213,7 @@
   "@ghostvue/themes/recipes/avatar.css": 700,
   "@ghostvue/themes/recipes/badge.css": 1100,
   "@ghostvue/themes/recipes/breadcrumb.css": 900,
+  "@ghostvue/themes/recipes/board.css": 1400,
   "@ghostvue/themes/recipes/button.css": 2100,
   "@ghostvue/themes/recipes/calendar.css": 1400,
   "@ghostvue/themes/recipes/card.css": 400,
