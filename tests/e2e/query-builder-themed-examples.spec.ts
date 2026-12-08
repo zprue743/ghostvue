@@ -366,6 +366,43 @@ test.describe('Themed saved filters example @component:GhostQueryBuilder', () =>
     ])
   })
 
+  test('Reset after a filter that needs repair keeps the applied name', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    await waitForExamplePreview(page, playgroundUrl, EXAMPLE_ID)
+    const root = page.getByRole('group', { name: 'Support queue' })
+    const summary = page.locator(
+      'section[aria-labelledby="qb-saved-results-heading"] [role="status"]',
+    )
+    await expect(summary).toHaveText('Business plan, escalated: 1 ticket.')
+
+    await openSaved(page, 'Q3 critical queue')
+    const alert = page.getByRole('heading', {
+      name: '“Q3 critical queue” needs repair',
+    })
+    await expect(alert).toBeVisible()
+
+    // Reset brings back the applied filter, so its name comes back too.
+    const reset = root.getByRole('button', { name: 'Reset' })
+    await press(reset, 'Enter')
+    await expect(alert).toBeHidden()
+    await expect(
+      rootRules(root).first().getByRole('combobox', { name: 'Field' }),
+    ).toHaveText('Plan')
+
+    await press(root.getByRole('button', { name: 'Apply filter' }), 'Enter')
+    await expect(ticketKeys(page)).toHaveText(['SUP-410'])
+    await expect(summary).toHaveText('Business plan, escalated: 1 ticket.')
+
+    await press(root.getByRole('button', { name: 'Save a copy' }), 'Enter')
+    await expect(
+      page.locator('.qb-saved__header [role="status"]').first(),
+    ).toHaveText(
+      'Saved the applied filter as “Business plan, escalated (copy)”.',
+    )
+  })
+
   test('toggles NOT with Space and switches Match with arrow keys', async ({
     page,
     playgroundUrl,
@@ -436,6 +473,30 @@ test.describe('Themed person lookup example @component:GhostQueryBuilder', () =>
     await press(root.getByRole('button', { name: 'Apply filter' }), 'Enter')
     await expect(page.getByRole('status').last()).toHaveText(
       'Revision 2: 0 issues match.',
+    )
+  })
+
+  test('blocks Apply after the chosen person is cleared', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    await waitForExamplePreview(page, playgroundUrl, EXAMPLE_ID)
+    const root = page.getByRole('group', { name: 'Review queue' })
+    const lookup = rootRules(root)
+      .first()
+      .getByRole('combobox', { name: 'Value' })
+    await expect(lookup).toHaveValue('Priya Raman')
+
+    // An empty lookup is an empty value: Enter must not apply Priya again.
+    await lookup.fill('')
+    await page.keyboard.press('Escape')
+    await press(lookup, 'Enter')
+    await expect(lookup).toBeFocused()
+    await expect(lookup).toHaveValue('')
+    await expect(lookup).toHaveAttribute('aria-invalid', 'true')
+    await expect(lookup).toHaveAccessibleDescription(/^Enter a value\./)
+    await expect(page.getByRole('status').last()).toHaveText(
+      'Revision 1: 2 issues match.',
     )
   })
 

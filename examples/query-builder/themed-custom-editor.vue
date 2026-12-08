@@ -268,6 +268,19 @@ function onSearch(slot: PersonSlot, query: string): void {
     typed === '' || typed === chosen ? null : 'Choose a person from the list.',
   )
 }
+
+/*
+ * Clearing the input removes the chosen person from the draft, so an empty
+ * lookup never applies the previous person: Apply then reports the missing
+ * value. This listens to `search`, which fires on every edit of the input;
+ * `update:search` stays quiet when the cleared text equals the starting
+ * query, which is empty while the input shows a restored name.
+ */
+function onTyped(slot: PersonSlot, query: string): void {
+  if (query.trim() !== '' || slot.value === undefined) return
+  picked.delete(slot.rule.id)
+  slot.setValue(undefined)
+}
 </script>
 
 <template>
@@ -295,6 +308,7 @@ function onSearch(slot: PersonSlot, query: string): void {
               :invalid="slot.controlProps['aria-invalid'] === 'true'"
               @update:model-value="onPick(slot, $event)"
               @update:search="onSearch(slot, $event)"
+              @search="onTyped(slot, $event.query)"
             >
               <GhostComboboxInput
                 :id="slot.controlProps.id"

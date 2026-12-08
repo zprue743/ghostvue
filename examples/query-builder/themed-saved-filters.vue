@@ -294,6 +294,19 @@ function openSelected(): void {
   }
 }
 
+/*
+ * Reset returns the draft to the applied filter, so the open filter is the
+ * applied one again: take back its name and drop a pending repair, or the
+ * next Apply and Save a copy would use the name of a filter that never
+ * applied.
+ */
+function resetDraft(reset: () => void): void {
+  openedName.value = results.value.name
+  needsRepair.value = null
+  message.value = ''
+  reset()
+}
+
 /* Save stores the applied filter under the name it was opened with, plus "copy". */
 function saveCopy(applied: QueueExpression | null): void {
   if (!applied) return
@@ -396,7 +409,7 @@ const channelLabels = { email: 'Email', chat: 'Chat', phone: 'Phone' }
                 variant="ghost"
                 tone="neutral"
                 :disabled="!dirty"
-                @click="reset()"
+                @click="resetDraft(reset)"
               >
                 Reset
               </GhostButton>
