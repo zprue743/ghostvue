@@ -1,0 +1,348 @@
+/*
+ * Opt-in recipe for the headless GhostBoard, published as
+ * `@ghostvue/themes/recipes/board.css`. It is listed in
+ * `themesOptInCssRecipes`, not `themesCssImports`, so `default.css` and the
+ * all-in `@ghostvue/themes` import never load it and an app that already
+ * styles the board sees no change until it imports this file
+ * (docs/components/board-spec.md#board-recipe-contract).
+ *
+ * It styles only the documented hooks: the `[data-ghost-board]` root marker,
+ * the board's `data-part` values and state attributes, and the
+ * `data-board-part` hooks on the reused dialog parts. Every rule starts at a
+ * theme scope, so outside `.ghost-theme` or `.ghost-themed-scope` the recipe
+ * does nothing. Card slot content is the app's and is never styled.
+ *
+ * Layout: the region lays columns out in one horizontally scrolling row.
+ * `--ghost-board-column-min-width` belongs to the app; the recipe reads it
+ * with a fallback and never declares it, so a value set on the board or any
+ * ancestor wins. Column headings are sticky inside the region, so they stay
+ * in view when an app gives the region a block size.
+ *
+ * Built-in controls: Move to…, the select triggers, the dialog, its fields,
+ * alerts and buttons carry their standalone recipe classes and are themed by
+ * those recipes. This file only adds what the board owns: Cancel's outline
+ * look and the move error's and info notice's tone. It sets them through the
+ * input properties the button and inline alert recipes read and never
+ * declare, so importing this file before or after `button.css` and
+ * `inline-alert.css` paints the same.
+ *
+ * Motion: none. Same-column reorders stay with the app's `moveTransition`.
+ */
+@layer ghostvue-theme {
+  :where(
+    .ghost-theme [data-ghost-board],
+    .ghost-themed-scope [data-ghost-board]
+  ) {
+    --_ghost-board-column: var(--ghost-board-column-min-width, 16rem);
+    /* Thick inline-start bar on pending and failed cards: a shape cue. */
+    --_ghost-board-state-bar: calc(2 * var(--ghost-focus-ring-width));
+
+    color: var(--ghost-surface-fg);
+    font-family: var(--ghost-type-family-sans);
+    font-feature-settings: var(--ghost-type-feature-default);
+    font-size: var(--ghost-type-size-sm);
+    line-height: var(--ghost-type-line-snug);
+    max-inline-size: 100%;
+    min-inline-size: 0;
+
+    /*
+     * The one scroll surface. `position: relative` contains the visually
+     * hidden text inside cards, so the page never scrolls sideways. Columns
+     * stretch to the tallest one: a sticky heading is held inside its own
+     * column, so a short column must span the scrollable height for its
+     * heading to stay in view when the region scrolls vertically.
+     */
+    & > :where([data-part='region']) {
+      align-items: stretch;
+      box-sizing: border-box;
+      display: grid;
+      gap: var(--ghost-space-gap-md);
+      grid-auto-columns: minmax(var(--_ghost-board-column), 1fr);
+      grid-auto-flow: column;
+      max-inline-size: 100%;
+      overflow: auto;
+      overscroll-behavior-inline: contain;
+      padding: var(--ghost-space-inset-2xs);
+      position: relative;
+    }
+
+    & > :where([data-part='region']:focus-visible) {
+      border-radius: var(--ghost-radius-lg);
+      outline: var(--ghost-focus-ring-width) solid var(--ghost-focus-ring-color);
+      outline-offset: calc(-1 * var(--ghost-focus-ring-width));
+    }
+
+    & > :where([data-part='region']) > :where([data-part='column']) {
+      align-content: start;
+      background-color: var(--ghost-surface-muted-bg);
+      border: var(--ghost-border-hairline-width) solid var(--ghost-border-muted);
+      border-radius: var(--ghost-radius-lg);
+      box-sizing: border-box;
+      display: grid;
+      gap: var(--ghost-space-gap-sm);
+      min-inline-size: 0;
+      padding: var(--ghost-space-inset-sm);
+      padding-block-start: 0;
+    }
+
+    /* Columns take focus only from code (tabindex="-1"), as a scroll target. */
+    &
+      > :where([data-part='region'])
+      > :where([data-part='column']:focus-visible) {
+      outline: var(--ghost-focus-ring-width) solid var(--ghost-focus-ring-color);
+      outline-offset: var(--ghost-focus-ring-offset);
+    }
+
+    /*
+     * Sticky inside the region. The column's own background keeps cards from
+     * showing through, and the zero top padding lets it sit flush.
+     */
+    &
+      > :where([data-part='region'])
+      > :where([data-part='column'])
+      > :where([data-part='column-heading']) {
+      align-items: baseline;
+      background-color: var(--ghost-surface-muted-bg);
+      color: var(--ghost-text-default);
+      display: flex;
+      flex-wrap: wrap;
+      font-size: var(--ghost-control-size-md-font);
+      font-weight: var(--ghost-type-weight-semibold);
+      gap: var(--ghost-space-gap-xs);
+      inset-block-start: 0;
+      justify-content: space-between;
+      margin: 0;
+      padding-block: var(--ghost-space-inset-sm) var(--ghost-space-inset-xs);
+      position: sticky;
+      z-index: 1;
+    }
+
+    &
+      > :where([data-part='region'])
+      > :where([data-part='column'])
+      > :where([data-part='column-heading'])
+      > :where([data-part='column-count']) {
+      color: var(--ghost-text-muted);
+      font-size: var(--ghost-control-size-sm-font);
+      font-weight: var(--ghost-type-weight-regular);
+    }
+
+    &
+      > :where([data-part='region'])
+      > :where([data-part='column'])
+      > :where([data-part='column-empty']) {
+      border: var(--ghost-border-hairline-width) dashed
+        var(--ghost-border-default);
+      border-radius: var(--ghost-radius-md);
+      color: var(--ghost-text-muted);
+      font-size: var(--ghost-control-size-sm-font);
+      padding: var(--ghost-space-inset-sm);
+      text-align: center;
+    }
+
+    &
+      > :where([data-part='region'])
+      > :where([data-part='column'])
+      > :where([data-part='cards']) {
+      display: grid;
+      gap: var(--ghost-space-gap-sm);
+      list-style: none;
+      margin: 0;
+      padding: 0;
+    }
+
+    /* The card frame. Slot content inside `card-content` stays the app's. */
+    &
+      > :where([data-part='region'])
+      > :where([data-part='column'])
+      > :where([data-part='cards'])
+      > :where([data-part='card']) {
+      background-color: var(--ghost-elevation-1-bg);
+      border: var(--ghost-border-hairline-width) solid
+        var(--ghost-elevation-1-border);
+      border-radius: var(--ghost-radius-md);
+      box-shadow:
+        var(--ghost-elevation-1-shadow), var(--ghost-elevation-1-highlight);
+      box-sizing: border-box;
+      display: grid;
+      gap: var(--ghost-space-gap-xs);
+      justify-items: start;
+      min-inline-size: 0;
+      padding: var(--ghost-space-inset-sm);
+    }
+
+    /* A card without Move to… takes focus from code; ring it like a control. */
+    &
+      > :where([data-part='region'])
+      > :where([data-part='column'])
+      > :where([data-part='cards'])
+      > :where([data-part='card']:focus-visible) {
+      outline: var(--ghost-focus-ring-width) solid var(--ghost-focus-ring-color);
+      outline-offset: var(--ghost-focus-ring-offset);
+    }
+
+    /* Cards that cannot move read as fixed: no shadow, dashed frame. */
+    &
+      > :where([data-part='region'])
+      > :where([data-part='column'])
+      > :where([data-part='cards'])
+      > :where([data-part='card']:not([data-movable])) {
+      border-style: dashed;
+      box-shadow: none;
+    }
+
+    /* A move is outstanding: a primary bar at the inline start. */
+    &
+      > :where([data-part='region'])
+      > :where([data-part='column'])
+      > :where([data-part='cards'])
+      > :where([data-part='card'][data-pending]) {
+      border-inline-start: var(--_ghost-board-state-bar) solid
+        var(--ghost-border-primary);
+    }
+
+    /* A move failed after the dialog closed: a danger bar and surface. */
+    &
+      > :where([data-part='region'])
+      > :where([data-part='column'])
+      > :where([data-part='cards'])
+      > :where([data-part='card'][data-move-error]) {
+      background-color: var(--ghost-status-danger-bg);
+      border-color: var(--ghost-status-danger-border);
+      border-inline-start: var(--_ghost-board-state-bar) double
+        var(--ghost-border-danger);
+    }
+
+    &
+      > :where([data-part='region'])
+      > :where([data-part='column'])
+      > :where([data-part='cards'])
+      > :where([data-part='card'])
+      > :where([data-part='card-content']) {
+      justify-self: stretch;
+      min-inline-size: 0;
+      overflow-wrap: anywhere;
+    }
+
+    &
+      > :where([data-part='region'])
+      > :where([data-part='column'])
+      > :where([data-part='cards'])
+      > :where([data-part='card'])
+      > :where([data-part='move-status']) {
+      color: var(--ghost-text-muted);
+      font-size: var(--ghost-control-size-sm-font);
+    }
+
+    &
+      > :where([data-part='region'])
+      > :where([data-part='column'])
+      > :where([data-part='cards'])
+      > :where([data-part='card'][data-move-error])
+      > :where([data-part='move-status']) {
+      color: var(--ghost-status-danger-fg);
+    }
+
+    @media (forced-colors: active) {
+      /* Bars keep their shape: solid for pending, double for a failure. */
+      &
+        > :where([data-part='region'])
+        > :where([data-part='column'])
+        > :where([data-part='cards'])
+        > :where([data-part='card']) {
+        border-color: CanvasText;
+        box-shadow: none;
+      }
+
+      &
+        > :where([data-part='region'])
+        > :where([data-part='column'])
+        > :where([data-part='cards'])
+        > :where([data-part='card'][data-pending]) {
+        border-inline-start-color: Highlight;
+      }
+
+      &
+        > :where([data-part='region'])
+        > :where([data-part='column'])
+        > :where([data-part='cards'])
+        > :where([data-part='card'][data-move-error]) {
+        border-inline-start-color: CanvasText;
+      }
+
+      &
+        > :where([data-part='region'])
+        > :where([data-part='column'])
+        > :where([data-part='cards'])
+        > :where([data-part='card'][data-move-error])
+        > :where([data-part='move-status']) {
+        color: CanvasText;
+      }
+
+      &
+        > :where([data-part='region'])
+        > :where([data-part='column'])
+        > :where([data-part='cards'])
+        > :where([data-part='card']:focus-visible) {
+        outline-color: Highlight;
+      }
+    }
+  }
+
+  /*
+   * The Move to… dialog is portaled out of the root, so it starts at the
+   * theme scope. It is themed when the host is on <html> or <body>, or when
+   * `portalTo` points inside the scope.
+   */
+  :where(
+    .ghost-theme [data-board-part='dialog'],
+    .ghost-themed-scope [data-board-part='dialog']
+  ) {
+    & > :where(form) {
+      align-items: center;
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--ghost-space-gap-md) var(--ghost-space-gap-sm);
+    }
+
+    /* Fields and alerts take full rows; the two buttons share the last one. */
+    &
+      > :where(form)
+      > :where(
+        [data-board-part='column-field'],
+        [data-board-part='position-field'],
+        [data-board-part='move-notice'],
+        [data-board-part='move-error']
+      ) {
+      flex: 1 1 100%;
+      min-inline-size: 0;
+    }
+
+    /* Move and Cancel keep DOM order and sit together at the inline end. */
+    & > :where(form) > :where([data-board-part='move-confirm']) {
+      margin-inline-start: auto;
+    }
+
+    & > :where(form) > :where([data-board-part='move-cancel']) {
+      --ghost-button-background: transparent;
+      --ghost-button-border-color: var(--ghost-border-strong);
+      --ghost-button-foreground: var(--ghost-text-default);
+      --ghost-button-fill: none;
+      --ghost-button-shadow: none;
+    }
+
+    & > :where(form) > :where([data-board-part='move-error']) {
+      --ghost-inline-alert-background: var(--ghost-status-danger-bg);
+      --ghost-inline-alert-border-color: var(--ghost-status-danger-border);
+      --ghost-inline-alert-foreground: var(--ghost-status-danger-fg);
+    }
+
+    &
+      > :where(form)
+      > :where([data-board-part='move-notice'][data-tone='info']) {
+      --ghost-inline-alert-background: var(--ghost-status-info-bg);
+      --ghost-inline-alert-border-color: var(--ghost-status-info-border);
+      --ghost-inline-alert-foreground: var(--ghost-status-info-fg);
+    }
+  }
+}

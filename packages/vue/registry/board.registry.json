@@ -17,7 +17,7 @@
     {
       "id": "board/triage",
       "title": "Triage board",
-      "description": "Themed card content in a headless board. Move to… reorders within a column with the motion tokens, moves a card before another card or into an empty column, and shows a rejected save with its reason while the dialog stays open.",
+      "description": "The headless board themed by the opt-in recipes/board.css stylesheet, with themed card content. Move to… reorders within a column with the motion tokens, moves a card before another card or into an empty column, and shows a rejected save with its reason while the dialog stays open.",
       "layer": "themed"
     },
     {

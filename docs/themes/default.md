@@ -137,6 +137,8 @@ loads until you import them.
   `@ghostvue/vue` and are never part of `default.css`, so apps that already
   style that component see no change until they import the file. Import them
   on either path, after the palette and the shared base:
+  - `recipes/board.css` for `GhostBoard`. See
+    [Theme recipe](../components/board.md#theme-recipe).
   - `recipes/gantt.css` for `GhostGantt`. See
     [Theme recipe](../components/gantt.md#theme-recipe).
 

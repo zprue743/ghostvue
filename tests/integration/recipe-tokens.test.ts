@@ -36,6 +36,20 @@ const RUNTIME_GHOST_VARS = new Set([
   '--ghost-gantt-to-row',
   '--ghost-gantt-day-width',
   '--ghost-gantt-row-height',
+  // App-owned minimum column width the board recipe reads with a fallback
+  // and never declares.
+  '--ghost-board-column-min-width',
+  // Input properties the button and inline alert recipes read with a
+  // fallback and never declare; the board recipe sets them on the Move to…
+  // dialog's Cancel button and alerts, so import order does not matter.
+  '--ghost-button-background',
+  '--ghost-button-border-color',
+  '--ghost-button-foreground',
+  '--ghost-button-fill',
+  '--ghost-button-shadow',
+  '--ghost-inline-alert-background',
+  '--ghost-inline-alert-border-color',
+  '--ghost-inline-alert-foreground',
 ])
 
 function collectEmittedTokens(): Set<string> {
