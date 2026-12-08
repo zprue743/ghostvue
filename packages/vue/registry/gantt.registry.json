@@ -17,8 +17,8 @@
     {
       "id": "gantt/release-plan",
       "title": "Read-only release plan",
-      "description": "A named treegrid with one Tab stop: rows read their title, inclusive dates, and finish-to-start dependencies, including a link to a task that is not in the schedule. Arrow keys move between rows and expand or collapse the release.",
-      "layer": "headless"
+      "description": "The headless chart themed by the opt-in recipes/gantt.css stylesheet. A named treegrid with one Tab stop: rows read their title, inclusive dates, and finish-to-start dependencies, including a link to a task that is not in the schedule. Arrow keys move between rows and expand or collapse the release.",
+      "layer": "themed"
     },
     {
       "id": "gantt/edit-dates",

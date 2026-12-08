@@ -406,6 +406,7 @@
     "ghost-code-block.css",
     "ghost-prose.css"
   ],
+  "themesOptInCssRecipes": ["ghost-gantt.css"],
   "docsComponentNavOrder": [
     "accordion",
     "avatar",

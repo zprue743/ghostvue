@@ -23,6 +23,19 @@ const RUNTIME_GHOST_VARS = new Set([
   '--ghost-tree-level',
   // Consumer-set offset for prose heading targets; read with a `0` fallback.
   '--ghost-prose-scroll-margin',
+  // Set inline by GhostGantt: day offsets, spans, row counts and connector
+  // geometry, plus the app-owned scale the Gantt recipe reads with a
+  // density fallback and never declares.
+  '--ghost-gantt-range-days',
+  '--ghost-gantt-offset',
+  '--ghost-gantt-days',
+  '--ghost-gantt-rows',
+  '--ghost-gantt-from-day',
+  '--ghost-gantt-from-row',
+  '--ghost-gantt-to-day',
+  '--ghost-gantt-to-row',
+  '--ghost-gantt-day-width',
+  '--ghost-gantt-row-height',
 ])
 
 function collectEmittedTokens(): Set<string> {

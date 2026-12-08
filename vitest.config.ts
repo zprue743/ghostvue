@@ -41,6 +41,14 @@ export default defineConfig({
           new URL('./packages/vue/src/index.ts', import.meta.url),
         ),
       },
+      // Opt-in recipes imported by examples resolve to their source file,
+      // as copy-css.mjs publishes `src/ghost-<slug>.css`.
+      {
+        find: /^@ghostvue\/themes\/recipes\/([\w-]+)\.css$/,
+        replacement: fileURLToPath(
+          new URL('./packages/themes/src/ghost-$1.css', import.meta.url),
+        ),
+      },
       // Docs theme SFCs import the themed recipes by package name; exact match
       // so CSS subpaths (`@ghostvue/themes/default.css`) are not rewritten.
       {

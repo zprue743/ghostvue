@@ -1,0 +1,541 @@
+import type { Locator, Page } from '@playwright/test'
+
+import { expectNoAxeViolations } from '../support/axe'
+import { expect, playgroundTest as test } from '../support/playground'
+
+/*
+ * Evidence for the opt-in Gantt recipe
+ * (docs/components/gantt-spec.md#gantt-recipe-evidence). The fixture page
+ * (apps/playground/gantt-recipe.html) renders the release plan on a
+ * `.ghost-theme` body with `@ghostvue/themes/recipes/gantt.css` and no
+ * consumer CSS, with a selected row, a rejected edit, a clipped bar, a
+ * dangling dependency and a milestone in view. Tests that need a previewing
+ * drag start one on Design and hold it.
+ */
+
+type Density = 'compact' | 'comfortable' | 'spacious'
+type Mode = 'light' | 'dark'
+
+interface Host {
+  theme?: 'default' | 'calm' | 'vibrant' | 'mono'
+  density?: Density
+  mode?: Mode
+  dir?: 'rtl'
+}
+
+async function openRecipe(
+  page: Page,
+  playgroundUrl: string,
+  host: Host = {},
+): Promise<Locator> {
+  const url = new URL('/gantt-recipe.html', playgroundUrl)
+  for (const key of ['theme', 'density', 'mode', 'dir'] as const) {
+    const value = host[key]
+    if (value) url.searchParams.set(key, value)
+  }
+  await page.goto(url.href)
+  const chart = page.getByRole('treegrid', { name: 'Release plan' })
+  await expect(chart).toBeVisible()
+  await page.evaluate(() => document.fonts.ready)
+  return chart
+}
+
+function row(chart: Locator, title: string): Locator {
+  return chart.getByRole('row').filter({
+    has: chart.page().getByRole('rowheader', { name: title, exact: true }),
+  })
+}
+
+/** Presses a bar (Design by default) and drags it two days later without releasing. */
+async function holdPreview(
+  page: Page,
+  chart: Locator,
+  title = 'Design',
+): Promise<void> {
+  const bar = row(chart, title).locator('[data-part="bar"]')
+  const box = await bar.boundingBox()
+  if (!box) throw new Error(`${title} bar is not rendered`)
+  const days = Number(
+    await bar.evaluate((element) =>
+      getComputedStyle(element).getPropertyValue('--ghost-gantt-days'),
+    ),
+  )
+  const day = box.width / days
+  const y = box.y + box.height / 2
+  // Inside the body, clear of the start edge.
+  const x = box.x + box.width / 2
+  const later = (await chart.evaluate(
+    (element) => getComputedStyle(element).direction === 'rtl',
+  ))
+    ? -1
+    : 1
+  await page.mouse.move(x, y)
+  await page.mouse.down()
+  await page.mouse.move(x + later * 2 * day, y, { steps: 6 })
+  await expect(bar).toHaveAttribute('data-state', 'previewing')
+}
+
+/**
+ * Where a connector's arrow tip lands, in page coordinates: the arrow is a
+ * zero-height border triangle in `::after`, rotated half a turn when the
+ * successor is in an earlier row.
+ */
+async function arrowTipY(connector: Locator): Promise<number> {
+  const box = await connector.boundingBox()
+  if (!box) throw new Error('Connector is not rendered')
+  const arrow = await connector.evaluate((element) => {
+    const style = getComputedStyle(element, '::after')
+    return {
+      top: Number.parseFloat(style.top),
+      depth: Number.parseFloat(style.borderTopWidth),
+      up: style.rotate === '180deg',
+    }
+  })
+  return box.y + arrow.top + (arrow.up ? 0 : arrow.depth)
+}
+
+/** How far a bar's outline reaches past its top edge (0 without one). */
+async function outlineReach(bar: Locator): Promise<number> {
+  return bar.evaluate((element) => {
+    const style = getComputedStyle(element)
+    if (style.outlineStyle === 'none') return 0
+    return (
+      Number.parseFloat(style.outlineOffset) +
+      Number.parseFloat(style.outlineWidth)
+    )
+  })
+}
+
+async function releasePreview(page: Page): Promise<void> {
+  await page.keyboard.press('Escape')
+  await page.mouse.up()
+}
+
+/** sRGB channels of any CSS color, normalized through a canvas. */
+async function contrast(target: Locator): Promise<number> {
+  return target.evaluate((element) => {
+    const style = getComputedStyle(element)
+    const canvas = document.createElement('canvas')
+    canvas.width = 1
+    canvas.height = 1
+    const context = canvas.getContext('2d', { willReadFrequently: true })
+    if (!context) throw new Error('No 2D canvas context')
+    const luminance = (color: string): number => {
+      context.clearRect(0, 0, 1, 1)
+      context.fillStyle = color
+      context.fillRect(0, 0, 1, 1)
+      const [r = 0, g = 0, b = 0] = context.getImageData(0, 0, 1, 1).data
+      const channel = (value: number) => {
+        const c = value / 255
+        return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4
+      }
+      return 0.2126 * channel(r) + 0.7152 * channel(g) + 0.0722 * channel(b)
+    }
+    const fg = luminance(style.color)
+    const bg = luminance(style.backgroundColor)
+    return (Math.max(fg, bg) + 0.05) / (Math.min(fg, bg) + 0.05)
+  })
+}
+
+test.describe('Gantt recipe @component:GhostGantt', () => {
+  test('styles the chart from the recipe alone and never declares the geometry variables', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    const chart = await openRecipe(page, playgroundUrl)
+    const root = page.locator('[data-ghost-gantt]')
+    // The recipe reads the app's variables with a density fallback only.
+    expect(
+      await root.evaluate((element) => {
+        const style = getComputedStyle(element)
+        return [
+          style.getPropertyValue('--ghost-gantt-day-width'),
+          style.getPropertyValue('--ghost-gantt-row-height'),
+        ]
+      }),
+    ).toEqual(['', ''])
+    const design = row(chart, 'Design').locator('[data-part="bar"]')
+    // Comfortable fallback: one control height (32px) per day.
+    await expect(design).toHaveCSS('width', '96px')
+    await expect(design).toHaveCSS('position', 'absolute')
+    await expect(chart).toHaveCSS('overflow-x', 'auto')
+    await expect(row(chart, 'Build').locator('[data-part="title"]')).toHaveCSS(
+      'position',
+      'sticky',
+    )
+  })
+
+  test('density changes the fallback day width and row height', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    const sizes: Record<Density, { day: number; row: number }> = {
+      compact: { day: 0, row: 0 },
+      comfortable: { day: 0, row: 0 },
+      spacious: { day: 0, row: 0 },
+    }
+    for (const density of Object.keys(sizes) as Density[]) {
+      const chart = await openRecipe(page, playgroundUrl, { density })
+      const design = row(chart, 'Design')
+      const bar = await design.locator('[data-part="bar"]').boundingBox()
+      const box = await design.boundingBox()
+      sizes[density] = { day: (bar?.width ?? 0) / 3, row: box?.height ?? 0 }
+    }
+    expect(sizes.compact.day).toBeLessThan(sizes.comfortable.day)
+    expect(sizes.comfortable.day).toBeLessThan(sizes.spacious.day)
+    expect(sizes.compact.row).toBeLessThan(sizes.comfortable.row)
+    expect(sizes.comfortable.row).toBeLessThan(sizes.spacious.row)
+  })
+
+  test('a single-class consumer rule overrides recipe declarations and geometry', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    const chart = await openRecipe(page, playgroundUrl)
+    const root = page.locator('[data-ghost-gantt]')
+    const design = row(chart, 'Design').locator('[data-part="bar"]')
+    await expect(root).toHaveCSS('font-size', '13px')
+    await page.addStyleTag({
+      content:
+        '.release-plan-chart { font-size: 20px; --ghost-gantt-day-width: 40px; }',
+    })
+    await expect(root).toHaveCSS('font-size', '20px')
+    await expect(design).toHaveCSS('width', '120px')
+  })
+
+  test('connectors reach successors in later and earlier rows', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    const chart = await openRecipe(page, playgroundUrl)
+    const design = row(chart, 'Design')
+    const build = row(chart, 'Build')
+    const designBar = await design.locator('[data-part="bar"]').boundingBox()
+    const buildBar = await build.locator('[data-part="bar"]').boundingBox()
+    const designRow = await design.boundingBox()
+    const buildRow = await build.boundingBox()
+    if (!designBar || !buildBar || !designRow || !buildRow) {
+      throw new Error('Fixture rows are not rendered')
+    }
+    const connector = page.locator('[data-part="connector"]').first()
+    const center = (box: { y: number; height: number }) =>
+      box.y + box.height / 2
+    // Within 1.5px: borders and centers land on device pixels.
+    const expectNear = (actual: number | undefined, expected: number) => {
+      expect(Math.abs((actual ?? Number.NaN) - expected)).toBeLessThanOrEqual(
+        1.5,
+      )
+    }
+
+    // The vertical run stops one focus ring (offset plus width) short of
+    // the successor, outside any outline the successor may draw.
+    const ring = await connector.evaluate((element) => {
+      const style = getComputedStyle(element)
+      return (
+        Number.parseFloat(style.getPropertyValue('--ghost-focus-ring-offset')) +
+        Number.parseFloat(style.getPropertyValue('--ghost-focus-ring-width'))
+      )
+    })
+    expect(ring).toBeGreaterThan(0)
+
+    // Design (row 2) finishes before Build (row 3) starts: the elbow runs
+    // along Design's row and stops just above the top of Build's bar.
+    let box = await connector.boundingBox()
+    expectNear(box?.y, center(designRow))
+    expectNear((box?.y ?? 0) + (box?.height ?? 0), buildBar.y - ring)
+
+    // The same link drawn backwards (successor in the earlier row) must
+    // run along the predecessor's row and stop at the successor's bottom.
+    await connector.evaluate((element) => {
+      if (!(element instanceof HTMLElement)) return
+      element.style.setProperty('--ghost-gantt-from-row', '3')
+      element.style.setProperty('--ghost-gantt-to-row', '2')
+    })
+    box = await connector.boundingBox()
+    expectNear(box?.y, designBar.y + designBar.height + ring)
+    expectNear((box?.y ?? 0) + (box?.height ?? 0), center(buildRow))
+    await expect(connector).toHaveCSS('border-bottom-width', '1px')
+    await expect(connector).toHaveCSS('border-top-width', '0px')
+  })
+
+  test('connectors reach successors that start before or after the predecessor finishes', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    const chart = await openRecipe(page, playgroundUrl)
+    const designBar = await row(chart, 'Design')
+      .locator('[data-part="bar"]')
+      .boundingBox()
+    if (!designBar) throw new Error('Fixture bars are not rendered')
+    const connector = page.locator('[data-part="connector"]').first()
+    const designFinish = designBar.x + designBar.width
+    const day = designBar.width / 3
+    const moveSuccessor = (days: number) =>
+      connector.evaluate((element, by) => {
+        if (!(element instanceof HTMLElement)) return
+        const from = Number(
+          element.style.getPropertyValue('--ghost-gantt-from-day'),
+        )
+        element.style.setProperty('--ghost-gantt-to-day', String(from + by))
+      }, days)
+    // The vertical run lands just inside the successor's start edge.
+    const landsOnStart = (x: number, start: number) => {
+      expect(x).toBeGreaterThanOrEqual(start - 1)
+      expect(x).toBeLessThanOrEqual(start + 8)
+    }
+
+    // Successor starting two days after Design finishes: the run heads
+    // forward from Design's finish.
+    await moveSuccessor(2)
+    let box = await connector.boundingBox()
+    if (!box) throw new Error('Connector is not rendered')
+    expect(Math.abs(box.x - designFinish)).toBeLessThanOrEqual(1.5)
+    landsOnStart(box.x + box.width, designFinish + 2 * day)
+    await expect(connector).toHaveCSS('border-left-width', '0px')
+    await expect(connector).toHaveCSS('border-right-width', '1px')
+
+    // Successor starting two days before Design finishes (an overlap drawn
+    // as supplied): the run heads back to the successor's start.
+    await moveSuccessor(-2)
+    box = await connector.boundingBox()
+    if (!box) throw new Error('Connector is not rendered')
+    landsOnStart(box.x, designFinish - 2 * day)
+    expect(Math.abs(box.x + box.width - designFinish)).toBeLessThanOrEqual(1.5)
+    await expect(connector).toHaveCSS('border-left-width', '1px')
+    await expect(connector).toHaveCSS('border-right-width', '0px')
+  })
+
+  test('a backward connector paints under its predecessor bar, not across its label', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    const chart = await openRecipe(page, playgroundUrl)
+    const bar = row(chart, 'Design').locator('[data-part="bar"]')
+    const designBar = await bar.boundingBox()
+    if (!designBar) throw new Error('Fixture bars are not rendered')
+    const connector = page.locator('[data-part="connector"]').first()
+    // Successor starts two days before Design finishes, and the connector is
+    // made hit-testable so elementFromPoint reports the paint order.
+    await connector.evaluate((element) => {
+      if (!(element instanceof HTMLElement)) return
+      const from = Number(
+        element.style.getPropertyValue('--ghost-gantt-from-day'),
+      )
+      element.style.setProperty('--ghost-gantt-to-day', String(from - 2))
+      element.style.pointerEvents = 'auto'
+    })
+    const box = await connector.boundingBox()
+    if (!box) throw new Error('Connector is not rendered')
+    const topmost = (x: number, y: number) =>
+      page.evaluate(
+        ([px, py]) => {
+          const hit = document.elementFromPoint(px, py)
+          return hit?.closest('[data-part]')?.getAttribute('data-part') ?? null
+        },
+        [x, y] as const,
+      )
+    const middle = box.x + box.width / 2
+
+    // Inside Design's bar, where the backward run overlaps it: the bar wins.
+    expect(await topmost(middle, designBar.y + designBar.height / 2 + 2)).toBe(
+      'bar',
+    )
+    // Below the bar, the run is still drawn on its way to the successor.
+    expect(await topmost(middle, designBar.y + designBar.height + 2)).toBe(
+      'connector',
+    )
+  })
+
+  test('arrow tips land outside the outline of an invalid or previewing successor', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    const chart = await openRecipe(page, playgroundUrl)
+    const connectors = page.locator('[data-part="connector"]')
+    // Review is invalid (danger outline); Build gets the dashed preview
+    // outline while it is dragged. Bars paint over connectors, so an arrow
+    // tip inside the outline would be hidden by it.
+    const expectTipClear = async (connector: Locator, successor: string) => {
+      const bar = row(chart, successor).locator('[data-part="bar"]')
+      const box = await bar.boundingBox()
+      if (!box) throw new Error(`${successor} bar is not rendered`)
+      const reach = await outlineReach(bar)
+      expect(reach).toBeGreaterThan(0)
+      expect(await arrowTipY(connector)).toBeLessThanOrEqual(
+        box.y - reach + 0.5,
+      )
+    }
+
+    await expectTipClear(connectors.nth(1), 'Review')
+    await holdPreview(page, chart, 'Build')
+    await expectTipClear(connectors.nth(0), 'Build')
+    await releasePreview(page)
+  })
+
+  test('resize edges at the range boundaries stay hit-testable', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    const chart = await openRecipe(page, playgroundUrl)
+    const bar = row(chart, 'Design').locator('[data-part="bar"]')
+    // Edge centers that hit-test to their own element, not a clipped one.
+    const hits = async (part: 'start-edge' | 'finish-edge') =>
+      bar.locator(`[data-part="${part}"]`).evaluate((edge, name) => {
+        const rect = edge.getBoundingClientRect()
+        const hit = document.elementFromPoint(
+          rect.x + rect.width / 2,
+          rect.y + rect.height / 2,
+        )
+        if (hit && edge.contains(hit)) return name
+        return hit?.getAttribute('data-part') ?? hit?.tagName ?? 'nothing'
+      }, part)
+
+    // A one-day bar has its edges fully outside it, past the timeline cell.
+    await bar.evaluate((element) => {
+      if (!(element instanceof HTMLElement)) return
+      element.style.setProperty('--ghost-gantt-offset', '0')
+      element.style.setProperty('--ghost-gantt-days', '1')
+    })
+    expect(await hits('start-edge')).toBe('start-edge')
+
+    await bar.evaluate((element) => {
+      if (!(element instanceof HTMLElement)) return
+      element.style.setProperty('--ghost-gantt-offset', '29')
+    })
+    await chart.evaluate((element) => {
+      element.scrollLeft = element.scrollWidth
+    })
+    expect(await hits('finish-edge')).toBe('finish-edge')
+  })
+
+  test('narrow layout collapses Dates and Dependencies visually but not for assistive technology', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 900 })
+    const chart = await openRecipe(page, playgroundUrl)
+    const launch = row(chart, 'Launch')
+    const dates = launch.locator('[data-part="dates"]')
+    await expect(dates).toHaveCSS('position', 'absolute')
+    await expect(dates).toHaveCSS('width', '1px')
+    await expect(launch).toHaveAccessibleName('Launch Milestone, June 9')
+    await expect(launch).toHaveAccessibleDescription(
+      /After Review finishes .*a missing task, qa/,
+    )
+    const overflow = await chart.evaluate((element) => ({
+      chart: element.scrollWidth > element.clientWidth,
+      page:
+        document.documentElement.scrollWidth >
+        document.documentElement.clientWidth,
+    }))
+    expect(overflow).toEqual({ chart: true, page: false })
+    // Edge targets keep at least 24×24 CSS pixels.
+    for (const part of ['start-edge', 'finish-edge']) {
+      const edge = await row(chart, 'Review')
+        .locator(`[data-part="${part}"]`)
+        .boundingBox()
+      expect(edge?.width).toBeGreaterThanOrEqual(24)
+      expect(edge?.height).toBeGreaterThanOrEqual(24)
+    }
+  })
+
+  test('axe passes on the themed chart, during a drag and with the editor open', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    const chart = await openRecipe(page, playgroundUrl)
+    await expectNoAxeViolations(page)
+    await holdPreview(page, chart)
+    await expectNoAxeViolations(page, { include: '[data-ghost-gantt]' })
+    await releasePreview(page)
+
+    await row(chart, 'Build').focus()
+    await page.keyboard.press('Enter')
+    const editor = page.getByRole('dialog', { name: 'Edit dates: Build' })
+    await expect(editor).toBeVisible()
+    await expect(editor.locator('[data-part="editor-form"]')).toHaveCSS(
+      'display',
+      'flex',
+    )
+    await expectNoAxeViolations(page)
+    await page.keyboard.press('Escape')
+    await expect(editor).toBeHidden()
+    await expect(row(chart, 'Build')).toBeFocused()
+  })
+
+  test('bar labels meet 4.5:1 against their fill in every flagship palette', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    for (const theme of ['default', 'calm', 'vibrant', 'mono'] as const) {
+      for (const mode of ['light', 'dark'] as const) {
+        const chart = await openRecipe(page, playgroundUrl, { theme, mode })
+        for (const title of ['Design', 'Build', 'Review']) {
+          const bar = row(chart, title).locator('[data-part="bar"]')
+          await expect(bar).toHaveText(title)
+          expect(
+            await contrast(bar),
+            `${theme} ${mode} ${title}`,
+          ).toBeGreaterThanOrEqual(4.5)
+        }
+      }
+    }
+  })
+})
+
+const densities = ['compact', 'comfortable', 'spacious'] as const
+const widths = [1280, 390] as const
+const modes = ['light', 'dark'] as const
+
+test.describe('Gantt recipe visual references', { tag: '@visual' }, () => {
+  test.use({ viewport: { width: 1280, height: 900 }, deviceScaleFactor: 1 })
+
+  for (const density of densities) {
+    for (const width of widths) {
+      test(`${density} at ${String(width)}px matches snapshots in light and dark`, async ({
+        page,
+        playgroundUrl,
+      }) => {
+        await page.setViewportSize({ width, height: 900 })
+        await page.emulateMedia({ reducedMotion: 'reduce' })
+        for (const mode of modes) {
+          const chart = await openRecipe(page, playgroundUrl, {
+            density,
+            mode,
+          })
+          await holdPreview(page, chart)
+          await expect(page.locator('[data-ghost-gantt]')).toHaveScreenshot(
+            `gantt-recipe-${density}-${String(width)}-${mode}.png`,
+          )
+          await releasePreview(page)
+        }
+      })
+    }
+  }
+
+  for (const width of widths) {
+    test(`dir="rtl" at ${String(width)}px matches snapshots`, async ({
+      page,
+      playgroundUrl,
+    }) => {
+      await page.setViewportSize({ width, height: 900 })
+      await page.emulateMedia({ reducedMotion: 'reduce' })
+      const chart = await openRecipe(page, playgroundUrl, { dir: 'rtl' })
+      await holdPreview(page, chart)
+      await expect(page.locator('[data-ghost-gantt]')).toHaveScreenshot(
+        `gantt-recipe-rtl-${String(width)}.png`,
+      )
+      await releasePreview(page)
+    })
+  }
+
+  test('forced colors matches snapshots', async ({ page, playgroundUrl }) => {
+    await page.emulateMedia({ forcedColors: 'active', reducedMotion: 'reduce' })
+    const chart = await openRecipe(page, playgroundUrl)
+    await holdPreview(page, chart)
+    await expect(page.locator('[data-ghost-gantt]')).toHaveScreenshot(
+      'gantt-recipe-forced-colors.png',
+    )
+    await releasePreview(page)
+  })
+})
