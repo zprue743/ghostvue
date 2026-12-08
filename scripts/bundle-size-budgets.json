@@ -204,6 +204,7 @@
   "@ghostvue/vue:GhostTreeItem": 2500,
   "@ghostvue/vue:GhostTreeTrigger": 1200,
   "@ghostvue/vue:GhostVisuallyHidden": 700,
+  "@ghostvue/vue:matchQueryExpression": 1200,
   "@ghostvue/themes": 211500,
   "@ghostvue/themes/components": 173300,
   "@ghostvue/themes/define": 32300,

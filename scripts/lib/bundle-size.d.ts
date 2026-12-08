@@ -2,6 +2,8 @@ export interface BundleSizePackage {
   directory: string
   name: string
   components: boolean
+  /** Non-component exports measured as single named imports. */
+  namedExports?: readonly string[]
 }
 
 export const BUNDLE_SIZE_PACKAGES: readonly BundleSizePackage[]

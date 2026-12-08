@@ -22,9 +22,8 @@ import type {
   GhostQueryDeepReadonly,
   GhostQueryExpression,
   GhostQueryField,
-  GhostQueryGroup,
-  GhostQueryRule,
 } from './ghost-query-builder'
+import { matchQueryExpression } from './query-builder-match'
 import { defineQueryFields } from './query-builder-model'
 import { useGhostQueryBuilder } from './use-ghost-query-builder'
 
@@ -122,97 +121,10 @@ const issues: readonly (Readonly<Record<string, unknown>> & { id: string })[] =
     },
   ]
 
-/*
- * Test-local matcher implementing the spec's reference semantics. Execution
- * is app-owned, so GhostVue ships no evaluator; this one exists only to pin
- * what an expression means before and after a save and restore.
- */
-function matchGroup(
-  group: GhostQueryDeepReadonly<GhostQueryGroup<Fields>>,
-  record: Readonly<Record<string, unknown>>,
-): boolean {
-  const results = group.children.map((child) =>
-    child.kind === 'group'
-      ? matchGroup(child, record)
-      : matchRule(child, record),
-  )
-  const matched =
-    group.combinator === 'and' ? results.every(Boolean) : results.some(Boolean)
-  return group.not ? !matched : matched
-}
-
-function matchRule(
-  rule: GhostQueryDeepReadonly<GhostQueryRule<Fields>>,
-  record: Readonly<Record<string, unknown>>,
-): boolean {
-  const actual = record[rule.field]
-  const missing = actual === undefined || actual === null
-  if (rule.operator === 'isMissing') return missing
-  if (rule.operator === 'isPresent') return !missing
-  // A missing value never matches a value comparison, including negative ones.
-  if (missing) return false
-  const text = (value: unknown): string =>
-    typeof value === 'string' ? value.toLowerCase() : ''
-  switch (rule.operator) {
-    case 'isEmpty':
-      return actual === ''
-    case 'isNotEmpty':
-      return typeof actual === 'string' && actual !== ''
-    case 'is':
-    case 'on':
-      return actual === rule.value
-    case 'isNot':
-      return actual !== rule.value
-    case 'isAnyOf':
-      return rule.value.some((value) => value === actual)
-    case 'isNoneOf':
-      return !rule.value.some((value) => value === actual)
-    case 'equals':
-      return typeof rule.value === 'string'
-        ? text(actual) === text(rule.value)
-        : actual === rule.value
-    case 'notEquals':
-      return typeof rule.value === 'string'
-        ? text(actual) !== text(rule.value)
-        : actual !== rule.value
-    case 'contains':
-      return text(actual).includes(text(rule.value))
-    case 'notContains':
-      return !text(actual).includes(text(rule.value))
-    case 'startsWith':
-      return text(actual).startsWith(text(rule.value))
-    case 'before':
-      return typeof actual === 'string' && actual < rule.value
-    case 'after':
-      return typeof actual === 'string' && actual > rule.value
-    case 'lessThan':
-      return typeof actual === 'number' && actual < rule.value
-    case 'lessThanOrEqual':
-      return typeof actual === 'number' && actual <= rule.value
-    case 'greaterThan':
-      return typeof actual === 'number' && actual > rule.value
-    case 'greaterThanOrEqual':
-      return typeof actual === 'number' && actual >= rule.value
-    case 'between':
-      if ('start' in rule.value) {
-        return (
-          typeof actual === 'string' &&
-          actual >= rule.value.start &&
-          actual <= rule.value.end
-        )
-      }
-      return (
-        typeof actual === 'number' &&
-        actual >= rule.value.min &&
-        actual <= rule.value.max
-      )
-  }
-}
-
+/** Ids the exported matcher keeps; `null` (nothing applied yet) keeps all. */
 function matchingIds(expression: Expression | null): string[] {
-  if (!expression) return issues.map((issue) => issue.id)
   return issues
-    .filter((issue) => matchGroup(expression.root, issue))
+    .filter((issue) => matchQueryExpression(expression, issue))
     .map((issue) => issue.id)
 }
 
