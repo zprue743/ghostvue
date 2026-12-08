@@ -20,6 +20,7 @@ const GENERATED_BANNER =
  *   vueBarrel?: string[]
  *   themesBarrel?: string[]
  *   themesCssImports?: string[]
+ *   themesOptInCssRecipes?: string[]
  *   roadmapTablesMarkdown?: string
  * }} PrimitivesRegistry
  */
