@@ -498,7 +498,10 @@
     "data-table/full-invoices",
     "data-table/paginated-invoices",
     "data-table/preset-invoices",
-    "data-table/server-invoices-router"
+    "data-table/server-invoices-router",
+    "data-table/virtual-ledger",
+    "data-table/virtual-audit-log",
+    "data-table/virtual-server-page"
   ],
   "spec": {
     "path": "docs/components/data-table-spec.md",

@@ -1,0 +1,133 @@
+<script setup lang="ts">
+import { shallowRef } from 'vue'
+
+import {
+  CalendarDate,
+  GhostGantt,
+  type GanttDependency,
+  type GanttTask,
+  type GanttTaskError,
+} from '@ghostvue/vue'
+
+/*
+ * Browser fixture for the opt-in Gantt recipe (tests/e2e/gantt-recipe.spec.ts):
+ * the release plan of docs/components/gantt-spec.md#gantt-fixture with every
+ * state the recipe must make visible in view at once. Build is selected,
+ * Review carries a rejection, Launch is a milestone with a dangling `qa`
+ * dependency, and Discovery starts before the range, so its bar is clipped.
+ * The test drags Design to show a previewing bar.
+ *
+ * No consumer CSS styles the chart: every visual comes from the recipe. The
+ * `release-plan-chart` class only gives the cascade test a single-class
+ * consumer selector to aim at.
+ */
+
+const day = (value: number) => new CalendarDate(2027, 6, value)
+const range = { start: day(1), finish: day(30) }
+const today = day(4)
+
+const tasks: readonly GanttTask[] = [
+  {
+    id: 'discovery',
+    title: 'Discovery',
+    schedule: {
+      kind: 'span',
+      start: new CalendarDate(2027, 5, 27),
+      finish: day(2),
+    },
+    editable: true,
+  },
+  {
+    id: 'release',
+    title: 'Release',
+    schedule: { kind: 'span', start: day(1), finish: day(10) },
+  },
+  {
+    id: 'design',
+    parentId: 'release',
+    title: 'Design',
+    schedule: { kind: 'span', start: day(1), finish: day(3) },
+    editable: true,
+  },
+  {
+    id: 'build',
+    parentId: 'release',
+    title: 'Build',
+    schedule: { kind: 'span', start: day(4), finish: day(6) },
+    editable: true,
+  },
+  {
+    id: 'review',
+    parentId: 'release',
+    title: 'Review',
+    schedule: { kind: 'span', start: day(7), finish: day(7) },
+    editable: true,
+  },
+  {
+    id: 'launch',
+    parentId: 'release',
+    title: 'Launch',
+    schedule: { kind: 'milestone', date: day(9) },
+    editable: true,
+  },
+  {
+    id: 'docs',
+    title: 'Docs',
+    schedule: { kind: 'unscheduled' },
+    editable: true,
+  },
+]
+
+const link = (id: string, from: string, to: string): GanttDependency => ({
+  id,
+  type: 'finish-to-start',
+  predecessorId: from,
+  successorId: to,
+})
+
+const dependencies: readonly GanttDependency[] = [
+  link('design-build', 'design', 'build'),
+  link('build-review', 'build', 'review'),
+  link('review-launch', 'review', 'launch'),
+  link('qa-launch', 'qa', 'launch'),
+]
+
+const taskErrors: readonly GanttTaskError[] = [
+  { taskId: 'review', message: 'Overlaps the launch freeze.' },
+]
+
+const selected = shallowRef<readonly string[]>(['build'])
+</script>
+
+<template>
+  <div class="gantt-recipe-page">
+    <h1 id="gantt-heading">Release plan</h1>
+    <GhostGantt
+      v-model:selected="selected"
+      class="release-plan-chart"
+      aria-labelledby="gantt-heading"
+      locale="en-US"
+      :tasks="tasks"
+      :dependencies="dependencies"
+      :range="range"
+      :today="today"
+      :task-errors="taskErrors"
+    >
+      <template #bar="{ task, level }">
+        <template v-if="level > 1">{{ task.title }}</template>
+      </template>
+    </GhostGantt>
+  </div>
+</template>
+
+<style scoped>
+/* Page chrome only; nothing here reaches the chart. */
+.gantt-recipe-page {
+  padding: 1rem;
+}
+
+h1 {
+  font-size: 1.25rem;
+  margin: 0 0 0.75rem;
+}
+</style>

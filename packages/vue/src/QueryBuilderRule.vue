@@ -46,6 +46,12 @@ import {
  * the group's buttons in QueryBuilderGroup.vue): inside a theme scope they
  * then match the standalone themed controls. They omit `data-themed`, which
  * would theme them on unthemed pages too.
+ *
+ * The Remove button shows the short `removeRuleLabel` ("Remove") so it does
+ * not wrap in narrow rules, and takes its full name ("Remove condition 2:
+ * Priority is High") from `removeRule` through `aria-label`. The default name
+ * starts with the visible text, so speech-input users can say what they see
+ * (WCAG 2.5.3 Label in Name).
  */
 
 const props = defineProps<{
@@ -339,10 +345,11 @@ function onOperator(value: string | undefined): void {
         class="ghost-button"
         data-part="remove"
         data-tone="neutral"
+        :aria-label="ctx.message('removeRule')(index, summary)"
         :disabled="ctx.disabled.value"
         @click="ctx.removeNode(rule.id)"
       >
-        {{ ctx.message('removeRule')(index, summary) }}
+        {{ ctx.message('removeRuleLabel') }}
       </button>
     </template>
   </div>

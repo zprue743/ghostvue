@@ -100,23 +100,38 @@ export default {
       },
     },
     resolve: {
-      alias: {
-        // Browser CI builds docs without `pnpm build`, so resolve workspace
-        // packages to source. CSS aliases must stay above `@ghostvue/themes`
-        // because Vite prefix-matches the package name.
-        '@ghostvue/themes/default.css': packageSrc('themes/src/default.css'),
-        '@ghostvue/themes/calm.css': packageSrc(
-          'themes/src/generated/calm.css',
-        ),
-        '@ghostvue/themes/vibrant.css': packageSrc(
-          'themes/src/generated/vibrant.css',
-        ),
-        '@ghostvue/themes/mono.css': packageSrc(
-          'themes/src/generated/mono.css',
-        ),
-        '@ghostvue/themes': packageSrc('themes/src/index.ts'),
-        '@ghostvue/vue': packageSrc('vue/src/index.ts'),
-      },
+      // Browser CI builds docs without `pnpm build`, so resolve workspace
+      // packages to source. CSS aliases must stay above `@ghostvue/themes`
+      // because Vite prefix-matches the package name.
+      alias: [
+        // Opt-in recipes (`@ghostvue/themes/recipes/gantt.css`) resolve to
+        // their `src/ghost-<slug>.css` source, as copy-css.mjs publishes them.
+        {
+          find: /^@ghostvue\/themes\/recipes\/([\w-]+)\.css$/,
+          replacement: packageSrc('themes/src/ghost-$1.css'),
+        },
+        {
+          find: '@ghostvue/themes/default.css',
+          replacement: packageSrc('themes/src/default.css'),
+        },
+        {
+          find: '@ghostvue/themes/calm.css',
+          replacement: packageSrc('themes/src/generated/calm.css'),
+        },
+        {
+          find: '@ghostvue/themes/vibrant.css',
+          replacement: packageSrc('themes/src/generated/vibrant.css'),
+        },
+        {
+          find: '@ghostvue/themes/mono.css',
+          replacement: packageSrc('themes/src/generated/mono.css'),
+        },
+        {
+          find: '@ghostvue/themes',
+          replacement: packageSrc('themes/src/index.ts'),
+        },
+        { find: '@ghostvue/vue', replacement: packageSrc('vue/src/index.ts') },
+      ],
     },
   },
   themeConfig: {

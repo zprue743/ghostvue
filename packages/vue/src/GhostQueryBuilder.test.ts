@@ -329,8 +329,11 @@ describe('GhostQueryBuilder structure and names', () => {
     expect(
       byId(operator.getAttribute('aria-labelledby') ?? '').textContent,
     ).toBe('Operator')
+    // Short visible text; the full name, which starts with that text, comes
+    // from aria-label (WCAG 2.5.3 Label in Name).
     const remove = priority.querySelector('[data-part="remove"]')
-    expect(remove?.textContent.trim()).toBe(
+    expect(remove?.textContent.trim()).toBe('Remove')
+    expect(remove?.getAttribute('aria-label')).toBe(
       'Remove condition 1: Priority is High',
     )
     expect(
@@ -621,14 +624,14 @@ describe('GhostQueryBuilder restore and repair', () => {
       'Condition 2',
       group,
     ).querySelector<HTMLButtonElement>('[data-part="remove"]')
-    expect(remove?.textContent.trim()).toBe(
+    expect(remove?.getAttribute('aria-label')).toBe(
       'Remove condition 2: Severity is critical',
     )
     remove?.focus()
     remove?.click()
     await nextTick()
     await nextTick()
-    expect(document.activeElement?.textContent.trim()).toBe(
+    expect(document.activeElement?.getAttribute('aria-label')).toBe(
       'Remove condition 2: Overdue is Yes',
     )
     expect(status()).toBe('Condition 2 removed.')
@@ -647,7 +650,7 @@ describe('GhostQueryBuilder restore and repair', () => {
     await nextTick()
     await nextTick()
     // No item at that position: the previous item's remove button.
-    expect(document.activeElement?.textContent.trim()).toBe(
+    expect(document.activeElement?.getAttribute('aria-label')).toBe(
       'Remove condition 2: Severity is critical',
     )
     for (const name of ['Condition 2', 'Condition 1']) {
@@ -882,6 +885,43 @@ describe('GhostQueryBuilder messages', () => {
     add.click()
     await nextTick()
     expect(status()).toBe('Condición añadida.')
+  })
+
+  it('names the Remove button from removeRule and shows removeRuleLabel', async () => {
+    const messages = ref<Partial<GhostQueryBuilderMessages>>({
+      // An override written before removeRuleLabel existed still names the
+      // button, beside the default short label.
+      removeRule: (index, summary) =>
+        `Remove filter ${String(index)} (${summary})`,
+    })
+    const Host = defineComponent({
+      setup() {
+        return () =>
+          h(GhostQueryBuilder, {
+            fields: FIELDS,
+            defaultExpression: VALID,
+            messages: messages.value,
+            'aria-label': 'Filter',
+          })
+      },
+    })
+    const wrapper = mount(Host, { attachTo: document.body })
+    cleanups.push(() => {
+      wrapper.unmount()
+    })
+    const remove = (): Element | null =>
+      ruleNamed('Condition 1').querySelector('[data-part="remove"]')
+    expect(remove()?.textContent.trim()).toBe('Remove')
+    expect(remove()?.getAttribute('aria-label')).toBe(
+      'Remove filter 1 (Title contains crash)',
+    )
+    messages.value = {
+      removeRule: (index) => `Entfernen: Bedingung ${String(index)}`,
+      removeRuleLabel: 'Entfernen',
+    }
+    await nextTick()
+    expect(remove()?.textContent.trim()).toBe('Entfernen')
+    expect(remove()?.getAttribute('aria-label')).toBe('Entfernen: Bedingung 1')
   })
 })
 

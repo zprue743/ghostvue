@@ -139,8 +139,18 @@ export interface GanttMessages {
   columnDependencies: string
   /** Editor dialog title. Default: "Edit dates: Build". */
   editDates: (task: GanttTask) => string
-  /** Row Edit dates button name. Default: "Edit dates for Build". */
+  /**
+   * Row Edit dates button accessible name, set as its `aria-label`. Start it
+   * with the `editDatesButtonLabel` text so the visible label stays part of
+   * the name. Default: "Edit dates for Build".
+   */
   editDatesButton: (task: GanttTask) => string
+  /**
+   * Row Edit dates button visible text. Kept short so the button fits a
+   * narrow Dates cell; `editDatesButton` supplies the full name. Default:
+   * "Edit dates".
+   */
+  editDatesButtonLabel: string
   /** Editor field label. Default: "Start". */
   fieldStart: string
   /** Editor field label. Default: "Finish". */

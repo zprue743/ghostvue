@@ -1,0 +1,7 @@
+---
+'@ghostvue/themes': minor
+---
+
+Add the opt-in `@ghostvue/themes/recipes/board.css` recipe for the headless `GhostBoard`. Imported next to a palette and the shared base, it themes a board inside `.ghost-theme` or `.ghost-themed-scope` from its documented hooks: a horizontally scrolling column layout with a token gap and a minimum column width apps can set through `--ghost-board-column-min-width`, sticky column headings, and the card frame with distinct pending, failed and fixed (not movable) states, with density-aware spacing, logical properties for `dir="rtl"` and forced-colors support. In the Move to… dialog it makes Cancel an outline button and gives the move error and `info` notices their tone. It is not part of `default.css` and no import from `@ghostvue/themes` loads it, so boards that already carry consumer CSS look the same until the app imports it; every rule is in the `ghostvue-theme` layer with zero specificity, so consumer rules still win. The recipe does not animate moves.
+
+The button and inline alert recipes now read input properties that let another stylesheet restyle one control's default look without depending on import order: `--ghost-button-background`, `--ghost-button-border-color`, `--ghost-button-foreground`, `--ghost-button-fill` and `--ghost-button-shadow` for the solid button, and `--ghost-inline-alert-background`, `--ghost-inline-alert-border-color` and `--ghost-inline-alert-foreground` for the soft alert. Unset, they change nothing.

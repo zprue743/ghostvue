@@ -1,0 +1,211 @@
+{
+  "schemaVersion": "1.2.0",
+  "source": "generated",
+  "name": "GhostDataTableViewport",
+  "package": "@ghostvue/vue",
+  "status": "experimental",
+  "description": "Opt-in row virtualization for GhostDataTable. Wrap the table in the viewport, give it a bounded block size, and it becomes the named, focusable vertical scroll container: only the rows near the visible area are mounted, spacer rows keep the full scroll height, and aria-rowcount and aria-rowindex report every row's position. Tab and Shift+Tab keep display order across unmounted rows, and a focused row stays mounted while it scrolls away. Render GhostDataTableTable inside it, or a manual GhostTable composition from its slot props (virtualItems, headerRowProps, tableRootProps, getRowProps, getFooterRowProps).",
+  "summary": "Scrolls large data tables while mounting only nearby rows.",
+  "props": [
+    {
+      "name": "footerRowCount",
+      "type": "number",
+      "default": 0,
+      "required": false,
+      "description": "Number of `<tr>` rows rendered in `<tfoot>`, for `aria-rowcount` and\nthe footer rows' `aria-rowindex`. Must be known before mount (SSR).",
+      "deprecated": false
+    },
+    {
+      "name": "initialRowCount",
+      "type": "number",
+      "default": 20,
+      "required": false,
+      "description": "Rows rendered before the viewport is measured: on the server and in the first client render (minimum 1).",
+      "deprecated": false
+    },
+    {
+      "name": "label",
+      "type": "string",
+      "required": false,
+      "description": "Accessible name of the scroll region. Defaults to the table's name.",
+      "deprecated": false
+    },
+    {
+      "name": "labelledby",
+      "type": "string",
+      "required": false,
+      "description": "Id of a visible label for the scroll region; wins over `label`.",
+      "deprecated": false
+    },
+    {
+      "name": "overscan",
+      "type": "number",
+      "default": 5,
+      "required": false,
+      "description": "Extra data rows mounted on each side of the visible rows (minimum 1).",
+      "deprecated": false
+    },
+    {
+      "name": "rowHasTabbable",
+      "type": "((row: DataTableSlotRow<TData>) => boolean)",
+      "required": false,
+      "description": "Whether a row group (data row plus open detail row) renders a control\nwith an effective `tabindex` of `0` now. Called at search time for\nunmounted rows during Tab traversal; must be pure and cheap. Return\n`true` when unsure. Without it, unmounted rows are probed by mounting.",
+      "deprecated": false
+    },
+    {
+      "name": "rowHeight",
+      "type": "number",
+      "required": true,
+      "description": "Data-row block size in CSS pixels: exact in `'fixed'` mode, the estimate\nfor unmeasured rows in `'measured'` mode. Values below 1 become 1.",
+      "deprecated": false
+    },
+    {
+      "name": "rowHeightMode",
+      "type": "DataTableRowHeightMode",
+      "default": "fixed",
+      "required": false,
+      "description": "`'fixed'`: every data row is exactly `rowHeight` (consumer CSS makes it\ntrue). `'measured'`: rows are measured after mount and cached by row id.\nDetail rows are always measured.",
+      "deprecated": false
+    },
+    {
+      "name": "tabSearchLimit",
+      "type": "number",
+      "default": 200,
+      "required": false,
+      "description": "Most empty rows one Tab press may inspect by probing (minimum 1).",
+      "deprecated": false
+    }
+  ],
+  "models": [],
+  "events": [],
+  "slots": [
+    {
+      "name": "default",
+      "props": [
+        {
+          "name": "getFooterRowProps",
+          "type": "(k: number) => DataTableFooterRowProps",
+          "description": "Bind on the `k`-th (0-based) `<tfoot>` row. Empty without a viewport, or\nwhen `k` is outside `[0, footerRowCount)`."
+        },
+        {
+          "name": "getRowProps",
+          "type": "(rowId: DataTableRowId) => DataTableRowProps",
+          "description": "Slot prop `getRowProps`."
+        },
+        {
+          "name": "headerRowProps",
+          "type": "DataTableHeaderRowProps",
+          "description": "Bind on the `<thead>` row. Empty without a viewport."
+        },
+        {
+          "name": "isVirtualized",
+          "type": "true",
+          "description": "Slot prop `isVirtualized`."
+        },
+        {
+          "name": "tableRootProps",
+          "type": "DataTableTableRootProps",
+          "description": "Slot prop `tableRootProps`."
+        },
+        {
+          "name": "virtualItems",
+          "type": "DataTableVirtualItem<TData>[]",
+          "description": "Mounted rows and spacer rows in DOM order. Without a viewport, every row\nof `rows` and no spacers. Inside a `GhostDataTableViewport`, render this\ninstead of `rows`, from the viewport's own slot."
+        },
+        {
+          "name": "virtualRange",
+          "type": "DataTableVirtualRange",
+          "description": "Current mounted window. Without a viewport, the whole set\n(`start: 0`, `end: count`, `pinned: []`)."
+        }
+      ],
+      "description": "The table. Toolbars, search fields, live regions, and pagers go outside."
+    }
+  ],
+  "exposed": [
+    {
+      "name": "element",
+      "kind": "property",
+      "type": "HTMLElement | null",
+      "description": "The scroll element after mount."
+    },
+    {
+      "name": "getScrollOffset",
+      "kind": "method",
+      "type": "() => number",
+      "description": "Current scroll offset in pixels (0 before mount)."
+    },
+    {
+      "name": "invalidateTabbableCache",
+      "kind": "method",
+      "type": "(rowIds?: readonly import('./ghost-data-table').DataTableRowId[]) => void",
+      "description": "Forgets probe results for the given rows (all rows when omitted) and\ndrops a pending Tab-search continuation. Never mounts, scrolls, or moves\nfocus."
+    },
+    {
+      "name": "range",
+      "kind": "property",
+      "type": "import('./ghost-data-table').DataTableVirtualRange",
+      "description": "Current mounted window. A reactive getter (template refs unwrap refs),\nso reading it in a computed or template tracks window changes."
+    },
+    {
+      "name": "scrollToOffset",
+      "kind": "method",
+      "type": "(offset: number, options?: import('./ghost-data-table-viewport').DataTableScrollToOffsetOptions) => void",
+      "description": "Sets the scroll offset, clamped to the scrollable range."
+    },
+    {
+      "name": "scrollToRow",
+      "kind": "method",
+      "type": "(rowId: import('./ghost-data-table').DataTableRowId, options?: import('./ghost-data-table-viewport').DataTableScrollToRowOptions) => boolean",
+      "description": "Scrolls a row of the windowed set into view and mounts it. Returns\n`false` without scrolling when the id is not in the set."
+    }
+  ],
+  "styling": {
+    "parts": [
+      {
+        "name": "viewport",
+        "description": "The scroll container (`role=\"region\"`, `tabindex=\"0\"`), also `.ghost-data-table-viewport`. Inline styles are functional only (`overflow: auto`, `overflow-anchor: none`); the block size is consumer CSS. Mounted data and detail rows inside it carry `data-virtual-index`, their 0-based display position: a styling and measurement hook, not a stable id."
+      },
+      {
+        "name": "focus-catcher",
+        "description": "Zero-size redirect target after the table for Shift+Tab from the control after it. Keep it the last child; give it no size or focus styles."
+      }
+    ],
+    "states": [],
+    "cssProperties": [],
+    "attributes": [
+      {
+        "name": "data-virtual-spacer",
+        "values": [
+          "true"
+        ],
+        "description": "On the hidden spacer rows that stand in for unmounted rows. Exclude them from row styles such as zebra striping."
+      }
+    ]
+  },
+  "accessibility": {
+    "role": "region",
+    "apgPattern": "https://www.w3.org/WAI/ARIA/apg/patterns/table/",
+    "keyboard": {
+      "Tab": "Moves to the next control in display order, as if every row were mounted. When that control is in an unmounted row, the viewport mounts the row and focuses it. From the control before the table it lands on the viewport, then the first header control or the first row control.",
+      "Shift+Tab": "Moves to the previous control in display order across unmounted rows. From the control after the table it enters at the last control in display order, never a mounted row in the middle.",
+      "ArrowUp": "Native scrolling of the viewport; not intercepted.",
+      "ArrowDown": "Native scrolling of the viewport; not intercepted.",
+      "PageUp": "Native scrolling of the viewport; not intercepted.",
+      "PageDown": "Native scrolling of the viewport; not intercepted.",
+      "Home": "Native scrolling of the viewport to the start.",
+      "End": "Native scrolling of the viewport to the true end; the spacer after the window holds the remaining height."
+    },
+    "requiredAriaAttributes": [
+      "aria-label",
+      "aria-labelledby",
+      "aria-rowcount",
+      "aria-rowindex"
+    ]
+  },
+  "examples": [],
+  "spec": {
+    "path": "docs/components/data-table-virtualization-spec.md",
+    "status": "approved",
+    "evidence": "zprue743 signed off on the whole specification on 2026-12-04, approving the recommended option for each of V1–V11, including the non-blocking parts of V9 (probe limit unit, probe cache, continuation freshness) and V11; recorded in PR #777: https://github.com/zprue743/ghostvue/pull/777. Design approval only; not merge approval of any implementation or release inclusion. No implementation release is assigned by this approval."
+  }
+}
