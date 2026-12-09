@@ -79,9 +79,26 @@ generator itself is tooling and requires no Changeset.
 
 Development diagnostics use `GHOST0xx` codes from
 `packages/vue/src/dev-codes.ts`. Before an implementation branch adds codes,
-reserve a range for the component on master in a small PR: add an entry after
-the last one in `reservedGhostCodeRanges` and leave room for the warnings the
-spec lists. The branch then assigns codes from its own range, so parallel
-component PRs cannot take the same number. `dev-codes.test.ts` fails when a new
-code falls outside its range or when ranges overlap. A component that runs out
-of codes reserves a second range the same way.
+reserve a range for the component on master in a small PR, and leave room for
+the warnings the spec lists. The reservation PR adds, after the last range:
+
+- an entry in `reservedGhostCodeRanges`;
+- an empty block in `ghostCodes`: a `// Reserved range GHOSTaaa–GHOSTbbb: Owner`
+  line after the last entry;
+- an empty block in `dev-codes.test.ts`: the same marker line in the union the
+  `GhostCode` type test expects;
+- the regenerated `docs/warnings.md`, which now shows the range's marker
+  comment. Rewrite it from `renderGhostCodeDocs()` in
+  `packages/vue/src/dev-codes-docs.ts`; never edit it by hand.
+
+The implementation branch then assigns codes from its own range and inserts
+them only inside its own block: after the range's marker line and before the
+next one, in both `ghostCodes` and the test's union. Regenerating
+`docs/warnings.md` places them under the range's marker. Every block opens with
+a marker line that no branch changes, so two branches working in different
+ranges never edit neighboring lines and merge master without conflicts.
+`dev-codes.test.ts` fails when a new code falls outside its range or when ranges
+overlap, and `tests/integration/ghost-codes-docs.test.ts` fails when a range's
+block is missing, out of order, or holds another range's code in any of the
+three lists. A component that runs out of codes reserves a second range, with
+its own block, the same way.

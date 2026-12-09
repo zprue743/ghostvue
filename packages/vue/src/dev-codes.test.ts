@@ -120,6 +120,9 @@ describe('ghost diagnostic codes', () => {
     warn.mockRestore()
   })
 
+  // One block per reserved range, opened by the same marker line as in
+  // `ghostCodes`. Reserving a range adds its marker here; a branch then adds
+  // its codes inside its own block.
   it('narrows GhostCode to assigned catalog keys', () => {
     expectTypeOf<GhostCode>().toEqualTypeOf<
       | 'GHOST001'
@@ -178,6 +181,10 @@ describe('ghost diagnostic codes', () => {
       | 'GHOST054'
       | 'GHOST055'
       | 'GHOST056'
+      // Reserved range GHOST057–GHOST076: GhostDataTable
+      // Reserved range GHOST077–GHOST086: GhostGantt
+      // Reserved range GHOST087–GHOST096: GhostBoard
+      // Reserved range GHOST097–GHOST111: GhostScheduler
       | 'GHOST097'
       | 'GHOST098'
       | 'GHOST099'
@@ -188,6 +195,7 @@ describe('ghost diagnostic codes', () => {
       | 'GHOST104'
       | 'GHOST105'
       | 'GHOST106'
+      // Reserved range GHOST122–GHOST122: GhostTabs
       | 'GHOST122'
     >()
   })

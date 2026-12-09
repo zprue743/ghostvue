@@ -27,6 +27,12 @@ export const GHOST_CODE_DOCS_URL =
  * Assigned development diagnostic codes. Keys are stable public identifiers and
  * must never be reused. Retire a code in `retiredGhostCodes` instead of deleting
  * it.
+ *
+ * Codes above `LAST_UNRESERVED_GHOST_CODE` sit in one block per reserved range,
+ * each opened by a `// Reserved range GHOSTaaa–GHOSTbbb: Owner` line in range
+ * order. The PR that reserves a range adds its empty block, so a branch adds
+ * codes inside its own block and never next to another range's additions. That
+ * keeps parallel branches from conflicting when they merge master.
  */
 export const ghostCodes = {
   GHOST001: {
@@ -414,6 +420,10 @@ export const ghostCodes = {
       "GhostBoard requestMove for card \"{id}\" {problem}. The move is treated as rejected with messages.moveFailed. Return { status: 'accepted' } or { status: 'rejected', message }.",
     relatedDocs: './components/board.md',
   },
+  // Reserved range GHOST057–GHOST076: GhostDataTable
+  // Reserved range GHOST077–GHOST086: GhostGantt
+  // Reserved range GHOST087–GHOST096: GhostBoard
+  // Reserved range GHOST097–GHOST111: GhostScheduler
   GHOST097: {
     level: 'warn',
     title: 'GhostScheduler without an accessible name',
@@ -484,6 +494,7 @@ export const ghostCodes = {
       "GhostScheduler requestReschedule for event \"{id}\" {problem}. The move is treated as rejected with messages.requestFailed. Return { status: 'accepted' } or { status: 'rejected', message }.",
     relatedDocs: './components/scheduler.md',
   },
+  // Reserved range GHOST122–GHOST122: GhostTabs
   GHOST122: {
     level: 'warn',
     title: 'Attributes passed to GhostTabs are dropped',
@@ -512,7 +523,8 @@ export interface ReservedGhostCodeRange {
  * Code ranges reserved on master so parallel branches cannot pick the same
  * number. A new code above `LAST_UNRESERVED_GHOST_CODE` must fall inside its
  * owner's range; `dev-codes.test.ts` enforces this. Reserve a range in a small
- * PR before the implementation branch adds codes (see
+ * PR before the implementation branch adds codes, together with the range's
+ * empty block in `ghostCodes` and in `dev-codes.test.ts` (see
  * docs/contributing/new-component.md#diagnostic-codes). Ranges are never
  * removed or shrunk, and unused numbers in them are simply left unassigned.
  *
