@@ -12,6 +12,7 @@ import {
   defineComponent,
   h,
   nextTick,
+  reactive,
   ref,
   shallowRef,
   type Ref,
@@ -585,6 +586,71 @@ describe('GhostDataTableViewport row positions', () => {
     expect(
       document.querySelector('tfoot tr')?.hasAttribute('aria-rowindex'),
     ).toBe(false)
+  })
+
+  it('rebuilds cell contexts when a reactive columns array changes in place', async () => {
+    // Manual processing keeps the row model unchanged, so only the column
+    // entries can invalidate cached cells.
+    const liveColumns = reactive<DataTableColumnDef<Entry>[]>([
+      { id: 'label', header: 'Label', accessorKey: 'label' },
+    ])
+    const wrapper = mount(
+      defineComponent({
+        setup() {
+          return () =>
+            h(
+              GhostDataTable<Entry>,
+              {
+                data: entries(2),
+                columns: liveColumns,
+                getRowId: (row: Entry) => row.id,
+                manualSorting: true,
+                manualFiltering: true,
+                manualPagination: true,
+                rowCount: 2,
+              },
+              {
+                default: (bindings: GhostDataTableSlotProps<Entry>) =>
+                  bindings.rows.map((row) =>
+                    h(
+                      'p',
+                      { key: row.rowId },
+                      bindings.headers
+                        .map((header) =>
+                          String(
+                            bindings
+                              .getBodyCellContext(row.rowId, header.id)
+                              .getValue(),
+                          ),
+                        )
+                        .join('|'),
+                    ),
+                  ),
+              },
+            )
+        },
+      }),
+    )
+    expect(wrapper.findAll('p').map((p) => p.text())).toEqual([
+      'Row 0',
+      'Row 1',
+    ])
+    liveColumns.push({ id: 'id', header: 'Id', accessorKey: 'id' })
+    await nextTick()
+    expect(wrapper.findAll('p').map((p) => p.text())).toEqual([
+      'Row 0|row-0',
+      'Row 1|row-1',
+    ])
+    liveColumns[1] = {
+      id: 'upper',
+      header: 'Upper',
+      accessorFn: (row: Entry) => row.label.toUpperCase(),
+    }
+    await nextTick()
+    expect(wrapper.findAll('p').map((p) => p.text())).toEqual([
+      'Row 0|ROW 0',
+      'Row 1|ROW 1',
+    ])
   })
 
   it('keeps phase-one bindings without a viewport', () => {

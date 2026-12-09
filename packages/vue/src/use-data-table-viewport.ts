@@ -382,8 +382,22 @@ export function useDataTableViewport(
 
   // ---- Scroll API -----------------------------------------------------
 
-  function bodyViewportSize(): number {
-    return viewportSize.value
+  /**
+   * The viewport's `scroll-padding-block-start` and `-end` in pixels. The
+   * sticky-header recipe sets the start padding to the header height; reveals
+   * focus with `preventScroll`, so they must keep the row out of that band
+   * themselves. `auto` and unparsable values count as 0.
+   */
+  function scrollPadding(element: HTMLElement): { start: number; end: number } {
+    const style = getComputedStyle(element)
+    const read = (value: string): number => {
+      const parsed = Number.parseFloat(value)
+      return Number.isFinite(parsed) && parsed > 0 ? parsed : 0
+    }
+    return {
+      start: read(style.scrollPaddingBlockStart),
+      end: read(style.scrollPaddingBlockEnd),
+    }
   }
 
   function scrollElementTo(top: number, behavior: ScrollBehavior): void {
@@ -408,15 +422,18 @@ export function useDataTableViewport(
     const element = options.element.value
     if (!element) return false
     readScroll()
+    // Align within the scroll port minus scroll padding, so a row revealed
+    // above the window lands below a sticky header rather than under it.
+    const padding = scrollPadding(element)
     const offset = getScrollOffsetForIndex(
       sizeIndex.value,
       displayIndex,
-      bodyViewportSize(),
-      scrollTop.value - preBodySize.value,
+      Math.max(0, viewportSize.value - padding.start - padding.end),
+      scrollTop.value - preBodySize.value + padding.start,
       align,
     )
     if (offset === undefined) return false
-    scrollElementTo(offset + preBodySize.value, behavior)
+    scrollElementTo(offset + preBodySize.value - padding.start, behavior)
     return true
   }
 

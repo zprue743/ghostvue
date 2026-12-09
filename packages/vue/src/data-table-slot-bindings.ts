@@ -148,9 +148,11 @@ export function useDataTableSlotBindings<TData>(
    * computed only hands out a fresh one per row model.
    */
   const cellCache = computed(() => ({
-    // Holding both dependencies drops the cache on a new row model or columns.
+    // Holding both dependencies drops the cache on a new row model or column
+    // set. The columns are copied, not just referenced, so an in-place push,
+    // splice, or replacement on a reactive columns array is tracked too.
     rowModel: table.getRowModel(),
-    columns: columns.value,
+    columns: [...columns.value],
     cells: new Map<DataTableRowId, DataTableCellContext<TData>[]>(),
   }))
 

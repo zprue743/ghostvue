@@ -280,6 +280,54 @@ test.describe('GhostDataTableViewport keyboard @component:GhostDataTable', () =>
     ).toHaveAttribute('tabindex', '0')
   })
 
+  test('a row revealed above the window lands below the sticky header', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    // virtual-ledger uses the sticky-header recipe with
+    // scroll-padding-block-start: 40px on the viewport.
+    const viewport = await openExample(page, playgroundUrl, 'virtual-ledger')
+    for (const offset of [200_000, 4_000]) {
+      await scrollViewport(viewport, offset)
+      await page.getByRole('button', { name: 'Amount' }).focus()
+      await page.keyboard.press('Tab')
+      await expect(checkbox(page, 1)).toBeFocused()
+      const { rowTop, headerBottom, viewportBottom } = await viewport.evaluate(
+        (element) => {
+          const row = document.activeElement?.closest('tr')
+          // The cells are sticky, not the <thead> box.
+          const header = element.querySelector('thead th')
+          return {
+            rowTop: row?.getBoundingClientRect().top ?? Number.NaN,
+            headerBottom: header?.getBoundingClientRect().bottom ?? Number.NaN,
+            viewportBottom: element.getBoundingClientRect().bottom,
+          }
+        },
+      )
+      expect(rowTop).toBeGreaterThanOrEqual(headerBottom - 1)
+      expect(rowTop).toBeLessThan(viewportBottom)
+    }
+
+    // Shift+Tab back to an unmounted row above also clears the header.
+    await checkbox(page, 1).focus()
+    for (let row = 2; row <= 30; row += 1) await page.keyboard.press('Tab')
+    await expect(checkbox(page, 30)).toBeFocused()
+    await scrollViewport(viewport, 300_000)
+    await page.keyboard.press('Shift+Tab')
+    await expect(checkbox(page, 29)).toBeFocused()
+    const covered = await viewport.evaluate((element) => {
+      const row = document.activeElement?.closest('tr')
+      // The cells are sticky, not the <thead> box.
+      const header = element.querySelector('thead th')
+      if (!row || !header) return true
+      return (
+        row.getBoundingClientRect().top <
+        header.getBoundingClientRect().bottom - 1
+      )
+    })
+    expect(covered).toBe(false)
+  })
+
   test('sorting and filtering reset the scroll offset without moving focus', async ({
     page,
     playgroundUrl,
