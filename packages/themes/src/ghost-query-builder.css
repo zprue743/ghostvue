@@ -1,0 +1,397 @@
+/*
+ * Opt-in recipe for the headless GhostQueryBuilder, published as
+ * `@ghostvue/themes/recipes/query-builder.css`. It is listed in
+ * `themesOptInCssRecipes`, not `themesCssImports`, so `default.css` and the
+ * all-in `@ghostvue/themes` import never load it and an app that already
+ * styles the builder sees no change until it imports this file
+ * (docs/components/query-builder-spec.md#query-builder-recipe-contract).
+ *
+ * It styles only the documented hooks: the root's `ghost-query-builder`
+ * class, the builder's `data-part` values and its state attributes. Every
+ * rule starts at a theme scope, so outside `.ghost-theme` or
+ * `.ghost-themed-scope` the recipe does nothing. Groups and conditions are
+ * found by `data-part` plus `data-depth`, which only the builder's own groups
+ * and conditions carry, so parts that nested primitives reuse (a select's
+ * `value`, a radio group's `root`) and the app's `value` slot content are
+ * never matched. Every other part is reached from its group or condition
+ * with a child combinator.
+ *
+ * Layout: groups wrap their header, conditions and messages onto full rows,
+ * with Add condition and Add group sharing the last one. A condition's
+ * Field, Operator and Value share a row and wrap onto separate lines when
+ * the condition is narrower than three columns. Nesting indents with a
+ * percentage capped by a space token, so deep groups give back indentation
+ * on narrow screens and the page never scrolls sideways. No container
+ * query is used: size containment would collapse a builder placed in a
+ * shrink-to-fit box.
+ *
+ * States differ by shape as well as color: a nested group has a frame, a
+ * negated group a double inline-start rule, an invalid condition or group a
+ * thick double danger bar, a retired condition a dashed one, and an OR
+ * group dashed connectors. A disabled or read-only builder dashes its group
+ * frames instead of dimming, so text keeps its contrast.
+ *
+ * Built-in controls are not restyled here: the Field, Operator and choice
+ * Value triggers carry `ghost-select-trigger`, Add condition, Add group and
+ * Remove carry `ghost-button`, and the portaled lists are themed by their
+ * own recipes, not by this file.
+ */
+@layer ghostvue-theme {
+  :where(
+    .ghost-theme .ghost-query-builder,
+    .ghost-themed-scope .ghost-query-builder
+  ) {
+    /* Per-level indent: a token, but never more than a slice of the width. */
+    --_ghost-query-builder-indent: min(var(--ghost-space-inset-md), 3%);
+    --_ghost-query-builder-frame: min(var(--ghost-space-inset-sm), 3%);
+    /* Thick inline-start bar on invalid and retired conditions. */
+    --_ghost-query-builder-bar: calc(2 * var(--ghost-focus-ring-width));
+
+    color: var(--ghost-surface-fg);
+    display: grid;
+    font-family: var(--ghost-type-family-sans);
+    font-feature-settings: var(--ghost-type-feature-default);
+    font-size: var(--ghost-control-size-md-font);
+    gap: var(--ghost-space-stack-md);
+    grid-template-columns: minmax(0, 1fr);
+    line-height: var(--ghost-type-line-snug);
+    max-inline-size: 100%;
+    min-inline-size: 0;
+
+    /*
+     * Every group: header, conditions and messages take full rows; Add
+     * condition and Add group share the last one.
+     */
+    & :where([data-part='group'][data-depth]) {
+      align-items: center;
+      box-sizing: border-box;
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--ghost-space-gap-md) var(--ghost-space-gap-sm);
+      min-inline-size: 0;
+    }
+
+    &
+      :where([data-part='group'][data-depth])
+      > :where(:not([data-part='add-rule'], [data-part='add-group'])) {
+      flex: 1 1 100%;
+      min-inline-size: 0;
+    }
+
+    /* Nested groups are framed; each level alternates its surface. */
+    & :where([data-part='group'][data-depth]:not([data-depth='1'])) {
+      background-color: var(--ghost-surface-bg);
+      border: var(--ghost-border-hairline-width) solid
+        var(--ghost-border-default);
+      border-radius: var(--ghost-radius-md);
+      padding: var(--_ghost-query-builder-frame);
+    }
+
+    & :where([data-part='group'][data-depth='2']) {
+      background-color: var(--ghost-surface-muted-bg);
+    }
+
+    /* NOT: a double rule at the inline start (the root group too). */
+    & :where([data-part='group'][data-depth][data-negated]) {
+      border-inline-start: var(--_ghost-query-builder-bar) double
+        var(--ghost-border-strong);
+      padding-inline-start: var(--_ghost-query-builder-frame);
+    }
+
+    /* A group with a shown issue (an empty group): a danger bar. */
+    & :where([data-part='group'][data-depth][data-invalid]) {
+      border-inline-start: var(--_ghost-query-builder-bar) double
+        var(--ghost-border-danger);
+      padding-inline-start: var(--_ghost-query-builder-frame);
+    }
+
+    &
+      :where([data-part='group'][data-depth])
+      > :where([data-part='group-header']) {
+      align-items: center;
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--ghost-space-gap-sm) var(--ghost-space-gap-md);
+    }
+
+    &
+      :where([data-part='group'][data-depth])
+      > :where([data-part='group-header'])
+      > :where([data-part='group-name']) {
+      color: var(--ghost-text-default);
+      flex: 1 1 100%;
+      font-weight: var(--ghost-type-weight-semibold);
+      min-inline-size: 0;
+      overflow-wrap: anywhere;
+    }
+
+    &
+      :where([data-part='group'][data-depth])
+      > :where([data-part='group-header'])
+      > :where([data-part='combinator'], [data-part='not']) {
+      align-items: center;
+      display: inline-flex;
+      flex-wrap: wrap;
+      gap: var(--ghost-space-gap-xs) var(--ghost-space-gap-sm);
+      min-inline-size: 0;
+    }
+
+    /* The NOT checkbox stays on the line of its label; the text wraps. */
+    &
+      :where([data-part='group'][data-depth])
+      > :where([data-part='group-header'])
+      > :where([data-part='not']) {
+      flex-wrap: nowrap;
+    }
+
+    /* The NOT label of a negated group reads as on, in any mode. */
+    &
+      :where([data-part='group'][data-depth][data-negated])
+      > :where([data-part='group-header'])
+      > :where([data-part='not']) {
+      font-weight: var(--ghost-type-weight-semibold);
+    }
+
+    /* Conditions and nested groups, with a rail along the inline start. */
+    & :where([data-part='group'][data-depth]) > :where([data-part='children']) {
+      border-inline-start: var(--ghost-border-hairline-width) solid
+        var(--ghost-border-muted);
+      box-sizing: border-box;
+      display: grid;
+      gap: var(--ghost-space-gap-sm);
+      list-style: none;
+      margin: 0;
+      padding-block: 0;
+      padding-inline: var(--_ghost-query-builder-indent) 0;
+    }
+
+    &
+      :where([data-part='group'][data-depth])
+      > :where([data-part='children'])
+      > :where(li) {
+      display: grid;
+      gap: var(--ghost-space-gap-xs);
+      justify-items: start;
+      margin: 0;
+      min-inline-size: 0;
+    }
+
+    &
+      :where([data-part='group'][data-depth])
+      > :where([data-part='children'])
+      > :where(li)
+      > :where([data-part='group'], [data-part='rule']) {
+      justify-self: stretch;
+    }
+
+    /* AND / OR between siblings: a small tag; OR dashes its outline. */
+    &
+      :where([data-part='group'][data-depth])
+      > :where([data-part='children'])
+      > :where(li)
+      > :where([data-part='connector']) {
+      border: var(--ghost-border-hairline-width) solid
+        var(--ghost-border-default);
+      border-radius: var(--ghost-radius-sm);
+      color: var(--ghost-text-muted);
+      font-size: var(--ghost-control-size-sm-font);
+      font-weight: var(--ghost-type-weight-semibold);
+      line-height: var(--ghost-type-line-tight);
+      padding-block: 0;
+      padding-inline: var(--ghost-space-inset-xs);
+    }
+
+    &
+      :where([data-part='group'][data-depth][data-combinator='or'])
+      > :where([data-part='children'])
+      > :where(li)
+      > :where([data-part='connector']) {
+      border-style: dashed;
+    }
+
+    /* The empty root's message and a group's own issue. */
+    & :where([data-part='group'][data-depth]) > :where([data-part='empty']) {
+      color: var(--ghost-text-muted);
+      margin: 0;
+    }
+
+    /*
+     * A condition: Field, Operator and Value share the row and wrap onto
+     * separate lines when it is narrower than three columns; Remove stays
+     * at the end of the last line.
+     */
+    & :where([data-part='rule'][data-depth]) {
+      align-items: end;
+      box-sizing: border-box;
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--ghost-space-gap-sm) var(--ghost-space-gap-md);
+      min-inline-size: 0;
+    }
+
+    &
+      :where([data-part='rule'][data-depth])
+      > :where(
+        [data-part='field'],
+        [data-part='operator'],
+        [data-part='value']
+      ) {
+      align-content: start;
+      align-self: start;
+      display: grid;
+      flex: 1 1 10rem;
+      gap: var(--ghost-space-gap-xs);
+      min-inline-size: 0;
+      overflow-wrap: anywhere;
+    }
+
+    &
+      :where([data-part='rule'][data-depth])
+      > :where([data-part='field'], [data-part='operator'], [data-part='value'])
+      > :where([data-part='label']) {
+      color: var(--ghost-text-muted);
+      font-size: var(--ghost-control-size-sm-font);
+    }
+
+    /* An issue with no column of its own (read-only) takes a full row. */
+    & :where([data-part='rule'][data-depth]) > :where([data-part='issue']) {
+      flex: 1 1 100%;
+    }
+
+    /* An invalid condition: a thick double danger bar at the inline start. */
+    & :where([data-part='rule'][data-depth][data-invalid]) {
+      border-inline-start: var(--_ghost-query-builder-bar) double
+        var(--ghost-border-danger);
+      padding-inline-start: var(--ghost-space-inset-sm);
+    }
+
+    /*
+     * A retired field needs repair: a dashed bar, and its stored operator
+     * and value show as text, centered on the Field row.
+     */
+    & :where([data-part='rule'][data-depth][data-retired]) {
+      border-inline-start: var(--_ghost-query-builder-bar) dashed
+        var(--ghost-border-danger);
+      padding-inline-start: var(--ghost-space-inset-sm);
+    }
+
+    &
+      :where([data-part='rule'][data-depth][data-retired])
+      > :where([data-part='operator'], [data-part='value']) {
+      align-self: center;
+    }
+
+    /* Issues sit next to their control, in danger text. */
+    &
+      :where([data-part='group'][data-depth], [data-part='rule'][data-depth])
+      > :where([data-part='issue']),
+    &
+      :where([data-part='rule'][data-depth])
+      > :where([data-part='field'], [data-part='operator'], [data-part='value'])
+      > :where([data-part='issue']) {
+      color: var(--ghost-text-danger);
+      font-size: var(--ghost-control-size-sm-font);
+      font-weight: var(--ghost-type-weight-medium);
+      margin: 0;
+      overflow-wrap: anywhere;
+    }
+
+    /*
+     * Read-only renders each condition as text: field and value stand out,
+     * the operator reads between them. `disabled` wins over `readonly`, so
+     * a disabled builder keeps the column layout of its controls.
+     */
+    &:where([data-readonly]:not([data-disabled]))
+      :where([data-part='rule'][data-depth]) {
+      align-items: baseline;
+      column-gap: var(--ghost-space-gap-xs);
+    }
+
+    &:where([data-readonly]:not([data-disabled]))
+      :where([data-part='rule'][data-depth])
+      > :where(
+        [data-part='field'],
+        [data-part='operator'],
+        [data-part='value']
+      ) {
+      display: block;
+      flex: 0 1 auto;
+    }
+
+    &:where([data-readonly]:not([data-disabled]))
+      :where([data-part='rule'][data-depth])
+      > :where([data-part='field'], [data-part='value']) {
+      font-weight: var(--ghost-type-weight-semibold);
+    }
+
+    &:where([data-readonly]:not([data-disabled]))
+      :where([data-part='group'][data-depth])
+      > :where([data-part='group-header'])
+      > :where([data-part='combinator'], [data-part='not']) {
+      border: var(--ghost-border-hairline-width) solid
+        var(--ghost-border-default);
+      border-radius: var(--ghost-radius-sm);
+      font-size: var(--ghost-control-size-sm-font);
+      font-weight: var(--ghost-type-weight-semibold);
+      padding-inline: var(--ghost-space-inset-xs);
+    }
+
+    /*
+     * Unavailable: disabled or read-only builders dash their group frames
+     * and rail. Text keeps its color; the controls show their own disabled
+     * state.
+     */
+    &:where([data-disabled], [data-readonly])
+      :where([data-part='group'][data-depth]:not([data-depth='1'])) {
+      border-block-style: dashed;
+      border-inline-end-style: dashed;
+    }
+
+    &:where([data-disabled], [data-readonly])
+      :where(
+        [data-part='group'][data-depth]:not(
+            [data-depth='1'],
+            [data-negated],
+            [data-invalid]
+          )
+      ) {
+      border-inline-start-style: dashed;
+    }
+
+    &:where([data-disabled], [data-readonly])
+      :where([data-part='group'][data-depth])
+      > :where([data-part='children']) {
+      border-inline-start-style: dashed;
+    }
+
+    @media (forced-colors: active) {
+      /* Frames, bars and tags keep their shapes in system colors. */
+      & :where([data-part='group'][data-depth]),
+      & :where([data-part='rule'][data-depth]),
+      &
+        :where([data-part='group'][data-depth])
+        > :where([data-part='children']),
+      &
+        :where([data-part='group'][data-depth])
+        > :where([data-part='children'])
+        > :where(li)
+        > :where([data-part='connector']) {
+        border-color: CanvasText;
+      }
+
+      &
+        :where([data-part='group'][data-depth], [data-part='rule'][data-depth])
+        > :where([data-part='issue']),
+      &
+        :where([data-part='rule'][data-depth])
+        > :where(
+          [data-part='field'],
+          [data-part='operator'],
+          [data-part='value']
+        )
+        > :where([data-part='issue']) {
+        color: CanvasText;
+      }
+    }
+  }
+}

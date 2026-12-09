@@ -33,6 +33,9 @@ export default defineConfig({
         boardRecipe: fileURLToPath(
           new URL('./board-recipe.html', import.meta.url),
         ),
+        queryBuilderRecipe: fileURLToPath(
+          new URL('./query-builder-recipe.html', import.meta.url),
+        ),
       },
     },
   },

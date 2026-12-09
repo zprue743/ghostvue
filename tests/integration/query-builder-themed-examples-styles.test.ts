@@ -8,12 +8,12 @@ import { describe, expect, it } from 'vitest'
 import { ghostExamples, ghostExampleSourcePath } from '../../examples/registry'
 
 /*
- * @ghostvue/themes has no query builder recipe, so every themed query
- * builder example carries the same layout block for the parts the builder
- * renders itself (groups, condition rows, the portaled Field and Operator
- * lists). Each SFC keeps its own copy so the copied source stays
- * self-contained; this keeps the copies identical, so a fix cannot land in
- * one example only.
+ * Every themed query builder example takes the builder's layout from the
+ * opt-in `recipes/query-builder.css` and carries no CSS of its own for the
+ * builder's parts. What remains shared is the block that paints the Field
+ * and Operator lists, which are portaled outside an example's theme scope;
+ * each SFC keeps its own copy so the copied source stays self-contained, and
+ * this keeps the copies identical, so a fix cannot land in one example only.
  */
 
 const themed = ghostExamples.filter(
@@ -21,14 +21,14 @@ const themed = ghostExamples.filter(
     example.id.startsWith('query-builder/') && example.layer === 'themed',
 )
 
-const BLOCK_START = '/*\n * Builder layout.'
+const BLOCK_START = '/*\n * The Field, Operator and built-in choice lists'
+
+function source(id: string): string {
+  return readFileSync(join(process.cwd(), ghostExampleSourcePath(id)), 'utf8')
+}
 
 function sharedBlock(id: string): string {
-  const source = readFileSync(
-    join(process.cwd(), ghostExampleSourcePath(id)),
-    'utf8',
-  )
-  const style = /<style>([\s\S]*?)<\/style>/.exec(source)?.[1] ?? ''
+  const style = /<style>([\s\S]*?)<\/style>/.exec(source(id))?.[1] ?? ''
   const start = style.indexOf(BLOCK_START)
   expect(start).toBeGreaterThanOrEqual(0)
   return style.slice(start)
@@ -51,6 +51,18 @@ describe('themed query builder example styles', () => {
       expect(sharedBlock(id)).toBe(
         sharedBlock('query-builder/themed-issue-report'),
       )
+    },
+  )
+
+  it.each(themed.map((example) => [example.id]))(
+    '%s imports the recipe and leaves the builder parts to it',
+    (id) => {
+      const sfc = source(id)
+      expect(sfc).toContain(
+        "import '@ghostvue/themes/recipes/query-builder.css'",
+      )
+      const style = /<style>([\s\S]*?)<\/style>/.exec(sfc)?.[1] ?? ''
+      expect(style).not.toMatch(/\.ghost-query-builder(?![\w-])|\[data-part=/)
     },
   )
 })
