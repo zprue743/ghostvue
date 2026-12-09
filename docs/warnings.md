@@ -457,6 +457,14 @@ GhostBoard requestMove for card "{id}" {problem}. The move is treated as rejecte
 
 Related: [./components/board.md](./components/board.md)
 
+<!-- Reserved range GHOST057–GHOST076: GhostDataTable -->
+
+<!-- Reserved range GHOST077–GHOST086: GhostGantt -->
+
+<!-- Reserved range GHOST087–GHOST096: GhostBoard -->
+
+<!-- Reserved range GHOST097–GHOST111: GhostScheduler -->
+
 ## GHOST097
 
 **Warning:** GhostScheduler without an accessible name
@@ -536,6 +544,8 @@ Related: [./components/scheduler.md](./components/scheduler.md)
 GhostScheduler requestReschedule for event "{id}" {problem}. The move is treated as rejected with messages.requestFailed. Return { status: 'accepted' } or { status: 'rejected', message }.
 
 Related: [./components/scheduler.md](./components/scheduler.md)
+
+<!-- Reserved range GHOST122–GHOST122: GhostTabs -->
 
 ## GHOST122
 
