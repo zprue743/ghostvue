@@ -11,7 +11,10 @@ import type {
   GhostDataTableProps,
   GhostDataTableSlotProps,
 } from './ghost-data-table'
-import { ghostDataTableContextKey } from './ghost-data-table-table'
+import {
+  ghostDataTableContextKey,
+  type DataTableViewportRegistration,
+} from './ghost-data-table-table'
 import {
   getDataTableSelectionAnnouncementContext,
   useGhostDataTable,
@@ -168,6 +171,14 @@ watch(currentSortAnnouncementEntries, (current) => {
 // hydration.
 const baseId = useGhostId('ghost-data-table')
 
+/*
+ * Set by a GhostDataTableViewport in its setup. The root's slot has already
+ * rendered by then, so on the server and in the first client render the
+ * root's own bindings keep their no-viewport values; the viewport renders
+ * its content from the same bindings after registering.
+ */
+const viewport = shallowRef<DataTableViewportRegistration | undefined>()
+
 const slotProps = useDataTableSlotBindings(table, {
   columns: () => props.columns,
   baseId,
@@ -175,6 +186,8 @@ const slotProps = useDataTableSlotBindings(table, {
   ariaLabelledby: () => props.ariaLabelledby,
   isMultiSortEvent: () => props.isMultiSortEvent,
   sortAnnouncementEntries: () => currentSortAnnouncementEntries.value,
+  virtualPositions: () => viewport.value?.positions(),
+  virtualWindow: () => viewport.value?.window(),
 })
 
 // Rendering children (GhostDataTableTable, GhostDataTablePreset) read the same bindings as the
@@ -196,6 +209,19 @@ provide(ghostDataTableContextKey, {
   querySelectionEnabled: () => props.enableQuerySelection,
   selectionAnnouncementContext: () =>
     getDataTableSelectionAnnouncementContext(table),
+  registerViewport: (registration) => {
+    viewport.value = registration
+    return () => {
+      if (viewport.value === registration) viewport.value = undefined
+    }
+  },
+  rowModel: () => table.getRowModel(),
+  isRowExpanded: (rowId) => table.isRowExpanded(rowId),
+  query: () => table.query.value,
+  data: () => props.data,
+  columns: () => props.columns,
+  ariaLabel: () => props.ariaLabel,
+  ariaLabelledby: () => props.ariaLabelledby,
 })
 
 defineExpose<GhostDataTableExposed<TData>>({

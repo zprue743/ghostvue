@@ -1,5 +1,7 @@
 import type { ComputedRef, MaybeRefOrGetter, VNodeChild } from 'vue'
 
+import type { dataTableSpacerKeys } from './data-table-spacer-keys'
+
 /*
  * Phase-one DataTable contracts (docs/components/data-table-spec.md §Types,
  * ADR 0014). The `DataTable*` names mirror the spec verbatim so the later
@@ -541,6 +543,12 @@ export interface DataTableTableRootProps {
   'aria-busy'?: 'true'
   'aria-label'?: string
   'aria-labelledby'?: string
+  /**
+   * Every row of the table (header, data, open detail, and footer rows) while
+   * a `GhostDataTableViewport` is registered and the windowed set is not
+   * empty. Omitted otherwise.
+   */
+  'aria-rowcount'?: number
 }
 
 /** Attributes for a column `GhostTableHeaderCell`. */
@@ -561,6 +569,13 @@ export interface DataTableHeaderCellProps {
 export interface DataTableRowProps {
   'data-selected'?: 'true'
   'data-expanded'?: 'true'
+  /** 1-based row position, only while a `GhostDataTableViewport` is registered. */
+  'aria-rowindex'?: number
+  /**
+   * 0-based display position in the windowed set, only while a viewport is
+   * registered. A styling and measurement hook, not a stable id.
+   */
+  'data-virtual-index'?: number
 }
 
 /**
@@ -571,7 +586,94 @@ export interface DataTableDetailRowProps {
   /** Target of the expand button's `aria-controls`. */
   id: string
   'data-detail-row': 'true'
+  /** Data row's `aria-rowindex` plus one, only while a viewport is registered. */
+  'aria-rowindex'?: number
+  /** Display position of the parent data row, only while a viewport is registered. */
+  'data-virtual-index'?: number
 }
+
+/** Attributes for the header `GhostTableRow`. */
+export interface DataTableHeaderRowProps {
+  /** `1` while a `GhostDataTableViewport` is registered; omitted otherwise. */
+  'aria-rowindex'?: number
+}
+
+/** Attributes for one `<tfoot>` `GhostTableRow`. */
+export interface DataTableFooterRowProps {
+  /**
+   * Position after the last logical body row, while a viewport is registered
+   * and the windowed set is not empty. Omitted otherwise.
+   */
+  'aria-rowindex'?: number
+}
+
+/** Mounted window over the windowed row set, in display positions. */
+export interface DataTableVirtualRange {
+  /**
+   * First display index of the contiguous scrolling window (0-based,
+   * inclusive), overscan included and pinned rows excluded.
+   */
+  start: number
+  /** Last display index of that window plus one (exclusive). */
+  end: number
+  /**
+   * Display indices of pinned rows mounted outside `[start, end)`, ascending.
+   * Usually empty; at most one entry while one row holds focus.
+   */
+  pinned: readonly number[]
+  /** First display index intersecting the visible area (inclusive). */
+  visibleStart: number
+  /**
+   * One past the last display index intersecting the visible area
+   * (exclusive, like `end`). Show `visibleStart + 1` to `visibleEnd` in
+   * one-based text: rows 40 to 59 visible give "Rows 41–60".
+   */
+  visibleEnd: number
+  /** Rows in the windowed set (`getRowModel().length`). */
+  count: number
+}
+
+/**
+ * Vue keys of the spacer rows (`dataTableSpacerKeys`). A symbol never equals
+ * a consumer `DataTableRowId` (a string or number), so a row whose id is
+ * `'before'` cannot share a key with a spacer.
+ */
+export type DataTableSpacerKeys = typeof dataTableSpacerKeys
+
+/** One of the three `dataTableSpacerKeys` symbols. */
+export type DataTableSpacerKey = DataTableSpacerKeys[keyof DataTableSpacerKeys]
+
+/** Attributes for a spacer `GhostTableRow`. Bind them on the `<tr>`. */
+export interface DataTableVirtualSpacerProps {
+  'aria-hidden': 'true'
+  'data-virtual-spacer': 'true'
+  style: { blockSize: string }
+}
+
+/** A mounted data row in {@link GhostDataTableSlotProps.virtualItems}. */
+export interface DataTableVirtualRowItem<TData> {
+  type: 'row'
+  key: DataTableRowId
+  /** 0-based position in the windowed set (not `rowIndex`). */
+  displayIndex: number
+  row: DataTableSlotRow<TData>
+}
+
+/** A spacer row standing in for unmounted rows. */
+export interface DataTableVirtualSpacerItem {
+  type: 'spacer'
+  /** Stable within one window; see {@link DataTableSpacerKeys}. */
+  key: DataTableSpacerKey
+  /** Which gap the spacer fills. */
+  position: 'before' | 'between' | 'after'
+  /** Block size in CSS pixels. */
+  size: number
+  spacerProps: DataTableVirtualSpacerProps
+}
+
+/** One entry of `virtualItems`, in DOM order. */
+export type DataTableVirtualItem<TData> =
+  DataTableVirtualRowItem<TData> | DataTableVirtualSpacerItem
 
 /** Options for the sort button helper. */
 export interface DataTableSortButtonOptions extends DataTableControlLabelOptions {
@@ -822,11 +924,19 @@ export interface GhostDataTableEmits {
 
 /** Default slot props of {@link GhostDataTable} (spec: Renderless root slot bindings). */
 export interface GhostDataTableSlotProps<TData> {
+  /**
+   * Bind on `GhostTable`: the table's name, `aria-busy`, and, inside a
+   * `GhostDataTableViewport`, `aria-rowcount`.
+   */
   tableRootProps: DataTableTableRootProps
   headers: DataTableHeader<TData>[]
   rows: DataTableSlotRow<TData>[]
   headerSelectionState: DataTableHeaderSelectionState
   getHeaderCellProps: (columnId: string) => DataTableHeaderCellProps
+  /**
+   * Bind on each data row: selection and expansion hooks and, inside a
+   * `GhostDataTableViewport`, `aria-rowindex` and `data-virtual-index`.
+   */
   getRowProps: (rowId: DataTableRowId) => DataTableRowProps
   /**
    * Cell context for a row in `rows` and a column id. Throws for an id that is
@@ -908,6 +1018,26 @@ export interface GhostDataTableSlotProps<TData> {
    * `stateChange` with `manualPagination`.
    */
   setPageIndex: (pageIndex: number) => void
+  /**
+   * Mounted rows and spacer rows in DOM order. Without a viewport, every row
+   * of `rows` and no spacers. Inside a `GhostDataTableViewport`, render this
+   * instead of `rows`, from the viewport's own slot.
+   */
+  virtualItems: DataTableVirtualItem<TData>[]
+  /**
+   * Current mounted window. Without a viewport, the whole set
+   * (`start: 0`, `end: count`, `pinned: []`).
+   */
+  virtualRange: DataTableVirtualRange
+  /** Bind on the `<thead>` row. Empty without a viewport. */
+  headerRowProps: DataTableHeaderRowProps
+  /** Whether a `GhostDataTableViewport` is registered. */
+  isVirtualized: boolean
+  /**
+   * Bind on the `k`-th (0-based) `<tfoot>` row. Empty without a viewport, or
+   * when `k` is outside `[0, footerRowCount)`.
+   */
+  getFooterRowProps: (k: number) => DataTableFooterRowProps
 }
 
 /** Methods exposed on a `GhostDataTable` template ref. */

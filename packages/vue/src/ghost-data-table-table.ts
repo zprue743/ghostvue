@@ -1,7 +1,13 @@
 import type { InjectionKey } from 'vue'
 
+import type {
+  DataTableVirtualPositions,
+  DataTableVirtualWindowState,
+} from './data-table-virtual'
 import type { DataTableTypedCellContext } from './define-data-table-columns'
 import type {
+  DataTableQueryState,
+  DataTableRow,
   DataTableRowId,
   DataTableSelectionAnnouncementContext,
   DataTableSortAnnouncementEntry,
@@ -153,6 +159,35 @@ export interface GhostDataTableContext {
   /** Context of the current selection announcement; `undefined` when empty. */
   selectionAnnouncementContext: () =>
     DataTableSelectionAnnouncementContext | undefined
+  /*
+   * Virtualization channel (virtualization spec "Opt-in surface"). Internal:
+   * only GhostDataTableViewport uses these.
+   */
+  /**
+   * Registers a viewport; the root's bindings switch to its layout. Returns
+   * the unregister function. A second registration replaces the first.
+   */
+  registerViewport: (registration: DataTableViewportRegistration) => () => void
+  /** Rows of `getRowModel()`, read by id and reference only. */
+  rowModel: () => readonly DataTableRow<unknown>[]
+  /** Whether a row's detail row is open. */
+  isRowExpanded: (rowId: DataTableRowId) => boolean
+  /** Current query (sorting, filters, pagination). */
+  query: () => DataTableQueryState
+  /** The `data` prop, compared by reference only. */
+  data: () => readonly unknown[]
+  /** The `columns` prop, compared by reference only. */
+  columns: () => readonly unknown[]
+  /** Root `ariaLabel`, the viewport's fallback name. */
+  ariaLabel: () => string | undefined
+  /** Root `ariaLabelledby`, the viewport's first fallback name. */
+  ariaLabelledby: () => string | undefined
+}
+
+/** What a viewport hands the root when it registers. */
+export interface DataTableViewportRegistration {
+  positions: () => DataTableVirtualPositions
+  window: () => DataTableVirtualWindowState
 }
 
 export const ghostDataTableContextKey: InjectionKey<GhostDataTableContext> =

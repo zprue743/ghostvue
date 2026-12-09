@@ -11,12 +11,20 @@ import {
 import { getCellValue } from './data-table-processing'
 import { isSendableRowId } from './data-table-query-selection'
 import { defaultSortAnnouncementLabel } from './data-table-sort-labels'
+import {
+  buildDataTableVirtualItems,
+  fullDataTableVirtualRange,
+  type DataTableVirtualPositions,
+  type DataTableVirtualWindowState,
+} from './data-table-virtual'
 import type {
   DataTableCellContext,
   DataTableColumnDef,
   DataTableControlLabelOptions,
   DataTableDetailRowProps,
   DataTableExpandButtonProps,
+  DataTableFooterRowProps,
+  DataTableHeaderRowProps,
   DataTableHeader,
   DataTableHeaderCellProps,
   DataTableRowId,
@@ -48,6 +56,16 @@ export interface DataTableSlotBindingOptions<TData> {
    */
   sortAnnouncementEntries?: () =>
     readonly DataTableSortAnnouncementEntry[] | undefined
+  /**
+   * Row positions of the registered `GhostDataTableViewport`, or `undefined`
+   * when none is registered. The bindings switch to windowed output while it
+   * returns positions (virtualization spec "Root slot binding additions").
+   * Positions change with the row model and expansion only, so the `rows`
+   * array is not rebuilt on scroll.
+   */
+  virtualPositions?: () => DataTableVirtualPositions | undefined
+  /** The registered viewport's current window; read only with positions. */
+  virtualWindow?: () => DataTableVirtualWindowState | undefined
 }
 
 const defaultIsMultiSortEvent = (event: MouseEvent | KeyboardEvent): boolean =>
@@ -83,6 +101,8 @@ export function useDataTableSlotBindings<TData>(
   options: DataTableSlotBindingOptions<TData>,
 ): ComputedRef<GhostDataTableSlotProps<TData>> {
   const columns = computed(() => toValue(options.columns))
+  const virtualLayout = (): DataTableVirtualPositions | undefined =>
+    options.virtualPositions?.()
 
   const tableRootProps = computed((): DataTableTableRootProps => {
     const props: DataTableTableRootProps = { 'data-ghost-data-table': '' }
@@ -91,6 +111,8 @@ export function useDataTableSlotBindings<TData>(
     if (label) props['aria-label'] = label
     const labelledby = toValue(options.ariaLabelledby)
     if (labelledby) props['aria-labelledby'] = labelledby
+    const rowCount = virtualLayout()?.rowCount
+    if (rowCount !== undefined) props['aria-rowcount'] = rowCount
     return props
   })
 
@@ -118,25 +140,44 @@ export function useDataTableSlotBindings<TData>(
   )
 
   /*
-   * Cell contexts depend on the rendered row model and columns only. Keyed by
-   * row id so `getBodyCellContext` is a map lookup during render.
+   * Cell contexts depend on the rendered row model and columns only. They are
+   * built lazily per row and memoized by row id until the row model or the
+   * columns change, so a 10k-row windowed set allocates contexts only for the
+   * rows that render (virtualization spec "Implementation requirement on
+   * phase-one code"). The cache is a plain Map, outside reactivity; the
+   * computed only hands out a fresh one per row model.
    */
-  const cellsByRowId = computed(() => {
-    const map = new Map<DataTableRowId, DataTableCellContext<TData>[]>()
-    for (const entry of table.getRowModel()) {
-      map.set(
-        entry.rowId,
-        columns.value.map((column) => ({
-          row: entry.row,
-          rowId: entry.rowId,
-          rowIndex: entry.rowIndex,
-          column,
-          getValue: () => getCellValue(column, entry.row, entry.rowIndex),
-        })),
-      )
-    }
-    return map
-  })
+  const cellCache = computed(() => ({
+    // Holding both dependencies drops the cache on a new row model or column
+    // set. The columns are copied, not just referenced, so an in-place push,
+    // splice, or replacement on a reactive columns array is tracked too.
+    rowModel: table.getRowModel(),
+    columns: [...columns.value],
+    cells: new Map<DataTableRowId, DataTableCellContext<TData>[]>(),
+  }))
+
+  function buildCells(entry: {
+    row: TData
+    rowId: DataTableRowId
+    rowIndex: number
+  }): DataTableCellContext<TData>[] {
+    const cache = cellCache.value.cells
+    const cached = cache.get(entry.rowId)
+    if (cached) return cached
+    const cells = columns.value.map((column) => ({
+      row: entry.row,
+      rowId: entry.rowId,
+      rowIndex: entry.rowIndex,
+      column,
+      getValue: () => getCellValue(column, entry.row, entry.rowIndex),
+    }))
+    cache.set(entry.rowId, cells)
+    return cells
+  }
+
+  const rowEntryById = computed(
+    () => new Map(table.getRowModel().map((entry) => [entry.rowId, entry])),
+  )
 
   function detailRowId(rowId: DataTableRowId): string {
     return `${toValue(options.baseId)}-detail-${rowIdToken(rowId)}`
@@ -147,7 +188,17 @@ export function useDataTableSlotBindings<TData>(
   }
 
   function getDetailRowProps(rowId: DataTableRowId): DataTableDetailRowProps {
-    return { id: detailRowId(rowId), 'data-detail-row': 'true' }
+    const props: DataTableDetailRowProps = {
+      id: detailRowId(rowId),
+      'data-detail-row': 'true',
+    }
+    const layout = virtualLayout()
+    const displayIndex = layout?.displayIndexOf(rowId)
+    if (layout && displayIndex !== undefined) {
+      props['aria-rowindex'] = layout.dataRowIndex(displayIndex) + 1
+      props['data-virtual-index'] = displayIndex
+    }
+    return props
   }
 
   const rows = computed((): DataTableSlotRow<TData>[] =>
@@ -155,7 +206,10 @@ export function useDataTableSlotBindings<TData>(
       row: entry.row,
       rowId: entry.rowId,
       rowIndex: entry.rowIndex,
-      cells: cellsByRowId.value.get(entry.rowId) ?? [],
+      // A getter, so contexts are built only for rows a template reads.
+      get cells() {
+        return buildCells(entry)
+      },
       isSelected: table.isRowSelected(entry.rowId),
       isExpanded: table.isRowExpanded(entry.rowId),
       toggleSelected: (value?: boolean) => {
@@ -176,16 +230,44 @@ export function useDataTableSlotBindings<TData>(
     const props: DataTableRowProps = {}
     if (table.isRowSelected(rowId)) props['data-selected'] = 'true'
     if (table.isRowExpanded(rowId)) props['data-expanded'] = 'true'
+    const layout = virtualLayout()
+    const displayIndex = layout?.displayIndexOf(rowId)
+    if (layout && displayIndex !== undefined) {
+      props['aria-rowindex'] = layout.dataRowIndex(displayIndex)
+      props['data-virtual-index'] = displayIndex
+    }
     return props
   }
+
+  const headerRowProps = computed((): DataTableHeaderRowProps =>
+    virtualLayout() ? { 'aria-rowindex': 1 } : {},
+  )
+
+  function getFooterRowProps(k: number): DataTableFooterRowProps {
+    const index = virtualLayout()?.footerRowIndex(k)
+    return index === undefined ? {} : { 'aria-rowindex': index }
+  }
+
+  const virtualWindow = (): DataTableVirtualWindowState | undefined =>
+    virtualLayout() ? options.virtualWindow?.() : undefined
+
+  const virtualItems = computed(() =>
+    buildDataTableVirtualItems(rows.value, virtualWindow()?.window),
+  )
+
+  const virtualRange = computed(
+    () =>
+      virtualWindow()?.range ?? fullDataTableVirtualRange(rows.value.length),
+  )
 
   function getBodyCellContext(
     rowId: DataTableRowId,
     columnId: string,
   ): DataTableCellContext<TData> {
-    const cell = cellsByRowId.value
-      .get(rowId)
-      ?.find((context) => context.column.id === columnId)
+    const entry = rowEntryById.value.get(rowId)
+    const cell = entry
+      ? buildCells(entry).find((context) => context.column.id === columnId)
+      : undefined
     if (!cell) {
       throw new Error(
         `GhostDataTable: no rendered cell for row "${String(rowId)}" and column "${columnId}".`,
@@ -326,5 +408,10 @@ export function useDataTableSlotBindings<TData>(
     rowCount: table.rowCount.value,
     pageCount: table.pageCount.value,
     setPageIndex,
+    virtualItems: virtualItems.value,
+    virtualRange: virtualRange.value,
+    headerRowProps: headerRowProps.value,
+    isVirtualized: virtualLayout() !== undefined,
+    getFooterRowProps,
   }))
 }
