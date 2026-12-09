@@ -227,8 +227,105 @@ local table. The root then renders the whole filtered and sorted set as one
 page, reports page 1 of 1, and ignores the `pagination` v-model, so leave the
 pager out. Turning pagination back on returns to the stored page. A server
 table (`manual-pagination`) ignores the option, because `data` is already one
-server page. Rendering thousands of rows is slow, so keep this for sets of
-modest size until row virtualization ships.
+server page. Rendering thousands of rows is slow; for a large set, wrap the
+table in a viewport as shown in [Scroll a large data set](#large-data-sets).
+
+## Scroll a large data set {#large-data-sets}
+
+<GhostExample id="data-table/virtual-ledger" />
+
+Pagination stays the default and is the better choice for tables that
+screen-reader users read row by row. When users need one scrolling list (an
+audit log, a ledger, a server page of a few thousand rows), put the table in a
+`GhostDataTableViewport`. The viewport becomes the table's vertical scroll
+container and mounts only the rows near the visible area plus a small
+`overscan`. Spacer rows keep the full scroll height, so the scrollbar and
+`End` reach the true end. Sorting, filtering, selection, and expansion still
+work on the whole set; selecting all 10,000 rows mounts none of them.
+
+```vue
+<GhostDataTable
+  :data="ledger"
+  :columns="columns"
+  :get-row-id="(row) => row.id"
+  :enable-pagination="false"
+  aria-label="Ledger entries"
+>
+  <GhostDataTableViewport :row-height="40" style="block-size: 32rem">
+    <GhostDataTableTable :columns="columns" />
+  </GhostDataTableViewport>
+</GhostDataTable>
+```
+
+- **Bounded size.** Give the viewport a `block-size`, a `max-block-size`, or
+  a bounded flex or grid track. A viewport that grows to fit its content
+  mounts every row and logs a development warning.
+- **Row CSS.** In the default `'fixed'` mode every data row must be exactly
+  `rowHeight` CSS pixels: set `block-size` on rows and keep text from
+  wrapping. Use `table-layout: fixed` with explicit column widths, so column
+  widths do not change as different rows mount, and leave no space between
+  rows (`border-collapse: collapse`). Content that can wrap needs
+  `row-height-mode="measured"`: rows are measured after they mount, cached by
+  row id, and rows above the view are corrected without moving what you see.
+  Detail rows are always measured. Prefer immutable row updates in measured
+  mode.
+- **What scrolls.** The header scrolls with the body. For a sticky header,
+  set `th { position: sticky; inset-block-start: 0 }` and give the viewport
+  `scroll-padding-block-start` equal to the header height, so a focused row
+  never hides under it. Keep search fields, toolbars, live regions, and pagers
+  outside the viewport.
+- **Manual compositions.** Render `virtualItems` from the viewport's slot
+  instead of `rows`, bind `headerRowProps` on the header row and
+  `tableRootProps` on `GhostTable`, and render each spacer item as
+  `<GhostTableRow v-bind="item.spacerProps"><GhostTableCell :colspan="…" /></GhostTableRow>`.
+  Take these from the viewport's slot, not the root's: only the viewport's
+  values are windowed on the server and in the first client render. A table
+  with a `<tfoot>` passes `footer-row-count` and binds `getFooterRowProps(k)`
+  on each footer row.
+- **Position summary.** The root's `virtualRange` (`visibleStart`,
+  `visibleEnd`) and `rowCount` drive a visible "Rows 41–60 of 10,000"
+  summary outside the viewport.
+- **Scroll position.** A new sort, filter, or page starts at the first row; a
+  `data` refresh for the same query, expansion, and selection keep the
+  position. The viewport ref exposes `scrollToRow(rowId, { align })`,
+  `scrollToOffset(px)`, `getScrollOffset()`, and the current `range` for
+  restoring a position yourself: save the offset in fixed mode, or a row id in
+  measured mode.
+- **Server pages.** With `manual-pagination`, the viewport windows the loaded
+  page only and never fetches.
+
+### Keyboard and screen readers {#large-data-sets-a11y}
+
+<GhostExample id="data-table/virtual-audit-log" />
+
+The table stays a native `<table>` with native `Tab` order. The viewport is a
+named, focusable region (`role="region"`, `tabindex="0"`) so keyboard users
+can scroll it, and it is the first stop of the table. `Tab` and `Shift+Tab`
+visit every control in display order, as if every row were mounted: when the
+next control is in a row that is not mounted, the viewport mounts the row and
+focuses the control. `Shift+Tab` from the control after the table enters at
+the last control, not at a mounted row in the middle. A focused row stays
+mounted while it scrolls out of view, so focus is never lost; if the row
+leaves the set (a filter, a new page), focus moves to the viewport.
+
+When only some rows have controls, pass `row-has-tabbable`: a cheap, pure
+function that says whether a row renders a control with an effective
+`tabindex` of `0` right now. With it, `Tab` jumps straight to the next row
+with a control. Without it, the viewport mounts unmounted rows to look, up to
+`tab-search-limit` empty rows per press; a longer run takes another press, and
+rows it found empty are remembered. Call `invalidateTabbableCache(rowIds?)`
+on the viewport ref when a row starts or stops rendering a control for a
+reason other than a change to `data`, the columns, or expansion. Do not use a
+positive `tabindex` inside the viewport.
+
+The table reports every row's position with `aria-rowcount` on the table and
+`aria-rowindex` on each mounted row, counting the header, open detail rows,
+and footer rows. Screen readers that support them announce "row 1,042 of
+10,001". Browse mode reads the DOM, so it reaches mounted rows only and
+leaves the table after the last one; the viewport makes no live
+announcements while scrolling. Offer search and filters so users can narrow a
+large set, and keep the position summary visible. Unmounted rows are not
+printed or found by the browser's find in page.
 
 ## Load rows from a server {#server-data}
 
@@ -722,6 +819,39 @@ The detail slot receives `{ row, rowId, rowIndex }` for the expanded row.
 
 <!-- @generated docs-api:vue/ghost-data-table-table end -->
 
+### `GhostDataTableViewport` {#viewport-api}
+
+<!-- @generated docs-api:vue/ghost-data-table-viewport begin -->
+
+<!-- Source: packages/vue/manifests/ghost-data-table-viewport.manifest.json. Run pnpm docs:api:write after it changes. -->
+
+| Prop              | Type                                          | Default   | Description                                                                                                                                                                                                                                                                         |
+| ----------------- | --------------------------------------------- | --------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `footerRowCount`  | `number`                                      | `0`       | Number of `<tr>` rows rendered in `<tfoot>`, for `aria-rowcount` and the footer rows' `aria-rowindex`. Must be known before mount (SSR).                                                                                                                                            |
+| `initialRowCount` | `number`                                      | `20`      | Rows rendered before the viewport is measured: on the server and in the first client render (minimum 1).                                                                                                                                                                            |
+| `label`           | `string`                                      | —         | Accessible name of the scroll region. Defaults to the table's name.                                                                                                                                                                                                                 |
+| `labelledby`      | `string`                                      | —         | Id of a visible label for the scroll region; wins over `label`.                                                                                                                                                                                                                     |
+| `overscan`        | `number`                                      | `5`       | Extra data rows mounted on each side of the visible rows (minimum 1).                                                                                                                                                                                                               |
+| `rowHasTabbable`  | `((row: DataTableSlotRow<TData>) => boolean)` | —         | Whether a row group (data row plus open detail row) renders a control with an effective `tabindex` of `0` now. Called at search time for unmounted rows during Tab traversal; must be pure and cheap. Return `true` when unsure. Without it, unmounted rows are probed by mounting. |
+| `rowHeight`       | `number`                                      | Required  | Data-row block size in CSS pixels: exact in `'fixed'` mode, the estimate for unmeasured rows in `'measured'` mode. Values below 1 become 1.                                                                                                                                         |
+| `rowHeightMode`   | `DataTableRowHeightMode`                      | `"fixed"` | `'fixed'`: every data row is exactly `rowHeight` (consumer CSS makes it true). `'measured'`: rows are measured after mount and cached by row id. Detail rows are always measured.                                                                                                   |
+| `tabSearchLimit`  | `number`                                      | `200`     | Most empty rows one Tab press may inspect by probing (minimum 1).                                                                                                                                                                                                                   |
+
+| Slot      | Slot props                                                                                                                                                                                                                                                                                                                  | Description                                                              |
+| --------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------ |
+| `default` | `getFooterRowProps: (k: number) => DataTableFooterRowProps`, `getRowProps: (rowId: DataTableRowId) => DataTableRowProps`, `headerRowProps: DataTableHeaderRowProps`, `isVirtualized: true`, `tableRootProps: DataTableTableRootProps`, `virtualItems: DataTableVirtualItem<TData>[]`, `virtualRange: DataTableVirtualRange` | The table. Toolbars, search fields, live regions, and pagers go outside. |
+
+<!-- @generated docs-api:vue/ghost-data-table-viewport end -->
+
+The ref exposes `element`, `range`, `scrollToRow(rowId, options?)`,
+`scrollToOffset(offset, options?)`, `getScrollOffset()`, and
+`invalidateTabbableCache(rowIds?)`. `behavior: 'smooth'` becomes `'auto'`
+under `prefers-reduced-motion: reduce`. Outside a viewport, the root's
+`virtualItems` lists every row, `isVirtualized` is `false`, and
+`headerRowProps` and `getFooterRowProps(k)` are empty, so existing
+compositions render exactly as before. `dataTableSpacerKeys` holds the three
+spacer keys.
+
 ### Other exports
 
 - `useGhostDataTable`: the state and row models without the root, for layouts
@@ -737,8 +867,11 @@ Prop, slot, and event details for each component are in the
 
 ## Not in phase one
 
-Virtualization, frozen columns, column resize and reorder, and grouping are
-out of scope. The table records a [query-wide selection](#select-all-matching)
+Frozen columns, column resize and reorder, and grouping are out of scope.
+Row virtualization is opt-in through
+[`GhostDataTableViewport`](#large-data-sets); `GhostDataTablePreset`, the
+themed `GhostDataTable`, and a standalone virtualizer composable do not offer
+it yet. The table records a [query-wide selection](#select-all-matching)
 but never resolves it to row ids, authorizes it, or runs a bulk action. A per-column multi-sort
 opt-out is deferred. See the
 [specification's non-goals](/specs/data-table#non-goals).

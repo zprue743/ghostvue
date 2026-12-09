@@ -421,6 +421,83 @@ export const ghostCodes = {
     relatedDocs: './components/board.md',
   },
   // Reserved range GHOST057–GHOST076: GhostDataTable
+  GHOST057: {
+    level: 'warn',
+    title: 'GhostDataTableViewport without an accessible name',
+    message:
+      'GhostDataTableViewport has no label or labelledby, and its GhostDataTable has neither ariaLabel nor ariaLabelledby. Name the table or the viewport; the name goes to the focusable scroll region.',
+    relatedDocs: './components/data-table.md',
+  },
+  GHOST058: {
+    level: 'warn',
+    title: 'Invalid GhostDataTableViewport rowHeight',
+    message:
+      'GhostDataTableViewport rowHeight {value} is not a finite number of at least 1, so 1 is used. Pass the data-row block size in CSS pixels.',
+    relatedDocs: './components/data-table.md',
+  },
+  GHOST059: {
+    level: 'warn',
+    title: 'GhostDataTableViewport has no bounded block size',
+    message:
+      'GhostDataTableViewport grew to fit its content, so it mounts every row ({count}). Give it a block-size, a max-block-size, or a bounded flex or grid track.',
+    relatedDocs: './components/data-table.md',
+  },
+  GHOST060: {
+    level: 'warn',
+    title: 'Row height differs from rowHeight',
+    message:
+      'A mounted row of GhostDataTableViewport measures {measured}px, but rowHeight is {expected}px in fixed mode. Make rows exactly rowHeight tall (block-size, no wrapping, table-layout: fixed), or use rowHeightMode="measured".',
+    relatedDocs: './components/data-table.md',
+  },
+  GHOST061: {
+    level: 'warn',
+    title: 'Virtualized table has spacing between rows',
+    message:
+      'The table inside GhostDataTableViewport uses border-collapse: separate with a block border-spacing of {spacing}, so spacer sizes drift from row positions. Use border-collapse: collapse, or a border-spacing with a block component of 0.',
+    relatedDocs: './components/data-table.md',
+  },
+  GHOST062: {
+    level: 'warn',
+    title: 'Positive tabindex inside GhostDataTableViewport',
+    message:
+      '{element} inside GhostDataTableViewport has tabindex {tabIndex}. Positive tabindex is unsupported there: the element is reached only while its row is mounted. Use tabindex="0" or a native control, and order controls in the DOM.',
+    relatedDocs: './components/data-table.md',
+  },
+  GHOST063: {
+    level: 'warn',
+    title: 'rowHasTabbable answered false for a row with a control',
+    message:
+      'Row "{rowId}" mounted with a tabbable control, but rowHasTabbable answered false for it, so Tab skips its controls while it is unmounted. Make rowHasTabbable answer true for every row that renders a control.',
+    relatedDocs: './components/data-table.md',
+  },
+  GHOST064: {
+    level: 'warn',
+    title: 'Row gained a control after it was probed empty',
+    message:
+      'Row "{rowId}" mounted with a tabbable control after a Tab search recorded it as empty, so Tab skipped it while it was unmounted. Pass rowHasTabbable reading the same state, or call invalidateTabbableCache when that state changes.',
+    relatedDocs: './components/data-table.md',
+  },
+  GHOST065: {
+    level: 'warn',
+    title: 'Tab search stopped before finding the next control',
+    message:
+      'A Tab search in GhostDataTableViewport {reason} without finding a control, so focus stayed where it was. {fix}',
+    relatedDocs: './components/data-table.md',
+  },
+  GHOST066: {
+    level: 'warn',
+    title: 'More rows mounted than the virtual window',
+    message:
+      "GhostDataTableViewport has {mounted} data rows mounted but its window holds {expected}. Render virtualItems from the viewport's slot instead of rows.",
+    relatedDocs: './components/data-table.md',
+  },
+  GHOST067: {
+    level: 'warn',
+    title: 'footerRowCount does not match the rendered footer',
+    message:
+      'GhostDataTableViewport footerRowCount is {expected}, but the table renders {actual} footer rows, so aria-rowcount and footer aria-rowindex are wrong. Pass the number of tfoot rows.',
+    relatedDocs: './components/data-table.md',
+  },
   // Reserved range GHOST077–GHOST086: GhostGantt
   // Reserved range GHOST087–GHOST096: GhostBoard
   // Reserved range GHOST097–GHOST111: GhostScheduler

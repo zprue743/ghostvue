@@ -13,13 +13,16 @@
     "export { default as GhostDataTable } from './GhostDataTable.vue'",
     "export { default as GhostDataTablePreset } from './GhostDataTablePreset.vue'",
     "export { default as GhostDataTableTable } from './GhostDataTableTable.vue'",
+    "export { default as GhostDataTableViewport } from './GhostDataTableViewport.vue'",
+    "export { dataTableSpacerKeys } from './data-table-spacer-keys'",
     "export {\n  getDataTableHeaderCellProps,\n  getDataTableHeaderSelectionCheckboxProps,\n  getDataTableRowExpandButtonProps,\n  getDataTableRowSelectionCheckboxProps,\n  getDataTableSortButtonProps,\n} from './data-table-interaction'",
     "export {\n  useGhostDataTable,\n  useGhostDataTableServerRequest,\n} from './use-ghost-data-table'",
     "export { defineDataTableColumns } from './define-data-table-columns'",
     "export type {\n  DataTableAccessorFnColumn,\n  DataTableAccessorFnColumnDef,\n  DataTableAccessorKeyColumn,\n  DataTableAccessorKeyColumnDef,\n  DataTableColumnHelper,\n  DataTableTypedCellContext,\n} from './define-data-table-columns'",
-    "export type {\n  DataTableCellContext,\n  DataTableColumnDef,\n  DataTableColumnFilter,\n  DataTableColumnSort,\n  DataTableControlLabelOptions,\n  DataTableDetailRowProps,\n  DataTableExpandButtonOptions,\n  DataTableExpandButtonProps,\n  DataTableGetRowId,\n  DataTableHeader,\n  DataTableHeaderCellProps,\n  DataTableHeaderSelectionState,\n  DataTableIdSelection,\n  DataTableInteractionState,\n  DataTablePaginationState,\n  DataTableQuerySelection,\n  DataTableQueryState,\n  DataTableRow,\n  DataTableRowId,\n  DataTableRowProps,\n  DataTableSelectAllMatchingOptions,\n  DataTableSelection,\n  DataTableSelectionAnnouncementContext,\n  DataTableSelectionCheckboxProps,\n  DataTableSelectionCountKind,\n  DataTableSelectionQuery,\n  DataTableSlotRow,\n  DataTableSortAnnouncementEntry,\n  DataTableSortButtonOptions,\n  DataTableSortButtonProps,\n  DataTableSortDescriptionContext,\n  DataTableSortDirection,\n  DataTableStateChangePayload,\n  DataTableTableRootProps,\n  GhostDataTableEmits,\n  GhostDataTableExposed,\n  GhostDataTableProps,\n  GhostDataTableSlotProps,\n  UseGhostDataTableBaseOptions,\n  UseGhostDataTableLocalPaginationOptions,\n  UseGhostDataTableManualPaginationOptions,\n  UseGhostDataTableOptions,\n  UseGhostDataTableReturn,\n  UseGhostDataTableServerRequestReturn,\n} from './ghost-data-table'",
+    "export type {\n  DataTableCellContext,\n  DataTableColumnDef,\n  DataTableColumnFilter,\n  DataTableColumnSort,\n  DataTableControlLabelOptions,\n  DataTableDetailRowProps,\n  DataTableExpandButtonOptions,\n  DataTableExpandButtonProps,\n  DataTableFooterRowProps,\n  DataTableGetRowId,\n  DataTableHeader,\n  DataTableHeaderCellProps,\n  DataTableHeaderRowProps,\n  DataTableHeaderSelectionState,\n  DataTableIdSelection,\n  DataTableInteractionState,\n  DataTablePaginationState,\n  DataTableQuerySelection,\n  DataTableQueryState,\n  DataTableRow,\n  DataTableRowId,\n  DataTableRowProps,\n  DataTableSelectAllMatchingOptions,\n  DataTableSelection,\n  DataTableSelectionAnnouncementContext,\n  DataTableSelectionCheckboxProps,\n  DataTableSelectionCountKind,\n  DataTableSelectionQuery,\n  DataTableSlotRow,\n  DataTableSortAnnouncementEntry,\n  DataTableSortButtonOptions,\n  DataTableSortButtonProps,\n  DataTableSortDescriptionContext,\n  DataTableSortDirection,\n  DataTableSpacerKey,\n  DataTableSpacerKeys,\n  DataTableStateChangePayload,\n  DataTableTableRootProps,\n  DataTableVirtualItem,\n  DataTableVirtualRange,\n  DataTableVirtualRowItem,\n  DataTableVirtualSpacerItem,\n  DataTableVirtualSpacerProps,\n  GhostDataTableEmits,\n  GhostDataTableExposed,\n  GhostDataTableProps,\n  GhostDataTableSlotProps,\n  UseGhostDataTableBaseOptions,\n  UseGhostDataTableLocalPaginationOptions,\n  UseGhostDataTableManualPaginationOptions,\n  UseGhostDataTableOptions,\n  UseGhostDataTableReturn,\n  UseGhostDataTableServerRequestReturn,\n} from './ghost-data-table'",
     "export type {\n  DataTableColumnRow,\n  DataTableColumnValue,\n  DataTableTableColumnRef,\n  GhostDataTableTableCellSlotProps,\n  GhostDataTableTableProps,\n  GhostDataTableTableSlots,\n} from './ghost-data-table-table'",
-    "export type {\n  GhostDataTablePresetBulkActionsSlotProps,\n  GhostDataTablePresetDetailSlotProps,\n  GhostDataTablePresetFooterSlotProps,\n  GhostDataTablePresetLayoutSlotName,\n  GhostDataTablePresetProps,\n  GhostDataTablePresetSearchSlotProps,\n  GhostDataTablePresetSlots,\n} from './ghost-data-table-preset'"
+    "export type {\n  GhostDataTablePresetBulkActionsSlotProps,\n  GhostDataTablePresetDetailSlotProps,\n  GhostDataTablePresetFooterSlotProps,\n  GhostDataTablePresetLayoutSlotName,\n  GhostDataTablePresetProps,\n  GhostDataTablePresetSearchSlotProps,\n  GhostDataTablePresetSlots,\n} from './ghost-data-table-preset'",
+    "export type {\n  DataTableRowHeightMode,\n  DataTableScrollAlign,\n  DataTableScrollToOffsetOptions,\n  DataTableScrollToRowOptions,\n  GhostDataTableViewportExposed,\n  GhostDataTableViewportProps,\n  GhostDataTableViewportSlotProps,\n  GhostDataTableViewportSlots,\n} from './ghost-data-table-viewport'"
   ],
   "themesBarrel": [
     "export {\n  GhostDataTable,\n  type GhostDataTableSize,\n  type GhostDataTableThemedExposed,\n  type GhostDataTableThemedProps,\n  type GhostDataTableVariant,\n} from './ghost-data-table'",
@@ -99,6 +102,24 @@
       "title": "Select every matching invoice",
       "description": "A themed server table with query-wide selection: select a page, extend it to all 2,300 unpaid invoices, uncheck rows on any page, and send the filter plus the excluded ids to a Mark sent action that the server resolves. Disputed invoices show a rejected action that keeps the selection.",
       "layer": "themed"
+    },
+    {
+      "id": "data-table/virtual-ledger",
+      "title": "Virtualized ledger",
+      "description": "10,000 local rows in a GhostDataTableViewport with fixed 40px rows, selection, sorting, search, and a row-range summary bound to virtualRange; only the rows near the visible area are mounted.",
+      "layer": "headless"
+    },
+    {
+      "id": "data-table/virtual-audit-log",
+      "title": "Virtualized audit log",
+      "description": "5,000 audit events in a GhostDataTableViewport around GhostDataTableTable, where only failed events have a Retry action; rowHasTabbable lets Tab reach the next action across unmounted rows.",
+      "layer": "headless"
+    },
+    {
+      "id": "data-table/virtual-server-page",
+      "title": "Virtualized server page",
+      "description": "A server page of 1,000 shipments in a GhostDataTableViewport with measured rows whose notes wrap, expandable detail rows, and a GhostPagination outside the viewport; a new page starts at the top.",
+      "layer": "headless"
     }
   ]
 }

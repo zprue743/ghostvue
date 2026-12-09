@@ -68,6 +68,7 @@
   "@ghostvue/vue:GhostDataTable": 9100,
   "@ghostvue/vue:GhostDataTablePreset": 9000,
   "@ghostvue/vue:GhostDataTableTable": 3800,
+  "@ghostvue/vue:GhostDataTableViewport": 8600,
   "@ghostvue/vue:GhostDatePicker": 9100,
   "@ghostvue/vue:GhostDatePickerCalendar": 10400,
   "@ghostvue/vue:GhostDatePickerContent": 26800,
