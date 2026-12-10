@@ -38,7 +38,7 @@ sections:
   compatibility:
     applicable: true
 unresolvedQuestions:
-  - question: 'Approve the proposed pointer drag amendment, including decisions PD1–PD10, the `pointerDrag` prop, the drag and drop attributes and custom properties, and generalizing the Gantt and Scheduler pointer sessions into one private session. Sections outside the amendment are unaffected until then.'
+  - question: 'Approve the proposed pointer drag amendment, including decisions PD1–PD10, the `pointerDrag` prop, the drag and drop attributes and custom properties, and building the board drag on the separately specified shared pointer session. Sections outside the amendment are unaffected until then.'
     blocking: false
     reviewer: zprue743
 ---
@@ -1403,8 +1403,16 @@ that copy.
 > [Direct dragging non-goal](#non-goals) applies and no card can be dragged.
 > On approval, that non-goal is removed, this section's contract applies,
 > and the decisions [PD1–PD10](#board-drag-decisions) are recorded in
-> [Approval](#approval). This revision delivers the contract, the test plan
-> and the implementation gate only; it changes no code.
+> [Approval](#approval). Approval also supersedes three approved sentences:
+> [Performance](#performance)'s "There are no scroll or resize listeners"
+> (see [Environment](#board-drag-environment)), [Composition](#composition)'s
+> "No private mechanics are shared with Gantt in this slice" (see
+> [Shared pointer session](#board-drag-session)), and the
+> [state model](#state-model) table, which gains a row from **Idle** to
+> **Outstanding (closed)** for a release over a changed target (see
+> [Release and outcome](#board-drag-release)). This revision delivers the
+> contract, the test plan and the implementation gate only; it changes no
+> code.
 
 People expect to drag cards on a board. Dragging is a faster path for
 pointer and touch users. It ends in the same [`requestMove`](#board-move-request)
@@ -1418,15 +1426,15 @@ the board has the same problem, and says where and why it differs.
 
 ### Public API additions {#board-drag-api}
 
-| Addition                     | Kind                       | Contract                                                                                                                                                |
-| ---------------------------- | -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `pointerDrag`                | Prop, `boolean`            | Default `true`. `false` removes every drag target, behavioral inline style and drag listener; **Move to…** is unchanged ([PD1](#board-drag-decisions)). |
-| `data-dragging`              | Attribute on root and card | Present on the root and on the dragged card while a drag is active.                                                                                     |
-| `--ghost-board-drag-x`, `-y` | Custom properties on card  | Set on the dragged card while active. See [Drag preview](#board-drag-preview).                                                                          |
-| `data-drop-target`           | Attribute on column        | The column of the current changed drop target.                                                                                                          |
-| `data-drop-before`           | Attribute on card          | The card the dragged card would be placed before.                                                                                                       |
-| `data-drop-end`              | Attribute on column        | The current changed drop target is the end of this column, including an empty column.                                                                   |
-| `data-drop-notice`           | Attribute on card          | `info` or `warning`: the tone of the [move notice](#board-move-notice) for the current target, on the dragged card.                                     |
+| Addition                     | Kind                       | Contract                                                                                                                                                                                                                      |
+| ---------------------------- | -------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `pointerDrag`                | Prop, `boolean`            | Default `true` (release condition in [gate step 3](#board-drag-implementation-gate)). `false` removes every drag target, behavioral inline style and drag listener; **Move to…** is unchanged ([PD1](#board-drag-decisions)). |
+| `data-dragging`              | Attribute on root and card | Present on the root and on the dragged card while a drag is active.                                                                                                                                                           |
+| `--ghost-board-drag-x`, `-y` | Custom properties on card  | Set on the dragged card while active. See [Drag preview](#board-drag-preview).                                                                                                                                                |
+| `data-drop-target`           | Attribute on column        | The column of the current changed drop target.                                                                                                                                                                                |
+| `data-drop-before`           | Attribute on card          | The card the dragged card would be placed before.                                                                                                                                                                             |
+| `data-drop-end`              | Attribute on column        | The current changed drop target is the end of this column, including an empty column.                                                                                                                                         |
+| `data-drop-notice`           | Attribute on card, column  | `info` or `warning`: the tone of the [move notice](#board-move-notice) for the current target, on the dragged card and the target column.                                                                                     |
 
 No type, slot, slot prop, event, exposed method or `BoardMessages` member is
 added. Every drop is an ordinary `BoardMoveRequest`, and every mid-drag
@@ -1449,7 +1457,11 @@ and custom property above.
   button, or a link, button, form control, `summary`, `[contenteditable]`
   element, or element with a `tabindex` inside slot content. Such a press
   never starts a drag and keeps its default behavior
-  ([PD2](#board-drag-decisions)).
+  ([PD2](#board-drag-decisions)). A press whose `pointerdown` slot content
+  stopped or default-prevented never starts a drag either, so an app can
+  keep a custom non-focusable widget, or text it wants selectable, out of
+  the drag target. The guide documents `@pointerdown.stop` with
+  `user-select: text` for that.
 - **Pointer (mouse, pen).** A primary-button press on a target becomes
   active after 4 CSS pixels of movement in any direction (Euclidean
   distance). A mouse or pen press is default-prevented, so it starts no text
@@ -1461,12 +1473,16 @@ and custom property above.
   activation abandons the hold, and the browser scrolls normally. Movable
   cards carry behavioral inline styles, as Gantt bars do: `touch-action:
 pan-x pan-y`, `user-select: none` and `-webkit-touch-callout: none`. A
-  long press opens no callout or context menu. Each movable card has a
+  long press opens no callout or context menu. `-webkit-touch-callout`
+  inherits, so links inside a movable card open no callout either. Each
+  movable card has a
   non-passive `touchmove` listener, as each Gantt bar does, because a
   blocking listener added after a touch starts cannot stop scrolling in
   every browser; it prevents scrolling only while a drag is active.
-- **One drag at a time.** A press on another card while a drag is pending
-  or active is ignored. A second touch point cancels the drag.
+- **One drag at a time.** A new press while a press is pending replaces
+  it, as in Gantt and Scheduler, so a lost `pointerup` never leaves the
+  next press dead. A press on another card while a drag is active is
+  ignored. A second touch point cancels the drag.
 
 ### Drop target {#board-drop-target}
 
@@ -1496,9 +1512,11 @@ rendered layout, in the board's own terms: a column and a
   the same rule as an unchanged **Move** ([B7](#board-decisions)), is no
   target: no indicator is shown and release requests nothing.
 - **Live records.** The target is resolved again on every pointer frame,
-  after every DOM update while the drag is active, and when the region or
-  the page scrolls (by auto-scroll, a wheel, or the application). A release
-  therefore never names a card that has left the column, and the anchor rule
+  after every DOM update while the drag is active, and when the region, the
+  document or any ancestor scroll container scrolls (by auto-scroll, a
+  wheel, or the application). Records that changed but have not rendered
+  yet are checked again at release ([Release](#board-drag-release)), so a
+  release never names a card that has left the column, and the anchor rule
   of the dialog is not needed during a drag.
 - **Direction.** Targets come from rendered boxes, so `dir="rtl"` and any
   column order need no special case.
@@ -1512,12 +1530,15 @@ rendered layout, in the board's own terms: a column and a
   suppress selection for the whole board.
 - **Following the pointer.** `--ghost-board-drag-x` and
   `--ghost-board-drag-y` on the dragged card hold, in CSS pixels, the offset
-  that keeps the card at the point where it was pressed, under the pointer,
-  including any scroll of the region or the page since activation. The board
-  sets no `transform` or `translate` itself; a consumer or recipe rule such
-  as `translate: var(--ghost-board-drag-x) var(--ghost-board-drag-y)` moves
-  it. A headless board without such a rule still shows the drop indicators
-  and works the same.
+  that keeps the point of the card where it was pressed under the pointer,
+  whatever scrolled since activation: the region, the document or an
+  ancestor scroll container. The board sets no `transform` or `translate`
+  itself; a consumer or recipe rule such as
+  `translate: var(--ghost-board-drag-x) var(--ghost-board-drag-y)` moves
+  it. Without consumer or recipe CSS for these hooks a drag works the same
+  but shows nothing; the guide gives the minimal rules, and the
+  [implementation gate](#board-drag-implementation-gate) ties the default
+  to the recipe styling them.
 - **Indicators.** For a changed target, the target column gets
   `data-drop-target`, and either the anchor card gets `data-drop-before` or
   the column gets `data-drop-end`. Exactly one column and at most one card
@@ -1530,7 +1551,11 @@ rendered layout, in the board's own terms: a column and a
   ([Move notice](#board-move-notice)): reactive, synchronous, never
   blocking. Its message is shown in the dragged card's `move-status` part,
   in place of any late rejection text for the duration of the drag, and its
-  tone is on the card as `data-drop-notice`. The card's Move to… button
+  tone is on the card and on the target column as `data-drop-notice`, so
+  the tone stays visible when auto-scroll takes the source card out of
+  view. A late rejection's `data-move-error` and `moveError` slot prop are
+  unchanged during the drag; `data-drop-notice` takes precedence for
+  styling `move-status` while it is present. The card's Move to… button
   description follows `move-status`, as it does today. A notice is not
   announced while the pointer moves between targets
   ([PD5](#board-drag-decisions)).
@@ -1553,23 +1578,56 @@ The board has one scroll surface that scrolls in both directions
 - The visible box is the region's padding box clipped to the viewport, read
   on every frame. Gantt and Scheduler read their zone once at activation,
   but a board region can be taller than the viewport and the page can
-  scroll during a drag, so the board cannot.
+  scroll during a drag, so the board cannot. The board supplies this box to
+  the [shared session](#board-drag-session) through `readZone()`, which the
+  session calls each frame; the session never measures layout, so Gantt and
+  Scheduler keep returning the zone they measured at activation.
+- **Past the edge.** The scroll step runs at full speed when the pointer is
+  past the zone's edge. While the pointer is outside the visible box there
+  is no drop target ([Drop target](#board-drop-target)), so the region
+  keeps scrolling toward that side with no indicator, and a release there
+  requests nothing. Moving back inside shows the target again.
 - The target updates as new columns and cards come into view. Scrolling
   stops when the pointer leaves the edge zone, at the region's scroll limit
   on that axis, on release and on cancellation. It never scrolls the page
-  or an ancestor and never hands off to page scrolling. A board whose region
-  does not scroll vertically, because the application lets it grow with the
-  page, gets horizontal auto-scroll only; the guide shows how to give the
-  region a block size so both axes work.
+  or an ancestor and never hands off to page scrolling. Page and ancestor
+  scrolling by other means (a wheel, a second input, the application) is
+  followed by the board itself, not by the shared session
+  ([Environment](#board-drag-environment)).
+- A board whose region does not scroll vertically, because the application
+  lets it grow with the page, gets horizontal auto-scroll only. This is the
+  default layout of the [themed recipe](#board-themed-recipe-amendment) and
+  of the guide unless the region gets a block size. In it, a touch user
+  cannot reach a target below the fold during a drag, because touch
+  scrolling is blocked while a drag is active and the page never
+  auto-scrolls; **Move to…** is the path to such a target. The guide says
+  so and shows how to give the region a block size so both axes work.
 
 ### Release and outcome {#board-drag-release}
 
-- **Request.** On release over a changed target, the board removes the
-  preview and calls `requestMove` once with a `BoardMoveRequest` built from
-  the current records: `fromColumnId` is the card's column at release, and
-  `placement` is the resolved placement, so `before` never names the moving
-  card and names a card that is in `toColumnId` at that moment. The request
-  and outcome rules of [Move request](#board-move-request) apply unchanged.
+- **Re-check at release.** Before requesting, the board waits for the
+  pending Vue update to reach its props (one `nextTick`), then applies the
+  rules of [Cancellation and changes during a drag](#board-drag-cancel) to
+  the current `columns` and `cards`, so a replaced array is seen as well as
+  an in-place mutation, even if no update has rendered since they changed (for example, when the application changes records in its own
+  `pointerup` handler or a socket callback in the same task). A card whose
+  column changed by another cause, that is no longer rendered, or that
+  became not movable cancels as that section says, with its announcement,
+  and requests nothing. If the resolved target column is gone, or the
+  resolved anchor is no longer in it in the current records, the release
+  requests nothing and announces nothing.
+- **Request.** Otherwise, on release over a changed target, the board
+  removes the preview and calls `requestMove` once with a
+  `BoardMoveRequest` built from the current records: `fromColumnId` is the
+  card's column at release, and `placement` is the resolved placement, so
+  `before` never names the moving card and names a card that is in
+  `toColumnId` at that moment. The request and outcome rules of
+  [Move request](#board-move-request) apply unchanged.
+- **The click after a drag.** The `click` the browser dispatches with the
+  release of an active drag, whether it requests, requests nothing or
+  follows a cancellation, is stopped in the capture phase and
+  default-prevented, so slot content and links in the card do not
+  activate. A press that never activated produces an ordinary click.
 - **No request.** Release with no target, over an unchanged target, or
   after cancellation calls nothing and announces nothing.
 - **State.** The card enters **Outstanding (closed)** from the
@@ -1582,6 +1640,10 @@ The board has one scroll surface that scrolls in both directions
   has no confirmation step in which the notice could be read. The notice
   never blocks the request; an application that does not allow the move
   rejects it ([PD4](#board-drag-decisions), [PD5](#board-drag-decisions)).
+  A notice and an outcome that settles before the notice has been rendered
+  in the status element (an in-memory application can settle in the same
+  or the next tick) are announced as one status message, notice first, so
+  neither replaces the other unheard.
 - **Acceptance.** As an acceptance after the dialog closed
   ([Rejection and acceptance](#board-outcomes)): `moved`, or
   `movedOutOfView` when the card is not shown. Focus follows the card by
@@ -1602,9 +1664,14 @@ The board has one scroll surface that scrolls in both directions
   nothing. `Escape` is default-prevented only while a drag is active, so an
   enclosing dialog stays open. None of these is announced; the card
   visibly returns.
-- **`openMove` during a drag** cancels the drag silently, then opens the
-  dialog as specified for [`openMove`](#board-suggested-placement). The
-  dialog opening is the feedback.
+- **`openMove` during a drag.** When the call opens the dialog (it returns
+  `true`), the drag is canceled silently first, then the dialog opens as
+  specified for [`openMove`](#board-suggested-placement); the dialog
+  opening is the feedback. When it returns `false` the drag continues. `Enter` or `Space`
+  on the dragged card's focused Move to… button during a drag
+  ([PD7](#board-drag-decisions)) follows the same rule. The browser `click`
+  after a cancelled drag is suppressed as at
+  [release](#board-drag-release).
 - **Source data changes.** On every `columns` or `cards` update the dragged
   card is looked up by ID. Only an active drag is announced; a pending press
   that is abandoned has shown nothing.
@@ -1633,8 +1700,9 @@ The board has one scroll surface that scrolls in both directions
   deliberate move into the board, and after an accepted drop
   [focus continuity](#board-focus) keeps focus on that card's button in its
   new column, so a keyboard user can continue from there.
-- **During a drag** focus does not move. `Escape` cancels; no other key is
-  handled. The board adds no key, so the [keyboard table](#board-keyboard)
+- **During a drag** focus does not move. `Escape` cancels; the board
+  handles no other key, and the focused Move to… button's own activation
+  follows the [`openMove` rule](#board-drag-cancel). The board adds no key, so the [keyboard table](#board-keyboard)
   is unchanged: there is no keyboard drag mode, and **Move to…** is the
   keyboard path ([PD8](#board-drag-decisions)).
 - **After release or cancellation** focus stays on the Move to… button,
@@ -1669,13 +1737,13 @@ capture, blur, hidden page and second-touch cancellation; a non-passive
 auto-scroll at up to 16 px per frame; and listener cleanup on every exit
 path. They differ in:
 
-| Aspect                | Gantt session                                    | Scheduler session                             | Board needs                                        |
-| --------------------- | ------------------------------------------------ | --------------------------------------------- | -------------------------------------------------- |
-| Axis and threshold    | Horizontal only                                  | Vertical only                                 | Both, threshold by Euclidean distance              |
-| What it reports       | Snapped whole days (imports `snapDayOffset`)     | Raw vertical pixels; the controller snaps     | Raw pointer position and scroll delta on both axes |
-| Edge zone             | Inline edges minus sticky task cells, read once  | Top and bottom edges, read once               | All four edges, clipped to the viewport, per frame |
-| Scroll by other means | Not followed until the next pointer move         | Followed through a `scroll` listener          | Followed, including page scroll                    |
-| Lost capture          | Any `lostpointercapture` for the pointer cancels | Only the container's own capture loss cancels | The container's own, as in Scheduler               |
+| Aspect                | Gantt session                                    | Scheduler session                             | Board needs                                                                                    |
+| --------------------- | ------------------------------------------------ | --------------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| Axis and threshold    | Horizontal only                                  | Vertical only                                 | Both, threshold by Euclidean distance                                                          |
+| What it reports       | Snapped whole days (imports `snapDayOffset`)     | Raw vertical pixels; the controller snaps     | Raw pointer position and scroll delta on both axes                                             |
+| Edge zone             | Inline edges minus sticky task cells, read once  | Top and bottom edges, read once               | All four edges, clipped to the viewport, supplied by the board through `readZone()` each frame |
+| Scroll by other means | Not followed until the next pointer move         | Followed through a `scroll` listener          | Region scroll followed by the session; page and ancestor scroll by the board's own listener    |
+| Lost capture          | Any `lostpointercapture` for the pointer cancels | Only the container's own capture loss cancels | The container's own, as in Scheduler                                                           |
 
 Three options were considered. Sizes are gzip bytes from the same
 `bundleFixture` measurement that `pnpm size` uses, on a production build of
@@ -1689,33 +1757,37 @@ against 200.70 kB.
 | **Generalize** both into one session | +1.14 kB (measured with a two-axis prototype, 1.31 kB standalone)             | One session instead of two: about −0.6 kB (both today: 1.93 kB together)      | Code moves; per-component fixtures within about ±0.2 kB (estimated) |
 | Add a board-only copy                | About +1.0 to +1.1 kB (measured: Scheduler's copy +0.96 kB, Gantt's +1.10 kB) | Three copies: 2.66 kB together (measured), about 1.35 kB more than one shared | Unchanged                                                           |
 
-**Proposed: generalize** ([PD9](#board-drag-decisions)). One private module,
-`packages/vue/src/pointer-drag-session.ts`, owns the shared mechanics for an
-axis of `x`, `y` or both, and reports raw pointer positions and scroll
-deltas. Each host keeps its own unit, target and snapping code: Gantt
-converts to days, Scheduler to minutes, the board to a column and
-placement. This shares no unit calculation, so it does not meet or need the
-[evidence for a shared calculation](/specs/scheduler#scheduler-gantt-comparison)
-that the Scheduler spec requires for that; it shares only listener and
-lifecycle code that is already identical. A third copy would add about
-330 lines that differ from the other two only by axis, which is the
-kind of duplicated capability the contribution rules ask reviewers to look
-for. The extraction is a
-separate first step with no intended behavior change, so the existing Gantt
-and Scheduler suites prove it. Gantt picks up Scheduler's two refinements
-(following other scroll, and counting only the container's own capture
-loss); its spec already defines the offset to include chart scroll since
-activation, so neither changes a documented behavior. If either changes a
-Gantt test, the extraction PR records the difference and updates the Gantt
-spec.
+**Proposed: build on the shared session** ([PD9](#board-drag-decisions)).
+One private module, `packages/vue/src/pointer-drag-session.ts`, replaces
+the two copies. It is specified and implemented as separate work, as
+the [recommendation](/plans/planning-move-resize#recommendation) of the
+planning move and resize exploration says: the extraction moves Gantt and Scheduler onto it and has value
+without the board. This amendment does not define the session's options or
+results, does not perform the extraction, and its approval does not
+approve it; it is the second of that recommendation's extraction triggers.
+The board relies on the session for: a press on both axes with a Euclidean
+threshold, the 500 ms, 8 px touch hold, pointer capture on the region,
+per-frame coalescing, raw pointer positions and region scroll deltas, the
+cancellation list, and the 32 px, up to 16 px per frame auto-scroll step on
+both axes. The board owns everything else: which cards and presses are
+targets, target resolution, the preview offset, indicators, the notice, the
+record rules, the click after a drag, the auto-scroll zone (supplied
+through `readZone()`, narrowing N1 of the exploration) and following page
+and ancestor scroll (narrowing N2). Neither narrowing adds board-only code
+to the session, so the `GhostGantt` and `GhostScheduler` fixtures do not
+grow for the board; `GhostScheduler` is near its budget.
 
 **Board drag code.** Target resolution, indicators, the preview offset, the
-notice and the mid-drag record rules add an estimated 1.5 to 2.5 kB gzip.
-With the session, the `GhostBoard` fixture is expected at about 32.8 to
-33.8 kB, which can exceed its 33.10 kB budget. The implementation PR runs
-`pnpm size:write` only if the measured size exceeds the budget, and
-justifies the new budget in review. The full entry stays well within its
-budget.
+notice, the zone, page-scroll following and the mid-drag record rules add
+an estimated 1.5 to 2.5 kB gzip, plus the session's own size on
+`GhostBoard` (measured as +1.14 kB with a two-axis prototype before N1 and
+N2; re-measured against the landed session). With both, the `GhostBoard`
+fixture is expected at about 32.8 to 33.8 kB, which can exceed its
+33.10 kB budget. The board PR changes no byte of the shared session, and
+`GhostGantt` and `GhostScheduler` fixture sizes are unchanged by it. The
+implementation PR runs `pnpm size:write` only if the measured size exceeds
+the budget, and justifies the new budget in review. The full entry stays
+well within its budget.
 
 ### Environment, performance and composition {#board-drag-environment}
 
@@ -1725,7 +1797,11 @@ budget.
 - **Listeners.** A delegated `pointerdown` and `contextmenu` listener on the
   region, and the per-card non-passive `touchmove` listener above. Session
   listeners exist only from a press until its end. There are still no
-  resize listeners, and scroll listeners exist only during an active drag.
+  resize listeners. The session's `scroll` listener on the region and one
+  board-owned capturing `scroll` listener on the window (which also hears
+  ancestor scroll containers) exist only while a drag is active, and are
+  removed on release, every cancellation and unmount. Page-scroll following
+  is not a session option that Gantt or Scheduler turn on.
 - **Cost per frame.** O(columns) box reads to find the column, a binary
   search over card boxes in that column when its layout is monotonic, and a
   linear scan in record order while a `moveTransition` reorder is running in
@@ -1738,7 +1814,8 @@ budget.
   `prefers-reduced-motion` does not disable it. `moveTransition` applies to
   the reorder an accepted drop produces, as it does for **Move to…**.
 - **Composition.** The board keeps its own outcome model; Gantt and
-  Scheduler keep theirs. Only the private pointer session is shared.
+  Scheduler keep theirs. Only the private pointer session is shared, and
+  the board uses it as the extraction defines it.
 
 ### Traces {#board-drag-traces}
 
@@ -1779,23 +1856,17 @@ These use the [worked fixture](#board-fixture).
 
 ### Test plan {#board-drag-test-plan}
 
-**Session (shared module, unit tests with fake timers and synthetic
-pointer events).** The existing Gantt and Scheduler session cases, run for
-each axis: threshold per axis and by Euclidean distance for both, touch
-hold and slop, click versus release, `Escape` default-prevented only while
-active, `pointercancel`, lost capture on the container only, blur, hidden
-page, second touch, scroll by other means, edge auto-scroll on each edge and
-a corner at increasing speed, stop at each scroll limit, and that `dispose`
-and every exit remove all listeners, the frame and the hold timer.
-
-**Gantt and Scheduler after extraction.** Their unit, component and browser
-suites pass with no test changed; any change is recorded as above.
+**Shared session.** The session's unit suite, run per axis, and the Gantt
+and Scheduler regression evidence belong to the extraction, not to this
+amendment.
 
 **Board model (unit).** Target resolution from given boxes: side-by-side
 and stacked columns, gaps and outer edges, outside the region, a hidden
 column, before and end placements, the dragged card skipped, an empty
 column, a column holding only the dragged card, unchanged detection for
-every placement, and RTL box order.
+every placement, and RTL box order. The zone function returns the region's
+padding box clipped to the viewport, and reflects a page scroll or a region
+resize during a drag.
 
 **Vue component tests.**
 
@@ -1807,6 +1878,18 @@ every placement, and RTL box order.
 - `requestMove` is called once per release over a changed target, with the
   request built from records current at release, and never for no target,
   an unchanged target, or any cancellation.
+- Re-check at release: the application changes the card's column, removes
+  the anchor from the target column, or removes the target column in its
+  own `pointerup` handler before any update renders, both by an in-place
+  mutation and by a replaced `cards` array; release cancels with the
+  matching announcement, or requests nothing.
+- The click after an active drag (requested, no target, or cancelled) does
+  not reach a `click` handler in slot content; a press without activation
+  does.
+- A press on slot content that stops or default-prevents `pointerdown`
+  starts no drag.
+- A stale pending press is replaced by a new press.
+- The window `scroll` listener exists only while a drag is active.
 - Indicator attributes: exactly one target column and at most one anchor or
   end marker; all drag attributes and custom properties removed in the
   release update.
@@ -1814,22 +1897,33 @@ every placement, and RTL box order.
   [Cancellation and changes during a drag](#board-drag-cancel), with its
   announcement and focus result; the target re-resolved when the anchor
   leaves.
-- Move notice: shown in `move-status` with `data-drop-notice`, not
-  announced while moving, announced once after the request at release.
+- Move notice: shown in `move-status` with `data-drop-notice` on the card
+  and target column, `data-move-error` unchanged, not announced while
+  moving, announced once after the request at release; with a synchronous
+  outcome, the notice and the outcome are one status message, notice
+  first.
 - Outcomes after a drop follow the Outstanding (closed) rules, including
   out-of-order outcomes for two dropped cards.
-- `openMove` during a drag cancels it silently and opens the dialog.
+- `openMove` during a drag cancels it silently and opens the dialog when it
+  returns `true`, and leaves the drag running when it returns `false`.
 
 **Browser tests (Playwright).** Assert real focus with `toBeFocused()`, the
 request payload, rendered order and announcement text.
 
-- Each trace above by mouse; traces 1 and 3 by touch on a mobile viewport,
+- Each trace above by mouse; traces 1, 2 and 3 by touch on a mobile viewport,
   including that a swipe before the hold scrolls the region and no drag
   starts, and that a long press opens no context menu.
 - Edge auto-scroll horizontally and vertically on a constrained region, and
   at a corner: the region's scroll offsets change, the target follows new
   columns, the page's scroll offset does not change, and scrolling stops at
-  each limit and on release.
+  each limit and on release. With the pointer past an edge and outside the
+  region, the region keeps scrolling, no indicator shows and release
+  requests nothing.
+- A page scroll and an ancestor scroll container's scroll with the pointer
+  stationary: the target is resolved again and `--ghost-board-drag-x/-y`
+  keep the pressed point under the pointer.
+- A card whose slot content has a `click` handler: dragging and dropping it
+  does not run the handler.
 - A drag in `dir="rtl"`, and with `moveTransition` set.
 - Removing the dragged card's source column from `columns` mid-drag, with
   the card kept in `cards`: the drag cancels, `noLongerShown` and
@@ -1848,48 +1942,76 @@ request payload, rendered order and announcement text.
 **Accessibility and AT.** With NVDA and Firefox and VoiceOver and Safari,
 confirm that a pointer drag produces only the announcements in the table
 above, that the Move to… button's description during a drag reads the
-notice without being announced, and that **Move to…** behaves as before.
+notice without being announced, that a notice and a fast outcome are both
+heard after a drop, and that **Move to…** behaves as before.
 
 **SSR tests.** Server markup with and without `pointerDrag` matches the
 hydrated client; no drag attribute renders on the server.
 
-**Bundle.** `pnpm size` after each step; the session extraction records the
-Gantt, Scheduler and full-entry sizes in its PR.
+**Bundle.** `pnpm size` on the board PR records `GhostBoard` and shows
+`GhostGantt` and `GhostScheduler` unchanged.
 
 ### Implementation gate {#board-drag-implementation-gate}
 
 Implementation waits for this amendment to be merged on `master` with its
 approval recorded in `approval.evidence` and its `unresolvedQuestions`
-entry removed. It then proceeds in order:
+entry removed, and for the shared pointer session to be on `master` with
+Gantt and Scheduler running on it. That session is separate work with its
+own specification, which the
+[recommendation](/plans/planning-move-resize#recommendation) of the
+planning move and resize exploration calls for and which is not written
+yet; it may land before this amendment is approved. Then, in order:
 
-1. **Shared pointer session.** Extract `pointer-drag-session.ts` and move
-   Gantt and Scheduler onto it, with its unit tests, no public change and no
-   Changeset unless a behavior difference is recorded.
+1. **Build on the extracted shared session.** Board drag code starts only
+   once `packages/vue/src/pointer-drag-session.ts` is on `master`. If it
+   has not landed when the board work is otherwise ready, the board work
+   waits. It does not add a board-only copy, fork either existing session,
+   or perform the extraction itself. If the landed session lacks something
+   this amendment relies on, the gap is closed in the session's own
+   specification first. If the extraction is declined, PD9 returns to the
+   maintainer before any board drag code is written.
 2. **Board pointer drag.** `pointerDrag`, the drag targets, drop target,
    preview, indicators, auto-scroll, release, cancellation and announcement
-   rules above, on the shared session, with the tests above. The guide drops
+   rules above, on the shared session; the board supplies `readZone()` and
+   owns the page-scroll listener. With the tests above. The guide drops
    dragging from **Not in this release**, documents the hooks, the
-   `translate` rule and the region block size, and the headless and themed
-   examples style the indicators with example-owned CSS. Manifest updates and
-   a minor Changeset for `@ghostvue/vue`.
+   `translate` rule, the minimal CSS, the slot opt-out and the region block
+   size, and the headless and themed examples style the indicators with
+   example-owned CSS. Manifest updates and a minor Changeset for
+   `@ghostvue/vue` that names the `pointerDrag` opt-out and the minimal CSS.
+3. **Default and recipe ship together.** Step 2 is not released with
+   `pointerDrag` defaulting to `true` until
+   `@ghostvue/themes/recipes/board.css` styles the drag hooks: the
+   `translate` rule on the `[data-dragging]` card, a visible indicator for
+   `data-drop-target`, `data-drop-before` and `data-drop-end` that takes no
+   layout space, and both `data-drop-notice` tones. Both ship in the same
+   release ([PD1](#board-drag-decisions)). If they cannot, step 2 ships with
+   the default `false`, its manifest, guide and Changeset say opt-in, and
+   the later change of the default to `true` ships with the recipe under its
+   own minor Changeset.
 
 Styling the drag hooks in `@ghostvue/themes/recipes/board.css` is separate
 work on the [themed recipe amendment](#board-themed-recipe-amendment) and
-does not wait for step 2's examples. As for the first delivery, the
+does not wait for step 2's examples, but step 3 ties the release of the
+default to it. As for the first delivery, the
 dependent work is tracked outside the public issue queue, so this amendment
 adds no `implementationGates` entry to `.github/release-scope.json`.
 
 ### Decisions for review {#board-drag-decisions}
 
-1. **PD1: On by default, with an opt-out.** Every movable card can be
-   dragged unless `pointerDrag` is `false`. `GhostBoard` is experimental,
-   and a board without drag is the surprise this amendment fixes.
-   Alternative: opt in with `pointerDrag`, which leaves existing boards
-   unchanged.
-2. **PD2: The whole card is the target.** Interactive descendants are
-   excluded, a mouse press starts no text selection, and movable cards are
-   not text-selectable (`user-select: none`), as Gantt bars and Scheduler
-   events are. Alternative: a `drag-handle` part inside the card, which
+1. **PD1: On by default, with an opt-out, released with recipe styling.**
+   Every movable card can be dragged unless `pointerDrag` is `false`.
+   `GhostBoard` is experimental, and a board without drag is the surprise
+   this amendment fixes. Because every drag hook is unstyled without CSS,
+   the default ships in the same release as `recipes/board.css` styling of
+   the hooks, or stays `false` until then
+   ([gate step 3](#board-drag-implementation-gate)). Alternative: opt in
+   with `pointerDrag`, which leaves existing boards unchanged.
+2. **PD2: The whole card is the target.** Interactive descendants and
+   presses that slot content stopped or default-prevented are excluded, a
+   mouse press starts no text selection, movable cards are not
+   text-selectable (`user-select: none`), as Gantt bars and Scheduler
+   events are, and the click after a drag is suppressed. Alternative: a `drag-handle` part inside the card, which
    keeps card text selectable but gives a smaller target.
 3. **PD3: Targets from rendered boxes, nothing outside the region.**
    Placement uses card midpoints in the board's own terms, and release
@@ -1914,10 +2036,13 @@ adds no `implementationGates` entry to `.github/release-scope.json`.
    cancellation, as in Gantt and Scheduler. Alternative: a grab-and-arrow
    keyboard mode, which needs the cell-style navigation the
    [B4](#board-decisions) decision declined.
-9. **PD9: Generalize the two pointer sessions into one,** extracted first
-   with no intended behavior change. Alternatives: a board-only copy, or
-   reuse of one session, which is not viable as is
-   ([Shared pointer session](#board-drag-session)).
-10. **PD10: Two-axis auto-scroll of the one region, zone read each frame,**
-    never the page. Alternative: horizontal only, which cannot reach cards
-    below a constrained region's fold.
+9. **PD9: Build on the shared pointer session,** extracted and specified
+   separately; the board adds no copy and does not perform the extraction.
+   Alternatives: a board-only copy, or reuse of one existing session, which
+   is not viable as is ([Shared pointer session](#board-drag-session)).
+10. **PD10: Two-axis auto-scroll of the one region.** The board supplies
+    the zone each frame through the session's host-supplied zone callback
+    (`readZone()` in the exploration's narrowing N1) and follows page and ancestor
+    scroll with its own listener; it never scrolls the page. Alternative:
+    horizontal only, which cannot reach cards below a constrained region's
+    fold.
