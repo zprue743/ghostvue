@@ -13,6 +13,7 @@
   "scripts": {
     "boundaries": "node scripts/check-package-boundaries.mjs",
     "bench:board": "vitest bench --run tests/bench/board-model.bench.ts",
+    "bench:line-chart": "node scripts/bench-line-chart.mjs",
     "bench:data-table": "vitest bench --run tests/bench/data-table-processing.bench.ts",
     "bench:registry": "vitest bench --run tests/bench/select-combobox-registry.bench.ts",
     "build": "pnpm build:packages && pnpm --filter @ghostvue/playground build",

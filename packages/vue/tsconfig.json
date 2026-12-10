@@ -16,6 +16,7 @@
     "src/.registries/**/*.ts",
     "type-tests/**/*.ts",
     "type-tests/**/*.vue",
+    "test-fixtures/**/*.ts",
     "vite.config.ts"
   ],
   "references": []

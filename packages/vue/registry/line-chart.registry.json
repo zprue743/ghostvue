@@ -1,0 +1,30 @@
+{
+  "schemaVersion": "1.0.0",
+  "slug": "line-chart",
+  "docs": {
+    "title": "GhostLineChart",
+    "specStatus": "approved",
+    "link": "/components/line-chart",
+    "specLink": "/specs/line-chart",
+    "category": "utilities",
+    "sidebarLabel": "Line chart"
+  },
+  "vueBarrel": [
+    "export { default as GhostLineChart } from './GhostLineChart.vue'",
+    "export type {\n  GhostLineChartEmits,\n  GhostLineChartProps,\n  GhostLineChartSlots,\n  LineChartActivation,\n  LineChartDash,\n  LineChartDirection,\n  LineChartExposed,\n  LineChartFocusOptions,\n  LineChartMarker,\n  LineChartMeasuredObservation,\n  LineChartMessages,\n  LineChartObservation,\n  LineChartPoint,\n  LineChartPointKey,\n  LineChartPointRef,\n  LineChartReadoutRow,\n  LineChartReadoutSlotProps,\n  LineChartSeries,\n  LineChartSeriesKey,\n  LineChartSize,\n  LineChartValue,\n} from './ghost-line-chart'"
+  ],
+  "examples": [
+    {
+      "id": "line-chart/read-only",
+      "title": "Read-only chart with a gap and a zero",
+      "description": "Two series over twelve weeks with one Tab stop. Arrow keys read each value, a missing week is a visible gap that says \"No data\", a measured zero sits on the baseline, and the exact values are one button away.",
+      "layer": "headless"
+    },
+    {
+      "id": "line-chart/weekly-closures",
+      "title": "Weekly issue closures with drill-down",
+      "description": "Enter or a click on a value opens the matching issues in a data table under the chart, with the count now and when charted. Back to chart returns focus to the value; a late response is ignored and a failed request shows an alert.",
+      "layer": "headless"
+    }
+  ]
+}

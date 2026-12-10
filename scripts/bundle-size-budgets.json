@@ -1,7 +1,7 @@
 {
   "@ghostvue/shared": 100,
   "@ghostvue/core": 100,
-  "@ghostvue/vue": 200700,
+  "@ghostvue/vue": 222400,
   "@ghostvue/vue/resolver": 1200,
   "@ghostvue/vue:GhostAccordion": 1800,
   "@ghostvue/vue:GhostAccordionContent": 1900,
@@ -339,5 +339,6 @@
   "@ghostvue/themes:GhostToggleGroupItem": 39900,
   "@ghostvue/themes:GhostToolbar": 41200,
   "@ghostvue/themes:GhostTooltip": 39900,
-  "@ghostvue/themes:GhostTree": 42800
+  "@ghostvue/themes:GhostTree": 42800,
+  "@ghostvue/vue:GhostLineChart": 12400
 }

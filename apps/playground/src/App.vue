@@ -39,6 +39,7 @@ import CheckboxGroupReference from './CheckboxGroupReference.vue'
 import ChoiceCardReference from './ChoiceCardReference.vue'
 import DataGridReference from './DataGridReference.vue'
 import GanttReference from './GanttReference.vue'
+import LineChartReference from './LineChartReference.vue'
 import QueryBuilderReference from './QueryBuilderReference.vue'
 import StepperReference from './StepperReference.vue'
 import StickToBottomReference from './StickToBottomReference.vue'
@@ -2054,6 +2055,7 @@ function submitPlaygroundComment(event: Event): void {
     <GanttReference />
     <BoardReference />
     <SchedulerReference />
+    <LineChartReference />
   </main>
 </template>
 

@@ -24,6 +24,9 @@ export default defineConfig({
         ),
         listbox: fileURLToPath(new URL('./listbox.html', import.meta.url)),
         prose: fileURLToPath(new URL('./prose.html', import.meta.url)),
+        lineChartBench: fileURLToPath(
+          new URL('./line-chart-bench.html', import.meta.url),
+        ),
         builtinControls: fileURLToPath(
           new URL('./builtin-controls.html', import.meta.url),
         ),

@@ -1,0 +1,5 @@
+---
+'@ghostvue/vue': minor
+---
+
+Add `GhostLineChart` (experimental), a headless native SVG line chart for a few series over ordered points such as reporting weeks. Values are sparse and keyed by point, so a missing observation is a visible gap that reads "No data" while a measured zero sits on the baseline. The plot is one Tab stop over an ARIA grid (series rows, point cells): arrow keys move between points and series, `Home`/`End` and `Ctrl+Home`/`Ctrl+End` jump, and a readout above the plot lists every series at the inspected point. Each series has a marker shape and dash pattern, a legend, and direct labels when wide; an exact-values table sits behind a disclosure. With `activatable`, `Enter`, a press inside a value's marker box, a tap on the focused value, a bare click from assistive technology, or a table button emits `activate` with the series and point keys, the charted value and the origin, and `focusPoint` returns focus after the app's drill-down. Exports the component and its `LineChart*` types.

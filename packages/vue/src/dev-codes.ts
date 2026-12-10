@@ -571,6 +571,42 @@ export const ghostCodes = {
       "GhostScheduler requestReschedule for event \"{id}\" {problem}. The move is treated as rejected with messages.requestFailed. Return { status: 'accepted' } or { status: 'rejected', message }.",
     relatedDocs: './components/scheduler.md',
   },
+  // Reserved range GHOST112–GHOST121: GhostLineChart
+  GHOST112: {
+    level: 'warn',
+    title: 'Duplicate GhostLineChart key',
+    message:
+      'GhostLineChart has more than one {kind} with the key "{key}". Keys must be unique; the first occurrence is used and later ones are dropped.',
+    relatedDocs: './components/line-chart.md',
+  },
+  GHOST113: {
+    level: 'warn',
+    title: 'Duplicate GhostLineChart value',
+    message:
+      'GhostLineChart series "{series}" has more than one value for point "{point}". The first is used and later ones are dropped.',
+    relatedDocs: './components/line-chart.md',
+  },
+  GHOST114: {
+    level: 'warn',
+    title: 'GhostLineChart value dropped',
+    message:
+      'GhostLineChart series "{series}" has a value for point "{point}" that {problem}, so it is dropped and the observation shows as missing ("No data").',
+    relatedDocs: './components/line-chart.md',
+  },
+  GHOST115: {
+    level: 'warn',
+    title: 'GhostLineChart value outside yDomain',
+    message:
+      'GhostLineChart series "{series}" has the value {value} at point "{point}", outside yDomain [{low}, {high}]. It is drawn clipped at the plot edge with data-clipped; its cell name and table text still state the value. Only the first such value is reported.',
+    relatedDocs: './components/line-chart.md',
+  },
+  GHOST116: {
+    level: 'warn',
+    title: 'GhostLineChart yDomain cannot be used',
+    message:
+      'GhostLineChart yDomain [{low}, {high}] is not two finite numbers with the first below the second, so the automatic domain is used.',
+    relatedDocs: './components/line-chart.md',
+  },
   // Reserved range GHOST122–GHOST122: GhostTabs
   GHOST122: {
     level: 'warn',
@@ -617,6 +653,8 @@ export const reservedGhostCodeRanges: readonly ReservedGhostCodeRange[] = [
   { component: 'GhostBoard', first: 'GHOST087', last: 'GHOST096' },
   // GhostScheduler (docs/components/scheduler-spec.md), including dragging.
   { component: 'GhostScheduler', first: 'GHOST097', last: 'GHOST111' },
+  // GhostLineChart (docs/components/line-chart-spec.md).
+  { component: 'GhostLineChart', first: 'GHOST112', last: 'GHOST121' },
   // Attributes passed to the renderless GhostTabs root (docs/components/tabs.md).
   { component: 'GhostTabs', first: 'GHOST122', last: 'GHOST122' },
 ]
