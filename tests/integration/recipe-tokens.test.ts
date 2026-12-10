@@ -23,6 +23,33 @@ const RUNTIME_GHOST_VARS = new Set([
   '--ghost-tree-level',
   // Consumer-set offset for prose heading targets; read with a `0` fallback.
   '--ghost-prose-scroll-margin',
+  // Set inline by GhostGantt: day offsets, spans, row counts and connector
+  // geometry, plus the app-owned scale the Gantt recipe reads with a
+  // density fallback and never declares.
+  '--ghost-gantt-range-days',
+  '--ghost-gantt-offset',
+  '--ghost-gantt-days',
+  '--ghost-gantt-rows',
+  '--ghost-gantt-from-day',
+  '--ghost-gantt-from-row',
+  '--ghost-gantt-to-day',
+  '--ghost-gantt-to-row',
+  '--ghost-gantt-day-width',
+  '--ghost-gantt-row-height',
+  // App-owned minimum column width the board recipe reads with a fallback
+  // and never declares.
+  '--ghost-board-column-min-width',
+  // Input properties the button and inline alert recipes read with a
+  // fallback and never declare; the board recipe sets them on the Move to…
+  // dialog's Cancel button and alerts, so import order does not matter.
+  '--ghost-button-background',
+  '--ghost-button-border-color',
+  '--ghost-button-foreground',
+  '--ghost-button-fill',
+  '--ghost-button-shadow',
+  '--ghost-inline-alert-background',
+  '--ghost-inline-alert-border-color',
+  '--ghost-inline-alert-foreground',
 ])
 
 function collectEmittedTokens(): Set<string> {

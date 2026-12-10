@@ -318,7 +318,12 @@ function requestReschedule(request: SchedulerRequest): SchedulerOutcome {
 }
 
 .scheduler-demo
-  [data-part='row']:not(:focus-within, [data-pending], [data-reschedule-error])
+  [data-part='row']:not(
+    :focus-within,
+    [data-pending],
+    [data-reschedule-error],
+    [data-state='previewing']
+  )
   > [data-part='event'] {
   /* A block shorter than its title clips it; the details panel needs no clip. */
   overflow: hidden;
@@ -333,6 +338,24 @@ function requestReschedule(request: SchedulerRequest): SchedulerOutcome {
 
 .scheduler-demo [data-pending] > [data-part='event'] {
   border-style: dashed;
+}
+
+/*
+ * Direct dragging: an editable event's body is the drag target, and while
+ * it is dragged it is drawn at the proposed times, above its neighbors.
+ */
+.scheduler-demo [data-part='row'][data-editable]:not([data-pending]) {
+  cursor: grab;
+}
+
+.scheduler-demo [data-part='row'][data-state='previewing'] {
+  cursor: grabbing;
+}
+
+.scheduler-demo
+  [data-part='row'][data-state='previewing']
+  > [data-part='event'] {
+  box-shadow: var(--ghost-elevation-2-shadow, none);
 }
 
 .scheduler-demo [data-part='event-details'] {
@@ -382,8 +405,8 @@ function requestReschedule(request: SchedulerRequest): SchedulerOutcome {
 
 /*
  * Short events (spec S16): the Time and Overlaps cells move to a details
- * panel below the block, shown while the row has focus, is pending, or
- * shows a rejection. Otherwise they stay readable but visually hidden.
+ * panel below the block, shown while the row has focus, is dragged, is
+ * pending, or shows a rejection. Otherwise they stay readable but visually hidden.
  */
 @container (max-height: 3rem) {
   .scheduler-demo [data-part='event-details'] {
@@ -396,6 +419,7 @@ function requestReschedule(request: SchedulerRequest): SchedulerOutcome {
   }
 
   .scheduler-demo [data-part='row']:focus-within [data-part='event-details'],
+  .scheduler-demo [data-state='previewing'] [data-part='event-details'],
   .scheduler-demo [data-pending] [data-part='event-details'],
   .scheduler-demo [data-reschedule-error] [data-part='event-details'] {
     background: var(--ghost-elevation-2-bg, Canvas);
@@ -462,6 +486,10 @@ function requestReschedule(request: SchedulerRequest): SchedulerOutcome {
 
 .scheduler-demo [data-part='row']:focus-within {
   z-index: 2;
+}
+
+.scheduler-demo [data-part='row'][data-state='previewing'] {
+  z-index: 3;
 }
 
 .scheduler-demo [data-part='empty'] {

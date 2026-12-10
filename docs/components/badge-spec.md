@@ -188,7 +188,7 @@ The component adds no `role`. In particular it does not set `role="status"`
 (that is a live region) or `role="img"` (the content is text, not a graphic).
 
 Text in the default slot is the accessible name. Color and iconography must not
-be the only encoding of meaning: a red badge still reads `Overdue`, not an
+be the only encoding of meaning: a red badge still reads `Past due`, not an
 unlabeled mark. Decorative icons must be `aria-hidden`. Icon-only use must
 include real text (typically `GhostVisuallyHidden`). `aria-label` is prohibited
 on a role-less `<span>` (ARIA 1.2 / axe `aria-prohibited-attr`); do not name a

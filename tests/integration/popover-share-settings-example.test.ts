@@ -108,14 +108,18 @@ describe('popover/share-settings example', () => {
     )
 
     await choose('workspace')
-    expect(summary()).toContain('Anyone at Northwind can view this plan.')
+    expect(summary()).toContain(
+      'Anyone at Northstar Studio can view this plan.',
+    )
     expect(roles?.getAttribute('aria-disabled')).toBeNull()
     expect(roles?.hasAttribute('aria-describedby')).toBe(false)
 
     buttonNamed('Editor').click()
     await flushPromises()
     expect(buttonNamed('Editor').getAttribute('aria-pressed')).toBe('true')
-    expect(summary()).toContain('Anyone at Northwind can edit this plan.')
+    expect(summary()).toContain(
+      'Anyone at Northstar Studio can edit this plan.',
+    )
 
     await choose('link')
     expect(summary()).toContain('Anyone with the link can edit this plan.')

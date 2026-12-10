@@ -62,12 +62,15 @@ describe('data-table/preset-invoices example (spec example a′)', () => {
     // Paginate: 6 invoices at 5 per page.
     expect(customers(wrapper)).toHaveLength(5)
     await wrapper.get('nav button[aria-label="Page 2"]').trigger('click')
-    expect(customers(wrapper)).toEqual(['Stark Industries'])
+    expect(customers(wrapper)).toEqual(['Lumen Works'])
     await wrapper.get('nav button[aria-label="Page 1"]').trigger('click')
 
     // Sort by amount ascending.
     await wrapper.findAll('thead th')[3]?.get('button').trigger('click')
-    expect(customers(wrapper).slice(0, 2)).toEqual(['Initech', 'Hooli'])
+    expect(customers(wrapper).slice(0, 2)).toEqual([
+      'Summit Supply',
+      'Harbor & Co.',
+    ])
 
     // Select: inv-2 starts selected; the header is mixed.
     const header = wrapper.get<HTMLInputElement>('thead input')
@@ -75,7 +78,7 @@ describe('data-table/preset-invoices example (spec example a′)', () => {
 
     // Expand: inv-2 starts expanded with its #detail content.
     expect(wrapper.get('tr[data-detail-row]').text()).toBe(
-      'inv-2 was billed to Globex.',
+      'inv-2 was billed to Northstar Studio.',
     )
 
     // Filter to nothing: head stays, empty state shows, pager is 1 of 1.

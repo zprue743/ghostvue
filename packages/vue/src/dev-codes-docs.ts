@@ -1,8 +1,11 @@
 import {
+  LAST_UNRESERVED_GHOST_CODE,
+  reservedGhostCodeRanges,
   retiredGhostCodes,
   ghostCodes,
   type GhostCode,
   type GhostCodeEntry,
+  type ReservedGhostCodeRange,
 } from './dev-codes'
 
 export function renderGhostCodeDocs(): string {
@@ -28,7 +31,8 @@ export function renderGhostCodeDocs(): string {
     '',
   ]
 
-  for (const [code, entry] of catalogEntries()) {
+  const entries = catalogEntries()
+  const pushEntry = ([code, entry]: readonly [GhostCode, GhostCodeEntry]) => {
     const levelLabel = entry.level === 'error' ? 'Error' : 'Warning'
     lines.push(`## ${code}`, '')
     lines.push(`**${levelLabel}:** ${entry.title}`, '')
@@ -37,6 +41,34 @@ export function renderGhostCodeDocs(): string {
       lines.push(`Related: [${entry.relatedDocs}](${entry.relatedDocs})`, '')
     }
   }
+
+  const lastUnreserved = codeNumber(LAST_UNRESERVED_GHOST_CODE)
+  entries
+    .filter(([code]) => codeNumber(code) <= lastUnreserved)
+    .forEach(pushEntry)
+  // One block per reserved range, opened by a marker that renders as nothing.
+  // The marker exists from the moment the range is reserved, so a branch that
+  // adds a code regenerates this file with lines inside its own block only, and
+  // two branches with different ranges merge without touching the same lines.
+  const ranges = [...reservedGhostCodeRanges].sort(
+    (a, b) => codeNumber(a.first) - codeNumber(b.first),
+  )
+  for (const range of ranges) {
+    lines.push(
+      `<!-- Reserved range ${range.first}–${range.last}: ${range.component} -->`,
+      '',
+    )
+    entries.filter(([code]) => inRange(code, range)).forEach(pushEntry)
+  }
+  // dev-codes.test.ts rejects codes outside every range; render them anyway so
+  // a failing catalog never silently drops a code from the page.
+  entries
+    .filter(
+      ([code]) =>
+        codeNumber(code) > lastUnreserved &&
+        !ranges.some((range) => inRange(code, range)),
+    )
+    .forEach(pushEntry)
 
   const retired = Object.entries(retiredGhostCodes)
   if (retired.length > 0) {
@@ -56,4 +88,13 @@ function catalogEntries(): readonly (readonly [GhostCode, GhostCodeEntry])[] {
     GhostCode,
     GhostCodeEntry,
   ])[]
+}
+
+function codeNumber(code: string): number {
+  return Number(code.slice('GHOST'.length))
+}
+
+function inRange(code: string, range: ReservedGhostCodeRange): boolean {
+  const value = codeNumber(code)
+  return value >= codeNumber(range.first) && value <= codeNumber(range.last)
 }

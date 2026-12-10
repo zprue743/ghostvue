@@ -1,10 +1,18 @@
 <script setup lang="ts">
+/*
+ * The opt-in board recipe themes the headless board from its documented
+ * hooks: the scrolling column layout, sticky headings, the card frame with
+ * its pending and failed states, and the Move to… dialog's Cancel and alert
+ * tones. It needs a palette and `base.css` (or `default.css`) and a theme
+ * scope around the board: `.ghost-theme` on the app, or `.ghost-themed-scope`
+ * here. `@ghostvue/themes` never loads it for you.
+ */
+import '@ghostvue/themes/recipes/board.css'
 import { shallowRef, useTemplateRef } from 'vue'
 
 import {
   GhostBadge,
   GhostButton,
-  GhostCard,
   GhostDropdownMenu,
   GhostDropdownMenuContent,
   GhostDropdownMenuItem,
@@ -21,11 +29,12 @@ import {
 } from '@ghostvue/vue'
 
 /*
- * A themed triage board. @ghostvue/themes has no board recipe, so the board
- * is the headless GhostBoard: cards render themed GhostCard content, the
- * built-in Move to… dialog picks up the dialog, field, select, alert and
- * button recipes through a theme scope, and same-column reorders slide with
- * the motion tokens. The page owns the issues and their order.
+ * A themed triage board: the headless GhostBoard styled by the board recipe.
+ * The recipe draws the card frame, so cards render plain content with a
+ * themed badge and menu; the built-in Move to… dialog picks up the dialog,
+ * field, select, alert and button recipes through the theme scope. Same-
+ * column reorders slide with the motion tokens, which the recipe leaves to
+ * the app. The page owns the issues and their order.
  */
 
 type Kind = 'Bug' | 'Feature' | 'Docs' | 'Chore'
@@ -165,8 +174,8 @@ function teammateRanksLogin(): void {
       :portal-to="portalHost ?? 'body'"
       move-transition="triage-move"
     >
-      <template #card="{ card, pending }">
-        <GhostCard class="triage__card" :data-pending="pending || undefined">
+      <template #card="{ card }">
+        <div class="triage__card">
           <span class="triage__title">{{ card.title }}</span>
           <span class="triage__meta">
             <GhostBadge :tone="tones[card.kind]">{{ card.kind }}</GhostBadge>
@@ -193,7 +202,7 @@ function teammateRanksLogin(): void {
               </GhostDropdownMenuContent>
             </GhostDropdownMenu>
           </span>
-        </GhostCard>
+        </div>
       </template>
     </GhostBoard>
     <div ref="portalHost" class="ghost-themed-scope" />
@@ -201,8 +210,10 @@ function teammateRanksLogin(): void {
 </template>
 
 <!--
-  Unscoped: the board renders the cards, the move button and the dialog
-  itself, so their elements never carry this file's scoped attribute.
+  Unscoped: the board renders the cards and the move button itself, so their
+  elements never carry this file's scoped attribute. Layout, cards and the
+  dialog come from the board recipe; this block only arranges the page and
+  the card content, and animates reorders.
 -->
 <style>
 .triage {
@@ -216,63 +227,6 @@ function teammateRanksLogin(): void {
 .triage__toolbar {
   display: flex;
   justify-content: flex-end;
-}
-
-.triage__board [data-part='region'] {
-  /* Contains the visually hidden text inside cards, so it scrolls with them. */
-  position: relative;
-  display: grid;
-  gap: var(--ghost-space-gap-md);
-  grid-auto-columns: minmax(13rem, 1fr);
-  grid-auto-flow: column;
-  overflow: auto;
-  padding: var(--ghost-space-inset-2xs);
-}
-
-.triage__board [data-part='column'] {
-  align-content: start;
-  background: var(--ghost-surface-muted-bg);
-  border: var(--ghost-border-hairline-width) solid var(--ghost-border-muted);
-  border-radius: var(--ghost-radius-lg);
-  display: grid;
-  gap: var(--ghost-space-gap-sm);
-  padding: var(--ghost-space-inset-sm);
-}
-
-.triage__board [data-part='column-heading'] {
-  align-items: baseline;
-  color: var(--ghost-text-default);
-  display: flex;
-  font-size: var(--ghost-control-size-md-font);
-  gap: var(--ghost-space-gap-xs);
-  justify-content: space-between;
-  margin: 0;
-}
-
-.triage__board [data-part='column-count'],
-.triage__board [data-part='column-empty'] {
-  color: var(--ghost-text-muted);
-  font-size: var(--ghost-control-size-sm-font);
-  font-weight: normal;
-}
-
-.triage__board [data-part='cards'] {
-  display: grid;
-  gap: var(--ghost-space-gap-sm);
-  list-style: none;
-  margin: 0;
-  padding: 0;
-}
-
-.triage__board [data-part='card'] {
-  display: grid;
-  gap: var(--ghost-space-gap-xs);
-  justify-items: start;
-  border-radius: var(--ghost-radius-md);
-}
-
-.triage__board [data-part='card-content'] {
-  justify-self: stretch;
 }
 
 .triage__card {
@@ -292,38 +246,6 @@ function teammateRanksLogin(): void {
   justify-content: space-between;
 }
 
-/* The board's own action uses the shared small control size. */
-.triage__board [data-part='move-button'] {
-  background: var(--ghost-action-neutral-bg);
-  border: var(--ghost-border-hairline-width) solid
-    var(--ghost-action-neutral-border);
-  border-radius: var(--ghost-action-radius);
-  color: var(--ghost-action-neutral-fg);
-  cursor: pointer;
-  font: inherit;
-  font-size: var(--ghost-control-size-sm-font);
-  min-block-size: var(--ghost-control-size-sm-min);
-  padding-inline: var(--ghost-control-size-sm-padding-inline);
-}
-
-.triage__board [data-part='move-button']:hover {
-  background: var(--ghost-action-neutral-bg-hover);
-}
-
-.triage__board [data-part='move-button']:focus-visible {
-  outline: 2px solid var(--ghost-border-focus);
-  outline-offset: 2px;
-}
-
-.triage__board [data-part='move-status'] {
-  color: var(--ghost-text-muted);
-  font-size: var(--ghost-control-size-sm-font);
-}
-
-.triage__board [data-move-error] [data-part='move-status'] {
-  color: var(--ghost-text-danger);
-}
-
 /* Same-column reorders slide; the board adds this class while a card moves. */
 .triage-move-move {
   transition: transform var(--ghost-motion-duration-slow)
@@ -334,23 +256,5 @@ function teammateRanksLogin(): void {
   .triage-move-move {
     transition: none;
   }
-}
-
-/* Headless parts carry no data-variant, so the secondary button is styled here. */
-[data-board-part='dialog'] form {
-  display: grid;
-  gap: var(--ghost-space-gap-md);
-}
-
-[data-board-part='move-cancel'] {
-  background-color: var(--ghost-action-neutral-bg);
-  background-image: none;
-  border-color: var(--ghost-action-neutral-border);
-  color: var(--ghost-action-neutral-fg);
-}
-
-[data-board-part='move-error'] {
-  border-color: var(--ghost-status-danger-border);
-  color: var(--ghost-status-danger-fg);
 }
 </style>

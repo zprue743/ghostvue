@@ -923,12 +923,13 @@ plurals.
 | `groupName(path)`                             | `Group {path}` (root: the root's accessible name)                     |
 | `combinatorLabel`                             | `Match`                                                               |
 | `combinatorAnd` / `Or`                        | `All conditions (AND)` / `Any condition (OR)`                         |
-| `notLabel`                                    | `NOT: exclude issues that match this group`                           |
+| `notLabel`                                    | `NOT: exclude records that match this group`                          |
 | `ruleName(index)`                             | `Condition {index}`                                                   |
 | `fieldLabel` / `operatorLabel` / `valueLabel` | `Field` / `Operator` / `Value`                                        |
 | `rangeStart` / `rangeEnd`                     | `From` / `To`                                                         |
 | `addRule` / `addGroup`                        | `Add condition` / `Add group`                                         |
 | `removeRule(index, summary)`                  | `Remove condition {index}: {summary}`                                 |
+| `removeRuleLabel`                             | `Remove`                                                              |
 | `removeGroup(path)`                           | `Remove group {path}`                                                 |
 | `operator(op, type)`                          | `is`, `is not`, `is any of`, `is missing`, `is empty text`, and so on |
 | `issue(issue, context)`                       | See [issue messages](#issue-messages)                                 |
@@ -1372,7 +1373,11 @@ is blocked until the user fixes or removes it.
   NOT.
 - Add and remove actions are native `<button type="button">` elements. Remove
   names include the condition's position and a summary, for example
-  "Remove condition 2: Priority is High".
+  "Remove condition 2: Priority is High". A condition's Remove button shows
+  the short `removeRuleLabel` text ("Remove") so it fits narrow rules, and
+  takes its name from `removeRule` through `aria-label`. The name starts with
+  the visible text (WCAG 2.5.3 Label in Name); overrides keep that order.
+  (Amended 2026-12-08: the button previously showed the full name.)
 - An issue's text is rendered next to its control, which gets
   `aria-invalid="true"` and an `aria-describedby` reference to that text.
   Group issues are referenced by the group element and its Add condition
@@ -1925,6 +1930,9 @@ function matchQueryExpression<
   the Add condition, Add group and Remove buttons are themed by the
   standalone recipe classes those controls carry (separate prerequisite
   work), so `query-builder.css` does not restyle buttons, selects or inputs.
+  (Updated 2026-12-07: that prerequisite has landed. Add condition, Add
+  group and Remove are `ghost-button`s with `data-tone="neutral"`, and the
+  Field, Operator and choice Value triggers carry `ghost-select-trigger`.)
 
 ### Evidence {#query-builder-recipe-evidence}
 

@@ -46,12 +46,13 @@ Defaults omit the matching `data-*` attribute so CSS can treat a missing hook as
 `soft` / `neutral` / `sm`.
 
 `tone` picks a color, not a status. Put the status in the slot (`Paid`,
-`Overdue`) and choose the tone that matches it:
+`Past due`) and choose the tone that matches it:
 
 - `neutral` for drafts, counts, and plain metadata.
 - `success` for settled or healthy states, such as paid or published.
-- `warning` for states that need attention soon, such as due soon or refunded.
-- `danger` for failures and overdue items.
+- `warning` for states that need attention soon, such as a refunded invoice
+  or a rolled-back release.
+- `danger` for failures and past-due invoices.
 - `accent` for brand emphasis, such as a featured or recommended item.
 
 Do not use `accent` to mean success. It follows the brand color, so it turns

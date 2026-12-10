@@ -71,12 +71,12 @@ accessible names whether the photo loads or not.
 
 Headless `@ghostvue/vue` `GhostAvatar` / `useGhostAvatar`:
 
-| Prop   | Type              | Default  | Contract                                                                                                                                |
-| ------ | ----------------- | -------- | --------------------------------------------------------------------------------------------------------------------------------------- |
-| `src`  | `string`          | —        | Image URL. When set, the client probes load after mount. Omit for initials-only use.                                                    |
-| `alt`  | `string`          | —        | Accessible name for the `<img>` when loaded. Falls back to `name` when omitted. Use `""` when the surrounding context names the entity. |
-| `name` | `string`          | —        | Derives fallback initials (up to two graphemes from the first two words). Also used as `alt` when `alt` is omitted.                     |
-| `as`   | `'span' \| 'div'` | `'span'` | Root host. Must stay valid HTML phrasing or flow content for the chosen parent.                                                         |
+| Prop   | Type              | Default  | Contract                                                                                                                                                |
+| ------ | ----------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `src`  | `string`          | —        | Image URL. When set, the client probes load after mount. Omit for initials-only use.                                                                    |
+| `alt`  | `string`          | —        | Accessible name for the `<img>` when loaded. Falls back to `name` when omitted. Use `""` when the surrounding context names the entity.                 |
+| `name` | `string`          | —        | Derives fallback initials (up to two graphemes from the first two words; punctuation-only words are skipped). Also used as `alt` when `alt` is omitted. |
+| `as`   | `'span' \| 'div'` | `'span'` | Root host. Must stay valid HTML phrasing or flow content for the chosen parent.                                                                         |
 
 Native attributes on the root host fall through. Named ESM exports: `GhostAvatar`,
 `useGhostAvatar`, `deriveGhostAvatarInitials`, and the types below.
@@ -127,9 +127,13 @@ Template ref exposes:
 
 ### `deriveGhostAvatarInitials`
 
-Exported pure function: trims `name`, takes the first character of the first
-two whitespace-separated words (locale uppercased), or the first two characters
-of a single word. Returns `""` for empty input.
+Exported pure function: trims `name`, splits it into whitespace-separated
+words, and drops words that contain no letter (`\p{L}`), number (`\p{N}`), or
+pictographic emoji (`\p{Extended_Pictographic}`), such as a standalone `&`,
+`+`, `-`, `/`, or `·`. It then takes the first character of the first two
+remaining words (locale uppercased), or the first two characters of a single
+remaining word. Returns `""` for empty input or when no word remains, so the
+fallback content decides what shows.
 
 ## State model
 

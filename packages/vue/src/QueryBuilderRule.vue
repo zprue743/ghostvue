@@ -40,6 +40,18 @@ import {
  * The Field and Operator popups are portaled to <body>, outside the builder's
  * parts, so they carry the `ghost-query-builder-listbox` class as their
  * styling hook.
+ *
+ * The headless GhostSelectTrigger sets no recipe class, so the triggers add
+ * `ghost-select-trigger` and the Remove button `ghost-button` (neutral, like
+ * the group's buttons in QueryBuilderGroup.vue): inside a theme scope they
+ * then match the standalone themed controls. They omit `data-themed`, which
+ * would theme them on unthemed pages too.
+ *
+ * The Remove button shows the short `removeRuleLabel` ("Remove") so it does
+ * not wrap in narrow rules, and takes its full name ("Remove condition 2:
+ * Priority is High") from `removeRule` through `aria-label`. The default name
+ * starts with the visible text, so speech-input users can say what they see
+ * (WCAG 2.5.3 Label in Name).
  */
 
 const props = defineProps<{
@@ -248,6 +260,7 @@ function onOperator(value: string | undefined): void {
         >
           <GhostSelectTrigger
             :id="ids.field"
+            class="ghost-select-trigger"
             :aria-labelledby="ids.fieldLabel"
             :aria-describedby="fieldIssue ? ids.fieldIssue : undefined"
           >
@@ -294,6 +307,7 @@ function onOperator(value: string | undefined): void {
           >
             <GhostSelectTrigger
               :id="ids.operator"
+              class="ghost-select-trigger"
               :aria-labelledby="ids.operatorLabel"
               :aria-describedby="operatorIssue ? ids.operatorIssue : undefined"
             >
@@ -328,11 +342,14 @@ function onOperator(value: string | undefined): void {
       <button
         :id="ids.remove"
         type="button"
+        class="ghost-button"
         data-part="remove"
+        data-tone="neutral"
+        :aria-label="ctx.message('removeRule')(index, summary)"
         :disabled="ctx.disabled.value"
         @click="ctx.removeNode(rule.id)"
       >
-        {{ ctx.message('removeRule')(index, summary) }}
+        {{ ctx.message('removeRuleLabel') }}
       </button>
     </template>
   </div>

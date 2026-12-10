@@ -1,0 +1,5 @@
+---
+'@ghostvue/themes': minor
+---
+
+Add the opt-in `@ghostvue/themes/recipes/query-builder.css` recipe for the headless `GhostQueryBuilder`. Imported next to a palette and the shared base, it themes a builder inside `.ghost-theme` or `.ghost-themed-scope` from the root's `ghost-query-builder` class and its documented hooks: groups with their header, conditions and actions laid out in rows, framed and indented nested groups, and condition rows whose Field, Operator and Value wrap at narrow widths, with density-aware spacing, logical properties for `dir="rtl"` and forced-colors support. Negated groups, conditions and groups with issues, retired fields, OR groups, and disabled and read-only builders are each marked by shape as well as color, without dimming text. It is not part of `default.css` and no import from `@ghostvue/themes` loads it, so builders that already carry consumer CSS look the same until the app imports it; every rule is in the `ghostvue-theme` layer with zero specificity, so consumer rules still win. Buttons, selects and value editors keep their own recipes.

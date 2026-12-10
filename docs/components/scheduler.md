@@ -4,9 +4,9 @@
 the events your app supplies on a **timeline** or in a compact **agenda**, in
 one time zone your app chooses, and lets people move an event with a
 **Reschedule** action that works the same with a keyboard, a pointer, touch,
-or a screen reader. The scheduler never books anything: it asks your app to
-make a move, and your app answers with an outcome after it has saved the
-move, or with a reason it was not made.
+or a screen reader, or by dragging it on the timeline. The scheduler never
+books anything: it asks your app to make a move, and your app answers with an
+outcome after it has saved the move, or with a reason it was not made.
 
 Import `GhostScheduler` from `@ghostvue/vue`. `@ghostvue/themes` has no
 scheduler recipe, so a themed app pairs the headless scheduler with its own
@@ -25,7 +25,9 @@ Focus the timeline and press `Enter` on **Workshop**, or press its
 **Team calendar** the page accepts the move: the editor closes, focus stays
 on Workshop at its new place, and the move is announced. Switch to **Room
 booking** and the same move is rejected because Room 4 is taken; the reason
-stays in the editor, with your draft, so you can choose another time.
+stays in the editor, with your draft, so you can choose another time. Drag
+Workshop down to 11:00 AM instead and the same request is made when you let
+go.
 
 ## Instants and the display zone {#display-zone}
 
@@ -72,6 +74,49 @@ elapsed hour apart, while their text changes. Rescheduling keeps an event's
 elapsed duration. In Chicago on March 14, 2027, a 90-minute event moved to
 1:30 AM (UTC-6) ends at 4:00 AM (UTC-5), and every time text for it names both
 offsets so its clock span and duration agree.
+
+## Dragging on the timeline {#dragging}
+
+Editable events can also be dragged up and down the timeline with a mouse, a
+pen or touch. Dragging is a shortcut for the same move: when you let go, the
+scheduler calls `requestReschedule` once with exactly the request the editor
+would make for that start, and your app answers it the same way. The
+Reschedule action stays available in both views for keyboard and screen
+reader users, for precise times, and for anyone who cannot hold or drag.
+
+- **Starting.** With a mouse or pen, press an event and move it 4 pixels. On
+  touch, press and hold it for half a second; a swipe that starts sooner
+  scrolls the timeline as usual. A press without movement only focuses the
+  event.
+- **Preview.** While you drag, the event is drawn at the proposed times, and
+  its Time and Overlaps cells say what they would be ("11:00 AM to 12:00 PM,
+  1 hour", "Overlaps Design review"), in the display zone and with offsets
+  around a clock change. The row carries `data-state="previewing"`. Nothing
+  is booked until your app accepts: after you let go the event shows its
+  saved times and "Rescheduling…" until the outcome.
+- **Snapping.** Starts snap to `snapMinutes` (15 by default) on the wall
+  clock of the display zone, so a `+5:45` zone still lands on :00, :15, :30
+  and :45, and an event that starts off the grid can be dropped back where it
+  was. The move is elapsed time: an event keeps its duration, dragging across
+  the spring change from 12:00 AM to 1:30 AM ends at 4:00 AM, and the two
+  1:30 AMs of the fall change are two separate drop positions an hour apart.
+  A drag stays inside `range`; extend the range to reach other times.
+- **Scrolling.** Hold an event near the timeline's top or bottom edge and the
+  timeline scrolls; the page never does.
+- **Cancelling.** `Escape`, a second finger, switching windows or tabs, or a
+  browser interruption ends the drag without a request. `Escape` is only
+  claimed while a drag is active, so an enclosing dialog still closes on it
+  otherwise.
+- **Changes while you drag.** If your app changes the event's times, removes
+  it or makes it read-only, the drag ends without a request and the reason is
+  announced ("Workshop changed to 10:00 AM to 11:00 AM. Move canceled.").
+  A title change or a new order keeps the drag going.
+
+Set `--ghost-scheduler-hour-size` on the timeline or an ancestor; the drag
+reads it, in any CSS unit, when it starts, and an unstyled timeline offers no
+drag. Events with a drag target get `touch-action: pan-x pan-y` and
+`user-select: none` inline, so a long press opens no text selection or
+callout; these are behavior, not styling hooks.
 
 ## Repeated and skipped typed times {#typed-times}
 
@@ -181,6 +226,7 @@ The timeline is one Tab stop with a roving focus on its rows.
 | `Enter` / `F2`          | Opens Reschedule on an editable event.                                   |
 | `Space`                 | Toggles selection when `selectedEvents` is bound.                        |
 | `Tab`                   | Leaves the timeline; returning focuses the last event you were on.       |
+| `Escape`                | Cancels an active drag. Otherwise not handled on the timeline.           |
 
 In the agenda every Reschedule and Select button is in the normal Tab order.
 In the editor, `Enter` in Start time, in the date text, or in the occurrence
@@ -197,7 +243,11 @@ editor, or closes it while a request is outstanding.
 - The axis is `aria-hidden`; every fact it shows is also in text.
 - Reschedule is a native button named "Reschedule Workshop". On the timeline
   it is reached with `Enter` or `F2` on the row, so the row stays the single
-  Tab stop.
+  Tab stop. Dragging is never the only way to move an event.
+- Starting a drag focuses the event's row, and the row's name reads the
+  proposed times while it is dragged. A drop is announced only by its
+  outcome; a drag ended by a change in your data is announced with the
+  reason.
 - Outcomes are announced once through a polite status element, through the
   editor's own one while it is open. Field errors announce themselves.
 - Focus stays on an event by ID through reorders and time changes. When the
@@ -253,7 +303,8 @@ never contains measured pixels.
 
 A short event's Time and Overlaps cells sit in `data-part="event-details"`.
 Show them as a panel attached to the event while the row has focus, is
-pending (`data-pending`) or shows a rejection (`data-reschedule-error`), and
+dragged (`data-state="previewing"`), is pending (`data-pending`) or shows a
+rejection (`data-reschedule-error`), and
 keep them visually hidden but readable otherwise; the examples do this with a
 container query. Keep the Reschedule button at least 24 by 24 pixels. The
 editor's reused parts carry `data-scheduler-part` (`editor`, `date-field`,
@@ -282,7 +333,7 @@ theme scope so the theme recipes style them.
 | `selectedEvents`    | `readonly string[]`                                                                  | —            | Controlled event selection (`v-model:selectedEvents`). When omitted, events have no selection state. IDs of hidden or absent events are kept.                                                                                                                                                                                                                                              |
 | `selectedInterval`  | `SchedulerInterval`                                                                  | —            | App-supplied selected time span. Display only; the scheduler never changes it.                                                                                                                                                                                                                                                                                                             |
 | `selectionMode`     | `SchedulerSelectionMode`                                                             | `"single"`   | Used only when `selectedEvents` is bound.                                                                                                                                                                                                                                                                                                                                                  |
-| `snapMinutes`       | `SchedulerSnapMinutes`                                                               | `15`         | Wall-clock snapping step for direct dragging on the timeline. Direct dragging is not available yet; the value is accepted and kept for it.                                                                                                                                                                                                                                                 |
+| `snapMinutes`       | `SchedulerSnapMinutes`                                                               | `15`         | Wall-clock snapping step for direct dragging on the timeline. A drag snaps to instants whose wall clock in `timeZone` reads a whole multiple of this many minutes, plus the event's own start; a repeated hour has both readings and a skipped hour has none.                                                                                                                              |
 | `timeZone`          | `string`                                                                             | Required     | IANA zone ID used for every layout and text. Never read from the viewer's environment. An ID that `Intl` does not accept shows `UTC`.                                                                                                                                                                                                                                                      |
 | `view`              | `SchedulerView`                                                                      | `"timeline"` | Which view renders. App-owned; the scheduler never changes it.                                                                                                                                                                                                                                                                                                                             |
 
@@ -296,7 +347,5 @@ theme scope so the theme recipes style them.
 
 ## Not in this release {#not-yet}
 
-- Dragging events with a pointer or touch, snapping and edge auto-scroll.
-  `snapMinutes` is accepted for that later work.
 - Resizing, editing an end time, creating events, recurrence, all-day events,
   and more than one zone at a time.

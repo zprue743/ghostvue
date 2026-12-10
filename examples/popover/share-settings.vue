@@ -32,9 +32,9 @@ interface Collaborator {
  * the card summary, a polite live region, always reflects the current state.
  */
 const collaborators: readonly Collaborator[] = [
-  { name: 'Priya Patel', email: 'priya@northwind.example', role: 'Owner' },
-  { name: 'Marcus Chen', email: 'marcus@northwind.example', role: 'Editor' },
-  { name: 'Lena Vogel', email: 'lena@northwind.example', role: 'Viewer' },
+  { name: 'Priya Patel', email: 'priya@northstar.example', role: 'Owner' },
+  { name: 'Marcus Chen', email: 'marcus@northstar.example', role: 'Editor' },
+  { name: 'Lena Vogel', email: 'lena@northstar.example', role: 'Viewer' },
 ]
 
 const accessOptions: readonly {
@@ -49,8 +49,8 @@ const accessOptions: readonly {
   },
   {
     value: 'workspace',
-    label: 'Northwind workspace',
-    hint: 'Anyone signed in at Northwind.',
+    label: 'Northstar Studio workspace',
+    hint: 'Anyone signed in at Northstar Studio.',
   },
   {
     value: 'link',
@@ -87,7 +87,7 @@ const summary = computed(() => {
   if (restricted.value) return 'Only the 3 people listed can open this plan.'
   const audience =
     access.value === 'workspace'
-      ? 'Anyone at Northwind'
+      ? 'Anyone at Northstar Studio'
       : 'Anyone with the link'
   return `${audience} can ${roleLabels[linkRole.value]} this plan.`
 })

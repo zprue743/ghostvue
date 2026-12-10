@@ -60,7 +60,7 @@ const handleSchema: StandardSchemaV1<HandleInput, HandleOutput> = {
   },
 }
 
-const values = reactive<HandleInput>({ slug: 'acme-cloud' })
+const values = reactive<HandleInput>({ slug: 'northstar-studio' })
 const savedSlug = ref('')
 
 function handleSave({
@@ -83,7 +83,7 @@ function handleSave({
 }
 
 function handleReset(): void {
-  values.slug = 'acme-cloud'
+  values.slug = 'northstar-studio'
   savedSlug.value = ''
 }
 </script>

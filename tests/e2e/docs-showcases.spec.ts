@@ -68,13 +68,17 @@ test.describe('Billing & Invoices showcase', () => {
     await expect(table.getByRole('row')).toHaveCount(2)
     await expect(table.getByText('Canopy Digital')).toBeVisible()
     await search.fill('missing')
-    // The empty state names every active filter.
-    await expect(
-      table.getByRole('heading', {
-        name: 'No Paid invoices issued Nov 14 to Nov 18 match “missing”',
-      }),
-    ).toBeVisible()
-    await page.getByRole('button', { name: 'Clear filters' }).press('Enter')
+    // The empty state names every active filter and holds Clear filters.
+    // `has` resolves inside each cell, so the title locator starts at `page`.
+    const emptyTitle = page.getByRole('heading', {
+      name: 'No Paid invoices issued Nov 14 to Nov 18 match “missing”',
+    })
+    await expect(emptyTitle).toBeVisible()
+    await table
+      .getByRole('cell')
+      .filter({ has: emptyTitle })
+      .getByRole('button', { name: 'Clear filters' })
+      .press('Enter')
     await expect(search).toHaveValue('')
     await expect(search).toBeFocused()
     // The heading row plus a full page of ten invoices.
@@ -366,24 +370,48 @@ test.describe('Billing & Invoices showcase', () => {
     expect(csv).not.toContain('INV-1050')
   })
 
-  test('names the active filters when empty and says when selected rows are hidden', async ({
+  test('names the active filters in an empty state that clears them and says when selected rows are hidden', async ({
     page,
     docsUrl,
   }) => {
     const table = await openBilling(page, docsUrl)
     const search = page.getByRole('searchbox', { name: 'Search invoices' })
+    const clearFilters = page.getByRole('button', { name: 'Clear filters' })
+    const pages = page.getByRole('navigation', { name: 'Invoice pages' })
+    // Clear filters exists only while the table is empty.
+    await expect(clearFilters).toHaveCount(0)
     await search.fill('zzz')
     await expect(
       table.getByRole('heading', { name: 'No invoices match “zzz”' }),
     ).toBeVisible()
     const status = page.getByRole('group', { name: 'Invoice status' })
     await status.getByRole('button', { name: 'Past due', exact: true }).click()
+    const emptyTitle = page.getByRole('heading', {
+      name: 'No Past due invoices match “zzz”',
+    })
+    await expect(emptyTitle).toBeVisible()
+    // The one Clear filters button sits in the empty state with its title,
+    // and the footer keeps only the count: no second copy, no pagination.
+    const emptyState = table.getByRole('cell').filter({ has: emptyTitle })
+    await expect(clearFilters).toHaveCount(1)
     await expect(
-      table.getByRole('heading', { name: 'No Past due invoices match “zzz”' }),
+      emptyState.getByRole('button', { name: 'Clear filters' }),
     ).toBeVisible()
+    await expect(pages).toHaveCount(0)
+    await expect(page.getByText('0 invoices', { exact: true })).toBeVisible()
     await expectNoAxeViolations(page, { include: '.billing-gallery' })
-    await page.getByRole('button', { name: 'Clear filters' }).press('Enter')
+    // The empty state follows the column headers in Tab order.
+    await table.getByRole('button', { name: 'Amount', exact: true }).focus()
+    await page.keyboard.press('Tab')
+    await expect(clearFilters).toBeFocused()
+    await page.keyboard.press('Enter')
+    await expect(search).toHaveValue('')
     await expect(search).toBeFocused()
+    await expect(
+      status.getByRole('button', { name: 'All', exact: true }),
+    ).toHaveAttribute('aria-pressed', 'true')
+    await expect(emptyTitle).toHaveCount(0)
+    await expect(clearFilters).toHaveCount(0)
 
     // A filter keeps the selection and the bulk bar says it is out of view.
     await table.getByRole('checkbox', { name: 'Select row INV-1050' }).check()
@@ -391,7 +419,6 @@ test.describe('Billing & Invoices showcase', () => {
     await expect(page.getByText('1 selected, hidden by filters')).toBeVisible()
     await search.fill('')
     await expect(page.getByText('1 selected', { exact: true })).toBeVisible()
-    const pages = page.getByRole('navigation', { name: 'Invoice pages' })
     await pages.getByRole('button', { name: 'Page 2' }).click()
     await table.getByRole('checkbox', { name: 'Select row INV-1031' }).check()
     await search.fill('Harbor')

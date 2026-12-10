@@ -1,21 +1,53 @@
 <script setup lang="ts">
-// Group 2: props for a component `as` target. GhostLink and
-// GhostBreadcrumbLink take the target as a type parameter, so the target's
-// props are checked (RouterLink requires `to`) and an element target keeps
-// its own attributes.
+// Group 2: props for a component `as` target. GhostLink, GhostBreadcrumbLink
+// and the overlay, menu and disclosure triggers take the target as a type
+// parameter, so the target's props are checked (RouterLink requires `to`,
+// GhostButton's `size` is a union) and an element target keeps its own
+// attributes.
 import { defineComponent, h } from 'vue'
 import { RouterLink } from 'vue-router'
 import {
+  GhostAccordion as GhostHeadlessAccordion,
+  GhostAccordionItem as GhostHeadlessAccordionItem,
+  GhostAccordionTrigger as GhostHeadlessAccordionTrigger,
   GhostBreadcrumb as GhostHeadlessBreadcrumb,
   GhostBreadcrumbLink as GhostHeadlessBreadcrumbLink,
+  GhostContextMenu as GhostHeadlessContextMenu,
+  GhostContextMenuTrigger as GhostHeadlessContextMenuTrigger,
+  GhostDialog as GhostHeadlessDialog,
+  GhostDialogTrigger as GhostHeadlessDialogTrigger,
+  GhostDropdownMenu as GhostHeadlessDropdownMenu,
+  GhostDropdownMenuTrigger as GhostHeadlessDropdownMenuTrigger,
   GhostLink as GhostHeadlessLink,
 } from '@ghostvue/vue'
 
 import {
+  GhostAccordion,
+  GhostAccordionItem,
+  GhostAccordionTrigger,
   GhostBreadcrumb,
   GhostBreadcrumbLink,
   GhostButton,
+  GhostCollapsible,
+  GhostCollapsibleTrigger,
+  GhostContextMenu,
+  GhostContextMenuTrigger,
+  GhostDialog,
+  GhostDialogTrigger,
+  GhostDrawer,
+  GhostDrawerTrigger,
+  GhostDropdownMenu,
+  GhostDropdownMenuTrigger,
+  GhostHoverCard,
+  GhostHoverCardTrigger,
   GhostLink,
+  GhostMenubar,
+  GhostMenubarMenu,
+  GhostMenubarTrigger,
+  GhostPopover,
+  GhostPopoverTrigger,
+  GhostTooltip,
+  GhostTooltipTrigger,
 } from '../src/components'
 
 function onClick(event: MouseEvent): void {
@@ -117,4 +149,183 @@ const HrefLink = defineComponent({
     <!-- @vue-expect-error `to` must be a route location. -->
     <GhostBreadcrumbLink :as="RouterLink" :to="42">Docs</GhostBreadcrumbLink>
   </GhostBreadcrumb>
+  <!--
+    Triggers. Overlay triggers (dialog, drawer, popover, tooltip, hover card),
+    menu triggers (dropdown menu, context menu, menubar) and disclosure
+    triggers (collapsible, accordion) type a component target's props, so a
+    trigger composed onto a themed button checks `variant` and `size`.
+  -->
+
+  <!-- Headless overlay trigger -->
+  <GhostHeadlessDialog>
+    <GhostHeadlessDialogTrigger :as="GhostButton" variant="soft" size="sm">
+      Open
+    </GhostHeadlessDialogTrigger>
+    <GhostHeadlessDialogTrigger type="submit" form="settings" @click="onClick">
+      Open
+    </GhostHeadlessDialogTrigger>
+    <GhostHeadlessDialogTrigger as="a" href="#settings"
+      >Open</GhostHeadlessDialogTrigger
+    >
+    <!-- @vue-expect-error `size` must be a GhostButton size. -->
+    <GhostHeadlessDialogTrigger :as="GhostButton" size="xl">
+      Open
+    </GhostHeadlessDialogTrigger>
+    <!-- @vue-expect-error RouterLink requires `to`. -->
+    <GhostHeadlessDialogTrigger :as="RouterLink"
+      >Open</GhostHeadlessDialogTrigger
+    >
+  </GhostHeadlessDialog>
+
+  <!-- Themed overlay triggers -->
+  <GhostDialog>
+    <GhostDialogTrigger :as="GhostButton" variant="soft" size="sm" disabled>
+      Open
+    </GhostDialogTrigger>
+    <GhostDialogTrigger :as="RouterLink" to="/settings"
+      >Open</GhostDialogTrigger
+    >
+    <GhostDialogTrigger type="submit" @click="onClick">Open</GhostDialogTrigger>
+    <!-- @vue-expect-error `variant` must be a GhostButton variant. -->
+    <GhostDialogTrigger :as="GhostButton" variant="loud"
+      >Open</GhostDialogTrigger
+    >
+    <!-- @vue-expect-error RouterLink requires `to`. -->
+    <GhostDialogTrigger :as="RouterLink">Open</GhostDialogTrigger>
+    <!-- @vue-expect-error `href` belongs to an anchor, not the default button. -->
+    <GhostDialogTrigger href="/settings">Open</GhostDialogTrigger>
+  </GhostDialog>
+  <GhostDrawer>
+    <GhostDrawerTrigger :as="GhostButton" variant="ghost" size="lg">
+      Open
+    </GhostDrawerTrigger>
+    <!-- @vue-expect-error `size` must be a GhostButton size. -->
+    <GhostDrawerTrigger :as="GhostButton" size="xl">Open</GhostDrawerTrigger>
+  </GhostDrawer>
+  <GhostPopover>
+    <GhostPopoverTrigger :as="GhostButton" variant="outline" size="sm">
+      Open
+    </GhostPopoverTrigger>
+    <GhostPopoverTrigger as="a" href="#details">Open</GhostPopoverTrigger>
+    <!-- @vue-expect-error `size` must be a GhostButton size. -->
+    <GhostPopoverTrigger :as="GhostButton" size="xl">Open</GhostPopoverTrigger>
+  </GhostPopover>
+  <GhostTooltip>
+    <GhostTooltipTrigger :as="GhostButton" variant="ghost" icon-only>
+      i
+    </GhostTooltipTrigger>
+    <!-- @vue-expect-error `size` must be a GhostButton size. -->
+    <GhostTooltipTrigger :as="GhostButton" size="xl">i</GhostTooltipTrigger>
+  </GhostTooltip>
+  <GhostHoverCard>
+    <GhostHoverCardTrigger :as="RouterLink" to="/people/1">
+      Profile
+    </GhostHoverCardTrigger>
+    <GhostHoverCardTrigger :as="GhostButton" variant="soft" size="sm">
+      Profile
+    </GhostHoverCardTrigger>
+    <!-- @vue-expect-error RouterLink requires `to`. -->
+    <GhostHoverCardTrigger :as="RouterLink">Profile</GhostHoverCardTrigger>
+  </GhostHoverCard>
+
+  <!-- Headless menu triggers -->
+  <GhostHeadlessDropdownMenu>
+    <GhostHeadlessDropdownMenuTrigger
+      :as="GhostButton"
+      variant="soft"
+      size="sm"
+    >
+      Actions
+    </GhostHeadlessDropdownMenuTrigger>
+    <!-- @vue-expect-error `size` must be a GhostButton size. -->
+    <GhostHeadlessDropdownMenuTrigger :as="GhostButton" size="xl">
+      Actions
+    </GhostHeadlessDropdownMenuTrigger>
+  </GhostHeadlessDropdownMenu>
+  <GhostHeadlessContextMenu>
+    <GhostHeadlessContextMenuTrigger :long-press-delay="300" title="Canvas">
+      Canvas
+    </GhostHeadlessContextMenuTrigger>
+    <GhostHeadlessContextMenuTrigger :as="GhostButton" variant="ghost">
+      Canvas
+    </GhostHeadlessContextMenuTrigger>
+  </GhostHeadlessContextMenu>
+
+  <!-- Themed menu triggers -->
+  <GhostDropdownMenu>
+    <GhostDropdownMenuTrigger :as="GhostButton" variant="soft" size="sm">
+      Actions
+    </GhostDropdownMenuTrigger>
+    <!-- @vue-expect-error `variant` must be a GhostButton variant. -->
+    <GhostDropdownMenuTrigger :as="GhostButton" variant="loud">
+      Actions
+    </GhostDropdownMenuTrigger>
+  </GhostDropdownMenu>
+  <GhostContextMenu>
+    <GhostContextMenuTrigger
+      :as="GhostButton"
+      variant="outline"
+      size="sm"
+      :long-press-delay="300"
+      focus-target="self"
+    >
+      Canvas
+    </GhostContextMenuTrigger>
+    <GhostContextMenuTrigger :long-press-delay="300" title="Canvas">
+      Canvas
+    </GhostContextMenuTrigger>
+    <!-- @vue-expect-error `size` must be a GhostButton size. -->
+    <GhostContextMenuTrigger :as="GhostButton" size="xl"
+      >Canvas</GhostContextMenuTrigger
+    >
+  </GhostContextMenu>
+  <GhostMenubar>
+    <GhostMenubarMenu>
+      <GhostMenubarTrigger :as="GhostButton" variant="ghost" size="sm">
+        File
+      </GhostMenubarTrigger>
+      <!-- @vue-expect-error `size` must be a GhostButton size. -->
+      <GhostMenubarTrigger :as="GhostButton" size="xl"
+        >File</GhostMenubarTrigger
+      >
+    </GhostMenubarMenu>
+  </GhostMenubar>
+
+  <!-- Headless disclosure trigger -->
+  <GhostHeadlessAccordion type="single">
+    <GhostHeadlessAccordionItem value="billing">
+      <GhostHeadlessAccordionTrigger :as="GhostButton" variant="ghost" block>
+        Billing
+      </GhostHeadlessAccordionTrigger>
+      <!-- @vue-expect-error `size` must be a GhostButton size. -->
+      <GhostHeadlessAccordionTrigger :as="GhostButton" size="xl">
+        Billing
+      </GhostHeadlessAccordionTrigger>
+    </GhostHeadlessAccordionItem>
+  </GhostHeadlessAccordion>
+
+  <!-- Themed disclosure triggers -->
+  <GhostCollapsible>
+    <GhostCollapsibleTrigger :as="GhostButton" variant="soft" size="sm">
+      Details
+    </GhostCollapsibleTrigger>
+    <!-- @vue-expect-error `size` must be a GhostButton size. -->
+    <GhostCollapsibleTrigger :as="GhostButton" size="xl">
+      Details
+    </GhostCollapsibleTrigger>
+  </GhostCollapsible>
+  <GhostAccordion type="single">
+    <GhostAccordionItem value="billing">
+      <GhostAccordionTrigger :as="GhostButton" variant="ghost" size="sm">
+        Billing
+      </GhostAccordionTrigger>
+      <GhostAccordionTrigger type="button" @click="onClick"
+        >Billing</GhostAccordionTrigger
+      >
+      <!-- @vue-expect-error `size` must be a GhostButton size. -->
+      <GhostAccordionTrigger :as="GhostButton" size="xl"
+        >Billing</GhostAccordionTrigger
+      >
+    </GhostAccordionItem>
+  </GhostAccordion>
 </template>

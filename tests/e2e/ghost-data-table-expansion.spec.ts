@@ -65,7 +65,7 @@ test.describe('GhostDataTable row expansion @component:GhostDataTable', () => {
     await page.getByRole('button', { name: 'Amount sort' }).click()
     await expect(
       page.locator('tbody tr:not([data-detail-row]) td:nth-child(3)'),
-    ).toHaveText(['Initech', 'Globex', 'ACME Corp'])
+    ).toHaveText(['Summit Supply', 'Northstar Studio', 'Fieldwork Labs'])
     expect(await nextRowAfter(inv2Expand)).toBe('detail:Details for inv-2')
     await expectNoAxeViolations(page)
   })

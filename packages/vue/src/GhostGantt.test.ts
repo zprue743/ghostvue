@@ -348,11 +348,11 @@ describe('GhostGantt rendering', () => {
         .querySelector('[data-part="dates"]')
         ?.getAttribute('aria-readonly'),
     ).toBe('true')
-    expect(
-      row('Design')
-        .querySelector('[data-part="edit-button"]')
-        ?.textContent.trim(),
-    ).toBe('Edit dates for Design')
+    // Short visible text; the full name, which starts with that text, comes
+    // from aria-label (WCAG 2.5.3 Label in Name).
+    const edit = row('Design').querySelector('[data-part="edit-button"]')
+    expect(edit?.textContent.trim()).toBe('Edit dates')
+    expect(edit?.getAttribute('aria-label')).toBe('Edit dates for Design')
   })
 
   it('draws supplied overlaps and parent spans without conflict state', () => {
@@ -658,6 +658,32 @@ describe('GhostGantt Edit dates', () => {
       ?.click()
     await flushPromises()
     expect(dialog()?.textContent).toContain('Edit dates: Review')
+  })
+
+  it('gives the Edit dates, Save and Cancel buttons and the editor their standalone recipe classes', async () => {
+    mountGantt()
+    const edit = row('Review').querySelector<HTMLElement>(
+      '[data-part="edit-button"]',
+    )
+    expect(edit?.classList).toContain('ghost-button')
+    expect(edit?.dataset['tone']).toBe('neutral')
+    expect(edit?.dataset['size']).toBe('sm')
+    await openEditor('Build')
+    const editor = dialog()
+    expect(editor?.classList).toContain('ghost-dialog-content')
+    expect(editor?.hasAttribute('data-ghost-gantt-editor')).toBe(true)
+    // Themed only inside a theme scope, never on an unthemed page.
+    expect(editor?.hasAttribute('data-themed')).toBe(false)
+    expect(
+      document.querySelector('[data-ghost-gantt-editor-overlay]')?.classList,
+    ).toContain('ghost-dialog-overlay')
+    const save = editor?.querySelector<HTMLElement>('[data-part="save"]')
+    expect(save?.classList).toContain('ghost-button')
+    // Save is the default solid button, so it sets no tone.
+    expect(save?.hasAttribute('data-tone')).toBe(false)
+    const cancel = editor?.querySelector<HTMLElement>('[data-part="cancel"]')
+    expect(cancel?.classList).toContain('ghost-button')
+    expect(cancel?.dataset['tone']).toBe('neutral')
   })
 
   it('refreshes the draft on an external date change without closing', async () => {
@@ -1679,6 +1705,7 @@ describe('GhostGantt messages and diagnostics', () => {
       columnDependencies: 'Dépendances',
       editDates: (task) => `Modifier : ${task.title}`,
       editDatesButton: (task) => `Modifier ${task.title}`,
+      editDatesButtonLabel: 'Modifier',
       fieldStart: 'Début',
       fieldFinish: 'Fin',
       fieldDate: 'Jour',
@@ -1696,11 +1723,9 @@ describe('GhostGantt messages and diagnostics', () => {
     expect(document.body.textContent).toContain('Dépendances')
     expect(row('Build').textContent).toContain('après')
     expect(row('Build').textContent).toContain('avant')
-    expect(
-      row('Build')
-        .querySelector('[data-part="edit-button"]')
-        ?.textContent.trim(),
-    ).toBe('Modifier Build')
+    const edit = row('Build').querySelector('[data-part="edit-button"]')
+    expect(edit?.textContent.trim()).toBe('Modifier')
+    expect(edit?.getAttribute('aria-label')).toBe('Modifier Build')
     await openEditor('Build')
     expect(dialog()?.textContent).toContain('Modifier : Build')
     await typeDate('Fin', '')
@@ -1713,6 +1738,19 @@ describe('GhostGantt messages and diagnostics', () => {
     harness.tasks.value = TASKS.filter((task) => task.id !== 'build')
     await flushPromises()
     expect(status()).toBe('Build masqué.')
+  })
+
+  it('keeps an editDatesButton-only override as the Edit dates accessible name', () => {
+    // Apps written before editDatesButtonLabel existed override only the
+    // name; it still names the button, beside the default short label.
+    mountGantt({
+      messages: {
+        editDatesButton: (task) => `Edit dates for ${task.title} task`,
+      },
+    })
+    const edit = row('Design').querySelector('[data-part="edit-button"]')
+    expect(edit?.textContent.trim()).toBe('Edit dates')
+    expect(edit?.getAttribute('aria-label')).toBe('Edit dates for Design task')
   })
 
   it('warns once for a missing name, bad data, and a missing empty slot', () => {

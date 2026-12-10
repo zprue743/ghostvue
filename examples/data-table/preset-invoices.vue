@@ -21,12 +21,12 @@ const columns = [
 ]
 
 const data = ref<Invoice[]>([
-  { id: 'inv-1', customer: 'ACME Corp', amount: 1200 },
-  { id: 'inv-2', customer: 'Globex', amount: 980.5 },
-  { id: 'inv-3', customer: 'Initech', amount: 42 },
-  { id: 'inv-4', customer: 'Umbrella', amount: 310 },
-  { id: 'inv-5', customer: 'Hooli', amount: 75.25 },
-  { id: 'inv-6', customer: 'Stark Industries', amount: 5400 },
+  { id: 'inv-1', customer: 'Fieldwork Labs', amount: 1200 },
+  { id: 'inv-2', customer: 'Northstar Studio', amount: 980.5 },
+  { id: 'inv-3', customer: 'Summit Supply', amount: 42 },
+  { id: 'inv-4', customer: 'Canopy Digital', amount: 310 },
+  { id: 'inv-5', customer: 'Harbor & Co.', amount: 75.25 },
+  { id: 'inv-6', customer: 'Lumen Works', amount: 5400 },
 ])
 
 const globalFilter = ref('')

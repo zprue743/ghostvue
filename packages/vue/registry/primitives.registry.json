@@ -407,6 +407,11 @@
     "ghost-code-block.css",
     "ghost-prose.css"
   ],
+  "themesOptInCssRecipes": [
+    "ghost-board.css",
+    "ghost-gantt.css",
+    "ghost-query-builder.css"
+  ],
   "docsComponentNavOrder": [
     "accordion",
     "avatar",

@@ -98,7 +98,7 @@ const rendered = computed(() => {
       }
     : undefined
   return table.withBindings((bindings) =>
-    renderDataTable(bindings, ids, () => ({}), sort),
+    renderDataTable(bindings, ids, () => ({}), sort, 'items'),
   )
 })
 
@@ -136,7 +136,7 @@ function renderCell(cell: DataTableRenderedCell): VNodeChild {
 <template>
   <GhostTable v-bind="tableProps" :contain-horizontal="containHorizontal">
     <GhostTableHead>
-      <GhostTableRow>
+      <GhostTableRow v-bind="rendered.headerRowProps">
         <GhostTableHeaderCell
           v-for="header in rendered.headers"
           :key="header.id"
@@ -163,15 +163,16 @@ function renderCell(cell: DataTableRenderedCell): VNodeChild {
       </GhostTableRow>
     </GhostTableHead>
     <GhostTableBody>
-      <GhostTableRow
-        v-for="row in rendered.rows"
-        :key="row.rowId"
-        v-bind="row.rowProps"
-      >
-        <GhostTableCell v-for="cell in row.cells" :key="cell.columnId">
-          <CellContent :render="() => renderCell(cell)" />
-        </GhostTableCell>
-      </GhostTableRow>
+      <template v-for="item in rendered.items" :key="item.key">
+        <GhostTableRow v-if="item.type === 'spacer'" v-bind="item.spacerProps">
+          <GhostTableCell :colspan="rendered.headers.length" />
+        </GhostTableRow>
+        <GhostTableRow v-else v-bind="item.rowProps">
+          <GhostTableCell v-for="cell in item.cells" :key="cell.columnId">
+            <CellContent :render="() => renderCell(cell)" />
+          </GhostTableCell>
+        </GhostTableRow>
+      </template>
     </GhostTableBody>
   </GhostTable>
   <template v-if="table.enableMultiSort()">

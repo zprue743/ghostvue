@@ -73,8 +73,9 @@ import { visuallyHiddenStyle } from './use-ghost-visually-hidden'
  * S2, S9) or a compact agenda (headed days of lists in a named region), in
  * one labeled display zone. Editable events offer a Reschedule action that
  * opens a modal editor; Save calls `requestReschedule` once and the
- * application answers with an outcome (spec S4). The scheduler never writes
- * `events`.
+ * application answers with an outcome (spec S4). Editable timeline events
+ * can also be dragged with a pointer or touch; a drop makes the same request
+ * as the editor. The scheduler never writes `events`.
  *
  * `class` and `style` go to the root; every other fallthrough attribute,
  * including the required `aria-label` or `aria-labelledby`, goes to the
@@ -125,6 +126,7 @@ const scheduler = useSchedulerController<TEvent>({
   requestReschedule: () => props.requestReschedule,
   selectedEvents: () => props.selectedEvents,
   selectionMode: () => props.selectionMode,
+  snapMinutes: () => props.snapMinutes,
   locale: () => props.locale,
   parseTime: () => props.parseTime,
   formatTime: () => props.formatTime,
@@ -245,11 +247,33 @@ const position = (offset: number, length?: number) =>
         '--ghost-scheduler-length': String(length),
       }
 
+/*
+ * A dragged event is drawn at its preview interval; lanes do not change
+ * during a drag (spec "Preview"). Events with a drag target also carry the
+ * behavioral touch and selection styles, which are not theming hooks.
+ */
 function rowStyle(entry: SchedulerEntry<TEvent>): Record<string, string> {
+  const { offset, length } = scheduler.positionOf(entry)
   return {
-    ...position(entry.offset, entry.length),
+    ...position(offset, length),
     '--ghost-scheduler-lane': String(entry.lane),
     '--ghost-scheduler-lanes': String(entry.lanes),
+    ...scheduler.dragStyle(entry),
+  }
+}
+
+/*
+ * Listeners of an event body with a drag target. Others get none, so touch
+ * over them stays passive.
+ */
+function dragListeners(entry: SchedulerEntry<TEvent>): Record<string, unknown> {
+  if (scheduler.dragStyle(entry) === undefined) return {}
+  return {
+    pointerdown: (event: PointerEvent) => {
+      scheduler.onRowPointerDown(entry.id, event)
+    },
+    touchmove: scheduler.onRowTouchMove,
+    contextmenu: scheduler.onRowContextMenu,
   }
 }
 
@@ -261,7 +285,7 @@ function rowDescribedBy(entry: SchedulerEntry<TEvent>): string {
 }
 
 function overlapsText(entry: SchedulerEntry<TEvent>): string {
-  return text.value.overlaps(entry.overlaps)
+  return text.value.overlaps(scheduler.overlapsOf(entry))
 }
 
 function onSelectClick(id: SchedulerEventId): void {
@@ -698,10 +722,14 @@ defineExpose<SchedulerExposed>({
           :data-reschedule-error="
             flag(scheduler.lateErrors.value.has(entry.id))
           "
-          :data-overlapping="flag(entry.overlaps.length > 0)"
+          :data-overlapping="flag(scheduler.overlapsOf(entry).length > 0)"
           :data-clipped-start="flag(entry.clippedStart)"
           :data-clipped-end="flag(entry.clippedEnd)"
+          :data-state="
+            scheduler.isPreviewing(entry.id) ? 'previewing' : undefined
+          "
           :style="rowStyle(entry)"
+          v-on="dragListeners(entry)"
           @keydown="scheduler.onRowKeydown(entry, $event)"
           @focus="scheduler.onRowFocus(entry.id, $event)"
           @click="scheduler.onRowClick(entry.id, $event)"

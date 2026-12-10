@@ -406,8 +406,10 @@ export interface GhostSchedulerProps<TEvent extends SchedulerEvent> {
    */
   selectedInterval?: SchedulerInterval | undefined
   /**
-   * Wall-clock snapping step for direct dragging on the timeline. Direct
-   * dragging is not available yet; the value is accepted and kept for it.
+   * Wall-clock snapping step for direct dragging on the timeline. A drag
+   * snaps to instants whose wall clock in `timeZone` reads a whole multiple
+   * of this many minutes, plus the event's own start; a repeated hour has
+   * both readings and a skipped hour has none.
    * @default 15
    */
   snapMinutes?: SchedulerSnapMinutes

@@ -241,8 +241,10 @@ export interface GanttMessages {
   columnDependencies: string
   /** Editor dialog title. Default: "Edit dates: Build". */
   editDates: (task: GanttTask) => string
-  /** Row Edit dates button name. Default: "Edit dates for Build". */
+  /** Row Edit dates button accessible name (`aria-label`). Default: "Edit dates for Build". */
   editDatesButton: (task: GanttTask) => string
+  /** Row Edit dates button visible text. Default: "Edit dates". */
+  editDatesButtonLabel: string
   /** Editor field labels. Defaults: "Start", "Finish", "Date". */
   fieldStart: string
   fieldFinish: string
@@ -712,7 +714,11 @@ the application, as in the [DataGrid async guidance](/specs/data-grid#async-beha
   `aria-hidden`; every fact they show is also in text.
 - An editable row's Dates cell contains an **Edit dates** native
   `<button type="button">`, named "Edit dates for Build", with
-  `tabindex="-1"`. Pointer and screen-reader virtual-cursor users can activate
+  `tabindex="-1"`. It shows the short `editDatesButtonLabel` text ("Edit
+  dates") so it fits a narrow Dates cell, and takes its name from
+  `editDatesButton` through `aria-label`. The name starts with the visible
+  text (WCAG 2.5.3 Label in Name); overrides keep that order. (Amended
+  2026-12-08: the button previously showed the full name.) Pointer and screen-reader virtual-cursor users can activate
   it; keyboard users use `Enter` / `F2` on the row.
 - A polite status element (`GhostVisuallyHidden`) outside the treegrid carries
   every announcement in this specification.
@@ -1291,6 +1297,11 @@ default>)` and `var(--ghost-gantt-row-height, <density default>)` and never
   its dialog are themed by the standalone recipe classes those controls carry
   (separate prerequisite work), so `gantt.css` does not restyle buttons,
   inputs or dialogs and stays consistent with the rest of the app.
+  (Updated 2026-12-07: that prerequisite has landed. Edit dates is a
+  `ghost-button` with `data-tone="neutral"` and `data-size="sm"`, Save the
+  default solid `ghost-button`, Cancel a neutral one, and the editor's
+  headless dialog parts carry `ghost-dialog-overlay` and
+  `ghost-dialog-content` beside the `data-ghost-gantt-editor` hooks.)
 - **Motion.** Preview and drop transitions read the motion tokens and stop
   under `prefers-reduced-motion: reduce`.
 
