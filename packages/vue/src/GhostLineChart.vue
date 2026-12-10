@@ -3,13 +3,6 @@
   lang="ts"
   generic="TSeries extends LineChartSeries, TPoint extends LineChartPoint"
 >
-/*
- * vue-eslint-parser types the SFC generics as their constraints, which equal
- * the public types' defaults, so this rule reads every `<TSeries, TPoint>`
- * argument below as redundant. Its autofix would erase the generics and
- * collapse every consumer's records to the base types.
- */
-/* eslint-disable @typescript-eslint/no-unnecessary-type-arguments */
 import {
   computed,
   nextTick,
