@@ -33,6 +33,9 @@ The scaffold creates:
   generated docs page and playground as a themed example.
 - A runnable Playwright/Axe smoke test at `tests/e2e/ghost-switch.spec.ts`.
 
+A standalone playground page (`apps/playground/<name>.html`) needs no config
+entry: the playground build picks up every `*.html` file in that folder.
+
 It registers the example in `packages/vue/registry/<slug>.registry.json`, adds
 the family to `familyOrder` (and the recipe to `themesCssImports`) in
 `registry/primitives.registry.json`, lists the themed wrapper in the

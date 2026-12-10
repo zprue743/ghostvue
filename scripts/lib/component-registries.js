@@ -1021,25 +1021,35 @@ function compareCaseInsensitive(left, right) {
 }
 
 /**
+ * Lists export names one per line inside the paragraph. Markdown renders the
+ * newlines as soft breaks, so the page reads the same as a comma-separated
+ * run, but two PRs that each add an export now touch different lines and
+ * merge without a textual conflict.
+ *
+ * @param {Iterable<string>} names
+ */
+function roadmapExportLines(names) {
+  return sortedUnique(names)
+    .sort(compareCaseInsensitive)
+    .map((name) => `\`${name}\``)
+    .join(',\n')
+}
+
+/**
  * @param {{ vueExportNames: Iterable<string>; themesExportNames: Iterable<string> }} options
  */
 export function buildRoadmapExportsMarkdown({
   vueExportNames,
   themesExportNames,
 }) {
-  const vueNames = sortedUnique(vueExportNames)
-    .sort(compareCaseInsensitive)
-    .map((name) => `\`${name}\``)
-    .join(', ')
-  const themesNames = sortedUnique(themesExportNames)
-    .sort(compareCaseInsensitive)
-    .map((name) => `\`${name}\``)
-    .join(', ')
-
   return [
-    `\`master\` (\`packages/vue/src/index.ts\`, \`@ghostvue/vue\`) value exports: ${vueNames}. The same entry point also exports TypeScript-only types (props, \`*RootProps\`, exposed handles, contexts, and \`Use*\` options types) for every symbol above.`,
+    '`master` (`packages/vue/src/index.ts`, `@ghostvue/vue`) value exports:',
+    `${roadmapExportLines(vueExportNames)}.`,
+    'The same entry point also exports TypeScript-only types (props, `*RootProps`, exposed handles, contexts, and `Use*` options types) for every symbol above.',
     '',
-    `\`@ghostvue/themes\` (\`packages/themes/src/index.ts\`) value exports: ${themesNames}. It reuses the themed component names from \`@ghostvue/vue\` but does not export headless-only symbols (\`GhostPortal\`, \`GhostVisuallyHidden\`, shared composables such as \`useGhostId\` / \`useControllableState\` / \`useFocusScope\` / \`useRovingFocus\` / \`useDismissableLayer\` / \`useFloating\`, \`getPaginationRange\`, component \`useGhost*\` composables, or tooltip helpers \`ghostTooltipContextKey\` / \`mergeTooltipDescribedBy\` / \`resolveTooltipHtmlElement\`). Type-only themed prop aliases ship alongside those values.`,
+    '`@ghostvue/themes` (`packages/themes/src/index.ts`) value exports:',
+    `${roadmapExportLines(themesExportNames)}.`,
+    'It reuses the themed component names from `@ghostvue/vue` but does not export headless-only symbols (`GhostPortal`, `GhostVisuallyHidden`, shared composables such as `useGhostId` / `useControllableState` / `useFocusScope` / `useRovingFocus` / `useDismissableLayer` / `useFloating`, `getPaginationRange`, component `useGhost*` composables, or tooltip helpers `ghostTooltipContextKey` / `mergeTooltipDescribedBy` / `resolveTooltipHtmlElement`). Type-only themed prop aliases ship alongside those values.',
   ].join('\n')
 }
 

@@ -346,6 +346,40 @@ describe('component registries', () => {
     expect(violations[2]).toContain('GhostDialog')
   })
 
+  it('lists roadmap value exports one per line inside each paragraph', () => {
+    const markdown = buildRoadmapExportsMarkdown({
+      vueExportNames: [
+        'useGhostId',
+        'GhostBadge',
+        'CalendarDate',
+        'GhostBadge',
+      ],
+      themesExportNames: ['tokens', 'GhostBadge'],
+    })
+    const [vueParagraph, themesParagraph, ...rest] = markdown.split('\n\n')
+    expect(rest).toEqual([])
+
+    // Soft line breaks keep one rendered paragraph per package while giving
+    // each export its own source line, so parallel additions merge cleanly.
+    expect(vueParagraph?.split('\n').slice(0, 4)).toEqual([
+      '`master` (`packages/vue/src/index.ts`, `@ghostvue/vue`) value exports:',
+      '`CalendarDate`,',
+      '`GhostBadge`,',
+      '`useGhostId`.',
+    ])
+    expect(vueParagraph?.split('\n')[4]).toMatch(
+      /^The same entry point also exports TypeScript-only types/,
+    )
+    expect(themesParagraph?.split('\n').slice(0, 3)).toEqual([
+      '`@ghostvue/themes` (`packages/themes/src/index.ts`) value exports:',
+      '`GhostBadge`,',
+      '`tokens`.',
+    ])
+    expect(themesParagraph?.split('\n')[3]).toMatch(
+      /^It reuses the themed component names/,
+    )
+  })
+
   it('syncs roadmap exports prose and fails check when roadmap statuses drift', async () => {
     const tempRoot = await mkdtemp(join(tmpdir(), 'ghostvue-roadmap-'))
     try {
