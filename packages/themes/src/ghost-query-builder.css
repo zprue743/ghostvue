@@ -299,12 +299,14 @@
     /*
      * Read-only renders each condition as text: field and value stand out,
      * the operator reads between them. `disabled` wins over `readonly`, so
-     * a disabled builder keeps the column layout of its controls.
+     * a disabled builder keeps the column layout of its controls. The gap
+     * is the only space between the words, and space.gap.xs is 0 at compact
+     * density, so it never drops below a word space.
      */
     &:where([data-readonly]:not([data-disabled]))
       :where([data-part='rule'][data-depth]) {
       align-items: baseline;
-      column-gap: var(--ghost-space-gap-xs);
+      column-gap: max(var(--ghost-space-gap-xs), 0.25em);
     }
 
     &:where([data-readonly]:not([data-disabled]))

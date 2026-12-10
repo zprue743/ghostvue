@@ -169,6 +169,46 @@ describe('@ghostvue/themes recipes/query-builder.css', () => {
     }
   })
 
+  it('keeps a word space between read-only field, operator and value at every density', () => {
+    // Read-only conditions are adjacent text blocks, so the column gap is
+    // the only space between the words. space.gap.xs is 0 at compact
+    // density; the gap must still resolve to a positive length there.
+    const tokens = JSON.parse(
+      readFileSync(resolve(themesSrc, 'generated/tokens.json'), 'utf8'),
+    ) as {
+      tokens: {
+        cssVar: string
+        value: Record<string, string>
+        density?: Record<string, string>
+      }[]
+    }
+    const readOnlyRule = rules.find(
+      (rule) =>
+        rule.prelude.includes('[data-readonly]') &&
+        compact(rule.prelude).endsWith(
+          ":where([data-part='rule'][data-depth])",
+        ),
+    )
+    const gap = readOnlyRule?.declarations
+      .find((line) => line.startsWith('column-gap:'))
+      ?.replace(/^column-gap:\s*/, '')
+    expect(gap).toBeDefined()
+    for (const density of ['compact', 'comfortable', 'spacious']) {
+      const resolved = (gap ?? '').replace(
+        /var\((--[\w-]+)\)/g,
+        (_, name: string) => {
+          const token = tokens.tokens.find((entry) => entry.cssVar === name)
+          expect(token, name).toBeDefined()
+          return token?.density?.[density] ?? token?.value.light ?? ''
+        },
+      )
+      // A bare length or max() of lengths: positive when any term is.
+      const terms = resolved.replace(/^max\((.*)\)$/, '$1').split(',')
+      const positive = terms.some((term) => parseFloat(term.trim()) > 0)
+      expect(positive, `${density}: ${resolved}`).toBe(true)
+    }
+  })
+
   it('leaves buttons, selects and inputs to their own recipes', () => {
     expect(css).not.toMatch(
       /\.ghost-(?:button|select|input|number-input|date-picker|radio|checkbox|query-builder-listbox|query-builder-calendar)/,
