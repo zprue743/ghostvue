@@ -64,6 +64,7 @@ describe('@ghostvue/themes default.css component imports', () => {
 
     expect(optIn).toContain('ghost-gantt.css')
     expect(optIn).toContain('ghost-board.css')
+    expect(optIn).toContain('ghost-query-builder.css')
     expect(new Set(optIn).size).toBe(optIn.length)
     for (const file of optIn) {
       // A stale entry would hide a missing file; a listed recipe that is

@@ -248,6 +248,7 @@
   "@ghostvue/themes/recipes/popover.css": 700,
   "@ghostvue/themes/recipes/progress.css": 800,
   "@ghostvue/themes/recipes/prose.css": 1500,
+  "@ghostvue/themes/recipes/query-builder.css": 1300,
   "@ghostvue/themes/recipes/radio-card.css": 1200,
   "@ghostvue/themes/recipes/radio-group.css": 1000,
   "@ghostvue/themes/recipes/scroll-area.css": 400,
