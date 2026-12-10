@@ -7,7 +7,7 @@ packages:
   - '@ghostvue/vue'
 specStatus: approved
 approval:
-  evidence: 'zprue743 approved the specification on 2026-12-05, accepting each of the decisions B1–B11 as written, after an independent first review and follow-up whose recommended changes were all applied; recorded in PR #790: https://github.com/zprue743/ghostvue/pull/790. Design approval only; not merge approval of any implementation. No implementation release is assigned by this approval.'
+  evidence: 'zprue743 approved the specification on 2026-12-05, accepting each of the decisions B1–B11 as written, after an independent first review and follow-up whose recommended changes were all applied; recorded in PR #790: https://github.com/zprue743/ghostvue/pull/790. Design approval only; not merge approval of any implementation. No implementation release is assigned by this approval. zprue743 approved the pointer drag amendment on 2026-12-13, accepting each of the decisions PD1–PD10 as written, after an independent first review and follow-up whose recommended changes were all applied; the revision merged in PR #840: https://github.com/zprue743/ghostvue/pull/840, and the approval is recorded in PR #APPROVALPR: https://github.com/zprue743/ghostvue/pull/APPROVALPR. Design approval only; not merge approval of any implementation.'
 manifests:
   - packages/vue/manifests/ghost-board.manifest.json
 sections:
@@ -37,10 +37,7 @@ sections:
     applicable: true
   compatibility:
     applicable: true
-unresolvedQuestions:
-  - question: 'Approve the proposed pointer drag amendment, including decisions PD1–PD10, the `pointerDrag` prop, the drag and drop attributes and custom properties, and building the board drag on the separately specified shared pointer session. Sections outside the amendment are unaffected until then.'
-    blocking: false
-    reviewer: zprue743
+unresolvedQuestions: []
 ---
 
 # GhostBoard specification
@@ -91,13 +88,10 @@ each case listed in the user outcome.
 
 ## Non-goals
 
-- **Direct dragging.** No pointer or touch drag, drop indicators or edge
-  auto-scroll in this slice. **Move to…** is the only way to move a card, and
-  it works the same for keyboard, pointer and touch. Dragging and any shared
-  drag infrastructure are later designs, informed by the planning-view
-  move study and the [Gantt gestures](/specs/gantt#gantt-gestures). A
-  [pointer drag amendment](#board-pointer-drag-amendment) is proposed; this
-  non-goal applies until it is approved.
+- **Keyboard dragging.** Pointer and touch dragging is specified in the
+  approved [pointer drag amendment](#board-pointer-drag-amendment). There is
+  no keyboard drag mode: **Move to…** is the keyboard and
+  assistive-technology path ([PD8](#board-drag-decisions)).
 - **Ordering, permissions and persistence.** The board does not sort, store
   ranks, enforce work-in-progress limits or check permissions. The
   application rejects a move it does not allow.
@@ -460,28 +454,29 @@ number of cards can have an outstanding request in the background.
 - **Outstanding (closed).** A request for a card is outstanding and its
   dialog is closed. The card shows `messages.pending` and `data-pending`.
 
-| From        | Trigger                                                              | To       | Calls `requestMove` | Focus                                                                     |
-| ----------- | -------------------------------------------------------------------- | -------- | ------------------- | ------------------------------------------------------------------------- |
-| Idle        | Move to… or `openMove` on a movable card with no outstanding request | Choosing | no                  | Column field                                                              |
-| Idle        | Move to… or `openMove` on a card with an outstanding request         | Pending  | no                  | Close button                                                              |
-| Choosing    | Move with a complete, changed choice                                 | Pending  | once                | Stays on the Move button, which becomes busy                              |
-| Choosing    | Move with the card's current position                                | Idle     | no                  | The card's Move to… button                                                |
-| Choosing    | Move with an empty column or position                                | Choosing | no                  | First empty field, which shows its error                                  |
-| Choosing    | Cancel, `Escape`                                                     | Idle     | no                  | The card's Move to… button                                                |
-| Choosing    | Anchor leaves the selected column                                    | Choosing | no                  | [Anchor rule](#board-anchor-rule)                                         |
-| Choosing    | Selected column is no longer in `columns`                            | Choosing | no                  | [Cleared fields](#board-cleared-fields); `columnLeft` as the Column error |
-| Choosing    | The card's own position changes by another cause                     | Choosing | no                  | Unchanged; `movedElsewhere` announced; draft kept                         |
-| Choosing    | The card is no longer in `cards`                                     | Idle     | no                  | [Recovery](#board-focus); `noLongerShown` + `moveCanceled`                |
-| Choosing    | The card becomes not movable, or `requestMove` is unbound            | Idle     | no                  | The card element; `noLongerMovable` announced                             |
-| Pending     | Accepted, card shown                                                 | Idle     | —                   | The card's Move to… button at its new position; `moved`                   |
-| Pending     | Accepted, card not shown                                             | Idle     | —                   | [Recovery](#board-focus) if not already done; `movedOutOfView`            |
-| Pending     | Rejected                                                             | Choosing | —                   | Unchanged; reason shown and announced; draft kept, then rules re-checked  |
-| Pending     | Close, `Escape`                                                      | Idle     | —                   | The card's Move to… button; the request stays outstanding                 |
-| Pending     | The card is no longer in `cards`                                     | Idle     | —                   | [Recovery](#board-focus); nothing announced until the outcome             |
-| Outstanding | Accepted                                                             | —        | —                   | Never moved; `moved`, or `movedOutOfView` if the card is not shown        |
-| Outstanding | Rejected                                                             | —        | —                   | Never moved; reason announced and shown on the card                       |
-| Any         | Cards added, removed, reordered or moved between columns             | Same     | no                  | Same card by ID ([focus continuity](#board-focus))                        |
-| Any         | Unmount                                                              | —        | no                  | Outstanding outcomes are ignored                                          |
+| From        | Trigger                                                                      | To          | Calls `requestMove` | Focus                                                                     |
+| ----------- | ---------------------------------------------------------------------------- | ----------- | ------------------- | ------------------------------------------------------------------------- |
+| Idle        | Move to… or `openMove` on a movable card with no outstanding request         | Choosing    | no                  | Column field                                                              |
+| Idle        | Move to… or `openMove` on a card with an outstanding request                 | Pending     | no                  | Close button                                                              |
+| Idle        | Pointer drag released over a changed target ([release](#board-drag-release)) | Outstanding | once                | Stays on the card's Move to… button                                       |
+| Choosing    | Move with a complete, changed choice                                         | Pending     | once                | Stays on the Move button, which becomes busy                              |
+| Choosing    | Move with the card's current position                                        | Idle        | no                  | The card's Move to… button                                                |
+| Choosing    | Move with an empty column or position                                        | Choosing    | no                  | First empty field, which shows its error                                  |
+| Choosing    | Cancel, `Escape`                                                             | Idle        | no                  | The card's Move to… button                                                |
+| Choosing    | Anchor leaves the selected column                                            | Choosing    | no                  | [Anchor rule](#board-anchor-rule)                                         |
+| Choosing    | Selected column is no longer in `columns`                                    | Choosing    | no                  | [Cleared fields](#board-cleared-fields); `columnLeft` as the Column error |
+| Choosing    | The card's own position changes by another cause                             | Choosing    | no                  | Unchanged; `movedElsewhere` announced; draft kept                         |
+| Choosing    | The card is no longer in `cards`                                             | Idle        | no                  | [Recovery](#board-focus); `noLongerShown` + `moveCanceled`                |
+| Choosing    | The card becomes not movable, or `requestMove` is unbound                    | Idle        | no                  | The card element; `noLongerMovable` announced                             |
+| Pending     | Accepted, card shown                                                         | Idle        | —                   | The card's Move to… button at its new position; `moved`                   |
+| Pending     | Accepted, card not shown                                                     | Idle        | —                   | [Recovery](#board-focus) if not already done; `movedOutOfView`            |
+| Pending     | Rejected                                                                     | Choosing    | —                   | Unchanged; reason shown and announced; draft kept, then rules re-checked  |
+| Pending     | Close, `Escape`                                                              | Idle        | —                   | The card's Move to… button; the request stays outstanding                 |
+| Pending     | The card is no longer in `cards`                                             | Idle        | —                   | [Recovery](#board-focus); nothing announced until the outcome             |
+| Outstanding | Accepted                                                                     | —           | —                   | Never moved; `moved`, or `movedOutOfView` if the card is not shown        |
+| Outstanding | Rejected                                                                     | —           | —                   | Never moved; reason announced and shown on the card                       |
+| Any         | Cards added, removed, reordered or moved between columns                     | Same        | no                  | Same card by ID ([focus continuity](#board-focus))                        |
+| Any         | Unmount                                                                      | —           | no                  | Outstanding outcomes are ignored                                          |
 
 ### Choosing a destination {#board-choosing}
 
@@ -845,7 +840,8 @@ during animation. Without `moveTransition`, cards are not animated.
   column). `describeMove` and `suggestPlacement` are called only as
   [described](#board-move-notice), never per card.
 - **Listeners.** One `focusin` listener on the root supports focus
-  continuity. There are no scroll or resize listeners.
+  continuity. There are no resize listeners; scroll listeners exist only
+  during a pointer drag ([Environment](#board-drag-environment)).
 - **Verification.** A Vitest benchmark covers grouping and indexing at the
   representative scale, and a browser test opens the dialog on the 300-card
   column and confirms a move.
@@ -868,8 +864,9 @@ during animation. Without `moveTransition`, cards are not animated.
   because a rejection must be revisable in place ([B2](#board-decisions),
   [B3](#board-decisions)).
 - **Planning views.** The [traces](#board-traces) are the board's worked move
-  for the planning-view move study. No private mechanics are shared with
-  Gantt in this slice.
+  for the planning-view move study. Pointer dragging shares only the private
+  pointer session with Gantt and Scheduler
+  ([Shared pointer session](#board-drag-session)).
 
 ## Worked fixture {#board-fixture}
 
@@ -1298,6 +1295,17 @@ approval of the public API only. It releases the
 [implementation gate](#board-implementation-gate) and is not merge approval
 of any implementation.
 
+The [pointer drag amendment](#board-pointer-drag-amendment) was approved by
+@zprue743 on 2026-12-13, after an independent first
+review and follow-up whose recommended changes were all applied. The
+revision merged in [PR #840](https://github.com/zprue743/ghostvue/pull/840),
+and the approval is recorded in
+[PR #APPROVALPR](https://github.com/zprue743/ghostvue/pull/APPROVALPR). Decisions
+PD1–PD10 take the option described in
+[Decisions for review](#board-drag-decisions). This is design approval only.
+It releases the [drag implementation gate](#board-drag-implementation-gate)
+and is not merge approval of any implementation.
+
 ## Themed recipe stylesheet amendment (approved) {#board-themed-recipe-amendment}
 
 > [!IMPORTANT]
@@ -1394,25 +1402,19 @@ that copy.
   The guide's [Not in this release](/components/board#not-yet) line changes
   when the recipe ships.
 
-## Pointer drag amendment (proposed) {#board-pointer-drag-amendment}
+## Pointer drag amendment (approved) {#board-pointer-drag-amendment}
 
 > [!IMPORTANT]
-> **Proposed. Not approved.** This amendment adds direct pointer and touch
-> dragging of cards to `GhostBoard`, beside the **Move to…** dialog. Until
-> approval is recorded, the sections above stay authoritative: the
-> [Direct dragging non-goal](#non-goals) applies and no card can be dragged.
-> On approval, that non-goal is removed, this section's contract applies,
-> and the decisions [PD1–PD10](#board-drag-decisions) are recorded in
-> [Approval](#approval). Approval also supersedes three approved sentences:
-> [Performance](#performance)'s "There are no scroll or resize listeners"
-> (see [Environment](#board-drag-environment)), [Composition](#composition)'s
-> "No private mechanics are shared with Gantt in this slice" (see
-> [Shared pointer session](#board-drag-session)), and the
-> [state model](#state-model) table, which gains a row from **Idle** to
-> **Outstanding (closed)** for a release over a changed target (see
-> [Release and outcome](#board-drag-release)). This revision delivers the
-> contract, the test plan and the implementation gate only; it changes no
-> code.
+> **Approved by @zprue743 on 2026-12-13** in
+> [PR #APPROVALPR](https://github.com/zprue743/ghostvue/pull/APPROVALPR), accepting the decisions
+> [PD1–PD10](#board-drag-decisions) as written; see [Approval](#approval).
+> This amendment adds direct pointer and touch dragging of cards to
+> `GhostBoard`, beside the **Move to…** dialog. Approval removed the Direct
+> dragging non-goal and updated [Performance](#performance),
+> [Composition](#composition) and the [state model](#state-model) to match.
+> The [implementation gate](#board-drag-implementation-gate) records the
+> order of the dependent work; approval does not assign an implementation
+> release.
 
 People expect to drag cards on a board. Dragging is a faster path for
 pointer and touch users. It ends in the same [`requestMove`](#board-move-request)
@@ -1957,10 +1959,10 @@ Implementation waits for this amendment to be merged on `master` with its
 approval recorded in `approval.evidence` and its `unresolvedQuestions`
 entry removed, and for the shared pointer session to be on `master` with
 Gantt and Scheduler running on it. That session is separate work with its
-own specification, which the
-[recommendation](/plans/planning-move-resize#recommendation) of the
-planning move and resize exploration calls for and which is not written
-yet; it may land before this amendment is approved. Then, in order:
+own specification, the approved
+[shared pointer drag session note](/plans/pointer-drag-session), whose
+[section 7](/plans/pointer-drag-session#board) maps each need above to its
+contract. Then, in order:
 
 1. **Build on the extracted shared session.** Board drag code starts only
    once `packages/vue/src/pointer-drag-session.ts` is on `master`. If it
