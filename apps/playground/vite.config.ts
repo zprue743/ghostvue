@@ -1,45 +1,42 @@
+import { readdirSync } from 'node:fs'
+import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 import vue from '@vitejs/plugin-vue'
 import { defineConfig } from 'vite'
 
+const playgroundDir = fileURLToPath(new URL('.', import.meta.url))
+
+/**
+ * Every `*.html` page at the playground root is a build entry, so adding a page
+ * needs no edit here (parallel component PRs used to conflict on a hand-kept
+ * list). Keys stay what that list used: `main` for `index.html`, otherwise the
+ * camelCased file name (`gantt-recipe.html` -> `ganttRecipe`). Sorting keeps the
+ * input order stable across file systems.
+ */
+function playgroundInputs(): Record<string, string> {
+  return Object.fromEntries(
+    readdirSync(playgroundDir)
+      .filter((file) => file.endsWith('.html'))
+      .sort()
+      .map((file) => {
+        const name = file.slice(0, -'.html'.length)
+        const key =
+          name === 'index'
+            ? 'main'
+            : name.replace(/-([a-z0-9])/g, (_, char: string) =>
+                char.toUpperCase(),
+              )
+        return [key, join(playgroundDir, file)]
+      }),
+  )
+}
+
 export default defineConfig({
   plugins: [vue()],
   build: {
     rolldownOptions: {
-      input: {
-        main: fileURLToPath(new URL('./index.html', import.meta.url)),
-        examples: fileURLToPath(new URL('./examples.html', import.meta.url)),
-        fieldsetLegend: fileURLToPath(
-          new URL('./fieldset-legend.html', import.meta.url),
-        ),
-        controlWidths: fileURLToPath(
-          new URL('./control-widths.html', import.meta.url),
-        ),
-        controlSizes: fileURLToPath(
-          new URL('./control-sizes.html', import.meta.url),
-        ),
-        switchSizes: fileURLToPath(
-          new URL('./switch-sizes.html', import.meta.url),
-        ),
-        listbox: fileURLToPath(new URL('./listbox.html', import.meta.url)),
-        prose: fileURLToPath(new URL('./prose.html', import.meta.url)),
-        lineChartBench: fileURLToPath(
-          new URL('./line-chart-bench.html', import.meta.url),
-        ),
-        builtinControls: fileURLToPath(
-          new URL('./builtin-controls.html', import.meta.url),
-        ),
-        ganttRecipe: fileURLToPath(
-          new URL('./gantt-recipe.html', import.meta.url),
-        ),
-        boardRecipe: fileURLToPath(
-          new URL('./board-recipe.html', import.meta.url),
-        ),
-        queryBuilderRecipe: fileURLToPath(
-          new URL('./query-builder-recipe.html', import.meta.url),
-        ),
-      },
+      input: playgroundInputs(),
     },
   },
   resolve: {
