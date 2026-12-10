@@ -504,9 +504,13 @@ defineExpose<GanttExposed>({
               data-part="edit-button"
               data-tone="neutral"
               data-size="sm"
+              :aria-label="text.editDatesButton(entry.task)"
               @click="gantt.onEditButtonClick(entry.id)"
             >
-              {{ text.editDatesButton(entry.task) }}
+              <!-- Short visible text so the button does not wrap in a narrow
+                   Dates cell; the aria-label carries the task title and
+                   starts with this text (WCAG 2.5.3 Label in Name). -->
+              {{ text.editDatesButtonLabel }}
             </button>
             <span
               v-if="gantt.getError(entry.id) !== undefined"

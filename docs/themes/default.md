@@ -119,7 +119,8 @@ import {
 and types as `@ghostvue/themes`. The only difference is that it never imports
 `default.css`, so the stylesheets you list are the only theme CSS in the
 build. Both paths use the same recipe files, so a component looks the same
-either way.
+either way. The exception is the opt-in recipes below, which neither path
+loads until you import them.
 
 - **Recipes.** `@ghostvue/themes/recipes/<family>.css` uses the component family
   name in kebab case: `GhostDropdownMenu` and its parts use
@@ -132,6 +133,21 @@ either way.
   `base.css`.
 - **Prose.** `recipes/prose.css` styles long-form HTML inside a
   `.ghost-prose` element; it has no component. See [Prose](./prose.md).
+- **Opt-in recipes.** Some recipes theme a headless composite from
+  `@ghostvue/vue` and are never part of `default.css`, so apps that already
+  style that component see no change until they import the file. Import them
+  on either path, after the palette and the shared base:
+  - `recipes/board.css` for `GhostBoard`. See
+    [Theme recipe](../components/board.md#theme-recipe).
+  - `recipes/gantt.css` for `GhostGantt`. See
+    [Theme recipe](../components/gantt.md#theme-recipe).
+  - `recipes/query-builder.css` for `GhostQueryBuilder`. See
+    [Theme recipe](../components/query-builder.md#theme-recipe).
+
+  They are listed in `themesOptInCssRecipes` in
+  `packages/vue/registry/primitives.registry.json`, which keeps them out of
+  `default.css`.
+
 - **Palette host.** Name the palette you imported with `data-ghost-theme`
   (for `tokens.css`, `class="ghost-theme"` or `data-ghost-theme="default"`).
   Put it on `<html>` or `<body>` when the app renders overlays: dialog,

@@ -68,13 +68,22 @@ function savedStatus(wrapper: Wrapper): string {
     .text()
 }
 
+/**
+ * Finds a button by its accessible name: `aria-label` when present (the
+ * builder's Remove buttons show a short label and carry the full name there),
+ * otherwise its text.
+ */
 function button(wrapper: Wrapper, name: string | RegExp) {
+  const accessibleName = (candidate: ReturnType<Wrapper['find']>) =>
+    (candidate.attributes('aria-label') ?? candidate.text())
+      .replace(/\s+/g, ' ')
+      .trim()
   const found = wrapper
     .findAll('button')
     .find((candidate) =>
       typeof name === 'string'
-        ? candidate.text().replace(/\s+/g, ' ').trim() === name
-        : name.test(candidate.text().replace(/\s+/g, ' ').trim()),
+        ? accessibleName(candidate) === name
+        : name.test(accessibleName(candidate)),
     )
   if (!found) throw new Error(`missing button ${String(name)}`)
   return found

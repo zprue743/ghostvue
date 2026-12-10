@@ -79,6 +79,7 @@ export const defaultQueryBuilderMessages: GhostQueryBuilderMessages = {
     summary
       ? `Remove condition ${String(index)}: ${summary}`
       : `Remove condition ${String(index)}`,
+  removeRuleLabel: 'Remove',
   removeGroup: (path) => `Remove group ${path}`,
   operator: (operator) => queryOperatorText(operator),
   value: (value, field) => {

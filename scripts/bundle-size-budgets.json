@@ -1,7 +1,7 @@
 {
   "@ghostvue/shared": 100,
   "@ghostvue/core": 100,
-  "@ghostvue/vue": 200700,
+  "@ghostvue/vue": 222400,
   "@ghostvue/vue/resolver": 1200,
   "@ghostvue/vue:GhostAccordion": 1800,
   "@ghostvue/vue:GhostAccordionContent": 1900,
@@ -68,6 +68,7 @@
   "@ghostvue/vue:GhostDataTable": 9100,
   "@ghostvue/vue:GhostDataTablePreset": 9000,
   "@ghostvue/vue:GhostDataTableTable": 3800,
+  "@ghostvue/vue:GhostDataTableViewport": 8600,
   "@ghostvue/vue:GhostDatePicker": 9100,
   "@ghostvue/vue:GhostDatePickerCalendar": 10400,
   "@ghostvue/vue:GhostDatePickerContent": 26800,
@@ -213,6 +214,7 @@
   "@ghostvue/themes/recipes/avatar.css": 700,
   "@ghostvue/themes/recipes/badge.css": 1100,
   "@ghostvue/themes/recipes/breadcrumb.css": 900,
+  "@ghostvue/themes/recipes/board.css": 1400,
   "@ghostvue/themes/recipes/button.css": 2100,
   "@ghostvue/themes/recipes/calendar.css": 1400,
   "@ghostvue/themes/recipes/card.css": 400,
@@ -233,6 +235,7 @@
   "@ghostvue/themes/recipes/empty-state.css": 500,
   "@ghostvue/themes/recipes/field.css": 400,
   "@ghostvue/themes/recipes/file-upload.css": 1400,
+  "@ghostvue/themes/recipes/gantt.css": 3200,
   "@ghostvue/themes/recipes/hover-card.css": 700,
   "@ghostvue/themes/recipes/inline-alert.css": 1100,
   "@ghostvue/themes/recipes/input.css": 1100,
@@ -245,6 +248,7 @@
   "@ghostvue/themes/recipes/popover.css": 700,
   "@ghostvue/themes/recipes/progress.css": 800,
   "@ghostvue/themes/recipes/prose.css": 1500,
+  "@ghostvue/themes/recipes/query-builder.css": 1300,
   "@ghostvue/themes/recipes/radio-card.css": 1200,
   "@ghostvue/themes/recipes/radio-group.css": 1000,
   "@ghostvue/themes/recipes/scroll-area.css": 400,
@@ -335,5 +339,6 @@
   "@ghostvue/themes:GhostToggleGroupItem": 39900,
   "@ghostvue/themes:GhostToolbar": 41200,
   "@ghostvue/themes:GhostTooltip": 39900,
-  "@ghostvue/themes:GhostTree": 42800
+  "@ghostvue/themes:GhostTree": 42800,
+  "@ghostvue/vue:GhostLineChart": 12400
 }

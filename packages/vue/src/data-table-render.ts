@@ -2,13 +2,16 @@ import { toDisplayString, type FunctionalComponent, type VNodeChild } from 'vue'
 
 import type {
   DataTableHeaderCellProps,
+  DataTableHeaderRowProps,
   DataTableRowId,
   DataTableRowProps,
   DataTableSlotRow,
   DataTableSortButtonProps,
   DataTableSortDescriptionContext,
   DataTableSortDirection,
+  DataTableSpacerKey,
   DataTableTableRootProps,
+  DataTableVirtualSpacerProps,
   GhostDataTableSlotProps,
 } from './ghost-data-table'
 
@@ -65,10 +68,32 @@ export type DataTableRenderedRow<TRowExtra> = TRowExtra & {
   cells: DataTableRenderedCell[]
 }
 
+/** A spacer row standing in for unmounted rows (virtualization). */
+export interface DataTableRenderedSpacer {
+  type: 'spacer'
+  key: DataTableSpacerKey
+  spacerProps: DataTableVirtualSpacerProps
+}
+
+/** One body entry in DOM order: a rendered row or a spacer. */
+export type DataTableRenderedItem<TRowExtra> =
+  | (DataTableRenderedRow<TRowExtra> & {
+      type: 'row'
+      key: DataTableRowId
+    })
+  | DataTableRenderedSpacer
+
 export interface DataTableRenderedTable<TRowExtra> {
   tableRootProps: DataTableTableRootProps
+  headerRowProps: DataTableHeaderRowProps
   headers: DataTableRenderedHeader[]
+  /** Every row of `rows`; empty when `body` is `'items'`. */
   rows: DataTableRenderedRow<TRowExtra>[]
+  /**
+   * `virtualItems` rendered in DOM order; empty when `body` is `'rows'`.
+   * Outside a viewport it holds every row and no spacers.
+   */
+  items: DataTableRenderedItem<TRowExtra>[]
 }
 
 /** Keeps `ids` order and drops ids the root does not have. */
@@ -118,20 +143,55 @@ function sortDescription(
   }
 }
 
+function renderRow<TData, TRowExtra>(
+  bindings: GhostDataTableSlotProps<TData>,
+  row: DataTableSlotRow<TData>,
+  ids: readonly string[] | undefined,
+  extendRow: (row: DataTableSlotRow<TData>) => TRowExtra,
+): DataTableRenderedRow<TRowExtra> {
+  return {
+    ...extendRow(row),
+    rowId: row.rowId,
+    rowProps: bindings.getRowProps(row.rowId),
+    cells: pick(row.cells, (cell) => cell.column.id, ids).map((cell) => ({
+      columnId: cell.column.id,
+      slotProps: () => {
+        const value = cell.getValue()
+        return {
+          row: cell.row,
+          rowId: cell.rowId,
+          rowIndex: cell.rowIndex,
+          column: cell.column,
+          value,
+          getValue: () => value,
+        }
+      },
+      render: () => {
+        const hook = cell.column.cell
+        return hook ? hook(cell) : toDisplayString(cell.getValue())
+      },
+    })),
+  }
+}
+
 /**
  * Maps root bindings onto rendered headers and rows. `ids` picks and orders
  * columns (every root column when omitted). `extendRow` adds renderer-specific
  * fields to each body row while the row's typed bindings are still in scope.
- * `sort` turns on multi-sort descriptions and rank badges.
+ * `sort` turns on multi-sort descriptions and rank badges. `body` picks the
+ * body source: `'rows'` (every row) or `'items'` (`virtualItems`, so only
+ * mounted rows build cells).
  */
 export function renderDataTable<TData, TRowExtra>(
   bindings: GhostDataTableSlotProps<TData>,
   ids: readonly string[] | undefined,
   extendRow: (row: DataTableSlotRow<TData>) => TRowExtra,
   sort?: DataTableRenderSortOptions,
+  body: 'rows' | 'items' = 'rows',
 ): DataTableRenderedTable<TRowExtra> {
   return {
     tableRootProps: bindings.tableRootProps,
+    headerRowProps: bindings.headerRowProps,
     headers: pick(bindings.headers, (header) => header.id, ids).map(
       (header) => {
         const label = headerLabel(header.column.header, header.id)
@@ -159,29 +219,26 @@ export function renderDataTable<TData, TRowExtra>(
         }
       },
     ),
-    rows: bindings.rows.map((row) => ({
-      ...extendRow(row),
-      rowId: row.rowId,
-      rowProps: bindings.getRowProps(row.rowId),
-      cells: pick(row.cells, (cell) => cell.column.id, ids).map((cell) => ({
-        columnId: cell.column.id,
-        slotProps: () => {
-          const value = cell.getValue()
-          return {
-            row: cell.row,
-            rowId: cell.rowId,
-            rowIndex: cell.rowIndex,
-            column: cell.column,
-            value,
-            getValue: () => value,
-          }
-        },
-        render: () => {
-          const hook = cell.column.cell
-          return hook ? hook(cell) : toDisplayString(cell.getValue())
-        },
-      })),
-    })),
+    rows:
+      body === 'rows'
+        ? bindings.rows.map((row) => renderRow(bindings, row, ids, extendRow))
+        : [],
+    items:
+      body === 'items'
+        ? bindings.virtualItems.map((item): DataTableRenderedItem<TRowExtra> =>
+            item.type === 'spacer'
+              ? {
+                  type: 'spacer',
+                  key: item.key,
+                  spacerProps: item.spacerProps,
+                }
+              : {
+                  ...renderRow(bindings, item.row, ids, extendRow),
+                  type: 'row',
+                  key: item.key,
+                },
+          )
+        : [],
   }
 }
 

@@ -5,22 +5,48 @@
 The application defines the fields, runs the applied expression locally or on
 a server, shows the results and stores saved filters. The builder edits a
 draft, validates it on Apply and emits a frozen, JSON-serializable expression.
-It is headless: import it from `@ghostvue/vue` and bring your own styles.
+
+Build the screen around it with themed parts from `@ghostvue/themes`:
+`GhostSelect`, `GhostInput`, `GhostNumberInput`, `GhostDatePicker` and
+`GhostCombobox` as value editors, `GhostButton` for the toolbar, and
+`GhostCard`, `GhostTable` and `GhostBadge` for the results. The builder itself
+is the headless component from `@ghostvue/vue`. On a page themed with
+`@ghostvue/themes`, import the opt-in
+[theme recipe](#theme-recipe) `@ghostvue/themes/recipes/query-builder.css` for
+its groups, condition rows and states, as the themed examples do. Teams that
+bring their own design system can start from
+[Advanced: headless composition](#advanced-headless-composition).
 
 Every field type has a built-in [value editor](#value-editors), and the
 [`value` slot](#custom-editors) replaces it where an app needs its own. See
 the [approved specification](/specs/query-builder) for the full contract.
 
-## Build and apply a filter {#basic}
+## Filter an issue report {#issue-report}
 
-<GhostExample id="query-builder/text-filter" />
+<GhostExample id="query-builder/themed-issue-report" />
 
-Edit a condition, then select **Apply filter**. Edits change only the draft,
-so the applied expression and its `revision` stay as they were until Apply
-succeeds. Clear the Title value and apply: the builder keeps the previous
-expression, shows "Enter a value." next to the input, moves focus there and
-announces how many conditions need attention. **Reset** returns the draft to
-the applied expression.
+The report imports `GhostQueryBuilder` from `@ghostvue/vue` and every visible
+control from `@ghostvue/themes`. Its `value` slot renders a themed
+`GhostSelect` for the Status, Priority and Customer reported fields, a
+`GhostInput` for Title, a `GhostNumberInput` for Estimate and a
+`GhostDatePicker` for Due date, each bound to the slot's `controlProps`.
+Inside `.ghost-themed-scope`, the controls the builder renders itself pick up
+their recipes too: the Field and Operator triggers render as themed select
+triggers, Add condition, Add group and Remove as neutral themed buttons, and
+the radios and NOT checkbox as themed choices.
+
+Change a condition and the toolbar shows "Unapplied changes", while the table
+keeps the results of revision 1. **Apply filter** replaces the results,
+**Save filter** stores the applied filter (it reads **Save applied filter**
+while the draft differs), and **Reset** returns the draft to what is applied.
+Clear the Title value and apply: the builder keeps the previous results,
+shows "Enter a value." next to the input and moves focus there.
+
+Each themed example imports the [theme recipe](#theme-recipe) for the
+builder's layout and states, so its own CSS only arranges the page. It also
+paints the Field and Operator lists, which are portaled to `<body>` and so sit
+outside an example's theme scope. An app that puts its theme host on `<html>`
+or `<body>` does not need that rule.
 
 ```ts
 const fields = defineQueryFields([
@@ -101,39 +127,13 @@ so a saved filter always passed validation and matches the results on
 screen. Do not save or re-run `applied` while `appliedIssues` is non-empty:
 the schema changed under it.
 
-## Triage issues end to end {#issue-triage}
-
-<GhostExample id="query-builder/issue-triage" />
-
-The example is a complete app around the builder, with public imports only.
-It defines the fields, runs each applied filter through a demo search, shows
-the matching issues and keeps saved filters in memory. It starts with
-`Open AND (High priority OR Overdue)` applied, which matches GV-101 and
-GV-102. Try these steps with the keyboard:
-
-1. Tab to the NOT checkbox of Group 2 and press Space. The group heading
-   becomes "Group 2: NOT any condition (OR)", but the results and their
-   revision stay, because only the draft changed. Save now reads **Save
-   applied filter**: it stores what is applied, not the draft.
-2. Press **Apply filter**. The draft becomes revision 2 and the results show
-   GV-104 and GV-105.
-3. Press **Save filter**, open "Urgent open issues", then open the filter you
-   saved. The builder shows the negated group again and the results are
-   GV-104 and GV-105 again.
-4. Open "Last quarter triage". Its Severity condition names a retired field,
-   so Apply is blocked and the previous results stay on screen. Press
-   **Remove condition 2: Severity is critical**, then **Apply filter**: the
-   repaired filter applies and shows GV-101 and GV-102.
-5. Add a condition on Due date with "is between", enter only the From date
-   and apply. Focus moves to To and the results do not change.
-6. Add a condition on Assignee. Its value is a [custom
-   editor](#custom-editors): a person picker that blocks Apply while it
-   holds a name it does not know.
-
-The matching code in the example is example code, not a GhostVue API. See
-[Match records](#matching) for the rules it follows.
-
 ## Save and restore {#restore}
+
+<GhostExample id="query-builder/themed-saved-filters" />
+
+Pick a saved filter and press **Open filter**: the example calls
+`restore(saved, { apply: true })` and the ticket list updates. Open "Q3
+critical queue" to see a filter that needs [repair](#repair).
 
 Save is a separate action from Apply. Store the `applied` expression, never
 the draft, so a saved filter always passed validation and matches the
@@ -175,7 +175,8 @@ then returns `{ ok: true, applied: false, issues }`:
 - The issues show at once, because the user did not cause them, and "Saved
   filter opened. 1 condition needs attention." is announced.
 - Nothing is applied. Keep the previous results and say that they belong to
-  the previous filter, as the triage example does. On a first load with
+  the previous filter, as the saved filters example does with a themed
+  `GhostInlineAlert`. On a first load with
   nothing applied, show "Repair this filter to see results" rather than
   unfiltered rows.
 - The user picks another field or removes the condition, then applies. The
@@ -274,7 +275,8 @@ async function onApply({
 }
 ```
 
-In the triage example the demo search answers slower for longer filters.
+In the [triage example](#issue-triage) the demo search answers slower for
+longer filters.
 Apply `Open AND (High priority OR Overdue)`, remove "Priority is High" and
 apply again at once: the shorter search answers first and shows GV-102,
 and the slower, older answer is discarded when it arrives. Gate the loading
@@ -285,11 +287,14 @@ edits.
 
 ## Custom value editors {#custom-editors}
 
-<GhostExample id="query-builder/custom-editor" />
+<GhostExample id="query-builder/themed-custom-editor" />
 
-The [triage example](#issue-triage) uses the same person picker for its
-Assignee field, next to the built-in choice, yes/no, number and date
-editors.
+The Assignee and Reviewer fields set `editor: 'person'`, and the `value` slot
+renders a themed `GhostCombobox` that searches the team directory. The
+expression stores the person's id; a `messages.value` formatter shows the
+name in Remove buttons and announcements. Text typed into the lookup that is
+not the chosen person blocks Apply as pending until the user picks someone or
+leaves the input. Title keeps the built-in editor through `slot.DefaultEditor`.
 
 The `value` slot replaces the editor of every condition whose field is usable
 and whose operator takes a value. Check `slot.fieldId` or `slot.fieldType`:
@@ -366,7 +371,120 @@ for example `ruleName: (index) => \`Bedingung ${index}\``. The `issue`
 formatter receives each issue with its field and node, for localized issue
 text.
 
+A condition's Remove button shows `messages.removeRuleLabel` ("Remove") and
+takes its accessible name, such as "Remove condition 2: Priority is High",
+from `messages.removeRule`. Start the name with the visible text so
+speech-input users can activate the button by what they see.
+
+## Advanced: headless composition {#advanced-headless-composition}
+
+This section is for teams that bring their own design system and style every
+part themselves. These examples import only from `@ghostvue/vue`, use the
+built-in value editors and bring their own CSS over the
+[styling hooks](#styling).
+
+### Build and apply a filter {#basic}
+
+<GhostExample id="query-builder/text-filter" />
+
+Edit a condition, then select **Apply filter**. Edits change only the draft,
+so the applied expression and its `revision` stay as they were until Apply
+succeeds. Clear the Title value and apply: the builder keeps the previous
+expression, shows "Enter a value." next to the input, moves focus there and
+announces how many conditions need attention. **Reset** returns the draft to
+the applied expression.
+
+### Triage issues end to end {#issue-triage}
+
+<GhostExample id="query-builder/issue-triage" />
+
+The example is a complete app around the builder, with public imports only.
+It defines the fields, runs each applied filter through a demo search, shows
+the matching issues and keeps saved filters in memory. It starts with
+`Open AND (High priority OR Overdue)` applied, which matches GV-101 and
+GV-102. Try these steps with the keyboard:
+
+1. Tab to the NOT checkbox of Group 2 and press Space. The group heading
+   becomes "Group 2: NOT any condition (OR)", but the results and their
+   revision stay, because only the draft changed. Save now reads **Save
+   applied filter**: it stores what is applied, not the draft.
+2. Press **Apply filter**. The draft becomes revision 2 and the results show
+   GV-104 and GV-105.
+3. Press **Save filter**, open "Urgent open issues", then open the filter you
+   saved. The builder shows the negated group again and the results are
+   GV-104 and GV-105 again.
+4. Open "Last quarter triage". Its Severity condition names a retired field,
+   so Apply is blocked and the previous results stay on screen. Press
+   **Remove condition 2: Severity is critical**, then **Apply filter**: the
+   repaired filter applies and shows GV-101 and GV-102.
+5. Add a condition on Due date with "is between", enter only the From date
+   and apply. Focus moves to To and the results do not change.
+6. Add a condition on Assignee. Its value is a [custom
+   editor](#custom-editors): a person picker that blocks Apply while it
+   holds a name it does not know.
+
+The matching code in the example is example code, not a GhostVue API. See
+[Match records](#matching) for the rules it follows.
+
+### Headless custom editor {#headless-custom-editor}
+
+<GhostExample id="query-builder/custom-editor" />
+
+The same contract as the [themed person lookup](#custom-editors), with a
+native input and a `datalist`. The triage example uses this person picker
+for its Assignee field, next to the built-in choice, yes/no, number and date
+editors.
+
+## Theme recipe {#theme-recipe}
+
+Apps that use `@ghostvue/themes` import the query builder recipe once, next
+to their palette and the shared base (or `default.css`), and put the builder
+inside a theme scope: `.ghost-theme` on the app, or a `.ghost-themed-scope`
+wrapper as in the themed examples.
+
+```ts
+// main.ts
+import '@ghostvue/themes/default.css'
+import '@ghostvue/themes/recipes/query-builder.css'
+```
+
+The recipe styles the builder's own parts. The Field and Operator triggers,
+the value editors and the Add condition, Add group and Remove buttons are
+themed by their own recipes, which `default.css` already includes. With a
+palette plus `base.css` instead, import the recipes of the controls you use
+too, such as `button.css`, `select.css`, `input.css`, `radio-group.css` and
+`checkbox.css`.
+
+The recipe is opt-in: neither `default.css` nor any import from
+`@ghostvue/themes` loads it, so a builder you already style keeps its look
+until you add the import. Outside a theme scope it does nothing. It targets
+the root's `ghost-query-builder` class and the [styling hooks](#styling).
+
+- **Look.** Colors come from semantic tokens, so light and dark modes and
+  every palette apply. Gaps and frame padding follow the density
+  (`data-ghost-density`).
+- **Layout.** Each group puts its header, conditions and messages on full
+  rows, with Add condition and Add group sharing the last one. A condition's
+  Field, Operator and Value share a row and wrap onto separate lines when it
+  is narrow. Nested groups are framed and indented along a rail, and the
+  indent shrinks on narrow screens, so the page does not scroll sideways at
+  phone widths. Logical properties mirror the layout for `dir="rtl"`.
+- **States.** No state relies on color alone, including under forced
+  colors. A negated group has a double rule at its inline start, a condition
+  or group with an issue a thick double danger bar with its issue next to the
+  control, and a condition on a retired field a dashed bar. The AND and OR
+  tags between siblings are outlined, dashed in an OR group. A read-only
+  builder shows each condition as one line of text. Disabled and read-only
+  builders dash their group frames and keep full text contrast; the
+  controls show their own disabled state.
+- **Overrides.** Every rule is in the `ghostvue-theme` layer with zero
+  specificity, so any rule of yours wins, even a single class selector.
+
 ## Styling hooks {#styling}
+
+Apps without `@ghostvue/themes`, or that want their own look, style the
+builder through these hooks, as the
+[headless examples](#advanced-headless-composition) do.
 
 The Add condition, Add group and Remove buttons are neutral buttons and the
 Field, Operator and choice Value triggers are select triggers with the

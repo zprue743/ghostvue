@@ -10,24 +10,24 @@ import { GhostBadge } from '@ghostvue/themes'
     </p>
     <table>
       <caption>
-        Reports
+        Invoices
       </caption>
       <thead>
         <tr>
-          <th scope="col">Name</th>
+          <th scope="col">Customer</th>
           <th scope="col">Status</th>
-          <th scope="col">Count</th>
+          <th scope="col">Line items</th>
         </tr>
       </thead>
       <tbody>
         <tr>
-          <td>Q3 revenue</td>
-          <td><GhostBadge>Active</GhostBadge></td>
+          <td>Northstar Studio</td>
+          <td><GhostBadge tone="success">Paid</GhostBadge></td>
           <td><GhostBadge variant="outline">12</GhostBadge></td>
         </tr>
         <tr>
-          <td>Q4 forecast</td>
-          <td><GhostBadge tone="danger">Overdue</GhostBadge></td>
+          <td>Fieldwork Labs</td>
+          <td><GhostBadge tone="danger">Past due</GhostBadge></td>
           <td><GhostBadge variant="outline">3</GhostBadge></td>
         </tr>
       </tbody>

@@ -15,7 +15,7 @@ const statuses = [
   { value: 'any', label: 'Any status' },
   { value: 'open', label: 'Open' },
   { value: 'paid', label: 'Paid' },
-  { value: 'overdue', label: 'Overdue' },
+  { value: 'past-due', label: 'Past due' },
 ] as const
 
 const status = ref('any')

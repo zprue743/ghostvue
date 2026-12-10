@@ -17,7 +17,10 @@ function exampleTemplate(id: string): string {
   return /<template>([\s\S]*)<\/template>/.exec(exampleSource(id))?.[1] ?? ''
 }
 
-const themesImport = /from\s+'@ghostvue\/themes'/
+// A themed component import, or an opt-in recipe stylesheet that themes a
+// headless composite (`import '@ghostvue/themes/recipes/gantt.css'`).
+const themesImport =
+  /from\s+'@ghostvue\/themes'|import\s+'@ghostvue\/themes\/recipes\/[\w-]+\.css'/
 
 describe('executable example appearance', () => {
   it.each(ghostExamples.map((example) => [example.id, example.layer]))(

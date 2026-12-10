@@ -48,12 +48,12 @@ ordinary usage. It stays optional for consumers.
 
 Each failure group has a fixture in `packages/themes/type-tests-strict/`:
 
-| Group                                                                                      | Fixture                     | Status                                                |
-| ------------------------------------------------------------------------------------------ | --------------------------- | ----------------------------------------------------- |
-| 1. Native attributes and listeners (`id`, `name`, `placeholder`, `href`, `role`, `@click`) | `FallthroughAttributes.vue` | Passes                                                |
-| 2. Props for a component `as` target (`:as="RouterLink" to="/settings"`)                   | `PolymorphicAs.vue`         | Passes for `GhostLink` and `GhostBreadcrumbLink` only |
-| 3. `v-model` onto a narrower ref than the emitted union                                    | `ModelUnions.vue`           | Known gap                                             |
-| 4. `data-gradient` and `data-material` on plain elements and components                    | `UtilityAttributes.vue`     | Passes                                                |
+| Group                                                                                      | Fixture                     | Status                                                                     |
+| ------------------------------------------------------------------------------------------ | --------------------------- | -------------------------------------------------------------------------- |
+| 1. Native attributes and listeners (`id`, `name`, `placeholder`, `href`, `role`, `@click`) | `FallthroughAttributes.vue` | Passes                                                                     |
+| 2. Props for a component `as` target (`:as="RouterLink" to="/settings"`)                   | `PolymorphicAs.vue`         | Passes for the components listed under [Polymorphic `as`](#polymorphic-as) |
+| 3. `v-model` onto a narrower ref than the emitted union                                    | `ModelUnions.vue`           | Known gap                                                                  |
+| 4. `data-gradient` and `data-material` on plain elements and components                    | `UtilityAttributes.vue`     | Passes                                                                     |
 
 `AllComponents.ts` checks groups 1 and 4 for every component exported from
 `@ghostvue/vue` and `@ghostvue/themes`, so a new component that does not admit
@@ -69,11 +69,11 @@ section together). vue-tsc reports only the first unknown attribute per element,
 so counts are lower bounds.
 
 When the fixtures were added, they produced 18 diagnostics (9, 1, 4 and 4 for
-groups 1 to 4). They now produce 4 (0, 0, 4 and 0). Group 2 is fixed only for
-`GhostLink` and `GhostBreadcrumbLink`, which `PolymorphicAs.vue` covers; other
-components that accept `as` still type only their default target (see
-[Polymorphic `as`](#polymorphic-as)). Library source templates
-produce 84 more, mostly `data-part` on plain elements. The check reports those
+groups 1 to 4). They now produce 4 (0, 0, 4 and 0). Group 2 is fixed for the
+components listed under [Polymorphic `as`](#polymorphic-as), which
+`PolymorphicAs.vue` covers; other components that accept `as` still type only
+their default target. Library source templates
+produce 231 more, mostly `data-part` on plain elements. The check reports those
 but does not fail on them, because consumers compile against the published
 declarations, not GhostVue's templates.
 
@@ -160,17 +160,33 @@ camelizes `data-testid` to `dataTestid` before matching it against props.
   `vueCompilerOptions.dataAttributes: ["data-*"]`, which skips checking them on
   elements and components, or augment `GhostCustomAttributes` in
   `@ghostvue/vue` with camelized keys (`dataTestid?: string`) for GhostVue
-  components only.
+  components only. Without either, `data-testid` on a themed component is an
+  error; `UtilityAttributes.vue` records it with a `@vue-expect-error`, so the
+  fixture fails if that changes.
 
 ### Polymorphic `as`
 
 Decision: a polymorphic component's attribute type follows its `as` target.
-`GhostLink` and `GhostBreadcrumbLink` pilot this. Every other component that
-accepts `as` still types only its default target: global attributes such as
-`id`, `role` and `aria-*` work for any target, but attributes specific to
-another element (`href` on a component whose default is a button) and props
-for a component target are not typed. Expand the pattern one component (or
-family) at a time.
+These components adopt it, headless and themed:
+
+- `GhostLink` and `GhostBreadcrumbLink` (the pilot).
+- Overlay triggers: `GhostDialogTrigger`, `GhostDrawerTrigger`,
+  `GhostPopoverTrigger`, `GhostTooltipTrigger`, `GhostHoverCardTrigger`.
+- Menu triggers: `GhostDropdownMenuTrigger`, `GhostContextMenuTrigger`,
+  `GhostMenubarTrigger`.
+- Disclosure triggers: `GhostCollapsibleTrigger`, `GhostAccordionTrigger`.
+
+So `<GhostDialogTrigger :as="GhostButton" variant="soft" size="sm">` types
+`variant` and `size` against `GhostButton`. A trigger's own props win over
+the target's: `disabled` is the trigger's prop. Every converted trigger except
+`GhostContextMenuTrigger` (which sets `aria-disabled` instead) also forwards
+it to a component target.
+
+Every other component that accepts `as` still types only its default target:
+global attributes such as `id`, `role` and `aria-*` work for any target, but
+attributes specific to another element (`href` on a component whose default
+is a button) and props for a component target are not typed. Expand the
+pattern one component (or family) at a time.
 
 The pattern, as `GhostLink` uses it:
 
@@ -202,7 +218,10 @@ The pattern, as `GhostLink` uses it:
   Anything else (no `as`, an unknown custom element name, a value typed only
   as `Component`) falls back to `DefaultTag`.
 
-- **Defaults.** Use destructure defaults, not `withDefaults`. Inside the SFC
+- **Defaults.** Use destructure defaults, not `withDefaults`. Code that
+  passes the props object to a shared helper (the dialog and drawer triggers
+  call `useDialogTriggerPart`) passes an object with getters for the
+  destructured props instead, which keeps them reactive. Inside the SFC
   `TTarget` is unresolved, and `withDefaults` maps over the keys of the whole
   props type, so it cannot find the declared props next to the
   type-parameterized attributes. Destructure defaults compile to the same
@@ -233,6 +252,10 @@ The pattern, as `GhostLink` uses it:
   infers the target from `:as`. The wrapper's own props win over the target's
   (themed `GhostLink`'s `variant` is its own, not `GhostButton`'s). The render
   function keeps calling `h(Inner, ...)` (see **Render functions**).
+  Unlike `GhostThemedComponent`, this type does not add the unstyled
+  component's props, so the wrapper declares every prop of the unstyled
+  component it should expose (themed `GhostContextMenuTrigger` declares
+  `longPressDelay` and forwards it with the same default).
 - **Manifests.** vue-component-meta reports the prop type with the type
   parameter (`GhostLinkElement | TTarget`), as it does for other generic SFCs
   (`readonly TValue[]`), so the prop description mentions `TTarget`.
@@ -245,7 +268,10 @@ The pattern, as `GhostLink` uses it:
   and the themed component: a component target with a required prop
   (`RouterLink`; `vue-router` is a development dependency of
   `@ghostvue/themes` for this fixture only), a `@vue-expect-error` for a
-  missing and for a mistyped required prop, and an element target.
+  missing and for a mistyped required prop, and an element target. For a
+  family, cover every themed member and at least one headless member;
+  triggers also check `GhostButton` as a target (`variant` and `size`, and a
+  `@vue-expect-error` for a value outside their unions).
 - **Compatibility.** An element target now admits only that element's
   attributes, so `GhostBreadcrumbLink as="button" href="..."` becomes an
   error. Note this in the Changeset.

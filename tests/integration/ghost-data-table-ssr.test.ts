@@ -17,8 +17,8 @@ interface Invoice {
 }
 
 const queryRows: Invoice[] = [
-  { id: 'INV-0061', customer: 'ACME Corp' },
-  { id: 'INV-0062', customer: 'Globex' },
+  { id: 'INV-0061', customer: 'Fieldwork Labs' },
+  { id: 'INV-0062', customer: 'Northstar Studio' },
 ]
 const querySelection: DataTableSelection = {
   mode: 'query',
@@ -76,7 +76,9 @@ describe('GhostDataTable SSR hydration', () => {
         expect(html).toContain('1200.00 USD')
         expect(html).toContain('980.50 USD')
         // Unsorted: source order, and no header announces a sort yet.
-        expect(html.indexOf('ACME Corp')).toBeLessThan(html.indexOf('Globex'))
+        expect(html.indexOf('Fieldwork Labs')).toBeLessThan(
+          html.indexOf('Northstar Studio'),
+        )
         expect(html).not.toContain('aria-sort=')
         expect(html).toContain('aria-label="Pagination"')
       },
@@ -109,7 +111,7 @@ describe('GhostDataTable SSR hydration', () => {
         expect(html).toContain('type="search"')
         expect(html).toContain('aria-label="Selection"')
         expect(html).toContain('data-detail-row="true"')
-        expect(html).toContain('inv-2 was billed to Globex.')
+        expect(html).toContain('inv-2 was billed to Northstar Studio.')
         expect(html).toContain('1200.00 USD')
         expect(html).toContain('aria-label="Invoice pages"')
       },

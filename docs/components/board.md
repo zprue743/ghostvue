@@ -6,11 +6,13 @@ works the same with a keyboard, a pointer, or touch. The board never decides
 an order: it asks your app to make a move, and your app answers with an
 outcome after it has saved and applied it, or with a reason it was not made.
 
-Import `GhostBoard` from `@ghostvue/vue`. `@ghostvue/themes` has no board
-recipe yet, so a themed app pairs the headless board with themed card content
-and lets the theme recipes style the built-in dialog, as the first example
-does. The [advanced section](#advanced-styling) covers styling it yourself.
-The full contract is the [GhostBoard specification](/specs/board).
+Import `GhostBoard` from `@ghostvue/vue`. It is headless, so it ships
+structure, ARIA and the move flow but no layout. On a page themed with
+`@ghostvue/themes`, import the opt-in recipe
+`@ghostvue/themes/recipes/board.css` to get the column layout, the card frame
+and its states, as the first example does; otherwise bring your own CSS
+through the [styling hooks](#advanced-styling). The full contract is the
+[GhostBoard specification](/specs/board).
 
 <GhostExample id="board/triage" />
 
@@ -224,11 +226,77 @@ followed by its Move to… button.
   hidden text inside cards is absolutely positioned, and the region must
   contain it so the page never scrolls sideways.
 
-## Advanced: styling {#advanced-styling}
+## Styling {#styling}
 
-For teams that bring their own design system. The board sets no layout
-styles: lay out columns with CSS on the `region` and `column` parts, as the
-`board/move-to` example does with plain semantic tokens.
+### Theme recipe {#theme-recipe}
+
+Apps that use `@ghostvue/themes` import the board recipe once, next to their
+palette and the shared base (or `default.css`), and put the board inside a
+theme scope: `.ghost-theme` on the app, or a `.ghost-themed-scope` wrapper as
+in the triage example.
+
+```ts
+// main.ts
+import '@ghostvue/themes/default.css'
+import '@ghostvue/themes/recipes/board.css'
+```
+
+The board recipe styles the board and adds the board's own touches to the
+Move to… dialog. The Move to… button and the dialog's fields, selects, alerts
+and buttons are themed by their own recipes, which `default.css` already
+includes. With a palette plus `base.css` instead, import those recipes too:
+
+```ts
+// main.ts
+import '@ghostvue/themes/calm.css'
+import '@ghostvue/themes/base.css'
+import '@ghostvue/themes/recipes/button.css'
+import '@ghostvue/themes/recipes/dialog.css'
+import '@ghostvue/themes/recipes/field.css'
+import '@ghostvue/themes/recipes/select.css'
+import '@ghostvue/themes/recipes/inline-alert.css'
+import '@ghostvue/themes/recipes/board.css'
+```
+
+The recipe is opt-in: neither `default.css` nor any import from
+`@ghostvue/themes` loads it, so a board you already style keeps its look until
+you add the import. Outside a theme scope it does nothing.
+
+- **Look.** Colors come from semantic tokens, so light and dark modes and every
+  palette apply. Column gaps, padding and card spacing follow the density
+  (`data-ghost-density`).
+- **Layout.** Columns sit in one row that scrolls inside the region, so the
+  page never scrolls sideways, even at phone widths. Set
+  `--ghost-board-column-min-width` on the board or any ancestor to change the
+  minimum column width (16rem by default); the recipe only reads it. Columns
+  stretch to the tallest one and their headings are sticky inside the region,
+  so every heading stays in view when you give the region a `max-block-size`.
+- **Cards.** The recipe draws the card frame: its surface, border and focus
+  ring. A pending card gets a bar at its inline start, a card whose move
+  failed gets a double danger bar and surface, and a card that cannot move
+  gets a dashed frame, so no state relies on color alone, including under
+  forced colors. What you render in the `card` slot stays yours; render plain
+  content or themed components inside the frame.
+- **Dialog.** Cancel is an outline button, the move error a danger alert and
+  an `info` move notice an info alert. The recipe sets these through input
+  properties the button and inline alert recipes read
+  (`--ghost-button-background`, `--ghost-button-border-color`,
+  `--ghost-button-foreground`, `--ghost-button-fill`, `--ghost-button-shadow`,
+  `--ghost-inline-alert-background`, `--ghost-inline-alert-border-color` and
+  `--ghost-inline-alert-foreground`), so the order of your imports does not
+  matter. The dialog is themed when the theme host is on `<html>` or
+  `<body>`, or when `portalTo` points inside the theme scope.
+- **Motion.** The recipe does not animate moves; `moveTransition` stays
+  yours, as in [Motion](#motion).
+- **Overrides.** Every rule is in the `ghostvue-theme` layer with zero
+  specificity, so any rule of yours wins, even a single class selector.
+
+### Styling hooks {#advanced-styling}
+
+Apps without `@ghostvue/themes`, or that want their own look, style the board
+through these hooks. The board sets no layout styles: lay out columns with
+CSS on the `region` and `column` parts, as the `board/move-to` example does
+with plain semantic tokens.
 
 - **Parts:** `root`, `region`, `column`, `column-heading`, `column-count`,
   `cards`, `card`, `card-content`, `move-button`, `move-status`,
@@ -304,4 +372,5 @@ Honor reduced motion in your CSS:
 - Dragging cards with a pointer or touch, drop indicators and edge
   auto-scroll. Move to… is the way to move a card.
 - Column management, swimlanes, multi-card moves, and per-column scrolling.
-- A themed `GhostBoard` in `@ghostvue/themes`.
+- A themed `GhostBoard` component in `@ghostvue/themes`. Themed apps use the
+  opt-in [recipe stylesheet](#theme-recipe) on the headless board instead.

@@ -1,4 +1,8 @@
-<script setup lang="ts">
+<script
+  setup
+  lang="ts"
+  generic="TTarget extends GhostCollapsibleTriggerElement = 'button'"
+>
 import {
   computed,
   inject,
@@ -14,26 +18,33 @@ import {
   type GhostCollapsibleTriggerElement,
   type GhostCollapsibleTriggerExposed,
 } from './ghost-collapsible'
-import type { GhostHostAttributes } from './ghost-host-attributes'
+import type { GhostAsAttributes } from './ghost-host-attributes'
 
 defineOptions({
   inheritAttrs: false,
 })
 
-const props = withDefaults(
-  defineProps<
-    {
-      /** Tag name or component rendered for the trigger control. */
-      as?: GhostCollapsibleTriggerElement
-      /** Disables toggling on click or keyboard activation. */
-      disabled?: boolean
-    } & /* @vue-ignore */ GhostHostAttributes<'button', 'disabled'>
-  >(),
+// Destructure defaults rather than `withDefaults`, which cannot resolve the
+// declared keys next to the type-parameterized `@vue-ignore` attributes. See
+// docs/standards/typescript.md#polymorphic-as.
+const {
+  as = 'button',
+  // Vue already casts an absent Boolean prop to `false`; the default keeps it
+  // in the manifest and docs API table.
+  // eslint-disable-next-line @typescript-eslint/no-useless-default-assignment
+  disabled = false,
+} = defineProps<
   {
-    as: 'button',
-    disabled: false,
-  },
-)
+    // `| GhostCollapsibleTriggerElement` keeps `h(Component, props)` and `mount()`
+    // working: relating this generic SFC to a non-generic function type can
+    // infer a single member of the constraint, which then rejects the props.
+    /** Tag name or component rendered for the trigger control. */
+    // eslint-disable-next-line @typescript-eslint/no-duplicate-type-constituents -- see above
+    as?: TTarget | GhostCollapsibleTriggerElement
+    /** Disables toggling on click or keyboard activation. */
+    disabled?: boolean
+  } & /* @vue-ignore */ GhostAsAttributes<TTarget, 'button', 'as' | 'disabled'>
+>()
 
 const injected = inject(ghostCollapsibleContextKey)
 if (!injected) {
@@ -48,12 +59,10 @@ const hostRef = useTemplateRef('host')
 
 const element = computed(() => resolveCollapsibleHtmlElement(hostRef.value))
 
-const isNativeButtonTag = computed(() => props.as === 'button')
-const isComponentHost = computed(() => typeof props.as !== 'string')
+const isNativeButtonTag = computed(() => as === 'button')
+const isComponentHost = computed(() => typeof as !== 'string')
 
-const isInteractionDisabled = computed(
-  () => props.disabled || context.disabled.value,
-)
+const isInteractionDisabled = computed(() => disabled || context.disabled.value)
 
 const triggerId = computed(() => {
   const custom = attrs['id']

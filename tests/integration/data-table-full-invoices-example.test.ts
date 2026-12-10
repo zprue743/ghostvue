@@ -55,10 +55,14 @@ describe('data-table/full-invoices example (approval fixture b)', () => {
     await amountButton.trigger('click')
     expect(amountHeader()?.attributes('aria-sort')).toBe('ascending')
     expect(amountHeader()?.attributes('data-sort')).toBe('asc')
-    expect(bodyCustomers(wrapper)).toEqual(['Initech', 'Globex', 'ACME Corp'])
+    expect(bodyCustomers(wrapper)).toEqual([
+      'Summit Supply',
+      'Northstar Studio',
+      'Fieldwork Labs',
+    ])
     // The column `cell` hook renders the amount cell.
     expect(wrapper.findAll('tbody tr')[0]?.findAll('td')[3]?.text()).toBe(
-      '42.00 USD (Initech)',
+      '42.00 USD (Summit Supply)',
     )
     // Single-column sort: the other header carries no aria-sort.
     expect(wrapper.findAll('thead th')[2]?.attributes('aria-sort')).toBe(
@@ -98,7 +102,11 @@ describe('data-table/full-invoices example (approval fixture b)', () => {
     expect(sorted).toHaveLength(1)
     expect(sorted[0]?.text()).toBe('Customer')
     expect(sorted[0]?.attributes('aria-sort')).toBe('ascending')
-    expect(bodyCustomers(wrapper)).toEqual(['ACME Corp', 'Globex', 'Initech'])
+    expect(bodyCustomers(wrapper)).toEqual([
+      'Fieldwork Labs',
+      'Northstar Studio',
+      'Summit Supply',
+    ])
   })
 
   it('names row checkboxes on the native input and syncs data-selected', async () => {
@@ -107,13 +115,13 @@ describe('data-table/full-invoices example (approval fixture b)', () => {
     expect(checkbox.element.tagName).toBe('INPUT')
     expect((checkbox.element as HTMLInputElement).checked).toBe(true)
     const inv2Row = () => wrapper.get('tbody tr[data-selected]')
-    expect(inv2Row().text()).toContain('Globex')
+    expect(inv2Row().text()).toContain('Northstar Studio')
 
     await checkbox.setValue(false)
     expect(wrapper.find('tbody tr[data-selected]').exists()).toBe(false)
 
     await byLabel(wrapper, 'Select invoice inv-1').setValue(true)
-    expect(inv2Row().text()).toContain('ACME Corp')
+    expect(inv2Row().text()).toContain('Fieldwork Labs')
   })
 
   it('toggles every filtered row from the header checkbox with an indeterminate mixed state', async () => {
@@ -142,7 +150,9 @@ describe('data-table/full-invoices example (approval fixture b)', () => {
     const detail = wrapper.get('tr[data-detail-row="true"]')
     expect(detail.attributes('data-part')).toBe('row')
     expect(button.attributes('aria-controls')).toBe(detail.attributes('id'))
-    expect(wrapper.get('tbody tr[data-expanded]').text()).toContain('Globex')
+    expect(wrapper.get('tbody tr[data-expanded]').text()).toContain(
+      'Northstar Studio',
+    )
     // Detail <tr> immediately follows its data row.
     expect(
       wrapper.get('tbody tr[data-expanded]').element.nextElementSibling,
@@ -165,7 +175,7 @@ describe('data-table/full-invoices example (approval fixture b)', () => {
     expect(wrapper.get('[data-part="title"]').text()).toBe('No invoices')
     expect(wrapper.get('tbody td').attributes('colspan')).toBe('4')
 
-    await wrapper.get('input[type="search"]').setValue('glo')
-    expect(bodyCustomers(wrapper)).toEqual(['Globex'])
+    await wrapper.get('input[type="search"]').setValue('north')
+    expect(bodyCustomers(wrapper)).toEqual(['Northstar Studio'])
   })
 })

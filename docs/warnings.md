@@ -457,6 +457,102 @@ GhostBoard requestMove for card "{id}" {problem}. The move is treated as rejecte
 
 Related: [./components/board.md](./components/board.md)
 
+<!-- Reserved range GHOST057–GHOST076: GhostDataTable -->
+
+## GHOST057
+
+**Warning:** GhostDataTableViewport without an accessible name
+
+GhostDataTableViewport has no label or labelledby, and its GhostDataTable has neither ariaLabel nor ariaLabelledby. Name the table or the viewport; the name goes to the focusable scroll region.
+
+Related: [./components/data-table.md](./components/data-table.md)
+
+## GHOST058
+
+**Warning:** Invalid GhostDataTableViewport rowHeight
+
+GhostDataTableViewport rowHeight {value} is not a finite number of at least 1, so 1 is used. Pass the data-row block size in CSS pixels.
+
+Related: [./components/data-table.md](./components/data-table.md)
+
+## GHOST059
+
+**Warning:** GhostDataTableViewport has no bounded block size
+
+GhostDataTableViewport grew to fit its content, so it mounts every row ({count}). Give it a block-size, a max-block-size, or a bounded flex or grid track.
+
+Related: [./components/data-table.md](./components/data-table.md)
+
+## GHOST060
+
+**Warning:** Row height differs from rowHeight
+
+A mounted row of GhostDataTableViewport measures {measured}px, but rowHeight is {expected}px in fixed mode. Make rows exactly rowHeight tall (block-size, no wrapping, table-layout: fixed), or use rowHeightMode="measured".
+
+Related: [./components/data-table.md](./components/data-table.md)
+
+## GHOST061
+
+**Warning:** Virtualized table has spacing between rows
+
+The table inside GhostDataTableViewport uses border-collapse: separate with a block border-spacing of {spacing}, so spacer sizes drift from row positions. Use border-collapse: collapse, or a border-spacing with a block component of 0.
+
+Related: [./components/data-table.md](./components/data-table.md)
+
+## GHOST062
+
+**Warning:** Positive tabindex inside GhostDataTableViewport
+
+{element} inside GhostDataTableViewport has tabindex {tabIndex}. Positive tabindex is unsupported there: the element is reached only while its row is mounted. Use tabindex="0" or a native control, and order controls in the DOM.
+
+Related: [./components/data-table.md](./components/data-table.md)
+
+## GHOST063
+
+**Warning:** rowHasTabbable answered false for a row with a control
+
+Row "{rowId}" mounted with a tabbable control, but rowHasTabbable answered false for it, so Tab skips its controls while it is unmounted. Make rowHasTabbable answer true for every row that renders a control.
+
+Related: [./components/data-table.md](./components/data-table.md)
+
+## GHOST064
+
+**Warning:** Row gained a control after it was probed empty
+
+Row "{rowId}" mounted with a tabbable control after a Tab search recorded it as empty, so Tab skipped it while it was unmounted. Pass rowHasTabbable reading the same state, or call invalidateTabbableCache when that state changes.
+
+Related: [./components/data-table.md](./components/data-table.md)
+
+## GHOST065
+
+**Warning:** Tab search stopped before finding the next control
+
+A Tab search in GhostDataTableViewport {reason} without finding a control, so focus stayed where it was. {fix}
+
+Related: [./components/data-table.md](./components/data-table.md)
+
+## GHOST066
+
+**Warning:** More rows mounted than the virtual window
+
+GhostDataTableViewport has {mounted} data rows mounted but its window holds {expected}. Render virtualItems from the viewport's slot instead of rows.
+
+Related: [./components/data-table.md](./components/data-table.md)
+
+## GHOST067
+
+**Warning:** footerRowCount does not match the rendered footer
+
+GhostDataTableViewport footerRowCount is {expected}, but the table renders {actual} footer rows, so aria-rowcount and footer aria-rowindex are wrong. Pass the number of tfoot rows.
+
+Related: [./components/data-table.md](./components/data-table.md)
+
+<!-- Reserved range GHOST077–GHOST086: GhostGantt -->
+
+<!-- Reserved range GHOST087–GHOST096: GhostBoard -->
+
+<!-- Reserved range GHOST097–GHOST111: GhostScheduler -->
+
 ## GHOST097
 
 **Warning:** GhostScheduler without an accessible name
@@ -536,6 +632,50 @@ Related: [./components/scheduler.md](./components/scheduler.md)
 GhostScheduler requestReschedule for event "{id}" {problem}. The move is treated as rejected with messages.requestFailed. Return { status: 'accepted' } or { status: 'rejected', message }.
 
 Related: [./components/scheduler.md](./components/scheduler.md)
+
+<!-- Reserved range GHOST112–GHOST121: GhostLineChart -->
+
+## GHOST112
+
+**Warning:** Duplicate GhostLineChart key
+
+GhostLineChart has more than one {kind} with the key "{key}". Keys must be unique; the first occurrence is used and later ones are dropped.
+
+Related: [./components/line-chart.md](./components/line-chart.md)
+
+## GHOST113
+
+**Warning:** Duplicate GhostLineChart value
+
+GhostLineChart series "{series}" has more than one value for point "{point}". The first is used and later ones are dropped.
+
+Related: [./components/line-chart.md](./components/line-chart.md)
+
+## GHOST114
+
+**Warning:** GhostLineChart value dropped
+
+GhostLineChart series "{series}" has a value for point "{point}" that {problem}, so it is dropped and the observation shows as missing ("No data").
+
+Related: [./components/line-chart.md](./components/line-chart.md)
+
+## GHOST115
+
+**Warning:** GhostLineChart value outside yDomain
+
+GhostLineChart series "{series}" has the value {value} at point "{point}", outside yDomain [{low}, {high}]. It is drawn clipped at the plot edge with data-clipped; its cell name and table text still state the value. Only the first such value is reported.
+
+Related: [./components/line-chart.md](./components/line-chart.md)
+
+## GHOST116
+
+**Warning:** GhostLineChart yDomain cannot be used
+
+GhostLineChart yDomain [{low}, {high}] is not two finite numbers with the first below the second, so the automatic domain is used.
+
+Related: [./components/line-chart.md](./components/line-chart.md)
+
+<!-- Reserved range GHOST122–GHOST122: GhostTabs -->
 
 ## GHOST122
 

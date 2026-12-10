@@ -7,7 +7,7 @@ import {
   type GhostContextMenuTriggerExposed,
 } from '@ghostvue/vue'
 
-import type { GhostThemedComponent } from './themed-component'
+import type { GhostThemedPolymorphicComponent } from './themed-component'
 
 const GhostContextMenuTriggerComponent = defineComponent({
   name: 'GhostContextMenuTrigger',
@@ -29,6 +29,14 @@ const GhostContextMenuTriggerComponent = defineComponent({
     disabled: {
       type: Boolean,
       default: false,
+    },
+    // Declared here rather than left to fall through: the polymorphic cast
+    // below types the wrapper's own props plus the `as` target's attributes,
+    // so a prop only the unstyled trigger declares would drop out of the
+    // public type. The default matches the unstyled trigger's.
+    longPressDelay: {
+      type: Number,
+      default: 500,
     },
     focusTarget: {
       type: String as PropType<GhostContextMenuFocusTarget>,
@@ -58,6 +66,7 @@ const GhostContextMenuTriggerComponent = defineComponent({
           ref: inner,
           as: props.as,
           disabled: props.disabled,
+          longPressDelay: props.longPressDelay,
           focusTarget: props.focusTarget,
         },
         slots,
@@ -67,9 +76,10 @@ const GhostContextMenuTriggerComponent = defineComponent({
 
 /** Themed {@link GhostContextMenuTrigger} wrapper. */
 export const GhostContextMenuTrigger =
-  GhostContextMenuTriggerComponent as GhostThemedComponent<
+  GhostContextMenuTriggerComponent as GhostThemedPolymorphicComponent<
     typeof GhostContextMenuTriggerComponent,
-    typeof GhostUnstyledContextMenuTrigger
+    GhostContextMenuTriggerElement,
+    'span'
   >
 
 export type {

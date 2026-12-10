@@ -9,7 +9,7 @@
   "props": [
     {
       "name": "as",
-      "type": "GhostDropdownMenuTriggerElement",
+      "type": "GhostDropdownMenuTriggerElement | TTarget",
       "default": "button",
       "required": false,
       "description": "Declared prop `as`.",

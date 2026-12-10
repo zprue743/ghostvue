@@ -36,9 +36,9 @@ test.describe('GhostDataTable @component:GhostDataTable', () => {
     await expect(amountSort).toBeFocused()
     await expect(amountHeader).toHaveAttribute('aria-sort', 'ascending')
     await expect(customerCells(page)).toHaveText([
-      'Initech',
-      'Globex',
-      'ACME Corp',
+      'Summit Supply',
+      'Northstar Studio',
+      'Fieldwork Labs',
     ])
     await page.keyboard.press('Space')
     await expect(amountHeader).toHaveAttribute('aria-sort', 'descending')
@@ -121,9 +121,9 @@ test.describe('GhostDataTable @component:GhostDataTable', () => {
     await expect(amountSort).toBeFocused()
     await expect(sortedHeaders).toHaveCount(0)
     await expect(customerCells(page)).toHaveText([
-      'ACME Corp',
-      'Globex',
-      'Initech',
+      'Fieldwork Labs',
+      'Northstar Studio',
+      'Summit Supply',
     ])
 
     // Sorting another column moves aria-sort; it never stays on two <th>s.
@@ -307,12 +307,12 @@ test.describe('GhostDataTableTable @component:GhostDataTableTable', () => {
     await expect(amountSort).toBeFocused()
     await expect(amountHeader).toHaveAttribute('aria-sort', 'ascending')
     await expect(amountSort).not.toHaveAttribute('aria-sort', /.*/)
-    await expect(customers).toHaveText(['Globex', 'ACME Corp'])
+    await expect(customers).toHaveText(['Northstar Studio', 'Fieldwork Labs'])
 
     await page.keyboard.press('Space')
     await expect(amountSort).toBeFocused()
     await expect(amountHeader).toHaveAttribute('aria-sort', 'descending')
-    await expect(customers).toHaveText(['ACME Corp', 'Globex'])
+    await expect(customers).toHaveText(['Fieldwork Labs', 'Northstar Studio'])
 
     // Tab moves between the sort buttons in DOM order (no grid focus model).
     const customerSort = table.getByRole('button', { name: 'Customer' })
@@ -360,10 +360,10 @@ test.describe('GhostDataTablePreset @component:GhostDataTablePreset', () => {
     await page.keyboard.press('Enter')
     await expect(amountSort).toBeFocused()
     await expect(amountHeader).toHaveAttribute('aria-sort', 'ascending')
-    await expect(customers.first()).toHaveText('Initech')
+    await expect(customers.first()).toHaveText('Summit Supply')
     await page.keyboard.press('Space')
     await expect(amountHeader).toHaveAttribute('aria-sort', 'descending')
-    await expect(customers.first()).toHaveText('Stark Industries')
+    await expect(customers.first()).toHaveText('Lumen Works')
     await expectNoAxeViolations(page, scope)
 
     // Space toggles a row checkbox on the native input.
@@ -385,7 +385,7 @@ test.describe('GhostDataTablePreset @component:GhostDataTablePreset', () => {
     await expect(inv2Expand).toHaveAttribute('aria-expanded', 'false')
     await expect(detail).toHaveCount(0)
     await page.keyboard.press('Space')
-    await expect(detail).toHaveText('inv-2 was billed to Globex.')
+    await expect(detail).toHaveText('inv-2 was billed to Northstar Studio.')
     await expect(inv2Expand).toBeFocused()
     await expect(inv2Expand).toHaveAttribute(
       'aria-controls',

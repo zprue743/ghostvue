@@ -15,7 +15,7 @@ import {
   GhostTableRow,
 } from '@ghostvue/vue'
 
-type InvoiceStatus = 'paid' | 'due' | 'overdue'
+type InvoiceStatus = 'paid' | 'open' | 'past-due'
 
 interface Invoice {
   id: string
@@ -25,17 +25,17 @@ interface Invoice {
 }
 
 const customers = [
-  'Northwind Traders',
-  'Contoso Ltd',
-  'Fabrikam Inc',
-  'Tailspin Toys',
-  'Litware Labs',
-  'Adventure Works',
-  'Proseware',
-  'Wide World Importers',
+  'Northstar Studio',
+  'Fieldwork Labs',
+  'Canopy Digital',
+  'Harbor & Co.',
+  'Summit Supply',
+  'Lumen Works',
+  'Juniper Systems',
+  'Meridian Design',
 ] as const
 
-const statuses: readonly InvoiceStatus[] = ['paid', 'paid', 'due', 'overdue']
+const statuses: readonly InvoiceStatus[] = ['paid', 'paid', 'open', 'past-due']
 
 // An explicit locale keeps server and client output identical.
 const currency = new Intl.NumberFormat('en-US', {
@@ -76,15 +76,15 @@ const rangeLabel = computed(() => {
 
 const statusLabel: Record<InvoiceStatus, string> = {
   paid: 'Paid',
-  due: 'Due',
-  overdue: 'Overdue',
+  open: 'Open',
+  'past-due': 'Past due',
 }
 
 // Badge tone is a color intent, not a status vocabulary: map it here.
-const statusTone: Record<InvoiceStatus, 'accent' | 'neutral' | 'danger'> = {
-  paid: 'accent',
-  due: 'neutral',
-  overdue: 'danger',
+const statusTone: Record<InvoiceStatus, 'success' | 'neutral' | 'danger'> = {
+  paid: 'success',
+  open: 'neutral',
+  'past-due': 'danger',
 }
 </script>
 

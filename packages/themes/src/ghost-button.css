@@ -2,6 +2,14 @@
  * Themed GhostButton. Visual values come from semantic --ghost-* tokens. Private
  * --_ghost-button-* properties are per-instance wiring, not a public API.
  * data-visual-state freezes hover/press/focus for docs and snapshots.
+ *
+ * Input properties: --ghost-button-background, --ghost-button-border-color,
+ * --ghost-button-foreground, --ghost-button-fill and --ghost-button-shadow
+ * restyle the default solid variant of one button. This file only reads them
+ * (with the tone's value as fallback) and never declares them, so another
+ * recipe can set them on a button it owns, such as the board recipe's Cancel,
+ * without depending on stylesheet import order. The soft, outline and ghost
+ * variants, the disabled state and forced colors keep their own values.
  */
 @layer ghostvue-theme {
   :where(
@@ -12,13 +20,28 @@
     --_ghost-button-tone-color: var(--ghost-action-primary-bg);
     --_ghost-button-tone-contrast: var(--ghost-action-primary-fg);
     --_ghost-button-tone-border: var(--ghost-action-primary-border);
-    --_ghost-button-fill: var(--ghost-gradient-action-primary);
-    --_ghost-button-background: var(--_ghost-button-tone-color);
-    --_ghost-button-border-color: var(--_ghost-button-tone-border);
-    --_ghost-button-color: var(--_ghost-button-tone-contrast);
+    --_ghost-button-fill: var(
+      --ghost-button-fill,
+      var(--ghost-gradient-action-primary)
+    );
+    --_ghost-button-background: var(
+      --ghost-button-background,
+      var(--_ghost-button-tone-color)
+    );
+    --_ghost-button-border-color: var(
+      --ghost-button-border-color,
+      var(--_ghost-button-tone-border)
+    );
+    --_ghost-button-color: var(
+      --ghost-button-foreground,
+      var(--_ghost-button-tone-contrast)
+    );
     --_ghost-button-focus-ring-color: initial;
-    --_ghost-button-shadow:
-      var(--ghost-action-shadow), var(--ghost-action-highlight);
+    --_ghost-button-shadow: var(
+      --ghost-button-shadow,
+      var(--ghost-action-shadow),
+      var(--ghost-action-highlight)
+    );
     --_ghost-button-layer: 0;
     --_ghost-button-min-size: var(--ghost-control-size-md-min);
     --_ghost-button-padding-block: var(--ghost-control-size-md-padding-block);
@@ -98,7 +121,10 @@
     --_ghost-button-tone-color: var(--ghost-action-neutral-bg);
     --_ghost-button-tone-contrast: var(--ghost-action-neutral-fg);
     --_ghost-button-tone-border: var(--ghost-action-neutral-border);
-    --_ghost-button-fill: var(--ghost-gradient-action-neutral);
+    --_ghost-button-fill: var(
+      --ghost-button-fill,
+      var(--ghost-gradient-action-neutral)
+    );
   }
 
   :where(
@@ -116,7 +142,10 @@
     --_ghost-button-tone-color: var(--ghost-action-danger-bg);
     --_ghost-button-tone-contrast: var(--ghost-action-danger-fg);
     --_ghost-button-tone-border: var(--ghost-action-danger-border);
-    --_ghost-button-fill: var(--ghost-gradient-action-danger);
+    --_ghost-button-fill: var(
+      --ghost-button-fill,
+      var(--ghost-gradient-action-danger)
+    );
   }
 
   :where(
@@ -293,8 +322,11 @@
       ):not(:disabled):not([aria-disabled='true'])
   ) {
     --_ghost-button-layer: var(--ghost-state-layer-press);
-    --_ghost-button-shadow:
-      var(--ghost-action-shadow-press), var(--ghost-action-highlight);
+    --_ghost-button-shadow: var(
+      --ghost-button-shadow,
+      var(--ghost-action-shadow-press),
+      var(--ghost-action-highlight)
+    );
     scale: var(--ghost-motion-press-scale);
   }
 

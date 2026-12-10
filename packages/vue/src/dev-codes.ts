@@ -27,6 +27,12 @@ export const GHOST_CODE_DOCS_URL =
  * Assigned development diagnostic codes. Keys are stable public identifiers and
  * must never be reused. Retire a code in `retiredGhostCodes` instead of deleting
  * it.
+ *
+ * Codes above `LAST_UNRESERVED_GHOST_CODE` sit in one block per reserved range,
+ * each opened by a `// Reserved range GHOSTaaa–GHOSTbbb: Owner` line in range
+ * order. The PR that reserves a range adds its empty block, so a branch adds
+ * codes inside its own block and never next to another range's additions. That
+ * keeps parallel branches from conflicting when they merge master.
  */
 export const ghostCodes = {
   GHOST001: {
@@ -414,6 +420,87 @@ export const ghostCodes = {
       "GhostBoard requestMove for card \"{id}\" {problem}. The move is treated as rejected with messages.moveFailed. Return { status: 'accepted' } or { status: 'rejected', message }.",
     relatedDocs: './components/board.md',
   },
+  // Reserved range GHOST057–GHOST076: GhostDataTable
+  GHOST057: {
+    level: 'warn',
+    title: 'GhostDataTableViewport without an accessible name',
+    message:
+      'GhostDataTableViewport has no label or labelledby, and its GhostDataTable has neither ariaLabel nor ariaLabelledby. Name the table or the viewport; the name goes to the focusable scroll region.',
+    relatedDocs: './components/data-table.md',
+  },
+  GHOST058: {
+    level: 'warn',
+    title: 'Invalid GhostDataTableViewport rowHeight',
+    message:
+      'GhostDataTableViewport rowHeight {value} is not a finite number of at least 1, so 1 is used. Pass the data-row block size in CSS pixels.',
+    relatedDocs: './components/data-table.md',
+  },
+  GHOST059: {
+    level: 'warn',
+    title: 'GhostDataTableViewport has no bounded block size',
+    message:
+      'GhostDataTableViewport grew to fit its content, so it mounts every row ({count}). Give it a block-size, a max-block-size, or a bounded flex or grid track.',
+    relatedDocs: './components/data-table.md',
+  },
+  GHOST060: {
+    level: 'warn',
+    title: 'Row height differs from rowHeight',
+    message:
+      'A mounted row of GhostDataTableViewport measures {measured}px, but rowHeight is {expected}px in fixed mode. Make rows exactly rowHeight tall (block-size, no wrapping, table-layout: fixed), or use rowHeightMode="measured".',
+    relatedDocs: './components/data-table.md',
+  },
+  GHOST061: {
+    level: 'warn',
+    title: 'Virtualized table has spacing between rows',
+    message:
+      'The table inside GhostDataTableViewport uses border-collapse: separate with a block border-spacing of {spacing}, so spacer sizes drift from row positions. Use border-collapse: collapse, or a border-spacing with a block component of 0.',
+    relatedDocs: './components/data-table.md',
+  },
+  GHOST062: {
+    level: 'warn',
+    title: 'Positive tabindex inside GhostDataTableViewport',
+    message:
+      '{element} inside GhostDataTableViewport has tabindex {tabIndex}. Positive tabindex is unsupported there: the element is reached only while its row is mounted. Use tabindex="0" or a native control, and order controls in the DOM.',
+    relatedDocs: './components/data-table.md',
+  },
+  GHOST063: {
+    level: 'warn',
+    title: 'rowHasTabbable answered false for a row with a control',
+    message:
+      'Row "{rowId}" mounted with a tabbable control, but rowHasTabbable answered false for it, so Tab skips its controls while it is unmounted. Make rowHasTabbable answer true for every row that renders a control.',
+    relatedDocs: './components/data-table.md',
+  },
+  GHOST064: {
+    level: 'warn',
+    title: 'Row gained a control after it was probed empty',
+    message:
+      'Row "{rowId}" mounted with a tabbable control after a Tab search recorded it as empty, so Tab skipped it while it was unmounted. Pass rowHasTabbable reading the same state, or call invalidateTabbableCache when that state changes.',
+    relatedDocs: './components/data-table.md',
+  },
+  GHOST065: {
+    level: 'warn',
+    title: 'Tab search stopped before finding the next control',
+    message:
+      'A Tab search in GhostDataTableViewport {reason} without finding a control, so focus stayed where it was. {fix}',
+    relatedDocs: './components/data-table.md',
+  },
+  GHOST066: {
+    level: 'warn',
+    title: 'More rows mounted than the virtual window',
+    message:
+      "GhostDataTableViewport has {mounted} data rows mounted but its window holds {expected}. Render virtualItems from the viewport's slot instead of rows.",
+    relatedDocs: './components/data-table.md',
+  },
+  GHOST067: {
+    level: 'warn',
+    title: 'footerRowCount does not match the rendered footer',
+    message:
+      'GhostDataTableViewport footerRowCount is {expected}, but the table renders {actual} footer rows, so aria-rowcount and footer aria-rowindex are wrong. Pass the number of tfoot rows.',
+    relatedDocs: './components/data-table.md',
+  },
+  // Reserved range GHOST077–GHOST086: GhostGantt
+  // Reserved range GHOST087–GHOST096: GhostBoard
+  // Reserved range GHOST097–GHOST111: GhostScheduler
   GHOST097: {
     level: 'warn',
     title: 'GhostScheduler without an accessible name',
@@ -484,6 +571,43 @@ export const ghostCodes = {
       "GhostScheduler requestReschedule for event \"{id}\" {problem}. The move is treated as rejected with messages.requestFailed. Return { status: 'accepted' } or { status: 'rejected', message }.",
     relatedDocs: './components/scheduler.md',
   },
+  // Reserved range GHOST112–GHOST121: GhostLineChart
+  GHOST112: {
+    level: 'warn',
+    title: 'Duplicate GhostLineChart key',
+    message:
+      'GhostLineChart has more than one {kind} with the key "{key}". Keys must be unique; the first occurrence is used and later ones are dropped.',
+    relatedDocs: './components/line-chart.md',
+  },
+  GHOST113: {
+    level: 'warn',
+    title: 'Duplicate GhostLineChart value',
+    message:
+      'GhostLineChart series "{series}" has more than one value for point "{point}". The first is used and later ones are dropped.',
+    relatedDocs: './components/line-chart.md',
+  },
+  GHOST114: {
+    level: 'warn',
+    title: 'GhostLineChart value dropped',
+    message:
+      'GhostLineChart series "{series}" has a value for point "{point}" that {problem}, so it is dropped and the observation shows as missing ("No data").',
+    relatedDocs: './components/line-chart.md',
+  },
+  GHOST115: {
+    level: 'warn',
+    title: 'GhostLineChart value outside yDomain',
+    message:
+      'GhostLineChart series "{series}" has the value {value} at point "{point}", outside yDomain [{low}, {high}]. It is drawn clipped at the plot edge with data-clipped; its cell name and table text still state the value. Only the first such value is reported.',
+    relatedDocs: './components/line-chart.md',
+  },
+  GHOST116: {
+    level: 'warn',
+    title: 'GhostLineChart yDomain cannot be used',
+    message:
+      'GhostLineChart yDomain [{low}, {high}] is not two finite numbers with the first below the second, so the automatic domain is used.',
+    relatedDocs: './components/line-chart.md',
+  },
+  // Reserved range GHOST122–GHOST122: GhostTabs
   GHOST122: {
     level: 'warn',
     title: 'Attributes passed to GhostTabs are dropped',
@@ -512,7 +636,8 @@ export interface ReservedGhostCodeRange {
  * Code ranges reserved on master so parallel branches cannot pick the same
  * number. A new code above `LAST_UNRESERVED_GHOST_CODE` must fall inside its
  * owner's range; `dev-codes.test.ts` enforces this. Reserve a range in a small
- * PR before the implementation branch adds codes (see
+ * PR before the implementation branch adds codes, together with the range's
+ * empty block in `ghostCodes` and in `dev-codes.test.ts` (see
  * docs/contributing/new-component.md#diagnostic-codes). Ranges are never
  * removed or shrunk, and unused numbers in them are simply left unassigned.
  *
@@ -528,6 +653,8 @@ export const reservedGhostCodeRanges: readonly ReservedGhostCodeRange[] = [
   { component: 'GhostBoard', first: 'GHOST087', last: 'GHOST096' },
   // GhostScheduler (docs/components/scheduler-spec.md), including dragging.
   { component: 'GhostScheduler', first: 'GHOST097', last: 'GHOST111' },
+  // GhostLineChart (docs/components/line-chart-spec.md).
+  { component: 'GhostLineChart', first: 'GHOST112', last: 'GHOST121' },
   // Attributes passed to the renderless GhostTabs root (docs/components/tabs.md).
   { component: 'GhostTabs', first: 'GHOST122', last: 'GHOST122' },
 ]

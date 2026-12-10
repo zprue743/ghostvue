@@ -6,8 +6,8 @@ import { GhostBadge } from '@ghostvue/themes'
   <div class="badge-tones">
     <GhostBadge>Draft</GhostBadge>
     <GhostBadge tone="success">Paid</GhostBadge>
-    <GhostBadge tone="warning">Due soon</GhostBadge>
-    <GhostBadge variant="outline" tone="danger">Overdue</GhostBadge>
+    <GhostBadge tone="warning">Refunded</GhostBadge>
+    <GhostBadge variant="outline" tone="danger">Past due</GhostBadge>
   </div>
 </template>
 

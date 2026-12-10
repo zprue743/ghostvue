@@ -17,6 +17,24 @@
   ],
   "examples": [
     {
+      "id": "query-builder/themed-issue-report",
+      "title": "Filter an issue report",
+      "description": "A release-blocker report on the headless builder themed by the opt-in recipes/query-builder.css stylesheet: themed select, text, number and date editors in the `value` slot, an Apply, Save and Reset toolbar, and a results table that changes only on Apply, so the last applied results stay while the draft changes.",
+      "layer": "themed"
+    },
+    {
+      "id": "query-builder/themed-saved-filters",
+      "title": "Open and repair saved filters",
+      "description": "Pick a saved filter and restore it into the builder themed by the opt-in recipes/query-builder.css stylesheet. A filter saved before a field was retired opens with that condition marked and a themed alert, and Apply stays blocked until the condition is repaired or removed.",
+      "layer": "themed"
+    },
+    {
+      "id": "query-builder/themed-custom-editor",
+      "title": "Themed person lookup editor",
+      "description": "In a builder themed by the opt-in recipes/query-builder.css stylesheet, the `value` slot renders a themed GhostCombobox that searches a team directory for the Assignee and Reviewer fields. Typed text that is not a chosen person blocks Apply as pending; Title keeps the built-in editor.",
+      "layer": "themed"
+    },
+    {
       "id": "query-builder/text-filter",
       "title": "Filter by text fields",
       "description": "Build `Title contains \"crash\" AND (Assignee is missing OR Reporter equals \"ana\")` with the keyboard, apply it, and see the applied expression and revision. An empty text value blocks Apply and focus moves to it.",

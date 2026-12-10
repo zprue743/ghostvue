@@ -6,7 +6,7 @@ import {
   type GhostCollapsibleTriggerExposed,
 } from '@ghostvue/vue'
 
-import type { GhostThemedComponent } from './themed-component'
+import type { GhostThemedPolymorphicComponent } from './themed-component'
 
 const GhostCollapsibleTriggerComponent = defineComponent({
   name: 'GhostCollapsibleTrigger',
@@ -56,9 +56,10 @@ const GhostCollapsibleTriggerComponent = defineComponent({
 
 /** Themed {@link GhostCollapsibleTrigger} wrapper. */
 export const GhostCollapsibleTrigger =
-  GhostCollapsibleTriggerComponent as GhostThemedComponent<
+  GhostCollapsibleTriggerComponent as GhostThemedPolymorphicComponent<
     typeof GhostCollapsibleTriggerComponent,
-    typeof GhostUnstyledCollapsibleTrigger
+    GhostCollapsibleTriggerElement,
+    'button'
   >
 
 export type { GhostCollapsibleTriggerElement, GhostCollapsibleTriggerExposed }

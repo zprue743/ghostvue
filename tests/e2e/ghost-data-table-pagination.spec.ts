@@ -33,7 +33,7 @@ test.describe('GhostDataTable pagination @component:GhostDataTable', () => {
     // A narrower filter clamps to the last valid page instead of page 1.
     await page
       .getByRole('searchbox', { name: 'Search invoices' })
-      .fill('initech')
+      .fill('summit')
     await expect(status).toHaveText('6 invoices, page 2 of 2')
     await expect(pager.getByRole('button', { name: 'Page 2' })).toHaveAttribute(
       'aria-current',

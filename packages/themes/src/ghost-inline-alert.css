@@ -3,6 +3,15 @@
  * Private --_ghost-inline-alert-* properties are per-instance wiring, not a
  * public API. Defaults are soft / neutral (omitted data-* hooks). Inline layout
  * keeps contextual feedback compact beside table and form regions.
+ *
+ * Input properties: --ghost-inline-alert-background,
+ * --ghost-inline-alert-border-color and --ghost-inline-alert-foreground (text,
+ * title and message) restyle the default soft look of one alert. This file
+ * only reads them, with the tone's value as fallback, and never declares
+ * them, so another recipe can give an alert it owns a tone, such as the board
+ * recipe's move error, without depending on stylesheet import order. The
+ * success and warning tones, the other variants and forced colors keep their
+ * own values.
  */
 @layer ghostvue-theme {
   :where(
@@ -14,21 +23,36 @@
     --_ghost-inline-alert-tone-contrast: var(--ghost-action-neutral-fg);
     --_ghost-inline-alert-tone-border: var(--ghost-action-neutral-border);
     --_ghost-inline-alert-fill: none;
-    --_ghost-inline-alert-background: color-mix(
-      in oklch,
-      var(--_ghost-inline-alert-tone-color)
-        calc(100% * var(--ghost-state-mix-soft)),
-      var(--ghost-surface-bg)
+    --_ghost-inline-alert-background: var(
+      --ghost-inline-alert-background,
+      color-mix(
+        in oklch,
+        var(--_ghost-inline-alert-tone-color)
+          calc(100% * var(--ghost-state-mix-soft)),
+        var(--ghost-surface-bg)
+      )
     );
-    --_ghost-inline-alert-border-color: color-mix(
-      in oklch,
-      var(--_ghost-inline-alert-tone-color)
-        calc(100% * var(--ghost-state-mix-border)),
-      var(--ghost-surface-bg)
+    --_ghost-inline-alert-border-color: var(
+      --ghost-inline-alert-border-color,
+      color-mix(
+        in oklch,
+        var(--_ghost-inline-alert-tone-color)
+          calc(100% * var(--ghost-state-mix-border)),
+        var(--ghost-surface-bg)
+      )
     );
-    --_ghost-inline-alert-color: var(--ghost-surface-fg);
-    --_ghost-inline-alert-title-color: var(--ghost-surface-fg);
-    --_ghost-inline-alert-message-color: var(--ghost-text-muted);
+    --_ghost-inline-alert-color: var(
+      --ghost-inline-alert-foreground,
+      var(--ghost-surface-fg)
+    );
+    --_ghost-inline-alert-title-color: var(
+      --ghost-inline-alert-foreground,
+      var(--ghost-surface-fg)
+    );
+    --_ghost-inline-alert-message-color: var(
+      --ghost-inline-alert-foreground,
+      var(--ghost-text-muted)
+    );
     --_ghost-inline-alert-button-color: initial;
 
     background-color: var(--_ghost-inline-alert-background);
