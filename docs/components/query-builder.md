@@ -10,9 +10,12 @@ Build the screen around it with themed parts from `@ghostvue/themes`:
 `GhostSelect`, `GhostInput`, `GhostNumberInput`, `GhostDatePicker` and
 `GhostCombobox` as value editors, `GhostButton` for the toolbar, and
 `GhostCard`, `GhostTable` and `GhostBadge` for the results. The builder itself
-is the headless component from `@ghostvue/vue`; `@ghostvue/themes` has no
-query builder recipe yet. Teams that bring their own design system can start
-from [Advanced: headless composition](#advanced-headless-composition).
+is the headless component from `@ghostvue/vue`. On a page themed with
+`@ghostvue/themes`, import the opt-in
+[theme recipe](#theme-recipe) `@ghostvue/themes/recipes/query-builder.css` for
+its groups, condition rows and states, as the themed examples do. Teams that
+bring their own design system can start from
+[Advanced: headless composition](#advanced-headless-composition).
 
 Every field type has a built-in [value editor](#value-editors), and the
 [`value` slot](#custom-editors) replaces it where an app needs its own. See
@@ -39,11 +42,11 @@ while the draft differs), and **Reset** returns the draft to what is applied.
 Clear the Title value and apply: the builder keeps the previous results,
 shows "Enter a value." next to the input and moves focus there.
 
-Each themed example ends with one block of layout CSS over the
-[styling hooks](#styling): condition rows, wrapping at phone width, and a
-frame for nested groups. It also paints the Field and Operator lists, which
-are portaled to `<body>` and so sit outside an example's theme scope. An app
-that puts its theme host on `<html>` or `<body>` does not need that rule.
+Each themed example imports the [theme recipe](#theme-recipe) for the
+builder's layout and states, so its own CSS only arranges the page. It also
+paints the Field and Operator lists, which are portaled to `<body>` and so sit
+outside an example's theme scope. An app that puts its theme host on `<html>`
+or `<body>` does not need that rule.
 
 ```ts
 const fields = defineQueryFields([
@@ -485,7 +488,56 @@ native input and a `datalist`. The triage example uses this person picker
 for its Assignee field, next to the built-in choice, yes/no, number and date
 editors.
 
+## Theme recipe {#theme-recipe}
+
+Apps that use `@ghostvue/themes` import the query builder recipe once, next
+to their palette and the shared base (or `default.css`), and put the builder
+inside a theme scope: `.ghost-theme` on the app, or a `.ghost-themed-scope`
+wrapper as in the themed examples.
+
+```ts
+// main.ts
+import '@ghostvue/themes/default.css'
+import '@ghostvue/themes/recipes/query-builder.css'
+```
+
+The recipe styles the builder's own parts. The Field and Operator triggers,
+the value editors and the Add condition, Add group and Remove buttons are
+themed by their own recipes, which `default.css` already includes. With a
+palette plus `base.css` instead, import the recipes of the controls you use
+too, such as `button.css`, `select.css`, `input.css`, `radio-group.css` and
+`checkbox.css`.
+
+The recipe is opt-in: neither `default.css` nor any import from
+`@ghostvue/themes` loads it, so a builder you already style keeps its look
+until you add the import. Outside a theme scope it does nothing. It targets
+the root's `ghost-query-builder` class and the [styling hooks](#styling).
+
+- **Look.** Colors come from semantic tokens, so light and dark modes and
+  every palette apply. Gaps and frame padding follow the density
+  (`data-ghost-density`).
+- **Layout.** Each group puts its header, conditions and messages on full
+  rows, with Add condition and Add group sharing the last one. A condition's
+  Field, Operator and Value share a row and wrap onto separate lines when it
+  is narrow. Nested groups are framed and indented along a rail, and the
+  indent shrinks on narrow screens, so the page does not scroll sideways at
+  phone widths. Logical properties mirror the layout for `dir="rtl"`.
+- **States.** No state relies on color alone, including under forced
+  colors. A negated group has a double rule at its inline start, a condition
+  or group with an issue a thick double danger bar with its issue next to the
+  control, and a condition on a retired field a dashed bar. The AND and OR
+  tags between siblings are outlined, dashed in an OR group. A read-only
+  builder shows each condition as one line of text. Disabled and read-only
+  builders dash their group frames and keep full text contrast; the
+  controls show their own disabled state.
+- **Overrides.** Every rule is in the `ghostvue-theme` layer with zero
+  specificity, so any rule of yours wins, even a single class selector.
+
 ## Styling hooks {#styling}
+
+Apps without `@ghostvue/themes`, or that want their own look, style the
+builder through these hooks, as the
+[headless examples](#advanced-headless-composition) do.
 
 The Add condition, Add group and Remove buttons are neutral buttons and the
 Field, Operator and choice Value triggers are select triggers with the

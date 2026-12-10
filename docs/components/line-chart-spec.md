@@ -8,7 +8,8 @@ packages:
 specStatus: approved
 approval:
   evidence: 'zprue743 approved the specification on 2026-12-06, accepting each of the decisions L1–L17 as written, after independent reviews whose recommended changes were all applied; the specification merged in PR #808: https://github.com/zprue743/ghostvue/pull/808. Design approval only; not merge approval of any implementation. No implementation release is assigned by this approval.'
-manifests: []
+manifests:
+  - packages/vue/manifests/ghost-line-chart.manifest.json
 sections:
   purpose:
     applicable: true

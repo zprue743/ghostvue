@@ -1,0 +1,542 @@
+{
+  "schemaVersion": "1.2.0",
+  "source": "generated",
+  "name": "GhostLineChart",
+  "package": "@ghostvue/vue",
+  "status": "experimental",
+  "description": "Headless native SVG line chart over app-supplied series and ordered points. A decorative SVG drawing sits under a positioned HTML grid (series rows, point cells) with one roving Tab stop: arrow keys move between points and series, missing observations are focusable \"No data\" cells, and a measured zero sits on the baseline. Every series has a marker shape and dash pattern, a legend, and direct labels when wide. A readout band above the plot lists every series at the inspected point. An exact-values table sits behind a disclosure. When the application opts in with activatable, Enter, a qualifying press, an assistive-technology click or a table button emits activate with stable keys, the charted value and the origin; focusPoint returns focus after the application's drill-down. The chart never fetches, filters or counts records.",
+  "summary": "Headless SVG line chart with keyboard inspection and drill-down activation.",
+  "props": [
+    {
+      "name": "activatable",
+      "type": "((observation: LineChartMeasuredObservation<TSeries, TPoint>) => boolean) | boolean",
+      "default": false,
+      "required": false,
+      "description": "Which measured values can be activated. Missing observations never are.\nCalled during render: keep it synchronous and side-effect free.",
+      "deprecated": false
+    },
+    {
+      "name": "dir",
+      "type": "LineChartDirection",
+      "required": false,
+      "description": "Plot and arrow direction. When omitted, read from the root's computed\n`direction` in the browser; server markup is LTR.",
+      "deprecated": false
+    },
+    {
+      "name": "directLabels",
+      "type": "'always' | 'auto' | 'never'",
+      "default": "auto",
+      "required": false,
+      "description": "`auto` draws series labels at the line ends when the plot is at least\n`narrowBelow` wide.",
+      "deprecated": false
+    },
+    {
+      "name": "formatValue",
+      "type": "((value: number, observation?: LineChartMeasuredObservation<TSeries, TPoint>) => string)",
+      "required": false,
+      "description": "Text for cells, readout, table and y ticks. `observation` is `undefined`\nfor ticks. Defaults to `Intl.NumberFormat(locale)`.",
+      "deprecated": false
+    },
+    {
+      "name": "initialSize",
+      "type": "LineChartSize",
+      "default": "{ width: 640, height: 320 }",
+      "required": false,
+      "description": "Layout size for server rendering and the first client render, before the\nplot is measured.",
+      "deprecated": false
+    },
+    {
+      "name": "label",
+      "type": "string",
+      "required": true,
+      "description": "Accessible name of the grid and the base of the table caption. Use the visible chart title.",
+      "deprecated": false
+    },
+    {
+      "name": "locale",
+      "type": "string",
+      "default": "en-US",
+      "required": false,
+      "description": "Locale of the default formatter. A fixed default keeps server and client text equal.",
+      "deprecated": false
+    },
+    {
+      "name": "messages",
+      "type": "Partial<LineChartMessages>",
+      "required": false,
+      "description": "Overrides for labels and announcements, merged over the English defaults.",
+      "deprecated": false
+    },
+    {
+      "name": "narrowBelow",
+      "type": "number",
+      "default": 480,
+      "required": false,
+      "description": "CSS pixels. Below this plot width the root has `data-layout=\"narrow\"` and\n`auto` hides direct labels.",
+      "deprecated": false
+    },
+    {
+      "name": "openedPoint",
+      "type": "LineChartPointRef",
+      "required": false,
+      "description": "The observation whose records the application is showing. Marks its cell\nand table button with `aria-current=\"true\"` and `data-opened`. Unknown\nrefs are ignored.",
+      "deprecated": false
+    },
+    {
+      "name": "points",
+      "type": "readonly TPoint[]",
+      "required": true,
+      "description": "Ordered x positions shared by every series.",
+      "deprecated": false
+    },
+    {
+      "name": "series",
+      "type": "readonly TSeries[]",
+      "required": true,
+      "description": "App-owned series. Order is legend, Up/Down, readout and table column order.",
+      "deprecated": false
+    },
+    {
+      "name": "valuesTable",
+      "type": "'toggle' | 'visible'",
+      "default": "toggle",
+      "required": false,
+      "description": "`toggle` renders a disclosure button for the values table; `visible`\nalways renders the table and no button.",
+      "deprecated": false
+    },
+    {
+      "name": "valuesTableOpen",
+      "type": "boolean",
+      "required": false,
+      "description": "Open state of the values table in `toggle` mode (`v-model:valuesTableOpen`).\nOmit for uncontrolled, starting closed. Ignored in `visible` mode.",
+      "deprecated": false
+    },
+    {
+      "name": "xLabel",
+      "type": "string",
+      "required": false,
+      "description": "Visible x-axis title and the table's first column header (`messages.pointColumn` when unset).",
+      "deprecated": false
+    },
+    {
+      "name": "yDomain",
+      "type": "readonly [number, number]",
+      "required": false,
+      "description": "Fixed y range. Automatic when omitted: from `min(0, smallest value)` to a\nrounded top tick above the largest value, so zero is always on the scale.",
+      "deprecated": false
+    },
+    {
+      "name": "yLabel",
+      "type": "string",
+      "required": false,
+      "description": "Visible y-axis title. Not part of cell names; put units in `formatValue`.",
+      "deprecated": false
+    }
+  ],
+  "models": [
+    {
+      "prop": "valuesTableOpen",
+      "event": "update:valuesTableOpen",
+      "type": "boolean",
+      "description": "Open state of the values table in toggle mode. Emits when the disclosure button is pressed; the chart never opens or closes the table by itself. Uncontrolled and closed when unbound."
+    }
+  ],
+  "events": [
+    {
+      "name": "activate",
+      "payloadType": "LineChartActivation<TSeries, TPoint>",
+      "description": "Once per activation of a measured, activatable observation: Enter on a plot cell, a mouse or pen press inside its 24×24 marker box, a touch tap on the already focused value, a bare click on a cell (screen reader, voice control, element.click()), or a table button. Emitted after focus is on the activated cell or button. Never emitted for a missing or non-activatable observation; those announce messages.noDataToOpen or messages.notOpenable. Repeated activations emit again."
+    }
+  ],
+  "slots": [
+    {
+      "name": "empty",
+      "props": [],
+      "description": "Replaces the empty-state content (`messages.empty` by default)."
+    },
+    {
+      "name": "readout",
+      "props": [],
+      "description": "Replaces the readout content. Must be non-interactive; the readout is `aria-hidden`."
+    }
+  ],
+  "exposed": [
+    {
+      "name": "focusPlot",
+      "kind": "method",
+      "type": "() => boolean",
+      "description": "Focuses the plot's current Tab stop. `false` when nothing is charted."
+    },
+    {
+      "name": "focusPoint",
+      "kind": "method",
+      "type": "(ref: LineChartPointRef, options?: LineChartFocusOptions) => boolean",
+      "description": "Focuses the observation and makes it the plot's Tab stop. Missing\nobservations can be focused. Resolves against the data the chart has\nrendered: after changing props, call it after `nextTick()`. Works before\nthe first size measurement. `false`, with focus unchanged, when the\nseries or the point is not rendered."
+    }
+  ],
+  "styling": {
+    "parts": [
+      {
+        "name": "root",
+        "description": "Outer element. Native attributes, class and style land here. Carries data-layout and data-dir."
+      },
+      {
+        "name": "legend",
+        "description": "The series legend, a <ul> named by messages.legendLabel. Rendered in every layout."
+      },
+      {
+        "name": "legend-item",
+        "description": "One legend entry: a decorative sample and the series label."
+      },
+      {
+        "name": "legend-sample",
+        "description": "aria-hidden SVG sample of the series marker and dash pattern."
+      },
+      {
+        "name": "summary",
+        "description": "Visually hidden summary before the grid, referenced by the grid's aria-describedby."
+      },
+      {
+        "name": "plot",
+        "description": "Plot frame holding the drawing, the readout band and the grid layer. Give it a height in CSS (for example aspect-ratio with a minimum height); the chart measures it."
+      },
+      {
+        "name": "drawing",
+        "description": "The decorative, aria-hidden <svg>. Lines and markers use currentColor."
+      },
+      {
+        "name": "axis-x",
+        "description": "Group of x ticks and the x-axis title."
+      },
+      {
+        "name": "axis-y",
+        "description": "Group of y ticks, grid lines and the y-axis title."
+      },
+      {
+        "name": "axis-title",
+        "description": "xLabel or yLabel text inside its axis group."
+      },
+      {
+        "name": "tick",
+        "description": "One tick label. Y ticks use formatValue; x ticks use point labels, thinned to the tick spacing."
+      },
+      {
+        "name": "gridline",
+        "description": "Horizontal line at a y tick."
+      },
+      {
+        "name": "baseline",
+        "description": "Horizontal line at zero, or at the domain bottom when zero is outside a fixed yDomain."
+      },
+      {
+        "name": "series",
+        "description": "Group of one series' line runs and markers."
+      },
+      {
+        "name": "line",
+        "description": "One run of consecutive measured values. A missing observation ends a run, so gaps are visible."
+      },
+      {
+        "name": "marker",
+        "description": "Marker on a measured value, in the series' marker shape."
+      },
+      {
+        "name": "guide",
+        "description": "Vertical line at the inspected point."
+      },
+      {
+        "name": "direct-label",
+        "description": "Series label after its last measured value, when direct labels are shown."
+      },
+      {
+        "name": "grid",
+        "description": "The role=\"grid\" layer over the plotting region. Receives every pointer, click and key event; touch-action is pan-y."
+      },
+      {
+        "name": "row",
+        "description": "One series (role=\"row\")."
+      },
+      {
+        "name": "cell",
+        "description": "One observation (role=\"gridcell\"): a 24×24 box on a measured marker, or a full-height column band for a missing one. The roving focus target and its own focus indicator."
+      },
+      {
+        "name": "readout-band",
+        "description": "Band above the plotting region that holds the readout. Its height is reserved whether or not the readout shows, and a mouse or pen pointer inside it keeps the inspection."
+      },
+      {
+        "name": "readout",
+        "description": "aria-hidden readout listing every series at the inspected point. Holds the readout slot."
+      },
+      {
+        "name": "readout-heading",
+        "description": "Default readout heading: the point label."
+      },
+      {
+        "name": "readout-row",
+        "description": "Default readout row: a series label and its value or \"No data\"."
+      },
+      {
+        "name": "status",
+        "description": "Visually hidden role=\"status\" element that carries announcements."
+      },
+      {
+        "name": "table-toggle",
+        "description": "Native disclosure button for the values table in toggle mode."
+      },
+      {
+        "name": "table",
+        "description": "The exact-values <table>: rows are points, columns are series."
+      },
+      {
+        "name": "table-button",
+        "description": "Native button (tabindex=\"-1\") on an activatable value in the table. Name: the value, then visually hidden messages.tableButtonContext."
+      },
+      {
+        "name": "empty",
+        "description": "Focusable (tabindex=\"-1\") empty state when points or series are empty. Holds the empty slot."
+      }
+    ],
+    "states": [
+      {
+        "name": "data-layout",
+        "description": "On root: wide, or narrow when the plot is narrower than narrowBelow."
+      },
+      {
+        "name": "data-dir",
+        "description": "On root: ltr or rtl, the plot and arrow direction."
+      },
+      {
+        "name": "data-series-index",
+        "description": "On series, legend-item, readout-row, direct-label and row: 0-based series position, for coloring series."
+      },
+      {
+        "name": "data-marker",
+        "description": "On series, legend-item, readout-row and direct-label: the series marker shape."
+      },
+      {
+        "name": "data-dash",
+        "description": "On series, legend-item, readout-row and direct-label: the series dash pattern."
+      },
+      {
+        "name": "data-missing",
+        "description": "On cell: the observation has no value."
+      },
+      {
+        "name": "data-activatable",
+        "description": "On cell and marker: the value can be activated."
+      },
+      {
+        "name": "data-opened",
+        "description": "On cell and table-button: the observation is openedPoint (also aria-current=\"true\")."
+      },
+      {
+        "name": "data-inspected",
+        "description": "On cell: the observation shown in the readout."
+      },
+      {
+        "name": "data-focus-visible",
+        "description": "On cell: focused and the browser reports :focus-visible."
+      },
+      {
+        "name": "data-isolated",
+        "description": "On marker: a measured value between gaps, drawn without a segment."
+      },
+      {
+        "name": "data-clipped",
+        "description": "On marker: the value is outside a fixed yDomain and is drawn at the plot edge."
+      },
+      {
+        "name": "data-press-activates",
+        "description": "On grid: a mouse press at the pointer would activate the inspected value. Use it for cursor: pointer."
+      },
+      {
+        "name": "data-side",
+        "description": "On readout: start or end, the half of the plot the guide line is in."
+      },
+      {
+        "name": "data-open",
+        "description": "On table-toggle: the table is open."
+      }
+    ],
+    "cssProperties": [
+      {
+        "name": "--ghost-line-chart-y-axis-width",
+        "description": "Read by the chart: width reserved for y ticks. Default 40px."
+      },
+      {
+        "name": "--ghost-line-chart-x-axis-height",
+        "description": "Read by the chart: height reserved for x ticks. Default 28px."
+      },
+      {
+        "name": "--ghost-line-chart-direct-label-width",
+        "description": "Read by the chart: width reserved for direct labels when they show. Default 96px."
+      },
+      {
+        "name": "--ghost-line-chart-tick-spacing",
+        "description": "Read by the chart: minimum distance between x tick labels. Default 56px."
+      },
+      {
+        "name": "--ghost-line-chart-readout-band-height",
+        "description": "Read by the chart: height of the readout band above the plotting region. Default 40px; raise it for more series."
+      },
+      {
+        "name": "--ghost-line-chart-readout-x",
+        "description": "Set on the readout: the guide line position as a percentage of the plot width."
+      }
+    ]
+  },
+  "accessibility": {
+    "role": "grid",
+    "apgPattern": "https://www.w3.org/WAI/ARIA/apg/patterns/grid/",
+    "keyboard": {
+      "Tab": "Into the plot at its Tab stop: the first series and first point on first visit, then wherever focus last was. From a cell, leaves the plot; the plot is one Tab stop and table buttons are never Tab stops.",
+      "Shift+Tab": "Same entry target as Tab; leaves the plot backward.",
+      "ArrowRight": "LTR: next point in the same series, stopping at the last. Swapped with ArrowLeft in RTL.",
+      "ArrowLeft": "LTR: previous point in the same series, stopping at the first. Swapped with ArrowRight in RTL.",
+      "ArrowDown": "Same point, next series in series order. Stops at the last series.",
+      "ArrowUp": "Same point, previous series. Stops at the first series.",
+      "Home": "First point in the same series.",
+      "End": "Last point in the same series.",
+      "Ctrl+Home": "First point of the first series.",
+      "Ctrl+End": "Last point of the last series.",
+      "Enter": "Activatable measured value: emits activate with origin plot. Missing observation: announces messages.noDataToOpen. Measured but not activatable: announces messages.notOpenable. Focus stays in the last two cases.",
+      "Escape": "Only while the readout is visible: hides it until the inspected observation changes, through the shared Escape layer stack. Otherwise not handled, so an enclosing dialog or drawer still closes."
+    },
+    "requiredAriaAttributes": [
+      "aria-label",
+      "aria-readonly",
+      "aria-rowcount",
+      "aria-colcount",
+      "aria-rowindex",
+      "aria-colindex",
+      "aria-describedby",
+      "aria-current",
+      "aria-expanded",
+      "aria-controls"
+    ],
+    "verification": {
+      "automatedKeyboard": {
+        "status": "passed",
+        "keys": {
+          "Tab": [
+            {
+              "spec": "tests/e2e/ghost-line-chart.spec.ts",
+              "title": "GhostLineChart @component:GhostLineChart › navigation keys: Tab entry and exit, arrows, Home, End, Ctrl+Home, Ctrl+End",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "Shift+Tab": [
+            {
+              "spec": "tests/e2e/ghost-line-chart.spec.ts",
+              "title": "GhostLineChart @component:GhostLineChart › navigation keys: Tab entry and exit, arrows, Home, End, Ctrl+Home, Ctrl+End",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "ArrowRight": [
+            {
+              "spec": "tests/e2e/ghost-line-chart.spec.ts",
+              "title": "GhostLineChart @component:GhostLineChart › navigation keys: Tab entry and exit, arrows, Home, End, Ctrl+Home, Ctrl+End",
+              "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/ghost-line-chart.spec.ts",
+              "title": "GhostLineChart @component:GhostLineChart › playground: data changes while focused, RTL arrows, empty state and dialogs",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "ArrowLeft": [
+            {
+              "spec": "tests/e2e/ghost-line-chart.spec.ts",
+              "title": "GhostLineChart @component:GhostLineChart › navigation keys: Tab entry and exit, arrows, Home, End, Ctrl+Home, Ctrl+End",
+              "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/ghost-line-chart.spec.ts",
+              "title": "GhostLineChart @component:GhostLineChart › playground: data changes while focused, RTL arrows, empty state and dialogs",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "ArrowDown": [
+            {
+              "spec": "tests/e2e/ghost-line-chart.spec.ts",
+              "title": "GhostLineChart @component:GhostLineChart › navigation keys: Tab entry and exit, arrows, Home, End, Ctrl+Home, Ctrl+End",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "ArrowUp": [
+            {
+              "spec": "tests/e2e/ghost-line-chart.spec.ts",
+              "title": "GhostLineChart @component:GhostLineChart › navigation keys: Tab entry and exit, arrows, Home, End, Ctrl+Home, Ctrl+End",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "Home": [
+            {
+              "spec": "tests/e2e/ghost-line-chart.spec.ts",
+              "title": "GhostLineChart @component:GhostLineChart › navigation keys: Tab entry and exit, arrows, Home, End, Ctrl+Home, Ctrl+End",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "End": [
+            {
+              "spec": "tests/e2e/ghost-line-chart.spec.ts",
+              "title": "GhostLineChart @component:GhostLineChart › navigation keys: Tab entry and exit, arrows, Home, End, Ctrl+Home, Ctrl+End",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "Ctrl+Home": [
+            {
+              "spec": "tests/e2e/ghost-line-chart.spec.ts",
+              "title": "GhostLineChart @component:GhostLineChart › navigation keys: Tab entry and exit, arrows, Home, End, Ctrl+Home, Ctrl+End",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "Ctrl+End": [
+            {
+              "spec": "tests/e2e/ghost-line-chart.spec.ts",
+              "title": "GhostLineChart @component:GhostLineChart › navigation keys: Tab entry and exit, arrows, Home, End, Ctrl+Home, Ctrl+End",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "Enter": [
+            {
+              "spec": "tests/e2e/ghost-line-chart.spec.ts",
+              "title": "GhostLineChart @component:GhostLineChart › Enter opens a value, says why a gap or a read-only value cannot open",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "Escape": [
+            {
+              "spec": "tests/e2e/ghost-line-chart.spec.ts",
+              "title": "GhostLineChart @component:GhostLineChart › hover readout: the band keeps it, Escape hides it, leaving hides it",
+              "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/ghost-line-chart.spec.ts",
+              "title": "GhostLineChart @component:GhostLineChart › playground: data changes while focused, RTL arrows, empty state and dialogs",
+              "package": "@ghostvue/vue"
+            }
+          ]
+        }
+      },
+      "manual": {
+        "status": "not-reviewed",
+        "evidence": []
+      },
+      "assistiveTechnology": {
+        "status": "not-reviewed",
+        "evidence": []
+      }
+    }
+  },
+  "examples": [
+    "line-chart/read-only",
+    "line-chart/weekly-closures"
+  ],
+  "spec": {
+    "path": "docs/components/line-chart-spec.md",
+    "status": "approved",
+    "evidence": "zprue743 approved the specification on 2026-12-06, accepting each of the decisions L1–L17 as written, after independent reviews whose recommended changes were all applied; the specification merged in PR #808: https://github.com/zprue743/ghostvue/pull/808. Design approval only; not merge approval of any implementation. No implementation release is assigned by this approval."
+  }
+}

@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Query builder recipe</title>
+  </head>
+  <!--
+    The theme host is on <body>, so the portaled Field and Operator lists are
+    in scope too. `?theme=`, `?density=`, `?mode=` and `?dir=rtl` select the
+    host; `?disabled` disables the editable builder; `?recipe=manual` leaves
+    the recipe out so a test can compare against the headless output.
+  -->
+  <body class="ghost-theme">
+    <main id="app"></main>
+    <script type="module" src="./src/query-builder-recipe-main.ts"></script>
+  </body>
+</html>

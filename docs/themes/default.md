@@ -141,6 +141,8 @@ loads until you import them.
     [Theme recipe](../components/board.md#theme-recipe).
   - `recipes/gantt.css` for `GhostGantt`. See
     [Theme recipe](../components/gantt.md#theme-recipe).
+  - `recipes/query-builder.css` for `GhostQueryBuilder`. See
+    [Theme recipe](../components/query-builder.md#theme-recipe).
 
   They are listed in `themesOptInCssRecipes` in
   `packages/vue/registry/primitives.registry.json`, which keeps them out of

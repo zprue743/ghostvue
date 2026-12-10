@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Line chart measurements</title>
+    <style>
+      body {
+        font-family: system-ui, sans-serif;
+        margin: 0;
+      }
+      #host {
+        width: 960px;
+      }
+      #host [data-part='plot'] {
+        height: 320px;
+      }
+    </style>
+  </head>
+  <body>
+    <!--
+      Own page for `pnpm bench:line-chart` (scripts/bench-line-chart.mjs):
+      the two-series, 52-week fixture in a 960-pixel container, nothing else.
+    -->
+    <main id="host"></main>
+    <script type="module">
+      // Same first import as every playground entry, so chunks split alike.
+      import '@ghostvue/themes/default.css'
+      import { installLineChartBench } from './src/line-chart-bench.ts'
+
+      installLineChartBench(document.getElementById('host'))
+    </script>
+  </body>
+</html>

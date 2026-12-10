@@ -1,4 +1,13 @@
 <script setup lang="ts">
+/*
+ * The opt-in query builder recipe themes the headless builder from its
+ * documented hooks: group frames and indentation, condition rows that wrap
+ * at phone width, and the negated, invalid, retired, disabled and read-only
+ * states. It needs a palette and `base.css` (or `default.css`) and a theme
+ * scope around the builder: `.ghost-theme` on the app, or
+ * `.ghost-themed-scope` here. `@ghostvue/themes` never loads it for you.
+ */
+import '@ghostvue/themes/recipes/query-builder.css'
 import { computed, onMounted, reactive, shallowRef, useTemplateRef } from 'vue'
 
 import {
@@ -284,7 +293,7 @@ function onTyped(slot: PersonSlot, query: string): void {
 </script>
 
 <template>
-  <div class="qb-people qb-themed ghost-themed-scope">
+  <div class="qb-people ghost-themed-scope">
     <GhostCard as="section" aria-labelledby="qb-people-heading">
       <template #header>
         <h2 id="qb-people-heading" class="qb-people__title">Review queue</h2>
@@ -437,114 +446,6 @@ function onTyped(slot: PersonSlot, query: string): void {
 .qb-people__issue {
   flex: 1 1 14rem;
   min-inline-size: 0;
-}
-
-/*
- * Builder layout. GhostQueryBuilder renders its groups, conditions and
- * controls itself. Inside `.ghost-themed-scope` its Field and Operator
- * triggers and its Add and Remove buttons already carry the select trigger
- * and button recipes, so this block only lays the parts out: Field, Operator
- * and Value side by side, wrapping at phone width, and nested groups framed.
- * Selectors use child combinators because nested primitives have parts of
- * their own, and never the value part's name, which nested selects reuse.
- * The same block appears in every themed query builder example.
- */
-.qb-themed .ghost-query-builder {
-  display: grid;
-  gap: var(--ghost-space-stack-md);
-}
-
-/* Header and conditions take full rows; Add condition and Add group share one. */
-.qb-themed [data-part='group'] {
-  align-items: start;
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--ghost-space-gap-md) var(--ghost-space-gap-sm);
-  min-inline-size: 0;
-}
-
-.qb-themed
-  [data-part='group']
-  > :not([data-part='add-rule'], [data-part='add-group']) {
-  flex: 1 1 100%;
-  min-inline-size: 0;
-}
-
-.qb-themed [data-part='group'][data-depth='2'],
-.qb-themed [data-part='group'][data-depth='3'] {
-  background-color: var(--ghost-surface-muted-bg);
-  border: var(--ghost-border-hairline-width) solid var(--ghost-border-muted);
-  border-radius: var(--ghost-radius-md);
-  padding: var(--ghost-space-inset-sm);
-}
-
-.qb-themed [data-part='group-header'],
-.qb-themed [data-part='combinator'] {
-  align-items: center;
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--ghost-space-gap-sm) var(--ghost-space-gap-md);
-}
-
-.qb-themed [data-part='group-name'] {
-  flex-basis: 100%;
-  font-weight: var(--ghost-type-weight-semibold);
-}
-
-.qb-themed [data-part='combinator'] > span,
-.qb-themed [data-part='rule'] > * > [data-part='label'],
-.qb-themed [data-part='connector'] {
-  color: var(--ghost-text-muted);
-  font-size: var(--ghost-type-size-sm);
-}
-
-.qb-themed [data-part='children'] {
-  display: grid;
-  gap: var(--ghost-space-gap-sm);
-  list-style: none;
-  margin: 0;
-  padding: 0;
-}
-
-.qb-themed [data-part='children'] > li {
-  display: grid;
-  gap: var(--ghost-space-gap-xs);
-  margin: 0;
-  min-inline-size: 0;
-}
-
-.qb-themed [data-part='rule'] {
-  align-items: end;
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--ghost-space-gap-sm) var(--ghost-space-gap-md);
-}
-
-/* Field, Operator and Value columns share the row and wrap at phone width. */
-.qb-themed [data-part='rule'] > :not([data-part='remove']) {
-  align-content: start;
-  align-self: start;
-  display: grid;
-  flex: 1 1 10rem;
-  gap: var(--ghost-space-gap-xs);
-  min-inline-size: 0;
-}
-
-/* A restored condition on a retired field is marked until it is repaired. */
-.qb-themed [data-part='rule'][data-retired] {
-  border-inline-start: 3px solid var(--ghost-border-danger);
-  padding-inline-start: var(--ghost-space-inset-sm);
-}
-
-.qb-themed [data-part='rule'][data-retired] > span {
-  align-self: center;
-  color: var(--ghost-text-muted);
-}
-
-.qb-themed [data-part='issue'] {
-  color: var(--ghost-text-danger);
-  font-size: var(--ghost-type-size-sm);
-  margin: 0;
 }
 
 /*

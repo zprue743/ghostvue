@@ -206,6 +206,12 @@ describe('ghost diagnostic codes', () => {
       | 'GHOST104'
       | 'GHOST105'
       | 'GHOST106'
+      // Reserved range GHOST112–GHOST121: GhostLineChart
+      | 'GHOST112'
+      | 'GHOST113'
+      | 'GHOST114'
+      | 'GHOST115'
+      | 'GHOST116'
       // Reserved range GHOST122–GHOST122: GhostTabs
       | 'GHOST122'
     >()
