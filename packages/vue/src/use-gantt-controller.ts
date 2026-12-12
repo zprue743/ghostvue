@@ -818,7 +818,11 @@ export function useGanttController(options: GanttControllerOptions) {
     }
     if (result.type !== 'release') return
     const task = hierarchy.value.byId.get(state.taskId)
-    if (!task?.editable) return
+    if (!task) return
+    // A schedule the app changed in its own `pointerup` handler is not yet
+    // seen by the update watcher (spec "Source data changes mid-gesture").
+    if (endChangedGesture(state, task)) return
+    if (!task.editable) return
     const proposed = gesturePreview(
       state.origin,
       state.kind,
@@ -894,6 +898,26 @@ export function useGanttController(options: GanttControllerOptions) {
     cancelGesture()
   })
 
+  /**
+   * Ends a gesture whose task's schedule no longer matches the press (spec
+   * "Source data changes mid-gesture"), announcing only an active one.
+   * Returns whether it ended the gesture. Used on every update and again at
+   * release, because an app can change the task in its own `pointerup`
+   * handler before the update is watched.
+   */
+  function endChangedGesture(
+    state: GanttGestureState,
+    task: GanttTask,
+  ): boolean {
+    if (sameSchedule(getSchedule(task), state.origin)) return false
+    cancelGesture(
+      state.phase === 'active'
+        ? messages.value.changedDuringEdit(task, state.kind, format.value)
+        : undefined,
+    )
+    return true
+  }
+
   /*
    * Source updates while a gesture is pending or active (spec "Source data
    * changes mid-gesture"). Only an active gesture is announced: a pending
@@ -917,13 +941,10 @@ export function useGanttController(options: GanttControllerOptions) {
           ? messages.value.noLongerShown(title)
           : undefined,
       )
-    } else if (!sameSchedule(getSchedule(task), state.origin)) {
-      cancelGesture(
-        active
-          ? messages.value.changedDuringEdit(task, state.kind, format.value)
-          : undefined,
-      )
-    } else if (!task.editable || !visibleNow.has(state.taskId)) {
+      return
+    }
+    if (endChangedGesture(state, task)) return
+    if (!task.editable || !visibleNow.has(state.taskId)) {
       cancelGesture(
         active ? messages.value.canceled(task.title, state.kind) : undefined,
       )

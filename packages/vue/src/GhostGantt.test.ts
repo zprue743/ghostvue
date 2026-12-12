@@ -1443,6 +1443,33 @@ describe('GhostGantt gestures', () => {
     expect(harness.requests).toEqual([])
   })
 
+  it('cancels instead of requesting when the app changes the task in its own pointerup handler', async () => {
+    // A reactive change to a read field is a change too (spec "Consumer
+    // data"); the chart sees it at once, before any update is flushed.
+    const tasks = TASKS.map((task) => shallowReactive({ ...task }))
+    const harness = mountForGestures({ tasks })
+    const pointerId = await startDrag(timelineElement('Design'), 2)
+    // Runs on the way up from the chart, before the session's window
+    // listener, so no update has been watched when the release is handled.
+    treegrid()?.addEventListener(
+      'pointerup',
+      () => {
+        const design = tasks.find((task) => task.id === 'design')
+        if (design) design.schedule = span(2, 4)
+      },
+      { once: true },
+    )
+    pointer('pointerup', timelineElement('Design'), {
+      pointerId,
+      clientX: 100 + 2 * DAY,
+    })
+    await flushPromises()
+    expect(harness.requests).toEqual([])
+    expect(status()).toBe('Design changed to June 2 to June 4. Move canceled.')
+    expect(datesText('Design')).toBe('June 2 to June 4, 3 days')
+    expect(timelineElement('Design').hasAttribute('data-state')).toBe(false)
+  })
+
   it('cancels a resize when the task becomes read-only', async () => {
     const harness = mountForGestures()
     const start = timelineElement('Build').querySelector<HTMLElement>(
