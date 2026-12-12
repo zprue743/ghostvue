@@ -310,6 +310,7 @@ build order, not package boundaries.
 `hoverCardFocusStaysInside`,
 `isScrollSpyPlainActivation`,
 `isScrollSpyScrollable`,
+`matchQueryExpression`,
 `MENU_ITEM_SELECTOR`,
 `mergeGhostTablePartAttrs`,
 `mergeLinkRel`,

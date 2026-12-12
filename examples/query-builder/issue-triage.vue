@@ -5,6 +5,7 @@ import {
   defineQueryFields,
   GhostQueryBuilder,
   GhostVisuallyHidden,
+  matchQueryExpression,
   useGhostDataTableServerRequest,
   type GhostQueryApplyEvent,
   type GhostQueryBuilderExposed,
@@ -12,7 +13,6 @@ import {
   type GhostQueryDeepReadonly,
   type GhostQueryExpression,
   type GhostQueryGroup,
-  type GhostQueryRule,
   type GhostQueryValueSlotPropsFor,
 } from '@ghostvue/vue'
 
@@ -148,95 +148,6 @@ const issues: readonly Issue[] = [
   },
 ]
 
-/* ---------------------------------------------------------------------------
- * Example code, not a GhostVue API. GhostVue ships no row evaluator: this
- * local matcher implements the documented reference semantics for this
- * example's fields, so it agrees with a server translation of the same
- * expression. Text compares case-insensitively.
- * ------------------------------------------------------------------------- */
-
-function matchGroup(
-  group: GhostQueryDeepReadonly<GhostQueryGroup<Fields>>,
-  issue: Issue,
-): boolean {
-  const results = group.children.map((child) =>
-    child.kind === 'group' ? matchGroup(child, issue) : matchRule(child, issue),
-  )
-  // An empty group (only the root can be one) matches every issue whatever
-  // its combinator; `some` alone would match nothing for an empty OR root.
-  // NOT is the exact complement.
-  const matched =
-    results.length === 0 ||
-    (group.combinator === 'and'
-      ? results.every(Boolean)
-      : results.some(Boolean))
-  return group.not ? !matched : matched
-}
-
-function matchRule(
-  rule: GhostQueryDeepReadonly<GhostQueryRule<Fields>>,
-  issue: Issue,
-): boolean {
-  const actual: unknown = issue[rule.field]
-  const missing = actual === undefined || actual === null
-  if (rule.operator === 'isMissing') return missing
-  if (rule.operator === 'isPresent') return !missing
-  // A missing value never matches a comparison, including negative ones.
-  if (missing) return false
-  const text = (value: unknown): string =>
-    typeof value === 'string' ? value.toLowerCase() : ''
-  switch (rule.operator) {
-    case 'isEmpty':
-      return actual === ''
-    case 'isNotEmpty':
-      return typeof actual === 'string' && actual !== ''
-    case 'is':
-    case 'on':
-      return actual === rule.value
-    case 'isNot':
-      return actual !== rule.value
-    case 'isAnyOf':
-      return rule.value.some((value) => value === actual)
-    case 'isNoneOf':
-      return !rule.value.some((value) => value === actual)
-    case 'equals':
-      return typeof rule.value === 'string'
-        ? text(actual) === text(rule.value)
-        : actual === rule.value
-    case 'notEquals':
-      return typeof rule.value === 'string'
-        ? text(actual) !== text(rule.value)
-        : actual !== rule.value
-    // ISO dates compare as calendar dates when compared as strings.
-    case 'before':
-      return typeof actual === 'string' && actual < rule.value
-    case 'after':
-      return typeof actual === 'string' && actual > rule.value
-    case 'lessThan':
-      return typeof actual === 'number' && actual < rule.value
-    case 'lessThanOrEqual':
-      return typeof actual === 'number' && actual <= rule.value
-    case 'greaterThan':
-      return typeof actual === 'number' && actual > rule.value
-    case 'greaterThanOrEqual':
-      return typeof actual === 'number' && actual >= rule.value
-    // Both ends are included.
-    case 'between':
-      if ('start' in rule.value) {
-        return (
-          typeof actual === 'string' &&
-          actual >= rule.value.start &&
-          actual <= rule.value.end
-        )
-      }
-      return (
-        typeof actual === 'number' &&
-        actual >= rule.value.min &&
-        actual <= rule.value.max
-      )
-  }
-}
-
 function countRules(group: GhostQueryDeepReadonly<GhostQueryGroup<Fields>>) {
   let count = 0
   for (const child of group.children) {
@@ -248,14 +159,16 @@ function countRules(group: GhostQueryDeepReadonly<GhostQueryGroup<Fields>>) {
 /*
  * Demo search. It answers slower for longer filters, the way a real search
  * can, so applying a long filter and then a shorter one quickly resolves the
- * two requests out of order.
+ * two requests out of order. `matchQueryExpression` runs the documented
+ * reference semantics in memory, comparing text case-insensitively, so the
+ * results agree with a server translation of the same expression.
  */
 const BASE_LATENCY_MS = 200
 const LATENCY_PER_CONDITION_MS = 300
 
 function searchDemoIssues(expression: TriageExpression): Promise<string[]> {
   const ids = issues
-    .filter((issue) => matchGroup(expression.root, issue))
+    .filter((issue) => matchQueryExpression(expression, issue))
     .map((issue) => issue.id)
   const latency =
     BASE_LATENCY_MS + LATENCY_PER_CONDITION_MS * countRules(expression.root)
