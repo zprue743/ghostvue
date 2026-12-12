@@ -7,6 +7,9 @@ API, stylesheet or specification. Draft follow-up issues (a specification,
 then an implementation) are in the pull request that adds this note; none is
 filed.
 
+**CSV specification:** the open CSV decisions below are settled in
+[CSV export from a server-backed DataTable](/plans/csv-export) (proposed).
+
 **Related:** [DataTable: load rows from a server](../components/data-table.md#server-data),
 [DataTable: select every matching row](../components/data-table.md#select-all-matching)
 ([#787](https://github.com/zprue743/ghostvue/pull/787)),
