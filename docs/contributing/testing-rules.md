@@ -16,9 +16,15 @@
 ## Local checks and CI
 
 - Run focused checks before pushing. For docs, check formatting and any links
-  or generated content the diff touches. For code, lint affected files, run the
-  Vitest or Playwright cases that cover the change, and typecheck the affected
-  package when TypeScript contracts change.
+  or generated content the diff touches. For code, run `pnpm lint:changed`, run
+  the Vitest or Playwright cases that cover the change, and typecheck the
+  affected package when TypeScript contracts change.
+- `pnpm lint:changed` is the local lint step. It runs ESLint on the files
+  added, modified or renamed since the merge base with `origin/master`, plus
+  staged, unstaged and untracked files, then runs `pnpm format:check`. Run
+  `git fetch origin master` first if `origin/master` is missing. The full
+  `pnpm lint` builds type information for the whole workspace and can run out
+  of memory on a small machine; CI's `verify` job runs it on every PR.
 - Record the commands, results, and current CI status in the PR. Push a coherent
   draft after focused validation so CI can start while review proceeds.
 - CI runs full repository verification and browser checks for the PR's scope.

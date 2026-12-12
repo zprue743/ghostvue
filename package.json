@@ -37,6 +37,7 @@
     "format": "prettier --write .",
     "format:check": "prettier --check --cache --cache-strategy content --cache-location .prettiercache .",
     "lint": "eslint --max-warnings=0 --concurrency auto . && pnpm format:check",
+    "lint:changed": "node scripts/lint-changed.mjs",
     "manifests": "node scripts/write-component-manifests.mjs",
     "manifests:write": "node scripts/write-component-manifests.mjs --write",
     "keyboard-evidence": "node scripts/check-keyboard-evidence.mjs",
