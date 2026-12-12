@@ -222,11 +222,19 @@ Branch on `selection.mode`, as the
 
 ### 5.3 Shared rules {#request-rules}
 
-- **Actions and labels.** "Export filtered (240)" uses the table's
-  `rowCount`; "Export selected (4)" uses the selection's size (`ids.length`,
-  or `matchCount` minus `excludedIds.length` in query mode, prefixed with
-  "about" when `matchCountExact` is `false`). The selected action is disabled
-  while nothing is selected. Both are native buttons.
+- **Actions and labels.** "Export filtered (240)" uses the table's current
+  `rowCount`, prefixed with "about" when `rowCountExact` is `false`.
+  "Export selected (4)" uses the table's live `selectedCount` and
+  `selectedCountKind` (the composable's return, or the preset's bulk-action
+  slot props), never the frozen `matchCount`: no prefix for `'exact'`,
+  "at least" for `'atLeast'` and "about" for `'estimate'`, as in the
+  [DataTable counts](/specs/data-table#query-selection-counts). `matchCount`
+  and `matchCountExact` are sent only as the drift check in 5.2. The
+  selected action is disabled only for an `ids` selection with no ids. A
+  `query` selection is never treated as empty, even when `selectedCount` is
+  0, because that count is a lower bound or an estimate; the server's
+  response decides, and an empty result downloads a header-only file. Both
+  are native buttons.
 - **While an export runs,** both actions are disabled and the table stays
   usable. An export is not a `stateChange` and does not use
   `useGhostDataTableServerRequest()`; a second export cannot start until the
