@@ -8,6 +8,9 @@ separate proposal and is not edited here. Draft follow-up issues (a
 specification, then an implementation) are in the pull request that adds this
 note; none is filed.
 
+**Follow-up:** the shared session is specified in
+[Shared pointer drag session](/plans/pointer-drag-session).
+
 **Related:** [Gantt gestures](/specs/gantt#gantt-gestures),
 [Scheduler dragging](/specs/scheduler#scheduler-dragging),
 [timed versus date-only moves](/specs/scheduler#scheduler-gantt-comparison),
