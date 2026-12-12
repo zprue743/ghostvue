@@ -10,6 +10,10 @@ filed.
 **CSV specification:** the open CSV decisions below are settled in
 [CSV export from a server-backed DataTable](/plans/csv-export) (proposed).
 
+**Print specification:** the Gantt print rules and print preview are
+specified in the [Gantt print amendment](/specs/gantt#gantt-print-amendment)
+(proposed).
+
 **Related:** [DataTable: load rows from a server](../components/data-table.md#server-data),
 [DataTable: select every matching row](../components/data-table.md#select-all-matching)
 ([#787](https://github.com/zprue743/ghostvue/pull/787)),
