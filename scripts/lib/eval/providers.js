@@ -52,7 +52,7 @@ export function buildSystemPrompt(condition) {
  * @param {import('./types.d.ts').ToolTraceEntry[]} trace
  * @returns {Promise<string>}
  */
-async function invokeRecordedTool(toolEnv, step, name, args, trace) {
+export async function invokeRecordedTool(toolEnv, step, name, args, trace) {
   const started = Date.now()
   const result = await toolEnv.callTool(name, args)
   const durationMs = Date.now() - started
@@ -285,28 +285,36 @@ export async function runAgentTrial(options) {
  * Every single turn performs `ledger.assertCanExecuteCall(worstCasePerCallUsd)`
  * BEFORE sending an HTTP request, with zero automatic retries.
  *
- * @param {{
- *   provider: Exclude<import('./types.d.ts').EvalProviderName, 'mock'>
- *   model: string
- *   condition: import('./types.d.ts').EvalCondition
+ * @param {import('./providers.d.ts').LiveAgentSessionOptions & {
  *   task: import('./types.d.ts').EvalTaskDefinition
- *   settings: import('./types.d.ts').EvalRunSettings
- *   toolEnv: import('./mcp-client.d.ts').EvalToolEnvironment
- *   ledger: import('./budget.js').BudgetLedger
- *   worstCasePerCallUsd: number
- *   fetchImpl: typeof fetch
- *   env: NodeJS.ProcessEnv
- *   trace: import('./types.d.ts').ToolTraceEntry[]
- *   recordTurn: (usage: { inputTokens?: number, outputTokens?: number }) => void
  * }} options
  * @returns {Promise<string>}
  */
 async function runLiveProviderLoop(options) {
+  const session = createLiveAgentSession(options)
+  return session.send(options.task.prompt)
+}
+
+/**
+ * Opens a conversation with a paid provider that can receive several user
+ * messages in sequence. Each `send` runs the tool loop until the model replies
+ * with text, capped at `settings.maxTurnsPerTrial` model calls for that
+ * message. The conversation history is kept so a later message (for example a
+ * revision request in the snippet-feedback experiment) sees every earlier
+ * draft and tool result.
+ *
+ * Budget enforcement is unchanged from the single-message loop: every model
+ * call first runs `ledger.assertCanExecuteCall(worstCasePerCallUsd)` and no
+ * request is retried.
+ *
+ * @param {import('./providers.d.ts').LiveAgentSessionOptions} options
+ * @returns {import('./providers.d.ts').LiveAgentSession}
+ */
+export function createLiveAgentSession(options) {
   const {
     provider,
     model,
     condition,
-    task,
     settings,
     toolEnv,
     ledger,
@@ -319,6 +327,10 @@ async function runLiveProviderLoop(options) {
 
   const systemPrompt = buildSystemPrompt(condition)
   let stepCounter = 0
+  const exceeded = () =>
+    new Error(
+      `Exceeded maxTurnsPerTrial (${String(settings.maxTurnsPerTrial)}) without final SFC.`,
+    )
 
   if (provider === 'openai') {
     const apiKey = env.OPENAI_API_KEY
@@ -326,10 +338,7 @@ async function runLiveProviderLoop(options) {
       throw new Error('OPENAI_API_KEY is required for provider "openai".')
     }
     /** @type {Record<string, unknown>[]} */
-    const messages = [
-      { role: 'system', content: systemPrompt },
-      { role: 'user', content: task.prompt },
-    ]
+    const messages = [{ role: 'system', content: systemPrompt }]
     const tools = toolEnv.tools.map((tool) => ({
       type: 'function',
       function: {
@@ -339,66 +348,71 @@ async function runLiveProviderLoop(options) {
       },
     }))
 
-    for (let turn = 0; turn < settings.maxTurnsPerTrial; turn++) {
-      ledger.assertCanExecuteCall(worstCasePerCallUsd)
-      const response = await fetchImpl(
-        'https://api.openai.com/v1/chat/completions',
-        {
-          method: 'POST',
-          headers: {
-            'content-type': 'application/json',
-            authorization: `Bearer ${apiKey}`,
-          },
-          body: JSON.stringify({
-            model,
-            temperature: settings.temperature,
-            max_tokens: settings.maxOutputTokensPerTurn,
-            messages,
-            tools,
-          }),
-        },
-      )
-      if (!response.ok) {
-        throw new Error(
-          `OpenAI API HTTP ${String(response.status)}: ${await response.text()}`,
-        )
-      }
-      const data = /** @type {Record<string, any>} */ (await response.json())
-      recordTurn({
-        inputTokens: data.usage?.prompt_tokens,
-        outputTokens: data.usage?.completion_tokens,
-      })
-      const choice = data.choices?.[0]?.message
-      if (!choice) {
-        throw new Error('OpenAI API returned no message choice.')
-      }
-      messages.push(choice)
-      const toolCalls = Array.isArray(choice.tool_calls)
-        ? choice.tool_calls
-        : []
-      if (toolCalls.length === 0) {
-        return typeof choice.content === 'string' ? choice.content : ''
-      }
-      for (const call of toolCalls) {
-        stepCounter += 1
-        const args = JSON.parse(call.function?.arguments || '{}')
-        const output = await invokeRecordedTool(
-          toolEnv,
-          stepCounter,
-          String(call.function?.name ?? ''),
-          args,
-          trace,
-        )
-        messages.push({
-          role: 'tool',
-          tool_call_id: call.id,
-          content: output,
-        })
-      }
+    return {
+      async send(userText) {
+        messages.push({ role: 'user', content: userText })
+        for (let turn = 0; turn < settings.maxTurnsPerTrial; turn++) {
+          ledger.assertCanExecuteCall(worstCasePerCallUsd)
+          const response = await fetchImpl(
+            'https://api.openai.com/v1/chat/completions',
+            {
+              method: 'POST',
+              headers: {
+                'content-type': 'application/json',
+                authorization: `Bearer ${apiKey}`,
+              },
+              body: JSON.stringify({
+                model,
+                temperature: settings.temperature,
+                max_tokens: settings.maxOutputTokensPerTurn,
+                messages,
+                tools,
+              }),
+            },
+          )
+          if (!response.ok) {
+            throw new Error(
+              `OpenAI API HTTP ${String(response.status)}: ${await response.text()}`,
+            )
+          }
+          const data = /** @type {Record<string, any>} */ (
+            await response.json()
+          )
+          recordTurn({
+            inputTokens: data.usage?.prompt_tokens,
+            outputTokens: data.usage?.completion_tokens,
+          })
+          const choice = data.choices?.[0]?.message
+          if (!choice) {
+            throw new Error('OpenAI API returned no message choice.')
+          }
+          messages.push(choice)
+          const toolCalls = Array.isArray(choice.tool_calls)
+            ? choice.tool_calls
+            : []
+          if (toolCalls.length === 0) {
+            return typeof choice.content === 'string' ? choice.content : ''
+          }
+          for (const call of toolCalls) {
+            stepCounter += 1
+            const args = JSON.parse(call.function?.arguments || '{}')
+            const output = await invokeRecordedTool(
+              toolEnv,
+              stepCounter,
+              String(call.function?.name ?? ''),
+              args,
+              trace,
+            )
+            messages.push({
+              role: 'tool',
+              tool_call_id: call.id,
+              content: output,
+            })
+          }
+        }
+        throw exceeded()
+      },
     }
-    throw new Error(
-      `Exceeded maxTurnsPerTrial (${String(settings.maxTurnsPerTrial)}) without final SFC.`,
-    )
   }
 
   if (provider === 'anthropic') {
@@ -407,74 +421,79 @@ async function runLiveProviderLoop(options) {
       throw new Error('ANTHROPIC_API_KEY is required for provider "anthropic".')
     }
     /** @type {Record<string, unknown>[]} */
-    const messages = [{ role: 'user', content: task.prompt }]
+    const messages = []
     const tools = toolEnv.tools.map((tool) => ({
       name: tool.name,
       description: tool.description,
       input_schema: tool.inputSchema,
     }))
 
-    for (let turn = 0; turn < settings.maxTurnsPerTrial; turn++) {
-      ledger.assertCanExecuteCall(worstCasePerCallUsd)
-      const response = await fetchImpl(
-        'https://api.anthropic.com/v1/messages',
-        {
-          method: 'POST',
-          headers: {
-            'content-type': 'application/json',
-            'x-api-key': apiKey,
-            'anthropic-version': '2023-06-01',
-          },
-          body: JSON.stringify({
-            model,
-            system: systemPrompt,
-            temperature: settings.temperature,
-            max_tokens: settings.maxOutputTokensPerTurn,
-            messages,
-            tools,
-          }),
-        },
-      )
-      if (!response.ok) {
-        throw new Error(
-          `Anthropic API HTTP ${String(response.status)}: ${await response.text()}`,
-        )
-      }
-      const data = /** @type {Record<string, any>} */ (await response.json())
-      recordTurn({
-        inputTokens: data.usage?.input_tokens,
-        outputTokens: data.usage?.output_tokens,
-      })
-      const content = Array.isArray(data.content) ? data.content : []
-      messages.push({ role: 'assistant', content })
-      const toolUses = content.filter((block) => block?.type === 'tool_use')
-      if (toolUses.length === 0) {
-        return content
-          .filter((block) => block?.type === 'text')
-          .map((block) => String(block.text ?? ''))
-          .join('\n')
-      }
-      const toolResults = []
-      for (const block of toolUses) {
-        stepCounter += 1
-        const output = await invokeRecordedTool(
-          toolEnv,
-          stepCounter,
-          String(block.name ?? ''),
-          block.input && typeof block.input === 'object' ? block.input : {},
-          trace,
-        )
-        toolResults.push({
-          type: 'tool_result',
-          tool_use_id: block.id,
-          content: output,
-        })
-      }
-      messages.push({ role: 'user', content: toolResults })
+    return {
+      async send(userText) {
+        messages.push({ role: 'user', content: userText })
+        for (let turn = 0; turn < settings.maxTurnsPerTrial; turn++) {
+          ledger.assertCanExecuteCall(worstCasePerCallUsd)
+          const response = await fetchImpl(
+            'https://api.anthropic.com/v1/messages',
+            {
+              method: 'POST',
+              headers: {
+                'content-type': 'application/json',
+                'x-api-key': apiKey,
+                'anthropic-version': '2023-06-01',
+              },
+              body: JSON.stringify({
+                model,
+                system: systemPrompt,
+                temperature: settings.temperature,
+                max_tokens: settings.maxOutputTokensPerTurn,
+                messages,
+                tools,
+              }),
+            },
+          )
+          if (!response.ok) {
+            throw new Error(
+              `Anthropic API HTTP ${String(response.status)}: ${await response.text()}`,
+            )
+          }
+          const data = /** @type {Record<string, any>} */ (
+            await response.json()
+          )
+          recordTurn({
+            inputTokens: data.usage?.input_tokens,
+            outputTokens: data.usage?.output_tokens,
+          })
+          const content = Array.isArray(data.content) ? data.content : []
+          messages.push({ role: 'assistant', content })
+          const toolUses = content.filter((block) => block?.type === 'tool_use')
+          if (toolUses.length === 0) {
+            return content
+              .filter((block) => block?.type === 'text')
+              .map((block) => String(block.text ?? ''))
+              .join('\n')
+          }
+          const toolResults = []
+          for (const block of toolUses) {
+            stepCounter += 1
+            const output = await invokeRecordedTool(
+              toolEnv,
+              stepCounter,
+              String(block.name ?? ''),
+              block.input && typeof block.input === 'object' ? block.input : {},
+              trace,
+            )
+            toolResults.push({
+              type: 'tool_result',
+              tool_use_id: block.id,
+              content: output,
+            })
+          }
+          messages.push({ role: 'user', content: toolResults })
+        }
+        throw exceeded()
+      },
     }
-    throw new Error(
-      `Exceeded maxTurnsPerTrial (${String(settings.maxTurnsPerTrial)}) without final SFC.`,
-    )
   }
 
   // Gemini generateContent REST API
@@ -485,78 +504,81 @@ async function runLiveProviderLoop(options) {
     )
   }
   /** @type {Record<string, unknown>[]} */
-  const contents = [{ role: 'user', parts: [{ text: task.prompt }] }]
+  const contents = []
   const functionDeclarations = toolEnv.tools.map((tool) => ({
     name: tool.name,
     description: tool.description,
     parameters: tool.inputSchema,
   }))
 
-  for (let turn = 0; turn < settings.maxTurnsPerTrial; turn++) {
-    ledger.assertCanExecuteCall(worstCasePerCallUsd)
-    const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`
-    const response = await fetchImpl(endpoint, {
-      method: 'POST',
-      headers: {
-        'content-type': 'application/json',
-        'x-goog-api-key': apiKey,
-      },
-      body: JSON.stringify({
-        systemInstruction: { parts: [{ text: systemPrompt }] },
-        contents,
-        tools: [{ functionDeclarations }],
-        generationConfig: {
-          temperature: settings.temperature,
-          maxOutputTokens: settings.maxOutputTokensPerTurn,
-        },
-      }),
-    })
-    if (!response.ok) {
-      throw new Error(
-        `Gemini API HTTP ${String(response.status)}: ${await response.text()}`,
-      )
-    }
-    const data = /** @type {Record<string, any>} */ (await response.json())
-    recordTurn({
-      inputTokens: data.usageMetadata?.promptTokenCount,
-      outputTokens: data.usageMetadata?.candidatesTokenCount,
-    })
-    const candidateContent = data.candidates?.[0]?.content
-    if (!candidateContent) {
-      throw new Error('Gemini API returned no candidate content.')
-    }
-    contents.push(candidateContent)
-    const parts = Array.isArray(candidateContent.parts)
-      ? candidateContent.parts
-      : []
-    const functionCalls = parts.filter((part) => part?.functionCall)
-    if (functionCalls.length === 0) {
-      return parts
-        .filter((part) => typeof part?.text === 'string')
-        .map((part) => String(part.text))
-        .join('\n')
-    }
-    const responseParts = []
-    for (const part of functionCalls) {
-      stepCounter += 1
-      const call = part.functionCall
-      const output = await invokeRecordedTool(
-        toolEnv,
-        stepCounter,
-        String(call.name ?? ''),
-        call.args && typeof call.args === 'object' ? call.args : {},
-        trace,
-      )
-      responseParts.push({
-        functionResponse: {
-          name: call.name,
-          response: { content: output },
-        },
-      })
-    }
-    contents.push({ role: 'user', parts: responseParts })
+  return {
+    async send(userText) {
+      contents.push({ role: 'user', parts: [{ text: userText }] })
+      for (let turn = 0; turn < settings.maxTurnsPerTrial; turn++) {
+        ledger.assertCanExecuteCall(worstCasePerCallUsd)
+        const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`
+        const response = await fetchImpl(endpoint, {
+          method: 'POST',
+          headers: {
+            'content-type': 'application/json',
+            'x-goog-api-key': apiKey,
+          },
+          body: JSON.stringify({
+            systemInstruction: { parts: [{ text: systemPrompt }] },
+            contents,
+            tools: [{ functionDeclarations }],
+            generationConfig: {
+              temperature: settings.temperature,
+              maxOutputTokens: settings.maxOutputTokensPerTurn,
+            },
+          }),
+        })
+        if (!response.ok) {
+          throw new Error(
+            `Gemini API HTTP ${String(response.status)}: ${await response.text()}`,
+          )
+        }
+        const data = /** @type {Record<string, any>} */ (await response.json())
+        recordTurn({
+          inputTokens: data.usageMetadata?.promptTokenCount,
+          outputTokens: data.usageMetadata?.candidatesTokenCount,
+        })
+        const candidateContent = data.candidates?.[0]?.content
+        if (!candidateContent) {
+          throw new Error('Gemini API returned no candidate content.')
+        }
+        contents.push(candidateContent)
+        const parts = Array.isArray(candidateContent.parts)
+          ? candidateContent.parts
+          : []
+        const functionCalls = parts.filter((part) => part?.functionCall)
+        if (functionCalls.length === 0) {
+          return parts
+            .filter((part) => typeof part?.text === 'string')
+            .map((part) => String(part.text))
+            .join('\n')
+        }
+        const responseParts = []
+        for (const part of functionCalls) {
+          stepCounter += 1
+          const call = part.functionCall
+          const output = await invokeRecordedTool(
+            toolEnv,
+            stepCounter,
+            String(call.name ?? ''),
+            call.args && typeof call.args === 'object' ? call.args : {},
+            trace,
+          )
+          responseParts.push({
+            functionResponse: {
+              name: call.name,
+              response: { content: output },
+            },
+          })
+        }
+        contents.push({ role: 'user', parts: responseParts })
+      }
+      throw exceeded()
+    },
   }
-  throw new Error(
-    `Exceeded maxTurnsPerTrial (${String(settings.maxTurnsPerTrial)}) without final SFC.`,
-  )
 }
