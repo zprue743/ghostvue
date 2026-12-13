@@ -4,7 +4,7 @@
 2026-12-12 in [#847](https://github.com/zprue743/ghostvue/pull/847);
 independent review applied in
 [#851](https://github.com/zprue743/ghostvue/pull/851); approval recorded in
-#NEWPR. This note settles the CSV contract that the
+[#852](https://github.com/zprue743/ghostvue/pull/852). This note settles the CSV contract that the
 [CSV and print exploration](/plans/csv-export-and-print#recommendation) left
 open, and specifies a DataTable docs recipe for its two approved actions. It
 changes no package code, public API, stylesheet or component specification.
@@ -650,7 +650,7 @@ Checked against `master` at `92d7cee`:
 Approved by @zprue743 on 2026-12-13, following the repository's practice for
 specifications: an independent review (two rounds) whose recommended changes
 were all applied in [#851](https://github.com/zprue743/ghostvue/pull/851),
-then the maintainer's approval, recorded in #NEWPR. The approval includes
+then the maintainer's approval, recorded in [#852](https://github.com/zprue743/ghostvue/pull/852). The approval includes
 the one new convention in [section 6](#serializer): the example exports pure
 functions by name from a plain `<script lang="ts">` block so its tests can
 import them. The recipe may now be built against this note.

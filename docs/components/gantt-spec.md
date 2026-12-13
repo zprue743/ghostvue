@@ -1337,7 +1337,7 @@ default>)` and `var(--ghost-gantt-row-height, <density default>)` and never
 > independent review's changes were applied in
 > [#851](https://github.com/zprue743/ghostvue/pull/851) (row window
 > clipping, paint order, preview inputs, paper and page fit); approval
-> recorded in #NEWPR. This section's contract applies, the decisions
+> recorded in [#852](https://github.com/zprue743/ghostvue/pull/852). This section's contract applies, the decisions
 > [PR1–PR7](#gantt-print-decisions) are approved, and the two row-window
 > variables join the [geometry variables](#rendering-and-customization).
 > The recipe gains its print rules in a separate implementation change. No
