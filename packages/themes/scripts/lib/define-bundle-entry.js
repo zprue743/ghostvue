@@ -4,4 +4,6 @@ export {
   FLAGSHIP_THEME_INPUTS,
   flagshipThemes,
   DefineThemeError,
+  sharedSheetHash,
+  checkPaletteSheet,
 } from './define-theme.js'

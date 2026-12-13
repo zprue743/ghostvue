@@ -16,7 +16,7 @@ Accepted 2026-11-11 with the answers in [Decision record](#decision-record-zac-2
 > They await a maintainer decision. Until then the accepted text below stays
 > authoritative.
 >
-> **Approved amendment (2026-12-04), not yet implemented:** a shared palette
+> **Approved amendment (2026-12-04), implemented:** a shared palette
 > sheet with small per-palette difference sheets, as an additive opt-in, is
 > specified in
 > [Amendment (approved): shared palette sheet](#shared-palette-sheet-amendment).
@@ -632,7 +632,7 @@ Recommended options first.
 ## Amendment (approved): shared palette sheet (2026-12-04) {#shared-palette-sheet-amendment}
 
 > [!IMPORTANT]
-> **Approved 2026-12-04, not yet implemented.** @zprue743 approved the
+> **Approved 2026-12-04, implemented.** @zprue743 approved the
 > recommended option for each of Q1–Q6 in the
 > [decision](#shared-palette-sheet-decision) in
 > [PR #776](https://github.com/zprue743/ghostvue/pull/776). This amendment
@@ -640,8 +640,8 @@ Recommended options first.
 > shared sheet, with each palette shipped as a small sheet of differences.
 > It adds public exports and a new `defineTheme` output, both additive and
 > opt-in; full palette sheets stay unchanged. The
-> [follow-up work](#shared-palette-sheet-follow-up) implements it. This
-> revision changes no code.
+> [follow-up work](#shared-palette-sheet-follow-up) implements it; see
+> [Implementation notes](#shared-palette-sheet-implementation).
 
 ### Evidence {#shared-palette-sheet-evidence}
 
@@ -901,3 +901,24 @@ as the record of what was considered.
 5. Document the multi-palette setup, on-demand loading, and the check in
    `docs/themes/default.md` and `docs/themes/define-theme.md`. Update this ADR.
    Add a Changeset (minor).
+
+### Implementation notes {#shared-palette-sheet-implementation}
+
+- `compile-tokens.js` splits the full sheets that `renderTokenCss` emits
+  (`computeSharedPaletteSheet`, `renderPaletteDifferenceSheet`); the full
+  sheets stay byte-identical. The built-in split gives the measured 140 shared
+  properties (706 declarations in `default`).
+- `define-theme.js` computes the shared sheet from the four built-in palettes
+  when it loads, so the package build's `palettes/*.css`, `sharedSheetHash`,
+  and every `paletteCss` come from one computation. The stamp is the first
+  line of `paletteCss`:
+  `/* ghostvue-shared-sheet: <16 hex digits> (@ghostvue/themes <version>) */`.
+  Built-in difference sheets carry no stamp, since they ship with their shared
+  sheet.
+- Production minifiers (Vite's, in `pnpm consumer:packed`) drop or shorten
+  the order statement when a file's own blocks already establish the same
+  order. The packed check therefore judges which sublayer is named first
+  rather than the statement's text.
+- `tests/e2e/shared-palette-sheet.spec.ts` is the smaller Chromium
+  equivalence check, with negative controls for a missing shared sheet and a
+  missing order statement.

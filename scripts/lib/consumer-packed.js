@@ -217,6 +217,99 @@ export function optInBuildCssProblems(
 }
 
 /**
+ * Judge the CSS a production build of the multi-palette page emitted: the
+ * shared palette sheet plus difference sheets only (ADR 0008 shared palette
+ * sheet). `ghostvue-theme.shared` must be ordered before
+ * `ghostvue-theme.palette`, or a palette declaration could lose to a shared
+ * one; every palette
+ * must keep its host; and no full sheet may have slipped in.
+ *
+ * @param {string} css Every emitted stylesheet, concatenated.
+ * @param {{ palettes: string[] }} options Palette names the page imports.
+ * @returns {string[]}
+ */
+export function sharedPaletteBuildCssProblems(css, { palettes }) {
+  const problems = []
+  // Layer order is fixed by the first `@layer` rule (statement or block) that
+  // names each layer. Minifiers rewrite or drop the order statement when the
+  // file's own blocks already imply the same order, so judge the order rather
+  // than the statement's text.
+  const firstMention = new Map()
+  for (const match of css.matchAll(/@layer\s*([^{;]+)[{;]/g)) {
+    for (const name of (match[1] ?? '').split(',')) {
+      const layer = name.trim()
+      if (!firstMention.has(layer)) firstMention.set(layer, firstMention.size)
+    }
+  }
+  const shared = firstMention.get('ghostvue-theme.shared')
+  const palette = firstMention.get('ghostvue-theme.palette')
+  if (!/@layer\s*ghostvue-theme\.shared\s*\{/.test(css)) {
+    problems.push(
+      'no `@layer ghostvue-theme.shared` block; the shared palette sheet was dropped',
+    )
+  }
+  if (!/@layer\s*ghostvue-theme\.palette\s*\{/.test(css)) {
+    problems.push('no `@layer ghostvue-theme.palette` block')
+  }
+  if (shared !== undefined && palette !== undefined && shared > palette) {
+    problems.push(
+      '`ghostvue-theme.palette` is ordered before `ghostvue-theme.shared`, so shared tokens would outrank palette tokens',
+    )
+  }
+  if (!/:where\(\.ghost-theme,\s*\[data-ghost-theme\]\)/.test(css)) {
+    problems.push(
+      'no shared token host `:where(.ghost-theme, [data-ghost-theme])`',
+    )
+  }
+  for (const name of palettes) {
+    if (!hasThemeHost(css, name)) {
+      problems.push(`no \`[data-ghost-theme=${name}]\` token host`)
+    }
+  }
+  if (declaresThemeLayer(css)) {
+    problems.push(
+      'a `@layer ghostvue-theme` block shipped; a full palette sheet leaked into the difference-sheet page',
+    )
+  }
+  return problems
+}
+
+/**
+ * Problems with what `vite-app/generate-palettes.mjs` observed: every
+ * `paletteCss` from the packed `@ghostvue/themes/define` must pass
+ * checkPaletteSheet, and a sheet stamped for another shared sheet must throw
+ * DefineThemeError.
+ *
+ * @param {{ sharedSheetHash: unknown, palettes: { name: string, checked: boolean }[], staleRejected: boolean }} observation
+ * @param {string[]} names Palettes the script should have generated.
+ * @returns {string[]}
+ */
+export function paletteGenerationProblems(observation, names) {
+  const problems = []
+  if (
+    typeof observation.sharedSheetHash !== 'string' ||
+    !/^[0-9a-f]{16}$/.test(observation.sharedSheetHash)
+  ) {
+    problems.push('`sharedSheetHash` is not 16 hex digits')
+  }
+  for (const name of names) {
+    const palette = observation.palettes.find((entry) => entry.name === name)
+    if (!palette) problems.push(`no \`${name}\` palette was generated`)
+    else if (!palette.checked) {
+      problems.push(
+        `checkPaletteSheet rejected the fresh \`${name}\` paletteCss`,
+      )
+    }
+  }
+  if (!observation.staleRejected) {
+    problems.push(
+      'checkPaletteSheet accepted a sheet stamped for another shared sheet',
+    )
+  }
+  return problems
+}
+
+/**
  * Transfer cost of the stylesheets one consumer page loads: minified bytes as
  * emitted, and gzip bytes per file (browsers fetch each stylesheet as its own
  * response), matching how `pnpm size` measures.

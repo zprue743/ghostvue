@@ -13,6 +13,8 @@ import {
   nuxtImportSources,
   nuxtPageProblems,
   optInBuildCssProblems,
+  paletteGenerationProblems,
+  sharedPaletteBuildCssProblems,
   themedBuildCssProblems,
   viteAppMountProblems,
   viteOptInMountProblems,
@@ -775,6 +777,81 @@ describe('eslintConsumerProblems', () => {
     expect(eslintConsumerProblems([])).toEqual([
       'ESLint did not lint Valid.vue',
       'ESLint did not lint Invalid.vue',
+    ])
+  })
+})
+
+describe('sharedPaletteBuildCssProblems', () => {
+  const shared =
+    '@layer ghostvue-theme.shared{:where(.ghost-theme,[data-ghost-theme]){--ghost-focus-ring-width:2px}}'
+  const calm =
+    '@layer ghostvue-theme.palette{:where([data-ghost-theme=calm]){--ghost-action-primary-bg:#123}}'
+  const options = { palettes: ['calm'] }
+
+  it('accepts the shared sheet and difference sheets, however the order is spelled', () => {
+    expect(sharedPaletteBuildCssProblems(shared + calm, options)).toEqual([])
+    // Minifiers drop or shorten the order statement when blocks imply it.
+    expect(
+      sharedPaletteBuildCssProblems(
+        `@layer ghostvue-theme.shared;${calm}${shared}`,
+        options,
+      ),
+    ).toEqual([])
+  })
+
+  it('rejects a palette layer ordered before the shared layer', () => {
+    expect(sharedPaletteBuildCssProblems(calm + shared, options)).toEqual([
+      '`ghostvue-theme.palette` is ordered before `ghostvue-theme.shared`, so shared tokens would outrank palette tokens',
+    ])
+  })
+
+  it('rejects a missing shared sheet, palette host, or a leaked full sheet', () => {
+    expect(sharedPaletteBuildCssProblems(calm, options)).toEqual([
+      'no `@layer ghostvue-theme.shared` block; the shared palette sheet was dropped',
+      'no shared token host `:where(.ghost-theme, [data-ghost-theme])`',
+    ])
+    expect(
+      sharedPaletteBuildCssProblems(shared + calm, {
+        palettes: ['calm', 'mono'],
+      }),
+    ).toEqual(['no `[data-ghost-theme=mono]` token host'])
+    expect(
+      sharedPaletteBuildCssProblems(
+        `${shared}${calm}@layer ghostvue-theme{:where([data-ghost-theme=mono]){}}`,
+        options,
+      ),
+    ).toEqual([
+      'a `@layer ghostvue-theme` block shipped; a full palette sheet leaked into the difference-sheet page',
+    ])
+  })
+})
+
+describe('paletteGenerationProblems', () => {
+  const passing = {
+    sharedSheetHash: '0123456789abcdef',
+    palettes: [{ name: 'acme', checked: true }],
+    staleRejected: true,
+  }
+
+  it('accepts checked palettes and a rejected stale stamp', () => {
+    expect(paletteGenerationProblems(passing, ['acme'])).toEqual([])
+  })
+
+  it('reports a missing or rejected palette, a bad hash, and an accepted stale stamp', () => {
+    expect(
+      paletteGenerationProblems(
+        {
+          sharedSheetHash: 'v0.5.0',
+          palettes: [{ name: 'acme', checked: false }],
+          staleRejected: false,
+        },
+        ['acme', 'ocean'],
+      ),
+    ).toEqual([
+      '`sharedSheetHash` is not 16 hex digits',
+      'checkPaletteSheet rejected the fresh `acme` paletteCss',
+      'no `ocean` palette was generated',
+      'checkPaletteSheet accepted a sheet stamped for another shared sheet',
     ])
   })
 })

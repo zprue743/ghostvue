@@ -75,7 +75,13 @@ describe('generated auto-import names', () => {
     // CSS path (#386), which pairs them with `@ghostvue/themes/components`.
     // Nuxt's themed mode resolves tags to the all-in `@ghostvue/themes`
     // entry, so its `css` option offers only complete theme stylesheets.
-    const optInBuildingBlocks = new Set(['./base.css', './recipes/*.css'])
+    // `palettes/*.css` (the shared palette sheet and difference sheets) are
+    // likewise incomplete on their own.
+    const optInBuildingBlocks = new Set([
+      './base.css',
+      './recipes/*.css',
+      './palettes/*.css',
+    ])
     const cssExports = Object.keys(manifest.exports)
       .filter((subpath) => !optInBuildingBlocks.has(subpath))
       .map((subpath) => /^\.\/(.+)\.css$/.exec(subpath)?.[1])

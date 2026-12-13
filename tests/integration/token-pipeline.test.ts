@@ -1,5 +1,6 @@
 /** @vitest-environment node */
 
+import { createHash } from 'node:crypto'
 import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
@@ -9,8 +10,17 @@ import { afterEach, describe, expect, it } from 'vitest'
 import {
   compileThemeTokens,
   compileTokenDocuments,
+  computeSharedPaletteSheet,
   cssVariableName,
+  PALETTE_LAYER_ORDER,
+  readPaletteSheetStamp,
+  renderPaletteDifferenceSheet,
+  SHARED_PALETTE_HOST,
+  sharedPaletteSheetHash,
+  stampPaletteSheet,
+  themeHostSelector,
 } from '../../packages/themes/scripts/lib/compile-tokens.js'
+import { builtInPaletteSheets } from '../../packages/themes/scripts/lib/define-theme.js'
 import {
   semanticTokens,
   tokens,
@@ -600,5 +610,182 @@ describe('token pipeline', () => {
         "@scope ([data-ghost-mode='dark']) to ([data-ghost-mode]) {",
       ),
     )
+  })
+})
+
+/** `property: value` lines of a sheet, ignoring rule structure. */
+function declaredProperties(css: string): Set<string> {
+  return new Set(
+    [...css.matchAll(/^\s*(--[\w-]+|color-scheme): /gm)].map(
+      (match) => match[1] ?? '',
+    ),
+  )
+}
+
+/** A tiny two-token sheet so split cases stay readable. */
+function miniPalette(name: string, accent: string, width = '2px') {
+  return {
+    name,
+    css: compileTokenDocuments(
+      [
+        {
+          file: 'semantic.json',
+          tier: 'semantic',
+          tree: {
+            accent: { fg: { $type: 'color', $value: accent } },
+            focus: { ring: { width: { $type: 'dimension', $value: width } } },
+          },
+        },
+      ],
+      { themeName: name },
+    ).css,
+  }
+}
+
+describe('shared palette sheet', () => {
+  const sheets = builtInPaletteSheets()
+  const fullPalettes = Object.entries(sheets.full).map(([name, css]) => ({
+    name,
+    css,
+  }))
+  const generatedPalettes = resolve(themesRoot, 'src/generated/palettes')
+
+  it('writes the shared and difference sheets the build computes and leaves full sheets alone', async () => {
+    expect(await readFile(join(generatedPalettes, 'shared.css'), 'utf8')).toBe(
+      sheets.shared,
+    )
+    for (const [name, css] of Object.entries(sheets.differences)) {
+      expect(
+        await readFile(join(generatedPalettes, `${name}.css`), 'utf8'),
+      ).toBe(css)
+    }
+    // The split reads the shipped full sheets; it must not change them.
+    expect(sheets.full.default).toBe(
+      await readFile(join(themesRoot, 'src/generated/tokens.css'), 'utf8'),
+    )
+    for (const name of ['calm', 'vibrant', 'mono']) {
+      expect(sheets.full[name]).toBe(
+        await readFile(join(themesRoot, `src/generated/${name}.css`), 'utf8'),
+      )
+    }
+  })
+
+  it('starts every split sheet with the layer order statement, as base.css does', async () => {
+    expect(sheets.shared.startsWith(`${PALETTE_LAYER_ORDER}\n`)).toBe(true)
+    expect(sheets.shared).toContain('@layer ghostvue-theme.shared {')
+    for (const css of Object.values(sheets.differences)) {
+      expect(css.startsWith(`${PALETTE_LAYER_ORDER}\n`)).toBe(true)
+      expect(css).toContain('@layer ghostvue-theme.palette {')
+      expect(css).not.toContain('@layer ghostvue-theme {')
+    }
+    const base = await readFile(join(themesRoot, 'src/base.css'), 'utf8')
+    const firstRule = base.replace(/\/\*[\s\S]*?\*\//g, '').trim()
+    expect(firstRule.startsWith(PALETTE_LAYER_ORDER)).toBe(true)
+  })
+
+  it('shares a property only when every built-in palette declares it identically', () => {
+    const shared = declaredProperties(sheets.shared)
+    // Identical everywhere: focus, type, status.
+    expect(shared).toContain('--ghost-focus-ring-width')
+    expect(shared).toContain('--ghost-type-family-sans')
+    expect(shared).toContain('color-scheme')
+    // Brand colors differ per palette; calm's compact unset-density rule
+    // makes the density tokens differ; the progress baseline follows motion.
+    for (const property of [
+      '--ghost-action-primary-bg',
+      '--ghost-control-size-md-min',
+      '--_ghost-progress-intensity-baseline',
+    ]) {
+      expect(shared).not.toContain(property)
+    }
+    for (const [name, css] of Object.entries(sheets.differences)) {
+      const own = declaredProperties(css)
+      // A property lives in exactly one of the two sheets for a palette.
+      for (const property of shared) expect(own, name).not.toContain(property)
+      expect(
+        new Set([...own, ...shared]),
+        `${name} split covers its full sheet`,
+      ).toEqual(declaredProperties(sheets.full[name] ?? ''))
+    }
+    expect(sheets.shared).toContain(`${SHARED_PALETTE_HOST} {`)
+    expect(sheets.shared).not.toContain('data-ghost-theme=')
+    expect(sheets.differences.calm).toContain(`${themeHostSelector('calm')} {`)
+  })
+
+  it('keeps the rule layout, so one palette splits into a shared sheet equal to its full sheet', () => {
+    const [full] = fullPalettes
+    if (!full) throw new Error('no built-in palettes')
+    const model = computeSharedPaletteSheet([full])
+    const fullBody = full.css
+      .slice(full.css.indexOf('@layer ghostvue-theme {'))
+      .replace('@layer ghostvue-theme {', '@layer ghostvue-theme.shared {')
+      .replaceAll(themeHostSelector(full.name), SHARED_PALETTE_HOST)
+    expect(model.css.endsWith(fullBody)).toBe(true)
+    expect(renderPaletteDifferenceSheet(model, full)).toContain(
+      '@layer ghostvue-theme.palette {\n\n}',
+    )
+  })
+
+  it('keeps every declaration of a shared property that a palette sets differently', () => {
+    const model = computeSharedPaletteSheet([
+      miniPalette('one', '#111111'),
+      miniPalette('two', '#222222'),
+    ])
+    expect(declaredProperties(model.css)).toEqual(
+      new Set([
+        '--_ghost-progress-intensity-baseline',
+        '--ghost-focus-ring-width',
+        'color-scheme',
+      ]),
+    )
+    const wide = renderPaletteDifferenceSheet(
+      model,
+      miniPalette('wide', '#333333', '3px'),
+    )
+    expect(declaredProperties(wide)).toContain('--ghost-focus-ring-width')
+    expect(wide).toContain('--ghost-focus-ring-width: 3px;')
+    const same = renderPaletteDifferenceSheet(
+      model,
+      miniPalette('same', '#333333'),
+    )
+    expect(declaredProperties(same)).toEqual(new Set(['--ghost-accent-fg']))
+  })
+
+  it('throws instead of leaking a shared declaration the palette lacks', () => {
+    const calm = sheets.full.calm ?? ''
+    const line = '    --ghost-focus-ring-width: 2px;\n'
+    expect(calm).toContain(line)
+    const model = computeSharedPaletteSheet(fullPalettes)
+    expect(() =>
+      renderPaletteDifferenceSheet(model, {
+        name: 'calm',
+        css: calm.replace(line, ''),
+      }),
+    ).toThrow(/does not declare --ghost-focus-ring-width in .*<host>/)
+  })
+
+  it('stamps difference sheets with the shared sheet content hash', () => {
+    const hash = sharedPaletteSheetHash(sheets.shared)
+    expect(hash).toBe(
+      createHash('sha256').update(sheets.shared).digest('hex').slice(0, 16),
+    )
+    expect(hash).toMatch(/^[0-9a-f]{16}$/)
+    expect(sharedPaletteSheetHash(`${sheets.shared} `)).not.toBe(hash)
+
+    const stamped = stampPaletteSheet(
+      sheets.differences.calm ?? '',
+      hash,
+      '1.2.3',
+    )
+    expect(stamped.split('\n')[0]).toBe(
+      `/* ghostvue-shared-sheet: ${hash} (@ghostvue/themes 1.2.3) */`,
+    )
+    expect(stamped.slice(stamped.indexOf('\n') + 1)).toBe(
+      sheets.differences.calm,
+    )
+    expect(readPaletteSheetStamp(stamped)).toBe(hash)
+    expect(readPaletteSheetStamp(sheets.differences.calm ?? '')).toBeNull()
+    // Only a leading stamp counts; one buried in a concatenation does not.
+    expect(readPaletteSheetStamp(`/* other */\n${stamped}`)).toBeNull()
   })
 })

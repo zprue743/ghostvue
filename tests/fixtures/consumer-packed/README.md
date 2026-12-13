@@ -38,7 +38,15 @@ workspace build, lint, or typecheck; the consumer's own tools check them.
   `GHOSTVUE_SMOKE_VARIANT=opt-in`, that uses the opt-in theme CSS path (one
   palette, `base.css`, and selected `recipes/*.css` with components from
   `@ghostvue/themes/components`); the smoke test compares both pages' CSS
-  sizes.
+  sizes. `palettes.html` is a third, CSS-only page for the shared palette
+  sheet (`GHOSTVUE_SMOKE_VARIANT=palettes`, built into `dist-palettes/`).
+  `generate-palettes.mjs` first writes four `defineTheme` palettes with the
+  packed `@ghostvue/themes/define`, as full sheets and as `paletteCss`
+  difference sheets in `src/palettes/generated/`, and checks their stamps.
+  The smoke test then rewrites `src/palettes/main.js` to build the page with
+  full sheets and with `palettes/shared.css` plus difference sheets, for one,
+  four, and eight palettes, and prints each size; the committed `main.js` is
+  the eight-palette shared page.
 - `nuxt-app/`: Nuxt app that relies only on `@ghostvue/nuxt` auto-imports.
 - `eslint/`: flat config with `@ghostvue/eslint-plugin` and one valid and one
   invalid SFC.
@@ -73,6 +81,9 @@ NODE_ENV=production GHOSTVUE_SMOKE_VARIANT=all-in node node_modules/vite/bin/vit
 
 # Opt-in theme CSS page (dist-opt-in/)
 NODE_ENV=production GHOSTVUE_SMOKE_VARIANT=opt-in node node_modules/vite/bin/vite.js build && node mount.mjs dist-opt-in opt-in.html
+
+# Shared palette sheet page (dist-palettes/)
+node generate-palettes.mjs && NODE_ENV=production GHOSTVUE_SMOKE_VARIANT=palettes node node_modules/vite/bin/vite.js build
 ```
 
 `mount.mjs` prints what it observed as JSON; the smoke script's judges are not

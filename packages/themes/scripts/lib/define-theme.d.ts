@@ -54,6 +54,8 @@ export interface DefineThemeInput {
 export interface DefinedTheme {
   name: string
   css: string
+  /** Stamped difference sheet for the shared palette sheet. */
+  paletteCss: string
   tokens: TokenManifest['tokens']
   manifest: TokenManifest
 }
@@ -73,3 +75,14 @@ export function applyContrastAdjustments(
 ): CompiledToken[]
 
 export function defineTheme(input: DefineThemeInput): DefinedTheme
+
+export const sharedSheetHash: string
+
+export function checkPaletteSheet(css: string): void
+
+/** Build-time view of the built-in palettes' full, shared, and difference sheets. */
+export function builtInPaletteSheets(): {
+  shared: string
+  full: Record<string, string>
+  differences: Record<string, string>
+}

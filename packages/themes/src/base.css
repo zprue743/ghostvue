@@ -10,7 +10,14 @@
  * per-instance); `.ghost-themed-scope` (`display: contents`) is a recipe
  * scope only so nested `data-ghost-theme` inherits into themed wrappers.
  * Token values come from generated CSS on `.ghost-theme` / `[data-ghost-theme]`.
+ *
+ * The layer order statement matches the one at the top of the shared palette
+ * sheet and every difference sheet (`@ghostvue/themes/palettes/*.css`), so
+ * palette declarations outrank shared ones whichever sheet loads first. It
+ * declares nothing on its own and leaves `ghostvue-theme` where it was.
  */
+@layer ghostvue-theme.shared, ghostvue-theme.palette;
+
 @import './recipes.css';
 
 @layer ghostvue-theme {

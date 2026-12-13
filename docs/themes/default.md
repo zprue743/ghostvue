@@ -167,16 +167,71 @@ loads until you import them.
 
 In a production Vite build of the packed consumer fixture
 (`pnpm consumer:packed`), with the calm palette, the all-in setup emits about
-483 KB of CSS (39.1 KB gzip). The opt-in setup with the button, dialog,
+490 KB of CSS (40.0 KB gzip). The opt-in setup with the button, dialog,
 field, and input recipes emits about 115 KB (9.7 KB gzip). Most of the opt-in CSS is the
 palette itself; each recipe adds roughly 0.2 to 2 KB gzip.
 
+## Several palettes
+
+Each palette sheet above is complete: it repeats the type, motion, focus,
+status, and other tokens that are the same in every palette. An app whose
+theme picker offers several palettes can load those shared tokens once
+instead. Import the shared palette sheet, then a smaller difference sheet for
+each palette:
+
+```ts
+// main.ts
+// Tokens every palette shares, once.
+import '@ghostvue/themes/palettes/shared.css'
+// One difference sheet per palette: default, calm, vibrant, or mono.
+import '@ghostvue/themes/palettes/calm.css'
+import '@ghostvue/themes/palettes/mono.css'
+// A sheet that defineTheme wrote with paletteCss.
+import './themes/acme.palette.css'
+import '@ghostvue/themes/base.css'
+import '@ghostvue/themes/recipes/button.css'
+```
+
+- **Opt-in.** The full sheets (`tokens.css`, `calm.css`, `vibrant.css`,
+  `mono.css`, `default.css`, and `defineTheme().css`) do not change. With one
+  palette, keep using them: the shared sheet and a difference sheet together
+  are no smaller than one full sheet.
+- **Load order.** The shared sheet, every difference sheet, and `base.css`
+  start with `@layer ghostvue-theme.shared, ghostvue-theme.palette;`. A
+  palette's own tokens therefore win over the shared ones in any load order.
+  Both layers sit inside `ghostvue-theme`, so unlayered app CSS still wins.
+- **Mixing.** A full sheet outranks both layers, so full and difference sheets
+  can share a page. With `default.css` (the all-in setup), import the shared
+  sheet and difference sheets for the other palettes; `default.css` keeps its
+  full `default` palette.
+- **Same release.** A difference sheet is correct only next to the shared
+  sheet it was computed against. The built-in sheets always match. For sheets
+  that `defineTheme` writes, see
+  [check generated palette sheets](./define-theme.md#check-generated-palette-sheets).
+- **Unloaded palettes.** The shared sheet applies to every token host. A host
+  that names a palette whose difference sheet has not loaded gets the shared
+  tokens (type, motion, focus, and status colors) but none of that palette's
+  surface, text, and action colors or its density. Load a palette before
+  naming it, as with full sheets.
+
+Measured with `pnpm consumer:packed` (palette CSS only, production Vite
+build):
+
+| Palettes                                    | Full sheets             | Shared + difference sheets |
+| ------------------------------------------- | ----------------------- | -------------------------- |
+| One (`calm`)                                | 80.2 KB (5.8 KB gzip)   | 82.0 KB (5.8 KB gzip)      |
+| Four built-in                               | 320.2 KB (21.4 KB gzip) | 227.6 KB (12.1 KB gzip)    |
+| Four built-in and four `defineTheme` themes | 641.3 KB (42.1 KB gzip) | 423.8 KB (20.3 KB gzip)    |
+
 ## Load palettes on demand
 
-Each palette stylesheet is about 83 KB minified (about 5.9 KB gzip), and an
-app that imports every palette its theme picker offers pays for all of them on
-first load. Instead, keep one palette in the initial CSS and import the others
-with `import()` when the user selects them.
+Each full palette stylesheet is about 80 KB minified (about 5.9 KB gzip), and
+an app that imports every palette its theme picker offers pays for all of them
+on first load. Instead, keep one palette in the initial CSS and import the
+others with `import()` when the user selects them. With
+[several palettes](#several-palettes), put the shared sheet in the initial CSS
+and load difference sheets on demand: each is about 49 KB minified (about
+2.9 KB gzip), and the shared sheet is about 33 KB (3.3 KB gzip) once.
 
 Keep these in the initial CSS:
 
@@ -185,7 +240,8 @@ Keep these in the initial CSS:
   `default` palette. In the opt-in setup, import `tokens.css` or the flagship
   you start with. Themed components read every color, size, and motion value
   from palette tokens, so a host whose palette has not loaded renders
-  unstyled.
+  unstyled (with the shared palette sheet, it gets only the
+  [shared tokens](#several-palettes)).
 - **`base.css` and the recipes.** They are the same for every palette, and
   palette sheets contain only tokens and `color-scheme`. Load them with the
   first-paint palette, either through `default.css` or the opt-in imports.
@@ -219,6 +275,24 @@ export async function switchPalette(name: PaletteName): Promise<void> {
   document.documentElement.setAttribute('data-ghost-theme', name)
 }
 ```
+
+With [several palettes](#several-palettes), keep
+`@ghostvue/themes/palettes/shared.css` in the initial CSS and point the
+loaders at difference sheets instead:
+
+```ts
+const palettes = {
+  default: () => Promise.resolve(),
+  calm: () => import('@ghostvue/themes/palettes/calm.css'),
+  vibrant: () => import('@ghostvue/themes/palettes/vibrant.css'),
+  mono: () => import('@ghostvue/themes/palettes/mono.css'),
+  // defineTheme().paletteCss, written at build time.
+  acme: () => import('./themes/acme.palette.css'),
+} satisfies Record<string, () => Promise<unknown>>
+```
+
+Here the first-paint palette's difference sheet (for `default`,
+`@ghostvue/themes/palettes/default.css`) is in the initial CSS too.
 
 - **Load completion.** In a Vite production build, each `import()` above
   becomes a separate CSS file, and the promise resolves only after the

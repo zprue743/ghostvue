@@ -11,8 +11,13 @@ import { clampChroma, converter, formatHex, parse, wcagContrast } from 'culori'
 
 import {
   compileTokenDocuments,
+  computeSharedPaletteSheet,
   DEFAULT_DENSITY,
   DEFAULT_THEME_NAME,
+  readPaletteSheetStamp,
+  renderPaletteDifferenceSheet,
+  sharedPaletteSheetHash,
+  stampPaletteSheet,
   TOKEN_DENSITIES,
 } from './compile-tokens.js'
 import {
@@ -1003,13 +1008,8 @@ function syncChangedTokens(before, tokens, semantic, semanticDark) {
   return changed
 }
 
-/**
- * Compile a complete theme from brand knobs. Node-only; returns CSS scoped to
- * `[data-ghost-theme='name']`.
- *
- * @param {object} input
- */
-export function defineTheme(input) {
+/** The full sheet and catalogs for one input, without the difference sheet. */
+function compileTheme(input) {
   validateInput(input)
   const roundness = input.roundness ?? 1
   const density = input.density ?? DEFAULT_DENSITY
@@ -1132,4 +1132,154 @@ export function defineTheme(input) {
     tokens: compiled.tokens,
     manifest: compiled.manifest,
   }
+}
+
+/**
+ * Compile a complete theme from brand knobs. Node-only; returns CSS scoped to
+ * `[data-ghost-theme='name']`, plus `paletteCss`, the same palette as a
+ * difference sheet for the shared palette sheet, stamped with that sheet's
+ * hash.
+ *
+ * @param {object} input
+ */
+export function defineTheme(input) {
+  const theme = compileTheme(input)
+  let difference
+  try {
+    difference = renderPaletteDifferenceSheet(builtInPalettes.model, theme)
+  } catch (error) {
+    // A palette that lacks a shared declaration would quietly inherit the
+    // shared value from a difference sheet, so it fails instead (ADR 0008).
+    throw new DefineThemeError(
+      error instanceof Error ? error.message : String(error),
+    )
+  }
+  return {
+    name: theme.name,
+    css: theme.css,
+    paletteCss: stampPaletteSheet(difference, sharedSheetHash, packageVersion),
+    tokens: theme.tokens,
+    manifest: theme.manifest,
+  }
+}
+
+function readPackageVersion() {
+  const here = dirname(fileURLToPath(import.meta.url))
+  // dist/define.js (packed) or scripts/lib/define-theme.js (development).
+  for (const relative of ['../package.json', '../../package.json']) {
+    const path = resolve(here, relative)
+    if (!existsSync(path)) continue
+    const manifest = JSON.parse(readFileSync(path, 'utf8'))
+    if (manifest.name === '@ghostvue/themes') return manifest.version
+  }
+  throw new Error(
+    'defineTheme could not find the @ghostvue/themes package.json',
+  )
+}
+
+/**
+ * The `default` palette's full sheet, compiled from the same DTCG templates
+ * as `tokens.css` (the package build writes that file from these sources).
+ */
+function compileDefaultThemeCss() {
+  return compileTokenDocuments([
+    {
+      file: 'generated/ramps.json',
+      tier: 'primitive',
+      tree: generateRampDocument(seedsTemplate),
+    },
+    { file: 'primitives.json', tier: 'primitive', tree: primitivesTemplate },
+    { file: 'semantic.json', tier: 'semantic', tree: semanticTemplate },
+    {
+      file: 'semantic.dark.json',
+      tier: 'semantic',
+      overlayMode: 'dark',
+      tree: semanticDarkTemplate,
+    },
+    {
+      file: 'semantic.compact.json',
+      tier: 'semantic',
+      overlayDensity: 'compact',
+      tree: semanticCompactTemplate,
+    },
+    {
+      file: 'semantic.spacious.json',
+      tier: 'semantic',
+      overlayDensity: 'spacious',
+      tree: semanticSpaciousTemplate,
+    },
+  ]).css
+}
+
+/*
+ * The shared sheet is computed here, from the built-in palettes, rather than
+ * read from a shipped file, so the package build (which writes
+ * palettes/shared.css from this same object), `sharedSheetHash`, and every
+ * `paletteCss` come from one computation and cannot drift. It costs four
+ * token compiles (a few hundred milliseconds) when the module loads.
+ */
+function computeBuiltInPalettes() {
+  const full = [
+    { name: DEFAULT_THEME_NAME, css: compileDefaultThemeCss() },
+    ...FLAGSHIP_THEME_INPUTS.map((input) => {
+      const theme = compileTheme(input)
+      return { name: theme.name, css: theme.css }
+    }),
+  ]
+  const model = computeSharedPaletteSheet(full)
+  return {
+    model,
+    sharedCss: model.css,
+    full: Object.fromEntries(
+      full.map((palette) => [palette.name, palette.css]),
+    ),
+    differences: Object.fromEntries(
+      full.map((palette) => [
+        palette.name,
+        renderPaletteDifferenceSheet(model, palette),
+      ]),
+    ),
+  }
+}
+
+const packageVersion = readPackageVersion()
+const builtInPalettes = computeBuiltInPalettes()
+
+/**
+ * Build-time view of the built-in palettes: their full sheets, the shared
+ * sheet, and their (unstamped) difference sheets. Used by the package build
+ * to write `palettes/*.css`; not part of the published define entry.
+ */
+export function builtInPaletteSheets() {
+  return {
+    shared: builtInPalettes.sharedCss,
+    full: { ...builtInPalettes.full },
+    differences: { ...builtInPalettes.differences },
+  }
+}
+
+/** Hash of the shared palette sheet this version of the package ships. */
+export const sharedSheetHash = sharedPaletteSheetHash(builtInPalettes.sharedCss)
+
+/**
+ * Throws {@link DefineThemeError} unless `css` is a `paletteCss` sheet stamped
+ * for the shared palette sheet this package version ships. A difference sheet
+ * computed against another shared sheet would quietly lose or leak tokens, so
+ * apps that check generated sheets in run this in CI.
+ *
+ * @param {string} css
+ */
+export function checkPaletteSheet(css) {
+  if (typeof css !== 'string') {
+    throw new DefineThemeError(
+      'checkPaletteSheet expects the text of a defineTheme paletteCss sheet',
+    )
+  }
+  const stamped = readPaletteSheetStamp(css)
+  if (stamped === sharedSheetHash) return
+  throw new DefineThemeError(
+    stamped === null
+      ? `Palette sheet has no shared-sheet stamp (expected ${sharedSheetHash}); regenerate it with defineTheme().paletteCss. Full sheets (defineTheme().css) need no check.`
+      : `Palette sheet was generated for shared sheet ${stamped}, but @ghostvue/themes ${packageVersion} ships shared sheet ${sharedSheetHash}; regenerate it with defineTheme().paletteCss.`,
+  )
 }
