@@ -7,7 +7,7 @@ packages:
   - '@ghostvue/vue'
 specStatus: approved
 approval:
-  evidence: 'zprue743 approved the specification on 2026-12-05, accepting each of the decisions B1–B11 as written, after an independent first review and follow-up whose recommended changes were all applied; recorded in PR #790: https://github.com/zprue743/ghostvue/pull/790. Design approval only; not merge approval of any implementation. No implementation release is assigned by this approval. zprue743 approved the pointer drag amendment on 2026-12-13, accepting each of the decisions PD1–PD10 as written, after an independent first review and follow-up whose recommended changes were all applied; the revision merged in PR #840: https://github.com/zprue743/ghostvue/pull/840, and the approval is recorded in PR #APPROVALPR: https://github.com/zprue743/ghostvue/pull/APPROVALPR. Design approval only; not merge approval of any implementation.'
+  evidence: 'zprue743 approved the specification on 2026-12-05, accepting each of the decisions B1–B11 as written, after an independent first review and follow-up whose recommended changes were all applied; recorded in PR #790: https://github.com/zprue743/ghostvue/pull/790. Design approval only; not merge approval of any implementation. No implementation release is assigned by this approval. zprue743 approved the pointer drag amendment on 2026-12-13, accepting each of the decisions PD1–PD10 as written, after an independent first review and follow-up whose recommended changes were all applied; the revision merged in PR #840: https://github.com/zprue743/ghostvue/pull/840, and the approval is recorded in PR #854: https://github.com/zprue743/ghostvue/pull/854. Design approval only; not merge approval of any implementation.'
 manifests:
   - packages/vue/manifests/ghost-board.manifest.json
 sections:
@@ -1300,7 +1300,7 @@ The [pointer drag amendment](#board-pointer-drag-amendment) was approved by
 review and follow-up whose recommended changes were all applied. The
 revision merged in [PR #840](https://github.com/zprue743/ghostvue/pull/840),
 and the approval is recorded in
-[PR #APPROVALPR](https://github.com/zprue743/ghostvue/pull/APPROVALPR). Decisions
+[PR #854](https://github.com/zprue743/ghostvue/pull/854). Decisions
 PD1–PD10 take the option described in
 [Decisions for review](#board-drag-decisions). This is design approval only.
 It releases the [drag implementation gate](#board-drag-implementation-gate)
@@ -1406,7 +1406,7 @@ that copy.
 
 > [!IMPORTANT]
 > **Approved by @zprue743 on 2026-12-13** in
-> [PR #APPROVALPR](https://github.com/zprue743/ghostvue/pull/APPROVALPR), accepting the decisions
+> [PR #854](https://github.com/zprue743/ghostvue/pull/854), accepting the decisions
 > [PD1–PD10](#board-drag-decisions) as written; see [Approval](#approval).
 > This amendment adds direct pointer and touch dragging of cards to
 > `GhostBoard`, beside the **Move to…** dialog. Approval removed the Direct
