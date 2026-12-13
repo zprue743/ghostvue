@@ -1,0 +1,425 @@
+/*
+ * Ledger: the whole look of the headless billing screen. @ghostvue/vue ships
+ * behavior and ARIA but paints nothing, so these rules select the parts'
+ * `data-part` and `data-state` hooks (and ARIA states) under `.ledger`. The
+ * drawer, dialog, menus and toasts are teleported to <body>, so each of them
+ * carries `.ledger` too. No GhostVue tokens are read; the palette follows the
+ * page's `color-scheme`, and nothing animates.
+ */
+.ledger {
+  --paper: light-dark(#f6f1e3, #17150f);
+  --ink: light-dark(#1d1b16, #efe8d6);
+  --muted: light-dark(#5d5647, #b3aa94);
+  --rule: light-dark(#b9ae92, #4a4436);
+  --mark: light-dark(#ffe14d, #5c4d00);
+  --focus: light-dark(#1747d4, #9db8ff);
+  --paid: light-dark(#1e6b3a, #86d9a0);
+  --due: light-dark(#b3261e, #ff9b92);
+  box-sizing: border-box;
+  border: 2px solid var(--ink);
+  background: var(--paper);
+  color: var(--ink);
+  font:
+    0.875rem/1.5 'IBM Plex Mono',
+    ui-monospace,
+    monospace;
+}
+.ledger :is(button, input, textarea) {
+  font: inherit;
+  color: inherit;
+  letter-spacing: inherit;
+  text-transform: inherit;
+}
+.ledger :is(h2, h3, p) {
+  margin: 0;
+  font-size: inherit;
+}
+.ledger :focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 1px;
+}
+.ledger :is(h2, h3, th) {
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+/* Buttons are boxed; ghost buttons, sort headings and days are not. */
+.ledger button {
+  min-block-size: 2.25rem;
+  padding: 0 0.75rem;
+  border: 2px solid var(--ink);
+  background: var(--paper);
+  cursor: pointer;
+}
+.ledger
+  button:is(
+    [data-variant='ghost'],
+    [data-part='sort-button'],
+    [data-part='cell']
+  ),
+.ledger-toasts button {
+  border-color: transparent;
+  background: none;
+}
+.ledger button:is(:disabled, [aria-disabled='true']) {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+/* Footer and dialog actions without a variant are the primary, inked ones. */
+.ledger :is(footer, form) button[data-part]:not([data-variant]) {
+  background: var(--ink);
+  color: var(--paper);
+}
+.ledger button[data-part][data-tone='danger']:not([data-variant]) {
+  border-color: var(--due);
+  background: var(--due);
+  color: var(--paper);
+}
+
+/* The app frame: one ruled sheet, fixed height on desktop so rows scroll. */
+.ledger-workspace {
+  display: flex;
+  flex-direction: column;
+  min-inline-size: 0;
+  box-shadow: 6px 6px 0 var(--ink);
+  container: ledger / inline-size;
+}
+@media (min-width: 48rem) {
+  .ledger-workspace {
+    block-size: clamp(28rem, 100dvh - 6rem, 45rem);
+  }
+  .ledger-table {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-block-size: 0;
+  }
+  .ledger-table [data-part='scroll-container'] {
+    flex: 1;
+  }
+}
+/* Wide rows scroll inside the table's own named region, never the page. */
+.ledger-table [data-part='scroll-container'] {
+  overflow: auto;
+}
+.ledger
+  :is(
+    header,
+    footer,
+    .ledger-workspace__actions,
+    .ledger-shortcuts,
+    .ledger-inspector__heading,
+    .ledger-inspector__customer,
+    .ledger-refund__actions
+  ),
+.ledger-table > :not([data-part='scroll-container']) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+}
+.ledger-workspace > :not(.ledger-table),
+.ledger-table > :not([data-part='scroll-container']) {
+  justify-content: space-between;
+  padding: 0.75rem 1rem;
+  border-block-end: 2px solid var(--ink);
+}
+.ledger-workspace h2 {
+  font-size: 1.125rem;
+  font-weight: 700;
+}
+.ledger :is(header p, label, [id$='-label'], p[data-part='description']),
+.ledger-metrics :is(p, .ledger-metrics__count) {
+  color: var(--muted);
+}
+
+/* Switch: a square thumb that slides over the highlighter when on. */
+.ledger button[role='switch'] {
+  padding: 0;
+  border: 0;
+}
+.ledger [data-part='track'] {
+  display: flex;
+  inline-size: 2.5rem;
+  block-size: 1.25rem;
+  border: 2px solid var(--ink);
+}
+.ledger [data-part='thumb'] {
+  inline-size: 50%;
+  background: var(--ink);
+}
+.ledger [data-state='checked'] > [data-part='track'] {
+  justify-content: flex-end;
+  background: var(--mark);
+}
+
+/* Metrics: three ledger columns; the chosen figure is highlighted. */
+.ledger-metrics__list {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.ledger .ledger-metrics__item {
+  display: grid;
+  justify-items: start;
+  padding: 0.25rem 0.75rem;
+  border: 0;
+  text-align: start;
+}
+.ledger-metrics__item + .ledger-metrics__item {
+  border-inline-start: 1px dashed var(--rule);
+}
+.ledger-metrics__amount {
+  font-size: clamp(0.8rem, 3.4cqi, 1.5rem);
+  font-weight: 700;
+}
+.ledger
+  :is(
+    [aria-pressed='true'] > .ledger-metrics__amount,
+    [data-part='item'][data-state='on'],
+    [aria-current='page'],
+    [data-part='cell'][data-state='range-middle']
+  ),
+.ledger [data-part='option'][data-state='checked'],
+.ledger [data-part='row']:has(:checked) {
+  background: var(--mark);
+}
+.ledger-visually-hidden {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* Toolbar. On a narrow sheet a select stands in for the status segments. */
+.ledger-table [data-part='header'] {
+  align-items: end;
+}
+.ledger-table [data-part='bulk-actions'] {
+  justify-content: start;
+}
+.ledger :is(.ledger-search, .ledger-status-select, .ledger-date-filter) {
+  display: grid;
+  gap: 0.25rem;
+}
+.ledger-table [data-part='search'] {
+  flex: 1 1 12rem;
+}
+.ledger-status-filter [data-part='item'] + [data-part='item'] {
+  border-inline-start: 0;
+}
+.ledger-status-filter [data-part='indicator'],
+.ledger .ledger-status-select {
+  display: none;
+}
+@container ledger (max-width: 39rem) {
+  .ledger-status-filter {
+    display: none;
+  }
+  .ledger .ledger-status-select {
+    display: grid;
+  }
+}
+.ledger :is(input:not([type='checkbox']), textarea) {
+  box-sizing: border-box;
+  inline-size: 100%;
+  min-block-size: 2.25rem;
+  padding: 0.25rem 0.5rem;
+  border: 2px solid var(--ink);
+  background: var(--paper);
+  color: var(--ink);
+}
+.ledger input[type='checkbox'] {
+  accent-color: var(--ink);
+}
+.ledger-date-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+/* Tables: dashed rules, a sticky inked heading, amounts on the right. */
+.ledger table {
+  inline-size: 100%;
+  border-collapse: collapse;
+}
+.ledger :is(th, td) {
+  padding: 0.375rem 0.75rem;
+  border-block-end: 1px dashed var(--rule);
+  text-align: start;
+  white-space: nowrap;
+}
+.ledger [data-part='head'] [data-part='header-cell'] {
+  position: sticky;
+  z-index: 1;
+  top: 0;
+  border-block-end: 2px solid var(--ink);
+  background: var(--paper);
+  font-size: 0.75rem;
+}
+.ledger
+  :is(
+    :is(th, td).ledger-amount,
+    .ledger-cell-amount,
+    .ledger-table [data-part='header-cell']:nth-last-child(2)
+  ) {
+  text-align: end;
+}
+.ledger-cell-amount {
+  display: block;
+}
+.ledger-table [data-part='list'] {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* Status badges: a stamp in the status colour. */
+.ledger span[data-part='root'][data-tone] {
+  padding: 0 0.375rem;
+  border: 1.5px solid;
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  color: var(--paid);
+}
+.ledger span[data-part='root']:is([data-tone='danger'], [data-tone='warning']) {
+  color: var(--due);
+}
+.ledger span[data-part='root'][data-tone='neutral'] {
+  color: var(--muted);
+}
+
+/* Overlays: opaque sheets with a hard shadow, above the docs page. */
+.ledger-popover {
+  z-index: 120;
+  padding: 0.5rem;
+  box-shadow: 4px 4px 0 var(--ink);
+}
+.ledger-popover :is([data-part='option'], [role='menuitem']) {
+  padding: 0.375rem 0.75rem;
+  cursor: pointer;
+}
+.ledger-popover :is([data-part='option'], [role='menuitem']):focus,
+.ledger-popover
+  [data-part='cell']:is(
+    [data-state='selected'],
+    [data-state='range-start'],
+    [data-state='range-end']
+  ) {
+  outline: 0;
+  background: var(--ink);
+  color: var(--paper);
+}
+.ledger-popover :is([data-part='header'], [role='row']) {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  text-align: center;
+}
+.ledger-popover [role='row'] {
+  grid-template-columns: repeat(7, 2.25rem);
+}
+.ledger-popover
+  :is([role='columnheader'], [data-outside-month], [data-part='status']) {
+  color: var(--muted);
+}
+.ledger-popover [data-today] {
+  text-decoration: underline 2px;
+}
+.ledger-date-actions {
+  text-align: end;
+}
+.ledger-scrim {
+  position: fixed;
+  z-index: 100;
+  inset: 0;
+  background: rgb(0 0 0 / 45%);
+}
+.ledger:is(.ledger-inspector, .ledger-refund) {
+  position: fixed;
+  z-index: 110;
+  display: grid;
+  align-content: start;
+  gap: 1.25rem;
+  padding: 1.25rem 1.25rem 0;
+  overflow: auto;
+}
+.ledger-inspector {
+  inset: 0 0 0 auto;
+  inline-size: min(100vw - 2rem, 34rem);
+}
+.ledger-refund {
+  inset: 0;
+  inline-size: min(100vw - 2rem, 28rem);
+  block-size: fit-content;
+  margin: auto;
+  box-shadow: 6px 6px 0 var(--ink);
+}
+.ledger :is(form, .ledger-inspector__header, .ledger-inspector__section) {
+  display: grid;
+  gap: 0.5rem;
+}
+.ledger :is(h2[data-part='title'], .ledger-inspector__total) {
+  font-size: 1.5rem;
+  font-weight: 700;
+}
+.ledger h3 {
+  border-block-end: 2px solid var(--ink);
+}
+.ledger [data-part='fallback'] {
+  display: grid;
+  place-items: center;
+  inline-size: 2.5rem;
+  block-size: 2.5rem;
+  border: 2px solid var(--ink);
+}
+.ledger :is(.ledger-line__quantity, .ledger-activity time) {
+  display: block;
+  color: var(--muted);
+}
+.ledger .ledger-inspector__footer {
+  position: sticky;
+  bottom: 0;
+  padding-block: 1rem 1.25rem;
+  border-block-start: 2px solid var(--ink);
+  background: var(--paper);
+}
+.ledger-refund__actions {
+  justify-content: end;
+  padding-block-end: 1.25rem;
+}
+.ledger.ledger-toasts {
+  position: fixed;
+  z-index: 130;
+  inset: auto 1rem 1rem auto;
+  display: grid;
+  gap: 0.5rem;
+  border: 0;
+  background: none;
+}
+.ledger-toasts [data-part='root'] {
+  display: flex;
+  gap: 1rem;
+  padding: 0.75rem 1rem;
+  background: var(--ink);
+  color: var(--paper);
+}
+
+/* Forced colours drop the highlighter, so chosen states use system colours. */
+@media (forced-colors: active) {
+  .ledger
+    :is(
+      [aria-pressed='true'] > .ledger-metrics__amount,
+      [data-state='on'],
+      [aria-current='page'],
+      [data-part='option'][data-state='checked']
+    ) {
+    forced-color-adjust: none;
+    background: Highlight;
+    color: HighlightText;
+  }
+}

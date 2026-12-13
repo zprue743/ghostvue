@@ -3,6 +3,7 @@ import { withBase } from 'vitepress'
 import { ref, useId, useTemplateRef } from 'vue'
 
 import DemoXrayLayer from './DemoXrayLayer.vue'
+import ExampleLayerToggle from './ExampleLayerToggle.vue'
 import ExamplePreviewControls from './ExamplePreviewControls.vue'
 
 /** A component an example uses, linked to its page under `/components/`. */
@@ -30,9 +31,12 @@ interface BuiltWithComponent {
  *   read before the app, and is omitted when the slot is empty. Any shortcut
  *   a step names belongs to the example app and is scoped to it; this layout
  *   binds no keys.
+ * - `layers`, when a screen is built twice (themed and headless), puts links
+ *   between the two pages first in the toolbar.
  */
 defineProps<{
   builtWith: readonly BuiltWithComponent[]
+  layers?: { themed: string; headless: string; current: 'themed' | 'headless' }
 }>()
 
 const builtWithHeadingId = useId()
@@ -104,6 +108,7 @@ const app = useTemplateRef<HTMLElement>('app')
       role="group"
       aria-label="Example preview"
     >
+      <ExampleLayerToggle v-if="layers" v-bind="layers" />
       <ExamplePreviewControls />
       <slot name="toolbar" />
       <button

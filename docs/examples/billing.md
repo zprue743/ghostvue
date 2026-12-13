@@ -11,10 +11,16 @@ import {
   GhostToastViewport,
 } from '@ghostvue/themes'
 import BillingWorkspace from '../../apps/docs/showcases/billing-ops/BillingWorkspace.vue'
-import { billingScreen } from '../../apps/docs/showcases/catalog'
+import { billingLayers, billingScreen } from '../../apps/docs/showcases/catalog'
 
 // Shared with the examples index card (`apps/docs/showcases/catalog.ts`).
 const builtWith = billingScreen.builtWith
+// Links this page and its headless rebuild from the example toolbar.
+const layers = {
+  themed: billingLayers.themed.link,
+  headless: billingLayers.headless.link,
+  current: 'themed',
+}
 </script>
 
 <main class="billing-gallery">
@@ -22,7 +28,7 @@ const builtWith = billingScreen.builtWith
     <h1 class="ghost-docs-page-title">Billing &amp; Invoices</h1>
     <p>Search, filter and act on invoices in one app built from GhostVue tables, filters and overlays. Actions use sample data.</p>
   </header>
-  <ExamplePage :built-with="builtWith">
+  <ExamplePage :built-with="builtWith" :layers="layers">
     <GhostToastProvider>
       <BillingWorkspace />
       <GhostToastViewport />
