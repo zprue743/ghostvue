@@ -134,8 +134,9 @@ jobs:
     needs: changes
     if: success() && needs.changes.outputs.skip_heavy != 'true'
     runs-on: ubuntu-latest
-    # Full scaffold validation repeats verification in a generated workspace.
-    timeout-minutes: ${{ needs.changes.outputs.run_full_scaffold == 'true' && 30 || 15 }}
+    # The full scaffold verify runs in `verify-scaffold`; this job only runs
+    # the targeted scaffold check, so scaffold changes keep the same limit.
+    timeout-minutes: 15
     env:
       VITEST_BLOB_LABEL: integration
       VITEST_DEFER_COVERAGE_THRESHOLDS: '1'
@@ -151,8 +152,6 @@ jobs:
       - run: pnpm install --frozen-lockfile
       # `default` names failing tests in the job log next to the blob (GHO-218).
       - name: Run heavy integration coverage
-        env:
-          RUN_FULL_SCAFFOLD_VERIFY: ${{ needs.changes.outputs.run_full_scaffold == 'true' && '1' || '' }}
         run: pnpm exec vitest run --coverage --reporter=default --reporter=blob $(node scripts/vitest-ci-args.mjs integration-heavy)
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
@@ -162,6 +161,41 @@ jobs:
           include-hidden-files: true
           retention-days: 1
           if-no-files-found: error
+
+  # Full nested `pnpm verify` over a scaffolded copy of the repository
+  # (RUN_FULL_SCAFFOLD_VERIFY=1) on scaffolding changes and the weekly run. It
+  # has its own runner and deadline so a slow nested stage cannot time out
+  # verify-integration, which still runs the targeted scaffold check and
+  # uploads its coverage; this job uploads no Vitest blob.
+  #
+  # Timeout: the nested stages take about 26 minutes (1,540 s) on CI when they
+  # share a runner with the other heavy integration tests. The test stops the
+  # nested verify at 27 minutes and fails itself at 28, naming the slow stage.
+  # 35 minutes adds setup (checkout and install, about 2 minutes) and margin,
+  # so the test's own stage report, not the job timeout, explains a slow run.
+  verify-scaffold:
+    needs: changes
+    if: success() && needs.changes.outputs.skip_heavy != 'true' && needs.changes.outputs.run_full_scaffold == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    env:
+      # Same as verify-integration, where this check ran before: the nested
+      # verify:unit inherits it and leaves coverage thresholds to `verify`.
+      VITEST_DEFER_COVERAGE_THRESHOLDS: '1'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          run_install: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Run full scaffold verify
+        env:
+          RUN_FULL_SCAFFOLD_VERIFY: '1'
+        run: pnpm exec vitest run --reporter=default tests/integration/new-component.test.ts
 
   verify-build:
     needs: changes
@@ -366,6 +400,7 @@ jobs:
         verify-unit,
         verify-unit-node24,
         verify-integration,
+        verify-scaffold,
         verify-build,
         build-browser-hosts,
         nuxt-fixture,
@@ -406,6 +441,15 @@ jobs:
             fi
           elif [[ "${{ needs.nuxt-fixture.result }}" != "skipped" && "${{ needs.nuxt-fixture.result }}" != "success" ]]; then
             echo "Optional partition nuxt-fixture finished as: ${{ needs.nuxt-fixture.result }}"
+            exit 1
+          fi
+          if [[ "${{ needs.changes.outputs.run_full_scaffold }}" == "true" ]]; then
+            if [[ "${{ needs.verify-scaffold.result }}" != "success" ]]; then
+              echo "Required partition verify-scaffold finished as: ${{ needs.verify-scaffold.result }}"
+              exit 1
+            fi
+          elif [[ "${{ needs.verify-scaffold.result }}" != "skipped" && "${{ needs.verify-scaffold.result }}" != "success" ]]; then
+            echo "Optional partition verify-scaffold finished as: ${{ needs.verify-scaffold.result }}"
             exit 1
           fi
           if [[ "${{ needs.changes.outputs.run_node24 }}" == "true" ]]; then

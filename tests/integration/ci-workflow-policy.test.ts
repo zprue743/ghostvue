@@ -13,6 +13,8 @@ import { resolve } from 'node:path'
 
 import { describe, expect, it } from 'vitest'
 
+import { heavyIntegrationTestFiles } from '../../scripts/ci-heavy-integration-tests.mjs'
+
 const repositoryRoot = process.cwd()
 const workflowsDir = resolve(repositoryRoot, '.github/workflows')
 
@@ -250,6 +252,49 @@ describe('CI workflow', () => {
       expect(run, jobId).toContain('--reporter=default')
       expect(run, jobId).toContain('--reporter=blob')
     }
+  })
+
+  it('runs the full scaffold verify in its own job that gates verify', () => {
+    // The nested `pnpm verify` takes most of half an hour. Sharing a runner
+    // with the other heavy integration tests left verify-integration close
+    // to its limit, so it runs alone and only when the classifier asks.
+    const scaffold = jobBlock(workflow, 'verify-scaffold')
+    expect(scaffold).toMatch(/^ {4}needs: changes$/m)
+    expect(scaffold).toContain(
+      "if: success() && needs.changes.outputs.skip_heavy != 'true' && needs.changes.outputs.run_full_scaffold == 'true'",
+    )
+    expect(scaffold).toMatch(/node-version: 22/)
+    expect(scaffold).toContain("RUN_FULL_SCAFFOLD_VERIFY: '1'")
+    expect(scaffold).toContain(
+      'run: pnpm exec vitest run --reporter=default tests/integration/new-component.test.ts',
+    )
+    // The test fails itself after 28 minutes with the stage log; the job
+    // timeout must leave room for that plus setup.
+    const timeout = Number(/timeout-minutes: (\d+)/.exec(scaffold)?.[1])
+    expect(timeout).toBeGreaterThanOrEqual(32)
+
+    // verify-integration keeps the targeted scaffold check (and its coverage)
+    // but never the full nested verify.
+    const integration = jobBlock(workflow, 'verify-integration')
+    expect(integration).not.toContain('RUN_FULL_SCAFFOLD_VERIFY')
+    expect(integration).not.toContain('run_full_scaffold')
+    expect(heavyIntegrationTestFiles).toContain(
+      'tests/integration/new-component.test.ts',
+    )
+    expect(workflow.match(/RUN_FULL_SCAFFOLD_VERIFY:/g)).toHaveLength(1)
+
+    // Required when the classifier selects it; skipped counts as a pass.
+    const verify = jobBlock(workflow, 'verify')
+    const needs = /needs:\s*\[([^\]]+)\]/.exec(verify)
+    expect(needs?.[1].split(',').map((need) => need.trim())).toContain(
+      'verify-scaffold',
+    )
+    expect(verify).toContain(
+      'if [[ "${{ needs.changes.outputs.run_full_scaffold }}" == "true" ]]; then\n            if [[ "${{ needs.verify-scaffold.result }}" != "success" ]]; then',
+    )
+    expect(verify).toContain(
+      'elif [[ "${{ needs.verify-scaffold.result }}" != "skipped" && "${{ needs.verify-scaffold.result }}" != "success" ]]; then',
+    )
   })
 
   it('runs browsers from the Playwright image matching @playwright/test', () => {
