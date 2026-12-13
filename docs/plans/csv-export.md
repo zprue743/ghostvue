@@ -1,7 +1,8 @@
 # CSV export from a server-backed DataTable (specification)
 
-**Status:** proposed 2026-12-12, awaiting an independent review and
-maintainer approval. This note settles the CSV contract that the
+**Status:** proposed 2026-12-12; independent review applied 2026-12-13 in
+[#851](https://github.com/zprue743/ghostvue/pull/851); awaiting maintainer
+approval. This note settles the CSV contract that the
 [CSV and print exploration](/plans/csv-export-and-print#recommendation) left
 open, and specifies a DataTable docs recipe for its two approved actions. It
 changes no package code, public API, stylesheet or component specification.
@@ -220,11 +221,12 @@ The request sends the committed `sorting`, `columnFilters` and
 `globalFilter` (the v-model values, equal to the last `stateChange`
 payload's `query` without `pagination`), read when the action is pressed.
 The filter is normalized as `DataTableSelectionQuery` is: only active column
-filters are sent, a `Date` value is sent as its ISO string, and a
+filters are sent (a value that is not `undefined`, `null` or `''`), a `Date` value is sent as its ISO string, and a
 `globalFilter` of `undefined` or `''` is sent as `null`. A filtered export
 and a query-mode selected export of the same filter therefore carry the same
-`filter` value, and the server parses one shape in both scopes. The server
-returns every matching record.
+`filter` value, and the server parses one shape in both scopes. The recipe normalizes
+inline; no package helper for it is public. The server returns every
+matching record.
 
 ### 5.2 Selected records {#selected}
 
@@ -281,7 +283,14 @@ A refusal (`ok: false`) writes no file.
   (`:layout-slots="['toolbarEnd']"`), which is always mounted, not in
   `#bulkActions`, which unmounts while the selection is empty. `#toolbarEnd`
   has no slot props: the app reads `selectedCount` and `selectedCountKind`
-  from the root's template ref (or the composable's return).
+  from the root's template ref (or the composable's return); while the ref
+  is null (first render, server rendering) the count is 0 and the kind
+  `'exact'`. The example also reserves `bulkActions`
+  (`:layout-slots="['toolbarEnd', 'bulkActions']"`) for the selected-count
+  text and the single "Select all 240 open issues" / "Clear selection"
+  button, as in the
+  [select every matching row](../components/data-table.md#select-all-matching)
+  example. The export actions are not in it.
 - **Actions and labels.** "Export filtered (240)" uses the table's current
   `rowCount`, prefixed with "about" when `rowCountExact` is `false`.
   "Export selected (4)" uses the table's live `selectedCount` and
@@ -289,8 +298,8 @@ A refusal (`ok: false`) writes no file.
   `'exact'`, "at least" for `'atLeast'` and "about" for `'estimate'`, as in
   the [DataTable counts](/specs/data-table#query-selection-counts).
   `matchCount` and `matchCountExact` are sent only as the drift check in
-  5.2. The selected action is disabled only for an `ids` selection with no
-  ids. A `query` selection is never treated as empty, even when
+  5.2. The selected action is disabled for an `ids` selection with no ids
+  (and while the other export runs). A `query` selection is never treated as empty, even when
   `selectedCount` is 0, because that count is a lower bound or an estimate;
   the server's response decides, and an empty result downloads a
   header-only file.
@@ -300,8 +309,8 @@ A refusal (`ok: false`) writes no file.
   table stays usable. An export is not a `stateChange` and does not use
   `useGhostDataTableServerRequest()`; a second export cannot start until the
   first ends, so there is no stale response to guard.
-- **Status.** The result is announced through a polite live region next to
-  the actions, and stays visible until the next export. The texts, with the
+- **Status.** The result is announced through a polite live region
+  (`role="status"`) next to the actions, and stays visible until the next export. The texts, with the
   counts of the case:
 
   | Case                                     | Text                                                                   |
@@ -309,12 +318,20 @@ A refusal (`ok: false`) writes no file.
   | Success                                  | `Exported 240 records.` (one record: `Exported 1 record.`)             |
   | No records                               | `Exported 0 records. The file has only the header.`                    |
   | Partial `ids` result (`omitted` > 0)     | `Exported 3 of 4 selected records. 1 is no longer available.`          |
-  | Drift (query mode, exact count, see 5.2) | `Exported 236 records. 238 were selected when you chose all matching.` |
+  | Drift (query mode, exact count, see 5.2) | `Exported 237 records. 238 were selected when you chose all matching.` |
   | Refusal (`ok: false`, no file)           | `Export failed: <reason>`                                              |
 
   In the partial text, the second count is the number of `ids` sent and the
   third is `omitted` ("1 is", "2 are"). In the drift text, the second count
   is `expectedCount` minus the number of `excludeIds`.
+
+  Cases are checked from the bottom of the table up: refusal, drift,
+  partial, no records, success. "record" is singular only when the count
+  before it is exactly 1 (`Exported 1 record.`,
+  `Exported 0 of 1 selected record.`, `1 was selected …`). Counts are plain
+  digits with no grouping. With `expectedCountExact: false` there is no
+  drift text. The text is built by a pure function, `exportStatusText`
+  ([section 6](#serializer)).
 
 - **Limits.** The server may refuse an export that is too large. The app
   shows the refusal and writes no file. Streaming and background jobs are out
@@ -351,14 +368,20 @@ function toCsv<TData>(
 from a row to its cell). `accessorFn` receives the row's position in the
 response as its `index` argument.
 
-**Where the code lives.** Both functions, `CsvColumnOption` and the
-in-memory fixture server live in the example SFC
+**Where the code lives.** Both functions, `CsvColumnOption`, the status
+text and the in-memory fixture server live in the example SFC
 (`examples/data-table/csv-export.vue`, id `data-table/csv-export`), so Copy
 and the MCP `get_examples` tool return a complete recipe in one file.
-`csvColumns`, `toCsv` and the fixture server are declared in a plain
-`<script lang="ts">` block next to `<script setup>` and exported by name, so
-the example's integration test imports them for the rule tests. They use no
-Vue API. No example exports names today; this is the first, chosen so the
+`csvColumns`, `toCsv`, `exportStatusText(request, response): string` and
+`createIssueServer(options?: { latency?: number; maxRecords?: number })` are
+declared in a plain `<script lang="ts">` block next to `<script setup>` and
+exported by name, so the example's integration test imports them for the
+rule tests. They use no Vue API. `createIssueServer` returns a new in-memory
+server (`fetchPage`, `exportRecords`, `deleteIssue`) with its own 260
+records; the example creates one per component instance in
+`<script setup>`, so a deletion never leaks into another instance or test.
+The example takes a `latency` prop (default 300; tests pass 0), as the
+select every matching row example does. No example exports names today; this is the first, chosen so the
 rules can be unit-tested without a fixture that reaches every value type
 through the rendered table. The download step (a `Blob` of the BOM and the
 string, type `text/csv;charset=utf-8`, a temporary `<a download>` and
@@ -417,6 +440,12 @@ The exploration's fixture, extended so every rule above is exercised:
   `v-model:selection`. The first page loads through `retry()` on mount, as
   the [select every matching row](../components/data-table.md#select-all-matching)
   example does, so there is a committed state before the first interaction.
+  `enableRowSelection` is on, and `v-model:sorting`,
+  `v-model:column-filters` and `v-model:global-filter` hold the values the
+  requests read.
+- "Delete issue 58 on the server" calls the server's `deleteIssue(58)`, then
+  `retry()`; the selection is kept, and the control is disabled after one
+  use.
   The server's tiebreaker is `number` ascending. Title order compares UTF-16
   code units.
 - Download file names: `issues-filtered.csv` and `issues-selected.csv`.
@@ -519,6 +548,16 @@ records, 3,670 UTF-16 code units and 3,672 bytes, SHA-256
 download is 3,675 bytes, SHA-256
 `4b24c97d7bac5ee5dd34244505bff45dc257d29cd31e80ed163150db81cbeea8`.
 
+**Drift.** After the 7.4 selection, issue 58 is deleted on the server: 237
+records return against 240 − 2 = 238, the file is written, and the status
+reads `Exported 237 records. 238 were selected when you chose all matching.`
+
+**Refusal.** A server created with `maxRecords: 100` answers the 7.2 request
+with `{ ok: false, reason: 'More than 100 records match. Narrow the filter.' }`;
+the status reads
+`Export failed: More than 100 records match. Narrow the filter.` and no file
+is written.
+
 ### 7.5 Header-only file {#example-empty}
 
 A response with no records gives `"Owner,Title\r\n"`: 13 bytes, SHA-256
@@ -545,11 +584,14 @@ One pull request, after approval:
   [executable examples](../contributing/examples.md) and the code placement
   in [section 6](#serializer). The fixture server is in-memory example code.
   It has a "Delete issue 58 on the server" control so the partial result is
-  reachable in the browser. `docs/contributing/examples.md` gains one
-  sentence allowing a plain `<script lang="ts">` block with named exports
-  next to `<script setup>` when an example's test imports pure functions.
+  reachable in the browser. `docs/contributing/examples.md` changes its
+  rule that "the SFC is a complete, typechecked `<script setup lang="ts">`
+  module" to also allow a plain `<script lang="ts">` block with named
+  exports next to `<script setup>` when an example's test imports pure
+  functions.
 - `tests/integration/data-table-csv-export-example.test.ts` imports
-  `csvColumns`, `toCsv` and the fixture server and covers the rules:
+  `csvColumns`, `toCsv`, `exportStatusText` and `createIssueServer` and
+  covers the rules:
   quoting, doubled quotes, line breaks in a field, CRLF on every record, the
   guard over its full character list (including a leading line feed and a
   leading full-width equals) and its exceptions, each row of the
@@ -558,16 +600,20 @@ One pull request, after approval:
   `columns` prop, an unknown id, a duplicate id), an unknown option key and
   a header-only file. It builds the expected 7.2 string from the 7.1 fixture
   rule and the eight special records and asserts string equality first, then
-  the SHA-256 values. It also calls the fixture server directly for the
-  partial, drift and refusal cases and checks each status text in
-  [section 5.4](#request-rules).
+  the SHA-256 values. It also calls a fresh fixture server for the
+  partial, drift and refusal cases ([section 7](#worked-examples)) and
+  passes each request and response to `exportStatusText`, checking every
+  text and plural and precedence rule in [section 5.4](#request-rules).
 - `tests/e2e/docs-data-table-csv-export.spec.ts` triggers both downloads
   (`page.waitForEvent('download')`), checks `download.suggestedFilename()`,
   and compares the files with [section 7](#worked-examples) byte for byte:
   7.2, 7.3 with its sorted-by-title variant and partial result, and 7.4. It
   also checks the selected action's disabled state with an empty `ids`
   selection, that focus stays on the pressed action while it is loading,
-  and the live-region text.
+  the `role="status"` text, and the action labels: `Export filtered (240)`,
+  `Export selected (0)` (disabled), `Export selected (4)`,
+  `Export selected (240)` after the opt-in, and
+  `Export selected (at least 238)` after the two exclusions.
 - A pointer from the [exploration](/plans/csv-export-and-print#recommendation)
   to the recipe, replacing the pointer to this note if useful.
 - No package, Changeset or bundle budget change.
