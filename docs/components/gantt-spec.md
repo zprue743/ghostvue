@@ -832,7 +832,9 @@ selected state, dependencies, and any error.
 - **Geometry variables.** `--ghost-gantt-day-width` and
   `--ghost-gantt-row-height` set the scale. Bars are positioned with integer
   day offsets multiplied by the day width in CSS, so markup contains no
-  measured pixels.
+  measured pixels. In print only, the Gantt recipe also reads
+  `--ghost-gantt-window-start` and `--ghost-gantt-window-rows`
+  ([row window](#gantt-print-window)).
 - **Narrow layouts.** The Task column is sticky at the inline start; the
   Dates and Dependencies columns can be visually collapsed by the theme below
   a container width while staying in the accessibility tree. The timeline
@@ -1323,21 +1325,23 @@ default>)` and `var(--ghost-gantt-row-height, <density default>)` and never
   The guide's [Not in this release](/components/gantt#not-yet) line changes
   when the recipe ships.
 
-## Print amendment (proposed) {#gantt-print-amendment}
+## Print amendment (approved) {#gantt-print-amendment}
 
 > [!IMPORTANT]
-> **Proposed. Not approved.** This amendment adds an `@media print` block to
-> the opt-in Gantt recipe and specifies an instance-per-sheet print preview
-> as a docs recipe, following recommendation 3 of the
+> **Approved by @zprue743 on 2026-12-13; target 0.6.0.** This amendment adds
+> an `@media print` block to the opt-in Gantt recipe and specifies an
+> instance-per-sheet print preview as a docs recipe, following
+> recommendation 3 of the
 > [CSV and print exploration](/plans/csv-export-and-print#recommendation).
-> Until approval is recorded, the sections above stay authoritative and the
-> recipe has no print rules. On approval, this section's contract applies,
-> the decisions [PR1–PR7](#gantt-print-decisions) are recorded here, and the
-> two row-window variables join the
-> [geometry variables](#rendering-and-customization). This revision delivers
-> the contract, the worked example and the test plan only; it changes no
-> code. No `@ghostvue/vue` API changes. Revised after an independent review
-> (row window clipping, paint order, preview inputs, paper and page fit).
+> Proposed in [#848](https://github.com/zprue743/ghostvue/pull/848); the
+> independent review's changes were applied in
+> [#851](https://github.com/zprue743/ghostvue/pull/851) (row window
+> clipping, paint order, preview inputs, paper and page fit); approval
+> recorded in [#852](https://github.com/zprue743/ghostvue/pull/852). This section's contract applies, the decisions
+> [PR1–PR7](#gantt-print-decisions) are approved, and the two row-window
+> variables join the [geometry variables](#rendering-and-customization).
+> The recipe gains its print rules in a separate implementation change. No
+> `@ghostvue/vue` API changes.
 
 A planner prints a timeline to bring to a review or to pin up. Today a
 themed chart prints as it scrolls on screen: the treegrid keeps
@@ -1524,7 +1528,8 @@ rows, collapse, order, clipping and headings come from the chart itself.
    grid and the Dates column still carry the dates.
 6. **Rows per page.** The preview sets `--ghost-gantt-row-height` on the
    printed pages (always 3.25rem, whatever the density, unless the app sets
-   its own `--ghost-gantt-row-height`, which the preview then uses for R), measures the header's block size from the first sheet
+   its own `--ghost-gantt-row-height`, which the preview then uses for R),
+   measures the header's block size from the first sheet
    chart of the preview's screen view (the print block does not change it),
    and reserves 2rem for the page caption. Rows per page is
    R = max(1, ⌊(H − caption − header − 2) / row⌋). The display row count N
@@ -1723,7 +1728,7 @@ unless noted. Page-count and PDF assertions are Chromium only.
 11. **Snapshots.** Linux container snapshots (`pnpm test:visual:docker`) of
     pages 1 and 4 in print, and of page 1 with `dir="rtl"`.
 
-### Decisions for review {#gantt-print-decisions}
+### Decisions (approved) {#gantt-print-decisions}
 
 1. **PR1: Print rules in the opt-in recipe.** They ship in `gantt.css`, not
    in the theme print defaults, because they style chart parts.
