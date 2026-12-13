@@ -55,10 +55,12 @@ import {
   type SchedulerTypedTime,
 } from './scheduler-model'
 import {
-  startSchedulerPointerSession,
-  type SchedulerPointerResult,
-  type SchedulerPointerSession,
-} from './scheduler-pointer-session'
+  startPointerDragSession,
+  type PointerDragPoint,
+  type PointerDragResult,
+  type PointerDragSession,
+  type PointerDragZone,
+} from './pointer-drag-session'
 
 /*
  * Internal state machine behind GhostScheduler (docs/components/
@@ -70,9 +72,11 @@ import {
  *
  * Direct dragging (spec "Dragging") keeps one drag at a time here: which
  * event, whether it has activated, and its snapped preview start. The
- * listeners, capture and auto-scroll of a gesture live in
- * `scheduler-pointer-session.ts`. A released drag makes the same request,
- * through the same path, as Save in the editor.
+ * listeners, capture and auto-scroll of a gesture live in the shared
+ * `pointer-drag-session.ts` (docs/plans/pointer-drag-session.md), which
+ * GhostGantt uses too; this layer measures the hour size and the zone and
+ * turns the reported pixels into a distance. A released drag makes the same
+ * request, through the same path, as Save in the editor.
  */
 
 export type SchedulerEditorField = 'date' | 'time' | 'occurrence'
@@ -245,6 +249,19 @@ function measureHourSize(surface: HTMLElement): number {
   const size = probe.getBoundingClientRect().height
   probe.remove()
   return size
+}
+
+/* The timeline grid's padding box, in client coordinates, read at activation. */
+function measureGridZone(surface: HTMLElement): PointerDragZone {
+  const box = surface.getBoundingClientRect()
+  const left = box.left + surface.clientLeft
+  const top = box.top + surface.clientTop
+  return {
+    left,
+    right: left + surface.clientWidth,
+    top,
+    bottom: top + surface.clientHeight,
+  }
 }
 
 export function useSchedulerController<TEvent extends SchedulerEvent>(
@@ -1030,7 +1047,7 @@ export function useSchedulerController<TEvent extends SchedulerEvent>(
 
   // ---- Dragging ----------------------------------------------------------------------
 
-  let session: SchedulerPointerSession | null = null
+  let session: PointerDragSession | null = null
   /** Measured at activation (spec "Measurement"). */
   let dragHourSize = 0
   /** Vertical pointer movement plus timeline scroll since the press, in CSS pixels. */
@@ -1125,7 +1142,10 @@ export function useSchedulerController<TEvent extends SchedulerEvent>(
     drag.value = null
   }
 
-  function finishDrag(result: SchedulerPointerResult): void {
+  function finishDrag(
+    result: PointerDragResult,
+    toDistance: (point: PointerDragPoint) => number,
+  ): void {
     const state = drag.value
     session = null
     // The preview goes before the request (spec "Release").
@@ -1155,7 +1175,7 @@ export function useSchedulerController<TEvent extends SchedulerEvent>(
     // snapping again in the new zone could pick another target. A final
     // movement no frame reported, or a range, record or snap step changed in
     // this same task, re-snaps against the current inputs instead.
-    dragDistance = result.distance
+    dragDistance = toDistance(result.point)
     let previewMs = state.previewMs
     if (previewMs === undefined || snapBasis(state) !== previewBasis) {
       previewMs = snappedStart(state)
@@ -1204,14 +1224,25 @@ export function useSchedulerController<TEvent extends SchedulerEvent>(
       title: entry.event.title,
       previewMs: undefined,
     }
-    session = startSchedulerPointerSession({
+    let zone: PointerDragZone | null = null
+    // Horizontal movement is ignored; lanes are presentation (spec "Targets").
+    const toDistance = (point: PointerDragPoint) =>
+      point.clientY - event.clientY + point.scrollY
+    session = startPointerDragSession({
       event,
       container: surface,
-      measureHourSize: () => measureHourSize(surface),
-      onActivate: (hourSize) => {
+      axis: 'y',
+      canActivate: () => {
+        dragHourSize = measureHourSize(surface)
+        // Nothing to snap to (for example a hidden or unstyled timeline).
+        if (!(dragHourSize > 0)) return false
+        zone = measureGridZone(surface)
+        return true
+      },
+      readZone: () => zone,
+      onActivate: () => {
         const state = drag.value
         if (!state) return
-        dragHourSize = hourSize
         drag.value = { ...state, phase: 'active' }
         // A drag on an event is a deliberate move into the timeline (spec
         // "Focus behavior"). The row is under the pointer, so it is not
@@ -1223,11 +1254,13 @@ export function useSchedulerController<TEvent extends SchedulerEvent>(
         }
         updatePreview()
       },
-      onMove: (distance) => {
-        dragDistance = distance
+      onMove: (point) => {
+        dragDistance = toDistance(point)
         updatePreview()
       },
-      onFinish: finishDrag,
+      onFinish: (result) => {
+        finishDrag(result, toDistance)
+      },
     })
   }
 

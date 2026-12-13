@@ -1282,8 +1282,9 @@ are read as the grid's or region's description on entry.
   specified in [Dragging](#scheduler-dragging). The Reschedule button and
   editor are the touch equivalent for precise entry and for users who cannot
   hold or drag.
-- Gesture listeners are registered on activation and removed on every exit
-  path. None is registered on the server.
+- The gesture listeners a pending press needs are registered at the press
+  and the rest on activation, and all are removed on every exit path. None
+  is registered on the server.
 - The editor follows `GhostDialog` mobile behavior. The Start time field
   uses `inputmode="text"` and `autocomplete="off"`, because the default
   parser accepts AM and PM.
@@ -1334,8 +1335,13 @@ are read as the grid's or region's description on entry.
   recovery, selection during editing) use the same structure as Board's and
   Gantt's, so each host can be checked against the same cases. Each host
   keeps its own payload and unit: Scheduler snaps to wall-clock targets on an
-  elapsed axis, Gantt to calendar days. No private mechanics are extracted by
-  this work.
+  elapsed axis, Gantt to calendar days.
+- **Shared pointer drag session.** Listeners, the touch hold, pointer
+  capture and edge auto-scroll come from the private
+  [shared pointer drag session](/plans/pointer-drag-session), which
+  `GhostGantt` uses too, with the timeline grid as its container on the
+  vertical axis. The scheduler keeps hour-size and zone measurement,
+  snapping, clamping, focus, previews, record checks and announcements.
 
 ## Timed versus date-only moves {#scheduler-gantt-comparison}
 

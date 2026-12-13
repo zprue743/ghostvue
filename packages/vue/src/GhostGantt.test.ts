@@ -1417,6 +1417,99 @@ describe('GhostGantt gestures', () => {
     expect(status()).toBe('')
   })
 
+  it("keeps the gesture when the pressed bar's touch capture moves to the chart, and cancels on the chart's own loss", async () => {
+    const harness = mountForGestures()
+    const design = timelineElement('Design')
+    nextPointerId += 1
+    const pointerId = nextPointerId
+    pointer('pointerdown', design, {
+      pointerId,
+      pointerType: 'touch',
+      clientX: 100,
+    })
+    await new Promise((resolve) => setTimeout(resolve, 520))
+    await flushPromises()
+    expect(design.getAttribute('data-state')).toBe('previewing')
+    // A touch press is implicitly captured by the bar; the treegrid taking
+    // capture makes the bar lose it, and that loss bubbles to the treegrid.
+    design.dispatchEvent(
+      new PointerEvent('lostpointercapture', { pointerId, bubbles: true }),
+    )
+    await flushPromises()
+    expect(design.getAttribute('data-state')).toBe('previewing')
+    treegrid()?.dispatchEvent(
+      new PointerEvent('lostpointercapture', { pointerId }),
+    )
+    await flushPromises()
+    expect(design.hasAttribute('data-state')).toBe(false)
+    pointer('pointerup', window, {
+      pointerId,
+      pointerType: 'touch',
+      clientX: 100 + 2 * DAY,
+    })
+    await flushPromises()
+    expect(harness.requests).toEqual([])
+  })
+
+  it.each([
+    ['ltr', 2, DAY],
+    ['rtl', -2, -DAY],
+  ] as const)(
+    'follows chart scrolling by other means during a gesture, and stops listening after it (%s)',
+    async (dir, days, scroll) => {
+      const harness = mountForGestures({ dir })
+      const grid = treegrid()
+      if (!grid) throw new Error('No treegrid')
+      const removed = vi.spyOn(grid, 'removeEventListener')
+      const design = timelineElement('Design')
+      const pointerId = await startDrag(design, days)
+      expect(datesText('Design')).toBe('June 3 to June 5, 3 days')
+      // A wheel or the app scrolls the chart one day later; the pointer is still.
+      grid.scrollLeft += scroll
+      grid.dispatchEvent(new Event('scroll'))
+      await frame()
+      await flushPromises()
+      expect(datesText('Design')).toBe('June 4 to June 6, 3 days')
+      await release(pointerId, days)
+      expect(harness.requests).toEqual([
+        {
+          taskId: 'design',
+          intent: 'move',
+          proposed: { kind: 'span', start: june(4), finish: june(6) },
+        },
+      ])
+      expect(removed.mock.calls.map(([type]) => type)).toContain('scroll')
+    },
+  )
+
+  it('keeps the preview untouched while the pointer moves within one day', async () => {
+    mountForGestures()
+    const design = timelineElement('Design')
+    const pointerId = await startDrag(design, 2)
+    expect(datesText('Design')).toBe('June 3 to June 5, 3 days')
+    const grid = treegrid()
+    if (!grid) throw new Error('No treegrid')
+    const observer = new MutationObserver(() => undefined)
+    observer.observe(grid, {
+      subtree: true,
+      attributes: true,
+      childList: true,
+      characterData: true,
+    })
+    for (const offset of [5, 13, -5, -13, 0]) {
+      pointer('pointermove', window, {
+        pointerId,
+        clientX: 100 + 2 * DAY + offset,
+      })
+      await frame()
+      await flushPromises()
+    }
+    expect(observer.takeRecords()).toEqual([])
+    observer.disconnect()
+    expect(design.style.getPropertyValue('--ghost-gantt-offset')).toBe('2')
+    await release(pointerId, 2)
+  })
+
   it('cancels and announces when the dates change mid-gesture, naming the gesture', async () => {
     const harness = mountForGestures()
     const pointerId = await startDrag(timelineElement('Design'), 2)
@@ -1705,6 +1798,9 @@ describe('GhostGantt gestures', () => {
   it('removes its listeners when the chart unmounts mid-gesture', async () => {
     const harness = mountForGestures()
     const removed = vi.spyOn(window, 'removeEventListener')
+    const grid = treegrid()
+    if (!grid) throw new Error('No treegrid')
+    const removedFromGrid = vi.spyOn(grid, 'removeEventListener')
     const pointerId = await startDrag(timelineElement('Design'), 2)
     harness.wrapper.unmount()
     mounted = undefined
@@ -1718,6 +1814,10 @@ describe('GhostGantt gestures', () => {
       'blur',
     ]) {
       expect(types.has(type)).toBe(true)
+    }
+    const gridTypes = new Set(removedFromGrid.mock.calls.map(([type]) => type))
+    for (const type of ['scroll', 'lostpointercapture']) {
+      expect(gridTypes.has(type)).toBe(true)
     }
     await release(pointerId, 2)
     expect(harness.requests).toEqual([])
