@@ -22,6 +22,7 @@ import {
   recoveryTarget,
   resolveGanttMessages,
   sameSchedule,
+  snapDayOffset,
   uniqueDependencies,
   visibleGanttRows,
   type GanttBarLayout,
@@ -48,10 +49,12 @@ import type {
   GanttTaskSlotProps,
 } from './ghost-gantt'
 import {
-  startGanttPointerSession,
-  type GanttPointerResult,
-  type GanttPointerSession,
-} from './gantt-pointer-session'
+  startPointerDragSession,
+  type PointerDragPoint,
+  type PointerDragResult,
+  type PointerDragSession,
+  type PointerDragZone,
+} from './pointer-drag-session'
 import { isImeComposing } from './is-ime-composing'
 import { useControllableState } from './use-controllable-state'
 
@@ -63,8 +66,10 @@ import { useControllableState } from './use-controllable-state'
  * Interaction states (spec "State model"): navigation, editing one task ID
  * in the Edit dates dialog, or a pointer or touch gesture (pending or
  * active) on one task ID. Only one is active at a time. The DOM mechanics of
- * a gesture live in `gantt-pointer-session.ts`; this layer decides what its
- * day offsets mean, previews them, and emits the request.
+ * a gesture live in the shared `pointer-drag-session.ts`
+ * (docs/plans/pointer-drag-session.md); this layer measures the day width
+ * and the auto-scroll zone, snaps the reported pixels to day offsets in the
+ * chart's direction, previews them, and emits the request.
  *
  * Focus is moved only by a user action on the chart, by `focusTask`, or to
  * restore focus that was inside the chart (a row or the editor) before an
@@ -163,6 +168,31 @@ function scrollNearest(element: HTMLElement | null | undefined): void {
   if (element && typeof element.scrollIntoView === 'function') {
     element.scrollIntoView({ block: 'nearest', inline: 'nearest' })
   }
+}
+
+/*
+ * The visible timeline, in client coordinates: the treegrid's padding box
+ * minus the sticky task-list cells that cover its inline-start side. Read
+ * at activation; the sticky cells do not move while the chart scrolls
+ * horizontally. Only the left and right edges are used (`axis: 'x'`).
+ */
+function measureTimelineZone(
+  container: HTMLElement,
+  direction: GanttDirection,
+): PointerDragZone {
+  const box = container.getBoundingClientRect()
+  let left = box.left + container.clientLeft
+  let right = left + container.clientWidth
+  const top = box.top + container.clientTop
+  const header = container.querySelector(':scope > [data-part="header"]')
+  for (const cell of Array.from(header?.children ?? [])) {
+    if (cell.getAttribute('data-part') === 'timeline') continue
+    if (getComputedStyle(cell).position !== 'sticky') continue
+    const rect = cell.getBoundingClientRect()
+    if (direction === 'ltr') left = Math.max(left, rect.right)
+    else right = Math.min(right, rect.left)
+  }
+  return { left, right, top, bottom: top + container.clientHeight }
 }
 
 export function useGanttController(options: GanttControllerOptions) {
@@ -753,7 +783,7 @@ export function useGanttController(options: GanttControllerOptions) {
 
   // ---- Gestures ---------------------------------------------------------------------------
 
-  let session: GanttPointerSession | null = null
+  let session: PointerDragSession | null = null
 
   const gestureAllowed = (
     targets: GanttGestureTargets,
@@ -804,7 +834,10 @@ export function useGanttController(options: GanttControllerOptions) {
     if (announcement !== undefined) announceOwn(announcement)
   }
 
-  function finishGesture(result: GanttPointerResult): void {
+  function finishGesture(
+    result: PointerDragResult,
+    toDays: (point: PointerDragPoint) => number,
+  ): void {
     const state = gesture.value
     session = null
     gesture.value = null
@@ -826,7 +859,7 @@ export function useGanttController(options: GanttControllerOptions) {
     const proposed = gesturePreview(
       state.origin,
       state.kind,
-      result.days,
+      toDays(result.point),
       options.range(),
     )
     if (proposed) emitRequest(task, proposed)
@@ -860,11 +893,31 @@ export function useGanttController(options: GanttControllerOptions) {
       phase: 'pending',
       origin: getSchedule(task),
     }
-    session = startGanttPointerSession({
+    const container = treegridElement
+    // Read once at the press, for both snapping and the sticky-cell side.
+    const direction = readDirection()
+    let dayWidth = 0
+    let zone: PointerDragZone | null = null
+    // The offset last previewed; the session reports per pixel.
+    let shownDays = 0
+    const toDays = (point: PointerDragPoint) =>
+      snapDayOffset(
+        point.clientX - event.clientX + point.scrollX,
+        dayWidth,
+        direction,
+      )
+    session = startPointerDragSession({
       event,
-      container: treegridElement,
-      direction: readDirection(),
-      measureDayWidth: () => measureDayWidth(id),
+      container,
+      axis: 'x',
+      canActivate: () => {
+        dayWidth = measureDayWidth(id)
+        // Nothing to snap to (for example a hidden or unstyled timeline).
+        if (!(dayWidth > 0)) return false
+        zone = measureTimelineZone(container, direction)
+        return true
+      },
+      readZone: () => zone,
       onActivate: () => {
         const state = gesture.value
         if (!state) return
@@ -873,8 +926,16 @@ export function useGanttController(options: GanttControllerOptions) {
         moveFocusTo(id)
         setPreview(0)
       },
-      onOffset: setPreview,
-      onFinish: finishGesture,
+      onMove: (point) => {
+        // Moves within one day keep the preview, as whole-day reports did.
+        const days = toDays(point)
+        if (days === shownDays) return
+        shownDays = days
+        setPreview(days)
+      },
+      onFinish: (result) => {
+        finishGesture(result, toDays)
+      },
     })
   }
 

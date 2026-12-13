@@ -513,10 +513,13 @@ The chart has three interaction states per instance. Only one can be active.
 - **Day snapping.** The day width is measured once at activation from the
   rendered timeline. The preview offset is
   `Math.round(horizontalDelta / dayWidth)` days, where `horizontalDelta`
-  includes chart scroll since activation and is negated in RTL. Moving shifts
-  both dates (or a milestone's date) by the offset. Resizing shifts one edge,
-  clamped so that `start` never passes `finish` (minimum one day). Snapping
-  stays in calendar days; weekends are ordinary days.
+  includes chart scroll since activation and is negated in RTL. Scrolling the
+  treegrid by other means during an active gesture (a wheel, a trackpad, or
+  the application) updates the preview without pointer movement, and release
+  uses the same scroll. Moving shifts both dates (or a milestone's date) by
+  the offset. Resizing shifts one edge, clamped so that `start` never passes
+  `finish` (minimum one day). Snapping stays in calendar days; weekends are
+  ordinary days.
 - **Range clamping.** Gestures never change a
   duration to fit the range. For a move, with authoritative dates `s`–`f`
   (`s` equal to `f` for a milestone), the day offset is clamped to
@@ -545,10 +548,11 @@ The chart has three interaction states per instance. Only one can be active.
   chart removes the preview and emits one request. The bar then shows the
   authoritative dates until the application supplies new ones; the chart does
   not display a proposal as if it were accepted.
-- **Cancellation and interruption.** `Escape`, `pointercancel`, lost pointer
-  capture, window blur, the page becoming hidden, a second touch point, or the
-  chart unmounting discards the preview, stops auto-scroll, releases
-  listeners, and emits nothing. `Escape` is default-prevented only while a
+- **Cancellation and interruption.** `Escape`, `pointercancel`, the treegrid
+  losing pointer capture (a bar's implicit touch capture moving to the
+  treegrid at activation is not an interruption), window blur, the page
+  becoming hidden, a second touch point, or the chart unmounting discards the
+  preview, stops auto-scroll, releases listeners, and emits nothing. `Escape` is default-prevented only while a
   gesture is active, so an enclosing dialog stays open.
 - **Source data changes mid-gesture.** On every `tasks` update the active
   task is looked up by ID:
@@ -866,8 +870,9 @@ selected state, dependencies, and any error.
 - Press-and-hold activation, swipe-to-scroll, and distinct edge targets are
   specified in [Gestures](#gantt-gestures). The Edit dates button and editor
   are the touch equivalent for precise entry and for users who cannot hold.
-- Gesture code registers listeners on activation and removes them on every
-  exit path. No listener is registered on the server.
+- Gesture code registers the listeners a pending press needs at the press
+  and the rest on activation, and removes them all on every exit path. No
+  listener is registered on the server.
 - The editor is a modal dialog; date fields follow `GhostDatePicker` mobile
   behavior, including the virtual keyboard.
 
@@ -910,8 +915,13 @@ selected state, dependencies, and any error.
   and removal mid-operation, edge scroll, touch hold, focus recovery) are
   written so another planning view, such as a future scheduler, can reuse
   them as scenarios. Each host keeps its own payload and snapping: Gantt
-  snaps to calendar days. Shared private mechanics should be extracted only
-  after two host implementations show the same behavior and code.
+  snaps to calendar days.
+- **Shared pointer drag session.** Listeners, the touch hold, pointer
+  capture and edge auto-scroll come from the private
+  [shared pointer drag session](/plans/pointer-drag-session), which
+  `GhostScheduler` uses too, with the treegrid as its container on the
+  horizontal axis. The chart keeps day-width and zone measurement, snapping
+  and RTL, clamping, focus, previews, record checks and announcements.
 
 ## Worked fixture {#gantt-fixture}
 
