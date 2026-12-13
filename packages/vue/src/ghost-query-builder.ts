@@ -334,6 +334,40 @@ export type GhostQueryDeepReadonly<T> = T extends object
   ? { readonly [K in keyof T]: GhostQueryDeepReadonly<T[K]> }
   : T
 
+/**
+ * Text operators whose comparison {@link GhostQueryMatchOptions.compareText}
+ * decides. `notEquals` and `notContains` are never passed: the matcher derives
+ * them as the complement of `equals` and `contains`.
+ */
+export type GhostQueryPositiveTextOperator =
+  'equals' | 'contains' | 'startsWith'
+
+/** Options of {@link matchQueryExpression}. */
+export interface GhostQueryMatchOptions<
+  Fields extends GhostQueryFields,
+  R extends object,
+> {
+  /**
+   * Reads a field's value from a record. Default: the record's own property
+   * named by the field id (`Object.hasOwn`), otherwise `undefined`, so a
+   * field id such as `constructor` never reads the prototype. Returning
+   * `undefined` or `null` means missing. Use it for nested data or to turn a
+   * `Date` into `'YYYY-MM-DD'`.
+   */
+  getValue?: (record: R, fieldId: Fields[number]['id']) => unknown
+  /**
+   * Compares two present strings for a positive text operator.
+   * Default: case-insensitive, `toLowerCase()` on both sides, no trimming.
+   * `notEquals` and `notContains` are always the exact complement of
+   * `equals` and `contains` on a present string.
+   */
+  compareText?: (
+    recordText: string,
+    ruleText: string,
+    operator: GhostQueryPositiveTextOperator,
+  ) => boolean
+}
+
 /** Why input could not be read as an expression. No draft is produced. */
 export type GhostQueryMalformedReason =
   'malformed' | 'unsupported-version' | 'duplicate-id'

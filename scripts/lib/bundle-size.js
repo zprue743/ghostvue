@@ -11,11 +11,21 @@ import { expandExportTarget } from './published-contents.js'
 /**
  * Packages whose built entries and component imports carry size budgets. Core
  * and shared are measured as package entries but expose no components.
+ *
+ * `namedExports` lists tree-shakable non-component exports that carry their
+ * own budget, measured like a component (`export { name } from '<package>'`),
+ * so a regression in what a lone import pulls in is caught. A listed name the
+ * entry no longer exports fails the check as a broken import.
  */
 export const BUNDLE_SIZE_PACKAGES = [
   { directory: 'shared', name: '@ghostvue/shared', components: false },
   { directory: 'core', name: '@ghostvue/core', components: false },
-  { directory: 'vue', name: '@ghostvue/vue', components: true },
+  {
+    directory: 'vue',
+    name: '@ghostvue/vue',
+    components: true,
+    namedExports: ['matchQueryExpression'],
+  },
   { directory: 'themes', name: '@ghostvue/themes', components: true },
 ]
 
@@ -192,7 +202,9 @@ export async function collectFixtures(
     const componentNames = (
       await readComponentNames(repositoryRoot, pkg)
     ).filter((name) => exported.has(name))
-    for (const name of componentNames) {
+    // Named exports join the single-import group: same fixture shape, same
+    // report table.
+    for (const name of [...componentNames, ...(pkg.namedExports ?? [])]) {
       fixtures.push({
         id: `${pkg.name}:${name}`,
         group: 'component',

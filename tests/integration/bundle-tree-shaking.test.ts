@@ -120,6 +120,26 @@ describe('single-component imports tree-shake against built packages', () => {
     expect(hidden.js).toContain('inset(50%)')
   }, 60_000)
 
+  it('importing { matchQueryExpression } ships no component, no Vue import and no date library', async () => {
+    const result = await bundleFixture({
+      source: `export { matchQueryExpression } from '@ghostvue/vue'\n`,
+      aliases: { '@ghostvue/vue': builtVueEntry },
+    })
+
+    expect(result.exports).toEqual(['matchQueryExpression'])
+    expect(findExternalViolations(result)).toEqual([])
+    // The single-file package build keeps a bare `import "vue"` in every
+    // fixture, but the framework-neutral matcher binds nothing from it.
+    expect(result.externalImports).toEqual(['vue'])
+    expect(result.js).not.toMatch(/from\s*["'`]vue["'`]/)
+    expect([...componentMarkers(result.js)]).toEqual([])
+    expect(
+      result.bundledModules.filter((id) =>
+        /@floating-ui|@internationalized/.test(id),
+      ),
+    ).toEqual([])
+  }, 60_000)
+
   it('the whole-package fixture really contains the markers the leaf checks rely on', async () => {
     const result = await bundleFixture({
       source: `export * from '@ghostvue/vue'\n`,

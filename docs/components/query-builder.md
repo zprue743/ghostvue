@@ -190,21 +190,72 @@ value control.
 
 ## Match records {#matching}
 
-GhostVue does not ship a function that runs an expression against records.
-The app runs it, locally or on a server, and every runner should agree on
-these rules:
+`matchQueryExpression(expression, record, options?)` returns whether one
+record matches an expression. It is pure and synchronous, and it is the
+reference that a server translation should agree with. Filter a list with it
+in the browser:
 
+```ts
+import { matchQueryExpression } from '@ghostvue/vue'
+
+const visible = computed(() =>
+  issues.value.filter((issue) =>
+    matchQueryExpression(builder.applied.value, issue),
+  ),
+)
+```
+
+It follows these rules:
+
+- `null` matches every record, so you can pass `applied` before the first
+  Apply. An empty root matches every record, whatever its combinator.
 - A group with `and` matches when every child matches; with `or`, when any
-  child matches. An empty root matches every record, whatever its
-  combinator, so check for no children before `every` or `some`. `not: true` matches
-  exactly the records the same group without NOT does not match.
-- A value comparison, including "is not", "is none of" and "does not
-  equal", never matches a missing (`undefined` or `null`) value. Use "is
-  missing" inside an OR group, or NOT on a group, to include missing values
-  on purpose.
+  child matches. `not: true` matches exactly the records the same group
+  without NOT does not match.
+- A value comparison, including "is not", "is none of", "does not equal" and
+  "does not contain", never matches a missing (`undefined` or `null`) value.
+  Use "is missing" inside an OR group, or NOT on a group, to include missing
+  values on purpose.
+- A value of the wrong type for the operator matches no value comparison
+  either, including the negative ones. Choice operators need a string (an
+  array is wrong-typed), "is" on a yes/no field a boolean, number operators a
+  finite number, and date operators a valid `'YYYY-MM-DD'` string. A
+  date-time string such as `'2026-12-10T08:00:00Z'` or a `Date` object is
+  wrong-typed: convert it in `getValue`.
 - Ranges include both ends. Dates compare as calendar dates.
-- Text comparison case is the app's choice; document it. The triage example
-  compares case-insensitively.
+- Text compares case-insensitively by default (`toLowerCase()` on both
+  sides, no trimming).
+
+Two options adapt it to your data:
+
+- `getValue(record, fieldId)` reads a field's value. By default the matcher
+  reads the record's own property named by the field id, so a field called
+  `constructor` never reads the prototype. Return `undefined` or `null` for a
+  missing value.
+- `compareText(recordText, ruleText, operator)` decides `equals`, `contains`
+  and `startsWith` on two present strings, for example for a
+  locale-aware or case-sensitive comparison. "Does not equal" and "does not
+  contain" are always its complement, so they stay consistent.
+
+```ts
+// Records keep their values in a Map, and text compares exactly after
+// Unicode normalization.
+matchQueryExpression(applied, row, {
+  getValue: (row, fieldId) => row.values.get(fieldId),
+  compareText: (recordText, ruleText, operator) => {
+    const a = recordText.normalize('NFKC')
+    const b = ruleText.normalize('NFKC')
+    if (operator === 'equals') return a === b
+    return operator === 'contains' ? a.includes(b) : a.startsWith(b)
+  },
+})
+```
+
+The matcher trusts its input: pass `applied`, an `apply` payload or the
+expression of a `valid` result from `validateQueryExpression`. Run anything
+else, such as a filter read from a URL, through `validateQueryExpression`
+first. It does not sort, fetch or page; an app with server data translates
+the expression instead.
 
 ### Missing versus empty {#missing-empty}
 
@@ -223,8 +274,10 @@ In the triage data, GV-102 has an empty assignee and GV-104 has none, so
 
 ### Translate for a server {#server-translation}
 
-Walk the expression the same way the local matcher does and emit your
-query language. A sketch for SQL with bound parameters:
+Walk the expression the same way
+[`matchQueryExpression`](#matching) does and emit your query language. The
+matcher is the reference: for the same records, the server should return
+what it returns, which makes it a convenient oracle in your tests. A sketch for SQL with bound parameters:
 
 ```ts
 function toSql(group: Group, params: unknown[]): string {
@@ -423,8 +476,8 @@ GV-102. Try these steps with the keyboard:
    editor](#custom-editors): a person picker that blocks Apply while it
    holds a name it does not know.
 
-The matching code in the example is example code, not a GhostVue API. See
-[Match records](#matching) for the rules it follows.
+The demo search filters the sample issues with
+[`matchQueryExpression`](#matching).
 
 ### Headless custom editor {#headless-custom-editor}
 
