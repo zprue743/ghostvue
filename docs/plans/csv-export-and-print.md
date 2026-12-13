@@ -8,7 +8,9 @@ then an implementation) are in the pull request that adds this note; none is
 filed.
 
 **CSV specification:** the open CSV decisions below are settled in
-[CSV export from a server-backed DataTable](/plans/csv-export) (proposed).
+[CSV export from a server-backed DataTable](/plans/csv-export) (approved).
+The recipe is in the DataTable guide:
+[Export rows to CSV](../components/data-table.md#csv-export).
 
 **Print specification:** the Gantt print rules and print preview are
 specified in the [Gantt print amendment](/specs/gantt#gantt-print-amendment)
