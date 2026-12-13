@@ -1,8 +1,10 @@
 # CSV export from a server-backed DataTable (specification)
 
-**Status:** proposed 2026-12-12; independent review applied 2026-12-13 in
-[#851](https://github.com/zprue743/ghostvue/pull/851); awaiting maintainer
-approval. This note settles the CSV contract that the
+**Status:** approved by @zprue743 on 2026-12-13; target 0.6.0. Proposed
+2026-12-12 in [#847](https://github.com/zprue743/ghostvue/pull/847);
+independent review applied in
+[#851](https://github.com/zprue743/ghostvue/pull/851); approval recorded in
+#NEWPR. This note settles the CSV contract that the
 [CSV and print exploration](/plans/csv-export-and-print#recommendation) left
 open, and specifies a DataTable docs recipe for its two approved actions. It
 changes no package code, public API, stylesheet or component specification.
@@ -645,7 +647,10 @@ Checked against `master` at `92d7cee`:
 
 ## 10. Approval {#approval}
 
-Not approved. Approval follows the repository's practice for specifications:
-an independent review whose recommended changes are all applied, then a
-maintainer's approval recorded in the status line above with a link to the
-pull request. Until then, the recipe is not started.
+Approved by @zprue743 on 2026-12-13, following the repository's practice for
+specifications: an independent review (two rounds) whose recommended changes
+were all applied in [#851](https://github.com/zprue743/ghostvue/pull/851),
+then the maintainer's approval, recorded in #NEWPR. The approval includes
+the one new convention in [section 6](#serializer): the example exports pure
+functions by name from a plain `<script lang="ts">` block so its tests can
+import them. The recipe may now be built against this note.
