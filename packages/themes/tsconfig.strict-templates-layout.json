@@ -1,0 +1,16 @@
+{
+  // The opt-in `@ghostvue/themes/layout` types augment Vue for the whole
+  // program, so they get their own program: type-tests-strict/ keeps showing
+  // what an app that does not reference them sees.
+  "extends": "./tsconfig.strict-templates.json",
+  "include": [
+    "src/**/*.ts",
+    "src/**/*.d.ts",
+    "type-tests-strict-layout/**/*.vue",
+    "type-tests-strict-layout/**/*.ts",
+    "src/.registries/**/*.ts",
+    "../vue/src/**/*.ts",
+    "../vue/src/**/*.vue",
+    "../vue/src/.registries/**/*.ts"
+  ]
+}

@@ -241,6 +241,7 @@
   "@ghostvue/themes/recipes/inline-alert.css": 1100,
   "@ghostvue/themes/recipes/input.css": 1100,
   "@ghostvue/themes/recipes/kbd.css": 700,
+  "@ghostvue/themes/recipes/layout.css": 300,
   "@ghostvue/themes/recipes/link.css": 900,
   "@ghostvue/themes/recipes/listbox.css": 900,
   "@ghostvue/themes/recipes/menubar.css": 1200,

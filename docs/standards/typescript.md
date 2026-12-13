@@ -54,6 +54,7 @@ Each failure group has a fixture in `packages/themes/type-tests-strict/`:
 | 2. Props for a component `as` target (`:as="RouterLink" to="/settings"`)                   | `PolymorphicAs.vue`         | Passes for the components listed under [Polymorphic `as`](#polymorphic-as) |
 | 3. `v-model` onto a narrower ref than the emitted union                                    | `ModelUnions.vue`           | Known gap                                                                  |
 | 4. `data-gradient` and `data-material` on plain elements and components                    | `UtilityAttributes.vue`     | Passes                                                                     |
+| 5. Opt-in `data-layout`, `data-layout-gap` and `--ghost-layout-min`                        | `LayoutAttributes.vue`      | Passes                                                                     |
 
 `AllComponents.ts` checks groups 1 and 4 for every component exported from
 `@ghostvue/vue` and `@ghostvue/themes`, so a new component that does not admit
@@ -61,6 +62,10 @@ its host attributes fails without anyone adding it to a fixture.
 `QueryBuilder.vue` covers a generic component in a template: `GhostQueryBuilder`
 inferred from its `fields`, a typed template ref, and the `value` slot narrowed
 by `fieldId` for a custom editor. It passes.
+Group 5 lives in `packages/themes/type-tests-strict-layout/`, a second program
+that references the opt-in `@ghostvue/themes/layout` types the way an app does,
+because the augmentation applies to a whole program. `UtilityAttributes.vue`
+records that `data-layout` stays untyped without it.
 `pnpm types:strict-templates` prints the counts, and
 `pnpm types:strict-templates --check` runs in `pnpm verify:static`: it fails on
 any fixture diagnostic outside the known gaps, and when a known gap's count
@@ -156,6 +161,10 @@ camelizes `data-testid` to `dataTestid` before matching it against props.
   and `dataMaterial` to `GhostCustomAttributes` (every GhostVue component). The
   built-in values autocomplete, and other strings are accepted for theme-defined
   ones.
+- The [layout utilities](../themes/layout.md#typing) are typed only for apps
+  that reference the types-only `@ghostvue/themes/layout` entry. It adds
+  `data-layout` and `data-layout-gap` with closed value sets, so unknown
+  values are errors, and `--ghost-layout-min` to Vue's `CSSProperties`.
 - For other data attributes, consumers either set
   `vueCompilerOptions.dataAttributes: ["data-*"]`, which skips checking them on
   elements and components, or augment `GhostCustomAttributes` in

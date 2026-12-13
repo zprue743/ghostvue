@@ -29,6 +29,9 @@
       "import": "./dist/define.js",
       "default": "./dist/define.js"
     },
+    "./layout": {
+      "types": "./dist/layout.d.ts"
+    },
     "./default.css": "./dist/default.css",
     "./base.css": "./dist/base.css",
     "./recipes/*.css": "./dist/recipes/*.css",
@@ -73,6 +76,9 @@
       ],
       "components": [
         "./dist/components.d.ts"
+      ],
+      "layout": [
+        "./dist/layout.d.ts"
       ]
     }
   }

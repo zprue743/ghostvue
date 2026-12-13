@@ -6,6 +6,7 @@
     "tests/**/*.ts",
     "scripts/lib/**/*.d.ts",
     "packages/themes/scripts/lib/**/*.d.ts",
+    "packages/themes/types/**/*.d.ts",
     "packages/mcp/scripts/lib/**/*.d.ts"
   ],
   "references": [

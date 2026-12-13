@@ -1,0 +1,81 @@
+/*
+ * Opt-in layout utilities, published as `@ghostvue/themes/recipes/layout.css`
+ * (docs/plans/layout-primitives.md#decisions). It is listed in
+ * `themesOptInCssRecipes`, not `themesCssImports`, so `default.css`, `base.css`
+ * and the all-in `@ghostvue/themes` import never load it, and an app that
+ * already has its own `data-layout` attribute sees no change until it imports
+ * this file.
+ *
+ * - `data-layout="stack | inline | grid"`: a vertical stack, a wrapping row,
+ *   and an auto-fill grid.
+ * - `data-layout-gap="sm | md | lg"`: every layout reads the `space.stack.*`
+ *   scale, `md` when the attribute is absent. No new tokens, so palettes and
+ *   `data-ghost-density` apply.
+ * - `--ghost-layout-min`: the grid track minimum, set on the grid itself.
+ *
+ * Selectors match only the three documented values, so an element whose
+ * `data-layout` means something else (GhostLineChart's `wide` and `narrow`
+ * root, an app's own attribute) is left alone even after the import. Every
+ * rule is in the `ghostvue-theme` layer inside `:where()`, so any consumer
+ * rule wins, including a media or container query that turns a stack into a
+ * row. Nothing is scoped to `.ghost-theme`: the gaps resolve wherever the
+ * spacing tokens do, and outside a token host they fall back to no gap.
+ */
+@layer ghostvue-theme {
+  :where([data-layout='stack']) {
+    display: flex;
+    flex-direction: column;
+  }
+
+  :where([data-layout='inline']) {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+  }
+
+  /* min() keeps one column in a container narrower than the track minimum
+     instead of overflowing it. */
+  :where([data-layout='grid']) {
+    display: grid;
+    grid-template-columns: repeat(
+      auto-fill,
+      minmax(min(var(--ghost-layout-min, 16rem), 100%), 1fr)
+    );
+  }
+
+  /* The gap is set on each layout element rather than inherited through a
+     custom property, so a nested layout without `data-layout-gap` keeps its
+     own `md` default, and a nested `data-ghost-density` change resolves the
+     token on the element that sits under it. */
+  :where([data-layout='stack'], [data-layout='inline'], [data-layout='grid']) {
+    gap: var(--ghost-space-stack-md);
+  }
+
+  :where(
+    :is(
+      [data-layout='stack'],
+      [data-layout='inline'],
+      [data-layout='grid']
+    )[data-layout-gap='sm']
+  ) {
+    gap: var(--ghost-space-stack-sm);
+  }
+
+  :where(
+    :is(
+      [data-layout='stack'],
+      [data-layout='inline'],
+      [data-layout='grid']
+    )[data-layout-gap='lg']
+  ) {
+    gap: var(--ghost-space-stack-lg);
+  }
+
+  /* Custom properties inherit. Reset the track minimum on every child of a
+     layout so a nested grid gets the 16rem default, not an ancestor's value;
+     a value the app sets on the nested grid itself still wins. */
+  :where([data-layout='stack'], [data-layout='inline'], [data-layout='grid'])
+    > * {
+    --ghost-layout-min: initial;
+  }
+}
