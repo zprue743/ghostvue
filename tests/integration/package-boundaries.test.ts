@@ -208,6 +208,35 @@ describe('source import boundaries', () => {
     )
   }, 20_000)
 
+  it('keeps the headless billing showcase off @ghostvue/themes', async () => {
+    await cp(
+      resolve(fixtureRoot, 'cases/good.js'),
+      resolve(workspace, 'packages/core/src/index.js'),
+    )
+    const showcase = resolve(workspace, 'apps/docs/showcases/billing-headless')
+    await mkdir(showcase, { recursive: true })
+    const entry = 'apps/docs/showcases/billing-headless/index.js'
+    await writeFile(
+      resolve(workspace, entry),
+      "export * from '@ghostvue/vue'\n",
+    )
+    const allowed = await execFileAsync(process.execPath, [checker, workspace])
+    expect(allowed.stderr).toBe('')
+
+    await writeFile(
+      resolve(workspace, entry),
+      "export * from '@ghostvue/vue'\nexport * from '@ghostvue/themes'\n",
+    )
+    const check = execFileAsync(process.execPath, [checker, workspace])
+    await expect(check).rejects.toHaveProperty('code', 1)
+    await expect(check).rejects.toHaveProperty(
+      'stderr',
+      expect.stringContaining(
+        `[headless-showcase-no-themes] ${entry} -> @ghostvue/themes`,
+      ),
+    )
+  }, 20_000)
+
   it('rejects forbidden package.json dependencies through the real checker', async () => {
     await cp(
       resolve(fixtureRoot, 'cases/good.js'),

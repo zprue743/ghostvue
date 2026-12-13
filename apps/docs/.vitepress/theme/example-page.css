@@ -112,6 +112,11 @@
   min-inline-size: 0;
 }
 
+/* The build links borrow the radio pill; links need their underline reset. */
+.ghost-example-page__layer {
+  text-decoration: none;
+}
+
 /* Narrow phones: a four-option group wraps instead of overflowing. */
 .ghost-example-page__control .ghost-docs-choice {
   flex-wrap: wrap;

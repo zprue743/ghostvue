@@ -3,8 +3,36 @@ import type { Page } from '@playwright/test'
 import { expectNoAxeViolations } from '../support/axe'
 import { docsTest as test, expect } from '../support/docs'
 
-async function openBilling(page: Page, docsUrl: string) {
-  await page.goto(`${docsUrl}/examples/billing`)
+/*
+ * Focus and ARIA behaviour is shared by both builds of the billing screen: the
+ * themed one and the `@ghostvue/vue` rebuild with its own stylesheet. The
+ * tests that walk keyboard focus through the drawer, dialog and row menus run
+ * the same steps against each page; only the axe scopes use each build's own
+ * class names.
+ */
+const builds = [
+  {
+    name: 'themed',
+    path: '/examples/billing',
+    gallery: '.billing-gallery',
+    inspector: '.billing-inspector',
+    refund: '.billing-refund',
+  },
+  {
+    name: 'headless',
+    path: '/examples/billing-headless',
+    gallery: '.ledger-gallery',
+    inspector: '.ledger-inspector',
+    refund: '.ledger-refund',
+  },
+] as const
+
+async function openBilling(
+  page: Page,
+  docsUrl: string,
+  path = '/examples/billing',
+) {
+  await page.goto(`${docsUrl}${path}`)
   const table = page.getByRole('table', { name: 'Invoices', exact: true })
   await expect(table).toBeVisible()
   return table
@@ -430,65 +458,71 @@ test.describe('Billing & Invoices showcase', () => {
     await expect(page.getByRole('button', { name: 'Mark paid' })).toBeVisible()
   })
 
-  test('restores focus from the inspector and the nested refund dialog @cross-browser', async ({
-    page,
-    docsUrl,
-  }) => {
-    await page.emulateMedia({ reducedMotion: 'reduce' })
-    const table = await openBilling(page, docsUrl)
-    await expectNoAxeViolations(page, { include: '.billing-gallery' })
-    const invoice = table.getByRole('button', { name: 'INV-1050', exact: true })
-    const drawer = page.getByRole('dialog', { name: 'Invoice INV-1050' })
-    await invoice.press('Enter')
-    await expect(drawer).toBeVisible()
-    await expect(
-      drawer.getByRole('button', { name: 'Close', exact: true }),
-    ).toBeFocused()
-    await expectNoAxeViolations(page, { include: '.billing-inspector' })
-    await page.keyboard.press('Escape')
-    await expect(drawer).toBeHidden()
-    await expect(invoice).toBeFocused()
+  for (const build of builds) {
+    test(`restores focus from the inspector and the nested refund dialog, ${build.name} build @cross-browser`, async ({
+      page,
+      docsUrl,
+    }) => {
+      await page.emulateMedia({ reducedMotion: 'reduce' })
+      const table = await openBilling(page, docsUrl, build.path)
+      await expectNoAxeViolations(page, { include: build.gallery })
+      const invoice = table.getByRole('button', {
+        name: 'INV-1050',
+        exact: true,
+      })
+      const drawer = page.getByRole('dialog', { name: 'Invoice INV-1050' })
+      await invoice.press('Enter')
+      await expect(drawer).toBeVisible()
+      await expect(
+        drawer.getByRole('button', { name: 'Close', exact: true }),
+      ).toBeFocused()
+      await expectNoAxeViolations(page, { include: build.inspector })
+      await page.keyboard.press('Escape')
+      await expect(drawer).toBeHidden()
+      await expect(invoice).toBeFocused()
 
-    await invoice.press('Enter')
-    await expect(drawer).toBeVisible()
+      await invoice.press('Enter')
+      await expect(drawer).toBeVisible()
 
-    const refund = drawer.getByRole('button', { name: 'Issue refund' })
-    const dialog = page.getByRole('dialog', { name: 'Refund INV-1050?' })
-    await refund.press('Enter')
-    await expect(dialog).toBeVisible()
-    const reason = dialog.getByRole('textbox', { name: 'Refund reason' })
-    await expect(reason).toBeFocused()
-    await expectNoAxeViolations(page, { include: '.billing-refund' })
-    await page.keyboard.press('Escape')
-    await expect(dialog).toBeHidden()
-    await expect(refund).toBeFocused()
+      const refund = drawer.getByRole('button', { name: 'Issue refund' })
+      const dialog = page.getByRole('dialog', { name: 'Refund INV-1050?' })
+      await refund.press('Enter')
+      await expect(dialog).toBeVisible()
+      const reason = dialog.getByRole('textbox', { name: 'Refund reason' })
+      await expect(reason).toBeFocused()
+      await expectNoAxeViolations(page, { include: build.refund })
+      await page.keyboard.press('Escape')
+      await expect(dialog).toBeHidden()
+      await expect(refund).toBeFocused()
 
-    await refund.press('Enter')
-    await reason.fill('Duplicate payment')
-    await dialog.getByRole('button', { name: 'Confirm refund' }).press('Enter')
-    await expect(dialog).toBeHidden()
-    await expect(drawer.getByText('Refunded', { exact: true })).toBeVisible()
-    // The refund removes Issue refund, so focus moves to Close.
-    await expect(refund).toHaveCount(0)
-    await expect(
-      drawer.getByRole('button', { name: 'Close', exact: true }),
-    ).toBeFocused()
-    await expect(
-      drawer.getByRole('listitem').filter({ hasText: 'Duplicate payment' }),
-    ).toHaveText(/Refunded: Duplicate payment\s*Nov 18, 2026/)
-    await page.keyboard.press('Escape')
-    await expect(drawer).toBeHidden()
-    await expect(invoice).toBeFocused()
-    await expect(
-      table.getByRole('row', { name: /INV-1050/ }).getByText('Refunded'),
-    ).toBeVisible()
-    await expect(
-      page
-        .getByRole('region', { name: 'Notifications' })
-        .getByText('Refund recorded', { exact: true }),
-    ).toBeVisible()
-  })
-
+      await refund.press('Enter')
+      await reason.fill('Duplicate payment')
+      await dialog
+        .getByRole('button', { name: 'Confirm refund' })
+        .press('Enter')
+      await expect(dialog).toBeHidden()
+      await expect(drawer.getByText('Refunded', { exact: true })).toBeVisible()
+      // The refund removes Issue refund, so focus moves to Close.
+      await expect(refund).toHaveCount(0)
+      await expect(
+        drawer.getByRole('button', { name: 'Close', exact: true }),
+      ).toBeFocused()
+      await expect(
+        drawer.getByRole('listitem').filter({ hasText: 'Duplicate payment' }),
+      ).toHaveText(/Refunded: Duplicate payment\s*Nov 18, 2026/)
+      await page.keyboard.press('Escape')
+      await expect(drawer).toBeHidden()
+      await expect(invoice).toBeFocused()
+      await expect(
+        table.getByRole('row', { name: /INV-1050/ }).getByText('Refunded'),
+      ).toBeVisible()
+      await expect(
+        page
+          .getByRole('region', { name: 'Notifications' })
+          .getByText('Refund recorded', { exact: true }),
+      ).toBeVisible()
+    })
+  }
   test('shows the invoice lines, totals, payment and activity', async ({
     page,
     docsUrl,
@@ -637,154 +671,170 @@ test.describe('Billing & Invoices showcase', () => {
     await close(drawer)
   })
 
-  test('returns focus to search when a refund removes the drawer opener', async ({
-    page,
-    docsUrl,
-  }) => {
-    await page.emulateMedia({ reducedMotion: 'reduce' })
-    const table = await openBilling(page, docsUrl)
-    await page
-      .getByRole('group', { name: 'Invoice status' })
-      .getByRole('button', { name: 'Paid', exact: true })
-      .press('Enter')
-    const opener = table.getByRole('button', { name: 'INV-1050', exact: true })
-    await opener.press('Enter')
-    const drawer = page.getByRole('dialog', { name: 'Invoice INV-1050' })
-    await drawer.getByRole('button', { name: 'Issue refund' }).press('Enter')
-    const dialog = page.getByRole('dialog', { name: 'Refund INV-1050?' })
-    await dialog
-      .getByRole('textbox', { name: 'Refund reason' })
-      .fill('Duplicate payment')
-    await dialog.getByRole('button', { name: 'Confirm refund' }).press('Enter')
-    await expect(dialog).toBeHidden()
-    await expect(drawer.getByText('Refunded', { exact: true })).toBeVisible()
-    await expect(opener).toHaveCount(0)
-    await page.keyboard.press('Escape')
-    await expect(drawer).toBeHidden()
-    await expect(
-      page.getByRole('searchbox', { name: 'Search invoices' }),
-    ).toBeFocused()
-  })
-
-  test('offers row menu actions that fit each invoice status', async ({
-    page,
-    docsUrl,
-  }) => {
-    await page.emulateMedia({ reducedMotion: 'reduce' })
-    const table = await openBilling(page, docsUrl)
-    const search = page.getByRole('searchbox', { name: 'Search invoices' })
-    const toasts = page.getByRole('region', { name: 'Notifications' })
-    const menu = page.getByRole('menu')
-    const actionsFor = (id: string) =>
-      table.getByRole('button', { name: `Actions for ${id}`, exact: true })
-    async function openMenu(id: string) {
-      await search.fill(id)
-      await actionsFor(id).press('Enter')
-      await expect(menu).toBeVisible()
-    }
-    async function choose(item: string) {
-      await menu.getByRole('menuitem', { name: item }).press('Enter')
-      await expect(menu).toBeHidden()
-    }
-
-    // The trigger is an icon: its name comes from aria-label, not text.
-    await search.fill('INV-1050')
-    await expect(actionsFor('INV-1050')).toHaveText('')
-
-    const expected = {
-      'INV-1050': ['Download PDF', 'Refund…'],
-      'INV-1038': ['Send reminder', 'Mark paid', 'Download PDF'],
-      'INV-1049': ['Mark paid', 'Download PDF'],
-      'INV-1030': ['Download PDF'],
-    }
-    for (const [id, items] of Object.entries(expected)) {
-      await openMenu(id)
-      await expect(menu.getByRole('menuitem')).toHaveText(items)
-      if (id === 'INV-1038')
-        await expectNoAxeViolations(page, {
-          include: ['.billing-gallery', '[role="menu"]'],
-        })
+  for (const build of builds) {
+    test(`returns focus to search when a refund removes the drawer opener, ${build.name} build`, async ({
+      page,
+      docsUrl,
+    }) => {
+      await page.emulateMedia({ reducedMotion: 'reduce' })
+      const table = await openBilling(page, docsUrl, build.path)
+      await page
+        .getByRole('group', { name: 'Invoice status' })
+        .getByRole('button', { name: 'Paid', exact: true })
+        .press('Enter')
+      const opener = table.getByRole('button', {
+        name: 'INV-1050',
+        exact: true,
+      })
+      await opener.press('Enter')
+      const drawer = page.getByRole('dialog', { name: 'Invoice INV-1050' })
+      await drawer.getByRole('button', { name: 'Issue refund' }).press('Enter')
+      const dialog = page.getByRole('dialog', { name: 'Refund INV-1050?' })
+      await dialog
+        .getByRole('textbox', { name: 'Refund reason' })
+        .fill('Duplicate payment')
+      await dialog
+        .getByRole('button', { name: 'Confirm refund' })
+        .press('Enter')
+      await expect(dialog).toBeHidden()
+      await expect(drawer.getByText('Refunded', { exact: true })).toBeVisible()
+      await expect(opener).toHaveCount(0)
       await page.keyboard.press('Escape')
-      await expect(menu).toBeHidden()
-      await expect(actionsFor(id)).toBeFocused()
-    }
+      await expect(drawer).toBeHidden()
+      await expect(
+        page.getByRole('searchbox', { name: 'Search invoices' }),
+      ).toBeFocused()
+    })
+  }
+  for (const build of builds) {
+    test(`offers row menu actions that fit each invoice status, ${build.name} build`, async ({
+      page,
+      docsUrl,
+    }) => {
+      await page.emulateMedia({ reducedMotion: 'reduce' })
+      const table = await openBilling(page, docsUrl, build.path)
+      const search = page.getByRole('searchbox', { name: 'Search invoices' })
+      const toasts = page.getByRole('region', { name: 'Notifications' })
+      const menu = page.getByRole('menu')
+      const actionsFor = (id: string) =>
+        table.getByRole('button', { name: `Actions for ${id}`, exact: true })
+      async function openMenu(id: string) {
+        await search.fill(id)
+        await actionsFor(id).press('Enter')
+        await expect(menu).toBeVisible()
+      }
+      async function choose(item: string) {
+        await menu.getByRole('menuitem', { name: item }).press('Enter')
+        await expect(menu).toBeHidden()
+      }
 
-    // Sample download: a toast, then focus back on the trigger.
-    await openMenu('INV-1030')
-    await choose('Download PDF')
-    await expect(
-      toasts.getByText('INV-1030.pdf', { exact: true }),
-    ).toBeVisible()
-    await expect(actionsFor('INV-1030')).toBeFocused()
+      // The trigger is an icon: its name comes from aria-label, not text.
+      await search.fill('INV-1050')
+      await expect(actionsFor('INV-1050')).toHaveText('')
 
-    // Past due: remind, then mark paid; the row stays and keeps focus.
-    await openMenu('INV-1038')
-    await choose('Send reminder')
-    await expect(
-      toasts.getByText('Reminder sent', { exact: true }),
-    ).toBeVisible()
-    await expect(actionsFor('INV-1038')).toBeFocused()
-    await openMenu('INV-1038')
-    await choose('Mark paid')
-    await expect(
-      table.getByRole('row', { name: /INV-1038/ }).getByText('Paid'),
-    ).toBeVisible()
-    await expect(actionsFor('INV-1038')).toBeFocused()
+      const expected = {
+        'INV-1050': ['Download PDF', 'Refund…'],
+        'INV-1038': ['Send reminder', 'Mark paid', 'Download PDF'],
+        'INV-1049': ['Mark paid', 'Download PDF'],
+        'INV-1030': ['Download PDF'],
+      }
+      for (const [id, items] of Object.entries(expected)) {
+        await openMenu(id)
+        await expect(menu.getByRole('menuitem')).toHaveText(items)
+        if (id === 'INV-1038')
+          await expectNoAxeViolations(page, {
+            include: [build.gallery, '[role="menu"]'],
+          })
+        await page.keyboard.press('Escape')
+        await expect(menu).toBeHidden()
+        await expect(actionsFor(id)).toBeFocused()
+      }
 
-    // Refund confirms first: cancelling changes nothing.
-    await openMenu('INV-1050')
-    await choose('Refund…')
-    const dialog = page.getByRole('dialog', { name: 'Refund INV-1050?' })
-    await expect(dialog).toBeVisible()
-    const reason = dialog.getByRole('textbox', { name: 'Refund reason' })
-    await expect(reason).toBeFocused()
-    await expectNoAxeViolations(page, { include: '.billing-refund' })
-    await page.keyboard.press('Escape')
-    await expect(dialog).toBeHidden()
-    await expect(actionsFor('INV-1050')).toBeFocused()
-    const row = table.getByRole('row', { name: /INV-1050/ })
-    await expect(row.getByText('Paid', { exact: true })).toBeVisible()
+      // Sample download: a toast, then focus back on the trigger.
+      await openMenu('INV-1030')
+      await choose('Download PDF')
+      await expect(
+        toasts.getByText('INV-1030.pdf', { exact: true }),
+      ).toBeVisible()
+      await expect(actionsFor('INV-1030')).toBeFocused()
 
-    await openMenu('INV-1050')
-    await choose('Refund…')
-    await reason.fill('Duplicate payment')
-    await dialog.getByRole('button', { name: 'Confirm refund' }).press('Enter')
-    await expect(dialog).toBeHidden()
-    await expect(row.getByText('Refunded', { exact: true })).toBeVisible()
-    await expect(actionsFor('INV-1050')).toBeFocused()
-  })
+      // Past due: remind, then mark paid; the row stays and keeps focus.
+      await openMenu('INV-1038')
+      await choose('Send reminder')
+      await expect(
+        toasts.getByText('Reminder sent', { exact: true }),
+      ).toBeVisible()
+      await expect(actionsFor('INV-1038')).toBeFocused()
+      await openMenu('INV-1038')
+      await choose('Mark paid')
+      await expect(
+        table.getByRole('row', { name: /INV-1038/ }).getByText('Paid'),
+      ).toBeVisible()
+      await expect(actionsFor('INV-1038')).toBeFocused()
 
-  test('returns focus to search when a row action filters out its row', async ({
-    page,
-    docsUrl,
-  }) => {
-    await page.emulateMedia({ reducedMotion: 'reduce' })
-    const table = await openBilling(page, docsUrl)
-    const search = page.getByRole('searchbox', { name: 'Search invoices' })
-    const status = page.getByRole('group', { name: 'Invoice status' })
-    const menu = page.getByRole('menu')
+      // Refund confirms first: cancelling changes nothing.
+      await openMenu('INV-1050')
+      await choose('Refund…')
+      const dialog = page.getByRole('dialog', { name: 'Refund INV-1050?' })
+      await expect(dialog).toBeVisible()
+      const reason = dialog.getByRole('textbox', { name: 'Refund reason' })
+      await expect(reason).toBeFocused()
+      await expectNoAxeViolations(page, { include: build.refund })
+      await page.keyboard.press('Escape')
+      await expect(dialog).toBeHidden()
+      await expect(actionsFor('INV-1050')).toBeFocused()
+      const row = table.getByRole('row', { name: /INV-1050/ })
+      await expect(row.getByText('Paid', { exact: true })).toBeVisible()
 
-    await status.getByRole('button', { name: 'Past due', exact: true }).click()
-    const pastDue = table.getByRole('button', { name: 'Actions for INV-1038' })
-    await pastDue.press('Enter')
-    await menu.getByRole('menuitem', { name: 'Mark paid' }).press('Enter')
-    await expect(pastDue).toHaveCount(0)
-    await expect(search).toBeFocused()
+      await openMenu('INV-1050')
+      await choose('Refund…')
+      await reason.fill('Duplicate payment')
+      await dialog
+        .getByRole('button', { name: 'Confirm refund' })
+        .press('Enter')
+      await expect(dialog).toBeHidden()
+      await expect(row.getByText('Refunded', { exact: true })).toBeVisible()
+      await expect(actionsFor('INV-1050')).toBeFocused()
+    })
+  }
+  for (const build of builds) {
+    test(`returns focus to search when a row action filters out its row, ${build.name} build`, async ({
+      page,
+      docsUrl,
+    }) => {
+      await page.emulateMedia({ reducedMotion: 'reduce' })
+      const table = await openBilling(page, docsUrl, build.path)
+      const search = page.getByRole('searchbox', { name: 'Search invoices' })
+      const status = page.getByRole('group', { name: 'Invoice status' })
+      const menu = page.getByRole('menu')
 
-    await status.getByRole('button', { name: 'Paid', exact: true }).click()
-    const paid = table.getByRole('button', { name: 'Actions for INV-1050' })
-    await paid.press('Enter')
-    await menu.getByRole('menuitem', { name: 'Refund…' }).press('Enter')
-    const dialog = page.getByRole('dialog', { name: 'Refund INV-1050?' })
-    await dialog
-      .getByRole('textbox', { name: 'Refund reason' })
-      .fill('Duplicate payment')
-    await dialog.getByRole('button', { name: 'Confirm refund' }).press('Enter')
-    await expect(dialog).toBeHidden()
-    await expect(paid).toHaveCount(0)
-    await expect(search).toBeFocused()
-  })
+      await status
+        .getByRole('button', { name: 'Past due', exact: true })
+        .click()
+      const pastDue = table.getByRole('button', {
+        name: 'Actions for INV-1038',
+      })
+      await pastDue.press('Enter')
+      await menu.getByRole('menuitem', { name: 'Mark paid' }).press('Enter')
+      await expect(pastDue).toHaveCount(0)
+      await expect(search).toBeFocused()
 
+      await status.getByRole('button', { name: 'Paid', exact: true }).click()
+      const paid = table.getByRole('button', { name: 'Actions for INV-1050' })
+      await paid.press('Enter')
+      await menu.getByRole('menuitem', { name: 'Refund…' }).press('Enter')
+      const dialog = page.getByRole('dialog', { name: 'Refund INV-1050?' })
+      await dialog
+        .getByRole('textbox', { name: 'Refund reason' })
+        .fill('Duplicate payment')
+      await dialog
+        .getByRole('button', { name: 'Confirm refund' })
+        .press('Enter')
+      await expect(dialog).toBeHidden()
+      await expect(paid).toHaveCount(0)
+      await expect(search).toBeFocused()
+    })
+  }
   test('navigates from docs and switches themes and source files', async ({
     page,
     docsUrl,

@@ -51,6 +51,18 @@ const config = {
       },
     },
     {
+      name: 'headless-showcase-no-themes',
+      severity: 'error',
+      comment:
+        'The headless billing showcase proves the screen can be built from @ghostvue/vue alone, styled by its own stylesheet, so nothing under its folder may import @ghostvue/themes (docs/examples/billing-headless.md).',
+      from: {
+        path: '^apps/docs/showcases/billing-headless/',
+      },
+      to: {
+        path: '(^|node_modules/)@ghostvue/themes(/|$)|^packages/themes/',
+      },
+    },
+    {
       name: 'themes-only-depends-on-vue',
       severity: 'error',
       comment:

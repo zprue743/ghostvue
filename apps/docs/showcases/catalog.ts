@@ -50,6 +50,34 @@ export const billingScreen = {
   ],
 } as const satisfies ExampleScreen
 
+/*
+ * The same billing screen rebuilt from `@ghostvue/vue` alone and styled by one
+ * short stylesheet. It is a second look at `billingScreen`, not another
+ * Tideline screen, so the examples index keeps one billing card and the two
+ * pages link to each other through `billingLayers`. Its folder may not import
+ * `@ghostvue/themes`; `pnpm boundaries` enforces that.
+ */
+export const billingHeadlessScreen = {
+  title: 'Billing & Invoices, headless',
+  link: '/examples/billing-headless',
+  purpose:
+    'The billing screen built only from @ghostvue/vue and styled by one short stylesheet of data-part and data-state selectors.',
+  builtWith: billingScreen.builtWith,
+} as const satisfies ExampleScreen
+
+/** A screen offered in both layers, as the example toolbar's toggle links them. */
+export interface ExampleLayers {
+  /** The screen built from `@ghostvue/themes` recipes. */
+  themed: ExampleScreen
+  /** The same behavior and markup from `@ghostvue/vue`, with consumer CSS. */
+  headless: ExampleScreen
+}
+
+export const billingLayers = {
+  themed: billingScreen,
+  headless: billingHeadlessScreen,
+} as const satisfies ExampleLayers
+
 export const workspaceSettingsScreen = {
   title: 'Workspace settings',
   link: '/examples/workspace-settings',

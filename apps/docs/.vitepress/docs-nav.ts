@@ -183,6 +183,10 @@ const contributeSidebar: LlmsSidebarGroup[] = [
 const examplesSidebar: LlmsSidebarGroup['items'] = [
   { text: 'All examples', link: '/examples/' },
   { text: 'Billing & Invoices', link: '/examples/billing' },
+  {
+    text: 'Billing & Invoices, headless',
+    link: '/examples/billing-headless',
+  },
   { text: 'Workspace settings', link: '/examples/workspace-settings' },
   { text: 'Deploy console', link: '/examples/deploy-console' },
 ]
