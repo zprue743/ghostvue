@@ -498,6 +498,20 @@ export const ghostCodes = {
       'GhostDataTableViewport footerRowCount is {expected}, but the table renders {actual} footer rows, so aria-rowcount and footer aria-rowindex are wrong. Pass the number of tfoot rows.',
     relatedDocs: './components/data-table.md',
   },
+  GHOST068: {
+    level: 'warn',
+    title: 'GhostDataTableViewport in a vertical writing mode',
+    message:
+      'GhostDataTableViewport has writing-mode: {writingMode}. Row virtualization measures and scrolls the vertical axis only, so rows mount in the wrong places. Use writing-mode: horizontal-tb on the viewport, or leave the table unvirtualized.',
+    relatedDocs: './components/data-table.md',
+  },
+  GHOST069: {
+    level: 'warn',
+    title: 'GhostTable containHorizontal inside GhostDataTableViewport',
+    message:
+      'The table inside GhostDataTableViewport is wrapped in its own GhostTable scroll container (containHorizontal), which adds a second scroll region and Tab stop. Remove containHorizontal: the viewport already scrolls both axes.',
+    relatedDocs: './components/data-table.md',
+  },
   // Reserved range GHOST077–GHOST086: GhostGantt
   // Reserved range GHOST087–GHOST096: GhostBoard
   // Reserved range GHOST097–GHOST111: GhostScheduler

@@ -293,6 +293,13 @@ work on the whole set; selecting all 10,000 rows mounts none of them.
   measured mode.
 - **Server pages.** With `manual-pagination`, the viewport windows the loaded
   page only and never fetches.
+- **One scroll container.** The viewport scrolls both axes, so leave
+  `containHorizontal` off on the table inside it. A nested `GhostTable` scroll
+  container adds a second scroll region and Tab stop and logs a development
+  warning.
+- **Horizontal writing mode only.** Virtualization windows the vertical axis.
+  A viewport with a vertical `writing-mode` (`vertical-rl`, `vertical-lr`,
+  `sideways-*`) is not supported and logs a development warning.
 
 ### Keyboard and screen readers {#large-data-sets-a11y}
 

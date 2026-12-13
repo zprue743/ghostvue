@@ -152,6 +152,7 @@ interface HarnessOptions {
   overscan?: number
   rootProps?: Record<string, unknown>
   viewportProps?: Record<string, unknown>
+  tableProps?: Record<string, unknown>
   after?: boolean
 }
 
@@ -202,7 +203,7 @@ function mountHarness(options: HarnessOptions = {}) {
                     },
                     {
                       default: () =>
-                        h(GhostDataTableTable, null, {
+                        h(GhostDataTableTable, options.tableProps ?? null, {
                           action: ({ rowId }: { rowId: DataTableRowId }) =>
                             actions.value.has(String(rowId))
                               ? h(
@@ -848,6 +849,66 @@ describe('GhostDataTableViewport development warnings', () => {
     const codes = warn.mock.calls.map((call) => String(call[0]).slice(0, 18))
     expect(codes).toContain('[ghostvue GHOST057')
     expect(codes).toContain('[ghostvue GHOST058')
+  })
+
+  it('warns once for a vertical writing mode on the viewport', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+    // jsdom computes no writing-mode, so report one for the viewport only.
+    const computed = window.getComputedStyle.bind(window)
+    vi.spyOn(window, 'getComputedStyle').mockImplementation((element) => {
+      const style = computed(element)
+      if (!isViewport(element)) return style
+      return new Proxy(style, {
+        get(target, key) {
+          if (key === 'getPropertyValue') {
+            return (name: string) =>
+              name === 'writing-mode'
+                ? 'vertical-rl'
+                : target.getPropertyValue(name)
+          }
+          const value: unknown = Reflect.get(target, key)
+          return typeof value === 'function'
+            ? (value as (...args: unknown[]) => unknown).bind(target)
+            : value
+        },
+      })
+    })
+    const harness = mountHarness({ count: 50 })
+    await settle()
+    await harness.scroll(100)
+    const messages = warn.mock.calls.map((call) => String(call[0]))
+    const vertical = messages.filter((message) =>
+      message.startsWith('[ghostvue GHOST068'),
+    )
+    expect(vertical).toHaveLength(1)
+    expect(vertical[0]).toContain('writing-mode: vertical-rl')
+  })
+
+  it('stays quiet in the default horizontal writing mode', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+    mountHarness({ count: 50 })
+    await settle()
+    const codes = warn.mock.calls.map((call) => String(call[0]).slice(0, 18))
+    expect(codes).not.toContain('[ghostvue GHOST068')
+    expect(codes).not.toContain('[ghostvue GHOST069')
+  })
+
+  it('warns once when GhostTable containHorizontal is nested in the viewport', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+    const harness = mountHarness({
+      count: 50,
+      tableProps: { containHorizontal: true },
+    })
+    await settle()
+    await harness.scroll(100)
+    const viewport = harness.viewportElement()
+    expect(
+      viewport.querySelector('[data-part="scroll-container"] table'),
+    ).not.toBeNull()
+    const codes = warn.mock.calls.map((call) => String(call[0]).slice(0, 18))
+    expect(codes.filter((code) => code === '[ghostvue GHOST069')).toHaveLength(
+      1,
+    )
   })
 
   it('names the viewport from label, labelledby, or the table', async () => {

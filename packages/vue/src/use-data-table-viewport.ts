@@ -717,7 +717,29 @@ export function useDataTableViewport(
     ) {
       warnOnce('GHOST059', { count: String(count) })
     }
+    // Windowing reads block sizes as heights and scrollTop as the block
+    // offset, which only holds in a horizontal writing mode (spec: RTL and
+    // writing modes). Legacy `tb`/`tb-rl` values are vertical too.
+    const writingMode =
+      getComputedStyle(element).getPropertyValue('writing-mode')
+    if (/^(vertical|sideways|tb)/.test(writingMode)) {
+      warnOnce('GHOST068', { writingMode })
+    }
     if (!table) return
+    // GhostTable's containHorizontal wraps the table in its own named,
+    // focusable scroll region. Inside a viewport that is a second scroll
+    // region and Tab stop, so only ancestors between the table and the
+    // viewport count; a scroll container elsewhere in a cell is not nesting.
+    for (
+      let ancestor = table.parentElement;
+      ancestor && ancestor !== element;
+      ancestor = ancestor.parentElement
+    ) {
+      if (ancestor.getAttribute('data-part') === 'scroll-container') {
+        warnOnce('GHOST069')
+        break
+      }
+    }
     const style = getComputedStyle(table)
     if (style.borderCollapse === 'separate') {
       const parts = style.borderSpacing.split(/\s+/)
