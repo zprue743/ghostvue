@@ -1,7 +1,9 @@
 # Shared pointer drag session for Gantt and Scheduler (specification)
 
-**Status:** proposed 2026-12-12, revised after an independent review
-(every recommended change applied), awaiting maintainer approval. This note specifies one private module,
+**Status:** approved 2026-12-13 by @zprue743 after an independent review
+and follow-up (every recommended change applied); revision merged in
+[#846](https://github.com/zprue743/ghostvue/pull/846), approval recorded in
+[#853](https://github.com/zprue743/ghostvue/pull/853). This note specifies one private module,
 `packages/vue/src/pointer-drag-session.ts`, that replaces
 `packages/vue/src/gantt-pointer-session.ts` and
 `packages/vue/src/scheduler-pointer-session.ts`. It changes no package code,
@@ -378,7 +380,9 @@ board section, none of which changes its recommendation:
 
 ## 10. Approval {#approval}
 
-Not approved. Approval follows the repository's practice for specifications:
-an independent review whose recommended changes are all applied, then a
-maintainer's approval recorded in the status line above with a link to the
-pull request. Until then, the extraction is not started.
+Approved 2026-12-13 by @zprue743. An independent first review (three
+blocking and twelve non-blocking findings) and a follow-up review (all
+closed, two wording fixes and six notes) were applied in full in
+[#846](https://github.com/zprue743/ghostvue/pull/846). The approval is
+recorded in [#853](https://github.com/zprue743/ghostvue/pull/853). The
+extraction may start against this note.
