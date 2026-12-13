@@ -547,6 +547,22 @@ GhostDataTableViewport footerRowCount is {expected}, but the table renders {actu
 
 Related: [./components/data-table.md](./components/data-table.md)
 
+## GHOST068
+
+**Warning:** GhostDataTableViewport in a vertical writing mode
+
+GhostDataTableViewport has writing-mode: {writingMode}. Row virtualization measures and scrolls the vertical axis only, so rows mount in the wrong places. Use writing-mode: horizontal-tb on the viewport, or leave the table unvirtualized.
+
+Related: [./components/data-table.md](./components/data-table.md)
+
+## GHOST069
+
+**Warning:** GhostTable containHorizontal inside GhostDataTableViewport
+
+The table inside GhostDataTableViewport is wrapped in its own GhostTable scroll container (containHorizontal), which adds a second scroll region and Tab stop. Remove containHorizontal: the viewport already scrolls both axes.
+
+Related: [./components/data-table.md](./components/data-table.md)
+
 <!-- Reserved range GHOST077–GHOST086: GhostGantt -->
 
 <!-- Reserved range GHOST087–GHOST096: GhostBoard -->
