@@ -1336,7 +1336,8 @@ default>)` and `var(--ghost-gantt-row-height, <density default>)` and never
 > two row-window variables join the
 > [geometry variables](#rendering-and-customization). This revision delivers
 > the contract, the worked example and the test plan only; it changes no
-> code. No `@ghostvue/vue` API changes.
+> code. No `@ghostvue/vue` API changes. Revised after an independent review
+> (row window clipping, paint order, preview inputs, paper and page fit).
 
 A planner prints a timeline to bring to a review or to pin up. Today a
 themed chart prints as it scrolls on screen: the treegrid keeps
@@ -1368,9 +1369,16 @@ and print rules for any other recipe.
 The block ships in `packages/themes/src/ghost-gantt.css` (published as
 `@ghostvue/themes/recipes/gantt.css`), so it reaches only apps that opted
 into the recipe. Scope and cascade are the recipe's: every rule sits in the
-`ghostvue-theme` layer under `@media print`, starts at a theme scope and the
-`[data-ghost-gantt]` root, and is wrapped in `:where()`, so any consumer rule
-wins.
+`ghostvue-theme` layer under `@media print`, inside the existing root rule
+(it needs the private `--_ghost-gantt-*` variables), starts at a theme scope
+and the `[data-ghost-gantt]` root, and is wrapped in `:where()`, so any
+consumer rule wins.
+
+Because consumer rules win, the block cannot lift a block-size cap the app
+sets on the treegrid or the root: an unlayered `max-block-size` still applies
+in print, where the treegrid no longer scrolls, so rows past the cap are
+clipped. An app that caps the chart's height scopes that rule to
+`@media screen`; the guide says so.
 
 **What the theme print defaults already do, and the block leaves alone.**
 Every host gets the [theme print defaults](../themes/default.md#print): the
@@ -1381,15 +1389,20 @@ The block declares no colors, palette or shadow of its own.
 
 **What the block overrides in the opt-in sheet:**
 
-| Screen declaration (recipe)                                | Print                                                                                                                                                             |
-| ---------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Treegrid `overflow: auto`, `max-inline-size: 100%`         | Not a scroll container, and as wide as its rows. The page box clips a timeline wider than the paper.                                                              |
-| Header row `position: sticky` (block start)                | `position: relative` at the top of the treegrid. It stays positioned with its `z-index`, so it paints above shifted rows (see [Row window](#gantt-print-window)). |
-| Task column cells `position: sticky` (inline start)        | `position: relative`, keeping their `z-index` above the timeline cells.                                                                                           |
-| Row height fallback: one small control plus two text lines | Two text lines only: `calc(2.25rem + 2 * var(--ghost-space-inset-xs))`, because the button is hidden. A `--ghost-gantt-row-height` the app sets still wins.       |
-| `edit-button`, `start-edge`, `finish-edge` displayed       | `display: none`. They are controls, and an edge grip has no meaning on paper. The expand toggle stays: its triangle shows collapsed state.                        |
-| Fills print only with background graphics on               | `print-color-adjust: exact` on `bar`, the `milestone` diamond, and the header and row cells (the day grid and the header's muted band).                           |
-| Root has no break rule                                     | `break-inside: avoid` on the root, so a chart that fits on one page starts on a fresh page instead of splitting.                                                  |
+| Screen declaration (recipe)                                | Print                                                                                                                                                                                                                                                                                                                                                   |
+| ---------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Treegrid `overflow: auto`, `max-inline-size: 100%`         | `overflow: clip` (not a scroll container), `max-inline-size: none`, `inline-size: max-content`, so it is as wide as its rows. The page box clips a timeline wider than the paper. With no [row window](#gantt-print-window) its block size is `auto`, so nothing is clipped.                                                                            |
+| Header row `position: sticky` (block start)                | `position: relative` at the top of the treegrid. It stays positioned with its `z-index`, so it paints above shifted rows (see [Row window](#gantt-print-window)).                                                                                                                                                                                       |
+| Task column cells `position: sticky` (inline start)        | `position: relative`, keeping their `z-index` above the timeline cells.                                                                                                                                                                                                                                                                                 |
+| Row height fallback: one small control plus two text lines | Two text lines only: `calc(2.25rem + 2 * var(--ghost-space-inset-xs))`, because the button is hidden. A `--ghost-gantt-row-height` the app sets still wins. A row that also shows a task error line (about 38px of text) is cut by about 2px on the live chart; the preview passes no `taskErrors`.                                                     |
+| `edit-button`, `start-edge`, `finish-edge` displayed       | `display: none`. They are controls, and an edge grip has no meaning on paper. The expand toggle and the `error` part stay: the triangle shows collapsed state.                                                                                                                                                                                          |
+| Fills print only with background graphics on               | `print-color-adjust: exact` set on the treegrid (the property is inherited, so it reaches `bar`, the `milestone` diamond, and the header and row cells: the day grid and the header's muted band). No `-webkit-` prefix is added. The header's printed background is also what hides the row shifted beneath it in a [row window](#gantt-print-window). |
+| Row `:hover` tint and `:focus-visible` ring                | Reset: a hover or focus left over from the screen does not print. The selected tint and an in-progress drag preview are not reset; the preview passes no `selected`.                                                                                                                                                                                    |
+
+The root gets no break rule. A `break-inside: avoid` on the root moves a
+chart taller than a page to a fresh page and leaves the content before it
+alone on the first page, so page breaks are the job of the preview's page
+wrappers (see [Print preview recipe](#gantt-print-preview)).
 
 Rows get no `break-inside: avoid`. The today line and connectors are laid
 out in whole rows from the header (the recipe's `--_ghost-gantt-row`
@@ -1422,15 +1435,26 @@ They take effect only under `@media print`. When `--ghost-gantt-window-rows`
 is set:
 
 - The treegrid's block size is the header plus `window-rows` rows plus its
-  block borders, and nothing paints outside its border box
-  (`clip-path: inset(0)`, which keeps it fragmentable, unlike a scroll
-  container).
-- Rows and the `today` and `connector` parts move up by
-  `window-start` rows (`translate`). The header does not move and paints
-  over anything that moved under it, because its cells print their
-  background. The private layer wrapper is not transformed: a transform there
-  would make it the containing block of the today line and connectors and
-  move them off the rows.
+  block borders, and it clips its content with the `overflow: clip` the
+  print block always sets (no `clip-path`). A windowed chart is sized to fit
+  one page and must not fragment; rows outside the window must not create
+  pages. (`clip-path` clips paint only: the rows stay in flow, overflow the
+  treegrid and are fragmented onto later pages. In review, a three-page
+  windowed sheet printed on eight pages with rows missing.)
+- Rows move up by `window-start` rows with `inset-block-start` (they are
+  already `position: relative`). The offset must not create a stacking
+  context, so rows get no `translate` or `transform`: that would trap the
+  bars (`z-index: 1`) and Task cells (`z-index: 2`) inside each row, and the
+  today line and connectors, later in the DOM, would paint over them,
+  reversing the recipe's "bars paint over connectors" order. The `today` and
+  `connector` parts, which are already positioned stacking contexts, move by
+  the same amount with `translate`.
+- The header does not move and paints over anything that moved under it,
+  because its cells print their background. The row just before the window
+  sits under the header: it is not visible, but its text stays in a PDF's
+  text layer. The private layer wrapper is not transformed: a transform
+  there would make it the containing block of the today line and connectors
+  and move them off the rows.
 - A connector to a row outside the window is cut at the window's edge. The
   Dependencies cell still names the other task, so no link is lost.
 
@@ -1445,8 +1469,12 @@ adds no component. It reuses `GhostGantt` for every printed page, so the
 rows, collapse, order, clipping and headings come from the chart itself.
 
 1. **Inputs.** The same `tasks`, `dependencies`, `expanded`, `today`,
-   `locale` and `dir` as the chart on screen, and the chart's accessible name
-   with the sheet and page added. `selected` and `taskErrors` are not passed:
+   `locale`, `dir` and `messages` as the chart on screen, the same `#task`,
+   `#bar` and `#empty` slot content, and the chart's accessible name with
+   the sheet and page added. `expanded` is available only when the app
+   controls it, so the app binds `v-model:expanded` on the screen chart (or
+   tracks `update:expanded`). Preview charts receive `:expanded` with no
+   update handler, so their toggles do nothing. `selected` and `taskErrors` are not passed:
    paper shows the schedule, not the current edit. Tasks are passed as
    read-only copies (`{ ...task, editable: false }`), so the on-screen
    preview offers no gestures or Edit dates buttons whose requests nobody
@@ -1457,11 +1485,23 @@ rows, collapse, order, clipping and headings come from the chart itself.
    list, not a window of dates, and a task with no dates in a range still
    renders its row. An app that loads tasks by visible dates must load the
    new range first; the guide says so.
-3. **Paper.** The reader picks Letter or A4. The preview prints landscape
-   with 0.5in margins through an `@page` rule in its own stylesheet. The page
-   content box is W × H CSS pixels (96 per inch): 960 × 720 for Letter, and
-   1026 × 697 (rounded down) for A4.
-4. **Sheets.** The list columns take L = 37rem in print (the recipe's Task,
+3. **Paper.** The reader picks Letter or A4. The preview swaps one
+   `<style>` element containing
+   `@page { size: letter landscape; margin: 0.5in }` or
+   `@page { size: A4 landscape; margin: 0.5in }` (custom properties do not
+   work in `@page`). The page content box is W × H CSS pixels (96 per inch):
+   960 × 720 for Letter, and 1026 × 697 (rounded down) for A4. Browsers that
+   ignore `@page` `size` (WebKit) or shrink to fit by default (Firefox) take
+   paper and orientation from the print dialog, so the preview tells the
+   reader to pick landscape and the same paper there. Each page wrapper has
+   `block-size` H, `break-inside: avoid` and `overflow: clip`, so a small
+   mismatch cuts content at the page's end instead of adding a sheet
+   (Letter leaves only 10px of slack in the worked example).
+4. **Sheets.** The preview's root is at least 40rem wide, so the recipe's
+   narrow layout (`@container ghost-gantt (inline-size < 40rem)`, which
+   drops the Dates and Dependencies columns) never applies to it; a live
+   chart printed on narrower paper uses the narrow layout. The list columns
+   take L = 37rem in print (the recipe's Task,
    Dates and Dependencies widths, which density does not change). The
    timeline width is T = W − L − 2 (the treegrid's two hairline inline
    borders). With a
@@ -1469,8 +1509,9 @@ rows, collapse, order, clipping and headings come from the chart itself.
    preview walks the range a calendar month at a time (the first and last
    months count only their days in range) and adds whole months to a sheet
    while the sheet stays within C days. A month longer than C on its own is
-   split into runs of whole weeks, counted from that month's first day in
-   range.
+   split into runs of ⌊C / 7⌋ whole weeks, counted from that month's first
+   day in range. That split is unreachable on Letter and A4 (C ≥ 61 > 31);
+   it exists for narrower paper or a larger minimum day width.
 5. **Day width.** One day width for every sheet, D = T ÷ (days in the
    longest sheet), rounded down to 0.01px and capped at 2.5rem, is set as
    `--ghost-gantt-day-width` on each page. One scale on every sheet keeps
@@ -1480,24 +1521,36 @@ rows, collapse, order, clipping and headings come from the chart itself.
    grid and the Dates column still carry the dates.
 6. **Rows per page.** The preview sets `--ghost-gantt-row-height` on the
    printed pages (3.25rem, the comfortable print fallback, unless the app
-   chose another), measures the header's block size from the on-screen
-   chart (the print block does not change it), and reserves 2rem for the
-   page caption. Rows per page is R = ⌊(H − caption − header − 2) / row⌋.
-   The display row count N is the number of `[data-part='row']` elements in
-   the on-screen chart: every display row is mounted, and every sheet shows
-   the same rows. Page p of a sheet sets `--ghost-gantt-window-start` to
-   p × R and `--ghost-gantt-window-rows` to min(R, N − p × R).
+   chose another), measures the header's block size from the first sheet
+   chart of the preview's screen view (the print block does not change it),
+   and reserves 2rem for the page caption. Rows per page is
+   R = max(1, ⌊(H − caption − header − 2) / row⌋). The display row count N
+   is the number of display rows in that chart (every display row is
+   mounted, and every sheet shows the same rows); the empty-state row, which
+   also carries `data-part="row"`, does not count. Each sheet has
+   P = max(1, ⌈N / R⌉) pages. Page p (from 0) of a sheet sets
+   `--ghost-gantt-window-start` to p × R and `--ghost-gantt-window-rows` to
+   min(R, N − p × R). When the chart has no tasks (N = 0), the single page
+   sets no window, so the empty row prints.
 7. **Pages.** One `GhostGantt` per sheet and page, in sheet order, then page
    order. Each page is a wrapper with a one-line caption (title, sheet date
    range, "sheet s of S, page p of P") and `break-before: page` from the
    second page on. The printed pages live in a container shown only in
    print. On screen the preview shows one chart per sheet with its page
    count, so assistive technology meets each sheet once and no clipped row
-   can take focus. The preview's screen content and the app's own chrome are
-   hidden in print by the preview's stylesheet.
-8. **Not inside an overlay.** The theme print defaults hide open dialogs and
-   drawers, so the printed pages must not render inside one. The preview is
-   a route, or its print container is teleported to `<body>`.
+   can take focus. The print container (class `gantt-print-pages`) is a
+   direct child of `<body>`, and under `@media print` the preview's
+   stylesheet sets `display: none` on `body > :not(.gantt-print-pages)`,
+   which hides the preview's screen content and the app's own chrome.
+8. **Not inside an overlay, inside the theme.** The theme print defaults
+   hide open dialogs and drawers, so the printed pages must not render
+   inside one. The preview is a route, or its print container is teleported
+   to `<body>`. Every recipe rule starts at a theme scope and tokens come
+   only from a theme host, so the print container must sit inside the same
+   theme host as the chart and carry the same `data-ghost-density`,
+   `data-ghost-mode` and geometry variables: when it is teleported to
+   `<body>`, the theme host is `<html>` or `<body>`, or the container
+   repeats the host's class and attributes.
 9. **Print button.** It calls `window.print()` after the next render. The
    paged charts are mounted only while the preview is open, so the cost of
    P × N mounted rows is paid only there. Printing from the browser outside
@@ -1506,7 +1559,7 @@ rows, collapse, order, clipping and headings come from the chart itself.
 
 ### Worked example {#gantt-print-example}
 
-The print trace in section 4 of the
+The print trace of the
 [exploration](/plans/csv-export-and-print):
 on screen the visible week is March 8–14. In the preview the reader changes
 the range to April 1–June 30. Forty tasks match the app's filter; one
@@ -1561,22 +1614,38 @@ and `page.pdf()` on Letter landscape with 0.5in margins:
   containing block of the today line and connectors and moved them about
   250px down: the reason the contract above moves only the parts.
 
-Not run: Firefox and WebKit print layout, the preview itself, or a
-multi-page PDF. These are in the [test plan](#gantt-print-tests).
+Gathered in review (Chromium, a static 30-row chart built from the
+generated tokens, `base.css` and `ghost-gantt.css`, `page.pdf()` on Letter
+landscape with 0.5in margins):
+
+- **Multi-page window.** Three page wrappers with windows 0/12, 12/12 and
+  24/6. With `clip-path: inset(0)` the PDF had eight pages and rows were
+  missing. With `overflow: clip` on the treegrid it had exactly three, and
+  each page showed its window's rows under the header.
+- **Paint order.** With `translate` on rows, a connector strikes through a
+  bar label; with `inset-block-start` it passes behind the bar.
+- **Live chart, no window, `overflow: clip`.** The 30 rows fragment over
+  pages with rows cut at the page edge and connectors aligned. With
+  `break-inside: avoid` on the root, the first page held only the content
+  before the chart, which is why the root has no break rule.
+
+Not run: Firefox and WebKit print layout, and the preview recipe itself.
+These are in the [test plan](#gantt-print-tests).
 
 ### Test plan {#gantt-print-tests}
 
 A new fixture `apps/playground/gantt-print.html` renders the worked example
 through the preview recipe with `@ghostvue/themes/recipes/gantt.css` and no
-other consumer CSS. `tests/e2e/gantt-print.spec.ts`, under
+other consumer CSS except a `@media screen` cap of the treegrid at 12 rows.
+`tests/e2e/gantt-print.spec.ts`, under
 `page.emulateMedia({ media: 'print' })` in Chromium, Firefox and WebKit
-unless noted:
+unless noted. Page-count and PDF assertions are Chromium only.
 
-1. **Live chart, no window.** With the chart capped to 12 rows on screen,
-   print shows all 30: every row has a non-empty box inside the treegrid's
+1. **Live chart, no window.** With the chart capped to 12 rows on screen
+   (the `@media screen` rule), print shows all 30: every row has a non-empty box inside the treegrid's
    border box. The treegrid is not a scroll container, the header and Task
-   cells are not sticky, and `edit-button`, `start-edge` and `finish-edge`
-   have `display: none`.
+   cells are not sticky, the treegrid's computed `overflow` is `clip`, and
+   `edit-button`, `start-edge` and `finish-edge` have `display: none`.
 2. **Fills.** With `colorScheme: 'dark'` emulated and no `data-ghost-mode`,
    a bar's computed `print-color-adjust` is `exact` and its background is
    the light palette's `--ghost-action-primary-bg`.
@@ -1584,9 +1653,13 @@ unless noted:
    density, and an app's `--ghost-gantt-row-height` wins.
 4. **Window.** With start 12 and rows 12, the treegrid's block size is the
    header plus 12 rows plus borders. The element at the first row slot is
-   row 12, at the last slot row 23. Each connector's top edge is at its
-   predecessor's row center after the shift, and the today line starts at
-   the header's bottom edge or is hidden under the header.
+   row 12, at the last slot row 23. For a link to a later row, the
+   connector's top edge is at its predecessor's row center after the shift.
+   The today line's box top is at or above the header's bottom edge and its
+   bottom at or below the last window row's bottom. Rows compute
+   `translate: none`, and at a point where a connector crosses its
+   predecessor's bar, `document.elementsFromPoint` lists the bar before the
+   connector; the snapshot in test 11 covers a backward link.
 5. **Preview pages.** Six page wrappers in sheet, then page order; pages 2–6
    compute `break-before: page`. Each has a header row; sheet 1 shows the
    month labels April and May, sheet 2 shows June. Build's bar is 48px wide
@@ -1595,12 +1668,23 @@ unless noted:
    both. Design has no bar on sheet 2 and Review none on sheet 1. No child
    of the collapsed parent is on any page. `[data-gantt-day]` is hidden.
 6. **Range helpers.** Unit tests for the example's sheet split and row
-   windows: the worked example on Letter and A4, a one-month range, a
-   92-day month-aligned range, a range starting mid-month, a single month
-   longer than C (split at whole weeks), and N = 0 (one page with the empty
-   row).
+   windows, on Letter (C = 61) unless noted:
+   - the worked example: April 1–May 31 and June 1–30, D = 6px, windows
+     12/12/6; on A4, the same sheets, D = 7.08px, windows 11/11/8;
+   - April 1–30: one sheet, D = 366 / 30 = 12.2px;
+   - July 1–September 30 (92 days, month-aligned): July (31 days), then
+     August–September (61 days), D = 6px;
+   - April 15–June 30 (starting mid-month): April 15–May 31 (47 days), then
+     June 1–30, D = ⌊366 / 47 × 100⌋ / 100 = 7.78px;
+   - a month longer than C, with an injected C = 20: runs of ⌊20 / 7⌋ = 2
+     whole weeks from the month's first day in range, so a 31-day month
+     gives sheets of 14, 14 and 3 days;
+   - N = 0: P = 1 and no window.
 7. **Paper (Chromium only).** `page.pdf()` on Letter landscape with 0.5in
-   margins produces six pages.
+   margins produces six pages, and the text of each page contains all of
+   its window's task names (rows 0–11, 12–23 or 24–29) and none from a later
+   window. (The row just before a window sits under the header and stays in
+   the text layer, so earlier names are not asserted absent.)
 8. **Theme print defaults still hold.** With the editor open, print hides it
    (`ghost-dialog-*`), and the preview's print container is outside it.
 9. **Cascade.** A single-class consumer rule overrides the print row height
@@ -1614,7 +1698,9 @@ unless noted:
 
 1. **PR1: Print rules in the opt-in recipe.** They ship in `gantt.css`, not
    in the theme print defaults, because they style chart parts.
-2. **PR2: Repeated headings from one chart per page with a row window.**
+2. **PR2: Repeated headings from one chart per page with a row window**
+   that clips with `overflow: clip` and shifts rows with
+   `inset-block-start`, never `clip-path` or a transform on rows.
    Alternatives: CSS table semantics (`display: table-header-group`) would
    need table markup, but rows are grid containers with a separate, private
    connector layer. `break-inside: avoid` on rows misaligns connectors and
@@ -1627,7 +1713,10 @@ unless noted:
    at months, then whole weeks.** This is what makes two months fit on a
    Letter sheet next to the 37rem list. Alternative: a 1rem minimum keeps day
    numbers but fits 22 days on Letter, so the worked example would take six
-   sheets of three weeks or less.
+   sheets of three weeks or less. Accepted consequence: on Letter C = 61, so
+   two consecutive 31-day months (July and August, December and January)
+   never share a sheet, and July 1–September 30 prints as July, then
+   August–September.
 5. **PR5: Paged charts only in print.** On screen the preview shows one chart
    per sheet. Alternative: an on-screen paged preview, whose duplicated and
    clipped rows would need `inert` and an accessible summary in their place.
@@ -1641,10 +1730,14 @@ unless noted:
 - `@ghostvue/themes`: a minor Changeset. Apps that import the recipe print
   differently: no Edit dates buttons or edge grips, no scrolling or sticky
   cells, fills always print, and print rows are shorter when the app sets no
-  row height. Consumer rules still win.
+  row height. Consumer rules still win, including a block-size cap on the
+  treegrid or root, which the app now scopes to `@media screen` to print
+  every row. With an explicit `data-ghost-mode="dark"`, every cell now
+  prints its dark background, because fills always print.
 - `@ghostvue/vue`: no change to the API, markup, manifest or types.
-- `recipes/gantt.css` grows, so its bundle budget entry changes with the
-  implementation.
+- `recipes/gantt.css` grows, so its bundle budget entry
+  (`scripts/bundle-size-budgets.json`, 3200 B gzip today) is re-baselined
+  with `pnpm size:write` in the implementation.
 - Docs: a "Print a timeline" section in the [guide](/components/gantt), a
   `print-preview` executable example listed in the Gantt manifest, the two
   window variables in the guide's styling hooks, and a line in the

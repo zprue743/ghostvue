@@ -49,9 +49,16 @@ and any column-visibility or column-order state in DataTable.
 
 The file's columns come from the array the app passes to the renderer's
 `columns` prop (for example `GhostDataTablePreset`), in that order. That
-array is the only record of which columns are visible and in what order,
-because DataTable has no visibility state and reorder is a non-goal. The
-recipe takes the same array; it never reads the root `columns` order.
+array holds column objects (the renderer reads only their `id`), and it is
+the only record of which columns are visible and in what order, because
+DataTable has no visibility state and reorder is a non-goal. The recipe
+takes the same array; it reads the root `columns` order only when the
+renderer has no `columns` prop.
+
+When the renderer has no `columns` prop, the file's columns are the root
+columns in root order. An id in the renderer's array that names no root
+column is skipped, as the renderer skips it (`pick` in `data-table-render.ts`).
+An id listed twice is written twice, as it is rendered twice.
 
 For each column id in that array, in order, the recipe finds the root
 `DataTableColumnDef` with that id and decides:
@@ -64,9 +71,10 @@ For each column id in that array, in order, the recipe finds the root
 | Selection and expansion columns the preset adds                            | No (they are never in `columns`)                    |
 | Root columns missing from the renderer's array                             | No (hidden)                                         |
 
-The accessor rule is the same one DataTable already uses for sorting and the
-global filter (`hasAccessor` in `data-table-processing.ts`), so the file's
-data columns are the columns the table treats as data. A computed text
+The accessor rule is the one DataTable already uses for the global filter
+and, for a column without a `sortFn`, for sorting (`hasAccessor` and
+`isColumnSortable` in `data-table-processing.ts`), so the file's data
+columns are the columns the table treats as data. A computed text
 column that renders only through a `cell` hook is left out by default. To
 include it, the app gives it a `text` export option (below), or an
 `accessorFn` if the table should also sort and filter by it.
@@ -96,6 +104,16 @@ would sit on a type that promises to stay opaque. A key in the map that
 names no root column throws when the export runs, so a renamed column fails
 the recipe's test instead of silently dropping out of the file.
 
+Option combinations:
+
+- `include: false` wins over `text`.
+- `include: true` on a column with no accessor and no `text` throws, naming
+  the column.
+- An empty `header`, on the option or the column, falls back to the next
+  default, as the renderer's header label does (`headerLabel` in
+  `data-table-render.ts`).
+- An option for a root column that is not rendered is allowed and unused.
+
 ## 3. Cell text {#cell-text}
 
 A cell holds the **raw accessor value**, converted by fixed rules, not the
@@ -112,7 +130,8 @@ sum it. A column that needs the screen text, or a different text, uses the
 | `NaN`, `Infinity`, `-Infinity`             | empty                                          |
 | bigint                                     | `String(value)`                                |
 | boolean                                    | `true` or `false`                              |
-| `Date`                                     | `toISOString()`                                |
+| valid `Date`                               | `toISOString()`                                |
+| invalid `Date` (`getTime()` is `NaN`)      | empty                                          |
 | anything else (objects, arrays, functions) | throws, naming the column id                   |
 
 A `text` result is treated as a string, including the formula guard.
@@ -122,9 +141,14 @@ more than one reasonable text form. The app picks one with `text`, for
 example `text: (row) => row.due.toString()`. `Date` matches the convention
 `DataTableSelectionQuery` already uses for dates.
 
+A column whose text is a signed number, such as an amount, returns a number
+from `accessorFn` instead of using `text`, because a `text` result such as
+`-12.50` is guarded (section 4) and exports as `'-12.50`, which a
+spreadsheet will not sum.
+
 ## 4. File format {#format}
 
-The recipe writes RFC 4180 CSV with these choices:
+The file follows RFC 4180's record and quoting rules, with these choices:
 
 - **Separator:** comma.
 - **Quoting only when needed.** A field is quoted when it contains a comma,
@@ -136,19 +160,28 @@ The recipe writes RFC 4180 CSV with these choices:
   Line breaks inside a quoted field are written as they are in the value.
 - **Header:** always one header record, also when no records match.
 - **Formula guard.** A field from a string (an accessor string, a `text`
-  result or a header) whose first character is `=`, `+`, `-`, `@`, a tab or
-  a carriage return gets a single quote (`'`) in front, and is then quoted if
-  the rule above requires it. Numbers, booleans and dates are never guarded:
-  `-3` from a number is data, not a formula. This is the
+  result or a header) whose first character is `=`, `+`, `-`, `@`, tab
+  (U+0009), carriage return (U+000D), line feed (U+000A), or a full-width
+  equals, plus, hyphen-minus or commercial at (U+FF1D, U+FF0B, U+FF0D,
+  U+FF20) gets a single quote (`'`) in front, and is then quoted if the rule
+  above requires it. Numbers, booleans and dates are never guarded: `-3`
+  from a number is data, not a formula. This is the prefix step of the
   [OWASP CSV injection](https://owasp.org/www-community/attacks/CSV_Injection)
-  guard. The cost is visible: a title such as `-1 day offset` exports as
-  `'-1 day offset`. Issue titles and other free text come from people
-  outside the reader's control, so the guard is on by default and has no
-  per-column switch in this recipe.
+  guidance, over its full character list. Fields are quoted only when
+  RFC 4180 requires it, not always as OWASP also suggests; a conforming
+  parser reads both the same, and the quoting rule already stops a separator
+  or quote in a value from starting a new cell. The guard lowers the risk
+  when the file is opened; it does not survive a save and reopen in every
+  spreadsheet app. The cost is visible: a title such as `-1 day offset`
+  exports as `'-1 day offset`. Issue titles and other free text come from
+  people outside the reader's control, so the guard is on by default and has
+  no per-column switch in this recipe.
 - **Encoding:** the serializer returns a JavaScript string. The download
   step encodes it as UTF-8 and puts a byte order mark (`EF BB BF`) in front,
   so spreadsheet apps that guess the encoding read text such as an em dash
   (`—`) correctly. The download's media type is `text/csv;charset=utf-8`.
+  A program that parses the file must strip the BOM, or the first header
+  reads as U+FEFF followed by `Owner`.
 
 **Exact-byte tests stay stable** because every rule is a pure function of
 the records and the column list: no locale formatting, no time stamps in the
@@ -178,14 +211,20 @@ order.
 ```ts
 {
   scope: 'filtered',
-  columnFilters, // committed DataTableColumnFilter[]
-  globalFilter,  // committed global filter
-  sorting,       // committed DataTableColumnSort[]
+  filter: { columnFilters, globalFilter }, // normalized as below
+  sorting,                                 // committed DataTableColumnSort[]
 }
 ```
 
-These are the values of the last `stateChange` payload's `query`, without
-`pagination`. The server returns every matching record.
+The request sends the committed `sorting`, `columnFilters` and
+`globalFilter` (the v-model values, equal to the last `stateChange`
+payload's `query` without `pagination`), read when the action is pressed.
+The filter is normalized as `DataTableSelectionQuery` is: only active column
+filters are sent, a `Date` value is sent as its ISO string, and a
+`globalFilter` of `undefined` or `''` is sent as `null`. A filtered export
+and a query-mode selected export of the same filter therefore carry the same
+`filter` value, and the server parses one shape in both scopes. The server
+returns every matching record.
 
 ### 5.2 Selected records {#selected}
 
@@ -209,39 +248,74 @@ Branch on `selection.mode`, as the
 
 - **IDs not loaded.** The server loads every listed ID, whichever page it is
   on. It leaves out IDs that no longer exist or that the reader may no longer
-  read, and returns how many it left out. The app writes the file from the
-  records it received and says how many were left out
-  ("Exported 3 of 4 selected records. 1 no longer exists.").
+  read, and returns how many it left out as `omitted` (below). The app
+  writes the file from the records it received and reports the partial
+  result (section 5.4).
+- **No filter with IDs.** The `ids` request carries no filter: a selected
+  record that no longer matches the table's current filter is still
+  exported, as the label's count implies.
 - **Query mode.** The server evaluates `filter` minus `excludeIds` when the
   export runs, as it does for bulk actions. Membership may have changed since
-  the reader opted in. When `expectedCountExact` is `true` and the count
-  differs from `expectedCount`, the app still writes the file and reports both
-  counts. The counts are a drift check only.
+  the reader opted in. When `expectedCountExact` is `true` and the number of
+  records returned differs from `expectedCount` minus the number of
+  `excludeIds`, the app still writes the file and reports both counts
+  (section 5.4). The counts are a drift check only.
 - `queryKey` is sent as correlation metadata if the app uses one; it never
   changes which records are exported.
 
-### 5.3 Shared rules {#request-rules}
+### 5.3 Response {#response}
 
+```ts
+type ExportResponse<TData> =
+  | { ok: true; records: readonly TData[]; omitted: number }
+  | { ok: false; reason: string }
+```
+
+`omitted` counts the listed IDs the server did not find or the reader may
+not read, as one number. It is always 0 for `filtered` and for query mode.
+A refusal (`ok: false`) writes no file.
+
+### 5.4 Shared rules {#request-rules}
+
+- **Placement.** Both actions sit in the preset's `#toolbarEnd` layout slot
+  (`:layout-slots="['toolbarEnd']"`), which is always mounted, not in
+  `#bulkActions`, which unmounts while the selection is empty. `#toolbarEnd`
+  has no slot props: the app reads `selectedCount` and `selectedCountKind`
+  from the root's template ref (or the composable's return).
 - **Actions and labels.** "Export filtered (240)" uses the table's current
   `rowCount`, prefixed with "about" when `rowCountExact` is `false`.
   "Export selected (4)" uses the table's live `selectedCount` and
-  `selectedCountKind` (the composable's return, or the preset's bulk-action
-  slot props), never the frozen `matchCount`: no prefix for `'exact'`,
-  "at least" for `'atLeast'` and "about" for `'estimate'`, as in the
-  [DataTable counts](/specs/data-table#query-selection-counts). `matchCount`
-  and `matchCountExact` are sent only as the drift check in 5.2. The
-  selected action is disabled only for an `ids` selection with no ids. A
-  `query` selection is never treated as empty, even when `selectedCount` is
-  0, because that count is a lower bound or an estimate; the server's
-  response decides, and an empty result downloads a header-only file. Both
-  are native buttons.
-- **While an export runs,** both actions are disabled and the table stays
-  usable. An export is not a `stateChange` and does not use
+  `selectedCountKind`, never the frozen `matchCount`: no prefix for
+  `'exact'`, "at least" for `'atLeast'` and "about" for `'estimate'`, as in
+  the [DataTable counts](/specs/data-table#query-selection-counts).
+  `matchCount` and `matchCountExact` are sent only as the drift check in
+  5.2. The selected action is disabled only for an `ids` selection with no
+  ids. A `query` selection is never treated as empty, even when
+  `selectedCount` is 0, because that count is a lower bound or an estimate;
+  the server's response decides, and an empty result downloads a
+  header-only file.
+- **While an export runs.** Both actions are `GhostButton`s. The pressed
+  action is `loading` (it stays focusable, sets `aria-busy` and blocks
+  activation, so focus stays on it) and the other action is `disabled`. The
+  table stays usable. An export is not a `stateChange` and does not use
   `useGhostDataTableServerRequest()`; a second export cannot start until the
   first ends, so there is no stale response to guard.
-- **Status.** The result ("Exported 240 records.", a partial result as in
-  5.2, or the server's rejection) is announced through a polite live region
-  next to the actions, and stays visible until the next export.
+- **Status.** The result is announced through a polite live region next to
+  the actions, and stays visible until the next export. The texts, with the
+  counts of the case:
+
+  | Case                                     | Text                                                                   |
+  | ---------------------------------------- | ---------------------------------------------------------------------- |
+  | Success                                  | `Exported 240 records.` (one record: `Exported 1 record.`)             |
+  | No records                               | `Exported 0 records. The file has only the header.`                    |
+  | Partial `ids` result (`omitted` > 0)     | `Exported 3 of 4 selected records. 1 is no longer available.`          |
+  | Drift (query mode, exact count, see 5.2) | `Exported 236 records. 238 were selected when you chose all matching.` |
+  | Refusal (`ok: false`, no file)           | `Export failed: <reason>`                                              |
+
+  In the partial text, the second count is the number of `ids` sent and the
+  third is `omitted` ("1 is", "2 are"). In the drift text, the second count
+  is `expectedCount` minus the number of `excludeIds`.
+
 - **Limits.** The server may refuse an export that is too large. The app
   shows the refusal and writes no file. Streaming and background jobs are out
   of scope.
@@ -257,7 +331,12 @@ serializer is docs example code. Two functions are enough:
 /** Section 2: the file's columns, in renderer order. Throws on an unknown option key. */
 function csvColumns<TData>(
   rootColumns: readonly DataTableColumnDef<TData>[],
-  renderedIds: readonly string[],
+  /**
+   * The same array the app passes to the renderer's `columns` prop;
+   * `undefined` when the renderer has no `columns` prop, which means every
+   * root column in root order.
+   */
+  rendered: readonly { readonly id: string }[] | undefined,
   options?: CsvColumnOptions<TData>,
 ): CsvColumn<TData>[]
 
@@ -271,6 +350,20 @@ function toCsv<TData>(
 `CsvColumn` is a private type of the recipe (header text plus a function
 from a row to its cell). `accessorFn` receives the row's position in the
 response as its `index` argument.
+
+**Where the code lives.** Both functions, `CsvColumnOption` and the
+in-memory fixture server live in the example SFC
+(`examples/data-table/csv-export.vue`, id `data-table/csv-export`), so Copy
+and the MCP `get_examples` tool return a complete recipe in one file.
+`csvColumns`, `toCsv` and the fixture server are declared in a plain
+`<script lang="ts">` block next to `<script setup>` and exported by name, so
+the example's integration test imports them for the rule tests. They use no
+Vue API. No example exports names today; this is the first, chosen so the
+rules can be unit-tested without a fixture that reaches every value type
+through the rendered table. The download step (a `Blob` of the BOM and the
+string, type `text/csv;charset=utf-8`, a temporary `<a download>` and
+`URL.revokeObjectURL`) is in `<script setup>` and runs only in the click
+handler, so server rendering is unaffected.
 
 Why not a package utility now: the exploration found one caller (this
 recipe), and the billing showcase's writer serves a different, local table.
@@ -315,15 +408,22 @@ The exploration's fixture, extended so every rule above is exercised:
 - Root columns: Number (`accessorKey: 'number'`), Owner (`'owner'`), Title
   (`'title'`), Status (`'status'`), Internal notes (`'internalNotes'`) and
   Actions (a `cell` hook with buttons, no accessor). The renderer's `columns`
-  is `['owner', 'title']`. No export options.
+  is `[ownerColumn, titleColumn]`: the Owner and Title root column
+  definitions, in that order. No export options.
 - Server table: `manualPagination`, `manualFiltering`, `manualSorting`, 25
   rows per page, `columnFilters: [{ id: 'status', value: 'open' }]`,
-  `sorting: [{ id: 'number', desc: false }]`. The server's tiebreaker is
-  `number` ascending. Title order compares UTF-16 code units.
+  `sorting: [{ id: 'number', desc: false }]`,
+  `getRowId: (row) => row.number`, and `enableQuerySelection` on with
+  `v-model:selection`. The first page loads through `retry()` on mount, as
+  the [select every matching row](../components/data-table.md#select-all-matching)
+  example does, so there is a committed state before the first interaction.
+  The server's tiebreaker is `number` ascending. Title order compares UTF-16
+  code units.
+- Download file names: `issues-filtered.csv` and `issues-selected.csv`.
 
 ### 7.2 Export 240 filtered records {#example-filtered}
 
-Request: `{ scope: 'filtered', columnFilters: [{ id: 'status', value: 'open' }], globalFilter: null, sorting: [{ id: 'number', desc: false }] }`.
+Request: `{ scope: 'filtered', filter: { columnFilters: [{ id: 'status', value: 'open' }], globalFilter: null }, sorting: [{ id: 'number', desc: false }] }`.
 The file has one header record and 240 data records (records 241–260 are
 filtered out; Number, Status, Internal notes and Actions are not in the
 renderer's array). Its first records, the records around the special cases,
@@ -398,8 +498,38 @@ Bo,"Review ""Open issues"" label"␍␊
 download is 141 bytes, SHA-256
 `6b1549687aefff9dc0caa370c7fbebe542f89bfbd28815fd7fefa895901bfa91`.
 
+**Partial result.** If issue 58 is deleted on the server before the
+export, the response has three records and `omitted: 1`, the status reads
+`Exported 3 of 4 selected records. 1 is no longer available.`, and the file
+is
+`"Owner,Title\r\nAvery,\"Fix export, then retry\"\r\nBo,\"Review \"\"Open issues\"\" label\"\r\nDia,Check date headings\r\n"`:
+105 bytes, SHA-256
+`0826697f9eb090211a26108116bf5759ab11eb315a5497e577cba753558060cd`; the
+download is 108 bytes, SHA-256
+`e8ca3a9365899a3b5eedef9e3f61fd91545d2652053168c166908af18cf7c8d6`.
+
+### 7.4 Export a query-mode selection {#example-query}
+
+The reader selects all 240 matching records, then unchecks issues 7 and 120. The label reads "Export selected (at least 238)" while the count is a
+lower bound. Request:
+`{ scope: 'selected', filter: { columnFilters: [{ id: 'status', value: 'open' }], globalFilter: null }, excludeIds: [7, 120], expectedCount: 240, expectedCountExact: true, sorting: [{ id: 'number', desc: false }] }`.
+The file is the 7.2 file without the records for issues 7 and 120: 238
+records, 3,670 UTF-16 code units and 3,672 bytes, SHA-256
+`b560d9872363adbc40806c79e5f7f055d01b299f3b3d88ea1e7d27d21484c644`; the
+download is 3,675 bytes, SHA-256
+`4b24c97d7bac5ee5dd34244505bff45dc257d29cd31e80ed163150db81cbeea8`.
+
+### 7.5 Header-only file {#example-empty}
+
+A response with no records gives `"Owner,Title\r\n"`: 13 bytes, SHA-256
+`ee28b03d2ccf8cf3b0cb9de6cd15bcfa6f0dbcd247bad7c69b491fd73beb3bf5`; the
+download is 16 bytes, SHA-256
+`820996aaaa7930be033f60e1531605203d6fdc7aeeea0ee704d4dfb38eb90b95`.
+
 These strings and hashes were produced by a minimal implementation of
-sections 2 to 4 run over the fixture above.
+sections 2 to 4 run over the fixture above, and reproduced independently in
+review. No fixture field starts with a line feed or a full-width guard
+character, so the wider guard list in section 4 changes none of them.
 
 ## 8. Implementation change {#implementation}
 
@@ -409,26 +539,48 @@ One pull request, after approval:
   [Load rows from a server](../components/data-table.md#server-data), next to
   [Select every matching row](../components/data-table.md#select-all-matching),
   linking here for the rules.
-- A DataTable example with both actions over the fixture in
+- A DataTable example, `examples/data-table/csv-export.vue` (id
+  `data-table/csv-export`), with both actions over the fixture in
   [section 7.1](#fixture), with its registry entry, following
-  [executable examples](../contributing/examples.md). The fixture server is
-  in-memory example code.
-- Tests: unit tests of the serializer rules (quoting, doubled quotes, line
-  breaks in a field, CRLF on every record, the guard and its exceptions, each
-  row of the [cell text](#cell-text) table, an unknown option key, a header-only
-  file), and a browser test that triggers both downloads
-  (`page.waitForEvent('download')`) and compares the files with
-  [section 7](#worked-examples) byte for byte, including the sorted-by-title
-  variant. The browser test also checks the selected action's disabled
-  state and the live-region text.
+  [executable examples](../contributing/examples.md) and the code placement
+  in [section 6](#serializer). The fixture server is in-memory example code.
+  It has a "Delete issue 58 on the server" control so the partial result is
+  reachable in the browser. `docs/contributing/examples.md` gains one
+  sentence allowing a plain `<script lang="ts">` block with named exports
+  next to `<script setup>` when an example's test imports pure functions.
+- `tests/integration/data-table-csv-export-example.test.ts` imports
+  `csvColumns`, `toCsv` and the fixture server and covers the rules:
+  quoting, doubled quotes, line breaks in a field, CRLF on every record, the
+  guard over its full character list (including a leading line feed and a
+  leading full-width equals) and its exceptions, each row of the
+  [cell text](#cell-text) table (including an invalid `Date`), each option
+  combination in [section 2](#columns), the renderer-array cases (no
+  `columns` prop, an unknown id, a duplicate id), an unknown option key and
+  a header-only file. It builds the expected 7.2 string from the 7.1 fixture
+  rule and the eight special records and asserts string equality first, then
+  the SHA-256 values. It also calls the fixture server directly for the
+  partial, drift and refusal cases and checks each status text in
+  [section 5.4](#request-rules).
+- `tests/e2e/docs-data-table-csv-export.spec.ts` triggers both downloads
+  (`page.waitForEvent('download')`), checks `download.suggestedFilename()`,
+  and compares the files with [section 7](#worked-examples) byte for byte:
+  7.2, 7.3 with its sorted-by-title variant and partial result, and 7.4. It
+  also checks the selected action's disabled state with an empty `ids`
+  selection, that focus stays on the pressed action while it is loading,
+  and the live-region text.
 - A pointer from the [exploration](/plans/csv-export-and-print#recommendation)
   to the recipe, replacing the pointer to this note if useful.
 - No package, Changeset or bundle budget change.
 
 ## 9. Verification against the code {#verification}
 
-Checked against `master` at `8f89227`:
+Checked against `master` at `92d7cee`:
 
+- The renderer's `columns` prop takes column objects
+  (`DataTableTableColumnRef`, `{ id }`, in `ghost-data-table-table.ts`) and
+  the renderers map them to ids; `pick` in `data-table-render.ts` skips an
+  unknown id. The preset's `#bulkActions` bar renders only while the
+  selection is non-empty; `#toolbarEnd` is always mounted when reserved.
 - `DataTableColumnDef` has `id`, `header`, `accessorKey`, `accessorFn`,
   `cell` and an opaque `meta` that DataTable never reads
   (`packages/vue/src/ghost-data-table.ts`). There is no visibility or kind
