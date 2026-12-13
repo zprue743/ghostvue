@@ -14,6 +14,7 @@
  * Print keeps unset hosts on the light palette and flattens shadow tokens; an
  * explicit `data-ghost-mode` still wins in print (see renderPrintCss).
  */
+import { createHash } from 'node:crypto'
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
 
@@ -1104,8 +1105,295 @@ export function renderTokenCss(tokens, options = {}) {
  * No JavaScript is required to pick the initial mode, so SSR does not
  * flash the opposite palette.
  */
-${cssBlock('@layer ghostvue-theme', body)}
+${cssBlock(`@layer ${THEME_LAYER}`, body)}
 `
+}
+
+/*
+ * Shared palette sheet (ADR 0008, "Amendment (approved): shared palette
+ * sheet"). Full sheets repeat the declarations that every palette makes
+ * identically (type, motion, focus, status, state, track, color-scheme...).
+ * The opt-in multi-palette path emits those once in a shared sheet and ships
+ * each palette as a sheet of differences. Full sheets stay byte-identical;
+ * these helpers only read them.
+ *
+ * Split rule: a property is shared when every built-in palette declares it in
+ * the same rules (same at-rule chain and selector with the theme host
+ * normalized, same occurrence) with the same values. Every other property
+ * keeps all of its declarations in each palette's difference sheet, so a
+ * palette's declarations of one property always sit in one layer and their
+ * source order and @scope proximity are unchanged. A finer per-rule split was
+ * measured and rejected (larger gzipped, and it needs proximity reasoning).
+ *
+ * Layering: `ghostvue-theme.shared` precedes `ghostvue-theme.palette`, so a
+ * palette that re-declares a shared property (for example defineTheme's
+ * fontFamily) wins over the shared value whatever the load order. Every
+ * sheet that uses either sublayer, and base.css, starts with the same order
+ * statement, because whichever loads first fixes the order. Full sheets keep
+ * their declarations directly in `ghostvue-theme`, which outranks both
+ * sublayers, so full and difference sheets can be mixed on one page.
+ */
+export const THEME_LAYER = 'ghostvue-theme'
+export const SHARED_PALETTE_LAYER = `${THEME_LAYER}.shared`
+export const PALETTE_LAYER = `${THEME_LAYER}.palette`
+export const PALETTE_LAYER_ORDER = `@layer ${SHARED_PALETTE_LAYER}, ${PALETTE_LAYER};`
+/** Every token host, at zero specificity: the shared sheet applies to all palettes. */
+export const SHARED_PALETTE_HOST = `:where(.ghost-theme, [${THEME_ATTRIBUTE}])`
+
+/** Stands in for a palette's host selector while keys are compared. */
+const HOST_PLACEHOLDER = '<theme-host>'
+const KEY_SEPARATOR = '\u0000'
+
+/**
+ * Parses a sheet produced by renderTokenCss back into its rule tree. The
+ * renderer's layout is fixed (one declaration per line, `prelude {` openers,
+ * `}` closers, blank lines between rules), so this is a strict reader for
+ * that layout, not a general CSS parser: anything else throws rather than
+ * being split silently wrong.
+ */
+function parseTokenSheet(css, label) {
+  const lines = css.split('\n')
+  const opener = `@layer ${THEME_LAYER} {`
+  const start = lines.indexOf(opener)
+  if (start === -1 || lines.at(-1) !== '' || lines.at(-2) !== '}') {
+    throw new Error(
+      `${label}: expected a generated token sheet ending in one ${opener} block`,
+    )
+  }
+  const root = { prelude: opener.slice(0, -2), children: [] }
+  const stack = [root]
+  for (const [offset, line] of lines.slice(start + 1, -2).entries()) {
+    const text = line.trim()
+    const parent = stack.at(-1)
+    if (text === '') continue
+    if (text === '}') {
+      if (stack.length === 1) {
+        throw new Error(`${label}: unbalanced } on line ${start + offset + 2}`)
+      }
+      stack.pop()
+    } else if (text.endsWith(' {')) {
+      const block = { prelude: text.slice(0, -2), children: [] }
+      parent.children.push(block)
+      stack.push(block)
+    } else if (text.endsWith(';') && text.indexOf(': ') > 0) {
+      const colon = text.indexOf(': ')
+      parent.children.push({
+        property: text.slice(0, colon),
+        value: text.slice(colon + 2, -1),
+      })
+    } else {
+      throw new Error(
+        `${label}: unexpected line ${start + offset + 2} in a generated token sheet: ${text}`,
+      )
+    }
+  }
+  if (stack.length !== 1) {
+    throw new Error(`${label}: unclosed block in a generated token sheet`)
+  }
+  return root
+}
+
+function isDeclaration(node) {
+  return 'property' in node
+}
+
+/** Inverse of parseTokenSheet for one block: the cssRule/cssBlock layout. */
+function serializeBlock(block, prelude = block.prelude) {
+  const body = block.children.every(isDeclaration)
+    ? block.children
+        .map((node) => `${node.property}: ${node.value};`)
+        .join('\n')
+    : block.children.map((node) => serializeBlock(node)).join('\n\n')
+  return `${prelude} {\n${indentCss(body, 2)}\n}`
+}
+
+/** Copy of a block keeping only declarations `keep` accepts; empty blocks drop. */
+function filterBlock(block, keep, mapPrelude = (prelude) => prelude) {
+  const children = []
+  for (const node of block.children) {
+    if (isDeclaration(node)) {
+      if (keep(node.property)) children.push(node)
+      continue
+    }
+    const filtered = filterBlock(node, keep, mapPrelude)
+    if (filtered.children.length > 0) children.push(filtered)
+  }
+  return { prelude: mapPrelude(block.prelude), children }
+}
+
+/**
+ * Declarations of one palette sheet, keyed per property by at-rule chain,
+ * selector (host normalized), and occurrence, in source order.
+ *
+ * @returns {Map<string, Map<string, string>>}
+ */
+function declarationsByProperty(tree, host) {
+  const byProperty = new Map()
+  const occurrences = new Map()
+  const visit = (block, chain) => {
+    for (const node of block.children) {
+      if (!isDeclaration(node)) {
+        visit(
+          node,
+          `${chain}${KEY_SEPARATOR}${node.prelude.replaceAll(host, HOST_PLACEHOLDER)}`,
+        )
+        continue
+      }
+      const base = `${chain}${KEY_SEPARATOR}${node.property}`
+      const occurrence = occurrences.get(base) ?? 0
+      occurrences.set(base, occurrence + 1)
+      const keyed = byProperty.get(node.property) ?? new Map()
+      keyed.set(`${base}${KEY_SEPARATOR}${occurrence}`, node.value)
+      byProperty.set(node.property, keyed)
+    }
+  }
+  visit(tree, '')
+  return byProperty
+}
+
+function sameDeclarations(left, right) {
+  if (!left || !right || left.size !== right.size) return false
+  for (const [key, value] of left) {
+    if (right.get(key) !== value) return false
+  }
+  return true
+}
+
+/** Human-readable rule for a declaration key, for error messages. */
+function describeKey(key) {
+  return key
+    .split(KEY_SEPARATOR)
+    .slice(1, -2)
+    .join(' > ')
+    .replaceAll(HOST_PLACEHOLDER, '<host>')
+}
+
+function readPalette(palette) {
+  const host = themeHostSelector(palette.name)
+  const tree = parseTokenSheet(palette.css, `palette "${palette.name}"`)
+  return {
+    name: palette.name,
+    host,
+    tree,
+    declarations: declarationsByProperty(tree, host),
+  }
+}
+
+/**
+ * Computes the shared sheet from full palette sheets (the built-in palettes
+ * a package build knows) and returns it with the split model that
+ * renderPaletteDifferenceSheet needs.
+ *
+ * @param {{ name: string, css: string }[]} palettes Full sheets from renderTokenCss.
+ */
+export function computeSharedPaletteSheet(palettes) {
+  if (palettes.length === 0) {
+    throw new Error('computeSharedPaletteSheet needs at least one palette')
+  }
+  const [reference, ...others] = palettes.map(readPalette)
+  /** @type {Map<string, Map<string, string>>} */
+  const shared = new Map()
+  for (const [property, declarations] of reference.declarations) {
+    if (
+      others.every((palette) =>
+        sameDeclarations(declarations, palette.declarations.get(property)),
+      )
+    ) {
+      shared.set(property, declarations)
+    }
+  }
+  const tree = filterBlock(
+    reference.tree,
+    (property) => shared.has(property),
+    (prelude) => prelude.replaceAll(reference.host, SHARED_PALETTE_HOST),
+  )
+  const css = `${PALETTE_LAYER_ORDER}
+
+/*
+ * Generated from packages/themes/tokens. Do not edit.
+ * Shared palette sheet: the token declarations that every built-in palette
+ * (${palettes.map((palette) => palette.name).join(', ')}) makes identically, emitted once on every token host.
+ * Load it once, with one difference sheet per palette
+ * (@ghostvue/themes/palettes/<name>.css or defineTheme().paletteCss). A host
+ * whose palette sheet has not loaded gets only these tokens.
+ */
+${serializeBlock(tree, `@layer ${SHARED_PALETTE_LAYER}`)}
+`
+  return { css, shared }
+}
+
+/**
+ * Renders a palette's difference sheet: its full sheet without the shared
+ * properties it declares exactly as the shared sheet does. A shared property
+ * the palette declares differently stays, with every declaration, in the
+ * higher `ghostvue-theme.palette` layer, which then wins wherever the shared
+ * rule matches. Throws when the palette lacks a rule the shared sheet
+ * declares, because the shared value would then leak into this palette.
+ *
+ * @param {{ shared: Map<string, Map<string, string>> }} model From computeSharedPaletteSheet.
+ * @param {{ name: string, css: string }} palette A full sheet from renderTokenCss.
+ */
+export function renderPaletteDifferenceSheet(model, palette) {
+  const { name, tree, declarations } = readPalette(palette)
+  const omitted = new Set()
+  for (const [property, sharedDeclarations] of model.shared) {
+    const own = declarations.get(property)
+    if (sameDeclarations(sharedDeclarations, own)) {
+      omitted.add(property)
+      continue
+    }
+    for (const key of sharedDeclarations.keys()) {
+      if (!own?.has(key)) {
+        throw new Error(
+          `Palette "${name}" does not declare ${property} in ${describeKey(key)}, which the shared palette sheet does; its difference sheet would inherit the shared value there`,
+        )
+      }
+    }
+  }
+  const filtered = filterBlock(tree, (property) => !omitted.has(property))
+  return `${PALETTE_LAYER_ORDER}
+
+/*
+ * Generated from packages/themes/tokens. Do not edit.
+ * Palette difference sheet for ${name}: the declarations of its full sheet
+ * that the shared palette sheet does not make. Load it with
+ * @ghostvue/themes/palettes/shared.css from the same release; the layer order
+ * statement above keeps palette declarations ahead of shared ones in any load
+ * order.
+ */
+${serializeBlock(filtered, `@layer ${PALETTE_LAYER}`)}
+`
+}
+
+/** Length of the shared-sheet content hash in palette sheet stamps (hex digits). */
+const SHARED_SHEET_HASH_LENGTH = 16
+const PALETTE_STAMP =
+  /^\/\* ghostvue-shared-sheet: ([0-9a-f]{16}) \(@ghostvue\/themes [^)\n]*\) \*\/\n/
+
+/**
+ * Content hash of a shared palette sheet: the first 16 hex digits of its
+ * SHA-256. A hash rather than the package version, so a release that leaves
+ * the shared sheet alone does not force apps to regenerate their sheets.
+ */
+export function sharedPaletteSheetHash(css) {
+  return createHash('sha256')
+    .update(css)
+    .digest('hex')
+    .slice(0, SHARED_SHEET_HASH_LENGTH)
+}
+
+/**
+ * Prefixes a difference sheet with the stamp naming the shared sheet it was
+ * computed against. The version is for people reading the file; checks
+ * compare only the hash.
+ */
+export function stampPaletteSheet(css, hash, version) {
+  return `/* ghostvue-shared-sheet: ${hash} (@ghostvue/themes ${version}) */\n${css}`
+}
+
+/** The shared-sheet hash a stamped palette sheet names, or null without a stamp. */
+export function readPaletteSheetStamp(css) {
+  return PALETTE_STAMP.exec(css.replace(/^\uFEFF/, ''))?.[1] ?? null
 }
 
 function renderTokenObject(token) {

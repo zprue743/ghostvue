@@ -18,6 +18,20 @@ export function optInBuildCssProblems(
   options: { flagship: string; recipes: string[]; absentRecipes: string[] },
 ): string[]
 
+export function sharedPaletteBuildCssProblems(
+  css: string,
+  options: { palettes: string[] },
+): string[]
+
+export function paletteGenerationProblems(
+  observation: {
+    sharedSheetHash: unknown
+    palettes: { name: string; checked: boolean }[]
+    staleRejected: boolean
+  },
+  names: string[],
+): string[]
+
 export function cssTransferSize(stylesheets: string[]): {
   files: number
   minifiedBytes: number

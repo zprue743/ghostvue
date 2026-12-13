@@ -81,5 +81,15 @@ for (const name of flagshipNames) {
   )
 }
 
+// `@ghostvue/themes/palettes/*.css`: the shared palette sheet and one
+// difference sheet per built-in palette, written by compile-tokens.mjs.
+const palettesDir = resolve(packageRoot, 'src/generated/palettes')
+const outputPalettesDir = resolve(packageRoot, 'dist/palettes')
+await mkdir(outputPalettesDir, { recursive: true })
+for (const file of await readdir(palettesDir)) {
+  if (!file.endsWith('.css')) continue
+  await copyFile(resolve(palettesDir, file), resolve(outputPalettesDir, file))
+}
+
 await copyFile(defineTypesPath, outputDefineTypesPath)
 await copyFile(layoutTypesPath, outputLayoutTypesPath)

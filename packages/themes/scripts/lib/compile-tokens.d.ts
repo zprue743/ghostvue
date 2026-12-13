@@ -121,3 +121,40 @@ export function writeThemeTokenOutputs(options: {
   compiled: CompiledTokens & { manifestJson: string; rampsJson: string | null }
   paths: ReturnType<typeof themeTokenOutputPaths>
 }>
+
+export const THEME_LAYER: string
+export const SHARED_PALETTE_LAYER: string
+export const PALETTE_LAYER: string
+export const PALETTE_LAYER_ORDER: string
+export const SHARED_PALETTE_HOST: string
+
+export interface PaletteSheetInput {
+  name: string
+  /** A full sheet from renderTokenCss. */
+  css: string
+}
+
+export interface SharedPaletteSheet {
+  css: string
+  /** Shared properties, each with its declarations keyed by rule and occurrence. */
+  shared: Map<string, Map<string, string>>
+}
+
+export function computeSharedPaletteSheet(
+  palettes: readonly PaletteSheetInput[],
+): SharedPaletteSheet
+
+export function renderPaletteDifferenceSheet(
+  model: Pick<SharedPaletteSheet, 'shared'>,
+  palette: PaletteSheetInput,
+): string
+
+export function sharedPaletteSheetHash(css: string): string
+
+export function stampPaletteSheet(
+  css: string,
+  hash: string,
+  version: string,
+): string
+
+export function readPaletteSheetStamp(css: string): string | null

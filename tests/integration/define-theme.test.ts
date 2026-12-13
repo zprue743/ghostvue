@@ -1,17 +1,23 @@
 /** @vitest-environment node */
 
 import { spawnSync } from 'node:child_process'
-import { mkdtemp, readdir, readFile, rm } from 'node:fs/promises'
+import { mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 
 import { describe, expect, it } from 'vitest'
 
 import {
+  readPaletteSheetStamp,
+  sharedPaletteSheetHash,
+} from '../../packages/themes/scripts/lib/compile-tokens.js'
+import {
   applyContrastAdjustments,
+  checkPaletteSheet,
   defineTheme,
   DefineThemeError,
   FLAGSHIP_THEME_INPUTS,
+  sharedSheetHash,
 } from '../../packages/themes/scripts/lib/define-theme.js'
 import {
   evaluateContrast,
@@ -518,6 +524,101 @@ describe('defineTheme monoFamily', () => {
   })
 })
 
+describe('defineTheme paletteCss', () => {
+  const generated = resolve(process.cwd(), 'packages/themes/src/generated')
+
+  function withoutStamp(css: string): string {
+    return css.slice(css.indexOf('\n') + 1)
+  }
+
+  it('hashes the shipped shared sheet', async () => {
+    const shared = await readFile(
+      join(generated, 'palettes/shared.css'),
+      'utf8',
+    )
+    expect(sharedSheetHash).toBe(sharedPaletteSheetHash(shared))
+  })
+
+  it('stamps paletteCss and leaves css unchanged', async () => {
+    const acme = defineTheme({ name: 'acme', primary: '#0f766e' })
+    const { version } = JSON.parse(
+      await readFile(
+        resolve(process.cwd(), 'packages/themes/package.json'),
+        'utf8',
+      ),
+    ) as { version: string }
+    expect(acme.paletteCss.split('\n')[0]).toBe(
+      `/* ghostvue-shared-sheet: ${sharedSheetHash} (@ghostvue/themes ${version}) */`,
+    )
+    expect(readPaletteSheetStamp(acme.paletteCss)).toBe(sharedSheetHash)
+    expect(acme.css).toContain('@layer ghostvue-theme {')
+    expect(acme.css).not.toContain('ghostvue-theme.palette')
+    expect(withoutStamp(acme.paletteCss)).toMatch(
+      /^@layer ghostvue-theme\.shared, ghostvue-theme\.palette;\n/,
+    )
+    expect(acme.paletteCss).toContain("[data-ghost-theme='acme']")
+    expect(acme.paletteCss.length).toBeLessThan(acme.css.length * 0.75)
+  })
+
+  it('matches the shipped difference sheet for each flagship', async () => {
+    for (const input of FLAGSHIP_THEME_INPUTS) {
+      expect(withoutStamp(defineTheme(input).paletteCss)).toBe(
+        await readFile(join(generated, `palettes/${input.name}.css`), 'utf8'),
+      )
+    }
+  })
+
+  it('keeps a shared property the palette overrides in its difference sheet', async () => {
+    const family = '"Inter", system-ui, sans-serif'
+    const theme = defineTheme({
+      name: 'orchid',
+      primary: 280,
+      fontFamily: family,
+    })
+    const shared = await readFile(
+      join(generated, 'palettes/shared.css'),
+      'utf8',
+    )
+    expect(declarations(shared, '--ghost-type-family-sans')).not.toContain(
+      family,
+    )
+    expect(declarations(theme.paletteCss, '--ghost-type-family-sans')).toEqual(
+      declarations(theme.css, '--ghost-type-family-sans'),
+    )
+    expect(
+      declarations(theme.paletteCss, '--ghost-type-family-sans'),
+    ).toContain(family)
+  })
+
+  it('accepts a sheet stamped with the shipped shared sheet', () => {
+    const { paletteCss } = defineTheme({ name: 'acme', primary: '#0f766e' })
+    expect(() => {
+      checkPaletteSheet(paletteCss)
+    }).not.toThrow()
+  })
+
+  it('rejects a sheet stamped for a different shared sheet, naming both hashes', () => {
+    const { paletteCss } = defineTheme({ name: 'acme', primary: '#0f766e' })
+    const stale = paletteCss.replace(sharedSheetHash, '0123456789abcdef')
+    expect(() => {
+      checkPaletteSheet(stale)
+    }).toThrow(DefineThemeError)
+    expect(() => {
+      checkPaletteSheet(stale)
+    }).toThrow(new RegExp(`0123456789abcdef.*${sharedSheetHash}`))
+  })
+
+  it('rejects a sheet without a stamp', () => {
+    const theme = defineTheme({ name: 'acme', primary: '#0f766e' })
+    expect(() => {
+      checkPaletteSheet(withoutStamp(theme.paletteCss))
+    }).toThrow(/no shared-sheet stamp \(expected [0-9a-f]{16}\)/)
+    expect(() => {
+      checkPaletteSheet(theme.css)
+    }).toThrow(DefineThemeError)
+  })
+})
+
 describe('define-theme CLI', () => {
   const cli = resolve(process.cwd(), 'packages/themes/scripts/define-theme.mjs')
   const mono = '"JetBrains Mono", ui-monospace, monospace'
@@ -579,6 +680,53 @@ describe('define-theme CLI', () => {
     expect(code).not.toBe(0)
     expect(css).toBe('')
     expect(stderr).toMatch(/Missing value for --mono-family/)
+  })
+
+  it('writes paletteCss with --palette-only', async () => {
+    const { code, css } = await runCli(['--palette-only'])
+    expect(code).toBe(0)
+    expect(css).toBe(
+      defineTheme({ name: 'ledger', primary: '#0f766e' }).paletteCss,
+    )
+  })
+
+  it('checks stamps with --check and exits non-zero on a mismatch', async () => {
+    const dir = await mkdtemp(join(tmpdir(), 'ghost-define-check-'))
+    try {
+      const { paletteCss, css } = defineTheme({
+        name: 'ledger',
+        primary: '#0f766e',
+      })
+      const good = join(dir, 'good.css')
+      const stale = join(dir, 'stale.css')
+      const full = join(dir, 'full.css')
+      await writeFile(good, paletteCss)
+      await writeFile(
+        stale,
+        paletteCss.replace(sharedSheetHash, 'ffffffffffffffff'),
+      )
+      await writeFile(full, css)
+      const check = (files: string[]) =>
+        spawnSync(process.execPath, [cli, '--check', ...files], {
+          encoding: 'utf8',
+        })
+
+      const ok = check([good])
+      expect(ok.status).toBe(0)
+      expect(ok.stdout).toContain(`ok ${good}`)
+
+      const mismatch = check([good, stale, full])
+      expect(mismatch.status).not.toBe(0)
+      expect(mismatch.stderr).toContain(`mismatch ${stale}`)
+      expect(mismatch.stderr).toContain('ffffffffffffffff')
+      expect(mismatch.stderr).toContain(`mismatch ${full}`)
+      expect(mismatch.stderr).not.toContain(`mismatch ${good}`)
+
+      expect(check([]).status).not.toBe(0)
+      expect(check([join(dir, 'missing.css')]).status).not.toBe(0)
+    } finally {
+      await rm(dir, { recursive: true, force: true })
+    }
   })
 
   it('accepts a family value that starts with "--"', async () => {

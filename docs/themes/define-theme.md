@@ -26,6 +26,11 @@ distinguishable. These files are package exports:
 - `@ghostvue/themes/vibrant.css`
 - `@ghostvue/themes/mono.css`
 
+For apps that load several palettes, each built-in theme also ships as a
+difference sheet, `@ghostvue/themes/palettes/<name>.css` (`default`, `calm`,
+`vibrant`, or `mono`), next to `@ghostvue/themes/palettes/shared.css`. See
+[several palettes](./default.md#several-palettes).
+
 `default` remains the published baseline for applications; see
 [the default theme](./default.md). The docs boot into `default` on first paint
 and ship a switcher for `default` \| `calm` \| `vibrant` \| `mono`. A blocking
@@ -88,6 +93,21 @@ A thin CLI wraps the same function:
 pnpm --filter @ghostvue/themes define-theme --name acme --primary '#0f766e' --out acme.css
 ```
 
+`defineTheme` also returns `paletteCss`, the same palette as a difference
+sheet for the [shared palette sheet](./default.md#several-palettes). Write it
+instead of `css` when the app loads several palettes with
+`@ghostvue/themes/palettes/shared.css`; the CLI writes it with
+`--palette-only`:
+
+```ts
+writeFileSync('src/acme.palette.css', acme.paletteCss)
+```
+
+```bash
+pnpm --filter @ghostvue/themes define-theme --name acme --primary '#0f766e' \
+  --palette-only --out acme.palette.css
+```
+
 `primary` is an OKLCH hue in `[0, 360]` or an absolute CSS color. Hue-only
 inputs keep the library's role lightness and chroma. Color strings become
 the light seed and donate hue/chroma to the independently-tuned dark
@@ -100,6 +120,51 @@ system UI sans stack); `monoFamily` unset (the system monospace stack).
 Invalid names, hues, colors, enums, ranges, or font family lists **throw**. After the generator
 walks `*.fg` / on-color steps (and action fills so white or ink labels can
 meet AA), it throws if any `evaluateContrast` pair still fails WCAG 2 AA.
+
+## Check generated palette sheets
+
+A difference sheet leaves out the declarations that the shared palette sheet
+makes, so it is correct only next to the shared sheet it was computed
+against. If a later release moves a token out of the shared sheet, an old
+difference sheet quietly loses that token; nothing fails in the browser. A
+full sheet (`css`) has no such dependency.
+
+`paletteCss` therefore starts with a stamp naming the shared sheet it needs:
+
+```css
+/* ghostvue-shared-sheet: a8c50bc14beb4e5d (@ghostvue/themes 0.5.0) */
+```
+
+The hash is the first 16 hex digits of the SHA-256 of
+`@ghostvue/themes/palettes/shared.css`. It changes only when the shared sheet
+changes, so a release that leaves it alone needs no regeneration. The version
+is there for people reading the file.
+
+Apps that generate sheets during their build are always in step. Apps that
+check generated sheets in should verify them in CI, with the function or the
+CLI:
+
+```ts
+import { readFileSync } from 'node:fs'
+import { checkPaletteSheet, sharedSheetHash } from '@ghostvue/themes/define'
+
+// Throws DefineThemeError, naming both hashes, when the stamp is missing or
+// names another shared sheet.
+checkPaletteSheet(readFileSync('src/acme.palette.css', 'utf8'))
+console.log(sharedSheetHash) // the hash this installed version ships
+```
+
+```bash
+pnpm --filter @ghostvue/themes define-theme --check src/acme.palette.css src/ocean.palette.css
+```
+
+`--check` prints `ok <file>` for each matching sheet and exits non-zero when
+any sheet is unstamped or stamped for another shared sheet. On a mismatch,
+regenerate the sheet with `defineTheme` from the installed version.
+
+If a palette's full sheet lacks a declaration that the shared sheet makes,
+`defineTheme` throws rather than return a `paletteCss` that would inherit the
+shared value there.
 
 ## Set the typeface
 
@@ -228,8 +293,9 @@ variables on the theme host. The generated sheet writes resolved colors, so
 }
 ```
 
-Generated sheets sit in the `ghostvue-theme` cascade layer, so an unlayered
-rule like this wins without extra specificity. It applies in light and dark
+Generated sheets sit in the `ghostvue-theme` cascade layer (`paletteCss` in
+its `ghostvue-theme.palette` sublayer), so an unlayered rule like this wins
+without extra specificity. It applies in light and dark
 mode alike. For separate dark stops, give the dark values their own rules and
 cover every way a region can be dark: following a dark system preference, or
 `data-ghost-mode="dark"` on the theme host, on an ancestor of it, or on a

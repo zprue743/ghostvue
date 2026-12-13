@@ -4,11 +4,17 @@
  * Usage: node scripts/define-theme.mjs --name acme --primary '#0f766e' --out acme.css
  *   [--font-family '"Inter", system-ui, sans-serif']
  *   [--mono-family '"JetBrains Mono", ui-monospace, monospace']
+ *   [--palette-only]   write paletteCss (a difference sheet for
+ *                      @ghostvue/themes/palettes/shared.css) instead of css
+ *
+ *        node scripts/define-theme.mjs --check acme.css [ocean.css ...]
+ *   Runs checkPaletteSheet on each file and exits non-zero when any sheet is
+ *   unstamped or stamped for another shared sheet.
  */
-import { writeFile } from 'node:fs/promises'
+import { readFile, writeFile } from 'node:fs/promises'
 import { resolve } from 'node:path'
 
-import { defineTheme } from './lib/define-theme.js'
+import { checkPaletteSheet, defineTheme } from './lib/define-theme.js'
 
 const FLAGS = new Set([
   '--name',
@@ -22,6 +28,8 @@ const FLAGS = new Set([
   '--font-family',
   '--mono-family',
   '--neutral-tint',
+  '--palette-only',
+  '--check',
 ])
 
 function readArg(args, flag) {
@@ -45,7 +53,38 @@ function maybeNumber(value) {
   return Number.isFinite(numeric) && value.trim() !== '' ? numeric : value
 }
 
+/** `--check <file>...`: verify stamps of checked-in paletteCss sheets. */
+async function checkSheets(files) {
+  if (files.length === 0 || files.some((file) => file.startsWith('--'))) {
+    console.error('Usage: node scripts/define-theme.mjs --check <file.css>...')
+    return 1
+  }
+  let failed = 0
+  for (const file of files) {
+    try {
+      checkPaletteSheet(await readFile(resolve(file), 'utf8'))
+      console.log(`ok ${file}`)
+    } catch (error) {
+      failed += 1
+      const message = error instanceof Error ? error.message : String(error)
+      console.error(`mismatch ${file}: ${message}`)
+    }
+  }
+  return failed > 0 ? 1 : 0
+}
+
 const args = process.argv.slice(2)
+const checkIndex = args.indexOf('--check')
+if (checkIndex !== -1) {
+  // Check mode takes only file names, so a stray generator flag is an error
+  // rather than silently ignored.
+  if (checkIndex !== 0) {
+    console.error('--check must come first and takes only file names')
+    process.exit(1)
+  }
+  process.exit(await checkSheets(args.slice(1)))
+}
+const paletteOnly = args.includes('--palette-only')
 const name = readArg(args, '--name')
 const primary = maybeNumber(readArg(args, '--primary'))
 const out = readArg(args, '--out')
@@ -66,7 +105,7 @@ const neutralTint =
 
 if (!name || primary === undefined || !out) {
   console.error(
-    'Usage: node scripts/define-theme.mjs --name <kebab> --primary <hue|color> --out <file.css>',
+    'Usage: node scripts/define-theme.mjs --name <kebab> --primary <hue|color> --out <file.css> [--palette-only]\n       node scripts/define-theme.mjs --check <file.css>...',
   )
   process.exitCode = 1
 } else {
@@ -85,6 +124,6 @@ if (!name || primary === undefined || !out) {
     ...(monoFamily !== undefined ? { monoFamily } : {}),
   })
   const outPath = resolve(out)
-  await writeFile(outPath, theme.css)
+  await writeFile(outPath, paletteOnly ? theme.paletteCss : theme.css)
   console.log(`Wrote ${outPath}`)
 }

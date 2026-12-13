@@ -29,6 +29,11 @@
  *    (#386: calm, `base.css`, and four `recipes/*.css` with components from
  *    `@ghostvue/themes/components`) that must ship only those recipes, and
  *    both pages' minified and gzip CSS sizes are printed for comparison.
+ *    A third, CSS-only page generates four palettes with the packed
+ *    `@ghostvue/themes/define`, checks their `paletteCss` stamps, and is built
+ *    with full palette sheets and with `palettes/shared.css` plus difference
+ *    sheets (ADR 0008 shared palette sheet) for one, four, and eight palettes;
+ *    each size is printed.
  * 2. `@ghostvue/nuxt`: a Nuxt app that uses only module auto-imports. The
  *    headless default is built and server-rendered; the themed opt-in is
  *    prepared and must resolve tags to `@ghostvue/themes`.
@@ -68,6 +73,8 @@ import {
   nuxtImportSources,
   nuxtPageProblems,
   optInBuildCssProblems,
+  paletteGenerationProblems,
+  sharedPaletteBuildCssProblems,
   themedBuildCssProblems,
   viteAppMountProblems,
   viteOptInMountProblems,
@@ -162,6 +169,7 @@ function viteRerunCommands(app) {
     // leave `node mount.mjs` reading a stale `dist/`.
     `NODE_ENV=production GHOSTVUE_SMOKE_VARIANT=all-in ${vite} && node mount.mjs`,
     `NODE_ENV=production GHOSTVUE_SMOKE_VARIANT=opt-in ${vite} && node mount.mjs dist-opt-in opt-in.html`,
+    `node generate-palettes.mjs && NODE_ENV=production GHOSTVUE_SMOKE_VARIANT=palettes ${vite}`,
   ]
 }
 
@@ -245,16 +253,23 @@ function runConsumerBin(cwd, bin, args, env = process.env) {
   })
 }
 
+/** Output directory per Vite fixture page (see vite-app/vite.config.js). */
+const viteOutDirs = {
+  'all-in': 'dist',
+  'opt-in': 'dist-opt-in',
+  palettes: 'dist-palettes',
+}
+
 /**
  * Production-build one page of the Vite fixture and read the stylesheets it
  * emitted.
  *
  * @param {string} app
- * @param {'all-in' | 'opt-in'} variant
+ * @param {'all-in' | 'opt-in' | 'palettes'} variant
  * @returns {Promise<{ outDir: string, stylesheets: string[] }>}
  */
 async function buildViteVariant(app, variant) {
-  const outDir = variant === 'opt-in' ? 'dist-opt-in' : 'dist'
+  const outDir = viteOutDirs[variant]
   runConsumerBin(app, 'node_modules/vite/bin/vite.js', ['build'], {
     ...process.env,
     NODE_ENV: 'production',
@@ -312,6 +327,116 @@ const optInAbsentRecipes = [
   'ghost-calendar-cell',
   'ghost-tabs-list',
 ]
+
+const builtInPalettes = ['default', 'calm', 'vibrant', 'mono']
+const definedPalettes = ['acme', 'ocean', 'ember', 'orchid']
+
+/**
+ * Full-sheet import for a palette: the package export for a built-in one, the
+ * generated `defineTheme().css` for the others.
+ *
+ * @param {string} name
+ */
+function fullPaletteImport(name) {
+  if (name === 'default') return '@ghostvue/themes/tokens.css'
+  if (builtInPalettes.includes(name)) return `@ghostvue/themes/${name}.css`
+  return `./generated/${name}.css`
+}
+
+/**
+ * Difference-sheet import for a palette: `palettes/<name>.css` for a
+ * built-in one, the generated `defineTheme().paletteCss` for the others.
+ *
+ * @param {string} name
+ */
+function differencePaletteImport(name) {
+  return builtInPalettes.includes(name)
+    ? `@ghostvue/themes/palettes/${name}.css`
+    : `./generated/${name}.palette.css`
+}
+
+/**
+ * Build the CSS-only palettes page with the given imports and measure it.
+ *
+ * @param {string} app
+ * @param {string[]} imports
+ */
+async function buildPalettePage(app, imports) {
+  await writeFile(
+    join(app, 'src', 'palettes', 'main.js'),
+    `${imports.map((specifier) => `import '${specifier}'`).join('\n')}\n`,
+  )
+  return buildViteVariant(app, 'palettes')
+}
+
+/**
+ * The shared palette sheet page (ADR 0008): generate four defineTheme
+ * palettes with the packed define entry and check their stamps, then build
+ * palette-CSS-only pages with full sheets ("today") and with the shared sheet
+ * plus difference sheets, for one palette (calm), the four built-ins, and the
+ * built-ins plus the four defineTheme palettes, and print each size.
+ *
+ * @param {string} app
+ */
+async function checkSharedPalettePages(app) {
+  const generated = execFileSync(process.execPath, ['generate-palettes.mjs'], {
+    cwd: app,
+    encoding: 'utf8',
+  })
+  assertNoProblems(
+    'Generating defineTheme palette sheets with the packed define entry failed',
+    paletteGenerationProblems(
+      JSON.parse(generated.trim().split('\n').pop() ?? ''),
+      definedPalettes,
+    ),
+  )
+
+  const pages = [
+    ['one palette', ['calm']],
+    ['four built-in palettes', builtInPalettes],
+    [
+      'four built-in + four defineTheme palettes',
+      [...builtInPalettes, ...definedPalettes],
+    ],
+  ]
+  const rows = []
+  // The eight-palette shared page is built last, so a kept consumer's
+  // src/palettes/main.js ends with the committed fixture's imports.
+  for (const [label, names] of pages) {
+    const today = await buildPalettePage(app, names.map(fullPaletteImport))
+    const shared = await buildPalettePage(app, [
+      '@ghostvue/themes/palettes/shared.css',
+      ...names.map(differencePaletteImport),
+    ])
+    assertNoProblems(
+      `The shared palette sheet page (${label}) emitted the wrong CSS`,
+      sharedPaletteBuildCssProblems(shared.stylesheets.join('\n'), {
+        palettes: names,
+      }),
+    )
+    rows.push({
+      label,
+      count: names.length,
+      today: cssTransferSize(today.stylesheets),
+      shared: cssTransferSize(shared.stylesheets),
+    })
+  }
+  for (const row of rows.filter((entry) => entry.count > 1)) {
+    if (row.shared.gzipBytes >= row.today.gzipBytes) {
+      throw new Error(
+        `The shared palette sheet page for ${row.label} (${formatCssSize(row.shared)}) is not smaller than full sheets (${formatCssSize(row.today)})`,
+      )
+    }
+  }
+  console.log(
+    'Vite + Vue shared palette sheet: generated acme, ocean, ember, and orchid with the packed defineTheme, checked every paletteCss stamp and rejected a stale one; built palette-only pages with full sheets and with palettes/shared.css plus difference sheets.',
+  )
+  for (const row of rows) {
+    console.log(
+      `CSS size, palettes only, ${row.label}: full sheets ${formatCssSize(row.today)}; shared + difference sheets ${formatCssSize(row.shared)}`,
+    )
+  }
+}
 
 /**
  * @param {string} temporary
@@ -389,6 +514,7 @@ async function checkViteApp(temporary, tarballs, pins) {
   console.log(
     `CSS size, opt-in calm.css + base.css + 4 recipes: ${formatCssSize(optInSize)}`,
   )
+  await checkSharedPalettePages(app)
 }
 
 /**

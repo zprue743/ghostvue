@@ -60,7 +60,16 @@ export interface DefinedThemeToken {
 
 export interface DefinedTheme {
   name: string
+  /** Full, self-contained token sheet. */
   css: string
+  /**
+   * The same palette as a difference sheet for
+   * `@ghostvue/themes/palettes/shared.css`: only the declarations the shared
+   * sheet does not make, in `@layer ghostvue-theme.palette`. Starts with a
+   * stamp naming the shared sheet it was computed against; verify it with
+   * {@link checkPaletteSheet} after upgrading.
+   */
+  paletteCss: string
   tokens: DefinedThemeToken[]
   manifest: {
     schemaVersion: string
@@ -89,3 +98,17 @@ export class DefineThemeError extends Error {
  * Throws {@link DefineThemeError} on invalid input or unfixable WCAG AA misses.
  */
 export function defineTheme(input: DefineThemeInput): DefinedTheme
+
+/**
+ * First 16 hex digits of the SHA-256 of the shared palette sheet
+ * (`@ghostvue/themes/palettes/shared.css`) that this package version ships.
+ * Every `paletteCss` stamp names it.
+ */
+export const sharedSheetHash: string
+
+/**
+ * Throws {@link DefineThemeError}, naming both hashes, when `css` has no
+ * shared-sheet stamp or was generated for a different shared sheet than
+ * {@link sharedSheetHash}. Run it in CI on checked-in `paletteCss` sheets.
+ */
+export function checkPaletteSheet(css: string): void

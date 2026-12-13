@@ -40,6 +40,7 @@
     "./calm.css": "./dist/calm.css",
     "./vibrant.css": "./dist/vibrant.css",
     "./mono.css": "./dist/mono.css",
+    "./palettes/*.css": "./dist/palettes/*.css",
     "./manifest.json": "./dist/manifest.json"
   },
   "types": "./dist/index.d.ts",
