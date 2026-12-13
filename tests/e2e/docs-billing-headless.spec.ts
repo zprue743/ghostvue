@@ -104,6 +104,38 @@ test.describe('Billing & Invoices, headless build', () => {
     expect(app && panel && panel.x >= app.x + app.width).toBe(true)
   })
 
+  test('keeps a long toast inside a 390px phone', async ({ page, docsUrl }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await page.setViewportSize({ width: 390, height: 844 })
+    await page.goto(`${docsUrl}/examples/billing-headless`)
+    const table = page.getByRole('table', { name: 'Invoices', exact: true })
+    await expect(table).toBeVisible()
+    await page
+      .getByRole('searchbox', { name: 'Search invoices' })
+      .fill('INV-1038')
+    await table.getByRole('button', { name: 'Actions for INV-1038' }).click()
+    await page.getByRole('menuitem', { name: 'Send reminder' }).click()
+    // The longest toast in the app: a title, a contact email and Dismiss.
+    const toast = page
+      .getByRole('region', { name: 'Notifications' })
+      .locator('[data-part="root"]')
+      .filter({ hasText: 'Reminder sent' })
+    await expect(toast).toContainText('To billing@arcade.example')
+    const box = await toast.boundingBox()
+    expect(box).not.toBeNull()
+    if (!box) return
+    expect(box.x).toBeGreaterThanOrEqual(0)
+    expect(box.x + box.width).toBeLessThanOrEqual(390)
+    // No part of the text is clipped inside the toast either.
+    expect(
+      await toast.evaluate((node) =>
+        [node, ...node.querySelectorAll('*')].every(
+          (part) => part.scrollWidth <= part.clientWidth + 1,
+        ),
+      ),
+    ).toBe(true)
+  })
+
   for (const scheme of ['light', 'dark'] as const) {
     test(`passes axe and fits a 390px phone in ${scheme}`, async ({
       page,

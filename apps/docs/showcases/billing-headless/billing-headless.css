@@ -392,21 +392,29 @@
   justify-content: end;
   padding-block-end: 1.25rem;
 }
+/* The stack never outgrows a phone; text wraps, emails included. */
 .ledger.ledger-toasts {
   position: fixed;
   z-index: 130;
   inset: auto 1rem 1rem auto;
   display: grid;
   gap: 0.5rem;
+  inline-size: min(24rem, 100vw - 2rem);
   border: 0;
   background: none;
 }
+/* Title above description, with Dismiss in its own column on the right. */
 .ledger-toasts [data-part='root'] {
-  display: flex;
-  gap: 1rem;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  column-gap: 1rem;
   padding: 0.75rem 1rem;
   background: var(--ink);
   color: var(--paper);
+  overflow-wrap: anywhere;
+}
+.ledger-toasts [data-part='close'] {
+  grid-area: 1 / 2 / span 2;
 }
 
 /* Forced colours drop the highlighter, so chosen states use system colours. */
