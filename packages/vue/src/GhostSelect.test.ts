@@ -388,6 +388,7 @@ describe('GhostSelect', () => {
   })
 
   it('restores defaultValue on native form reset', async () => {
+    const emitted: unknown[] = []
     const wrapper = mountAttached(
       defineComponent({
         setup() {
@@ -395,13 +396,15 @@ describe('GhostSelect', () => {
           return () =>
             h('form', null, [
               h(
-                GhostSelect<false>,
+                // A string `defaultValue` narrows the payload to `string`.
+                GhostSelect<false, string>,
                 {
                   modelValue: fruit.value,
                   defaultValue: 'b',
                   name: 'fruit',
-                  'onUpdate:modelValue': (next: string | undefined) => {
-                    fruit.value = next ?? ''
+                  'onUpdate:modelValue': (next: string) => {
+                    emitted.push(next)
+                    fruit.value = next
                   },
                 },
                 {
@@ -444,6 +447,9 @@ describe('GhostSelect', () => {
     await waitForFormResetDeferral()
     await nextTick()
     expect(wrapper.get('[data-part="value"]').text()).toBe('Banana')
+    // The narrowed `string` payload relies on this: a controlled select with a
+    // string `defaultValue` resets to that string and never emits `undefined`.
+    expect(emitted).toEqual(['a', 'b'])
   })
 
   it('typeahead focuses the next matching option', async () => {

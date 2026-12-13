@@ -41,6 +41,12 @@ data**. `defaultValue` (`default-value`) is the form-reset seed, read at reset
 time: change the severity or channel, then press **Reset** and each trigger
 returns to its default.
 
+A form reset with no `default-value` clears a single select, so its `v-model`
+type is `string | undefined`. A string `default-value` is the reset target in
+controlled mode too, so the select can never emit `undefined` and its
+`v-model` type narrows to `string`: `<GhostSelect v-model="region"
+default-value="us-east">` binds to a `ref<string>`.
+
 **Escalation owner** sets `required` on the root. The form uses `novalidate`
 to skip the browser's bubbles but still calls `form.checkValidity()`. The
 empty select fails native validation, its trigger gets `aria-invalid` without
@@ -145,20 +151,20 @@ headless field wiring is the `select/field` example on the
 
 <!-- Source: packages/vue/manifests/ghost-select.manifest.json. Run pnpm docs:api:write after it changes. -->
 
-| Prop           | Type                              | Default | Description                                                                                                                 |
-| -------------- | --------------------------------- | ------- | --------------------------------------------------------------------------------------------------------------------------- |
-| `defaultOpen`  | `boolean`                         | `false` | Initial open state.                                                                                                         |
-| `defaultValue` | `GhostSelectValueInput<Multiple>` | —       | Uncontrolled seed and reset value.                                                                                          |
-| `disabled`     | `boolean`                         | `false` | Disables the control.                                                                                                       |
-| `form`         | `string`                          | —       | Declared prop `form`.                                                                                                       |
-| `invalid`      | `boolean`                         | `false` | `aria-invalid` on the trigger.                                                                                              |
-| `messages`     | `GhostSelectMessages`             | —       | Overridable internal strings (`required` validation message, default `'Select a value.'`; `listSeparator`, default `', '`). |
-| `modelValue`   | `GhostSelectValueInput<Multiple>` | —       | Controlled value.                                                                                                           |
-| `multiple`     | `Multiple`                        | —       | Enables multiple-value selection in `string[]`. Read once at setup.                                                         |
-| `name`         | `string`                          | —       | Submit input name.                                                                                                          |
-| `open`         | `boolean`                         | —       | Controlled listbox open state.                                                                                              |
-| `placeholder`  | `string`                          | —       | Shown when no value is selected.                                                                                            |
-| `required`     | `boolean`                         | `false` | Required when `name` is set.                                                                                                |
+| Prop           | Type                              | Default | Description                                                                                                                                                            |
+| -------------- | --------------------------------- | ------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `defaultOpen`  | `boolean`                         | `false` | Initial open state.                                                                                                                                                    |
+| `defaultValue` | `Seed`                            | —       | Uncontrolled seed and reset value. Native form reset restores it in controlled mode too, so a string value narrows the scalar `update:modelValue` payload to `string`. |
+| `disabled`     | `boolean`                         | `false` | Disables the control.                                                                                                                                                  |
+| `form`         | `string`                          | —       | Declared prop `form`.                                                                                                                                                  |
+| `invalid`      | `boolean`                         | `false` | `aria-invalid` on the trigger.                                                                                                                                         |
+| `messages`     | `GhostSelectMessages`             | —       | Overridable internal strings (`required` validation message, default `'Select a value.'`; `listSeparator`, default `', '`).                                            |
+| `modelValue`   | `GhostSelectValueInput<Multiple>` | —       | Controlled value.                                                                                                                                                      |
+| `multiple`     | `Multiple`                        | —       | Enables multiple-value selection in `string[]`. Read once at setup.                                                                                                    |
+| `name`         | `string`                          | —       | Submit input name.                                                                                                                                                     |
+| `open`         | `boolean`                         | —       | Controlled listbox open state.                                                                                                                                         |
+| `placeholder`  | `string`                          | —       | Shown when no value is selected.                                                                                                                                       |
+| `required`     | `boolean`                         | `false` | Required when `name` is set.                                                                                                                                           |
 
 | Slot      | Slot props | Description      |
 | --------- | ---------- | ---------------- |

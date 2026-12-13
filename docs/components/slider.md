@@ -34,6 +34,12 @@ thumb's value, so the thumbs never cross. Tab to a thumb and use the arrow keys
 to move it one `step`, Page Up / Page Down for larger jumps, and Home / End to
 go as far as the thumb can: End on the low thumb stops at the high thumb. `name` and `nameMax` submit both ends with a form.
 
+The `v-model` type follows `range`: a single slider emits a `number`, so it
+binds to a `ref<number>`, and a `range` slider emits a
+`readonly [number, number]`. A `range` bound to a `boolean` expression emits
+`GhostSliderValue`, the union of both. Type a template ref with
+`GhostSliderExposed`.
+
 ## Vertical orientation {#themed-vertical}
 
 The themed wrapper adds track, fill, and thumb recipes via `size` and `tone`.
@@ -86,21 +92,21 @@ The [`slider/value-text`](/reference/vue/ghost-slider) example on the reference 
 
 <!-- Source: packages/vue/manifests/ghost-slider.manifest.json. Run pnpm docs:api:write after it changes. -->
 
-| Prop           | Type                         | Default        | Description                                                                                                                             |
-| -------------- | ---------------------------- | -------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
-| `defaultValue` | `GhostSliderValue`           | —              | Uncontrolled seed and form-reset baseline.                                                                                              |
-| `disabled`     | `boolean`                    | `false`        | Non-operable; hidden inputs not submitted.                                                                                              |
-| `form`         | `string`                     | —              | External form association.                                                                                                              |
-| `max`          | `number`                     | `100`          | Upper bound.                                                                                                                            |
-| `messages`     | `GhostSliderMessages`        | —              | Overridable range-thumb naming strings (`minimum`, `maximum`) and `aria-label` formatters (`formatMinimumLabel`, `formatMaximumLabel`). |
-| `min`          | `number`                     | `0`            | Lower bound.                                                                                                                            |
-| `modelValue`   | `GhostSliderValue`           | —              | Controlled value; tuple when `range` is true.                                                                                           |
-| `name`         | `string`                     | —              | Primary hidden field name.                                                                                                              |
-| `nameMax`      | `string`                     | —              | High thumb name when `range` is true.                                                                                                   |
-| `orientation`  | `'horizontal' \| 'vertical'` | `"horizontal"` | Axis and keyboard mapping.                                                                                                              |
-| `range`        | `boolean`                    | `false`        | Two-thumb interval mode.                                                                                                                |
-| `step`         | `number`                     | `1`            | Snap increment.                                                                                                                         |
-| `valueText`    | `string`                     | —              | `aria-valuetext` for single-thumb mode.                                                                                                 |
+| Prop           | Type                         | Default        | Description                                                                                                                                                                                                     |
+| -------------- | ---------------------------- | -------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `defaultValue` | `GhostSliderValue`           | —              | Uncontrolled seed and form-reset baseline.                                                                                                                                                                      |
+| `disabled`     | `boolean`                    | `false`        | Non-operable; hidden inputs not submitted.                                                                                                                                                                      |
+| `form`         | `string`                     | —              | External form association.                                                                                                                                                                                      |
+| `max`          | `number`                     | `100`          | Upper bound.                                                                                                                                                                                                    |
+| `messages`     | `GhostSliderMessages`        | —              | Overridable range-thumb naming strings (`minimum`, `maximum`) and `aria-label` formatters (`formatMinimumLabel`, `formatMaximumLabel`).                                                                         |
+| `min`          | `number`                     | `0`            | Lower bound.                                                                                                                                                                                                    |
+| `modelValue`   | `GhostSliderValue`           | —              | Controlled value; tuple when `range` is true.                                                                                                                                                                   |
+| `name`         | `string`                     | —              | Primary hidden field name.                                                                                                                                                                                      |
+| `nameMax`      | `string`                     | —              | High thumb name when `range` is true.                                                                                                                                                                           |
+| `orientation`  | `'horizontal' \| 'vertical'` | `"horizontal"` | Axis and keyboard mapping.                                                                                                                                                                                      |
+| `range`        | `Range`                      | —              | Two-thumb interval mode. Defaults to `false`. Sets the `update:modelValue` payload: a `number` when omitted, a `readonly [number, number]` tuple when `true`, and `GhostSliderValue` when bound to a `boolean`. |
+| `step`         | `number`                     | `1`            | Snap increment.                                                                                                                                                                                                 |
+| `valueText`    | `string`                     | —              | `aria-valuetext` for single-thumb mode.                                                                                                                                                                         |
 
 | Slot      | Slot props | Description                                                          |
 | --------- | ---------- | -------------------------------------------------------------------- |

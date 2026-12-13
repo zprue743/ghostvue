@@ -52,7 +52,7 @@ Each failure group has a fixture in `packages/themes/type-tests-strict/`:
 | ------------------------------------------------------------------------------------------ | --------------------------- | -------------------------------------------------------------------------- |
 | 1. Native attributes and listeners (`id`, `name`, `placeholder`, `href`, `role`, `@click`) | `FallthroughAttributes.vue` | Passes                                                                     |
 | 2. Props for a component `as` target (`:as="RouterLink" to="/settings"`)                   | `PolymorphicAs.vue`         | Passes for the components listed under [Polymorphic `as`](#polymorphic-as) |
-| 3. `v-model` onto a narrower ref than the emitted union                                    | `ModelUnions.vue`           | Known gap                                                                  |
+| 3. `v-model` onto a narrower ref than the emitted union                                    | `ModelUnions.vue`           | Passes (see [`v-model` unions](#v-model-unions-group-3))                   |
 | 4. `data-gradient` and `data-material` on plain elements and components                    | `UtilityAttributes.vue`     | Passes                                                                     |
 
 `AllComponents.ts` checks groups 1 and 4 for every component exported from
@@ -69,11 +69,11 @@ section together). vue-tsc reports only the first unknown attribute per element,
 so counts are lower bounds.
 
 When the fixtures were added, they produced 18 diagnostics (9, 1, 4 and 4 for
-groups 1 to 4). They now produce 4 (0, 0, 4 and 0). Group 2 is fixed for the
+groups 1 to 4). They now produce none. Group 2 is fixed for the
 components listed under [Polymorphic `as`](#polymorphic-as), which
 `PolymorphicAs.vue` covers; other components that accept `as` still type only
 their default target. Library source templates
-produce 231 more, mostly `data-part` on plain elements. The check reports those
+produce 264 more, mostly `data-part` on plain elements. The check reports those
 but does not fail on them, because consumers compile against the published
 declarations, not GhostVue's templates.
 
@@ -282,12 +282,23 @@ strict templates do not check per key:
 
 ### `v-model` unions (group 3)
 
-`GhostSlider` emits `GhostSliderValue` (a number, or a two-number tuple with
-`range`), and `GhostSelect` emits `string | undefined` because it can be
-cleared. Binding either to a `ref<number>` or `ref<string>` is a type error
-under strict templates. Narrowing the emitted type needs the model type to
-depend on `range` or on whether clearing is possible, which is a public API
-change for each component. The approved typings, with no target release
-yet, are in the
+The `update:modelValue` payload is narrowed where the runtime guarantees it,
+following the
 [Slider](/specs/slider#narrowed-model-typing-amendment) and
-[Select](/specs/select#narrowed-model-typing-amendment) specifications.
+[Select](/specs/select#narrowed-model-typing-amendment) amendments:
+
+- `GhostSlider` is generic on `range` and emits `GhostSliderModelValue<Range>`:
+  a `number` without `range`, a `readonly [number, number]` with it, and the
+  `GhostSliderValue` union when `range` is a `boolean` expression.
+- `GhostSelect` is generic on the type of `defaultValue` and emits
+  `GhostSelectModelValue<Multiple, Seed>`: `string` when `default-value` is a
+  string, because a form reset then restores that string, and
+  `string | undefined` otherwise.
+
+`ModelUnions.vue` binds a `ref<number>` and a `ref<string>` (with
+`default-value`), and `ModelNarrowing.vue` covers each row, the wide refs, and
+the bindings that must still fail. `h()` erases a generic component's type
+parameter to its constraint, so `h(GhostSlider, …)` gets the union unless it
+is instantiated, as in `h(GhostSlider<false>, …)`. The same rule could narrow
+`GhostSegmentedControl`, `GhostToggleGroup` and `GhostCombobox`, which still
+emit unions; they have no fixture yet.

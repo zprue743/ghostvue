@@ -4,7 +4,7 @@ import { computed, ref } from 'vue'
 import { GhostButton, GhostCard, GhostSlider } from '@ghostvue/themes'
 
 const masterGain = ref(72)
-const bandRange = ref<[number, number]>([250, 1400])
+const bandRange = ref<readonly [number, number]>([250, 1400])
 const limiter = ref(90)
 const status = ref('')
 

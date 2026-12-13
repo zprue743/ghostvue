@@ -75,7 +75,7 @@ behavior and the multiple-selection contract approved for implementation in
 > @zprue743 approved the recommended [contract
 > decision](#control-size-contract-decision) (Q1–Q4) on 2026-12-03.
 
-> **Amendment (approved 2026-12-04, no target release yet):** a narrower scalar
+> **Amendment (approved 2026-12-04, implemented for 0.6.0):** a narrower scalar
 > `update:modelValue` type for a select with a string `defaultValue` is
 > specified in the
 > [Narrowed v-model typing amendment](#narrowed-model-typing-amendment).
@@ -1344,15 +1344,15 @@ question lists the chosen option first and the rejected alternative after it.
 ## Narrowed v-model typing amendment {#narrowed-model-typing-amendment}
 
 > [!IMPORTANT]
-> **Approved 2026-12-04, no target release yet.** The maintainer approved
+> **Approved 2026-12-04, implemented for 0.6.0.** The maintainer approved
 > the recommended option for each of
 > [Q1–Q3](#narrowed-model-typing-decisions) in
 > [PR #775](https://github.com/zprue743/ghostvue/pull/775). This amendment narrows the scalar
 > `update:modelValue` payload from `string | undefined` to `string` when the
 > select cannot emit `undefined`, so that `v-model` on a `string` ref
 > compiles under `vueCompilerOptions.strictTemplates`. Only public types
-> change, not runtime behavior. It delivers the contract and
-> acceptance cases; the implementation waits for a target release. The
+> change, not runtime behavior. See [Implementation notes](#narrowed-model-typing-implementation-notes)
+> for where the shipped types differ from the text below. The
 > [Slider amendment](/specs/slider#narrowed-model-typing-amendment) is
 > approved alongside it, and the two share the strict-templates fixture
 > described in the
@@ -1520,6 +1520,19 @@ These cases gate the implementation, not this amendment.
 6. `AllComponents.ts` still passes for both roots.
 7. A Changeset for `@ghostvue/vue` and `@ghostvue/themes` describes the
    narrower payload as a type-only change.
+
+### Implementation notes {#narrowed-model-typing-implementation-notes}
+
+- **`Seed` defaults to the wide input type.** The SFC and the themed root
+  default `Seed` to `GhostSelectValueInput<Multiple> | undefined`, not to
+  `undefined`. With an
+  `undefined` default, an explicit `GhostSelect<false>` (as in
+  `h(GhostSelect<false>, { defaultValue: 'b' })`) fixed `Seed` to `undefined`
+  and rejected every string `defaultValue`, which broke acceptance case 3 and
+  existing tests. In a template with `default-value` omitted, inference falls
+  back to the same default, and the payload is `string | undefined` either
+  way. An explicit `GhostSelect<false, string>` opts into the `string`
+  payload, as the form-reset test does.
 
 ### Documentation plan
 
