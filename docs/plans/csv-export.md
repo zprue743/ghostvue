@@ -147,8 +147,8 @@ The recipe writes RFC 4180 CSV with these choices:
   per-column switch in this recipe.
 - **Encoding:** the serializer returns a JavaScript string. The download
   step encodes it as UTF-8 and puts a byte order mark (`EF BB BF`) in front,
-  so spreadsheet apps that guess the encoding read names such as `Zoë`
-  correctly. The download's media type is `text/csv;charset=utf-8`.
+  so spreadsheet apps that guess the encoding read text such as an em dash
+  (`—`) correctly. The download's media type is `text/csv;charset=utf-8`.
 
 **Exact-byte tests stay stable** because every rule is a pure function of
 the records and the column list: no locale formatting, no time stamps in the
@@ -307,10 +307,10 @@ The exploration's fixture, extended so every rule above is exercised:
   | 31       | `Bo`      | `Review "Open issues" label`               | doubled quotes                  |
   | 58       | `Chen`    | `Follow up on print preview`               | —                               |
   | 92       | `Dia`     | `Check date headings`                      | —                               |
-  | 120      | `Zoë`     | `=HYPERLINK("http://example.test","Open")` | guard, then quoting; UTF-8      |
+  | 120      | `Zoe`     | `=HYPERLINK("http://example.test","Open")` | guard, then quoting             |
   | 121      | (default) | `-1 day offset in due dates`               | guard without quoting           |
   | 122      | (default) | `Line one` LF `line two`                   | line feed inside a quoted field |
-  | 124      | `null`    | `Triage unowned import`                    | empty cell                      |
+  | 124      | `null`    | `Triage unowned import — batch 2`          | empty cell; UTF-8               |
 
 - Root columns: Number (`accessorKey: 'number'`), Owner (`'owner'`), Title
   (`'title'`), Status (`'status'`), Internal notes (`'internalNotes'`) and
@@ -340,12 +340,12 @@ Avery,"Fix export, then retry"␍␊
 Chen,Issue 8␍␊
 …
 Dia,Issue 119␍␊
-Zoë,"'=HYPERLINK(""http://example.test"",""Open"")"␍␊
+Zoe,"'=HYPERLINK(""http://example.test"",""Open"")"␍␊
 Avery,'-1 day offset in due dates␍␊
 Bo,"Line one
 line two"␍␊
 Chen,Issue 123␍␊
-,Triage unowned import␍␊
+,Triage unowned import — batch 2␍␊
 Eli,Issue 125␍␊
 …
 Dia,Issue 239␍␊
@@ -353,10 +353,10 @@ Eli,Issue 240␍␊
 ```
 
 Every record not shown is `<default owner>,Issue <n>␍␊`. The serializer's
-string is 3,745 UTF-16 code units and 3,746 bytes as UTF-8, SHA-256
-`c4134cec55792cfb6c965d2f1073be1c0794a854c2142fc6d0c8dbd5c72f6e42`. The
-download (BOM plus the string) is 3,749 bytes, SHA-256
-`36641be20890fae7ac200185df7cf64a108487a1f4163fa9c068b07e7094a744`.
+string is 3,755 UTF-16 code units and 3,757 bytes as UTF-8, SHA-256
+`97c77fe60ecf1b6229b7ca91a1e493772ef76b72615a526ba12825977c2fe808`. The
+download (BOM plus the string) is 3,760 bytes, SHA-256
+`cbf399f637b37e46d85fb0f8ce80f6d02a08ae94e6d3fa6e00571d80e0c44bfa`.
 
 ### 7.3 Export 4 selected records across four pages {#example-selected}
 
