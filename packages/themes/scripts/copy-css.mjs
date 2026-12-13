@@ -18,6 +18,11 @@ const outputRecipesDir = resolve(packageRoot, 'dist/recipes')
 const outputTokensPath = resolve(packageRoot, 'dist/tokens.css')
 const outputManifestPath = resolve(packageRoot, 'dist/tokens.json')
 const outputDefineTypesPath = resolve(packageRoot, 'dist/define.d.ts')
+// Types-only entry `@ghostvue/themes/layout`: opt-in template types for
+// `recipes/layout.css`. It lives outside `src/` so the package's own
+// type-check, and every app that does not reference it, never loads it.
+const layoutTypesPath = resolve(packageRoot, 'types/layout.d.ts')
+const outputLayoutTypesPath = resolve(packageRoot, 'dist/layout.d.ts')
 const flagshipNames = ['calm', 'vibrant', 'mono']
 
 const localImport = /@import\s+['"](\.[^'"]+)['"]\s*;\s*/g
@@ -77,3 +82,4 @@ for (const name of flagshipNames) {
 }
 
 await copyFile(defineTypesPath, outputDefineTypesPath)
+await copyFile(layoutTypesPath, outputLayoutTypesPath)

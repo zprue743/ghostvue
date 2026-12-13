@@ -65,6 +65,9 @@ describe('@ghostvue/themes default.css component imports', () => {
     expect(optIn).toContain('ghost-gantt.css')
     expect(optIn).toContain('ghost-board.css')
     expect(optIn).toContain('ghost-query-builder.css')
+    // The data-layout utilities are opt-in too, so an app's own data-layout
+    // attribute is untouched until it imports recipes/layout.css.
+    expect(optIn).toContain('ghost-layout.css')
     expect(new Set(optIn).size).toBe(optIn.length)
     for (const file of optIn) {
       // A stale entry would hide a missing file; a listed recipe that is

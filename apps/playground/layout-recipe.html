@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Layout recipe</title>
+  </head>
+  <!--
+    `?theme=`, `?density=`, `?mode=` and `?dir=rtl` select the token host on
+    <body>; `?recipe=manual` leaves the layout stylesheet out so a test can
+    compare against a page that never imported it.
+  -->
+  <body class="ghost-theme">
+    <main id="app"></main>
+    <script type="module" src="./src/layout-recipe-main.ts"></script>
+  </body>
+</html>

@@ -143,6 +143,8 @@ loads until you import them.
     [Theme recipe](../components/gantt.md#theme-recipe).
   - `recipes/query-builder.css` for `GhostQueryBuilder`. See
     [Theme recipe](../components/query-builder.md#theme-recipe).
+  - `recipes/layout.css` for the `data-layout` utilities, which style plain
+    elements rather than a component. See [Layout utilities](./layout.md).
 
   They are listed in `themesOptInCssRecipes` in
   `packages/vue/registry/primitives.registry.json`, which keeps them out of

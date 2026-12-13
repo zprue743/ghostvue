@@ -17,4 +17,13 @@ import { GhostButton, GhostCard } from '../src/components'
   -->
   <!-- @vue-expect-error `data-testid` needs `dataAttributes` or an augmentation. -->
   <GhostButton data-testid="upgrade">Upgrade</GhostButton>
+  <!--
+    The layout utilities are typed only for apps that reference the opt-in
+    `@ghostvue/themes/layout` entry (type-tests-strict-layout/); without it
+    they are untyped like any other data attribute.
+  -->
+  <!-- @vue-expect-error `data-layout` needs the opt-in layout types. -->
+  <div data-layout="stack">Plain element</div>
+  <!-- @vue-expect-error `data-layout` needs the opt-in layout types. -->
+  <GhostCard data-layout="stack" />
 </template>
