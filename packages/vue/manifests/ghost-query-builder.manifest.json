@@ -191,19 +191,19 @@
       },
       {
         "name": "rule",
-        "description": "A condition: role=\"group\" named \"Condition N\", holding the field, operator and value parts and its remove button."
+        "description": "A condition: role=\"group\" named \"Condition N\", holding the field, operator and value parts and its remove button. Those cells are direct children of rule, so select them with a child combinator, such as [data-part='rule'] > [data-part='value']."
       },
       {
         "name": "field",
-        "description": "Wrapper of a condition's Field GhostSelect, its label and its issue; static text in read-only mode. Its popup, and the Operator popup, are portaled to <body> and carry the class ghost-query-builder-listbox."
+        "description": "Wrapper of a condition's Field GhostSelect, its label and its issue; static text in read-only mode. Its popup, and the Operator popup, are portaled to <body> and carry the class ghost-query-builder-listbox. The nested GhostSelect renders its own trigger and value parts, so select this cell as [data-part='rule'] > [data-part='field']."
       },
       {
         "name": "operator",
-        "description": "Wrapper of a condition's Operator GhostSelect, or the operator as static text for an unavailable field or in read-only mode."
+        "description": "Wrapper of a condition's Operator GhostSelect, or the operator as static text for an unavailable field or in read-only mode. The nested GhostSelect renders its own trigger and value parts, so select this cell as [data-part='rule'] > [data-part='operator']."
       },
       {
         "name": "value",
-        "description": "Wrapper of a condition's value editor (the `value` slot or the built-in editor), its label and its issue; static text in read-only mode or for an unavailable field. A range editor holds a role=\"group\" named by the Value label with \"From\" and \"To\" labels and controls. Date popups are portaled to <body> and carry the class ghost-query-builder-calendar; choice popups carry ghost-query-builder-listbox."
+        "description": "Wrapper of a condition's value editor (the `value` slot or the built-in editor), its label and its issue; static text in read-only mode or for an unavailable field. A range editor holds a role=\"group\" named by the Value label with \"From\" and \"To\" labels and controls. Date popups are portaled to <body> and carry the class ghost-query-builder-calendar; choice popups carry ghost-query-builder-listbox. The Field, Operator and choice Value GhostSelects each render their own value part inside the condition, so [data-part='value'] alone also matches their selected text; select this cell as [data-part='rule'] > [data-part='value']."
       },
       {
         "name": "value-text",

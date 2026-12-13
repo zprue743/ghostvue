@@ -501,10 +501,21 @@ rules carry `data-depth` and `data-retired`; both carry `data-invalid` while
 an issue is shown. The root carries `data-disabled` and `data-readonly`.
 The nested primitives keep their own parts (a select's `trigger` and `value`,
 a radio group's `root`), so scope selectors with child combinators, as the
-examples do. The Field, Operator and choice Value popups are portaled to
-`<body>` and carry the `ghost-query-builder-listbox` class; date calendars
-carry `ghost-query-builder-calendar`. Wrapper nesting between parts is not
-a contract.
+examples do. For example, `[data-part='value']` alone also matches the
+selected text inside every Field and Operator select. A rule's `field`,
+`operator`, `value` and `remove` cells are direct children of `rule`, so a
+child combinator reaches only the rule's own cell:
+
+```css
+.issue-filter [data-part='rule'] > [data-part='value'] {
+  min-inline-size: 12rem;
+}
+```
+
+The Field, Operator and choice Value popups are portaled to `<body>` and
+carry the `ghost-query-builder-listbox` class; date calendars carry
+`ghost-query-builder-calendar`. Apart from those direct children of `rule`,
+wrapper nesting between parts is not a contract.
 
 ## Custom markup {#use-ghost-query-builder}
 
