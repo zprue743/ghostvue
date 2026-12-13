@@ -3,6 +3,8 @@ import type { Browser } from '@playwright/test'
 import type { EvalToolEnvironment } from './mcp-client.d.ts'
 import type {
   EvalCondition,
+  EvalEnvironmentMetadata,
+  McpStampMetadata,
   EvalProviderName,
   EvalRunReport,
   EvalRunSettings,
@@ -30,6 +32,16 @@ export interface RunEvalOptions {
   readonly browser?: Browser
   readonly env?: NodeJS.ProcessEnv
   readonly fetchImpl?: typeof fetch
+  /**
+   * Snippet-feedback experiment flags (`--experiment snippet-feedback`).
+   * `runEval` ignores them; `scripts/eval.mjs` routes them to
+   * `runSnippetFeedbackEval`.
+   */
+  readonly experiment?: 'snippet-feedback'
+  readonly repeats?: number
+  readonly repairBudget?: number
+  readonly cases?: readonly string[]
+  readonly origins?: readonly ('natural' | 'seeded')[]
   readonly mockSolver?: (options: {
     condition: EvalCondition
     task: EvalTaskDefinition
@@ -53,3 +65,9 @@ export function runEval(options?: RunEvalOptions): Promise<{
   readonly resultsPath: string
   readonly summaryPath: string
 }>
+
+export function collectEnvironmentMetadata(
+  repositoryRoot: string,
+  mcpStamp: McpStampMetadata | null,
+  docsCorpusPageCount: number,
+): Promise<EvalEnvironmentMetadata>
