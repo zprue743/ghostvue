@@ -462,8 +462,63 @@ export function cssTransferSize(stylesheets) {
  *     bookedAfterEscape?: string | null
  *   }
  *   queryBuilder?: QueryBuilderObservation
+ *   virtualTable?: VirtualTableObservation
+ *   virtualServer?: VirtualServerObservation
+ *   gantt?: GanttObservation
  *   errors?: string[]
  * }} MountObservation
+ */
+
+/**
+ * Mounted data rows of a virtualized DataTable: how many, the first and last
+ * display index, their `aria-rowindex`, and the viewport's scroll offset.
+ *
+ * @typedef {{
+ *   count?: number
+ *   first?: number | null
+ *   last?: number | null
+ *   firstRowIndex?: string | null
+ *   lastRowIndex?: string | null
+ *   offset?: number | null
+ * }} VirtualWindowObservation
+ */
+
+/**
+ * @typedef {{
+ *   role?: string | null
+ *   tabindex?: string | null
+ *   label?: string | null
+ *   consumerClass?: boolean
+ *   rowCount?: string | null
+ *   top?: VirtualWindowObservation
+ *   bottom?: VirtualWindowObservation
+ *   focusKept?: boolean
+ *   focusedRow?: { index?: string | null, rowIndex?: string | null }
+ * }} VirtualTableObservation
+ */
+
+/**
+ * @typedef {{
+ *   atEnd?: VirtualWindowObservation & {
+ *     returned?: string | null
+ *     rowCount?: string | null
+ *   }
+ *   nextPage?: VirtualWindowObservation & { firstId?: string | null }
+ * }} VirtualServerObservation
+ */
+
+/**
+ * @typedef {{
+ *   duringDrag?: { state?: string | null, rowFocused?: boolean }
+ *   afterDrag?: (string | null)[]
+ *   editorFound?: boolean
+ *   afterEdit?: (string | null)[]
+ *   escape?: {
+ *     before?: string | null
+ *     after?: string | null
+ *     requests?: (string | null)[]
+ *   }
+ * }} GanttObservation
  */
 
 /**
@@ -967,6 +1022,128 @@ function queryBuilderMountProblems(result) {
 }
 
 /**
+ * Bound on mounted rows for a 400px viewport of 40px rows: 10 visible rows
+ * plus the default overscan of 5 on each side. A viewport that mounts every
+ * row fails it by thousands.
+ */
+const VIRTUAL_WINDOW_MAX = 20
+/** The request a drag and Edit dates both propose for Design's new finish. */
+const GANTT_FINISH_REQUEST = 'design: change-finish, 2027-06-01 to 2027-06-06'
+
+/**
+ * Checks for the 0.6.0 DataTable virtualization in
+ * `vite-app/src/VirtualRecipes.vue`: a themed preset over 10,000 local rows
+ * scrolled to the end with a row's button focused, and a headless preset
+ * over one 5,000-row server page reached through its ref's `scrollToRow`.
+ * Row positions are read from `aria-rowcount` and `aria-rowindex`, which
+ * screen readers announce as "row N of M".
+ *
+ * @param {MountObservation} result
+ * @returns {string[]}
+ */
+function virtualizationMountProblems(result) {
+  /** @type {string[]} */
+  const problems = []
+  /** @param {boolean} condition @param {string} message */
+  const expect = (condition, message) => {
+    if (!condition) problems.push(message)
+  }
+  /** @param {VirtualWindowObservation | undefined} range */
+  const bounded = (range) =>
+    typeof range?.count === 'number' &&
+    range.count > 0 &&
+    range.count <= VIRTUAL_WINDOW_MAX
+  const local = result.virtualTable
+  expect(
+    local?.role === 'region' &&
+      local.tabindex === '0' &&
+      local.label === 'Invoice ledger' &&
+      local.consumerClass === true,
+    `the themed GhostDataTablePreset virtualization viewport is not a named, focusable region with the consumer's class (${JSON.stringify({ role: local?.role, tabindex: local?.tabindex, label: local?.label, consumerClass: local?.consumerClass })})`,
+  )
+  expect(
+    local?.rowCount === '10001',
+    `the virtualized table reported aria-rowcount ${JSON.stringify(local?.rowCount)}, expected "10001" (header and 10,000 rows)`,
+  )
+  expect(
+    bounded(local?.top) &&
+      local?.top?.first === 0 &&
+      local.top.firstRowIndex === '2',
+    `the top of the virtualized list did not mount a bounded window from the first row (${JSON.stringify(local?.top)})`,
+  )
+  expect(
+    bounded(local?.bottom) &&
+      local?.bottom?.last === 9999 &&
+      local.bottom.lastRowIndex === '10001',
+    `scrolling the virtualized list to the end did not mount a bounded window ending at the last row (${JSON.stringify(local?.bottom)})`,
+  )
+  expect(
+    local?.focusKept === true &&
+      local.focusedRow?.index === '2' &&
+      local.focusedRow.rowIndex === '4',
+    `focus left the row's button, or its row unmounted, when the list scrolled away from it (${JSON.stringify({ focusKept: local?.focusKept, focusedRow: local?.focusedRow })})`,
+  )
+  const server = result.virtualServer
+  expect(
+    server?.atEnd?.returned === 'true' &&
+      server.atEnd.rowCount === '5001' &&
+      bounded(server.atEnd) &&
+      server.atEnd.last === 4999 &&
+      server.atEnd.lastRowIndex === '5001',
+    `the preset ref's scrollToRow did not reach the last row of the 5,000-row server page (${JSON.stringify(server?.atEnd)})`,
+  )
+  expect(
+    bounded(server?.nextPage) &&
+      server?.nextPage?.first === 0 &&
+      server.nextPage.firstRowIndex === '2' &&
+      server.nextPage.offset === 0 &&
+      server.nextPage.firstId === 'shp-5001',
+    `loading the next server page did not start at its first row (${JSON.stringify(server?.nextPage)})`,
+  )
+  return problems
+}
+
+/**
+ * Checks for the 0.6.0 GhostGantt dragging in `vite-app/src/GanttRecipes.vue`.
+ * The app records requests and never applies them, so a drag of Design's
+ * finish edge and Edit dates with the same Finish must propose the same
+ * request text, and Escape during a drag must propose nothing.
+ *
+ * @param {MountObservation} result
+ * @returns {string[]}
+ */
+function ganttMountProblems(result) {
+  /** @type {string[]} */
+  const problems = []
+  /** @param {boolean} condition @param {string} message */
+  const expect = (condition, message) => {
+    if (!condition) problems.push(message)
+  }
+  const gantt = result.gantt
+  expect(
+    gantt?.duringDrag?.state === 'previewing' &&
+      gantt.duringDrag.rowFocused === true,
+    `dragging Design's finish edge did not preview the bar and focus its row (${JSON.stringify(gantt?.duringDrag)})`,
+  )
+  expect(
+    same(gantt?.afterDrag, [GANTT_FINISH_REQUEST]),
+    `dragging Design's finish edge three days proposed ${JSON.stringify(gantt?.afterDrag)}, expected one "${GANTT_FINISH_REQUEST}"`,
+  )
+  expect(
+    gantt?.editorFound === true &&
+      same(gantt.afterEdit, [GANTT_FINISH_REQUEST, GANTT_FINISH_REQUEST]),
+    `Edit dates with Finish 2027-06-06 did not propose the same request as the drag (${JSON.stringify({ editorFound: gantt?.editorFound, requests: gantt?.afterEdit })})`,
+  )
+  expect(
+    gantt?.escape?.before === 'previewing' &&
+      gantt.escape.after === null &&
+      same(gantt.escape.requests, gantt.afterEdit),
+    `Escape did not cancel a drag without a request (${JSON.stringify(gantt?.escape)})`,
+  )
+  return problems
+}
+
+/**
  * Mount and Field/Input checks both fixture pages share.
  *
  * @param {MountObservation} result
@@ -1104,6 +1281,8 @@ export function viteAppMountProblems(result) {
   problems.push(...dataRecipeMountProblems(result))
   problems.push(...componentRecipeMountProblems(result))
   problems.push(...queryBuilderMountProblems(result))
+  problems.push(...virtualizationMountProblems(result))
+  problems.push(...ganttMountProblems(result))
   return [...problems, ...runtimeErrorProblems(result)]
 }
 

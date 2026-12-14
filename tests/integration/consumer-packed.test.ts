@@ -236,6 +236,69 @@ const passingMount: MountObservation = {
       results: { revision: 5, ids: ['GV-1', 'GV-2', 'GV-4'] },
     },
   },
+  virtualTable: {
+    role: 'region',
+    tabindex: '0',
+    label: 'Invoice ledger',
+    consumerClass: true,
+    rowCount: '10001',
+    top: {
+      count: 15,
+      first: 0,
+      last: 14,
+      firstRowIndex: '2',
+      lastRowIndex: '16',
+      offset: 0,
+    },
+    bottom: {
+      count: 14,
+      first: 9986,
+      last: 9999,
+      firstRowIndex: '9988',
+      lastRowIndex: '10001',
+      offset: 399640,
+    },
+    focusKept: true,
+    focusedRow: { index: '2', rowIndex: '4' },
+  },
+  virtualServer: {
+    atEnd: {
+      returned: 'true',
+      rowCount: '5001',
+      count: 15,
+      first: 4985,
+      last: 4999,
+      firstRowIndex: '4987',
+      lastRowIndex: '5001',
+      offset: 199600,
+    },
+    nextPage: {
+      count: 15,
+      first: 0,
+      last: 14,
+      firstRowIndex: '2',
+      lastRowIndex: '16',
+      offset: 0,
+      firstId: 'shp-5001',
+    },
+  },
+  gantt: {
+    duringDrag: { state: 'previewing', rowFocused: true },
+    afterDrag: ['design: change-finish, 2027-06-01 to 2027-06-06'],
+    editorFound: true,
+    afterEdit: [
+      'design: change-finish, 2027-06-01 to 2027-06-06',
+      'design: change-finish, 2027-06-01 to 2027-06-06',
+    ],
+    escape: {
+      before: 'previewing',
+      after: null,
+      requests: [
+        'design: change-finish, 2027-06-01 to 2027-06-06',
+        'design: change-finish, 2027-06-01 to 2027-06-06',
+      ],
+    },
+  },
   errors: [],
 }
 
@@ -513,6 +576,72 @@ describe('viteAppMountProblems', () => {
       expect.stringContaining(
         'a saved filter with a retired field was applied or not marked for repair',
       ),
+    ])
+  })
+
+  it('reports a virtualized table that mounts every row, loses focus, or keeps a server page offset', () => {
+    const local = passingMount.virtualTable
+    const server = passingMount.virtualServer
+    expect(
+      viteAppMountProblems({
+        ...passingMount,
+        virtualTable: {
+          ...local,
+          // No windowing: every row mounted at the end of the list.
+          bottom: { ...local?.bottom, count: 10_000, first: 0 },
+          // The focused row unmounted when it scrolled out of the window.
+          focusKept: false,
+          focusedRow: { index: null, rowIndex: null },
+        },
+        virtualServer: {
+          ...server,
+          // The next page kept the previous page's scroll offset.
+          nextPage: {
+            ...server?.nextPage,
+            first: 4985,
+            firstRowIndex: '4987',
+            offset: 199600,
+          },
+        },
+      }),
+    ).toEqual([
+      expect.stringContaining(
+        'scrolling the virtualized list to the end did not mount a bounded window',
+      ),
+      expect.stringContaining("focus left the row's button"),
+      expect.stringContaining(
+        'loading the next server page did not start at its first row',
+      ),
+    ])
+  })
+
+  it('reports a Gantt drag that proposes other dates than Edit dates or survives Escape', () => {
+    const gantt = passingMount.gantt
+    const moved = 'design: change-finish, 2027-06-01 to 2027-06-08'
+    expect(
+      viteAppMountProblems({
+        ...passingMount,
+        gantt: {
+          ...gantt,
+          // A drag that also counted an auto-scroll the pointer never made.
+          afterDrag: [moved],
+          afterEdit: [moved, 'design: change-finish, 2027-06-01 to 2027-06-06'],
+          // Escape kept the preview, and the release then proposed a move.
+          escape: {
+            before: 'previewing',
+            after: 'previewing',
+            requests: [
+              moved,
+              'design: change-finish, 2027-06-01 to 2027-06-06',
+              'design: move, 2027-06-03 to 2027-06-05',
+            ],
+          },
+        },
+      }),
+    ).toEqual([
+      expect.stringContaining("dragging Design's finish edge three days"),
+      expect.stringContaining('Edit dates with Finish 2027-06-06'),
+      expect.stringContaining('Escape did not cancel a drag'),
     ])
   })
 

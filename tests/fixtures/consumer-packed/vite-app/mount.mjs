@@ -42,62 +42,125 @@ Object.defineProperty(globalThis, 'Event', {
 })
 
 /*
- * jsdom has no layout, so the chat log (ComponentRecipes.vue) gets a small
- * scroll model: each message is 100px tall in a 250px viewport, and
- * `scrollTop` clamps like a browser and fires `scroll` when it changes.
- * Every other element keeps jsdom's zero layout.
+ * jsdom has no layout, so two kinds of scroll container get a small scroll
+ * model; every other element keeps jsdom's zero layout. `scrollTop` clamps
+ * like a browser and fires `scroll` when it changes.
+ *
+ * - The chat log (ComponentRecipes.vue): each message is 100px tall in a
+ *   250px viewport.
+ * - DataTable viewports (VirtualRecipes.vue): 40px rows in a 400px viewport.
+ *   The spacer rows carry the unmounted rows' height in a browser, so the
+ *   content height is the table's `aria-rowcount` (header included) times
+ *   40px. The rows themselves still measure 0, which the viewport treats as
+ *   "no layout" and keeps its 40px estimate.
  */
-const CHAT_VIEWPORT = 250
-const chatTops = new WeakMap()
-const isChatLog = (el) => el.matches?.('[data-smoke="chat-log"]') === true
-const chatHeight = (el) => el.querySelectorAll('li').length * 100
-const chatMaxTop = (el) => Math.max(0, chatHeight(el) - CHAT_VIEWPORT)
+const scrollModels = [
+  {
+    matches: (el) => el.matches?.('[data-smoke="chat-log"]') === true,
+    viewport: 250,
+    height: (el) => el.querySelectorAll('li').length * 100,
+  },
+  {
+    matches: (el) =>
+      el.matches?.('[data-smoke^="virtual-"] [data-part="viewport"]') === true,
+    viewport: 400,
+    height: (el) =>
+      Number(el.querySelector('table')?.getAttribute('aria-rowcount') ?? 0) *
+      40,
+  },
+]
+const modelTops = new WeakMap()
+const modelOf = (el) => scrollModels.find((model) => model.matches(el))
+const maxTop = (el, model) => Math.max(0, model.height(el) - model.viewport)
 const proto = window.Element.prototype
 const jsdomScrollTop = Object.getOwnPropertyDescriptor(proto, 'scrollTop')
 const jsdomScrollHeight = Object.getOwnPropertyDescriptor(proto, 'scrollHeight')
 const jsdomClientHeight = Object.getOwnPropertyDescriptor(proto, 'clientHeight')
-const writeChatTop = (el, top) => {
-  const next = Math.min(Math.max(0, top), chatMaxTop(el))
-  if (next === (chatTops.get(el) ?? 0)) return
-  chatTops.set(el, next)
+const writeTop = (el, model, top) => {
+  const next = Math.min(Math.max(0, top), maxTop(el, model))
+  if (next === (modelTops.get(el) ?? 0)) return
+  modelTops.set(el, next)
   el.dispatchEvent(new window.Event('scroll'))
 }
 Object.defineProperties(proto, {
   scrollHeight: {
     configurable: true,
     get() {
-      return isChatLog(this)
-        ? chatHeight(this)
-        : jsdomScrollHeight.get.call(this)
+      const model = modelOf(this)
+      return model ? model.height(this) : jsdomScrollHeight.get.call(this)
     },
   },
   clientHeight: {
     configurable: true,
     get() {
-      return isChatLog(this) ? CHAT_VIEWPORT : jsdomClientHeight.get.call(this)
+      const model = modelOf(this)
+      return model ? model.viewport : jsdomClientHeight.get.call(this)
     },
   },
   scrollTop: {
     configurable: true,
     get() {
-      return isChatLog(this)
-        ? Math.min(chatTops.get(this) ?? 0, chatMaxTop(this))
+      const model = modelOf(this)
+      return model
+        ? Math.min(modelTops.get(this) ?? 0, maxTop(this, model))
         : jsdomScrollTop.get.call(this)
     },
     set(value) {
-      if (isChatLog(this)) writeChatTop(this, value)
+      const model = modelOf(this)
+      if (model) writeTop(this, model, value)
       else jsdomScrollTop.set.call(this, value)
     },
   },
 })
 const jsdomScrollTo = proto.scrollTo
 proto.scrollTo = function scrollTo(options) {
-  if (isChatLog(this) && typeof options === 'object') {
-    writeChatTop(this, options.top ?? this.scrollTop)
+  const model = modelOf(this)
+  if (model && typeof options === 'object') {
+    writeTop(this, model, options.top ?? this.scrollTop)
   } else {
     jsdomScrollTo?.apply(this, arguments)
   }
 }
+
+/*
+ * GhostGantt (GanttRecipes.vue) snaps a drag to days by reading one row's
+ * timeline width at activation, and scrolls itself when the pointer nears
+ * the edges of its visible timeline. Its timelines get 20px per day over the
+ * 30-day range, and its treegrid an 800px-wide box that fits them, so a drag
+ * in the middle never auto-scrolls. Everything else keeps jsdom's zero
+ * rectangles.
+ */
+const GANTT_DAY = 20
+const GANTT_WIDTH = 800
+const isGanttTimeline = (el) =>
+  el.matches?.(
+    '[data-smoke="gantt-host"] [data-part="row"] > [data-part="timeline"]',
+  ) === true
+const isGanttTreegrid = (el) =>
+  el.matches?.('[data-smoke="gantt-host"] [data-part="treegrid"]') === true
+const box = (width, height) => ({
+  x: 0,
+  y: 0,
+  top: 0,
+  left: 0,
+  width,
+  height,
+  right: width,
+  bottom: height,
+})
+const jsdomRect = proto.getBoundingClientRect
+proto.getBoundingClientRect = function getBoundingClientRect() {
+  if (isGanttTimeline(this)) return box(30 * GANTT_DAY, 40)
+  if (isGanttTreegrid(this)) return box(GANTT_WIDTH, 400)
+  return jsdomRect.call(this)
+}
+const jsdomClientWidth = Object.getOwnPropertyDescriptor(proto, 'clientWidth')
+Object.defineProperty(proto, 'clientWidth', {
+  configurable: true,
+  get() {
+    return isGanttTreegrid(this) ? GANTT_WIDTH : jsdomClientWidth.get.call(this)
+  },
+})
 
 // The code block's Copy writes through the async Clipboard API, which jsdom
 // lacks. Node's own `navigator` is the global the bundle sees, so the stub
@@ -801,6 +864,196 @@ if (smoke('qb-host')) {
     applied: applied(),
     state: read('qb-state'),
     results: read('qb-results'),
+  }
+  document.activeElement?.blur()
+}
+
+if (smoke('virtual-local')) {
+  const text = (node) => node?.textContent.replace(/\s+/g, ' ').trim() ?? null
+  // A scroll event recomputes the window on the next animation frame.
+  const scrollTo = async (element, top) => {
+    if (element) element.scrollTop = top
+    await settle()
+    await settle()
+  }
+  /** Display indexes of the mounted data rows, in DOM order. */
+  const mounted = (viewport) =>
+    [...(viewport?.querySelectorAll('tr[data-virtual-index]') ?? [])]
+      .filter((row) => !row.hasAttribute('data-detail-row'))
+      .map((row) => Number(row.getAttribute('data-virtual-index')))
+  const rowAt = (viewport, index) =>
+    viewport?.querySelector(`tr[data-virtual-index="${String(index)}"]`)
+  const describeWindow = (viewport, indexes) => ({
+    count: indexes.length,
+    first: indexes[0] ?? null,
+    last: indexes.length > 0 ? Math.max(...indexes) : null,
+    firstRowIndex:
+      rowAt(viewport, indexes[0])?.getAttribute('aria-rowindex') ?? null,
+    lastRowIndex:
+      rowAt(viewport, Math.max(...indexes))?.getAttribute('aria-rowindex') ??
+      null,
+    offset: viewport?.scrollTop ?? null,
+  })
+
+  // Local list: focus a row's button, then scroll to the end like a user.
+  // The focused row stays mounted outside the window, so focus is kept.
+  const local = smoke('virtual-local').querySelector('[data-part="viewport"]')
+  const top = describeWindow(local, mounted(local))
+  const invoice = local?.querySelector('[data-invoice="INV-00003"]')
+  invoice?.focus()
+  await settle()
+  await scrollTo(local, local?.scrollHeight ?? 0)
+  const bottom = mounted(local)
+  result.virtualTable = {
+    role: local?.getAttribute('role') ?? null,
+    tabindex: local?.getAttribute('tabindex') ?? null,
+    label: local?.getAttribute('aria-label') ?? null,
+    consumerClass: local?.classList.contains('smoke-invoice-viewport') ?? false,
+    rowCount:
+      local?.querySelector('table')?.getAttribute('aria-rowcount') ?? null,
+    top,
+    // Without the focused row, which stays mounted above the window.
+    bottom: describeWindow(
+      local,
+      bottom.filter((index) => index !== 2),
+    ),
+    focusKept: document.activeElement === invoice && invoice?.isConnected,
+    focusedRow: {
+      index:
+        document.activeElement
+          ?.closest('tr')
+          ?.getAttribute('data-virtual-index') ?? null,
+      rowIndex:
+        document.activeElement?.closest('tr')?.getAttribute('aria-rowindex') ??
+        null,
+    },
+  }
+  invoice?.blur()
+
+  // Server page: the preset ref's scrollToRow reaches the last loaded row;
+  // the next page starts at its first row.
+  const server = smoke('virtual-server').querySelector('[data-part="viewport"]')
+  smoke('virtual-server-jump')?.click()
+  await settle()
+  await settle()
+  const jumpedTo = mounted(server)
+  const atEnd = {
+    returned: text(smoke('virtual-server-jumped')),
+    rowCount:
+      server?.querySelector('table')?.getAttribute('aria-rowcount') ?? null,
+    ...describeWindow(server, jumpedTo),
+  }
+  smoke('virtual-server-next')?.click()
+  await settle()
+  await settle()
+  const nextPage = mounted(server)
+  result.virtualServer = {
+    atEnd,
+    nextPage: {
+      ...describeWindow(server, nextPage),
+      firstId: text(rowAt(server, nextPage[0])?.querySelector('td')),
+    },
+  }
+}
+
+if (smoke('gantt-host')) {
+  const host = smoke('gantt-host')
+  const text = (node) => node?.textContent.replace(/\s+/g, ' ').trim() ?? null
+  const ganttRow = (title) =>
+    [...host.querySelectorAll('[data-part="row"]')].find((row) =>
+      text(row.querySelector('[data-part="title"]'))?.includes(title),
+    )
+  const part = (title, name) =>
+    ganttRow(title)?.querySelector(`[data-part="${name}"]`) ?? null
+  const requests = () =>
+    [...smoke('gantt-requests').querySelectorAll('li')].map(text)
+  // A mouse with its primary button held from the press until the release.
+  const pointer = (type, target, clientX) =>
+    target?.dispatchEvent(
+      new window.PointerEvent(type, {
+        bubbles: true,
+        cancelable: true,
+        pointerId: 1,
+        pointerType: 'mouse',
+        isPrimary: true,
+        button: 0,
+        buttons: type === 'pointerup' ? 0 : 1,
+        clientX,
+        clientY: 10,
+      }),
+    )
+  /** Press `target` at x = 100 and move `days` columns; returns the release x. */
+  const dragBy = async (target, days) => {
+    pointer('pointerdown', target, 100)
+    // 4px starts the drag; then the pointer travels to the target day.
+    pointer('pointermove', window, 104)
+    pointer('pointermove', window, 100 + days * GANTT_DAY)
+    await settle()
+    return 100 + days * GANTT_DAY
+  }
+
+  // Finish edge from June 3 to June 6.
+  const releaseAt = await dragBy(part('Design', 'finish-edge'), 3)
+  const duringDrag = {
+    state: part('Design', 'bar')?.getAttribute('data-state') ?? null,
+    rowFocused: document.activeElement === ganttRow('Design'),
+  }
+  pointer('pointerup', window, releaseAt)
+  await settle()
+  const afterDrag = requests()
+
+  // Edit dates with the same Finish date.
+  part('Design', 'edit-button')?.click()
+  await settle()
+  const editor = [...document.querySelectorAll('[role="dialog"]')].find(
+    (dialog) => text(dialog).includes('Edit dates'),
+  )
+  const field = [
+    ...(editor?.querySelectorAll('[data-part="field"]') ?? []),
+  ].find((candidate) => text(candidate.querySelector('label')) === 'Finish')
+  const finish = field?.querySelector('input')
+  if (finish) {
+    finish.focus()
+    finish.value = '2027-06-06'
+    finish.dispatchEvent(new window.Event('input', { bubbles: true }))
+    await settle()
+    finish.dispatchEvent(new window.Event('change', { bubbles: true }))
+    // The picker commits typed text on blur, as pressing Save does.
+    finish.blur()
+    await settle()
+  }
+  ;[...(editor?.querySelectorAll('button') ?? [])]
+    .find((button) => text(button) === 'Save')
+    ?.click()
+  await settle()
+  const afterEdit = requests()
+
+  // Escape during a body drag cancels it; the release then emits nothing.
+  const escapeAt = await dragBy(part('Design', 'bar'), 2)
+  const previewBeforeEscape =
+    part('Design', 'bar')?.getAttribute('data-state') ?? null
+  ;(document.activeElement ?? document.body).dispatchEvent(
+    new window.KeyboardEvent('keydown', {
+      key: 'Escape',
+      bubbles: true,
+      cancelable: true,
+    }),
+  )
+  await settle()
+  const previewAfterEscape =
+    part('Design', 'bar')?.getAttribute('data-state') ?? null
+  pointer('pointerup', window, escapeAt)
+  await settle()
+  result.gantt = {
+    duringDrag,
+    afterDrag,
+    editorFound: Boolean(editor && finish),
+    afterEdit,
+    escape: {
+      before: previewBeforeEscape,
+      after: previewAfterEscape,
+      requests: requests(),
+    },
   }
   document.activeElement?.blur()
 }
