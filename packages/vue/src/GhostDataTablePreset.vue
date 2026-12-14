@@ -167,6 +167,7 @@ const baseId = useGhostId('ghost-data-table-preset')
 function renderPreset<TData>(
   bindings: GhostDataTableSlotProps<TData>,
   ids: readonly string[] | undefined,
+  body: 'items' | 'none',
 ) {
   const selection = table.rowSelectionEnabled()
   const expansion = table.rowExpansionEnabled()
@@ -203,7 +204,7 @@ function renderPreset<TData>(
       },
     }),
     sort,
-    'items',
+    body,
   )
   return {
     ...base,
@@ -223,9 +224,23 @@ function renderPreset<TData>(
   }
 }
 
+/*
+ * Headers and table metadata, read by the toolbar and bulk actions before a
+ * viewport child has registered. Body rows are a separate computed that only
+ * the table body reads: on a virtualized preset's first mount that read
+ * happens after registration, so row models are built for the window and
+ * never for the whole set.
+ */
 const rendered = computed(() => {
   const ids = props.columns?.map((column) => column.id)
-  return table.withBindings((bindings) => renderPreset(bindings, ids))
+  return table.withBindings((bindings) => renderPreset(bindings, ids, 'none'))
+})
+
+const renderedItems = computed(() => {
+  const ids = props.columns?.map((column) => column.id)
+  return table.withBindings(
+    (bindings) => renderPreset(bindings, ids, 'items').items,
+  )
 })
 
 const sortDescriptions = computed(() =>
@@ -589,7 +604,7 @@ function renderDetail(row: PresetRowExtra): VNodeChild {
             </GhostEmptyState>
           </GhostTableCell>
         </GhostTableRow>
-        <template v-for="row in rendered.items" :key="row.key">
+        <template v-for="row in renderedItems" :key="row.key">
           <GhostTableRow v-if="row.type === 'spacer'" v-bind="row.spacerProps">
             <GhostTableCell :colspan="rendered.columnCount" />
           </GhostTableRow>

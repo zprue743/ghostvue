@@ -4,6 +4,7 @@ import {
   GhostDataTable,
   GhostDataTablePreset,
   defineDataTableColumns,
+  type DataTableColumnSort,
   type DataTableRowId,
   type GhostDataTablePresetExposed,
 } from '@ghostvue/vue'
@@ -48,6 +49,10 @@ const currency = new Intl.NumberFormat('en-US', {
  * preset mounts again. Fixed 40px rows make the offset exact.
  */
 const openInvoice = ref<Invoice | undefined>()
+// The query lives here, outside the list, so the remounted table shows the
+// same rows and the saved offset and focus target still refer to them.
+const search = ref('')
+const sorting = ref<DataTableColumnSort[]>([])
 let savedOffset: number | undefined
 let returnTo: DataTableRowId | undefined
 
@@ -75,13 +80,19 @@ watch(
     if (!current || savedOffset === undefined) return
     current.scrollToOffset(savedOffset)
     savedOffset = undefined
-    // Return focus to the invoice that was opened once its row renders.
+    // Return focus to the invoice that was opened once its row renders, or
+    // to the scroll region if it is gone, never to the page body.
     await nextTick()
     const target = returnTo
     returnTo = undefined
-    list.value
-      ?.querySelector<HTMLElement>(`[data-invoice="${String(target)}"]`)
-      ?.focus()
+    const button = list.value?.querySelector<HTMLElement>(
+      `[data-invoice="${String(target)}"]`,
+    )
+    const region = list.value?.querySelector<HTMLElement>(
+      '[data-part="viewport"]',
+    )
+    const focusTarget = button ?? region
+    focusTarget?.focus()
   },
   { flush: 'post' },
 )
@@ -101,6 +112,8 @@ watch(
     </section>
     <div v-else ref="list">
       <GhostDataTable
+        v-model:global-filter="search"
+        v-model:sorting="sorting"
         :data="invoices"
         :columns="columns"
         :get-row-id="(row) => row.id"

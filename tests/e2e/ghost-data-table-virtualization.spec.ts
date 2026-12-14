@@ -559,6 +559,19 @@ test.describe('GhostDataTablePreset virtualization @component:GhostDataTable', (
       restored.locator('tr[data-virtual-index="5002"]'),
     ).toHaveAttribute('aria-rowindex', '5004')
 
+    // The search survives the round trip, so focus returns to the same row.
+    await page
+      .getByRole('searchbox', { name: 'Search invoices' })
+      .fill('INV-07001')
+    const filtered = page.getByRole('button', { name: 'INV-07001' })
+    await expect(filtered).toBeVisible()
+    await filtered.click()
+    await page.getByRole('button', { name: 'Back to invoices' }).click()
+    await expect(
+      page.getByRole('searchbox', { name: 'Search invoices' }),
+    ).toHaveValue('INV-07001')
+    await expect(page.getByRole('button', { name: 'INV-07001' })).toBeFocused()
+
     await expectNoAxeViolations(page)
     expectNoDiagnostics(page)
   })

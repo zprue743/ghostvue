@@ -87,10 +87,10 @@ export interface DataTableRenderedTable<TRowExtra> {
   tableRootProps: DataTableTableRootProps
   headerRowProps: DataTableHeaderRowProps
   headers: DataTableRenderedHeader[]
-  /** Every row of `rows`; empty when `body` is `'items'`. */
+  /** Every row of `rows`; empty unless `body` is `'rows'`. */
   rows: DataTableRenderedRow<TRowExtra>[]
   /**
-   * `virtualItems` rendered in DOM order; empty when `body` is `'rows'`.
+   * `virtualItems` rendered in DOM order; empty unless `body` is `'items'`.
    * Outside a viewport it holds every row and no spacers.
    */
   items: DataTableRenderedItem<TRowExtra>[]
@@ -179,15 +179,15 @@ function renderRow<TData, TRowExtra>(
  * columns (every root column when omitted). `extendRow` adds renderer-specific
  * fields to each body row while the row's typed bindings are still in scope.
  * `sort` turns on multi-sort descriptions and rank badges. `body` picks the
- * body source: `'rows'` (every row) or `'items'` (`virtualItems`, so only
- * mounted rows build cells).
+ * body source: `'rows'` (every row), `'items'` (`virtualItems`, so only
+ * mounted rows build cells), or `'none'` (headers and table props only).
  */
 export function renderDataTable<TData, TRowExtra>(
   bindings: GhostDataTableSlotProps<TData>,
   ids: readonly string[] | undefined,
   extendRow: (row: DataTableSlotRow<TData>) => TRowExtra,
   sort?: DataTableRenderSortOptions,
-  body: 'rows' | 'items' = 'rows',
+  body: 'rows' | 'items' | 'none' = 'rows',
 ): DataTableRenderedTable<TRowExtra> {
   return {
     tableRootProps: bindings.tableRootProps,

@@ -136,6 +136,7 @@ interface MountOptions {
   virtualization?: Ref<Virtualization>
   /** Called from the ref callback, before the preset's own mount hooks. */
   onRef?: (preset: GhostDataTablePresetExposed) => void
+  presetProps?: Record<string, unknown>
 }
 
 function mountPreset(options: MountOptions = {}) {
@@ -172,6 +173,7 @@ function mountPreset(options: MountOptions = {}) {
                       preset.value = exposed
                     },
                     virtualization: virtualization.value,
+                    ...options.presetProps,
                   }),
               },
             ),
@@ -245,6 +247,20 @@ describe('GhostDataTablePreset virtualization', () => {
         ?.querySelector('tr[data-virtual-index="0"]')
         ?.querySelector('input[type="checkbox"]'),
     ).not.toBeNull()
+  })
+
+  it('builds row render models only for the window on first mount', async () => {
+    const rowSelectionLabel = vi.fn(
+      (rowId: unknown) => `Select ${String(rowId)}`,
+    )
+    const harness = mountPreset({
+      count: 2000,
+      presetProps: { rowSelectionLabel },
+    })
+    await settle()
+    expect(harness.mountedRows()).toBeLessThanOrEqual(20)
+    // The initial rows and the first windows, never 2,000 rows.
+    expect(rowSelectionLabel.mock.calls.length).toBeLessThanOrEqual(80)
   })
 
   it('renders no viewport, spacers, or positions without virtualization', async () => {
