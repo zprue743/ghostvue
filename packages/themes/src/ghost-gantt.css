@@ -828,6 +828,105 @@
         color: CanvasText;
       }
     }
+
+    /*
+     * Print (docs/components/gantt-spec.md#gantt-print-block). Paper does not
+     * scroll, so the treegrid is as wide as its rows and as tall as every
+     * display row, nothing is sticky, controls are hidden, and fills print
+     * without the reader turning on background graphics. No color, palette or
+     * shadow value is added: the theme print defaults already pick the light
+     * palette and drop shadows.
+     *
+     * Row window (#gantt-print-window): an app that prints one chart per page
+     * sets `--ghost-gantt-window-start` and `--ghost-gantt-window-rows` (never
+     * declared here) to print a slice of the display rows under the chart's
+     * own header. Rows move with `inset-block-start` and no transform, so a
+     * row creates no stacking context and the bars still paint over the
+     * today line and connectors; those two parts are already stacking
+     * contexts and move with `translate`. The private layer wrapper is never
+     * transformed, or it would become their containing block.
+     */
+    @media print {
+      /*
+       * A row is two text lines once the Edit dates button is hidden. An app's
+       * `--ghost-gantt-row-height` still wins.
+       */
+      --_ghost-gantt-row: var(
+        --ghost-gantt-row-height,
+        calc(2.25rem + 2 * var(--ghost-space-inset-xs))
+      );
+      --_ghost-gantt-window-shift: calc(
+        var(--ghost-gantt-window-start, 0) * var(--_ghost-gantt-row) * -1
+      );
+
+      /*
+       * `overflow: clip` rather than `visible`, and never `clip-path`: with a
+       * window the treegrid is one page tall, and clip keeps rows outside the
+       * window from overflowing onto later pages (clip-path only hides their
+       * paint). With no window the block size is invalid at computed-value
+       * time, falls back to `auto`, and every row prints.
+       */
+      & > :where([data-part='treegrid']) {
+        block-size: calc(
+          var(--_ghost-gantt-header) + var(--ghost-gantt-window-rows) *
+            var(--_ghost-gantt-row) + 2 * var(--ghost-border-hairline-width)
+        );
+        inline-size: max-content;
+        max-inline-size: none;
+        overflow: clip;
+        /* Inherited by bars, the milestone diamond and the cells. */
+        print-color-adjust: exact;
+      }
+
+      /*
+       * Still positioned with its z-index, so it paints over the rows a
+       * window moves beneath it; its printed background hides them.
+       */
+      & > :where([data-part='treegrid']) > :where([data-part='header']) {
+        position: relative;
+      }
+
+      & > :where([data-part='treegrid']) > :where([data-part='row']) {
+        inset-block-start: var(--_ghost-gantt-window-shift);
+      }
+
+      &
+        > :where([data-part='treegrid'])
+        > :where([data-part='header'], [data-part='row'])
+        > :where([data-part='title']) {
+        position: relative;
+      }
+
+      &
+        > :where([data-part='treegrid'])
+        :where([data-part='today'], [data-part='connector']) {
+        translate: 0 var(--_ghost-gantt-window-shift);
+      }
+
+      /* Controls; an edge grip means nothing on paper. */
+      &
+        :where(
+          [data-part='dates'] > [data-part='edit-button'],
+          [data-part='bar'] > [data-part='start-edge'],
+          [data-part='bar'] > [data-part='finish-edge']
+        ) {
+        display: none;
+      }
+
+      /* A hover or focus left over from the screen does not print. */
+      &
+        > :where([data-part='treegrid'])
+        > :where([data-part='row']:hover:not([data-selected]))
+        > :where(*) {
+        background-color: var(--ghost-surface-bg);
+      }
+
+      &
+        > :where([data-part='treegrid'])
+        > :where([data-part='row']:focus-visible)::after {
+        content: none;
+      }
+    }
   }
 
   /*

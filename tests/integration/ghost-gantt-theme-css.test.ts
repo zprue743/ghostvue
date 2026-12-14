@@ -169,10 +169,81 @@ describe('@ghostvue/themes recipes/gantt.css', () => {
   })
 
   it('does not restyle the built-in buttons, inputs or dialog surface', () => {
-    // Those carry ghost-button / ghost-dialog-* and their own recipes.
-    expect(css).not.toMatch(
-      /ghost-button|ghost-dialog|edit-button|\bbutton\b|\binput\b/,
+    // Those carry ghost-button / ghost-dialog-* and their own recipes. The
+    // print block only hides the Edit dates button (checked below).
+    const screen = rules.filter(
+      (rule) => !rule.ancestors.includes('@media print'),
     )
+    for (const rule of screen) {
+      expect(rule.prelude).not.toMatch(
+        /ghost-button|ghost-dialog|edit-button|\bbutton\b|\binput\b/,
+      )
+    }
+    expect(css).not.toMatch(/ghost-button|ghost-dialog|\binput\b/)
     expect(css).not.toMatch(/data-ghost-gantt-editor-overlay/)
+  })
+
+  /*
+   * docs/components/gantt-spec.md#gantt-print-amendment (PR1-PR3): the print
+   * rules live in this opt-in sheet, inside the root rule, and the row window
+   * clips with overflow and shifts rows without a transform.
+   */
+  describe('print block', () => {
+    const print = rules.filter((rule) =>
+      rule.ancestors.includes('@media print'),
+    )
+    const printBlock = all.find((block) => block.prelude === '@media print')
+    const lines = print.flatMap((rule) => rule.declarations)
+
+    it('is one @media print block inside the chart root rule', () => {
+      expect(
+        all.filter((block) => block.prelude === '@media print'),
+      ).toHaveLength(1)
+      expect(printBlock?.ancestors).toEqual([
+        '@layer ghostvue-theme',
+        ':where( .ghost-theme [data-ghost-gantt], .ghost-themed-scope [data-ghost-gantt] )',
+      ])
+      expect(print.length).toBeGreaterThan(0)
+    })
+
+    it('reads the window variables and never declares them', () => {
+      const declared = [...(printBlock?.declarations ?? []), ...lines]
+      for (const name of [
+        '--ghost-gantt-window-start',
+        '--ghost-gantt-window-rows',
+      ]) {
+        expect(declared.some((line) => line.startsWith(`${name}:`))).toBe(false)
+        expect(declared.some((line) => line.includes(`var(${name}`))).toBe(true)
+      }
+    })
+
+    it('clips with overflow, never clip-path, and moves rows without a transform', () => {
+      expect(lines).toContain('overflow: clip')
+      expect(lines).toContain('print-color-adjust: exact')
+      expect(lines.some((line) => line.startsWith('clip-path'))).toBe(false)
+      expect(lines.some((line) => line.startsWith('-webkit-'))).toBe(false)
+      const rowRule = print.find((rule) =>
+        rule.prelude.endsWith("> :where([data-part='row'])"),
+      )
+      expect(rowRule?.declarations).toEqual([
+        'inset-block-start: var(--_ghost-gantt-window-shift)',
+      ])
+      for (const rule of print) {
+        if (
+          rule.declarations.some((line) =>
+            /^(translate|transform)\b/.test(line),
+          )
+        ) {
+          expect(rule.prelude).toMatch(/today/)
+          expect(rule.prelude).toMatch(/connector/)
+        }
+      }
+    })
+
+    it('puts no break rule on the root or rows', () => {
+      expect(lines.some((line) => /^break-|^page-break-/.test(line))).toBe(
+        false,
+      )
+    })
   })
 })

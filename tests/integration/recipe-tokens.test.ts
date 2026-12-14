@@ -36,6 +36,10 @@ const RUNTIME_GHOST_VARS = new Set([
   '--ghost-gantt-to-row',
   '--ghost-gantt-day-width',
   '--ghost-gantt-row-height',
+  // App-owned print row window the Gantt recipe reads only under
+  // `@media print` (start with a `0` fallback; rows unset prints every row).
+  '--ghost-gantt-window-start',
+  '--ghost-gantt-window-rows',
   // App-owned minimum column width the board recipe reads with a fallback
   // and never declares.
   '--ghost-board-column-min-width',

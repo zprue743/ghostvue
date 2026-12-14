@@ -150,6 +150,65 @@ Expansion works the same way with `v-model:expanded`, or uncontrolled with
 `defaultExpanded` (all parents by default). IDs that are not parents are kept
 in the emitted array.
 
+## Print a timeline {#print}
+
+With the [recipe](#theme-recipe), a chart prints the way paper needs it: the
+treegrid stops scrolling and prints every row, the header and Task column are
+no longer sticky, the Edit dates buttons and edge grips are hidden, and bars,
+milestones and the day grid print even when the reader has background graphics
+turned off. A hover or focus ring left over from the screen does not print. The
+[theme print defaults](/themes/default#print) already print the light palette
+and hide an open Edit dates dialog.
+
+Printing the page as it is prints the live chart once, with one header at the
+top, and a row may be cut at a page edge. To repeat the task names and date
+headings on every page, add a print preview like the one below. It is app
+code, not a component: one `GhostGantt` per printed page, each showing a
+window of rows under its own header.
+
+<GhostExample id="gantt/print-preview" />
+
+Open **Print preview**, set the dates to April 1 to June 30, 2027 and choose
+Letter: the preview shows two sheets of three pages each. Build runs from May
+24 to June 11, so it ends in a dashed edge on the first sheet and continues
+from one on the second, and both Dates cells read its full dates.
+Localization stays collapsed, so its tasks print on no page.
+
+- **Same inputs.** The preview passes the screen chart's `tasks`,
+  `dependencies`, `expanded`, `today`, `locale`, `dir` and `messages`, and the
+  same slot content. Bind `v-model:expanded` on the screen chart so the
+  preview knows which groups are collapsed. Tasks go in as read-only copies
+  (`{ ...task, editable: false }`) and `selected` and `taskErrors` are left
+  out: paper shows the schedule, not the current edit.
+- **Range.** The preview opens with the chart's `range`, and the reader
+  changes it with two date fields. A wider range needs no second request,
+  because `tasks` is your filtered list, not a window of dates. If your app
+  loads tasks by visible dates, load the new range first.
+- **Sheets.** A sheet holds whole months while each day stays at least 6px
+  wide next to the 37rem task list, so on Letter two 31-day months never share
+  a sheet. Every sheet uses the same day width, so bars compare across
+  sheets. Below 1rem a day, the preview hides the day numbers.
+- **Pages.** Each page sets `--ghost-gantt-window-start` and
+  `--ghost-gantt-window-rows` from the number of rows that fit under its
+  caption and header. Rows print 3.25rem tall, or at the
+  `--ghost-gantt-row-height` your CSS sets on the chart; the preview reads
+  that height from a printed row, so its windows match. The printed pages
+  live in a container teleported to `<body>` and shown only in print. The
+  container repeats the chart's nearest theme host (its `ghost-theme` class
+  or `data-ghost-theme`, and the density and mode), so a local theme host
+  still supplies the tokens; while the preview
+  is open, its stylesheet hides everything else on `<body>` and sets the
+  `@page` size. Never render the pages inside a dialog or drawer: the theme
+  print defaults hide those.
+- **Paper.** Browsers that ignore the `@page` size (Safari) or shrink to fit
+  (Firefox) take the paper and orientation from the print dialog, so tell the
+  reader to choose landscape and the same paper there.
+
+A cap on the chart's height applies in print too, because your rules win over
+the recipe. Scope it to `@media screen`, as the example does, or rows past the
+cap are cut. The full contract is the
+[print amendment](/specs/gantt#gantt-print-amendment).
+
 ## Keyboard {#keyboard}
 
 The chart is one `Tab` stop. Rows are the focus unit; cells are not focused
@@ -260,6 +319,9 @@ you add the import. Outside a theme scope it does nothing.
   the button and dialog recipes (see below), so the Gantt recipe does not
   restyle them. The editor is themed when the theme host is on `<html>` or
   `<body>`, because the dialog is portaled there.
+- **Print.** Under `@media print` the chart stops scrolling, nothing is
+  sticky, controls are hidden, fills always print and rows shrink to two text
+  lines unless you set a row height. See [Print a timeline](#print).
 - **Overrides.** Every rule is in the `ghostvue-theme` layer with zero
   specificity, so any rule of yours wins, even a single class selector.
 
@@ -295,8 +357,17 @@ Positions are integer day offsets in custom properties, never pixels:
   `--ghost-gantt-to-day`, and `--ghost-gantt-to-row`.
 
 Multiply them by your own `--ghost-gantt-day-width` and
-`--ghost-gantt-row-height`. The Edit dates dialog is portaled to the body;
-style it through `[data-ghost-gantt-editor]`.
+`--ghost-gantt-row-height`.
+
+The recipe also reads two row window properties, in print only. Set them on
+the chart or an ancestor to print a slice of the display rows under the
+chart's header; the [print preview](#print) sets them on each page:
+
+- `--ghost-gantt-window-start`: zero-based index of the first display row on
+  the page (default `0`).
+- `--ghost-gantt-window-rows`: number of display rows on the page. Unset, every
+  row prints. The Edit dates dialog is portaled to the body;
+  style it through `[data-ghost-gantt-editor]`.
 
 The Edit dates, Save and Cancel buttons and the editor dialog carry the
 classes of their standalone themed components, so a theme scope styles them
