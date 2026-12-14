@@ -21,6 +21,12 @@ workspace build, lint, or typecheck; the consumer's own tools check them.
   from `@ghostvue/vue`: one field of each type, a person picker for Assignee
   through the `value` slot, app-side matching on `apply`, a saved filter kept
   as JSON, and an older saved filter that uses a retired field.
+  `src/VirtualRecipes.vue` adds the 0.6.0 DataTable virtualization: a themed
+  GhostDataTablePreset with `virtualization` over 10,000 local invoices, each
+  with a row button, and a headless preset over one 5,000-row server page of a
+  100,000-row result whose ref's `scrollToRow` jumps to the last loaded row.
+  `src/GanttRecipes.vue` adds the 0.6.0 GhostGantt dragging: two editable
+  tasks whose `editRequest`s the app records as text without applying them.
   `src/App.vue` also lists each `cssVar` from the 0.4.0 `semanticTokens`
   export, so the build fails if the packed entry drops it. The
   production bundle is mounted in jsdom by `mount.mjs`, which reads each
@@ -34,7 +40,16 @@ workspace build, lint, or typecheck; the consumer's own tools check them.
   through the Field, Operator and Value controls, checks that editing the
   draft leaves the applied filter and results alone, blocks Apply with pending
   custom-editor text, saves, clears and restores the filter to the same
-  matching issues, and repairs a retired-field condition before it applies. `opt-in.html` is a second page, built on its own with
+  matching issues, and repairs a retired-field condition before it applies.
+  DataTable viewports get a second scroll model (40px rows in a 400px
+  viewport, content height from `aria-rowcount`): it scrolls the local list to
+  the end with a row's button focused and checks that the window stays
+  bounded, ends at row 10,001 of 10,001, and keeps the focused row mounted;
+  then it jumps to the end of the server page and loads the next page, which
+  starts at its first row. Gantt timelines get 20px days: it drags Design's
+  finish edge three days with pointer events, saves the same Finish date in
+  Edit dates, and checks both propose one identical request, then presses
+  Escape during a drag and checks that the release proposes nothing. `opt-in.html` is a second page, built on its own with
   `GHOSTVUE_SMOKE_VARIANT=opt-in`, that uses the opt-in theme CSS path (one
   palette, `base.css`, and selected `recipes/*.css` with components from
   `@ghostvue/themes/components`); the smoke test compares both pages' CSS

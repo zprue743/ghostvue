@@ -174,7 +174,51 @@ export interface MountObservation {
     bookedAfterEscape?: string | null
   }
   queryBuilder?: QueryBuilderObservation
+  virtualTable?: VirtualTableObservation
+  virtualServer?: VirtualServerObservation
+  gantt?: GanttObservation
   errors?: string[]
+}
+
+export interface VirtualWindowObservation {
+  count?: number
+  first?: number | null
+  last?: number | null
+  firstRowIndex?: string | null
+  lastRowIndex?: string | null
+  offset?: number | null
+}
+
+export interface VirtualTableObservation {
+  role?: string | null
+  tabindex?: string | null
+  label?: string | null
+  consumerClass?: boolean
+  rowCount?: string | null
+  top?: VirtualWindowObservation
+  bottom?: VirtualWindowObservation
+  focusKept?: boolean
+  focusedRow?: { index?: string | null; rowIndex?: string | null }
+}
+
+export interface VirtualServerObservation {
+  atEnd?: VirtualWindowObservation & {
+    returned?: string | null
+    rowCount?: string | null
+  }
+  nextPage?: VirtualWindowObservation & { firstId?: string | null }
+}
+
+export interface GanttObservation {
+  duringDrag?: { state?: string | null; rowFocused?: boolean }
+  afterDrag?: (string | null)[]
+  editorFound?: boolean
+  afterEdit?: (string | null)[]
+  escape?: {
+    before?: string | null
+    after?: string | null
+    requests?: (string | null)[]
+  }
 }
 
 export interface QueryBuilderStep {
