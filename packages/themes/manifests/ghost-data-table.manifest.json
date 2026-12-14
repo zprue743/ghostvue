@@ -65,6 +65,7 @@
     "data-table/multi-sort-invoices",
     "data-table/empty-clear-filters",
     "data-table/workload-by-period",
-    "data-table/select-all-matching"
+    "data-table/select-all-matching",
+    "data-table/csv-export"
   ]
 }

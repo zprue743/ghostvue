@@ -461,6 +461,74 @@ async function markSent(selection: DataTableSelection) {
   after the opt-in, after **Clear selection**, and after a filter change.
   Localize it with `selectionAnnouncementLabel`.
 
+## Export rows to CSV {#csv-export}
+
+<GhostExample id="data-table/csv-export" />
+
+CSV export is a recipe, not a DataTable feature: the table has no export prop
+or button, and every input an export needs is already app state. The example
+offers two actions in the preset's `#toolbarEnd` slot, which stays mounted
+(`#bulkActions` unmounts while nothing is selected):
+
+- **Export filtered (240)** asks the server for every record that matches
+  the committed `columnFilters` and `globalFilter`, across all pages.
+- **Export selected (4)** sends the selection. Branch on `selection.mode` as
+  the [bulk action](#select-all-matching) does: `ids` mode sends the ids,
+  wherever they are in the table's pages, and `query` mode sends the frozen
+  filter, the excluded ids and the counts. The label uses the table's live
+  `selectedCount` and `selectedCountKind` ("at least 238", "about 2,300").
+
+Both requests send the table's committed `sorting`, so the file has the order
+the reader sees when paging. The server always resolves the records, even
+when every selected row is on the current page, and the browser builds the
+file from the response with the same column definitions the table uses:
+
+```ts
+const body =
+  selection.mode === 'ids'
+    ? { scope: 'selected', ids: selection.ids, sorting }
+    : {
+        scope: 'selected',
+        filter: selection.query,
+        excludeIds: selection.excludedIds,
+        expectedCount: selection.matchCount,
+        expectedCountExact: selection.matchCountExact,
+        sorting,
+      }
+const response = await exportIssues(body) // your API
+status.value = exportStatusText(body, response)
+if (response.ok) {
+  download('issues-selected.csv', toCsv(response.records, fileColumns))
+}
+```
+
+- **Columns.** `csvColumns(columns, rendered, options)` takes the root
+  columns and the same array you pass to the renderer's `columns` prop, so the
+  file holds the visible data columns in their current order. Columns with no
+  accessor, such as an Actions column, are left out unless an export option
+  gives them `text`.
+- **Cells.** A cell holds the raw accessor value, not the formatted screen
+  text, so a spreadsheet can sort and sum it. Objects throw; give such a
+  column a `text` option.
+- **Format.** Fields are quoted only when they contain a comma, a quote or a
+  line break. Every record ends in CRLF, and the download is UTF-8 with a
+  byte order mark. Text that starts with `=`, `+`, `-`, `@` or a control
+  character gets a leading `'`, so a spreadsheet does not run it as a
+  formula.
+- **Results.** A polite status line reports each export. A selected record
+  that no longer exists is left out and counted ("Exported 3 of 4 selected
+  records. 1 is no longer available."); try **Delete issue 58 on the
+  server** in the example. A refused export writes no file.
+
+The [CSV export note](/plans/csv-export#scope) is the full contract: the
+[column rules](/plans/csv-export#columns),
+[cell text](/plans/csv-export#cell-text),
+[file format](/plans/csv-export#format),
+[requests](/plans/csv-export#requests), and the
+[worked examples](/plans/csv-export#worked-examples) the example's tests
+compare byte for byte. The serializer is example code, not a package export:
+copy `csvColumns`, `toCsv` and `exportStatusText` from the example's source.
+
 ## Sort by several columns {#multi-sort}
 
 <GhostExample id="data-table/multi-sort-invoices" />

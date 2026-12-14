@@ -1,5 +1,10 @@
 {
   "extends": "./tsconfig.base.json",
+  "compilerOptions": {
+    // Lets tests import named exports from an example SFC through its
+    // `<name>.d.vue.ts` declaration (see examples/data-table/csv-export.d.vue.ts).
+    "allowArbitraryExtensions": true
+  },
   "include": [
     "*.config.ts",
     "apps/docs/.vitepress/**/*.ts",

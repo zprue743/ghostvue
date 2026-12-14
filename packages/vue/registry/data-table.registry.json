@@ -104,6 +104,12 @@
       "layer": "themed"
     },
     {
+      "id": "data-table/csv-export",
+      "title": "Export issues to CSV",
+      "description": "A themed server table of 240 open issues with two CSV actions in the toolbar: Export filtered downloads every matching record across pages, and Export selected sends the selected ids or the query-wide selection with the current sort. The server resolves the records, the browser writes a quoted, formula-guarded UTF-8 file, and a status line reports partial and drifted results.",
+      "layer": "themed"
+    },
+    {
       "id": "data-table/virtual-ledger",
       "title": "Virtualized ledger",
       "description": "10,000 local rows in a GhostDataTableViewport with fixed 40px rows, selection, sorting, search, and a row-range summary bound to virtualRange; only the rows near the visible area are mounted.",

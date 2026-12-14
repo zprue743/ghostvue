@@ -17,8 +17,14 @@ examples/button/icon-only.vue
 - The **id** is the path without `examples/` or `.vue`: `button/icon-only`.
 - `<component>` is the Ghost-stripped kebab name (`GhostButton` → `button`).
 - The SFC is a complete, typechecked `<script setup lang="ts">` module.
-  Import `@ghostvue/vue` for headless samples and `@ghostvue/themes` for
-  visual ones. Inline decorative icons; do not invent unpublished icon
+  When the example's test imports pure functions, it may also have a plain
+  `<script lang="ts">` block next to `<script setup>` that declares them with
+  named exports and uses no Vue API, as `data-table/csv-export` does. Keep
+  everything else in `<script setup>`. Type-aware lint reads tests without
+  compiling SFCs, so declare those exports in a sibling `<example>.d.vue.ts`
+  file (the root `tsconfig.json` sets `allowArbitraryExtensions`); the test
+  still runs the SFC's own code. Import `@ghostvue/vue` for headless samples
+  and `@ghostvue/themes` for visual ones. Inline decorative icons; do not invent unpublished icon
   components.
 - Set the title, description, and `headless` or `themed` layer in the
   component's authored `packages/vue/registry/<component>.registry.json`.
