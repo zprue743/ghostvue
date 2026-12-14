@@ -190,8 +190,13 @@ Localization stays collapsed, so its tasks print on no page.
   sheets. Below 1rem a day, the preview hides the day numbers.
 - **Pages.** Each page sets `--ghost-gantt-window-start` and
   `--ghost-gantt-window-rows` from the number of rows that fit under its
-  caption and header. The printed pages live in a container teleported to
-  `<body>`, inside the theme host, and shown only in print; while the preview
+  caption and header. Rows print 3.25rem tall, or at the
+  `--ghost-gantt-row-height` your CSS sets on the chart; the preview reads
+  that height from a printed row, so its windows match. The printed pages
+  live in a container teleported to `<body>` and shown only in print. The
+  container repeats the chart's nearest theme host (its `ghost-theme` class
+  or `data-ghost-theme`, and the density and mode), so a local theme host
+  still supplies the tokens; while the preview
   is open, its stylesheet hides everything else on `<body>` and sets the
   `@page` size. Never render the pages inside a dialog or drawer: the theme
   print defaults hide those.

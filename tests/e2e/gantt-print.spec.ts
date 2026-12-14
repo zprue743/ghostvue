@@ -129,9 +129,14 @@ test.describe('Gantt print @component:GhostGantt', () => {
       'sticky',
     )
 
-    // Keyboard focus on Research (row 1), then the pointer over it.
-    await page.getByRole('button', { name: 'Print preview' }).focus()
-    await page.keyboard.press('Tab')
+    /*
+     * Keyboard focus on Research (row 1), then the pointer over it. Focus
+     * starts on the first row, not by Tab: Firefox puts a scrolling treegrid
+     * in the tab order ahead of its rows, and the screen cap makes it scroll.
+     */
+    const kickoff = row(chart, 'Kickoff')
+    await kickoff.focus()
+    await expect(kickoff).toBeFocused()
     await page.keyboard.press('ArrowDown')
     const research = row(chart, 'Research')
     await expect(research).toBeFocused()
@@ -560,6 +565,83 @@ test.describe('Gantt print @component:GhostGantt', () => {
     })
     await expect(chart).toHaveCSS('height', '300px')
     await expect(chart.locator('.print-row-probe')).toHaveCSS('height', '40px')
+  })
+
+  test('pages fit the row height an app sets on the chart @cross-browser', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    await openFixture(page, playgroundUrl)
+    await page.addStyleTag({
+      content: '[data-ghost-gantt] { --ghost-gantt-row-height: 70px; }',
+    })
+    await page.getByRole('button', { name: 'Print preview' }).click()
+    const preview = page.getByRole('region', { name: 'Print preview' })
+    for (const [label, value] of [
+      ['Finish', '2027-06-30'],
+      ['Start', '2027-04-01'],
+    ] as const) {
+      const field = preview.getByRole('textbox', { name: label, exact: true })
+      await field.fill(value)
+      await field.blur()
+    }
+    // Letter: ⌊(720 − 32 − 52 − 2) / 70⌋ = 9 rows a page, so 30 rows take 4.
+    await expect(
+      preview.getByText('Sheet 2 of 2: June 1, 2027 to June 30, 2027, 4 pages'),
+    ).toBeVisible()
+
+    await page.emulateMedia({ media: 'print' })
+    const pages = printedPages(page)
+    await expect(pages).toHaveCount(8)
+    const titles = await displayRowTitles(pages.nth(0).getByRole('treegrid'))
+    const printed: string[] = []
+    for (let index = 0; index < 4; index += 1) {
+      const chart = pages.nth(index).getByRole('treegrid')
+      await expect(chart.locator('[data-part="row"]').first()).toHaveCSS(
+        'height',
+        '70px',
+      )
+      await pages.nth(index).scrollIntoViewIfNeeded()
+      printed.push(...(await visibleRowTitles(chart)))
+    }
+    // Every row prints once, in order: none is cut at a page's end.
+    expect(printed).toEqual(titles)
+  })
+
+  test('pages under a local class-only theme host keep the theme tokens @cross-browser', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    await openFixture(page, playgroundUrl)
+    // The default theme on a local wrapper only, with no theme host on <body>.
+    await page.evaluate(() => {
+      document.body.classList.remove('ghost-theme')
+      document.querySelector('#app')?.classList.add('ghost-theme')
+    })
+    const preview = await openPreview(page)
+    const screenHeader = preview
+      .getByRole('treegrid')
+      .first()
+      .locator('[data-part="header"]')
+    const screenHeight = await screenHeader.evaluate(
+      (element) => element.getBoundingClientRect().height,
+    )
+    expect(screenHeight).toBeGreaterThan(0)
+
+    await page.emulateMedia({ media: 'print' })
+    const chart = printedPages(page).first().getByRole('treegrid')
+    expect(
+      (await css(chart, '--ghost-surface-bg')).trim().length,
+    ).toBeGreaterThan(0)
+    expect(
+      await chart
+        .locator('[data-part="header"]')
+        .evaluate((element) => element.getBoundingClientRect().height),
+    ).toBe(screenHeight)
+    await expect(chart.locator('[data-part="bar"]').first()).not.toHaveCSS(
+      'background-color',
+      'rgba(0, 0, 0, 0)',
+    )
   })
 
   test('axe passes on the screen preview, which shows one chart per sheet @cross-browser', async ({

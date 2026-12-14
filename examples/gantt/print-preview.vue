@@ -309,7 +309,10 @@ const printTasks = computed(() =>
 const remPx = ref(16)
 const headerHeight = ref(0)
 const displayRows = ref(0)
+// Measured from the first printed page, which carries the printed row height.
+const printedRowHeight = ref(0)
 const hostAttributes = ref<Record<string, string>>({})
+const hostClass = ref<string>()
 
 const previewRange = computed(() => {
   const start = startDate.value
@@ -335,10 +338,11 @@ const dayWidth = computed(() =>
 )
 
 /*
- * Always 3.25rem on paper, whatever the density. An app that sets its own
- * --ghost-gantt-row-height uses that value here instead.
+ * The printed row height: 3.25rem on paper whatever the density, or the
+ * app's own --ghost-gantt-row-height where a rule sets it on the chart, so
+ * the windows and the printed rows use the same value.
  */
-const rowHeight = computed(() => 3.25 * remPx.value)
+const rowHeight = computed(() => printedRowHeight.value || 3.25 * remPx.value)
 
 const windows = computed(() =>
   pageWindows(
@@ -402,25 +406,38 @@ function measure() {
   displayRows.value = [...chart.querySelectorAll('[data-part="row"]')].filter(
     (row) => !row.querySelector('[data-part="empty"]'),
   ).length
+  /*
+   * The print container is not rendered on screen, so this reads the row's
+   * computed block size (an absolute length), not its box.
+   */
+  const printedRow = document.querySelector(
+    '.gantt-print-pages [data-ghost-gantt] [data-part="row"]',
+  )
+  printedRowHeight.value = printedRow
+    ? Number.parseFloat(getComputedStyle(printedRow).blockSize) || 0
+    : 0
 }
 
 watch([previewOpen, sheets, expanded, tasks], measure, { flush: 'post' })
 
 /*
- * The printed pages are teleported to <body>, so they repeat the chart's
- * theme host attributes (density, mode, palette) where it sets them.
+ * The printed pages are teleported to <body>, so their container repeats the
+ * chart's nearest theme host: its `ghost-theme` class (the default theme) or
+ * its `data-ghost-theme`, then the density and mode where they are set.
  */
 function readHostAttributes() {
   const attributes: Record<string, string> = {}
-  for (const name of [
-    'data-ghost-theme',
-    'data-ghost-density',
-    'data-ghost-mode',
-  ]) {
+  const themeHost = host.value?.closest('.ghost-theme, [data-ghost-theme]')
+  const theme = themeHost?.getAttribute('data-ghost-theme')
+  if (theme) attributes['data-ghost-theme'] = theme
+  for (const name of ['data-ghost-density', 'data-ghost-mode']) {
     const value = host.value?.closest(`[${name}]`)?.getAttribute(name)
     if (value) attributes[name] = value
   }
   hostAttributes.value = attributes
+  hostClass.value = themeHost?.classList.contains('ghost-theme')
+    ? 'ghost-theme'
+    : undefined
 }
 
 async function openPreview() {
@@ -607,11 +624,13 @@ ${hideDays}`
         <!--
           Shown only in print. A direct child of <body>, never inside a dialog
           or drawer (the theme print defaults hide those). `ghost-themed-scope`
-          keeps the recipe in scope there.
+          keeps the recipe in scope there; the repeated theme host supplies
+          the tokens.
         -->
         <Teleport to="body">
           <div
             class="gantt-print-pages ghost-themed-scope"
+            :class="hostClass"
             v-bind="hostAttributes"
           >
             <section

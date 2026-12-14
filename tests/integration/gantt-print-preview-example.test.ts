@@ -41,8 +41,8 @@ afterEach(() => {
   vi.restoreAllMocks()
 })
 
-async function openPreview() {
-  const wrapper = mount(PrintPreview, { attachTo: document.body })
+async function openPreview(attachTo: Element = document.body) {
+  const wrapper = mount(PrintPreview, { attachTo })
   attached.push(wrapper)
   const opener = wrapper
     .findAll('button')
@@ -202,6 +202,47 @@ describe('gantt/print-preview example', () => {
       'Sheet 2 of 2: June 1, 2027 to June 30, 2027, 3 pages',
     ])
     expect(dayWidths()).toEqual(new Set(['7.78px']))
+  })
+
+  it('repeats a class-only local theme host on the print container', async () => {
+    // The default theme on a local wrapper, with no theme host on <body>.
+    const themeHost = document.createElement('div')
+    themeHost.className = 'ghost-theme'
+    themeHost.dataset.ghostDensity = 'compact'
+    document.body.append(themeHost)
+    await openPreview(themeHost)
+
+    const container = document.querySelector('body > .gantt-print-pages')
+    expect(container?.classList.contains('ghost-theme')).toBe(true)
+    expect(container?.hasAttribute('data-ghost-theme')).toBe(false)
+    expect(container?.getAttribute('data-ghost-density')).toBe('compact')
+  })
+
+  it('repeats the nearest theme host, not an outer data-ghost-theme', async () => {
+    const outer = document.createElement('div')
+    outer.dataset.ghostTheme = 'calm'
+    outer.dataset.ghostMode = 'dark'
+    const inner = document.createElement('div')
+    inner.className = 'ghost-theme'
+    outer.append(inner)
+    document.body.append(outer)
+    await openPreview(inner)
+
+    const container = document.querySelector('body > .gantt-print-pages')
+    expect(container?.classList.contains('ghost-theme')).toBe(true)
+    expect(container?.hasAttribute('data-ghost-theme')).toBe(false)
+    expect(container?.getAttribute('data-ghost-mode')).toBe('dark')
+  })
+
+  it('repeats a palette host by its data-ghost-theme alone', async () => {
+    const themeHost = document.createElement('div')
+    themeHost.dataset.ghostTheme = 'vibrant'
+    document.body.append(themeHost)
+    await openPreview(themeHost)
+
+    const container = document.querySelector('body > .gantt-print-pages')
+    expect(container?.getAttribute('data-ghost-theme')).toBe('vibrant')
+    expect(container?.classList.contains('ghost-theme')).toBe(false)
   })
 
   it('prints nothing for an inverted range and says why', async () => {
