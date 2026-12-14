@@ -48,8 +48,8 @@ import {
 /*
  * Behavior of GhostDataTableViewport (virtualization spec "State model",
  * "Tab traversal across unmounted rows", "Environment behavior"). Internal:
- * the component is a thin shell over this composable; the public standalone
- * composable from the spec is a follow-up.
+ * the component and the public `useGhostDataTableVirtualizer` are both thin
+ * shells over this composable, so the two paths share one implementation.
  *
  * Reactivity: row positions depend on the row model and expansion only; the
  * window depends on the scroll offset, the viewport size, measured sizes,
@@ -67,8 +67,18 @@ export interface DataTableViewportHint {
   answer: (displayIndex: number) => boolean
 }
 
+/**
+ * The table state the viewport reads. The root's context provides it for
+ * the component; `useGhostDataTableVirtualizer` builds it from a
+ * `useGhostDataTable` return and its `columns` option.
+ */
+export type DataTableViewportSource = Pick<
+  GhostDataTableContext,
+  'rowModel' | 'isRowExpanded' | 'query' | 'data' | 'columns'
+>
+
 export interface UseDataTableViewportOptions {
-  context: GhostDataTableContext
+  context: DataTableViewportSource
   element: Readonly<Ref<HTMLElement | null>>
   catcher: Readonly<Ref<HTMLElement | null>>
   rowHeight: () => number
@@ -688,6 +698,7 @@ export function useDataTableViewport(
     if (anchorDelta !== 0) element.scrollTop += anchorDelta
     readScroll()
     if (table) observeRows(table)
+    if (dev && rendered) checkCatcher(element)
     // Layout checks need a layout engine; jsdom and hidden tables have none.
     if (dev && rendered && element.clientHeight > 0) devChecks(element, table)
     checkProbeResults()
@@ -704,6 +715,16 @@ export function useDataTableViewport(
   }
 
   // ---- Development checks -------------------------------------------------
+
+  /*
+   * Reverse entry needs the catcher after the table. The component always
+   * renders it last; a standalone layout binds it itself, so a missing or
+   * misplaced catcher is only possible there.
+   */
+  function checkCatcher(element: HTMLElement): void {
+    const catcher = options.catcher.value
+    if (!catcher || element.lastElementChild !== catcher) warnOnce('GHOST071')
+  }
 
   function devChecks(element: HTMLElement, table: HTMLTableElement | null) {
     const window = windowState.value.window
@@ -1355,6 +1376,7 @@ export function useDataTableViewport(
     ) {
       warnOnce('GHOST057')
     }
+    if (dev) checkCatcher(element)
   })
 
   onBeforeUnmount(() => {

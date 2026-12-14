@@ -512,6 +512,20 @@ export const ghostCodes = {
       'The table inside GhostDataTableViewport is wrapped in its own GhostTable scroll container (containHorizontal), which adds a second scroll region and Tab stop. Remove containHorizontal: the viewport already scrolls both axes.',
     relatedDocs: './components/data-table.md',
   },
+  GHOST070: {
+    level: 'warn',
+    title: 'GhostDataTablePreset scroll member called without virtualization',
+    message:
+      'GhostDataTablePreset {member}() was called, but the preset has no virtualization prop, so it has no scroll container: the call does nothing (getScrollOffset returns 0, scrollToRow returns false). Set virtualization, or scroll the page or the ancestor that scrolls the table.',
+    relatedDocs: './components/data-table.md',
+  },
+  GHOST071: {
+    level: 'warn',
+    title: 'Focus catcher missing from a standalone virtualized table',
+    message:
+      'useGhostDataTableVirtualizer needs <span v-bind="focusCatcherProps" /> as the last child of the element bound with viewportProps, after the table. Without it, Shift+Tab from the control after the table lands on a mounted row in the middle of the table instead of the last row.',
+    relatedDocs: './components/data-table.md',
+  },
   // Reserved range GHOST077–GHOST086: GhostGantt
   // Reserved range GHOST087–GHOST096: GhostBoard
   // Reserved range GHOST097–GHOST111: GhostScheduler

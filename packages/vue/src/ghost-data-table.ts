@@ -650,13 +650,20 @@ export interface DataTableVirtualSpacerProps {
   style: { blockSize: string }
 }
 
-/** A mounted data row in {@link GhostDataTableSlotProps.virtualItems}. */
-export interface DataTableVirtualRowItem<TData> {
+/**
+ * A mounted data row in {@link GhostDataTableSlotProps.virtualItems}. `TRow`
+ * is the root's slot row; `useGhostDataTableVirtualizer` lists plain
+ * {@link DataTableRow} entries instead.
+ */
+export interface DataTableVirtualRowItem<
+  TData,
+  TRow extends DataTableRow<TData> = DataTableSlotRow<TData>,
+> {
   type: 'row'
   key: DataTableRowId
   /** 0-based position in the windowed set (not `rowIndex`). */
   displayIndex: number
-  row: DataTableSlotRow<TData>
+  row: TRow
 }
 
 /** A spacer row standing in for unmounted rows. */
@@ -672,8 +679,10 @@ export interface DataTableVirtualSpacerItem {
 }
 
 /** One entry of `virtualItems`, in DOM order. */
-export type DataTableVirtualItem<TData> =
-  DataTableVirtualRowItem<TData> | DataTableVirtualSpacerItem
+export type DataTableVirtualItem<
+  TData,
+  TRow extends DataTableRow<TData> = DataTableSlotRow<TData>,
+> = DataTableVirtualRowItem<TData, TRow> | DataTableVirtualSpacerItem
 
 /** Options for the sort button helper. */
 export interface DataTableSortButtonOptions extends DataTableControlLabelOptions {

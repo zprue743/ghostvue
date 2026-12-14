@@ -506,3 +506,60 @@ test.describe('GhostDataTableViewport measured rows @component:GhostDataTable', 
     expectNoDiagnostics(page)
   })
 })
+
+test.describe('GhostDataTablePreset virtualization @component:GhostDataTable', () => {
+  test('restores the scroll offset through the preset ref after the list remounts', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    const viewport = await openExample(
+      page,
+      playgroundUrl,
+      'virtual-preset-invoices',
+    )
+    await expect(viewport).toHaveAttribute('aria-label', 'Invoices')
+    await expect(viewport.locator('table')).toHaveAttribute(
+      'aria-rowcount',
+      '10001',
+    )
+    // Only the table scrolls: the search field stays outside the viewport.
+    const search = page.getByRole('searchbox', { name: 'Search invoices' })
+    await expect(search).toBeVisible()
+    expect(
+      await viewport.evaluate(
+        (element, field) => element.contains(field),
+        await search.elementHandle(),
+      ),
+    ).toBe(false)
+
+    await scrollViewport(viewport, 5_000 * 40)
+    const saved = await viewport.evaluate((element) => element.scrollTop)
+    expect(saved).toBeGreaterThan(0)
+    const firstMounted = (await mountedIndices(viewport))[0] ?? 0
+    expect(firstMounted).toBeGreaterThan(4_900)
+
+    const open = page.getByRole('button', { name: 'INV-05003' })
+    await open.click()
+    await expect(
+      page.getByRole('heading', { name: 'Invoice INV-05003' }),
+    ).toBeFocused()
+    await expect(page.locator('[data-part="viewport"]')).toHaveCount(0)
+
+    await page.getByRole('button', { name: 'Back to invoices' }).click()
+    const restored = page.locator('[data-part="viewport"]')
+    await expect
+      .poll(() => restored.evaluate((element) => element.scrollTop))
+      .toBe(saved)
+    await expect(page.getByRole('button', { name: 'INV-05003' })).toBeFocused()
+    // No row before the restored window is mounted.
+    const indices = await mountedIndices(restored)
+    expect(indices[0]).toBeGreaterThan(4_900)
+    expect(indices.length).toBeLessThanOrEqual(22)
+    await expect(
+      restored.locator('tr[data-virtual-index="5002"]'),
+    ).toHaveAttribute('aria-rowindex', '5004')
+
+    await expectNoAxeViolations(page)
+    expectNoDiagnostics(page)
+  })
+})

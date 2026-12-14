@@ -563,6 +563,22 @@ The table inside GhostDataTableViewport is wrapped in its own GhostTable scroll 
 
 Related: [./components/data-table.md](./components/data-table.md)
 
+## GHOST070
+
+**Warning:** GhostDataTablePreset scroll member called without virtualization
+
+GhostDataTablePreset {member}() was called, but the preset has no virtualization prop, so it has no scroll container: the call does nothing (getScrollOffset returns 0, scrollToRow returns false). Set virtualization, or scroll the page or the ancestor that scrolls the table.
+
+Related: [./components/data-table.md](./components/data-table.md)
+
+## GHOST071
+
+**Warning:** Focus catcher missing from a standalone virtualized table
+
+useGhostDataTableVirtualizer needs <span v-bind="focusCatcherProps" /> as the last child of the element bound with viewportProps, after the table. Without it, Shift+Tab from the control after the table lands on a mounted row in the middle of the table instead of the last row.
+
+Related: [./components/data-table.md](./components/data-table.md)
+
 <!-- Reserved range GHOST077–GHOST086: GhostGantt -->
 
 <!-- Reserved range GHOST087–GHOST096: GhostBoard -->

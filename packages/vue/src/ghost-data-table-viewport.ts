@@ -1,6 +1,13 @@
+import type { ComputedRef, MaybeRefOrGetter } from 'vue'
+
 import type {
+  DataTableColumnDef,
+  DataTableFooterRowProps,
+  DataTableHeaderRowProps,
+  DataTableRow,
   DataTableRowId,
   DataTableSlotRow,
+  DataTableVirtualItem,
   DataTableVirtualRange,
   GhostDataTableSlotProps,
 } from './ghost-data-table'
@@ -122,4 +129,125 @@ export interface GhostDataTableViewportExposed {
    * focus.
    */
   invalidateTabbableCache: (rowIds?: readonly DataTableRowId[]) => void
+}
+
+/*
+ * Standalone composable (virtualization spec "Standalone composable"): the
+ * same viewport behavior for layouts built on `useGhostDataTable` without
+ * the `GhostDataTable` root.
+ */
+
+/** Options for {@link useGhostDataTableVirtualizer}. */
+export interface UseGhostDataTableVirtualizerOptions<TData> {
+  /**
+   * The columns passed to `useGhostDataTable`. Required: a new array
+   * reference is how the virtualizer sees a column-set change, which clears
+   * measured heights and probe results. Replace the array instead of
+   * editing it in place.
+   */
+  columns: MaybeRefOrGetter<readonly DataTableColumnDef<TData>[]>
+  /** See {@link GhostDataTableViewportProps.rowHeight}. */
+  rowHeight: MaybeRefOrGetter<number>
+  /** See {@link GhostDataTableViewportProps.rowHeightMode}. @default 'fixed' */
+  rowHeightMode?: MaybeRefOrGetter<DataTableRowHeightMode | undefined>
+  /** See {@link GhostDataTableViewportProps.overscan}. @default 5 */
+  overscan?: MaybeRefOrGetter<number | undefined>
+  /** See {@link GhostDataTableViewportProps.initialRowCount}. @default 20 */
+  initialRowCount?: MaybeRefOrGetter<number | undefined>
+  /** Accessible name of the scroll region. Pass this or `labelledby`. */
+  label?: MaybeRefOrGetter<string | undefined>
+  /** Id of a visible label for the scroll region; wins over `label`. */
+  labelledby?: MaybeRefOrGetter<string | undefined>
+  /**
+   * See {@link GhostDataTableViewportProps.rowHasTabbable}. Receives the
+   * row model entry. Called fresh at search time, so it may read refs.
+   */
+  rowHasTabbable?: ((row: DataTableRow<TData>) => boolean) | undefined
+  /** See {@link GhostDataTableViewportProps.tabSearchLimit}. @default 200 */
+  tabSearchLimit?: MaybeRefOrGetter<number | undefined>
+  /** See {@link GhostDataTableViewportProps.footerRowCount}. @default 0 */
+  footerRowCount?: MaybeRefOrGetter<number | undefined>
+}
+
+/**
+ * Attributes and listeners for the scroll element of a standalone layout.
+ * Bind them with `v-bind` together with `:ref="setViewportElement"`, and
+ * give the element a bounded block size.
+ */
+export interface DataTableViewportElementProps {
+  role: 'region'
+  tabindex: 0
+  'aria-label'?: string
+  'aria-labelledby'?: string
+  'data-part': 'viewport'
+  /** Functional styles only; merged with a consumer `style` by `v-bind`. */
+  style: { overflow: 'auto'; overflowAnchor: 'none' }
+  onScrollPassive: () => void
+  onFocusin: (event: FocusEvent) => void
+  onFocusout: (event: FocusEvent) => void
+  onKeydown: (event: KeyboardEvent) => void
+}
+
+/**
+ * Attributes for the trailing focus catcher. Render
+ * `<span v-bind="focusCatcherProps" />` as the scroll element's last
+ * child, after the table. The props carry a function `ref`.
+ */
+export interface DataTableFocusCatcherProps {
+  ref: (element: unknown) => void
+  'data-part': 'focus-catcher'
+  /** `-1` on the server, in the first client render, and while focus is inside. */
+  tabindex: 0 | -1
+  style: {
+    display: 'block'
+    inlineSize: '0'
+    blockSize: '0'
+    overflow: 'hidden'
+    pointerEvents: 'none'
+  }
+}
+
+/** Position attributes for a data row of a standalone layout. */
+export interface DataTableRowVirtualProps {
+  /** Omitted when the row is not in the windowed set. */
+  'aria-rowindex'?: number
+  /** Display position the viewport measures and searches by. */
+  'data-virtual-index'?: number
+}
+
+/** Position attributes for the open detail row of a standalone layout. */
+export interface DataTableDetailRowVirtualProps extends DataTableRowVirtualProps {
+  'data-detail-row': 'true'
+}
+
+/** Attributes for the `<table>` of a standalone layout. */
+export interface DataTableRowCountProps {
+  /** Omitted while the windowed set is empty (every row is in the DOM). */
+  'aria-rowcount'?: number
+}
+
+/** Return value of {@link useGhostDataTableVirtualizer}. */
+export interface UseGhostDataTableVirtualizerReturn<TData> {
+  viewportProps: ComputedRef<DataTableViewportElementProps>
+  focusCatcherProps: ComputedRef<DataTableFocusCatcherProps>
+  /** Template ref for the scroll element (an element or a component instance). */
+  setViewportElement: (element: unknown) => void
+  /** Rows of the window and spacers in DOM order, like the root's `virtualItems`. */
+  virtualItems: ComputedRef<DataTableVirtualItem<TData, DataTableRow<TData>>[]>
+  virtualRange: ComputedRef<DataTableVirtualRange>
+  /** Bind on each data row's `<tr>`. */
+  getRowVirtualProps: (rowId: DataTableRowId) => DataTableRowVirtualProps
+  /** Bind on a row's open detail `<tr>`, so it is measured and searched with its row. */
+  getDetailRowVirtualProps: (
+    rowId: DataTableRowId,
+  ) => DataTableDetailRowVirtualProps
+  /** Bind on the header row: `aria-rowindex="1"`. */
+  headerRowProps: ComputedRef<DataTableHeaderRowProps>
+  /** Bind on the `<table>`. */
+  rowCountProps: ComputedRef<DataTableRowCountProps>
+  getFooterRowProps: (k: number) => DataTableFooterRowProps
+  scrollToRow: GhostDataTableViewportExposed['scrollToRow']
+  scrollToOffset: GhostDataTableViewportExposed['scrollToOffset']
+  getScrollOffset: GhostDataTableViewportExposed['getScrollOffset']
+  invalidateTabbableCache: GhostDataTableViewportExposed['invalidateTabbableCache']
 }

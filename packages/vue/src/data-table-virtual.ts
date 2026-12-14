@@ -1,5 +1,6 @@
 import { dataTableSpacerKeys } from './data-table-spacer-keys'
 import type {
+  DataTableRow,
   DataTableRowId,
   DataTableSlotRow,
   DataTableVirtualItem,
@@ -137,11 +138,15 @@ function spacerItem(spacer: VirtualSpacer): DataTableVirtualSpacerItem {
  * the rows of `[start, end)` and the pinned row in display order, with one
  * spacer per non-empty gap (spec "Window computation", step 5).
  */
-export function buildDataTableVirtualItems<TData>(
-  rows: readonly DataTableSlotRow<TData>[],
+export function buildDataTableVirtualItems<
+  TData,
+  TRow extends DataTableRow<TData> = DataTableSlotRow<TData>,
+>(
+  rows: readonly TRow[],
   window: VirtualWindow | undefined,
-): DataTableVirtualItem<TData>[] {
-  const rowItem = (displayIndex: number): DataTableVirtualItem<TData>[] => {
+): DataTableVirtualItem<TData, TRow>[] {
+  type Item = DataTableVirtualItem<TData, TRow>
+  const rowItem = (displayIndex: number): Item[] => {
     const row = rows[displayIndex]
     return row === undefined
       ? []
@@ -156,13 +161,11 @@ export function buildDataTableVirtualItems<TData>(
     }))
   }
 
-  const spacerAt = (
-    position: VirtualSpacer['position'],
-  ): DataTableVirtualItem<TData>[] => {
+  const spacerAt = (position: VirtualSpacer['position']): Item[] => {
     const spacer = window.spacers.find((entry) => entry.position === position)
     return spacer ? [spacerItem(spacer)] : []
   }
-  const windowRows: DataTableVirtualItem<TData>[] = []
+  const windowRows: Item[] = []
   const end = Math.min(window.end, rows.length)
   for (let index = window.start; index < end; index += 1) {
     windowRows.push(...rowItem(index))

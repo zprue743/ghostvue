@@ -356,6 +356,7 @@ build order, not package boundaries.
 `useGhostDataGrid`,
 `useGhostDataTable`,
 `useGhostDataTableServerRequest`,
+`useGhostDataTableVirtualizer`,
 `useGhostDatePicker`,
 `useGhostDialog`,
 `useGhostDrawer`,

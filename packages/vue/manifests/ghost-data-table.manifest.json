@@ -501,7 +501,8 @@
     "data-table/server-invoices-router",
     "data-table/virtual-ledger",
     "data-table/virtual-audit-log",
-    "data-table/virtual-server-page"
+    "data-table/virtual-server-page",
+    "data-table/virtual-preset-invoices"
   ],
   "spec": {
     "path": "docs/components/data-table-spec.md",

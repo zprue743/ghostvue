@@ -1,6 +1,9 @@
+import type { HTMLAttributes } from 'vue'
+
 import type {
   DataTablePaginationState,
   DataTableRowId,
+  DataTableSlotRow,
   DataTableSelectAllMatchingOptions,
   DataTableSelection,
   DataTableSelectionCountKind,
@@ -12,6 +15,10 @@ import type {
   GhostDataTableTableProps,
   GhostDataTableTableSlots,
 } from './ghost-data-table-table'
+import type {
+  DataTableRowHeightMode,
+  GhostDataTableViewportExposed,
+} from './ghost-data-table-viewport'
 
 /*
  * GhostDataTablePreset (GHO-246; spec "Default rendering convenience" and
@@ -131,6 +138,49 @@ export type GhostDataTablePresetSlots<
     search?: (props: GhostDataTablePresetSearchSlotProps) => unknown
   }
 
+/**
+ * Opt-in row virtualization for {@link GhostDataTablePreset}. The preset
+ * wraps only its table in a `GhostDataTableViewport` with these settings;
+ * the toolbar, search field, and footer stay outside the scroll region. See
+ * `GhostDataTableViewportProps` for each field. There is no
+ * `footerRowCount`, because the preset renders no `<tfoot>`.
+ */
+export interface GhostDataTablePresetVirtualization<TData = unknown> {
+  rowHeight: number
+  /** @default 'fixed' */
+  rowHeightMode?: DataTableRowHeightMode
+  /** @default 5 */
+  overscan?: number
+  /** @default 20 */
+  initialRowCount?: number
+  /** Accessible name of the scroll region. Defaults to the root's name. */
+  label?: string
+  rowHasTabbable?: ((row: DataTableSlotRow<TData>) => boolean) | undefined
+  /** @default 200 */
+  tabSearchLimit?: number
+  /**
+   * `class` and `style` for the viewport element, merged with its own class
+   * and functional styles. Give the viewport its bounded block size here.
+   * Its role, name, `tabindex`, and listeners are not overridable.
+   */
+  viewportAttrs?: Pick<HTMLAttributes, 'class' | 'style'>
+}
+
+/**
+ * Members exposed on a {@link GhostDataTablePreset} template ref. With
+ * `virtualization` set and the viewport mounted, each delegates to the
+ * viewport. Otherwise the preset has no scroll container of its own:
+ * `getScrollOffset()` returns `0`, `scrollToRow()` returns `false`, and the
+ * others do nothing. None of them scrolls an ancestor or the document.
+ */
+export type GhostDataTablePresetExposed = Pick<
+  GhostDataTableViewportExposed,
+  | 'scrollToRow'
+  | 'scrollToOffset'
+  | 'getScrollOffset'
+  | 'invalidateTabbableCache'
+>
+
 /** Props for {@link GhostDataTablePreset}. */
 export interface GhostDataTablePresetProps<
   TColumns extends readonly DataTableTableColumnRef[],
@@ -183,4 +233,14 @@ export interface GhostDataTablePresetProps<
    * @default (rowId) => `Show details for ${rowId}`
    */
   rowExpansionLabel?: (rowId: DataTableRowId) => string
+  /**
+   * Opts the table into row virtualization: only the rows near the visible
+   * area are mounted. The table must use `table-layout: fixed` and no row
+   * spacing, and `viewportAttrs` must give the viewport a bounded block
+   * size. Pair it with `enablePagination: false` on the root to scroll the
+   * whole local set.
+   */
+  virtualization?:
+    | GhostDataTablePresetVirtualization<DataTableColumnRow<TColumns[number]>>
+    | undefined
 }
