@@ -47,10 +47,8 @@ const PROJECTS = [
  * docs/standards/typescript.md#stricttemplates explains each gap. Lower or
  * remove an entry when a change fixes diagnostics in it.
  */
-const KNOWN_GAPS = new Map([
-  // Group 3: `v-model` emits a wider union than a single-value ref.
-  ['ModelUnions.vue', 4],
-])
+/** @type {Map<string, number>} */
+const KNOWN_GAPS = new Map()
 
 /**
  * Runs vue-tsc over one program and returns its diagnostics.

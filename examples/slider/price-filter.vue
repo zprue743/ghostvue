@@ -17,7 +17,7 @@ const stays = [
   { name: 'Vineyard estate', price: 395 },
 ] as const
 
-const price = ref<[number, number]>([80, 240])
+const price = ref<readonly [number, number]>([80, 240])
 
 const usd = new Intl.NumberFormat('en-US', {
   style: 'currency',

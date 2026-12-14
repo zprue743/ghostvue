@@ -73,6 +73,61 @@ describe('GhostSlider', () => {
     expect(model.value[0]).toBeLessThanOrEqual(model.value[1])
   })
 
+  // The narrowed `update:modelValue` type (a number unless `range`) relies on
+  // these: the emitted shape follows `range`, never the bound value's shape.
+  it('emits a number from a single slider given a tuple modelValue', async () => {
+    const emitted: unknown[] = []
+    const wrapper = mount(GhostSlider, {
+      props: {
+        modelValue: [30, 70],
+        step: 10,
+        'onUpdate:modelValue': (next: unknown) => {
+          emitted.push(next)
+        },
+      },
+      attrs: { 'aria-label': 'Amount' },
+    })
+
+    await wrapper.get('[role="slider"]').trigger('keydown', {
+      key: 'ArrowRight',
+    })
+    expect(emitted).toEqual([40])
+  })
+
+  it('emits nothing when range switches, then the new shape on the next change', async () => {
+    const emitted: unknown[] = []
+    const wrapper = mount(GhostSlider, {
+      props: {
+        modelValue: 40,
+        step: 10,
+        range: false,
+        'onUpdate:modelValue': (next: unknown) => {
+          emitted.push(next)
+        },
+      },
+      attrs: { 'aria-label': 'Amount' },
+    })
+
+    await wrapper.setProps({ range: true })
+    await nextTick()
+    expect(emitted).toEqual([])
+
+    const thumbs = wrapper.findAll('[role="slider"]')
+    expect(thumbs).toHaveLength(2)
+    await thumbs[1]?.trigger('keydown', { key: 'ArrowLeft' })
+    expect(emitted).toHaveLength(1)
+    const [first] = emitted
+    expect(Array.isArray(first)).toBe(true)
+    expect(first).toHaveLength(2)
+
+    await wrapper.setProps({ range: false })
+    await nextTick()
+    expect(emitted).toHaveLength(1)
+    await wrapper.get('[role="slider"]').trigger('keydown', { key: 'Home' })
+    expect(emitted).toHaveLength(2)
+    expect(emitted[1]).toBe(0)
+  })
+
   it('restores the mounted default on native form reset', async () => {
     const wrapper = mount(
       {

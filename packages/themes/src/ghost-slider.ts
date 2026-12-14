@@ -1,14 +1,21 @@
-import { defineComponent, normalizeStyle, ref, type PropType } from 'vue'
+import {
+  defineComponent,
+  normalizeStyle,
+  ref,
+  type PropType,
+  type SetupContext,
+} from 'vue'
 
 import {
   GhostSlider as GhostUnstyledSlider,
+  type GhostHostAttributes,
   type GhostSliderExposed,
   type GhostSliderMessages,
+  type GhostSliderModelValue,
   type GhostSliderValue,
 } from '@ghostvue/vue'
 
 import { useThemedScopeWrapper } from './themed-scope-wrapper'
-import type { GhostThemedComponent } from './themed-component'
 
 export type GhostSliderSize = 'sm' | 'md' | 'lg'
 export type GhostSliderTone = 'accent' | 'neutral' | 'danger'
@@ -30,102 +37,147 @@ const HORIZONTAL_AUTO_SIZE = {
   '--_ghost-slider-content-inline-size': '12rem',
 } as const
 
-const GhostSliderComponent = defineComponent({
-  name: 'GhostSlider',
-  inheritAttrs: false,
-  props: {
-    modelValue: {
-      type: [Number, Array] as PropType<GhostSliderValue | undefined>,
-      default: undefined,
-    },
-    defaultValue: {
-      type: [Number, Array] as PropType<GhostSliderValue | undefined>,
-      default: undefined,
-    },
-    min: { type: Number, default: 0 },
-    max: { type: Number, default: 100 },
-    step: { type: Number, default: 1 },
-    range: { type: Boolean, default: false },
-    orientation: {
-      type: String as PropType<'horizontal' | 'vertical'>,
-      default: 'horizontal',
-    },
-    disabled: { type: Boolean, default: false },
-    name: { type: String, default: undefined },
-    nameMax: { type: String, default: undefined },
-    form: { type: String, default: undefined },
-    valueText: { type: String, default: undefined },
-    messages: {
-      type: Object as PropType<GhostSliderMessages | undefined>,
-      default: undefined,
-    },
-    size: { type: String as PropType<GhostSliderSize>, default: 'md' },
-    tone: { type: String as PropType<GhostSliderTone>, default: 'accent' },
-  },
-  emits: {
-    'update:modelValue': (value: GhostSliderValue) =>
-      typeof value === 'number' || Array.isArray(value),
-  },
-  setup(props, { attrs, emit, slots, expose }) {
-    const themedScope = useThemedScopeWrapper('contents')
-    const inner = ref<GhostSliderExposed | null>(null)
+/** Props the themed {@link GhostSlider} declares itself. */
+interface ThemedSliderProps<Range extends boolean = false> {
+  modelValue?: GhostSliderValue | undefined
+  defaultValue?: GhostSliderValue | undefined
+  min?: number
+  max?: number
+  step?: number
+  // The explicit boolean lets a bare `range` attribute select `Range = true`,
+  // as on the headless root.
+  range?: Range & boolean
+  orientation?: 'horizontal' | 'vertical'
+  disabled?: boolean
+  name?: string | undefined
+  nameMax?: string | undefined
+  form?: string | undefined
+  valueText?: string | undefined
+  messages?: GhostSliderMessages | undefined
+  size?: GhostSliderSize
+  tone?: GhostSliderTone
+}
 
-    expose({
-      get element() {
-        return inner.value?.element ?? null
-      },
-      get value() {
-        return inner.value?.value ?? props.min
-      },
-      focus(options?: FocusOptions) {
-        inner.value?.focus(options)
-      },
-      blur() {
-        inner.value?.blur()
-      },
-    } satisfies GhostSliderExposed)
+interface SliderListeners<Range extends boolean = false> {
+  'onUpdate:modelValue'?: (value: GhostSliderModelValue<Range>) => void
+}
 
-    return () =>
-      themedScope(
-        GhostUnstyledSlider,
-        {
-          ref: inner,
-          ...(props.modelValue === undefined
-            ? {}
-            : { modelValue: props.modelValue }),
-          ...(props.defaultValue === undefined
-            ? {}
-            : { defaultValue: props.defaultValue }),
-          min: props.min,
-          max: props.max,
-          step: props.step,
-          range: props.range,
-          orientation: props.orientation,
-          disabled: props.disabled,
-          ...(props.name ? { name: props.name } : {}),
-          ...(props.nameMax ? { nameMax: props.nameMax } : {}),
-          ...(props.form ? { form: props.form } : {}),
-          ...(props.valueText ? { valueText: props.valueText } : {}),
-          ...(props.messages ? { messages: props.messages } : {}),
-          'data-size': props.size === 'md' ? undefined : props.size,
-          'data-tone': props.tone === 'accent' ? undefined : props.tone,
-          // The headless root reads only object styles; the array form
-          // normalizes a consumer string style into one.
-          ...(props.orientation === 'horizontal'
-            ? { style: normalizeStyle([HORIZONTAL_AUTO_SIZE, attrs.style]) }
-            : {}),
-          'onUpdate:modelValue': (next: GhostSliderValue) => {
-            emit('update:modelValue', next)
-          },
+const propOptions = {
+  modelValue: {
+    type: [Number, Array] as PropType<GhostSliderValue | undefined>,
+    default: undefined,
+  },
+  defaultValue: {
+    type: [Number, Array] as PropType<GhostSliderValue | undefined>,
+    default: undefined,
+  },
+  min: { type: Number, default: 0 },
+  max: { type: Number, default: 100 },
+  step: { type: Number, default: 1 },
+  range: { type: Boolean, default: false },
+  orientation: {
+    type: String as PropType<'horizontal' | 'vertical'>,
+    default: 'horizontal',
+  },
+  disabled: { type: Boolean, default: false },
+  name: { type: String, default: undefined },
+  nameMax: { type: String, default: undefined },
+  form: { type: String, default: undefined },
+  valueText: { type: String, default: undefined },
+  messages: {
+    type: Object as PropType<GhostSliderMessages | undefined>,
+    default: undefined,
+  },
+  size: { type: String as PropType<GhostSliderSize>, default: 'md' },
+  tone: { type: String as PropType<GhostSliderTone>, default: 'accent' },
+} satisfies Record<keyof ThemedSliderProps<boolean>, unknown>
+
+const emits = {
+  'update:modelValue': (value: GhostSliderValue) =>
+    typeof value === 'number' || Array.isArray(value),
+}
+
+// A generic setup signature, as on the themed GhostSelect, so the
+// `update:modelValue` payload follows `range`. Typing only the exported
+// construct signature is not enough: the template checker would still read
+// the payload from a non-generic `emits` option.
+const Slider = Object.assign(
+  defineComponent(
+    <Range extends boolean = false>(
+      // Host attributes are type-only: the runtime props option lists the
+      // declared props, so these stay fallthrough attributes on the headless
+      // root.
+      props: ThemedSliderProps<Range> &
+        SliderListeners<Range> &
+        GhostHostAttributes<'div'>,
+      { attrs, emit, slots, expose }: SetupContext,
+    ) => {
+      const themedScope = useThemedScopeWrapper('contents')
+      const inner = ref<GhostSliderExposed | null>(null)
+
+      expose({
+        get element() {
+          return inner.value?.element ?? null
         },
-        slots,
-      )
-  },
-})
+        get value() {
+          return inner.value?.value ?? props.min ?? 0
+        },
+        focus(options?: FocusOptions) {
+          inner.value?.focus(options)
+        },
+        blur() {
+          inner.value?.blur()
+        },
+      } satisfies GhostSliderExposed)
 
-export const GhostSlider = GhostSliderComponent as GhostThemedComponent<
-  typeof GhostSliderComponent,
-  typeof GhostUnstyledSlider
->
+      return () =>
+        themedScope(
+          GhostUnstyledSlider,
+          {
+            ref: inner,
+            ...(props.modelValue === undefined
+              ? {}
+              : { modelValue: props.modelValue }),
+            ...(props.defaultValue === undefined
+              ? {}
+              : { defaultValue: props.defaultValue }),
+            min: props.min,
+            max: props.max,
+            step: props.step,
+            range: props.range,
+            orientation: props.orientation,
+            disabled: props.disabled,
+            ...(props.name ? { name: props.name } : {}),
+            ...(props.nameMax ? { nameMax: props.nameMax } : {}),
+            ...(props.form ? { form: props.form } : {}),
+            ...(props.valueText ? { valueText: props.valueText } : {}),
+            ...(props.messages ? { messages: props.messages } : {}),
+            'data-size': props.size === 'md' ? undefined : props.size,
+            'data-tone': props.tone === 'accent' ? undefined : props.tone,
+            // The headless root reads only object styles; the array form
+            // normalizes a consumer string style into one.
+            ...(props.orientation === 'horizontal'
+              ? { style: normalizeStyle([HORIZONTAL_AUTO_SIZE, attrs.style]) }
+              : {}),
+            'onUpdate:modelValue': (next: GhostSliderModelValue<Range>) => {
+              emit('update:modelValue', next)
+            },
+          },
+          slots,
+        )
+    },
+    { name: 'GhostSlider', inheritAttrs: false },
+  ),
+  { props: propOptions, emits },
+)
+
+/**
+ * Themed {@link GhostSlider}. The generic construct signature lets the
+ * template checker infer `Range` from `range`, as on the themed GhostSelect.
+ */
+export const GhostSlider = Slider as (new <Range extends boolean = false>(
+  ...args: ConstructorParameters<typeof Slider<Range>>
+) => InstanceType<typeof Slider<Range>> & GhostSliderExposed) &
+  Pick<typeof Slider, 'props' | 'emits'>
 
 export type { GhostSliderExposed }

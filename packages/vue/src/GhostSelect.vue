@@ -1,4 +1,12 @@
-<script setup lang="ts" generic="Multiple extends boolean = false">
+<script
+  setup
+  lang="ts"
+  generic="
+    Multiple extends boolean = false,
+    Seed extends GhostSelectValueInput<Multiple> | undefined =
+      GhostSelectValueInput<Multiple> | undefined
+  "
+>
 import {
   computed,
   provide,
@@ -13,15 +21,21 @@ import {
   type GhostSelectExposed,
   type GhostSelectModelValue,
   type GhostSelectProps,
+  type GhostSelectValueInput,
 } from './ghost-select'
 import { useNativeFormReset } from './form-reset'
 import { useGhostSelect } from './use-ghost-select'
 
 defineOptions({ inheritAttrs: false })
 
-const props = withDefaults(defineProps<GhostSelectProps<Multiple>>(), {
+// `Seed` is the type of `defaultValue`; a string seed narrows the scalar
+// `update:modelValue` payload to `string`. Its default is the wide input type,
+// so an omitted `defaultValue` keeps `string | undefined` and an explicit
+// `GhostSelect<false>` still accepts any string `defaultValue`.
+// `defaultValue` has no default entry: `undefined` is not assignable to a
+// string `Seed`, and an omitted optional prop is `undefined` at runtime anyway.
+const props = withDefaults(defineProps<GhostSelectProps<Multiple, Seed>>(), {
   modelValue: undefined,
-  defaultValue: undefined,
   name: undefined,
   form: undefined,
   disabled: false,
@@ -34,7 +48,7 @@ const props = withDefaults(defineProps<GhostSelectProps<Multiple>>(), {
 })
 
 const emit = defineEmits<{
-  'update:modelValue': [value: GhostSelectModelValue<Multiple>]
+  'update:modelValue': [value: GhostSelectModelValue<Multiple, Seed>]
   'update:open': [open: boolean]
 }>()
 
@@ -63,7 +77,14 @@ const selectState = useGhostSelect<Multiple>({
   placeholder: () => props.placeholder,
   messages: () => props.messages,
   onValueChange: (value) => {
-    emit('update:modelValue', value)
+    // Sound narrowing: in scalar mode the only write of `undefined` is a native
+    // form reset, which restores `defaultValue`. A string `Seed` means that
+    // reset writes a string, so the payload is `string` (see the narrowed
+    // v-model typing amendment in docs/components/select-spec.md).
+    // ESLint's parser does not apply the SFC `generic` attribute to `emit`, so
+    // it reports this cast as unnecessary. vue-tsc needs it.
+    // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-assertion -- see above
+    emit('update:modelValue', value as GhostSelectModelValue<Multiple, Seed>)
   },
   onOpenChange: (next) => {
     emit('update:open', next)

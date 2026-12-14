@@ -83,10 +83,9 @@
     },
     {
       "name": "range",
-      "type": "boolean",
-      "default": false,
+      "type": "Range",
       "required": false,
-      "description": "Two-thumb interval mode.",
+      "description": "Two-thumb interval mode. Defaults to `false`. Sets the `update:modelValue` payload: a `number` when omitted, a `readonly [number, number]` tuple when `true`, and `GhostSliderValue` when bound to a `boolean`.",
       "deprecated": false
     },
     {

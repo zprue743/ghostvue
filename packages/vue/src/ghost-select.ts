@@ -31,19 +31,44 @@ export type GhostSelectLabelElement = string | Component
 export type GhostSelectValueInput<Multiple extends boolean = false> =
   Multiple extends true ? readonly string[] : string
 
-/** Value emitted by `update:modelValue` for a {@link GhostSelect} root. */
-export type GhostSelectModelValue<Multiple extends boolean = false> =
-  Multiple extends true ? string[] : string | undefined
+/**
+ * Value emitted by `update:modelValue` for a {@link GhostSelect} root.
+ *
+ * `Seed` is the type of `defaultValue`. A scalar select emits `undefined` only
+ * when a native form reset runs with no string `defaultValue`, so a string
+ * seed narrows the scalar payload to `string`. The conditional distributes, so
+ * a `string | undefined` seed keeps `string | undefined`.
+ */
+export type GhostSelectModelValue<
+  Multiple extends boolean = false,
+  Seed = undefined,
+> = Multiple extends true
+  ? string[]
+  : Seed extends string
+    ? string
+    : string | undefined
 
 /** Props accepted by {@link GhostSelect}. */
-export interface GhostSelectProps<Multiple extends boolean = false> {
+export interface GhostSelectProps<
+  Multiple extends boolean = false,
+  Seed extends GhostSelectValueInput<Multiple> | undefined =
+    GhostSelectValueInput<Multiple> | undefined,
+> {
   /** Enables multiple-value selection in `string[]`. Read once at setup. @default false */
   // The SFC compiler needs the explicit boolean to cast a bare attribute to true.
   multiple?: Multiple & boolean
   /** Controlled selected value. `undefined` is uncontrolled. */
   modelValue?: GhostSelectValueInput<Multiple> | undefined
-  /** Initial value when uncontrolled; restored on native form reset. */
-  defaultValue?: GhostSelectValueInput<Multiple> | undefined
+  /**
+   * Initial value when uncontrolled. Native form reset restores it in
+   * controlled mode too. A string `defaultValue` narrows the scalar
+   * `update:modelValue` payload to `string`, because the select can then never
+   * emit `undefined`.
+   */
+  // `Seed` already includes `undefined` when the caller's type does. Adding
+  // `| undefined` here would let inference drop it from a bound
+  // `string | undefined` and narrow the payload unsoundly.
+  defaultValue?: Seed
   /** Visually hidden submit input `name`. */
   name?: string | undefined
   /** External `<form>` id to associate with. */

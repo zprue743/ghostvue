@@ -1,10 +1,11 @@
-<script setup lang="ts">
+<script setup lang="ts" generic="Range extends boolean = false">
 import { computed, useAttrs, useTemplateRef } from 'vue'
 
 import type { GhostHostAttributes } from './ghost-host-attributes'
 import type {
   GhostSliderExposed,
   GhostSliderMessages,
+  GhostSliderModelValue,
   GhostSliderValue,
 } from './ghost-slider'
 import { useNativeFormReset } from './form-reset'
@@ -15,6 +16,8 @@ import { useGhostSlider } from './use-ghost-slider'
 defineOptions({ inheritAttrs: false })
 
 // Omitted `modelValue` stays undefined (uncontrolled), never coerced.
+// `range` has no default entry: `false` is not assignable to `Range`. Vue still
+// casts an absent Boolean prop to `false`, so the runtime default is unchanged.
 const props = withDefaults(
   defineProps<
     {
@@ -23,7 +26,10 @@ const props = withDefaults(
       min?: number
       max?: number
       step?: number
-      range?: boolean
+      // The SFC compiler needs the explicit boolean to cast a bare attribute
+      // to true, as GhostSelect does for `multiple`.
+      // eslint-disable-next-line @typescript-eslint/no-duplicate-type-constituents -- see above
+      range?: Range & boolean
       orientation?: 'horizontal' | 'vertical'
       disabled?: boolean
       name?: string | undefined
@@ -39,7 +45,6 @@ const props = withDefaults(
     min: 0,
     max: 100,
     step: 1,
-    range: false,
     orientation: 'horizontal',
     disabled: false,
     name: undefined,
@@ -51,7 +56,7 @@ const props = withDefaults(
 )
 
 const emit = defineEmits<{
-  'update:modelValue': [value: GhostSliderValue]
+  'update:modelValue': [value: GhostSliderModelValue<Range>]
 }>()
 
 const root = useTemplateRef<HTMLElement>('root')
@@ -116,7 +121,14 @@ const {
   messages: () => props.messages,
   root,
   onChange: (next) => {
-    emit('update:modelValue', next)
+    // Sound narrowing: every emitted value passes through `normalizeModel`,
+    // which returns a number when `range` is false and an ordered tuple when
+    // it is true (see the narrowed v-model typing amendment in
+    // docs/components/slider-spec.md).
+    // ESLint's parser does not apply the SFC `generic` attribute to `emit`, so
+    // it reports this cast as unnecessary. vue-tsc needs it.
+    // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-assertion -- see above
+    emit('update:modelValue', next as GhostSliderModelValue<Range>)
   },
 })
 

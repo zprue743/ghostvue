@@ -46,7 +46,7 @@ unresolvedQuestions: []
 **Status:** Proposed for GHO-88. Spec and implementation ship together; Zac
 approves both in PR review.
 
-> **Amendment (approved 2026-12-04, no target release yet):** a narrower `update:modelValue` type
+> **Amendment (approved 2026-12-04, implemented for 0.6.0):** a narrower `update:modelValue` type
 > keyed on `range` is specified in the
 > [Narrowed v-model typing amendment](#narrowed-model-typing-amendment).
 
@@ -307,14 +307,14 @@ to consumer `aria-labelledby` until `GhostField` exists.
 ## Narrowed v-model typing amendment {#narrowed-model-typing-amendment}
 
 > [!IMPORTANT]
-> **Approved 2026-12-04, no target release yet.** The maintainer approved
+> **Approved 2026-12-04, implemented for 0.6.0.** The maintainer approved
 > the recommended option for each of
 > [Q1–Q4](#narrowed-model-typing-decisions) in
 > [PR #775](https://github.com/zprue743/ghostvue/pull/775). This amendment narrows the type of the
 > `update:modelValue` payload so that `v-model` on a `number` ref compiles
 > under `vueCompilerOptions.strictTemplates`. Only public types change, not
-> runtime behavior. It delivers the contract and acceptance cases; the
-> implementation waits for a target release. The [Select amendment](/specs/select#narrowed-model-typing-amendment)
+> runtime behavior. See [Implementation notes](#narrowed-model-typing-implementation-notes)
+> for where the shipped types differ from the text below. The [Select amendment](/specs/select#narrowed-model-typing-amendment)
 > is approved alongside it, and the two share the strict-templates fixture
 > described in the
 > [TypeScript standard](../standards/typescript.md#stricttemplates).
@@ -469,6 +469,21 @@ These cases gate the implementation, not this amendment.
    the `InstanceType` use in `GhostSliderConsumer.ts`.
 8. A Changeset for `@ghostvue/vue` and `@ghostvue/themes` names the
    `InstanceType` break and the replacement.
+
+### Implementation notes {#narrowed-model-typing-implementation-notes}
+
+- **`h()` needs a type argument.** TypeScript erases a generic function's type
+  parameter to its constraint when it infers `h()`'s props, so
+  `h(GhostSlider, …)` types the handler with the `GhostSliderValue` union
+  whatever `range` is. Acceptance case 3 holds with an instantiation
+  expression, as `h(GhostSelect<false>, …)` already does for Select:
+  `h(GhostSlider<false>, { 'onUpdate:modelValue': (value: number) => {} })`
+  compiles, and `h(GhostSlider<true>, { range: true, … })` rejects a
+  `number` handler. Templates infer `Range` without a type argument.
+- **Themed host attributes.** The themed wrapper admits the headless root's
+  attributes by intersecting `GhostHostAttributes<'div'>` into its generic
+  setup props, the pattern the TypeScript standard gives for hand-cast generic
+  wrappers, instead of `GhostThemedComponent`.
 
 ### Documentation plan
 

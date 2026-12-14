@@ -17,9 +17,9 @@
     },
     {
       "name": "defaultValue",
-      "type": "GhostSelectValueInput<Multiple>",
+      "type": "Seed",
       "required": false,
-      "description": "Uncontrolled seed and reset value.",
+      "description": "Uncontrolled seed and reset value. Native form reset restores it in controlled mode too, so a string value narrows the scalar `update:modelValue` payload to `string`.",
       "deprecated": false
     },
     {

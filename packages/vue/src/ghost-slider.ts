@@ -4,6 +4,17 @@ export type GhostSliderOrientation = 'horizontal' | 'vertical'
 
 export type GhostSliderValue = number | readonly [number, number]
 
+/**
+ * Value emitted by `update:modelValue` for a {@link GhostSlider}.
+ *
+ * The emitted shape depends on `range` alone: a single slider emits a number
+ * and a range slider an ordered tuple, whatever shape the bound value had. The
+ * conditional distributes, so `GhostSliderModelValue<boolean>` is
+ * {@link GhostSliderValue}.
+ */
+export type GhostSliderModelValue<Range extends boolean = false> =
+  Range extends true ? readonly [number, number] : number
+
 /** Overridable internal range-naming strings and formatters for {@link GhostSlider}. */
 export interface GhostSliderMessages {
   /**

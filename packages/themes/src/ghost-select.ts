@@ -14,8 +14,8 @@ import {
   type GhostSelectValueInput,
 } from '@ghostvue/vue'
 
-interface SelectListeners<Multiple extends boolean = false> {
-  'onUpdate:modelValue'?: (value: GhostSelectModelValue<Multiple>) => void
+interface SelectListeners<Multiple extends boolean = false, Seed = undefined> {
+  'onUpdate:modelValue'?: (value: GhostSelectModelValue<Multiple, Seed>) => void
   'onUpdate:open'?: (open: boolean) => void
 }
 
@@ -43,11 +43,16 @@ const emits = {
 }
 
 // Generic setup overload mirrors GhostDataTable so `multiple` infers scalar vs
-// string[] v-model payloads on the themed wrapper.
+// string[] v-model payloads on the themed wrapper, and a string `defaultValue`
+// (`Seed`) narrows the scalar payload as it does on the headless root.
 const Select = Object.assign(
   defineComponent(
-    <Multiple extends boolean = false>(
-      props: GhostSelectProps<Multiple> & SelectListeners<Multiple>,
+    <
+      Multiple extends boolean = false,
+      Seed extends GhostSelectValueInput<Multiple> | undefined =
+        GhostSelectValueInput<Multiple> | undefined,
+    >(
+      props: GhostSelectProps<Multiple, Seed> & SelectListeners<Multiple, Seed>,
       { attrs, emit, slots, expose }: SetupContext,
     ) => {
       const inner = ref<GhostSelectExposed | null>(null)
@@ -71,7 +76,9 @@ const Select = Object.assign(
             ...attrs,
             ...props,
             ref: inner,
-            'onUpdate:modelValue': (next: GhostSelectModelValue<Multiple>) => {
+            'onUpdate:modelValue': (
+              next: GhostSelectModelValue<Multiple, Seed>,
+            ) => {
               emit('update:modelValue', next)
             },
             'onUpdate:open': (next: boolean) => {
@@ -87,9 +94,13 @@ const Select = Object.assign(
 )
 
 /** Themed {@link GhostSelect} root wrapper. */
-export const GhostSelect = Select as (new <Multiple extends boolean = false>(
-  ...args: ConstructorParameters<typeof Select<Multiple>>
-) => InstanceType<typeof Select<Multiple>> &
+export const GhostSelect = Select as (new <
+  Multiple extends boolean = false,
+  Seed extends GhostSelectValueInput<Multiple> | undefined =
+    GhostSelectValueInput<Multiple> | undefined,
+>(
+  ...args: ConstructorParameters<typeof Select<Multiple, Seed>>
+) => InstanceType<typeof Select<Multiple, Seed>> &
   GhostSelectExposed & {
     $slots: { default?: () => unknown }
   }) &
