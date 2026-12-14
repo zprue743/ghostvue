@@ -11,14 +11,16 @@ import {
   computed,
   inject,
   nextTick,
+  onMounted,
   useAttrs,
   useSlots,
   useTemplateRef,
   watch,
 } from 'vue'
-import type { VNodeChild } from 'vue'
+import type { Component, Slots, VNode, VNodeChild } from 'vue'
 
 import GhostCheckbox from './GhostCheckbox.vue'
+import GhostDataTableViewport from './GhostDataTableViewport.vue'
 import GhostEmptyState from './GhostEmptyState.vue'
 import GhostInput from './GhostInput.vue'
 import GhostTable from './GhostTable.vue'
@@ -36,6 +38,7 @@ import {
   type DataTableRenderedCell,
 } from './data-table-render'
 import { defaultSelectionAnnouncementLabel } from './data-table-query-selection'
+import { logGhostCode } from './dev-codes'
 import {
   defaultSortAnnouncementLabel,
   defaultSortDescriptionLabel,
@@ -53,6 +56,7 @@ import type {
 import type { GhostCheckboxExposed } from './ghost-checkbox'
 import type {
   GhostDataTablePresetBulkActionsSlotProps,
+  GhostDataTablePresetExposed,
   GhostDataTablePresetFooterSlotProps,
   GhostDataTablePresetLayoutSlotName,
   GhostDataTablePresetProps,
@@ -63,6 +67,7 @@ import {
   ghostDataTableContextKey,
   type DataTableTableColumnRef,
 } from './ghost-data-table-table'
+import type { GhostDataTableViewportExposed } from './ghost-data-table-viewport'
 import type { GhostHostAttributes } from './ghost-host-attributes'
 import { getTabbableElements } from './get-tabbable-elements'
 import { useGhostId } from './use-ghost-id'
@@ -98,6 +103,13 @@ import { useGhostId } from './use-ghost-id'
  *
  * Several root nodes (toolbar, search, table), so attributes such as `class`
  * or `aria-label` are forwarded to GhostTable explicitly.
+ *
+ * With `virtualization` set, only the GhostTable is wrapped in a
+ * GhostDataTableViewport (virtualization spec "Renderer and preset
+ * changes"): the toolbar, search field, live regions, and footer stay
+ * outside the scroll region. The body always renders the root's
+ * `virtualItems`, which list every row and no spacers outside a viewport, so
+ * the unvirtualized output is unchanged.
  */
 defineOptions({ inheritAttrs: false })
 
@@ -155,6 +167,7 @@ const baseId = useGhostId('ghost-data-table-preset')
 function renderPreset<TData>(
   bindings: GhostDataTableSlotProps<TData>,
   ids: readonly string[] | undefined,
+  body: 'items' | 'none',
 ) {
   const selection = table.rowSelectionEnabled()
   const expansion = table.rowExpansionEnabled()
@@ -191,6 +204,7 @@ function renderPreset<TData>(
       },
     }),
     sort,
+    body,
   )
   return {
     ...base,
@@ -210,9 +224,23 @@ function renderPreset<TData>(
   }
 }
 
+/*
+ * Headers and table metadata, read by the toolbar and bulk actions before a
+ * viewport child has registered. Body rows are a separate computed that only
+ * the table body reads: on a virtualized preset's first mount that read
+ * happens after registration, so row models are built for the window and
+ * never for the whole set.
+ */
 const rendered = computed(() => {
   const ids = props.columns?.map((column) => column.id)
-  return table.withBindings((bindings) => renderPreset(bindings, ids))
+  return table.withBindings((bindings) => renderPreset(bindings, ids, 'none'))
+})
+
+const renderedItems = computed(() => {
+  const ids = props.columns?.map((column) => column.id)
+  return table.withBindings(
+    (bindings) => renderPreset(bindings, ids, 'items').items,
+  )
 })
 
 const sortDescriptions = computed(() =>
@@ -232,6 +260,95 @@ const selectionAnnouncement = computed(() => {
 })
 
 const sortActivation = createDataTableSortActivation()
+
+/*
+ * Without virtualization the table renders directly. A functional wrapper
+ * that returns its single child adds no element and no fragment, so the
+ * markup is the same as before the viewport existed.
+ */
+function PassThrough(
+  _props: unknown,
+  context: { slots: Slots },
+): VNode | undefined {
+  const children: VNode[] | undefined = context.slots['default']?.()
+  return children?.[0]
+}
+
+const viewportComponent = computed((): Component =>
+  props.virtualization ? (GhostDataTableViewport as Component) : PassThrough,
+)
+
+const viewportBindings = computed(() => {
+  const settings = props.virtualization
+  if (!settings) return {}
+  const extra = settings.viewportAttrs
+  return {
+    rowHeight: settings.rowHeight,
+    ...(settings.rowHeightMode === undefined
+      ? {}
+      : { rowHeightMode: settings.rowHeightMode }),
+    ...(settings.overscan === undefined ? {} : { overscan: settings.overscan }),
+    ...(settings.initialRowCount === undefined
+      ? {}
+      : { initialRowCount: settings.initialRowCount }),
+    ...(settings.label === undefined ? {} : { label: settings.label }),
+    ...(settings.rowHasTabbable === undefined
+      ? {}
+      : { rowHasTabbable: settings.rowHasTabbable }),
+    ...(settings.tabSearchLimit === undefined
+      ? {}
+      : { tabSearchLimit: settings.tabSearchLimit }),
+    // Only `class` and `style`: role, name, tabindex, and listeners stay the
+    // viewport's own, even when an untyped object carries more keys.
+    ...(extra?.class === undefined ? {} : { class: extra.class }),
+    ...(extra?.style === undefined ? {} : { style: extra.style }),
+  }
+})
+
+const viewport = useTemplateRef<GhostDataTableViewportExposed>('viewport')
+
+/*
+ * Scroll members (spec "Renderer and preset changes"). They always exist,
+ * so the ref type does not depend on `virtualization`. Without it, the
+ * preset has no scroll container: the page or an ancestor scrolls the
+ * table, and these never touch either. A restoration path that silently
+ * does nothing gets one dev warning per instance, but only after mount, so
+ * a parent that calls early does not warn.
+ */
+let mounted = false
+onMounted(() => {
+  mounted = true
+})
+let warnedUnvirtualized = false
+
+function activeViewport(
+  member: 'scrollToRow' | 'scrollToOffset' | 'getScrollOffset' | undefined,
+): GhostDataTableViewportExposed | undefined {
+  if (props.virtualization) return viewport.value ?? undefined
+  if (
+    process.env.NODE_ENV !== 'production' &&
+    member &&
+    mounted &&
+    !warnedUnvirtualized
+  ) {
+    warnedUnvirtualized = true
+    logGhostCode('GHOST070', { member })
+  }
+  return undefined
+}
+
+defineExpose<GhostDataTablePresetExposed>({
+  scrollToRow: (rowId, options) =>
+    activeViewport('scrollToRow')?.scrollToRow(rowId, options) ?? false,
+  scrollToOffset: (offset, options) => {
+    activeViewport('scrollToOffset')?.scrollToOffset(offset, options)
+  },
+  getScrollOffset: () =>
+    activeViewport('getScrollOffset')?.getScrollOffset() ?? 0,
+  invalidateTabbableCache: (rowIds) => {
+    activeViewport(undefined)?.invalidateTabbableCache(rowIds)
+  },
+})
 
 // Consumer attributes override the root's, as fallthrough would. The root
 // props carry no `class` or `style`, so a spread merges nothing away.
@@ -421,99 +538,110 @@ function renderDetail(row: PresetRowExtra): VNodeChild {
   >
     <CellContent :render="() => slots['bulkActions']?.(bulkActionsSlotProps)" />
   </div>
-  <GhostTable v-bind="tableProps">
-    <GhostTableHead>
-      <GhostTableRow>
-        <GhostTableHeaderCell
-          v-if="rendered.selectAll"
-          scope="col"
-          :aria-label="selectionHeaderLabel"
-        >
-          <GhostCheckbox
-            ref="selectAll"
-            v-bind="rendered.selectAll.props"
-            :model-value="rendered.selectAll.state.allSelected"
-            :indeterminate="rendered.selectAll.state.someSelected"
-            @update:model-value="rendered.selectAll.toggle"
-          />
-        </GhostTableHeaderCell>
-        <GhostTableHeaderCell v-if="rendered.expansion" scope="col">
-          <GhostVisuallyHidden>{{ expansionHeaderLabel }}</GhostVisuallyHidden>
-        </GhostTableHeaderCell>
-        <GhostTableHeaderCell
-          v-for="header in rendered.headers"
-          :key="header.id"
-          v-bind="header.headerCellProps"
-        >
-          <button
-            v-if="header.canSort"
-            data-part="sort-button"
-            v-bind="header.sortButtonProps"
-            @click="sortActivation.click(header, $event)"
-            @keydown="sortActivation.keydown(header.id, $event)"
-            @blur="sortActivation.blur(header.id)"
+  <component :is="viewportComponent" ref="viewport" v-bind="viewportBindings">
+    <GhostTable v-bind="tableProps">
+      <GhostTableHead>
+        <GhostTableRow v-bind="rendered.headerRowProps">
+          <GhostTableHeaderCell
+            v-if="rendered.selectAll"
+            scope="col"
+            :aria-label="selectionHeaderLabel"
           >
-            {{ header.label
-            }}<span
-              v-if="header.sortPriorityBadge"
-              aria-hidden="true"
-              data-part="sort-priority"
-              >{{ header.sortPriorityBadge }}</span
+            <GhostCheckbox
+              ref="selectAll"
+              v-bind="rendered.selectAll.props"
+              :model-value="rendered.selectAll.state.allSelected"
+              :indeterminate="rendered.selectAll.state.someSelected"
+              @update:model-value="rendered.selectAll.toggle"
+            />
+          </GhostTableHeaderCell>
+          <GhostTableHeaderCell v-if="rendered.expansion" scope="col">
+            <GhostVisuallyHidden>{{
+              expansionHeaderLabel
+            }}</GhostVisuallyHidden>
+          </GhostTableHeaderCell>
+          <GhostTableHeaderCell
+            v-for="header in rendered.headers"
+            :key="header.id"
+            v-bind="header.headerCellProps"
+          >
+            <button
+              v-if="header.canSort"
+              data-part="sort-button"
+              v-bind="header.sortButtonProps"
+              @click="sortActivation.click(header, $event)"
+              @keydown="sortActivation.keydown(header.id, $event)"
+              @blur="sortActivation.blur(header.id)"
             >
-          </button>
-          <template v-else>{{ header.label }}</template>
-        </GhostTableHeaderCell>
-      </GhostTableRow>
-    </GhostTableHead>
-    <GhostTableBody>
-      <GhostTableRow v-if="rendered.rows.length === 0">
-        <GhostTableCell :colspan="rendered.columnCount">
-          <!--
+              {{ header.label
+              }}<span
+                v-if="header.sortPriorityBadge"
+                aria-hidden="true"
+                data-part="sort-priority"
+                >{{ header.sortPriorityBadge }}</span
+              >
+            </button>
+            <template v-else>{{ header.label }}</template>
+          </GhostTableHeaderCell>
+        </GhostTableRow>
+      </GhostTableHead>
+      <GhostTableBody>
+        <GhostTableRow v-if="table.rowModel().length === 0">
+          <GhostTableCell :colspan="rendered.columnCount">
+            <!--
             The title always comes from `emptyTitle`, so the row has exactly
             one heading. Opted-in slots fill only the description and actions;
             a slot left out keeps its GhostEmptyState part unmounted.
           -->
-          <GhostEmptyState :heading-level="emptyHeadingLevel">
-            <template #title>{{ emptyTitle }}</template>
-            <template v-if="hasLayoutSlot('emptyDescription')" #description>
-              <CellContent :render="() => slots['emptyDescription']?.()" />
-            </template>
-            <template v-if="hasLayoutSlot('emptyActions')" #actions>
-              <CellContent :render="() => slots['emptyActions']?.()" />
-            </template>
-          </GhostEmptyState>
-        </GhostTableCell>
-      </GhostTableRow>
-      <template v-for="row in rendered.rows" :key="row.rowId">
-        <GhostTableRow v-bind="row.rowProps">
-          <GhostTableCell v-if="row.selectionProps">
-            <GhostCheckbox
-              v-bind="row.selectionProps"
-              :model-value="row.isSelected"
-              @update:model-value="row.toggleSelected"
-            />
-          </GhostTableCell>
-          <GhostTableCell v-if="row.expandProps">
-            <button
-              data-part="expand-button"
-              v-bind="row.expandProps"
-              @click="row.toggleExpanded"
-            >
-              <span aria-hidden="true">{{ row.isExpanded ? '▾' : '▸' }}</span>
-            </button>
-          </GhostTableCell>
-          <GhostTableCell v-for="cell in row.cells" :key="cell.columnId">
-            <CellContent :render="() => renderCell(cell)" />
+            <GhostEmptyState :heading-level="emptyHeadingLevel">
+              <template #title>{{ emptyTitle }}</template>
+              <template v-if="hasLayoutSlot('emptyDescription')" #description>
+                <CellContent :render="() => slots['emptyDescription']?.()" />
+              </template>
+              <template v-if="hasLayoutSlot('emptyActions')" #actions>
+                <CellContent :render="() => slots['emptyActions']?.()" />
+              </template>
+            </GhostEmptyState>
           </GhostTableCell>
         </GhostTableRow>
-        <GhostTableRow v-if="row.isExpanded" v-bind="row.detailRowProps">
-          <GhostTableCell :colspan="rendered.columnCount">
-            <CellContent :render="() => renderDetail(row)" />
-          </GhostTableCell>
-        </GhostTableRow>
-      </template>
-    </GhostTableBody>
-  </GhostTable>
+        <template v-for="row in renderedItems" :key="row.key">
+          <GhostTableRow v-if="row.type === 'spacer'" v-bind="row.spacerProps">
+            <GhostTableCell :colspan="rendered.columnCount" />
+          </GhostTableRow>
+          <template v-else>
+            <GhostTableRow v-bind="row.rowProps">
+              <GhostTableCell v-if="row.selectionProps">
+                <GhostCheckbox
+                  v-bind="row.selectionProps"
+                  :model-value="row.isSelected"
+                  @update:model-value="row.toggleSelected"
+                />
+              </GhostTableCell>
+              <GhostTableCell v-if="row.expandProps">
+                <button
+                  data-part="expand-button"
+                  v-bind="row.expandProps"
+                  @click="row.toggleExpanded"
+                >
+                  <span aria-hidden="true">{{
+                    row.isExpanded ? '▾' : '▸'
+                  }}</span>
+                </button>
+              </GhostTableCell>
+              <GhostTableCell v-for="cell in row.cells" :key="cell.columnId">
+                <CellContent :render="() => renderCell(cell)" />
+              </GhostTableCell>
+            </GhostTableRow>
+            <GhostTableRow v-if="row.isExpanded" v-bind="row.detailRowProps">
+              <GhostTableCell :colspan="rendered.columnCount">
+                <CellContent :render="() => renderDetail(row)" />
+              </GhostTableCell>
+            </GhostTableRow>
+          </template>
+        </template>
+      </GhostTableBody>
+    </GhostTable>
+  </component>
   <template v-if="table.enableMultiSort()">
     <GhostVisuallyHidden data-part="sort-descriptions">
       <span

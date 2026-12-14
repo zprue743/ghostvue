@@ -109,7 +109,7 @@
         },
         {
           "name": "virtualItems",
-          "type": "DataTableVirtualItem<TData>[]",
+          "type": "DataTableVirtualItem<TData, DataTableSlotRow<TData>>[]",
           "description": "Mounted rows and spacer rows in DOM order. Without a viewport, every row\nof `rows` and no spacers. Inside a `GhostDataTableViewport`, render this\ninstead of `rows`, from the viewport's own slot."
         },
         {

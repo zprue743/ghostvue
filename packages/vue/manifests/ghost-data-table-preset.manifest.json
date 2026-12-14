@@ -129,6 +129,13 @@
       "required": false,
       "description": "Localized rank description for each sort button while more than one\ncolumn is sorted (`aria-describedby`, rendered outside the table).",
       "deprecated": false
+    },
+    {
+      "name": "virtualization",
+      "type": "GhostDataTablePresetVirtualization<DataTableColumnRow<TColumns[number]>>",
+      "required": false,
+      "description": "Opts the table into row virtualization: only the rows near the visible\narea are mounted. The table must use `table-layout: fixed` and no row\nspacing, and `viewportAttrs` must give the viewport a bounded block\nsize. Pair it with `enablePagination: false` on the root to scroll the\nwhole local set.",
+      "deprecated": false
     }
   ],
   "models": [],
@@ -171,7 +178,32 @@
       "description": "Rendered before the search field and the table."
     }
   ],
-  "exposed": [],
+  "exposed": [
+    {
+      "name": "getScrollOffset",
+      "kind": "method",
+      "type": "() => number",
+      "description": "Current scroll offset in pixels (0 before mount)."
+    },
+    {
+      "name": "invalidateTabbableCache",
+      "kind": "method",
+      "type": "(rowIds?: readonly DataTableRowId[]) => void",
+      "description": "Forgets probe results for the given rows (all rows when omitted) and\ndrops a pending Tab-search continuation. Never mounts, scrolls, or moves\nfocus."
+    },
+    {
+      "name": "scrollToOffset",
+      "kind": "method",
+      "type": "(offset: number, options?: import('./ghost-data-table-viewport').DataTableScrollToOffsetOptions) => void",
+      "description": "Sets the scroll offset, clamped to the scrollable range."
+    },
+    {
+      "name": "scrollToRow",
+      "kind": "method",
+      "type": "(rowId: DataTableRowId, options?: import('./ghost-data-table-viewport').DataTableScrollToRowOptions) => boolean",
+      "description": "Scrolls a row of the windowed set into view and mounts it. Returns\n`false` without scrolling when the id is not in the set."
+    }
+  ],
   "styling": {
     "parts": [],
     "states": [],
