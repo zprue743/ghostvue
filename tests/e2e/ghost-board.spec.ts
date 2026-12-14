@@ -1,4 +1,4 @@
-import type { Locator, Page } from '@playwright/test'
+import type { CDPSession, Locator, Page } from '@playwright/test'
 
 import { expectNoAxeViolations } from '../support/axe'
 import { waitForExamplePreview } from '../support/examples'
@@ -751,5 +751,696 @@ test.describe('GhostBoard themed triage @component:GhostBoard', () => {
     await expect(boardStatus(region)).toHaveText(
       'Fix login moved to To do, 1 of 5.',
     )
+  })
+})
+
+/*
+ * Pointer and touch dragging (docs/components/board-spec.md, "Pointer drag
+ * amendment", browser tests). The reference board and the examples turn
+ * `pointerDrag` on and style the hooks with their own CSS. Every drag ends
+ * in the same request as Move to…; the reference lists each request until
+ * the test accepts or rejects it.
+ */
+
+const card = (scope: Locator, id: string) =>
+  scope.locator(`[data-part="card"][data-card-id="${id}"]`)
+const columnOf = (scope: Locator, id: string) =>
+  scope.locator(`[data-part="column"][data-column-id="${id}"]`)
+
+async function box(locator: Locator) {
+  const value = await locator.boundingBox()
+  if (!value) throw new Error('no box')
+  return value
+}
+
+/** A point on the card's own surface, clear of its links and buttons. */
+async function grip(locator: Locator) {
+  const { x, y, width } = await box(locator)
+  return { x: x + Math.min(width - 4, 120), y: y + 4 }
+}
+
+/** Above the midpoint of `anchor`: the drop point before it. */
+async function before(anchor: Locator) {
+  const { x, y, width } = await box(anchor)
+  return { x: x + width / 2, y: y + 4 }
+}
+
+async function middle(locator: Locator) {
+  const { x, y, width, height } = await box(locator)
+  return { x: x + width / 2, y: y + height / 2 }
+}
+
+/** Presses `target` with the mouse and passes the 4 px threshold. */
+async function grab(page: Page, target: Locator) {
+  const from = await grip(target)
+  const start = await box(target)
+  await page.mouse.move(from.x, from.y)
+  await page.mouse.down()
+  await page.mouse.move(from.x + 3, from.y + 3)
+  await expect(target).toHaveAttribute('data-dragging', '')
+  return { from, offset: { x: from.x - start.x, y: from.y - start.y } }
+}
+
+const listed = (section: Locator) =>
+  section.locator('[data-board-request-text]').allTextContents()
+
+async function settleRequest(section: Locator, accept: boolean) {
+  await section
+    .locator(accept ? '[data-board-accept]' : '[data-board-reject]')
+    .first()
+    .evaluate((button) => {
+      ;(button as HTMLButtonElement).click()
+    })
+}
+
+/** The first card in record order, other than the dragged one, whose midpoint is below y. */
+function linearBefore(
+  region: Locator,
+  columnId: string,
+  draggedId: string,
+  y: number,
+) {
+  return region.evaluate(
+    (element, args) => {
+      const cards = element.querySelectorAll<HTMLElement>(
+        `[data-column-id="${args.columnId}"] [data-part="card"]`,
+      )
+      for (const item of cards) {
+        if (item.dataset['cardId'] === args.draggedId) continue
+        const rect = item.getBoundingClientRect()
+        if ((rect.top + rect.bottom) / 2 > args.y) {
+          return item.dataset['cardId'] ?? 'end'
+        }
+      }
+      return 'end'
+    },
+    { columnId, draggedId, y },
+  )
+}
+
+/** The pressed point of the dragged card is under the pointer. */
+async function expectUnderPointer(
+  dragged: Locator,
+  offset: { x: number; y: number },
+  pointer: { x: number; y: number },
+) {
+  await expect
+    .poll(async () => {
+      const now = await box(dragged)
+      return [
+        Math.round(now.x + offset.x - pointer.x),
+        Math.round(now.y + offset.y - pointer.y),
+      ]
+    })
+    .toEqual([0, 0])
+}
+
+test.describe('GhostBoard pointer drag @component:GhostBoard', () => {
+  test('trace 1: cross-column drop by mouse, focus, indicators and the accepted move', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    const section = await openReference(page, playgroundUrl)
+    const region = section.getByRole('region', { name: 'Reference board' })
+    const login = card(region, 'login')
+    const { offset } = await grab(page, login)
+    await expect(moveTo(region, 'Fix login')).toBeFocused()
+    await expect(region.locator('xpath=..')).toHaveAttribute(
+      'data-dragging',
+      '',
+    )
+    const target = await before(card(region, 'vue'))
+    await page.mouse.move(target.x, target.y, { steps: 6 })
+    await expect(columnOf(region, 'doing')).toHaveAttribute(
+      'data-drop-target',
+      '',
+    )
+    await expect(card(region, 'vue')).toHaveAttribute('data-drop-before', '')
+    await expect(region.locator('[data-drop-target]')).toHaveCount(1)
+    await expectUnderPointer(login, offset, target)
+    await expect(rootStatus(section)).toHaveText('')
+    await page.mouse.up()
+    await expect(
+      region.locator('[data-dragging], [data-drop-target]'),
+    ).toHaveCount(0)
+    expect(await listed(section)).toEqual(['login: todo → doing, before vue'])
+    await expect(login).toContainText('Moving to In progress…')
+    await expect(dialog(page)).toBeHidden()
+    await settleRequest(section, true)
+    await expect(rootStatus(section)).toHaveText(
+      'Fix login moved to In progress, 1 of 2.',
+    )
+    expect(await cardTitles(region, 'In progress')).toEqual(['login', 'vue'])
+    await expect(moveTo(region, 'Fix login')).toBeFocused()
+  })
+
+  test('trace 2: same-column reorder, and the current position requests nothing', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    const section = await openReference(page, playgroundUrl)
+    const region = section.getByRole('region', { name: 'Reference board' })
+    const auth = card(region, 'auth')
+    await grab(page, auth)
+    const docs = await box(card(region, 'docs'))
+    await page.mouse.move(docs.x + 20, docs.y + docs.height - 2, { steps: 4 })
+    await expect(region.locator('[data-drop-target]')).toHaveCount(0)
+    await page.mouse.up()
+    expect(await listed(section)).toEqual([])
+
+    await grab(page, auth)
+    const target = await before(card(region, 'login'))
+    await page.mouse.move(target.x, target.y, { steps: 4 })
+    await expect(card(region, 'login')).toHaveAttribute('data-drop-before', '')
+    await page.mouse.up()
+    expect(await listed(section)).toEqual(['auth: todo → todo, before login'])
+    await settleRequest(section, true)
+    expect(await cardTitles(region, 'To do')).toEqual(['auth', 'login', 'docs'])
+  })
+
+  test('trace 3 by mouse: the end of an empty column', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    const section = await openReference(page, playgroundUrl)
+    const region = section.getByRole('region', { name: 'Reference board' })
+    await grab(page, card(region, 'vue'))
+    const done = await middle(columnOf(region, 'done'))
+    await page.mouse.move(done.x, done.y, { steps: 4 })
+    await expect(columnOf(region, 'done')).toHaveAttribute('data-drop-end', '')
+    await page.mouse.up()
+    expect(await listed(section)).toEqual(['vue: doing → done, end'])
+  })
+
+  test('trace 4: a rejected drop keeps the card, shows the reason and keeps focus', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    const region = await openExample(page, playgroundUrl, 'board/move-to')
+    const crash = card(region, 'crash')
+    await grab(page, crash)
+    const done = await middle(columnOf(region, 'done'))
+    await page.mouse.move(done.x, done.y, { steps: 4 })
+    await expect(columnOf(region, 'done')).toHaveAttribute('data-drop-end', '')
+    await expectNoAxeViolations(page)
+    await page.mouse.up()
+    const reason = 'Crash on save needs a fix version before it can be done.'
+    await expect(boardStatus(region)).toHaveText(reason)
+    expect(await cardTitles(region, 'Triage')).toEqual(['crash', 'csv'])
+    await expect(crash.locator('[data-part="move-status"]')).toHaveText(reason)
+    await expect(crash).toHaveAttribute('data-move-error', '')
+    await expect(moveTo(region, 'Crash on save')).toBeFocused()
+    await expectNoAxeViolations(page)
+  })
+
+  test('trace 5: the move notice shows while dragging and is announced once after the drop', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    const preview = await waitForExamplePreview(
+      page,
+      playgroundUrl,
+      'board/sprint-planning',
+    )
+    const region = preview.getByRole('region', {
+      name: 'Sprint planning board',
+    })
+    const status = boardStatus(region)
+    const csv = card(region, 'csv')
+    await grab(page, csv)
+    const sprint = await middle(columnOf(region, 's12'))
+    await page.mouse.move(sprint.x, sprint.y, { steps: 4 })
+    const notice =
+      'Maya would have 14 of 12 hours this sprint (2 hours over). Its Reporting beta milestone targets June 12, and Sprint 12 ends June 19. Review the dates.'
+    await expect(csv.locator('[data-part="move-status"]')).toHaveText(notice)
+    await expect(csv).toHaveAttribute('data-drop-notice', 'warning')
+    await expect(columnOf(region, 's12')).toHaveAttribute(
+      'data-drop-notice',
+      'warning',
+    )
+    await expect(moveTo(region, 'Add CSV export')).toHaveAccessibleDescription(
+      notice,
+    )
+    await expect(status).toHaveText('')
+    await page.mouse.up()
+    await expect(status).toHaveText(notice)
+    await expect(status).toHaveText(
+      'Add CSV export moved to Sprint 12, 2 of 2.',
+    )
+  })
+
+  test('trace 6: Escape cancels silently; an external change cancels with an announcement', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    const section = await openReference(page, playgroundUrl)
+    const region = section.getByRole('region', { name: 'Reference board' })
+    const docs = card(region, 'docs')
+    await grab(page, docs)
+    const target = await middle(columnOf(region, 'done'))
+    await page.mouse.move(target.x, target.y, { steps: 4 })
+    await page.keyboard.press('Escape')
+    await expect(
+      region.locator('[data-dragging], [data-drop-target]'),
+    ).toHaveCount(0)
+    await page.mouse.up()
+    expect(await listed(section)).toEqual([])
+    await expect(rootStatus(section)).toHaveText('')
+
+    await section.locator('[data-board-action="docs-later"]').evaluate((b) => {
+      ;(b as HTMLButtonElement).click()
+    })
+    await grab(page, docs)
+    await page.mouse.move(target.x, target.y, { steps: 4 })
+    await expect(rootStatus(section)).toHaveText(
+      'Update docs is now in Shipped, 1 of 1. Move canceled.',
+    )
+    await expect(region.locator('[data-dragging]')).toHaveCount(0)
+    await page.mouse.up()
+    expect(await listed(section)).toEqual([])
+  })
+
+  test('a click on a slot handler never runs after a drag; a plain click focuses the card; links still work', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    const section = await openReference(page, playgroundUrl)
+    const region = section.getByRole('region', { name: 'Reference board' })
+    const clicks = section.locator('[data-board-card-clicks]')
+    const title = card(region, 'crash').locator('[data-board-card-title]')
+    const from = await middle(title)
+    await page.mouse.move(from.x, from.y)
+    await page.mouse.down()
+    const target = await middle(columnOf(region, 'done'))
+    await page.mouse.move(target.x, target.y, { steps: 5 })
+    await page.mouse.up()
+    expect(await listed(section)).toEqual(['crash: triage → done, end'])
+    await expect(clicks).toHaveText('')
+
+    // A press without movement is an ordinary click on a card.
+    await card(region, 'csv').locator('[data-board-card-title]').click()
+    await expect(clicks).toHaveText('Add CSV export')
+    await expect(card(region, 'csv')).toBeFocused()
+    const surface = await grip(card(region, 'auth'))
+    await page.mouse.click(surface.x, surface.y)
+    await expect(card(region, 'auth')).toBeFocused()
+
+    await region.getByRole('link', { name: 'Open Fix login' }).click()
+    await expect(page).toHaveURL(/#issue-login$/)
+    await expect(region.locator('[data-dragging]')).toHaveCount(0)
+  })
+
+  test('edge auto-scroll on both axes, at a corner, past the edge, and not the page', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    const section = await openReference(page, playgroundUrl)
+    await section.locator('[data-board-constrained]').check()
+    const region = section.getByRole('region', { name: 'Reference board' })
+    const scroll = () =>
+      region.evaluate((el) => ({
+        x: el.scrollLeft,
+        y: el.scrollTop,
+        maxX: el.scrollWidth - el.clientWidth,
+        maxY: el.scrollHeight - el.clientHeight,
+      }))
+    const pageScroll = () =>
+      page.evaluate(() => [window.scrollX, window.scrollY])
+    await region.scrollIntoViewIfNeeded()
+    const pageBefore = await pageScroll()
+    const area = await box(region)
+    // The content's limits, before a dragged card's offset extends them.
+    const { maxX, maxY } = await scroll()
+    expect(maxX).toBeGreaterThan(0)
+    expect(maxY).toBeGreaterThan(0)
+    /* At the content limit: within one step past it, then no further. */
+    const atLimit = async (axis: 'x' | 'y') => {
+      const limit = axis === 'x' ? maxX : maxY
+      const first = (await scroll())[axis]
+      await page.waitForTimeout(120)
+      const second = (await scroll())[axis]
+      return first === second && second >= limit - 1 && second <= limit + 16
+    }
+
+    // Past the inline end edge and outside the region: it keeps scrolling,
+    // shows no indicator, and the release requests nothing.
+    await grab(page, card(region, 'crash'))
+    await page.mouse.move(area.x + area.width + 40, area.y + 40, { steps: 3 })
+    await expect.poll(async () => (await scroll()).x).toBeGreaterThan(20)
+    await expect(region.locator('[data-drop-target]')).toHaveCount(0)
+    await page.mouse.up()
+    expect(await listed(section)).toEqual([])
+    const stopped = (await scroll()).x
+    await page.waitForTimeout(150)
+    expect((await scroll()).x).toBe(stopped)
+    await region.evaluate((el) => {
+      el.scrollLeft = 0
+      el.scrollTop = 0
+    })
+
+    // Inside the inline end zone: scrolls to the limit, the target follows
+    // the columns that come into view, and stops there.
+    await grab(page, card(region, 'crash'))
+    await page.mouse.move(area.x + area.width - 10, area.y + 60, { steps: 3 })
+    await expect.poll(() => atLimit('x')).toBe(true)
+    await expect(columnOf(region, 'done')).toHaveAttribute(
+      'data-drop-target',
+      '',
+    )
+    // Block end zone: vertical scroll; the corner scrolls both.
+    await region.evaluate((el) => {
+      el.scrollLeft = 0
+    })
+    await page.mouse.move(area.x + area.width - 10, area.y + area.height - 8, {
+      steps: 3,
+    })
+    await expect
+      .poll(async () => {
+        const now = await scroll()
+        return [now.x > 0, now.y > 0]
+      })
+      .toEqual([true, true])
+    await page.mouse.move(area.x + area.width / 2, area.y + area.height - 8, {
+      steps: 3,
+    })
+    await expect.poll(() => atLimit('y')).toBe(true)
+    await page.mouse.up()
+    const done = await scroll()
+    await page.waitForTimeout(150)
+    expect(await scroll()).toEqual(done)
+    expect(await pageScroll()).toEqual(pageBefore)
+  })
+
+  test('page and ancestor scrolling with the pointer still re-resolve the target and keep the card under the pointer', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    const section = await openReference(page, playgroundUrl)
+    await section.locator('[data-board-ancestor]').check()
+    const scroller = section.locator('[data-board-ancestor-scroller]')
+    const region = section.getByRole('region', { name: 'Reference board' })
+    await region.scrollIntoViewIfNeeded()
+    const crash = card(region, 'crash')
+    const { offset } = await grab(page, crash)
+    const pointer = await before(card(region, 'docs'))
+    await page.mouse.move(pointer.x, pointer.y, { steps: 4 })
+    await expect(card(region, 'docs')).toHaveAttribute('data-drop-before', '')
+
+    // The ancestor scrolls by 30 px: the target follows the moved boxes.
+    await scroller.evaluate((el) => {
+      el.scrollTop += 30
+    })
+    const ancestorExpected = await linearBefore(
+      region,
+      'todo',
+      'crash',
+      pointer.y,
+    )
+    await expect(card(region, ancestorExpected)).toHaveAttribute(
+      'data-drop-before',
+      '',
+    )
+    await expectUnderPointer(crash, offset, pointer)
+
+    // The page scrolls too.
+    await page.evaluate(() => {
+      window.scrollBy(0, 25)
+    })
+    const pageExpected = await linearBefore(region, 'todo', 'crash', pointer.y)
+    if (pageExpected === 'end') {
+      await expect(columnOf(region, 'todo')).toHaveAttribute(
+        'data-drop-end',
+        '',
+      )
+    } else {
+      await expect(card(region, pageExpected)).toHaveAttribute(
+        'data-drop-before',
+        '',
+      )
+    }
+    await expectUnderPointer(crash, offset, pointer)
+    await page.mouse.up()
+    expect(await listed(section)).toEqual([
+      `crash: triage → todo, ${pageExpected === 'end' ? 'end' : `before ${pageExpected}`}`,
+    ])
+  })
+
+  test('RTL and moveTransition: a drag works from rendered boxes and the reorder animates', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    const section = await openReference(page, playgroundUrl)
+    await section.locator('[data-board-rtl]').check()
+    await section.locator('[data-board-animate]').check()
+    const region = section.getByRole('region', { name: 'Reference board' })
+    // In RTL, In progress is rendered to the left of To do.
+    expect((await box(columnOf(region, 'doing'))).x).toBeLessThan(
+      (await box(columnOf(region, 'todo'))).x,
+    )
+    await grab(page, card(region, 'login'))
+    const target = await before(card(region, 'vue'))
+    await page.mouse.move(target.x, target.y, { steps: 5 })
+    await expect(card(region, 'vue')).toHaveAttribute('data-drop-before', '')
+    await page.mouse.up()
+    expect(await listed(section)).toEqual(['login: todo → doing, before vue'])
+    await settleRequest(section, true)
+    await expect(moveTo(region, 'Fix login')).toBeFocused()
+    // Refactor auth slid up To do; press it once it has arrived.
+    await expect(card(region, 'auth')).not.toHaveClass(/board-reference-move/)
+
+    await grab(page, card(region, 'auth'))
+    const docs = await before(card(region, 'docs'))
+    await page.mouse.move(docs.x, docs.y, { steps: 5 })
+    await page.mouse.up()
+    expect(await listed(section)).toEqual(['auth: todo → todo, before docs'])
+    await settleRequest(section, true)
+    await expect(card(region, 'auth')).toHaveClass(/board-reference-move/)
+    expect(await cardTitles(region, 'To do')).toEqual(['auth', 'docs'])
+    await expect(moveTo(region, 'Refactor auth')).toBeFocused()
+  })
+
+  test('a drop while cards cross during a reorder uses record order, not box order', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    const section = await openReference(page, playgroundUrl)
+    await section.locator('[data-board-animate]').check()
+    // Slow the slide so the boxes are mid-flight during the drop.
+    await page.addStyleTag({
+      content: '.board-reference-move { transition-duration: 6s !important; }',
+    })
+    const region = section.getByRole('region', { name: 'Reference board' })
+    const todo = await box(columnOf(region, 'todo'))
+    await section.locator('[data-board-action="reverse"]').evaluate((b) => {
+      ;(b as HTMLButtonElement).click()
+    })
+    await expect(card(region, 'login')).toHaveClass(/board-reference-move/)
+    await grab(page, card(region, 'crash'))
+    // Halfway through the slide, Update docs and its neighbors overlap.
+    await page.waitForTimeout(2500)
+    const docsBox = await box(card(region, 'docs'))
+    const y = docsBox.y + docsBox.height / 2 + 2
+    await page.mouse.move(todo.x + todo.width / 2, y, { steps: 4 })
+    const expected = await linearBefore(region, 'todo', 'crash', y)
+    await page.mouse.up()
+    expect(await listed(section)).toEqual([
+      `crash: triage → todo, ${expected === 'end' ? 'end' : `before ${expected}`}`,
+    ])
+  })
+
+  test('removing the source column mid-drag cancels with an announcement and recovers focus', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    const section = await openReference(page, playgroundUrl)
+    const region = section.getByRole('region', { name: 'Reference board' })
+    await section.locator('[data-board-action="docs"]').evaluate((b) => {
+      ;(b as HTMLButtonElement).click()
+    })
+    expect(await cardTitles(region, 'Shipped')).toEqual(['docs'])
+    await section
+      .locator('[data-board-action="remove-done-later"]')
+      .evaluate((b) => {
+        ;(b as HTMLButtonElement).click()
+      })
+    await grab(page, card(region, 'docs'))
+    await expect(moveTo(region, 'Update docs')).toBeFocused()
+    const target = await before(card(region, 'vue'))
+    await page.mouse.move(target.x, target.y, { steps: 4 })
+    await expect(rootStatus(section)).toHaveText(
+      'Update docs is no longer shown. Move canceled.',
+    )
+    await expect(region).toBeFocused()
+    await page.mouse.up()
+    expect(await listed(section)).toEqual([])
+  })
+
+  test('axe with a drag active and after a rejected drop', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    const section = await openReference(page, playgroundUrl)
+    await section.locator('[data-board-notice]').check()
+    const region = section.getByRole('region', { name: 'Reference board' })
+    await grab(page, card(region, 'csv'))
+    const target = await before(card(region, 'vue'))
+    await page.mouse.move(target.x, target.y, { steps: 4 })
+    await expect(card(region, 'csv')).toHaveAttribute(
+      'data-drop-notice',
+      'warning',
+    )
+    await expectNoAxeViolations(page, { include: '#board-reference' })
+    await page.mouse.up()
+    await expect(rootStatus(section)).toHaveText(
+      'In progress would have 2 cards (limit 1).',
+    )
+    await settleRequest(section, false)
+    await expect(rootStatus(section)).toHaveText('csv could not be moved.')
+    await expect(card(region, 'csv')).toHaveAttribute('data-move-error', '')
+    await expectNoAxeViolations(page, { include: '#board-reference' })
+  })
+
+  test('performance fixture: drag into the 300-card column, following page scroll', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    const section = await openReference(page, playgroundUrl)
+    await section.locator('[data-board-performance]').check()
+    const region = section.getByRole('region', { name: 'Performance board' })
+    await expect(region.locator('[data-part="card"]')).toHaveCount(480)
+    const task = card(region, 'p1-30')
+    await task.scrollIntoViewIfNeeded()
+    await grab(page, task)
+    const anchor = card(region, 'p0-150')
+    // The page scrolls under the held pointer; the board follows it.
+    for (let i = 0; i < 40; i += 1) {
+      const { y, height } = await box(anchor)
+      const viewport = page.viewportSize()?.height ?? 720
+      if (y > 100 && y + height < viewport - 100) break
+      await page.mouse.wheel(0, y > viewport / 2 ? 400 : -400)
+    }
+    const target = await before(anchor)
+    await page.mouse.move(target.x, target.y, { steps: 6 })
+    await expect(anchor).toHaveAttribute('data-drop-before', '')
+    await page.mouse.up()
+    await expect(boardStatus(region)).toHaveText(
+      'Task-2.30 moved to Lane 1, 150 of 301.',
+    )
+  })
+})
+
+/** One-finger touch through CDP. */
+function touchscreen(cdp: CDPSession) {
+  const point = (x: number, y: number) => ({ x, y, id: 1 })
+  return {
+    start: (x: number, y: number) =>
+      cdp.send('Input.dispatchTouchEvent', {
+        type: 'touchStart',
+        touchPoints: [point(x, y)],
+      }),
+    move: (x: number, y: number) =>
+      cdp.send('Input.dispatchTouchEvent', {
+        type: 'touchMove',
+        touchPoints: [point(x, y)],
+      }),
+    end: () =>
+      cdp.send('Input.dispatchTouchEvent', {
+        type: 'touchEnd',
+        touchPoints: [],
+      }),
+  }
+}
+
+test.describe('GhostBoard pointer drag by touch @component:GhostBoard', () => {
+  test.use({ hasTouch: true, viewport: { width: 414, height: 860 } })
+
+  async function hold(
+    page: Page,
+    touch: ReturnType<typeof touchscreen>,
+    target: Locator,
+  ) {
+    // The card's top inline-end corner: touch adjustment would snap a press
+    // near the card's link or buttons to them, and those keep their own
+    // behavior.
+    const { x, y, width } = await box(target)
+    const from = { x: x + width - 3, y: y + 3 }
+    await touch.start(from.x, from.y)
+    await page.waitForTimeout(650)
+    await expect(target).toHaveAttribute('data-dragging', '')
+    return from
+  }
+
+  test('traces 1–3 by touch: a swipe scrolls, a hold drags, no context menu', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    const section = await openReference(page, playgroundUrl)
+    const region = section.getByRole('region', { name: 'Reference board' })
+    await region.scrollIntoViewIfNeeded()
+    await page.evaluate(() => {
+      const log: boolean[] = []
+      ;(window as unknown as { contextMenus: boolean[] }).contextMenus = log
+      window.addEventListener('contextmenu', (event) => {
+        log.push(event.defaultPrevented)
+      })
+    })
+    const touch = touchscreen(await page.context().newCDPSession(page))
+    const scrollX = () => region.evaluate((el) => Math.abs(el.scrollLeft))
+
+    /* Scrolls the region so the column's inline end is in view. */
+    const reveal = (id: string) =>
+      columnOf(region, id).evaluate((element) => {
+        element.scrollIntoView({ block: 'nearest', inline: 'end' })
+      })
+
+    // A quick swipe on a card scrolls the region and starts no drag.
+    const swipe = await grip(card(region, 'crash'))
+    await touch.start(swipe.x, swipe.y)
+    for (let step = 1; step <= 6; step += 1) {
+      await touch.move(swipe.x - step * 15, swipe.y)
+    }
+    await touch.end()
+    await expect.poll(scrollX).toBeGreaterThan(0)
+    await expect(region.locator('[data-dragging]')).toHaveCount(0)
+    await page.waitForTimeout(600)
+    await expect(region.locator('[data-dragging]')).toHaveCount(0)
+    expect(await listed(section)).toEqual([])
+
+    // Trace 1: Fix login before Upgrade Vue.
+    await reveal('doing')
+    await hold(page, touch, card(region, 'login'))
+    await expect(moveTo(region, 'Fix login')).toBeFocused()
+    let target = await before(card(region, 'vue'))
+    await touch.move(target.x, target.y)
+    await expect(card(region, 'vue')).toHaveAttribute('data-drop-before', '')
+    await touch.end()
+    expect(await listed(section)).toEqual(['login: todo → doing, before vue'])
+    await settleRequest(section, true)
+    await expect(rootStatus(section)).toHaveText(
+      'Fix login moved to In progress, 1 of 2.',
+    )
+
+    // Trace 2: Refactor auth before Update docs.
+    await reveal('todo')
+    await hold(page, touch, card(region, 'auth'))
+    target = await before(card(region, 'docs'))
+    await touch.move(target.x, target.y)
+    await expect(card(region, 'docs')).toHaveAttribute('data-drop-before', '')
+    await touch.end()
+    expect(await listed(section)).toEqual(['auth: todo → todo, before docs'])
+    await settleRequest(section, true)
+
+    // Trace 3: Upgrade Vue to the empty Shipped column.
+    await reveal('done')
+    await hold(page, touch, card(region, 'vue'))
+    target = await middle(columnOf(region, 'done'))
+    await touch.move(target.x, target.y)
+    await expect(columnOf(region, 'done')).toHaveAttribute('data-drop-end', '')
+    await touch.end()
+    expect(await listed(section)).toEqual(['vue: doing → done, end'])
+    const menus = await page.evaluate(
+      () => (window as unknown as { contextMenus: boolean[] }).contextMenus,
+    )
+    expect(menus.every(Boolean)).toBe(true)
   })
 })

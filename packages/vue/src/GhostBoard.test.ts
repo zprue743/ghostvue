@@ -1330,3 +1330,778 @@ describe('GhostBoard focus continuity', () => {
     expect(document.activeElement?.getAttribute('data-column-id')).toBe('doing')
   })
 })
+
+describe('GhostBoard pointer drag', () => {
+  /*
+   * jsdom has no layout. Every column, card and the region get boxes from
+   * their rendered order: column i spans x 50 + 200i to 230 + 200i, its
+   * cards stack from y 100 at 50 px each (40 px tall), and the region is
+   * 1000 × 700 at the origin, so the pointers below stay out of the
+   * auto-scroll zones.
+   */
+  let nextPointerId = 0
+
+  function boxAt(left: number, top: number, right: number, bottom: number) {
+    return {
+      x: left,
+      y: top,
+      left,
+      top,
+      right,
+      bottom,
+      width: right - left,
+      height: bottom - top,
+      toJSON: () => ({}),
+    }
+  }
+
+  function layout(this: HTMLElement) {
+    const part = this.dataset['part']
+    if (part === 'region') return boxAt(0, 0, 1000, 700)
+    const column = this.closest<HTMLElement>('[data-part="column"]')
+    const columns = $$('[data-part="column"]')
+    const i = column ? columns.indexOf(column) : -1
+    if (part === 'column') return boxAt(50 + 200 * i, 50, 230 + 200 * i, 650)
+    if (part === 'card') {
+      const j = [...(this.parentElement?.children ?? [])].indexOf(this)
+      return boxAt(50 + 200 * i, 100 + 50 * j, 230 + 200 * i, 140 + 50 * j)
+    }
+    return boxAt(0, 0, 0, 0)
+  }
+
+  function mountForDrag(options: HarnessOptions = {}): Harness {
+    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(
+      layout,
+    )
+    const harness = mountBoard({
+      ...options,
+      // Passed through as is, so a reactive object can change the prop.
+      attrs: options.attrs ?? { pointerDrag: true },
+    })
+    const region = $('[data-part="region"]')
+    if (region) {
+      Object.defineProperty(region, 'clientWidth', { value: 1000 })
+      Object.defineProperty(region, 'clientHeight', { value: 700 })
+    }
+    return harness
+  }
+
+  const frame = () =>
+    new Promise<void>((resolve) => {
+      requestAnimationFrame(() => {
+        resolve()
+      })
+    })
+
+  function pointer(
+    type: string,
+    target: EventTarget,
+    init: PointerEventInit,
+  ): PointerEvent {
+    const event = new PointerEvent(type, {
+      bubbles: true,
+      cancelable: true,
+      isPrimary: true,
+      button: 0,
+      buttons: type === 'pointerup' ? 0 : 1,
+      pointerType: 'mouse',
+      ...init,
+    })
+    target.dispatchEvent(event)
+    return event
+  }
+
+  function card(id: string): HTMLElement {
+    const element = cardEl(id)
+    if (!element) throw new Error(`no card ${id}`)
+    return element
+  }
+
+  function center(id: string): { x: number; y: number } {
+    const box = card(id).getBoundingClientRect()
+    return { x: (box.left + box.right) / 2, y: (box.top + box.bottom) / 2 }
+  }
+
+  const column = (id: string) =>
+    $$('[data-part="column"]').find((el) => el.dataset['columnId'] === id)
+
+  /** Presses `on` (a card by default) at the card's center. */
+  function press(
+    id: string,
+    on: Element = card(id),
+    pointerType = 'mouse',
+  ): number {
+    nextPointerId += 1
+    const { x, y } = center(id)
+    pointer('pointerdown', on, {
+      pointerId: nextPointerId,
+      pointerType,
+      clientX: x,
+      clientY: y,
+    })
+    return nextPointerId
+  }
+
+  async function moveTo(pointerId: number, x: number, y: number) {
+    pointer('pointermove', window, { pointerId, clientX: x, clientY: y })
+    await frame()
+    await flushPromises()
+  }
+
+  /** Presses the card, passes the threshold and moves to (x, y). */
+  async function startDrag(id: string, x: number, y: number) {
+    const pointerId = press(id)
+    const start = center(id)
+    await moveTo(pointerId, start.x + 5, start.y)
+    await moveTo(pointerId, x, y)
+    return pointerId
+  }
+
+  async function drop(pointerId: number, x: number, y: number) {
+    pointer('pointerup', window, { pointerId, clientX: x, clientY: y })
+    await settle()
+    // Held move notices are announced at the end of the task.
+    await new Promise((resolve) => setTimeout(resolve, 0))
+    await settle()
+  }
+
+  const root = () => $('[data-ghost-board]')
+
+  function indicators() {
+    return {
+      dragging: $$('[data-dragging]').map(
+        (el) => el.dataset['cardId'] ?? el.dataset['part'],
+      ),
+      target: $$('[data-drop-target]').map((el) => el.dataset['columnId']),
+      before: $$('[data-drop-before]').map((el) => el.dataset['cardId']),
+      end: $$('[data-drop-end]').map((el) => el.dataset['columnId']),
+    }
+  }
+
+  const NONE = { dragging: [], target: [], before: [], end: [] }
+
+  it('drags a card across columns: focus, indicators, offset and one request (trace 1)', async () => {
+    const harness = mountForDrag()
+    const pointerId = await startDrag('login', 540, 110)
+    expect(document.activeElement).toBe(moveButton('login'))
+    expect(indicators()).toEqual({
+      dragging: ['root', 'login'],
+      target: ['doing'],
+      before: ['vue'],
+      end: [],
+    })
+    // The pressed point (340, 120) stays under the pointer.
+    expect(card('login').style.getPropertyValue('--ghost-board-drag-x')).toBe(
+      '200px',
+    )
+    expect(card('login').style.getPropertyValue('--ghost-board-drag-y')).toBe(
+      '-10px',
+    )
+    expect(rootStatus()?.textContent).toBe('')
+    await drop(pointerId, 540, 110)
+    expect(indicators()).toEqual(NONE)
+    expect(card('login').style.getPropertyValue('--ghost-board-drag-x')).toBe(
+      '',
+    )
+    expect(harness.requestMove).toHaveBeenCalledTimes(1)
+    expect(harness.requestMove).toHaveBeenCalledWith({
+      cardId: 'login',
+      fromColumnId: 'todo',
+      toColumnId: 'doing',
+      placement: { kind: 'before', cardId: 'vue' },
+    })
+    // Outstanding (closed): pending text, no dialog, no drag target.
+    expect(card('login').hasAttribute('data-pending')).toBe(true)
+    expect(card('login').textContent).toContain('Moving to In progress…')
+    expect(dialog()).toBeNull()
+    expect(rootStatus()?.textContent).toBe('')
+    harness.cards.value = applyMove(
+      harness.cards.value,
+      at(harness.deferred, 0).request,
+    )
+    at(harness.deferred, 0).resolve({ status: 'accepted' })
+    await settle()
+    expect(columnCards('doing')).toEqual(['login', 'vue'])
+    expect(rootStatus()?.textContent).toBe(
+      'Fix login moved to In progress, 1 of 2.',
+    )
+    expect(document.activeElement).toBe(moveButton('login'))
+  })
+
+  it('reorders within a column and requests nothing at the current position (trace 2)', async () => {
+    const harness = mountForDrag()
+    let pointerId = await startDrag('auth', 340, 260)
+    expect(indicators()).toEqual({ ...NONE, dragging: ['root', 'auth'] })
+    await drop(pointerId, 340, 260)
+    expect(harness.requestMove).not.toHaveBeenCalled()
+    pointerId = await startDrag('auth', 340, 110)
+    expect(indicators().before).toEqual(['login'])
+    await drop(pointerId, 340, 110)
+    expect(harness.requestMove).toHaveBeenCalledWith({
+      cardId: 'auth',
+      fromColumnId: 'todo',
+      toColumnId: 'todo',
+      placement: { kind: 'before', cardId: 'login' },
+    })
+  })
+
+  it('drops at the end of an empty column (trace 3) and nothing outside the region', async () => {
+    const harness = mountForDrag()
+    let pointerId = await startDrag('vue', 740, 300)
+    expect(indicators()).toEqual({
+      dragging: ['root', 'vue'],
+      target: ['done'],
+      before: [],
+      end: ['done'],
+    })
+    await moveTo(pointerId, 740, 690)
+    // Within the bottom edge zone: still a target.
+    expect(indicators().target).toEqual(['done'])
+    await moveTo(pointerId, 740, 720)
+    expect(indicators()).toEqual({ ...NONE, dragging: ['root', 'vue'] })
+    await drop(pointerId, 740, 720)
+    expect(harness.requestMove).not.toHaveBeenCalled()
+    pointerId = await startDrag('vue', 740, 300)
+    await drop(pointerId, 740, 300)
+    expect(harness.requestMove).toHaveBeenCalledWith({
+      cardId: 'vue',
+      fromColumnId: 'doing',
+      toColumnId: 'done',
+      placement: { kind: 'end' },
+    })
+  })
+
+  it('offers no drag target without requestMove, on movable: false, while pending or open, or with pointerDrag: false', async () => {
+    const unbound = mountForDrag({ requestMove: null })
+    await startDrag('login', 540, 110)
+    expect(root()?.hasAttribute('data-dragging')).toBe(false)
+    expect(card('login').style.getPropertyValue('touch-action')).toBe('')
+    unbound.wrapper.unmount()
+    document.body.innerHTML = ''
+
+    const harness = mountForDrag()
+    harness.cards.value = harness.cards.value.map((issue) =>
+      issue.id === 'csv' ? { ...issue, movable: false } : issue,
+    )
+    await settle()
+    // Behavioral inline styles only on movable cards.
+    expect(card('login').style.getPropertyValue('touch-action')).toBe(
+      'pan-x pan-y',
+    )
+    expect(card('login').style.getPropertyValue('user-select')).toBe('none')
+    expect(card('csv').style.getPropertyValue('touch-action')).toBe('')
+    let pointerId = await startDrag('csv', 540, 110)
+    expect(root()?.hasAttribute('data-dragging')).toBe(false)
+    await drop(pointerId, 540, 110)
+
+    // Pending.
+    pointerId = await startDrag('login', 540, 110)
+    await drop(pointerId, 540, 110)
+    pointerId = await startDrag('login', 740, 300)
+    expect(root()?.hasAttribute('data-dragging')).toBe(false)
+    await drop(pointerId, 740, 300)
+    expect(harness.requestMove).toHaveBeenCalledTimes(1)
+
+    // Dialog open: a press pending when it opens never activates. (A real
+    // press outside the open dialog lands on its overlay and dismisses it.)
+    pointerId = press('docs')
+    expect(harness.board().openMove('auth')).toBe(true)
+    await settle()
+    await moveTo(pointerId, 540, 110)
+    expect(root()?.hasAttribute('data-dragging')).toBe(false)
+    await drop(pointerId, 540, 110)
+    cancelButton()?.click()
+    await settle()
+
+    // pointerDrag: false removes styles and listeners.
+    harness.wrapper.unmount()
+    document.body.innerHTML = ''
+    const off = mountForDrag({ attrs: { pointerDrag: false } })
+    expect(card('docs').style.getPropertyValue('touch-action')).toBe('')
+    pointerId = await startDrag('docs', 540, 110)
+    expect(root()?.hasAttribute('data-dragging')).toBe(false)
+    await drop(pointerId, 540, 110)
+    expect(off.requestMove).not.toHaveBeenCalled()
+  })
+
+  it('starts no drag from interactive slot content or a stopped or prevented press', async () => {
+    const harness = mountForDrag({
+      slots: {
+        card: ({ card: issue }: { card: Issue }) => [
+          h('span', { 'data-title': issue.id }, issue.title),
+          h('a', { href: '#x', 'data-link': issue.id }, 'Open'),
+          h('button', { type: 'button', 'data-own': issue.id }, 'Own'),
+          h('input', { 'data-input': issue.id }),
+          h('span', { tabindex: 0, 'data-tab': issue.id }, 'Tab'),
+          h(
+            'span',
+            {
+              'data-stop': issue.id,
+              onPointerdown: (event: Event) => {
+                event.stopPropagation()
+              },
+            },
+            'Stop',
+          ),
+          h(
+            'span',
+            {
+              'data-prevent': issue.id,
+              onPointerdown: (event: Event) => {
+                event.preventDefault()
+              },
+            },
+            'Prevent',
+          ),
+        ],
+      },
+    })
+    for (const selector of [
+      '[data-part="move-button"]',
+      '[data-link="login"]',
+      '[data-own="login"]',
+      '[data-input="login"]',
+      '[data-tab="login"]',
+      '[data-stop="login"]',
+      '[data-prevent="login"]',
+    ]) {
+      const on = card('login').querySelector(selector)
+      if (!on) throw new Error(selector)
+      const pointerId = press('login', on)
+      await moveTo(pointerId, 540, 110)
+      expect(root()?.hasAttribute('data-dragging'), selector).toBe(false)
+      pointer('pointerup', window, { pointerId, clientX: 540, clientY: 110 })
+    }
+    // Plain slot text is part of the target.
+    const title = card('login').querySelector('[data-title="login"]')
+    if (!title) throw new Error('title')
+    const pointerId = press('login', title)
+    await moveTo(pointerId, 540, 110)
+    expect(root()?.hasAttribute('data-dragging')).toBe(true)
+    await drop(pointerId, 540, 110)
+    expect(harness.requestMove).toHaveBeenCalledTimes(1)
+  })
+
+  it('suppresses the click after an active drag, keeps an ordinary click and focuses the card', async () => {
+    const clicks: string[] = []
+    mountForDrag({
+      // Settled at once, so the card stays a drag target.
+      requestMove: () => ({ status: 'rejected', message: 'Not now.' }),
+      slots: {
+        card: ({ card: issue }: { card: Issue }) =>
+          h(
+            'span',
+            {
+              'data-title': issue.id,
+              onClick: () => clicks.push(issue.id),
+            },
+            issue.title,
+          ),
+      },
+    })
+    const title = () => {
+      const element = card('docs').querySelector('[data-title]')
+      if (!element) throw new Error('title')
+      return element
+    }
+    // Requested, no target, and cancelled drags.
+    for (const [x, y, cancel] of [
+      [540, 110, false],
+      [340, 900, false],
+      [540, 110, true],
+    ] as const) {
+      const pointerId = press('docs', title())
+      await moveTo(pointerId, x, y)
+      expect(root()?.hasAttribute('data-dragging')).toBe(true)
+      if (cancel) {
+        window.dispatchEvent(
+          new KeyboardEvent('keydown', { key: 'Escape', cancelable: true }),
+        )
+      }
+      pointer('pointerup', window, { pointerId, clientX: x, clientY: y })
+      title().dispatchEvent(
+        new MouseEvent('click', { bubbles: true, cancelable: true }),
+      )
+      await settle()
+    }
+    expect(clicks).toEqual([])
+    // A press without activation is an ordinary click that focuses the card.
+    await new Promise((resolve) => setTimeout(resolve, 0))
+    const pointerId = press('docs', title())
+    pointer('pointerup', window, { pointerId })
+    title().dispatchEvent(
+      new MouseEvent('click', { bubbles: true, cancelable: true }),
+    )
+    await settle()
+    expect(clicks).toEqual(['docs'])
+    expect(document.activeElement).toBe(card('docs'))
+  })
+
+  it('replaces a stale pending press with a new press', async () => {
+    const harness = mountForDrag()
+    // The first press never gets its release.
+    press('crash')
+    const pointerId = await startDrag('login', 540, 110)
+    expect(indicators().dragging).toEqual(['root', 'login'])
+    await drop(pointerId, 540, 110)
+    expect(harness.requestMove).toHaveBeenCalledTimes(1)
+    expect(at(harness.requestMove.mock.calls, 0)).toEqual([
+      expect.objectContaining({ cardId: 'login' }),
+    ])
+  })
+
+  it('listens to window scroll only while a drag is active and follows it', async () => {
+    mountForDrag()
+    const add = vi.spyOn(window, 'addEventListener')
+    const remove = vi.spyOn(window, 'removeEventListener')
+    const scrollCalls = (spy: typeof add) =>
+      spy.mock.calls.filter(([type]) => type === 'scroll').length
+    const pointerId = press('login')
+    expect(scrollCalls(add)).toBe(0)
+    await moveTo(pointerId, 540, 110)
+    expect(scrollCalls(add)).toBe(1)
+    expect(indicators().before).toEqual(['vue'])
+    // The page scrolls with the pointer still: the region is 60 px higher.
+    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(
+      function (this: HTMLElement) {
+        const box = layout.call(this)
+        return boxAt(box.left, box.top - 60, box.right, box.bottom - 60)
+      },
+    )
+    window.dispatchEvent(new Event('scroll'))
+    await frame()
+    await flushPromises()
+    expect(indicators().before).toEqual([])
+    expect(indicators().end).toEqual(['doing'])
+    expect(card('login').style.getPropertyValue('--ghost-board-drag-y')).toBe(
+      '50px',
+    )
+    await drop(pointerId, 540, 110)
+    expect(scrollCalls(remove)).toBe(1)
+  })
+
+  it('cancels silently on Escape, prevented only while a drag is active', async () => {
+    const harness = mountForDrag()
+    const pointerId = await startDrag('docs', 540, 110)
+    const escape = new KeyboardEvent('keydown', {
+      key: 'Escape',
+      cancelable: true,
+    })
+    window.dispatchEvent(escape)
+    await settle()
+    expect(escape.defaultPrevented).toBe(true)
+    expect(indicators()).toEqual(NONE)
+    await drop(pointerId, 540, 110)
+    expect(harness.requestMove).not.toHaveBeenCalled()
+    expect(rootStatus()?.textContent).toBe('')
+    // Not prevented without an active drag.
+    const idle = new KeyboardEvent('keydown', {
+      key: 'Escape',
+      cancelable: true,
+    })
+    window.dispatchEvent(idle)
+    expect(idle.defaultPrevented).toBe(false)
+
+    expect(harness.requestMove).not.toHaveBeenCalled()
+  })
+
+  it('cancels silently when pointerDrag turns off and removes its hooks', async () => {
+    const attrs = reactive({ pointerDrag: true })
+    const harness = mountForDrag({ attrs })
+    const pointerId = await startDrag('docs', 540, 110)
+    expect(indicators().dragging).toEqual(['root', 'docs'])
+    attrs.pointerDrag = false
+    await settle()
+    expect(indicators()).toEqual(NONE)
+    expect(card('docs').style.getPropertyValue('touch-action')).toBe('')
+    expect(card('docs').style.getPropertyValue('--ghost-board-drag-x')).toBe('')
+    await drop(pointerId, 540, 110)
+    expect(harness.requestMove).not.toHaveBeenCalled()
+    expect(rootStatus()?.textContent).toBe('')
+  })
+
+  it('applies the record rules mid-drag with their announcements and focus', async () => {
+    const harness = mountForDrag()
+    // Removed: noLongerShown and moveCanceled, focus recovered.
+    let pointerId = await startDrag('docs', 540, 110)
+    harness.cards.value = harness.cards.value.filter(
+      (issue) => issue.id !== 'docs',
+    )
+    await settle()
+    expect(indicators()).toEqual(NONE)
+    expect(rootStatus()?.textContent).toBe(
+      'Update docs is no longer shown. Move canceled.',
+    )
+    expect(document.activeElement).toBe(moveButton('auth'))
+    await drop(pointerId, 540, 110)
+    expect(harness.requestMove).not.toHaveBeenCalled()
+
+    // Changed column by another cause (trace 6).
+    pointerId = await startDrag('auth', 540, 110)
+    harness.cards.value = applyMove(harness.cards.value, {
+      cardId: 'auth',
+      fromColumnId: 'todo',
+      toColumnId: 'done',
+      placement: { kind: 'end' },
+    })
+    await settle()
+    expect(rootStatus()?.textContent).toBe(
+      'Refactor auth is now in Done, 1 of 1. Move canceled.',
+    )
+    await drop(pointerId, 540, 110)
+    expect(harness.requestMove).not.toHaveBeenCalled()
+
+    // Its index or other cards changed: the drag continues, re-resolved.
+    pointerId = await startDrag('login', 540, 110)
+    expect(indicators().before).toEqual(['vue'])
+    harness.cards.value = harness.cards.value.filter(
+      (issue) => issue.id !== 'vue',
+    )
+    await settle()
+    expect(indicators()).toEqual({
+      dragging: ['root', 'login'],
+      target: ['doing'],
+      before: [],
+      end: ['doing'],
+    })
+
+    // Read-only: noLongerMovable, focus on the card element.
+    expect(document.activeElement).toBe(moveButton('login'))
+    harness.cards.value = harness.cards.value.map((issue) =>
+      issue.id === 'login' ? { ...issue, movable: false } : issue,
+    )
+    await settle()
+    expect(indicators()).toEqual(NONE)
+    expect(rootStatus()?.textContent).toBe('Fix login can no longer be moved.')
+    expect(document.activeElement).toBe(card('login'))
+    await drop(pointerId, 540, 110)
+    expect(harness.requestMove).not.toHaveBeenCalled()
+  })
+
+  it('cancels when the source column leaves while the card stays in cards', async () => {
+    const harness = mountForDrag()
+    const pointerId = await startDrag('vue', 740, 300)
+    harness.columns.value = COLUMNS.filter((c) => c.id !== 'doing')
+    await settle()
+    expect(rootStatus()?.textContent).toBe(
+      'Upgrade Vue is no longer shown. Move canceled.',
+    )
+    expect(document.activeElement).toBe($('[data-part="region"]'))
+    await drop(pointerId, 640, 300)
+    expect(harness.requestMove).not.toHaveBeenCalled()
+  })
+
+  it('re-checks the records at release, for a replaced array and an in-place change', async () => {
+    const harness = mountForDrag()
+    // The app moves the card in its own pointerup handler.
+    let pointerId = await startDrag('login', 540, 110)
+    pointer('pointerup', window, { pointerId, clientX: 540, clientY: 110 })
+    harness.cards.value = applyMove(harness.cards.value, {
+      cardId: 'login',
+      fromColumnId: 'todo',
+      toColumnId: 'done',
+      placement: { kind: 'end' },
+    })
+    await settle()
+    expect(harness.requestMove).not.toHaveBeenCalled()
+    expect(rootStatus()?.textContent).toBe(
+      'Fix login is now in Done, 1 of 1. Move canceled.',
+    )
+
+    // The anchor leaves the target column in place before any update.
+    const live = reactive(fixture())
+    harness.cards.value = live
+    await settle()
+    pointerId = await startDrag('docs', 540, 110)
+    pointer('pointerup', window, { pointerId, clientX: 540, clientY: 110 })
+    const vue = live.find((issue) => issue.id === 'vue')
+    if (vue) Object.assign(vue, { columnId: 'done' })
+    await settle()
+    expect(harness.requestMove).not.toHaveBeenCalled()
+
+    // The target column leaves before any update.
+    pointerId = await startDrag('docs', 740, 300)
+    pointer('pointerup', window, { pointerId, clientX: 740, clientY: 300 })
+    harness.columns.value = COLUMNS.filter((c) => c.id !== 'done')
+    await settle()
+    expect(harness.requestMove).not.toHaveBeenCalled()
+  })
+
+  it('shows the move notice while dragging and announces it once after the request', async () => {
+    const describeMove = (
+      request: BoardMoveRequest,
+    ): BoardMoveNotice | undefined =>
+      request.toColumnId === 'doing'
+        ? { tone: 'warning', message: 'In progress is over its limit.' }
+        : undefined
+    const harness = mountForDrag({ describeMove })
+    // A late rejection on the card first.
+    let pointerId = await startDrag('login', 740, 300)
+    await drop(pointerId, 740, 300)
+    at(harness.deferred, 0).resolve({ status: 'rejected', message: 'No room.' })
+    await settle()
+    expect(card('login').hasAttribute('data-move-error')).toBe(true)
+
+    pointerId = await startDrag('login', 540, 110)
+    const status = card('login').querySelector('[data-part="move-status"]')
+    expect(status?.textContent).toBe('In progress is over its limit.')
+    expect(card('login').dataset['dropNotice']).toBe('warning')
+    expect(column('doing')?.dataset['dropNotice']).toBe('warning')
+    expect(card('login').hasAttribute('data-move-error')).toBe(true)
+    expect(moveButton('login')?.getAttribute('aria-describedby')).toBe(
+      status?.id,
+    )
+    expect(rootStatus()?.textContent).toBe('No room.')
+    await moveTo(pointerId, 740, 300)
+    expect(card('login').hasAttribute('data-drop-notice')).toBe(false)
+    expect(status?.textContent).toBe('No room.')
+    await moveTo(pointerId, 540, 110)
+    await drop(pointerId, 540, 110)
+    expect(harness.requestMove).toHaveBeenCalledTimes(2)
+    expect(rootStatus()?.textContent).toBe('In progress is over its limit.')
+    expect(column('doing')?.hasAttribute('data-drop-notice')).toBe(false)
+    at(harness.deferred, 1).resolve({
+      status: 'rejected',
+      message: 'Still no.',
+    })
+    await settle()
+    expect(rootStatus()?.textContent).toBe('Still no.')
+  })
+
+  it('announces a notice and a synchronous outcome as one message, notice first', async () => {
+    const harness = mountForDrag({
+      describeMove: () => ({ tone: 'info', message: 'Heads up.' }),
+      requestMove: (request) => {
+        harness.cards.value = applyMove(harness.cards.value, request)
+        return { status: 'accepted' }
+      },
+    })
+    const pointerId = await startDrag('login', 740, 300)
+    await drop(pointerId, 740, 300)
+    expect(rootStatus()?.textContent).toBe(
+      'Heads up. Fix login moved to Done, 1 of 1.',
+    )
+  })
+
+  it('settles two dropped cards out of order as Outstanding (closed)', async () => {
+    const harness = mountForDrag()
+    let pointerId = await startDrag('login', 740, 300)
+    await drop(pointerId, 740, 300)
+    pointerId = await startDrag('crash', 540, 110)
+    await drop(pointerId, 540, 110)
+    expect(harness.deferred.map((d) => d.request.cardId)).toEqual([
+      'login',
+      'crash',
+    ])
+    at(harness.deferred, 1).resolve({ status: 'rejected', message: 'Nope.' })
+    await settle()
+    expect(rootStatus()?.textContent).toBe('Nope.')
+    expect(card('crash').hasAttribute('data-move-error')).toBe(true)
+    expect(columnCards('triage')).toEqual(['crash', 'csv'])
+    harness.cards.value = applyMove(
+      harness.cards.value,
+      at(harness.deferred, 0).request,
+    )
+    at(harness.deferred, 0).resolve({ status: 'accepted' })
+    await settle()
+    expect(rootStatus()?.textContent).toBe('Fix login moved to Done, 1 of 1.')
+    // A card with a late rejection can be dragged again.
+    pointerId = await startDrag('crash', 540, 110)
+    expect(indicators().dragging).toEqual(['root', 'crash'])
+    await drop(pointerId, 540, 110)
+    expect(harness.requestMove).toHaveBeenCalledTimes(3)
+    expect(card('crash').hasAttribute('data-move-error')).toBe(false)
+  })
+
+  it('openMove during a drag cancels it only when the dialog opens', async () => {
+    const clicks: string[] = []
+    const harness = mountForDrag({
+      slots: {
+        card: ({ card: issue }: { card: Issue }) =>
+          h(
+            'span',
+            { 'data-title': issue.id, onClick: () => clicks.push(issue.id) },
+            issue.title,
+          ),
+      },
+    })
+    const pointerId = await startDrag('docs', 540, 110)
+    expect(harness.board().openMove('missing')).toBe(false)
+    expect(indicators().dragging).toEqual(['root', 'docs'])
+    // Enter or Space on the focused Move to… button activates it.
+    moveButton('docs')?.click()
+    await settle()
+    expect(indicators()).toEqual(NONE)
+    expect(dialog()).not.toBeNull()
+    expect(rootStatus()?.textContent).toBe('')
+    expect(dialogStatus()?.textContent).toBe('')
+    // The click dispatched with the later release is suppressed too.
+    pointer('pointerup', window, { pointerId, clientX: 540, clientY: 110 })
+    card('docs')
+      .querySelector('[data-title]')
+      ?.dispatchEvent(new MouseEvent('click', { bubbles: true }))
+    expect(clicks).toEqual([])
+    await drop(pointerId, 540, 110)
+    expect(harness.requestMove).not.toHaveBeenCalled()
+  })
+
+  it('activates a touch press after the hold, and a swipe before it starts nothing', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+    try {
+      const harness = mountForDrag()
+      const { x, y } = center('vue')
+      // A swipe before the hold.
+      let pointerId = press('vue', card('vue'), 'touch')
+      pointer('pointermove', window, {
+        pointerId,
+        pointerType: 'touch',
+        clientX: x,
+        clientY: y + 10,
+      })
+      vi.advanceTimersByTime(600)
+      expect(root()?.hasAttribute('data-dragging')).toBe(false)
+      pointer('pointerup', window, { pointerId, pointerType: 'touch' })
+
+      pointerId = press('vue', card('vue'), 'touch')
+      const contextMenu = new Event('contextmenu', {
+        cancelable: true,
+        bubbles: true,
+      })
+      card('vue').dispatchEvent(contextMenu)
+      expect(contextMenu.defaultPrevented).toBe(true)
+      vi.advanceTimersByTime(499)
+      expect(root()?.hasAttribute('data-dragging')).toBe(false)
+      vi.advanceTimersByTime(1)
+      await nextTick()
+      expect(root()?.hasAttribute('data-dragging')).toBe(true)
+      const touchMove = new Event('touchmove', {
+        cancelable: true,
+        bubbles: true,
+      })
+      card('vue').dispatchEvent(touchMove)
+      expect(touchMove.defaultPrevented).toBe(true)
+      pointer('pointermove', window, {
+        pointerId,
+        pointerType: 'touch',
+        clientX: 740,
+        clientY: 300,
+      })
+      pointer('pointerup', window, {
+        pointerId,
+        pointerType: 'touch',
+        clientX: 740,
+        clientY: 300,
+      })
+      await flushPromises()
+      await nextTick()
+      expect(harness.requestMove).toHaveBeenCalledWith({
+        cardId: 'vue',
+        fromColumnId: 'doing',
+        toColumnId: 'done',
+        placement: { kind: 'end' },
+      })
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+})

@@ -108,6 +108,7 @@ function teammateFinishesDocs(): void {
       :columns="columns"
       :cards="issues"
       :request-move="requestMove"
+      pointer-drag
     >
       <template #card="{ card }">
         <span class="board-demo__title">{{ card.title }}</span>
@@ -212,6 +213,72 @@ function teammateFinishesDocs(): void {
 
 .board-demo__board [data-move-error] [data-part='move-status'] {
   color: var(--ghost-text-danger, CanvasText);
+}
+
+/*
+ * Pointer drag hooks, styled by this example until the board recipe styles
+ * them: the dragged card follows the pointer with `translate`, and the drop
+ * indicators are pseudo-elements that take no layout space.
+ */
+.board-demo__board [data-part='column'],
+.board-demo__board [data-part='card'] {
+  position: relative;
+}
+
+.board-demo__board [data-part='card'][data-dragging] {
+  box-shadow: var(--ghost-elevation-3-shadow, 0 4px 12px rgb(0 0 0 / 25%));
+  cursor: grabbing;
+  translate: var(--ghost-board-drag-x) var(--ghost-board-drag-y);
+  z-index: 2;
+}
+
+.board-demo__board [data-part='column'][data-drop-target] {
+  outline: var(--ghost-focus-ring-width, 2px) dashed
+    var(--ghost-border-primary, Highlight);
+  outline-offset: calc(-1 * var(--ghost-focus-ring-width, 2px));
+}
+
+.board-demo__board [data-part='column'][data-drop-notice='warning'] {
+  outline-color: var(--ghost-status-warning-border, Mark);
+}
+
+.board-demo__board [data-drop-before]::before,
+.board-demo__board [data-part='column'][data-drop-end]::after {
+  border-block-start: var(--ghost-focus-ring-width, 2px) solid
+    var(--ghost-border-primary, Highlight);
+  content: '';
+  inset-inline: 0;
+  pointer-events: none;
+  position: absolute;
+}
+
+.board-demo__board [data-drop-before]::before {
+  inset-block-start: calc(-0.5 * var(--ghost-space-gap-sm, 0.5rem) - 1px);
+}
+
+.board-demo__board [data-part='column'][data-drop-end]::after {
+  inset-block-end: var(--ghost-space-inset-xs, 0.25rem);
+  inset-inline: var(--ghost-space-inset-sm, 0.5rem);
+}
+
+/* While dragging, the notice tone wins over a late rejection's styling. */
+.board-demo__board [data-drop-notice='warning'] [data-part='move-status'] {
+  color: var(--ghost-status-warning-fg, CanvasText);
+}
+
+.board-demo__board [data-drop-notice='info'] [data-part='move-status'] {
+  color: var(--ghost-status-info-fg, CanvasText);
+}
+
+@media (forced-colors: active) {
+  .board-demo__board [data-part='column'][data-drop-target] {
+    outline-color: Highlight;
+  }
+
+  .board-demo__board [data-drop-before]::before,
+  .board-demo__board [data-part='column'][data-drop-end]::after {
+    border-color: Highlight;
+  }
 }
 
 [data-board-part='dialog'] {

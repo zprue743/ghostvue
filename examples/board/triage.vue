@@ -173,6 +173,7 @@ function teammateRanksLogin(): void {
       :describe-move="describeMove"
       :portal-to="portalHost ?? 'body'"
       move-transition="triage-move"
+      pointer-drag
     >
       <template #card="{ card }">
         <div class="triage__card">
@@ -244,6 +245,71 @@ function teammateRanksLogin(): void {
   display: flex;
   gap: var(--ghost-space-gap-xs);
   justify-content: space-between;
+}
+
+/*
+ * Pointer drag hooks, styled by this example until the board recipe styles
+ * them: the dragged card follows the pointer with `translate`, and the drop
+ * indicators are pseudo-elements that take no layout space.
+ */
+.triage__board [data-part='column'],
+.triage__board [data-part='card'] {
+  position: relative;
+}
+
+.triage__board [data-part='card'][data-dragging] {
+  box-shadow: var(--ghost-elevation-3-shadow);
+  cursor: grabbing;
+  translate: var(--ghost-board-drag-x) var(--ghost-board-drag-y);
+  z-index: 2;
+}
+
+.triage__board [data-part='column'][data-drop-target] {
+  outline: var(--ghost-focus-ring-width) dashed var(--ghost-border-primary);
+  outline-offset: calc(-1 * var(--ghost-focus-ring-width));
+}
+
+.triage__board [data-part='column'][data-drop-notice='warning'] {
+  outline-color: var(--ghost-status-warning-border);
+}
+
+.triage__board [data-drop-before]::before,
+.triage__board [data-part='column'][data-drop-end]::after {
+  border-block-start: var(--ghost-focus-ring-width) solid
+    var(--ghost-border-primary);
+  content: '';
+  inset-inline: 0;
+  pointer-events: none;
+  position: absolute;
+}
+
+.triage__board [data-drop-before]::before {
+  inset-block-start: calc(-0.5 * var(--ghost-space-gap-sm) - 1px);
+}
+
+.triage__board [data-part='column'][data-drop-end]::after {
+  inset-block-end: var(--ghost-space-inset-xs);
+  inset-inline: var(--ghost-space-inset-sm);
+}
+
+/* While dragging, the notice tone wins over a late rejection's styling. */
+.triage__board [data-drop-notice='warning'] [data-part='move-status'] {
+  color: var(--ghost-status-warning-fg);
+}
+
+.triage__board [data-drop-notice='info'] [data-part='move-status'] {
+  color: var(--ghost-status-info-fg);
+}
+
+@media (forced-colors: active) {
+  .triage__board [data-part='column'][data-drop-target] {
+    outline-color: Highlight;
+  }
+
+  .triage__board [data-drop-before]::before,
+  .triage__board [data-part='column'][data-drop-end]::after {
+    border-color: Highlight;
+  }
 }
 
 /* Same-column reorders slide; the board adds this class while a card moves. */

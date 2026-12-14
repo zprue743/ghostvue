@@ -31,21 +31,25 @@ const cards: BoardCard[] = [
 
 const requestMove = (): BoardMoveOutcome => ({ status: 'accepted' })
 
-const fixture = defineComponent({
-  setup() {
-    return () =>
-      h('div', [
-        h('button', { id: 'outside', type: 'button' }, 'Outside'),
-        h(GhostBoard, {
-          'aria-label': 'Triage board',
-          columns,
-          cards,
-          requestMove,
-          headingLevel: 2,
-        }),
-      ])
-  },
-})
+const board = (pointerDrag?: boolean) =>
+  defineComponent({
+    setup() {
+      return () =>
+        h('div', [
+          h('button', { id: 'outside', type: 'button' }, 'Outside'),
+          h(GhostBoard, {
+            'aria-label': 'Triage board',
+            columns,
+            cards,
+            requestMove,
+            headingLevel: 2,
+            ...(pointerDrag === undefined ? {} : { pointerDrag }),
+          }),
+        ])
+    },
+  })
+
+const fixture = board()
 
 describe('GhostBoard SSR hydration', () => {
   it('hydrates the board without mismatch, dialog, pending state or focus change', async () => {
@@ -69,5 +73,34 @@ describe('GhostBoard SSR hydration', () => {
         expect(document.querySelector('[data-board-part="dialog"]')).toBeNull()
       },
     })
+  })
+
+  it('renders only the behavioral styles of movable cards with pointerDrag, and no drag state', async () => {
+    for (const pointerDrag of [true, false]) {
+      await expectSsrHydration(board(pointerDrag), {
+        assertServerHtml: (html) => {
+          expect(html).not.toMatch(
+            /data-dragging|data-drop-|--ghost-board-drag/,
+          )
+          const styled = html.match(/touch-action:pan-x pan-y/g) ?? []
+          // Two movable cards; the read-only card gets no drag styles.
+          expect(styled).toHaveLength(pointerDrag ? 2 : 0)
+        },
+        assertHydrated: (container) => {
+          expect(document.activeElement).toBe(document.body)
+          expect(container.querySelector('[data-dragging]')).toBeNull()
+          const docs = container.querySelector<HTMLElement>(
+            '[data-card-id="docs"]',
+          )
+          expect(docs?.style.getPropertyValue('touch-action')).toBe('')
+          const login = container.querySelector<HTMLElement>(
+            '[data-card-id="login"]',
+          )
+          expect(login?.style.getPropertyValue('touch-action')).toBe(
+            pointerDrag ? 'pan-x pan-y' : '',
+          )
+        },
+      })
+    }
   })
 })

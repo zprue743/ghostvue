@@ -6,6 +6,7 @@ import {
   type BoardCard,
   type BoardColumn,
   type BoardExposed,
+  type BoardMoveNotice,
   type BoardMoveOutcome,
   type BoardMoveRequest,
 } from '@ghostvue/vue'
@@ -41,6 +42,12 @@ const initialIssues = (): Issue[] => [
 const issues = shallowRef<readonly Issue[]>(initialIssues())
 const animate = shallowRef(false)
 const bound = shallowRef(true)
+/* Pointer drag fixtures (spec "Pointer drag amendment", browser tests). */
+const notice = shallowRef(false)
+const rtl = shallowRef(false)
+const constrained = shallowRef(false)
+const ancestor = shallowRef(false)
+const clicks = shallowRef<readonly string[]>([])
 const board = useTemplateRef<BoardExposed>('board')
 
 interface Waiting {
@@ -131,6 +138,22 @@ function lockCsv(): void {
   issues.value = issues.value.map((issue) =>
     issue.id === 'csv' ? { ...issue, movable: false } : issue,
   )
+}
+
+/* A work-in-progress warning for In progress, so a drag shows a notice. */
+function describeNotice(
+  request: BoardMoveRequest,
+): BoardMoveNotice | undefined {
+  if (request.toColumnId !== 'doing' || request.fromColumnId === 'doing') {
+    return undefined
+  }
+  const count = issues.value.filter(
+    (issue) => issue.columnId === 'doing',
+  ).length
+  return {
+    tone: 'warning',
+    message: `In progress would have ${String(count + 1)} cards (limit 1).`,
+  }
 }
 
 function removeShippedColumn(): void {
@@ -253,6 +276,26 @@ function acceptPerformanceMove(request: BoardMoveRequest): BoardMoveOutcome {
       >
         Remove Shipped column
       </button>
+      <button
+        type="button"
+        data-board-action="remove-done-later"
+        @click="later(removeShippedColumn)"
+      >
+        Remove Shipped column in 1.5 s
+      </button>
+      <label
+        ><input v-model="notice" type="checkbox" data-board-notice />
+        describeMove</label
+      >
+      <label><input v-model="rtl" type="checkbox" data-board-rtl /> RTL</label>
+      <label
+        ><input v-model="constrained" type="checkbox" data-board-constrained />
+        Constrained region</label
+      >
+      <label
+        ><input v-model="ancestor" type="checkbox" data-board-ancestor />
+        Ancestor scroller</label
+      >
       <button type="button" data-board-action="reset" @click="reset">
         Reset board
       </button>
@@ -276,26 +319,46 @@ function acceptPerformanceMove(request: BoardMoveRequest): BoardMoveOutcome {
         </button>
       </li>
     </ol>
-    <GhostBoard
-      ref="board"
-      class="board-reference__board"
-      aria-label="Reference board"
-      :columns="columns"
-      :cards="issues"
-      :request-move="requestMoveProp"
-      :move-transition="animate ? 'board-reference' : undefined"
+    <p data-board-card-clicks>{{ clicks.join(', ') }}</p>
+    <div
+      :class="{ 'board-reference__ancestor': ancestor }"
+      data-board-ancestor-scroller
     >
-      <template #card="{ card }">
-        <span>{{ card.title }}</span>
-        <a v-if="card.link" :href="`#issue-${card.id}`" data-board-card-link
-          >Open {{ card.title }}</a
+      <div :dir="rtl ? 'rtl' : undefined">
+        <GhostBoard
+          ref="board"
+          :class="[
+            'board-reference__board',
+            { 'board-reference__board--constrained': constrained },
+          ]"
+          aria-label="Reference board"
+          pointer-drag
+          :columns="columns"
+          :cards="issues"
+          :request-move="requestMoveProp"
+          :describe-move="notice ? describeNotice : undefined"
+          :move-transition="animate ? 'board-reference' : undefined"
         >
-      </template>
-    </GhostBoard>
+          <template #card="{ card }">
+            <!-- A slot click handler: a drag never runs it. -->
+            <span
+              data-board-card-title
+              @click="clicks = [...clicks, card.title]"
+              >{{ card.title }}</span
+            >
+            <a v-if="card.link" :href="`#issue-${card.id}`" data-board-card-link
+              >Open {{ card.title }}</a
+            >
+          </template>
+        </GhostBoard>
+      </div>
+      <div v-if="ancestor" class="board-reference__spacer" />
+    </div>
     <GhostBoard
       v-if="showPerformance"
       class="board-reference__board"
       aria-label="Performance board"
+      pointer-drag
       :columns="performanceColumns"
       :cards="performanceCards"
       :request-move="acceptPerformanceMove"
@@ -340,6 +403,64 @@ function acceptPerformanceMove(request: BoardMoveRequest): BoardMoveOutcome {
   gap: 0.25rem;
   justify-items: start;
   padding: 0.5rem;
+}
+
+/* Example-owned styling of the pointer drag hooks. */
+.board-reference__board [data-part='column'] {
+  position: relative;
+}
+
+.board-reference__board [data-part='card'] {
+  position: relative;
+}
+
+.board-reference__board [data-part='card'][data-dragging] {
+  translate: var(--ghost-board-drag-x) var(--ghost-board-drag-y);
+  background: Canvas;
+  box-shadow: 0 2px 8px rgb(0 0 0 / 30%);
+  z-index: 1;
+}
+
+.board-reference__board [data-part='column'][data-drop-target] {
+  outline: 2px dashed Highlight;
+}
+
+.board-reference__board [data-drop-notice='warning'] {
+  outline-color: Mark;
+}
+
+.board-reference__board [data-drop-before]::before,
+.board-reference__board [data-part='column'][data-drop-end]::after {
+  border-block-start: 3px solid Highlight;
+  content: '';
+  inset-inline: 0;
+  pointer-events: none;
+  position: absolute;
+}
+
+.board-reference__board [data-drop-before]::before {
+  inset-block-start: -0.35rem;
+}
+
+.board-reference__board [data-part='column'][data-drop-end]::after {
+  inset-block-end: 0.25rem;
+}
+
+.board-reference__board--constrained {
+  max-inline-size: 26rem;
+}
+
+.board-reference__board--constrained [data-part='region'] {
+  max-block-size: 11rem;
+}
+
+.board-reference__ancestor {
+  max-block-size: 20rem;
+  overflow: auto;
+}
+
+.board-reference__spacer {
+  block-size: 40rem;
 }
 
 .board-reference-move {
