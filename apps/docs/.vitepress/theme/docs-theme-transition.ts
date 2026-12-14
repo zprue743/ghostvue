@@ -36,26 +36,58 @@ function prefersReducedMotion(): boolean {
   )
 }
 
+/*
+ * The docs view transition that has started and not yet finished, shared by
+ * every docs control (theme, appearance, density).
+ *
+ * A change requested while one is in flight is written straight to the DOM
+ * instead of starting a second transition. By spec, a second transition skips
+ * the first and still runs both updates, but the weekly flaky-test report
+ * (#828) showed WebKit sometimes leaving `data-ghost-theme` on the previous
+ * value for over 5 s after an overlapping switch: the update of a transition
+ * started over an active one never ran. Writing directly avoids that path, and
+ * the crossfade still in flight shows the newest state because its
+ * `::view-transition-new(root)` snapshot is live.
+ */
+let activeTransition: DocsViewTransition | undefined
+
 /**
  * Runs `update` (a DOM write) inside a view transition so the page crossfades
  * from its old look to its new one. The update always runs exactly once.
- * Without the View Transitions API, or when the reader asked for reduced
- * motion, it runs immediately and nothing animates.
+ * Without the View Transitions API, when the reader asked for reduced motion,
+ * or while another docs transition is still in flight, it runs immediately
+ * and no new transition starts.
  */
 export function runDocsViewTransition(update: ViewTransitionUpdate): void {
   const viewDocument = document as DocsViewTransitionDocument
   if (
     typeof viewDocument.startViewTransition !== 'function' ||
-    prefersReducedMotion()
+    prefersReducedMotion() ||
+    activeTransition
   ) {
     void update()
     return
   }
-  const transition = viewDocument.startViewTransition(update)
-  // Starting another transition before this one is ready skips this one and
-  // rejects `ready`. That is the expected outcome of switching twice quickly
-  // (the update still ran), not an error to surface in the console.
-  transition.ready.catch(() => undefined)
+  // The browser owns when (and, if it misbehaves, whether) the update runs.
+  // Guard it so the fallbacks below can call it without running it twice.
+  let ran = false
+  const runOnce = (): void | Promise<void> => {
+    if (ran) return
+    ran = true
+    return update()
+  }
+  const transition = viewDocument.startViewTransition(runOnce)
+  activeTransition = transition
+  // A transition that is skipped or aborted (another one started elsewhere on
+  // the page, a capture timeout, a hidden tab) rejects `ready`. The spec still
+  // runs the update then; running it here as well keeps that guarantee in
+  // engines that drop it, and it is not an error to surface in the console.
+  transition.ready.catch(() => runOnce())
+  const settle = (): void => {
+    if (activeTransition === transition) activeTransition = undefined
+    void runOnce()
+  }
+  transition.finished.then(settle, settle)
 }
 
 /**
