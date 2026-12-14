@@ -1050,6 +1050,67 @@ test.describe('GhostBoard pointer drag @component:GhostBoard', () => {
     await expect(region.locator('[data-dragging]')).toHaveCount(0)
   })
 
+  test('Escape with the button held: the later release over slot content runs no click handler', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    const section = await openReference(page, playgroundUrl)
+    const region = section.getByRole('region', { name: 'Reference board' })
+    const clicks = section.locator('[data-board-card-clicks]')
+    const title = card(region, 'docs').locator('[data-board-card-title]')
+    const from = await middle(title)
+    await page.mouse.move(from.x, from.y)
+    await page.mouse.down()
+    await page.mouse.move(from.x + 30, from.y + 10, { steps: 3 })
+    await expect(card(region, 'docs')).toHaveAttribute('data-dragging', '')
+    await page.keyboard.press('Escape')
+    await expect(region.locator('[data-dragging]')).toHaveCount(0)
+    await page.waitForTimeout(200)
+    // Released back over the title, which then gets the click.
+    await page.mouse.move(from.x, from.y, { steps: 2 })
+    await page.mouse.up()
+    await page.waitForTimeout(50)
+    await expect(clicks).toHaveText('')
+    expect(await listed(section)).toEqual([])
+    await title.click()
+    await expect(clicks).toHaveText('Update docs')
+  })
+
+  test('live records reordering the dragged card keep the pressed point under the pointer', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    const section = await openReference(page, playgroundUrl)
+    const region = section.getByRole('region', { name: 'Reference board' })
+    const auth = card(region, 'auth')
+    const { offset } = await grab(page, auth)
+    const pointer = await middle(columnOf(region, 'triage'))
+    await page.mouse.move(pointer.x, pointer.y, { steps: 4 })
+    await expectUnderPointer(auth, offset, pointer)
+    // Refactor auth moves to the top of To do in the records mid-drag.
+    await section.locator('[data-board-action="reverse"]').evaluate((b) => {
+      ;(b as HTMLButtonElement).click()
+    })
+    expect(await cardTitles(region, 'To do')).toEqual(['auth', 'docs', 'login'])
+    await expect(auth).toHaveAttribute('data-dragging', '')
+    await expectUnderPointer(auth, offset, pointer)
+    // A card above it leaves.
+    await section.locator('[data-board-action="reverse"]').evaluate((b) => {
+      ;(b as HTMLButtonElement).click()
+    })
+    await section
+      .locator('[data-board-action="remove-login"]')
+      .evaluate((b) => {
+        ;(b as HTMLButtonElement).click()
+      })
+    expect(await cardTitles(region, 'To do')).toEqual(['docs', 'auth'])
+    await expectUnderPointer(auth, offset, pointer)
+    await page.mouse.up()
+    const requests = await listed(section)
+    expect(requests).toHaveLength(1)
+    expect(requests[0]).toMatch(/^auth: todo → triage, /)
+  })
+
   test('edge auto-scroll on both axes, at a corner, past the edge, and not the page', async ({
     page,
     playgroundUrl,
@@ -1319,6 +1380,16 @@ test.describe('GhostBoard pointer drag @component:GhostBoard', () => {
       if (y > 100 && y + height < viewport - 100) break
       await page.mouse.wheel(0, y > viewport / 2 ? 400 : -400)
     }
+    // Wheel scrolling can still be settling: wait for a stable box.
+    let last = Number.NaN
+    await expect
+      .poll(async () => {
+        const { y } = await box(anchor)
+        const stable = y === last
+        last = y
+        return stable
+      })
+      .toBe(true)
     const target = await before(anchor)
     await page.mouse.move(target.x, target.y, { steps: 6 })
     await expect(anchor).toHaveAttribute('data-drop-before', '')

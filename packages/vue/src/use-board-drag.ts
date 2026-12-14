@@ -134,6 +134,9 @@ export function useBoardDrag<TCard extends BoardCard>(
   // since then (any scroll, page or ancestor too) is taken out of the offset.
   let pressRect = { left: 0, top: 0 }
   let pressScroll = { left: 0, top: 0 }
+  // The card's layout position in the region's content at the press, so a
+  // reorder or insertion above it in live records is taken out too.
+  let pressLayout = { left: 0, top: 0 }
   let dragged: HTMLElement | null = null
   let scrollFrame = 0
   let suppressClick = false
@@ -291,6 +294,35 @@ export function useBoardDrag<TCard extends BoardCard>(
   }
 
   /*
+   * An element's layout position from the offsetParent chain. Unlike a
+   * client box it ignores transforms and `translate`, so neither the
+   * preview offset nor a running `moveTransition` animation shifts it.
+   */
+  function layoutPosition(element: HTMLElement): { left: number; top: number } {
+    let left = 0
+    let top = 0
+    for (
+      let node: Element | null = element;
+      node instanceof HTMLElement;
+      node = node.offsetParent
+    ) {
+      left += node.offsetLeft
+      top += node.offsetTop
+    }
+    return { left, top }
+  }
+
+  /* The card's layout position relative to the region's, scroll excluded. */
+  function cardLayout(
+    card: HTMLElement,
+    region: HTMLElement,
+  ): { left: number; top: number } {
+    const own = layoutPosition(card)
+    const base = layoutPosition(region)
+    return { left: own.left - base.left, top: own.top - base.top }
+  }
+
+  /*
    * Preview offset and drop target from the latest pointer position, the
    * region's scroll and its box. Runs on pointer frames, on every scroll and
    * after every DOM update while the drag is active.
@@ -302,16 +334,22 @@ export function useBoardDrag<TCard extends BoardCard>(
     const rect = region.getBoundingClientRect()
     const card = draggedElement(state)
     if (card) {
+      // Pointer movement minus the card's own displacement since the press:
+      // the region's box (page and ancestor scroll), its scroll, and the
+      // card's layout position in it (live records moved it in its column).
+      const layout = cardLayout(card, region)
       const x =
         pointerX -
         pressX -
         (rect.left - pressRect.left) +
-        (region.scrollLeft - pressScroll.left)
+        (region.scrollLeft - pressScroll.left) -
+        (layout.left - pressLayout.left)
       const y =
         pointerY -
         pressY -
         (rect.top - pressRect.top) +
-        (region.scrollTop - pressScroll.top)
+        (region.scrollTop - pressScroll.top) -
+        (layout.top - pressLayout.top)
       card.style.setProperty(DRAG_X, `${String(x)}px`)
       card.style.setProperty(DRAG_Y, `${String(y)}px`)
     }
@@ -371,6 +409,11 @@ export function useBoardDrag<TCard extends BoardCard>(
 
   let releaseCleanup: (() => void) | undefined
 
+  /*
+   * Suppresses the click of the matching pointer's next release. A new
+   * press of that pointer (its release was lost, or the cancellation came
+   * after it, as on blur) ends the wait, so a later real click is kept.
+   */
   function awaitRelease(pointerId: number): void {
     const view = activeDocument()?.defaultView
     if (!view) return
@@ -382,9 +425,11 @@ export function useBoardDrag<TCard extends BoardCard>(
     }
     view.addEventListener('pointerup', onEnd, true)
     view.addEventListener('pointercancel', onEnd, true)
+    view.addEventListener('pointerdown', onEnd, true)
     releaseCleanup = () => {
       view.removeEventListener('pointerup', onEnd, true)
       view.removeEventListener('pointercancel', onEnd, true)
+      view.removeEventListener('pointerdown', onEnd, true)
       releaseCleanup = undefined
     }
   }
@@ -436,6 +481,7 @@ export function useBoardDrag<TCard extends BoardCard>(
     const rect = region.getBoundingClientRect()
     pressRect = { left: rect.left, top: rect.top }
     pressScroll = { left: region.scrollLeft, top: region.scrollTop }
+    pressLayout = cardLayout(card, region)
     drag.value = state
     session = startPointerDragSession({
       event,
@@ -486,7 +532,12 @@ export function useBoardDrag<TCard extends BoardCard>(
           }
           return
         }
-        if (current.phase === 'active') suppressNextClick()
+        if (current.phase === 'active') {
+          // A release now carries its click; a cancellation (Escape with the
+          // button still held) leaves the release, and its click, for later.
+          if (result.type === 'release') suppressNextClick()
+          else awaitRelease(current.pointerId)
+        }
         let released: BoardDropTarget | null = null
         if (result.type === 'release' && current.phase === 'active') {
           pointerX = result.point.clientX

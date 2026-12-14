@@ -1737,6 +1737,94 @@ describe('GhostBoard pointer drag', () => {
     expect(document.activeElement).toBe(card('docs'))
   })
 
+  it('suppresses the click of a release that comes after Escape, and only that one', async () => {
+    const clicks: string[] = []
+    mountForDrag({
+      slots: {
+        card: ({ card: issue }: { card: Issue }) =>
+          h(
+            'span',
+            { 'data-title': issue.id, onClick: () => clicks.push(issue.id) },
+            issue.title,
+          ),
+      },
+    })
+    const title = () => {
+      const element = card('docs').querySelector('[data-title]')
+      if (!element) throw new Error('title')
+      return element
+    }
+    let pointerId = press('docs', title())
+    await moveTo(pointerId, 540, 110)
+    expect(root()?.hasAttribute('data-dragging')).toBe(true)
+    window.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'Escape', cancelable: true }),
+    )
+    // The button stays held well past the cancellation.
+    await new Promise((resolve) => setTimeout(resolve, 20))
+    await settle()
+    const { x, y } = center('docs')
+    pointer('pointerup', window, { pointerId, clientX: x, clientY: y })
+    title().dispatchEvent(
+      new MouseEvent('click', { bubbles: true, cancelable: true }),
+    )
+    expect(clicks).toEqual([])
+    // The next ordinary click is real.
+    await new Promise((resolve) => setTimeout(resolve, 0))
+    pointerId = press('docs', title())
+    pointer('pointerup', window, { pointerId })
+    title().dispatchEvent(
+      new MouseEvent('click', { bubbles: true, cancelable: true }),
+    )
+    expect(clicks).toEqual(['docs'])
+  })
+
+  it('keeps the pressed point under the pointer when live records move the card in its column', async () => {
+    // Layout positions follow the same rendered order as the boxes, without
+    // any translate: column i at x 50 + 200i, card j at y 100 + 50j.
+    vi.spyOn(HTMLElement.prototype, 'offsetParent', 'get').mockReturnValue(null)
+    vi.spyOn(HTMLElement.prototype, 'offsetLeft', 'get').mockImplementation(
+      function (this: HTMLElement) {
+        return this.dataset['part'] === 'card' ? layout.call(this).left : 0
+      },
+    )
+    vi.spyOn(HTMLElement.prototype, 'offsetTop', 'get').mockImplementation(
+      function (this: HTMLElement) {
+        return this.dataset['part'] === 'card' ? layout.call(this).top : 0
+      },
+    )
+    const harness = mountForDrag()
+    // Refactor auth is third in To do (y 200–240); pressed 20 px into it.
+    const start = center('auth')
+    const pointerId = await startDrag('auth', 540, 110)
+    const rendered = () => {
+      const box = card('auth').getBoundingClientRect()
+      const style = card('auth').style
+      return {
+        x:
+          box.left + parseFloat(style.getPropertyValue('--ghost-board-drag-x')),
+        y: box.top + parseFloat(style.getPropertyValue('--ghost-board-drag-y')),
+      }
+    }
+    const expected = { x: 540 - (start.x - 50 - 200), y: 110 - 20 }
+    expect(rendered()).toEqual(expected)
+    // Reordered to the top of its column: the drag continues, no jump.
+    harness.cards.value = [...harness.cards.value].reverse()
+    await settle()
+    expect(columnCards('todo')).toEqual(['auth', 'docs', 'login'])
+    expect(rendered()).toEqual(expected)
+    // A card inserted above it.
+    harness.cards.value = [
+      { id: 'new', columnId: 'todo', title: 'New issue' },
+      ...harness.cards.value,
+    ]
+    await settle()
+    expect(columnCards('todo')[1]).toBe('auth')
+    expect(rendered()).toEqual(expected)
+    expect(indicators().dragging).toEqual(['root', 'auth'])
+    await drop(pointerId, 540, 110)
+  })
+
   it('replaces a stale pending press with a new press', async () => {
     const harness = mountForDrag()
     // The first press never gets its release.
