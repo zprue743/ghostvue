@@ -641,7 +641,10 @@ Browsers leave out background colors and images when printing unless the
 reader enables background graphics, so dark output also depends on that
 print setting. Hidden toasts and overlays and dropped shadows do not change
 with the mode. Pagination, repeated table headers, and page layout are left
-to the app.
+to the app. The one exception is the opt-in Gantt recipe, which adds print
+rules for the chart and a row window that an app's
+[print preview](/components/gantt#print) uses to repeat headings on every
+page; other pagination stays the app's.
 
 ## Override classes directly
 

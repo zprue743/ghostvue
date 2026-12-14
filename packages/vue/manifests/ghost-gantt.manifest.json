@@ -623,7 +623,8 @@
   },
   "examples": [
     "gantt/release-plan",
-    "gantt/edit-dates"
+    "gantt/edit-dates",
+    "gantt/print-preview"
   ],
   "spec": {
     "path": "docs/components/gantt-spec.md",

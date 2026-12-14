@@ -25,6 +25,12 @@
       "title": "Edit dates",
       "description": "Enter opens Edit dates on an editable row, and dragging a bar or its start or finish edge previews new dates snapped to whole days. Either way the chart proposes one edit request; the application accepts it by supplying revised tasks, announces its own downstream changes with announce(), or rejects it with a taskErrors entry that is shown and announced.",
       "layer": "headless"
+    },
+    {
+      "id": "gantt/print-preview",
+      "title": "Print preview",
+      "description": "Prints a timeline with the opt-in recipe's print rules: one chart per sheet on screen, and in print one chart per page whose row window repeats the task names and date headings on every page. The reader picks the dates and Letter or A4; sheets split at months with one day width, collapsed groups stay collapsed, and every row of the filtered view prints.",
+      "layer": "themed"
     }
   ]
 }

@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Gantt print</title>
+  </head>
+  <!--
+    The theme host is on <body>, so the teleported print pages and the Edit
+    dates dialog are in scope too. `?theme=`, `?density=`, `?mode=` and
+    `?dir=rtl` select the host; with no `?mode=` the page has no
+    data-ghost-mode, so print falls back to the light palette.
+  -->
+  <body class="ghost-theme">
+    <main>
+      <h1>Gantt print</h1>
+      <div id="app"></div>
+    </main>
+    <script type="module" src="./src/gantt-print-main.ts"></script>
+  </body>
+</html>
