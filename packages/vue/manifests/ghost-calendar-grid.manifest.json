@@ -4,7 +4,7 @@
   "name": "GhostCalendarGrid",
   "package": "@ghostvue/vue",
   "status": "experimental",
-  "description": "Public GhostCalendarGrid component.",
+  "description": "`role=\"grid\"` month matrix with a weekday header row and one row per week, labelled by the heading. Owns the grid keys and the single roving Tab stop. Consumer attributes fall through to the grid element.",
   "summary": "Month grid of days, arranged by week.",
   "props": [
     {
@@ -12,7 +12,7 @@
       "type": "GhostCalendarGridElement",
       "default": "div",
       "required": false,
-      "description": "Declared prop `as`.",
+      "description": "Tag name or component rendered for the grid (default `div`).",
       "deprecated": false
     }
   ],
@@ -73,7 +73,7 @@
     {
       "name": "default",
       "props": [],
-      "description": "Primary content."
+      "description": "Custom week-row content. When omitted, the grid renders a `GhostCalendarCell` for each date (or the `cell` slot inside each one)."
     }
   ],
   "exposed": [
@@ -81,19 +81,19 @@
       "name": "blur",
       "kind": "method",
       "type": "() => void",
-      "description": "Exposed method `blur`."
+      "description": "Removes focus from the grid element."
     },
     {
       "name": "element",
       "kind": "property",
       "type": "HTMLElement | null",
-      "description": "Exposed property `element`."
+      "description": "Rendered host element after mount; `null` before mount and after unmount."
     },
     {
       "name": "focus",
       "kind": "method",
       "type": "(options?: FocusOptions) => void",
-      "description": "Exposed method `focus`."
+      "description": "Focuses the roving date (the grid's tab stop), or the grid itself before a cell renders."
     }
   ],
   "styling": {

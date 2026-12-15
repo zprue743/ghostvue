@@ -4,7 +4,7 @@
   "name": "GhostAccordionContent",
   "package": "@ghostvue/vue",
   "status": "experimental",
-  "description": "Public GhostAccordionContent component.",
+  "description": "In-flow panel for one accordion item. Renders a `GhostCollapsibleContent` that is `hidden` while collapsed and labelled by its trigger.",
   "summary": "Panel that shows an accordion section's content when open.",
   "props": [
     {
@@ -30,7 +30,7 @@
     {
       "name": "default",
       "props": [],
-      "description": "Primary content."
+      "description": "Panel content."
     }
   ],
   "exposed": [
@@ -38,19 +38,19 @@
       "name": "blur",
       "kind": "method",
       "type": "() => void",
-      "description": "Exposed method `blur`."
+      "description": "Removes focus from the rendered host element."
     },
     {
       "name": "element",
       "kind": "property",
       "type": "HTMLElement | null",
-      "description": "Exposed property `element`."
+      "description": "Rendered host element after mount; `null` before mount and after unmount."
     },
     {
       "name": "focus",
       "kind": "method",
       "type": "(options?: FocusOptions) => void",
-      "description": "Exposed method `focus`."
+      "description": "Focuses the rendered host element; accepts native `FocusOptions`."
     }
   ],
   "styling": {

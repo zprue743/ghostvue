@@ -4,7 +4,7 @@
   "name": "GhostAccordionTrigger",
   "package": "@ghostvue/vue",
   "status": "experimental",
-  "description": "Public GhostAccordionTrigger component.",
+  "description": "Heading-wrapped disclosure trigger for one accordion item. Renders an `h1`–`h6` (from the root `headingLevel`) around a `GhostCollapsibleTrigger`. In non-collapsible `single` mode the open trigger carries `aria-disabled=\"true\"`.",
   "summary": "Button that opens and closes an accordion section.",
   "props": [
     {
@@ -22,7 +22,7 @@
     {
       "name": "default",
       "props": [],
-      "description": "Primary content."
+      "description": "Trigger label; it is the button's accessible name and the panel's label."
     }
   ],
   "exposed": [
@@ -30,19 +30,19 @@
       "name": "blur",
       "kind": "method",
       "type": "() => void",
-      "description": "Exposed method `blur`."
+      "description": "Removes focus from the rendered host element."
     },
     {
       "name": "element",
       "kind": "property",
       "type": "HTMLElement | null",
-      "description": "Exposed property `element`."
+      "description": "Rendered host element after mount; `null` before mount and after unmount."
     },
     {
       "name": "focus",
       "kind": "method",
       "type": "(options?: FocusOptions) => void",
-      "description": "Exposed method `focus`."
+      "description": "Focuses the rendered host element; accepts native `FocusOptions`."
     }
   ],
   "styling": {

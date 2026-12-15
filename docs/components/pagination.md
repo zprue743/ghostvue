@@ -60,27 +60,27 @@ use **Previous page** and **Next page**, or a visible number, to move.
 
 <!-- Source: packages/vue/manifests/ghost-pagination.manifest.json. Run pnpm docs:api:write after it changes. -->
 
-| Prop            | Type                         | Default           | Description                        |
-| --------------- | ---------------------------- | ----------------- | ---------------------------------- |
-| `ariaLabel`     | `string`                     | `"Pagination"`    | `aria-label` on the `nav` root.    |
-| `boundaryCount` | `number`                     | `1`               | Pages pinned at each end.          |
-| `defaultPage`   | `number`                     | `1`               | Initial page when uncontrolled.    |
-| `disabled`      | `boolean`                    | `false`           | Disable every control.             |
-| `ellipsisLabel` | `string`                     | `"More pages"`    | Declared prop `ellipsisLabel`.     |
-| `firstLabel`    | `string`                     | `"First page"`    | Declared prop `firstLabel`.        |
-| `getPageLabel`  | `((page: number) => string)` | —                 | Declared prop `getPageLabel`.      |
-| `lastLabel`     | `string`                     | `"Last page"`     | Declared prop `lastLabel`.         |
-| `modelValue`    | `number`                     | —                 | Controlled current page (1-based). |
-| `nextLabel`     | `string`                     | `"Next page"`     | Declared prop `nextLabel`.         |
-| `pageCount`     | `number`                     | Required          | Total pages (`≥ 1`).               |
-| `previousLabel` | `string`                     | `"Previous page"` | Declared prop `previousLabel`.     |
-| `showEdges`     | `boolean`                    | `true`            | Render first and last controls.    |
-| `siblingCount`  | `number`                     | `1`               | Pages beside the current page.     |
+| Prop            | Type                         | Default           | Description                                                                                                                                          |
+| --------------- | ---------------------------- | ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `ariaLabel`     | `string`                     | `"Pagination"`    | `aria-label` on the `nav` root.                                                                                                                      |
+| `boundaryCount` | `number`                     | `1`               | Pages pinned at each end.                                                                                                                            |
+| `defaultPage`   | `number`                     | `1`               | Initial page when uncontrolled.                                                                                                                      |
+| `disabled`      | `boolean`                    | `false`           | Disable every control.                                                                                                                               |
+| `ellipsisLabel` | `string`                     | `"More pages"`    | Accessible name of each ellipsis marker (`role="img"`); the visible glyph is `aria-hidden`.                                                          |
+| `firstLabel`    | `string`                     | `"First page"`    | Accessible name of the first-page control when `showEdges` is `true`.                                                                                |
+| `getPageLabel`  | `((page: number) => string)` | —                 | Formats the accessible name of a numbered page control. Defaults to `Page ${page}`; the current page is marked with `aria-current`, not in the name. |
+| `lastLabel`     | `string`                     | `"Last page"`     | Accessible name of the last-page control when `showEdges` is `true`.                                                                                 |
+| `modelValue`    | `number`                     | —                 | Controlled current page (1-based).                                                                                                                   |
+| `nextLabel`     | `string`                     | `"Next page"`     | Accessible name of the next-page control.                                                                                                            |
+| `pageCount`     | `number`                     | Required          | Total pages (`≥ 1`).                                                                                                                                 |
+| `previousLabel` | `string`                     | `"Previous page"` | Accessible name of the previous-page control.                                                                                                        |
+| `showEdges`     | `boolean`                    | `true`            | Render first and last controls.                                                                                                                      |
+| `siblingCount`  | `number`                     | `1`               | Pages beside the current page.                                                                                                                       |
 
-| Slot       | Slot props                         | Description            |
-| ---------- | ---------------------------------- | ---------------------- |
-| `ellipsis` | `placement: 'end' \| 'start'`      | Named slot `ellipsis`. |
-| `page`     | `current: boolean`, `page: number` | Named slot `page`.     |
+| Slot       | Slot props                         | Description                                                                                                |
+| ---------- | ---------------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| `ellipsis` | `placement: 'end' \| 'start'`      | Visible glyph inside each ellipsis marker; defaults to an `aria-hidden` `…`.                               |
+| `page`     | `current: boolean`, `page: number` | Visible content of a numbered page button; defaults to the page number. The button keeps its `aria-label`. |
 
 <!-- @generated docs-api:vue/ghost-pagination end -->
 

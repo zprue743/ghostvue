@@ -4,7 +4,7 @@
   "name": "GhostCalendarHeading",
   "package": "@ghostvue/vue",
   "status": "experimental",
-  "description": "Public GhostCalendarHeading component.",
+  "description": "Visible localized month and year. Its `id` (generated unless the consumer passes one) labels the grid.",
   "summary": "Name of the month and year on display.",
   "props": [
     {
@@ -12,7 +12,7 @@
       "type": "GhostCalendarHeadingElement",
       "default": "h2",
       "required": false,
-      "description": "Declared prop `as`.",
+      "description": "Tag name or component rendered for the heading (default `h2`).",
       "deprecated": false
     }
   ],
@@ -25,15 +25,15 @@
         {
           "name": "label",
           "type": "string",
-          "description": "Slot prop `label`."
+          "description": "Localized month and year label for the displayed month."
         },
         {
           "name": "visibleMonth",
           "type": "CalendarDate",
-          "description": "Slot prop `visibleMonth`."
+          "description": "First day of the displayed month."
         }
       ],
-      "description": "Primary content."
+      "description": "Heading content; defaults to the localized month and year label."
     }
   ],
   "exposed": [
@@ -41,19 +41,19 @@
       "name": "blur",
       "kind": "method",
       "type": "() => void",
-      "description": "Exposed method `blur`."
+      "description": "Removes focus from the rendered host element."
     },
     {
       "name": "element",
       "kind": "property",
       "type": "HTMLElement | null",
-      "description": "Exposed property `element`."
+      "description": "Rendered host element after mount; `null` before mount and after unmount."
     },
     {
       "name": "focus",
       "kind": "method",
       "type": "(options?: FocusOptions) => void",
-      "description": "Exposed method `focus`."
+      "description": "Focuses the rendered host element; accepts native `FocusOptions`."
     }
   ],
   "styling": {

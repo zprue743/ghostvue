@@ -30,7 +30,7 @@
     {
       "name": "default",
       "props": [],
-      "description": "Primary content."
+      "description": "Trigger label; it is the control's accessible name and labels the panel."
     }
   ],
   "exposed": [
@@ -38,19 +38,19 @@
       "name": "blur",
       "kind": "method",
       "type": "() => void",
-      "description": "Exposed method `blur`."
+      "description": "Removes focus from the rendered host element."
     },
     {
       "name": "element",
       "kind": "property",
       "type": "HTMLElement | null",
-      "description": "Exposed property `element`."
+      "description": "Rendered host element after mount; `null` before mount and after unmount."
     },
     {
       "name": "focus",
       "kind": "method",
       "type": "(options?: FocusOptions) => void",
-      "description": "Exposed method `focus`."
+      "description": "Focuses the rendered host element; accepts native `FocusOptions`."
     }
   ],
   "styling": {

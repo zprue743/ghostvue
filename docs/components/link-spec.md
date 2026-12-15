@@ -42,9 +42,9 @@ unresolvedQuestions: []
 
 # GhostLink specification
 
-**Status:** Proposed for [GHO-98](https://linear.app/ghost-vue/issue/GHO-98)
-implementation scope. Approval is PR review of this spec together with the
-implementation.
+**Status:** Proposed. Reconciled with the shipped behavior on 2026-12-15;
+approval is requested together with the rest of the disclosure and navigation
+family.
 
 ## Purpose and user problems
 
@@ -192,9 +192,10 @@ Disabled hosts are removed from tab order and ignore activation.
 
 ### Focus behavior
 
-Enabled links participate in normal tab order. Disabled links use `tabindex="-1"`
-and are not focused programmatically unless the consumer calls `focus()` (which
-still does not restore navigation).
+Enabled links participate in normal tab order. Disabled links use `tabindex="-1"`,
+and the exposed `focus()` is a no-op while disabled. A consumer can still focus
+the element directly (for example `element.focus()`); that does not restore
+navigation, because a disabled native anchor has no `href`.
 
 Themed focus uses the shared focus-ring tokens (`--ghost-focus-ring-*`) on
 `:focus-visible`, matching `GhostButton`.
@@ -246,6 +247,8 @@ Does not compose `GhostButton`.
 - Theme CSS token test (no hard-coded colors).
 - SSR hydration integration test with `expectSsrHydration`.
 - Playwright: keyboard focus, disabled behavior, axe on examples.
+  `ghost-link-keyboard.spec.ts` presses `Tab` and `Enter` on enabled and
+  disabled links; the manifest maps both keys to it.
 - Visual baselines for registered `link/*` examples via `pnpm test:visual:docker`.
 - Type consumer fixtures for `GhostLink` props and fallthrough.
 

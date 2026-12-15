@@ -4,7 +4,7 @@
   "name": "GhostAccordionItem",
   "package": "@ghostvue/vue",
   "status": "experimental",
-  "description": "Public GhostAccordionItem component.",
+  "description": "One accordion section. Wires a controlled `GhostCollapsible` to the root value under its `value`, and combines its own `disabled` with the root `disabled`.",
   "summary": "One expandable section of an accordion.",
   "props": [
     {
@@ -29,7 +29,7 @@
     {
       "name": "default",
       "props": [],
-      "description": "Primary content."
+      "description": "The item's `GhostAccordionTrigger` and `GhostAccordionContent`."
     }
   ],
   "exposed": [],

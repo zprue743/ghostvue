@@ -42,8 +42,9 @@ unresolvedQuestions: []
 
 # GhostPagination specification
 
-**Status:** Proposed for GHO-81. Spec and implementation ship together; Zac
-approves both in PR review.
+**Status:** Proposed. Reconciled with the shipped behavior on 2026-12-15;
+approval is requested together with the rest of the disclosure and navigation
+family.
 
 ## Purpose and user problems
 
@@ -86,7 +87,7 @@ Headless `@ghostvue/vue` `GhostPagination` / `useGhostPagination`:
 | `nextLabel`     | `string`                   | `'Next page'`     | Accessible name for the next control.                                                                                        |
 | `firstLabel`    | `string`                   | `'First page'`    | Accessible name for the first control when `showEdges` is `true`.                                                            |
 | `lastLabel`     | `string`                   | `'Last page'`     | Accessible name for the last control when `showEdges` is `true`.                                                             |
-| `ellipsisLabel` | `string`                   | `'More pages'`    | Accessible name for the ellipsis affordance (exposed on the list item; the glyph itself is `aria-hidden`).                   |
+| `ellipsisLabel` | `string`                   | `'More pages'`    | Accessible name for each ellipsis marker (`role="img"` `span`; the glyph itself is `aria-hidden`).                           |
 
 Named ESM exports: `GhostPagination`, `useGhostPagination`,
 `getPaginationRange`, `GhostPaginationItem` (type), and related prop types.
@@ -136,8 +137,8 @@ number. `useControllableState` is the write path:
 Exposed instance API:
 
 - `element: HTMLElement | null` — root `nav`
-- `focus(options?: FocusOptions): void` — focuses the current page control if
-  enabled, otherwise the first enabled control in the list
+- `focus(options?: FocusOptions): void` — focuses the current page control,
+  or the first enabled control when no current page control renders
 - `blur(): void`
 
 ## State model
@@ -167,8 +168,11 @@ No consumer-owned collections. `pageCount` is a number, not derived data.
 ### Semantics and relationships
 
 - Root: native `nav` with `aria-label` from `ariaLabel`.
-- List: `ul` / `li` structure (`data-part="list"` / `data-part="item"`).
-- Controls: native `button type="button"`.
+- List: `ul` / `li` structure (`data-part="list"` / `data-part="item"`) with
+  explicit `role="list"` / `role="listitem"`.
+- Controls: native `button type="button"`. First, previous, next, and last
+  show `«`, `‹`, `›`, and `»` as visible text; their `aria-label` is the
+  accessible name.
 - Current page: `aria-current="page"` on the active numbered button (name does
   not repeat “current page” in `aria-label`).
 - Ellipsis: `role="img"` and `aria-label` on the ellipsis `span`; the glyph is
@@ -182,7 +186,8 @@ and link-button conventions for paged collections.
 
 Each control remains a normal tab stop (no roving tabindex). `Enter` / `Space`
 activate the focused control (native button behavior). Inactive controls still
-receive focus but ignore activation.
+receive focus but ignore activation. Activating the current page emits
+nothing.
 
 ### Focus behavior
 
@@ -236,6 +241,8 @@ button tokens.
 - Vue tests for clamping, controlled/uncontrolled updates, disabled edges,
   `aria-current`, and emit timing.
 - Browser tests: focus retention, activation, axe on playground and examples.
+  `ghost-pagination-keyboard.spec.ts` presses `Tab`, `Enter`, and `Space`,
+  including on inactive edge controls; the manifest maps all three keys to it.
 - Type tests: `GhostPaginationConsumer` covers props and `v-model`.
 
 ## Documentation plan

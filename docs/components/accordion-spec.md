@@ -52,8 +52,10 @@ unresolvedQuestions:
 
 # GhostAccordion specification
 
-**Status:** Proposed for `GhostAccordion` (GHO-34). Spec and implementation ship
-together; Zac approves both in PR review.
+**Status:** Proposed. Reconciled with the shipped behavior on 2026-12-15;
+approval is requested together with the rest of the disclosure and navigation
+family. The [default disclosure mark amendment](#default-disclosure-mark-amendment)
+is a separate proposal and is not part of that request.
 
 ## Purpose and user problems
 
@@ -145,6 +147,9 @@ in controlled mode from the root value.
 - Default slots on all parts are presentational unless noted.
 - `GhostAccordionTrigger` and `GhostAccordionContent` expose
   `{ element, focus, blur }` via the underlying collapsible parts.
+- `GhostAccordion` exposes `{ element, focus, blur }`. `element` is the root
+  `div`; `focus(options?)` focuses the first direct trigger that is not
+  natively disabled; `blur()` blurs the root.
 
 ## State model
 
@@ -178,9 +183,15 @@ Follows
 ### Keyboard interaction
 
 - **Enter / Space** on a trigger: toggle its panel (via `GhostCollapsibleTrigger`).
-- **ArrowDown / ArrowUp:** optional focus move among direct item triggers (no
-  `tabindex` mutation; nested accordions excluded).
-- **Home / End:** optional focus on first/last direct trigger.
+- **ArrowDown / ArrowUp:** move focus to the next / previous direct item
+  trigger, wrapping at either end (no `tabindex` mutation; triggers of nested
+  accordions are excluded). Natively disabled triggers are skipped; a trigger
+  that only carries `aria-disabled` (the locked open item in non-collapsible
+  `single` mode) stays in the sequence.
+- **Home / End:** focus the first / last direct trigger, with the same
+  skipping rule.
+- The root handles these keys only when the event target is one of its own
+  direct triggers, so arrows inside panel content are untouched.
 - Every header trigger remains in the sequential tab order.
 - In `type="single"` without `collapsible`, the open trigger sets
   `aria-disabled="true"` (APG).
@@ -192,7 +203,9 @@ triggers only. Focus does not move into panel content on expand.
 
 ## Rendering and customization
 
-- `class="ghost-accordion"` and `data-ghost-accordion` on the root.
+- `class="ghost-accordion"`, `data-part="root"`, and `data-ghost-accordion` on
+  the root; `class="ghost-accordion-item"` and `data-part="item"` on items;
+  `class="ghost-accordion-header"` on the heading wrapper.
 - `data-part="header"` on the heading wrapper; trigger/content use collapsible
   `data-part` values.
 - Themed CSS stacks items and reuses collapsible trigger/content surface styles.
@@ -218,7 +231,11 @@ without copying open state, `hidden`, or disclosure keyboard activation.
 - Unit: single/multiple modes, collapsible single, controlled/uncontrolled value,
   disabled items, coordination when opening one closes another.
 - Unit: `useGhostAccordion` value transitions.
-- Browser: basic and themed examples, axe clean, keyboard arrows between triggers.
+- Browser: basic and themed examples, axe clean, keyboard arrows between
+  triggers (`ghost-accordion.spec.ts`), and `Enter` / `Space` toggling in
+  single and multiple mode with focus kept on the trigger
+  (`ghost-accordion-keyboard.spec.ts`). The manifest maps every declared key
+  to these tests.
 - Playground: `AccordionReference` section with unique copy.
 - Type: exported props and exposed types.
 

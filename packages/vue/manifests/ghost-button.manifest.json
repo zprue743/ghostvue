@@ -92,10 +92,49 @@
     "role": "button",
     "apgPattern": "https://www.w3.org/WAI/ARIA/apg/patterns/button/",
     "keyboard": {
-      "Enter": "Activate the button when it is enabled and not loading.",
-      "Space": "Activate the button when it is enabled and not loading."
+      "Enter": "Activates the button (native). While `loading` the button stays focused and the activation is cancelled; a `disabled` button is not focusable.",
+      "Space": "Activates the button (native) with the same loading and disabled rules as Enter."
     },
-    "requiredAriaAttributes": []
+    "requiredAriaAttributes": [],
+    "verification": {
+      "automatedKeyboard": {
+        "status": "passed",
+        "keys": {
+          "Enter": [
+            {
+              "spec": "tests/e2e/button.spec.ts",
+              "title": "GhostButton › supports native activation, focus, and unavailable states",
+              "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/ghost-button-keyboard.spec.ts",
+              "title": "GhostButton keyboard › Enter and Space activate, are ignored while loading, and focus stays on the button @cross-browser",
+              "package": "@ghostvue/themes"
+            }
+          ],
+          "Space": [
+            {
+              "spec": "tests/e2e/button.spec.ts",
+              "title": "GhostButton › supports native activation, focus, and unavailable states",
+              "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/ghost-button-keyboard.spec.ts",
+              "title": "GhostButton keyboard › Enter and Space activate, are ignored while loading, and focus stays on the button @cross-browser",
+              "package": "@ghostvue/themes"
+            }
+          ]
+        }
+      },
+      "manual": {
+        "status": "not-reviewed",
+        "evidence": []
+      },
+      "assistiveTechnology": {
+        "status": "not-reviewed",
+        "evidence": []
+      }
+    }
   },
   "examples": [
     "button/basic",

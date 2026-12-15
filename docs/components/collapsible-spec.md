@@ -47,8 +47,9 @@ unresolvedQuestions: []
 
 # GhostCollapsible specification
 
-**Status:** Proposed for `GhostCollapsible` (GHO-86). Spec and implementation
-ship together; Zac approves both in PR review.
+**Status:** Proposed. Reconciled with the shipped behavior on 2026-12-15;
+approval is requested together with the rest of the disclosure and navigation
+family. The approved amendment below is unchanged.
 
 > **Amendment (approved 2026-12-03):** a `variant` prop on the themed
 > `GhostCollapsibleContent` is recorded in the
@@ -112,10 +113,10 @@ Themed exports from `@ghostvue/themes`:
 
 #### `GhostCollapsibleTrigger`
 
-| Prop       | Type                                                     | Default    | Contract                                                                                                                                 |
-| ---------- | -------------------------------------------------------- | ---------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
-| `as`       | `GhostCollapsibleTriggerElement` (`Component \| string`) | `'button'` | Element tag or component (for example `GhostButton`).                                                                                    |
-| `disabled` | `boolean`                                                | `false`    | Prevents toggling when `true` or when the root is `disabled`. Uses native `disabled` on `<button>` and `aria-disabled="true"` otherwise. |
+| Prop       | Type                                                     | Default    | Contract                                                                                                                                                                                                                              |
+| ---------- | -------------------------------------------------------- | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `as`       | `GhostCollapsibleTriggerElement` (`Component \| string`) | `'button'` | Element tag or component (for example `GhostButton`).                                                                                                                                                                                 |
+| `disabled` | `boolean`                                                | `false`    | Prevents toggling when `true` or when the root is `disabled`. A `<button>` host gets native `disabled`, a component host gets a `disabled` prop, and any other host gets `aria-disabled="true"` and loses its default `tabindex="0"`. |
 
 #### `GhostCollapsibleContent`
 
@@ -139,6 +140,8 @@ Native attributes and listeners fall through to the rendered root element.
 
 - `GhostCollapsible` emits `update:open` with `[open: boolean]`.
 - `GhostCollapsible` default slot receives `{ open: boolean, toggle: () => void }`.
+  `toggle` flips the state unconditionally; custom UI that calls it owns the
+  `disabled` check.
 - `GhostCollapsibleTrigger` and `GhostCollapsibleContent` expose
   `{ element: HTMLElement | null, focus(options?: FocusOptions): void, blur(): void }`.
 
@@ -154,7 +157,9 @@ Native attributes and listeners fall through to the rendered root element.
 ### Loading, empty, disabled, read-only, and error states
 
 `GhostCollapsibleTrigger` honors root and local `disabled`. Disabled triggers
-ignore click and disclosure keyboard activation.
+ignore click and disclosure keyboard activation, and consumer `click` /
+`keydown` listeners are not called while disabled. A consumer listener that
+calls `preventDefault()` cancels the toggle.
 
 ## Consumer data
 
@@ -181,7 +186,15 @@ Follows
 - **Trigger (button host):** native `Enter` and `Space` toggle (no extra handler
   required on `<button>`).
 - **Trigger (non-button host with `role="button"`):** `Enter` and `Space` toggle
-  unless disabled or default-prevented on a consumer handler.
+  on `keydown` unless disabled or default-prevented on a consumer handler. The
+  trigger prevents the key's default action so `Space` does not scroll. A
+  non-button host gets `tabindex="0"` unless the consumer passes `tabindex`.
+- **Trigger (anchor with `href`):** `Enter` is left to the native link
+  activation, whose `click` toggles; `Space` toggles from the handler.
+- **Component host (`as` is a component):** when the component renders a
+  `<button>` (for example `GhostButton`), native activation applies;
+  otherwise the trigger handles `Enter` and `Space` as above. The trigger does
+  not add `role` or `tabindex` to a component host.
 - **Content:** no roving keys; focus moves normally through focusable descendants
   when the panel is open and visible.
 
@@ -229,7 +242,10 @@ false` attribute-splitting pattern from `GhostPopover` / `GhostDialog` triggers.
 - Vue: uncontrolled and controlled `open`, `disabled` on root and trigger,
   `aria-expanded` / `aria-controls` / `hidden`, SSR render, cleanup on unmount,
   exposed `element` / `focus` / `blur`.
-- Browser: keyboard toggle, axe on examples, playground disclosure exercise.
+- Browser: `Enter` / `Space` toggle on the headless and themed triggers with
+  focus kept on the trigger (`ghost-collapsible-keyboard.spec.ts`, mapped to
+  both keys in the manifest), axe on examples, playground disclosure
+  exercise. Non-button host keys are covered by the Vue tests.
 - Type: public exports consumed from themed and headless entry points.
 
 ## Documentation plan

@@ -36,7 +36,7 @@
       "prop": "open",
       "event": "update:open",
       "type": "boolean",
-      "description": "v-model binding for `open`."
+      "description": "Two-way binding for whether the panel is open (`v-model:open`). Omit it for uncontrolled mode with `defaultOpen`."
     }
   ],
   "events": [],
@@ -47,12 +47,12 @@
         {
           "name": "open",
           "type": "boolean",
-          "description": "Slot prop `open`."
+          "description": "Whether the panel is currently open."
         },
         {
           "name": "toggle",
           "type": "() => void",
-          "description": "Slot prop `toggle`."
+          "description": "Opens a closed panel or closes an open one. It ignores `disabled`, so custom UI that calls it owns that check."
         }
       ],
       "description": "Trigger and content parts plus optional custom UI reading scoped state."
@@ -86,13 +86,53 @@
     "role": "generic",
     "apgPattern": "https://www.w3.org/WAI/ARIA/apg/patterns/disclosure/",
     "keyboard": {
-      "Enter": "Toggles disclosure on GhostCollapsibleTrigger (non-button hosts).",
-      "Space": "Toggles disclosure on GhostCollapsibleTrigger (non-button hosts)."
+      "Enter": "On GhostCollapsibleTrigger, toggles the panel. The default `<button>` uses native activation; a non-button host handles the key itself. Ignored while disabled. Focus stays on the trigger.",
+      "Space": "On GhostCollapsibleTrigger, toggles the panel. The default `<button>` uses native activation; a non-button host handles the key itself. Ignored while disabled. Focus stays on the trigger."
     },
     "requiredAriaAttributes": [
       "aria-expanded",
-      "aria-controls"
-    ]
+      "aria-controls",
+      "aria-labelledby"
+    ],
+    "verification": {
+      "automatedKeyboard": {
+        "status": "passed",
+        "keys": {
+          "Enter": [
+            {
+              "spec": "tests/e2e/ghost-collapsible-keyboard.spec.ts",
+              "title": "GhostCollapsible keyboard › Enter and Space toggle the panel and keep focus on the trigger @cross-browser",
+              "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/ghost-collapsible-keyboard.spec.ts",
+              "title": "GhostCollapsible keyboard › themed trigger toggles from Enter and Space @cross-browser",
+              "package": "@ghostvue/themes"
+            }
+          ],
+          "Space": [
+            {
+              "spec": "tests/e2e/ghost-collapsible-keyboard.spec.ts",
+              "title": "GhostCollapsible keyboard › Enter and Space toggle the panel and keep focus on the trigger @cross-browser",
+              "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/ghost-collapsible-keyboard.spec.ts",
+              "title": "GhostCollapsible keyboard › themed trigger toggles from Enter and Space @cross-browser",
+              "package": "@ghostvue/themes"
+            }
+          ]
+        }
+      },
+      "manual": {
+        "status": "not-reviewed",
+        "evidence": []
+      },
+      "assistiveTechnology": {
+        "status": "not-reviewed",
+        "evidence": []
+      }
+    }
   },
   "examples": [
     "collapsible/basic"

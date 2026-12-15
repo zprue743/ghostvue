@@ -5,6 +5,7 @@ import {
   onMounted,
   onUnmounted,
   shallowRef,
+  useAttrs,
   useTemplateRef,
   watch,
 } from 'vue'
@@ -44,12 +45,20 @@ const element = computed(() => resolveCalendarHtmlElement(hostRef.value))
 const pendingKeyboardFocus = shallowRef(false)
 const visibleMonthAtKeyboard = shallowRef('')
 
+const attrs = useAttrs()
+
+// Consumer attributes fall through like every other calendar part, and the
+// consumer class is merged with the part class rather than replacing it. The
+// grid role, part hooks, disabled state, and the heading relationship stay
+// component-owned so the grid keeps its APG semantics; a consumer
+// `aria-labelledby` applies only when no `GhostCalendarHeading` is mounted.
 const gridAttrs = computed(() => ({
+  ...attrs,
   role: 'grid',
-  class: 'ghost-calendar-grid',
+  class: ['ghost-calendar-grid', attrs.class],
   'data-part': 'grid',
   'data-ghost-calendar': '',
-  'aria-labelledby': context.headingId.value,
+  'aria-labelledby': context.headingId.value ?? attrs['aria-labelledby'],
   'aria-disabled': context.disabled.value ? 'true' : undefined,
 }))
 

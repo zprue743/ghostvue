@@ -97,10 +97,49 @@
     "role": "link",
     "apgPattern": "https://www.w3.org/WAI/ARIA/apg/patterns/link/",
     "keyboard": {
-      "Tab": "Moves focus to enabled links in document order.",
-      "Enter": "Activates the native link when focused."
+      "Tab": "Moves focus to enabled links in document order. Disabled links (`tabindex=\"-1\"`, no `href`) are skipped.",
+      "Enter": "Follows the focused enabled link (native). A disabled link does not navigate."
     },
-    "requiredAriaAttributes": []
+    "requiredAriaAttributes": [],
+    "verification": {
+      "automatedKeyboard": {
+        "status": "passed",
+        "keys": {
+          "Tab": [
+            {
+              "spec": "tests/e2e/ghost-link-keyboard.spec.ts",
+              "title": "GhostLink keyboard › Tab focuses an enabled link and Enter follows it @cross-browser",
+              "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/ghost-link-keyboard.spec.ts",
+              "title": "GhostLink keyboard › a disabled link is skipped by Tab and ignores Enter @cross-browser",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "Enter": [
+            {
+              "spec": "tests/e2e/ghost-link-keyboard.spec.ts",
+              "title": "GhostLink keyboard › Tab focuses an enabled link and Enter follows it @cross-browser",
+              "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/ghost-link-keyboard.spec.ts",
+              "title": "GhostLink keyboard › a disabled link is skipped by Tab and ignores Enter @cross-browser",
+              "package": "@ghostvue/vue"
+            }
+          ]
+        }
+      },
+      "manual": {
+        "status": "not-reviewed",
+        "evidence": []
+      },
+      "assistiveTechnology": {
+        "status": "not-reviewed",
+        "evidence": []
+      }
+    }
   },
   "examples": [
     "link/basic",

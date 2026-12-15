@@ -167,24 +167,24 @@ See the [specification](/specs/calendar). Generated manifest data lives under
 
 <!-- Source: packages/vue/manifests/ghost-calendar.manifest.json. Run pnpm docs:api:write after it changes. -->
 
-| Prop                  | Type                                | Default    | Description                          |
-| --------------------- | ----------------------------------- | ---------- | ------------------------------------ |
-| `defaultValue`        | `GhostCalendarValue`                | —          | Declared prop `defaultValue`.        |
-| `defaultVisibleMonth` | `CalendarDate`                      | —          | Declared prop `defaultVisibleMonth`. |
-| `disabled`            | `boolean`                           | `false`    | Declared prop `disabled`.            |
-| `isDateDisabled`      | `((date: CalendarDate) => boolean)` | —          | Declared prop `isDateDisabled`.      |
-| `locale`              | `string`                            | `"en-US"`  | Declared prop `locale`.              |
-| `maxValue`            | `CalendarDate`                      | —          | Declared prop `maxValue`.            |
-| `minValue`            | `CalendarDate`                      | —          | Declared prop `minValue`.            |
-| `modelValue`          | `GhostCalendarValue \| null`        | —          | Declared prop `modelValue`.          |
-| `selectionMode`       | `GhostCalendarSelectionMode`        | `"single"` | Declared prop `selectionMode`.       |
-| `today`               | `CalendarDate`                      | —          | Declared prop `today`.               |
-| `visibleMonth`        | `CalendarDate`                      | —          | Declared prop `visibleMonth`.        |
-| `weekStartsOn`        | `number`                            | —          | Declared prop `weekStartsOn`.        |
+| Prop                  | Type                                | Default    | Description                                                                                                                                                                                  |
+| --------------------- | ----------------------------------- | ---------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `defaultValue`        | `GhostCalendarValue`                | —          | Initial selection when `modelValue` is omitted.                                                                                                                                              |
+| `defaultVisibleMonth` | `CalendarDate`                      | —          | Initial displayed month when `visibleMonth` is omitted. Defaults to the selected date's month, then `today`'s.                                                                               |
+| `disabled`            | `boolean`                           | `false`    | Disables the whole calendar: every date and the month buttons are natively disabled and grid keys are ignored.                                                                               |
+| `isDateDisabled`      | `((date: CalendarDate) => boolean)` | —          | Marks extra dates unavailable. They stay focusable, carry `aria-disabled="true"`, and cannot be selected. Must be pure.                                                                      |
+| `locale`              | `string`                            | `"en-US"`  | BCP 47 locale for month, weekday, and full-date labels, and for the default week start.                                                                                                      |
+| `maxValue`            | `CalendarDate`                      | —          | Latest selectable date. Later dates are natively disabled and keyboard moves stop at it.                                                                                                     |
+| `minValue`            | `CalendarDate`                      | —          | Earliest selectable date. Earlier dates are natively disabled and keyboard moves stop at it.                                                                                                 |
+| `modelValue`          | `GhostCalendarValue \| null`        | —          | Controlled selection: a `CalendarDate` in `single` mode or `{ start, end }` in `range` mode. Omit for uncontrolled mode; `null` is a controlled empty selection that ignores `defaultValue`. |
+| `selectionMode`       | `GhostCalendarSelectionMode`        | `"single"` | `single` selects one date; `range` selects an inclusive `{ start, end }` range over two activations.                                                                                         |
+| `today`               | `CalendarDate`                      | —          | Date treated as today for `data-today`, `aria-current="date"`, and initial focus. Omitted means no today marking, which keeps SSR deterministic.                                             |
+| `visibleMonth`        | `CalendarDate`                      | —          | Controlled displayed month (normalized to its first day). Omit for uncontrolled mode.                                                                                                        |
+| `weekStartsOn`        | `number`                            | —          | First day of the week (`0` = Sunday … `6` = Saturday). Omit to use the locale's week start.                                                                                                  |
 
-| Event    | Payload        | Description          |
-| -------- | -------------- | -------------------- |
-| `select` | `CalendarDate` | Emitted as `select`. |
+| Event    | Payload        | Description                                                                                                                                                                                                |
+| -------- | -------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `select` | `CalendarDate` | Fires once per accepted date activation, after `update:modelValue`, including repeat activation of the selected date and when a controlled parent ignores the proposal. Rejected activations emit nothing. |
 
 | Slot      | Slot props                                                                                                  | Description        |
 | --------- | ----------------------------------------------------------------------------------------------------------- | ------------------ |
@@ -206,14 +206,14 @@ See the [specification](/specs/calendar). Generated manifest data lives under
 
 <!-- Source: packages/vue/manifests/ghost-calendar-grid.manifest.json. Run pnpm docs:api:write after it changes. -->
 
-| Prop | Type                       | Default | Description         |
-| ---- | -------------------------- | ------- | ------------------- |
-| `as` | `GhostCalendarGridElement` | `"div"` | Declared prop `as`. |
+| Prop | Type                       | Default | Description                                                  |
+| ---- | -------------------------- | ------- | ------------------------------------------------------------ |
+| `as` | `GhostCalendarGridElement` | `"div"` | Tag name or component rendered for the grid (default `div`). |
 
 | Slot      | Slot props                                                                                                                                                                                                         | Description                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
 | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `cell`    | `accessibleLabel: string`, `date: CalendarDate`, `disabled: boolean`, `focused: boolean`, `formattedDate: string`, `outsideMonth: boolean`, `selected: boolean`, `state: GhostCalendarCellState`, `today: boolean` | Replaces the content of every day cell; the cell keeps its role, state attributes, and accessible name. Without it, the cell shows `date.day`. Props: `date` is the day (render `date.day` for the number); `accessibleLabel` is the full localized date already used as the cell's `aria-label`, not the visible day; `disabled`, `selected`, `focused`, `today`, and `outsideMonth` report the cell's state, and `state` is its `data-state` value. `formattedDate` is a deprecated alias of `accessibleLabel`. |
-| `default` | —                                                                                                                                                                                                                  | Primary content.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| `default` | —                                                                                                                                                                                                                  | Custom week-row content. When omitted, the grid renders a `GhostCalendarCell` for each date (or the `cell` slot inside each one).                                                                                                                                                                                                                                                                                                                                                                                 |
 
 <!-- @generated docs-api:vue/ghost-calendar-grid end -->
 
@@ -223,10 +223,10 @@ See the [specification](/specs/calendar). Generated manifest data lives under
 
 <!-- Source: packages/vue/manifests/ghost-calendar-cell.manifest.json. Run pnpm docs:api:write after it changes. -->
 
-| Prop   | Type                       | Default    | Description           |
-| ------ | -------------------------- | ---------- | --------------------- |
-| `as`   | `GhostCalendarCellElement` | `"button"` | Declared prop `as`.   |
-| `date` | `CalendarDate`             | Required   | Declared prop `date`. |
+| Prop   | Type                       | Default    | Description                                                     |
+| ------ | -------------------------- | ---------- | --------------------------------------------------------------- |
+| `as`   | `GhostCalendarCellElement` | `"button"` | Tag name or component rendered for the cell (default `button`). |
+| `date` | `CalendarDate`             | Required   | Calendar day this cell represents.                              |
 
 | Slot      | Slot props                                                                                                                                                                                                         | Description                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
 | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -247,5 +247,6 @@ See the [specification](/specs/calendar). Generated manifest data lives under
 ## Accessibility
 
 Keyboard support on the grid includes arrow keys (day/week), Home/End (week
-boundaries), Page Up/Down (month), and Shift+Page Up/Down (year). The focused
+boundaries), Page Up/Down (month), and Shift+Page Up/Down (year); Enter or
+Space selects the focused date. The grid is a single Tab stop: the focused
 date uses roving `tabindex`. See [the calendar specification](/specs/calendar#keyboard-interaction-on-grid-with-focus-inside).

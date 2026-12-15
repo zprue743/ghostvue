@@ -4,7 +4,7 @@
   "name": "GhostCalendarCell",
   "package": "@ghostvue/vue",
   "status": "experimental",
-  "description": "Public GhostCalendarCell component.",
+  "description": "One day. Renders `role=\"gridcell\"` on the focusable control itself with the full localized date as `aria-label`, `aria-selected`, and `aria-current=\"date\"` for `today`.",
   "summary": "One selectable day in the calendar grid.",
   "props": [
     {
@@ -12,14 +12,14 @@
       "type": "GhostCalendarCellElement",
       "default": "button",
       "required": false,
-      "description": "Declared prop `as`.",
+      "description": "Tag name or component rendered for the cell (default `button`).",
       "deprecated": false
     },
     {
       "name": "date",
       "type": "CalendarDate",
       "required": true,
-      "description": "Declared prop `date`.",
+      "description": "Calendar day this cell represents.",
       "deprecated": false
     }
   ],
@@ -83,19 +83,19 @@
       "name": "blur",
       "kind": "method",
       "type": "() => void",
-      "description": "Exposed method `blur`."
+      "description": "Removes focus from the rendered host element."
     },
     {
       "name": "element",
       "kind": "property",
       "type": "HTMLElement | null",
-      "description": "Exposed property `element`."
+      "description": "Rendered host element after mount; `null` before mount and after unmount."
     },
     {
       "name": "focus",
       "kind": "method",
       "type": "(options?: FocusOptions) => void",
-      "description": "Exposed method `focus`."
+      "description": "Focuses the rendered host element; accepts native `FocusOptions`."
     }
   ],
   "styling": {
