@@ -112,4 +112,35 @@ playgroundTest.describe('GhostSelect keyboard', () => {
       await expect(trigger).toHaveText('Banana')
     },
   )
+  playgroundTest(
+    'Tab from the open list reveals an off-screen next stop',
+    async ({ page, playgroundUrl }) => {
+      const preview = await waitForExamplePreview(
+        page,
+        playgroundUrl,
+        'select/basic',
+      )
+      await preview.evaluate((element) => {
+        const spacer = document.createElement('div')
+        spacer.style.blockSize = '300vh'
+        const button = document.createElement('button')
+        button.textContent = 'Far below select'
+        element.insertAdjacentElement('afterend', button)
+        element.insertAdjacentElement('afterend', spacer)
+      })
+      const far = page.getByRole('button', { name: 'Far below select' })
+      const trigger = page.getByTestId('select-basic-trigger')
+      const listbox = page.getByRole('listbox')
+
+      await trigger.scrollIntoViewIfNeeded()
+      await expect(far).not.toBeInViewport()
+      await trigger.focus()
+      await page.keyboard.press('Enter')
+      await expect(listbox).toBeVisible()
+      await page.keyboard.press('Tab')
+      await expect(listbox).toBeHidden()
+      await expect(far).toBeFocused()
+      await expect(far).toBeInViewport()
+    },
+  )
 })

@@ -251,7 +251,9 @@ function closeOnTab(event: KeyboardEvent): void {
       index >= 0 ? stops[index + (event.shiftKey ? -1 : 1)] : undefined
     event.preventDefault()
     const target = next ?? trigger
-    target.focus({ preventScroll: true })
+    // No `preventScroll`: the browser's own Tab reveals the stop it moves to,
+    // and preventing the event cancels that, so focusing must scroll instead.
+    target.focus()
   }
   context.close()
 }
