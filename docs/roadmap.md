@@ -26,46 +26,31 @@ an experimental [Board](./components/board.md) and
 [Gantt chart](./components/gantt.md), and query-wide selection for server-paged
 [DataTable](./components/data-table.md)s.
 
+0.6.0 added row virtualization for long
+[DataTable](./components/data-table.md)s and large server pages, bar dragging
+for the [Gantt chart](./components/gantt.md), runnable issue board examples,
+the experimental [Scheduler](./components/scheduler.md) and
+[Line chart](./components/line-chart.md), narrower Slider and Select
+`v-model` types, and opt-in themed recipes for the board, Gantt chart, and
+query builder.
+
 ## In development
 
-The focus for 0.6.0 is planning views: the issue board and Gantt chart from
-0.5.0 grow into working examples, Gantt bars can be dragged, and an
-experimental timed Scheduler and line chart join them.
+0.7.0, and the rest of the work before 1.0, improves, polishes, and hardens
+the components and themes GhostVue already has. New components are added only
+when an existing component needs one to move forward.
 
-- **Issue board examples**: runnable examples that assign issues to a sprint
-  and return them to the backlog with the
-  [`GhostBoard`](./components/board.md) Move to… dialog, and that open a
-  scheduled task's board card from the timeline.
-- **Gantt dragging**: drag a [`GhostGantt`](./components/gantt.md) bar to move
-  it, or drag its start or finish edge to resize it, with a mouse, pen, or
-  touch. Drops snap to whole days and go to the app as the same request the
-  Edit dates dialog makes. See the [approved specification](/specs/gantt#gantt-gestures).
-- **Scheduler**: an experimental headless
-  [`GhostScheduler`](./components/scheduler.md) for timed appointments on an
-  elapsed-time axis, with a timeline and an agenda view, and rescheduling the
-  app owns through a dialog or by dragging an event.
-- **Line chart**: an experimental headless
-  [`GhostLineChart`](./components/line-chart.md), a multi-series native SVG
-  line chart with gaps for missing values, one keyboard stop for the plot, an
-  exact-values table, and activation that hands the app stable keys so it can
-  open the matching records.
-
-Also in 0.6.0:
-
-- **DataTable virtualization**: render only the visible rows of long local
-  tables and large server pages, so audit logs, ledgers, and 10k-row lists
-  scroll as one list. Pagination stays the default. See the
-  [approved specification](/specs/data-table-virtualization).
-- **Slider and Select typing**: narrower `update:modelValue` types, so
-  `v-model` on a plain `number` ref (Slider) or `string` ref (Select) compiles
-  under `vueCompilerOptions.strictTemplates`. Types only; nothing changes at
-  runtime. See the [Slider](/specs/slider#narrowed-model-typing-amendment)
-  and [Select](/specs/select#narrowed-model-typing-amendment) amendments.
-- **Themed planning views**: opt-in recipe stylesheets for the board, Gantt
-  chart (including print rules), and query builder, opt-in layout utilities,
-  and a shared palette sheet for apps that load several palettes.
-- **Query matching**: `matchQueryExpression`, the query builder's reference
-  matcher for filtering records in the browser.
+- **Hardening by family**: bring menus, roving-focus groups, form controls,
+  overlays, disclosure and navigation, and display components up to the
+  [beta bar](./standards/component-stability.md), with keyboard and
+  accessibility evidence for each.
+- **Status**: report each component's gaps against the beta and stable bar,
+  and propose beta status for components that already meet it.
+- **Themes**: decide whether the DataGrid, Scheduler, and line chart get
+  opt-in themed recipes like the board, Gantt chart, and query builder.
+- **Polish**: fixes carried over from 0.6.0, including pointer dragging on the
+  board, roving-focus direction from the computed CSS direction, and the docs
+  outline's clipped focus ring.
 
 ## Component implementation history
 
