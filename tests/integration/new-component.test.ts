@@ -137,10 +137,11 @@ function nestedNodeOptions(inherited = '') {
     .join(' ')
 }
 
-// Full verify in the copied workspace competes with the other integration
-// tests on CI and reaches the docs build after about 18 minutes there. Leave
-// time for fixture setup and cleanup within the test's deadline and the
-// 30-minute verify-integration job for full scaffold runs.
+// Full verify in the copied workspace took about 26 minutes on CI while it
+// shared verify-integration with the other heavy integration tests; it now
+// runs alone in the verify-scaffold job. Leave time for fixture setup and
+// cleanup within the test's deadline, which the job's 35-minute timeout
+// exceeds so a slow stage is reported by name.
 const nestedRunTimeoutMs = 1_620_000
 
 /**
@@ -691,9 +692,9 @@ describe('component scaffolding', () => {
 
   it('scaffolds default and headless-only components into one workspace that passes the gate', async () => {
     // Both modes share one copied workspace and one gate run. A full nested
-    // `pnpm verify` takes about 15 minutes on CI, and the verify-integration
-    // job runs this file's cases one after another, so a second copy with
-    // its own full verify would not fit the job's 30 minutes.
+    // `pnpm verify` takes most of the 27-minute nested deadline on CI, so a
+    // second copy with its own full verify would not fit the verify-scaffold
+    // job's 35 minutes.
     const root = await copyRepository()
     try {
       const themed = await scaffoldDefaultProbe(root)

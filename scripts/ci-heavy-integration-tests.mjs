@@ -1,6 +1,8 @@
 /**
  * Integration tests that subprocess, scaffold temp workspaces, or run pnpm verify.
- * CI runs these in `verify-integration` parallel to sharded unit coverage.
+ * CI runs these in `verify-integration` parallel to unit coverage. There the
+ * scaffold test runs its targeted checks; its full nested `pnpm verify`
+ * (RUN_FULL_SCAFFOLD_VERIFY=1) runs in the separate `verify-scaffold` job.
  */
 export const heavyIntegrationTestFiles = [
   'tests/integration/new-component.test.ts',

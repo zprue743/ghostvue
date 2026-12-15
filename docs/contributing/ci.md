@@ -59,7 +59,7 @@ needs the review described in the [dependency policy](../standards/dependencies.
 ## Node versions
 
 `engines.node` is `>=22`. The `verify-static`, `verify-unit` (with coverage),
-`verify-integration`, `verify-build`, `build-browser-hosts`, `nuxt-fixture`, `browser-shard`, and
+`verify-integration`, `verify-scaffold`, `verify-build`, `build-browser-hosts`, `nuxt-fixture`, `browser-shard`, and
 `browser-cross` jobs run on Node 22. Node 24 compatibility is exercised without
 duplicate coverage instrumentation by `verify-unit-node24` on pushes to `master`,
 merge groups, weekly scheduled runs, and pull requests that change Node/tooling
@@ -118,11 +118,15 @@ The `changes` job classifies pull request diffs via
   `pnpm keyboard-evidence` in list mode).
 - `tests/integration/new-component.test.ts` scaffolds a default component and a
   `--headless-only` component into one copy of the repository. By default it
-  runs targeted verification over the files both scaffolds touch. Setting
-  `RUN_FULL_SCAFFOLD_VERIFY=1` (used on scaffolding changes and the weekly `CI`
-  schedule) instead runs one full nested `pnpm verify` over that copy, one
-  stage at a time, and prints each stage's duration, so a failure or timeout
-  names the stage. To run the full check locally:
+  runs targeted verification over the files both scaffolds touch; CI runs it
+  that way in `verify-integration`. Setting `RUN_FULL_SCAFFOLD_VERIFY=1`
+  instead runs one full nested `pnpm verify` over that copy, one stage at a
+  time, and prints each stage's duration, so a failure or timeout names the
+  stage. CI runs this full check in its own `verify-scaffold` job (35-minute
+  timeout) on scaffolding changes and the weekly `CI` schedule, so a slow
+  nested stage cannot time out `verify-integration`. `verify` requires
+  `verify-scaffold` to pass when it runs and accepts it as skipped otherwise.
+  To run the full check locally:
 
   ```bash
   RUN_FULL_SCAFFOLD_VERIFY=1 pnpm exec vitest run tests/integration/new-component.test.ts
