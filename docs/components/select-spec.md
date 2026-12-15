@@ -265,7 +265,7 @@ accessors, object values, or key callbacks.
 | ------------------------------------------- | ---------------- | --------------------------------------------------------------------------------------------------- |
 | `Enter` / `Space` / `ArrowDown` / `ArrowUp` | Trigger (closed) | Opens listbox; focus moves to selected enabled option or first/last enabled option for Up/Down.     |
 | `Escape`                                    | Content          | Closes listbox; focus returns to trigger.                                                           |
-| `Tab`                                       | Content          | Closes listbox; default tab navigation.                                                             |
+| `Tab` / `Shift+Tab`                         | Content          | Closes listbox without selecting; focus moves to the stop after / before the trigger.               |
 | Arrow keys / `Home` / `End`                 | Content          | `useRovingFocus` among enabled options.                                                             |
 | Printable keys                              | Content          | Typeahead: accumulate within ~500ms, match `textValue` prefix, cycle matches; focus moves to match. |
 | `Enter` / `Space`                           | Focused option   | Selects option, closes listbox, focuses trigger.                                                    |
@@ -291,6 +291,10 @@ duplicate activation from native button semantics (same guard pattern as
   displayed. Unmounted options are not navigable.
 - On close: restore focus to trigger unless an outside focusable was clicked
   (`useDismissableLayer` + `useFocusScope` `trapped: false`, matching Popover).
+- `Tab` / `Shift+Tab` from the open list behave as if the list were not in the
+  document: focus moves to the tabbable stop after / before the trigger (or to
+  the trigger when there is none). A portaled list sits at the end of
+  `<body>`, so the browser's own tab order would otherwise leave the page.
 - `visibility: hidden` on content until `useFloating().isPositioned` is true.
 
 ## Rendering and customization
@@ -389,6 +393,9 @@ of `pnpm verify`).
   real focus / typeahead / selection in rendered order after list changes,
   WebKit-style `keyCode` 229 keys ignored in the listbox
   (`tests/e2e/ime-composition.spec.ts`)
+- **Keyboard evidence:** `tests/e2e/ghost-select-keyboard.spec.ts`
+  (`@cross-browser`) presses every documented key with real focus, including
+  where `Tab` and `Shift+Tab` land; the manifest maps each key to it.
 - **Manual:** Manual IME validation (automation cannot drive a real input method editor):
   with a Japanese, Chinese, or Korean IME on macOS Safari, macOS Chrome, Windows
   Chrome/Edge, and Firefox, compose text, move through candidates with the arrow

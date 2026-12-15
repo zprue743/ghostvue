@@ -4,7 +4,7 @@
   "name": "GhostFieldError",
   "package": "@ghostvue/vue",
   "status": "experimental",
-  "description": "Public GhostFieldError component.",
+  "description": "Error message for the control. While it has content it is an alert, and the control lists its id in aria-describedby.",
   "summary": "Error message shown when a field's value is invalid.",
   "props": [
     {
@@ -12,7 +12,7 @@
       "type": "GhostFieldErrorElement",
       "default": "span",
       "required": false,
-      "description": "Declared prop `as`.",
+      "description": "Element or component to render.",
       "deprecated": false
     }
   ],
@@ -25,15 +25,15 @@
         {
           "name": "errors",
           "type": "readonly string[]",
-          "description": "Slot prop `errors`."
+          "description": "All error messages for the field."
         },
         {
           "name": "message",
           "type": "string | undefined",
-          "description": "Slot prop `message`."
+          "description": "First error message, or `undefined`."
         }
       ],
-      "description": "Primary content."
+      "description": "Error content. Defaults to the first message."
     }
   ],
   "exposed": [
@@ -41,19 +41,19 @@
       "name": "blur",
       "kind": "method",
       "type": "() => void",
-      "description": "Exposed method `blur`."
+      "description": "Removes focus from the rendered element."
     },
     {
       "name": "element",
       "kind": "property",
       "type": "HTMLElement | null",
-      "description": "Exposed property `element`."
+      "description": "Rendered DOM element while it has content, otherwise `null`."
     },
     {
       "name": "focus",
       "kind": "method",
       "type": "(options?: FocusOptions) => void",
-      "description": "Exposed method `focus`."
+      "description": "Focuses the rendered element."
     }
   ],
   "styling": {
@@ -62,8 +62,8 @@
     "cssProperties": []
   },
   "accessibility": {
-    "role": "generic",
-    "apgPattern": "https://www.w3.org/WAI/ARIA/apg/",
+    "role": "alert",
+    "apgPattern": "https://www.w3.org/WAI/ARIA/apg/patterns/alert/",
     "keyboard": {},
     "requiredAriaAttributes": []
   },

@@ -133,29 +133,29 @@ empty state, and the stale-response guard, with no visual loading row. The headl
 
 <!-- Source: packages/vue/manifests/ghost-combobox.manifest.json. Run pnpm docs:api:write after it changes. -->
 
-| Prop            | Type                    | Default | Description                                    |
-| --------------- | ----------------------- | ------- | ---------------------------------------------- |
-| `allowDeselect` | `boolean`               | `false` | Declared prop `allowDeselect`.                 |
-| `defaultOpen`   | `boolean`               | `false` | Initial open state.                            |
-| `defaultSearch` | `string`                | `""`    | Initial query when `search` is omitted.        |
-| `defaultValue`  | `GhostComboboxValue`    | —       | Uncontrolled seed and reset value.             |
-| `disabled`      | `boolean`               | `false` | Disables input, trigger, and options.          |
-| `form`          | `string`                | —       | Declared prop `form`.                          |
-| `invalid`       | `boolean`               | `false` | `aria-invalid` on the input.                   |
-| `loading`       | `boolean`               | `false` | Hides empty slot; sets listbox `aria-busy`.    |
-| `messages`      | `GhostComboboxMessages` | —       | Declared prop `messages`.                      |
-| `modelValue`    | `GhostComboboxValue`    | —       | Controlled selection; `undefined` clears.      |
-| `multiple`      | `boolean`               | `false` | Multi-select toggles membership in `string[]`. |
-| `name`          | `string`                | —       | Submit input name.                             |
-| `open`          | `boolean`               | —       | Controlled listbox open state.                 |
-| `placeholder`   | `string`                | —       | Input placeholder (wins over the input's own). |
-| `required`      | `boolean`               | `false` | Required when `name` is set.                   |
-| `search`        | `string`                | —       | Controlled query in the input.                 |
-| `virtualized`   | `boolean`               | `false` | Declared prop `virtualized`.                   |
+| Prop            | Type                    | Default | Description                                                                                                  |
+| --------------- | ----------------------- | ------- | ------------------------------------------------------------------------------------------------------------ |
+| `allowDeselect` | `boolean`               | `false` | In single mode, selecting the selected option again clears the value.                                        |
+| `defaultOpen`   | `boolean`               | `false` | Initial open state.                                                                                          |
+| `defaultSearch` | `string`                | `""`    | Initial query when `search` is omitted.                                                                      |
+| `defaultValue`  | `GhostComboboxValue`    | —       | Uncontrolled seed and reset value.                                                                           |
+| `disabled`      | `boolean`               | `false` | Disables input, trigger, and options.                                                                        |
+| `form`          | `string`                | —       | Id of an external `<form>` that the hidden submit input(s) belong to.                                        |
+| `invalid`       | `boolean`               | `false` | `aria-invalid` on the input.                                                                                 |
+| `loading`       | `boolean`               | `false` | Hides empty slot; sets listbox `aria-busy`.                                                                  |
+| `messages`      | `GhostComboboxMessages` | —       | Overridable live-region announcements (`loading`, `empty`, `results`) and the `required` validation message. |
+| `modelValue`    | `GhostComboboxValue`    | —       | Controlled selection; `undefined` clears.                                                                    |
+| `multiple`      | `boolean`               | `false` | Multi-select toggles membership in `string[]`.                                                               |
+| `name`          | `string`                | —       | Submit input name.                                                                                           |
+| `open`          | `boolean`               | —       | Controlled listbox open state.                                                                               |
+| `placeholder`   | `string`                | —       | Input placeholder (wins over the input's own).                                                               |
+| `required`      | `boolean`               | `false` | Required when `name` is set.                                                                                 |
+| `search`        | `string`                | —       | Controlled query in the input.                                                                               |
+| `virtualized`   | `boolean`               | `false` | Set when only a window of options is rendered. The highlight then moves only among mounted options.          |
 
-| Event    | Payload                                 | Description          |
-| -------- | --------------------------------------- | -------------------- |
-| `search` | `{ query: string; requestId: number; }` | Emitted as `search`. |
+| Event    | Payload                                 | Description                                                                                         |
+| -------- | --------------------------------------- | --------------------------------------------------------------------------------------------------- |
+| `search` | `{ query: string; requestId: number; }` | Requests options for a new query. Carries the query and a `requestId` for ignoring stale responses. |
 
 | Slot      | Slot props | Description        |
 | --------- | ---------- | ------------------ |

@@ -4,7 +4,7 @@
   "name": "GhostComboboxLabel",
   "package": "@ghostvue/vue",
   "status": "experimental",
-  "description": "Public GhostComboboxLabel component.",
+  "description": "Visible name for the GhostComboboxGroup that contains it.",
   "summary": "Heading for a group of suggestions.",
   "props": [
     {
@@ -12,7 +12,7 @@
       "type": "GhostComboboxLabelElement",
       "default": "div",
       "required": false,
-      "description": "Declared prop `as`.",
+      "description": "Element or component to render.",
       "deprecated": false
     }
   ],
@@ -22,7 +22,7 @@
     {
       "name": "default",
       "props": [],
-      "description": "Primary content."
+      "description": "Label text."
     }
   ],
   "exposed": [],
@@ -33,7 +33,7 @@
   },
   "accessibility": {
     "role": "generic",
-    "apgPattern": "https://www.w3.org/WAI/ARIA/apg/",
+    "apgPattern": "https://www.w3.org/WAI/ARIA/apg/patterns/combobox/examples/combobox-autocomplete-list/",
     "keyboard": {},
     "requiredAriaAttributes": []
   },

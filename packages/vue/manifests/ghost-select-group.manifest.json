@@ -4,7 +4,7 @@
   "name": "GhostSelectGroup",
   "package": "@ghostvue/vue",
   "status": "experimental",
-  "description": "Public GhostSelectGroup component.",
+  "description": "Groups related options. A GhostSelectLabel inside it names the group.",
   "summary": "Labelled group of related options.",
   "props": [
     {
@@ -12,7 +12,7 @@
       "type": "GhostSelectGroupElement",
       "default": "div",
       "required": false,
-      "description": "Declared prop `as`.",
+      "description": "Element or component to render.",
       "deprecated": false
     }
   ],
@@ -22,7 +22,7 @@
     {
       "name": "default",
       "props": [],
-      "description": "Primary content."
+      "description": "A label and the options in the group."
     }
   ],
   "exposed": [],
@@ -32,10 +32,12 @@
     "cssProperties": []
   },
   "accessibility": {
-    "role": "generic",
-    "apgPattern": "https://www.w3.org/WAI/ARIA/apg/",
+    "role": "group",
+    "apgPattern": "https://www.w3.org/WAI/ARIA/apg/patterns/combobox/examples/combobox-select-only/",
     "keyboard": {},
-    "requiredAriaAttributes": []
+    "requiredAriaAttributes": [
+      "aria-labelledby"
+    ]
   },
   "examples": [],
   "spec": {

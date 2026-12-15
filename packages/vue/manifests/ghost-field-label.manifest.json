@@ -4,7 +4,7 @@
   "name": "GhostFieldLabel",
   "package": "@ghostvue/vue",
   "status": "experimental",
-  "description": "Public GhostFieldLabel component.",
+  "description": "Visible label for the control. It points at the control id, or wraps the control.",
   "summary": "Label that names a form field.",
   "props": [
     {
@@ -46,7 +46,7 @@
     {
       "name": "default",
       "props": [],
-      "description": "Primary content."
+      "description": "Label text. A required marker follows it when the field is required."
     }
   ],
   "exposed": [
@@ -54,19 +54,19 @@
       "name": "blur",
       "kind": "method",
       "type": "() => void",
-      "description": "Exposed method `blur`."
+      "description": "Removes focus from the rendered element."
     },
     {
       "name": "element",
       "kind": "property",
       "type": "HTMLElement | null",
-      "description": "Exposed property `element`."
+      "description": "Rendered DOM element, or `null` before mount."
     },
     {
       "name": "focus",
       "kind": "method",
       "type": "(options?: FocusOptions) => void",
-      "description": "Exposed method `focus`."
+      "description": "Focuses the rendered element."
     }
   ],
   "styling": {
@@ -76,7 +76,7 @@
   },
   "accessibility": {
     "role": "generic",
-    "apgPattern": "https://www.w3.org/WAI/ARIA/apg/",
+    "apgPattern": "https://www.w3.org/WAI/ARIA/apg/practices/names-and-descriptions/",
     "keyboard": {},
     "requiredAriaAttributes": []
   },

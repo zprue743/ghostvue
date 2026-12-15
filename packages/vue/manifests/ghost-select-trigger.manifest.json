@@ -4,7 +4,7 @@
   "name": "GhostSelectTrigger",
   "package": "@ghostvue/vue",
   "status": "experimental",
-  "description": "Public GhostSelectTrigger component.",
+  "description": "Button that opens the list and shows the current value. It carries the combobox role and is the single tab stop.",
   "summary": "Button that shows the choice and opens the option list.",
   "props": [
     {
@@ -12,7 +12,7 @@
       "type": "GhostSelectTriggerElement",
       "default": "button",
       "required": false,
-      "description": "Declared prop `as`.",
+      "description": "Element or component to render.",
       "deprecated": false
     },
     {
@@ -20,7 +20,7 @@
       "type": "boolean",
       "default": false,
       "required": false,
-      "description": "Declared prop `disabled`.",
+      "description": "Disables the trigger. Combines with the root `disabled`.",
       "deprecated": false
     }
   ],
@@ -30,7 +30,7 @@
     {
       "name": "default",
       "props": [],
-      "description": "Primary content."
+      "description": "Usually a GhostSelectValue and an indicator."
     }
   ],
   "exposed": [
@@ -38,19 +38,19 @@
       "name": "blur",
       "kind": "method",
       "type": "() => void",
-      "description": "Exposed method `blur`."
+      "description": "Removes focus from the rendered element."
     },
     {
       "name": "element",
       "kind": "property",
       "type": "HTMLElement | null",
-      "description": "Exposed property `element`."
+      "description": "Rendered DOM element, or `null` before mount."
     },
     {
       "name": "focus",
       "kind": "method",
       "type": "(options?: FocusOptions) => void",
-      "description": "Exposed method `focus`."
+      "description": "Focuses the rendered element."
     }
   ],
   "styling": {
@@ -59,10 +59,14 @@
     "cssProperties": []
   },
   "accessibility": {
-    "role": "generic",
-    "apgPattern": "https://www.w3.org/WAI/ARIA/apg/",
+    "role": "combobox",
+    "apgPattern": "https://www.w3.org/WAI/ARIA/apg/patterns/combobox/examples/combobox-select-only/",
     "keyboard": {},
-    "requiredAriaAttributes": []
+    "requiredAriaAttributes": [
+      "aria-haspopup",
+      "aria-expanded",
+      "aria-controls"
+    ]
   },
   "examples": [],
   "spec": {

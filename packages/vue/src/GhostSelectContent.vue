@@ -27,7 +27,7 @@ import {
   type GhostSelectShiftOptions,
   type GhostSelectStrategy,
 } from './ghost-select'
-import { isFocusable } from './get-tabbable-elements'
+import { getTabbableElements, isFocusable } from './get-tabbable-elements'
 import { isImeComposing } from './is-ime-composing'
 import { useDismissableLayer } from './use-dismissable-layer'
 import { useFloating } from './use-floating'
@@ -232,6 +232,30 @@ onUnmounted(() => {
 
 useRovingFocus(listboxRef, { orientation: 'vertical', loop: true })
 
+/*
+ * Tab and Shift+Tab leave the open list for the stop after or before the
+ * trigger, as if the list were not there. A portaled list is the last node
+ * in the document, so the browser's own Tab from an option left the page and
+ * dropped focus on `<body>`. Same rule as the menus' Tab handling.
+ */
+function closeOnTab(event: KeyboardEvent): void {
+  shouldRestoreFocus.value = false
+  const trigger = context.triggerElement.value
+  const surface = contentElement.value
+  if (trigger) {
+    const stops = getTabbableElements(trigger.ownerDocument).filter(
+      (stop) => !surface?.contains(stop),
+    )
+    const index = stops.indexOf(trigger)
+    const next =
+      index >= 0 ? stops[index + (event.shiftKey ? -1 : 1)] : undefined
+    event.preventDefault()
+    const target = next ?? trigger
+    target.focus({ preventScroll: true })
+  }
+  context.close()
+}
+
 function onListboxKeydown(event: KeyboardEvent): void {
   // IME-owned keys (see `isImeComposing`) must not close, select, or run
   // typeahead; the input method consumes them.
@@ -246,7 +270,7 @@ function onListboxKeydown(event: KeyboardEvent): void {
     return
   }
   if (event.key === 'Tab') {
-    context.close()
+    closeOnTab(event)
     return
   }
   if (event.key === 'Enter' || event.key === ' ') {

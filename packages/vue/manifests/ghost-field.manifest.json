@@ -54,27 +54,27 @@
         {
           "name": "dirty",
           "type": "boolean",
-          "description": "Slot prop `dirty`."
+          "description": "`true` once an ancestor GhostForm records a change to this field."
         },
         {
           "name": "error",
           "type": "string | undefined",
-          "description": "Slot prop `error`."
+          "description": "First of `errors`, or `undefined`."
         },
         {
           "name": "errors",
           "type": "readonly string[]",
-          "description": "Slot prop `errors`."
+          "description": "Error messages from an ancestor GhostForm and the control. Empty while `invalid` is `false`."
         },
         {
           "name": "invalid",
           "type": "boolean",
-          "description": "Slot prop `invalid`."
+          "description": "Whether the field is invalid."
         },
         {
           "name": "touched",
           "type": "boolean",
-          "description": "Slot prop `touched`."
+          "description": "`true` once an ancestor GhostForm records that this field lost focus."
         }
       ],
       "description": "Field parts (label, description, control, error) in consumer-chosen order."
@@ -125,7 +125,7 @@
   },
   "accessibility": {
     "role": "generic",
-    "apgPattern": "https://www.w3.org/WAI/ARIA/apg/patterns/textfield/",
+    "apgPattern": "https://www.w3.org/WAI/ARIA/apg/practices/names-and-descriptions/",
     "keyboard": {},
     "requiredAriaAttributes": [
       "aria-describedby",

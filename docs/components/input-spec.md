@@ -42,8 +42,8 @@ unresolvedQuestions: []
 
 # GhostInput specification
 
-**Status:** Proposed for GHO-70. Spec and implementation ship together; Zac
-approves both in PR review.
+**Status:** Proposed. Reconciled with the shipped behavior on 2026-12-15;
+approval is requested together with the rest of the form controls family.
 
 ## Purpose and user problems
 
@@ -52,9 +52,10 @@ approves both in PR review.
 and the disabled, readonly, invalid, and required states.
 
 The immediate consumers are DataTable surfaces: global search, column filters,
-and editable text values. The same primitive covers ordinary form fields once
-`GhostField` (GHO-71) exists. Until then, consumers wire labels and
-descriptions with native `id` / `aria-*` fallthrough.
+and editable text values. The same primitive covers ordinary form fields with
+`GhostField`, whose `GhostFieldControl` slot props spread onto it. Without
+Field, consumers wire labels and descriptions with native `id` / `aria-*`
+fallthrough.
 
 ## Non-goals
 
@@ -67,10 +68,10 @@ descriptions with native `id` / `aria-*` fallthrough.
   clamping, and parsing belong there.
 - It is not a date, time, month, or week picker. Those widgets belong to later
   date primitives.
-- It is not `GhostField` (GHO-71). This component does not render a label,
-  description, or error message, and it does not generate ids. Field will
-  compose with native `id`, `aria-labelledby`, `aria-describedby`, and
-  `aria-invalid` fallthrough.
+- It is not `GhostField`. This component does not render a label,
+  description, or error message, and it does not generate ids. Field
+  composes with it through `id`, `disabled`, `invalid`, `required`,
+  `aria-describedby`, and `aria-invalid` slot props.
 - It is not an input group. Prefix/suffix addons, clear buttons, and inline
   icons are out of scope. Decorative content is not slotted into a replaced
   element.
@@ -110,14 +111,14 @@ Headless behavior lives in the composable; the SFC is a thin unstyled
 Native attributes and event listeners fall through to that single root. That
 fallthrough, not dedicated props, is how consumers attach `id`, `name`,
 `placeholder`, `autocomplete`, `maxlength`, `pattern`, `inputmode`,
-`aria-label`, `aria-labelledby`, `aria-describedby`, and anything else a
-future Field or a native `<label for>` needs. The component owns `type`,
+`aria-label`, `aria-labelledby`, `aria-describedby`, and anything else Field
+or a native `<label for>` needs. The component owns `type`,
 `value`, `disabled`, `readonly`, `required`, and `aria-invalid`. Do not
 redeclare `aria-*` as camelCase props. Do not pass a native `value` attribute
 to set the current text; use `v-model` / `modelValue` or `defaultValue`.
 
 `useGhostId` is unused: the component does not generate ids. Label
-association stays native so Field can own id wiring later.
+association stays native; Field owns id wiring when it is used.
 
 Themed `@ghostvue/themes` `GhostInput` wraps the unstyled component and adds
 visual props. Same behavioral props; these exist only on the themed wrapper:
@@ -233,7 +234,7 @@ disabled wins for focus and submit. `data-state` uses the precedence below.
 Invalid is consumer-owned, not a mirror of `ValidityState`. Native
 `required` / `pattern` / `maxlength` still participate in constraint
 validation on submit. This component does not set `aria-invalid` from native
-validity on its own — Field can own that later. `invalid` sets
+validity on its own. `invalid` sets
 `aria-invalid="true"` and is omitted when false (do not write
 `aria-invalid="false"`).
 
@@ -272,8 +273,8 @@ adds no `role`. Assistive technology encounters the native textbox.
 Accessible name is **not** provided by this component. Consumers must supply
 one through a native `<label for>`, wrapping `<label>`, `aria-label`, or
 `aria-labelledby`. Icon-only or placeholder-only naming is insufficient
-(WCAG 3.3.2). `GhostField` will be the ordinary labeled wrapper; until it
-exists, fallthrough is the wiring.
+(WCAG 3.3.2). `GhostField` is the ordinary labeled wrapper; without it,
+fallthrough is the wiring.
 
 Descriptions and errors attach through `aria-describedby` fallthrough. This
 component does not render hint or error text.
@@ -404,6 +405,8 @@ The machine-readable contracts are
   enabled vs disabled vs readonly, `aria-invalid` on invalid, form submit,
   themed sizes, and an axe scan of pages that use the component. Examples
   must be labeled so axe can fail if a name is missing.
+- The manifest declares no keyboard map because the component handles no
+  keys; there is no automated keyboard record to keep.
 - No framework-neutral unit tests: the component owns no core logic.
 - Visual baselines: registered examples, via the existing examples visual
   suite.
@@ -435,8 +438,8 @@ None blocking.
 - **GHO-38 styling hooks.** This component uses the existing `data-part` /
   `data-state` configuration attributes. It does not introduce a parallel
   hooks contract.
-- **GhostField (GHO-71).** Deferred. Id and ARIA fallthrough are the
-  integration surface.
+- **GhostField.** Composes through `GhostFieldControl` slot props. Id and
+  ARIA fallthrough are the integration surface.
 - **GhostTextarea (GHO-87).** Built in parallel. No shared form-control
   helper is introduced here.
 - **GhostNumberInput (GHO-89).** Native `type="number"` is out of this

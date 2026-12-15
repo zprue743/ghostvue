@@ -12,7 +12,7 @@
       "type": "boolean",
       "default": false,
       "required": false,
-      "description": "Declared prop `allowDeselect`.",
+      "description": "In single mode, selecting the selected option again clears the value.",
       "deprecated": false
     },
     {
@@ -50,7 +50,7 @@
       "name": "form",
       "type": "string",
       "required": false,
-      "description": "Declared prop `form`.",
+      "description": "Id of an external `<form>` that the hidden submit input(s) belong to.",
       "deprecated": false
     },
     {
@@ -73,7 +73,7 @@
       "name": "messages",
       "type": "GhostComboboxMessages",
       "required": false,
-      "description": "Declared prop `messages`.",
+      "description": "Overridable live-region announcements (`loading`, `empty`, `results`) and the `required` validation message.",
       "deprecated": false
     },
     {
@@ -132,7 +132,7 @@
       "type": "boolean",
       "default": false,
       "required": false,
-      "description": "Declared prop `virtualized`.",
+      "description": "Set when only a window of options is rendered. The highlight then moves only among mounted options.",
       "deprecated": false
     }
   ],
@@ -141,26 +141,26 @@
       "prop": "modelValue",
       "event": "update:modelValue",
       "type": "GhostComboboxValue",
-      "description": "v-model binding for `modelValue`."
+      "description": "Selected value: a string, or a `string[]` when `multiple` is on."
     },
     {
       "prop": "open",
       "event": "update:open",
       "type": "boolean",
-      "description": "v-model binding for `open`."
+      "description": "Whether the listbox is open."
     },
     {
       "prop": "search",
       "event": "update:search",
       "type": "string",
-      "description": "v-model binding for `search`."
+      "description": "Query text in the input."
     }
   ],
   "events": [
     {
       "name": "search",
       "payloadType": "{ query: string; requestId: number; }",
-      "description": "Emitted as `search`."
+      "description": "Requests options for a new query. Carries the query and a `requestId` for ignoring stale responses."
     }
   ],
   "slots": [
@@ -175,7 +175,7 @@
       "name": "blur",
       "kind": "method",
       "type": "() => void",
-      "description": "Exposed method `blur`."
+      "description": "Removes focus from the input."
     },
     {
       "name": "element",
@@ -187,7 +187,7 @@
       "name": "focus",
       "kind": "method",
       "type": "(options?: FocusOptions) => void",
-      "description": "Exposed method `focus`."
+      "description": "Focuses the input."
     }
   ],
   "styling": {
@@ -227,12 +227,13 @@
     "keyboard": {
       "ArrowDown": "Opens the listbox or moves the active option highlight.",
       "ArrowUp": "Opens the listbox or moves the active option highlight.",
-      "Enter": "Selects the highlighted option.",
-      "Escape": "Closes the listbox.",
+      "Enter": "In the input, selects the highlighted option; single selection also closes the list. On the trigger, toggles the list and focuses the input.",
+      "Escape": "Closes the list and clears the highlight. Focus stays in the input.",
       "Home": "Highlights the first enabled option.",
       "End": "Highlights the last enabled option.",
       "Tab": "Moves to the trigger, or out of the widget; leaving the input, trigger, and content closes the listbox without restoring focus and resets the search (selected label in single mode, empty in multiple mode).",
-      "Shift+Tab": "Moves to the previous focusable element; leaving the widget closes the listbox and resets the search like Tab."
+      "Shift+Tab": "Moves to the previous focusable element; leaving the widget closes the listbox and resets the search like Tab.",
+      "Space": "On the trigger, toggles the list and focuses the input. In the input, types a space."
     },
     "requiredAriaAttributes": [
       "aria-expanded",
@@ -264,6 +265,11 @@
               "spec": "tests/e2e/ghost-combobox.spec.ts",
               "title": "GhostCombobox › keyboard interaction, highlight, multi-toggle, and axe",
               "package": "@ghostvue/themes"
+            },
+            {
+              "spec": "tests/e2e/ghost-combobox-keyboard.spec.ts",
+              "title": "GhostCombobox keyboard › Enter and Space on the trigger toggle the list and focus the input @cross-browser",
+              "package": "@ghostvue/vue"
             }
           ],
           "Escape": [
@@ -271,6 +277,11 @@
               "spec": "tests/e2e/ghost-combobox.spec.ts",
               "title": "GhostCombobox › keyboard interaction, highlight, multi-toggle, and axe",
               "package": "@ghostvue/themes"
+            },
+            {
+              "spec": "tests/e2e/ghost-combobox-keyboard.spec.ts",
+              "title": "GhostCombobox keyboard › Enter and Space on the trigger toggle the list and focus the input @cross-browser",
+              "package": "@ghostvue/vue"
             }
           ],
           "Home": [
@@ -299,6 +310,13 @@
               "spec": "tests/e2e/ghost-combobox.spec.ts",
               "title": "GhostCombobox › focus departure (GHO-166) › inline content with trigger: Tab, Shift+Tab, external focus, and pointer selection",
               "package": "@ghostvue/themes"
+            }
+          ],
+          "Space": [
+            {
+              "spec": "tests/e2e/ghost-combobox-keyboard.spec.ts",
+              "title": "GhostCombobox keyboard › Enter and Space on the trigger toggle the list and focus the input @cross-browser",
+              "package": "@ghostvue/vue"
             }
           ]
         }

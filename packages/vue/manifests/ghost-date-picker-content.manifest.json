@@ -94,7 +94,7 @@
       "name": "blur",
       "kind": "method",
       "type": "() => void",
-      "description": "Exposed method `blur`."
+      "description": "Removes focus from the dialog surface."
     },
     {
       "name": "element",
@@ -106,7 +106,7 @@
       "name": "focus",
       "kind": "method",
       "type": "(options?: FocusOptions) => void",
-      "description": "Exposed method `focus`."
+      "description": "Focuses the dialog surface."
     }
   ],
   "styling": {

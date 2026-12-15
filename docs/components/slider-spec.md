@@ -43,8 +43,8 @@ unresolvedQuestions: []
 
 # GhostSlider specification
 
-**Status:** Proposed for GHO-88. Spec and implementation ship together; Zac
-approves both in PR review.
+**Status:** Proposed. Reconciled with the shipped behavior on 2026-12-15;
+approval is requested together with the rest of the form controls family.
 
 > **Amendment (approved 2026-12-04, implemented for 0.6.0):** a narrower `update:modelValue` type
 > keyed on `range` is specified in the
@@ -70,9 +70,9 @@ The control participates in native HTML forms through hidden inputs, and
   not displayed.
 - It is not a native `<input type="range">`. Native range inputs are a replaced
   element with uneven styling and no stable `data-part` children for theming.
-- It does not own labeling primitives (`GhostField`, GHO-71). Consumers supply
-  names through `aria-label`, `aria-labelledby`, or visible labels associated
-  with the control.
+- It does not own labeling primitives (`GhostField`). Consumers supply
+  names through `aria-label` or `aria-labelledby` on the component, which it
+  moves onto the thumbs (see [Semantics](#semantics-and-relationships)).
 - It does not implement tick marks, value labels along the track, or an
   editable numeric companion field. Those are composition.
 - It does not implement time or date picking; `min` / `max` / `step` are plain
@@ -86,26 +86,27 @@ The control participates in native HTML forms through hidden inputs, and
 
 Headless `@ghostvue/vue` `GhostSlider` / `useGhostSlider`:
 
-| Prop           | Type                         | Default                             | Contract                                                                                                                                   |
-| -------------- | ---------------------------- | ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
-| `modelValue`   | `number \| [number, number]` | omitted                             | Controlled value. Single-thumb mode uses a number; `range` mode uses a readonly two-tuple `[minThumb, maxThumb]`. Omitted is uncontrolled. |
-| `defaultValue` | same as `modelValue`         | `min` or `[min, max]` in range mode | Initial value when `modelValue` is omitted. Captured at mount for reset; later prop changes ignored.                                       |
-| `min`          | `number`                     | `0`                                 | Lower bound. Must be finite and `<= max` after coercion.                                                                                   |
-| `max`          | `number`                     | `100`                               | Upper bound. Must be finite and `>= min`.                                                                                                  |
-| `step`         | `number`                     | `1`                                 | Snap increment. Must be finite and `> 0`; invalid values fall back to `1`.                                                                 |
-| `range`        | `boolean`                    | `false`                             | When `true`, two thumbs select an interval; `modelValue` / `defaultValue` use tuples.                                                      |
-| `orientation`  | `'horizontal' \| 'vertical'` | `'horizontal'`                      | Maps to `aria-orientation` and keyboard axis.                                                                                              |
-| `disabled`     | `boolean`                    | `false`                             | Native disabled: thumbs not operable, not focusable, hidden inputs not submitted.                                                          |
-| `name`         | `string`                     | omitted                             | Form field name for the primary (or only) value. Hidden `type="hidden"`.                                                                   |
-| `nameMax`      | `string`                     | omitted                             | In `range` mode, form field name for the high thumb. Ignored when `range` is false.                                                        |
-| `form`         | `string`                     | omitted                             | Associates hidden inputs with an external form id.                                                                                         |
-| `valueText`    | `string`                     | omitted                             | Optional `aria-valuetext` for the focused thumb when set; per-thumb overrides may use fallthrough on a thumb.                              |
+| Prop           | Type                         | Default                             | Contract                                                                                                                                          |
+| -------------- | ---------------------------- | ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `modelValue`   | `number \| [number, number]` | omitted                             | Controlled value. Single-thumb mode uses a number; `range` mode uses a readonly two-tuple `[minThumb, maxThumb]`. Omitted is uncontrolled.        |
+| `defaultValue` | same as `modelValue`         | `min` or `[min, max]` in range mode | Initial value when `modelValue` is omitted. Captured at mount for reset; later prop changes ignored.                                              |
+| `min`          | `number`                     | `0`                                 | Lower bound. Must be finite and `<= max` after coercion.                                                                                          |
+| `max`          | `number`                     | `100`                               | Upper bound. Must be finite and `>= min`.                                                                                                         |
+| `step`         | `number`                     | `1`                                 | Snap increment. Must be finite and `> 0`; invalid values fall back to `1`.                                                                        |
+| `range`        | `boolean`                    | `false`                             | When `true`, two thumbs select an interval; `modelValue` / `defaultValue` use tuples.                                                             |
+| `orientation`  | `'horizontal' \| 'vertical'` | `'horizontal'`                      | Maps to `aria-orientation` and keyboard axis.                                                                                                     |
+| `disabled`     | `boolean`                    | `false`                             | Native disabled: thumbs not operable, not focusable, hidden inputs not submitted.                                                                 |
+| `name`         | `string`                     | omitted                             | Form field name for the primary (or only) value. Hidden `type="hidden"`.                                                                          |
+| `nameMax`      | `string`                     | omitted                             | In `range` mode, form field name for the high thumb. Ignored when `range` is false.                                                               |
+| `form`         | `string`                     | omitted                             | Associates hidden inputs with an external form id.                                                                                                |
+| `valueText`    | `string`                     | omitted                             | `aria-valuetext` for the thumb in single-thumb mode. Ignored in `range` mode.                                                                     |
+| `messages`     | `GhostSliderMessages`        | omitted                             | Range-thumb naming: `minimum` / `maximum` hint text (default `'minimum'` / `'maximum'`) and optional `formatMinimumLabel` / `formatMaximumLabel`. |
 
 Native attributes and listeners fall through to the **root** track container
-(`data-part="root"`). The component owns `aria-orientation` on the root when
-vertical, thumb `role` / value attributes, and `data-state` hooks. Do not
-redeclare owned ARIA as camelCase props except `valueText` on the composable
-for the simple single-thumb case.
+(`data-part="root"`), except `aria-label` and `aria-labelledby`, which name the
+thumbs instead. The component owns `aria-orientation` on the thumbs when
+vertical and the thumb `role` / value attributes. Do not redeclare owned ARIA
+as camelCase props except `valueText` for the simple single-thumb case.
 
 Named ESM exports: `GhostSlider`, `useGhostSlider`, and the types above.
 Headless behavior lives in the composable; the SFC renders root, track, optional
@@ -157,8 +158,8 @@ Template ref (`GhostSliderExposed`):
 
 - `element`: root `HTMLElement | null`
 - `value`: current number or readonly tuple (mirrors the model)
-- `focus(options?)`: focuses the first enabled thumb
-- `blur()`: blurs the active thumb if inside the control
+- `focus(options?)`: focuses the first thumb
+- `blur()`: blurs the focused thumb if it is inside the control
 
 ### Value snapping and range invariants
 
@@ -174,8 +175,10 @@ Page Up / Page Down use a large step of `max(step * 10, (max - min) / 10)` unles
 Disabled suppresses pointer and keyboard changes and removes thumbs from the tab
 order. Read-only is **out of scope** for v1 (unlike `GhostSwitch`).
 
-`data-state` on the root is omitted; thumbs may set `data-focus` when focused for
-theming.
+`data-state` is not used on the root or the thumbs. Style focus with
+`:focus-visible` on `[data-part="thumb"]` and disabled with
+`[aria-disabled="true"]` on the thumbs. The root always carries
+`data-orientation`.
 
 ## Accessibility contract
 
@@ -187,9 +190,16 @@ Follows
 patterns.
 
 - Root: `div.ghost-slider` with `data-part="root"`. No `role` on the root.
-- Each thumb: `div` with `role="slider"`, `tabindex="0"` when enabled,
+- Each thumb: `div` with `role="slider"`, `tabindex="0"` when enabled
+  (`tabindex="-1"` and `aria-disabled="true"` when disabled),
   `aria-valuemin`, `aria-valuemax`, `aria-valuenow`, optional
-  `aria-valuetext`, optional `aria-orientation` when vertical.
+  `aria-valuetext`, `aria-orientation="vertical"` when vertical.
+- Naming: `aria-label` and `aria-labelledby` passed to `GhostSlider` move from
+  the root to the thumbs. In range mode each thumb's name gains an end hint.
+  With `aria-labelledby`, the thumbs also reference visually hidden
+  `minimum` / `maximum` text (`messages.minimum` / `messages.maximum`); with
+  `aria-label`, the thumbs get `"<label> minimum"` / `"<label> maximum"`, or
+  the result of `messages.formatMinimumLabel` / `formatMaximumLabel`.
 - In range mode each thumb gets its own effective min/max (low thumb max is high
   value; high thumb min is low value).
 - Track and range fill: `aria-hidden="true"`.
@@ -209,8 +219,10 @@ On the focused thumb (APG slider):
 | Maximum               | End            | End            | End       |
 
 RTL is resolved from `dir` on the root or an ancestor, same as
-`useRovingFocus`. Arrow keys do **not** move focus between thumbs; Tab moves to
-the next thumb in range mode.
+`useRovingFocus`. A horizontal slider ignores `ArrowUp` / `ArrowDown`, and a
+vertical one ignores `ArrowLeft` / `ArrowRight`. Arrow keys do **not** move
+focus between thumbs; Tab moves to the next thumb in range mode. Disabled
+thumbs ignore every key.
 
 ### Focus behavior
 
@@ -219,8 +231,9 @@ responsibility on `[data-part="thumb"]`.
 
 ### Assistive technology expectations
 
-Value changes update `aria-valuenow` immediately. Consumers should provide an
-accessible name on the root via fallthrough `aria-label` / `aria-labelledby`.
+Value changes update `aria-valuenow` immediately. Consumers provide an
+accessible name with `aria-label` / `aria-labelledby` on the component; the
+thumbs carry it.
 
 ## Rendering and customization
 
@@ -229,6 +242,7 @@ Headless `data-part` hooks:
 | Part    | Description                                                 |
 | ------- | ----------------------------------------------------------- |
 | `root`  | Positioning context and attribute fallthrough host          |
+| `rail`  | Positioned wrapper around the track, range, and thumbs      |
 | `track` | Full span of the axis                                       |
 | `range` | Selected interval fill (range mode or single fill from min) |
 | `thumb` | Draggable value handle (`data-thumb-index` `0` \| `1`)      |
@@ -274,7 +288,9 @@ Single- and two-thumb instances only; no virtualization.
   uncontrolled local writes, RTL arrow mapping, form hidden values, reset
   baseline.
 - Browser: keyboard on playground, form submit/reset, axe on playground section
-  and each registry example (light/dark).
+  and each registry example (light/dark). `ghost-slider.spec.ts` presses every
+  documented key on a horizontal LTR slider and both arrow pairs on vertical
+  sliders; the manifest maps each key to those tests.
 - Cross-browser (`@cross-browser`, Chromium, Firefox, WebKit): thumb and rail
   geometry in LTR and RTL, pointer drags mapped to values in horizontal (single
   and range) and vertical sliders in both directions, vertical sliders ignoring
@@ -301,8 +317,9 @@ required.
 
 ## Open architectural questions
 
-None blocking v1. Multi-thumb label composition (one name vs per-thumb) is left
-to consumer `aria-labelledby` until `GhostField` exists.
+None blocking v1. Range thumbs share the component's name plus an end hint
+(see [Semantics](#semantics-and-relationships)); fully separate per-thumb names
+are not supported.
 
 ## Narrowed v-model typing amendment {#narrowed-model-typing-amendment}
 

@@ -42,8 +42,8 @@ unresolvedQuestions: []
 
 # GhostCheckbox specification
 
-**Status:** Proposed for GHO-74. Spec and implementation ship together; Zac
-approves both in PR review.
+**Status:** Proposed. Reconciled with the shipped behavior on 2026-12-15;
+approval is requested together with the rest of the form controls family.
 
 ## Purpose and user problems
 
@@ -65,15 +65,18 @@ selection orchestration stays with DataTable.
 - It is not a switch. `GhostSwitch` (GHO-31) is a separate binary control with
   its own APG pattern. This component does not share a toggle primitive, a
   base checkbox, or a `useGhostToggle` helper with Switch.
-- It is not Field. `GhostField` (GHO-71) will own label, description, error,
-  and control id wiring. Until Field exists, consumers use a native `<label>`
-  (wrapping or `for`/`id`) and native `aria-*` fallthrough.
+- It is not Field. `GhostField` owns label, description, error, and control
+  id wiring; its `GhostFieldControl` slot props spread onto the checkbox.
+  Without Field, consumers use a native `<label>` (wrapping or `for`/`id`)
+  and native `aria-*` fallthrough.
 - It does not orchestrate multi-row selection, select-all, or "some selected"
   derivation. Those are DataTable responsibilities. This component only
   renders and emits a single control's checked and mixed states.
-- It does not implement a checkbox group, array `v-model`, or `true-value` /
-  `false-value`. Vue's native checkbox-group pattern is out of scope; each
-  instance is one boolean.
+- It does not implement array `v-model` or `true-value` / `false-value`. Each
+  standalone instance is one boolean. Groups with a `string[]` model are
+  [`GhostCheckboxGroup`](/specs/checkbox-group): inside one, a checkbox with a
+  string `value` is a member whose checked state comes from the group, and the
+  group's `disabled` also disables it.
 - It is not a tri-state machine that cycles mixed → checked → unchecked on
   its own. Mixed is a consumer-owned display state. Activation always yields a
   boolean `checked` following native HTML.
@@ -111,9 +114,9 @@ Headless behavior lives in the composable; the SFC is a thin unstyled
 
 `useControllableState` owns `modelValue` / `defaultValue` per
 [component-state.md](../architecture/component-state.md). `useGhostId` is
-unused: Field is not built, and generating an id the consumer cannot see
-would not help wrapping labels. Pass `id` as a native attribute when a
-`for` association needs it.
+unused: generating an id the consumer cannot see would not help wrapping
+labels. Pass `id` as a native attribute, or let `GhostFieldControl` supply
+it, when a `for` association needs it.
 
 Themed `@ghostvue/themes` `GhostCheckbox` wraps the unstyled component and
 adds visual props. Same behavioral props and v-model; these exist only on
@@ -266,8 +269,9 @@ Accessible name comes from:
 - `<label for>` matching a fallthrough `id`
 - `aria-label` or `aria-labelledby` fallthrough
 
-`GhostField` is not required. `aria-describedby` and other ARIA fall
-through for descriptions and errors until Field exists.
+`GhostField` is not required. With Field, `aria-describedby` and
+`aria-invalid` come from the `GhostFieldControl` slot props; without it, they
+fall through like any other ARIA attribute.
 
 Disabled uses native `disabled`, not `aria-disabled`. Mixed is the DOM
 property, not `aria-checked="mixed"`.
@@ -406,7 +410,8 @@ The machine-readable contracts are
 - Compile-time tests cover native attribute types on `GhostCheckboxProps`
   (including that `type` / `checked` are not competing props) and the
   exposed ref contract.
-- Browser tests cover `Space` toggle, `Enter` not toggling outside submit,
+- Browser tests cover `Space` toggle, `Enter` not toggling outside submit
+  (`checkbox.spec.ts`, mapped to both keys in the manifest),
   wrapping label and `for`/`id` naming, form participation, mixed
   select-all display, disabled, themed size/tone hooks, and an axe scan of
   pages that use the component.
@@ -443,11 +448,12 @@ None blocking.
 - **GHO-38 styling hooks.** This component uses existing `data-part` /
   `data-state` plus Button's `data-size` / `data-tone`. It does not
   introduce a parallel hooks contract.
-- **Field (GHO-71).** Label, description, and error wiring wait for Field.
-  Native label / `id` / `aria-*` passthrough is the interim contract.
+- **Field.** `GhostField` wires label, description, and error through
+  `GhostFieldControl` slot props. Native label / `id` / `aria-*` passthrough
+  remains the standalone contract.
 - **Switch (GHO-31).** No shared toggle abstraction in this change.
-- **Checkbox groups / array v-model.** Deferred. Each instance is one
-  boolean until a group primitive exists.
+- **Checkbox groups / array v-model.** Provided by `GhostCheckboxGroup`; a
+  standalone checkbox stays one boolean.
 - **useGhostId.** Unused here. The helper's docs example remains valid;
   Field or a later labeled checkbox API can adopt it without a breaking
   change to this control.

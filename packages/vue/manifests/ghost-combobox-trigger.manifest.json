@@ -4,7 +4,7 @@
   "name": "GhostComboboxTrigger",
   "package": "@ghostvue/vue",
   "status": "experimental",
-  "description": "Public GhostComboboxTrigger component.",
+  "description": "Optional button that toggles the list and moves focus to the input. Give it an accessible name.",
   "summary": "Button that opens or closes the suggestion list.",
   "props": [
     {
@@ -12,7 +12,7 @@
       "type": "GhostComboboxTriggerElement",
       "default": "button",
       "required": false,
-      "description": "Declared prop `as`.",
+      "description": "Element or component to render.",
       "deprecated": false
     },
     {
@@ -20,7 +20,7 @@
       "type": "boolean",
       "default": false,
       "required": false,
-      "description": "Declared prop `disabled`.",
+      "description": "Disables the trigger. Combines with the root `disabled`.",
       "deprecated": false
     }
   ],
@@ -30,7 +30,7 @@
     {
       "name": "default",
       "props": [],
-      "description": "Primary content."
+      "description": "Trigger content, such as an icon."
     }
   ],
   "exposed": [
@@ -38,19 +38,19 @@
       "name": "blur",
       "kind": "method",
       "type": "() => void",
-      "description": "Exposed method `blur`."
+      "description": "Removes focus from the rendered element."
     },
     {
       "name": "element",
       "kind": "property",
       "type": "HTMLElement | null",
-      "description": "Exposed property `element`."
+      "description": "Rendered DOM element, or `null` before mount."
     },
     {
       "name": "focus",
       "kind": "method",
       "type": "(options?: FocusOptions) => void",
-      "description": "Exposed method `focus`."
+      "description": "Focuses the rendered element."
     }
   ],
   "styling": {
@@ -59,10 +59,13 @@
     "cssProperties": []
   },
   "accessibility": {
-    "role": "generic",
-    "apgPattern": "https://www.w3.org/WAI/ARIA/apg/",
+    "role": "button",
+    "apgPattern": "https://www.w3.org/WAI/ARIA/apg/patterns/combobox/examples/combobox-autocomplete-list/",
     "keyboard": {},
-    "requiredAriaAttributes": []
+    "requiredAriaAttributes": [
+      "aria-expanded",
+      "aria-controls"
+    ]
   },
   "examples": []
 }
