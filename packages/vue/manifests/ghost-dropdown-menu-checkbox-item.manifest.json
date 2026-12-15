@@ -4,7 +4,7 @@
   "name": "GhostDropdownMenuCheckboxItem",
   "package": "@ghostvue/vue",
   "status": "experimental",
-  "description": "Public GhostDropdownMenuCheckboxItem component.",
+  "description": "Item with an on or off state. Toggling it keeps the menu open.",
   "summary": "Menu option that turns a setting on or off.",
   "props": [
     {
@@ -12,14 +12,14 @@
       "type": "GhostDropdownMenuCheckboxItemElement",
       "default": "div",
       "required": false,
-      "description": "Declared prop `as`.",
+      "description": "Element or component to render.",
       "deprecated": false
     },
     {
       "name": "checked",
       "type": "boolean",
       "required": false,
-      "description": "Declared prop `checked`.",
+      "description": "Controlled checked state. Wins over `modelValue` when both are set.",
       "deprecated": false
     },
     {
@@ -27,7 +27,7 @@
       "type": "boolean",
       "default": false,
       "required": false,
-      "description": "Declared prop `defaultChecked`.",
+      "description": "Initial checked state when the item is uncontrolled.",
       "deprecated": false
     },
     {
@@ -35,14 +35,14 @@
       "type": "boolean",
       "default": false,
       "required": false,
-      "description": "Declared prop `disabled`.",
+      "description": "Skips the item in keyboard movement and ignores activation.",
       "deprecated": false
     },
     {
       "name": "modelValue",
       "type": "boolean",
       "required": false,
-      "description": "Same controlled state as `checked`, so plain `v-model` works like it does\non `GhostCheckbox` and `GhostSwitch`. `checked` wins when both are set.",
+      "description": "Controlled checked state for plain `v-model`. `checked` wins when both are set.",
       "deprecated": false
     }
   ],
@@ -51,13 +51,13 @@
       "prop": "checked",
       "event": "update:checked",
       "type": "boolean",
-      "description": "v-model binding for `checked`."
+      "description": "Two-way binding for the checked state (`v-model:checked`)."
     },
     {
       "prop": "modelValue",
       "event": "update:modelValue",
       "type": "boolean",
-      "description": "v-model binding for `modelValue`."
+      "description": "Two-way binding for the checked state (`v-model`)."
     }
   ],
   "events": [],
@@ -65,7 +65,7 @@
     {
       "name": "default",
       "props": [],
-      "description": "Primary content."
+      "description": "Item label and optional decorative graphics."
     }
   ],
   "exposed": [
@@ -73,19 +73,19 @@
       "name": "blur",
       "kind": "method",
       "type": "() => void",
-      "description": "Exposed method `blur`."
+      "description": "Removes focus from the rendered element."
     },
     {
       "name": "element",
       "kind": "property",
       "type": "HTMLElement | null",
-      "description": "Exposed property `element`."
+      "description": "Rendered DOM element, or `null` before mount."
     },
     {
       "name": "focus",
       "kind": "method",
       "type": "(options?: FocusOptions) => void",
-      "description": "Exposed method `focus`."
+      "description": "Focuses the rendered element."
     }
   ],
   "styling": {
@@ -115,10 +115,12 @@
     ]
   },
   "accessibility": {
-    "role": "generic",
-    "apgPattern": "https://www.w3.org/WAI/ARIA/apg/",
+    "role": "menuitemcheckbox",
+    "apgPattern": "https://www.w3.org/WAI/ARIA/apg/patterns/menubutton/",
     "keyboard": {},
-    "requiredAriaAttributes": []
+    "requiredAriaAttributes": [
+      "aria-checked"
+    ]
   },
   "examples": []
 }

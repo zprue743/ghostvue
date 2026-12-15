@@ -4,7 +4,7 @@
   "name": "GhostMenubarLabel",
   "package": "@ghostvue/vue",
   "status": "experimental",
-  "description": "Public GhostMenubarLabel component.",
+  "description": "Visible heading for a section of the menu. It is not an item and never takes focus.",
   "summary": "Heading for a group of menu options.",
   "props": [
     {
@@ -12,7 +12,7 @@
       "type": "GhostMenubarLabelElement",
       "default": "div",
       "required": false,
-      "description": "Declared prop `as`.",
+      "description": "Element or component to render.",
       "deprecated": false
     }
   ],
@@ -22,7 +22,7 @@
     {
       "name": "default",
       "props": [],
-      "description": "Primary content."
+      "description": "Label text."
     }
   ],
   "exposed": [],
@@ -33,7 +33,7 @@
   },
   "accessibility": {
     "role": "generic",
-    "apgPattern": "https://www.w3.org/WAI/ARIA/apg/",
+    "apgPattern": "https://www.w3.org/WAI/ARIA/apg/patterns/menubar/",
     "keyboard": {},
     "requiredAriaAttributes": []
   },

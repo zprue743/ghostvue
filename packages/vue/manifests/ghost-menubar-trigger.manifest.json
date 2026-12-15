@@ -4,7 +4,7 @@
   "name": "GhostMenubarTrigger",
   "package": "@ghostvue/vue",
   "status": "experimental",
-  "description": "Public GhostMenubarTrigger component.",
+  "description": "Top-level item in the bar that opens its menu.",
   "summary": "Button in the menubar that opens its menu.",
   "props": [
     {
@@ -12,7 +12,7 @@
       "type": "GhostMenubarTriggerElement | TTarget",
       "default": "button",
       "required": false,
-      "description": "Declared prop `as`.",
+      "description": "Element or component to render.",
       "deprecated": false
     },
     {
@@ -20,7 +20,7 @@
       "type": "boolean",
       "default": false,
       "required": false,
-      "description": "Declared prop `disabled`.",
+      "description": "Keeps the trigger from opening the menu.",
       "deprecated": false
     }
   ],
@@ -30,7 +30,7 @@
     {
       "name": "default",
       "props": [],
-      "description": "Primary content."
+      "description": "Trigger label or wrapped content."
     }
   ],
   "exposed": [
@@ -38,19 +38,19 @@
       "name": "blur",
       "kind": "method",
       "type": "() => void",
-      "description": "Exposed method `blur`."
+      "description": "Removes focus from the rendered element."
     },
     {
       "name": "element",
       "kind": "property",
       "type": "HTMLElement | null",
-      "description": "Exposed property `element`."
+      "description": "Rendered DOM element, or `null` before mount."
     },
     {
       "name": "focus",
       "kind": "method",
       "type": "(options?: FocusOptions) => void",
-      "description": "Exposed method `focus`."
+      "description": "Focuses the rendered element."
     }
   ],
   "styling": {
@@ -59,10 +59,94 @@
     "cssProperties": []
   },
   "accessibility": {
-    "role": "generic",
-    "apgPattern": "https://www.w3.org/WAI/ARIA/apg/",
-    "keyboard": {},
-    "requiredAriaAttributes": []
+    "role": "menuitem",
+    "apgPattern": "https://www.w3.org/WAI/ARIA/apg/patterns/menubar/",
+    "keyboard": {
+      "ArrowRight": "Moves to the next trigger in LTR, or the previous in RTL.",
+      "ArrowLeft": "Moves to the previous trigger in LTR, or the next in RTL.",
+      "Home": "Moves to the first enabled trigger.",
+      "End": "Moves to the last enabled trigger.",
+      "ArrowDown": "Opens the menu on its first enabled item.",
+      "ArrowUp": "Opens the menu on its last enabled item.",
+      "Enter": "Opens the menu on its first enabled item.",
+      "Space": "Opens the menu on its first enabled item."
+    },
+    "requiredAriaAttributes": [
+      "aria-haspopup",
+      "aria-expanded",
+      "aria-controls"
+    ],
+    "verification": {
+      "automatedKeyboard": {
+        "status": "passed",
+        "keys": {
+          "ArrowRight": [
+            {
+              "spec": "tests/e2e/ghost-menubar-keyboard.spec.ts",
+              "title": "GhostMenubar keyboard › moves along the bar and through menus from every documented key @cross-browser",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "ArrowLeft": [
+            {
+              "spec": "tests/e2e/ghost-menubar-keyboard.spec.ts",
+              "title": "GhostMenubar keyboard › moves along the bar and through menus from every documented key @cross-browser",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "Home": [
+            {
+              "spec": "tests/e2e/ghost-menubar-keyboard.spec.ts",
+              "title": "GhostMenubar keyboard › moves along the bar and through menus from every documented key @cross-browser",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "End": [
+            {
+              "spec": "tests/e2e/ghost-menubar-keyboard.spec.ts",
+              "title": "GhostMenubar keyboard › moves along the bar and through menus from every documented key @cross-browser",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "ArrowDown": [
+            {
+              "spec": "tests/e2e/ghost-menubar-keyboard.spec.ts",
+              "title": "GhostMenubar keyboard › moves along the bar and through menus from every documented key @cross-browser",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "ArrowUp": [
+            {
+              "spec": "tests/e2e/ghost-menubar-keyboard.spec.ts",
+              "title": "GhostMenubar keyboard › moves along the bar and through menus from every documented key @cross-browser",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "Enter": [
+            {
+              "spec": "tests/e2e/ghost-menubar-keyboard.spec.ts",
+              "title": "GhostMenubar keyboard › moves along the bar and through menus from every documented key @cross-browser",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "Space": [
+            {
+              "spec": "tests/e2e/ghost-menubar-keyboard.spec.ts",
+              "title": "GhostMenubar keyboard › moves along the bar and through menus from every documented key @cross-browser",
+              "package": "@ghostvue/vue"
+            }
+          ]
+        }
+      },
+      "manual": {
+        "status": "not-reviewed",
+        "evidence": []
+      },
+      "assistiveTechnology": {
+        "status": "not-reviewed",
+        "evidence": []
+      }
+    }
   },
   "examples": []
 }

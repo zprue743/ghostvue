@@ -430,6 +430,57 @@ describe('GhostMenubar', () => {
     expect(document.activeElement?.textContent).toBe('Show hidden')
   })
 
+  it('keeps a menu with no adjacent menu open on horizontal arrows and still restores focus', async () => {
+    mountAttached(
+      defineComponent(
+        () => () =>
+          h(GhostMenubar, null, () =>
+            h(GhostMenubarMenu, null, () => [
+              h(GhostMenubarTrigger, null, () => 'File'),
+              h(GhostMenubarContent, null, () =>
+                h(GhostMenubarItem, null, () => 'New'),
+              ),
+            ]),
+          ),
+      ),
+    )
+    const trigger = getHtmlPart('trigger')
+    trigger.focus()
+    pressKey('ArrowDown', trigger)
+    await flushPromises()
+    const item = getHtmlPart('item')
+    expect(document.activeElement).toBe(item)
+    pressKey('ArrowRight', item)
+    await flushPromises()
+    expect(document.activeElement).toBe(getHtmlPart('item'))
+
+    pressKey('Enter', item)
+    await flushPromises()
+    expect(document.querySelector('[data-part="content"]')).toBeNull()
+    expect(document.activeElement).toBe(getHtmlPart('trigger'))
+  })
+
+  it('opens only the first of several menus that start open', async () => {
+    mountAttached(
+      defineComponent(
+        () => () =>
+          h(GhostMenubar, null, () =>
+            ['File', 'Edit'].map((name) =>
+              h(GhostMenubarMenu, { key: name, defaultOpen: true }, () => [
+                h(GhostMenubarTrigger, null, () => name),
+                h(GhostMenubarContent, null, () =>
+                  h(GhostMenubarItem, null, () => `${name} item`),
+                ),
+              ]),
+            ),
+          ),
+      ),
+    )
+    await flushPromises()
+    expect(document.querySelectorAll('[data-part="content"]')).toHaveLength(1)
+    expect(getHtmlPart('item').textContent).toBe('File item')
+  })
+
   it('closes on Escape and restores focus to the trigger', async () => {
     stubFloatingPosition()
     mountFileEditMenubar({ fileDefaultOpen: true })

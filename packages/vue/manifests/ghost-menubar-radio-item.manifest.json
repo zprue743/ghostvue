@@ -4,7 +4,7 @@
   "name": "GhostMenubarRadioItem",
   "package": "@ghostvue/vue",
   "status": "experimental",
-  "description": "Public GhostMenubarRadioItem component.",
+  "description": "One choice in a radio group. Choosing it closes the menu unless the handler prevents the event.",
   "summary": "One choice in a set of single-choice menu options.",
   "props": [
     {
@@ -12,7 +12,7 @@
       "type": "GhostMenubarRadioItemElement",
       "default": "div",
       "required": false,
-      "description": "Declared prop `as`.",
+      "description": "Element or component to render.",
       "deprecated": false
     },
     {
@@ -20,14 +20,14 @@
       "type": "boolean",
       "default": false,
       "required": false,
-      "description": "Declared prop `disabled`.",
+      "description": "Skips the item in keyboard movement and ignores activation.",
       "deprecated": false
     },
     {
       "name": "value",
       "type": "string",
       "required": true,
-      "description": "Declared prop `value`.",
+      "description": "Value the group takes when this item is chosen.",
       "deprecated": false
     }
   ],
@@ -36,14 +36,14 @@
     {
       "name": "select",
       "payloadType": "[string, Event]",
-      "description": "Emitted as `select`."
+      "description": "Fires with the chosen value and the triggering event. Prevent the event to keep the menu open."
     }
   ],
   "slots": [
     {
       "name": "default",
       "props": [],
-      "description": "Primary content."
+      "description": "Item label and optional decorative graphics."
     }
   ],
   "exposed": [
@@ -51,19 +51,19 @@
       "name": "blur",
       "kind": "method",
       "type": "() => void",
-      "description": "Exposed method `blur`."
+      "description": "Removes focus from the rendered element."
     },
     {
       "name": "element",
       "kind": "property",
       "type": "HTMLElement | null",
-      "description": "Exposed property `element`."
+      "description": "Rendered DOM element, or `null` before mount."
     },
     {
       "name": "focus",
       "kind": "method",
       "type": "(options?: FocusOptions) => void",
-      "description": "Exposed method `focus`."
+      "description": "Focuses the rendered element."
     }
   ],
   "styling": {
@@ -89,10 +89,12 @@
     ]
   },
   "accessibility": {
-    "role": "generic",
-    "apgPattern": "https://www.w3.org/WAI/ARIA/apg/",
+    "role": "menuitemradio",
+    "apgPattern": "https://www.w3.org/WAI/ARIA/apg/patterns/menubar/",
     "keyboard": {},
-    "requiredAriaAttributes": []
+    "requiredAriaAttributes": [
+      "aria-checked"
+    ]
   },
   "examples": []
 }

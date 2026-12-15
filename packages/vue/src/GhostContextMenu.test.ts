@@ -672,6 +672,43 @@ describe('GhostContextMenu', () => {
       expect(document.querySelector('[data-part="content"]')).not.toBeNull()
     })
 
+    it('suppresses only the contextmenu that echoes the long-press', async () => {
+      mountAttached(
+        defineComponent({
+          setup() {
+            return () =>
+              h(GhostContextMenu, null, {
+                default: () => [
+                  h(
+                    GhostContextMenuTrigger,
+                    { longPressDelay: 400 },
+                    () => 'Touch',
+                  ),
+                  h(GhostContextMenuContent, null, () =>
+                    h(GhostContextMenuItem, null, () => 'Action'),
+                  ),
+                ],
+              })
+          },
+        }),
+      )
+
+      const trigger = getHtmlPart('trigger')
+      pointerDownTouch(trigger, 40, 50)
+      vi.advanceTimersByTime(400)
+      await flushPromises()
+      pointerUpTouch(trigger)
+      pressKey('Escape', getHtmlPart('item'))
+      await flushPromises()
+      expect(document.querySelector('[data-part="content"]')).toBeNull()
+
+      // No echo arrived, so a later right-click belongs to a new gesture.
+      pointerDownMouse(trigger)
+      dispatchContextMenu(trigger, 60, 70)
+      await flushPromises()
+      expect(document.querySelector('[data-part="content"]')).not.toBeNull()
+    })
+
     it('does not start when a consumer prevents the pointerdown', async () => {
       const onPointerdown = vi.fn((event: Event) => {
         event.preventDefault()

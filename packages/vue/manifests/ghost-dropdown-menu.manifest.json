@@ -4,7 +4,7 @@
   "name": "GhostDropdownMenu",
   "package": "@ghostvue/vue",
   "status": "experimental",
-  "description": "Public GhostDropdownMenu component.",
+  "description": "Menu button that opens a floating list of actions, with keyboard movement, typeahead, checkbox and radio items, and nested menus.",
   "summary": "Button that opens a list of actions.",
   "props": [
     {
@@ -12,14 +12,14 @@
       "type": "boolean",
       "default": false,
       "required": false,
-      "description": "Declared prop `defaultOpen`.",
+      "description": "Initial open state when `open` is omitted.",
       "deprecated": false
     },
     {
       "name": "open",
       "type": "boolean",
       "required": false,
-      "description": "Declared prop `open`.",
+      "description": "Controlled open state. Omit for uncontrolled mode.",
       "deprecated": false
     }
   ],
@@ -28,7 +28,7 @@
       "prop": "open",
       "event": "update:open",
       "type": "boolean",
-      "description": "v-model binding for `open`."
+      "description": "Two-way binding for the open state."
     }
   ],
   "events": [],
@@ -39,15 +39,15 @@
         {
           "name": "close",
           "type": "() => void",
-          "description": "Slot prop `close`."
+          "description": "Closes the menu."
         },
         {
           "name": "open",
           "type": "boolean",
-          "description": "Slot prop `open`."
+          "description": "Current open state."
         }
       ],
-      "description": "Primary content."
+      "description": "Trigger and content parts."
     }
   ],
   "exposed": [],
@@ -57,10 +57,111 @@
     "cssProperties": []
   },
   "accessibility": {
-    "role": "generic",
-    "apgPattern": "https://www.w3.org/WAI/ARIA/apg/",
-    "keyboard": {},
-    "requiredAriaAttributes": []
+    "role": "menu",
+    "apgPattern": "https://www.w3.org/WAI/ARIA/apg/patterns/menubutton/",
+    "keyboard": {
+      "Enter": "Opens the menu from the trigger, or activates the focused item.",
+      "Space": "Opens the menu from the trigger, or activates the focused item.",
+      "ArrowDown": "Opens the menu on its first item, or moves to the next enabled item.",
+      "ArrowUp": "Opens the menu on its last item, or moves to the previous enabled item.",
+      "Home": "Moves to the first enabled item.",
+      "End": "Moves to the last enabled item.",
+      "a-z": "Moves to the next enabled item whose text matches the typed characters.",
+      "Escape": "Closes the menu and returns focus to the trigger.",
+      "Tab": "Closes the menu and moves to the stop after the trigger.",
+      "Shift+Tab": "Closes the menu and moves to the stop before the trigger."
+    },
+    "requiredAriaAttributes": [
+      "aria-haspopup",
+      "aria-expanded",
+      "aria-controls",
+      "aria-labelledby"
+    ],
+    "verification": {
+      "automatedKeyboard": {
+        "status": "passed",
+        "keys": {
+          "Enter": [
+            {
+              "spec": "tests/e2e/ghost-dropdown-menu-keyboard.spec.ts",
+              "title": "GhostDropdownMenu keyboard › opens, roves, activates, and closes from every documented key @cross-browser",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "Space": [
+            {
+              "spec": "tests/e2e/ghost-dropdown-menu-keyboard.spec.ts",
+              "title": "GhostDropdownMenu keyboard › opens, roves, activates, and closes from every documented key @cross-browser",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "ArrowDown": [
+            {
+              "spec": "tests/e2e/ghost-dropdown-menu-keyboard.spec.ts",
+              "title": "GhostDropdownMenu keyboard › opens, roves, activates, and closes from every documented key @cross-browser",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "ArrowUp": [
+            {
+              "spec": "tests/e2e/ghost-dropdown-menu-keyboard.spec.ts",
+              "title": "GhostDropdownMenu keyboard › opens, roves, activates, and closes from every documented key @cross-browser",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "Home": [
+            {
+              "spec": "tests/e2e/ghost-dropdown-menu-keyboard.spec.ts",
+              "title": "GhostDropdownMenu keyboard › opens, roves, activates, and closes from every documented key @cross-browser",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "End": [
+            {
+              "spec": "tests/e2e/ghost-dropdown-menu-keyboard.spec.ts",
+              "title": "GhostDropdownMenu keyboard › opens, roves, activates, and closes from every documented key @cross-browser",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "a-z": [
+            {
+              "spec": "tests/e2e/ghost-dropdown-menu-keyboard.spec.ts",
+              "title": "GhostDropdownMenu keyboard › opens, roves, activates, and closes from every documented key @cross-browser",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "Escape": [
+            {
+              "spec": "tests/e2e/ghost-dropdown-menu-keyboard.spec.ts",
+              "title": "GhostDropdownMenu keyboard › opens, roves, activates, and closes from every documented key @cross-browser",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "Tab": [
+            {
+              "spec": "tests/e2e/ghost-dropdown-menu-keyboard.spec.ts",
+              "title": "GhostDropdownMenu keyboard › opens, roves, activates, and closes from every documented key @cross-browser",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "Shift+Tab": [
+            {
+              "spec": "tests/e2e/ghost-dropdown-menu-keyboard.spec.ts",
+              "title": "GhostDropdownMenu keyboard › opens, roves, activates, and closes from every documented key @cross-browser",
+              "package": "@ghostvue/vue"
+            }
+          ]
+        }
+      },
+      "manual": {
+        "status": "not-reviewed",
+        "evidence": []
+      },
+      "assistiveTechnology": {
+        "status": "not-reviewed",
+        "evidence": []
+      }
+    }
   },
   "examples": [
     "dropdown-menu/basic"

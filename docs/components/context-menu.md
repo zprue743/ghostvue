@@ -76,6 +76,9 @@ brings its own consumer CSS for the panel and item states.
 
 <GhostExample id="context-menu/basic" />
 
+Name the menu with `aria-label` on `GhostContextMenuContent`; the trigger can wrap a
+whole region, so it is not used as a default name.
+
 Right-click or focus the target and press `Shift+F10` to open. Item keyboard behavior
 comes from `useGhostMenuCollection` (shared with `GhostDropdownMenu`). The native
 `contextmenu` event is suppressed only when this menu actually opens.
@@ -89,14 +92,14 @@ styling hooks.
 
 <!-- Source: packages/vue/manifests/ghost-context-menu.manifest.json. Run pnpm docs:api:write after it changes. -->
 
-| Prop          | Type      | Default | Description                  |
-| ------------- | --------- | ------- | ---------------------------- |
-| `defaultOpen` | `boolean` | `false` | Declared prop `defaultOpen`. |
-| `open`        | `boolean` | —       | Declared prop `open`.        |
+| Prop          | Type      | Default | Description                                        |
+| ------------- | --------- | ------- | -------------------------------------------------- |
+| `defaultOpen` | `boolean` | `false` | Initial open state when `open` is omitted.         |
+| `open`        | `boolean` | —       | Controlled open state. Omit for uncontrolled mode. |
 
-| Slot      | Slot props                           | Description        |
-| --------- | ------------------------------------ | ------------------ |
-| `default` | `close: () => void`, `open: boolean` | Container content. |
+| Slot      | Slot props                           | Description                |
+| --------- | ------------------------------------ | -------------------------- |
+| `default` | `close: () => void`, `open: boolean` | Trigger and content parts. |
 
 <!-- @generated docs-api:vue/ghost-context-menu end -->
 

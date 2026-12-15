@@ -60,9 +60,9 @@ unresolvedQuestions: []
 
 # GhostDropdownMenu specification
 
-**Status:** Approved pending review.
+**Status:** Pending review. Reconciled with the shipped behavior on 2026-12-15.
 
-**Follow-up (out of scope):** see the proposed [nested-menu contract](/specs/submenu).
+The approved [nested-menu contract](/specs/submenu) covers child menus opened from this host.
 
 ## Purpose and user problems
 
@@ -81,8 +81,6 @@ keyboard behavior or Floating UI wiring.
   to `GhostPopover`.
 - Tooltip timing or `aria-describedby` tooltips (`GhostTooltip`).
 - Native `<select>` / listbox semantics (`GhostSelect`).
-- **Submenus** (separate trigger inside content that opens a child menu). Tracked
-  as GHO-92 / GHO-107; current content is a flat `role="menu"` only.
 - Decorative menu icons, swipe gestures, or animation hooks beyond `data-state`.
 
 ## Public API
@@ -216,28 +214,40 @@ WAI-ARIA APG **Menu Button** pattern (flat menu):
 
 ### Semantics
 
-- Trigger: `aria-haspopup="menu"`, `aria-expanded`, `aria-controls`, `id`,
-  `data-part="trigger"`.
+- Trigger: `aria-haspopup="menu"`, `aria-expanded`, `aria-controls` while open,
+  `id`, `data-part="trigger"`.
 - Content: `role="menu"`, `tabindex="-1"`, `id`, `data-part="content"`.
-- Items: `role="menuitem" | menuitemcheckbox | menuitemradio"`, `tabindex="-1"`,
+  `aria-labelledby` points at the trigger unless the consumer passes
+  `aria-label` or `aria-labelledby`.
+- Items: `role="menuitem"`, `"menuitemcheckbox"`, or `"menuitemradio"`. The
+  current item has `tabindex="0"` and every other item `tabindex="-1"`.
   `aria-disabled` when disabled, `aria-checked` on checkbox/radio items.
+- Group and radio group: `role="group"`. Consumers name them with `aria-label`
+  or `aria-labelledby`; a label part is not associated automatically.
 - Label: `data-part="label"` with deterministic `id` from `useGhostId` (not a
   menu item).
 - Separator: `data-part="separator"` via `useGhostSeparator`.
 
 ### Keyboard interaction
 
-| Key                     | Where          | Behavior                                                                      |
-| ----------------------- | -------------- | ----------------------------------------------------------------------------- |
-| `Enter` / `Space`       | Trigger        | Toggle open (non-anchor `as`).                                                |
-| `ArrowDown` / `ArrowUp` | Closed trigger | Open; focus first / last item.                                                |
-| `ArrowDown` / `ArrowUp` | Open menu      | Roving focus among enabled items.                                             |
-| `Home` / `End`          | Open menu      | First / last enabled item.                                                    |
-| Printable key           | Open menu      | Typeahead among item labels.                                                  |
-| `Space`                 | Checkbox item  | Toggle checked; menu stays open.                                              |
-| `Enter` / `Space`       | Item / radio   | Activate (radio closes menu).                                                 |
-| `Escape`                | Open menu      | Close; restore focus to trigger.                                              |
-| `Tab` / `Shift+Tab`     | Open menu      | Closes the menu and moves focus to the next tab stop (no restore to trigger). |
+| Key                     | Where          | Behavior                                                                |
+| ----------------------- | -------------- | ----------------------------------------------------------------------- |
+| `Enter` / `Space`       | Trigger        | Toggle open (non-anchor `as`).                                          |
+| `ArrowDown` / `ArrowUp` | Closed trigger | Open; focus first / last item.                                          |
+| `ArrowDown` / `ArrowUp` | Open menu      | Roving focus among enabled items.                                       |
+| `Home` / `End`          | Open menu      | First / last enabled item.                                              |
+| Printable key           | Open menu      | Typeahead among item labels.                                            |
+| `Enter` / `Space`       | Checkbox item  | Toggle checked; menu stays open.                                        |
+| `Enter` / `Space`       | Item / radio   | Activate (radio closes menu).                                           |
+| `Escape`                | Open menu      | Close; restore focus to trigger.                                        |
+| `Tab` / `Shift+Tab`     | Open menu      | Closes the menu and moves focus to the stop after / before the trigger. |
+
+`Tab` is measured from the trigger, so a portaled menu's place in the document
+does not matter. When the trigger is the last (or first) stop, focus continues
+from the trigger as if the menu had not been open.
+
+The APG lets `Space` check a radio item without closing the menu. Here both keys
+close it; a consumer keeps it open by preventing the `select` event.
 
 Disabled items are omitted from roving and typeahead. Single-character typeahead
 starts searching after the active item to cycle matches; extending a
@@ -254,8 +264,13 @@ activate items, or close the menu. This lives in `useGhostMenuCollection` and
 ### Focus behavior
 
 - On open after positioned: `focusFirstMenuItem` or `focusLastMenuItem` on content.
-- On close (Escape, outside pointer without focusable target, item/radio select):
-  restore focus to trigger via `useFocusScope`.
+- Root menus take focus on every open, including `defaultOpen` and a controlled
+  open. A root menu with no enabled items leaves focus where it was.
+- On close by Escape or by an outside press without a focusable target: focus the
+  trigger.
+- On close by item or radio select: `useFocusScope` returns focus to the element
+  that had it before the menu opened, normally the trigger. If the `select`
+  handler already moved focus to another live control, focus stays there.
 - Outside pointer on another focusable control leaves focus on that control.
 
 ## Rendering and customization
@@ -263,8 +278,11 @@ activate items, or close the menu. This lives in `useGhostMenuCollection` and
 - Root: renderless provider.
 - Content: class `ghost-dropdown-menu-content`, `data-part="content"`. Consumer
   `class` and `style` merge with the library class and floating position styles.
-- Trigger / items / label / separator: `data-part` hooks as above; checkbox and
-  radio use `data-state` where applicable.
+- `data-part` values: `trigger`, `content`, `item`, `checkbox-item`,
+  `radio-group`, `radio-item`, `group`, `label`, `separator`.
+- `data-state` is `checked` or `unchecked` on a checkbox item, and `checked` or
+  absent on a radio item. Disabled items carry `data-disabled`; radio items carry
+  `data-value`.
 - Themed CSS under `@layer ghostvue-theme` uses `--ghost-elevation-3-*`, radius,
   spacing, interactive hover (`--ghost-elevation-2-bg`), focus ring tokens, and
   `forced-colors` overrides.
@@ -289,8 +307,9 @@ activate items, or close the menu. This lives in `useGhostMenuCollection` and
 
 - `useGhostDropdownMenu` + overlay stack (same as `GhostPopover` for open/position/
   dismiss).
-- `useGhostMenuCollection` for item queries and keyboard (shared with future
-  menubar/submenu work).
+- One internal menu root, shared with context menus and menubars, owns item
+  queries, keyboard, dismissal, and nested levels. The public
+  `useGhostMenuCollection` exposes the same keyboard behavior for custom menus.
 
 ## Test plan
 
@@ -306,6 +325,9 @@ activate items, or close the menu. This lives in `useGhostMenuCollection` and
 - **E2E (`tests/e2e/dropdown-menu.spec.ts`):** axe, open/close, menu ARIA, arrows,
   typeahead, Escape, item select, checkbox Space, radio select, outside click,
   disabled skip.
+- **E2E (`tests/e2e/ghost-dropdown-menu-keyboard.spec.ts`):** every documented key
+  with real focus, including where `Tab` and `Shift+Tab` land, and focus return
+  after a press on a non-focusable area.
 - **E2E (`tests/e2e/ime-composition.spec.ts`):** WebKit-style `keyCode` 229 keys
   leave focus and open state unchanged; typeahead resumes afterwards.
 - **Manual:** Manual IME validation (automation cannot drive a real input method editor):
@@ -314,8 +336,8 @@ activate items, or close the menu. This lives in `useGhostMenuCollection` and
   keys, confirm with `Enter`, and cancel with `Escape`; the widget state must not
   change until the composition is committed, and the first keys after commit must
   behave normally.
-- **Docs examples (`tests/e2e/docs-examples.spec.ts`):** when wired to
-  `dropdown-menu/*` ids.
+- **Docs examples (`tests/e2e/docs-dropdown-menu-showcase.spec.ts`,
+  `tests/e2e/docs-menu-tooltip-guides.spec.ts`):** the guide's live examples.
 
 ## Documentation plan
 
@@ -330,4 +352,4 @@ activate items, or close the menu. This lives in `useGhostMenuCollection` and
 
 ## Open architectural questions
 
-- Submenu layering and `aria-haspopup` on items (GHO-92 / GHO-107).
+None. The shared [submenu specification](/specs/submenu) resolves child menus.

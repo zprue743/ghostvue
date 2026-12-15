@@ -4,7 +4,7 @@
   "name": "GhostContextMenuTrigger",
   "package": "@ghostvue/vue",
   "status": "experimental",
-  "description": "Public GhostContextMenuTrigger component.",
+  "description": "Area whose right-click, long press, or keyboard shortcut opens the menu.",
   "summary": "Area that opens the menu on right-click or long press.",
   "props": [
     {
@@ -12,7 +12,7 @@
       "type": "GhostContextMenuTriggerElement | TTarget",
       "default": "span",
       "required": false,
-      "description": "Declared prop `as`.",
+      "description": "Element or component to render.",
       "deprecated": false
     },
     {
@@ -20,7 +20,7 @@
       "type": "boolean",
       "default": false,
       "required": false,
-      "description": "Declared prop `disabled`.",
+      "description": "Keeps the trigger from opening the menu.",
       "deprecated": false
     },
     {
@@ -28,7 +28,7 @@
       "type": "GhostContextMenuFocusTarget",
       "default": "self",
       "required": false,
-      "description": "Declared prop `focusTarget`.",
+      "description": "Where focus lives. `'self'` makes the trigger a tab stop. `'descendant'` makes it a passive wrapper around a composite such as a listbox.",
       "deprecated": false
     },
     {
@@ -36,7 +36,7 @@
       "type": "number",
       "default": 500,
       "required": false,
-      "description": "Declared prop `longPressDelay`.",
+      "description": "Milliseconds a touch or pen press must hold before the menu opens.",
       "deprecated": false
     }
   ],
@@ -46,7 +46,7 @@
     {
       "name": "default",
       "props": [],
-      "description": "Primary content."
+      "description": "Trigger label or wrapped content."
     }
   ],
   "exposed": [
@@ -54,19 +54,19 @@
       "name": "blur",
       "kind": "method",
       "type": "() => void",
-      "description": "Exposed method `blur`."
+      "description": "Removes focus from the rendered element."
     },
     {
       "name": "element",
       "kind": "property",
       "type": "HTMLElement | null",
-      "description": "Exposed property `element`."
+      "description": "Rendered DOM element, or `null` before mount."
     },
     {
       "name": "focus",
       "kind": "method",
       "type": "(options?: FocusOptions) => void",
-      "description": "Exposed method `focus`."
+      "description": "Focuses the rendered element."
     }
   ],
   "styling": {
@@ -76,9 +76,44 @@
   },
   "accessibility": {
     "role": "generic",
-    "apgPattern": "https://www.w3.org/WAI/ARIA/apg/",
-    "keyboard": {},
-    "requiredAriaAttributes": []
+    "apgPattern": "https://www.w3.org/WAI/ARIA/apg/patterns/menubar/",
+    "keyboard": {
+      "ContextMenu": "Opens the menu on its first enabled item.",
+      "Shift+F10": "Opens the menu on its first enabled item."
+    },
+    "requiredAriaAttributes": [
+      "aria-haspopup",
+      "aria-controls"
+    ],
+    "verification": {
+      "automatedKeyboard": {
+        "status": "passed",
+        "keys": {
+          "ContextMenu": [
+            {
+              "spec": "tests/e2e/ghost-context-menu-keyboard.spec.ts",
+              "title": "GhostContextMenu keyboard › opens, roves, activates, and closes from every documented key @cross-browser",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "Shift+F10": [
+            {
+              "spec": "tests/e2e/ghost-context-menu-keyboard.spec.ts",
+              "title": "GhostContextMenu keyboard › opens, roves, activates, and closes from every documented key @cross-browser",
+              "package": "@ghostvue/vue"
+            }
+          ]
+        }
+      },
+      "manual": {
+        "status": "not-reviewed",
+        "evidence": []
+      },
+      "assistiveTechnology": {
+        "status": "not-reviewed",
+        "evidence": []
+      }
+    }
   },
   "examples": []
 }

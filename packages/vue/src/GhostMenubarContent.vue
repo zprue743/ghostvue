@@ -199,6 +199,12 @@ const contentAttrs = computed(() => {
   }
 
   return {
+    // A menu needs a name; its trigger is the default unless the consumer
+    // labels the content.
+    'aria-labelledby':
+      attrs['aria-label'] === undefined && context.triggerRegistered.value
+        ? context.triggerId.value
+        : undefined,
     ...rest,
     id: contentId.value,
     role: attrs['role'] ?? 'menu',

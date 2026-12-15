@@ -353,7 +353,7 @@ describe('GhostDropdownMenu', () => {
     expect(document.querySelector('[data-part="content"]')).not.toBeNull()
   })
 
-  it('closes on Tab without restoring focus to the trigger', async () => {
+  it('closes on Tab and moves to the stop next to the trigger, not to the portal', async () => {
     computePositionOverride = () =>
       Promise.resolve({
         x: 0,
@@ -366,7 +366,8 @@ describe('GhostDropdownMenu', () => {
     mountAttached(
       defineComponent({
         setup() {
-          return () =>
+          return () => [
+            h('button', { id: 'before-menu' }, 'Before'),
             h(
               GhostDropdownMenu,
               { defaultOpen: true },
@@ -378,7 +379,9 @@ describe('GhostDropdownMenu', () => {
                   ),
                 ],
               },
-            )
+            ),
+            h('button', { id: 'after-menu' }, 'After'),
+          ]
         },
       }),
     )
@@ -391,8 +394,77 @@ describe('GhostDropdownMenu', () => {
     await flushPromises()
 
     expect(document.querySelector('[data-part="content"]')).toBeNull()
-    // jsdom does not advance Tab focus; closing without restoring to the trigger is enough here.
     expect(document.activeElement).not.toBe(trigger)
+    expect(document.activeElement?.id).toBe('after-menu')
+  })
+
+  it('names the menu from its trigger unless the content is labeled', async () => {
+    mountAttached(
+      defineComponent({
+        setup() {
+          return () =>
+            [undefined, 'Row actions'].map((label) =>
+              h(
+                GhostDropdownMenu,
+                { defaultOpen: true },
+                {
+                  default: () => [
+                    h(GhostDropdownMenuTrigger, null, () => 'Menu'),
+                    h(GhostDropdownMenuContent, { 'aria-label': label }, () =>
+                      h(GhostDropdownMenuItem, null, () => 'Action'),
+                    ),
+                  ],
+                },
+              ),
+            )
+        },
+      }),
+    )
+    await flushPromises()
+    const [named, labeled] = document.querySelectorAll('[role="menu"]')
+    expect(named?.getAttribute('aria-labelledby')).toBe(
+      getHtmlPart('trigger').id,
+    )
+    expect(labeled?.hasAttribute('aria-labelledby')).toBe(false)
+    expect(labeled?.getAttribute('aria-label')).toBe('Row actions')
+  })
+
+  it('keeps focus where a select handler moved it', async () => {
+    mountAttached(
+      defineComponent({
+        setup() {
+          return () => [
+            h('input', { id: 'rename-field' }),
+            h(GhostDropdownMenu, null, {
+              default: () => [
+                h(GhostDropdownMenuTrigger, null, () => 'Menu'),
+                h(GhostDropdownMenuContent, null, () =>
+                  h(
+                    GhostDropdownMenuItem,
+                    {
+                      onSelect: () => {
+                        document.getElementById('rename-field')?.focus()
+                      },
+                    },
+                    () => 'Rename',
+                  ),
+                ),
+              ],
+            }),
+          ]
+        },
+      }),
+    )
+    const trigger = getHtmlPart('trigger')
+    trigger.focus()
+    pressKey('ArrowDown', trigger)
+    await flushPromises()
+    const item = getHtmlPart('item')
+    expect(document.activeElement).toBe(item)
+    pressKey('Enter', item)
+    await flushPromises()
+    expect(document.querySelector('[data-part="content"]')).toBeNull()
+    expect(document.activeElement?.id).toBe('rename-field')
   })
 
   it('closes on escape, outside pointer, and item select', async () => {

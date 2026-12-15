@@ -57,6 +57,9 @@ export function useGhostMenuRoot(
           if (trigger) {
             shouldRestoreFocus.value = false
             openAdjacent(trigger, key)
+            // With no other enabled trigger this menu stays open and keeps
+            // its restoration for the close that eventually happens.
+            if (host.isOpen.value) shouldRestoreFocus.value = true
           }
         }),
     },
@@ -77,7 +80,7 @@ export function useGhostMenuRoot(
   function closeOnTab(event: KeyboardEvent): void {
     shouldRestoreFocus.value = false
     const trigger = host.triggerElement.value
-    if (trigger && (level.hasChildren() || openAdjacent)) {
+    if (trigger) {
       // A portaled surface may be last in the document regardless of its host.
       const surfaces = branchSurfaces(level)
       const stops = getTabbableElements(trigger.ownerDocument).filter(
@@ -99,7 +102,6 @@ export function useGhostMenuRoot(
   function closeOnSelection(): void {
     const focused = surface.value?.ownerDocument.activeElement
     if (
-      level.hasChildren() &&
       focused instanceof HTMLElement &&
       focused !== focused.ownerDocument.body &&
       isFocusable(focused) &&
@@ -109,6 +111,46 @@ export function useGhostMenuRoot(
       shouldRestoreFocus.value = false
     }
     host.close()
+  }
+
+  function restoreFocus(): void {
+    if (host.restoreFocus) host.restoreFocus()
+    else host.triggerElement.value?.focus({ preventScroll: true })
+  }
+
+  /**
+   * Pressing a non-focusable target moves focus to `<body>` on `mousedown`,
+   * after the dismissal already restored it. Touch dispatches `mousedown` only
+   * when the tap ends, so wait for the event rather than a fixed delay.
+   */
+  function restoreAfterPress(event: Event): void {
+    const target = event.target
+    if (!(target instanceof Node)) return
+    const owner = target.ownerDocument
+    if (!owner) return
+    const press = new AbortController()
+    const options = { capture: true, signal: press.signal }
+    const cancel = () => {
+      press.abort()
+    }
+    owner.addEventListener(
+      'mousedown',
+      () => {
+        cancel()
+        setTimeout(() => {
+          const lost =
+            owner.activeElement === null || owner.activeElement === owner.body
+          if (!host.isOpen.value && lost) restoreFocus()
+        }, 0)
+      },
+      options,
+    )
+    owner.addEventListener('pointercancel', cancel, options)
+    // A press that never produced a mousedown must not affect the next one.
+    setTimeout(() => {
+      if (!press.signal.aborted)
+        owner.addEventListener('pointerdown', cancel, options)
+    }, 0)
   }
 
   useBranchDismissableLayer(surface, {
@@ -130,12 +172,10 @@ export function useGhostMenuRoot(
         reason !== 'outside-pointer' || !hasFocusableAncestor(event.target)
       shouldRestoreFocus.value = restore
       host.close()
+      if (restore && reason === 'outside-pointer') restoreAfterPress(event)
       void nextTick(() => {
         if (host.isOpen.value) shouldRestoreFocus.value = true
-        else if (restore) {
-          if (host.restoreFocus) host.restoreFocus()
-          else host.triggerElement.value?.focus({ preventScroll: true })
-        }
+        else if (restore) restoreFocus()
       })
     },
   })
