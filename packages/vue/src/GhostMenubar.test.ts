@@ -460,6 +460,50 @@ describe('GhostMenubar', () => {
     expect(document.activeElement).toBe(getHtmlPart('trigger'))
   })
 
+  it('restores focus to the adjacent trigger after switching controlled menus', async () => {
+    const openMenu = ref<string | null>(null)
+    mountAttached(
+      defineComponent(
+        () => () =>
+          h(GhostMenubar, null, () =>
+            ['File', 'Edit'].map((name) =>
+              h(
+                GhostMenubarMenu,
+                {
+                  key: name,
+                  open: openMenu.value === name,
+                  'onUpdate:open': (open: boolean) => {
+                    if (open) openMenu.value = name
+                    else if (openMenu.value === name) openMenu.value = null
+                  },
+                },
+                () => [
+                  h(GhostMenubarTrigger, null, () => name),
+                  h(GhostMenubarContent, null, () =>
+                    h(GhostMenubarItem, null, () => `${name} item`),
+                  ),
+                ],
+              ),
+            ),
+          ),
+      ),
+    )
+    const [file, edit] = getMenubarTriggers()
+    file.focus()
+    pressKey('ArrowDown', file)
+    await flushPromises()
+    pressKey('ArrowRight', getHtmlPart('item'))
+    await flushPromises()
+    const item = getHtmlPart('item')
+    expect(item.textContent).toBe('Edit item')
+    expect(document.activeElement).toBe(item)
+
+    pressKey('Enter', item)
+    await flushPromises()
+    expect(openMenu.value).toBeNull()
+    expect(document.activeElement).toBe(edit)
+  })
+
   it('opens only the first of several menus that start open', async () => {
     mountAttached(
       defineComponent(

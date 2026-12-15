@@ -3,6 +3,7 @@ import { nextTick, provide, shallowRef, watch, type Ref } from 'vue'
 import { getTabbableElements, isFocusable } from './get-tabbable-elements'
 import { useBranchDismissableLayer } from './use-dismissable-layer'
 import {
+  branchHasFocus,
   branchSurfaces,
   eventMenuLevel,
   menuLevelKey,
@@ -57,9 +58,11 @@ export function useGhostMenuRoot(
           if (trigger) {
             shouldRestoreFocus.value = false
             openAdjacent(trigger, key)
-            // With no other enabled trigger this menu stays open and keeps
-            // its restoration for the close that eventually happens.
-            if (host.isOpen.value) shouldRestoreFocus.value = true
+            // Moving to another menu focuses its trigger at once. Focus still in
+            // this branch means there was no other menu, so this one restores
+            // normally later. `isOpen` cannot tell: a controlled menu still
+            // reads open until its owner updates.
+            if (branchHasFocus(level)) shouldRestoreFocus.value = true
           }
         }),
     },
