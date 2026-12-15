@@ -16,7 +16,11 @@ export type StatusRequirement =
 
 export interface StatusGap {
   requirement: StatusRequirement
-  /** Lowest status that needs this requirement. */
+  /**
+   * Lowest status the gap blocks. Verification-contract errors block `beta`
+   * even in the `manual` and `assistiveTechnology` categories, because
+   * `pnpm manifests` rejects them at any status.
+   */
   level: 'beta' | 'stable'
   message: string
 }

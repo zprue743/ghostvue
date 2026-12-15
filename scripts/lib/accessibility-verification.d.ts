@@ -57,6 +57,13 @@ export function resolveVerification(
 export function stableAssistiveTechnologyGaps(
   manifest: Record<string, unknown>,
 ): string[]
+export function verificationContractGaps(
+  manifest: Record<string, unknown>,
+  options: { specExists: (spec: string) => boolean },
+): {
+  category: 'automatedKeyboard' | 'manual' | 'assistiveTechnology'
+  message: string
+}[]
 export function validateVerificationContract(
   manifest: Record<string, unknown>,
   options: { file: string; specExists: (spec: string) => boolean },

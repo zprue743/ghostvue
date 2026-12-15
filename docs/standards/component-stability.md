@@ -107,7 +107,10 @@ changes meaning. Components are sorted by name, and each has:
 - `requirements`: `true` or `false` for `spec`, `usagePage`, `examples`,
   `descriptions`, `automatedKeyboard`, `manual`, and `assistiveTechnology`.
 - `gaps`: one `{ requirement, level, message }` entry for each unmet beta or
-  stable requirement, using the `pnpm manifests` message text.
+  stable requirement, using the `pnpm manifests` message text. Verification
+  records that `pnpm manifests` rejects at any status, such as a declared key
+  with no mapped browser test or review evidence naming another component,
+  appear under their category with `level` `beta`.
 
 `unclaimedManifests` lists manifests that no spec claims, and `totals` counts
 components, approved specs, components that the evidence allows at beta and at

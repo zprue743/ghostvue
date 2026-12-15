@@ -115,7 +115,12 @@ const approvedSpec = {
   },
 }
 
-const docExists = (path: string) => path === 'docs/components/fixture.md'
+/** The usage page and the browser test keyboard evidence points at exist. */
+const docExists = (path: string) =>
+  path === 'docs/components/fixture.md' || path === keyReference.spec
+
+/** Only the browser test exists; the usage page is missing. */
+const withoutUsagePage = (path: string) => path === keyReference.spec
 
 function reportFor(
   manifest: Record<string, unknown>,
@@ -146,7 +151,7 @@ function manifestsAccepts(
       0 &&
     validateVerificationContract(declared, {
       file,
-      specExists: () => true,
+      specExists: exists,
     }).length === 0
   )
 }
@@ -248,10 +253,10 @@ describe('component readiness report', () => {
         },
       ],
       manifests: [{ file: 'fixture.manifest.json', manifest }],
-      docExists: () => false,
+      docExists: withoutUsagePage,
     }).components[0]
     expect(entry?.allowedStatus).toBe('experimental')
-    expect(manifestsAccepts(manifest, 'beta', () => false)).toBe(false)
+    expect(manifestsAccepts(manifest, 'beta', withoutUsagePage)).toBe(false)
     expect(entry?.spec.status).toBe('proposed')
     // `pnpm manifests` checks the page only for an approved spec; the report
     // still shows the page is missing rather than counting it as met.
@@ -285,7 +290,7 @@ describe('component readiness report', () => {
   })
 
   it('reports a missing usage page for an approved spec', () => {
-    const entry = expectMatchesManifestsRules(betaReady(), () => false)
+    const entry = expectMatchesManifestsRules(betaReady(), withoutUsagePage)
     expect(entry?.allowedStatus).toBe('experimental')
     expect(entry?.requirements?.usagePage).toBe(false)
     expect(entry?.gaps[0]).toEqual({
@@ -316,6 +321,82 @@ describe('component readiness report', () => {
       'slots.option.props.item',
     ])
     expect(entry?.requirements?.descriptions).toBe(false)
+  })
+
+  it('blocks beta when a declared key has no mapped browser test', () => {
+    const { accessibility } = betaReady() as {
+      accessibility: Record<string, unknown>
+    }
+    const unmapped = betaReady({
+      accessibility: {
+        ...accessibility,
+        keyboard: { ArrowDown: 'Next option.', End: 'Last option.' },
+      },
+    })
+    const entry = expectMatchesManifestsRules(unmapped)
+    expect(entry?.allowedStatus).toBe('experimental')
+    expect(entry?.verification?.automatedKeyboard).toBe('passed')
+    expect(entry?.requirements?.automatedKeyboard).toBe(false)
+    expect(entry?.gaps[0]).toEqual({
+      requirement: 'automatedKeyboard',
+      level: 'beta',
+      message:
+        'keyboard key "End" has no mapped browser test in accessibility.verification.automatedKeyboard.keys',
+    })
+  })
+
+  it('blocks beta when keyboard evidence references a missing browser test', () => {
+    const entry = expectMatchesManifestsRules(
+      betaReady(),
+      (path) => path === 'docs/components/fixture.md',
+    )
+    expect(entry?.allowedStatus).toBe('experimental')
+    expect(entry?.requirements?.automatedKeyboard).toBe(false)
+    expect(entry?.gaps[0]?.message).toBe(
+      'key "ArrowDown" references missing spec tests/e2e/fixture.spec.ts',
+    )
+  })
+
+  it('blocks beta when review evidence names another component or package', () => {
+    const themedReview = {
+      ...review('NVDA 2026.1', 'Firefox 140', 'Windows 11'),
+      package: '@ghostvue/themes',
+    }
+    const otherComponent = {
+      ...review('VoiceOver', 'Safari 19', 'macOS 16'),
+      component: 'GhostOther',
+    }
+    const misnamed = betaReady(
+      {},
+      {
+        manual: { status: 'passed', evidence: [themedReview] },
+        assistiveTechnology: {
+          status: 'passed',
+          evidence: [fullReview.evidence[0], otherComponent],
+        },
+      },
+    )
+    const entry = expectMatchesManifestsRules(misnamed)
+    expect(entry?.allowedStatus).toBe('experimental')
+    expect(entry?.requirements).toMatchObject({
+      automatedKeyboard: true,
+      manual: false,
+      assistiveTechnology: false,
+    })
+    expect(entry?.gaps).toEqual([
+      {
+        requirement: 'manual',
+        level: 'beta',
+        message:
+          'manual.evidence[0] reviews GhostFixture (@ghostvue/themes), not GhostFixture (@ghostvue/vue)',
+      },
+      {
+        requirement: 'assistiveTechnology',
+        level: 'beta',
+        message:
+          'assistiveTechnology.evidence[1] reviews GhostOther (@ghostvue/vue), not GhostFixture (@ghostvue/vue)',
+      },
+    ])
   })
 
   it('needs no keyboard evidence without declared keys, but a failed record blocks', () => {
@@ -461,15 +542,23 @@ describe('component readiness report', () => {
       )?.manifest
       expect(manifest, entry.component).toBeDefined()
       if (!manifest) continue
+      const file = entry.manifest
       const accepts = (status: 'beta' | 'stable') =>
         validateStatusContract(
           { ...manifest, status },
-          { file: entry.manifest ?? '', docExists: exists },
+          { file, docExists: exists },
+        ).length === 0 &&
+        validateVerificationContract(
+          { ...manifest, status },
+          { file, specExists: exists },
         ).length === 0
       expect(
         entry.allowedStatus === 'beta' || entry.allowedStatus === 'stable',
         entry.component,
       ).toBe(accepts('beta'))
+      expect(entry.allowedStatus === 'stable', entry.component).toBe(
+        accepts('stable'),
+      )
     }
   })
 

@@ -5,7 +5,8 @@
  *
  * The report never writes manifests and never sets `status`: promotion stays
  * a reviewed maintainer decision. Every gap comes from the same helpers
- * `pnpm manifests` runs (`statusGaps`, `stableAssistiveTechnologyGaps`), so
+ * `pnpm manifests` runs (`statusGaps`, `verificationContractGaps`,
+ * `stableAssistiveTechnologyGaps`), so
  * the highest status the report allows is exactly the highest status
  * `pnpm manifests` would accept today.
  *
@@ -21,6 +22,7 @@ import {
   loadRepositoryManifests,
   resolveVerification,
   stableAssistiveTechnologyGaps,
+  verificationContractGaps,
 } from './accessibility-verification.js'
 import {
   declaredKeys,
@@ -85,25 +87,43 @@ export async function loadSpecFrontmatter(repositoryRoot) {
  * Gaps between one manifest and the beta and stable bar, plus the highest
  * status that leaves no gap. `deprecated` is an exit state, not a level, so
  * it is never offered.
+ *
+ * `pathExists` answers for repository-relative paths: usage pages and the
+ * browser test files that keyboard evidence references.
  */
-function evaluateManifest(manifest, docExists) {
-  const stable = statusGaps(manifest, 'stable', { docExists })
+function evaluateManifest(manifest, pathExists) {
+  const gaps = statusGaps(manifest, 'stable', { docExists: pathExists })
+  // Verification-contract errors (an unmapped declared key, evidence that
+  // names another component) fail `pnpm manifests` at any status, so they
+  // block beta even when they sit in a stable-only review category.
+  for (const { category, message } of verificationContractGaps(manifest, {
+    specExists: pathExists,
+  }))
+    gaps.push({ requirement: category, level: 'beta', message })
   // The NVDA and VoiceOver coverage check only adds detail once the review
   // itself is `passed`; before that, `statusGaps` already reports the review.
   if (resolveVerification(manifest).assistiveTechnology.status === 'passed') {
     for (const message of stableAssistiveTechnologyGaps(manifest))
-      stable.push({
+      gaps.push({
         requirement: 'assistiveTechnology',
         level: 'stable',
         message,
       })
   }
-  const beta = stable.filter((gap) => gap.level === 'beta')
-  const allowedStatus =
-    beta.length > 0 ? 'experimental' : stable.length > 0 ? 'beta' : 'stable'
+  // Beta gaps first, each level in the order the checks report them.
+  const ordered = [
+    ...gaps.filter((gap) => gap.level === 'beta'),
+    ...gaps.filter((gap) => gap.level === 'stable'),
+  ]
+  const betaBlocked = ordered.some((gap) => gap.level === 'beta')
+  const allowedStatus = betaBlocked
+    ? 'experimental'
+    : ordered.length > 0
+      ? 'beta'
+      : 'stable'
   return {
     allowedStatus,
-    gaps: stable.map(({ requirement, level, message }) => ({
+    gaps: ordered.map(({ requirement, level, message }) => ({
       requirement,
       level,
       message,
@@ -119,7 +139,8 @@ function evaluateManifest(manifest, docExists) {
  *   specs: readonly { path: string, frontmatter: Record<string, unknown> }[],
  *   manifests: readonly { file: string, manifest: Record<string, any> }[],
  *   docExists: (path: string) => boolean,
- * }} input
+ * }} input `docExists` answers for any repository-relative path, including
+ *   the browser test files keyboard evidence references.
  */
 export function buildReadinessReport({ specs, manifests, docExists }) {
   // The first manifest with a name wins, so `@ghostvue/vue` (listed first in
