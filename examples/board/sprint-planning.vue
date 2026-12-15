@@ -374,6 +374,7 @@ function loadText(row: WorkloadRow): string {
       :suggest-placement="suggestPlacement"
       :describe-move="describeMove"
       :portal-to="portalHost ?? 'body'"
+      pointer-drag
     >
       <template #card="{ card, pending }">
         <GhostCard
@@ -608,5 +609,69 @@ function loadText(row: WorkloadRow): string {
 [data-board-part='move-error'] {
   border-color: var(--ghost-status-danger-border);
   color: var(--ghost-status-danger-fg);
+}
+/*
+ * Pointer drag hooks, styled by this example until the board recipe styles
+ * them: the dragged card follows the pointer with `translate`, and the drop
+ * indicators are pseudo-elements that take no layout space.
+ */
+.sprint-plan__board [data-part='column'],
+.sprint-plan__board [data-part='card'] {
+  position: relative;
+}
+
+.sprint-plan__board [data-part='card'][data-dragging] {
+  box-shadow: var(--ghost-elevation-3-shadow);
+  cursor: grabbing;
+  translate: var(--ghost-board-drag-x) var(--ghost-board-drag-y);
+  z-index: 2;
+}
+
+.sprint-plan__board [data-part='column'][data-drop-target] {
+  outline: var(--ghost-focus-ring-width) dashed var(--ghost-border-primary);
+  outline-offset: calc(-1 * var(--ghost-focus-ring-width));
+}
+
+.sprint-plan__board [data-part='column'][data-drop-notice='warning'] {
+  outline-color: var(--ghost-status-warning-border);
+}
+
+.sprint-plan__board [data-drop-before]::before,
+.sprint-plan__board [data-part='column'][data-drop-end]::after {
+  border-block-start: var(--ghost-focus-ring-width) solid
+    var(--ghost-border-primary);
+  content: '';
+  inset-inline: 0;
+  pointer-events: none;
+  position: absolute;
+}
+
+.sprint-plan__board [data-drop-before]::before {
+  inset-block-start: calc(-0.5 * var(--ghost-space-gap-sm) - 1px);
+}
+
+.sprint-plan__board [data-part='column'][data-drop-end]::after {
+  inset-block-end: var(--ghost-space-inset-xs);
+  inset-inline: var(--ghost-space-inset-sm);
+}
+
+/* While dragging, the notice tone wins over a late rejection's styling. */
+.sprint-plan__board [data-drop-notice='warning'] [data-part='move-status'] {
+  color: var(--ghost-status-warning-fg);
+}
+
+.sprint-plan__board [data-drop-notice='info'] [data-part='move-status'] {
+  color: var(--ghost-status-info-fg);
+}
+
+@media (forced-colors: active) {
+  .sprint-plan__board [data-part='column'][data-drop-target] {
+    outline-color: Highlight;
+  }
+
+  .sprint-plan__board [data-drop-before]::before,
+  .sprint-plan__board [data-part='column'][data-drop-end]::after {
+    border-color: Highlight;
+  }
 }
 </style>

@@ -238,6 +238,14 @@ export interface GhostBoardProps<TCard extends BoardCard> {
    */
   moveTransition?: string | undefined
   /**
+   * Lets people drag movable cards with a pointer or touch, beside Move to….
+   * Opt-in for now: the drag hooks (`data-dragging`, `data-drop-*`,
+   * `--ghost-board-drag-x/-y`) need your CSS to show anything. `false`
+   * removes every drag target, behavioral inline style and drag listener.
+   * @default false
+   */
+  pointerDrag?: boolean
+  /**
    * Teleport target for the dialog and its select lists, so they can render
    * inside a theme scope.
    * @default 'body'

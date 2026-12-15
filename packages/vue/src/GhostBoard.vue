@@ -73,6 +73,7 @@ const props = withDefaults(
     describeMove: undefined,
     headingLevel: 3,
     moveTransition: undefined,
+    pointerDrag: false,
     portalTo: 'body',
     messages: undefined,
   },
@@ -93,11 +94,13 @@ const board = useBoardController<TCard>({
   describeMove: () => props.describeMove,
   messages: () => props.messages,
   moveTransition: () => props.moveTransition,
+  pointerDrag: () => props.pointerDrag,
   root,
   region,
 })
 
 const text = board.messages
+const drag = board.drag
 
 // ---- Attributes ------------------------------------------------------------------
 
@@ -153,8 +156,14 @@ function cardSlotProps(card: TCard) {
   }
 }
 
-/** Pending text while a request is outstanding, otherwise a late rejection. */
+/**
+ * Pending text while a request is outstanding; during a drag of the card,
+ * the move notice for its target; otherwise a late rejection.
+ */
 function moveStatus(card: TCard): string | undefined {
+  if (drag.isDragged(card.id) && drag.dropNotice.value) {
+    return drag.dropNotice.value.message
+  }
   const request = board.outstanding.value.get(card.id)
   if (request) {
     const column =
@@ -163,6 +172,39 @@ function moveStatus(card: TCard): string | undefined {
     return text.value.pending(column)
   }
   return board.lateErrors.value.get(card.id)
+}
+
+// ---- Pointer drag ----------------------------------------------------------------
+
+/*
+ * Drag listeners exist only with `pointerDrag` (spec PD1): a delegated
+ * press and context menu listener on the region, the capturing click
+ * filter for the click that ends a drag, and a non-passive `touchmove` on
+ * each movable card. Others get none, so touch over them stays passive.
+ */
+const regionListeners = computed(() =>
+  props.pointerDrag
+    ? {
+        pointerdown: drag.onPointerDown,
+        contextmenu: drag.onContextMenu,
+        clickCapture: drag.onClickCapture,
+      }
+    : {},
+)
+
+function cardListeners(card: TCard): Record<string, unknown> {
+  return drag.cardStyle(card) ? { touchmove: drag.onCardTouchMove } : {}
+}
+
+/** `data-drop-*` of a column: the current changed drop target. */
+function dropTarget(column: BoardColumn) {
+  const target = drag.target.value
+  return target?.columnId === column.id ? target : undefined
+}
+
+function dropBefore(card: TCard): boolean {
+  const placement = drag.target.value?.placement
+  return placement?.kind === 'before' && placement.cardId === card.id
 }
 
 // ---- Dialog -----------------------------------------------------------------------
@@ -360,13 +402,20 @@ defineExpose<BoardExposed>({
 </script>
 
 <template>
-  <div ref="root" v-bind="rootAttrs" data-part="root" data-ghost-board>
+  <div
+    ref="root"
+    v-bind="rootAttrs"
+    data-part="root"
+    data-ghost-board
+    :data-dragging="flag(drag.active.value)"
+  >
     <div
       ref="region"
       v-bind="regionAttrs"
       role="region"
       tabindex="0"
       data-part="region"
+      v-on="regionListeners"
     >
       <template v-if="board.index.value.columns.length > 0">
         <section
@@ -377,6 +426,11 @@ defineExpose<BoardExposed>({
           data-part="column"
           :data-column-id="column.id"
           :data-empty="flag(cardsOf(column).length === 0)"
+          :data-drop-target="flag(dropTarget(column) !== undefined)"
+          :data-drop-end="flag(dropTarget(column)?.placement.kind === 'end')"
+          :data-drop-notice="
+            dropTarget(column) ? drag.dropNotice.value?.tone : undefined
+          "
         >
           <component
             :is="headingTag"
@@ -400,6 +454,15 @@ defineExpose<BoardExposed>({
               :data-pending="flag(board.outstanding.value.has(card.id))"
               :data-move-error="flag(board.lateErrors.value.has(card.id))"
               :data-movable="flag(board.isMovable(card))"
+              :data-dragging="flag(drag.isDragged(card.id))"
+              :data-drop-before="flag(dropBefore(card))"
+              :data-drop-notice="
+                drag.isDragged(card.id)
+                  ? drag.dropNotice.value?.tone
+                  : undefined
+              "
+              :style="drag.cardStyle(card)"
+              v-on="cardListeners(card)"
             >
               <div data-part="card-content">
                 <slot name="card" v-bind="cardSlotProps(card)">{{

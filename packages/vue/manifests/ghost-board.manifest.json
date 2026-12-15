@@ -4,7 +4,7 @@
   "name": "GhostBoard",
   "package": "@ghostvue/vue",
   "status": "experimental",
-  "description": "Headless board over app-owned columns and cards: columns render as headed sections and cards as ordered lists inside one named, focusable scroll region. Each movable card offers a native Move to… button that opens a modal dialog with Column and Position fields; confirming calls requestMove once with stable IDs ({ cardId, fromColumnId, toColumnId, placement }) and the application answers accepted, after applying the move to its records, or rejected with a reason that stays visible. The board never sorts, clones or mutates records, keeps focus on a card by ID through reorders, and announces outcomes. Direct dragging is not included.",
+  "description": "Headless board over app-owned columns and cards: columns render as headed sections and cards as ordered lists inside one named, focusable scroll region. Each movable card offers a native Move to… button that opens a modal dialog with Column and Position fields; confirming calls requestMove once with stable IDs ({ cardId, fromColumnId, toColumnId, placement }) and the application answers accepted, after applying the move to its records, or rejected with a reason that stays visible. Opt-in pointer and touch dragging (pointerDrag, default false while the theme recipe does not style the drag hooks) ends in the same requestMove; Move to… stays the keyboard and assistive-technology path. Without your CSS for the drag hooks a drag works but shows nothing. The board never sorts, clones or mutates records, keeps focus on a card by ID through reorders, and announces outcomes. Screen reader review of dragging with NVDA and Firefox and with VoiceOver and Safari is pending.",
   "summary": "Headless issue board with an accessible Move to… dialog.",
   "props": [
     {
@@ -48,6 +48,14 @@
       "type": "string",
       "required": false,
       "description": "Class prefix for animating reorders within a column: `<prefix>-move` is\napplied while a card slides from its previous on-screen position.",
+      "deprecated": false
+    },
+    {
+      "name": "pointerDrag",
+      "type": "boolean",
+      "default": false,
+      "required": false,
+      "description": "Lets people drag movable cards with a pointer or touch, beside Move to….\nOpt-in for now: the drag hooks (`data-dragging`, `data-drop-*`,\n`--ghost-board-drag-x/-y`) need your CSS to show anything. `false`\nremoves every drag target, behavioral inline style and drag listener.",
       "deprecated": false
     },
     {
@@ -147,7 +155,7 @@
       },
       {
         "name": "region",
-        "description": "The named role=\"region\" scroll surface (tabindex=\"0\"). Every other fallthrough attribute, including aria-label or aria-labelledby, lands here. Lay out columns with CSS on this part."
+        "description": "The named role=\"region\" scroll surface (tabindex=\"0\"). Every other fallthrough attribute, including aria-label or aria-labelledby, lands here. Lay out columns with CSS on this part. With pointerDrag, it holds pointer capture and auto-scrolls on both axes during a drag; give it a block size so vertical auto-scroll can reach every card."
       },
       {
         "name": "column",
@@ -167,7 +175,7 @@
       },
       {
         "name": "card",
-        "description": "A card <li> (tabindex=\"-1\" for programmatic focus only)."
+        "description": "A card <li> (tabindex=\"-1\" for programmatic focus only). With pointerDrag, a movable card is also the drag target (except its links, buttons, form controls and other focusable content) and carries behavioral touch-action, user-select and -webkit-touch-callout inline styles."
       },
       {
         "name": "card-content",
@@ -179,7 +187,7 @@
       },
       {
         "name": "move-status",
-        "description": "Pending text or a late rejection reason on the card; describes the Move to… button."
+        "description": "Pending text or a late rejection reason on the card; during a drag of the card, the move notice for its drop target. Describes the Move to… button."
       },
       {
         "name": "column-empty",
@@ -191,7 +199,16 @@
       }
     ],
     "states": [],
-    "cssProperties": [],
+    "cssProperties": [
+      {
+        "name": "--ghost-board-drag-x",
+        "description": "Set on the dragged card while a drag is active: the horizontal offset, in CSS pixels, that keeps the pressed point of the card under the pointer, whatever scrolled since. The board sets no transform; use translate: var(--ghost-board-drag-x) var(--ghost-board-drag-y)."
+      },
+      {
+        "name": "--ghost-board-drag-y",
+        "description": "Set on the dragged card while a drag is active: the vertical offset, in CSS pixels, that keeps the pressed point of the card under the pointer."
+      }
+    ],
     "attributes": [
       {
         "name": "data-ghost-board",
@@ -227,6 +244,34 @@
         "name": "data-move-error",
         "values": [],
         "description": "Present on a card with a rejection that arrived after its dialog closed."
+      },
+      {
+        "name": "data-dragging",
+        "values": [],
+        "description": "Present on the root and on the dragged card while a pointer or touch drag is active."
+      },
+      {
+        "name": "data-drop-target",
+        "values": [],
+        "description": "On the column of the current changed drop target during a drag. Exactly one column at a time, none without a target."
+      },
+      {
+        "name": "data-drop-before",
+        "values": [],
+        "description": "On the card the dragged card would be placed before. Draw the insertion line with a pseudo-element that takes no layout space."
+      },
+      {
+        "name": "data-drop-end",
+        "values": [],
+        "description": "On the target column when the drop target is its end, including an empty column."
+      },
+      {
+        "name": "data-drop-notice",
+        "values": [
+          "info",
+          "warning"
+        ],
+        "description": "On the dragged card and the target column during a drag: the tone of the describeMove notice for the current target. Takes precedence over data-move-error for styling move-status while present."
       },
       {
         "name": "data-board-part",

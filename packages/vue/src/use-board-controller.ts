@@ -24,6 +24,7 @@ import {
   type BoardRecoveryTarget,
 } from './board-model'
 import { logGhostCode } from './dev-codes'
+import { useBoardDrag } from './use-board-drag'
 import type {
   BoardCard,
   BoardCardId,
@@ -101,6 +102,7 @@ export interface BoardControllerOptions<TCard extends BoardCard> {
     | undefined
   messages: () => Partial<BoardMessages> | undefined
   moveTransition: () => string | undefined
+  pointerDrag: () => boolean
   root: Readonly<Ref<HTMLElement | null>>
   region: Readonly<Ref<HTMLElement | null>>
 }
@@ -323,6 +325,9 @@ export function useBoardController<TCard extends BoardCard>(
       seenColumnId: entry.column.id,
       seenIndex: entry.index,
     }
+    // A drag is canceled silently first, only when the dialog opens (spec
+    // "openMove during a drag"); the dialog opening is the feedback.
+    drag.cancel()
     const request = outstanding.value.get(id)
     if (request) {
       // One outstanding request per card (spec B3): reopen it as pending.
@@ -448,34 +453,72 @@ export function useBoardController<TCard extends BoardCard>(
       toColumnId: columnId,
       placement,
     }
+    issueRequest(entry, request, toColumn, undefined, () => {
+      dialog.value = {
+        ...state,
+        phase: 'pending',
+        error: undefined,
+        columnError: undefined,
+        positionError: undefined,
+      }
+    })
+  }
+
+  /*
+   * Move notices of dropped moves waiting to be announced (spec "Notice at
+   * release"). A notice is held until the end of the task that made the
+   * request; an outcome that settles in that task is announced with it as
+   * one status message, notice first, so neither replaces the other unheard.
+   */
+  const dropNotices = new Map<BoardCardId, { token: number; message: string }>()
+
+  function takeDropNotice(id: BoardCardId, token: number): string | undefined {
+    const held = dropNotices.get(id)
+    if (held?.token !== token) return undefined
+    dropNotices.delete(id)
+    return held.message
+  }
+
+  /** Makes one request: Move from the dialog, or a drop (Outstanding, closed). */
+  function issueRequest(
+    entry: { readonly card: TCard; readonly column: BoardColumn },
+    request: BoardMoveRequest,
+    toColumn: BoardColumn,
+    notice: string | undefined,
+    beforeCall?: () => void,
+  ): void {
+    const requestMove = options.requestMove()
+    if (!requestMove) return
+    const id = request.cardId
     const token = (requestSeq += 1)
-    outstanding.value = withEntry(outstanding.value, state.cardId, {
+    outstanding.value = withEntry(outstanding.value, id, {
       token,
       request,
       card: entry.card,
       toColumn,
-      original: currentPlacement(idx, state.cardId),
+      original: currentPlacement(index.value, id),
     })
-    lateErrors.value = withEntry(lateErrors.value, state.cardId, undefined)
-    dialog.value = {
-      ...state,
-      phase: 'pending',
-      error: undefined,
-      columnError: undefined,
-      positionError: undefined,
+    lateErrors.value = withEntry(lateErrors.value, id, undefined)
+    beforeCall?.()
+    if (notice) {
+      dropNotices.set(id, { token, message: notice })
+      setTimeout(() => {
+        const message = takeDropNotice(id, token)
+        if (message) queueAnnouncement(message)
+      }, 0)
     }
 
     let result: BoardMoveOutcome | PromiseLike<BoardMoveOutcome>
     try {
       result = requestMove(request)
     } catch (error) {
-      void settle(state.cardId, token, undefined, error)
+      void settle(id, token, undefined, error)
       return
     }
     // A synchronous outcome is handled like an immediately settled promise.
     Promise.resolve(result).then(
-      (value) => settle(state.cardId, token, value, undefined),
-      (error: unknown) => settle(state.cardId, token, undefined, error),
+      (value) => settle(id, token, value, undefined),
+      (error: unknown) => settle(id, token, undefined, error),
     )
   }
 
@@ -504,6 +547,8 @@ export function useBoardController<TCard extends BoardCard>(
     // update that renders them.
     await nextTick()
     if (isDisposed()) return
+    const heldNotice = takeDropNotice(id, token)
+    if (heldNotice) queueAnnouncement(heldNotice)
     const idx = index.value
     const entry = idx.entryById.get(id)
     const state = dialog.value
@@ -907,6 +952,25 @@ export function useBoardController<TCard extends BoardCard>(
 
   const moveCleanups = new Map<HTMLElement, () => void>()
 
+  const drag = useBoardDrag<TCard>({
+    pointerDrag: options.pointerDrag,
+    index,
+    isMovable,
+    blocked: (id) => dialog.value !== null || outstanding.value.has(id),
+    describeMove: options.describeMove,
+    messages,
+    root: options.root,
+    region: options.region,
+    cardElement,
+    moveButton,
+    animating: (card) => moveCleanups.has(card),
+    announce: queueAnnouncement,
+    isDisposed,
+    request: (entry, request, toColumn, notice) => {
+      issueRequest(entry, request, toColumn, notice)
+    },
+  })
+
   function animateMoves(
     before: ReadonlyMap<BoardCardId, { column: string; rect: DOMRect }>,
     idx: BoardIndex<TCard>,
@@ -1001,5 +1065,6 @@ export function useBoardController<TCard extends BoardCard>(
     dialogReturnElement,
     focusCard,
     announce,
+    drag,
   }
 }
