@@ -76,7 +76,9 @@ describe('GhostBoard SSR hydration', () => {
   })
 
   it('renders only the behavioral styles of movable cards with pointerDrag, and no drag state', async () => {
-    for (const pointerDrag of [true, false]) {
+    // `undefined` is the default, which turns dragging on (spec PD1).
+    for (const pointerDrag of [undefined, true, false]) {
+      const on = pointerDrag !== false
       await expectSsrHydration(board(pointerDrag), {
         assertServerHtml: (html) => {
           expect(html).not.toMatch(
@@ -84,7 +86,7 @@ describe('GhostBoard SSR hydration', () => {
           )
           const styled = html.match(/touch-action:pan-x pan-y/g) ?? []
           // Two movable cards; the read-only card gets no drag styles.
-          expect(styled).toHaveLength(pointerDrag ? 2 : 0)
+          expect(styled).toHaveLength(on ? 2 : 0)
         },
         assertHydrated: (container) => {
           expect(document.activeElement).toBe(document.body)
@@ -97,7 +99,7 @@ describe('GhostBoard SSR hydration', () => {
             '[data-card-id="login"]',
           )
           expect(login?.style.getPropertyValue('touch-action')).toBe(
-            pointerDrag ? 'pan-x pan-y' : '',
+            on ? 'pan-x pan-y' : '',
           )
         },
       })

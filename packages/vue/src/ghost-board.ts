@@ -239,10 +239,11 @@ export interface GhostBoardProps<TCard extends BoardCard> {
   moveTransition?: string | undefined
   /**
    * Lets people drag movable cards with a pointer or touch, beside Move to….
-   * Opt-in for now: the drag hooks (`data-dragging`, `data-drop-*`,
-   * `--ghost-board-drag-x/-y`) need your CSS to show anything. `false`
-   * removes every drag target, behavioral inline style and drag listener.
-   * @default false
+   * The drag hooks (`data-dragging`, `data-drop-*`, `--ghost-board-drag-x/-y`)
+   * show nothing without CSS: the `@ghostvue/themes/recipes/board.css` recipe
+   * or your own rules style them. `false` removes every drag target,
+   * behavioral inline style and drag listener.
+   * @default true
    */
   pointerDrag?: boolean
   /**

@@ -1373,11 +1373,10 @@ describe('GhostBoard pointer drag', () => {
     vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(
       layout,
     )
-    const harness = mountBoard({
-      ...options,
-      // Passed through as is, so a reactive object can change the prop.
-      attrs: options.attrs ?? { pointerDrag: true },
-    })
+    // No `pointerDrag` unless a test passes one: dragging is on by default
+    // (spec PD1). `attrs` is passed through as is, so a reactive object can
+    // change the prop.
+    const harness = mountBoard(options)
     const region = $('[data-part="region"]')
     if (region) {
       Object.defineProperty(region, 'clientWidth', { value: 1000 })

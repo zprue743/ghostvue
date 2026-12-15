@@ -15,6 +15,12 @@ import { expect, playgroundTest as test } from '../support/playground'
  * outstanding until the test settles them, so `showStates` leaves Add CSV
  * export pending and Fix login with a failed move, and `openRejectedDialog`
  * shows a rejection and an info notice inside the open Move to… dialog.
+ *
+ * The fixture leaves `pointerDrag` at its default (on), so the drag tests
+ * drag Crash on save with the real mouse and hold the button while they
+ * measure or capture: before Refactor auth in To do (no notice), to the end
+ * of In progress (a warning notice) and to the empty Done (an info notice).
+ * Every drag ends with Escape, so it requests nothing.
  */
 
 type Density = 'compact' | 'comfortable' | 'spacious'
@@ -166,12 +172,17 @@ async function paint(target: Locator): Promise<Record<string, string>> {
 }
 
 /**
- * sRGB contrast of an element's color against its background color, or
- * against `background` for an element with a transparent fill.
+ * sRGB contrast of an element's color (or the color `property` names)
+ * against its background color, or against `background` for an element with
+ * a transparent fill.
  */
-async function contrast(target: Locator, background?: string): Promise<number> {
+async function contrast(
+  target: Locator,
+  background?: string,
+  property = 'color',
+): Promise<number> {
   return target.evaluate(
-    (element, { behind }) => {
+    (element, { behind, property }) => {
       const style = getComputedStyle(element)
       const canvas = document.createElement('canvas')
       canvas.width = 1
@@ -189,11 +200,172 @@ async function contrast(target: Locator, background?: string): Promise<number> {
         }
         return 0.2126 * channel(r) + 0.7152 * channel(g) + 0.0722 * channel(b)
       }
-      const fg = luminance(style.color)
+      const fg = luminance(style.getPropertyValue(property))
       const bg = luminance(behind ?? style.backgroundColor)
       return (Math.max(fg, bg) + 0.05) / (Math.min(fg, bg) + 0.05)
     },
-    { behind: background ?? null },
+    { behind: background ?? null, property },
+  )
+}
+
+// ---- Pointer drag -----------------------------------------------------------------
+
+type DragTarget = 'before' | 'end' | 'empty'
+
+const dragTargets: readonly DragTarget[] = ['before', 'end', 'empty']
+
+const columnOf = (scope: Locator, id: string) =>
+  scope.locator(`[data-part="column"][data-column-id="${id}"]`)
+
+async function box(target: Locator) {
+  const value = await target.boundingBox()
+  if (!value) throw new Error('No bounding box')
+  return value
+}
+
+async function isRtl(page: Page): Promise<boolean> {
+  return page.evaluate(() => document.documentElement.dir === 'rtl')
+}
+
+/**
+ * A point near a card corner at its inline end, clear of the Move to… button
+ * at the inline start: near the bottom when the drop point is above the card,
+ * so the dragged card stays clear of the insertion line, else near the top.
+ */
+async function gripOf(page: Page, target: Locator, edge: 'top' | 'bottom') {
+  const { x, y, width, height } = await box(target)
+  return {
+    x: (await isRtl(page)) ? x + 12 : x + width - 12,
+    y: edge === 'top' ? y + 6 : y + height - 6,
+  }
+}
+
+/** The pressed point of the dragged card is under the pointer. */
+async function expectUnderPointer(
+  dragged: Locator,
+  offset: { x: number; y: number },
+  pointer: { x: number; y: number },
+): Promise<void> {
+  await expect
+    .poll(async () => {
+      const now = await box(dragged)
+      return [
+        Math.round(now.x + offset.x - pointer.x),
+        Math.round(now.y + offset.y - pointer.y),
+      ]
+    })
+    .toEqual([0, 0])
+}
+
+/**
+ * Drags Crash on save from Triage to `target` with the mouse and leaves the
+ * button held. A narrow region shows one column at a time, so the drag
+ * scrolls the target column to the region's middle, as an app or a wheel
+ * may, and then moves the pointer there in one step: never through the
+ * 32 px edge zones, so edge auto-scroll never runs and captures are stable.
+ */
+async function dragCrashTo(
+  page: Page,
+  region: Locator,
+  target: DragTarget,
+): Promise<{ x: number; y: number }> {
+  await scrollToStart(region)
+  const dragged = card(region, 'crash')
+  const start = await box(dragged)
+  const grip = await gripOf(
+    page,
+    dragged,
+    target === 'before' ? 'bottom' : 'top',
+  )
+  await page.mouse.move(grip.x, grip.y)
+  await page.mouse.down()
+  await page.mouse.move(grip.x + 3, grip.y + 3)
+  await page.mouse.move(grip.x + 6, grip.y + 6)
+  await expect(dragged).toHaveAttribute('data-dragging', '')
+
+  const columnId =
+    target === 'before' ? 'todo' : target === 'end' ? 'doing' : 'done'
+  const column = columnOf(region, columnId)
+  await column.evaluate((element) => {
+    element.scrollIntoView({ block: 'nearest', inline: 'center' })
+  })
+  const rtl = await isRtl(page)
+  const area = await box(column)
+  // Inside the column, a card width's reach from its inline end.
+  const x = rtl ? area.x + 24 : area.x + area.width - 24
+  let y: number
+  if (target === 'before') {
+    // Just past Update docs' midpoint: before Refactor auth.
+    const previous = await box(card(region, 'docs'))
+    y = previous.y + previous.height / 2 + 4
+  } else if (target === 'end') {
+    // Below Upgrade Vue, the last card of In progress.
+    const last = await box(card(region, 'vue'))
+    y = last.y + last.height + 24
+  } else {
+    const empty = await box(column.locator('[data-part="column-empty"]'))
+    y = empty.y + empty.height + 24
+  }
+  const pointer = { x, y }
+  await page.mouse.move(pointer.x, pointer.y)
+  await expect(column).toHaveAttribute('data-drop-target', '')
+  if (target === 'before') {
+    await expect(card(region, 'auth')).toHaveAttribute('data-drop-before', '')
+  } else {
+    await expect(column).toHaveAttribute('data-drop-end', '')
+  }
+  await expectUnderPointer(
+    dragged,
+    { x: grip.x - start.x, y: grip.y - start.y },
+    pointer,
+  )
+  return pointer
+}
+
+/** Cancels the held drag; the release then requests nothing. */
+async function endDrag(page: Page, region: Locator): Promise<void> {
+  await page.keyboard.press('Escape')
+  await page.mouse.up()
+  await expect(
+    region.locator('[data-dragging], [data-drop-target], [data-drop-before]'),
+  ).toHaveCount(0)
+  await expect(card(region, 'crash')).not.toHaveAttribute('data-pending', '')
+}
+
+/** Computed values of `properties` on an element or one of its pseudo-elements. */
+async function computed(
+  target: Locator,
+  properties: readonly string[],
+  pseudo?: '::before' | '::after',
+): Promise<Record<string, string>> {
+  return target.evaluate(
+    (element, args) => {
+      const style = getComputedStyle(element, args.pseudo)
+      return Object.fromEntries(
+        args.properties.map((name) => [name, style.getPropertyValue(name)]),
+      )
+    },
+    { properties: [...properties], pseudo: pseudo ?? null },
+  )
+}
+
+/** Boxes of every heading, card and placeholder outside Triage. */
+async function layoutOutsideTriage(region: Locator) {
+  return region.evaluate((element) =>
+    [
+      ...element.querySelectorAll<HTMLElement>(
+        '[data-part="column"]:not([data-column-id="triage"]) :is([data-part="column-heading"], [data-part="card"], [data-part="column-empty"])',
+      ),
+    ].map((part) => {
+      const rect = part.getBoundingClientRect()
+      return [
+        part.dataset['cardId'] ?? part.dataset['part'],
+        rect.x,
+        rect.y,
+        rect.width,
+        rect.height,
+      ]
+    }),
   )
 }
 
@@ -446,6 +618,315 @@ test.describe('Board recipe @component:GhostBoard', () => {
     }
   })
 
+  test('pointer drag is on by default and the recipe alone shows the dragged card and every indicator', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    const region = await openRecipe(page, playgroundUrl)
+    const root = page.locator('[data-ghost-board]')
+    const dragged = card(region, 'crash')
+    await expect(dragged).toHaveCSS('position', 'relative')
+    await expect(dragged).toHaveCSS('translate', 'none')
+
+    // Before a card: the column outline and a line above the anchor.
+    await dragCrashTo(page, region, 'before')
+    await expect(root).toHaveCSS('cursor', 'grabbing')
+    await expect(root).toHaveCSS('user-select', 'none')
+    expect(
+      Number.parseFloat(
+        await dragged.evaluate((element) => getComputedStyle(element).zIndex),
+      ),
+    ).toBeGreaterThan(1)
+    const todo = columnOf(region, 'todo')
+    await expect(todo).toHaveCSS('outline-style', 'dashed')
+    const line = await computed(
+      card(region, 'auth'),
+      [
+        'content',
+        'position',
+        'border-top-width',
+        'border-top-style',
+        'pointer-events',
+      ],
+      '::before',
+    )
+    expect(line).toMatchObject({
+      content: '""',
+      position: 'absolute',
+      'border-top-style': 'solid',
+      'pointer-events': 'none',
+    })
+    expect(Number.parseFloat(line['border-top-width'] ?? '0')).toBeGreaterThan(
+      0,
+    )
+    // The line sits in the gap above Refactor auth, below Update docs.
+    const lineTop = await card(region, 'auth').evaluate((element) => {
+      const style = getComputedStyle(element, '::before')
+      return (
+        element.getBoundingClientRect().top +
+        Number.parseFloat(getComputedStyle(element).borderTopWidth) +
+        Number.parseFloat(style.top)
+      )
+    })
+    const docs = await box(card(region, 'docs'))
+    const auth = await box(card(region, 'auth'))
+    expect(lineTop).toBeGreaterThanOrEqual(docs.y + docs.height - 4)
+    expect(lineTop).toBeLessThanOrEqual(auth.y)
+    await endDrag(page, region)
+
+    // End of a column with cards, with a warning notice.
+    await dragCrashTo(page, region, 'end')
+    const doing = columnOf(region, 'doing')
+    await expect(doing).toHaveAttribute('data-drop-notice', 'warning')
+    await expect(doing).toHaveCSS('outline-style', 'solid')
+    const endLine = await computed(
+      doing.locator('[data-part="cards"]'),
+      ['content', 'position', 'border-top-width'],
+      '::after',
+    )
+    expect(endLine).toMatchObject({ content: '""', position: 'absolute' })
+    expect(
+      Number.parseFloat(endLine['border-top-width'] ?? '0'),
+    ).toBeGreaterThan(0)
+    const status = dragged.locator('[data-part="move-status"]')
+    await expect(status).toHaveText('In progress already has 1 of 1 cards.')
+    const warning = await paint(status)
+    await endDrag(page, region)
+
+    // An empty column, with an info notice.
+    await dragCrashTo(page, region, 'empty')
+    const done = columnOf(region, 'done')
+    await expect(done).toHaveAttribute('data-drop-notice', 'info')
+    await expect(done).toHaveCSS('outline-style', 'dashed')
+    await expect(done.locator('[data-part="column-empty"]')).toHaveCSS(
+      'border-top-style',
+      'solid',
+    )
+    await expect(status).toHaveText('Done cards are archived after 14 days.')
+    const info = await paint(status)
+    // The two tones paint differently.
+    expect(info['background-color']).not.toBe(warning['background-color'])
+    expect(info.color).not.toBe(warning.color)
+    await expectNoAxeViolations(page)
+    await endDrag(page, region)
+  })
+
+  test('drop indicators take no layout space', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    for (const width of [1280, 390] as const) {
+      await page.setViewportSize({ width, height: 900 })
+      const region = await openRecipe(page, playgroundUrl)
+      for (const target of dragTargets) {
+        // Measured at the scroll position the drag leaves, without and
+        // with the indicator. Triage is left out: the dragged card's notice
+        // text may change the height of its own card.
+        await dragCrashTo(page, region, target)
+        const scroll = await region.evaluate((element) => element.scrollLeft)
+        const shown = await layoutOutsideTriage(region)
+        await endDrag(page, region)
+        await region.evaluate((element, left) => {
+          element.scrollLeft = left
+        }, scroll)
+        expect(
+          await layoutOutsideTriage(region),
+          `${String(width)} ${target}`,
+        ).toEqual(shown)
+      }
+    }
+  })
+
+  test('a single-class consumer rule overrides every drag declaration', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    const region = await openRecipe(page, playgroundUrl)
+    // Single-class selectors only; the test puts the classes on the parts.
+    await page.addStyleTag({
+      content: `
+        .triage-board { cursor: help; user-select: text; }
+        .o-card { translate: 1px 2px; z-index: 7; box-shadow: none; position: static; }
+        .o-column { outline: 5px dotted rgb(1, 2, 3); outline-offset: 3px; position: static; }
+        .o-line::before, .o-line::after {
+          border-top: 7px dotted rgb(1, 2, 3); border-radius: 0px;
+          top: 9px; bottom: 9px; left: 3px; right: 4px;
+          pointer-events: auto; position: fixed;
+        }
+        .o-cards { position: static; }
+        .o-empty { border-color: rgb(1, 2, 3); border-style: dotted; color: rgb(4, 5, 6); }
+        .o-status {
+          background-color: rgb(7, 8, 9); color: rgb(4, 5, 6);
+          border-left: 1px dotted rgb(1, 2, 3); border-radius: 0px;
+          padding-left: 1px; padding-right: 1px;
+        }
+      `,
+    })
+    const mark = (target: Locator, name: string) =>
+      target.evaluate((element, className) => {
+        element.classList.add(className)
+      }, name)
+    /* Takes the classes off again, so the next drag is styled by the recipe. */
+    const unmark = () =>
+      page.evaluate(() => {
+        for (const element of document.querySelectorAll('[class*="o-"]')) {
+          for (const name of [...element.classList]) {
+            if (name.startsWith('o-')) element.classList.remove(name)
+          }
+        }
+      })
+    const root = page.locator('[data-ghost-board]')
+    const dragged = card(region, 'crash')
+    const status = dragged.locator('[data-part="move-status"]')
+    const line = {
+      'border-top-width': '7px',
+      'border-top-style': 'dotted',
+      'border-top-color': 'rgb(1, 2, 3)',
+      'border-top-left-radius': '0px',
+      top: '9px',
+      left: '3px',
+      right: '4px',
+      'pointer-events': 'auto',
+      position: 'fixed',
+    }
+
+    await dragCrashTo(page, region, 'before')
+    await mark(dragged, 'o-card')
+    await mark(columnOf(region, 'todo'), 'o-column')
+    await mark(card(region, 'auth'), 'o-line')
+    expect(await computed(root, ['cursor', 'user-select'])).toEqual({
+      cursor: 'help',
+      'user-select': 'text',
+    })
+    expect(
+      await computed(dragged, [
+        'translate',
+        'z-index',
+        'box-shadow',
+        'position',
+      ]),
+    ).toEqual({
+      translate: '1px 2px',
+      'z-index': '7',
+      'box-shadow': 'none',
+      position: 'static',
+    })
+    expect(
+      await computed(columnOf(region, 'todo'), [
+        'outline-width',
+        'outline-style',
+        'outline-color',
+        'outline-offset',
+        'position',
+      ]),
+    ).toEqual({
+      'outline-width': '5px',
+      'outline-style': 'dotted',
+      'outline-color': 'rgb(1, 2, 3)',
+      'outline-offset': '3px',
+      position: 'static',
+    })
+    expect(
+      await computed(card(region, 'auth'), Object.keys(line), '::before'),
+    ).toEqual(line)
+    await endDrag(page, region)
+    await unmark()
+
+    await dragCrashTo(page, region, 'end')
+    const doing = columnOf(region, 'doing')
+    await mark(doing, 'o-column')
+    await mark(doing.locator('[data-part="cards"]'), 'o-line')
+    await mark(doing.locator('[data-part="cards"]'), 'o-cards')
+    await mark(status, 'o-status')
+    expect(await computed(doing, ['outline-style', 'outline-color'])).toEqual({
+      'outline-style': 'dotted',
+      'outline-color': 'rgb(1, 2, 3)',
+    })
+    expect(
+      await computed(
+        doing.locator('[data-part="cards"]'),
+        [...Object.keys(line), 'bottom'],
+        '::after',
+      ),
+    ).toEqual({ ...line, bottom: '9px' })
+    expect(
+      await computed(doing.locator('[data-part="cards"]'), ['position']),
+    ).toEqual({ position: 'static' })
+    const statusOverride = {
+      'background-color': 'rgb(7, 8, 9)',
+      color: 'rgb(4, 5, 6)',
+      'border-left-width': '1px',
+      'border-left-style': 'dotted',
+      'border-left-color': 'rgb(1, 2, 3)',
+      'border-top-left-radius': '0px',
+      'padding-left': '1px',
+      'padding-right': '1px',
+    }
+    expect(await computed(status, Object.keys(statusOverride))).toEqual(
+      statusOverride,
+    )
+    await endDrag(page, region)
+    await unmark()
+
+    await dragCrashTo(page, region, 'empty')
+    const empty = columnOf(region, 'done').locator('[data-part="column-empty"]')
+    await mark(empty, 'o-empty')
+    await mark(status, 'o-status')
+    expect(
+      await computed(empty, ['border-top-color', 'border-top-style', 'color']),
+    ).toEqual({
+      'border-top-color': 'rgb(1, 2, 3)',
+      'border-top-style': 'dotted',
+      color: 'rgb(4, 5, 6)',
+    })
+    expect(await computed(status, Object.keys(statusOverride))).toEqual(
+      statusOverride,
+    )
+    await endDrag(page, region)
+  })
+
+  test('drag notice text meets 4.5:1 and drop indicators 3:1 in every flagship palette', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    for (const theme of ['default', 'calm', 'vibrant', 'mono'] as const) {
+      for (const mode of ['light', 'dark'] as const) {
+        const region = await openRecipe(page, playgroundUrl, { theme, mode })
+        // Crash on save carries a late rejection: the notice wins over it.
+        await requestMoveTo(page, region, 'Crash on save', 'To do')
+        await cancelButton(page).click()
+        await expect(dialog(page)).toBeHidden()
+        await reject(page, 'crash')
+        await expect(card(region, 'crash')).toHaveAttribute(
+          'data-move-error',
+          '',
+        )
+        await page.locator('h1').click()
+        for (const target of dragTargets) {
+          await dragCrashTo(page, region, target)
+          if (target !== 'before') {
+            expect(
+              await contrast(
+                card(region, 'crash').locator('[data-part="move-status"]'),
+              ),
+              `${theme} ${mode} ${target} notice`,
+            ).toBeGreaterThanOrEqual(4.5)
+          }
+          // The outline and the line share one color, on the column surface.
+          expect(
+            await contrast(
+              region.locator('[data-drop-target]'),
+              undefined,
+              'outline-color',
+            ),
+            `${theme} ${mode} ${target} indicator`,
+          ).toBeGreaterThanOrEqual(3)
+          await endDrag(page, region)
+        }
+      }
+    }
+  })
+
   test('card and dialog text meets 4.5:1 in every flagship palette', async ({
     page,
     playgroundUrl,
@@ -573,5 +1054,64 @@ test.describe('Board recipe visual references', { tag: '@visual' }, () => {
     await page.emulateMedia({ forcedColors: 'active', reducedMotion: 'reduce' })
     const region = await openRecipe(page, playgroundUrl)
     await expectSnapshots(page, region, 'board-recipe-forced-colors')
+  })
+})
+
+/** Captures the board mid-drag over each target, then cancels the drag. */
+async function expectDragSnapshots(
+  page: Page,
+  region: Locator,
+  name: string,
+): Promise<void> {
+  const board = page.locator('[data-ghost-board]')
+  for (const target of dragTargets) {
+    await dragCrashTo(page, region, target)
+    await expect(board).toHaveScreenshot(`${name}-drag-${target}.png`)
+    await endDrag(page, region)
+  }
+}
+
+test.describe('Board recipe drag visual references', { tag: '@visual' }, () => {
+  test.use({ viewport: { width: 1280, height: 900 }, deviceScaleFactor: 1 })
+
+  for (const width of widths) {
+    test(`drag states at ${String(width)}px match snapshots in light and dark`, async ({
+      page,
+      playgroundUrl,
+    }) => {
+      await page.setViewportSize({ width, height: 900 })
+      await page.emulateMedia({ reducedMotion: 'reduce' })
+      for (const mode of modes) {
+        const region = await openRecipe(page, playgroundUrl, { mode })
+        await expectDragSnapshots(
+          page,
+          region,
+          `board-recipe-${String(width)}-${mode}`,
+        )
+      }
+    })
+
+    test(`drag states in dir="rtl" at ${String(width)}px match snapshots`, async ({
+      page,
+      playgroundUrl,
+    }) => {
+      await page.setViewportSize({ width, height: 900 })
+      await page.emulateMedia({ reducedMotion: 'reduce' })
+      const region = await openRecipe(page, playgroundUrl, { dir: 'rtl' })
+      await expectDragSnapshots(
+        page,
+        region,
+        `board-recipe-rtl-${String(width)}`,
+      )
+    })
+  }
+
+  test('drag states under forced colors match snapshots', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    await page.emulateMedia({ forcedColors: 'active', reducedMotion: 'reduce' })
+    const region = await openRecipe(page, playgroundUrl)
+    await expectDragSnapshots(page, region, 'board-recipe-forced-colors')
   })
 })
