@@ -51,7 +51,7 @@
       "prop": "open",
       "event": "update:open",
       "type": "boolean",
-      "description": "v-model binding for `open`."
+      "description": "Two-way binding for whether the drawer is open (`v-model:open`)."
     }
   ],
   "events": [],
@@ -72,7 +72,7 @@
         {
           "name": "side",
           "type": "GhostDrawerSide",
-          "description": "Slot prop `side`."
+          "description": "Effective logical side (`start`, `end`, `top`, or `bottom`), including an override set on GhostDrawerContent."
         }
       ],
       "description": "Drawer trigger, overlay, content, title, description, and close parts."
@@ -126,18 +126,84 @@
     "role": "dialog",
     "apgPattern": "https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/",
     "keyboard": {
-      "Enter": "Opens or toggles the drawer on GhostDrawerTrigger or closes on GhostDrawerClose.",
-      "Space": "Opens or toggles the drawer on GhostDrawerTrigger or closes on GhostDrawerClose.",
-      "Tab": "Moves focus forward through tabbable descendants, wrapping within modal drawers.",
-      "Shift+Tab": "Moves focus backward through tabbable descendants, wrapping within modal drawers.",
-      "Escape": "Dismisses the topmost open drawer when closeOnEscape is enabled and restores focus."
+      "Enter": "On GhostDrawerTrigger, opens or closes the drawer. On GhostDrawerClose, closes it and returns focus to the trigger.",
+      "Space": "On GhostDrawerTrigger, opens or closes the drawer. On GhostDrawerClose, closes it and returns focus to the trigger.",
+      "Tab": "Moves to the next tabbable element in the drawer, wrapping from the last to the first while modal.",
+      "Shift+Tab": "Moves to the previous tabbable element in the drawer, wrapping from the first to the last while modal.",
+      "Escape": "Closes the topmost open layer when closeOnEscape is true and returns focus to the trigger. Nested overlays close one layer per press."
     },
     "requiredAriaAttributes": [
+      "aria-haspopup",
       "aria-expanded",
       "aria-controls",
-      "aria-haspopup",
+      "aria-modal",
       "aria-labelledby"
-    ]
+    ],
+    "verification": {
+      "automatedKeyboard": {
+        "status": "passed",
+        "keys": {
+          "Enter": [
+            {
+              "spec": "tests/e2e/ghost-drawer-keyboard.spec.ts",
+              "title": "GhostDrawer keyboard › opens from Enter and Space, keeps Tab and Shift+Tab inside, closes from Escape and Close, and restores focus @cross-browser",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "Space": [
+            {
+              "spec": "tests/e2e/ghost-drawer-keyboard.spec.ts",
+              "title": "GhostDrawer keyboard › opens from Enter and Space, keeps Tab and Shift+Tab inside, closes from Escape and Close, and restores focus @cross-browser",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "Tab": [
+            {
+              "spec": "tests/e2e/ghost-drawer-keyboard.spec.ts",
+              "title": "GhostDrawer keyboard › opens from Enter and Space, keeps Tab and Shift+Tab inside, closes from Escape and Close, and restores focus @cross-browser",
+              "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/ghost-drawer-keyboard.spec.ts",
+              "title": "GhostDrawer keyboard › wraps Tab and Shift+Tab and lets a nested dialog own Escape before the drawer @cross-browser",
+              "package": "@ghostvue/themes"
+            }
+          ],
+          "Shift+Tab": [
+            {
+              "spec": "tests/e2e/ghost-drawer-keyboard.spec.ts",
+              "title": "GhostDrawer keyboard › opens from Enter and Space, keeps Tab and Shift+Tab inside, closes from Escape and Close, and restores focus @cross-browser",
+              "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/ghost-drawer-keyboard.spec.ts",
+              "title": "GhostDrawer keyboard › wraps Tab and Shift+Tab and lets a nested dialog own Escape before the drawer @cross-browser",
+              "package": "@ghostvue/themes"
+            }
+          ],
+          "Escape": [
+            {
+              "spec": "tests/e2e/ghost-drawer-keyboard.spec.ts",
+              "title": "GhostDrawer keyboard › opens from Enter and Space, keeps Tab and Shift+Tab inside, closes from Escape and Close, and restores focus @cross-browser",
+              "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/ghost-drawer-keyboard.spec.ts",
+              "title": "GhostDrawer keyboard › wraps Tab and Shift+Tab and lets a nested dialog own Escape before the drawer @cross-browser",
+              "package": "@ghostvue/themes"
+            }
+          ]
+        }
+      },
+      "manual": {
+        "status": "not-reviewed",
+        "evidence": []
+      },
+      "assistiveTechnology": {
+        "status": "not-reviewed",
+        "evidence": []
+      }
+    }
   },
   "examples": [
     "drawer/basic"

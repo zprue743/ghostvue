@@ -355,9 +355,9 @@ defaults.
 | ------- | ------------------ | -------- | -------------------------------------------------------------- |
 | `toast` | `GhostToastRecord` | Required | Record to render, usually one item of the viewport's `toasts`. |
 
-| Slot      | Slot props                                       | Description      |
-| --------- | ------------------------------------------------ | ---------------- |
-| `default` | `dismiss: () => void`, `toast: GhostToastRecord` | Primary content. |
+| Slot      | Slot props                                       | Description                                                         |
+| --------- | ------------------------------------------------ | ------------------------------------------------------------------- |
+| `default` | `dismiss: () => void`, `toast: GhostToastRecord` | Toast content, usually title, description, action, and close parts. |
 
 <!-- @generated docs-api:vue/ghost-toast end -->
 

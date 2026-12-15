@@ -13,7 +13,7 @@
     {
       "name": "default",
       "props": [],
-      "description": "Primary content."
+      "description": "Toast heading text."
     }
   ],
   "exposed": [
