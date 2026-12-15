@@ -46,7 +46,7 @@ function isPlaceholder(description, placeholder) {
  * stable components need human-written prose for every public member, because
  * the manifest is the API documentation docs and agents read.
  */
-function placeholderMembers(manifest) {
+export function placeholderMembers(manifest) {
   const missing = []
   if (
     isPlaceholder(
@@ -101,13 +101,27 @@ function placeholderMembers(manifest) {
   return missing
 }
 
+/** Keys `accessibility.keyboard` declares, in manifest order. */
+export function declaredKeys(manifest) {
+  return Object.keys(
+    isRecord(manifest.accessibility) &&
+      isRecord(manifest.accessibility.keyboard)
+      ? manifest.accessibility.keyboard
+      : {},
+  )
+}
+
 /** Usage page that pairs with an approved spec (`foo-spec.md` -> `foo.md`). */
 export function usagePageForSpec(specPath) {
   return specPath.replace(/-spec\.md$/, '.md')
 }
 
 /**
- * Policy violations for one manifest's declared `status`.
+ * Evidence gaps that keep a manifest from declaring `status`, in the order
+ * the policy lists them. Each gap names the requirement it fails so reports
+ * (`pnpm manifests:readiness`) can group gaps without re-deriving the rules;
+ * {@link validateStatusContract} turns the same gaps into violations, so the
+ * report and `pnpm manifests` cannot disagree.
  *
  * - `experimental` and `deprecated`: no evidence requirement.
  * - `beta`: approved spec, usage page, at least one example, human-written
@@ -117,46 +131,60 @@ export function usagePageForSpec(specPath) {
  *   assistive-technology reviews. The schema already requires at least one
  *   dated evidence entry for `passed`.
  *
+ * The desktop screen reader coverage a stable assistive-technology review
+ * needs is checked by `stableAssistiveTechnologyGaps` in
+ * `accessibility-verification.js`, which `pnpm manifests` runs separately.
+ *
  * @param {Record<string, any>} manifest
- * @param {{ file: string, docExists: (path: string) => boolean }} options
+ * @param {string} status
+ * @param {{ docExists: (path: string) => boolean }} options
+ * @returns {import('./component-status.js').StatusGap[]}
  */
-export function validateStatusContract(manifest, { file, docExists }) {
-  const status = manifest.status
+export function statusGaps(manifest, status, { docExists }) {
   if (!PROMOTED_STATUSES.has(status)) return []
-  const violations = []
-  const fail = (message) => violations.push(`${file}: ${status} ${message}`)
+  const gaps = []
+  const gap = (requirement, level, message) =>
+    gaps.push({ requirement, level, message })
 
   const spec = isRecord(manifest.spec) ? manifest.spec : undefined
   if (!spec || spec.status !== 'approved') {
-    fail(
+    gap(
+      'spec',
+      'beta',
       'requires an approved component specification (manifest `spec` with status "approved")',
     )
   } else if (!docExists(usagePageForSpec(spec.path))) {
-    fail(`requires the usage page ${usagePageForSpec(spec.path)}`)
+    gap(
+      'usagePage',
+      'beta',
+      `requires the usage page ${usagePageForSpec(spec.path)}`,
+    )
   }
   if (list(manifest.examples).length === 0)
-    fail('requires at least one executable example in `examples`')
+    gap(
+      'examples',
+      'beta',
+      'requires at least one executable example in `examples`',
+    )
   const placeholders = placeholderMembers(manifest)
   if (placeholders.length > 0)
-    fail(
+    gap(
+      'descriptions',
+      'beta',
       `requires written descriptions; generated placeholder text remains for ${placeholders.join(', ')}`,
     )
 
   const verification = resolveVerification(manifest)
-  const declaredKeys = Object.keys(
-    isRecord(manifest.accessibility) &&
-      isRecord(manifest.accessibility.keyboard)
-      ? manifest.accessibility.keyboard
-      : {},
-  )
   // `failed` records a known keyboard defect; a component with one cannot be
   // promoted even if it declares no keys.
   if (
     verification.automatedKeyboard.status === 'failed' ||
-    (declaredKeys.length > 0 &&
+    (declaredKeys(manifest).length > 0 &&
       verification.automatedKeyboard.status !== 'passed')
   )
-    fail(
+    gap(
+      'automatedKeyboard',
+      'beta',
       `requires accessibility.verification.automatedKeyboard "passed" (found "${verification.automatedKeyboard.status}")`,
     )
 
@@ -168,12 +196,28 @@ export function validateStatusContract(manifest, { file, docExists }) {
       ['assistiveTechnology', 'assistive-technology'],
     ]) {
       if (verification[category].status !== 'passed')
-        fail(
+        gap(
+          category,
+          'stable',
           `requires a passed ${label} review in accessibility.verification.${category} (found "${verification[category].status}")`,
         )
     }
   }
-  return violations
+  return gaps
+}
+
+/**
+ * Policy violations for one manifest's declared `status`; see
+ * {@link statusGaps} for the requirements.
+ *
+ * @param {Record<string, any>} manifest
+ * @param {{ file: string, docExists: (path: string) => boolean }} options
+ */
+export function validateStatusContract(manifest, { file, docExists }) {
+  const status = manifest.status
+  return statusGaps(manifest, status, { docExists }).map(
+    ({ message }) => `${file}: ${status} ${message}`,
+  )
 }
 
 /** Status violations for every manifest entry in the repository. */

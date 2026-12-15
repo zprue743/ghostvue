@@ -54,6 +54,9 @@ export interface ManifestEntry {
 export function resolveVerification(
   manifest: Record<string, unknown>,
 ): ResolvedVerification
+export function stableAssistiveTechnologyGaps(
+  manifest: Record<string, unknown>,
+): string[]
 export function validateVerificationContract(
   manifest: Record<string, unknown>,
   options: { file: string; specExists: (spec: string) => boolean },

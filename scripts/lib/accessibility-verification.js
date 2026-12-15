@@ -100,16 +100,24 @@ export function resolveVerification(manifest) {
   }
 }
 
-function validateStableAssistiveTechnology(manifest, file) {
-  if (manifest.status !== 'stable') return []
-  const violations = []
+/**
+ * Gaps in the assistive-technology review a `stable` manifest needs: the
+ * review must be `passed` and cover NVDA with Firefox and VoiceOver with
+ * desktop Safari. Messages carry no file prefix; `pnpm manifests` adds it for
+ * stable manifests, and `pnpm manifests:readiness` reports the same gaps for
+ * any manifest so the two cannot disagree.
+ *
+ * @param {Record<string, any>} manifest
+ * @returns {string[]}
+ */
+export function stableAssistiveTechnologyGaps(manifest) {
   const { assistiveTechnology } = resolveVerification(manifest)
   if (assistiveTechnology.status !== 'passed') {
-    violations.push(
-      `${file}: stable components require accessibility.verification.assistiveTechnology.status to be "passed" (found ${String(assistiveTechnology.status)})`,
-    )
-    return violations
+    return [
+      `stable components require accessibility.verification.assistiveTechnology.status to be "passed" (found ${String(assistiveTechnology.status)})`,
+    ]
   }
+  const gaps = []
   const evidence = assistiveTechnology.evidence
   const hasNvdaFirefox = evidence.some(
     (entry) =>
@@ -123,16 +131,21 @@ function validateStableAssistiveTechnology(manifest, file) {
       !/\bios\b|\bipados\b/i.test(entry?.environment?.platform ?? ''),
   )
   if (!hasNvdaFirefox) {
-    violations.push(
-      `${file}: stable components require NVDA + Firefox desktop evidence in accessibility.verification.assistiveTechnology.evidence`,
+    gaps.push(
+      'stable components require NVDA + Firefox desktop evidence in accessibility.verification.assistiveTechnology.evidence',
     )
   }
   if (!hasVoiceOverSafari) {
-    violations.push(
-      `${file}: stable components require VoiceOver + Safari desktop evidence in accessibility.verification.assistiveTechnology.evidence`,
+    gaps.push(
+      'stable components require VoiceOver + Safari desktop evidence in accessibility.verification.assistiveTechnology.evidence',
     )
   }
-  return violations
+  return gaps
+}
+
+function validateStableAssistiveTechnology(manifest, file) {
+  if (manifest.status !== 'stable') return []
+  return stableAssistiveTechnologyGaps(manifest).map((gap) => `${file}: ${gap}`)
 }
 
 /**

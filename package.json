@@ -40,6 +40,7 @@
     "lint:changed": "node scripts/lint-changed.mjs",
     "manifests": "node scripts/write-component-manifests.mjs",
     "manifests:write": "node scripts/write-component-manifests.mjs --write",
+    "manifests:readiness": "node scripts/report-component-readiness.mjs",
     "keyboard-evidence": "node scripts/check-keyboard-evidence.mjs",
     "registries": "node scripts/write-component-registries.mjs",
     "registries:write": "node scripts/write-component-registries.mjs --write",
