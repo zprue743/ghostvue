@@ -29,7 +29,8 @@ an experimental [Board](./components/board.md) and
 ## In development
 
 The focus for 0.6.0 is planning views: the issue board and Gantt chart from
-0.5.0 grow into working examples, and a timed Scheduler is being specified.
+0.5.0 grow into working examples, Gantt bars can be dragged, and an
+experimental timed Scheduler and line chart join them.
 
 - **Issue board examples**: runnable examples that assign issues to a sprint
   and return them to the backlog with the
@@ -39,14 +40,15 @@ The focus for 0.6.0 is planning views: the issue board and Gantt chart from
   it, or drag its start or finish edge to resize it, with a mouse, pen, or
   touch. Drops snap to whole days and go to the app as the same request the
   Edit dates dialog makes. See the [approved specification](/specs/gantt#gantt-gestures).
-- **Scheduler specification**: a timed Scheduler with an elapsed-time axis
-  and rescheduling the app owns. The specification comes first; the component
-  follows once it is approved.
-- **Line chart specification**: a multi-series native SVG line chart with
-  gaps for missing values, one keyboard stop for the plot, an exact-values
-  table, and activation that hands the app stable keys so it can open the
-  matching records. The specification comes first; the component follows
-  once it is approved.
+- **Scheduler**: an experimental headless
+  [`GhostScheduler`](./components/scheduler.md) for timed appointments on an
+  elapsed-time axis, with a timeline and an agenda view, and rescheduling the
+  app owns through a dialog or by dragging an event.
+- **Line chart**: an experimental headless
+  [`GhostLineChart`](./components/line-chart.md), a multi-series native SVG
+  line chart with gaps for missing values, one keyboard stop for the plot, an
+  exact-values table, and activation that hands the app stable keys so it can
+  open the matching records.
 
 Also in 0.6.0:
 
@@ -59,6 +61,11 @@ Also in 0.6.0:
   under `vueCompilerOptions.strictTemplates`. Types only; nothing changes at
   runtime. See the [Slider](/specs/slider#narrowed-model-typing-amendment)
   and [Select](/specs/select#narrowed-model-typing-amendment) amendments.
+- **Themed planning views**: opt-in recipe stylesheets for the board, Gantt
+  chart (including print rules), and query builder, opt-in layout utilities,
+  and a shared palette sheet for apps that load several palettes.
+- **Query matching**: `matchQueryExpression`, the query builder's reference
+  matcher for filtering records in the browser.
 
 ## Component implementation history
 

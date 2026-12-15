@@ -1,5 +1,67 @@
 # @ghostvue/themes
 
+## 0.6.0
+
+### Minor Changes
+
+- 5763e8d: Add the opt-in `@ghostvue/themes/recipes/board.css` recipe for the headless `GhostBoard`. Imported next to a palette and the shared base, it themes a board inside `.ghost-theme` or `.ghost-themed-scope` from its documented hooks: a horizontally scrolling column layout with a token gap and a minimum column width apps can set through `--ghost-board-column-min-width`, sticky column headings, and the card frame with distinct pending, failed and fixed (not movable) states, with density-aware spacing, logical properties for `dir="rtl"` and forced-colors support. In the Move to… dialog it makes Cancel an outline button and gives the move error and `info` notices their tone. It is not part of `default.css` and no import from `@ghostvue/themes` loads it, so boards that already carry consumer CSS look the same until the app imports it; every rule is in the `ghostvue-theme` layer with zero specificity, so consumer rules still win. The recipe does not animate moves.
+
+  The button and inline alert recipes now read input properties that let another stylesheet restyle one control's default look without depending on import order: `--ghost-button-background`, `--ghost-button-border-color`, `--ghost-button-foreground`, `--ghost-button-fill` and `--ghost-button-shadow` for the solid button, and `--ghost-inline-alert-background`, `--ghost-inline-alert-border-color` and `--ghost-inline-alert-foreground` for the soft alert. Unset, they change nothing.
+
+- dda4fb5: `defineTheme()` accepts a `monoFamily` input (and the `define-theme` CLI a `--mono-family` flag) so a generated theme can set its own code face. It sets only `--ghost-type-family-mono`, which prose inline code, bare `pre`, `kbd`, and `GhostCodeBlock` read, under `[data-ghost-theme='name']`. It is validated like `fontFamily` and does not load fonts. `fontFamily` still does not change the code face, and omitting `monoFamily` generates the same CSS as before. The input is unrelated to the `mono` flagship palette.
+- a7f664c: The opt-in `@ghostvue/themes/recipes/gantt.css` recipe now styles `GhostGantt` for print. Under `@media print` the treegrid no longer scrolls or clips (`overflow: clip`, as wide as its rows) and prints every display row, the header row and Task column are no longer sticky, the Edit dates button and the start and finish edges are hidden, bar, milestone and cell fills print without background graphics (`print-color-adjust: exact`), a hover tint or focus ring left from the screen does not print, and rows shrink to two text lines when the app sets no `--ghost-gantt-row-height`.
+
+  Two new custom properties, `--ghost-gantt-window-start` and `--ghost-gantt-window-rows`, active only in print, let one chart print a window of its display rows under its own header, so a print preview with one chart per page repeats task names and date headings on every page. The recipe reads them and never declares them.
+
+  Apps that import the recipe print differently: consumer rules still win, so a block-size cap on the treegrid or root now needs `@media screen` to print every row, and with an explicit `data-ghost-mode="dark"` every cell prints its dark background because fills always print.
+
+- edd8764: Add the opt-in `@ghostvue/themes/recipes/gantt.css` recipe for the headless `GhostGantt`. Imported next to a palette and the shared base, it themes a chart inside `.ghost-theme` or `.ghost-themed-scope` from its documented hooks: the grid, bars, milestones, connectors, the today line, and the selected, previewing, invalid, clipped and dangling states, with density-aware defaults for `--ghost-gantt-day-width` and `--ghost-gantt-row-height`, a narrow layout below a 40rem container width, forced-colors and reduced-motion support. It is not part of `default.css` and no import from `@ghostvue/themes` loads it, so charts that already carry consumer CSS look the same until the app imports it; every rule is in the `ghostvue-theme` layer with zero specificity, so consumer rules still win.
+- ca1a45e: Add the opt-in `@ghostvue/themes/recipes/layout.css` layout utilities: `data-layout="stack"`, `data-layout="inline"` and `data-layout="grid"` for a vertical stack, a wrapping row and a responsive auto-fill grid on any element. `data-layout-gap="sm | md | lg"` sets the gap from the existing `space.stack.*` tokens (`md` when absent), so palettes and `data-ghost-density`, including a nested density, apply with no new tokens. `--ghost-layout-min` sets the grid track minimum (default `16rem`) on the grid itself; children of a layout reset it, so nested grids keep their own default. The stylesheet matches only these values, is not part of `default.css` or `base.css`, and no import from `@ghostvue/themes` loads it, so an app's own `data-layout` attribute is untouched until it imports the file; every rule is in the `ghostvue-theme` layer with zero specificity, so consumer rules still win. Apps that use `strictTemplates` can reference the new types-only `@ghostvue/themes/layout` entry to type `data-layout`, `data-layout-gap` and `--ghost-layout-min`, with completion and errors for unknown values; apps that do not reference it see no new types.
+- 069e28c: Narrow the `v-model` payload of `GhostSlider` and `GhostSelect` so they bind to the ref you use under `vueCompilerOptions.strictTemplates`. Runtime behavior does not change.
+
+  - `GhostSlider` (headless and themed) is generic on `range` and emits the new `GhostSliderModelValue<Range>` type: a `number` without `range`, a `readonly [number, number]` with it, and `GhostSliderValue` when `range` is bound to a `boolean`. `modelValue` and `defaultValue` still accept `GhostSliderValue`, so wide refs keep compiling.
+  - `GhostSelect` (headless and themed) emits `string` instead of `string | undefined` when `default-value` is a string, because a native form reset then restores that string. `GhostSelectModelValue` and `GhostSelectProps` gain an optional second type parameter for the `defaultValue` type. Without a string `default-value`, the payload stays `string | undefined`.
+  - **Type break:** the headless `GhostSlider` is now a generic SFC, so `InstanceType<typeof GhostSlider>` from `@ghostvue/vue` no longer resolves. Type template refs with `GhostSliderExposed`, and read props with `Parameters<typeof GhostSlider>[0]`. `InstanceType` of the themed `GhostSlider` still works.
+  - In `h()`, pass a type argument to get the narrowed payload, for example `h(GhostSlider<false>, …)` or `h(GhostSelect<false, string>, …)`. Without one, `h()` types the handler with the wide union.
+
+- c10377f: Add the opt-in `@ghostvue/themes/recipes/query-builder.css` recipe for the headless `GhostQueryBuilder`. Imported next to a palette and the shared base, it themes a builder inside `.ghost-theme` or `.ghost-themed-scope` from the root's `ghost-query-builder` class and its documented hooks: groups with their header, conditions and actions laid out in rows, framed and indented nested groups, and condition rows whose Field, Operator and Value wrap at narrow widths, with density-aware spacing, logical properties for `dir="rtl"` and forced-colors support. Negated groups, conditions and groups with issues, retired fields, OR groups, and disabled and read-only builders are each marked by shape as well as color, without dimming text. It is not part of `default.css` and no import from `@ghostvue/themes` loads it, so builders that already carry consumer CSS look the same until the app imports it; every rule is in the `ghostvue-theme` layer with zero specificity, so consumer rules still win. Buttons, selects and value editors keep their own recipes.
+- ede67b9: Add an opt-in shared palette sheet for apps that load several palettes.
+  `@ghostvue/themes/palettes/shared.css` holds the tokens every palette shares,
+  and `@ghostvue/themes/palettes/<name>.css` (`default`, `calm`, `vibrant`,
+  `mono`) holds the rest of each palette, which roughly halves palette CSS
+  transfer for four or more palettes. `defineTheme` returns the same split as
+  `paletteCss` (CLI `--palette-only`), stamped with the shared sheet's content
+  hash; `sharedSheetHash`, `checkPaletteSheet`, and the CLI's `--check` detect
+  a sheet generated for another shared sheet. `base.css` now starts with the
+  `ghostvue-theme.shared, ghostvue-theme.palette` layer order statement. Full
+  palette sheets and `defineTheme().css` are unchanged.
+- d75cc12: The overlay, menu and disclosure triggers type their `as` target, headless and themed: `GhostDialogTrigger`, `GhostDrawerTrigger`, `GhostPopoverTrigger`, `GhostTooltipTrigger`, `GhostHoverCardTrigger`, `GhostDropdownMenuTrigger`, `GhostContextMenuTrigger`, `GhostMenubarTrigger`, `GhostCollapsibleTrigger` and `GhostAccordionTrigger`. `as` is now a type parameter (`TTarget`), as on `GhostLink`, so with `vueCompilerOptions.strictTemplates` a trigger composed onto a component checks that component's props: `<GhostDialogTrigger :as="GhostButton" variant="soft" size="sm">` types `variant` and `size`, and a missing or mistyped required prop of the target is a compile-time error. A trigger's own props (`disabled`, and `longPressDelay` and `focusTarget` on the context menu trigger) keep their types. Attributes of the default element that the target does not declare (`aria-label`, `@click`) are still accepted. An element target admits that element's attributes, so `as="div"` no longer accepts button-only attributes such as `type` or `form`. Default usage is unchanged, and runtime defaults and behavior are the same.
+
+  The themed `GhostContextMenuTrigger` declares `longPressDelay` (default `500`, as on the unstyled trigger) and forwards it, so the prop stays in its public type. The manifests of the converted headless triggers list the `as` prop type as `Ghost…TriggerElement | TTarget`.
+
+### Patch Changes
+
+- 77b30da: `GhostTabs` renders no element, so a `class`, `style` or other attribute passed to it is dropped. In development it now logs one [GHOST122](https://github.com/zprue743/ghostvue/blob/master/docs/warnings.md#ghost122) warning per instance that names the dropped attributes and says to put them on `GhostTabsList` or a wrapper element, instead of Vue's generic extraneous-attributes warning. The same applies to the themed `GhostTabs`. Production behavior is unchanged.
+- Updated dependencies [2476e22]
+- Updated dependencies [e84df80]
+- Updated dependencies [a0b046a]
+- Updated dependencies [1e855d6]
+- Updated dependencies [1ca191a]
+- Updated dependencies [89ebffb]
+- Updated dependencies [f20a65a]
+- Updated dependencies [fba8602]
+- Updated dependencies [95dbf24]
+- Updated dependencies [069e28c]
+- Updated dependencies [8a90107]
+- Updated dependencies [f874e41]
+- Updated dependencies [c9a05c7]
+- Updated dependencies [7c87e40]
+- Updated dependencies [15bff36]
+- Updated dependencies [15dbe2d]
+- Updated dependencies [77b30da]
+- Updated dependencies [d75cc12]
+  - @ghostvue/vue@0.6.0
+
 ## 0.5.0
 
 ### Minor Changes
