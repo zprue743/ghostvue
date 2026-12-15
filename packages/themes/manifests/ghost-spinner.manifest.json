@@ -93,7 +93,7 @@
   },
   "accessibility": {
     "role": "status",
-    "apgPattern": "https://www.w3.org/WAI/ARIA/apg/practices/live-regions/",
+    "apgPattern": "https://www.w3.org/WAI/ARIA/apg/",
     "keyboard": {},
     "requiredAriaAttributes": []
   },

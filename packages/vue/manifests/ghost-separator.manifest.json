@@ -57,7 +57,7 @@
   },
   "accessibility": {
     "role": "separator",
-    "apgPattern": "https://www.w3.org/WAI/ARIA/apg/patterns/menubar/",
+    "apgPattern": "https://www.w3.org/WAI/ARIA/apg/practices/structural-roles/",
     "keyboard": {},
     "requiredAriaAttributes": []
   },

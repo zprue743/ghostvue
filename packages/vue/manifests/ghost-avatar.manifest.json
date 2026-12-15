@@ -88,9 +88,7 @@
   "accessibility": {
     "role": "generic",
     "apgPattern": "https://www.w3.org/WAI/ARIA/apg/practices/names-and-descriptions/",
-    "keyboard": {
-      "Tab": "Does not land on the avatar unless the consumer adds tabindex."
-    },
+    "keyboard": {},
     "requiredAriaAttributes": []
   },
   "examples": [

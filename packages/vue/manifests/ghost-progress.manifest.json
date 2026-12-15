@@ -62,7 +62,7 @@
   },
   "accessibility": {
     "role": "progressbar",
-    "apgPattern": "https://www.w3.org/WAI/ARIA/apg/patterns/meter/",
+    "apgPattern": "https://www.w3.org/WAI/ARIA/apg/practices/range-related-properties/",
     "keyboard": {},
     "requiredAriaAttributes": [
       "aria-valuemin",

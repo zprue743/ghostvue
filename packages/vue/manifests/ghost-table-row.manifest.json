@@ -4,7 +4,7 @@
   "name": "GhostTableRow",
   "package": "@ghostvue/vue",
   "status": "experimental",
-  "description": "Public GhostTableRow component.",
+  "description": "Native tr row.",
   "summary": "One row of table cells.",
   "props": [],
   "models": [],
@@ -13,7 +13,7 @@
     {
       "name": "default",
       "props": [],
-      "description": "Primary content."
+      "description": "GhostTableHeaderCell and GhostTableCell elements."
     }
   ],
   "exposed": [
@@ -21,7 +21,7 @@
       "name": "element",
       "kind": "property",
       "type": "HTMLTableRowElement | null",
-      "description": "Exposed property `element`."
+      "description": "The native `tr` after mount, or null before mount and after unmount."
     }
   ],
   "styling": {
@@ -30,8 +30,8 @@
     "cssProperties": []
   },
   "accessibility": {
-    "role": "generic",
-    "apgPattern": "https://www.w3.org/WAI/ARIA/apg/",
+    "role": "row",
+    "apgPattern": "https://www.w3.org/WAI/ARIA/apg/patterns/table/",
     "keyboard": {},
     "requiredAriaAttributes": []
   },

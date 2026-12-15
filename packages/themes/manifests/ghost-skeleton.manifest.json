@@ -84,9 +84,7 @@
   "accessibility": {
     "role": "generic",
     "apgPattern": "https://www.w3.org/WAI/ARIA/apg/practices/hiding-semantics/",
-    "keyboard": {
-      "Tab": "Moves past the skeleton. The root is inert and is not a tab stop."
-    },
+    "keyboard": {},
     "requiredAriaAttributes": [
       "aria-hidden"
     ]

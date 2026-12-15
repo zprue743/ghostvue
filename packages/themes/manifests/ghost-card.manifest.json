@@ -30,7 +30,7 @@
     {
       "name": "default",
       "props": [],
-      "description": "Primary content."
+      "description": "Card body, rendered in the `content` part."
     },
     {
       "name": "footer",
@@ -91,11 +91,9 @@
     "cssProperties": []
   },
   "accessibility": {
-    "role": "generic",
+    "role": "article",
     "apgPattern": "https://www.w3.org/WAI/ARIA/apg/practices/names-and-descriptions/",
-    "keyboard": {
-      "Tab": "Same contract as the unstyled GhostCard."
-    },
+    "keyboard": {},
     "requiredAriaAttributes": []
   },
   "examples": [

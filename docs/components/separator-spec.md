@@ -42,8 +42,9 @@ unresolvedQuestions: []
 
 # GhostSeparator specification
 
-**Status:** Proposed for GHO-94. Spec and implementation ship together; Zac
-approves both in PR review.
+**Status:** Proposed. Reconciled with the shipped behavior on 2026-12-15;
+approval is requested together with the rest of the display components
+family.
 
 ## Purpose and user problems
 

@@ -42,9 +42,9 @@ unresolvedQuestions: []
 
 # GhostAvatar specification
 
-**Status:** Proposed for [GHO-95](https://linear.app/ghost-vue/issue/GHO-95)
-implementation scope. Approval is PR review of this spec together with the
-implementation.
+**Status:** Proposed. Reconciled with the shipped behavior on 2026-12-15;
+approval is requested together with the rest of the display components
+family.
 
 ## Purpose and user problems
 
@@ -73,7 +73,7 @@ Headless `@ghostvue/vue` `GhostAvatar` / `useGhostAvatar`:
 
 | Prop   | Type              | Default  | Contract                                                                                                                                                |
 | ------ | ----------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `src`  | `string`          | —        | Image URL. When set, the client probes load after mount. Omit for initials-only use.                                                                    |
+| `src`  | `string`          | —        | Image URL. When set, the client probes load after mount. Omit for initials-only use; a whitespace-only value counts as omitted.                         |
 | `alt`  | `string`          | —        | Accessible name for the `<img>` when loaded. Falls back to `name` when omitted. Use `""` when the surrounding context names the entity.                 |
 | `name` | `string`          | —        | Derives fallback initials (up to two graphemes from the first two words; punctuation-only words are skipped). Also used as `alt` when `alt` is omitted. |
 | `as`   | `'span' \| 'div'` | `'span'` | Root host. Must stay valid HTML phrasing or flow content for the chosen parent.                                                                         |
@@ -90,7 +90,8 @@ the image pipeline is active:
 | `loaded`     | `src` loaded successfully.                                       |
 | `error`      | `src` failed to load.                                            |
 
-When `src` is omitted, `data-state` is omitted and the fallback is shown.
+When `src` is omitted, empty, or only whitespace, `data-state` is omitted
+and the fallback is shown.
 
 Child parts:
 
@@ -138,7 +139,8 @@ fallback content decides what shows.
 ## State model
 
 Image status is `idle` (no `src`), `loading`, `loaded`, or `error`. Status
-starts as `loading` when `src` is provided (including SSR). Transitions after
+starts as `loading` when `src` has non-whitespace content (including SSR);
+the probe and the rendered `<img>` use the trimmed value. Transitions after
 mount use `Image()` and `img` `error` handling. Changing `src` resets to
 `loading` on the client.
 

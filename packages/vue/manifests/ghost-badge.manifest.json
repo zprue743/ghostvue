@@ -41,9 +41,7 @@
   "accessibility": {
     "role": "generic",
     "apgPattern": "https://www.w3.org/WAI/ARIA/apg/practices/names-and-descriptions/",
-    "keyboard": {
-      "Tab": "Does not land on the badge. The component is not a tab stop and adds no key handling."
-    },
+    "keyboard": {},
     "requiredAriaAttributes": []
   },
   "examples": [

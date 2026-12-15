@@ -42,8 +42,9 @@ unresolvedQuestions: []
 
 # GhostSpinner specification
 
-**Status:** Submitted for GHO-72. Spec and implementation ship together for
-review; Zac approves both in the same PR.
+**Status:** Submitted. Reconciled with the shipped behavior on 2026-12-15;
+approval is requested together with the rest of the display components
+family.
 
 ## Purpose and user problems
 
@@ -171,7 +172,7 @@ copy owned by the consumer.
 ### Semantics and relationships
 
 The root is a native `<span>` with `role="status"`. That is the WAI-ARIA
-status live region ([APG live regions](https://www.w3.org/WAI/ARIA/apg/practices/live-regions/)):
+status live region ([ARIA 1.2 `status`](https://www.w3.org/TR/wai-aria-1.2/#status)):
 implicit `aria-live="polite"` and `aria-atomic="true"`. The component does not
 set those ARIA properties explicitly; the role is sufficient and leaving them
 to fallthrough means a consumer can tighten or silence the region if the
@@ -224,8 +225,8 @@ time. That judgment requires human review.
 ## Rendering and customization
 
 The `label` prop, attribute fallthrough, and the composable are the
-customization API for the unstyled component. It renders one span and, when it
-owns the name, one `GhostVisuallyHidden` child. There is no wrapper to target
+customization API for the unstyled component. It renders one span and one
+`GhostVisuallyHidden` child that holds the `label` message. There is no wrapper to target
 on the headless path. The themed wrapper's extra `span.ghost-themed-scope` is
 not a public layout surface (`display: contents`).
 
@@ -273,15 +274,15 @@ toolbar). The themed sizes are compact status marks, not 44px controls.
 
 ## Performance
 
-Rendering is constant-time and allocates one or two elements. The component
+Rendering is constant-time and allocates two elements. The component
 registers no global listeners, timers, observers, or registries. CSS animation
 is the only motion; there is no cleanup obligation.
 
 ## Composition
 
-`useGhostSpinner` owns `role="status"`, the label/name decision, and
+`useGhostSpinner` owns `role="status"`, the resolved `label` message, and
 `data-part` bindings. `GhostSpinner` spreads those onto a span and composes
-`GhostVisuallyHidden` for the default name. Themed `GhostSpinner` wraps that
+`GhostVisuallyHidden` for the message. Themed `GhostSpinner` wraps that
 component. Behavior stays in `packages/vue` because its component, attribute
 fallthrough, and Vue SFC contracts are Vue-specific. No framework-neutral core
 abstraction is needed: being CSS-animatable is not sufficient justification to
@@ -320,7 +321,7 @@ enough for a single-state primitive.
 Additive; minor Changesets for `@ghostvue/vue` and `@ghostvue/themes`. The
 public contract comprises `label`, `useGhostSpinner`, single-root attribute
 fallthrough, `role="status"`, composition with `GhostVisuallyHidden` for the
-default name, class `ghost-spinner` / `data-part="root"`, and the themed
+message, class `ghost-spinner` / `data-part="root"`, and the themed
 `tone` / `size` props plus CSS custom properties.
 
 Future changes require compatibility review even when prop names are unchanged:

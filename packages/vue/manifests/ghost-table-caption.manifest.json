@@ -4,7 +4,7 @@
   "name": "GhostTableCaption",
   "package": "@ghostvue/vue",
   "status": "experimental",
-  "description": "Public GhostTableCaption component.",
+  "description": "Native caption that names the table. Its id (consumer id or a generated one) also names the GhostTable scroll region when scrollLabel is omitted.",
   "summary": "Title that describes the table.",
   "props": [],
   "models": [],
@@ -13,7 +13,7 @@
     {
       "name": "default",
       "props": [],
-      "description": "Primary content."
+      "description": "Caption text."
     }
   ],
   "exposed": [
@@ -21,7 +21,7 @@
       "name": "element",
       "kind": "property",
       "type": "HTMLTableCaptionElement | null",
-      "description": "Exposed property `element`."
+      "description": "The native `caption` after mount, or null before mount and after unmount."
     }
   ],
   "styling": {
@@ -30,8 +30,8 @@
     "cssProperties": []
   },
   "accessibility": {
-    "role": "generic",
-    "apgPattern": "https://www.w3.org/WAI/ARIA/apg/",
+    "role": "caption",
+    "apgPattern": "https://www.w3.org/WAI/ARIA/apg/patterns/table/",
     "keyboard": {},
     "requiredAriaAttributes": []
   },

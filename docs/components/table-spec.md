@@ -56,8 +56,9 @@ unresolvedQuestions: []
 
 # GhostTable specification
 
-**Status:** Proposed for GHO-85. Spec and implementation ship together; Zac
-approves both in PR review.
+**Status:** Proposed. Reconciled with the shipped behavior on 2026-12-15;
+approval is requested together with the rest of the display components
+family.
 
 ## Purpose and user problems
 
@@ -90,16 +91,16 @@ styling hooks.
 
 Headless `@ghostvue/vue` primitives and composables:
 
-| Component              | Native element | Behavioral props                                     |
-| ---------------------- | -------------- | ---------------------------------------------------- |
-| `GhostTable`           | `table`        | `containHorizontal?: boolean` (default `false`)      |
-| `GhostTableCaption`    | `caption`      | none                                                 |
-| `GhostTableHead`       | `thead`        | none                                                 |
-| `GhostTableBody`       | `tbody`        | none                                                 |
-| `GhostTableFoot`       | `tfoot`        | none                                                 |
-| `GhostTableRow`        | `tr`           | none                                                 |
-| `GhostTableHeaderCell` | `th`           | `scope?: 'col' \| 'row' \| 'colgroup' \| 'rowgroup'` |
-| `GhostTableCell`       | `td`           | none                                                 |
+| Component              | Native element | Behavioral props                                                        |
+| ---------------------- | -------------- | ----------------------------------------------------------------------- |
+| `GhostTable`           | `table`        | `containHorizontal?: boolean` (default `false`), `scrollLabel?: string` |
+| `GhostTableCaption`    | `caption`      | none                                                                    |
+| `GhostTableHead`       | `thead`        | none                                                                    |
+| `GhostTableBody`       | `tbody`        | none                                                                    |
+| `GhostTableFoot`       | `tfoot`        | none                                                                    |
+| `GhostTableRow`        | `tr`           | none                                                                    |
+| `GhostTableHeaderCell` | `th`           | `scope?: 'col' \| 'row' \| 'colgroup' \| 'rowgroup'`                    |
+| `GhostTableCell`       | `td`           | none                                                                    |
 
 ```ts
 type GhostTableHeaderScope = 'col' | 'row' | 'colgroup' | 'rowgroup'
@@ -110,10 +111,19 @@ and the types above.
 
 `GhostTable.containHorizontal` when `true` renders:
 
-1. An outer `div` with `data-part="scroll-container"` and class
-   `ghost-table-scroll-container` (overflow is applied only in themed CSS on this
-   part).
+1. An outer `div` with `data-part="scroll-container"`, class
+   `ghost-table-scroll-container`, `role="region"`, and `tabindex="0"`
+   (overflow is applied only in themed CSS on this part). The region is named
+   by `scrollLabel` (`aria-label`) when set; otherwise, while a
+   `GhostTableCaption` is rendered, by `aria-labelledby` pointing at the
+   caption id. A contained table needs one of the two: an unnamed region is a
+   consumer error that axe reports.
 2. The native `<table>` child with `data-part="root"`.
+
+`GhostTableCaption` keeps a consumer `id` and otherwise gets a generated id
+(`useGhostId('ghost-table-caption')`), which it reports to the parent
+`GhostTable` for that `aria-labelledby` fallback. `scrollLabel` has no effect
+when `containHorizontal` is `false`.
 
 When `false`, only the `<table>` is rendered. The table never receives
 `overflow-x` from GhostVue.
@@ -180,17 +190,22 @@ order matches what assistive technology expects.
 | `th`                    | columnheader or rowheader | Determined by `scope` and placement.                  |
 | `td`                    | cell                      |                                                       |
 
-The scroll container is presentational layout only: no `role`, no
-`aria-*`. Focusable controls inside cells follow normal tab order.
+The scroll container is a named `region` with `tabindex="0"` so keyboard
+users can reach and scroll a table that overflows (WCAG 2.1.1). It is only
+rendered when `containHorizontal` is `true`. Focusable controls inside cells
+follow normal tab order.
 
 ### Keyboard interaction
 
-None added by the primitives. Interactive content inside cells uses native
-control behavior.
+None added by the primitives. The contained scroll region scrolls with the
+browser's native arrow, Page, and Home / End keys while it has focus; the
+component handles no keys itself. Interactive content inside cells uses
+native control behavior.
 
 ### Focus behavior
 
-The table is not a single tab stop. Nothing traps focus.
+The table itself is not a tab stop. With `containHorizontal`, the scroll
+region is one extra tab stop before the cell content. Nothing traps focus.
 
 ### Assistive technology expectations
 
@@ -247,11 +262,12 @@ Manifests: one JSON file per exported SFC under `packages/vue/manifests/`, plus
 ## Test plan
 
 - Vue tests: default hooks on every part, `scope` on header cells, attribute
-  fallthrough, `containHorizontal` wrapper presence, deterministic SSR strings.
+  fallthrough, `containHorizontal` wrapper presence and its region name from
+  `scrollLabel` or the caption id, deterministic SSR strings.
 - Composable tests: binding objects for each `useGhostTable*`.
 - Integration: `expectSsrHydration` on caption + thead + tbody + row grid.
-- Browser: playground section with semantic headers, `containHorizontal`, axe
-  on the table region.
+- Browser: playground section with semantic headers, a `containHorizontal`
+  region named by its caption, and axe on the table region.
 - Visual baselines: registered examples via `pnpm test:visual:docker`.
 
 ## Documentation plan

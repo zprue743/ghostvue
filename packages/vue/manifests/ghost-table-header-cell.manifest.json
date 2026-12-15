@@ -21,7 +21,7 @@
     {
       "name": "default",
       "props": [],
-      "description": "Primary content."
+      "description": "Header text."
     }
   ],
   "exposed": [
@@ -29,7 +29,7 @@
       "name": "element",
       "kind": "property",
       "type": "HTMLTableCellElement | null",
-      "description": "Exposed property `element`."
+      "description": "The native `th` after mount, or null before mount and after unmount."
     }
   ],
   "styling": {
@@ -43,8 +43,8 @@
     "cssProperties": []
   },
   "accessibility": {
-    "role": "generic",
-    "apgPattern": "https://www.w3.org/WAI/ARIA/apg/",
+    "role": "columnheader",
+    "apgPattern": "https://www.w3.org/WAI/ARIA/apg/patterns/table/",
     "keyboard": {},
     "requiredAriaAttributes": []
   },
