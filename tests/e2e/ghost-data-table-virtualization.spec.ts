@@ -51,11 +51,8 @@ async function mountedIndices(viewport: Locator): Promise<number[]> {
   )
 }
 
-async function scrollViewport(viewport: Locator, top: number): Promise<void> {
-  await viewport.evaluate((element, offset) => {
-    element.scrollTop = offset
-  }, top)
-  // One animation frame coalesces the scroll; wait for the window to follow.
+/** Waits two animation frames in the viewport's page. */
+async function scrollViewportFrames(viewport: Locator): Promise<void> {
   await viewport.evaluate(
     () =>
       new Promise<void>((resolve) => {
@@ -66,6 +63,14 @@ async function scrollViewport(viewport: Locator, top: number): Promise<void> {
         })
       }),
   )
+}
+
+async function scrollViewport(viewport: Locator, top: number): Promise<void> {
+  await viewport.evaluate((element, offset) => {
+    element.scrollTop = offset
+  }, top)
+  // One animation frame coalesces the scroll; wait for the window to follow.
+  await scrollViewportFrames(viewport)
 }
 
 test.describe('GhostDataTableViewport @component:GhostDataTable', () => {
@@ -326,6 +331,69 @@ test.describe('GhostDataTableViewport keyboard @component:GhostDataTable', () =>
       )
     })
     expect(covered).toBe(false)
+  })
+
+  test('arrow, paging, Home, and End keys natively scroll the focused viewport, and End reaches the last row @cross-browser', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    const viewport = await openExample(page, playgroundUrl, 'virtual-ledger')
+    const top = () => viewport.evaluate((element) => element.scrollTop)
+    const maxTop = await viewport.evaluate(
+      (element) => element.scrollHeight - element.clientHeight,
+    )
+    await page
+      .getByRole('searchbox', { name: 'Search memo or account' })
+      .focus()
+    await page.keyboard.press('Tab')
+    await expect(viewport).toBeFocused()
+
+    // None of these keys is intercepted: the browser scrolls the viewport
+    // (possibly animated, so each step waits for the offset to settle) and
+    // focus stays on it.
+    const settled = async (): Promise<number> => {
+      let previous = -1
+      await expect
+        .poll(async () => {
+          await scrollViewportFrames(viewport)
+          const current = await top()
+          const stable = current === previous
+          previous = current
+          return stable
+        })
+        .toBe(true)
+      return previous
+    }
+    for (const [key, direction] of [
+      ['ArrowDown', 1],
+      ['PageDown', 1],
+      ['ArrowUp', -1],
+      ['PageUp', -1],
+    ] as const) {
+      const before = await settled()
+      await page.keyboard.press(key)
+      if (direction > 0) await expect.poll(top, key).toBeGreaterThan(before)
+      else await expect.poll(top, key).toBeLessThan(before)
+      await expect(viewport, key).toBeFocused()
+    }
+
+    // End reaches the true end: the spacer holds the remaining height, and
+    // the window follows to the last of the 10,000 rows.
+    await page.keyboard.press('End')
+    await expect.poll(top).toBeGreaterThanOrEqual(maxTop - 1)
+    await expect(
+      viewport.locator('tr[data-virtual-index="9999"]'),
+    ).toBeVisible()
+    await expect(
+      viewport.locator('tr[data-virtual-index="9999"]'),
+    ).toHaveAttribute('aria-rowindex', '10001')
+    await expect(viewport).toBeFocused()
+
+    await page.keyboard.press('Home')
+    await expect.poll(top).toBe(0)
+    await expect(viewport.locator('tr[data-virtual-index="0"]')).toBeVisible()
+    await expect(viewport).toBeFocused()
+    expectNoDiagnostics(page)
   })
 
   test('sorting and filtering reset the scroll offset without moving focus', async ({

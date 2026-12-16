@@ -53,9 +53,36 @@
     "role": "generic",
     "apgPattern": "https://www.w3.org/WAI/ARIA/apg/practices/names-and-descriptions/",
     "keyboard": {
-      "Tab": "Moves focus to focusable descendants in document order. The component adds no key handling; with focusable, focusin reveals the content."
+      "Tab": "Native Tab order reaches focusable descendants at their document position; the component handles no keys. With focusable, focus inside removes the clip and focus leaving restores it."
     },
-    "requiredAriaAttributes": []
+    "requiredAriaAttributes": [],
+    "verification": {
+      "automatedKeyboard": {
+        "status": "passed",
+        "keys": {
+          "Tab": [
+            {
+              "spec": "tests/e2e/ghost-visually-hidden-keyboard.spec.ts",
+              "title": "GhostVisuallyHidden keyboard › Tab focus reveals focusable content and moving focus away hides it again @cross-browser",
+              "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/visually-hidden.spec.ts",
+              "title": "GhostVisuallyHidden › reveals a focusable skip link to keyboard users",
+              "package": "@ghostvue/vue"
+            }
+          ]
+        }
+      },
+      "manual": {
+        "status": "not-reviewed",
+        "evidence": []
+      },
+      "assistiveTechnology": {
+        "status": "not-reviewed",
+        "evidence": []
+      }
+    }
   },
   "examples": [
     "visually-hidden/action-bar",

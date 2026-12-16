@@ -90,7 +90,7 @@
         {
           "name": "getRowProps",
           "type": "(rowId: DataTableRowId) => DataTableRowProps",
-          "description": "Slot prop `getRowProps`."
+          "description": "Bind on each body `<tr>` by row id. Inside a viewport it adds `aria-rowindex` and `data-virtual-index` (the display index)."
         },
         {
           "name": "headerRowProps",
@@ -100,12 +100,12 @@
         {
           "name": "isVirtualized",
           "type": "true",
-          "description": "Slot prop `isVirtualized`."
+          "description": "Always `true` inside a viewport, so a shared template can branch on it."
         },
         {
           "name": "tableRootProps",
           "type": "DataTableTableRootProps",
-          "description": "Slot prop `tableRootProps`."
+          "description": "Bind on the `<table>`. Inside a viewport it adds `aria-rowcount` for the full row set, so the SSR render already carries it."
         },
         {
           "name": "virtualItems",
@@ -200,7 +200,88 @@
       "aria-labelledby",
       "aria-rowcount",
       "aria-rowindex"
-    ]
+    ],
+    "verification": {
+      "automatedKeyboard": {
+        "status": "passed",
+        "keys": {
+          "Tab": [
+            {
+              "spec": "tests/e2e/ghost-data-table-virtualization.spec.ts",
+              "title": "GhostDataTableViewport keyboard @component:GhostDataTable › Tab and Shift+Tab cross the window boundary in display order",
+              "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/ghost-data-table-virtualization.spec.ts",
+              "title": "GhostDataTableViewport keyboard @component:GhostDataTable › forward and reverse entry follow display order at any scroll position",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "Shift+Tab": [
+            {
+              "spec": "tests/e2e/ghost-data-table-virtualization.spec.ts",
+              "title": "GhostDataTableViewport keyboard @component:GhostDataTable › Tab and Shift+Tab cross the window boundary in display order",
+              "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/ghost-data-table-virtualization.spec.ts",
+              "title": "GhostDataTableViewport keyboard @component:GhostDataTable › forward and reverse entry follow display order at any scroll position",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "ArrowUp": [
+            {
+              "spec": "tests/e2e/ghost-data-table-virtualization.spec.ts",
+              "title": "GhostDataTableViewport keyboard @component:GhostDataTable › arrow, paging, Home, and End keys natively scroll the focused viewport, and End reaches the last row @cross-browser",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "ArrowDown": [
+            {
+              "spec": "tests/e2e/ghost-data-table-virtualization.spec.ts",
+              "title": "GhostDataTableViewport keyboard @component:GhostDataTable › arrow, paging, Home, and End keys natively scroll the focused viewport, and End reaches the last row @cross-browser",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "PageUp": [
+            {
+              "spec": "tests/e2e/ghost-data-table-virtualization.spec.ts",
+              "title": "GhostDataTableViewport keyboard @component:GhostDataTable › arrow, paging, Home, and End keys natively scroll the focused viewport, and End reaches the last row @cross-browser",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "PageDown": [
+            {
+              "spec": "tests/e2e/ghost-data-table-virtualization.spec.ts",
+              "title": "GhostDataTableViewport keyboard @component:GhostDataTable › arrow, paging, Home, and End keys natively scroll the focused viewport, and End reaches the last row @cross-browser",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "Home": [
+            {
+              "spec": "tests/e2e/ghost-data-table-virtualization.spec.ts",
+              "title": "GhostDataTableViewport keyboard @component:GhostDataTable › arrow, paging, Home, and End keys natively scroll the focused viewport, and End reaches the last row @cross-browser",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "End": [
+            {
+              "spec": "tests/e2e/ghost-data-table-virtualization.spec.ts",
+              "title": "GhostDataTableViewport keyboard @component:GhostDataTable › arrow, paging, Home, and End keys natively scroll the focused viewport, and End reaches the last row @cross-browser",
+              "package": "@ghostvue/vue"
+            }
+          ]
+        }
+      },
+      "manual": {
+        "status": "not-reviewed",
+        "evidence": []
+      },
+      "assistiveTechnology": {
+        "status": "not-reviewed",
+        "evidence": []
+      }
+    }
   },
   "examples": [],
   "spec": {

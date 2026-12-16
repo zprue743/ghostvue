@@ -33,7 +33,7 @@
       "name": "columnFilters",
       "type": "DataTableColumnFilter[]",
       "required": false,
-      "description": "Declared prop `columnFilters`.",
+      "description": "Controlled column filters (`v-model:columnFilters`), one `{ id, value }` entry per filtered column.",
       "deprecated": false
     },
     {
@@ -54,21 +54,21 @@
       "name": "defaultColumnFilters",
       "type": "DataTableColumnFilter[]",
       "required": false,
-      "description": "Declared prop `defaultColumnFilters`.",
+      "description": "Initial uncontrolled column filters.",
       "deprecated": false
     },
     {
       "name": "defaultExpandedRowIds",
       "type": "DataTableRowId[]",
       "required": false,
-      "description": "Declared prop `defaultExpandedRowIds`.",
+      "description": "Initial uncontrolled expanded row ids.",
       "deprecated": false
     },
     {
       "name": "defaultGlobalFilter",
       "type": "unknown",
       "required": false,
-      "description": "Declared prop `defaultGlobalFilter`.",
+      "description": "Initial uncontrolled global filter value.",
       "deprecated": false
     },
     {
@@ -82,7 +82,7 @@
       "name": "defaultSelectedRowIds",
       "type": "DataTableRowId[]",
       "required": false,
-      "description": "Declared prop `defaultSelectedRowIds`.",
+      "description": "Initial uncontrolled selected row ids.",
       "deprecated": false
     },
     {
@@ -96,7 +96,7 @@
       "name": "defaultSorting",
       "type": "DataTableColumnSort[]",
       "required": false,
-      "description": "Declared prop `defaultSorting`.",
+      "description": "Initial uncontrolled sort, in priority order. The first entry is the primary sort.",
       "deprecated": false
     },
     {
@@ -151,7 +151,7 @@
       "name": "expandedRowIds",
       "type": "DataTableRowId[]",
       "required": false,
-      "description": "Declared prop `expandedRowIds`.",
+      "description": "Controlled expanded row ids (`v-model:expandedRowIds`): the rows whose detail row is open.",
       "deprecated": false
     },
     {
@@ -165,7 +165,7 @@
       "name": "globalFilter",
       "type": "unknown",
       "required": false,
-      "description": "Declared prop `globalFilter`.",
+      "description": "Controlled global filter value (`v-model:globalFilter`), matched against every filterable column.",
       "deprecated": false
     },
     {
@@ -247,7 +247,7 @@
       "name": "selectedRowIds",
       "type": "DataTableRowId[]",
       "required": false,
-      "description": "Declared prop `selectedRowIds`.",
+      "description": "Controlled selected row ids (`v-model:selectedRowIds`). Ids of rows hidden by a filter or on another page stay selected. A read-only projection while `enableQuerySelection` is `true`.",
       "deprecated": false
     },
     {
@@ -261,7 +261,7 @@
       "name": "sorting",
       "type": "DataTableColumnSort[]",
       "required": false,
-      "description": "Declared prop `sorting`.",
+      "description": "Controlled sort (`v-model:sorting`), in priority order. The first entry is the primary sort.",
       "deprecated": false
     }
   ],
@@ -270,57 +270,57 @@
       "prop": "columnFilters",
       "event": "update:columnFilters",
       "type": "DataTableColumnFilter[]",
-      "description": "v-model binding for `columnFilters`."
+      "description": "Two-way binding for the column filters (`v-model:columnFilters`)."
     },
     {
       "prop": "expandedRowIds",
       "event": "update:expandedRowIds",
       "type": "DataTableRowId[]",
-      "description": "v-model binding for `expandedRowIds`."
+      "description": "Two-way binding for the expanded row ids (`v-model:expandedRowIds`)."
     },
     {
       "prop": "globalFilter",
       "event": "update:globalFilter",
       "type": "unknown",
-      "description": "v-model binding for `globalFilter`."
+      "description": "Two-way binding for the global filter value (`v-model:globalFilter`)."
     },
     {
       "prop": "pagination",
       "event": "update:pagination",
       "type": "DataTablePaginationState",
-      "description": "v-model binding for `pagination`."
+      "description": "Two-way binding for `{ pageIndex, pageSize }` (`v-model:pagination`). `pageIndex` is 1-based."
     },
     {
       "prop": "selectedRowIds",
       "event": "update:selectedRowIds",
       "type": "DataTableRowId[]",
-      "description": "v-model binding for `selectedRowIds`."
+      "description": "Two-way binding for the selected row ids (`v-model:selectedRowIds`)."
     },
     {
       "prop": "selection",
       "event": "update:selection",
       "type": "DataTableSelection",
-      "description": "v-model binding for `selection`."
+      "description": "Two-way binding for the `ids` or `query` selection (`v-model:selection`). Read only while `enableQuerySelection` is `true`."
     },
     {
       "prop": "sorting",
       "event": "update:sorting",
       "type": "DataTableColumnSort[]",
-      "description": "v-model binding for `sorting`."
+      "description": "Two-way binding for the sort, in priority order (`v-model:sorting`)."
     }
   ],
   "events": [
     {
       "name": "stateChange",
       "payloadType": "DataTableStateChangePayload",
-      "description": "Emitted as `stateChange`."
+      "description": "Emitted once per user action that changes the query, and on `retry()`, with the full `query` after reset rules, the `trigger`, and a fresh `requestId`. Server tables fetch from `payload.query` only."
     }
   ],
   "slots": [
     {
       "name": "default",
       "props": [],
-      "description": "Primary content."
+      "description": "Renderless content. Receives the table bindings: rows, headers, prop helpers for the table, sort buttons, checkboxes, and expand buttons, and the table actions."
     }
   ],
   "exposed": [
@@ -328,49 +328,49 @@
       "name": "canSelectAllMatching",
       "kind": "property",
       "type": "boolean",
-      "description": "Exposed property `canSelectAllMatching`."
+      "description": "Whether `selectAllMatching()` would extend the selection to every server row matching the filters."
     },
     {
       "name": "clearSorting",
       "kind": "method",
       "type": "() => void",
-      "description": "Exposed method `clearSorting`."
+      "description": "Removes every sort."
     },
     {
       "name": "getPrePaginationRowModel",
       "kind": "method",
       "type": "() => readonly import('./ghost-data-table').DataTableRow<TData>[]",
-      "description": "Exposed method `getPrePaginationRowModel`."
+      "description": "Returns the filtered and sorted rows before the pagination slice."
     },
     {
       "name": "getRowModel",
       "kind": "method",
       "type": "() => readonly import('./ghost-data-table').DataTableRow<TData>[]",
-      "description": "Exposed method `getRowModel`."
+      "description": "Returns the rows rendered in the body: filtered, sorted, and sliced to the current page."
     },
     {
       "name": "getSelectedRowModel",
       "kind": "method",
       "type": "() => readonly import('./ghost-data-table').DataTableRow<TData>[]",
-      "description": "Exposed method `getSelectedRowModel`."
+      "description": "Returns the selected rows among `getRowModel()`, for display. The full selected id list can be larger."
     },
     {
       "name": "headerSelectionState",
       "kind": "property",
       "type": "import('./ghost-data-table').DataTableHeaderSelectionState",
-      "description": "Exposed property `headerSelectionState`."
+      "description": "Select-all checkbox state (`allSelected`, `someSelected`) for the rows the header checkbox targets."
     },
     {
       "name": "isRowSelected",
       "kind": "method",
       "type": "(rowId: import('./ghost-data-table').DataTableRowId) => boolean",
-      "description": "Exposed method `isRowSelected`."
+      "description": "Returns whether the row with this id is selected. In `query` mode, `true` for a loaded row whose id is not excluded."
     },
     {
       "name": "resetRowSelection",
       "kind": "method",
       "type": "() => void",
-      "description": "Exposed method `resetRowSelection`."
+      "description": "Clears the row selection."
     },
     {
       "name": "retry",
@@ -388,13 +388,13 @@
       "name": "selectedCount",
       "kind": "property",
       "type": "number",
-      "description": "Exposed property `selectedCount`."
+      "description": "Number of selected rows. In `query` mode, `rowCount` minus the excluded ids; `selectedCountKind` says how exact it is."
     },
     {
       "name": "selectedCountKind",
       "kind": "property",
       "type": "import('./ghost-data-table').DataTableSelectionCountKind",
-      "description": "Exposed property `selectedCountKind`."
+      "description": "How exact `selectedCount` is: `'exact'`, `'atLeast'` once a row is excluded from a query selection, or `'estimate'` when `rowCountExact` is `false`."
     },
     {
       "name": "selection",
@@ -406,73 +406,73 @@
       "name": "selectionAnnouncement",
       "kind": "property",
       "type": "string",
-      "description": "Exposed property `selectionAnnouncement`."
+      "description": "Polite live-region text for the last selection action while `enableQuerySelection` is `true`. Otherwise empty."
     },
     {
       "name": "setColumnFilter",
       "kind": "method",
       "type": "(columnId: string, value: unknown) => void",
-      "description": "Exposed method `setColumnFilter`."
+      "description": "Sets the filter value of one column."
     },
     {
       "name": "setColumnFilters",
       "kind": "method",
       "type": "(columnFilters: import('./ghost-data-table').DataTableColumnFilter[]) => void",
-      "description": "Exposed method `setColumnFilters`."
+      "description": "Replaces every column filter."
     },
     {
       "name": "setGlobalFilter",
       "kind": "method",
       "type": "(globalFilter: unknown) => void",
-      "description": "Exposed method `setGlobalFilter`."
+      "description": "Sets the global filter value."
     },
     {
       "name": "setPageIndex",
       "kind": "method",
       "type": "(pageIndex: number) => void",
-      "description": "Exposed method `setPageIndex`."
+      "description": "Moves to a page. `pageIndex` is 1-based."
     },
     {
       "name": "setPageSize",
       "kind": "method",
       "type": "(pageSize: number) => void",
-      "description": "Exposed method `setPageSize`."
+      "description": "Changes the page size and returns to page 1."
     },
     {
       "name": "setPagination",
       "kind": "method",
       "type": "(pagination: import('./ghost-data-table').DataTablePaginationState) => void",
-      "description": "Exposed method `setPagination`."
+      "description": "Replaces `{ pageIndex, pageSize }`. `pageIndex` is 1-based."
     },
     {
       "name": "setSorting",
       "kind": "method",
       "type": "(sorting: DataTableColumnSort[]) => void",
-      "description": "Exposed method `setSorting`."
+      "description": "Replaces the sort, in priority order."
     },
     {
       "name": "toggleAllRowsSelected",
       "kind": "method",
       "type": "(value?: boolean) => void",
-      "description": "Exposed method `toggleAllRowsSelected`."
+      "description": "Selects or clears every row the header checkbox targets: all filtered rows across pages on a local table, the loaded page on a server table. Pass `value` to force a state."
     },
     {
       "name": "toggleRowExpanded",
       "kind": "method",
       "type": "(rowId: import('./ghost-data-table').DataTableRowId, value?: boolean) => void",
-      "description": "Exposed method `toggleRowExpanded`."
+      "description": "Opens or closes the detail row of one row. Pass `value` to force a state."
     },
     {
       "name": "toggleRowSelected",
       "kind": "method",
       "type": "(rowId: import('./ghost-data-table').DataTableRowId, value?: boolean) => void",
-      "description": "Exposed method `toggleRowSelected`."
+      "description": "Selects or clears one row. Pass `value` to force a state."
     },
     {
       "name": "toggleSorting",
       "kind": "method",
       "type": "(columnId: string, multi?: boolean) => void",
-      "description": "Exposed method `toggleSorting`."
+      "description": "Cycles the sort of one column, like its sort button. With `enableMultiSort` and `multi` set to `true`, adds the column as a secondary sort, flips it, or removes it."
     }
   ],
   "styling": {
@@ -485,13 +485,122 @@
     "apgPattern": "https://www.w3.org/WAI/ARIA/apg/patterns/table/",
     "keyboard": {
       "Tab": "Moves between the focusable controls the consumer renders (sort buttons, checkboxes, expand buttons) in DOM order. No grid or roving cell focus.",
+      "Shift+Tab": "Moves to the previous focusable control in DOM order.",
       "Space": "Toggles a focused selection GhostCheckbox, or activates a focused sort or expand button.",
       "Enter": "Activates a focused sort or expand button. Does not toggle checkboxes.",
       "Shift+Enter": "With enableMultiSort, adds the focused sort button's column to the sort, flips it from ascending to descending in place, or removes it. Otherwise the same as Enter.",
       "Shift+Space": "Same as Shift+Enter. The default renderers keep the Shift state from keydown when Shift is released before Space.",
       "Escape": "No sort effect. It never clears the sort."
     },
-    "requiredAriaAttributes": []
+    "requiredAriaAttributes": [
+      "aria-sort",
+      "aria-expanded",
+      "aria-controls"
+    ],
+    "verification": {
+      "automatedKeyboard": {
+        "status": "passed",
+        "keys": {
+          "Tab": [
+            {
+              "spec": "tests/e2e/ghost-data-table-keyboard.spec.ts",
+              "title": "GhostDataTable keyboard @component:GhostDataTable › Tab and Shift+Tab walk the full composition in DOM order; Space toggles checkboxes, Enter and Space activate sort and expand @cross-browser",
+              "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/ghost-data-table-multi-sort.spec.ts",
+              "title": "GhostDataTable multi-sort @component:GhostDataTable › keeps native Tab order across sort buttons and ignores a fourth column at the cap",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "Shift+Tab": [
+            {
+              "spec": "tests/e2e/ghost-data-table-keyboard.spec.ts",
+              "title": "GhostDataTable keyboard @component:GhostDataTable › Tab and Shift+Tab walk the full composition in DOM order; Space toggles checkboxes, Enter and Space activate sort and expand @cross-browser",
+              "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/ghost-data-table-multi-sort.spec.ts",
+              "title": "GhostDataTable multi-sort @component:GhostDataTable › keeps native Tab order across sort buttons and ignores a fourth column at the cap",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "Space": [
+            {
+              "spec": "tests/e2e/ghost-data-table-keyboard.spec.ts",
+              "title": "GhostDataTable keyboard @component:GhostDataTable › Tab and Shift+Tab walk the full composition in DOM order; Space toggles checkboxes, Enter and Space activate sort and expand @cross-browser",
+              "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/ghost-data-table.spec.ts",
+              "title": "GhostDataTable @component:GhostDataTable › runs the approval script on full composition fixture (b) with zero axe violations",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "Enter": [
+            {
+              "spec": "tests/e2e/ghost-data-table-keyboard.spec.ts",
+              "title": "GhostDataTable keyboard @component:GhostDataTable › Tab and Shift+Tab walk the full composition in DOM order; Space toggles checkboxes, Enter and Space activate sort and expand @cross-browser",
+              "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/ghost-data-table.spec.ts",
+              "title": "GhostDataTable @component:GhostDataTable › runs the approval script on full composition fixture (b) with zero axe violations",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "Shift+Enter": [
+            {
+              "spec": "tests/e2e/ghost-data-table-keyboard.spec.ts",
+              "title": "GhostDataTable keyboard @component:GhostDataTable › without enableMultiSort, Shift+Enter and Shift+Space sort like Enter, and Escape keeps the sort @cross-browser",
+              "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/ghost-data-table-multi-sort.spec.ts",
+              "title": "GhostDataTable multi-sort @component:GhostDataTable › Shift+Enter, Shift+Space, and Shift+click add, flip, and remove sorts while focus stays put",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "Shift+Space": [
+            {
+              "spec": "tests/e2e/ghost-data-table-keyboard.spec.ts",
+              "title": "GhostDataTable keyboard @component:GhostDataTable › without enableMultiSort, Shift+Enter and Shift+Space sort like Enter, and Escape keeps the sort @cross-browser",
+              "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/ghost-data-table-multi-sort.spec.ts",
+              "title": "GhostDataTable multi-sort @component:GhostDataTable › Shift+Enter, Shift+Space, and Shift+click add, flip, and remove sorts while focus stays put",
+              "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/ghost-data-table-multi-sort.spec.ts",
+              "title": "GhostDataTable multi-sort @component:GhostDataTable › keeps the Shift state when Shift is released before Space @cross-browser",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "Escape": [
+            {
+              "spec": "tests/e2e/ghost-data-table-keyboard.spec.ts",
+              "title": "GhostDataTable keyboard @component:GhostDataTable › without enableMultiSort, Shift+Enter and Shift+Space sort like Enter, and Escape keeps the sort @cross-browser",
+              "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/ghost-data-table-multi-sort.spec.ts",
+              "title": "GhostDataTable multi-sort @component:GhostDataTable › plain Enter and Space follow the single-column rules and Escape keeps the sort",
+              "package": "@ghostvue/vue"
+            }
+          ]
+        }
+      },
+      "manual": {
+        "status": "not-reviewed",
+        "evidence": []
+      },
+      "assistiveTechnology": {
+        "status": "not-reviewed",
+        "evidence": []
+      }
+    }
   },
   "examples": [
     "data-table/basic-invoices",
