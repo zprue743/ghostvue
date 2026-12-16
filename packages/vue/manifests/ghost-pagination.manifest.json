@@ -44,7 +44,7 @@
       "type": "string",
       "default": "More pages",
       "required": false,
-      "description": "Declared prop `ellipsisLabel`.",
+      "description": "Accessible name of each ellipsis marker (`role=\"img\"`); the visible glyph is `aria-hidden`.",
       "deprecated": false
     },
     {
@@ -52,14 +52,14 @@
       "type": "string",
       "default": "First page",
       "required": false,
-      "description": "Declared prop `firstLabel`.",
+      "description": "Accessible name of the first-page control when `showEdges` is `true`.",
       "deprecated": false
     },
     {
       "name": "getPageLabel",
       "type": "((page: number) => string)",
       "required": false,
-      "description": "Declared prop `getPageLabel`.",
+      "description": "Formats the accessible name of a numbered page control. Defaults to `Page ${page}`; the current page is marked with `aria-current`, not in the name.",
       "deprecated": false
     },
     {
@@ -67,7 +67,7 @@
       "type": "string",
       "default": "Last page",
       "required": false,
-      "description": "Declared prop `lastLabel`.",
+      "description": "Accessible name of the last-page control when `showEdges` is `true`.",
       "deprecated": false
     },
     {
@@ -82,7 +82,7 @@
       "type": "string",
       "default": "Next page",
       "required": false,
-      "description": "Declared prop `nextLabel`.",
+      "description": "Accessible name of the next-page control.",
       "deprecated": false
     },
     {
@@ -97,7 +97,7 @@
       "type": "string",
       "default": "Previous page",
       "required": false,
-      "description": "Declared prop `previousLabel`.",
+      "description": "Accessible name of the previous-page control.",
       "deprecated": false
     },
     {
@@ -122,7 +122,7 @@
       "prop": "modelValue",
       "event": "update:modelValue",
       "type": "number",
-      "description": "v-model binding for `modelValue`."
+      "description": "Two-way binding for the 1-based current page (`v-model`). Omit for uncontrolled mode with `defaultPage`."
     }
   ],
   "events": [],
@@ -133,10 +133,10 @@
         {
           "name": "placement",
           "type": "'end' | 'start'",
-          "description": "Slot prop `placement`."
+          "description": "Whether the marker stands for pages before (`start`) or after (`end`) the current window."
         }
       ],
-      "description": "Named slot `ellipsis`."
+      "description": "Visible glyph inside each ellipsis marker; defaults to an `aria-hidden` `…`."
     },
     {
       "name": "page",
@@ -144,15 +144,15 @@
         {
           "name": "current",
           "type": "boolean",
-          "description": "Slot prop `current`."
+          "description": "Whether this is the current page."
         },
         {
           "name": "page",
           "type": "number",
-          "description": "Slot prop `page`."
+          "description": "The 1-based page number this button selects."
         }
       ],
-      "description": "Named slot `page`."
+      "description": "Visible content of a numbered page button; defaults to the page number. The button keeps its `aria-label`."
     }
   ],
   "exposed": [
@@ -160,7 +160,7 @@
       "name": "blur",
       "kind": "method",
       "type": "() => void",
-      "description": "Exposed method `blur`."
+      "description": "Removes focus from a focused pagination control."
     },
     {
       "name": "element",
@@ -172,7 +172,7 @@
       "name": "focus",
       "kind": "method",
       "type": "(options?: FocusOptions) => void",
-      "description": "Exposed method `focus`."
+      "description": "Focuses the current page button, or the first enabled control when no current page button renders; accepts native `FocusOptions`."
     }
   ],
   "styling": {
@@ -233,13 +233,50 @@
     "role": "navigation",
     "apgPattern": "https://www.w3.org/WAI/ARIA/apg/practices/landmark-regions/",
     "keyboard": {
-      "Tab": "Move focus among pagination controls.",
-      "Enter": "Activate the focused control.",
-      "Space": "Activate the focused control."
+      "Tab": "Moves focus through every rendered control in order. Each control is its own tab stop (no roving tabindex); controls inactive at the first or last page stay focusable.",
+      "Enter": "Activates the focused control (native button). Inactive edge controls (`aria-disabled=\"true\"`) and the current page ignore it. Focus stays on the control.",
+      "Space": "Activates the focused control (native button) with the same rules as Enter."
     },
     "requiredAriaAttributes": [
-      "aria-label"
-    ]
+      "aria-label",
+      "aria-current"
+    ],
+    "verification": {
+      "automatedKeyboard": {
+        "status": "passed",
+        "keys": {
+          "Tab": [
+            {
+              "spec": "tests/e2e/ghost-pagination-keyboard.spec.ts",
+              "title": "GhostPagination keyboard › Tab reaches every control and Enter and Space change the page without moving focus @cross-browser",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "Enter": [
+            {
+              "spec": "tests/e2e/ghost-pagination-keyboard.spec.ts",
+              "title": "GhostPagination keyboard › Tab reaches every control and Enter and Space change the page without moving focus @cross-browser",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "Space": [
+            {
+              "spec": "tests/e2e/ghost-pagination-keyboard.spec.ts",
+              "title": "GhostPagination keyboard › Tab reaches every control and Enter and Space change the page without moving focus @cross-browser",
+              "package": "@ghostvue/vue"
+            }
+          ]
+        }
+      },
+      "manual": {
+        "status": "not-reviewed",
+        "evidence": []
+      },
+      "assistiveTechnology": {
+        "status": "not-reviewed",
+        "evidence": []
+      }
+    }
   },
   "examples": [
     "pagination/basic",

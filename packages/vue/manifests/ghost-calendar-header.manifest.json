@@ -4,7 +4,7 @@
   "name": "GhostCalendarHeader",
   "package": "@ghostvue/vue",
   "status": "experimental",
-  "description": "Public GhostCalendarHeader component.",
+  "description": "Navigation region for the heading and month buttons. Renders `role=\"group\"` with `aria-label=\"Calendar navigation\"` unless the consumer passes one.",
   "summary": "Top row holding the month name and navigation buttons.",
   "props": [
     {
@@ -12,7 +12,7 @@
       "type": "GhostCalendarHeaderElement",
       "default": "div",
       "required": false,
-      "description": "Declared prop `as`.",
+      "description": "Tag name or component rendered for the header (default `div`).",
       "deprecated": false
     }
   ],
@@ -22,7 +22,7 @@
     {
       "name": "default",
       "props": [],
-      "description": "Primary content."
+      "description": "Usually `GhostCalendarPrevButton`, `GhostCalendarHeading`, and `GhostCalendarNextButton`."
     }
   ],
   "exposed": [
@@ -30,19 +30,19 @@
       "name": "blur",
       "kind": "method",
       "type": "() => void",
-      "description": "Exposed method `blur`."
+      "description": "Removes focus from the rendered host element."
     },
     {
       "name": "element",
       "kind": "property",
       "type": "HTMLElement | null",
-      "description": "Exposed property `element`."
+      "description": "Rendered host element after mount; `null` before mount and after unmount."
     },
     {
       "name": "focus",
       "kind": "method",
       "type": "(options?: FocusOptions) => void",
-      "description": "Exposed method `focus`."
+      "description": "Focuses the rendered host element; accepts native `FocusOptions`."
     }
   ],
   "styling": {

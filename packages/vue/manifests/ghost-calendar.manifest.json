@@ -11,14 +11,14 @@
       "name": "defaultValue",
       "type": "GhostCalendarValue",
       "required": false,
-      "description": "Declared prop `defaultValue`.",
+      "description": "Initial selection when `modelValue` is omitted.",
       "deprecated": false
     },
     {
       "name": "defaultVisibleMonth",
       "type": "CalendarDate",
       "required": false,
-      "description": "Declared prop `defaultVisibleMonth`.",
+      "description": "Initial displayed month when `visibleMonth` is omitted. Defaults to the selected date's month, else January 2024; `today` does not affect it.",
       "deprecated": false
     },
     {
@@ -26,14 +26,14 @@
       "type": "boolean",
       "default": false,
       "required": false,
-      "description": "Declared prop `disabled`.",
+      "description": "Disables the whole calendar: every date and the month buttons are natively disabled and grid keys are ignored.",
       "deprecated": false
     },
     {
       "name": "isDateDisabled",
       "type": "((date: CalendarDate) => boolean)",
       "required": false,
-      "description": "Declared prop `isDateDisabled`.",
+      "description": "Marks extra dates unavailable. They stay focusable, carry `aria-disabled=\"true\"`, and cannot be selected. Must be pure.",
       "deprecated": false
     },
     {
@@ -41,28 +41,28 @@
       "type": "string",
       "default": "en-US",
       "required": false,
-      "description": "Declared prop `locale`.",
+      "description": "BCP 47 locale for month, weekday, and full-date labels, and for the default week start.",
       "deprecated": false
     },
     {
       "name": "maxValue",
       "type": "CalendarDate",
       "required": false,
-      "description": "Declared prop `maxValue`.",
+      "description": "Latest selectable date. Later dates are natively disabled and keyboard moves stop at it.",
       "deprecated": false
     },
     {
       "name": "minValue",
       "type": "CalendarDate",
       "required": false,
-      "description": "Declared prop `minValue`.",
+      "description": "Earliest selectable date. Earlier dates are natively disabled and keyboard moves stop at it.",
       "deprecated": false
     },
     {
       "name": "modelValue",
       "type": "GhostCalendarValue | null",
       "required": false,
-      "description": "Declared prop `modelValue`.",
+      "description": "Controlled selection: a `CalendarDate` in `single` mode or `{ start, end }` in `range` mode. Omit for uncontrolled mode; `null` is a controlled empty selection that ignores `defaultValue`.",
       "deprecated": false
     },
     {
@@ -70,28 +70,28 @@
       "type": "GhostCalendarSelectionMode",
       "default": "single",
       "required": false,
-      "description": "Declared prop `selectionMode`.",
+      "description": "`single` selects one date; `range` selects an inclusive `{ start, end }` range over two activations.",
       "deprecated": false
     },
     {
       "name": "today",
       "type": "CalendarDate",
       "required": false,
-      "description": "Declared prop `today`.",
+      "description": "Date treated as today for `data-today`, `aria-current=\"date\"`, and initial focus. Omitted means no today marking, which keeps SSR deterministic.",
       "deprecated": false
     },
     {
       "name": "visibleMonth",
       "type": "CalendarDate",
       "required": false,
-      "description": "Declared prop `visibleMonth`.",
+      "description": "Controlled displayed month (normalized to its first day). Omit for uncontrolled mode.",
       "deprecated": false
     },
     {
       "name": "weekStartsOn",
       "type": "number",
       "required": false,
-      "description": "Declared prop `weekStartsOn`.",
+      "description": "First day of the week (`0` = Sunday … `6` = Saturday). Omit to use the locale's week start.",
       "deprecated": false
     }
   ],
@@ -100,20 +100,20 @@
       "prop": "modelValue",
       "event": "update:modelValue",
       "type": "GhostCalendarValue | null",
-      "description": "v-model binding for `modelValue`."
+      "description": "Two-way binding for the selection (`v-model`). Emits a proposal on each accepted activation; a controlled parent that ignores it keeps the prior value."
     },
     {
       "prop": "visibleMonth",
       "event": "update:visibleMonth",
       "type": "CalendarDate",
-      "description": "v-model binding for `visibleMonth`."
+      "description": "Two-way binding for the displayed month (`v-model:visibleMonth`). Emits when the month buttons or a grid key change the month."
     }
   ],
   "events": [
     {
       "name": "select",
       "payloadType": "CalendarDate",
-      "description": "Emitted as `select`."
+      "description": "Fires once per accepted date activation, after `update:modelValue`, including repeat activation of the selected date and when a controlled parent ignores the proposal. Rejected activations emit nothing."
     }
   ],
   "slots": [
@@ -123,17 +123,17 @@
         {
           "name": "modelValue",
           "type": "GhostCalendarValue",
-          "description": "Slot prop `modelValue`."
+          "description": "Current selection; `undefined` when nothing is selected."
         },
         {
           "name": "selectionMode",
           "type": "GhostCalendarSelectionMode",
-          "description": "Slot prop `selectionMode`."
+          "description": "Current `selectionMode`."
         },
         {
           "name": "visibleMonth",
           "type": "CalendarDate",
-          "description": "Slot prop `visibleMonth`."
+          "description": "First day of the displayed month."
         }
       ],
       "description": "Container content."
@@ -144,7 +144,7 @@
       "name": "element",
       "kind": "property",
       "type": "HTMLElement | null",
-      "description": "Root element after mount; null before mount."
+      "description": "Always `null`: the root is renderless. Use the grid or a part ref for DOM access."
     }
   ],
   "styling": {
@@ -158,10 +158,198 @@
     "cssProperties": []
   },
   "accessibility": {
-    "role": "generic",
-    "apgPattern": "https://www.w3.org/WAI/ARIA/apg/",
-    "keyboard": {},
-    "requiredAriaAttributes": []
+    "role": "grid",
+    "apgPattern": "https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/examples/datepicker-dialog/",
+    "keyboard": {
+      "Tab": "Moves focus into the grid on its single tab stop: the roving date, which starts at the selected date, else `today`, else the first day of the visible month. The next Tab leaves the grid.",
+      "Shift+Tab": "Moves focus out of the grid to the previous tab stop in one step; Tab returns to the same roving date.",
+      "ArrowLeft": "Previous day (next day in RTL). Crosses into the adjacent month.",
+      "ArrowRight": "Next day (previous day in RTL). Crosses into the adjacent month.",
+      "ArrowUp": "Same day previous week.",
+      "ArrowDown": "Same day next week.",
+      "Home": "First day of the focused week (respects `weekStartsOn`).",
+      "End": "Last day of the focused week.",
+      "PageUp": "Same day previous month, clamped to the month's last day.",
+      "PageDown": "Same day next month, clamped to the month's last day.",
+      "Shift+PageUp": "Same day previous year.",
+      "Shift+PageDown": "Same day next year.",
+      "Enter": "Selects the focused date unless it is unavailable, outside the visible month, or out of bounds.",
+      "Space": "Selects the focused date with the same rules as Enter."
+    },
+    "requiredAriaAttributes": [
+      "aria-labelledby",
+      "aria-label",
+      "aria-selected",
+      "aria-live"
+    ],
+    "verification": {
+      "automatedKeyboard": {
+        "status": "passed",
+        "keys": {
+          "Tab": [
+            {
+              "spec": "tests/e2e/ghost-calendar.spec.ts",
+              "title": "GhostCalendar › tab into grid focuses selected or today",
+              "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/ghost-calendar-keyboard.spec.ts",
+              "title": "GhostCalendar keyboard › the grid is one Tab stop that remembers the roving date @cross-browser",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "Shift+Tab": [
+            {
+              "spec": "tests/e2e/ghost-calendar-keyboard.spec.ts",
+              "title": "GhostCalendar keyboard › the grid is one Tab stop that remembers the roving date @cross-browser",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "ArrowLeft": [
+            {
+              "spec": "tests/e2e/ghost-calendar.spec.ts",
+              "title": "GhostCalendar › keyboard grid navigation uses real DOM focus @cross-browser",
+              "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/ghost-calendar.spec.ts",
+              "title": "GhostCalendar › RTL mirrors horizontal arrows @cross-browser",
+              "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/ghost-calendar.spec.ts",
+              "title": "GhostCalendar › clamps month-sized moves and min/max focus bounds",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "ArrowRight": [
+            {
+              "spec": "tests/e2e/ghost-calendar.spec.ts",
+              "title": "GhostCalendar › keyboard grid navigation uses real DOM focus @cross-browser",
+              "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/ghost-calendar.spec.ts",
+              "title": "GhostCalendar › RTL mirrors horizontal arrows @cross-browser",
+              "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/ghost-calendar.spec.ts",
+              "title": "GhostCalendar › clamps month-sized moves and min/max focus bounds",
+              "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/ghost-calendar-keyboard.spec.ts",
+              "title": "GhostCalendar keyboard › the grid is one Tab stop that remembers the roving date @cross-browser",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "ArrowUp": [
+            {
+              "spec": "tests/e2e/ghost-calendar.spec.ts",
+              "title": "GhostCalendar › keyboard grid navigation uses real DOM focus @cross-browser",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "ArrowDown": [
+            {
+              "spec": "tests/e2e/ghost-calendar.spec.ts",
+              "title": "GhostCalendar › keyboard grid navigation uses real DOM focus @cross-browser",
+              "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/ghost-calendar.spec.ts",
+              "title": "GhostCalendar › unavailable dates stay focusable and block selection",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "Home": [
+            {
+              "spec": "tests/e2e/ghost-calendar.spec.ts",
+              "title": "GhostCalendar › Home and End use week boundaries",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "End": [
+            {
+              "spec": "tests/e2e/ghost-calendar.spec.ts",
+              "title": "GhostCalendar › Home and End use week boundaries",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "PageUp": [
+            {
+              "spec": "tests/e2e/ghost-calendar.spec.ts",
+              "title": "GhostCalendar › keyboard grid navigation uses real DOM focus @cross-browser",
+              "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/ghost-calendar.spec.ts",
+              "title": "GhostCalendar › clamps month-sized moves and min/max focus bounds",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "PageDown": [
+            {
+              "spec": "tests/e2e/ghost-calendar.spec.ts",
+              "title": "GhostCalendar › keyboard grid navigation uses real DOM focus @cross-browser",
+              "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/ghost-calendar.spec.ts",
+              "title": "GhostCalendar › clamps month-sized moves and min/max focus bounds",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "Shift+PageUp": [
+            {
+              "spec": "tests/e2e/ghost-calendar.spec.ts",
+              "title": "GhostCalendar › keyboard grid navigation uses real DOM focus @cross-browser",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "Shift+PageDown": [
+            {
+              "spec": "tests/e2e/ghost-calendar.spec.ts",
+              "title": "GhostCalendar › keyboard grid navigation uses real DOM focus @cross-browser",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "Enter": [
+            {
+              "spec": "tests/e2e/ghost-calendar.spec.ts",
+              "title": "GhostCalendar › keyboard grid navigation uses real DOM focus @cross-browser",
+              "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/ghost-calendar.spec.ts",
+              "title": "GhostCalendar › unavailable dates stay focusable and block selection",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "Space": [
+            {
+              "spec": "tests/e2e/ghost-calendar.spec.ts",
+              "title": "GhostCalendar › keyboard grid navigation uses real DOM focus @cross-browser",
+              "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/ghost-calendar.spec.ts",
+              "title": "GhostCalendar › range selection works from the keyboard",
+              "package": "@ghostvue/vue"
+            }
+          ]
+        }
+      },
+      "manual": {
+        "status": "not-reviewed",
+        "evidence": []
+      },
+      "assistiveTechnology": {
+        "status": "not-reviewed",
+        "evidence": []
+      }
+    }
   },
   "examples": [
     "calendar/basic",

@@ -54,8 +54,9 @@ unresolvedQuestions: []
 
 # GhostCalendar specification
 
-**Status:** Proposed for GHO-102. Spec and implementation ship together; Zac
-approves both in PR review.
+**Status:** Proposed. Reconciled with the shipped behavior on 2026-12-15;
+approval is requested together with the rest of the disclosure and navigation
+family.
 
 ## Purpose and user problems
 
@@ -135,12 +136,12 @@ d.getDate())`.
 
 #### `GhostCalendarHeader`, `GhostCalendarHeading`, nav buttons
 
-| Part                      | Prop | Default    | Contract                                      |
-| ------------------------- | ---- | ---------- | --------------------------------------------- |
-| `GhostCalendarHeader`     | `as` | `'div'`    | `role="group"` with `aria-label` overridable. |
-| `GhostCalendarHeading`    | `as` | `'h2'`     | `id` for `aria-labelledby` on grid.           |
-| `GhostCalendarPrevButton` | `as` | `'button'` | Previous month; `type="button"`.              |
-| `GhostCalendarNextButton` | `as` | `'button'` | Next month; `type="button"`.                  |
+| Part                      | Prop | Default    | Contract                                                                                                 |
+| ------------------------- | ---- | ---------- | -------------------------------------------------------------------------------------------------------- |
+| `GhostCalendarHeader`     | `as` | `'div'`    | `role="group"` with `aria-label="Calendar navigation"` unless the consumer passes one.                   |
+| `GhostCalendarHeading`    | `as` | `'h2'`     | `id` (generated unless the consumer passes one) for `aria-labelledby` on the grid; `aria-live="polite"`. |
+| `GhostCalendarPrevButton` | `as` | `'button'` | Previous month; `type="button"`, `aria-label="Previous month"` unless passed, default text `Previous`.   |
+| `GhostCalendarNextButton` | `as` | `'button'` | Next month; `type="button"`, `aria-label="Next month"` unless passed, default text `Next`.               |
 
 #### `GhostCalendarGrid`
 
@@ -149,7 +150,11 @@ d.getDate())`.
 | `as` | element/component | `'div'` | Renders weekday header row and body rows inside the grid host (`role="grid"`). Default slot optional; when omitted, renders `GhostCalendarCell` for each date in the month grid. |
 
 Host uses `role="grid"`, `aria-labelledby` → heading id when present,
-`data-part="grid"`.
+`data-part="grid"`, and `aria-disabled="true"` while the root is `disabled`.
+Consumer attributes fall through to the grid host and a consumer `class` is
+merged with `ghost-calendar-grid`. The grid role, part hooks, and disabled
+state stay component-owned; a consumer `aria-labelledby` applies only when no
+`GhostCalendarHeading` is mounted.
 
 #### `GhostCalendarCell`
 
@@ -219,7 +224,9 @@ Host uses `role="grid"`, `aria-labelledby` → heading id when present,
   - Themed `GhostCalendarGrid` and `GhostCalendarCell` declare the same slot
     props, and `@ghostvue/themes` re-exports
     `GhostCalendarGridCellSlotProps`.
-- Parts expose `{ element, focus?, blur? }` where they render a focusable host.
+- Parts expose `{ element, focus, blur }`. `GhostCalendarGrid.focus()` focuses
+  the roving date (the grid itself before a cell renders). The renderless root
+  exposes only `element`, which is always `null`.
 
 ## State model
 
@@ -256,25 +263,34 @@ Follows [WAI-ARIA APG Date Picker Dialog](https://www.w3.org/WAI/ARIA/apg/patter
 
 - Grid: `role="grid"`, labeled by heading when mounted.
 - Weekday row: `role="row"` with `role="columnheader"` cells.
-- Date row: `role="row"`; each date: `role="gridcell"` containing a focusable
-  control (default `button`) with `aria-label` = full spoken date, `aria-selected`
-  when selected, and `aria-disabled` when unavailable or outside-month (native
-  `disabled` only for min/max/root-disabled dates). The `today` date also
-  carries `aria-current="date"`.
+- Date row: `role="row"`; each date is a focusable control (default `button`)
+  that itself carries `role="gridcell"`, with `aria-label` = full spoken date.
+  `aria-selected` is always present: `"true"` for the selected date and for
+  every date of a selected range (start, middle, and end), `"false"`
+  otherwise. `aria-disabled="true"` marks unavailable and outside-month dates;
+  native `disabled` is used only for min/max and root-disabled dates. The
+  `today` date also carries `aria-current="date"`.
 - Visually hidden live region (`aria-live="polite"`) on the root announces month
-  changes when `visibleMonth` updates from keyboard or buttons.
+  changes when `visibleMonth` updates from keyboard or buttons. Focusing a date
+  in another month by pointer does not announce. `GhostCalendarHeading` also
+  carries `aria-live="polite"`; whether screen readers announce the month
+  twice is left to the assistive-technology review.
 - Stable `data-part`, `data-ghost-calendar`, `.ghost-calendar-*` classes.
 
 ### Keyboard interaction (on grid with focus inside)
 
 | Key                   | Behavior                                                 |
 | --------------------- | -------------------------------------------------------- |
-| `ArrowRight` / `Left` | Previous / next day (RTL swaps horizontal).              |
+| `Tab` / `Shift+Tab`   | Enter / leave the grid on its single roving tab stop.    |
+| `ArrowRight` / `Left` | Next / previous day (RTL swaps horizontal).              |
 | `ArrowDown` / `Up`    | Next / previous week.                                    |
 | `Home` / `End`        | Start / end of week (respect `weekStartsOn`).            |
 | `PageDown` / `PageUp` | Next / previous month (moves focus).                     |
 | `Shift+PageDown/Up`   | Next / previous year.                                    |
 | `Enter` / `Space`     | Select focused date unless unavailable or out of bounds. |
+
+Grid keys are ignored while the root is `disabled`. RTL is read from the
+nearest `dir` attribute, then the document element.
 
 Keyboard moves land on every in-bounds calendar day, including unavailable dates.
 Only `minValue` / `maxValue` stop arrow, home/end, and week moves. Month changes
@@ -283,7 +299,10 @@ last day of February).
 
 ### Focus behavior
 
-- Roving `tabindex`: focused date `0`, other in-bounds cells `-1`.
+- Roving `tabindex`: focused date `0`, every other cell `-1`; with the root
+  `disabled`, no cell is a tab stop. The grid is one Tab stop: Tab and
+  Shift+Tab leave it in one step, and returning focuses the date the keys last
+  moved to.
 - Tab into grid focuses the selected date when present, else `today` when
   provided, else the first day of `visibleMonth`.
 - Prev/next buttons are in normal tab order before/after the grid per composition.
@@ -344,7 +363,10 @@ last day of February).
 - Themed ref smoke test (scaffold).
 - E2e: basic example keyboard + pointer + Axe. Real-focus grid navigation and
   RTL arrow mirroring are tagged `@cross-browser` and also run in Firefox and
-  WebKit.
+  WebKit. `ghost-calendar-keyboard.spec.ts` covers the single Tab stop. The
+  manifest maps every declared key to these tests.
+- Unit: consumer attributes and classes reach the grid host without replacing
+  its role or heading label.
 - Visual baselines via `pnpm test:visual:docker` for registered examples.
 - Type tests for consumer inference, including `#cell` slot props
   (`accessibleLabel`, and the deprecated `formattedDate` alias).

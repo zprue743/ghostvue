@@ -59,7 +59,7 @@
       "prop": "modelValue",
       "event": "update:modelValue",
       "type": "GhostAccordionValue",
-      "description": "v-model binding for `modelValue`."
+      "description": "Two-way binding for the expanded item value (`v-model`): one item `value` (or `undefined`) when `type` is `single`, an array of values when `type` is `multiple`."
     }
   ],
   "events": [],
@@ -75,19 +75,19 @@
       "name": "blur",
       "kind": "method",
       "type": "() => void",
-      "description": "Exposed method `blur`."
+      "description": "Removes focus from the accordion root element."
     },
     {
       "name": "element",
       "kind": "property",
       "type": "HTMLElement | null",
-      "description": "Root element after mount; null before mount."
+      "description": "Rendered host element after mount; `null` before mount and after unmount."
     },
     {
       "name": "focus",
       "kind": "method",
       "type": "(options?: FocusOptions) => void",
-      "description": "Exposed method `focus`."
+      "description": "Focuses the first direct accordion trigger that is not natively disabled; accepts native `FocusOptions`."
     }
   ],
   "styling": {
@@ -104,16 +104,46 @@
     "role": "generic",
     "apgPattern": "https://www.w3.org/WAI/ARIA/apg/patterns/accordion/",
     "keyboard": {
-      "ArrowDown": "Move focus to the next accordion trigger.",
-      "ArrowUp": "Move focus to the previous accordion trigger.",
-      "Home": "Focus the first accordion trigger.",
-      "End": "Focus the last accordion trigger."
+      "Enter": "On a trigger, toggles its panel. In `single` mode opening one item closes the open one; without `collapsible` the open item stays open. Focus stays on the trigger.",
+      "Space": "On a trigger, toggles its panel with the same rules as Enter. Focus stays on the trigger.",
+      "ArrowDown": "Moves focus to the next direct accordion trigger, wrapping from the last to the first. Natively disabled triggers are skipped.",
+      "ArrowUp": "Moves focus to the previous direct accordion trigger, wrapping from the first to the last. Natively disabled triggers are skipped.",
+      "Home": "Moves focus to the first direct accordion trigger.",
+      "End": "Moves focus to the last direct accordion trigger."
     },
-    "requiredAriaAttributes": [],
+    "requiredAriaAttributes": [
+      "aria-expanded",
+      "aria-controls",
+      "aria-labelledby"
+    ],
     "verification": {
       "automatedKeyboard": {
         "status": "passed",
         "keys": {
+          "Enter": [
+            {
+              "spec": "tests/e2e/ghost-accordion-keyboard.spec.ts",
+              "title": "GhostAccordion keyboard › Enter and Space toggle a single collapsible accordion without moving focus @cross-browser",
+              "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/ghost-accordion-keyboard.spec.ts",
+              "title": "GhostAccordion keyboard › Enter and Space toggle items independently in multiple mode @cross-browser",
+              "package": "@ghostvue/themes"
+            }
+          ],
+          "Space": [
+            {
+              "spec": "tests/e2e/ghost-accordion-keyboard.spec.ts",
+              "title": "GhostAccordion keyboard › Enter and Space toggle a single collapsible accordion without moving focus @cross-browser",
+              "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/ghost-accordion-keyboard.spec.ts",
+              "title": "GhostAccordion keyboard › Enter and Space toggle items independently in multiple mode @cross-browser",
+              "package": "@ghostvue/themes"
+            }
+          ],
           "ArrowDown": [
             {
               "spec": "tests/e2e/ghost-accordion.spec.ts",
@@ -135,6 +165,11 @@
             {
               "spec": "tests/e2e/ghost-accordion.spec.ts",
               "title": "GhostAccordion @component:GhostAccordion › arrow keys move focus between accordion triggers",
+              "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/ghost-accordion-keyboard.spec.ts",
+              "title": "GhostAccordion keyboard › Enter and Space toggle a single collapsible accordion without moving focus @cross-browser",
               "package": "@ghostvue/vue"
             }
           ],

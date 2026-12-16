@@ -170,6 +170,34 @@ describe('GhostCalendar', () => {
     ])
   })
 
+  it('forwards consumer attributes to the grid and keeps its own semantics', () => {
+    const wrapper = mountCalendar(() => ({ defaultVisibleMonth: JUNE_2024 }), {
+      default: () => [
+        h(GhostCalendarHeading),
+        h(GhostCalendarGrid, {
+          class: 'month',
+          style: { inlineSize: '20rem' },
+          id: 'june-grid',
+          'aria-describedby': 'grid-hint',
+          'data-testid': 'grid',
+          // Consumers cannot replace the grid role or its heading label.
+          role: 'table',
+          'aria-labelledby': 'elsewhere',
+        }),
+      ],
+    })
+    const grid = wrapper.get('[data-part="grid"]')
+    expect(grid.classes()).toEqual(['ghost-calendar-grid', 'month'])
+    expect(grid.attributes('style')).toContain('inline-size: 20rem')
+    expect(grid.attributes('id')).toBe('june-grid')
+    expect(grid.attributes('aria-describedby')).toBe('grid-hint')
+    expect(grid.attributes('data-testid')).toBe('grid')
+    expect(grid.attributes('role')).toBe('grid')
+    expect(grid.attributes('aria-labelledby')).toBe(
+      wrapper.get('[data-part="heading"]').attributes('id'),
+    )
+  })
+
   it('passes the accessible name to #cell without changing the visible day', () => {
     const seen = new Map<string, GhostCalendarGridCellSlotProps>()
     const wrapper = mountCalendar(
