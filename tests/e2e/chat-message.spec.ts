@@ -401,3 +401,47 @@ test.describe('GhostChatMessage themed recipe', () => {
     })
   }
 })
+
+test.describe('GhostChatMessage headless example', () => {
+  test('styles both sides and a typing reply without a recipe, and passes axe', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    const preview = await waitForExamplePreview(
+      page,
+      playgroundUrl,
+      'chat-message/headless',
+    )
+    const articles = preview.getByRole('article')
+    await expect(articles).toHaveCount(3)
+    for (const article of await articles.all()) {
+      const header = article.locator(':scope > [data-part="header"]')
+      await expect(article).toHaveAttribute(
+        'aria-labelledby',
+        (await header.getAttribute('id')) ?? '',
+      )
+    }
+    await expect(
+      preview.getByRole('article', { name: /^You/ }).getByText('Read'),
+    ).toBeVisible()
+    await expect(preview.getByText('Maya Okafor is typing')).toHaveCount(1)
+    await expect(
+      preview.locator('.ghost-chat-message[data-status="typing"]'),
+    ).toHaveCount(1)
+
+    // The consumer stylesheet, not a recipe, puts end bubbles on the inline end.
+    const bubbleX = async (side: 'start' | 'end') => {
+      const box = await preview
+        .locator(
+          `.ghost-chat-message[data-side="${side}"] > [data-part="bubble"]`,
+        )
+        .first()
+        .boundingBox()
+      if (!box) throw new Error(`no ${side} bubble`)
+      return box.x + box.width / 2
+    }
+    expect(await bubbleX('end')).toBeGreaterThan(await bubbleX('start'))
+
+    await scanAxe(page, 'chat-message/headless')
+  })
+})

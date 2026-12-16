@@ -35,6 +35,12 @@
       "title": "Typing indicator",
       "description": "A reply that has not arrived yet, with animated dots and a visually hidden typing label.",
       "layer": "themed"
+    },
+    {
+      "id": "chat-message/headless",
+      "title": "Headless",
+      "description": "A short conversation on both sides with a delivery footer and a typing reply, styled by consumer CSS through data-part and data-side hooks.",
+      "layer": "headless"
     }
   ]
 }
