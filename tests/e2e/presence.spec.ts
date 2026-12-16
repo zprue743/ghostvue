@@ -1,4 +1,4 @@
-import type { Locator, Page } from '@playwright/test'
+import type { JSHandle, Locator, Page } from '@playwright/test'
 
 import {
   AxeBuilder,
@@ -13,7 +13,12 @@ import {
  * Fixtures live in apps/playground/src/PresenceReference.vue.
  */
 
-/** Stretches the themed exits so mid-exit assertions are deterministic. */
+/**
+ * Stretches the themed exits so a test can interact with a surface while it
+ * exits (pass-through clicks, reopen, owner unmount, the mid-exit axe scan).
+ * Assertions about the exit itself read a {@link recordSurface} record
+ * instead of polling, because the browser may shorten the exit (see there).
+ */
 async function setThemedExit(page: Page, ms: number): Promise<void> {
   await page.addStyleTag({
     content: `[data-testid^='presence-'][data-themed][data-state='closed'] {
@@ -32,19 +37,104 @@ interface SurfaceSnapshot {
   placement: string | null
   left: string
   top: string
+  /** Rendered inside the fixture grid rather than portaled to `body`. */
+  inFixtures: boolean
+  /** The surface contains `document.activeElement`. */
+  containsFocus: boolean
 }
 
-function snapshot(surface: Locator): Promise<SurfaceSnapshot> {
-  return surface.evaluate((element: HTMLElement) => ({
-    connected: element.isConnected,
-    inBody: document.body.contains(element),
-    state: element.getAttribute('data-state'),
-    inert: element.hasAttribute('inert'),
-    pointerEvents: element.style.pointerEvents,
-    placement: element.getAttribute('data-placement'),
-    left: element.style.left,
-    top: element.style.top,
-  }))
+interface SurfaceRecorder {
+  /** The surface as it is now. */
+  describe(): SurfaceSnapshot
+  /** The surface when `data-state` first became `"closed"`, if it did. */
+  closed: SurfaceSnapshot | null
+  /**
+   * The surface at the first occurrence of each listed event, seen in the
+   * capture phase. Keyboard events are keyed `type:key` (`keyup:Tab`).
+   */
+  events: Partial<Record<string, SurfaceSnapshot>>
+}
+
+/**
+ * Records one surface node in the page, at the moment the exit starts and at
+ * the listed events, so a mid-exit assertion does not depend on reaching the
+ * DOM before the exit ends.
+ *
+ * Polling after the action is not enough in WebKit: when Playwright's click
+ * leaves the page without a rendering update for a while (about 400 ms for
+ * the Dialog overlay click on an idle machine, over 1.5 s under CPU
+ * contention), `document.timeline` is that far behind when the close happens.
+ * The exit transition starts at that stale time, so WebKit ends it early,
+ * and with a lag longer than the exit `GhostPresence` correctly removes the
+ * surface before the first poll. The observer callback runs as a microtask
+ * after the close render, before any later frame can finish the exit, and
+ * it still sees a node that was unmounted in the close flush itself as
+ * disconnected, so a real "no exit" defect fails the `inBody` check.
+ */
+function recordSurface(
+  surface: Locator,
+  events: readonly string[] = [],
+): Promise<JSHandle<SurfaceRecorder>> {
+  return surface.evaluateHandle((element: HTMLElement, types) => {
+    const recorder: SurfaceRecorder = {
+      describe: () => ({
+        connected: element.isConnected,
+        inBody: document.body.contains(element),
+        state: element.getAttribute('data-state'),
+        inert: element.hasAttribute('inert'),
+        pointerEvents: element.style.pointerEvents,
+        placement: element.getAttribute('data-placement'),
+        left: element.style.left,
+        top: element.style.top,
+        inFixtures: element.closest('.presence-reference__fixtures') !== null,
+        containsFocus: element.contains(document.activeElement),
+      }),
+      closed: null,
+      events: {},
+    }
+    new MutationObserver(() => {
+      if (
+        recorder.closed === null &&
+        element.getAttribute('data-state') === 'closed'
+      ) {
+        recorder.closed = recorder.describe()
+      }
+    }).observe(element, { attributes: true, attributeFilter: ['data-state'] })
+    for (const type of new Set(types.map((name) => name.replace(/:.*/, '')))) {
+      document.addEventListener(
+        type,
+        (event) => {
+          const name =
+            event instanceof KeyboardEvent ? `${type}:${event.key}` : type
+          if (types.includes(name)) {
+            recorder.events[name] ??= recorder.describe()
+          }
+        },
+        true,
+      )
+    }
+    return recorder
+  }, events)
+}
+
+/** The surface as recorded when its exit started (`data-state="closed"`). */
+function exitStart(
+  recorder: JSHandle<SurfaceRecorder>,
+): Promise<SurfaceSnapshot | null> {
+  return recorder.evaluate((record) => record.closed)
+}
+
+function recordedAt(
+  recorder: JSHandle<SurfaceRecorder>,
+  event: string,
+): Promise<SurfaceSnapshot | undefined> {
+  return recorder.evaluate((record, name) => record.events[name], event)
+}
+
+/** Reads the surface now, with the same fields a recorder stores. */
+async function snapshot(surface: Locator): Promise<SurfaceSnapshot> {
+  const recorder = await recordSurface(surface)
+  return recorder.evaluate((record) => record.describe())
 }
 
 /**
@@ -117,9 +207,11 @@ test.describe('overlay exit presence', () => {
     expect(await scrollLocked(page)).toBe(true)
     expect(await inInertTree(f.pageButton)).toBe(true)
 
+    const contentRecord = await recordSurface(f.dialogContent)
+    const overlayRecord = await recordSurface(f.dialogOverlay)
     await page.keyboard.press('Escape')
-    const content = await snapshot(f.dialogContent)
-    const overlay = await snapshot(f.dialogOverlay)
+    const content = await exitStart(contentRecord)
+    const overlay = await exitStart(overlayRecord)
     expect(content).toMatchObject({
       inBody: true,
       state: 'closed',
@@ -150,8 +242,9 @@ test.describe('overlay exit presence', () => {
     await expect(f.popoverInput).toBeFocused()
     await settled(f.popoverContent)
 
+    const record = await recordSurface(f.popoverContent)
     await page.keyboard.press('Escape')
-    const exiting = await snapshot(f.popoverContent)
+    const exiting = await exitStart(record)
     expect(exiting).toMatchObject({
       inBody: true,
       state: 'closed',
@@ -159,8 +252,8 @@ test.describe('overlay exit presence', () => {
       pointerEvents: 'none',
       placement: 'bottom-start',
     })
-    expect(exiting.left).not.toBe('0px')
-    expect(exiting.top).not.toBe('0px')
+    expect(exiting?.left).not.toBe('0px')
+    expect(exiting?.top).not.toBe('0px')
     await expect(f.popoverTrigger).toHaveAttribute('aria-expanded', 'false')
     await expect(f.popoverTrigger).toBeFocused()
     await expect(f.popoverContent).toHaveCount(0)
@@ -175,17 +268,30 @@ test.describe('overlay exit presence', () => {
     await f.dialogTrigger.click()
     await expect(f.dialogFirst).toBeFocused()
     await settled(f.dialogContent)
+    const dialog = await recordSurface(f.dialogContent, [
+      'pointerdown',
+      'keyup:Tab',
+    ])
     await page.keyboard.press('Escape')
-    await expect(f.dialogContent).toHaveAttribute('data-state', 'closed')
+    expect(await exitStart(dialog)).toMatchObject({
+      inBody: true,
+      state: 'closed',
+    })
     await f.pageButton.click()
     await expect(f.pageCount).toHaveText('1')
-    await expect(f.dialogContent).toHaveAttribute('data-state', 'closed')
+    // The click reached the page while the dialog was still exiting.
+    expect(await recordedAt(dialog, 'pointerdown')).toMatchObject({
+      inBody: true,
+      state: 'closed',
+    })
     await expect(f.pageButton).toBeFocused()
     await page.keyboard.press('Tab')
-    const tabbedInside = await f.dialogContent.evaluate((element) =>
-      element.contains(document.activeElement),
-    )
-    expect(tabbedInside).toBe(false)
+    // Read at keyup, after Tab moved focus, while the dialog still exits.
+    expect(await recordedAt(dialog, 'keyup:Tab')).toMatchObject({
+      inBody: true,
+      state: 'closed',
+      containsFocus: false,
+    })
     await expect(f.dialogContent).toHaveCount(0)
     // Focus stays where the user moved it during the exit.
     expect(
@@ -214,9 +320,18 @@ test.describe('overlay exit presence', () => {
     expect(right).toBeGreaterThan(left)
     expect(bottom).toBeGreaterThan(top)
 
+    const popover = await recordSurface(f.popoverContent, ['pointerdown'])
     await page.keyboard.press('Escape')
-    await expect(f.popoverContent).toHaveAttribute('data-state', 'closed')
+    expect(await exitStart(popover)).toMatchObject({
+      inBody: true,
+      state: 'closed',
+    })
     await page.mouse.click((left + right) / 2, (top + bottom) / 2)
+    // The click passed through the popover while it was still exiting.
+    expect(await recordedAt(popover, 'pointerdown')).toMatchObject({
+      inBody: true,
+      state: 'closed',
+    })
     await expect(f.underCount).toHaveText('1')
     await expect(f.under).toBeFocused()
     await expect(f.popoverContent).toHaveCount(0)
@@ -232,8 +347,13 @@ test.describe('overlay exit presence', () => {
     await f.dialogTrigger.click()
     await expect(f.dialogFirst).toBeFocused()
     await settled(f.dialogContent)
+    const dialog = await recordSurface(f.dialogContent)
     await f.dialogOverlay.click({ position: { x: 8, y: 8 } })
-    await expect(f.dialogContent).toHaveAttribute('data-state', 'closed')
+    expect(await exitStart(dialog)).toMatchObject({
+      inBody: true,
+      state: 'closed',
+      inert: true,
+    })
     await expect(f.dialogTrigger).toBeFocused()
     await expect(f.dialogContent).toHaveCount(0)
     await expect(f.dialogOverlay).toHaveCount(0)
@@ -242,8 +362,13 @@ test.describe('overlay exit presence', () => {
     await f.popoverTrigger.click()
     await expect(f.popoverInput).toBeFocused()
     await settled(f.popoverContent)
+    const popover = await recordSurface(f.popoverContent)
     await f.pageButton.click()
-    await expect(f.popoverContent).toHaveAttribute('data-state', 'closed')
+    expect(await exitStart(popover)).toMatchObject({
+      inBody: true,
+      state: 'closed',
+      inert: true,
+    })
     await expect(f.pageButton).toBeFocused()
     await expect(f.popoverContent).toHaveCount(0)
     await expect(f.pageButton).toBeFocused()
@@ -261,13 +386,21 @@ test.describe('overlay exit presence', () => {
     await expect(f.nestedContent).toHaveAttribute('data-state', 'open')
     await settled(f.nestedContent)
 
+    const nested = await recordSurface(f.nestedContent)
+    const dialog = await recordSurface(f.dialogContent)
     await page.keyboard.press('Escape')
-    await expect(f.nestedContent).toHaveAttribute('data-state', 'closed')
+    expect(await exitStart(nested)).toMatchObject({
+      inBody: true,
+      state: 'closed',
+    })
     await expect(f.nestedTrigger).toBeFocused()
     await expect(f.dialogContent).toHaveAttribute('data-state', 'open')
 
     await page.keyboard.press('Escape')
-    await expect(f.dialogContent).toHaveAttribute('data-state', 'closed')
+    expect(await exitStart(dialog)).toMatchObject({
+      inBody: true,
+      state: 'closed',
+    })
     await expect(f.dialogTrigger).toBeFocused()
     await expect(f.nestedContent).toHaveCount(0)
     await expect(f.dialogContent).toHaveCount(0)
@@ -350,8 +483,9 @@ test.describe('overlay exit presence', () => {
     const delayed = page.getByTestId('presence-headless-dialog-content')
     await trigger.click()
     await expect(delayed).toBeVisible()
+    const delayedRecord = await recordSurface(delayed)
     await page.keyboard.press('Escape')
-    expect(await snapshot(delayed)).toMatchObject({
+    expect(await exitStart(delayedRecord)).toMatchObject({
       connected: true,
       state: 'closed',
       inert: true,
@@ -370,8 +504,12 @@ test.describe('overlay exit presence', () => {
     await expect(f.dialogFirst).toBeFocused()
     await settled(f.dialogContent)
     await markNode(f.dialogContent)
+    const dialog = await recordSurface(f.dialogContent)
     await page.keyboard.press('Escape')
-    await expect(f.dialogContent).toHaveAttribute('data-state', 'closed')
+    expect(await exitStart(dialog)).toMatchObject({
+      inBody: true,
+      state: 'closed',
+    })
     await expect(f.dialogTrigger).toBeFocused()
     await page.keyboard.press('Enter')
     await expect(f.dialogContent).toHaveAttribute('data-state', 'open')
@@ -391,8 +529,12 @@ test.describe('overlay exit presence', () => {
     await expect(f.popoverInput).toBeFocused()
     await settled(f.popoverContent)
     await markNode(f.popoverContent)
+    const popover = await recordSurface(f.popoverContent)
     await page.keyboard.press('Escape')
-    await expect(f.popoverContent).toHaveAttribute('data-state', 'closed')
+    expect(await exitStart(popover)).toMatchObject({
+      inBody: true,
+      state: 'closed',
+    })
     await f.popoverTrigger.click()
     await expect(f.popoverContent).toHaveAttribute('data-state', 'open')
     await expect(f.popoverContent).toHaveAttribute(
@@ -424,8 +566,12 @@ test.describe('overlay exit presence', () => {
       await expect(focusTarget).toBeFocused()
       await settled(content)
       await markNode(content)
+      const record = await recordSurface(content)
       await page.keyboard.press('Escape')
-      await expect(content).toHaveAttribute('inert', '')
+      expect(await exitStart(record)).toMatchObject({
+        inBody: true,
+        inert: true,
+      })
       await expect(trigger).toBeFocused()
       await page.waitForTimeout(60)
       await page.keyboard.press('Enter')
@@ -492,26 +638,25 @@ test.describe('overlay exit presence', () => {
         'open',
       )
       await settled(page.getByTestId(content))
+      const record = await recordSurface(page.getByTestId(content))
       await page.keyboard.press('Escape')
-      const parentIsFixture = await page
-        .getByTestId(content)
-        .evaluate(
-          (element) =>
-            element.closest('.presence-reference__fixtures') !== null,
-        )
-      expect(parentIsFixture).toBe(true)
-      await expect(page.getByTestId(content)).toHaveAttribute(
-        'data-state',
-        'closed',
-      )
+      expect(await exitStart(record)).toMatchObject({
+        inBody: true,
+        state: 'closed',
+        inFixtures: true,
+      })
       await expect(page.getByTestId(content)).toHaveCount(0)
     }
 
     await f.dialogTrigger.click()
     await expect(f.dialogFirst).toBeFocused()
     await settled(f.dialogContent)
+    const dialog = await recordSurface(f.dialogContent)
     await page.keyboard.press('Escape')
-    await expect(f.dialogContent).toHaveAttribute('data-state', 'closed')
+    expect(await exitStart(dialog)).toMatchObject({
+      inBody: true,
+      state: 'closed',
+    })
     await f.mountToggle.click()
     await expect(f.dialogContent).toHaveCount(0)
     await expect(f.dialogOverlay).toHaveCount(0)
@@ -546,10 +691,23 @@ test.describe('overlay exit presence', () => {
       await expect(content).toHaveAttribute('data-state', 'open')
       await settled(content)
       expect((await scan()).violations).toEqual([])
+      const record = await recordSurface(content)
       await page.keyboard.press('Escape')
-      await expect(content).toHaveAttribute('inert', '')
+      expect(await exitStart(record)).toMatchObject({
+        inBody: true,
+        state: 'closed',
+        inert: true,
+      })
       expect((await scan()).violations).toEqual([])
-      await expect(content).toHaveAttribute('data-state', 'closed')
+      // Read once, not polled: the recorded node cannot return once removed,
+      // so still being mounted and closed now proves the whole scan ran
+      // mid-exit rather than against the unmounted state.
+      expect(
+        await record.evaluate((surface) => surface.describe()),
+      ).toMatchObject({
+        inBody: true,
+        state: 'closed',
+      })
       await expect(content).toHaveCount(0, { timeout: 10_000 })
       expect((await scan()).violations).toEqual([])
     }
@@ -618,8 +776,10 @@ test.describe('overlay exit presence', () => {
     const panel = page.getByTestId('presence-panel')
     await toggle.click()
     await expect(panel).toHaveAttribute('data-state', 'open')
+    const record = await recordSurface(panel)
     await toggle.click()
-    expect(await snapshot(panel)).toMatchObject({
+    expect(await exitStart(record)).toMatchObject({
+      inBody: true,
       state: 'closed',
       inert: true,
       pointerEvents: 'none',
