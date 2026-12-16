@@ -699,6 +699,15 @@ test.describe('overlay exit presence', () => {
         inert: true,
       })
       expect((await scan()).violations).toEqual([])
+      // Read once, not polled: the recorded node cannot return once removed,
+      // so still being mounted and closed now proves the whole scan ran
+      // mid-exit rather than against the unmounted state.
+      expect(
+        await record.evaluate((surface) => surface.describe()),
+      ).toMatchObject({
+        inBody: true,
+        state: 'closed',
+      })
       await expect(content).toHaveCount(0, { timeout: 10_000 })
       expect((await scan()).violations).toEqual([])
     }
