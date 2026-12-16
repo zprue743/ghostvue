@@ -38,7 +38,7 @@
     {
       "name": "default",
       "props": [],
-      "description": "Primary content."
+      "description": "App or section content that publishes toasts and renders a GhostToastViewport."
     }
   ],
   "exposed": [],

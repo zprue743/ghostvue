@@ -13,7 +13,7 @@
     {
       "name": "default",
       "props": [],
-      "description": "Primary content."
+      "description": "Supporting text for the toast."
     }
   ],
   "exposed": [

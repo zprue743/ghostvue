@@ -32,7 +32,7 @@
           "description": "The rendered record."
         }
       ],
-      "description": "Primary content."
+      "description": "Toast content, usually title, description, action, and close parts."
     }
   ],
   "exposed": [
@@ -59,7 +59,34 @@
     "keyboard": {
       "Escape": "Dismisses only the focused toast and returns focus to where it was before it entered the region."
     },
-    "requiredAriaAttributes": []
+    "requiredAriaAttributes": [],
+    "verification": {
+      "automatedKeyboard": {
+        "status": "passed",
+        "keys": {
+          "Escape": [
+            {
+              "spec": "tests/e2e/ghost-toast-keyboard.spec.ts",
+              "title": "GhostToast keyboard › reaches the toast with Tab and Escape dismisses it and restores focus @cross-browser",
+              "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/ghost-toast-keyboard.spec.ts",
+              "title": "GhostToast keyboard › Escape in a toast above a modal dialog closes only the toast, and the next Escape closes the dialog @cross-browser",
+              "package": "@ghostvue/vue"
+            }
+          ]
+        }
+      },
+      "manual": {
+        "status": "not-reviewed",
+        "evidence": []
+      },
+      "assistiveTechnology": {
+        "status": "not-reviewed",
+        "evidence": []
+      }
+    }
   },
   "examples": [
     "toast/basic",

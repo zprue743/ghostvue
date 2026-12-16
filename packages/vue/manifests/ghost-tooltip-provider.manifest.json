@@ -30,7 +30,7 @@
     {
       "name": "default",
       "props": [],
-      "description": "Primary content."
+      "description": "Tooltips that share the skip-delay window."
     }
   ],
   "exposed": [],

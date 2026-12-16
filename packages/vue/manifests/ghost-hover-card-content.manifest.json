@@ -77,7 +77,7 @@
     {
       "name": "default",
       "props": [],
-      "description": "Primary content."
+      "description": "Card content. It may include links and other interactive elements."
     }
   ],
   "exposed": [
@@ -85,19 +85,19 @@
       "name": "blur",
       "kind": "method",
       "type": "() => void",
-      "description": "Exposed method `blur`."
+      "description": "Removes focus from the rendered card element."
     },
     {
       "name": "element",
       "kind": "property",
       "type": "HTMLElement | null",
-      "description": "Mounted card element while open or exiting; null once unmounted."
+      "description": "Rendered card element, or `null` when it is not mounted."
     },
     {
       "name": "focus",
       "kind": "method",
       "type": "(options?: FocusOptions) => void",
-      "description": "Exposed method `focus`."
+      "description": "Focuses the rendered card element."
     }
   ],
   "styling": {

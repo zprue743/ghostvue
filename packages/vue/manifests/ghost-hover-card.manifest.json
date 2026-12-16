@@ -52,7 +52,7 @@
       "prop": "open",
       "event": "update:open",
       "type": "boolean",
-      "description": "v-model binding for `open`."
+      "description": "Two-way binding for whether the card is open (`v-model:open`)."
     }
   ],
   "events": [],
@@ -63,15 +63,15 @@
         {
           "name": "close",
           "type": "() => void",
-          "description": "Slot prop `close`."
+          "description": "Closes the card."
         },
         {
           "name": "open",
           "type": "boolean",
-          "description": "Slot prop `open`."
+          "description": "Current open state."
         }
       ],
-      "description": "Primary content."
+      "description": "Trigger and content parts plus optional custom UI reading the scoped state."
     }
   ],
   "exposed": [],
@@ -81,12 +81,39 @@
     "cssProperties": []
   },
   "accessibility": {
-    "role": "generic",
+    "role": "dialog",
     "apgPattern": "https://www.w3.org/WAI/ARIA/apg/patterns/disclosure/",
     "keyboard": {
-      "Escape": "Dismisses an open hover card."
+      "Escape": "Closes the open card when closeOnEscape is true. Focus stays where it is."
     },
-    "requiredAriaAttributes": []
+    "requiredAriaAttributes": [
+      "aria-haspopup",
+      "aria-expanded",
+      "aria-controls",
+      "aria-labelledby"
+    ],
+    "verification": {
+      "automatedKeyboard": {
+        "status": "passed",
+        "keys": {
+          "Escape": [
+            {
+              "spec": "tests/e2e/ghost-hover-card-keyboard.spec.ts",
+              "title": "GhostHoverCard keyboard › opens on keyboard focus and Escape closes it while focus stays on the trigger @cross-browser",
+              "package": "@ghostvue/vue"
+            }
+          ]
+        }
+      },
+      "manual": {
+        "status": "not-reviewed",
+        "evidence": []
+      },
+      "assistiveTechnology": {
+        "status": "not-reviewed",
+        "evidence": []
+      }
+    }
   },
   "examples": [
     "hover-card/basic",
