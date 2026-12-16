@@ -118,8 +118,8 @@ was charted.
 - **Dual y axes, logarithmic scales, annotations, reference lines, and
   thresholds.**
 - **A themed `GhostLineChart` in `@ghostvue/themes`.** This is the headless
-  contract. The reference example styles its parts. A
-  [proposed decision](#line-chart-themed-recipe-decision) keeps this
+  contract. The reference example styles its parts. The approved
+  [themed recipe decision](#line-chart-themed-recipe-decision) keeps this
   non-goal for now and records what would reopen it.
 
 ## Public API
@@ -1352,7 +1352,7 @@ written. The alternatives stay listed as the record of what was considered.
 14. **L14: No themed `GhostLineChart` in the first delivery.** The reference
     example styles the parts. Alternative: ship a themed preset now, which
     fixes series colors before the dashboard is reviewed. A
-    [proposed decision](#line-chart-themed-recipe-decision) keeps this
+    [themed recipe decision](#line-chart-themed-recipe-decision) keeps this
     after delivery, until the themes have series colors.
 15. **L15: A press inside the focused cell's box resolves to the focused
     observation;** otherwise nearest point, nearest measured series, ties to
@@ -1384,21 +1384,27 @@ approval of the public API only. It releases the
 [implementation gate](#line-chart-implementation-gate) and is not merge
 approval of any implementation.
 
-## Themed recipe decision (proposed) {#line-chart-themed-recipe-decision}
+## Themed recipe decision (approved) {#line-chart-themed-recipe-decision}
 
 > [!IMPORTANT]
-> **Proposed. Not approved.** The opt-in recipes approved for the other
+> **Approved by @zprue743 on 2026-12-16.** The decision text merged in
+> [PR #878](https://github.com/zprue743/ghostvue/pull/878) is accepted as written: no recipe stylesheet yet,
+> a token-correct docs-only styled example now, and a series color token
+> proposal before any recipe amendment. This is design approval only: it
+> assigns no implementation release and is not merge approval of any
+> implementation.
+>
+> The opt-in recipes approved for the other
 > headless composites (see the
 > [Gantt](/specs/gantt#gantt-themed-recipe-amendment),
 > [board](/specs/board#board-themed-recipe-amendment) and
 > [query builder](/specs/query-builder#query-builder-themed-recipe-amendment)
 > amendments) raised the same question for the line chart. This section
-> proposes **not** adding a recipe stylesheet yet. Instead, the examples
+> decides **not** to add a recipe stylesheet yet. Instead, the examples
 > become a correct, token-based styled example that apps copy, and a recipe
 > is reconsidered once the themes define series colors. The
 > [non-goal](#non-goals) and [L14](#line-chart-decisions) stay as they are,
-> and nothing in the approved public API changes. The repository owner
-> decides whether to keep the non-goal.
+> and nothing in the approved public API changes.
 
 ### Why not a recipe yet {#line-chart-recipe-reasons}
 
@@ -1447,7 +1453,7 @@ series 3 falls back to `#b3261e`, which has 2.87:1 contrast against the
 default palette's dark surface (`#0d1219`), under the 3:1 minimum for
 graphics.
 
-### Proposed decision {#line-chart-recipe-proposal}
+### Decision {#line-chart-recipe-proposal}
 
 1. **Now: a docs-only styled example.** The examples share one stylesheet that
    reads only defined semantic tokens. They keep their four input custom
