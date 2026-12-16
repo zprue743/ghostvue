@@ -240,7 +240,7 @@ None for GHO-34 scope.
 > **Approved by @zprue743 on 2026-12-16.** The amendment text merged in
 > [PR #754](https://github.com/zprue743/ghostvue/pull/754) is accepted as
 > written, and the approval is recorded in
-> [PR #PRNUM](https://github.com/zprue743/ghostvue/pull/PRNUM). This
+> [PR #882](https://github.com/zprue743/ghostvue/pull/882). This
 > amendment adds a default disclosure mark to the themed
 > `GhostAccordionTrigger` in `@ghostvue/themes`, under
 > [ADR 0013](../adr/0013-icon-strategy.md) rules 2 and 3. Rule 6 makes a new

@@ -10,7 +10,7 @@ packages:
   - '@ghostvue/themes'
 specStatus: approved
 approval:
-  evidence: 'Zac approved the headless spec in PR #272 and the themed addendum in PR #374 (merge 5fd3fd46). On 2026-11-29 he approved Q1–Q5 for the 0.3.0 multi-sort addendum in chat, recorded in #585. On 2026-12-01 zprue743 approved the recommended Q1–Q3 options for the header filter-control amendment in chat, with no target release yet. On 2026-12-03 zprue743 approved the empty-state layout slots amendment (`emptyDescription`, `emptyActions`) in PR review. On 2026-12-01 zprue743 decided to keep the preset toolbar slots and the 1-based `pageIndex` as specified (see Naming decisions kept before 1.0). On 2026-12-04 zprue743 approved the query-wide server selection amendment with the proposed option for each of QS1–QS10, recorded in PR #771: https://github.com/zprue743/ghostvue/pull/771; design approval only, no target release yet. On 2026-12-16 zprue743 approved the default expand mark amendment as written, including the `data-part="expand-glyph"` hook and the opt-in `#expandIndicator` preset layout slot; the text merged in PR #754: https://github.com/zprue743/ghostvue/pull/754, and the approval is recorded in PR #PRNUM: https://github.com/zprue743/ghostvue/pull/PRNUM. Design approval only; not merge approval of any implementation, and no target release is assigned by this approval.'
+  evidence: 'Zac approved the headless spec in PR #272 and the themed addendum in PR #374 (merge 5fd3fd46). On 2026-11-29 he approved Q1–Q5 for the 0.3.0 multi-sort addendum in chat, recorded in #585. On 2026-12-01 zprue743 approved the recommended Q1–Q3 options for the header filter-control amendment in chat, with no target release yet. On 2026-12-03 zprue743 approved the empty-state layout slots amendment (`emptyDescription`, `emptyActions`) in PR review. On 2026-12-01 zprue743 decided to keep the preset toolbar slots and the 1-based `pageIndex` as specified (see Naming decisions kept before 1.0). On 2026-12-04 zprue743 approved the query-wide server selection amendment with the proposed option for each of QS1–QS10, recorded in PR #771: https://github.com/zprue743/ghostvue/pull/771; design approval only, no target release yet. On 2026-12-16 zprue743 approved the default expand mark amendment as written, including the `data-part="expand-glyph"` hook and the opt-in `#expandIndicator` preset layout slot; the text merged in PR #754: https://github.com/zprue743/ghostvue/pull/754, and the approval is recorded in PR #882: https://github.com/zprue743/ghostvue/pull/882. Design approval only; not merge approval of any implementation, and no target release is assigned by this approval.'
 manifests:
   - packages/vue/manifests/ghost-data-table.manifest.json
   - packages/vue/manifests/ghost-data-table-preset.manifest.json
@@ -2854,7 +2854,7 @@ zprue743 approved these on 2026-12-01.
 > [PR #754](https://github.com/zprue743/ghostvue/pull/754) is accepted as
 > written, including the `data-part="expand-glyph"` hook and the opt-in
 > `#expandIndicator` preset layout slot, and the approval is recorded in
-> [PR #PRNUM](https://github.com/zprue743/ghostvue/pull/PRNUM). This
+> [PR #882](https://github.com/zprue743/ghostvue/pull/882). This
 > amendment replaces the text glyph on the themed preset's row expand button
 > with a CSS-painted mark, under [ADR 0013](../adr/0013-icon-strategy.md)
 > rules 2 and 3. Rule 6 makes a new default mark a contract change, which
