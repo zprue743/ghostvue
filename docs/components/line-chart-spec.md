@@ -1404,55 +1404,64 @@ approval of any implementation.
 
 - **No series colors in the palettes.** A recipe colors series by
   `data-series-index` and may read semantic tokens only. The semantic tokens
-  have no categorical or chart colors. The only hues are `primary` and the
-  four status tones. Of these, only `primary` changes between the flagship
-  palettes. `info`, `success`, `warning` and `danger` come from the shared
-  palette sheet and are the same in every palette. They also carry meaning:
-  coloring a team's series `danger` suggests a problem that the data does
-  not show. In the default palette, `primary` (`#1d4ed8`) and `info`
-  (`#0369a1`) are both blues. In the mono palette, `primary` is the text
-  color. A recipe would either reuse status meanings, hard-code colors
-  outside the token system, or need new tokens, which are a themes design
-  decision (DTCG tokens, `defineTheme` inputs and contrast checks in every
-  palette and mode), not a recipe.
-- **The non-color cues already carry the hard cases.** Lines and markers
-  use `currentColor`, and every series has a marker shape and dash pattern
+  have no categorical or chart colors. The only hues are `primary` and the four
+  status tones. Of the text and border values a line could use, only `primary`
+  changes between the flagship palettes: the status text and border tones
+  (`text.info`, `border.danger` and the like) come from the shared palette sheet
+  and are the same in every palette. They also carry meaning: coloring a team's
+  series `danger` suggests a problem that the data does not show. In the default
+  palette, `primary` (`#1d4ed8`) and `info` (`#0369a1`) are both blues. In the
+  mono palette, `primary` is near-black (`#171717`), close to the text color. A
+  recipe would either reuse status meanings, hard-code colors outside the token
+  system, or need new tokens, which are a themes design decision (DTCG tokens,
+  `defineTheme` inputs and contrast checks in every palette and mode), not a
+  recipe.
+- **The non-color cues already carry the hard cases.** Lines and markers use
+  `currentColor`, and every series has a marker shape and dash pattern
   ([L9](#line-chart-decisions)). Under `forced-colors: active` every series
-  resolves to the same system color whether or not a stylesheet colors it,
-  so the markers and dashes carry the distinction there. In print, strokes
-  and markers are foreground and print without background graphics. Only the
-  focus band of a missing value is a fill, and it shows only on focus. `data-dir` and the
-  chart's own mirroring handle RTL, and the chart reads its
-  [geometry variables](#rendering-and-customization) in pixels, so a
-  density-aware recipe would only add pixel values per density.
+  resolves to the same system color whether or not a stylesheet colors it, so
+  the markers and dashes carry the distinction there. In print, strokes and
+  markers are foreground and print without background graphics. Only the focus
+  band of a missing value is a fill, and it shows only on focus. `data-dir` and
+  the chart's own mirroring handle RTL, and the chart reads its [geometry
+  variables](#rendering-and-customization) in pixels, so a density-aware recipe
+  would only add pixel values per density.
 - **Most of what remains is small.** Without series colors, a recipe would
   style the legend layout, tick and axis text, the focus ring, the readout
   box and the table toggle and buttons. The examples' stylesheet for that is
-  about 190 lines (about 1.6 kB gzip unminified), and its readout placement
+  about 190 lines (about 1.0 kB minified gzip), and its readout placement
   and plot height are layout choices apps tune.
 
 ### The styled example today {#line-chart-styled-example}
 
-The examples (`line-chart/read-only` and `line-chart/weekly-closures`) and
-the guide's [series snippet](/components/line-chart#series-cues) read six
-custom properties that no palette defines: `--ghost-accent-solid-bg`,
+The examples (`line-chart/read-only` and `line-chart/weekly-closures`) read
+six custom properties that no palette defines: `--ghost-accent-solid-bg`,
 `--ghost-warning-fg`, `--ghost-success-fg`, `--ghost-danger-fg`,
-`--ghost-surface-muted-fg` and `--ghost-focus-ring`. On a themed page they
-fall back to `LinkText`, fixed hex colors, `GrayText` and `Highlight`, so the
-"themed" chart follows neither the palette nor the color mode. In dark mode,
+`--ghost-surface-muted-fg` and `--ghost-focus-ring`. The guide's
+[series snippet](/components/line-chart#series-cues) reads the first two. On
+a themed page they fall back to `LinkText`, three fixed hex colors,
+`GrayText` and `Highlight`, so the "themed" chart does not follow the
+palette. The palettes set `color-scheme`, so the system-color fallbacks
+follow the color mode, but the three hex fallbacks do not. In dark mode,
 series 3 falls back to `#b3261e`, which has 2.87:1 contrast against the
 default palette's dark surface (`#0d1219`), under the 3:1 minimum for
 graphics.
 
 ### Proposed decision {#line-chart-recipe-proposal}
 
-1. **Now: a docs-only styled example.** The examples share one stylesheet
-   that reads only defined semantic tokens. Series colors come from four
-   input custom properties on the chart root, for example
-   `--line-chart-demo-series-0` to `-3`. These are example-local names, not
-   library API. Their defaults are defined tokens with at least 3:1 contrast
-   against `surface.bg` in every flagship palette and mode. The example also
-   gets a `forced-colors` rule that keeps the focus ring in `Highlight`. The
+1. **Now: a docs-only styled example.** The examples share one stylesheet that
+   reads only defined semantic tokens. They keep their four input custom
+   properties, `--line-chart-demo-series-0` to `-3` on the chart root, which are
+   example-local names, not library API. Their defaults change to named, defined
+   tokens. For an example that apps copy and adjust, the status-tone caveat
+   above is accepted, and the guide says to replace the defaults with the app's
+   own series colors. Each default has at least 3:1 contrast against
+   `surface.bg` in every flagship palette and mode. Adjacent series are checked
+   against each other with the same 3:1 target; the check records any pair the
+   defined tokens cannot separate, where the marker and dash cues carry the
+   distinction. The example also gets a `forced-colors` rule that replaces the
+   box-shadow focus ring with a `Highlight` outline, because forced colors
+   removes box-shadows and the focused cell has no indicator there today. The
    guide's series snippet uses the same tokens. This is a docs change;
    `@ghostvue/themes` does not change.
 2. **Later: a recipe, after series tokens.** A proposal for categorical
