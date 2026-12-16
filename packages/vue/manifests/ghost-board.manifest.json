@@ -4,7 +4,7 @@
   "name": "GhostBoard",
   "package": "@ghostvue/vue",
   "status": "experimental",
-  "description": "Headless board over app-owned columns and cards: columns render as headed sections and cards as ordered lists inside one named, focusable scroll region. Each movable card offers a native Move to… button that opens a modal dialog with Column and Position fields; confirming calls requestMove once with stable IDs ({ cardId, fromColumnId, toColumnId, placement }) and the application answers accepted, after applying the move to its records, or rejected with a reason that stays visible. Opt-in pointer and touch dragging (pointerDrag, default false while the theme recipe does not style the drag hooks) ends in the same requestMove; Move to… stays the keyboard and assistive-technology path. Without your CSS for the drag hooks a drag works but shows nothing. The board never sorts, clones or mutates records, keeps focus on a card by ID through reorders, and announces outcomes. Screen reader review of dragging with NVDA and Firefox and with VoiceOver and Safari is pending.",
+  "description": "Headless board over app-owned columns and cards: columns render as headed sections and cards as ordered lists inside one named, focusable scroll region. Each movable card offers a native Move to… button that opens a modal dialog with Column and Position fields; confirming calls requestMove once with stable IDs ({ cardId, fromColumnId, toColumnId, placement }) and the application answers accepted, after applying the move to its records, or rejected with a reason that stays visible. Pointer and touch dragging (pointerDrag, on by default; false turns it off) ends in the same requestMove; Move to… stays the keyboard and assistive-technology path. The drag hooks show nothing without CSS: the @ghostvue/themes/recipes/board.css recipe or your own rules style them. The board never sorts, clones or mutates records, keeps focus on a card by ID through reorders, and announces outcomes. Screen reader review of dragging with NVDA and Firefox and with VoiceOver and Safari is pending.",
   "summary": "Headless issue board with an accessible Move to… dialog.",
   "props": [
     {
@@ -53,9 +53,9 @@
     {
       "name": "pointerDrag",
       "type": "boolean",
-      "default": false,
+      "default": true,
       "required": false,
-      "description": "Lets people drag movable cards with a pointer or touch, beside Move to….\nOpt-in for now: the drag hooks (`data-dragging`, `data-drop-*`,\n`--ghost-board-drag-x/-y`) need your CSS to show anything. `false`\nremoves every drag target, behavioral inline style and drag listener.",
+      "description": "Lets people drag movable cards with a pointer or touch, beside Move to….\nThe drag hooks (`data-dragging`, `data-drop-*`, `--ghost-board-drag-x/-y`)\nshow nothing without CSS: the `@ghostvue/themes/recipes/board.css` recipe\nor your own rules style them. `false` removes every drag target,\nbehavioral inline style and drag listener.",
       "deprecated": false
     },
     {

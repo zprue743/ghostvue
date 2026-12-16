@@ -194,12 +194,12 @@ closing returns focus to the card's Move to… button.
 
 ## Drag cards {#drag}
 
-Set `pointer-drag` to let people drag movable cards with a mouse, pen or
-touch, beside **Move to…**. Dragging is **opt-in** in this release: the
-board recipe does not style the drag hooks yet, and without CSS for them a
-drag works but shows nothing. A later release turns it on by default
-together with recipe styling; `:pointer-drag="false"` keeps a board without
-it.
+People can drag movable cards with a mouse, pen or touch, beside
+**Move to…**. Dragging is on by default (`pointerDrag` is `true`). The
+board moves nothing on screen itself: the [theme recipe](#theme-recipe)
+styles the drag, and a board without it needs the
+[drag hook CSS](#drag-hooks), or a drag works but shows nothing. Set
+`:pointer-drag="false"` to keep a board without dragging.
 
 ```vue
 <GhostBoard
@@ -207,7 +207,7 @@ it.
   :columns="columns"
   :cards="issues"
   :request-move="requestMove"
-  pointer-drag
+  :pointer-drag="false"
 />
 ```
 
@@ -252,7 +252,8 @@ content, and make its text selectable again if you want people to select it:
 
 ### Style the drag hooks {#drag-hooks}
 
-The board moves nothing on screen itself. While a drag is active the root
+The [theme recipe](#theme-recipe) styles every drag hook. Without it, the
+board moves nothing on screen itself. While a drag is active the root
 and the dragged card get `data-dragging`, and the card gets
 `--ghost-board-drag-x` and `--ghost-board-drag-y`, the offset in CSS pixels
 that keeps the point you pressed under the pointer. Move the card with the
@@ -418,9 +419,18 @@ you add the import. Outside a theme scope it does nothing.
   `<body>`, or when `portalTo` points inside the theme scope.
 - **Motion.** The recipe does not animate moves; `moveTransition` stays
   yours, as in [Motion](#motion).
-- **Dragging.** The recipe does not style the drag hooks yet, so a themed
-  board that sets `pointer-drag` adds the [minimal rules](#drag-hooks), as the
-  triage example does.
+- **Dragging.** The dragged card follows the pointer with
+  `translate: var(--ghost-board-drag-x) var(--ghost-board-drag-y)`, raised
+  above the column headings with a deeper shadow, and the board shows a
+  grabbing cursor and selects no text while a drag is active. The target
+  column gets an inset outline, and a line in the gap above the
+  `data-drop-before` card or below the last card marks where the card will
+  go; an empty target column turns its "No cards" frame solid. The outline
+  and the line take no layout space, so they never move a card. A
+  `data-drop-notice` tone colors the column's outline and line (a warning
+  also turns the outline solid) and shows the dragged card's notice as an
+  info or warning alert, over a failed move's danger color. Under forced
+  colors the indicators use the highlight color. Nothing animates.
 - **Overrides.** Every rule is in the `ghostvue-theme` layer with zero
   specificity, so any rule of yours wins, even a single class selector.
 
@@ -484,18 +494,18 @@ Honor reduced motion in your CSS:
 
 <!-- Source: packages/vue/manifests/ghost-board.manifest.json. Run pnpm docs:api:write after it changes. -->
 
-| Prop               | Type                                                                                 | Default  | Description                                                                                                                                                                                                                                                                       |
-| ------------------ | ------------------------------------------------------------------------------------ | -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `cards`            | `readonly TCard[]`                                                                   | Required | App-owned cards. Order within a column is array order. Never sorted, filtered, cloned or mutated.                                                                                                                                                                                 |
-| `columns`          | `readonly BoardColumn[]`                                                             | Required | App-owned columns. Column order is array order. Never sorted, cloned or mutated.                                                                                                                                                                                                  |
-| `describeMove`     | `((request: BoardMoveRequest, card: TCard) => BoardMoveNotice \| undefined)`         | —        | Guidance shown for the current complete, changed choice before confirmation. Synchronous and free of side effects; re-evaluated reactively.                                                                                                                                       |
-| `headingLevel`     | `BoardHeadingLevel`                                                                  | `3`      | Level of each column heading.                                                                                                                                                                                                                                                     |
-| `messages`         | `Partial<BoardMessages>`                                                             | —        | Overrides for labels, descriptions and announcements.                                                                                                                                                                                                                             |
-| `moveTransition`   | `string`                                                                             | —        | Class prefix for animating reorders within a column: `<prefix>-move` is applied while a card slides from its previous on-screen position.                                                                                                                                         |
-| `pointerDrag`      | `boolean`                                                                            | `false`  | Lets people drag movable cards with a pointer or touch, beside Move to…. Opt-in for now: the drag hooks (`data-dragging`, `data-drop-*`, `--ghost-board-drag-x/-y`) need your CSS to show anything. `false` removes every drag target, behavioral inline style and drag listener. |
-| `portalTo`         | `GhostPortalTarget`                                                                  | `"body"` | Teleport target for the dialog and its select lists, so they can render inside a theme scope.                                                                                                                                                                                     |
-| `requestMove`      | `((request: BoardMoveRequest) => BoardMoveOutcome \| PromiseLike<BoardMoveOutcome>)` | —        | Makes the board movable: called once per confirmed, changed move and answered with an outcome or a promise of one. Without it no card offers Move to….                                                                                                                            |
-| `suggestPlacement` | `((context: BoardPlacementContext<TCard>) => BoardPlacement \| undefined)`           | —        | Initial placement each time a destination column is chosen. An invalid or missing suggestion falls back to the current position in the card's own column and to the end of any other column.                                                                                      |
+| Prop               | Type                                                                                 | Default  | Description                                                                                                                                                                                                                                                                                                                               |
+| ------------------ | ------------------------------------------------------------------------------------ | -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `cards`            | `readonly TCard[]`                                                                   | Required | App-owned cards. Order within a column is array order. Never sorted, filtered, cloned or mutated.                                                                                                                                                                                                                                         |
+| `columns`          | `readonly BoardColumn[]`                                                             | Required | App-owned columns. Column order is array order. Never sorted, cloned or mutated.                                                                                                                                                                                                                                                          |
+| `describeMove`     | `((request: BoardMoveRequest, card: TCard) => BoardMoveNotice \| undefined)`         | —        | Guidance shown for the current complete, changed choice before confirmation. Synchronous and free of side effects; re-evaluated reactively.                                                                                                                                                                                               |
+| `headingLevel`     | `BoardHeadingLevel`                                                                  | `3`      | Level of each column heading.                                                                                                                                                                                                                                                                                                             |
+| `messages`         | `Partial<BoardMessages>`                                                             | —        | Overrides for labels, descriptions and announcements.                                                                                                                                                                                                                                                                                     |
+| `moveTransition`   | `string`                                                                             | —        | Class prefix for animating reorders within a column: `<prefix>-move` is applied while a card slides from its previous on-screen position.                                                                                                                                                                                                 |
+| `pointerDrag`      | `boolean`                                                                            | `true`   | Lets people drag movable cards with a pointer or touch, beside Move to…. The drag hooks (`data-dragging`, `data-drop-*`, `--ghost-board-drag-x/-y`) show nothing without CSS: the `@ghostvue/themes/recipes/board.css` recipe or your own rules style them. `false` removes every drag target, behavioral inline style and drag listener. |
+| `portalTo`         | `GhostPortalTarget`                                                                  | `"body"` | Teleport target for the dialog and its select lists, so they can render inside a theme scope.                                                                                                                                                                                                                                             |
+| `requestMove`      | `((request: BoardMoveRequest) => BoardMoveOutcome \| PromiseLike<BoardMoveOutcome>)` | —        | Makes the board movable: called once per confirmed, changed move and answered with an outcome or a promise of one. Without it no card offers Move to….                                                                                                                                                                                    |
+| `suggestPlacement` | `((context: BoardPlacementContext<TCard>) => BoardPlacement \| undefined)`           | —        | Initial placement each time a destination column is chosen. An invalid or missing suggestion falls back to the current position in the card's own column and to the end of any other column.                                                                                                                                              |
 
 | Slot            | Slot props                             | Description                                                                                                                                                        |
 | --------------- | -------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
@@ -508,8 +518,6 @@ Honor reduced motion in your CSS:
 
 ## Not in this release {#not-yet}
 
-- Pointer dragging on by default, and theme recipe styling of the drag
-  hooks. Turn dragging on with `pointer-drag` and style the hooks yourself.
 - A keyboard drag mode. Move to… is the keyboard path.
 - Column management, swimlanes, multi-card moves, and per-column scrolling.
 - A themed `GhostBoard` component in `@ghostvue/themes`. Themed apps use the

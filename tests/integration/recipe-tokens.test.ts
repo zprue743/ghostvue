@@ -43,6 +43,10 @@ const RUNTIME_GHOST_VARS = new Set([
   // App-owned minimum column width the board recipe reads with a fallback
   // and never declares.
   '--ghost-board-column-min-width',
+  // Drag offsets GhostBoard sets inline on the dragged card; the board
+  // recipe moves the card with them.
+  '--ghost-board-drag-x',
+  '--ghost-board-drag-y',
   // App-owned grid track minimum the layout utilities read with a 16rem
   // fallback; they only reset it (to `initial`) on children of a layout.
   '--ghost-layout-min',

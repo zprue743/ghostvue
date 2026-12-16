@@ -26,7 +26,18 @@
  * declare, so importing this file before or after `button.css` and
  * `inline-alert.css` paints the same.
  *
- * Motion: none. Same-column reorders stay with the app's `moveTransition`.
+ * Pointer drag: the dragged card follows the pointer through the board's
+ * `--ghost-board-drag-x/-y` with `translate`, which leaves the reorder
+ * `transform` of `moveTransition` free. Drop indicators are an outline on the
+ * target column and an insertion line drawn by an absolutely positioned
+ * pseudo-element, so no indicator ever moves the cards the board measures
+ * drop targets against (docs/components/board-spec.md#board-drag-preview).
+ * A `data-drop-notice` tone colors the target column, its line and the
+ * dragged card's status.
+ *
+ * Motion: none, so reduced motion needs no override. Same-column reorders
+ * stay with the app's `moveTransition`, and the dragged card moves only with
+ * the pointer.
  */
 @layer ghostvue-theme {
   :where(
@@ -36,6 +47,8 @@
     --_ghost-board-column: var(--ghost-board-column-min-width, 16rem);
     /* Thick inline-start bar on pending and failed cards: a shape cue. */
     --_ghost-board-state-bar: calc(2 * var(--ghost-focus-ring-width));
+    /* Insertion line of a drop target: as thick as the state bar. */
+    --_ghost-board-drop-line: var(--_ghost-board-state-bar);
 
     color: var(--ghost-surface-fg);
     font-family: var(--ghost-type-family-sans);
@@ -44,6 +57,15 @@
     line-height: var(--ghost-type-line-snug);
     max-inline-size: 100%;
     min-inline-size: 0;
+
+    /*
+     * The board holds pointer capture during a drag, so this cursor shows
+     * over every part. Nothing in the board is selectable mid-drag.
+     */
+    &:where([data-dragging]) {
+      cursor: grabbing;
+      user-select: none;
+    }
 
     /*
      * The one scroll surface. `position: relative` contains the visually
@@ -72,7 +94,14 @@
       outline-offset: calc(-1 * var(--ghost-focus-ring-width));
     }
 
+    /*
+     * Columns, card lists and cards are containing blocks for the drop
+     * indicators. `--_ghost-board-drop-color` is the indicator color, which
+     * a `data-drop-notice` tone replaces for the whole target column.
+     */
     & > :where([data-part='region']) > :where([data-part='column']) {
+      --_ghost-board-drop-color: var(--ghost-border-primary);
+
       align-content: start;
       background-color: var(--ghost-surface-muted-bg);
       border: var(--ghost-border-hairline-width) solid var(--ghost-border-muted);
@@ -83,6 +112,7 @@
       min-inline-size: 0;
       padding: var(--ghost-space-inset-sm);
       padding-block-start: 0;
+      position: relative;
     }
 
     /* Columns take focus only from code (tabindex="-1"), as a scroll target. */
@@ -149,6 +179,7 @@
       list-style: none;
       margin: 0;
       padding: 0;
+      position: relative;
     }
 
     /* The card frame. Slot content inside `card-content` stays the app's. */
@@ -169,6 +200,7 @@
       justify-items: start;
       min-inline-size: 0;
       padding: var(--ghost-space-inset-sm);
+      position: relative;
     }
 
     /* A card without Move to… takes focus from code; ring it like a control. */
@@ -243,6 +275,143 @@
       color: var(--ghost-status-danger-fg);
     }
 
+    /*
+     * Pointer drag. The dragged card keeps its place in the list and is
+     * drawn at the pointer, raised above the sticky column headings
+     * (z-index 1) and the other cards.
+     */
+    &
+      > :where([data-part='region'])
+      > :where([data-part='column'])
+      > :where([data-part='cards'])
+      > :where([data-part='card'][data-dragging]) {
+      box-shadow:
+        var(--ghost-elevation-3-shadow), var(--ghost-elevation-3-highlight);
+      translate: var(--ghost-board-drag-x) var(--ghost-board-drag-y);
+      z-index: 2;
+    }
+
+    /*
+     * The target column: an inset outline, which takes no layout space. A
+     * warning notice also turns the dashes solid, a shape cue that survives
+     * forced colors.
+     */
+    &
+      > :where([data-part='region'])
+      > :where([data-part='column'][data-drop-target]) {
+      outline: var(--ghost-focus-ring-width) dashed
+        var(--_ghost-board-drop-color);
+      outline-offset: calc(-1 * var(--ghost-focus-ring-width));
+    }
+
+    &
+      > :where([data-part='region'])
+      > :where([data-part='column'][data-drop-notice='info']) {
+      --_ghost-board-drop-color: var(--ghost-border-info);
+    }
+
+    &
+      > :where([data-part='region'])
+      > :where([data-part='column'][data-drop-notice='warning']) {
+      --_ghost-board-drop-color: var(--ghost-border-warning);
+
+      outline-style: solid;
+    }
+
+    /*
+     * The insertion line, centered in the gap above the anchor card or below
+     * the last card. Absolutely positioned and not hit-testable, so it never
+     * moves a card or changes the drop target under the pointer.
+     */
+    &
+      > :where([data-part='region'])
+      > :where([data-part='column'])
+      > :where([data-part='cards'])
+      > :where([data-part='card'][data-drop-before])::before,
+    &
+      > :where([data-part='region'])
+      > :where([data-part='column'][data-drop-end])
+      > :where([data-part='cards'])::after {
+      border-block-start: var(--_ghost-board-drop-line) solid
+        var(--_ghost-board-drop-color);
+      border-radius: var(--_ghost-board-drop-line);
+      content: '';
+      inset-inline: 0;
+      pointer-events: none;
+      position: absolute;
+    }
+
+    /* The card's padding box starts inside its hairline border. */
+    &
+      > :where([data-part='region'])
+      > :where([data-part='column'])
+      > :where([data-part='cards'])
+      > :where([data-part='card'][data-drop-before])::before {
+      inset-block-start: calc(
+        -1 * var(--ghost-border-hairline-width) - 0.5 *
+          var(--ghost-space-gap-sm) - 0.5 * var(--_ghost-board-drop-line)
+      );
+      inset-inline: calc(-1 * var(--ghost-border-hairline-width));
+    }
+
+    &
+      > :where([data-part='region'])
+      > :where([data-part='column'][data-drop-end])
+      > :where([data-part='cards'])::after {
+      inset-block-end: calc(
+        -0.5 * var(--ghost-space-gap-sm) - 0.5 * var(--_ghost-board-drop-line)
+      );
+    }
+
+    /* An empty column has no list: its placeholder frame turns solid. */
+    &
+      > :where([data-part='region'])
+      > :where([data-part='column'][data-drop-end])
+      > :where([data-part='column-empty']) {
+      border-color: var(--_ghost-board-drop-color);
+      border-style: solid;
+      color: var(--ghost-text-default);
+    }
+
+    /*
+     * The notice for the current target replaces the dragged card's status
+     * text and, while present, wins over a late rejection's danger color.
+     * The status reads as an alert of the notice's tone, on its own surface
+     * so it contrasts on a failed card's danger surface too.
+     */
+    &
+      > :where([data-part='region'])
+      > :where([data-part='column'])
+      > :where([data-part='cards'])
+      > :where([data-part='card'][data-drop-notice])
+      > :where([data-part='move-status']) {
+      border-inline-start: var(--_ghost-board-state-bar) solid;
+      border-radius: var(--ghost-radius-sm);
+      padding-inline: var(--ghost-space-inset-xs);
+    }
+
+    &
+      > :where([data-part='region'])
+      > :where([data-part='column'])
+      > :where([data-part='cards'])
+      > :where([data-part='card'][data-drop-notice='info'])
+      > :where([data-part='move-status']) {
+      background-color: var(--ghost-status-info-bg);
+      border-inline-start-color: var(--ghost-border-info);
+      color: var(--ghost-status-info-fg);
+    }
+
+    &
+      > :where([data-part='region'])
+      > :where([data-part='column'])
+      > :where([data-part='cards'])
+      > :where([data-part='card'][data-drop-notice='warning'])
+      > :where([data-part='move-status']) {
+      background-color: var(--ghost-status-warning-bg);
+      border-inline-start-color: var(--ghost-border-warning);
+      color: var(--ghost-status-warning-fg);
+    }
+
     @media (forced-colors: active) {
       /* Bars keep their shape: solid for pending, double for a failure. */
       &
@@ -285,6 +454,24 @@
         > :where([data-part='cards'])
         > :where([data-part='card']:focus-visible) {
         outline-color: Highlight;
+      }
+
+      /*
+       * Drop indicators keep their shapes in the highlight color. Declared
+       * after the tone rules, so it wins for every notice too.
+       */
+      & > :where([data-part='region']) > :where([data-part='column']) {
+        --_ghost-board-drop-color: Highlight;
+      }
+
+      &
+        > :where([data-part='region'])
+        > :where([data-part='column'])
+        > :where([data-part='cards'])
+        > :where([data-part='card'][data-drop-notice])
+        > :where([data-part='move-status']) {
+        border-inline-start-color: CanvasText;
+        color: CanvasText;
       }
     }
   }

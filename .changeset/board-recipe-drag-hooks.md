@@ -1,0 +1,5 @@
+---
+'@ghostvue/themes': minor
+---
+
+`@ghostvue/themes/recipes/board.css` now styles the `GhostBoard` pointer drag hooks. The dragged card follows the pointer with `translate: var(--ghost-board-drag-x) var(--ghost-board-drag-y)` and rises above the column headings, and the board shows a grabbing cursor and selects no text while a drag is active. The target column (`data-drop-target`) gets an inset outline, and a line above the `data-drop-before` card or below the last card (`data-drop-end`) marks the insertion point; an empty target column turns its placeholder frame solid. The indicators take no layout space, so they never move a card. Both `data-drop-notice` tones color the column's indicators and show the dragged card's notice as an info or warning alert. Indicators keep their shapes under forced colors, use logical properties for `dir="rtl"`, follow the density, and nothing animates. Every rule stays in the `ghostvue-theme` layer with zero specificity, so a single class selector of yours overrides it.

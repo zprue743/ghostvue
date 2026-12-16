@@ -18,7 +18,8 @@ import {
  * them through `window.boardRecipe.settle(cardId, outcome)`, so a pending
  * card, a failed move and a rejection inside the open dialog are all
  * reachable without timers. Moves to Done carry an info notice and moves to
- * In progress a warning.
+ * In progress a warning. `pointerDrag` keeps its default (on), so the drag
+ * tests drag cards with the real mouse and the recipe alone styles the drag.
  *
  * The dialog and its lists portal to a host inside the page, as the triage
  * example does; `.ghost-theme` on <body> puts that host in the theme scope.

@@ -125,10 +125,13 @@ describe('@ghostvue/themes recipes/board.css', () => {
       }
       for (const selector of splitSelectorList(rule.prelude)) {
         // `&` is the zero-specificity scope; every compound after it is
-        // wrapped in :where().
+        // wrapped in :where(). A trailing ::before or ::after (the drop
+        // indicators) cannot be, and adds only type-level specificity, which
+        // any class selector still beats.
         const rest = selector
           .replace(/^&/, '')
           .replace(/:where\((?:[^()]|\((?:[^()]|\([^()]*\))*\))*\)/g, '')
+          .replace(/::(?:before|after)$/, '')
           .replace(/[\s>]/g, '')
         expect(selector.startsWith('&'), selector).toBe(true)
         expect(rest, selector).toBe('')
