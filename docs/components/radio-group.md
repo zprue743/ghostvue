@@ -95,9 +95,9 @@ Use the headless parts from `@ghostvue/vue` when you supply the radio styles.
 | `orientation`  | `GhostRadioGroupOrientation` | `"vertical"` | Themed layout (`data-orientation`); not keyboard behavior.                                  |
 | `required`     | `boolean`                    | `false`      | Native required on item inputs.                                                             |
 
-| Slot      | Slot props | Description        |
-| --------- | ---------- | ------------------ |
-| `default` | —          | Container content. |
+| Slot      | Slot props | Description                                                                      |
+| --------- | ---------- | -------------------------------------------------------------------------------- |
+| `default` | —          | `GhostRadioGroupItem` inputs, usually each wrapped in a `<label>` that names it. |
 
 <!-- @generated docs-api:vue/ghost-radio-group end -->
 

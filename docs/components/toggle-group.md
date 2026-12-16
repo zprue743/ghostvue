@@ -124,9 +124,9 @@ behavior.
 | `disabled` | `boolean`                     | `false`    | Disables toggling and roving focus for this item. |
 | `value`    | `string`                      | Required   | Stable value for this item in the group model.    |
 
-| Slot      | Slot props | Description      |
-| --------- | ---------- | ---------------- |
-| `default` | —          | Primary content. |
+| Slot      | Slot props | Description                                                                            |
+| --------- | ---------- | -------------------------------------------------------------------------------------- |
+| `default` | —          | Visible item label, which also names the button; icon-only items need an `aria-label`. |
 
 <!-- @generated docs-api:vue/ghost-toggle-group-item end -->
 

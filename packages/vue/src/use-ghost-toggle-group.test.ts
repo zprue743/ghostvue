@@ -25,7 +25,7 @@ describe('useGhostToggleGroup', () => {
     expect(group.modelValue.value).toBe('a')
   })
 
-  it('emits array order following registration order in multiple mode', () => {
+  it('appends newly pressed values in press order, not registration order, in multiple mode', () => {
     const updates: string[][] = []
     const group = useGhostToggleGroup({
       type: 'multiple',

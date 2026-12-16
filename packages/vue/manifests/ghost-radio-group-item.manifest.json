@@ -4,7 +4,7 @@
   "name": "GhostRadioGroupItem",
   "package": "@ghostvue/vue",
   "status": "experimental",
-  "description": "Native radio input part for GhostRadioGroup.",
+  "description": "One option of GhostRadioGroup: a native `<input type=\"radio\">` that takes its `name`, `checked`, `disabled`, and `required` state from the group. Name it with a wrapping `<label>` or `for`/`id`.",
   "summary": "One radio button choice in a group.",
   "props": [
     {
@@ -31,19 +31,19 @@
       "name": "blur",
       "kind": "method",
       "type": "() => void",
-      "description": "Exposed method `blur`."
+      "description": "Removes focus from the radio input."
     },
     {
       "name": "element",
       "kind": "property",
       "type": "HTMLInputElement | null",
-      "description": "Exposed property `element`."
+      "description": "Rendered radio input after mount; `null` before mount and after unmount."
     },
     {
       "name": "focus",
       "kind": "method",
       "type": "(options?: FocusOptions) => void",
-      "description": "Exposed method `focus`."
+      "description": "Focuses the radio input without checking it."
     }
   ],
   "styling": {
@@ -65,10 +65,31 @@
     "role": "radio",
     "apgPattern": "https://www.w3.org/WAI/ARIA/apg/patterns/radio/",
     "keyboard": {
-      "Space": "Select focused radio (native).",
-      "Arrow*": "Roving focus handled by the group root."
+      "Space": "Native: checks the focused radio when it is not already checked. Arrow keys between radios are the group's native behavior."
     },
-    "requiredAriaAttributes": []
+    "requiredAriaAttributes": [],
+    "verification": {
+      "automatedKeyboard": {
+        "status": "passed",
+        "keys": {
+          "Space": [
+            {
+              "spec": "tests/e2e/ghost-radio-group-keyboard.spec.ts",
+              "title": "GhostRadioGroup keyboard › Space checks a focused unchecked radio and updates the model @cross-browser",
+              "package": "@ghostvue/vue"
+            }
+          ]
+        }
+      },
+      "manual": {
+        "status": "not-reviewed",
+        "evidence": []
+      },
+      "assistiveTechnology": {
+        "status": "not-reviewed",
+        "evidence": []
+      }
+    }
   },
   "examples": []
 }

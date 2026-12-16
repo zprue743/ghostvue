@@ -4,7 +4,7 @@
   "name": "GhostSegmentedControlItem",
   "package": "@ghostvue/vue",
   "status": "experimental",
-  "description": "Segment toggle button with aria-pressed state inside GhostSegmentedControl.",
+  "description": "One segment of GhostSegmentedControl: a toggle button (native `<button type=\"button\">` by default) with `aria-pressed`. Roving focus is handled by the root.",
   "summary": "One option in a segmented control.",
   "props": [
     {
@@ -37,7 +37,7 @@
     {
       "name": "default",
       "props": [],
-      "description": "Primary content."
+      "description": "Visible segment label, which also names the button."
     }
   ],
   "exposed": [
@@ -45,19 +45,19 @@
       "name": "blur",
       "kind": "method",
       "type": "() => void",
-      "description": "Exposed method `blur`."
+      "description": "Removes focus from the segment."
     },
     {
       "name": "element",
       "kind": "property",
       "type": "HTMLElement | null",
-      "description": "Exposed property `element`."
+      "description": "Rendered segment element after mount; `null` before mount and after unmount."
     },
     {
       "name": "focus",
       "kind": "method",
       "type": "(options?: FocusOptions) => void",
-      "description": "Exposed method `focus`."
+      "description": "Focuses the segment without selecting it."
     }
   ],
   "styling": {
@@ -83,10 +83,41 @@
     "role": "button",
     "apgPattern": "https://www.w3.org/WAI/ARIA/apg/patterns/button/",
     "keyboard": {
-      "Enter": "Toggle pressed state.",
-      "Space": "Toggle pressed state."
+      "Enter": "Selects the focused segment (native `<button>` activation; handled by the item on other hosts). Without `deselectable`, pressing the selected segment keeps it selected; with `deselectable`, it clears the selection. Focus stays on the segment.",
+      "Space": "Selects the focused segment, with the same rules as Enter."
     },
-    "requiredAriaAttributes": []
+    "requiredAriaAttributes": [
+      "aria-pressed"
+    ],
+    "verification": {
+      "automatedKeyboard": {
+        "status": "passed",
+        "keys": {
+          "Enter": [
+            {
+              "spec": "tests/e2e/ghost-segmented-control-keyboard.spec.ts",
+              "title": "GhostSegmentedControl keyboard › horizontal arrows, Home, and End move focus without selecting; Enter and Space select @cross-browser",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "Space": [
+            {
+              "spec": "tests/e2e/ghost-segmented-control-keyboard.spec.ts",
+              "title": "GhostSegmentedControl keyboard › horizontal arrows, Home, and End move focus without selecting; Enter and Space select @cross-browser",
+              "package": "@ghostvue/vue"
+            }
+          ]
+        }
+      },
+      "manual": {
+        "status": "not-reviewed",
+        "evidence": []
+      },
+      "assistiveTechnology": {
+        "status": "not-reviewed",
+        "evidence": []
+      }
+    }
   },
   "examples": []
 }

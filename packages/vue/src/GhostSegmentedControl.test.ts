@@ -22,6 +22,7 @@ function mountSegmented(
     defaultValue?: string
     deselectable?: boolean
     disabled?: boolean
+    orientation?: 'horizontal' | 'vertical'
     onUpdate?: (value: string | undefined) => void
   } = {},
 ) {
@@ -43,6 +44,9 @@ function mountSegmented(
                 ? { deselectable: options.deselectable }
                 : {}),
               ...(options.disabled ? { disabled: options.disabled } : {}),
+              ...(options.orientation
+                ? { orientation: options.orientation }
+                : {}),
               'aria-label': 'Test segments',
               'onUpdate:modelValue': (value: string | undefined) => {
                 updates.push(value)
@@ -303,6 +307,46 @@ describe('GhostSegmentedControl', () => {
     expect(list[2]?.attributes('disabled')).toBeUndefined()
 
     expect(list[3]?.attributes('role')).toBe('radio')
+  })
+
+  it('moves focus with ArrowDown and ArrowUp only when vertical, without selecting', async () => {
+    const { wrapper, updates } = mountSegmented({
+      defaultValue: 'a',
+      orientation: 'vertical',
+    })
+    await flushPromises()
+    const root = wrapper.get('[role="group"]')
+    expect(root.attributes('aria-orientation')).toBe('vertical')
+    const [first, second, third] = items(wrapper)
+    if (!first || !second || !third) {
+      throw new Error('Expected three segment items')
+    }
+    const press = (keyName: string) => {
+      document.activeElement?.dispatchEvent(
+        new KeyboardEvent('keydown', {
+          key: keyName,
+          bubbles: true,
+          cancelable: true,
+        }),
+      )
+    }
+
+    ;(first.element as HTMLElement).focus()
+    press('ArrowDown')
+    await flushPromises()
+    expect(document.activeElement).toBe(second.element)
+    // Cross-axis arrows are ignored in a vertical control.
+    press('ArrowRight')
+    press('ArrowLeft')
+    await flushPromises()
+    expect(document.activeElement).toBe(second.element)
+    press('ArrowUp')
+    press('ArrowUp')
+    await flushPromises()
+    // Wraps from the first segment to the last.
+    expect(document.activeElement).toBe(third.element)
+    expect(updates).toEqual([])
+    expect(first.attributes('aria-pressed')).toBe('true')
   })
 
   it('toggles non-button hosts with Enter and Space and moves roving focus', async () => {

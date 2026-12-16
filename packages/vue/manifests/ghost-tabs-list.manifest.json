@@ -4,7 +4,7 @@
   "name": "GhostTabsList",
   "package": "@ghostvue/vue",
   "status": "experimental",
-  "description": "Public GhostTabsList component.",
+  "description": "Tab list part of GhostTabs. Renders `role=\"tablist\"` with `aria-orientation` and owns roving focus among its `GhostTabsTrigger` children. Name it with `aria-label` or `aria-labelledby`.",
   "summary": "Row of tabs that switch between panels.",
   "props": [
     {
@@ -22,7 +22,7 @@
     {
       "name": "default",
       "props": [],
-      "description": "Primary content."
+      "description": "`GhostTabsTrigger` parts, in display order."
     }
   ],
   "exposed": [
@@ -30,19 +30,19 @@
       "name": "blur",
       "kind": "method",
       "type": "() => void",
-      "description": "Exposed method `blur`."
+      "description": "Calls `blur()` on the tab list element."
     },
     {
       "name": "element",
       "kind": "property",
       "type": "HTMLElement | null",
-      "description": "Exposed property `element`."
+      "description": "Rendered tab list element after mount; `null` before mount and after unmount."
     },
     {
       "name": "focus",
       "kind": "method",
       "type": "(options?: FocusOptions) => void",
-      "description": "Exposed method `focus`."
+      "description": "Calls `focus()` on the tab list element itself. The list has no `tabindex`, so this moves focus only when the consumer makes the host focusable; to focus the selected tab, use the `GhostTabsTrigger` ref."
     }
   ],
   "styling": {
@@ -51,10 +51,149 @@
     "cssProperties": []
   },
   "accessibility": {
-    "role": "generic",
-    "apgPattern": "https://www.w3.org/WAI/ARIA/apg/",
-    "keyboard": {},
-    "requiredAriaAttributes": []
+    "role": "tablist",
+    "apgPattern": "https://www.w3.org/WAI/ARIA/apg/patterns/tabs/",
+    "keyboard": {
+      "ArrowRight": "Horizontal list: moves focus to the next enabled tab, wrapping from the last to the first; in RTL it moves to the previous tab. Direction comes from an explicit `dir` prop, else the nearest `dir` attribute (`ltr` or `rtl`) at keydown, else the document; CSS `direction` alone is not read. In `automatic` mode the focused tab is selected. Ignored in a vertical list.",
+      "ArrowLeft": "Horizontal list: moves focus to the previous enabled tab, wrapping from the first to the last; in RTL it moves to the next tab. In `automatic` mode the focused tab is selected. Ignored in a vertical list.",
+      "ArrowDown": "Vertical list: moves focus to the next enabled tab, wrapping from the last to the first. In `automatic` mode the focused tab is selected. Ignored in a horizontal list.",
+      "ArrowUp": "Vertical list: moves focus to the previous enabled tab, wrapping from the first to the last. In `automatic` mode the focused tab is selected. Ignored in a horizontal list.",
+      "Home": "Moves focus to the first enabled tab; in `automatic` mode selects it.",
+      "End": "Moves focus to the last enabled tab; in `automatic` mode selects it.",
+      "Tab": "The list is one Tab stop. Tab enters it at the selected enabled tab (else the first enabled tab) and the next Tab moves to the visible panel, which has `tabindex=\"0\"`. When focus leaves the list, the stop returns to the selected tab, so Shift+Tab back from the panel lands on it even after arrowing away in `manual` mode."
+    },
+    "requiredAriaAttributes": [
+      "aria-orientation"
+    ],
+    "verification": {
+      "automatedKeyboard": {
+        "status": "passed",
+        "keys": {
+          "ArrowRight": [
+            {
+              "spec": "tests/e2e/ghost-tabs-keyboard.spec.ts",
+              "title": "GhostTabs keyboard › automatic tabs: arrows wrap, Home and End jump, and focus selects @cross-browser",
+              "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/ghost-tabs-keyboard.spec.ts",
+              "title": "GhostTabs keyboard › manual tabs: arrows only move focus, Enter and Space select, and Tab enters at the selected tab @cross-browser",
+              "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/rtl-roving.spec.ts",
+              "title": "RTL horizontal roving @cross-browser › GhostTabs mirrors arrows and selects with focus in RTL",
+              "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/ghost-tabs.spec.ts",
+              "title": "GhostTabs › basic example selects tabs with keyboard and pointer",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "ArrowLeft": [
+            {
+              "spec": "tests/e2e/ghost-tabs-keyboard.spec.ts",
+              "title": "GhostTabs keyboard › automatic tabs: arrows wrap, Home and End jump, and focus selects @cross-browser",
+              "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/ghost-tabs-keyboard.spec.ts",
+              "title": "GhostTabs keyboard › manual tabs: arrows only move focus, Enter and Space select, and Tab enters at the selected tab @cross-browser",
+              "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/rtl-roving.spec.ts",
+              "title": "RTL horizontal roving @cross-browser › GhostTabs mirrors arrows and selects with focus in RTL",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "ArrowDown": [
+            {
+              "spec": "tests/e2e/ghost-tabs-keyboard.spec.ts",
+              "title": "GhostTabs keyboard › vertical tabs move with ArrowDown and ArrowUp and ignore horizontal arrows @cross-browser",
+              "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/ghost-tabs-keyboard.spec.ts",
+              "title": "GhostTabs keyboard › automatic tabs: arrows wrap, Home and End jump, and focus selects @cross-browser",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "ArrowUp": [
+            {
+              "spec": "tests/e2e/ghost-tabs-keyboard.spec.ts",
+              "title": "GhostTabs keyboard › vertical tabs move with ArrowDown and ArrowUp and ignore horizontal arrows @cross-browser",
+              "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/ghost-tabs-keyboard.spec.ts",
+              "title": "GhostTabs keyboard › automatic tabs: arrows wrap, Home and End jump, and focus selects @cross-browser",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "Home": [
+            {
+              "spec": "tests/e2e/ghost-tabs-keyboard.spec.ts",
+              "title": "GhostTabs keyboard › automatic tabs: arrows wrap, Home and End jump, and focus selects @cross-browser",
+              "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/ghost-tabs-keyboard.spec.ts",
+              "title": "GhostTabs keyboard › vertical tabs move with ArrowDown and ArrowUp and ignore horizontal arrows @cross-browser",
+              "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/ghost-tabs-keyboard.spec.ts",
+              "title": "GhostTabs keyboard › manual tabs: arrows only move focus, Enter and Space select, and Tab enters at the selected tab @cross-browser",
+              "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/rtl-roving.spec.ts",
+              "title": "RTL horizontal roving @cross-browser › GhostTabs mirrors arrows and selects with focus in RTL",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "End": [
+            {
+              "spec": "tests/e2e/ghost-tabs-keyboard.spec.ts",
+              "title": "GhostTabs keyboard › automatic tabs: arrows wrap, Home and End jump, and focus selects @cross-browser",
+              "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/ghost-tabs-keyboard.spec.ts",
+              "title": "GhostTabs keyboard › vertical tabs move with ArrowDown and ArrowUp and ignore horizontal arrows @cross-browser",
+              "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/ghost-tabs-keyboard.spec.ts",
+              "title": "GhostTabs keyboard › manual tabs: arrows only move focus, Enter and Space select, and Tab enters at the selected tab @cross-browser",
+              "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/rtl-roving.spec.ts",
+              "title": "RTL horizontal roving @cross-browser › GhostTabs mirrors arrows and selects with focus in RTL",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "Tab": [
+            {
+              "spec": "tests/e2e/ghost-tabs-keyboard.spec.ts",
+              "title": "GhostTabs keyboard › manual tabs: arrows only move focus, Enter and Space select, and Tab enters at the selected tab @cross-browser",
+              "package": "@ghostvue/vue"
+            }
+          ]
+        }
+      },
+      "manual": {
+        "status": "not-reviewed",
+        "evidence": []
+      },
+      "assistiveTechnology": {
+        "status": "not-reviewed",
+        "evidence": []
+      }
+    }
   },
   "examples": []
 }
