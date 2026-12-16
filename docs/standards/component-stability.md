@@ -81,6 +81,41 @@ Required by review:
 - The review evidence covers the revision being promoted, or a later review
   confirms no behavior changed since.
 
+## Readiness report
+
+`pnpm manifests:readiness` lists, for each root component (the `component` in
+a spec's frontmatter), its spec status, usage page, example count, placeholder
+descriptions, declared keys, the three `accessibility.verification` results,
+its declared status, and the highest status the recorded evidence allows. It
+uses the same checks as `pnpm manifests`, so a component it allows at `beta`
+would pass that check if a maintainer declared `beta`. It does not cover the
+review-only requirements. It is read-only: it never writes manifests or sets
+`status`, and it is not part of `pnpm verify`.
+
+`pnpm manifests:readiness --json` prints the same data for tools. The top-level
+`version` (currently `1`) changes only when a field is removed, renamed, or
+changes meaning. Components are sorted by name, and each has:
+
+- `component`, `package`, `manifest` (path, or `null` when no manifest
+  describes it), `status` (declared), and `allowedStatus` (`experimental`,
+  `beta`, `stable`, or `null` without a manifest).
+- `spec` (`path`, frontmatter `status`) and `usagePage` (`path`, `exists`).
+- `examples` (count), `placeholderDescriptions` (member paths such as
+  `props.disabled`), and `keyboard.declared` (key names).
+- `verification` with the `automatedKeyboard`, `manual`, and
+  `assistiveTechnology` statuses.
+- `requirements`: `true` or `false` for `spec`, `usagePage`, `examples`,
+  `descriptions`, `automatedKeyboard`, `manual`, and `assistiveTechnology`.
+- `gaps`: one `{ requirement, level, message }` entry for each unmet beta or
+  stable requirement, using the `pnpm manifests` message text. Verification
+  records that `pnpm manifests` rejects at any status, such as a declared key
+  with no mapped browser test or review evidence naming another component,
+  appear under their category with `level` `beta`.
+
+`unclaimedManifests` lists manifests that no spec claims, and `totals` counts
+components, approved specs, components that the evidence allows at beta and at
+stable, and how many components meet each requirement.
+
 ## Breaking changes before 1.0
 
 Zero-major versions do not permit surprise breakage.

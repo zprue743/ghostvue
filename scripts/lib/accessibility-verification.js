@@ -100,16 +100,24 @@ export function resolveVerification(manifest) {
   }
 }
 
-function validateStableAssistiveTechnology(manifest, file) {
-  if (manifest.status !== 'stable') return []
-  const violations = []
+/**
+ * Gaps in the assistive-technology review a `stable` manifest needs: the
+ * review must be `passed` and cover NVDA with Firefox and VoiceOver with
+ * desktop Safari. Messages carry no file prefix; `pnpm manifests` adds it for
+ * stable manifests, and `pnpm manifests:readiness` reports the same gaps for
+ * any manifest so the two cannot disagree.
+ *
+ * @param {Record<string, any>} manifest
+ * @returns {string[]}
+ */
+export function stableAssistiveTechnologyGaps(manifest) {
   const { assistiveTechnology } = resolveVerification(manifest)
   if (assistiveTechnology.status !== 'passed') {
-    violations.push(
-      `${file}: stable components require accessibility.verification.assistiveTechnology.status to be "passed" (found ${String(assistiveTechnology.status)})`,
-    )
-    return violations
+    return [
+      `stable components require accessibility.verification.assistiveTechnology.status to be "passed" (found ${String(assistiveTechnology.status)})`,
+    ]
   }
+  const gaps = []
   const evidence = assistiveTechnology.evidence
   const hasNvdaFirefox = evidence.some(
     (entry) =>
@@ -123,37 +131,50 @@ function validateStableAssistiveTechnology(manifest, file) {
       !/\bios\b|\bipados\b/i.test(entry?.environment?.platform ?? ''),
   )
   if (!hasNvdaFirefox) {
-    violations.push(
-      `${file}: stable components require NVDA + Firefox desktop evidence in accessibility.verification.assistiveTechnology.evidence`,
+    gaps.push(
+      'stable components require NVDA + Firefox desktop evidence in accessibility.verification.assistiveTechnology.evidence',
     )
   }
   if (!hasVoiceOverSafari) {
-    violations.push(
-      `${file}: stable components require VoiceOver + Safari desktop evidence in accessibility.verification.assistiveTechnology.evidence`,
+    gaps.push(
+      'stable components require VoiceOver + Safari desktop evidence in accessibility.verification.assistiveTechnology.evidence',
     )
   }
-  return violations
+  return gaps
+}
+
+function validateStableAssistiveTechnology(manifest, file) {
+  if (manifest.status !== 'stable') return []
+  return stableAssistiveTechnologyGaps(manifest).map((gap) => `${file}: ${gap}`)
 }
 
 /**
- * Repository rules the JSON Schema cannot express because they compare fields
- * against each other or against the file system. Schema validation runs
- * separately (`validateManifestSchemas`).
+ * Cross-field `accessibility.verification` errors that do not depend on the
+ * declared status, each tagged with the verification category it breaks
+ * (`automatedKeyboard`, `manual`, or `assistiveTechnology`). Messages carry
+ * no file prefix. `pnpm manifests` rejects these at any status, and
+ * `pnpm manifests:readiness` reports them as gaps so a status it allows is
+ * one `pnpm manifests` accepts.
  *
  * @param {Record<string, any>} manifest
- * @param {{ file: string, specExists: (spec: string) => boolean }} options
+ * @param {{ specExists: (spec: string) => boolean }} options
+ * @returns {{ category: 'automatedKeyboard' | 'manual' | 'assistiveTechnology', message: string }[]}
  */
-export function validateVerificationContract(manifest, { file, specExists }) {
-  const violations = [...validateStableAssistiveTechnology(manifest, file)]
+export function verificationContractGaps(manifest, { specExists }) {
+  const gaps = []
   const accessibility = isRecord(manifest.accessibility)
     ? manifest.accessibility
     : {}
-  if (!isRecord(accessibility.verification)) return violations
+  if (!isRecord(accessibility.verification)) return gaps
   const verification = accessibility.verification
+  const gap = (category, message) => gaps.push({ category, message })
 
   if (!atLeast(manifest.schemaVersion, VERIFICATION_SCHEMA_VERSION)) {
-    violations.push(
-      `${file}: accessibility.verification needs schemaVersion ${VERIFICATION_SCHEMA_VERSION} or later (found ${String(manifest.schemaVersion)})`,
+    // The record as a whole is unreadable on an older schema; it is filed
+    // under automated keyboard because that is the first category it blocks.
+    gap(
+      'automatedKeyboard',
+      `accessibility.verification needs schemaVersion ${VERIFICATION_SCHEMA_VERSION} or later (found ${String(manifest.schemaVersion)})`,
     )
   }
 
@@ -167,15 +188,17 @@ export function validateVerificationContract(manifest, { file, specExists }) {
     const declared = Object.keys(keyboardOf(manifest))
     for (const key of declared) {
       if (!Object.hasOwn(keys, key)) {
-        violations.push(
-          `${file}: keyboard key ${JSON.stringify(key)} has no mapped browser test in accessibility.verification.automatedKeyboard.keys`,
+        gap(
+          'automatedKeyboard',
+          `keyboard key ${JSON.stringify(key)} has no mapped browser test in accessibility.verification.automatedKeyboard.keys`,
         )
       }
     }
     for (const key of Object.keys(keys)) {
       if (!declared.includes(key)) {
-        violations.push(
-          `${file}: automatedKeyboard maps ${JSON.stringify(key)}, which accessibility.keyboard does not declare`,
+        gap(
+          'automatedKeyboard',
+          `automatedKeyboard maps ${JSON.stringify(key)}, which accessibility.keyboard does not declare`,
         )
       }
     }
@@ -183,8 +206,9 @@ export function validateVerificationContract(manifest, { file, specExists }) {
   for (const [key, references] of Object.entries(keys)) {
     for (const reference of Array.isArray(references) ? references : []) {
       if (!specExists(reference.spec)) {
-        violations.push(
-          `${file}: key ${JSON.stringify(key)} references missing spec ${reference.spec}`,
+        gap(
+          'automatedKeyboard',
+          `key ${JSON.stringify(key)} references missing spec ${reference.spec}`,
         )
       }
     }
@@ -202,12 +226,30 @@ export function validateVerificationContract(manifest, { file, specExists }) {
         entry.component !== manifest.name ||
         entry.package !== manifest.package
       )
-        violations.push(
-          `${file}: ${category}.evidence[${String(index)}] reviews ${String(entry.component)} (${String(entry.package)}), not ${String(manifest.name)} (${String(manifest.package)})`,
+        gap(
+          category,
+          `${category}.evidence[${String(index)}] reviews ${String(entry.component)} (${String(entry.package)}), not ${String(manifest.name)} (${String(manifest.package)})`,
         )
     })
   }
-  return violations
+  return gaps
+}
+
+/**
+ * Repository rules the JSON Schema cannot express because they compare fields
+ * against each other or against the file system. Schema validation runs
+ * separately (`validateManifestSchemas`).
+ *
+ * @param {Record<string, any>} manifest
+ * @param {{ file: string, specExists: (spec: string) => boolean }} options
+ */
+export function validateVerificationContract(manifest, { file, specExists }) {
+  return [
+    ...validateStableAssistiveTechnology(manifest, file),
+    ...verificationContractGaps(manifest, { specExists }).map(
+      ({ message }) => `${file}: ${message}`,
+    ),
+  ]
 }
 
 /** Reads every checked-in manifest of the manifest packages. */
