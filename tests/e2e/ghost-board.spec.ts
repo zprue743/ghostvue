@@ -1379,17 +1379,22 @@ test.describe('GhostBoard pointer drag @component:GhostBoard', () => {
       const viewport = page.viewportSize()?.height ?? 720
       if (y > 100 && y + height < viewport - 100) break
       await page.mouse.wheel(0, y > viewport / 2 ? 400 : -400)
+      // `mouse.wheel` resolves before the page scrolls. Reading the box
+      // again too soon returns the pre-wheel position: the loop then stops
+      // on a stale in-range box while the last wheel still lands, leaving
+      // the anchor above the viewport and the pointer outside the board's
+      // visible box, where no drop target exists. Wait until this wheel's
+      // scroll has landed: the box moved and holds still.
+      let last = y
+      await expect
+        .poll(async () => {
+          const now = (await box(anchor)).y
+          const settled = now !== y && now === last
+          last = now
+          return settled
+        })
+        .toBe(true)
     }
-    // Wheel scrolling can still be settling: wait for a stable box.
-    let last = Number.NaN
-    await expect
-      .poll(async () => {
-        const { y } = await box(anchor)
-        const stable = y === last
-        last = y
-        return stable
-      })
-      .toBe(true)
     const target = await before(anchor)
     await page.mouse.move(target.x, target.y, { steps: 6 })
     await expect(anchor).toHaveAttribute('data-drop-before', '')
