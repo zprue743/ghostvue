@@ -42,6 +42,24 @@ const emits = {
   'update:open': (open: boolean) => typeof open === 'boolean',
 }
 
+/*
+ * Props an explicit instantiation must pass to earn its narrowed payload.
+ * Templates infer `Multiple` and `Seed` from `multiple` and `defaultValue`,
+ * but `h(GhostSelect<true>, …)` or `h(GhostSelect<false, string>, …)` picks
+ * them directly. Without `multiple` the select runs in scalar mode and emits
+ * strings; without a string `defaultValue` a native form reset emits
+ * `undefined`. Each branch is `unknown` (no requirement) whenever the type
+ * arguments do not narrow the payload, so inferred and default uses are
+ * unchanged. It lives on the exported `$props` only: `h()` reads props from
+ * there, and putting a conditional in the setup props would hide their members.
+ */
+type ExplicitSelectArgProps<Multiple extends boolean, Seed> = ([
+  Multiple,
+] extends [true]
+  ? { multiple: true }
+  : unknown) &
+  ([Seed] extends [string] ? { defaultValue: Seed } : unknown)
+
 // Generic setup overload mirrors GhostDataTable so `multiple` infers scalar vs
 // string[] v-model payloads on the themed wrapper, and a string `defaultValue`
 // (`Seed`) narrows the scalar payload as it does on the headless root.
@@ -102,6 +120,7 @@ export const GhostSelect = Select as (new <
   ...args: ConstructorParameters<typeof Select<Multiple, Seed>>
 ) => InstanceType<typeof Select<Multiple, Seed>> &
   GhostSelectExposed & {
+    $props: ExplicitSelectArgProps<Multiple, Seed>
     $slots: { default?: () => unknown }
   }) &
   Pick<typeof Select, 'props' | 'emits'>

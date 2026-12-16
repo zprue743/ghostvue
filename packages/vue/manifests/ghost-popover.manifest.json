@@ -28,7 +28,7 @@
       "prop": "open",
       "event": "update:open",
       "type": "boolean",
-      "description": "v-model binding for `open`."
+      "description": "Two-way binding for whether the popover is open (`v-model:open`)."
     }
   ],
   "events": [],
@@ -82,15 +82,62 @@
     "role": "dialog",
     "apgPattern": "https://www.w3.org/WAI/ARIA/apg/patterns/disclosure/",
     "keyboard": {
-      "Enter": "Toggles the popover on GhostPopoverTrigger or closes on GhostPopoverClose.",
-      "Space": "Toggles the popover on GhostPopoverTrigger or closes on GhostPopoverClose.",
-      "Escape": "Dismisses the topmost open popover and restores focus to the trigger."
+      "Enter": "On GhostPopoverTrigger, opens or closes the popover and moves focus into it on open. On GhostPopoverClose, closes it and returns focus to the trigger.",
+      "Space": "On GhostPopoverTrigger, opens or closes the popover and moves focus into it on open. On GhostPopoverClose, closes it and returns focus to the trigger.",
+      "Escape": "Closes the topmost open popover and returns focus to its trigger. Nested overlays close one layer per press."
     },
     "requiredAriaAttributes": [
+      "aria-haspopup",
       "aria-expanded",
       "aria-controls",
-      "aria-haspopup"
-    ]
+      "aria-labelledby"
+    ],
+    "verification": {
+      "automatedKeyboard": {
+        "status": "passed",
+        "keys": {
+          "Enter": [
+            {
+              "spec": "tests/e2e/ghost-popover-keyboard.spec.ts",
+              "title": "GhostPopover keyboard › toggles from Enter and Space, closes from Escape and Close, and restores focus @cross-browser",
+              "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/ghost-popover-keyboard.spec.ts",
+              "title": "GhostPopover keyboard › Escape closes nested popovers one layer at a time from the keyboard @cross-browser",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "Space": [
+            {
+              "spec": "tests/e2e/ghost-popover-keyboard.spec.ts",
+              "title": "GhostPopover keyboard › toggles from Enter and Space, closes from Escape and Close, and restores focus @cross-browser",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "Escape": [
+            {
+              "spec": "tests/e2e/ghost-popover-keyboard.spec.ts",
+              "title": "GhostPopover keyboard › toggles from Enter and Space, closes from Escape and Close, and restores focus @cross-browser",
+              "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/ghost-popover-keyboard.spec.ts",
+              "title": "GhostPopover keyboard › Escape closes nested popovers one layer at a time from the keyboard @cross-browser",
+              "package": "@ghostvue/vue"
+            }
+          ]
+        }
+      },
+      "manual": {
+        "status": "not-reviewed",
+        "evidence": []
+      },
+      "assistiveTechnology": {
+        "status": "not-reviewed",
+        "evidence": []
+      }
+    }
   },
   "examples": [
     "popover/basic",

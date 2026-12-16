@@ -19,7 +19,7 @@
     {
       "name": "default",
       "props": [],
-      "description": "Primary content."
+      "description": "Action button label."
     }
   ],
   "exposed": [

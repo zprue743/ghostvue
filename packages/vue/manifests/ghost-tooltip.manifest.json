@@ -51,7 +51,7 @@
       "prop": "open",
       "event": "update:open",
       "type": "boolean",
-      "description": "v-model binding for `open`."
+      "description": "Two-way binding for whether the tooltip is open (`v-model:open`)."
     }
   ],
   "events": [],
@@ -62,7 +62,7 @@
         {
           "name": "open",
           "type": "boolean",
-          "description": "Slot prop `open`."
+          "description": "Current open state."
         }
       ],
       "description": "Tooltip trigger and content parts."
@@ -75,12 +75,41 @@
     "cssProperties": []
   },
   "accessibility": {
-    "role": "generic",
+    "role": "tooltip",
     "apgPattern": "https://www.w3.org/WAI/ARIA/apg/patterns/tooltip/",
     "keyboard": {
       "Escape": "Dismisses an open tooltip without moving focus; inside a dialog or popover the first Escape closes only the tooltip."
     },
-    "requiredAriaAttributes": []
+    "requiredAriaAttributes": [
+      "aria-describedby"
+    ],
+    "verification": {
+      "automatedKeyboard": {
+        "status": "passed",
+        "keys": {
+          "Escape": [
+            {
+              "spec": "tests/e2e/ghost-tooltip-keyboard.spec.ts",
+              "title": "GhostTooltip keyboard › opens on keyboard focus and Escape hides it without moving focus @cross-browser",
+              "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/ghost-tooltip-keyboard.spec.ts",
+              "title": "GhostTooltip keyboard › Escape closes a tooltip above a popover before the popover @cross-browser",
+              "package": "@ghostvue/vue"
+            }
+          ]
+        }
+      },
+      "manual": {
+        "status": "not-reviewed",
+        "evidence": []
+      },
+      "assistiveTechnology": {
+        "status": "not-reviewed",
+        "evidence": []
+      }
+    }
   },
   "examples": [
     "tooltip/basic",

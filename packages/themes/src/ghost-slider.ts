@@ -97,6 +97,17 @@ const emits = {
     typeof value === 'number' || Array.isArray(value),
 }
 
+/*
+ * `h(GhostSlider<true>, …)` picks `Range` directly instead of inferring it
+ * from `range`. Without `range` the slider runs in single mode and emits
+ * numbers to a tuple handler, so that instantiation must pass `range: true`.
+ * Other type arguments add no requirement. See the themed GhostSelect for why
+ * this sits on the exported `$props` rather than the setup props.
+ */
+type ExplicitSliderArgProps<Range extends boolean> = [Range] extends [true]
+  ? { range: true }
+  : unknown
+
 // A generic setup signature, as on the themed GhostSelect, so the
 // `update:modelValue` payload follows `range`. Typing only the exported
 // construct signature is not enough: the template checker would still read
@@ -177,7 +188,8 @@ const Slider = Object.assign(
  */
 export const GhostSlider = Slider as (new <Range extends boolean = false>(
   ...args: ConstructorParameters<typeof Slider<Range>>
-) => InstanceType<typeof Slider<Range>> & GhostSliderExposed) &
+) => InstanceType<typeof Slider<Range>> &
+  GhostSliderExposed & { $props: ExplicitSliderArgProps<Range> }) &
   Pick<typeof Slider, 'props' | 'emits'>
 
 export type { GhostSliderExposed }
