@@ -390,25 +390,9 @@
             79% 30%,
             88% 39%
           );
-          /* Collapsed points to the inline end, like `▸`. */
-          rotate: -90deg;
-        }
-
-        /*
-         * Right to left: collapsed points to the other inline end. This reads
-         * the nearest `dir` attribute rather than `:dir(rtl)`: bundlers that
-         * lower `:dir()` for older targets (Vite's default CSS minifier does)
-         * rewrite it to a `:lang()` list, which ignores `dir` entirely. The
-         * second rule restores an `ltr` island inside an `rtl` page.
-         */
-        :where([dir='rtl']) &::after,
-        &:where([dir='rtl'])::after {
-          rotate: 90deg;
-        }
-
-        :where([dir='rtl'] [dir='ltr']) &::after,
-        :where([dir='rtl']) &:where([dir='ltr'])::after {
-          rotate: -90deg;
+          /* Collapsed points to the inline end, like `▸`: -90deg in LTR,
+             90deg in RTL (see the direction rule at the end of the layer). */
+          rotate: var(--_ghost-data-table-expand-turn, -90deg);
         }
 
         /* Expanded points down, like `▾`, in either direction. It reads
@@ -578,5 +562,22 @@
   ) {
     --_ghost-data-table-hover: transparent;
     --_ghost-data-table-selection-hover: 0;
+  }
+
+  /*
+   * Direction of the collapsed expand mark. Every element with a `dir`
+   * attribute sets this private property, and inheritance hands each button
+   * the value of its nearest `dir` ancestor, so an `rtl` table inside an
+   * `ltr` island inside an `rtl` page still points left. `:dir()` is not
+   * used: bundlers that lower it for older targets (Vite's default CSS
+   * minifier does) rewrite it to a `:lang()` list, which ignores `dir`.
+   * `dir="auto"` sets nothing and keeps the inherited value.
+   */
+  :where([dir='ltr' i]) {
+    --_ghost-data-table-expand-turn: -90deg;
+  }
+
+  :where([dir='rtl' i]) {
+    --_ghost-data-table-expand-turn: 90deg;
   }
 }

@@ -121,6 +121,22 @@ test.describe('Themed GhostDataTablePreset expand mark @component:GhostDataTable
       node.setAttribute('dir', 'ltr')
     })
     expect((await mark(collapsed)).rotate).toBe('-90deg')
+
+    // The nearest `dir` wins: an `rtl` table inside that `ltr` island inside
+    // the `rtl` page points left again, and expanded still points down.
+    await table.evaluate((node) => {
+      const island = node.parentElement
+      if (!island) throw new Error('Expected the table to have a parent')
+      island.setAttribute('dir', 'ltr')
+      node.setAttribute('dir', 'rtl')
+    })
+    expect((await mark(collapsed)).rotate).toBe('90deg')
+    expect((await mark(expanded)).rotate).toBe('0deg')
+    // A `dir` on the button itself is the nearest of all.
+    await collapsed.evaluate((node) => {
+      node.setAttribute('dir', 'ltr')
+    })
+    expect((await mark(collapsed)).rotate).toBe('-90deg')
   })
 
   test('leaves a headless preset glyph visible and unmarked', async ({
