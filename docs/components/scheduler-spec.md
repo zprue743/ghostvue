@@ -119,11 +119,10 @@ removal, selection, and a comparison with a date-only Gantt move.
   ([Performance](#performance)).
 - **A shared time-axis module with Gantt.** Each host keeps its own
   arithmetic ([S2](#scheduler-decisions)).
-- **A themed `GhostScheduler` in `@ghostvue/themes`.** This is the headless
-  contract. The themed example styles its parts. A
-  [proposed amendment](#scheduler-themed-recipe-amendment) would narrow this
-  non-goal to an opt-in recipe stylesheet for the headless scheduler; until
-  it is approved, this non-goal stands.
+- **A themed `GhostScheduler` component in `@ghostvue/themes`.** This is the
+  headless contract and no themed wrapper is planned. An opt-in recipe
+  stylesheet for the headless scheduler is approved separately; see the
+  [themed recipe amendment](#scheduler-themed-recipe-amendment).
 - **Undo and optimistic display.** The application may update its records
   optimistically and restore them on rejection; the scheduler renders
   whatever `events` contains.
@@ -1232,7 +1231,7 @@ are read as the grid's or region's description on entry.
   `clock-change`, `selected-interval`, `now`, `row`, `event`, `title`,
   `time`, `overlaps`, `event-details`, `reschedule-button`,
   `event-status`, `agenda`, `day`, `day-heading`, `day-events`, `item`,
-  `select-button`, `empty-day`, `status`. State attributes:
+  `select-button`, `empty-day`, `empty`, `status`. State attributes:
   `data-event-id`, `data-editable`, `data-selected`, `data-pending`,
   `data-reschedule-error`, `data-state="previewing"`, `data-overlapping`, `data-clipped-start`,
   `data-clipped-end`, `data-repeated` (an hour label or time inside a
@@ -1247,8 +1246,9 @@ are read as the grid's or region's description on entry.
   event sets `--ghost-scheduler-offset` and `--ghost-scheduler-length` in
   elapsed minutes from `range.start` (clipped to the range), and
   `--ghost-scheduler-lane` and `--ghost-scheduler-lanes`. Hour labels and
-  markers set `--ghost-scheduler-offset` too. Markup contains no measured
-  pixels.
+  markers set `--ghost-scheduler-offset` too. The timeline sets
+  `--ghost-scheduler-range-minutes` to the range's length in elapsed minutes.
+  Markup contains no measured pixels.
 - **Narrow layouts.** The agenda is the narrow workflow. The timeline
   scrolls vertically inside the named grid and never makes the page scroll
   horizontally. The Reschedule button keeps a minimum 24×24 CSS pixel
@@ -1883,19 +1883,25 @@ approval of the public API only. It releases the
 [implementation gate](#scheduler-implementation-gate) and is not merge
 approval of any implementation.
 
-## Themed recipe stylesheet amendment (proposed) {#scheduler-themed-recipe-amendment}
+## Themed recipe stylesheet amendment (approved) {#scheduler-themed-recipe-amendment}
 
 > [!IMPORTANT]
-> **Proposed. Not approved.** This amendment proposes an opt-in recipe
+> **Approved by @zprue743 on 2026-12-16.** The amendment text merged in
+> [PR #878](https://github.com/zprue743/ghostvue/pull/878) is accepted as written, including the
+> [Prerequisites](#scheduler-recipe-prerequisites) P1 and P2. Approval
+> narrowed the [non-goal](#non-goals) as stated below and added the `empty`
+> part and `--ghost-scheduler-range-minutes` to the
+> [styling hooks](#rendering-and-customization). This is design approval
+> only: it assigns no implementation release and is not merge approval of any
+> implementation.
+>
+> This amendment adds an opt-in recipe
 > stylesheet in `@ghostvue/themes` for the headless scheduler, following the
 > opt-in recipes approved for the other headless composites (see the
 > [Gantt](/specs/gantt#gantt-themed-recipe-amendment),
 > [board](/specs/board#board-themed-recipe-amendment) and
 > [query builder](/specs/query-builder#query-builder-themed-recipe-amendment)
-> amendments). Reversing a recorded non-goal is the repository owner's
-> decision. Until approval is recorded here, the sections above stay
-> authoritative and the [non-goal](#non-goals) stands. On approval, that
-> non-goal reads: "A themed `GhostScheduler` component in `@ghostvue/themes`.
+> amendments). The [non-goal](#non-goals) now reads: "A themed `GhostScheduler` component in `@ghostvue/themes`.
 > No themed wrapper is planned; an opt-in recipe stylesheet for the headless
 > scheduler is approved separately." The recipe adds one documented input
 > custom property and needs two small `@ghostvue/vue` changes first
@@ -1980,8 +1986,8 @@ build:
   it, so a value an app sets on the root or any ancestor wins. The recipe
   also uses two hooks the [styling hooks](#rendering-and-customization) list
   above leaves out but the manifest documents: the `empty` part and
-  `--ghost-scheduler-range-minutes`, which the timeline sets. This amendment
-  adds both to that list on approval.
+  `--ghost-scheduler-range-minutes`, which the timeline sets. Approval added
+  both to that list.
 - **Scope.** As in the other recipes, every selector on the scheduler itself
   starts at a theme scope (`.ghost-theme` or `.ghost-themed-scope`) followed
   by the root marker `[data-ghost-scheduler]`, which the root already renders

@@ -117,11 +117,10 @@ It defines:
   content and the specified single-line editor only. Embedded widgets wait for
   a keyboard contract for reaching, operating, and leaving them
   ([G4](#grid-keyboard-decisions)).
-- A themed `GhostDataGrid` in `@ghostvue/themes`. This specification is the
-  headless layer; a themed wrapper is separate work, as it was for DataTable.
-  A [proposed amendment](#grid-themed-recipe-amendment) would narrow this
-  non-goal to an opt-in recipe stylesheet for the headless grid; until it is
-  approved, this non-goal stands.
+- A themed `GhostDataGrid` component in `@ghostvue/themes`. No themed
+  wrapper is planned. An opt-in recipe stylesheet for the headless grid is
+  approved separately; see the
+  [themed recipe amendment](#grid-themed-recipe-amendment).
 - Any change to `GhostDataTable`. It keeps native semantics and ordinary `Tab`
   traversal ([Compatibility](#compatibility-and-release-impact)).
 
@@ -1335,19 +1334,22 @@ Resolved review questions:
    keyboard from the accessory bar blurs the editor and discards the draft
    under E5, as described in [Mobile and touch](#mobile-and-touch).
 
-## Themed recipe stylesheet amendment (proposed) {#grid-themed-recipe-amendment}
+## Themed recipe stylesheet amendment (approved) {#grid-themed-recipe-amendment}
 
 > [!IMPORTANT]
-> **Proposed. Not approved.** This amendment proposes an opt-in recipe
+> **Approved by @zprue743 on 2026-12-16.** The amendment text merged in
+> [PR #878](https://github.com/zprue743/ghostvue/pull/878) is accepted as written. Approval
+> narrowed the [non-goal](#non-goals) as stated below. This is design approval
+> only: it assigns no implementation release and is not merge approval of any
+> implementation.
+>
+> This amendment adds an opt-in recipe
 > stylesheet in `@ghostvue/themes` for the headless grid, following the
 > opt-in recipes approved for the other headless composites (see the
 > [Gantt](/specs/gantt#gantt-themed-recipe-amendment),
 > [board](/specs/board#board-themed-recipe-amendment) and
 > [query builder](/specs/query-builder#query-builder-themed-recipe-amendment)
-> amendments). Reversing a recorded non-goal is the repository owner's
-> decision. Until approval is recorded here, the sections above stay
-> authoritative and the [non-goal](#non-goals) stands. On approval, that
-> non-goal reads: "A themed `GhostDataGrid` component in `@ghostvue/themes`.
+> amendments). The [non-goal](#non-goals) now reads: "A themed `GhostDataGrid` component in `@ghostvue/themes`.
 > No themed wrapper is planned; an opt-in recipe stylesheet for the headless
 > grid is approved separately." Nothing in the approved public API above
 > changes, and `@ghostvue/vue` needs no change for the recipe.
