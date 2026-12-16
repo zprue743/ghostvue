@@ -378,7 +378,10 @@ test.describe('GhostDataTableViewport keyboard @component:GhostDataTable', () =>
     }
 
     // End reaches the true end: the spacer holds the remaining height, and
-    // the window follows to the last of the 10,000 rows.
+    // the window follows to the last of the 10,000 rows. WebKit animates key
+    // scrolls, and End pressed while PageUp is still animating stops short,
+    // so wait for the offset to settle first.
+    await settled()
     await page.keyboard.press('End')
     await expect.poll(top).toBeGreaterThanOrEqual(maxTop - 1)
     await expect(
@@ -389,6 +392,7 @@ test.describe('GhostDataTableViewport keyboard @component:GhostDataTable', () =>
     ).toHaveAttribute('aria-rowindex', '10001')
     await expect(viewport).toBeFocused()
 
+    await settled()
     await page.keyboard.press('Home')
     await expect.poll(top).toBe(0)
     await expect(viewport.locator('tr[data-virtual-index="0"]')).toBeVisible()

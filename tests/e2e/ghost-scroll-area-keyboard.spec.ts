@@ -61,6 +61,9 @@ playgroundTest.describe('GhostScrollArea keyboard', () => {
         await expect.poll(() => top(root), key).toBeGreaterThan(before)
         await expect(root, key).toBeFocused()
       }
+      // WebKit animates key scrolls, and a key pressed mid-animation can stop
+      // short of its target, so every key waits for the last scroll to settle.
+      await settle(page, root)
       await page.keyboard.press('End')
       const max = await maxTop(root)
       await expect.poll(() => top(root)).toBeGreaterThanOrEqual(max - 1)
@@ -69,9 +72,11 @@ playgroundTest.describe('GhostScrollArea keyboard', () => {
         await page.keyboard.press(key)
         await expect.poll(() => top(root), key).toBeLessThan(before)
         await expect(root, key).toBeFocused()
+        await settle(page, root)
         await page.keyboard.press('End')
         await expect.poll(() => top(root), key).toBeGreaterThanOrEqual(max - 1)
       }
+      await settle(page, root)
       await page.keyboard.press('Home')
       await expect.poll(() => top(root)).toBe(0)
       await expect(root).toBeFocused()
