@@ -63,9 +63,9 @@ child declines to close, opening a sibling leaves that branch in place.
 | `defaultOpen` | `boolean` | `false` | Initially opens the child in uncontrolled mode. |
 | `open`        | `boolean` | —       | Controlled request for the child to open.       |
 
-| Slot      | Slot props | Description      |
-| --------- | ---------- | ---------------- |
-| `default` | —          | Primary content. |
+| Slot      | Slot props | Description                        |
+| --------- | ---------- | ---------------------------------- |
+| `default` | —          | Submenu trigger and content parts. |
 
 <!-- @generated docs-api:vue/ghost-submenu end -->
 
@@ -79,9 +79,9 @@ child declines to close, opening a sibling leaves that branch in place.
 | ---------- | --------- | ------- | ------------------------------------------------------------------- |
 | `disabled` | `boolean` | `false` | Excludes this trigger from roving focus, typeahead, and activation. |
 
-| Slot      | Slot props | Description      |
-| --------- | ---------- | ---------------- |
-| `default` | —          | Primary content. |
+| Slot      | Slot props | Description                        |
+| --------- | ---------- | ---------------------------------- |
+| `default` | —          | Visible label for the nested menu. |
 
 <!-- @generated docs-api:vue/ghost-submenu-trigger end -->
 
@@ -96,9 +96,9 @@ child declines to close, opening a sibling leaves that branch in place.
 | `portal`   | `boolean`           | `false`  | Renders the child via a Vue teleport.  |
 | `portalTo` | `GhostPortalTarget` | `"body"` | Destination for a portaled child menu. |
 
-| Slot      | Slot props | Description      |
-| --------- | ---------- | ---------------- |
-| `default` | —          | Primary content. |
+| Slot      | Slot props | Description                                       |
+| --------- | ---------- | ------------------------------------------------- |
+| `default` | —          | Items from the host menu, or another nested menu. |
 
 <!-- @generated docs-api:vue/ghost-submenu-content end -->
 
@@ -151,14 +151,14 @@ exposed members, styling hooks, CSS variables, and executable examples.
 
 <!-- Source: packages/vue/manifests/ghost-dropdown-menu.manifest.json. Run pnpm docs:api:write after it changes. -->
 
-| Prop          | Type      | Default | Description                  |
-| ------------- | --------- | ------- | ---------------------------- |
-| `defaultOpen` | `boolean` | `false` | Declared prop `defaultOpen`. |
-| `open`        | `boolean` | —       | Declared prop `open`.        |
+| Prop          | Type      | Default | Description                                        |
+| ------------- | --------- | ------- | -------------------------------------------------- |
+| `defaultOpen` | `boolean` | `false` | Initial open state when `open` is omitted.         |
+| `open`        | `boolean` | —       | Controlled open state. Omit for uncontrolled mode. |
 
-| Slot      | Slot props                           | Description      |
-| --------- | ------------------------------------ | ---------------- |
-| `default` | `close: () => void`, `open: boolean` | Primary content. |
+| Slot      | Slot props                           | Description                |
+| --------- | ------------------------------------ | -------------------------- |
+| `default` | `close: () => void`, `open: boolean` | Trigger and content parts. |
 
 <!-- @generated docs-api:vue/ghost-dropdown-menu end -->
 
@@ -206,8 +206,11 @@ Keeps `visibility: hidden` until `useFloating().isPositioned` resolves. Sets
   `role="menu"` with roving `tabindex="-1"` items (not a dialog or listbox).
 - **Keyboard:** Arrow keys move among enabled items; `Home` / `End` jump;
   typeahead focuses the next match; `Enter` / `Space` activate; checkbox items
-  toggle on `Space` without dismissing; `Escape` closes and returns focus to the
+  toggle on either key without dismissing; `Escape` closes and returns focus to the
+  trigger; `Tab` and `Shift+Tab` close and move to the stop after or before the
   trigger. Keys owned by an active IME composition are left to the input method.
+- **Name:** The trigger names the menu. Pass `aria-label` or `aria-labelledby` to
+  `GhostDropdownMenuContent` to override it.
 - **Dismissal:** Outside pointer and `Escape` use `useDismissableLayer` with the
   trigger ignored so trigger clicks toggle cleanly.
 

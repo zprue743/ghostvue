@@ -4,7 +4,7 @@
   "name": "GhostDropdownMenuGroup",
   "package": "@ghostvue/vue",
   "status": "experimental",
-  "description": "Public GhostDropdownMenuGroup component.",
+  "description": "Groups related items. Name it with aria-label, or with aria-labelledby pointing at a label.",
   "summary": "Group of related menu options.",
   "props": [
     {
@@ -12,7 +12,7 @@
       "type": "GhostDropdownMenuGroupElement",
       "default": "div",
       "required": false,
-      "description": "Declared prop `as`.",
+      "description": "Element or component to render.",
       "deprecated": false
     }
   ],
@@ -22,7 +22,7 @@
     {
       "name": "default",
       "props": [],
-      "description": "Primary content."
+      "description": "Items in the group, with an optional label."
     }
   ],
   "exposed": [],
@@ -32,8 +32,8 @@
     "cssProperties": []
   },
   "accessibility": {
-    "role": "generic",
-    "apgPattern": "https://www.w3.org/WAI/ARIA/apg/",
+    "role": "group",
+    "apgPattern": "https://www.w3.org/WAI/ARIA/apg/patterns/menubutton/",
     "keyboard": {},
     "requiredAriaAttributes": []
   },

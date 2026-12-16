@@ -62,7 +62,7 @@ unresolvedQuestions: []
 
 # GhostMenubar specification
 
-**Status:** Approved pending review.
+**Status:** Pending review. Reconciled with the shipped behavior on 2026-12-15.
 
 The approved [nested-menu contract](/specs/submenu) covers child menus and switching between top-level menus.
 
@@ -146,11 +146,13 @@ Item, group, label, separator, checkbox, and radio parts match
 ### Events, slots, and exposed methods
 
 - `GhostMenubarMenu` default slot: `{ open: boolean, close: () => void }`.
-- Focusable parts expose `{ element, focus, blur }`.
+- Focusable parts expose `{ element, focus, blur }`. `GhostMenubar` exposes
+  `{ element }`.
 
 ## State model
 
 - At most one `GhostMenubarMenu` is open at a time; opening another closes the rest.
+  When several start open, the first one stays open.
 - Binary open/closed per menu; content mounts with `v-if="open"`.
 - `data-state` on triggers and content; `data-part` hooks on all parts.
 
@@ -167,8 +169,10 @@ WAI-ARIA APG **Menubar** pattern with a menu per top-level item.
 
 - Menubar root: `role="menubar"`, `data-part="root"`.
 - Trigger: `role="menuitem"`, `aria-haspopup="menu"`, `aria-expanded`,
-  `aria-controls`, `data-part="trigger"`.
+  `aria-controls` while open, `data-part="trigger"`.
 - Content: `role="menu"`, `tabindex="-1"`, `data-part="content"`.
+  `aria-labelledby` points at the trigger unless the consumer passes
+  `aria-label` or `aria-labelledby`.
 - Items: `menuitem` / `menuitemcheckbox` / `menuitemradio` as in dropdown menu.
 
 ### Keyboard interaction
@@ -181,16 +185,24 @@ WAI-ARIA APG **Menubar** pattern with a menu per top-level item.
 | Menu keys                       | Open menu         | Same as `GhostDropdownMenu` via `useGhostMenuCollection`.                                   |
 | `Home` / `End`                  | Menubar triggers  | First / last enabled trigger.                                                               |
 | `Escape`                        | Open menu         | Close; restore focus to owning trigger.                                                     |
+| `ArrowLeft` / `Right`           | Open menu         | Close it and open the previous / next menu, mirrored in RTL.                                |
+| `Tab` / `Shift+Tab`             | Open menu         | Close; move to the stop after / before the bar.                                             |
+
+With a single enabled trigger there is no adjacent menu, so `ArrowLeft` and
+`ArrowRight` leave the open menu and its focus unchanged.
 
 ### Focus behavior
 
 - `useRovingFocus` on the menubar root for horizontal trigger roving (one tab stop).
 - On menu open: `focusFirstMenuItem` / `focusLastMenuItem` on content after positioned.
-- On dismiss: restore focus to trigger via `useFocusScope`.
+- On dismiss by Escape, selection, or an outside press without a focusable target:
+  focus returns to the trigger, unless a `select` handler already moved it to
+  another live control.
 
 ## Rendering and customization
 
-- `GhostMenubarMenu` is renderless; `GhostMenubar` renders the bar container.
+- `GhostMenubarMenu` is renderless; `GhostMenubar` renders the bar container with
+  class `ghost-menubar`.
 - Content uses class `ghost-menubar-content`; themed tokens mirror dropdown menu.
   Consumer `class` and `style` merge with the library class and floating
   position styles.
@@ -205,7 +217,9 @@ WAI-ARIA APG **Menubar** pattern with a menu per top-level item.
 
 ### Mobile and touch
 
-- `useDismissableLayer` for outside pointer dismissal.
+- Outside pointer dismissal covers mouse, touch, and pen.
+- While a menu is open, hovering another trigger switches to its menu. The click
+  that follows the hover does not close it again.
 
 ## Performance
 
@@ -216,7 +230,8 @@ WAI-ARIA APG **Menubar** pattern with a menu per top-level item.
 - `useGhostMenubarMenu` reuses `useGhostDropdownMenu` with menubar-specific ID
   namespaces.
 - `useGhostMenubar` registers menus and enforces a single open menu.
-- `useRovingFocus` on the menubar root; `useGhostMenuCollection` on each content.
+- Roving focus on the menubar root, and the internal menu root shared with dropdown
+  and context menus on each content.
 
 ## Test plan
 
@@ -227,6 +242,8 @@ WAI-ARIA APG **Menubar** pattern with a menu per top-level item.
 - **Theme CSS integration:** token-only stylesheet.
 - **E2E (`ghost-menubar.spec.ts`):** axe, horizontal navigation, open adjacent,
   Down open, items, checkbox, radio, Escape.
+- **E2E (`ghost-menubar-keyboard.spec.ts`):** every documented key on the bar and in
+  menus with real focus, including where `Tab` and `Shift+Tab` land.
 - **Cross-browser (`rtl-roving.spec.ts`, `@cross-browser`):** RTL layout order
   and mirrored arrows between closed triggers with real focus in Chromium,
   Firefox, and WebKit. No engine differences found; focus and ARIA assertions are shared.

@@ -117,8 +117,9 @@ const floating = useFloating(
 
 // In descendant mode (composite trigger amendment) the menu is for an element
 // inside the trigger, such as a listbox option: focus returns there, Tab is
-// measured from there, and the wrapper is not exempt from outside-pointer
-// dismissal, so pressing another row closes the menu.
+// measured from there. The trigger is not exempt from outside-pointer dismissal
+// in either mode: a primary press on it closes the menu, and a secondary press
+// closes it before `contextmenu` reopens it at the new point.
 const menuHost = {
   isOpen: context.isOpen,
   close: context.close,
@@ -127,8 +128,7 @@ const menuHost = {
       ? (focusState?.restoreTarget.value ?? null)
       : context.triggerElement.value,
   ),
-  dismissIgnore: () =>
-    isDescendant.value ? null : context.triggerElement.value,
+  dismissIgnore: () => null,
   restoreFocus: () => {
     if (isDescendant.value) {
       restoreDescendantFocus()
@@ -164,8 +164,9 @@ const { level, shouldRestoreFocus } = useGhostMenuRoot(menuHost, contentElement)
 watch(context.pointerPosition, () => {
   if (context.isOpen.value) {
     void floating.update()
-    if (contentElement.value && level.hasChildren()) {
-      // Invoking the context menu again starts at the new pointer anchor.
+    if (contentElement.value) {
+      // Invoking the context menu again starts over at the new pointer anchor.
+      // The press may have focused the trigger without unmounting the content.
       level.cancelChildRequests()
       level.activeChild()?.requestClose()
       void nextTick(() => {

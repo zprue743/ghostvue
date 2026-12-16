@@ -30,7 +30,7 @@
     {
       "name": "default",
       "props": [],
-      "description": "Primary content."
+      "description": "Items from the host menu, or another nested menu."
     }
   ],
   "exposed": [],

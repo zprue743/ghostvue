@@ -22,7 +22,7 @@
     {
       "name": "default",
       "props": [],
-      "description": "Primary content."
+      "description": "Visible label for the nested menu."
     }
   ],
   "exposed": [],

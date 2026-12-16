@@ -132,6 +132,8 @@ let longPressPointerId: number | undefined
 let longPressStartX = 0
 let longPressStartY = 0
 
+let clearSuppressedContextMenu: (() => void) | undefined
+
 function clearLongPress(): void {
   if (longPressTimer !== undefined) {
     clearTimeout(longPressTimer)
@@ -161,6 +163,7 @@ onUnmounted(() => {
     focusState.restoreTarget.value = null
   }
   clearLongPress()
+  clearSuppressedContextMenu?.()
   context.setTriggerElement(null)
   context.setTriggerId(null)
 })
@@ -265,6 +268,8 @@ function handleContextMenu(event: MouseEvent): void {
 let longPressOrigin: Element | null = null
 
 function handlePointerDown(event: PointerEvent): void {
+  // A new press is a new gesture, so its contextmenu is not the long-press echo.
+  clearSuppressedContextMenu?.()
   // Consumer listeners run first, and a prevented pointerdown (here, or on a
   // descendant such as a listbox option) opts out of long-press opening, as
   // a prevented contextmenu or keydown does.
@@ -294,19 +299,20 @@ function handlePointerDown(event: PointerEvent): void {
     if (opened) {
       if (isDescendant.value) composite.value?.longPressOpened()
       // Suppress the synthetic contextmenu some platforms emit after long-press.
+      const host = element.value
       const suppressFollowingContextMenu = (menuEvent: Event): void => {
         menuEvent.preventDefault()
-        element.value?.removeEventListener(
+        clearSuppressedContextMenu?.()
+      }
+      clearSuppressedContextMenu = () => {
+        host?.removeEventListener(
           'contextmenu',
           suppressFollowingContextMenu,
           true,
         )
+        clearSuppressedContextMenu = undefined
       }
-      element.value?.addEventListener(
-        'contextmenu',
-        suppressFollowingContextMenu,
-        true,
-      )
+      host?.addEventListener('contextmenu', suppressFollowingContextMenu, true)
     }
     longPressPointerId = undefined
   }, longPressDelay)

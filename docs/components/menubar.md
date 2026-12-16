@@ -20,8 +20,8 @@ composes `GhostMenubarTrigger` with `:as="GhostButton"` and keeps a single
 **New draft**. Press `Enter` to run it: the document name changes to
 **Untitled draft.md**, the `role="status"` footer records the command, and
 focus returns to **File**. **Duplicate** names a copy of the open document in
-the same way. Checkbox and radio items under **View** toggle without leaving
-the menu. Themed content sets `data-themed` on portaled panels so
+the same way. Checkbox items under **View** toggle without leaving
+the menu, and choosing a radio item closes it. Themed content sets `data-themed` on portaled panels so
 `.ghost-menubar-content` picks up elevation-3 tokens and item hover and focus
 styles in light and dark mode.
 
@@ -63,14 +63,14 @@ exposed members, styling hooks, and executable examples.
 
 <!-- Source: packages/vue/manifests/ghost-menubar.manifest.json. Run pnpm docs:api:write after it changes. -->
 
-| Prop  | Type                  | Default | Description          |
-| ----- | --------------------- | ------- | -------------------- |
-| `as`  | `Component \| string` | `"div"` | Declared prop `as`.  |
-| `dir` | `'ltr' \| 'rtl'`      | —       | Declared prop `dir`. |
+| Prop  | Type                  | Default | Description                                                            |
+| ----- | --------------------- | ------- | ---------------------------------------------------------------------- |
+| `as`  | `Component \| string` | `"div"` | Element or component to render.                                        |
+| `dir` | `'ltr' \| 'rtl'`      | —       | Direction for horizontal arrow keys. Omit to inherit it from the page. |
 
-| Slot      | Slot props | Description        |
-| --------- | ---------- | ------------------ |
-| `default` | —          | Container content. |
+| Slot      | Slot props | Description               |
+| --------- | ---------- | ------------------------- |
+| `default` | —          | Triggers and their menus. |
 
 <!-- @generated docs-api:vue/ghost-menubar end -->
 

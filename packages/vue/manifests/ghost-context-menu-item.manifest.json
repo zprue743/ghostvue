@@ -4,7 +4,7 @@
   "name": "GhostContextMenuItem",
   "package": "@ghostvue/vue",
   "status": "experimental",
-  "description": "Public GhostContextMenuItem component.",
+  "description": "Action in the menu. Selecting it closes the menu unless the handler prevents the event.",
   "summary": "One action in the menu.",
   "props": [
     {
@@ -12,7 +12,7 @@
       "type": "GhostContextMenuItemElement",
       "default": "div",
       "required": false,
-      "description": "Declared prop `as`.",
+      "description": "Element or component to render.",
       "deprecated": false
     },
     {
@@ -20,7 +20,7 @@
       "type": "boolean",
       "default": false,
       "required": false,
-      "description": "Declared prop `disabled`.",
+      "description": "Skips the item in keyboard movement and ignores activation.",
       "deprecated": false
     }
   ],
@@ -29,14 +29,14 @@
     {
       "name": "select",
       "payloadType": "Event",
-      "description": "Emitted as `select`."
+      "description": "Fires with the triggering event when the item is activated. Prevent it to keep the menu open."
     }
   ],
   "slots": [
     {
       "name": "default",
       "props": [],
-      "description": "Primary content."
+      "description": "Item label and optional decorative graphics."
     }
   ],
   "exposed": [
@@ -44,19 +44,19 @@
       "name": "blur",
       "kind": "method",
       "type": "() => void",
-      "description": "Exposed method `blur`."
+      "description": "Removes focus from the rendered element."
     },
     {
       "name": "element",
       "kind": "property",
       "type": "HTMLElement | null",
-      "description": "Exposed property `element`."
+      "description": "Rendered DOM element, or `null` before mount."
     },
     {
       "name": "focus",
       "kind": "method",
       "type": "(options?: FocusOptions) => void",
-      "description": "Exposed method `focus`."
+      "description": "Focuses the rendered element."
     }
   ],
   "styling": {
@@ -77,8 +77,8 @@
     ]
   },
   "accessibility": {
-    "role": "generic",
-    "apgPattern": "https://www.w3.org/WAI/ARIA/apg/",
+    "role": "menuitem",
+    "apgPattern": "https://www.w3.org/WAI/ARIA/apg/patterns/menubar/",
     "keyboard": {},
     "requiredAriaAttributes": []
   },

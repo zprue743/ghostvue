@@ -62,7 +62,9 @@ unresolvedQuestions: []
 
 # GhostContextMenu specification
 
-**Status:** Approved pending review.
+**Status:** Pending review. Reconciled with the shipped behavior on 2026-12-15.
+The approval recorded under the composite trigger amendment covers that
+amendment only.
 
 The approved [nested-menu contract](/specs/submenu) covers child menus opened from this host.
 
@@ -119,23 +121,26 @@ via `default.css`.
 
 #### `GhostContextMenuTrigger`
 
-| Prop             | Type                             | Default  | Contract                                                          |
-| ---------------- | -------------------------------- | -------- | ----------------------------------------------------------------- |
-| `as`             | `GhostContextMenuTriggerElement` | `'span'` | Host element wrapping the context target.                         |
-| `disabled`       | `boolean`                        | `false`  | Suppresses open gestures and keyboard shortcuts.                  |
-| `longPressDelay` | `number`                         | `500`    | Milliseconds before a long-press opens the menu (touch/pen only). |
+| Prop             | Type                             | Default  | Contract                                                             |
+| ---------------- | -------------------------------- | -------- | -------------------------------------------------------------------- |
+| `as`             | `GhostContextMenuTriggerElement` | `'span'` | Host element wrapping the context target.                            |
+| `disabled`       | `boolean`                        | `false`  | Suppresses open gestures and keyboard shortcuts.                     |
+| `longPressDelay` | `number`                         | `500`    | Milliseconds before a long-press opens the menu (touch/pen only).    |
+| `focusTarget`    | `'self' \| 'descendant'`         | `'self'` | See the [composite trigger amendment](#composite-trigger-amendment). |
 
 Opens on `contextmenu` (right-click), long-press (pointer hold without scroll),
 `Shift+F10`, and the `ContextMenu` key when focused. Does not open on primary click
-or tap. Does not call `preventDefault()` on `contextmenu` unless the menu actually
-opens (after `disabled` checks and consumer `onContextmenu` without
-`defaultPrevented`).
+or tap. Calls `preventDefault()` on `contextmenu` only when it requests an open:
+not while `disabled`, and not when the consumer's `onContextmenu` already
+prevented the event. A controlled owner that refuses the request still gets no
+native menu, because the refusal is known only after the event.
 
 #### `GhostContextMenuContent`
 
 Same floating and portal props as `GhostDropdownMenuContent` (`placement`, `offset`,
 `flip`, `shift`, `strategy`, `portal`, `portalTo`). Default `placement` is
-`bottom-start` relative to the virtual pointer anchor.
+`bottom-start` relative to the virtual pointer anchor, and default `strategy` is
+`'fixed'` because the anchor is in viewport coordinates.
 
 #### Items, checkbox, radio, label, separator, group
 
@@ -159,8 +164,9 @@ Behavior matches `GhostDropdownMenu` counterparts (roles, `v-model` contracts,
 ## State model
 
 - Binary open/closed on the root; content mounts with `v-if="open"`.
-- Pointer coordinates captured when open is requested; frozen for that open cycle
-  (reposition via `autoUpdate` on scroll/resize only).
+- Pointer coordinates are captured each time open is requested. Invoking the menu
+  again while it is open closes any child menu, moves the menu to the new point,
+  and focuses its first enabled item.
 - `data-state` on trigger and content matches dropdown conventions.
 - First-paint guard: `visibility: hidden` until `useFloating` resolves `isPositioned`.
 
@@ -170,27 +176,33 @@ WAI-ARIA APG **Menu** pattern (context menu variant):
 
 ### Semantics
 
-- Trigger: `aria-haspopup="menu"`, `aria-expanded`, `aria-controls` while applicable,
-  `data-part="trigger"`.
-- Content: `role="menu"`, `tabindex="-1"`, `data-part="content"`.
+- Trigger: `tabindex="0"`, `aria-haspopup="menu"`, `aria-controls` while open,
+  `data-part="trigger"`. It has no `aria-expanded`: it is not a menu button, and
+  its default `span` host does not support the attribute.
+- Content: `role="menu"`, `tabindex="-1"`, `data-part="content"`. Consumers name it
+  with `aria-label`. The trigger is not used as a default name because it can wrap
+  a whole row or region.
 - Items: same roles and `data-part` hooks as `GhostDropdownMenu`.
 
 ### Keyboard interaction
 
 | Key                     | Where           | Behavior                                                 |
 | ----------------------- | --------------- | -------------------------------------------------------- |
-| `ContextMenu`           | Focused trigger | Open at trigger focus rect center or last pointer.       |
-| `Shift+F10`             | Focused trigger | Open at trigger focus rect center or last pointer.       |
+| `ContextMenu`           | Focused trigger | Open at the center of the trigger's rect.                |
+| `Shift+F10`             | Focused trigger | Open at the center of the trigger's rect.                |
 | `Escape`                | Open menu       | Close; restore focus to trigger.                         |
 | Arrow/Home/End/typeable | Open menu       | Same as `useGhostMenuCollection` (shared with dropdown). |
-| `Tab`                   | Open menu       | Close without restoring focus to trigger.                |
+| `Tab` / `Shift+Tab`     | Open menu       | Close; move to the stop after / before the trigger.      |
 
 ### Focus behavior
 
 - On open after positioned: `focusFirstMenuItem` on content (no “focus last” on
   context open).
-- On close (Escape, outside pointer without focusable target, item/radio select):
-  restore focus to the trigger element via `useFocusScope`.
+- On close (Escape, outside press without a focusable target, item/radio select):
+  focus returns to the trigger, unless a `select` handler already moved it to
+  another live control.
+- The trigger is not exempt from outside-pointer dismissal: a primary press on it
+  closes the menu, and a secondary press reopens the menu at the new point.
 
 ## Rendering and customization
 
@@ -210,15 +222,17 @@ Integration: `tests/integration/ssr-hydration.test.ts` closed fixture.
 
 Long-press opens only when the pointer stays within a small movement threshold and
 the delay elapses; `pointercancel`, `pointerup`, and scroll-like movement cancel the
-timer. Native `contextmenu` may still fire on long-press on some platforms; opening
-suppresses default only when this menu opens.
+timer. Native `contextmenu` may still fire on long-press on some platforms. After
+a long-press opens the menu, that one echo is suppressed; the next press starts a
+new gesture and is handled normally.
 
 ## Composition
 
 - `useGhostContextMenu` for open state, IDs, and virtual reference coordinates.
 - `useFloating` with a virtual `ReferenceElement`.
 - `useDismissableLayer`, `useFocusScope`, `GhostPortal` (same overlay stack as dropdown).
-- `useGhostMenuCollection` unchanged for item keyboard behavior.
+- The internal menu root shared with dropdown menus and menubars for item
+  keyboard behavior, dismissal, and nested levels.
 
 ## Test plan
 
@@ -227,9 +241,15 @@ suppresses default only when this menu opens.
   no open on quick tap; `contextmenu` default not prevented when disabled; keyboard
   open; menu collection behavior; focus restore; native context menu not prevented
   when menu does not open.
-- **SSR:** closed menu hydration fixture.
-- **Theme CSS:** token-only stylesheet integration test.
-- **E2E:** axe, open via contextmenu, item activation, Escape, disabled trigger.
+- **SSR (`tests/integration/ssr-hydration.test.ts`):** closed menu hydration fixture.
+- **Theme CSS (`tests/integration/ghost-context-menu-theme-css.test.ts`):** token-only
+  stylesheet.
+- **E2E (`tests/e2e/context-menu.spec.ts`):** axe, open via contextmenu, item
+  activation, Escape, disabled item, repositioning, nested menus, touch. The
+  disabled trigger is covered by the unit tests.
+- **E2E (`tests/e2e/ghost-context-menu-keyboard.spec.ts`):** every documented key with
+  real focus, where `Tab` and `Shift+Tab` land, a second right-click, and a primary
+  press on the trigger.
 - **Visual:** `context-menu/basic` and `context-menu/themed` via Docker baselines.
 
 ## Documentation plan

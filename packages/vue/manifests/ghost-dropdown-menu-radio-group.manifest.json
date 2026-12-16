@@ -4,7 +4,7 @@
   "name": "GhostDropdownMenuRadioGroup",
   "package": "@ghostvue/vue",
   "status": "experimental",
-  "description": "Public GhostDropdownMenuRadioGroup component.",
+  "description": "Group of radio items that share one selected value.",
   "summary": "Set of menu options where only one can be chosen.",
   "props": [
     {
@@ -12,14 +12,14 @@
       "type": "GhostDropdownMenuRadioGroupElement",
       "default": "div",
       "required": false,
-      "description": "Declared prop `as`.",
+      "description": "Element or component to render.",
       "deprecated": false
     },
     {
       "name": "defaultValue",
       "type": "string",
       "required": false,
-      "description": "Declared prop `defaultValue`.",
+      "description": "Initial selected value when the group is uncontrolled.",
       "deprecated": false
     },
     {
@@ -27,14 +27,14 @@
       "type": "boolean",
       "default": false,
       "required": false,
-      "description": "Declared prop `disabled`.",
+      "description": "Disables every radio item in the group.",
       "deprecated": false
     },
     {
       "name": "modelValue",
       "type": "string",
       "required": false,
-      "description": "Declared prop `modelValue`.",
+      "description": "Controlled selected value.",
       "deprecated": false
     }
   ],
@@ -43,7 +43,7 @@
       "prop": "modelValue",
       "event": "update:modelValue",
       "type": "string",
-      "description": "v-model binding for `modelValue`."
+      "description": "Two-way binding for the selected value."
     }
   ],
   "events": [],
@@ -51,7 +51,7 @@
     {
       "name": "default",
       "props": [],
-      "description": "Primary content."
+      "description": "Radio items in the group."
     }
   ],
   "exposed": [],
@@ -61,8 +61,8 @@
     "cssProperties": []
   },
   "accessibility": {
-    "role": "generic",
-    "apgPattern": "https://www.w3.org/WAI/ARIA/apg/",
+    "role": "group",
+    "apgPattern": "https://www.w3.org/WAI/ARIA/apg/patterns/menubutton/",
     "keyboard": {},
     "requiredAriaAttributes": []
   },

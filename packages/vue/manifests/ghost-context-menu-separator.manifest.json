@@ -4,7 +4,7 @@
   "name": "GhostContextMenuSeparator",
   "package": "@ghostvue/vue",
   "status": "experimental",
-  "description": "Public GhostContextMenuSeparator component.",
+  "description": "Line between sections of the menu.",
   "summary": "Divider between groups of menu options.",
   "props": [
     {
@@ -12,7 +12,7 @@
       "type": "GhostContextMenuSeparatorElement",
       "default": "div",
       "required": false,
-      "description": "Declared prop `as`.",
+      "description": "Element or component to render.",
       "deprecated": false
     },
     {
@@ -20,7 +20,7 @@
       "type": "boolean",
       "default": false,
       "required": false,
-      "description": "Declared prop `decorative`.",
+      "description": "Hides the line from assistive technology when it carries no meaning.",
       "deprecated": false
     }
   ],
@@ -34,8 +34,8 @@
     "cssProperties": []
   },
   "accessibility": {
-    "role": "generic",
-    "apgPattern": "https://www.w3.org/WAI/ARIA/apg/",
+    "role": "separator",
+    "apgPattern": "https://www.w3.org/WAI/ARIA/apg/patterns/menubar/",
     "keyboard": {},
     "requiredAriaAttributes": []
   },

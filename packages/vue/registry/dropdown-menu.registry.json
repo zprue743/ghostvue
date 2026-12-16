@@ -66,6 +66,12 @@
       "title": "View options",
       "description": "Inbox toolbar view menu with checkbox and radio items, visible check indicators, and a reset action on the elevation-3 surface.",
       "layer": "themed"
+    },
+    {
+      "id": "submenu/basic",
+      "title": "Nested menu",
+      "description": "Headless submenu inside a dropdown menu, with a disabled branch and a second level.",
+      "layer": "headless"
     }
   ]
 }

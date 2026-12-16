@@ -95,6 +95,10 @@ export function useGhostMenubar(
         closeAllExcept(id)
       }
     })
+    // Menus that start open together: the first registered one stays open.
+    if (entry.isOpen.value && hasOpenMenu()) {
+      entry.close()
+    }
     registrations.set(id, { ...entry, stopWatch })
   }
 
@@ -167,11 +171,6 @@ export function useGhostMenubar(
       return
     }
 
-    const currentRegistration = findRegistrationByTrigger(currentTrigger)
-    if (currentRegistration?.isOpen.value) {
-      currentRegistration.close()
-    }
-
     const triggers = getMenubarTriggers(root)
     const currentIndex = triggers.indexOf(currentTrigger)
     if (currentIndex === -1) {
@@ -180,8 +179,14 @@ export function useGhostMenubar(
 
     const nextIndex = nextTriggerIndex(triggers, currentIndex, key)
     const nextTrigger = triggers[nextIndex]
-    if (!nextTrigger) {
+    // The only enabled trigger has no adjacent menu: keep this one and its focus.
+    if (!nextTrigger || nextTrigger === currentTrigger) {
       return
+    }
+
+    const currentRegistration = findRegistrationByTrigger(currentTrigger)
+    if (currentRegistration?.isOpen.value) {
+      currentRegistration.close()
     }
 
     nextTrigger.focus({ preventScroll: true })

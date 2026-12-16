@@ -4,7 +4,7 @@
   "name": "GhostMenubarMenu",
   "package": "@ghostvue/vue",
   "status": "experimental",
-  "description": "Public GhostMenubarMenu component.",
+  "description": "One top-level menu. Holds the open state for a trigger and its content.",
   "summary": "One top-level menu in the menubar.",
   "props": [
     {
@@ -12,14 +12,14 @@
       "type": "boolean",
       "default": false,
       "required": false,
-      "description": "Declared prop `defaultOpen`.",
+      "description": "Initial open state when `open` is omitted.",
       "deprecated": false
     },
     {
       "name": "open",
       "type": "boolean",
       "required": false,
-      "description": "Declared prop `open`.",
+      "description": "Controlled open state. Omit for uncontrolled mode.",
       "deprecated": false
     }
   ],
@@ -28,7 +28,7 @@
       "prop": "open",
       "event": "update:open",
       "type": "boolean",
-      "description": "v-model binding for `open`."
+      "description": "Two-way binding for the open state."
     }
   ],
   "events": [],
@@ -39,15 +39,15 @@
         {
           "name": "close",
           "type": "() => void",
-          "description": "Slot prop `close`."
+          "description": "Closes the menu."
         },
         {
           "name": "open",
           "type": "boolean",
-          "description": "Slot prop `open`."
+          "description": "Current open state."
         }
       ],
-      "description": "Primary content."
+      "description": "Trigger and content for this menu."
     }
   ],
   "exposed": [],
@@ -58,7 +58,7 @@
   },
   "accessibility": {
     "role": "generic",
-    "apgPattern": "https://www.w3.org/WAI/ARIA/apg/",
+    "apgPattern": "https://www.w3.org/WAI/ARIA/apg/patterns/menubar/",
     "keyboard": {},
     "requiredAriaAttributes": []
   },

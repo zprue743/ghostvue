@@ -27,6 +27,7 @@ const sort = ref('name')
     </GhostContextMenuTrigger>
     <GhostContextMenuContent
       class="row-actions-menu"
+      aria-label="Row actions"
       data-testid="context-basic-content"
       :offset="4"
     >
