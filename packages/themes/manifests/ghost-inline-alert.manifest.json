@@ -58,7 +58,7 @@
   },
   "accessibility": {
     "role": "generic",
-    "apgPattern": "https://www.w3.org/WAI/ARIA/apg/practices/names-and-descriptions/",
+    "apgPattern": "https://www.w3.org/WAI/ARIA/apg/patterns/alert/",
     "keyboard": {},
     "requiredAriaAttributes": []
   },

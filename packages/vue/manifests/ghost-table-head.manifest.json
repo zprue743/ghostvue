@@ -4,7 +4,7 @@
   "name": "GhostTableHead",
   "package": "@ghostvue/vue",
   "status": "experimental",
-  "description": "Public GhostTableHead component.",
+  "description": "Native thead section that holds the column header rows.",
   "summary": "Header section that holds column headings.",
   "props": [],
   "models": [],
@@ -13,7 +13,7 @@
     {
       "name": "default",
       "props": [],
-      "description": "Primary content."
+      "description": "GhostTableRow elements with GhostTableHeaderCell headers."
     }
   ],
   "exposed": [
@@ -21,7 +21,7 @@
       "name": "element",
       "kind": "property",
       "type": "HTMLTableSectionElement | null",
-      "description": "Exposed property `element`."
+      "description": "The native `thead` after mount, or null before mount and after unmount."
     }
   ],
   "styling": {
@@ -30,8 +30,8 @@
     "cssProperties": []
   },
   "accessibility": {
-    "role": "generic",
-    "apgPattern": "https://www.w3.org/WAI/ARIA/apg/",
+    "role": "rowgroup",
+    "apgPattern": "https://www.w3.org/WAI/ARIA/apg/patterns/table/",
     "keyboard": {},
     "requiredAriaAttributes": []
   },

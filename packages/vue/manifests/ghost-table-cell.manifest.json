@@ -4,7 +4,7 @@
   "name": "GhostTableCell",
   "package": "@ghostvue/vue",
   "status": "experimental",
-  "description": "Public GhostTableCell component.",
+  "description": "Native td data cell.",
   "summary": "One data cell in a table row.",
   "props": [],
   "models": [],
@@ -13,7 +13,7 @@
     {
       "name": "default",
       "props": [],
-      "description": "Primary content."
+      "description": "Cell content. Interactive controls keep their native keyboard behavior."
     }
   ],
   "exposed": [
@@ -21,7 +21,7 @@
       "name": "element",
       "kind": "property",
       "type": "HTMLTableCellElement | null",
-      "description": "Exposed property `element`."
+      "description": "The native `td` after mount, or null before mount and after unmount."
     }
   ],
   "styling": {
@@ -30,8 +30,8 @@
     "cssProperties": []
   },
   "accessibility": {
-    "role": "generic",
-    "apgPattern": "https://www.w3.org/WAI/ARIA/apg/",
+    "role": "cell",
+    "apgPattern": "https://www.w3.org/WAI/ARIA/apg/patterns/table/",
     "keyboard": {},
     "requiredAriaAttributes": []
   },

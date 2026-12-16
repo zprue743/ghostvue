@@ -32,6 +32,32 @@ describe('GhostAvatar', () => {
     expect(wrapper.find('[data-part="image"]').exists()).toBe(false)
   })
 
+  it('treats a whitespace-only src as no src on server and client', async () => {
+    const imageSpy = vi.fn()
+    globalThis.Image = class extends MockImage {
+      constructor() {
+        super()
+        imageSpy()
+      }
+    } as unknown as typeof Image
+
+    const html = await renderToString(
+      h(GhostAvatar, { src: '   ', name: 'Jane Doe' }),
+    )
+    expect(html).not.toContain('data-state')
+
+    const wrapper = mount(GhostAvatar, {
+      props: { src: '   ', name: 'Jane Doe' },
+    })
+    await nextTick()
+
+    expect(
+      wrapper.get('[data-part="root"]').attributes('data-state'),
+    ).toBeUndefined()
+    expect(wrapper.get('[data-part="fallback"]').text()).toBe('JD')
+    expect(imageSpy).not.toHaveBeenCalled()
+  })
+
   it('shows loading fallback when src is provided before mount completes', () => {
     globalThis.Image = MockImage as unknown as typeof Image
 

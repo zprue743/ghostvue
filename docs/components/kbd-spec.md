@@ -42,8 +42,9 @@ unresolvedQuestions: []
 
 # GhostKbd specification
 
-**Status:** Proposed for [GHO-97](https://linear.app/ghost-vue/issue/GHO-97)
-implementation scope. Spec and implementation are reviewed together.
+**Status:** Proposed. Reconciled with the shipped behavior on 2026-12-15;
+approval is requested together with the rest of the display components
+family.
 
 ## Purpose and user problems
 

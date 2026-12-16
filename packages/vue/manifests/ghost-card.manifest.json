@@ -91,11 +91,9 @@
     "cssProperties": []
   },
   "accessibility": {
-    "role": "generic",
+    "role": "article",
     "apgPattern": "https://www.w3.org/WAI/ARIA/apg/practices/names-and-descriptions/",
-    "keyboard": {
-      "Tab": "Moves through focusable descendants on static roots. `a`/`button` roots are a single tab stop."
-    },
+    "keyboard": {},
     "requiredAriaAttributes": []
   },
   "examples": [

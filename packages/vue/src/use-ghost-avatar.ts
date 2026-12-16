@@ -68,8 +68,10 @@ export function deriveGhostAvatarInitials(name: string): string {
   return firstTwoGraphemes(parts[0] ?? '').toLocaleUpperCase()
 }
 
+// Trim like the probe does: a whitespace-only `src` is no image, so it must
+// not start (and stay) in `loading` when no probe will ever run.
 function initialStatus(src: string | undefined): GhostAvatarImageStatus {
-  return src ? 'loading' : 'idle'
+  return src?.trim() ? 'loading' : 'idle'
 }
 
 interface ProbeImage {

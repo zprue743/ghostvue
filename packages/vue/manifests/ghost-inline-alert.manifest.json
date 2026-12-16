@@ -83,10 +83,8 @@
   },
   "accessibility": {
     "role": "generic",
-    "apgPattern": "https://www.w3.org/WAI/ARIA/apg/practices/names-and-descriptions/",
-    "keyboard": {
-      "Tab": "Moves through focusable content in the actions slot. The root is not focusable."
-    },
+    "apgPattern": "https://www.w3.org/WAI/ARIA/apg/patterns/alert/",
+    "keyboard": {},
     "requiredAriaAttributes": []
   },
   "examples": [

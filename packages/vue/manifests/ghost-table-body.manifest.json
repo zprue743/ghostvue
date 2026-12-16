@@ -4,7 +4,7 @@
   "name": "GhostTableBody",
   "package": "@ghostvue/vue",
   "status": "experimental",
-  "description": "Public GhostTableBody component.",
+  "description": "Native tbody section that holds the data rows. Wrap body rows in it explicitly so server and client markup match.",
   "summary": "Body section that holds a table's data rows.",
   "props": [],
   "models": [],
@@ -13,7 +13,7 @@
     {
       "name": "default",
       "props": [],
-      "description": "Primary content."
+      "description": "GhostTableRow elements for the data rows."
     }
   ],
   "exposed": [
@@ -21,7 +21,7 @@
       "name": "element",
       "kind": "property",
       "type": "HTMLTableSectionElement | null",
-      "description": "Exposed property `element`."
+      "description": "The native `tbody` after mount, or null before mount and after unmount."
     }
   ],
   "styling": {
@@ -30,8 +30,8 @@
     "cssProperties": []
   },
   "accessibility": {
-    "role": "generic",
-    "apgPattern": "https://www.w3.org/WAI/ARIA/apg/",
+    "role": "rowgroup",
+    "apgPattern": "https://www.w3.org/WAI/ARIA/apg/patterns/table/",
     "keyboard": {},
     "requiredAriaAttributes": []
   },

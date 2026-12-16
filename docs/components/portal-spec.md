@@ -41,10 +41,11 @@ unresolvedQuestions: []
 
 # GhostPortal specification
 
-**Status:** Proposed. The `GhostPortal` public contract was accepted in
-[ADR 0011](../adr/0011-overlay-primitives.md), but this specification document
-was written retroactively for GHO-19 and has not been approved by a maintainer.
-Set `specStatus: approved` with `approval.evidence` only after that review.
+**Status:** Proposed. Reconciled with the shipped behavior on 2026-12-15;
+approval is requested together with the rest of the display components
+family. The `GhostPortal` public contract was accepted in
+[ADR 0011](../adr/0011-overlay-primitives.md); this document was written
+afterwards and has not been approved by a maintainer.
 
 ## Purpose and user problems
 

@@ -42,9 +42,9 @@ unresolvedQuestions: []
 
 # GhostSkeleton specification
 
-**Status:** Proposed for [GHO-73](https://linear.app/ghost-vue/issue/GHO-73)
-implementation in the same pull request. Zac reviews the spec and the
-implementation together.
+**Status:** Proposed. Reconciled with the shipped behavior on 2026-12-15;
+approval is requested together with the rest of the display components
+family.
 
 ## Purpose and user problems
 

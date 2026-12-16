@@ -42,8 +42,9 @@ unresolvedQuestions: []
 
 # GhostCard specification
 
-**Status:** Proposed for [GHO-96](https://linear.app/ghost-vue/issue/GHO-96).
-Spec and implementation ship together; Zac approves both in PR review.
+**Status:** Proposed. Reconciled with the shipped behavior on 2026-12-15;
+approval is requested together with the rest of the display components
+family.
 
 ## Purpose and user problems
 
@@ -169,8 +170,9 @@ consumer mistake documented here, not silently prevented at runtime.
 
 ### Keyboard interaction
 
-No root key handlers unless the consumer uses `button` or an `a` root. Spotlight
-does not change focus order.
+The component handles no keys. An `a` or `button` root keeps the browser's
+native activation (`Enter`, plus `Space` on `button`); static roots have no
+keyboard behavior of their own. Spotlight does not change focus order.
 
 ### Focus behavior
 

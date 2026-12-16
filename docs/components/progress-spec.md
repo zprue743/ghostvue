@@ -45,8 +45,9 @@ unresolvedQuestions:
 
 # GhostProgress specification
 
-**Status:** Proposed for GHO-90. Spec and implementation ship together; zprue743
-approves both in PR review.
+**Status:** Proposed. Reconciled with the shipped behavior on 2026-12-15;
+approval is requested together with the rest of the display components
+family.
 
 ## Purpose and user problems
 
@@ -89,7 +90,7 @@ Headless `@ghostvue/vue` `GhostProgress` / `useGhostProgress`:
 | Prop        | Type             | Default | Contract                                                                                                                                                                                                                          |
 | ----------- | ---------------- | ------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `value`     | `number \| null` | omitted | Current progress in the same unit as `max`. Omit or pass `null` for the indeterminate fallback. Non-finite numbers are treated as unknown (indeterminate). Finite values are clamped to `[0, max]`.                               |
-| `max`       | `number`         | `100`   | Exclusive upper bound of the range. Must be a finite number greater than `0`; otherwise the ARIA default `100` is used so `aria-valuemax` is never `0` or `NaN`.                                                                  |
+| `max`       | `number`         | `100`   | Inclusive upper bound of the range. Must be a finite number greater than `0`; otherwise the ARIA default `100` is used so `aria-valuemax` is never `0` or `NaN`.                                                                  |
 | `label`     | `string`         | omitted | Accessible name, applied as `aria-label`. `role="progressbar"` is `nameFrom: author`; contents are presentational and cannot name the widget. Prefer `aria-labelledby` fallthrough when a visible heading already names the task. |
 | `valueText` | `string`         | omitted | Accessible value text (`aria-valuetext`) for determinate instances. When omitted, the default is the rounded percent (`"40%"`). Ignored while indeterminate.                                                                      |
 
