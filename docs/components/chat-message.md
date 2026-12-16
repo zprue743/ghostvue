@@ -128,6 +128,12 @@ from `@ghostvue/vue` renders the same article and parts with no styles.
 `footerProps`, and `typingProps` so a fully custom template can reproduce the
 same structure.
 
+<GhostExample id="chat-message/headless" />
+
+The example places the parts with grid areas on the root and colors bubbles
+by `data-side` in its own stylesheet. It reads semantic tokens with
+system-color fallbacks, so the copied source also works without a theme.
+
 ### Styling hooks
 
 Parts are direct children of the root in the order `avatar`, `header`,

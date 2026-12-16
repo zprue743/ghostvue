@@ -116,7 +116,9 @@
     "keyboard": {},
     "requiredAriaAttributes": []
   },
-  "examples": [],
+  "examples": [
+    "chat-message/headless"
+  ],
   "spec": {
     "path": "docs/components/chat-message-spec.md",
     "status": "approved",
