@@ -214,10 +214,113 @@
     "apgPattern": "https://www.w3.org/WAI/ARIA/apg/patterns/table/",
     "keyboard": {
       "Tab": "Moves between the search field, the select-all checkbox, sort buttons, row checkboxes, and expand buttons in DOM order. No grid or roving cell focus.",
+      "Shift+Tab": "Moves to the previous focusable control in DOM order.",
       "Space": "Toggles a focused selection checkbox, or activates a focused sort or expand button.",
-      "Enter": "Activates a focused sort or expand button. Does not toggle checkboxes."
+      "Enter": "Activates a focused sort or expand button. Does not toggle checkboxes.",
+      "Shift+Enter": "On a sort button with enableMultiSort, adds the column to the sort, flips it in place, or removes it. Otherwise the same as Enter.",
+      "Shift+Space": "On a sort button, the same as Shift+Enter, keeping the Shift state from keydown when Shift is released before Space.",
+      "Escape": "No sort effect. It never clears the sort."
     },
-    "requiredAriaAttributes": []
+    "requiredAriaAttributes": [
+      "aria-sort",
+      "aria-expanded",
+      "aria-controls",
+      "aria-label"
+    ],
+    "verification": {
+      "automatedKeyboard": {
+        "status": "passed",
+        "keys": {
+          "Tab": [
+            {
+              "spec": "tests/e2e/ghost-data-table-keyboard.spec.ts",
+              "title": "GhostDataTablePreset keyboard @component:GhostDataTablePreset › Tab and Shift+Tab walk search, checkboxes, sort, and expand; every documented key acts on the focused control @cross-browser",
+              "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/ghost-data-table-themed.spec.ts",
+              "title": "Themed GhostDataTablePreset @component:GhostDataTablePreset › navigates and operates the themed preset with native table focus @cross-browser",
+              "package": "@ghostvue/themes"
+            }
+          ],
+          "Shift+Tab": [
+            {
+              "spec": "tests/e2e/ghost-data-table-keyboard.spec.ts",
+              "title": "GhostDataTablePreset keyboard @component:GhostDataTablePreset › Tab and Shift+Tab walk search, checkboxes, sort, and expand; every documented key acts on the focused control @cross-browser",
+              "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/ghost-data-table-themed.spec.ts",
+              "title": "Themed GhostDataTablePreset @component:GhostDataTablePreset › navigates and operates the themed preset with native table focus @cross-browser",
+              "package": "@ghostvue/themes"
+            }
+          ],
+          "Space": [
+            {
+              "spec": "tests/e2e/ghost-data-table-keyboard.spec.ts",
+              "title": "GhostDataTablePreset keyboard @component:GhostDataTablePreset › Tab and Shift+Tab walk search, checkboxes, sort, and expand; every documented key acts on the focused control @cross-browser",
+              "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/ghost-data-table.spec.ts",
+              "title": "GhostDataTablePreset @component:GhostDataTablePreset › runs preset example (a′) sort, filter, page, select, and expand with zero axe violations",
+              "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/ghost-data-table-themed.spec.ts",
+              "title": "Themed GhostDataTablePreset @component:GhostDataTablePreset › navigates and operates the themed preset with native table focus @cross-browser",
+              "package": "@ghostvue/themes"
+            }
+          ],
+          "Enter": [
+            {
+              "spec": "tests/e2e/ghost-data-table-keyboard.spec.ts",
+              "title": "GhostDataTablePreset keyboard @component:GhostDataTablePreset › Tab and Shift+Tab walk search, checkboxes, sort, and expand; every documented key acts on the focused control @cross-browser",
+              "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/ghost-data-table.spec.ts",
+              "title": "GhostDataTablePreset @component:GhostDataTablePreset › runs preset example (a′) sort, filter, page, select, and expand with zero axe violations",
+              "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/ghost-data-table-themed.spec.ts",
+              "title": "Themed GhostDataTablePreset @component:GhostDataTablePreset › navigates and operates the themed preset with native table focus @cross-browser",
+              "package": "@ghostvue/themes"
+            }
+          ],
+          "Shift+Enter": [
+            {
+              "spec": "tests/e2e/ghost-data-table-keyboard.spec.ts",
+              "title": "GhostDataTablePreset keyboard @component:GhostDataTablePreset › Tab and Shift+Tab walk search, checkboxes, sort, and expand; every documented key acts on the focused control @cross-browser",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "Shift+Space": [
+            {
+              "spec": "tests/e2e/ghost-data-table-keyboard.spec.ts",
+              "title": "GhostDataTablePreset keyboard @component:GhostDataTablePreset › Tab and Shift+Tab walk search, checkboxes, sort, and expand; every documented key acts on the focused control @cross-browser",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "Escape": [
+            {
+              "spec": "tests/e2e/ghost-data-table-keyboard.spec.ts",
+              "title": "GhostDataTablePreset keyboard @component:GhostDataTablePreset › Tab and Shift+Tab walk search, checkboxes, sort, and expand; every documented key acts on the focused control @cross-browser",
+              "package": "@ghostvue/vue"
+            }
+          ]
+        }
+      },
+      "manual": {
+        "status": "not-reviewed",
+        "evidence": []
+      },
+      "assistiveTechnology": {
+        "status": "not-reviewed",
+        "evidence": []
+      }
+    }
   },
   "examples": [],
   "spec": {

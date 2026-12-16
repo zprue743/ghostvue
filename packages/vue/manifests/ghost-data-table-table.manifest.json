@@ -67,10 +67,125 @@
     "apgPattern": "https://www.w3.org/WAI/ARIA/apg/patterns/table/",
     "keyboard": {
       "Tab": "Moves between the header sort buttons and any focusable cell content in DOM order. No grid or roving cell focus.",
-      "Enter": "Activates a focused sort button.",
-      "Space": "Activates a focused sort button."
+      "Shift+Tab": "Moves to the previous focusable control in DOM order.",
+      "Enter": "Activates a focused sort button. Focus stays on it and aria-sort moves on the <th>.",
+      "Space": "Activates a focused sort button. Focus stays on it and aria-sort moves on the <th>.",
+      "Shift+Enter": "With enableMultiSort, adds the focused sort button's column to the sort, flips it in place, or removes it. Otherwise the same as Enter.",
+      "Shift+Space": "Same as Shift+Enter, keeping the Shift state from keydown when Shift is released before Space.",
+      "Escape": "No sort effect. It never clears the sort."
     },
-    "requiredAriaAttributes": []
+    "requiredAriaAttributes": [
+      "aria-sort"
+    ],
+    "verification": {
+      "automatedKeyboard": {
+        "status": "passed",
+        "keys": {
+          "Tab": [
+            {
+              "spec": "tests/e2e/ghost-data-table-keyboard.spec.ts",
+              "title": "GhostDataTableTable keyboard @component:GhostDataTableTable › Tab and Shift+Tab move between sort buttons; Enter, Space, and Shift chords sort; Escape keeps it @cross-browser",
+              "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/ghost-data-table.spec.ts",
+              "title": "GhostDataTableTable @component:GhostDataTableTable › renders basic example (a) and sorts from the keyboard with zero axe violations",
+              "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/ghost-data-table-multi-sort.spec.ts",
+              "title": "GhostDataTable multi-sort @component:GhostDataTable › keeps native Tab order across sort buttons and ignores a fourth column at the cap",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "Shift+Tab": [
+            {
+              "spec": "tests/e2e/ghost-data-table-keyboard.spec.ts",
+              "title": "GhostDataTableTable keyboard @component:GhostDataTableTable › Tab and Shift+Tab move between sort buttons; Enter, Space, and Shift chords sort; Escape keeps it @cross-browser",
+              "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/ghost-data-table-multi-sort.spec.ts",
+              "title": "GhostDataTable multi-sort @component:GhostDataTable › keeps native Tab order across sort buttons and ignores a fourth column at the cap",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "Enter": [
+            {
+              "spec": "tests/e2e/ghost-data-table-keyboard.spec.ts",
+              "title": "GhostDataTableTable keyboard @component:GhostDataTableTable › Tab and Shift+Tab move between sort buttons; Enter, Space, and Shift chords sort; Escape keeps it @cross-browser",
+              "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/ghost-data-table.spec.ts",
+              "title": "GhostDataTableTable @component:GhostDataTableTable › renders basic example (a) and sorts from the keyboard with zero axe violations",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "Space": [
+            {
+              "spec": "tests/e2e/ghost-data-table-keyboard.spec.ts",
+              "title": "GhostDataTableTable keyboard @component:GhostDataTableTable › Tab and Shift+Tab move between sort buttons; Enter, Space, and Shift chords sort; Escape keeps it @cross-browser",
+              "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/ghost-data-table.spec.ts",
+              "title": "GhostDataTableTable @component:GhostDataTableTable › renders basic example (a) and sorts from the keyboard with zero axe violations",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "Shift+Enter": [
+            {
+              "spec": "tests/e2e/ghost-data-table-keyboard.spec.ts",
+              "title": "GhostDataTableTable keyboard @component:GhostDataTableTable › Tab and Shift+Tab move between sort buttons; Enter, Space, and Shift chords sort; Escape keeps it @cross-browser",
+              "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/ghost-data-table-multi-sort.spec.ts",
+              "title": "GhostDataTable multi-sort @component:GhostDataTable › Shift+Enter, Shift+Space, and Shift+click add, flip, and remove sorts while focus stays put",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "Shift+Space": [
+            {
+              "spec": "tests/e2e/ghost-data-table-keyboard.spec.ts",
+              "title": "GhostDataTableTable keyboard @component:GhostDataTableTable › Tab and Shift+Tab move between sort buttons; Enter, Space, and Shift chords sort; Escape keeps it @cross-browser",
+              "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/ghost-data-table-multi-sort.spec.ts",
+              "title": "GhostDataTable multi-sort @component:GhostDataTable › Shift+Enter, Shift+Space, and Shift+click add, flip, and remove sorts while focus stays put",
+              "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/ghost-data-table-multi-sort.spec.ts",
+              "title": "GhostDataTable multi-sort @component:GhostDataTable › keeps the Shift state when Shift is released before Space @cross-browser",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "Escape": [
+            {
+              "spec": "tests/e2e/ghost-data-table-keyboard.spec.ts",
+              "title": "GhostDataTableTable keyboard @component:GhostDataTableTable › Tab and Shift+Tab move between sort buttons; Enter, Space, and Shift chords sort; Escape keeps it @cross-browser",
+              "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/ghost-data-table-multi-sort.spec.ts",
+              "title": "GhostDataTable multi-sort @component:GhostDataTable › plain Enter and Space follow the single-column rules and Escape keeps the sort",
+              "package": "@ghostvue/vue"
+            }
+          ]
+        }
+      },
+      "manual": {
+        "status": "not-reviewed",
+        "evidence": []
+      },
+      "assistiveTechnology": {
+        "status": "not-reviewed",
+        "evidence": []
+      }
+    }
   },
   "examples": [],
   "spec": {

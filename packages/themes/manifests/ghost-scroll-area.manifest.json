@@ -99,16 +99,92 @@
     ]
   },
   "accessibility": {
-    "role": "native scrolling",
-    "apgPattern": "https://www.w3.org/WAI/ARIA/apg/",
+    "role": "region",
+    "apgPattern": "https://www.w3.org/WAI/ARIA/apg/practices/landmark-regions/",
     "keyboard": {
-      "ArrowUp": "Native scroll up on the focused root. With stickToBottom, holds following and releases on the resulting scroll.",
-      "PageUp": "Native page up on the focused root. With stickToBottom, holds following and releases on the resulting scroll.",
-      "Home": "Native scroll to top on the focused root. With stickToBottom, holds following and releases on the resulting scroll.",
-      "Shift+Space": "Native page up on the focused root. With stickToBottom, holds following and releases on the resulting scroll.",
-      "End": "Native scroll to bottom on the focused root. With stickToBottom, re-engages following."
+      "ArrowUp": "Native scroll up on the focused root. With stickToBottom, holds following and releases it on the resulting scroll.",
+      "ArrowDown": "Native scroll down on the focused root. With stickToBottom, re-engages following when the scroll reaches the bottom.",
+      "PageUp": "Native page up on the focused root. With stickToBottom, holds following and releases it on the resulting scroll.",
+      "PageDown": "Native page down on the focused root. With stickToBottom, re-engages following when the scroll reaches the bottom.",
+      "Home": "Native scroll to the top of the focused root. With stickToBottom, holds following and releases it on the resulting scroll.",
+      "End": "Native scroll to the bottom of the focused root. With stickToBottom, re-engages following.",
+      "Space": "Native page down on the focused root. With stickToBottom, re-engages following when the scroll reaches the bottom.",
+      "Shift+Space": "Native page up on the focused root. With stickToBottom, holds following and releases it on the resulting scroll."
     },
-    "requiredAriaAttributes": []
+    "requiredAriaAttributes": [
+      "aria-label"
+    ],
+    "verification": {
+      "automatedKeyboard": {
+        "status": "passed",
+        "keys": {
+          "ArrowUp": [
+            {
+              "spec": "tests/e2e/ghost-scroll-area-keyboard.spec.ts",
+              "title": "GhostScrollArea keyboard › stickToBottom: upward keys release following, End and reaching the bottom re-engage it @cross-browser",
+              "package": "@ghostvue/themes"
+            }
+          ],
+          "ArrowDown": [
+            {
+              "spec": "tests/e2e/ghost-scroll-area-keyboard.spec.ts",
+              "title": "GhostScrollArea keyboard › stickToBottom: upward keys release following, End and reaching the bottom re-engage it @cross-browser",
+              "package": "@ghostvue/themes"
+            }
+          ],
+          "PageUp": [
+            {
+              "spec": "tests/e2e/ghost-scroll-area-keyboard.spec.ts",
+              "title": "GhostScrollArea keyboard › stickToBottom: upward keys release following, End and reaching the bottom re-engage it @cross-browser",
+              "package": "@ghostvue/themes"
+            }
+          ],
+          "PageDown": [
+            {
+              "spec": "tests/e2e/ghost-scroll-area-keyboard.spec.ts",
+              "title": "GhostScrollArea keyboard › stickToBottom: upward keys release following, End and reaching the bottom re-engage it @cross-browser",
+              "package": "@ghostvue/themes"
+            }
+          ],
+          "Home": [
+            {
+              "spec": "tests/e2e/ghost-scroll-area-keyboard.spec.ts",
+              "title": "GhostScrollArea keyboard › stickToBottom: upward keys release following, End and reaching the bottom re-engage it @cross-browser",
+              "package": "@ghostvue/themes"
+            }
+          ],
+          "End": [
+            {
+              "spec": "tests/e2e/ghost-scroll-area-keyboard.spec.ts",
+              "title": "GhostScrollArea keyboard › stickToBottom: upward keys release following, End and reaching the bottom re-engage it @cross-browser",
+              "package": "@ghostvue/themes"
+            }
+          ],
+          "Space": [
+            {
+              "spec": "tests/e2e/ghost-scroll-area-keyboard.spec.ts",
+              "title": "GhostScrollArea keyboard › stickToBottom: upward keys release following, End and reaching the bottom re-engage it @cross-browser",
+              "package": "@ghostvue/themes"
+            }
+          ],
+          "Shift+Space": [
+            {
+              "spec": "tests/e2e/ghost-scroll-area-keyboard.spec.ts",
+              "title": "GhostScrollArea keyboard › stickToBottom: upward keys release following, End and reaching the bottom re-engage it @cross-browser",
+              "package": "@ghostvue/themes"
+            }
+          ]
+        }
+      },
+      "manual": {
+        "status": "not-reviewed",
+        "evidence": []
+      },
+      "assistiveTechnology": {
+        "status": "not-reviewed",
+        "evidence": []
+      }
+    }
   },
   "examples": [
     "scroll-area/activity-feed",
