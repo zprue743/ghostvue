@@ -44,10 +44,7 @@ sections:
     applicable: true
   compatibility:
     applicable: true
-unresolvedQuestions:
-  - question: 'Approve the proposed default disclosure mark amendment for the themed trigger. Sections outside the amendment are unaffected until then.'
-    blocking: false
-    reviewer: zprue743
+unresolvedQuestions: []
 ---
 
 # GhostAccordion specification
@@ -71,7 +68,9 @@ triggers, and SSR-stable relationships.
 
 - Standalone disclosure without accordion coordination (`GhostCollapsible`).
 - Floating overlays, focus trapping, or modal semantics.
-- Built-in chevron icons, drag-and-drop reorder, or lazy panel loading.
+- Built-in chevron icons in headless `@ghostvue/vue`, drag-and-drop reorder,
+  or lazy panel loading. The themed trigger's default mark is specified in the
+  approved [disclosure mark amendment](#default-disclosure-mark-amendment).
 - A separate styling-hooks ADR contract (GHO-38).
 
 ## Public API
@@ -235,18 +234,23 @@ New exports in `@ghostvue/vue` and `@ghostvue/themes`. Minor version Changeset.
 
 None for GHO-34 scope.
 
-## Default disclosure mark amendment (proposed) {#default-disclosure-mark-amendment}
+## Default disclosure mark amendment (approved) {#default-disclosure-mark-amendment}
 
 > [!IMPORTANT]
-> **Proposed. Not approved.** This amendment adds a default disclosure mark
-> to the themed `GhostAccordionTrigger` in `@ghostvue/themes`, under
+> **Approved by @zprue743 on 2026-12-16.** The amendment text merged in
+> [PR #754](https://github.com/zprue743/ghostvue/pull/754) is accepted as
+> written, and the approval is recorded in
+> [PR #PRNUM](https://github.com/zprue743/ghostvue/pull/PRNUM). This
+> amendment adds a default disclosure mark to the themed
+> `GhostAccordionTrigger` in `@ghostvue/themes`, under
 > [ADR 0013](../adr/0013-icon-strategy.md) rules 2 and 3. Rule 6 makes a new
-> default mark a contract change, so it needs approval before any CSS ships.
-> Until approval is recorded, the sections above stay authoritative and the
-> themed trigger renders no mark. This revision delivers the contract and
-> acceptance cases only. The
-> [data table expand mark](/specs/data-table#default-expand-mark-amendment) is
-> proposed alongside it and uses the same technique.
+> default mark a contract change, which this approval covers. Approval
+> narrowed the [Non-goals](#non-goals) entry "Built-in chevron icons" to
+> headless `@ghostvue/vue`. Until the implementation ships, the themed
+> trigger renders no mark. This is design approval only: it assigns no
+> implementation release and is not merge approval of any implementation.
+> The [data table expand mark](/specs/data-table#default-expand-mark-amendment)
+> was approved alongside it and uses the same technique.
 
 ### Why a default mark
 
@@ -255,11 +259,10 @@ text, not a control that opens a panel. Nothing shows that it expands or
 whether it is open. Today every consumer has to add their own chevron to make
 a themed accordion look finished. ADR 0013 rule 2 allows a themed wrapper to
 ship a small, replaceable default when the component looks broken without
-one. The [Non-goals](#non-goals) entry "Built-in chevron icons" still applies
-to headless `@ghostvue/vue`. On approval it is narrowed to the headless
-components.
+one. The [Non-goals](#non-goals) entry "Built-in chevron icons" now applies
+only to headless `@ghostvue/vue`.
 
-### Proposed contract
+### Contract
 
 - **Where it applies.** The themed trigger only, keyed to the trigger's own
   opt-in: `.ghost-accordion-header > .ghost-collapsible-trigger[data-themed]`.

@@ -10,7 +10,7 @@ packages:
   - '@ghostvue/themes'
 specStatus: approved
 approval:
-  evidence: 'Zac approved the headless spec in PR #272 and the themed addendum in PR #374 (merge 5fd3fd46). On 2026-11-29 he approved Q1–Q5 for the 0.3.0 multi-sort addendum in chat, recorded in #585. On 2026-12-01 zprue743 approved the recommended Q1–Q3 options for the header filter-control amendment in chat, with no target release yet. On 2026-12-03 zprue743 approved the empty-state layout slots amendment (`emptyDescription`, `emptyActions`) in PR review. On 2026-12-01 zprue743 decided to keep the preset toolbar slots and the 1-based `pageIndex` as specified (see Naming decisions kept before 1.0). On 2026-12-04 zprue743 approved the query-wide server selection amendment with the proposed option for each of QS1–QS10, recorded in PR #771: https://github.com/zprue743/ghostvue/pull/771; design approval only, no target release yet.'
+  evidence: 'Zac approved the headless spec in PR #272 and the themed addendum in PR #374 (merge 5fd3fd46). On 2026-11-29 he approved Q1–Q5 for the 0.3.0 multi-sort addendum in chat, recorded in #585. On 2026-12-01 zprue743 approved the recommended Q1–Q3 options for the header filter-control amendment in chat, with no target release yet. On 2026-12-03 zprue743 approved the empty-state layout slots amendment (`emptyDescription`, `emptyActions`) in PR review. On 2026-12-01 zprue743 decided to keep the preset toolbar slots and the 1-based `pageIndex` as specified (see Naming decisions kept before 1.0). On 2026-12-04 zprue743 approved the query-wide server selection amendment with the proposed option for each of QS1–QS10, recorded in PR #771: https://github.com/zprue743/ghostvue/pull/771; design approval only, no target release yet. On 2026-12-16 zprue743 approved the default expand mark amendment as written, including the `data-part="expand-glyph"` hook and the opt-in `#expandIndicator` preset layout slot; the text merged in PR #754: https://github.com/zprue743/ghostvue/pull/754, and the approval is recorded in PR #PRNUM: https://github.com/zprue743/ghostvue/pull/PRNUM. Design approval only; not merge approval of any implementation, and no target release is assigned by this approval.'
 manifests:
   - packages/vue/manifests/ghost-data-table.manifest.json
   - packages/vue/manifests/ghost-data-table-preset.manifest.json
@@ -52,9 +52,6 @@ unresolvedQuestions:
   - question: 'Assign a target release to the approved header filter-control amendment.'
     blocking: false
     reviewer: zprue743
-  - question: 'Approve the proposed default expand mark amendment, including the one-attribute `data-part="expand-glyph"` hook on the headless preset glyph and the opt-in `#expandIndicator` preset layout slot. Sections outside the amendment are unaffected until then.'
-    blocking: false
-    reviewer: zprue743
 ---
 
 # GhostDataTable specification
@@ -84,6 +81,12 @@ approved in chat on 2026-11-23; recorded in
 > selection (every row matching the committed server filters, minus excluded
 > ids) is specified in the
 > [Query-wide server selection amendment](#query-wide-server-selection-amendment).
+
+> **Approved amendment, no target release yet:** the themed preset's row
+> expand button paints a default chevron in place of the `▸` / `▾` glyph, with
+> a `data-part="expand-glyph"` hook and an opt-in `#expandIndicator` layout
+> slot, as specified in the
+> [Default expand mark amendment](#default-expand-mark-amendment).
 
 ## Purpose and user problems
 
@@ -2108,6 +2111,7 @@ intent, not production bundle performance.
 | **Approved:** [Header filter-control amendment](#header-filter-control-amendment)                                    | Opt-in `headerControls` and `#headerControl` on both renderers                        | Medium     |
 | **Deferred:** Virtualization spec                                                                                    | Scroll + a11y                                                                         | High       |
 | **Approved:** [Query-wide server selection amendment](#query-wide-server-selection-amendment)                        | Opt-in `selection` v-model: filter query plus excluded ids, no id download            | High       |
+| **Approved:** [Default expand mark amendment](#default-expand-mark-amendment)                                        | Painted themed expand chevron, `expand-glyph` hook, opt-in `#expandIndicator` slot    | Low        |
 | **Approved:** Flat grid keyboard spec (GHO-252)                                                                      | [Data grid spec](/specs/data-grid) (approved); treegrid deferred                      | High       |
 
 Parent **GHO-35** records specification approval at **`specStatus: approved`**
@@ -2843,18 +2847,22 @@ zprue743 approved these on 2026-12-01.
 4. **Q4 — Release.** No target release yet. A maintainer assigns one before
    implementation starts.
 
-## Default expand mark amendment (proposed) {#default-expand-mark-amendment}
+## Default expand mark amendment (approved) {#default-expand-mark-amendment}
 
 > [!IMPORTANT]
-> **Proposed. Not approved.** This amendment replaces the text glyph on the
-> themed preset's row expand button with a CSS-painted mark, under
-> [ADR 0013](../adr/0013-icon-strategy.md) rules 2 and 3. Rule 6 makes a new
-> default mark a contract change, so it needs approval before any CSS ships.
-> Until approval is recorded, the sections above stay authoritative and the
-> expand button keeps the `▸` / `▾` glyph. This revision delivers the contract
-> and acceptance cases only. The
-> [accordion disclosure mark](/specs/accordion#default-disclosure-mark-amendment)
-> is proposed alongside it and uses the same technique.
+> **Approved by @zprue743 on 2026-12-16.** The amendment text merged in
+> [PR #754](https://github.com/zprue743/ghostvue/pull/754) is accepted as
+> written, including the `data-part="expand-glyph"` hook and the opt-in
+> `#expandIndicator` preset layout slot, and the approval is recorded in
+> [PR #PRNUM](https://github.com/zprue743/ghostvue/pull/PRNUM). This
+> amendment replaces the text glyph on the themed preset's row expand button
+> with a CSS-painted mark, under [ADR 0013](../adr/0013-icon-strategy.md)
+> rules 2 and 3. Rule 6 makes a new default mark a contract change, which
+> this approval covers. Until the implementation ships, the expand button
+> keeps the `▸` / `▾` glyph. This is design approval only: it assigns no
+> implementation release and is not merge approval of any implementation.
+> The [accordion disclosure mark](/specs/accordion#default-disclosure-mark-amendment)
+> was approved alongside it and uses the same technique.
 
 ### Why a painted mark
 
@@ -2867,7 +2875,7 @@ the sort mark in the same table. The
 already sets the pattern for a themed mark in this component. This amendment
 applies the same pattern to the expand button.
 
-### Proposed contract
+### Contract
 
 - **Where it applies.** A `button[data-part="expand-button"]` in a direct
   body cell of a themed table, which is the selector the existing
