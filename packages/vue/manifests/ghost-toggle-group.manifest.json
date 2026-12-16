@@ -177,11 +177,21 @@
           "ArrowDown": [
             {
               "spec": "tests/e2e/ghost-toggle-group-keyboard.spec.ts",
+              "title": "GhostToggleGroup keyboard › vertical group moves focus with ArrowDown and ArrowUp without toggling @cross-browser",
+              "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/ghost-toggle-group-keyboard.spec.ts",
               "title": "GhostToggleGroup keyboard › single mode: arrows, Home, and End move focus; Enter and Space toggle and can clear @cross-browser",
               "package": "@ghostvue/vue"
             }
           ],
           "ArrowUp": [
+            {
+              "spec": "tests/e2e/ghost-toggle-group-keyboard.spec.ts",
+              "title": "GhostToggleGroup keyboard › vertical group moves focus with ArrowDown and ArrowUp without toggling @cross-browser",
+              "package": "@ghostvue/vue"
+            },
             {
               "spec": "tests/e2e/ghost-toggle-group-keyboard.spec.ts",
               "title": "GhostToggleGroup keyboard › single mode: arrows, Home, and End move focus; Enter and Space toggle and can clear @cross-browser",

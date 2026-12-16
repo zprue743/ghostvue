@@ -15,9 +15,9 @@ import {
  *
  * No registered example renders `orientation="vertical"`: the vertical root
  * also renders `aria-orientation`, which ARIA does not allow on
- * `role="group"`, so such an example would fail the example axe scan. Vertical
- * ArrowUp / ArrowDown movement is covered by the unit tests; here the keys are
- * pressed on a horizontal root, where they must not move focus.
+ * `role="group"`, so such an example would fail the example axe scan. The
+ * vertical case therefore uses the test-only `/vertical-roving.html`
+ * playground fixture, which no axe scan covers.
  */
 playgroundTest.describe('GhostToggleGroup keyboard', () => {
   playgroundTest(
@@ -121,6 +121,50 @@ playgroundTest.describe('GhostToggleGroup keyboard', () => {
       await page.keyboard.press('Shift+Tab')
       await expect(comfortable).toBeFocused()
       await expect(compact).not.toBeFocused()
+    },
+  )
+
+  playgroundTest(
+    'vertical group moves focus with ArrowDown and ArrowUp without toggling @cross-browser',
+    async ({ page, playgroundUrl }) => {
+      await page.goto(new URL('/vertical-roving.html', playgroundUrl).href)
+      const group = page.getByRole('group', { name: 'Vertical alignment' })
+      const top = group.getByRole('button', { name: 'Top' })
+      const middle = group.getByRole('button', { name: 'Middle' })
+      const bottom = group.getByRole('button', { name: 'Bottom' })
+      const pressedState = async (): Promise<(string | null)[]> =>
+        Promise.all(
+          [top, middle, bottom].map((item) =>
+            item.getAttribute('aria-pressed'),
+          ),
+        )
+
+      await expect(group).toHaveAttribute('aria-orientation', 'vertical')
+      await expect(top).toHaveAttribute('aria-pressed', 'true')
+      const initial = await pressedState()
+      await top.focus()
+
+      await page.keyboard.press('ArrowDown')
+      await expect(middle).toBeFocused()
+      // Horizontal arrows are ignored by a vertical root.
+      await page.keyboard.press('ArrowRight')
+      await expect(middle).toBeFocused()
+      await page.keyboard.press('ArrowLeft')
+      await expect(middle).toBeFocused()
+
+      await page.keyboard.press('ArrowDown')
+      await expect(bottom).toBeFocused()
+      // ArrowDown wraps from the last item to the first, ArrowUp back again.
+      await page.keyboard.press('ArrowDown')
+      await expect(top).toBeFocused()
+      await page.keyboard.press('ArrowUp')
+      await expect(bottom).toBeFocused()
+      await page.keyboard.press('ArrowUp')
+      await expect(middle).toBeFocused()
+
+      // Moving focus never changes pressed state.
+      expect(await pressedState()).toEqual(initial)
+      await expect(top).toHaveAttribute('aria-pressed', 'true')
     },
   )
 })

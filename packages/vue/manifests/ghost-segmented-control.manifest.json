@@ -185,11 +185,21 @@
           "ArrowDown": [
             {
               "spec": "tests/e2e/ghost-segmented-control-keyboard.spec.ts",
+              "title": "GhostSegmentedControl keyboard › vertical control moves focus with ArrowDown and ArrowUp without selecting @cross-browser",
+              "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/ghost-segmented-control-keyboard.spec.ts",
               "title": "GhostSegmentedControl keyboard › horizontal arrows, Home, and End move focus without selecting; Enter and Space select @cross-browser",
               "package": "@ghostvue/vue"
             }
           ],
           "ArrowUp": [
+            {
+              "spec": "tests/e2e/ghost-segmented-control-keyboard.spec.ts",
+              "title": "GhostSegmentedControl keyboard › vertical control moves focus with ArrowDown and ArrowUp without selecting @cross-browser",
+              "package": "@ghostvue/vue"
+            },
             {
               "spec": "tests/e2e/ghost-segmented-control-keyboard.spec.ts",
               "title": "GhostSegmentedControl keyboard › horizontal arrows, Home, and End move focus without selecting; Enter and Space select @cross-browser",

@@ -15,9 +15,9 @@ import {
  *
  * No registered example renders `orientation="vertical"`: the vertical root
  * also renders `aria-orientation`, which ARIA does not allow on
- * `role="group"`, so such an example would fail the example axe scan. Vertical
- * ArrowUp / ArrowDown movement is covered by the unit tests; here the keys are
- * pressed on a horizontal root, where they must not move focus.
+ * `role="group"`, so such an example would fail the example axe scan. The
+ * vertical case therefore uses the test-only `/vertical-roving.html`
+ * playground fixture, which no axe scan covers.
  */
 playgroundTest.describe('GhostSegmentedControl keyboard', () => {
   playgroundTest(
@@ -102,6 +102,50 @@ playgroundTest.describe('GhostSegmentedControl keyboard', () => {
       await page.keyboard.press('Shift+Tab')
       await expect(grid).toBeFocused()
       await expect(list).not.toBeFocused()
+    },
+  )
+
+  playgroundTest(
+    'vertical control moves focus with ArrowDown and ArrowUp without selecting @cross-browser',
+    async ({ page, playgroundUrl }) => {
+      await page.goto(new URL('/vertical-roving.html', playgroundUrl).href)
+      const group = page.getByRole('group', { name: 'Side panel' })
+      const layers = group.getByRole('button', { name: 'Layers' })
+      const assets = group.getByRole('button', { name: 'Assets' })
+      const comments = group.getByRole('button', { name: 'Comments' })
+      const pressedState = async (): Promise<(string | null)[]> =>
+        Promise.all(
+          [layers, assets, comments].map((item) =>
+            item.getAttribute('aria-pressed'),
+          ),
+        )
+
+      await expect(group).toHaveAttribute('aria-orientation', 'vertical')
+      await expect(layers).toHaveAttribute('aria-pressed', 'true')
+      const initial = await pressedState()
+      await layers.focus()
+
+      await page.keyboard.press('ArrowDown')
+      await expect(assets).toBeFocused()
+      // Horizontal arrows are ignored by a vertical root.
+      await page.keyboard.press('ArrowRight')
+      await expect(assets).toBeFocused()
+      await page.keyboard.press('ArrowLeft')
+      await expect(assets).toBeFocused()
+
+      await page.keyboard.press('ArrowDown')
+      await expect(comments).toBeFocused()
+      // ArrowDown wraps from the last item to the first, ArrowUp back again.
+      await page.keyboard.press('ArrowDown')
+      await expect(layers).toBeFocused()
+      await page.keyboard.press('ArrowUp')
+      await expect(comments).toBeFocused()
+      await page.keyboard.press('ArrowUp')
+      await expect(assets).toBeFocused()
+
+      // Moving focus never changes the selection.
+      expect(await pressedState()).toEqual(initial)
+      await expect(layers).toHaveAttribute('aria-pressed', 'true')
     },
   )
 })

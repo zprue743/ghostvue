@@ -287,9 +287,11 @@ mounted.
   clearing) and multiple mode, ignored vertical arrows on a horizontal group,
   and the single Tab stop, asserting real focus and `aria-pressed`. The root
   and item manifests map every declared key to these tests and the RTL case.
-  Vertical ArrowDown/ArrowUp movement is covered by the unit tests only: no
-  example renders a vertical group until the `aria-orientation` question below
-  is decided.
+  Vertical ArrowDown/ArrowUp movement (with wrapping, ignored
+  horizontal arrows, and unchanged `aria-pressed`) runs against the test-only
+  `/vertical-roving.html` playground fixture, because no registered example
+  renders a vertical group until the `aria-orientation` question below is
+  decided.
 - **Themed integration:** themed root ref reaches group element.
 - **Type tests:** consumer fixtures for single vs multiple `v-model` when exports
   stabilize.

@@ -282,9 +282,11 @@ One passive indicator element; roving listeners on the group root while mounted.
   selected segment stays selected without `deselectable`), ignored vertical
   arrows on a horizontal control, and the single Tab stop, asserting real
   focus and `aria-pressed`. The root manifest maps every declared key to these
-  tests and the RTL case. Vertical ArrowDown/ArrowUp movement is covered by the
-  unit tests only: no example renders a vertical control until the
-  `aria-orientation` question below is decided.
+  tests and the RTL case. Vertical ArrowDown/ArrowUp movement (with wrapping, ignored
+  horizontal arrows, and unchanged `aria-pressed`) runs against the test-only
+  `/vertical-roving.html` playground fixture, because no registered example
+  renders a vertical control until the `aria-orientation` question below is
+  decided.
 - **Themed integration:** themed wrapper ref reaches root.
 - **Visual:** `segmented-control/themed` in `examples-visual` via
   `pnpm test:visual:docker`.
