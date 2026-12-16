@@ -18,7 +18,7 @@
       "name": "defaultVisibleMonth",
       "type": "CalendarDate",
       "required": false,
-      "description": "Initial displayed month when `visibleMonth` is omitted. Defaults to the selected date's month, then `today`'s.",
+      "description": "Initial displayed month when `visibleMonth` is omitted. Defaults to the selected date's month, else January 2024; `today` does not affect it.",
       "deprecated": false
     },
     {
