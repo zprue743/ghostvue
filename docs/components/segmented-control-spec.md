@@ -40,13 +40,18 @@ sections:
     applicable: true
   compatibility:
     applicable: true
-unresolvedQuestions: []
+unresolvedQuestions:
+  - question: 'A vertical root renders aria-orientation on role="group", which ARIA does not allow (axe aria-allowed-attr). The themed recipe selects the vertical layout on that attribute. Drop it for a data-orientation hook (styling-hook change), or keep it?'
+    blocking: false
+    reviewer: zprue743
 ---
 
 # GhostSegmentedControl specification
 
-**Status:** Proposed for GHO-101. Spec and implementation ship together; Zac
-approves both in PR review.
+**Status:** Proposed. Reconciled with the shipped behavior on 2026-12-16;
+approval is requested together with the rest of the roving-focus family
+(Tabs, RadioGroup, SegmentedControl, ToggleGroup, Toolbar). The approved
+amendment below is not part of that request.
 
 > **Amendment (approved 2026-12-03):** a `size` prop on the themed
 > `GhostSegmentedControl` is recorded in the
@@ -127,7 +132,10 @@ values on user interaction while uncontrolled.
 
 - Emits `update:modelValue` with `[value: string | undefined]`.
 - Default slot holds items (no slot props).
-- Root and items expose `{ element, focus(), blur() }`.
+- Root and items expose `{ element, focus(), blur() }`. The root's `focus()`
+  focuses the Tab-stop segment (the selected enabled segment, else the first
+  enabled one) and its `blur()` blurs the focused element only when focus is
+  inside the control. Item `focus()` does not select.
 
 ## State model
 
@@ -154,7 +162,8 @@ The component does not mutate consumer collections. Labels are slot content.
 
 ### Semantics and relationships
 
-- Root: `role="group"`, optional `aria-orientation` when vertical,
+- Root: `role="group"`, `aria-orientation="vertical"` when vertical (see
+  [Open architectural questions](#open-architectural-questions)),
   `aria-disabled` when disabled, `data-part="root"`, class
   `ghost-segmented-control`, `data-ghost-segmented-control`.
 - Indicator: `data-part="indicator"`, `aria-hidden="true"`, not focused.
@@ -165,8 +174,22 @@ The component does not mutate consumer collections. Labels are slot content.
 
 ### Keyboard interaction
 
-Same roving and activation table as `GhostToggleGroup` (arrows, Home, End,
-Space/Enter, click). Disabled items skipped.
+Roving (`useRovingFocus` on the root) follows the `GhostToggleGroup` table:
+ArrowRight / ArrowLeft move to the next / previous enabled segment in a
+horizontal control (mirrored in RTL), ArrowDown / ArrowUp do so in a vertical
+control, arrows wrap at both ends, Home / End move to the first / last enabled
+segment, and cross-axis arrows are ignored. Moving focus never changes the
+selection. Disabled segments are skipped. Direction is resolved the same way
+as `GhostToggleGroup` (explicit `dir` prop, else the nearest `dir` attribute,
+else the document; CSS `direction` alone is not read).
+
+Activation (`GhostSegmentedControlItem`):
+
+| Key             | Behavior                                                                                                                            |
+| --------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| `Enter`/`Space` | Selects the focused segment (native on `<button>`). Without `deselectable` the selected segment stays selected; with it, it clears. |
+| Click           | Same as Enter/Space.                                                                                                                |
+| `Tab`           | Enters at the selected enabled segment (else the first enabled one) and leaves in one press.                                        |
 
 ### Focus behavior
 
@@ -254,6 +277,14 @@ One passive indicator element; roving listeners on the group root while mounted.
   override with single-line labels.
   The RTL indicator alignment and mirrored
   roving case is tagged `@cross-browser` and also runs in Firefox and WebKit.
+- **Keyboard (`ghost-segmented-control-keyboard.spec.ts`, `@cross-browser`):**
+  horizontal arrows with wrapping, Home/End, Enter/Space selection (the
+  selected segment stays selected without `deselectable`), ignored vertical
+  arrows on a horizontal control, and the single Tab stop, asserting real
+  focus and `aria-pressed`. The root manifest maps every declared key to these
+  tests and the RTL case. Vertical ArrowDown/ArrowUp movement is covered by the
+  unit tests only: no example renders a vertical control until the
+  `aria-orientation` question below is decided.
 - **Themed integration:** themed wrapper ref reaches root.
 - **Visual:** `segmented-control/themed` in `examples-visual` via
   `pnpm test:visual:docker`.
@@ -271,7 +302,13 @@ Additive `minor` Changeset for `@ghostvue/vue` and `@ghostvue/themes`.
 
 ## Open architectural questions
 
-None.
+- **`aria-orientation` on `role="group"`.** A vertical root renders
+  `aria-orientation="vertical"`, which ARIA does not allow on `role="group"`
+  (axe `aria-allowed-attr`, critical). The themed recipe selects the vertical
+  layout on that attribute, so dropping it, or replacing it with
+  `data-orientation`, changes a styling hook and needs a maintainer decision.
+  The same question applies to `GhostToggleGroup`. Non-blocking for the
+  reconciliation; recorded in `unresolvedQuestions`.
 
 ## Control size amendment {#control-size-amendment}
 

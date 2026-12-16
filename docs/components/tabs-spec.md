@@ -50,8 +50,10 @@ unresolvedQuestions: []
 
 # GhostTabs specification
 
-**Status:** Proposed for GHO-29. Spec and implementation ship together; Zac
-approves both in PR review.
+**Status:** Proposed. Reconciled with the shipped behavior on 2026-12-16;
+approval is requested together with the rest of the roving-focus family
+(Tabs, RadioGroup, SegmentedControl, ToggleGroup, Toolbar). The approved
+amendments below are not part of that request.
 
 > **Amendment (approved 2026-12-03):** a `variant` prop on the themed
 > `GhostTabsContent` is recorded in the
@@ -158,6 +160,11 @@ Native attributes and listeners fall through to each part’s rendered root.
 - `GhostTabsList`, `GhostTabsTrigger`, and `GhostTabsContent` expose
   `{ element: HTMLElement | null, focus(), blur() }` matching other interactive
   parts. Renderless `GhostTabs` exposes `element: null`.
+- Each part's `focus()` and `blur()` call the native methods on its own
+  element. `GhostTabsList` renders no `tabindex`, so its `focus()` moves focus
+  only when the consumer makes the list host focusable; use a
+  `GhostTabsTrigger` ref to focus a tab. Focusing a trigger in `automatic` mode
+  selects it, like any other focus.
 
 ## State model
 
@@ -204,8 +211,16 @@ Roving among tabs (`useRovingFocus` on `GhostTabsList`):
 | `Home`       | either      | First enabled tab.                |
 | `End`        | either      | Last enabled tab.                 |
 
-Arrow, Home, and End combined with Alt, Ctrl, or Meta, and keys that belong to
-an IME composition, are not handled so platform shortcuts keep working.
+Arrows wrap from the last tab to the first and back. The arrow keys for the
+other orientation are ignored. Arrow, Home, and End combined with Alt, Ctrl, or
+Meta, and keys that belong to an IME composition, are not handled so platform
+shortcuts keep working.
+
+Horizontal direction is resolved at keydown: the `dir` prop on `GhostTabs` when
+it is `ltr` or `rtl`, else the nearest ancestor `dir` attribute when it is `ltr`
+or `rtl`, else `rtl` only when the document element has `dir="rtl"`. CSS
+`direction` without a `dir` attribute, and `dir="auto"`, are not read today, so
+such a list keeps LTR arrow mapping even when it renders right to left.
 
 Activation (`GhostTabsTrigger`):
 
@@ -216,6 +231,13 @@ Activation (`GhostTabsTrigger`):
 | `Enter`/`Space` | `manual`         | Selects when `as` is not a native `<button>` (buttons use native click). |
 
 Disabled tabs are skipped by roving focus and cannot be activated.
+
+Tab order:
+
+| Key         | Behavior                                                                                                                                       |
+| ----------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Tab`       | Enters the list at the selected enabled tab (else the first enabled tab); the next `Tab` moves to the visible panel, which has `tabindex="0"`. |
+| `Shift+Tab` | From the panel, returns to the selected tab, even after arrowing to another tab in `manual` mode.                                              |
 
 ### Focus behavior
 
@@ -278,6 +300,12 @@ element while mounted.
   SSR without roving listeners, controlled/uncontrolled selection.
 - **Browser (`ghost-tabs.spec.ts`):** example gallery keyboard/pointer, Axe zero
   violations, `@component:GhostTabs`.
+- **Keyboard (`ghost-tabs-keyboard.spec.ts`, `@cross-browser`):** horizontal
+  arrows with wrapping, vertical arrows, Home/End, ignored cross-axis arrows,
+  `manual` Enter/Space activation, and the single Tab stop with Shift+Tab back
+  to the selected tab, asserting real focus and `aria-selected`. The `GhostTabs`,
+  `GhostTabsList`, and `GhostTabsTrigger` manifests map every declared key to
+  these tests and the RTL case below.
 - **Cross-browser (`rtl-roving.spec.ts`, `@cross-browser`):** RTL layout order,
   mirrored arrows with real focus and `aria-selected`, Home/End, in Chromium,
   Firefox, and WebKit. No engine differences found; focus and ARIA assertions are shared.

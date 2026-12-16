@@ -4,7 +4,7 @@
   "name": "GhostToggleGroupItem",
   "package": "@ghostvue/vue",
   "status": "experimental",
-  "description": "Toggle button item with aria-pressed state inside GhostToggleGroup.",
+  "description": "One toggle of GhostToggleGroup: a toggle button (native `<button type=\"button\">` by default) with `aria-pressed`. Roving focus is handled by the root.",
   "summary": "One toggle button in a toggle group.",
   "props": [
     {
@@ -37,7 +37,7 @@
     {
       "name": "default",
       "props": [],
-      "description": "Primary content."
+      "description": "Visible item label, which also names the button; icon-only items need an `aria-label`."
     }
   ],
   "exposed": [
@@ -45,19 +45,19 @@
       "name": "blur",
       "kind": "method",
       "type": "() => void",
-      "description": "Exposed method `blur`."
+      "description": "Removes focus from the item."
     },
     {
       "name": "element",
       "kind": "property",
       "type": "HTMLElement | null",
-      "description": "Exposed property `element`."
+      "description": "Rendered item element after mount; `null` before mount and after unmount."
     },
     {
       "name": "focus",
       "kind": "method",
       "type": "(options?: FocusOptions) => void",
-      "description": "Exposed method `focus`."
+      "description": "Focuses the item without toggling it."
     }
   ],
   "styling": {
@@ -83,12 +83,51 @@
     "role": "button",
     "apgPattern": "https://www.w3.org/WAI/ARIA/apg/patterns/button/",
     "keyboard": {
-      "Space": "Toggle pressed state.",
-      "Enter": "Toggle pressed state."
+      "Enter": "Toggles the focused item (native `<button>` activation; handled by the item on other hosts). In `single` mode pressing an item releases the previously pressed one, and pressing the pressed item clears the selection; in `multiple` mode items toggle independently. Focus stays on the item.",
+      "Space": "Toggles the focused item, with the same rules as Enter."
     },
     "requiredAriaAttributes": [
       "aria-pressed"
-    ]
+    ],
+    "verification": {
+      "automatedKeyboard": {
+        "status": "passed",
+        "keys": {
+          "Enter": [
+            {
+              "spec": "tests/e2e/ghost-toggle-group-keyboard.spec.ts",
+              "title": "GhostToggleGroup keyboard › single mode: arrows, Home, and End move focus; Enter and Space toggle and can clear @cross-browser",
+              "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/ghost-toggle-group-keyboard.spec.ts",
+              "title": "GhostToggleGroup keyboard › multiple mode: Enter and Space toggle items independently @cross-browser",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "Space": [
+            {
+              "spec": "tests/e2e/ghost-toggle-group-keyboard.spec.ts",
+              "title": "GhostToggleGroup keyboard › single mode: arrows, Home, and End move focus; Enter and Space toggle and can clear @cross-browser",
+              "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/ghost-toggle-group-keyboard.spec.ts",
+              "title": "GhostToggleGroup keyboard › multiple mode: Enter and Space toggle items independently @cross-browser",
+              "package": "@ghostvue/vue"
+            }
+          ]
+        }
+      },
+      "manual": {
+        "status": "not-reviewed",
+        "evidence": []
+      },
+      "assistiveTechnology": {
+        "status": "not-reviewed",
+        "evidence": []
+      }
+    }
   },
   "examples": []
 }

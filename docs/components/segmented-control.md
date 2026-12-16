@@ -116,9 +116,9 @@ and indicator.
 | `disabled` | `boolean`                          | `false`    | Disables toggling and roving focus for this item. |
 | `value`    | `string`                           | Required   | Stable value for this item in the group model.    |
 
-| Slot      | Slot props | Description      |
-| --------- | ---------- | ---------------- |
-| `default` | —          | Primary content. |
+| Slot      | Slot props | Description                                         |
+| --------- | ---------- | --------------------------------------------------- |
+| `default` | —          | Visible segment label, which also names the button. |
 
 <!-- @generated docs-api:vue/ghost-segmented-control-item end -->
 

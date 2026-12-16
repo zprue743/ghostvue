@@ -43,8 +43,9 @@ unresolvedQuestions: []
 
 # GhostToolbar specification
 
-**Status:** Proposed for GHO-93. Spec and implementation ship together; Zac
-approves both in PR review.
+**Status:** Proposed. Reconciled with the shipped behavior on 2026-12-16;
+approval is requested together with the rest of the roving-focus family
+(Tabs, RadioGroup, SegmentedControl, ToggleGroup, Toolbar).
 
 ## Purpose and user problems
 
@@ -81,13 +82,13 @@ default slot and get correct semantics and keyboard behavior.
 
 Headless `@ghostvue/vue` `GhostToolbar` / `useGhostToolbar`:
 
-| Prop          | Type                          | Default        | Contract                                                                                                        |
-| ------------- | ----------------------------- | -------------- | --------------------------------------------------------------------------------------------------------------- |
-| `orientation` | `'horizontal' \| 'vertical'`  | `'horizontal'` | Sets `aria-orientation` when `vertical` and drives roving arrow keys (left/right vs up/down).                   |
-| `loop`        | `boolean`                     | `true`         | When `true`, arrow/Home/End movement wraps from last to first. When `false`, movement stops at the ends.        |
-| `dir`         | `'ltr' \| 'rtl' \| undefined` | `undefined`    | Optional text direction for horizontal arrow reversal. When omitted, read from the root or document.            |
-| `label`       | `string \| undefined`         | `undefined`    | Accessible name via `aria-label`. Prefer `aria-labelledby` fallthrough when a visible heading already names it. |
-| `as`          | `GhostToolbarElement`         | `'div'`        | Element tag or component for the toolbar root.                                                                  |
+| Prop          | Type                          | Default        | Contract                                                                                                                    |
+| ------------- | ----------------------------- | -------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| `orientation` | `'horizontal' \| 'vertical'`  | `'horizontal'` | Sets `aria-orientation` when `vertical` and drives roving arrow keys (left/right vs up/down).                               |
+| `loop`        | `boolean`                     | `true`         | When `true`, arrow movement wraps from last to first. When `false`, arrows stop at the ends. Home/End ignore it.            |
+| `dir`         | `'ltr' \| 'rtl' \| undefined` | `undefined`    | Optional text direction for horizontal arrow reversal. When omitted, read from the nearest `dir` attribute or the document. |
+| `label`       | `string \| undefined`         | `undefined`    | Accessible name via `aria-label`. Prefer `aria-labelledby` fallthrough when a visible heading already names it.             |
+| `as`          | `GhostToolbarElement`         | `'div'`        | Element tag or component for the toolbar root.                                                                              |
 
 ```ts
 type GhostToolbarElement = 'div' | 'section' | 'footer' | 'header'
@@ -123,11 +124,11 @@ DOM events.
 
 `defineExpose` matches other focusable containers:
 
-| Member    | Type                               | Contract                              |
-| --------- | ---------------------------------- | ------------------------------------- |
-| `element` | `HTMLElement \| null`              | Root after mount.                     |
-| `focus`   | `(options?: FocusOptions) => void` | Focuses the root (toolbar container). |
-| `blur`    | `() => void`                       | Blurs the root.                       |
+| Member    | Type                               | Contract                                                                  |
+| --------- | ---------------------------------- | ------------------------------------------------------------------------- |
+| `element` | `HTMLElement \| null`              | Root after mount.                                                         |
+| `focus`   | `(options?: FocusOptions) => void` | Focuses the current roving tab stop, else the first enabled item.         |
+| `blur`    | `() => void`                       | Blurs the focused element when focus is inside the toolbar; else nothing. |
 
 Programmatic `focus()` on the toolbar targets the current roving tab stop, or
 the first enabled item when none is selected. The root is not focusable.
@@ -175,22 +176,32 @@ Delegated to `useRovingFocus` inside the toolbar root:
 | `ArrowUp`           | Previous enabled item when `orientation` is `vertical`.                    |
 | `Home`              | First enabled item.                                                        |
 | `End`               | Last enabled item.                                                         |
-| `Tab` / `Shift+Tab` | Not intercepted; moves focus into or out of the composite.                 |
+| `Tab` / `Shift+Tab` | Not intercepted; the toolbar is one Tab stop, entered at the current stop. |
 
-Arrow keys do not move focus when the event target is an editable field inside
-the toolbar. Disabled and `aria-disabled` items are skipped. Arrow, Home, and
+Arrow, Home, and End keys do not move focus when the event target is an
+editable field inside the toolbar. Disabled and `aria-disabled` items are
+skipped. Arrows wrap unless `loop` is `false`; cross-axis arrows are ignored.
+
+Horizontal direction is resolved at keydown: the `dir` prop when set, else the
+nearest ancestor `dir` attribute when it is `ltr` or `rtl`, else `rtl` only
+when the document element has `dir="rtl"`. CSS `direction` without a `dir`
+attribute, and `dir="auto"`, are not read today. Arrow, Home, and
 End combined with Alt, Ctrl, or Meta, and keys that belong to an IME
 composition, are not handled so platform shortcuts keep working.
 
 ### Focus behavior
 
 Roving tabindex: exactly one enabled item has `tabIndex={0}`; siblings use
-`-1`. Focusing a sibling updates the tab stop. The toolbar root may be focused
-via `expose.focus()` but is not inserted into the tab order by this component.
+`-1`. Focusing a sibling (by arrow, pointer, or script) updates the tab stop,
+and the stop stays on the last focused item after focus leaves, because the
+toolbar has no selection to return to. The initial stop is the first enabled
+item. `expose.focus()` focuses the current stop; the root itself is never
+focusable or in the tab order.
 
 ### Assistive technology expectations
 
-Assistive technology encounters a single named toolbar landmark. Tab enters the
+Assistive technology encounters a single named toolbar (a composite widget,
+not a landmark). Tab enters the
 group at the current roving item; arrow keys move among controls. Separators
 between groups are announced when semantic `GhostSeparator` instances are used.
 
@@ -244,6 +255,11 @@ focusable descendants on key events and focus sync; no virtualization.
 - SSR: listeners not attached during `renderToString`.
 - Browser: playground section, axe on toolbar region, arrow moves focus between
   buttons, Tab leaves the bar.
+- Keyboard (`ghost-toolbar-keyboard.spec.ts`, `@cross-browser`): horizontal
+  arrows with wrapping and disabled skipping, Home/End, the vertical toolbar
+  with ignored horizontal arrows, and the single Tab stop that returns to the
+  last focused item, asserting real focus. The manifest maps every declared key
+  to these tests and the RTL case below.
 - Cross-browser (`rtl-roving.spec.ts`, `@cross-browser`): RTL layout order,
   mirrored arrows, Home/End, and a single Tab stop with real focus in Chromium,
   Firefox, and WebKit. No engine differences found; focus and ARIA assertions are shared.

@@ -13,7 +13,7 @@ export {
 } from './examples'
 export { waitForAnimationsToSettle } from './animations'
 export { waitForFormResetDeferral } from './form-reset'
-export { expectFocus, pressSequence } from './keyboard'
+export { addFocusSentinels, expectFocus, pressSequence } from './keyboard'
 export {
   classicScrollbarLaunchOptions,
   expectMeasuredScrollbar,

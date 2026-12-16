@@ -49,8 +49,9 @@ unresolvedQuestions: []
 
 # GhostRadioGroup specification
 
-**Status:** Proposed for GHO-30. Spec and implementation ship together; Zac
-approves both in PR review.
+**Status:** Proposed. Reconciled with the shipped behavior on 2026-12-16;
+approval is requested together with the rest of the roving-focus family
+(Tabs, RadioGroup, SegmentedControl, ToggleGroup, Toolbar).
 
 ## Purpose and user problems
 
@@ -160,7 +161,8 @@ generated). Optional fallthrough `id` (else `useGhostId('ghost-radio-group-item'
 Exposed template refs:
 
 - `GhostRadioGroup`: `element: HTMLElement | null` (root), `focus`/`blur` on the
-  selected item if any, else the first enabled item (native tab order)
+  selected enabled item if any, else the first enabled item (native tab order).
+  `blur()` targets that same item whether or not it has focus.
 - `GhostRadioGroupItem`: `element: HTMLInputElement | null`, `focus`/`blur`
 
 ## State model
@@ -179,6 +181,9 @@ Group root `data-state`: `invalid` when `invalid` is true; `disabled` when
 ### Semantics
 
 - Default root: `fieldset` with consumer-provided `legend` or `aria-labelledby`.
+  A `fieldset` has the implicit `group` role, which is what the manifest's
+  `role` records; any other `as` host renders `role="radiogroup"`. Either way,
+  same-name native radios give assistive technology the radio-group semantics.
 - Items: native `input type="radio"` with a shared `name` (consumer or
   generated).
 - Keyboard and tab order follow the platform radio-group model per
@@ -187,9 +192,18 @@ Group root `data-state`: `invalid` when `invalid` is true; `disabled` when
 
 ### Keyboard
 
-Native behavior only: arrow keys within the group select among same-name radios;
-Tab enters/leaves the group at the appropriate single tab stop; Space activates
-when applicable. No `useRovingFocus`.
+Native behavior only. The component adds no key handling and no
+`useRovingFocus`; the manifest still lists the keys the contract depends on:
+
+| Key                        | Behavior (native)                                                                                   |
+| -------------------------- | --------------------------------------------------------------------------------------------------- |
+| `ArrowDown` / `ArrowUp`    | Move focus to the next / previous enabled radio and check it, in every engine and direction.        |
+| `ArrowRight` / `ArrowLeft` | Same as `ArrowDown` / `ArrowUp` in LTR. RTL differs by engine (below).                              |
+| `Space`                    | Checks the focused radio when it is not already checked; focus stays.                               |
+| `Tab` / `Shift+Tab`        | The group is one Tab stop: enter at the checked radio (unchecked groups below), leave in one press. |
+
+Because `GhostRadioGroupItem` renders a native radio, a programmatic `focus()`
+does not check it; only an arrow key, Space, or a click does.
 
 Because the keys are native, these engine differences are intentional and
 covered by the `@cross-browser` e2e specs (Chromium, Firefox, WebKit):
@@ -225,6 +239,10 @@ labels or `for` pointing at each item's `id`.
 - Browser: arrow selects without Space, shared `name` when `name` prop omitted,
   RTL horizontal arrows, form submit with selected value, axe on examples and
   playground
+- Keyboard (`ghost-radio-group-keyboard.spec.ts`, `@cross-browser`): Tab into
+  and out of the group at the checked radio, LTR arrows moving focus and
+  `checked` together, and Space checking a focused unchecked radio. The root
+  manifest maps every declared key to these tests and the RTL case below.
 - Cross-browser (`tests/e2e/rtl-roving.spec.ts`, `tests/e2e/focus.spec.ts`):
   RTL layout geometry, arrow focus plus `checked` state, and native radio Tab
   cycles in focus traps, with the per-engine expectations listed under Keyboard

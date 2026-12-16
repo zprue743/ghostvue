@@ -4,7 +4,7 @@
   "name": "GhostTabsTrigger",
   "package": "@ghostvue/vue",
   "status": "experimental",
-  "description": "Public GhostTabsTrigger component.",
+  "description": "Tab part of GhostTabs. Renders `role=\"tab\"` (a native `<button>` by default) with `aria-selected` and `aria-controls`, selects on focus in `automatic` mode, and selects on click, Enter, or Space in `manual` mode.",
   "summary": "One tab that shows its panel when selected.",
   "props": [
     {
@@ -37,7 +37,7 @@
     {
       "name": "default",
       "props": [],
-      "description": "Primary content."
+      "description": "Visible tab label, which also names the tab and its panel."
     }
   ],
   "exposed": [
@@ -45,19 +45,19 @@
       "name": "blur",
       "kind": "method",
       "type": "() => void",
-      "description": "Exposed method `blur`."
+      "description": "Removes focus from the tab."
     },
     {
       "name": "element",
       "kind": "property",
       "type": "HTMLElement | null",
-      "description": "Exposed property `element`."
+      "description": "Rendered tab element after mount; `null` before mount and after unmount."
     },
     {
       "name": "focus",
       "kind": "method",
       "type": "(options?: FocusOptions) => void",
-      "description": "Exposed method `focus`."
+      "description": "Focuses the tab. In `automatic` mode this also selects it, as any focus does."
     }
   ],
   "styling": {
@@ -66,10 +66,45 @@
     "cssProperties": []
   },
   "accessibility": {
-    "role": "generic",
-    "apgPattern": "https://www.w3.org/WAI/ARIA/apg/",
-    "keyboard": {},
-    "requiredAriaAttributes": []
+    "role": "tab",
+    "apgPattern": "https://www.w3.org/WAI/ARIA/apg/patterns/tabs/",
+    "keyboard": {
+      "Enter": "`manual` mode: selects the focused tab and shows its panel; focus stays on the tab. A native `<button>` trigger selects through its click; other hosts are handled by the trigger. In `automatic` mode the tab is already selected by focus.",
+      "Space": "`manual` mode: selects the focused tab, like Enter."
+    },
+    "requiredAriaAttributes": [
+      "aria-selected",
+      "aria-controls"
+    ],
+    "verification": {
+      "automatedKeyboard": {
+        "status": "passed",
+        "keys": {
+          "Enter": [
+            {
+              "spec": "tests/e2e/ghost-tabs-keyboard.spec.ts",
+              "title": "GhostTabs keyboard › manual tabs: arrows only move focus, Enter and Space select, and Tab enters at the selected tab @cross-browser",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "Space": [
+            {
+              "spec": "tests/e2e/ghost-tabs-keyboard.spec.ts",
+              "title": "GhostTabs keyboard › manual tabs: arrows only move focus, Enter and Space select, and Tab enters at the selected tab @cross-browser",
+              "package": "@ghostvue/vue"
+            }
+          ]
+        }
+      },
+      "manual": {
+        "status": "not-reviewed",
+        "evidence": []
+      },
+      "assistiveTechnology": {
+        "status": "not-reviewed",
+        "evidence": []
+      }
+    }
   },
   "examples": []
 }

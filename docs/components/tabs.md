@@ -125,9 +125,9 @@ data is available under `packages/vue/manifests/ghost-tabs*.manifest.json`.
 | `modelValue`     | `string`                     | —              | Controlled selected tab value. Omit for uncontrolled mode.                  |
 | `orientation`    | `'horizontal' \| 'vertical'` | `"horizontal"` | Tab list orientation for arrow-key roving and `aria-orientation`.           |
 
-| Slot      | Slot props                        | Description        |
-| --------- | --------------------------------- | ------------------ |
-| `default` | `modelValue: string \| undefined` | Container content. |
+| Slot      | Slot props                        | Description                                                                                                             |
+| --------- | --------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| `default` | `modelValue: string \| undefined` | Tab list and panels. GhostTabs renders no element of its own, so wrap the parts in your own layout element when needed. |
 
 <!-- @generated docs-api:vue/ghost-tabs end -->
 

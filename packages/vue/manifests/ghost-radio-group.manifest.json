@@ -4,7 +4,7 @@
   "name": "GhostRadioGroup",
   "package": "@ghostvue/vue",
   "status": "experimental",
-  "description": "Headless native radio group root with roving focus, v-model, and form reset.",
+  "description": "Headless single-choice group of native same-name radio inputs with `v-model`, form submission and reset, and Field integration. Renders a `fieldset` by default (`role=\"radiogroup\"` on any other host). Keyboard behavior is the browser's native radio group; the component adds no key handling or roving focus of its own.",
   "summary": "Set of options where only one can be chosen.",
   "props": [
     {
@@ -74,7 +74,7 @@
       "prop": "modelValue",
       "event": "update:modelValue",
       "type": "string",
-      "description": "v-model binding for `modelValue`."
+      "description": "Two-way binding for the checked item `value` (`v-model`). Omit it for uncontrolled mode; with no `defaultValue`, no radio is checked at mount."
     }
   ],
   "events": [],
@@ -82,7 +82,7 @@
     {
       "name": "default",
       "props": [],
-      "description": "Container content."
+      "description": "`GhostRadioGroupItem` inputs, usually each wrapped in a `<label>` that names it."
     }
   ],
   "exposed": [
@@ -90,19 +90,19 @@
       "name": "blur",
       "kind": "method",
       "type": "() => void",
-      "description": "Exposed method `blur`."
+      "description": "Calls `blur()` on the radio that `focus()` would target (the checked enabled radio, else the first enabled one)."
     },
     {
       "name": "element",
       "kind": "property",
       "type": "HTMLElement | null",
-      "description": "Root element after mount; null before mount."
+      "description": "Rendered group root (`fieldset` by default) after mount; `null` before mount and after unmount."
     },
     {
       "name": "focus",
       "kind": "method",
       "type": "(options?: FocusOptions) => void",
-      "description": "Exposed method `focus`."
+      "description": "Focuses the checked enabled radio, else the first enabled radio; accepts native `FocusOptions`."
     }
   ],
   "styling": {
@@ -135,10 +135,104 @@
     ]
   },
   "accessibility": {
-    "role": "radiogroup",
+    "role": "group",
     "apgPattern": "https://www.w3.org/WAI/ARIA/apg/patterns/radio/",
-    "keyboard": {},
-    "requiredAriaAttributes": []
+    "keyboard": {
+      "ArrowDown": "Native: moves focus to the next enabled radio in the group and checks it.",
+      "ArrowUp": "Native: moves focus to the previous enabled radio in the group and checks it.",
+      "ArrowRight": "Native: in LTR, same as ArrowDown. In RTL, Chromium and Firefox mirror it to the previous radio; WebKit keeps it as the next radio in DOM order.",
+      "ArrowLeft": "Native: in LTR, same as ArrowUp. In RTL, Chromium and Firefox mirror it to the next radio; WebKit keeps it as the previous radio in DOM order.",
+      "Space": "Native: checks the focused radio when it is not already checked. Focus stays on it.",
+      "Tab": "Native: the group is one Tab stop. Tab and Shift+Tab enter at the checked radio and leave the group in one press. With no radio checked, forward Tab lands on the first radio; backward Tab lands on the first in Chromium and Firefox and on the last in WebKit."
+    },
+    "requiredAriaAttributes": [],
+    "verification": {
+      "automatedKeyboard": {
+        "status": "passed",
+        "keys": {
+          "ArrowDown": [
+            {
+              "spec": "tests/e2e/ghost-radio-group-keyboard.spec.ts",
+              "title": "GhostRadioGroup keyboard › arrow keys move focus and selection together in LTR @cross-browser",
+              "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/rtl-roving.spec.ts",
+              "title": "RTL horizontal roving @cross-browser › GhostRadioGroup native radios move and select in RTL, with the WebKit arrow mapping",
+              "package": "@ghostvue/themes"
+            },
+            {
+              "spec": "tests/e2e/ghost-radio-group.spec.ts",
+              "title": "GhostRadioGroup › arrow keys select without Space and shared name is generated",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "ArrowUp": [
+            {
+              "spec": "tests/e2e/ghost-radio-group-keyboard.spec.ts",
+              "title": "GhostRadioGroup keyboard › arrow keys move focus and selection together in LTR @cross-browser",
+              "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/rtl-roving.spec.ts",
+              "title": "RTL horizontal roving @cross-browser › GhostRadioGroup native radios move and select in RTL, with the WebKit arrow mapping",
+              "package": "@ghostvue/themes"
+            }
+          ],
+          "ArrowRight": [
+            {
+              "spec": "tests/e2e/ghost-radio-group-keyboard.spec.ts",
+              "title": "GhostRadioGroup keyboard › arrow keys move focus and selection together in LTR @cross-browser",
+              "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/rtl-roving.spec.ts",
+              "title": "RTL horizontal roving @cross-browser › GhostRadioGroup native radios move and select in RTL, with the WebKit arrow mapping",
+              "package": "@ghostvue/themes"
+            }
+          ],
+          "ArrowLeft": [
+            {
+              "spec": "tests/e2e/ghost-radio-group-keyboard.spec.ts",
+              "title": "GhostRadioGroup keyboard › arrow keys move focus and selection together in LTR @cross-browser",
+              "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/rtl-roving.spec.ts",
+              "title": "RTL horizontal roving @cross-browser › GhostRadioGroup native radios move and select in RTL, with the WebKit arrow mapping",
+              "package": "@ghostvue/themes"
+            },
+            {
+              "spec": "tests/e2e/ghost-radio-group.spec.ts",
+              "title": "GhostRadioGroup › arrow keys select without Space and shared name is generated",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "Space": [
+            {
+              "spec": "tests/e2e/ghost-radio-group-keyboard.spec.ts",
+              "title": "GhostRadioGroup keyboard › Space checks a focused unchecked radio and updates the model @cross-browser",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "Tab": [
+            {
+              "spec": "tests/e2e/ghost-radio-group-keyboard.spec.ts",
+              "title": "GhostRadioGroup keyboard › Tab enters at the checked radio and leaves the group in one press @cross-browser",
+              "package": "@ghostvue/vue"
+            }
+          ]
+        }
+      },
+      "manual": {
+        "status": "not-reviewed",
+        "evidence": []
+      },
+      "assistiveTechnology": {
+        "status": "not-reviewed",
+        "evidence": []
+      }
+    }
   },
   "examples": [
     "radio-group/basic",

@@ -4,7 +4,7 @@
   "name": "GhostToolbar",
   "package": "@ghostvue/vue",
   "status": "experimental",
-  "description": "Headless APG toolbar container. useGhostToolbar owns role and orientation semantics; useRovingFocus moves among focusable slot children. Themed flex layout lives on @ghostvue/themes.",
+  "description": "Headless APG toolbar container: renders `role=\"toolbar\"` and moves one roving Tab stop among the focusable, enabled descendants in its slot. `useGhostToolbar` provides the same behavior for a custom root. Item activation keys belong to the items.",
   "summary": "Row of related controls reached with one Tab press.",
   "props": [
     {
@@ -60,19 +60,19 @@
       "name": "blur",
       "kind": "method",
       "type": "() => void",
-      "description": "Exposed method `blur`."
+      "description": "Blurs the focused element when focus is inside the toolbar; does nothing otherwise."
     },
     {
       "name": "element",
       "kind": "property",
       "type": "HTMLElement | null",
-      "description": "Root element after mount; null before mount."
+      "description": "Rendered toolbar root after mount; `null` before mount and after unmount."
     },
     {
       "name": "focus",
       "kind": "method",
       "type": "(options?: FocusOptions) => void",
-      "description": "Exposed method `focus`."
+      "description": "Focuses the current roving Tab stop, else the first enabled item; the root itself is never focused."
     }
   ],
   "styling": {
@@ -99,16 +99,136 @@
     "role": "toolbar",
     "apgPattern": "https://www.w3.org/WAI/ARIA/apg/patterns/toolbar/",
     "keyboard": {
-      "ArrowLeft": "Previous enabled item when orientation is horizontal (flipped in RTL).",
-      "ArrowRight": "Next enabled item when orientation is horizontal (flipped in RTL).",
-      "ArrowUp": "Previous enabled item when orientation is vertical.",
-      "ArrowDown": "Next enabled item when orientation is vertical.",
-      "Home": "First enabled item.",
-      "End": "Last enabled item."
+      "ArrowRight": "Horizontal toolbar: moves focus to the next enabled item, wrapping at the ends unless `loop` is false; in RTL it moves to the previous item. Direction comes from an explicit `dir` prop, else the nearest `dir` attribute (`ltr` or `rtl`) at keydown, else the document; CSS `direction` alone is not read. Ignored in a vertical toolbar and while focus is in a text field.",
+      "ArrowLeft": "Horizontal toolbar: moves focus to the previous enabled item, wrapping at the ends unless `loop` is false; in RTL it moves to the next item. Ignored in a vertical toolbar and while focus is in a text field.",
+      "ArrowDown": "Vertical toolbar: moves focus to the next enabled item, wrapping at the ends unless `loop` is false. Ignored in a horizontal toolbar.",
+      "ArrowUp": "Vertical toolbar: moves focus to the previous enabled item, wrapping at the ends unless `loop` is false. Ignored in a horizontal toolbar.",
+      "Home": "Moves focus to the first enabled item.",
+      "End": "Moves focus to the last enabled item.",
+      "Tab": "The toolbar is one Tab stop. Tab enters at the item that last had focus (initially the first enabled item) and the next Tab leaves the toolbar. Disabled and `aria-disabled` items are skipped."
     },
     "requiredAriaAttributes": [
       "aria-label"
-    ]
+    ],
+    "verification": {
+      "automatedKeyboard": {
+        "status": "passed",
+        "keys": {
+          "ArrowRight": [
+            {
+              "spec": "tests/e2e/ghost-toolbar-keyboard.spec.ts",
+              "title": "GhostToolbar keyboard › horizontal arrows wrap and skip disabled items; Home and End jump to the enabled ends @cross-browser",
+              "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/ghost-toolbar-keyboard.spec.ts",
+              "title": "GhostToolbar keyboard › Tab enters at the last focused item and leaves the toolbar in one press @cross-browser",
+              "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/ghost-toolbar-keyboard.spec.ts",
+              "title": "GhostToolbar keyboard › vertical toolbar moves with ArrowDown and ArrowUp and ignores horizontal arrows @cross-browser",
+              "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/rtl-roving.spec.ts",
+              "title": "RTL horizontal roving @cross-browser › useGhostToolbar mirrors arrows and keeps one Tab stop in RTL",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "ArrowLeft": [
+            {
+              "spec": "tests/e2e/ghost-toolbar-keyboard.spec.ts",
+              "title": "GhostToolbar keyboard › horizontal arrows wrap and skip disabled items; Home and End jump to the enabled ends @cross-browser",
+              "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/ghost-toolbar-keyboard.spec.ts",
+              "title": "GhostToolbar keyboard › vertical toolbar moves with ArrowDown and ArrowUp and ignores horizontal arrows @cross-browser",
+              "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/rtl-roving.spec.ts",
+              "title": "RTL horizontal roving @cross-browser › useGhostToolbar mirrors arrows and keeps one Tab stop in RTL",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "ArrowDown": [
+            {
+              "spec": "tests/e2e/ghost-toolbar-keyboard.spec.ts",
+              "title": "GhostToolbar keyboard › vertical toolbar moves with ArrowDown and ArrowUp and ignores horizontal arrows @cross-browser",
+              "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/ghost-toolbar-keyboard.spec.ts",
+              "title": "GhostToolbar keyboard › horizontal arrows wrap and skip disabled items; Home and End jump to the enabled ends @cross-browser",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "ArrowUp": [
+            {
+              "spec": "tests/e2e/ghost-toolbar-keyboard.spec.ts",
+              "title": "GhostToolbar keyboard › vertical toolbar moves with ArrowDown and ArrowUp and ignores horizontal arrows @cross-browser",
+              "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/ghost-toolbar-keyboard.spec.ts",
+              "title": "GhostToolbar keyboard › horizontal arrows wrap and skip disabled items; Home and End jump to the enabled ends @cross-browser",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "Home": [
+            {
+              "spec": "tests/e2e/ghost-toolbar-keyboard.spec.ts",
+              "title": "GhostToolbar keyboard › horizontal arrows wrap and skip disabled items; Home and End jump to the enabled ends @cross-browser",
+              "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/ghost-toolbar-keyboard.spec.ts",
+              "title": "GhostToolbar keyboard › vertical toolbar moves with ArrowDown and ArrowUp and ignores horizontal arrows @cross-browser",
+              "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/rtl-roving.spec.ts",
+              "title": "RTL horizontal roving @cross-browser › useGhostToolbar mirrors arrows and keeps one Tab stop in RTL",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "End": [
+            {
+              "spec": "tests/e2e/ghost-toolbar-keyboard.spec.ts",
+              "title": "GhostToolbar keyboard › horizontal arrows wrap and skip disabled items; Home and End jump to the enabled ends @cross-browser",
+              "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/ghost-toolbar-keyboard.spec.ts",
+              "title": "GhostToolbar keyboard › vertical toolbar moves with ArrowDown and ArrowUp and ignores horizontal arrows @cross-browser",
+              "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/rtl-roving.spec.ts",
+              "title": "RTL horizontal roving @cross-browser › useGhostToolbar mirrors arrows and keeps one Tab stop in RTL",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "Tab": [
+            {
+              "spec": "tests/e2e/ghost-toolbar-keyboard.spec.ts",
+              "title": "GhostToolbar keyboard › Tab enters at the last focused item and leaves the toolbar in one press @cross-browser",
+              "package": "@ghostvue/vue"
+            }
+          ]
+        }
+      },
+      "manual": {
+        "status": "not-reviewed",
+        "evidence": []
+      },
+      "assistiveTechnology": {
+        "status": "not-reviewed",
+        "evidence": []
+      }
+    }
   },
   "examples": [
     "toolbar/basic",

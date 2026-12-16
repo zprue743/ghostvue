@@ -40,13 +40,18 @@ sections:
     applicable: true
   compatibility:
     applicable: true
-unresolvedQuestions: []
+unresolvedQuestions:
+  - question: 'A vertical root renders aria-orientation on role="group", which ARIA does not allow (axe aria-allowed-attr). The themed recipe selects the vertical layout on that attribute. Drop it for a data-orientation hook (styling-hook change), or keep it?'
+    blocking: false
+    reviewer: zprue743
 ---
 
 # GhostToggleGroup specification
 
-**Status:** Proposed for GHO-82. Spec and implementation ship together; Zac
-approves both in PR review.
+**Status:** Proposed. Reconciled with the shipped behavior on 2026-12-16;
+approval is requested together with the rest of the roving-focus family
+(Tabs, RadioGroup, SegmentedControl, ToggleGroup, Toolbar). The approved
+amendment below is not part of that request.
 
 > **Amendment (approved 2026-12-03):** a `size` prop on the themed
 > `GhostToggleGroup` is recorded in the
@@ -132,8 +137,9 @@ Native attributes and listeners fall through to each part’s rendered root.
   controlled consumers must apply the emitted value.
 - **Single:** emitted value is `string | undefined` (pressing the active item
   clears selection).
-- **Multiple:** emitted value is `string[]` (order follows registration order,
-  not click order).
+- **Multiple:** emitted value is a new `string[]`. Values already pressed keep
+  their order and a newly pressed value is appended, so the order follows
+  press order, not registration (DOM) order.
 - `value` strings are opaque; duplicates among items are unsupported (last
   registration wins for roving maps).
 
@@ -143,7 +149,10 @@ Native attributes and listeners fall through to each part’s rendered root.
   `[value: string | string[] | undefined]`.
 - `GhostToggleGroup` default slot holds items (no slot props).
 - `GhostToggleGroup` and `GhostToggleGroupItem` expose
-  `{ element: HTMLElement | null, focus(), blur() }`.
+  `{ element: HTMLElement | null, focus(), blur() }`. The root's `focus()`
+  focuses the primary tab stop (see [Focus behavior](#focus-behavior)) and its
+  `blur()` blurs the focused element only when focus is inside the group. Item
+  `focus()` does not toggle.
 
 ## State model
 
@@ -169,7 +178,8 @@ semantics inside a **group**, not `radiogroup` / `radio`.
 
 ### Semantics and relationships
 
-- `GhostToggleGroup`: `role="group"`, optional `aria-orientation` when vertical,
+- `GhostToggleGroup`: `role="group"`, `aria-orientation="vertical"` when vertical
+  (see [Open architectural questions](#open-architectural-questions)),
   `aria-disabled="true"` when group disabled, `data-part="root"`, class
   `ghost-toggle-group`, `data-ghost-toggle-group`.
 - `GhostToggleGroupItem`: native `button` (default) with `type="button"`,
@@ -193,8 +203,15 @@ Roving among items (`useRovingFocus` on the group root):
 | `Home`       | either      | First enabled item.                |
 | `End`        | either      | Last enabled item.                 |
 
-Arrow, Home, and End combined with Alt, Ctrl, or Meta, and keys that belong to
-an IME composition, are not handled so platform shortcuts keep working.
+Arrows wrap from the last item to the first and back; cross-axis arrows are
+ignored. Moving focus never changes pressed state. Arrow, Home, and End
+combined with Alt, Ctrl, or Meta, and keys that belong to an IME composition,
+are not handled so platform shortcuts keep working.
+
+Horizontal direction is resolved at keydown: the `dir` prop when it is `ltr` or
+`rtl`, else the nearest ancestor `dir` attribute when it is `ltr` or `rtl`,
+else `rtl` only when the document element has `dir="rtl"`. CSS `direction`
+without a `dir` attribute, and `dir="auto"`, are not read today.
 
 Activation (`GhostToggleGroupItem`):
 
@@ -265,6 +282,14 @@ mounted.
 - **Cross-browser (`rtl-roving.spec.ts`, `@cross-browser`):** RTL layout order,
   mirrored arrows with real focus while `aria-pressed` only changes on Space, in
   Chromium, Firefox, and WebKit. No engine differences found; focus and ARIA assertions are shared.
+- **Keyboard (`ghost-toggle-group-keyboard.spec.ts`, `@cross-browser`):**
+  arrows with wrapping, Home/End, Enter/Space in single mode (including
+  clearing) and multiple mode, ignored vertical arrows on a horizontal group,
+  and the single Tab stop, asserting real focus and `aria-pressed`. The root
+  and item manifests map every declared key to these tests and the RTL case.
+  Vertical ArrowDown/ArrowUp movement is covered by the unit tests only: no
+  example renders a vertical group until the `aria-orientation` question below
+  is decided.
 - **Themed integration:** themed root ref reaches group element.
 - **Type tests:** consumer fixtures for single vs multiple `v-model` when exports
   stabilize.
@@ -283,7 +308,13 @@ Additive `minor` Changeset for `@ghostvue/vue` and `@ghostvue/themes`.
 
 ## Open architectural questions
 
-None.
+- **`aria-orientation` on `role="group"`.** A vertical root renders
+  `aria-orientation="vertical"`, which ARIA does not allow on `role="group"`
+  (axe `aria-allowed-attr`, critical). The themed recipe selects the vertical
+  layout on that attribute, so dropping it, or replacing it with
+  `data-orientation`, changes a styling hook and needs a maintainer decision.
+  The same question applies to `GhostSegmentedControl`. Non-blocking for the
+  reconciliation; recorded in `unresolvedQuestions`.
 
 ## Control size amendment {#control-size-amendment}
 
