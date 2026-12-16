@@ -4,7 +4,7 @@
   "name": "GhostSelectValue",
   "package": "@ghostvue/vue",
   "status": "experimental",
-  "description": "Public GhostSelectValue component.",
+  "description": "Shows the selected option labels, or the placeholder while nothing is selected.",
   "summary": "Shows the chosen option, or a placeholder, inside the trigger.",
   "props": [],
   "models": [],
@@ -16,20 +16,20 @@
         {
           "name": "labels",
           "type": "readonly string[]",
-          "description": "Slot prop `labels`."
+          "description": "Labels of the selected options, in model order."
         },
         {
           "name": "values",
           "type": "readonly string[]",
-          "description": "Slot prop `values`."
+          "description": "Selected values, in model order."
         }
       ],
-      "description": "Primary content."
+      "description": "Custom rendering of the selection. Defaults to the joined labels."
     },
     {
       "name": "placeholder",
       "props": [],
-      "description": "Named slot `placeholder`."
+      "description": "Custom content while nothing is selected. Defaults to the root `placeholder`."
     }
   ],
   "exposed": [],
@@ -40,7 +40,7 @@
   },
   "accessibility": {
     "role": "generic",
-    "apgPattern": "https://www.w3.org/WAI/ARIA/apg/",
+    "apgPattern": "https://www.w3.org/WAI/ARIA/apg/patterns/combobox/examples/combobox-select-only/",
     "keyboard": {},
     "requiredAriaAttributes": []
   },

@@ -42,8 +42,8 @@ unresolvedQuestions: []
 
 # GhostNumberInput specification
 
-**Status:** Proposed for GHO-89. Spec and implementation ship together; Zac
-approves both in PR review.
+**Status:** Proposed. Reconciled with the shipped behavior on 2026-12-15;
+approval is requested together with the rest of the form controls family.
 
 ## Purpose and user problems
 
@@ -126,8 +126,9 @@ uncontrolled. `null` is a defined empty value, not “unset mode.”
 
 Committed updates happen when:
 
-- The user blurs the spinbutton after editing.
-- Arrow Up/Down, Home, or End apply a step or bound while focused.
+- The user blurs the spinbutton after editing, or presses `Enter`.
+- Arrow Up/Down, Page Up/Down, Home, or End apply a step or bound while
+  focused. A pending draft is committed first and the step applies to it.
 - Increment or decrement buttons activate.
 - Form reset restores the captured `defaultValue`.
 
@@ -204,7 +205,11 @@ On the spinbutton (enabled, not readonly):
 - `ArrowUp` / `ArrowDown`: increment / decrement by `step`, clamped
 - `Home` / `End`: jump to `min` / `max` when defined
 - `PageUp` / `PageDown`: increment / decrement by `step * 10`, clamped
-- Printable input follows native text editing until blur commit
+- `Home` / `End` without `min` / `max`: native caret movement
+- `Enter`: commit the typed draft (parse, clamp, reformat). The key is not
+  prevented, so an owning form still gets the browser's implicit submission
+  after the commit.
+- Printable input follows native text editing until blur or `Enter` commits
 
 Disabled: no edits. Readonly: focus and selection only.
 
@@ -254,7 +259,9 @@ and `aria-describedby` through `GhostFieldControl` slot props.
   invalid/required, `data-state`, form reset, controlled `nextTick` reconcile,
   exposed methods, fallthrough attrs on spinbutton.
 - Browser tests: labeled playground and examples, keyboard stepping, axe on
-  registry examples (light/dark).
+  registry examples (light/dark). `ghost-number-input-keyboard.spec.ts`
+  (`@cross-browser`) presses every documented key on the `bounds` example;
+  the manifest maps each key to it.
 - Type tests: props and exposed ref contracts.
 - Visual: themed example baselines.
 

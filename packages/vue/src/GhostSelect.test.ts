@@ -606,6 +606,66 @@ describe('GhostSelect', () => {
     expect(document.activeElement).toBe(trigger.element)
   })
 
+  it.each([
+    ['Tab', 'after', false],
+    ['Shift+Tab', 'before', true],
+  ] as const)(
+    '%s from a portaled list closes it and focuses the stop %s the trigger',
+    async (_label, expected, shiftKey) => {
+      const Fixture = defineComponent({
+        setup() {
+          const value = ref<string | undefined>('b')
+          return () => [
+            h('button', { type: 'button', id: 'before' }, 'Before'),
+            h(
+              GhostSelect<false>,
+              {
+                modelValue: value.value,
+                'onUpdate:modelValue': (next: string | undefined) => {
+                  value.value = next
+                },
+              },
+              {
+                default: () => [
+                  h(GhostSelectTrigger, () => h(GhostSelectValue)),
+                  h(GhostSelectContent, () => [
+                    h(GhostSelectOption, { value: 'a' }, () => 'Apple'),
+                    h(GhostSelectOption, { value: 'b' }, () => 'Banana'),
+                  ]),
+                ],
+              },
+            ),
+            h('button', { type: 'button', id: 'after' }, 'After'),
+          ]
+        },
+      })
+      const wrapper = mountAttached(Fixture)
+      await wrapper.get('[data-part="trigger"]').trigger('click')
+      await flushPromises()
+
+      const option = document.querySelector<HTMLElement>(
+        '[role="option"][data-value="b"]',
+      )
+      expect(option).toBeInstanceOf(HTMLElement)
+      option?.focus()
+      const event = new KeyboardEvent('keydown', {
+        key: 'Tab',
+        shiftKey,
+        bubbles: true,
+        cancelable: true,
+      })
+      option?.dispatchEvent(event)
+      await flushPromises()
+
+      expect(event.defaultPrevented).toBe(true)
+      expect(document.activeElement?.id).toBe(expected)
+      expect(
+        wrapper.get('[data-part="trigger"]').attributes('aria-expanded'),
+      ).toBe('false')
+      expect(wrapper.emitted()).not.toHaveProperty('update:modelValue')
+    },
+  )
+
   it('refreshes selected value and typeahead when slot text changes without textValue', async () => {
     const optionALabel = ref('Old option')
     const wrapper = mountAttached(

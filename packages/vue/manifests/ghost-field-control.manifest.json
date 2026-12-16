@@ -4,7 +4,7 @@
   "name": "GhostFieldControl",
   "package": "@ghostvue/vue",
   "status": "experimental",
-  "description": "Public GhostFieldControl component.",
+  "description": "Renderless bridge that hands the control id, state, and ARIA links to the control in its slot.",
   "summary": "Connects a form control to its label, hint, and error.",
   "props": [],
   "models": [],
@@ -16,25 +16,25 @@
         {
           "name": "disabled",
           "type": "boolean",
-          "description": "Slot prop `disabled`."
+          "description": "Disabled state from the field."
         },
         {
           "name": "id",
           "type": "string",
-          "description": "Slot prop `id`."
+          "description": "Control id that GhostFieldLabel points at."
         },
         {
           "name": "invalid",
           "type": "boolean",
-          "description": "Slot prop `invalid`."
+          "description": "Invalid state from the field."
         },
         {
           "name": "required",
           "type": "boolean",
-          "description": "Slot prop `required`."
+          "description": "Required state from the field."
         }
       ],
-      "description": "Primary content."
+      "description": "The control. Spread the slot props onto it."
     }
   ],
   "exposed": [
@@ -42,7 +42,7 @@
       "name": "element",
       "kind": "property",
       "type": "HTMLElement | null",
-      "description": "Exposed property `element`."
+      "description": "Always `null`: the bridge renders no element of its own."
     }
   ],
   "styling": {
@@ -52,7 +52,7 @@
   },
   "accessibility": {
     "role": "generic",
-    "apgPattern": "https://www.w3.org/WAI/ARIA/apg/",
+    "apgPattern": "https://www.w3.org/WAI/ARIA/apg/practices/names-and-descriptions/",
     "keyboard": {},
     "requiredAriaAttributes": []
   },

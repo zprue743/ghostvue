@@ -50,8 +50,10 @@ unresolvedQuestions: []
 
 # GhostField specification
 
-**Status:** Proposed for GHO-71. Spec and implementation ship together; Zac
-approves both in PR review.
+**Status:** Proposed. Reconciled with the shipped behavior on 2026-12-15;
+approval is requested together with the rest of the form controls family.
+The [`GhostForm` spec](/specs/form) owns the `name` prop and the form-state
+slot props below; this spec records them so the Field contract is complete.
 
 ## Purpose and user problems
 
@@ -70,8 +72,8 @@ itself stays a native or library widget (`GhostInput`, `GhostTextarea`,
 
 - Multi-control fieldsets, radio groups, or checkbox groups. Those belong to
   `GhostRadioGroup` and future group primitives; Field wraps one control.
-- Validation logic, parsing, or error message generation. The consumer owns
-  values and when `invalid` is true.
+- Validation logic, parsing, or error message generation. The consumer, or
+  an ancestor `GhostForm`, owns values and when the field is invalid.
 - Layout presets as the public API. Themed CSS may ship a default vertical stack;
   consumers reorder parts with their own markup.
 - Replacing native `<label>` for every control. Field is the library wrapper when
@@ -104,12 +106,13 @@ Themed exports from `@ghostvue/themes`:
 
 #### `GhostField` (root)
 
-| Prop       | Type      | Default | Contract                                                                                         |
-| ---------- | --------- | ------- | ------------------------------------------------------------------------------------------------ |
-| `id`       | `string`  | —       | Optional control id override. Otherwise `useGhostId('ghost-field-control')` supplies the id.     |
-| `disabled` | `boolean` | `false` | Propagates `disabled` to the control via `GhostFieldControl` slot props. Sets root `data-state`. |
-| `invalid`  | `boolean` | `false` | Propagates `invalid` / `aria-invalid` to the control. Sets root `data-state` when true.          |
-| `required` | `boolean` | `false` | Propagates native `required` / `aria-required` to the control.                                   |
+| Prop       | Type      | Default | Contract                                                                                                                                                                                                            |
+| ---------- | --------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `id`       | `string`  | —       | Optional control id override. Otherwise `useGhostId('ghost-field-control')` supplies the id.                                                                                                                        |
+| `name`     | `string`  | —       | Dot-path key that links the field to an ancestor `GhostForm`. Ignored without one.                                                                                                                                  |
+| `disabled` | `boolean` | `false` | Propagates `disabled` to the control via `GhostFieldControl` slot props. Sets root `data-state`.                                                                                                                    |
+| `invalid`  | `boolean` | —       | Propagates `invalid` / `aria-invalid` to the control. Sets root `data-state` when true. When omitted, the field is invalid while `GhostForm` or the control reports errors for it; `false` also hides those errors. |
+| `required` | `boolean` | `false` | Propagates `required` to the control through the `required` slot prop.                                                                                                                                              |
 
 Native attributes fall through to the root grouping element except `id`, which
 is reserved for the control id contract.
@@ -160,8 +163,23 @@ None on Field parts. Value state stays on the control.
 
 ### Events, callbacks, slots, and exposed methods
 
-Root default slot has no scoped props. Each part exposes `element`, `focus`, and
-`blur` like other compound primitives where the part renders a focusable host.
+Root default slot props (`GhostFieldSlotProps`):
+
+| Slot prop | Type                  | Description                                                                              |
+| --------- | --------------------- | ---------------------------------------------------------------------------------------- |
+| `invalid` | `boolean`             | Resolved invalid state.                                                                  |
+| `errors`  | `readonly string[]`   | Messages from an ancestor `GhostForm` and the control. Empty while `invalid` is `false`. |
+| `error`   | `string \| undefined` | First of `errors`.                                                                       |
+| `touched` | `boolean`             | `GhostForm` recorded that focus left the field. `false` without a form and `name`.       |
+| `dirty`   | `boolean`             | `GhostForm` recorded a change. `false` without a form and `name`.                        |
+
+`GhostFieldError` passes `{ message, errors }` to its default slot and renders
+`message` when the slot is not provided.
+
+`GhostField` exposes `element`. `GhostFieldLabel`, `GhostFieldDescription`, and
+`GhostFieldError` expose `element`, `focus`, and `blur`; description and error
+report `element` as `null` while they have no content. `GhostFieldControl`
+renders no element of its own, so its `element` is always `null`.
 
 ## State model
 
@@ -188,8 +206,9 @@ Field does not read or mutate control values.
 - **Error:** `GhostFieldError` id is included in `aria-describedby` when mounted
   and the slot has content. Root `invalid` sets `aria-invalid="true"` on the
   control (or `invalid` prop on `GhostInput` / `GhostTextarea`).
-- **Required:** Root `required` passes through to the control. Optional visible
-  marker on the label is presentational; native `required` carries semantics.
+- **Required:** Root `required` passes through to the control as the
+  `required` slot prop. Optional visible marker on the label is presentational;
+  native `required` carries semantics.
 - **Disabled:** Root `disabled` passes through; native disabled semantics on
   supported controls.
 
@@ -250,6 +269,8 @@ Constant-time id and describedby computation. No global listeners.
   `invalid`/`disabled`/`required` propagation, `associate="wrap"`, empty error
   omitted from describedby, custom control `id`, SSR markup, `data-part` / `data-state`
 - Browser: labeled input typing, checkbox label activation, axe on examples
+- Keyboard: Field handles no keys, so its manifest declares none and keeps no
+  automated keyboard record; each control's own manifest records its keys
 - Type tests: slot props on `GhostFieldControl`
 - Visual: themed field example baselines
 

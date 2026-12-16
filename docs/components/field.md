@@ -148,9 +148,9 @@ Root: class `ghost-field`, `data-ghost-field`, `data-part="root"`, optional
 | `required`     | `boolean`                  | `false`       | Shows the required marker with root `required`. |
 | `showRequired` | `boolean`                  | `true`        | Toggles the visual required indicator.          |
 
-| Slot      | Slot props | Description      |
-| --------- | ---------- | ---------------- |
-| `default` | —          | Primary content. |
+| Slot      | Slot props | Description                                                          |
+| --------- | ---------- | -------------------------------------------------------------------- |
+| `default` | —          | Label text. A required marker follows it when the field is required. |
 
 <!-- @generated docs-api:vue/ghost-field-label end -->
 

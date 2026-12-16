@@ -156,7 +156,7 @@ headless field wiring is the `select/field` example on the
 | `defaultOpen`  | `boolean`                         | `false` | Initial open state.                                                                                                                                                    |
 | `defaultValue` | `Seed`                            | —       | Uncontrolled seed and reset value. Native form reset restores it in controlled mode too, so a string value narrows the scalar `update:modelValue` payload to `string`. |
 | `disabled`     | `boolean`                         | `false` | Disables the control.                                                                                                                                                  |
-| `form`         | `string`                          | —       | Declared prop `form`.                                                                                                                                                  |
+| `form`         | `string`                          | —       | Id of an external `<form>` that the hidden submit input(s) belong to.                                                                                                  |
 | `invalid`      | `boolean`                         | `false` | `aria-invalid` on the trigger.                                                                                                                                         |
 | `messages`     | `GhostSelectMessages`             | —       | Overridable internal strings (`required` validation message, default `'Select a value.'`; `listSeparator`, default `', '`).                                            |
 | `modelValue`   | `GhostSelectValueInput<Multiple>` | —       | Controlled value.                                                                                                                                                      |
@@ -166,9 +166,9 @@ headless field wiring is the `select/field` example on the
 | `placeholder`  | `string`                          | —       | Shown when no value is selected.                                                                                                                                       |
 | `required`     | `boolean`                         | `false` | Required when `name` is set.                                                                                                                                           |
 
-| Slot      | Slot props | Description      |
-| --------- | ---------- | ---------------- |
-| `default` | —          | Primary content. |
+| Slot      | Slot props | Description                        |
+| --------- | ---------- | ---------------------------------- |
+| `default` | —          | Trigger, value, and content parts. |
 
 <!-- @generated docs-api:vue/ghost-select end -->
 

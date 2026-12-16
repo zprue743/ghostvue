@@ -59,7 +59,7 @@
       "prop": "modelValue",
       "event": "update:modelValue",
       "type": "readonly TValue[]",
-      "description": "v-model binding for `modelValue`."
+      "description": "Values of the checked members. Checking a member appends its value."
     }
   ],
   "events": [],

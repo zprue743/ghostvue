@@ -42,8 +42,8 @@ unresolvedQuestions: []
 
 # GhostSwitch specification
 
-**Status:** Proposed for GHO-31. Spec and implementation ship together;
-@zprue743 approves both in PR review. The
+**Status:** Proposed. Reconciled with the shipped behavior on 2026-12-15;
+approval is requested together with the rest of the form controls family. The
 [track size amendment](#track-size-amendment) separates the painted track
 from the hit target.
 
@@ -57,8 +57,10 @@ mode, dark mode) where "on" and "off" match the decision better than
 
 The control participates in native HTML forms: a named switch contributes
 `name=value` when on and nothing when off, and a form reset restores the
-value the switch had when it mounted. `GhostField` (GHO-71) is not built
-yet, so labeling is native `id` / `<label for>` / `aria-*` fallthrough.
+value the switch had when it mounted. Labeling is native `id` /
+`<label for>` / `aria-*` fallthrough, or `GhostField`, whose
+`GhostFieldControl` slot props (`id`, `disabled`, `required`,
+`aria-describedby`, `aria-invalid`) spread onto the switch.
 
 ## Non-goals
 
@@ -68,7 +70,7 @@ yet, so labeling is native `id` / `<label for>` / `aria-*` fallthrough.
 - It is not a toggle button (`aria-pressed`). A switch represents a durable
   setting, not a momentary pressed action.
 - It is not `GhostField`. Description, error, and control grouping stay with
-  that later primitive. This component does not generate ids (`useGhostId` is
+  that primitive. This component does not generate ids (`useGhostId` is
   unused).
 - It does not own a group of switches. Several switches in one `fieldset` are
   a composition, not a compound widget.
@@ -272,8 +274,8 @@ Accessible name comes from, in document order of typical use:
 The track and thumb are `aria-hidden` decorative structure. They must not
 contribute "on" / "off" to the accessible name.
 
-`id` is consumer-supplied. The component does not generate ids, so it does
-not invent a Field-like label relationship.
+`id` is consumer-supplied, directly or from `GhostFieldControl`. The
+component does not generate ids.
 
 The hidden form input is not in the accessibility tree (`type="hidden"`).
 
@@ -433,7 +435,8 @@ The machine-readable contracts are
   the exposed ref contract, matching `GhostButton`.
 - Browser tests cover click and keyboard toggle, disabled and readonly,
   form submit/reset, themed on/off geometry, associated label activation,
-  and an axe scan of pages that use the component.
+  and an axe scan of pages that use the component. `switch.spec.ts` presses
+  `Space` and `Enter`; the manifest maps both keys to it.
 - No framework-neutral unit tests: the component owns no core logic.
 - Visual baselines: registered examples, via the existing examples visual
   suite.
@@ -443,9 +446,8 @@ The machine-readable contracts are
 Publish `docs/components/switch.md` with an API reference, a minimal labeled
 example, the composable path, themed size/tone, disabled and readonly,
 form participation, ref, styling hooks, and accessibility / SSR guidance
-including why Enter toggles and how to name the control without
-`GhostField`. Mirror the same examples in the playground gallery. Update
-`docs/roadmap.md` status for GHO-31.
+including why Enter toggles and how to name the control with or without
+`GhostField`. Mirror the same examples in the playground gallery.
 
 ## Compatibility and release impact
 
@@ -468,7 +470,8 @@ None blocking.
 - **GHO-38 styling hooks.** This component uses the existing `data-part` /
   `data-state` / `data-size` / `data-tone` attributes. It does not
   introduce a parallel hooks contract.
-- **GHO-71 Field.** Label, description, and error composition wait for
-  Field. Native `id` / `aria-*` / `<label>` are sufficient until then.
+- **Field.** `GhostField` composes label, description, and error through
+  `GhostFieldControl` slot props. Native `id` / `aria-*` / `<label>` still
+  work for a standalone switch.
 - **GHO-74 Checkbox.** Kept as a separate component on purpose. No shared
   binary-input abstraction in this change.

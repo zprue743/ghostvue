@@ -34,7 +34,7 @@
       "name": "form",
       "type": "string",
       "required": false,
-      "description": "Declared prop `form`.",
+      "description": "Id of an external `<form>` that the hidden submit input(s) belong to.",
       "deprecated": false
     },
     {
@@ -101,13 +101,13 @@
       "prop": "modelValue",
       "event": "update:modelValue",
       "type": "GhostSelectValueInput<Multiple>",
-      "description": "v-model binding for `modelValue`."
+      "description": "Selected value: a string, or a `string[]` when `multiple` is on."
     },
     {
       "prop": "open",
       "event": "update:open",
       "type": "boolean",
-      "description": "v-model binding for `open`."
+      "description": "Whether the listbox is open."
     }
   ],
   "events": [],
@@ -115,7 +115,7 @@
     {
       "name": "default",
       "props": [],
-      "description": "Primary content."
+      "description": "Trigger, value, and content parts."
     }
   ],
   "exposed": [
@@ -123,19 +123,19 @@
       "name": "blur",
       "kind": "method",
       "type": "() => void",
-      "description": "Exposed method `blur`."
+      "description": "Removes focus from the trigger."
     },
     {
       "name": "element",
       "kind": "property",
       "type": "HTMLElement | null",
-      "description": "Exposed property `element`."
+      "description": "Hidden submit input when `name` is set, else the trigger; `null` before mount."
     },
     {
       "name": "focus",
       "kind": "method",
       "type": "(options?: FocusOptions) => void",
-      "description": "Exposed method `focus`."
+      "description": "Focuses the trigger."
     }
   ],
   "styling": {
@@ -173,20 +173,109 @@
     "role": "combobox",
     "apgPattern": "https://www.w3.org/WAI/ARIA/apg/patterns/combobox/examples/combobox-select-only/",
     "keyboard": {
-      "ArrowDown": "Opens the listbox or moves among options.",
-      "ArrowUp": "Opens the listbox toward the last option or moves among options.",
-      "Enter": "Opens the listbox or selects the focused option.",
-      "Space": "Opens the listbox or selects the focused option.",
-      "Escape": "Closes the listbox and restores focus to the trigger.",
-      "Home": "Moves focus to the first enabled option.",
-      "End": "Moves focus to the last enabled option."
+      "ArrowDown": "On the closed trigger, opens on the selected option or the first enabled one. In the list, moves to the next enabled option and wraps.",
+      "ArrowUp": "On the closed trigger, opens on the selected option or the last enabled one. In the list, moves to the previous enabled option and wraps.",
+      "Enter": "On the closed trigger, opens the list. On an option, selects it; single selection also closes the list and focuses the trigger.",
+      "Space": "On the closed trigger, opens the list. On an option, selects it; single selection also closes the list and focuses the trigger.",
+      "Escape": "Closes the list without selecting and returns focus to the trigger.",
+      "Home": "Moves to the first enabled option.",
+      "End": "Moves to the last enabled option.",
+      "Tab": "Closes the list without selecting and moves to the stop after the trigger.",
+      "Shift+Tab": "Closes the list without selecting and moves to the stop before the trigger.",
+      "a-z": "Moves to the next enabled option whose text starts with the typed characters."
     },
     "requiredAriaAttributes": [
+      "aria-haspopup",
       "aria-expanded",
       "aria-controls",
-      "aria-haspopup",
+      "aria-labelledby",
       "aria-selected"
-    ]
+    ],
+    "verification": {
+      "automatedKeyboard": {
+        "status": "passed",
+        "keys": {
+          "ArrowDown": [
+            {
+              "spec": "tests/e2e/ghost-select-keyboard.spec.ts",
+              "title": "GhostSelect keyboard › opens, moves, selects, and closes from every documented key @cross-browser",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "ArrowUp": [
+            {
+              "spec": "tests/e2e/ghost-select-keyboard.spec.ts",
+              "title": "GhostSelect keyboard › opens, moves, selects, and closes from every documented key @cross-browser",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "Enter": [
+            {
+              "spec": "tests/e2e/ghost-select-keyboard.spec.ts",
+              "title": "GhostSelect keyboard › opens, moves, selects, and closes from every documented key @cross-browser",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "Space": [
+            {
+              "spec": "tests/e2e/ghost-select-keyboard.spec.ts",
+              "title": "GhostSelect keyboard › opens, moves, selects, and closes from every documented key @cross-browser",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "Escape": [
+            {
+              "spec": "tests/e2e/ghost-select-keyboard.spec.ts",
+              "title": "GhostSelect keyboard › opens, moves, selects, and closes from every documented key @cross-browser",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "Home": [
+            {
+              "spec": "tests/e2e/ghost-select-keyboard.spec.ts",
+              "title": "GhostSelect keyboard › opens, moves, selects, and closes from every documented key @cross-browser",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "End": [
+            {
+              "spec": "tests/e2e/ghost-select-keyboard.spec.ts",
+              "title": "GhostSelect keyboard › opens, moves, selects, and closes from every documented key @cross-browser",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "Tab": [
+            {
+              "spec": "tests/e2e/ghost-select-keyboard.spec.ts",
+              "title": "GhostSelect keyboard › opens, moves, selects, and closes from every documented key @cross-browser",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "Shift+Tab": [
+            {
+              "spec": "tests/e2e/ghost-select-keyboard.spec.ts",
+              "title": "GhostSelect keyboard › opens, moves, selects, and closes from every documented key @cross-browser",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "a-z": [
+            {
+              "spec": "tests/e2e/ghost-select-keyboard.spec.ts",
+              "title": "GhostSelect keyboard › opens, moves, selects, and closes from every documented key @cross-browser",
+              "package": "@ghostvue/vue"
+            }
+          ]
+        }
+      },
+      "manual": {
+        "status": "not-reviewed",
+        "evidence": []
+      },
+      "assistiveTechnology": {
+        "status": "not-reviewed",
+        "evidence": []
+      }
+    }
   },
   "examples": [
     "select/basic",

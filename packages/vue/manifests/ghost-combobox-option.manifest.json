@@ -4,14 +4,14 @@
   "name": "GhostComboboxOption",
   "package": "@ghostvue/vue",
   "status": "experimental",
-  "description": "Public GhostComboboxOption component.",
+  "description": "One selectable option. The input points at it with aria-activedescendant while it is highlighted.",
   "summary": "One suggestion people can choose.",
   "props": [
     {
       "name": "as",
       "type": "GhostComboboxOptionElement",
       "required": false,
-      "description": "Declared prop `as`.",
+      "description": "Element or component to render.",
       "deprecated": false
     },
     {
@@ -19,21 +19,21 @@
       "type": "boolean",
       "default": false,
       "required": false,
-      "description": "Declared prop `disabled`.",
+      "description": "Keeps the option visible but skips it for highlight and selection.",
       "deprecated": false
     },
     {
       "name": "textValue",
       "type": "string",
       "required": false,
-      "description": "Declared prop `textValue`.",
+      "description": "Text shown in the input once selected. Defaults to the rendered text.",
       "deprecated": false
     },
     {
       "name": "value",
       "type": "string",
       "required": true,
-      "description": "Declared prop `value`.",
+      "description": "Value this option selects. Unique within the combobox.",
       "deprecated": false
     }
   ],
@@ -43,7 +43,7 @@
     {
       "name": "default",
       "props": [],
-      "description": "Primary content."
+      "description": "Option content."
     }
   ],
   "exposed": [
@@ -51,19 +51,19 @@
       "name": "blur",
       "kind": "method",
       "type": "() => void",
-      "description": "Exposed method `blur`."
+      "description": "Removes focus from the rendered element."
     },
     {
       "name": "element",
       "kind": "property",
       "type": "HTMLElement | null",
-      "description": "Exposed property `element`."
+      "description": "Rendered DOM element, or `null` before mount."
     },
     {
       "name": "focus",
       "kind": "method",
       "type": "(options?: FocusOptions) => void",
-      "description": "Exposed method `focus`."
+      "description": "Focuses the rendered element."
     }
   ],
   "styling": {
@@ -72,10 +72,12 @@
     "cssProperties": []
   },
   "accessibility": {
-    "role": "generic",
-    "apgPattern": "https://www.w3.org/WAI/ARIA/apg/",
+    "role": "option",
+    "apgPattern": "https://www.w3.org/WAI/ARIA/apg/patterns/combobox/examples/combobox-autocomplete-list/",
     "keyboard": {},
-    "requiredAriaAttributes": []
+    "requiredAriaAttributes": [
+      "aria-selected"
+    ]
   },
   "examples": []
 }

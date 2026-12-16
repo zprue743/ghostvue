@@ -141,13 +141,53 @@
   },
   "accessibility": {
     "role": "textbox",
-    "apgPattern": "https://www.w3.org/WAI/ARIA/apg/patterns/textbox/",
+    "apgPattern": "https://www.w3.org/WAI/ARIA/apg/",
     "keyboard": {
-      "Enter": "Insert a newline. Does not submit the form. With submitOnEnter, submits the form owner instead; not while composing or read-only.",
-      "Tab": "Leave the field. Native tab order.",
-      "Shift+Enter": "Insert a newline, with or without submitOnEnter."
+      "Enter": "Inserts a newline and never submits the form. With submitOnEnter, submits the form owner instead; not while composing or read-only.",
+      "Shift+Enter": "Inserts a newline, with or without submitOnEnter."
     },
-    "requiredAriaAttributes": []
+    "requiredAriaAttributes": [
+      "aria-invalid"
+    ],
+    "verification": {
+      "automatedKeyboard": {
+        "status": "passed",
+        "keys": {
+          "Enter": [
+            {
+              "spec": "tests/e2e/ghost-textarea-keyboard.spec.ts",
+              "title": "GhostTextarea keyboard › Enter inserts a newline by default and never submits the form @cross-browser",
+              "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/ghost-textarea-keyboard.spec.ts",
+              "title": "GhostTextarea keyboard › with submitOnEnter, Enter submits the form and Shift+Enter inserts a newline @cross-browser",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "Shift+Enter": [
+            {
+              "spec": "tests/e2e/ghost-textarea-keyboard.spec.ts",
+              "title": "GhostTextarea keyboard › Enter inserts a newline by default and never submits the form @cross-browser",
+              "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/ghost-textarea-keyboard.spec.ts",
+              "title": "GhostTextarea keyboard › with submitOnEnter, Enter submits the form and Shift+Enter inserts a newline @cross-browser",
+              "package": "@ghostvue/vue"
+            }
+          ]
+        }
+      },
+      "manual": {
+        "status": "not-reviewed",
+        "evidence": []
+      },
+      "assistiveTechnology": {
+        "status": "not-reviewed",
+        "evidence": []
+      }
+    }
   },
   "examples": [
     "textarea/basic",

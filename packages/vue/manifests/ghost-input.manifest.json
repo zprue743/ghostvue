@@ -118,12 +118,11 @@
   },
   "accessibility": {
     "role": "textbox",
-    "apgPattern": "https://www.w3.org/WAI/ARIA/apg/patterns/textfield/",
-    "keyboard": {
-      "Tab": "Move sequential focus into or out of the field when it is not disabled.",
-      "Enter": "May submit an ancestor form for text and search types."
-    },
-    "requiredAriaAttributes": []
+    "apgPattern": "https://www.w3.org/WAI/ARIA/apg/",
+    "keyboard": {},
+    "requiredAriaAttributes": [
+      "aria-invalid"
+    ]
   },
   "examples": [
     "input/basic",

@@ -197,13 +197,13 @@
       "prop": "modelValue",
       "event": "update:modelValue",
       "type": "GhostDatePickerValue",
-      "description": "v-model binding for `modelValue`."
+      "description": "Committed date or range, or `null` when empty."
     },
     {
       "prop": "open",
       "event": "update:open",
       "type": "boolean",
-      "description": "v-model binding for `open`."
+      "description": "Whether the calendar dialog is open."
     }
   ],
   "events": [],
@@ -214,37 +214,37 @@
         {
           "name": "clear",
           "type": "() => void",
-          "description": "Slot prop `clear`."
+          "description": "Clears the value when the picker is editable."
         },
         {
           "name": "close",
           "type": "() => void",
-          "description": "Slot prop `close`."
+          "description": "Requests that the calendar close."
         },
         {
           "name": "errors",
           "type": "GhostDatePickerError[]",
-          "description": "Slot prop `errors`."
+          "description": "Errors currently shown to the user."
         },
         {
           "name": "open",
           "type": "boolean",
-          "description": "Slot prop `open`."
+          "description": "Whether the calendar is open."
         },
         {
           "name": "openCalendar",
           "type": "() => void",
-          "description": "Slot prop `openCalendar`."
+          "description": "Requests that the calendar open."
         },
         {
           "name": "pending",
           "type": "boolean",
-          "description": "Slot prop `pending`."
+          "description": "`true` while typed text is uncommitted or a range is half chosen."
         },
         {
           "name": "value",
           "type": "GhostDatePickerValue",
-          "description": "Slot prop `value`."
+          "description": "Committed value."
         }
       ],
       "description": "Container content."
@@ -334,7 +334,162 @@
       "aria-describedby",
       "aria-invalid",
       "aria-selected"
-    ]
+    ],
+    "verification": {
+      "automatedKeyboard": {
+        "status": "passed",
+        "keys": {
+          "Enter": [
+            {
+              "spec": "tests/e2e/ghost-date-picker.spec.ts",
+              "title": "GhostDatePicker › typed ISO entry commits on blur and Enter without submitting",
+              "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/ghost-date-picker.spec.ts",
+              "title": "GhostDatePicker › trigger opens a named modal that focuses today, and Escape restores focus",
+              "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/ghost-date-picker.spec.ts",
+              "title": "GhostDatePicker › every documented grid key moves real focus; Enter commits and closes",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "Space": [
+            {
+              "spec": "tests/e2e/ghost-date-picker.spec.ts",
+              "title": "GhostDatePicker › every documented grid key moves real focus; Enter commits and closes",
+              "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/ghost-date-picker-keyboard.spec.ts",
+              "title": "GhostDatePicker keyboard › Space on the trigger opens the dialog, and Tab and Shift+Tab wrap inside it @cross-browser",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "Escape": [
+            {
+              "spec": "tests/e2e/ghost-date-picker.spec.ts",
+              "title": "GhostDatePicker › typed ISO entry commits on blur and Enter without submitting",
+              "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/ghost-date-picker.spec.ts",
+              "title": "GhostDatePicker › trigger opens a named modal that focuses today, and Escape restores focus",
+              "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/ghost-date-picker-keyboard.spec.ts",
+              "title": "GhostDatePicker keyboard › Space on the trigger opens the dialog, and Tab and Shift+Tab wrap inside it @cross-browser",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "Tab": [
+            {
+              "spec": "tests/e2e/ghost-date-picker.spec.ts",
+              "title": "GhostDatePicker › Tab cycles inside the dialog with one grid stop",
+              "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/ghost-date-picker-keyboard.spec.ts",
+              "title": "GhostDatePicker keyboard › Space on the trigger opens the dialog, and Tab and Shift+Tab wrap inside it @cross-browser",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "Shift+Tab": [
+            {
+              "spec": "tests/e2e/ghost-date-picker.spec.ts",
+              "title": "GhostDatePicker › Tab cycles inside the dialog with one grid stop",
+              "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/ghost-date-picker-keyboard.spec.ts",
+              "title": "GhostDatePicker keyboard › Space on the trigger opens the dialog, and Tab and Shift+Tab wrap inside it @cross-browser",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "ArrowLeft": [
+            {
+              "spec": "tests/e2e/ghost-date-picker.spec.ts",
+              "title": "GhostDatePicker › every documented grid key moves real focus; Enter commits and closes",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "ArrowRight": [
+            {
+              "spec": "tests/e2e/ghost-date-picker.spec.ts",
+              "title": "GhostDatePicker › every documented grid key moves real focus; Enter commits and closes",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "ArrowUp": [
+            {
+              "spec": "tests/e2e/ghost-date-picker.spec.ts",
+              "title": "GhostDatePicker › every documented grid key moves real focus; Enter commits and closes",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "ArrowDown": [
+            {
+              "spec": "tests/e2e/ghost-date-picker.spec.ts",
+              "title": "GhostDatePicker › every documented grid key moves real focus; Enter commits and closes",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "Home": [
+            {
+              "spec": "tests/e2e/ghost-date-picker.spec.ts",
+              "title": "GhostDatePicker › every documented grid key moves real focus; Enter commits and closes",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "End": [
+            {
+              "spec": "tests/e2e/ghost-date-picker.spec.ts",
+              "title": "GhostDatePicker › every documented grid key moves real focus; Enter commits and closes",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "PageUp": [
+            {
+              "spec": "tests/e2e/ghost-date-picker.spec.ts",
+              "title": "GhostDatePicker › every documented grid key moves real focus; Enter commits and closes",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "PageDown": [
+            {
+              "spec": "tests/e2e/ghost-date-picker.spec.ts",
+              "title": "GhostDatePicker › every documented grid key moves real focus; Enter commits and closes",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "Shift+PageUp": [
+            {
+              "spec": "tests/e2e/ghost-date-picker.spec.ts",
+              "title": "GhostDatePicker › every documented grid key moves real focus; Enter commits and closes",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "Shift+PageDown": [
+            {
+              "spec": "tests/e2e/ghost-date-picker.spec.ts",
+              "title": "GhostDatePicker › every documented grid key moves real focus; Enter commits and closes",
+              "package": "@ghostvue/vue"
+            }
+          ]
+        }
+      },
+      "manual": {
+        "status": "not-reviewed",
+        "evidence": []
+      },
+      "assistiveTechnology": {
+        "status": "not-reviewed",
+        "evidence": []
+      }
+    }
   },
   "examples": [
     "date-picker/basic",

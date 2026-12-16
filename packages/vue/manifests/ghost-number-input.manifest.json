@@ -112,7 +112,7 @@
       "prop": "modelValue",
       "event": "update:modelValue",
       "type": "null | number",
-      "description": "v-model binding for `modelValue`."
+      "description": "Committed number, or `null` when the field is empty."
     }
   ],
   "events": [],
@@ -122,13 +122,13 @@
       "name": "blur",
       "kind": "method",
       "type": "() => void",
-      "description": "Exposed method `blur`."
+      "description": "Removes focus from the spinbutton."
     },
     {
       "name": "decrement",
       "kind": "method",
       "type": "() => void",
-      "description": "Exposed method `decrement`."
+      "description": "Steps the value down once, clamped to `min`. Does nothing while disabled or read-only."
     },
     {
       "name": "element",
@@ -140,13 +140,13 @@
       "name": "focus",
       "kind": "method",
       "type": "(options?: FocusOptions) => void",
-      "description": "Exposed method `focus`."
+      "description": "Focuses the spinbutton."
     },
     {
       "name": "increment",
       "kind": "method",
       "type": "() => void",
-      "description": "Exposed method `increment`."
+      "description": "Steps the value up once, clamped to `max`. Does nothing while disabled or read-only."
     }
   ],
   "styling": {
@@ -188,12 +188,85 @@
     "role": "spinbutton",
     "apgPattern": "https://www.w3.org/WAI/ARIA/apg/patterns/spinbutton/",
     "keyboard": {
-      "ArrowUp": "Increase by step.",
-      "ArrowDown": "Decrease by step.",
-      "Home": "Jump to min when defined.",
-      "End": "Jump to max when defined."
+      "ArrowUp": "Increases the value by one step, clamped to max.",
+      "ArrowDown": "Decreases the value by one step, clamped to min.",
+      "PageUp": "Increases the value by ten steps, clamped to max.",
+      "PageDown": "Decreases the value by ten steps, clamped to min.",
+      "Home": "Sets the value to min when min is set. Otherwise moves the caret.",
+      "End": "Sets the value to max when max is set. Otherwise moves the caret.",
+      "Enter": "Commits the typed text as the value, clamped to the bounds."
     },
-    "requiredAriaAttributes": []
+    "requiredAriaAttributes": [
+      "aria-valuenow",
+      "aria-valuemin",
+      "aria-valuemax",
+      "aria-valuetext",
+      "aria-invalid"
+    ],
+    "verification": {
+      "automatedKeyboard": {
+        "status": "passed",
+        "keys": {
+          "ArrowUp": [
+            {
+              "spec": "tests/e2e/ghost-number-input-keyboard.spec.ts",
+              "title": "GhostNumberInput keyboard › steps, jumps, and commits from every documented key @cross-browser",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "ArrowDown": [
+            {
+              "spec": "tests/e2e/ghost-number-input-keyboard.spec.ts",
+              "title": "GhostNumberInput keyboard › steps, jumps, and commits from every documented key @cross-browser",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "PageUp": [
+            {
+              "spec": "tests/e2e/ghost-number-input-keyboard.spec.ts",
+              "title": "GhostNumberInput keyboard › steps, jumps, and commits from every documented key @cross-browser",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "PageDown": [
+            {
+              "spec": "tests/e2e/ghost-number-input-keyboard.spec.ts",
+              "title": "GhostNumberInput keyboard › steps, jumps, and commits from every documented key @cross-browser",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "Home": [
+            {
+              "spec": "tests/e2e/ghost-number-input-keyboard.spec.ts",
+              "title": "GhostNumberInput keyboard › steps, jumps, and commits from every documented key @cross-browser",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "End": [
+            {
+              "spec": "tests/e2e/ghost-number-input-keyboard.spec.ts",
+              "title": "GhostNumberInput keyboard › steps, jumps, and commits from every documented key @cross-browser",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "Enter": [
+            {
+              "spec": "tests/e2e/ghost-number-input-keyboard.spec.ts",
+              "title": "GhostNumberInput keyboard › steps, jumps, and commits from every documented key @cross-browser",
+              "package": "@ghostvue/vue"
+            }
+          ]
+        }
+      },
+      "manual": {
+        "status": "not-reviewed",
+        "evidence": []
+      },
+      "assistiveTechnology": {
+        "status": "not-reviewed",
+        "evidence": []
+      }
+    }
   },
   "examples": [
     "number-input/basic",

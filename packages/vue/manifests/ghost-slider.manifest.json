@@ -109,7 +109,7 @@
       "prop": "modelValue",
       "event": "update:modelValue",
       "type": "GhostSliderValue",
-      "description": "v-model binding for `modelValue`."
+      "description": "Current value: a number, or a `[low, high]` tuple when `range` is on."
     }
   ],
   "events": [],
@@ -125,7 +125,7 @@
       "name": "blur",
       "kind": "method",
       "type": "() => void",
-      "description": "Exposed method `blur`."
+      "description": "Removes focus from the focused thumb, if any."
     },
     {
       "name": "element",
@@ -137,13 +137,13 @@
       "name": "focus",
       "kind": "method",
       "type": "(options?: FocusOptions) => void",
-      "description": "Exposed method `focus`."
+      "description": "Focuses the first thumb."
     },
     {
       "name": "value",
       "kind": "property",
       "type": "GhostSliderValue",
-      "description": "Exposed property `value`."
+      "description": "Current value: a number, or a `[low, high]` tuple in range mode."
     }
   ],
   "styling": {
@@ -151,6 +151,10 @@
       {
         "name": "root",
         "description": "Track container; native attributes fall through here."
+      },
+      {
+        "name": "rail",
+        "description": "Positioned wrapper around the track, range, and thumbs."
       },
       {
         "name": "track",

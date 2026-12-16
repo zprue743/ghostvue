@@ -56,8 +56,8 @@ unresolvedQuestions: []
 
 # GhostCombobox specification
 
-**Status:** Proposed for GHO-32. Spec and implementation ship together; Zac
-approves both in PR review.
+**Status:** Proposed. Reconciled with the shipped behavior on 2026-12-15;
+approval is requested together with the rest of the form controls family.
 
 ## Purpose and user problems
 
@@ -126,6 +126,7 @@ Themed `@ghostvue/themes`:
 | `search`        | `string \| undefined`             | `undefined` | Controlled query text in the input. Omit for uncontrolled search field.                                                              |
 | `defaultSearch` | `string`                          | `''`        | Initial query when `search` is omitted.                                                                                              |
 | `name`          | `string`                          | `undefined` | Hidden input `name` for native submit. When omitted, no submit mirror.                                                               |
+| `form`          | `string`                          | `undefined` | Id of an external `<form>` that the submit mirror belongs to.                                                                        |
 | `disabled`      | `boolean`                         | `false`     | Disables input, trigger, and options.                                                                                                |
 | `required`      | `boolean`                         | `false`     | Native `required` on submit mirror when `name` is set.                                                                               |
 | `invalid`       | `boolean`                         | `false`     | Sets `aria-invalid` on the combobox input.                                                                                           |
@@ -135,6 +136,7 @@ Themed `@ghostvue/themes`:
 | `placeholder`   | `string`                          | `undefined` | Passed through to the input when no selection label occupies the field.                                                              |
 | `allowDeselect` | `boolean`                         | `false`     | Single mode: re-selecting the active option clears selection.                                                                        |
 | `virtualized`   | `boolean`                         | `false`     | Documents windowed lists: highlight moves only among **mounted** options; consumer renders a slice and keeps ids stable per value.   |
+| `messages`      | `GhostComboboxMessages`           | `undefined` | Overridable `loading`, `empty`, and `results(count)` announcements and the `required` validation message.                            |
 
 `GhostFieldControl` slot props spread onto `GhostComboboxInput`.
 
@@ -291,6 +293,8 @@ does not read arbitrary object arrays.
 | `Escape`                | Input                  | Closes list; clears highlight.                                        |
 | Printable keys          | Input                  | Updates search; consumer replaces options.                            |
 | `Home` / `End`          | Input (open)           | First / last enabled option highlight.                                |
+| `Enter` / `Space`       | Trigger                | Toggles the list and moves focus to the input.                        |
+| `Tab` / `Shift+Tab`     | Input or trigger       | Native tab order. Leaving the widget closes the list (see below).     |
 
 Keys that belong to an active IME composition are not combobox commands:
 while `isComposing` is `true`, or the keydown reports the legacy `keyCode` 229
@@ -440,7 +444,10 @@ of `pnpm verify`).
   `Tab` / `Shift+Tab` and external `focus()` asserting the focused destination,
   `aria-expanded`, and popup visibility for inline and portaled content,
   input → trigger internal moves, option pointer selection, single vs multiple
-  search reset, and controlled `open` rejection
+  search reset, and controlled `open` rejection;
+  `ghost-combobox-keyboard.spec.ts` (`@cross-browser`) presses `Enter` and
+  `Space` on the trigger. The manifest maps every documented key to these
+  tests.
 - **Manual:** Manual IME validation (automation cannot drive a real input method editor):
   with a Japanese, Chinese, or Korean IME on macOS Safari, macOS Chrome, Windows
   Chrome/Edge, and Firefox, compose text, move through candidates with the arrow
