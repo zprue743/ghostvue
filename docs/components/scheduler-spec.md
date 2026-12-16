@@ -120,7 +120,10 @@ removal, selection, and a comparison with a date-only Gantt move.
 - **A shared time-axis module with Gantt.** Each host keeps its own
   arithmetic ([S2](#scheduler-decisions)).
 - **A themed `GhostScheduler` in `@ghostvue/themes`.** This is the headless
-  contract. The themed example styles its parts.
+  contract. The themed example styles its parts. A
+  [proposed amendment](#scheduler-themed-recipe-amendment) would narrow this
+  non-goal to an opt-in recipe stylesheet for the headless scheduler; until
+  it is approved, this non-goal stands.
 - **Undo and optimistic display.** The application may update its records
   optimistically and restore them on rejection; the scheduler renders
   whatever `events` contains.
@@ -1879,3 +1882,228 @@ applied. Decisions S1–S16 take the option described in
 approval of the public API only. It releases the
 [implementation gate](#scheduler-implementation-gate) and is not merge
 approval of any implementation.
+
+## Themed recipe stylesheet amendment (proposed) {#scheduler-themed-recipe-amendment}
+
+> [!IMPORTANT]
+> **Proposed. Not approved.** This amendment proposes an opt-in recipe
+> stylesheet in `@ghostvue/themes` for the headless scheduler, following the
+> opt-in recipes approved for the other headless composites (see the
+> [Gantt](/specs/gantt#gantt-themed-recipe-amendment),
+> [board](/specs/board#board-themed-recipe-amendment) and
+> [query builder](/specs/query-builder#query-builder-themed-recipe-amendment)
+> amendments). Reversing a recorded non-goal is the repository owner's
+> decision. Until approval is recorded here, the sections above stay
+> authoritative and the [non-goal](#non-goals) stands. On approval, that
+> non-goal reads: "A themed `GhostScheduler` component in `@ghostvue/themes`.
+> No themed wrapper is planned; an opt-in recipe stylesheet for the headless
+> scheduler is approved separately." The recipe adds one documented input
+> custom property and needs two small `@ghostvue/vue` changes first
+> ([Prerequisites](#scheduler-recipe-prerequisites)); nothing else in the
+> approved public API above changes.
+
+Like the Gantt chart before its recipe, the scheduler is not usable on a
+themed page without consumer CSS. Every timeline position comes from a
+stylesheet that multiplies the [geometry variables](#rendering-and-customization)
+by an hour size. Without one, event rows stack in DOM order with no hour
+labels, and a drag cancels because `--ghost-scheduler-hour-size` does not
+resolve. The guide says that `@ghostvue/themes` has no scheduler recipe.
+All three examples (`scheduler/team-calendar`, `read-only-day` and
+`clock-change-week`) carry the same unscoped "scheduler-demo" block of about
+400 lines (about 2.6 kB gzip), and the copies have already drifted:
+
+- Two of the tokens the block reads, `--ghost-surface-default-bg` and
+  `--ghost-surface-accent-subtle-bg`, are not defined by any palette, so the
+  timeline background, the event fill and the selected interval fall back to
+  `Canvas` and `Highlight` in every palette and mode.
+- It has no `forced-colors` rules and no print rules. In print, the timeline
+  keeps `max-block-size` and `overflow-y: auto`, so it is cut off after the
+  first screenful of hours.
+- The Reschedule and Select buttons are native buttons without a recipe
+  class, so the block restyles them by hand, and it restyles the editor's
+  Cancel button because the scheduler renders it without a tone.
+
+A docs-only styled example would keep this block, already the longest
+consumer stylesheet in the examples, in every themed app. Leaving the
+component headless with only the [advanced styling](/components/scheduler#advanced-styling)
+snippet leaves out the short-event panel ([S16](#scheduler-decisions)), the
+lane stacking order and the clock-change markers, which are the parts most
+often wrong.
+
+### Prerequisites {#scheduler-recipe-prerequisites}
+
+Two `@ghostvue/vue` changes, each its own pull request before the recipe
+build:
+
+1. **P1: Recipe classes on built-in controls.** This follows the
+   built-in-controls change that gave the Gantt, board and query builder
+   controls their standalone recipe classes
+   ([PR #823](https://github.com/zprue743/ghostvue/pull/823)). The
+   `reschedule-button` and `select-button` parts carry `ghost-button` with
+   `data-tone="neutral"` and `data-size="sm"`. The editor's Cancel
+   `GhostButton` gets `data-tone="neutral"`. No control sets
+   `data-themed`, so unthemed pages change only by the added class and
+   attributes. The editor's other parts already carry their recipe classes
+   (`ghost-dialog-overlay`, `ghost-dialog-content`, `ghost-field`,
+   `ghost-input`, `ghost-date-picker-input`, `ghost-radio-group`,
+   `ghost-inline-alert` and `ghost-button`).
+2. **P2: Page keys measure the hour size like drags.** `PageUp` and
+   `PageDown` read `--ghost-scheduler-hour-size` with `parseFloat` on the
+   raw computed value, while a drag measures it with a probe element. An
+   unregistered custom property computes to its specified text, so a value
+   such as `3rem` or a `calc()` of tokens pages by the wrong distance (`3rem`
+   reads as 3 pixels). The guide documents the variable "in any CSS unit".
+   P2 makes the page keys use the same probe, keeping 48 pixels when the
+   variable does not resolve. This is a bug fix with no API change, and the
+   recipe's density defaults depend on it.
+
+### Contract {#scheduler-recipe-contract}
+
+- **File.** Source `packages/themes/src/ghost-scheduler.css`, published as
+  `@ghostvue/themes/recipes/scheduler.css`. It is opt-in: it is not
+  concatenated into `default.css` and the all-in `@ghostvue/themes` import
+  does not load it, so apps that already style the scheduler see no change
+  until they import it. It needs a palette and `base.css`, as every recipe
+  does.
+- **Opt-in build path.** The file is added to the existing opt-in list
+  (`themesOptInCssRecipes` in `packages/vue/registry/primitives.registry.json`),
+  which keeps it out of `default.css` and out of the every-recipe check in
+  `themes-css-imports.test.ts`.
+- **API.** No component, export, prop, slot, part or attribute is added. The
+  recipe styles only the documented
+  [styling hooks, state attributes and `data-scheduler-part` hooks](#rendering-and-customization).
+  It adds one documented input custom property,
+  `--ghost-scheduler-gutter` (the inline size of the hour-label column,
+  default `6.5rem`). The recipe reads it with a fallback and never declares
+  it, so a value an app sets on the root or any ancestor wins.
+- **Scope.** As in the other recipes, every selector on the scheduler itself
+  starts at a theme scope (`.ghost-theme` or `.ghost-themed-scope`) followed
+  by the root marker `[data-ghost-scheduler]`, which the root already renders
+  and the manifest documents. Outside a theme scope the recipe does nothing.
+  The editor portals out of the root, so its rules start at the theme scope
+  followed by `[data-scheduler-part='editor']`. They apply when the theme
+  host is on `<html>` or `<body>`, or when `portalTo` names an element inside
+  a theme scope.
+- **Cascade.** Every rule sits in the `ghostvue-theme` layer and every
+  complete selector is wrapped in `:where()`, as in the other recipes, so any
+  consumer rule wins and an app's existing scheduler CSS keeps working when
+  it adds the import.
+- **Tokens.** Colors read semantic tokens only, so color modes and every
+  `defineTheme` palette apply without mode branches. Sizes read `space.*`,
+  `radius.*`, `type.*` and `control.size.*`, so `data-ghost-density` changes
+  the hour size, the event padding and the agenda spacing. Logical properties
+  make `dir="rtl"` mirror: the hour-label gutter moves to the inline end of
+  the timeline, and lanes run from the inline start.
+- **Hour size.** Unlike the Gantt geometry variables, the recipe declares
+  `--ghost-scheduler-hour-size` on the root, because a drag cancels when the
+  variable does not resolve. The value is a density default: 48 pixels at
+  `comfortable`, matching the component's default for page keys, smaller at
+  `compact` and larger at `spacious`. The declaration has zero specificity, so a consumer rule on
+  the root or the timeline wins. A value an app sets on an ancestor above
+  the root no longer applies once the recipe is imported; the guide says so.
+  Registering the property with `@property` would keep ancestor values, but
+  its initial value must be a fixed length and could not follow density.
+- **Timeline layout.** The recipe implements the layout the examples carry
+  today. The timeline is the vertical scroll region, with a token border and
+  a maximum block size an app can override. The axis is
+  `range-minutes × hour-size / 60` tall. Hour labels sit in the gutter, with
+  hour lines across the event column. Rows are absolutely positioned from
+  `--ghost-scheduler-offset`, `--ghost-scheduler-length`,
+  `--ghost-scheduler-lane` and `--ghost-scheduler-lanes`. The timeline is
+  an inline-size container so hour lines span it. The page never scrolls
+  horizontally.
+- **Short events** ([S16](#scheduler-decisions)). With a container query on
+  each row, a block shorter than about two text lines visually hides
+  `event-details` but keeps it readable. It shows the details as a panel
+  attached to the block while the row has focus, is previewing, is pending
+  or shows a rejection. A block too short for one title line hides the title
+  visually and shows it as a label above the block while the row has
+  focus. No event is given a minimum block size, which would misstate its
+  duration.
+- **Stacking.** Pending and rejected rows sit above their neighbors, a row
+  with focus above those, and the previewing row on top. Clock-change lines
+  are drawn above event blocks without a stacking context on the marker
+  text, so a change inside an event stays visible and never covers an
+  event's title or buttons.
+- **Every state is visible**, and none relies on color alone:
+  - `:focus-visible` on a row draws the token focus ring around its
+    `event` block.
+  - `data-selected` gives the block a thicker border. The pressed
+    `select-button` gets the button recipe's selected state layer, a color
+    change, so the block's border is the cue that does not rely on color.
+  - `data-pending` gives the block a dashed border and italic
+    `event-status`.
+  - `data-reschedule-error` shows `event-status` in the danger text color.
+  - `data-state="previewing"` lifts the block with an elevation shadow,
+    with a thicker border under forced colors.
+  - `data-clipped-start` and `data-clipped-end` square and dash the clipped
+    edge, as the Gantt recipe does for clipped bars.
+  - `data-overlapping` gets no extra treatment: lanes and the Overlaps text
+    already show it.
+  - `data-repeated` hour labels and `clock-change` markers in both
+    `data-direction` values, `day-start`, `now` and `selected-interval` are
+    each distinct: dashed warning-colored lines for clock changes, a solid
+    strong line with a heading weight for day starts, a danger-colored line
+    for now, and a tinted band with a border for the selected interval.
+- **Agenda.** The agenda is a bordered scroll region with day headings,
+  a gap between days and event items with an inline-start rule. Buttons sit
+  at the inline end of each item. Times, overlaps and `empty-day` text are
+  muted.
+- **Built-in controls.** After [P1](#scheduler-recipe-prerequisites), the
+  Reschedule and Select buttons and every editor control are themed by
+  their own recipe classes, so `scheduler.css` restyles no button, input,
+  field or dialog. It adds only what the scheduler owns. The editor form
+  gets a token gap. `reschedule-error` gets the danger tone and
+  `draft-overlaps` the info tone, set through the inline alert recipe's
+  input custom properties (`--ghost-inline-alert-background`,
+  `--ghost-inline-alert-border-color` and `--ghost-inline-alert-foreground`),
+  as the board recipe does for its notices, so import order does not matter.
+- **Targets.** Reschedule and Select buttons keep at least a 24×24 CSS pixel
+  target and grow to 44×44 under `pointer: coarse`.
+- **Forced colors.** Under `forced-colors: active`, event blocks, the
+  selected interval, and the now, day-start and clock-change lines are drawn
+  with borders in system colors. The selected interval, which is a tinted
+  fill on screen, gets a border. Focus uses `Highlight`.
+- **Print.** One `@media print` block. The timeline and agenda drop their
+  maximum block size and scrolling, so every hour and day prints. Event
+  fills use `print-color-adjust: exact`, and the Reschedule and Select
+  buttons are hidden. The editor is already hidden by the
+  [theme print defaults](../themes/default.md#print). Paged printing with
+  repeated headings is out of scope. The guide recommends the agenda for
+  printing long ranges, because it flows in normal layout; the build records
+  whether each browser fragments the absolutely positioned timeline cleanly.
+- **Motion.** The recipe does not animate. Drag previews follow the pointer
+  without transitions.
+
+### Evidence {#scheduler-recipe-evidence}
+
+- Visual reference tests of the `scheduler/team-calendar` and
+  `scheduler/clock-change-week` fixtures with the recipe at each density, in
+  light and dark, at 1280 and 390 CSS pixels, in `dir="rtl"` and under forced
+  colors. In view: a selected event, a pending event, a rejected move, a
+  previewing drag, overlapping lanes, a focused short event with its details
+  panel, a clipped event, both clock-change directions, the now marker, the
+  selected interval, the agenda view and the open editor.
+- Browser tests that a drag works with the recipe alone (the hour size
+  resolves) and that `PageDown` moves by one visible timeline height at
+  every density.
+- A print-emulation test of a one-day and a seven-day range: every hour and
+  event prints, fills print, and no button prints.
+- An axe scan of the themed timeline, the agenda and the open editor, and a
+  contrast check of event text on its fill and of the focus ring in every
+  flagship palette.
+- A static test that every rule is in the `ghostvue-theme` layer with zero
+  specificity and that `--ghost-scheduler-gutter` is read but never
+  declared, and a test that a consumer rule with a single class selector
+  overrides a recipe declaration, including the hour size.
+- A bundle budget entry for `recipes/scheduler.css`, set by the
+  `pnpm size:write` rule (measured gzip plus 10%, rounded up to the next 100
+  bytes). The shared example block measures about 2.6 kB gzip unminified, so
+  the recipe is expected to stay under 3,500 bytes, close to the Gantt
+  recipe; a larger measurement needs review against this amendment. A minor
+  Changeset for `@ghostvue/themes`.
+- Docs: the guide's introduction and
+  [styling section](/components/scheduler#advanced-styling) lead with the
+  import. The three examples drop their shared block and keep only their
+  toolbar layout. The consumer CSS stays documented as the path for apps that
+  do not use `@ghostvue/themes`.

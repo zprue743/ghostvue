@@ -118,7 +118,9 @@ was charted.
 - **Dual y axes, logarithmic scales, annotations, reference lines, and
   thresholds.**
 - **A themed `GhostLineChart` in `@ghostvue/themes`.** This is the headless
-  contract. The reference example styles its parts.
+  contract. The reference example styles its parts. A
+  [proposed decision](#line-chart-themed-recipe-decision) keeps this
+  non-goal for now and records what would reopen it.
 
 ## Public API
 
@@ -1349,7 +1351,9 @@ written. The alternatives stay listed as the record of what was considered.
     as a required CI job, which flakes on shared runners.
 14. **L14: No themed `GhostLineChart` in the first delivery.** The reference
     example styles the parts. Alternative: ship a themed preset now, which
-    fixes series colors before the dashboard is reviewed.
+    fixes series colors before the dashboard is reviewed. A
+    [proposed decision](#line-chart-themed-recipe-decision) keeps this
+    after delivery, until the themes have series colors.
 15. **L15: A press inside the focused cell's box resolves to the focused
     observation;** otherwise nearest point, nearest measured series, ties to
     the earlier series. Tied values are always reachable by keyboard and the
@@ -1379,3 +1383,88 @@ option described in
 approval of the public API only. It releases the
 [implementation gate](#line-chart-implementation-gate) and is not merge
 approval of any implementation.
+
+## Themed recipe decision (proposed) {#line-chart-themed-recipe-decision}
+
+> [!IMPORTANT]
+> **Proposed. Not approved.** The opt-in recipes approved for the other
+> headless composites (see the
+> [Gantt](/specs/gantt#gantt-themed-recipe-amendment),
+> [board](/specs/board#board-themed-recipe-amendment) and
+> [query builder](/specs/query-builder#query-builder-themed-recipe-amendment)
+> amendments) raised the same question for the line chart. This section
+> proposes **not** adding a recipe stylesheet yet. Instead, the examples
+> become a correct, token-based styled example that apps copy, and a recipe
+> is reconsidered once the themes define series colors. The
+> [non-goal](#non-goals) and [L14](#line-chart-decisions) stay as they are,
+> and nothing in the approved public API changes. The repository owner
+> decides whether to keep the non-goal.
+
+### Why not a recipe yet {#line-chart-recipe-reasons}
+
+- **No series colors in the palettes.** A recipe colors series by
+  `data-series-index` and may read semantic tokens only. The semantic tokens
+  have no categorical or chart colors. The only hues are `primary` and the
+  four status tones. Of these, only `primary` changes between the flagship
+  palettes. `info`, `success`, `warning` and `danger` come from the shared
+  palette sheet and are the same in every palette. They also carry meaning:
+  coloring a team's series `danger` suggests a problem that the data does
+  not show. In the default palette, `primary` (`#1d4ed8`) and `info`
+  (`#0369a1`) are both blues. In the mono palette, `primary` is the text
+  color. A recipe would either reuse status meanings, hard-code colors
+  outside the token system, or need new tokens, which are a themes design
+  decision (DTCG tokens, `defineTheme` inputs and contrast checks in every
+  palette and mode), not a recipe.
+- **The non-color cues already carry the hard cases.** Lines and markers
+  use `currentColor`, and every series has a marker shape and dash pattern
+  ([L9](#line-chart-decisions)). Under `forced-colors: active` every series
+  resolves to the same system color whether or not a stylesheet colors it,
+  so the markers and dashes carry the distinction there. In print, strokes
+  and markers are foreground and print without background graphics. Only the
+  focus band of a missing value is a fill, and it shows only on focus. `data-dir` and the
+  chart's own mirroring handle RTL, and the chart reads its
+  [geometry variables](#rendering-and-customization) in pixels, so a
+  density-aware recipe would only add pixel values per density.
+- **Most of what remains is small.** Without series colors, a recipe would
+  style the legend layout, tick and axis text, the focus ring, the readout
+  box and the table toggle and buttons. The examples' stylesheet for that is
+  about 190 lines (about 1.6 kB gzip unminified), and its readout placement
+  and plot height are layout choices apps tune.
+
+### The styled example today {#line-chart-styled-example}
+
+The examples (`line-chart/read-only` and `line-chart/weekly-closures`) and
+the guide's [series snippet](/components/line-chart#series-cues) read six
+custom properties that no palette defines: `--ghost-accent-solid-bg`,
+`--ghost-warning-fg`, `--ghost-success-fg`, `--ghost-danger-fg`,
+`--ghost-surface-muted-fg` and `--ghost-focus-ring`. On a themed page they
+fall back to `LinkText`, fixed hex colors, `GrayText` and `Highlight`, so the
+"themed" chart follows neither the palette nor the color mode. In dark mode,
+series 3 falls back to `#b3261e`, which has 2.87:1 contrast against the
+default palette's dark surface (`#0d1219`), under the 3:1 minimum for
+graphics.
+
+### Proposed decision {#line-chart-recipe-proposal}
+
+1. **Now: a docs-only styled example.** The examples share one stylesheet
+   that reads only defined semantic tokens. Series colors come from four
+   input custom properties on the chart root, for example
+   `--line-chart-demo-series-0` to `-3`. These are example-local names, not
+   library API. Their defaults are defined tokens with at least 3:1 contrast
+   against `surface.bg` in every flagship palette and mode. The example also
+   gets a `forced-colors` rule that keeps the focus ring in `Highlight`. The
+   guide's series snippet uses the same tokens. This is a docs change;
+   `@ghostvue/themes` does not change.
+2. **Later: a recipe, after series tokens.** A proposal for categorical
+   series color tokens in `@ghostvue/themes` comes first: how many, how they
+   derive from a `defineTheme` palette, and contrast of at least 3:1 against
+   the surface and between neighboring series in every palette and mode. A
+   line chart recipe amendment follows that proposal, with the same contract
+   shape as the other opt-in recipes (file, opt-in list, scope
+   `[data-ghost-line-chart]`, `ghostvue-theme` layer with zero specificity,
+   states, forced colors, print and a bundle budget).
+
+Alternative: an opt-in `recipes/line-chart.css` now that colors series with
+`primary` and the status tones. It would ship the problems in the first
+bullet of [Why not a recipe yet](#line-chart-recipe-reasons), and changing
+series colors after release would change every themed chart that imports it.
