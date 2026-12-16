@@ -119,6 +119,9 @@ It defines:
   ([G4](#grid-keyboard-decisions)).
 - A themed `GhostDataGrid` in `@ghostvue/themes`. This specification is the
   headless layer; a themed wrapper is separate work, as it was for DataTable.
+  A [proposed amendment](#grid-themed-recipe-amendment) would narrow this
+  non-goal to an opt-in recipe stylesheet for the headless grid; until it is
+  approved, this non-goal stands.
 - Any change to `GhostDataTable`. It keeps native semantics and ordinary `Tab`
   traversal ([Compatibility](#compatibility-and-release-impact)).
 
@@ -938,7 +941,10 @@ and bidirectional text; the grid handles no arrow keys there.
 
 - Reuses `DataTableRowId`, `DataTableGetRowId`, `DataTableRow`, and DataTable's
   accessor resolution (shared internally, not copied).
-- Renders through `GhostTable` parts so table styling hooks stay consistent.
+- Renders native table elements that carry the `GhostTable` classes
+  (`ghost-table`, `ghost-table-row`, `ghost-table-cell` and the others), so
+  table styling hooks stay consistent. It does not render the `GhostTable`
+  part components, whose own `data-part` values would replace the grid's.
 - Uses `isImeComposing` for composition-safe `Enter` and `Escape`, the
   library's SSR-stable ID helper for error descriptions, and
   `GhostVisuallyHidden` for the status element.
@@ -1328,3 +1334,165 @@ Resolved review questions:
 3. **iOS keyboard dismissal.** Accepted for `0.3.0`: hiding the virtual
    keyboard from the accessory bar blurs the editor and discards the draft
    under E5, as described in [Mobile and touch](#mobile-and-touch).
+
+## Themed recipe stylesheet amendment (proposed) {#grid-themed-recipe-amendment}
+
+> [!IMPORTANT]
+> **Proposed. Not approved.** This amendment proposes an opt-in recipe
+> stylesheet in `@ghostvue/themes` for the headless grid, following the
+> opt-in recipes approved for the other headless composites (see the
+> [Gantt](/specs/gantt#gantt-themed-recipe-amendment),
+> [board](/specs/board#board-themed-recipe-amendment) and
+> [query builder](/specs/query-builder#query-builder-themed-recipe-amendment)
+> amendments). Reversing a recorded non-goal is the repository owner's
+> decision. Until approval is recorded here, the sections above stay
+> authoritative and the [non-goal](#non-goals) stands. On approval, that
+> non-goal reads: "A themed `GhostDataGrid` component in `@ghostvue/themes`.
+> No themed wrapper is planned; an opt-in recipe stylesheet for the headless
+> grid is approved separately." Nothing in the approved public API above
+> changes, and `@ghostvue/vue` needs no change for the recipe.
+
+On a page themed with `@ghostvue/themes`, the grid is already partly themed.
+It renders the `GhostTable` class hooks ([Composition](#composition)), so the
+always-loaded table recipe gives it muted header text over a bottom border,
+row borders, cell padding that follows `data-ghost-density`, and
+forced-colors borders. What no recipe styles is everything that belongs to
+the grid itself:
+
+- The focused cell falls back to the browser's default focus outline. Only
+  the `data-grid/estimate-editor` example adds its own
+  (`outline: 2px solid currentColor`); `basic`, `locked-rows`,
+  `rejected-edit` and `rtl` carry no CSS at all.
+- The editor is an unstyled native text input inside a themed cell, with the
+  browser's border, background and height, so opening it on a single-line
+  row can make the row taller.
+- An invalid cell has no treatment beyond its error text, and that text runs
+  inline after the value unless the app sets it on its own line.
+- The empty state is an unstyled cell.
+
+Each of these is short to style but easy to get wrong per palette, mode and
+density: the focus ring needs 3:1 contrast against the cell in every palette, an
+error must not rely on color alone, and the editor's own styling must not make a
+single-line row taller at any density. That is the case for a small recipe
+instead of another copied block. A docs-only styled example was considered and
+rejected: it leaves every themed app to copy the same accessibility-relevant
+rules, which is the copy-paste the other opt-in recipes removed. Folding the
+rules into the always-loaded table recipe was also rejected: it would change
+rendering for apps that already style grid focus inside a theme scope, for
+example by adding an outline beside an app's own box-shadow ring.
+
+### Contract {#grid-recipe-contract}
+
+- **File.** Source `packages/themes/src/ghost-data-grid.css`, published as
+  `@ghostvue/themes/recipes/data-grid.css`. It is opt-in: it is not
+  concatenated into `default.css` and the all-in `@ghostvue/themes` import
+  does not load it, so apps that already style the grid see no change until
+  they import it. It needs a palette and `base.css`, as every recipe does,
+  and builds on the table recipe (`recipes/table.css`, part of
+  `default.css`); an app that imports recipes one by one imports both.
+- **Opt-in build path.** The file is added to the existing opt-in list
+  (`themesOptInCssRecipes` in `packages/vue/registry/primitives.registry.json`),
+  which keeps it out of `default.css` and out of the every-recipe check in
+  `themes-css-imports.test.ts`.
+- **No new API.** No component, export, prop, slot, part, attribute or custom
+  property is added. The recipe styles only the documented
+  [styling hooks](#rendering-and-customization). This amendment documents
+  the `GhostTable` classes the grid already renders (`ghost-table` on the
+  grid, `ghost-table-head`, `ghost-table-body`, `ghost-table-row`,
+  `ghost-table-header-cell` and `ghost-table-cell`) as stable hooks, because
+  the grid's table styling depends on them. Markup an app builds with
+  `useGhostDataGrid` gets no recipe styling unless it renders the same
+  classes and hooks on its own elements.
+- **Scope.** The grid has no wrapper root and no `data-ghost-*` marker of its
+  own, so every selector starts at a theme scope (`.ghost-theme` or
+  `.ghost-themed-scope`) followed by `.ghost-table[data-part='grid']`. The
+  class keeps it apart from `GhostLineChart`, whose `grid` part is a `div`
+  without it. Outside a theme scope the recipe does nothing. The status
+  element is visually hidden and gets no rule.
+- **Cascade.** Every rule sits in the `ghostvue-theme` layer and every
+  complete selector is wrapped in `:where()`, as in the other recipes, so any
+  consumer rule wins and an app's existing grid CSS keeps working when it
+  adds the import.
+- **Tokens.** Colors read semantic tokens only, so color modes and every
+  `defineTheme` palette apply without mode branches. Sizes read `space.*`,
+  `focus.ring.*` and `border.*`, so `data-ghost-density` keeps working
+  through the table recipe's padding. Logical properties make `dir="rtl"`
+  mirror.
+- **Every state is visible.**
+  - **Focus.** A focused cell (`[data-part='cell']:focus-visible`) gets the
+    token focus ring, drawn inside the cell with a negative offset so a
+    neighboring cell or an app's scroll region never clips it.
+    An empty grid makes the `<table>` itself the `Tab` stop, so a focused
+    empty grid (`[data-part='grid']:focus-visible`) gets the same ring.
+    `data-active` without focus gets no treatment: it marks the remembered
+    `Tab` stop, not focus.
+  - **Editing.** The `data-editing` cell keeps the same ring through
+    `:focus-within`, so focus never seems to vanish when the editor opens.
+    The editor fills the cell's content box and inherits its font and line
+    height, with no border, padding or background of its own, so the
+    editor's styling does not make a single-line row taller at any density.
+    The guarantee is limited to that: opening the editor replaces the
+    cell's display content with a single-line input (the two are exclusive
+    in the markup), so a row whose height comes from wrapping or multi-line
+    display content can get shorter while editing. Keeping such a row's
+    height would need a component change, which this amendment does not
+    propose. The editor deliberately does not carry the `ghost-input` class:
+    the input recipe's control height and border would grow the row. Known
+    tradeoff: the inherited small type size is under 16 CSS pixels, so iOS
+    Safari zooms the page when the editor takes focus; the guide notes it,
+    and an app that wants to avoid the zoom raises the grid's font size.
+  - **Invalid.** A `data-invalid` cell gets an inline-start border of at least 2
+    CSS pixels in `--ghost-border-danger`, which is meant for non-text
+    indicators (the `status.danger.border` token is a soft tint, about 1.3:1 on
+    a light surface). The cell's inline-start padding shrinks by the same width,
+    so the cell's content does not shift. The `cell-error` text sits on its own
+    line in the danger text color at the extra-small type size. The visible
+    sentence is the primary cue, so the state never relies on color alone.
+  - **Read-only.** Read-only cells keep the same text color and surface as
+    editable cells, because their values must stay as legible. Editable
+    cells (`[data-part='cell']:not([data-readonly])`) show a text cursor on
+    hover. `aria-readonly` conveys the state to assistive technology.
+  - **Empty.** The `empty` cell gets muted text, padding and centered
+    content.
+- **Narrow layouts.** The grid creates no scroll container. Apps keep
+  wrapping it in a named, focusable region, as the guide shows; the table
+  recipe's `ghost-table-scroll-container` class already styles such a
+  wrapper. Cells set `block-size: 24px` as a minimum (in a table, a cell's
+  block size acts as its minimum height) at every density, so the second
+  tap that opens the editor has a 24×24 target.
+- **Forced colors.** Under `forced-colors: active` the focus ring on a cell
+  and on a focused empty grid uses `Highlight`, and the invalid border uses
+  `CanvasText` at the same width, so focus and errors stay visible after
+  fills are dropped.
+- **Print.** No print block beyond hiding the focus ring. The grid has no
+  scroll container and no fills, so the
+  [theme print defaults](../themes/default.md#print) are enough; the invalid
+  border and error text print as foreground.
+- **Motion.** The recipe does not animate.
+
+### Evidence {#grid-recipe-evidence}
+
+- Visual reference tests of the `data-grid/estimate-editor` fixture with the
+  recipe at each density, in light and dark, at 1280 and 390 CSS pixels, in
+  `dir="rtl"` and under forced colors, with a focused cell, an open editor,
+  an invalid cell with its error, read-only rows and a focused empty grid.
+- A browser test that opening the editor does not make a single-line row
+  taller at any density, and that the focus ring on a cell and on a focused
+  empty grid is not clipped by a neighboring cell or the app's scroll
+  region.
+- An axe scan of the themed grid with the editor closed and open, and a
+  check in every flagship palette and mode that the focus ring and the
+  invalid border each have at least 3:1 contrast against the cell.
+- A static test that every rule is in the `ghostvue-theme` layer with zero
+  specificity, and a test that a consumer rule with a single class selector
+  overrides a recipe declaration.
+- A bundle budget entry for `recipes/data-grid.css`, set by the
+  `pnpm size:write` rule (measured gzip plus 10%, rounded up to the next 100
+  bytes). The recipe is expected to stay under 800 bytes of minified gzip; a
+  larger
+  measurement needs review against this amendment. A minor Changeset for
+  `@ghostvue/themes`.
+- Docs: the guide leads its [styling section](/components/data-grid#styling)
+  with the import, the estimate example uses the recipe instead of its own
+  CSS, and the consumer CSS stays documented as the path for apps that do not
+  use `@ghostvue/themes`.
