@@ -2,8 +2,9 @@
 /**
  * Fails a pull request that changes guarded paths (CI, release policy, check
  * scripts and their helpers, agent guidance, budgets, baselines) until it
- * carries the approval label for each tier it touches. Path tiers and labels
- * live in scripts/lib/guarded-paths-check.js.
+ * carries the approval label for each tier it touches, and fails a PR that
+ * changes `.github/workflows/**` while behind its base branch. Path tiers,
+ * labels and the up-to-date rule live in scripts/lib/guarded-paths-check.js.
  *
  * Runs from the Guarded paths workflow on `pull_request_target`, with the base
  * branch checked out. It reads the PR's changed files from the GitHub API and
@@ -15,7 +16,9 @@ import { join } from 'node:path'
 import {
   collectGuardedImports,
   evaluateGuardedPaths,
+  fetchCommitsBehindBase,
   formatGuardedPathsReport,
+  pathsRequiringUpToDateBase,
 } from './lib/guarded-paths-check.js'
 import { resolvePrLabels } from './lib/pr-changeset-check.js'
 
@@ -119,15 +122,38 @@ const labels = await resolvePrLabels({
   apiUrl,
 })
 
+const files = await changedFiles()
+const baseRef = pullRequest.base.ref
+
+// Only workflow changes need the compare request. The workflow also runs on
+// `labeled`, so applying the approval label re-checks freshness against the
+// base branch tip at that moment.
+const commitsBehindBase =
+  pathsRequiringUpToDateBase(files).length > 0
+    ? await fetchCommitsBehindBase({
+        repository,
+        baseRef,
+        headSha: pullRequest.head.sha,
+        token,
+        apiUrl,
+      })
+    : undefined
+
 const result = evaluateGuardedPaths({
-  files: await changedFiles(),
+  files,
   labels,
   guardedImports,
+  commitsBehindBase,
+  baseRef,
 })
 const report = formatGuardedPathsReport(result)
 
 if (result.status === 'fail') {
-  console.error(`Guarded paths changed without approval.\n${report}`)
+  console.error(
+    result.outdated
+      ? `Workflow changes must be up to date with ${baseRef}.\n${report}`
+      : `Guarded paths changed without approval.\n${report}`,
+  )
   process.exit(1)
 }
 

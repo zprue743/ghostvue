@@ -18,6 +18,16 @@
  * helper changes the check as surely as editing the script.
  * {@link collectGuardedImports} walks those imports on the base branch.
  *
+ * A PR that changes `.github/workflows/**` must also be up to date with its
+ * base branch. Workflow files are shared YAML that the repository's own tests
+ * check as a whole (for example, one pinned version per action across
+ * workflows), so a workflow change that passed CI on an old merge base can
+ * still break the base branch once merged next to newer workflow edits.
+ * Requiring every PR to be up to date would also prevent this but costs a full
+ * CI run per merge; only workflow PRs carry this risk. The approval label does
+ * not waive it: the maintainer label says the change is wanted, not that its
+ * checks ran against current code.
+ *
  * The workflow runs on `pull_request_target` from the base branch and never
  * checks out PR code, so a PR cannot weaken the path list, the script, or the
  * workflow step that judges it.
@@ -64,6 +74,12 @@ export const GUARD_TIERS = [
     ],
   },
 ]
+
+/**
+ * Paths whose changes must be checked against the current base branch tip.
+ * See the module comment for why only workflows are held to this.
+ */
+export const UP_TO_DATE_PATTERN = /^\.github\/workflows\//u
 
 /**
  * @param {string} filePath
@@ -158,15 +174,108 @@ export function collectGuardedImports({
 }
 
 /**
+ * Return the changed paths that require the PR to be up to date with its base
+ * branch. The caller asks the API how far behind the PR is only when this is
+ * non-empty, so other PRs never depend on that request.
+ *
+ * @param {readonly (string | { path: string })[]} files
+ * @returns {string[]}
+ */
+export function pathsRequiringUpToDateBase(files) {
+  return files
+    .map((entry) =>
+      normalizePath(typeof entry === 'string' ? entry : entry.path),
+    )
+    .filter((path) => UP_TO_DATE_PATTERN.test(path))
+}
+
+/**
+ * Count the base branch commits the PR head does not contain, using the
+ * compare API (`behind_by` of `base...head`). The job never checks out the
+ * PR, so asking the API avoids fetching history. `baseRef` should be the base
+ * branch name rather than a recorded SHA, so the count is against the branch
+ * tip at the time the check runs.
+ *
+ * Throws on any API failure: the caller fails the check rather than passing a
+ * workflow PR whose freshness is unknown.
+ *
+ * @param {{
+ *   repository: string
+ *   baseRef: string
+ *   headSha: string
+ *   token: string
+ *   apiUrl?: string
+ *   fetchImpl?: typeof fetch
+ * }} params
+ * @returns {Promise<number>}
+ */
+export async function fetchCommitsBehindBase({
+  repository,
+  baseRef,
+  headSha,
+  token,
+  apiUrl = 'https://api.github.com',
+  fetchImpl = globalThis.fetch,
+}) {
+  const baseUrl = apiUrl.replace(/\/+$/u, '')
+  // Branch names keep their slashes, as the compare endpoint expects
+  // `release/1.x...sha`; other reserved characters are escaped.
+  const encodeRef = (/** @type {string} */ ref) =>
+    encodeURIComponent(ref).replaceAll('%2F', '/')
+  const range = `${encodeRef(baseRef)}...${encodeRef(headSha)}`
+  // per_page=1 keeps the commit list small; `behind_by` covers the whole range.
+  const response = await fetchImpl(
+    `${baseUrl}/repos/${repository}/compare/${range}?per_page=1`,
+    {
+      headers: {
+        Accept: 'application/vnd.github+json',
+        Authorization: `Bearer ${token}`,
+        'User-Agent': 'ghostvue-guarded-paths-check',
+        'X-GitHub-Api-Version': '2022-11-28',
+      },
+    },
+  )
+  if (!response.ok) {
+    throw new Error(
+      `Comparing ${baseRef}...${headSha} failed with HTTP ${response.status}`,
+    )
+  }
+  /** @type {{ behind_by?: unknown }} */
+  const data = await response.json()
+  const behindBy = data.behind_by
+  if (
+    typeof behindBy !== 'number' ||
+    !Number.isInteger(behindBy) ||
+    behindBy < 0
+  ) {
+    throw new Error(
+      `Comparing ${baseRef}...${headSha} returned no usable behind_by count`,
+    )
+  }
+  return behindBy
+}
+
+/**
+ * Judge a PR's changed files against the approval labels and, for workflow
+ * changes, against how far the PR is behind its base branch.
+ *
+ * `commitsBehindBase` is the result of {@link fetchCommitsBehindBase}. Leave
+ * it undefined only when {@link pathsRequiringUpToDateBase} is empty; a
+ * workflow change evaluated without it fails, because its freshness is
+ * unknown.
+ *
  * @param {{
  *   files: readonly (string | { path: string })[]
  *   labels: readonly string[]
  *   tiers?: readonly GuardTier[]
  *   guardedImports?: ReadonlySet<string>
+ *   commitsBehindBase?: number
+ *   baseRef?: string
  * }} params
  * @returns {{
  *   status: 'pass' | 'fail'
  *   guarded: { tier: GuardTier['id']; labels: readonly string[]; description: string; paths: string[]; approved: boolean }[]
+ *   outdated: { baseRef: string; commitsBehind: number | null; paths: string[] } | null
  * }}
  */
 export function evaluateGuardedPaths({
@@ -174,6 +283,8 @@ export function evaluateGuardedPaths({
   labels,
   tiers = GUARD_TIERS,
   guardedImports = new Set(),
+  commitsBehindBase,
+  baseRef = 'master',
 }) {
   const labelSet = new Set(labels)
   const maintainerTier = tiers.find((tier) => tier.id === 'maintainer') ?? null
@@ -201,9 +312,24 @@ export function evaluateGuardedPaths({
       approved: tier.labels.some((label) => labelSet.has(label)),
     }))
 
+  const upToDatePaths = pathsRequiringUpToDateBase(files)
+  const outdated =
+    upToDatePaths.length > 0 &&
+    (commitsBehindBase === undefined || commitsBehindBase > 0)
+      ? {
+          baseRef,
+          commitsBehind: commitsBehindBase ?? null,
+          paths: upToDatePaths,
+        }
+      : null
+
   return {
-    status: guarded.every((entry) => entry.approved) ? 'pass' : 'fail',
+    status:
+      outdated === null && guarded.every((entry) => entry.approved)
+        ? 'pass'
+        : 'fail',
     guarded,
+    outdated,
   }
 }
 
@@ -212,8 +338,26 @@ export function evaluateGuardedPaths({
  * @returns {string}
  */
 export function formatGuardedPathsReport(result) {
-  if (result.guarded.length === 0) return 'No guarded paths changed.'
-  return result.guarded
+  /** @type {string[]} */
+  const sections = []
+  const { outdated } = result
+  if (outdated) {
+    const distance =
+      outdated.commitsBehind === null
+        ? `may be behind ${outdated.baseRef}`
+        : `is ${outdated.commitsBehind} commit${outdated.commitsBehind === 1 ? '' : 's'} behind ${outdated.baseRef}`
+    sections.push(
+      [
+        `Out of date: this PR changes workflow files and ${distance}. Update the branch with ${outdated.baseRef} (merge or rebase) and push, so CI runs against the current workflows. An approval label does not waive this.`,
+        ...outdated.paths.map((path) => `  - ${path}`),
+      ].join('\n'),
+    )
+  }
+  if (result.guarded.length === 0) {
+    sections.push('No guarded paths changed.')
+    return sections.join('\n')
+  }
+  const tiers = result.guarded
     .map((entry) => {
       const state = entry.approved ? 'approved' : 'needs approval'
       const lines = [
@@ -223,4 +367,6 @@ export function formatGuardedPathsReport(result) {
       return lines.join('\n')
     })
     .join('\n')
+  sections.push(tiers)
+  return sections.join('\n')
 }
