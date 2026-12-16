@@ -99,6 +99,15 @@ export interface GhostDataTablePresetFooterSlotProps {
   setPageIndex: (pageIndex: number) => void
 }
 
+/**
+ * Props of an opted-in `expandIndicator` slot, which replaces the expand
+ * button's default `▸` / `▾` glyph with consumer artwork.
+ */
+export interface GhostDataTablePresetExpandIndicatorSlotProps {
+  /** Whether the row is expanded; changes together with `aria-expanded`. */
+  expanded: boolean
+}
+
 interface GhostDataTablePresetLayoutSlots {
   toolbarStart?: () => unknown
   toolbarEnd?: () => unknown
@@ -111,6 +120,15 @@ interface GhostDataTablePresetLayoutSlots {
   emptyDescription?: () => unknown
   /** Controls in the empty state, such as a button that clears filters. */
   emptyActions?: () => unknown
+  /**
+   * Decorative artwork inside each row's expand button, in place of the
+   * default glyph. The preset wraps it in an `aria-hidden`
+   * `data-part="expand-indicator"` span, so the button keeps its
+   * `rowExpansionLabel` name and a themed preset drops its painted mark.
+   */
+  expandIndicator?: (
+    props: GhostDataTablePresetExpandIndicatorSlotProps,
+  ) => unknown
 }
 
 /** Opt-in layout regions of {@link GhostDataTablePreset}. */
@@ -188,8 +206,9 @@ export interface GhostDataTablePresetProps<
 > extends GhostDataTableTableProps<TColumns> {
   /**
    * Opt into the named layout slots on this preset: `toolbarStart`,
-   * `toolbarEnd`, `bulkActions`, `footer`, `emptyDescription`, and
-   * `emptyActions`. Omit to keep every layout slot name available for cells.
+   * `toolbarEnd`, `bulkActions`, `footer`, `emptyDescription`,
+   * `emptyActions`, and `expandIndicator`. Omit to keep every layout slot
+   * name available for cells.
    */
   layoutSlots?: readonly TLayout[]
   /**

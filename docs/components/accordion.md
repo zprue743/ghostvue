@@ -31,6 +31,44 @@ carries `aria-hidden="true"` because the trigger already exposes its state
 through `aria-expanded`. Its CSS reads that attribute, so the visible
 indicator and the announced state cannot drift apart.
 
+### Replace or remove the chevron {#disclosure-mark}
+
+A themed `GhostAccordionTrigger` shows a chevron at the inline end of the row.
+It points down while the panel is closed and turns to point up when it opens,
+following the trigger's `data-state`. The theme paints it on the trigger's
+`::after` in `currentColor` at `--ghost-action-icon-size`, so it follows the
+trigger's text, disabled, and forced-colors styling. It has no text, so it
+never joins the heading button's accessible name. The turn is animated only
+when the reader has not asked for reduced motion.
+
+The billing questions above replace it. Their plus/minus `<svg>` carries
+`data-part="expand-indicator"` as a direct child of the trigger, which turns
+the default chevron off for that trigger:
+
+```vue
+<GhostAccordionTrigger>
+  <span>{{ item.question }}</span>
+  <svg data-part="expand-indicator" aria-hidden="true" focusable="false">
+    <!-- your artwork -->
+  </svg>
+</GhostAccordionTrigger>
+```
+
+Without `data-part="expand-indicator"` the trigger would show both marks. A
+leading `data-part="icon"` in the label does not turn the chevron off. To
+remove the chevron everywhere without replacing it, set `content: none` on the
+trigger's `::after`. The theme's rules sit in a cascade layer, so no
+`!important` is needed:
+
+```css
+.ghost-accordion-header > .ghost-collapsible-trigger::after {
+  content: none;
+}
+```
+
+Headless accordions from `@ghostvue/vue` never show the chevron, even when
+`default.css` is loaded.
+
 ## Multiple expansion
 
 <GhostExample id="accordion/themed" />
@@ -47,6 +85,8 @@ accordions on the same page.
 - Arrow keys, Home, and End optionally move focus among direct triggers (no roving
   `tabindex`).
 - Non-collapsible single mode sets `aria-disabled="true"` on the open trigger.
+- The themed chevron is decorative. `aria-expanded` carries the state; the
+  chevron only mirrors it.
 - Root and item `disabled` prevent toggling.
 
 ## Advanced: headless composition {#advanced-headless-composition}

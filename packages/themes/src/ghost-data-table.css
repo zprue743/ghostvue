@@ -361,6 +361,69 @@
         &:where(:disabled) {
           color: var(--ghost-action-disabled-fg);
         }
+
+        /*
+         * Default expand mark (data table spec, "Default expand mark
+         * amendment"; ADR 0013 rules 2 and 3). The headless preset keeps its
+         * aria-hidden `▸` / `▾` glyph and tags it `expand-glyph`, so the theme
+         * hides it here and paints the descending sort chevron instead. The
+         * mark has no text, so `aria-label` stays the button's only name.
+         * Consumer artwork marked `expand-indicator` (the preset's
+         * `#expandIndicator` slot, or a manual composition's own child) turns
+         * the mark off. Removing the mark with `content: none` does not bring
+         * the glyph back.
+         */
+        & > :where([data-part='expand-glyph']) {
+          display: none;
+        }
+
+        &:where(:not(:has(> [data-part='expand-indicator'])))::after {
+          content: '';
+          inline-size: var(--ghost-action-icon-size);
+          block-size: var(--ghost-action-icon-size);
+          background: currentColor;
+          clip-path: polygon(
+            50% 78%,
+            12% 39%,
+            21% 30%,
+            50% 59%,
+            79% 30%,
+            88% 39%
+          );
+          /* Collapsed points to the inline end, like `▸`. */
+          rotate: -90deg;
+        }
+
+        /*
+         * Right to left: collapsed points to the other inline end. This reads
+         * the nearest `dir` attribute rather than `:dir(rtl)`: bundlers that
+         * lower `:dir()` for older targets (Vite's default CSS minifier does)
+         * rewrite it to a `:lang()` list, which ignores `dir` entirely. The
+         * second rule restores an `ltr` island inside an `rtl` page.
+         */
+        :where([dir='rtl']) &::after,
+        &:where([dir='rtl'])::after {
+          rotate: 90deg;
+        }
+
+        :where([dir='rtl'] [dir='ltr']) &::after,
+        :where([dir='rtl']) &:where([dir='ltr'])::after {
+          rotate: -90deg;
+        }
+
+        /* Expanded points down, like `▾`, in either direction. It reads
+           `aria-expanded`, not the row's `data-expanded`, so a manual
+           composition that binds only the button props still works. */
+        &:where([aria-expanded='true'])::after {
+          rotate: 0deg;
+        }
+
+        @media (prefers-reduced-motion: no-preference) {
+          &::after {
+            transition: rotate var(--ghost-motion-duration-fast)
+              var(--ghost-motion-easing-standard);
+          }
+        }
       }
 
       @media (pointer: coarse) {
@@ -413,6 +476,26 @@
           > :where(.ghost-table-header-cell)
           > :where(button[data-part='sort-button'])::after {
           forced-color-adjust: none;
+        }
+
+        /* A background-painted mark would vanish under forced colors. In a
+           selected row the cell resets the button to `auto`, so it keeps
+           `ButtonFace` behind `ButtonText`. */
+        &
+          > :where(.ghost-table-body)
+          > :where(.ghost-table-row)
+          > :where(.ghost-table-cell)
+          > :where([data-part='expand-button'])::after {
+          forced-color-adjust: none;
+          background: ButtonText;
+        }
+
+        &
+          > :where(.ghost-table-body)
+          > :where(.ghost-table-row)
+          > :where(.ghost-table-cell)
+          > :where([data-part='expand-button']:disabled)::after {
+          background: GrayText;
         }
 
         &:where([aria-busy='true'])

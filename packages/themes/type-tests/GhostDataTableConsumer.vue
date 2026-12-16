@@ -19,6 +19,9 @@ const helper = defineDataTableColumns<Invoice>()
 const columns = [
   helper.accessorKey('amount', { id: 'footer', header: 'Amount' }),
 ]
+const expandIndicatorColumns = [
+  helper.accessorKey('amount', { id: 'expandIndicator', header: 'Amount' }),
+]
 const root = useTemplateRef<GhostDataTableThemedExposed<Invoice>>('root')
 function firstPage() {
   root.value?.setPageIndex(1)
@@ -69,6 +72,25 @@ function resetSort() {
           </button>
           <!-- @vue-expect-error Opted-in footer uses pagination props. -->
           {{ footer.value }}
+        </template>
+      </GhostDataTablePreset>
+      <!-- The themed pass-through keeps the opted-in expandIndicator props. -->
+      <GhostDataTablePreset
+        :columns="columns"
+        :layout-slots="['expandIndicator']"
+      >
+        <template #expandIndicator="{ expanded }">
+          {{ expanded satisfies boolean }}
+          <!-- @vue-expect-error `expanded` is a boolean. -->
+          {{ expanded.toUpperCase() }}
+        </template>
+      </GhostDataTablePreset>
+      <!-- Without the opt-in, a column named expandIndicator keeps its cell slot. -->
+      <GhostDataTablePreset :columns="expandIndicatorColumns">
+        <template #expandIndicator="slotProps">
+          {{ slotProps.value.toFixed(2) }}
+          <!-- @vue-expect-error The layout signature is not opted in. -->
+          {{ slotProps.expanded }}
         </template>
       </GhostDataTablePreset>
     </template>

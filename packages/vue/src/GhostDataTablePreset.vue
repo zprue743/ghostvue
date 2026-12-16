@@ -623,7 +623,29 @@ function renderDetail(row: PresetRowExtra): VNodeChild {
                   v-bind="row.expandProps"
                   @click="row.toggleExpanded"
                 >
-                  <span aria-hidden="true">{{
+                  <!--
+                    Both spans are direct children of the button and
+                    aria-hidden, so `aria-label` stays the only name. The
+                    `expand-indicator` part turns a themed table's painted
+                    mark off; `expand-glyph` lets the theme hide the default
+                    glyph without matching a bare span (data table spec,
+                    "Default expand mark amendment").
+                  -->
+                  <span
+                    v-if="hasLayoutSlot('expandIndicator')"
+                    aria-hidden="true"
+                    data-part="expand-indicator"
+                  >
+                    <CellContent
+                      :render="
+                        () =>
+                          slots['expandIndicator']?.({
+                            expanded: row.isExpanded,
+                          })
+                      "
+                    />
+                  </span>
+                  <span v-else aria-hidden="true" data-part="expand-glyph">{{
                     row.isExpanded ? '▾' : '▸'
                   }}</span>
                 </button>

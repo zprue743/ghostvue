@@ -43,11 +43,24 @@
       },
       {
         "name": "expand-button",
-        "description": "Button that toggles detail content."
+        "description": "Button that toggles detail content. Its ::after paints a default chevron in currentColor that points to the inline end when collapsed and down when expanded, following aria-expanded; set content: none on it to remove the mark."
+      },
+      {
+        "name": "expand-glyph",
+        "description": "The headless preset's aria-hidden text glyph inside the expand button; the theme hides it and paints the chevron instead."
+      },
+      {
+        "name": "expand-indicator",
+        "description": "Replacement artwork inside the expand button, from the opted-in #expandIndicator slot or a manual composition's own child. It turns the default chevron off."
       }
     ],
     "states": [],
-    "cssProperties": []
+    "cssProperties": [
+      {
+        "name": "--ghost-action-icon-size",
+        "description": "Size of the expand button's default chevron."
+      }
+    ]
   },
   "accessibility": {
     "role": "table",
