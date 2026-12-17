@@ -51,10 +51,7 @@ sections:
     applicable: true
   compatibility:
     applicable: true
-unresolvedQuestions:
-  - question: 'Field composition: a GhostFieldControl `required` slot prop reaches the search text input as native `required`. In multiple mode the query is empty while values are selected, so the form cannot be submitted. Strip native `required` from GhostComboboxInput and leave constraint validation to the root mirror (recommended), or keep it and document the limit.'
-    blocking: false
-    reviewer: zprue743
+unresolvedQuestions: []
 ---
 
 # GhostCombobox specification
@@ -316,14 +313,11 @@ props landing on the input part, not the root:
 
 - Field `disabled` disables the input only. Set `disabled` on `GhostCombobox`
   as well to disable the trigger and options.
-- Known limitation: field `required` also reaches the text input as native
-  `required`. That input holds the query, which in multiple mode is empty
-  once focus has left the widget, so a multiple combobox inside a required
-  `GhostField` blocks native form submission even with values selected. Until that changes, do not spread the slot's `required` onto the
-  input in multiple mode (bind the other slot props, and set `required` on
-  the root with a `name`). The intended behavior is that the input carries
-  `aria-required` only and the root mirror owns constraint validation; see
-  the non-blocking question in this spec's frontmatter.
+- Field `required` sets `aria-required` on the input only. The input never
+  carries native `required`, because it holds the query, which in multiple
+  mode is empty while values are selected. The root's mirror owns constraint
+  validation, so set `required` and `name` on `GhostCombobox` as well to block
+  submission while nothing is selected.
 
 ### Async behavior
 
@@ -581,9 +575,7 @@ Additive Changesets for `@ghostvue/vue` and `@ghostvue/themes`.
 
 ## Open architectural questions
 
-None blocking. One non-blocking question is recorded in this spec's
-frontmatter: native `required` on the text input under
-[Field composition](#field-composition).
+None.
 
 ## Follow-ups
 

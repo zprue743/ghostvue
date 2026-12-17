@@ -1031,8 +1031,10 @@ describe('GhostCombobox', () => {
     // The root's own `invalid` / `required` are false; the field's state wins.
     expect(input.attributes('aria-invalid')).toBe('true')
     expect(input.attributes('aria-required')).toBe('true')
-    // The raw slot key is not rendered as an attribute.
+    // The raw slot key is not rendered as an attribute, and the root's mirror,
+    // not the query input, owns native required validation.
     expect(input.attributes('invalid')).toBeUndefined()
+    expect(input.attributes('required')).toBeUndefined()
   })
 
   it('leaves aria-invalid unset for a valid field and honours the root invalid prop', () => {

@@ -41,7 +41,7 @@ sections:
   compatibility:
     applicable: true
 unresolvedQuestions:
-  - question: 'Field composition: GhostFieldControl slot props spread onto GhostSlider land on the unlabelable root, so the label, description, and invalid state never reach the thumbs. Route `aria-describedby` / `aria-invalid` to the thumbs and name them from the field label (recommended), or keep Field composition out of scope.'
+  - question: 'Field label: GhostFieldLabel cannot name GhostSlider, because the field `id` lands on the root `div`, which is not labelable. Name the thumbs from the field label, or keep requiring an explicit `aria-label` / `aria-labelledby`.'
     blocking: false
     reviewer: zprue743
   - question: 'Cross-axis arrow keys: a horizontal slider ignores ArrowUp / ArrowDown and a vertical one ignores ArrowLeft / ArrowRight, while the APG slider pattern maps both pairs in every orientation. Keep the orientation-only mapping (shipped) or accept all four arrows.'
@@ -80,8 +80,8 @@ The control participates in native HTML forms through hidden inputs, and
 - It does not own labeling primitives (`GhostField`). Consumers supply
   names through `aria-label` or `aria-labelledby` on the component, which it
   moves onto the thumbs (see [Semantics](#semantics-and-relationships)).
-  Spreading `GhostFieldControl` slot props onto the slider is not supported
-  yet (see [Use inside GhostField](#use-inside-ghostfield)).
+  `GhostFieldLabel` does not name the thumbs
+  (see [Use inside GhostField](#use-inside-ghostfield)).
 - It does not implement tick marks, value labels along the track, or an
   editable numeric companion field. Those are composition.
 - It does not implement time or date picking; `min` / `max` / `step` are plain
@@ -113,19 +113,16 @@ Headless `@ghostvue/vue` `GhostSlider` / `useGhostSlider`:
 
 Native attributes and listeners fall through to the **root** track container
 (`data-part="root"`), except `aria-label` and `aria-labelledby`, which name the
-thumbs instead. The component owns `aria-orientation` on the thumbs when
+thumbs instead, and `aria-describedby`, `aria-invalid`, and `aria-required`,
+which go to every thumb. The component owns `aria-orientation` on the thumbs when
 vertical and the thumb `role` / value attributes. Do not redeclare owned ARIA
 as camelCase props except `valueText` for the simple single-thumb case.
-Other ARIA attributes, including `aria-describedby` and `aria-invalid`, stay
-on the root, which has no role, so assistive technology does not associate
-them with the thumbs.
+Other ARIA attributes stay on the root, which has no role, so assistive
+technology does not associate them with the thumbs. `invalid` and `required`,
+which `GhostFieldControl` passes, are not props and are not rendered.
 
 Consumer `class` merges with `ghost-slider`. Consumer `style` merges over the
-root's inline layout styles when it reaches the component as an object (a
-static `style="…"` or an object / array `:style` in a template). Known
-limitation: a string `style` value (`:style="someString"`, or a string passed
-through `h()`) is dropped on the headless root; the themed wrapper normalizes
-it for horizontal sliders only.
+root's inline layout styles, whether it is a string, an object, or an array.
 
 Named ESM exports: `GhostSlider`, `useGhostSlider`, and the types
 `GhostSliderProps`, `GhostSliderValue`, `GhostSliderModelValue`,
@@ -141,15 +138,14 @@ composable caller who needs reset calls `applyFormReset()` from its own
 
 ### Use inside GhostField
 
-A themed slider stretches to a `GhostField`'s width, but the field's
-relationships do not reach it yet. `<GhostSlider v-bind="field" />` puts the
-control `id`, `aria-describedby`, and `aria-invalid` on the root `div`, which
-is not labelable and has no role: `GhostFieldLabel` does not name the thumbs,
-and the description and invalid state are not exposed. The slot's `invalid`
-and `required` keys also render as raw attributes on the root.
+A themed slider stretches to a `GhostField`'s width.
+`<GhostSlider v-bind="field" />` applies `disabled` and puts the field's
+`aria-describedby` and `aria-invalid` on every thumb. The control `id` lands on
+the root `div`, which is not labelable, so `GhostFieldLabel` does not name the
+thumbs. The field's `required` is not exposed either, because ARIA does not
+define `aria-required` for the `slider` role and a slider always has a value.
 
-Until that changes, name the slider from the label explicitly and pass only
-`disabled` from the slot:
+Name the slider from the label explicitly:
 
 ```vue
 <GhostField>
@@ -157,14 +153,13 @@ Until that changes, name the slider from the label explicitly and pass only
     Volume
   </GhostFieldLabel>
   <GhostFieldControl v-slot="field">
-    <GhostSlider aria-labelledby="volume-label" :disabled="field.disabled" />
+    <GhostSlider v-bind="field" aria-labelledby="volume-label" />
   </GhostFieldControl>
 </GhostField>
 ```
 
-A field description or error cannot be associated with the thumbs through
-the public API today. This is recorded as a non-blocking question in this
-spec's frontmatter.
+Whether the field label should name the thumbs on its own is recorded as a
+non-blocking question in this spec's frontmatter.
 
 Themed `@ghostvue/themes` `GhostSlider` wraps the unstyled component and adds
 visual props:
@@ -395,7 +390,7 @@ required.
 None blocking v1. Range thumbs share the component's name plus an end hint
 (see [Semantics](#semantics-and-relationships)); fully separate per-thumb names
 are not supported. Two non-blocking questions are recorded in this spec's
-frontmatter: [Field composition](#use-inside-ghostfield) and the
+frontmatter: [naming from the field label](#use-inside-ghostfield) and the
 [cross-axis arrow keys](#keyboard-interaction).
 
 ## Narrowed v-model typing amendment {#narrowed-model-typing-amendment}

@@ -86,15 +86,19 @@ export function fieldPartHostHasContent(element: unknown): boolean {
 /**
  * Tracks part visibility from mounted DOM after each render. Never invokes slots
  * outside the render phase; parent reactive slot content updates land in onUpdated.
+ *
+ * Returns `seed`, which a part may call during its first render to report
+ * whether its slot has content. Server markup then shows the part, and the DOM
+ * measurement still corrects a slot whose components render nothing.
  */
 export function useGhostFieldPartContent(
   hostRef: { readonly value: unknown },
   onVisibleChange: (visible: boolean) => void,
-): void {
+): (slotHasContent: () => boolean) => void {
   let visible = false
+  let seeded = false
 
-  function syncFromDom(): void {
-    const next = fieldPartHostHasContent(hostRef.value)
+  function setVisible(next: boolean): void {
     if (next === visible) {
       return
     }
@@ -102,14 +106,23 @@ export function useGhostFieldPartContent(
     onVisibleChange(next)
   }
 
+  function syncFromDom(): void {
+    setVisible(fieldPartHostHasContent(hostRef.value))
+  }
+
   onMounted(() => {
     void nextTick(syncFromDom)
   })
   onUpdated(syncFromDom)
   onUnmounted(() => {
-    if (visible) {
-      visible = false
-      onVisibleChange(false)
-    }
+    setVisible(false)
   })
+
+  return (slotHasContent) => {
+    if (seeded) {
+      return
+    }
+    seeded = true
+    setVisible(slotHasContent())
+  }
 }

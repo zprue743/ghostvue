@@ -165,8 +165,8 @@ const Slider = Object.assign(
             ...(props.messages ? { messages: props.messages } : {}),
             'data-size': props.size === 'md' ? undefined : props.size,
             'data-tone': props.tone === 'accent' ? undefined : props.tone,
-            // The headless root reads only object styles; the array form
-            // normalizes a consumer string style into one.
+            // The array form puts the consumer style, string or object, after
+            // the reset so it wins.
             ...(props.orientation === 'horizontal'
               ? { style: normalizeStyle([HORIZONTAL_AUTO_SIZE, attrs.style]) }
               : {}),

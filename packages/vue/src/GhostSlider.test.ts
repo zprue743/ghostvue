@@ -1,8 +1,11 @@
-import { mount } from '@vue/test-utils'
+import { flushPromises, mount } from '@vue/test-utils'
 import { h, nextTick, ref } from 'vue'
 import { describe, expect, it, vi } from 'vitest'
 
 import { waitForFormResetDeferral } from './form-reset'
+import GhostField from './GhostField.vue'
+import GhostFieldControl from './GhostFieldControl.vue'
+import GhostFieldDescription from './GhostFieldDescription.vue'
 import GhostSlider from './GhostSlider.vue'
 import type { GhostSliderExposed } from './ghost-slider'
 
@@ -658,4 +661,88 @@ describe('GhostSlider', () => {
     ariaLabelWrapper.unmount()
     labelledByWrapper.unmount()
   })
+
+  it('describes the thumbs, not the root, from GhostFieldControl slot props', async () => {
+    const invalid = ref(true)
+    const wrapper = mount({
+      setup() {
+        return () =>
+          h(
+            GhostField,
+            { invalid: invalid.value, required: true },
+            {
+              default: () => [
+                h(GhostFieldDescription, null, () => 'Both ends count.'),
+                h(GhostFieldControl, null, {
+                  default: (field: Record<string, unknown>) =>
+                    h(GhostSlider, {
+                      ...field,
+                      range: true,
+                      defaultValue: [20, 70] as const,
+                      'aria-label': 'Price',
+                      'aria-required': 'true',
+                    }),
+                }),
+              ],
+            },
+          )
+      },
+    })
+    await flushPromises()
+
+    const descriptionId = wrapper
+      .get('[data-part="description"]')
+      .attributes('id')
+    const thumbs = wrapper.findAll('[role="slider"]')
+    expect(thumbs).toHaveLength(2)
+    for (const thumb of thumbs) {
+      expect(thumb.attributes('aria-describedby')).toBe(descriptionId)
+      expect(thumb.attributes('aria-invalid')).toBe('true')
+      expect(thumb.attributes('aria-required')).toBe('true')
+    }
+
+    const root = wrapper.get('.ghost-slider')
+    for (const name of [
+      'aria-describedby',
+      'aria-invalid',
+      'aria-required',
+      'invalid',
+      'required',
+    ]) {
+      expect(root.attributes(name)).toBeUndefined()
+    }
+
+    invalid.value = false
+    await nextTick()
+    for (const thumb of thumbs) {
+      expect(thumb.attributes('aria-invalid')).toBeUndefined()
+      expect(thumb.attributes('aria-describedby')).toBe(descriptionId)
+    }
+    wrapper.unmount()
+  })
+
+  it.each(['horizontal', 'vertical'] as const)(
+    'merges a string style over the %s root layout',
+    async (orientation) => {
+      const wrapper = mount(GhostSlider, {
+        props: { orientation },
+        attrs: {
+          'aria-label': 'Volume',
+          style: 'inline-size: 20rem; margin-block-start: 1rem',
+        },
+      })
+      const root = wrapper.get<HTMLElement>('.ghost-slider').element
+      expect(root.style.getPropertyValue('inline-size')).toBe('20rem')
+      expect(root.style.getPropertyValue('margin-block-start')).toBe('1rem')
+      // The component's own layout styles stay.
+      expect(root.style.position).toBe('relative')
+
+      await wrapper.setProps({ style: 'margin-block-start: 2rem' })
+      expect(root.style.getPropertyValue('margin-block-start')).toBe('2rem')
+      expect(root.style.getPropertyValue('inline-size')).toBe(
+        orientation === 'vertical' ? '2.5rem' : '12rem',
+      )
+      wrapper.unmount()
+    },
+  )
 })

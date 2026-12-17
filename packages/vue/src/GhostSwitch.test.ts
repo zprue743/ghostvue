@@ -300,4 +300,43 @@ describe('GhostSwitch', () => {
     expect(html).toContain('type="hidden"')
     expect(html).not.toContain('name="air"')
   })
+
+  it('drops a field `invalid` and maps `required` to aria-required', async () => {
+    const on = ref(true)
+    const wrapper = mount({
+      setup() {
+        return () =>
+          h(GhostSwitch, {
+            'aria-label': 'Airplane mode',
+            'aria-invalid': on.value,
+            invalid: on.value,
+            required: on.value,
+          })
+      },
+    })
+    const button = wrapper.get('button')
+    expect(button.attributes('invalid')).toBeUndefined()
+    expect(button.attributes('required')).toBeUndefined()
+    expect(button.attributes('aria-required')).toBe('true')
+    expect(button.attributes('aria-invalid')).toBe('true')
+
+    on.value = false
+    await nextTick()
+    expect(button.attributes('invalid')).toBeUndefined()
+    expect(button.attributes('required')).toBeUndefined()
+    expect(button.attributes('aria-required')).toBeUndefined()
+    wrapper.unmount()
+  })
+
+  it('keeps a consumer aria-required', () => {
+    const wrapper = mount(GhostSwitch, {
+      attrs: {
+        'aria-label': 'Airplane mode',
+        'aria-required': 'true',
+        required: false,
+      },
+    })
+    expect(wrapper.get('button').attributes('aria-required')).toBe('true')
+    wrapper.unmount()
+  })
 })

@@ -48,10 +48,7 @@ sections:
   compatibility:
     applicable: true
 unresolvedQuestions:
-  - question: 'Server rendering: GhostFieldDescription renders with `hidden`, and the control gets no `aria-describedby`, until the client mounts. Decide the description from the slot during render, as GhostFieldError already does (recommended), or keep the client-only behavior.'
-    blocking: false
-    reviewer: zprue743
-  - question: 'Control coverage: GhostFieldControl slot props are fully consumed by GhostInput, GhostNumberInput, GhostCheckbox, and GhostComboboxInput. GhostSwitch leaks `invalid` / `required` as raw attributes and GhostSlider cannot be labeled or described through them. Fix those controls (recommended; see their specs) or narrow the supported list.'
+  - question: 'Control coverage: GhostSlider is the one listed control that GhostFieldLabel cannot name, because its root is not labelable. Name its thumbs from the field label, or keep requiring an explicit `aria-label` / `aria-labelledby`.'
     blocking: false
     reviewer: zprue743
 ---
@@ -202,15 +199,15 @@ label, description, and error parts do.
 The slot props mix prop-like keys (`disabled`, `invalid`, `required`) with
 native attributes, so what `v-bind="field"` does depends on the control:
 
-| Control              | Result of `v-bind="field"`                                                                                                                                         |
-| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `GhostInput`         | All keys consumed: `disabled`, `invalid`, and `required` are props; `id` and `aria-*` fall through.                                                                |
-| `GhostNumberInput`   | All keys consumed, as for `GhostInput`; `id` and `aria-describedby` reach the spinbutton.                                                                          |
-| `GhostCheckbox`      | `invalid` is dropped (the slot's `aria-invalid` carries it); the rest are native attributes.                                                                       |
-| `GhostComboboxInput` | Consumed on the input part. See the [Combobox limits](/specs/combobox#field-composition) for `disabled` and native `required`.                                     |
-| `GhostSwitch`        | `id`, `disabled`, and `aria-*` work. `invalid` and `required` render as meaningless raw attributes ([known limitation](/specs/switch#field-composition)).          |
-| `GhostSlider`        | Not supported: the keys land on the unlabelable root and do not reach the thumbs ([known limitation](/specs/slider#use-inside-ghostfield)).                        |
-| Native `<input>`     | `id`, `disabled`, `required`, and `aria-*` are native attributes. `invalid` is not; bind the keys individually to keep an `invalid="…"` attribute off the element. |
+| Control              | Result of `v-bind="field"`                                                                                                                                                                              |
+| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GhostInput`         | All keys consumed: `disabled`, `invalid`, and `required` are props; `id` and `aria-*` fall through.                                                                                                     |
+| `GhostNumberInput`   | All keys consumed, as for `GhostInput`; `id` and `aria-describedby` reach the spinbutton.                                                                                                               |
+| `GhostCheckbox`      | `invalid` is dropped (the slot's `aria-invalid` carries it); the rest are native attributes.                                                                                                            |
+| `GhostComboboxInput` | Consumed on the input part; `required` becomes `aria-required`. See the [Combobox limits](/specs/combobox#field-composition) for `disabled` and `required`.                                             |
+| `GhostSwitch`        | `id`, `disabled`, and `aria-*` work. `invalid` is dropped (`aria-invalid` carries it) and `required` becomes `aria-required` ([Switch](/specs/switch#field-composition)).                               |
+| `GhostSlider`        | `disabled` works, and `aria-describedby` and `aria-invalid` reach the thumbs. `invalid` and `required` are dropped. The label does not name the thumbs ([Slider](/specs/slider#use-inside-ghostfield)). |
+| Native `<input>`     | `id`, `disabled`, `required`, and `aria-*` are native attributes. `invalid` is not; bind the keys individually to keep an `invalid="…"` attribute off the element.                                      |
 
 ### v-model contracts
 
@@ -310,13 +307,14 @@ Ids from `useGhostId` are SSR-stable, and the label `for`, the control `id`,
 `aria-invalid`, and a non-empty `GhostFieldError` (with `role="alert"`) are in
 the server markup. No browser-only state in setup.
 
-Known limitation: whether a description or error has content is measured from
-the mounted DOM. Server markup therefore renders `GhostFieldDescription` with
-`hidden` and gives the control no `aria-describedby`; both are corrected on
-the client after mount, without a hydration mismatch. The intended behavior is
-that a description with content is visible and linked in the server markup,
-as the error already decides its `role` and `hidden` during render. This is
-recorded as a non-blocking question in this spec's frontmatter.
+`GhostFieldDescription` decides its first `hidden` from its slot during render,
+so a description with content is visible in the server markup. It is also in
+the control's server `aria-describedby` when it comes before
+`GhostFieldControl`. A description after the control is linked when the client
+hydrates, because the server has already rendered the control. An error is
+linked after mount in either order. After mount, the rendered DOM decides
+whether a description or error has content, so a slot whose components render
+nothing ends up hidden and unlinked. None of this causes a hydration mismatch.
 
 ### Mobile and touch
 
@@ -342,7 +340,8 @@ listens for `focusout` on itself to report blur to an ancestor `GhostForm`.
 - Vue tests: id wiring, `for`, `aria-describedby` with description and/or error,
   `invalid`/`disabled`/`required` propagation, `associate="wrap"`, empty error
   omitted from describedby, custom control `id`, `data-part` / `data-state`.
-  Server-rendered markup is not covered by a `renderToString` test yet
+  Server markup and hydration are covered for the description and the error,
+  each before and after the control
 - Browser: labeled input typing, checkbox label activation, axe on examples
 - Keyboard: Field handles no keys, so its manifest declares none and keeps no
   automated keyboard record; each control's own manifest records its keys
@@ -361,8 +360,7 @@ Additive minor Changesets for `@ghostvue/vue` and `@ghostvue/themes`.
 
 ## Open architectural questions
 
-None blocking. Two non-blocking questions are recorded in this spec's
-frontmatter: the [server-rendered description](#ssr-and-hydration) and
-[control coverage](#control-coverage).
+None blocking. One non-blocking question is recorded in this spec's
+frontmatter: [control coverage](#control-coverage).
 
 - **Styling hooks:** Uses existing `data-part` / `data-state` only.

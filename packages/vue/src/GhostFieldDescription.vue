@@ -5,6 +5,7 @@ import {
   onUnmounted,
   shallowRef,
   useAttrs,
+  useSlots,
   useTemplateRef,
   watch,
 } from 'vue'
@@ -16,7 +17,10 @@ import {
   type GhostFieldDescriptionExposed,
 } from './ghost-field'
 import type { GhostHostAttributes } from './ghost-host-attributes'
-import { useGhostFieldPartContent } from './use-ghost-field-part-content'
+import {
+  fieldPartSlotHasRenderableContent,
+  useGhostFieldPartContent,
+} from './use-ghost-field-part-content'
 
 defineOptions({
   inheritAttrs: false,
@@ -39,6 +43,7 @@ if (!context) {
 }
 
 const attrs = useAttrs()
+const slots = useSlots()
 const hostRef = useTemplateRef<HTMLElement>('host')
 const element = computed(() => resolveFieldHtmlElement(hostRef.value))
 const visible = shallowRef(false)
@@ -64,12 +69,19 @@ onUnmounted(() => {
   context.setDescriptionId(null)
 })
 
-useGhostFieldPartContent(element, (next) => {
+const seedVisible = useGhostFieldPartContent(element, (next) => {
   visible.value = next
   context.setDescriptionRegistered(next)
 })
 
-const descriptionAttrs = computed(() => {
+// Called from the template, not a computed: the slot may only run during
+// render, and the first call registers the description so that a control after
+// it is described in server markup.
+function buildDescriptionAttrs(): Record<string, unknown> {
+  seedVisible(() =>
+    fieldPartSlotHasRenderableContent(slots['default']?.() ?? []),
+  )
+
   const rest: Record<string, unknown> = {}
   for (const [key, value] of Object.entries(attrs)) {
     if (key !== 'id' && key !== 'hidden') {
@@ -83,7 +95,7 @@ const descriptionAttrs = computed(() => {
     'data-part': 'description',
     hidden: visible.value ? undefined : true,
   }
-})
+}
 
 defineExpose<GhostFieldDescriptionExposed>({
   get element() {
@@ -99,7 +111,7 @@ defineExpose<GhostFieldDescriptionExposed>({
 </script>
 
 <template>
-  <component :is="as" ref="host" v-bind="descriptionAttrs">
+  <component :is="as" ref="host" v-bind="buildDescriptionAttrs()">
     <slot />
   </component>
 </template>

@@ -113,9 +113,16 @@ const inputBindings = computed(() => {
   delete inputAttrs['form']
   const extraClass = inputAttrs.class
   delete inputAttrs.class
+  // `decimal` is only a default: some platforms' decimal keypad has no minus
+  // key. Templates pass `inputmode` and render functions may pass `inputMode`.
+  const inputMode =
+    inputAttrs['inputmode'] ?? inputAttrs['inputMode'] ?? base.inputMode
+  delete inputAttrs['inputmode']
+  delete inputAttrs['inputMode']
   return {
     ...inputAttrs,
     ...base,
+    inputMode,
     class: extraClass ? [base.class, extraClass] : base.class,
     onBlur: (event: FocusEvent) => {
       invokeFocusHandler(attrs['onBlur'], event)

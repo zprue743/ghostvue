@@ -655,4 +655,47 @@ describe('GhostField', () => {
     expect(wrapper.get('input').attributes('aria-describedby')).toBeUndefined()
     wrapper.unmount()
   })
+
+  it('corrects a description whose slot component renders nothing', async () => {
+    const hint = ref('')
+    const MaybeHint = defineComponent(() => () => hint.value || null)
+    const wrapper = mount(
+      defineComponent(
+        () => () =>
+          h(GhostField, null, () => [
+            h(GhostFieldDescription, null, () => h(MaybeHint)),
+            h(GhostFieldControl, null, {
+              default: (field: Record<string, unknown>) => h(GhostInput, field),
+            }),
+          ]),
+      ),
+    )
+    await flushPromises()
+    const description = wrapper.get('[data-part="description"]')
+    expect(description.attributes('hidden')).toBeDefined()
+    expect(wrapper.get('input').attributes('aria-describedby')).toBeUndefined()
+    wrapper.unmount()
+  })
+
+  it('unlinks a description removed right after it mounts', async () => {
+    const shown = ref(true)
+    const wrapper = mount(
+      defineComponent(
+        () => () =>
+          h(GhostField, null, () => [
+            shown.value
+              ? h(GhostFieldDescription, null, () => 'Shown on invoices.')
+              : null,
+            h(GhostFieldControl, null, {
+              default: (field: Record<string, unknown>) => h(GhostInput, field),
+            }),
+          ]),
+      ),
+    )
+    expect(wrapper.get('input').attributes('aria-describedby')).toBeDefined()
+    shown.value = false
+    await flushPromises()
+    expect(wrapper.get('input').attributes('aria-describedby')).toBeUndefined()
+    wrapper.unmount()
+  })
 })

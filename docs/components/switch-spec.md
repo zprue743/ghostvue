@@ -39,10 +39,7 @@ sections:
     applicable: true
   compatibility:
     applicable: true
-unresolvedQuestions:
-  - question: 'Field composition: GhostSwitch renders the GhostFieldControl slot props `invalid` and `required` as raw attributes on the button. Drop `invalid` and map `required` to `aria-required` (recommended), or declare both as props.'
-    blocking: false
-    reviewer: zprue743
+unresolvedQuestions: []
 ---
 
 # GhostSwitch specification
@@ -64,8 +61,8 @@ The control participates in native HTML forms: a named switch contributes
 value the switch had when it mounted. Labeling is native `id` /
 `<label for>` / `aria-*` fallthrough, or `GhostField`, whose
 `GhostFieldControl` slot props spread onto the switch: `id`, `disabled`,
-`aria-describedby`, and `aria-invalid` take effect. `required` and `invalid`
-do not yet (see [Field composition](#field-composition)).
+`aria-describedby`, and `aria-invalid` take effect, and `required` becomes
+`aria-required` (see [Field composition](#field-composition)).
 
 ## Non-goals
 
@@ -239,13 +236,11 @@ accepted for that purpose but the composable does not read it today.
 the field's `id` (so `GhostFieldLabel` names and toggles it), `disabled`,
 `aria-describedby`, and `aria-invalid="true"` while the field is invalid.
 
-Known limitation: the slot's `invalid` and `required` keys are neither props
-nor HTML button attributes, so they currently render as `invalid="…"` and
-`required="true"` on the button and carry no meaning. A required switch is
-therefore not announced as required. Until that changes, pass
-`aria-required="true"` yourself when the requirement must be exposed. The
-intended behavior is that `invalid` is dropped (as `GhostCheckbox` does) and
-`required` becomes `aria-required="true"`.
+The slot's `invalid` and `required` keys are neither props nor HTML button
+attributes. `invalid` is dropped, as `GhostCheckbox` does, because
+`aria-invalid` carries it. `required` becomes `aria-required="true"`. It does
+not add native constraint validation: an off switch still submits nothing and
+does not block the form.
 
 ## State model
 
@@ -500,8 +495,7 @@ None blocking.
   introduce a parallel hooks contract.
 - **Field.** `GhostField` composes label, description, and error through
   `GhostFieldControl` slot props. Native `id` / `aria-*` / `<label>` still
-  work for a standalone switch. The slot's `required` and `invalid` keys are
-  not consumed yet; see [Field composition](#field-composition) and the
-  non-blocking question in this spec's frontmatter.
+  work for a standalone switch. See [Field composition](#field-composition)
+  for the slot's `required` and `invalid` keys.
 - **Checkbox.** Kept as a separate component on purpose. No shared
   binary-input abstraction.
