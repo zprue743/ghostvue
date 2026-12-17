@@ -52,9 +52,12 @@ const questions = [
             Decorative: the trigger already exposes the state through
             aria-expanded, so the plus/minus is hidden from assistive
             technology and only mirrors that attribute visually.
+            `data-part="expand-indicator"` replaces the themed trigger's
+            default chevron, so the row shows one mark.
           -->
           <svg
             class="billing-faq__indicator"
+            data-part="expand-indicator"
             viewBox="0 0 16 16"
             width="16"
             height="16"

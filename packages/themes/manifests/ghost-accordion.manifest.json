@@ -29,13 +29,34 @@
       {
         "name": "root",
         "description": "Neutral content container."
+      },
+      {
+        "name": "trigger",
+        "description": "Themed GhostAccordionTrigger button. Its ::after paints a default chevron in currentColor that points down when closed and up when open; set content: none on it to remove the mark."
+      },
+      {
+        "name": "expand-indicator",
+        "description": "Consumer opt-in: decorative artwork placed as a direct child of the trigger with this data-part turns the default chevron off. Mark it aria-hidden."
       }
     ],
-    "states": [],
+    "states": [
+      {
+        "name": "open",
+        "description": "data-state on the trigger; the default chevron turns to point up."
+      },
+      {
+        "name": "closed",
+        "description": "data-state on the trigger; the default chevron points down."
+      }
+    ],
     "cssProperties": [
       {
         "name": "--ghost-surface-fg",
         "description": "Inherited text color."
+      },
+      {
+        "name": "--ghost-action-icon-size",
+        "description": "Size of the trigger's default chevron."
       }
     ]
   },

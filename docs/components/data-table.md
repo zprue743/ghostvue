@@ -148,6 +148,36 @@ cell props until the name is enabled. The opt-in keeps a column id such as
   `emptyTitle` at `emptyHeadingLevel`, so the row keeps one heading. Both
   render inside the row's single full-width cell, so a button there is an
   ordinary Tab stop after the column headers.
+- `#expandIndicator="{ expanded }"` replaces the `▸` / `▾` glyph (or, in the
+  themed preset, the painted chevron) inside each row's expand button.
+  `expanded` changes with the button's `aria-expanded`. The preset wraps the
+  artwork in an `aria-hidden` `data-part="expand-indicator"` span, so the
+  button keeps its `rowExpansionLabel` name. Without the opt-in, a column with
+  the id `expandIndicator` keeps its cell slot.
+
+## Replace the expand mark {#expand-indicator}
+
+<GhostExample id="data-table/expand-indicator" />
+
+The themed preset paints a chevron in each expand button. It points to the
+inline end while the row is collapsed and down once it expands. This example
+lists `expandIndicator` in `layoutSlots` and draws a plus/minus instead:
+
+```vue
+<GhostDataTablePreset :columns="columns" :layout-slots="['expandIndicator']">
+  <template #expandIndicator="{ expanded }">
+    <svg viewBox="0 0 16 16" focusable="false">
+      <path d="M3 8h10" />
+      <path v-if="!expanded" d="M8 3v10" />
+    </svg>
+  </template>
+</GhostDataTablePreset>
+```
+
+The artwork is decorative. The button's name still comes from
+`rowExpansionLabel`, and `aria-expanded` still carries the state. Paint the
+artwork in `currentColor` so it follows the button's text, disabled, and
+forced-colors colors.
 
 ## Clear filters from the empty state {#empty-state-actions}
 
@@ -862,6 +892,8 @@ hooks plus these attributes:
 - `data-selected="true"` and `data-expanded="true"` on data rows.
 - `data-detail-row="true"` on detail rows, which keep `data-part="row"`.
 - `data-ghost-data-table` on the table root.
+- `data-part="expand-glyph"` on the preset's `aria-hidden` `▸` / `▾` span
+  inside each expand button.
 
 The themed sort mark follows the active column's sort state. With a manually
 composed table inside the themed root, add `data-part="sort-button"` to the
@@ -869,6 +901,30 @@ sort button to opt in. The recipe supports the table's optional
 horizontal scroll region. A decorative child with
 `data-part="sort-indicator"` replaces the mark. During loading the header
 signals progress while body text and enabled controls remain at full contrast.
+
+The themed expand button hides the `expand-glyph` span and paints a chevron on its
+`::after` in `currentColor` at `--ghost-action-icon-size`. The chevron reads
+the button's `aria-expanded`: it points to the inline end while collapsed
+(mirrored under an ancestor `dir="rtl"`) and down while expanded, and it turns
+only when the reader has not asked for reduced motion. In forced colors it
+paints in `ButtonText`, or `GrayText` while the table is disabled.
+
+A manually composed table inside the themed root gets the same chevron on any
+button marked `data-part="expand-button"`. A decorative direct child with
+`data-part="expand-indicator"` turns it off, as the preset's
+`#expandIndicator` slot does; leave `data-part="expand-button"` off the
+button to skip the themed recipe altogether:
+
+```vue
+<button data-part="expand-button" v-bind="getRowExpandButtonProps(row.rowId)">
+  <svg data-part="expand-indicator" aria-hidden="true" focusable="false">
+    <!-- your artwork -->
+  </svg>
+</button>
+```
+
+To remove the chevron without replacing it, set `content: none` on the
+button's `::after`. The glyph stays hidden.
 
 The sort button fills its header cell and keeps the mark next to the label,
 on the same edge as the column's cell text. For a numeric column, end-align
@@ -973,7 +1029,7 @@ pagination actions:
 | `emptyHeadingLevel`          | `GhostEmptyStateHeadingLevel`                                              | `3`                                                                  | Heading level of the empty-state title. Match the page outline (axe `heading-order`): one below the nearest heading above the table.                                                                                                                                                                                            |
 | `emptyTitle`                 | `string`                                                                   | `"No results"`                                                       | Visible title of the `GhostEmptyState` shown when no rows render.                                                                                                                                                                                                                                                               |
 | `expansionHeaderLabel`       | `string`                                                                   | `"Details"`                                                          | Accessible name of the expansion column header (visually hidden text in the `<th>`).                                                                                                                                                                                                                                            |
-| `layoutSlots`                | `readonly TLayout[]`                                                       | —                                                                    | Opt into the named layout slots on this preset: `toolbarStart`, `toolbarEnd`, `bulkActions`, `footer`, `emptyDescription`, and `emptyActions`. Omit to keep every layout slot name available for cells.                                                                                                                         |
+| `layoutSlots`                | `readonly TLayout[]`                                                       | —                                                                    | Opt into the named layout slots on this preset: `toolbarStart`, `toolbarEnd`, `bulkActions`, `footer`, `emptyDescription`, `emptyActions`, and `expandIndicator`. Omit to keep every layout slot name available for cells.                                                                                                      |
 | `rowExpansionLabel`          | `((rowId: DataTableRowId) => string)`                                      | <code>"&#96;Show details for $&#123;String(rowId)&#125;&#96;"</code> | Accessible name of a row's expand button.                                                                                                                                                                                                                                                                                       |
 | `rowSelectionLabel`          | `((rowId: DataTableRowId) => string)`                                      | <code>"&#96;Select row $&#123;String(rowId)&#125;&#96;"</code>       | Accessible name of a row's selection checkbox.                                                                                                                                                                                                                                                                                  |
 | `scrollLabel`                | `string`                                                                   | —                                                                    | Accessible name for the horizontal scroll region. When omitted and a {@link GhostTableCaption } is rendered, the scroll region uses `aria-labelledby` on the caption id.                                                                                                                                                        |

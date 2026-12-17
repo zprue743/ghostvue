@@ -436,6 +436,91 @@ describe('GhostDataTablePreset', () => {
     expect(wrapper.find('tr[data-detail-row]').exists()).toBe(false)
   })
 
+  it('tags the default expand glyph with data-part="expand-glyph"', async () => {
+    const wrapper = mountPreset({
+      rootProps: { enableRowExpansion: true },
+    })
+    const button = wrapper.get('tbody button[data-part="expand-button"]')
+    const glyph = () => button.get(':scope > [data-part="expand-glyph"]')
+
+    expect(button.element.children).toHaveLength(1)
+    expect(glyph().attributes('aria-hidden')).toBe('true')
+    expect(glyph().text()).toBe('▸')
+    expect(button.attributes('aria-label')).toBe('Show details for inv-1')
+
+    await button.trigger('click')
+    expect(button.attributes('aria-expanded')).toBe('true')
+    expect(glyph().text()).toBe('▾')
+    expect(button.find('[data-part="expand-indicator"]').exists()).toBe(false)
+  })
+
+  it('replaces the glyph with an opted-in #expandIndicator slot', async () => {
+    const expandIndicator = vi.fn(({ expanded }: Record<string, unknown>) =>
+      h('svg', {
+        'data-testid': 'artwork',
+        'data-expanded': String(expanded),
+        focusable: 'false',
+      }),
+    )
+    const wrapper = mountPreset({
+      rootProps: { enableRowExpansion: true },
+      presetProps: { layoutSlots: ['expandIndicator'] },
+      slots: { expandIndicator },
+    })
+    const button = wrapper.get('tbody button[data-part="expand-button"]')
+
+    expect(button.element.children).toHaveLength(1)
+    const indicator = button.get(':scope > [data-part="expand-indicator"]')
+    expect(indicator.attributes('aria-hidden')).toBe('true')
+    expect(indicator.get('[data-testid="artwork"]').attributes()).toMatchObject(
+      { 'data-expanded': 'false' },
+    )
+    expect(button.find('[data-part="expand-glyph"]').exists()).toBe(false)
+    expect(button.attributes('aria-label')).toBe('Show details for inv-1')
+    expect(expandIndicator).toHaveBeenCalledWith({ expanded: false })
+
+    await button.trigger('click')
+    expect(button.attributes('aria-expanded')).toBe('true')
+    expect(
+      button.get('[data-testid="artwork"]').attributes('data-expanded'),
+    ).toBe('true')
+    // Every row renders the slot; only the first row is expanded.
+    expect(expandIndicator).toHaveBeenCalledWith({ expanded: true })
+  })
+
+  it('keeps the glyph and a column named expandIndicator without the opt-in', () => {
+    const expandIndicator = vi.fn(
+      ({ value }: Record<string, unknown>) => `Total ${String(value)}`,
+    )
+    const wrapper = mountPreset({
+      rootProps: { enableRowExpansion: true },
+      columns: [
+        helper.accessorKey('amount', {
+          id: 'expandIndicator',
+          header: 'Total',
+        }),
+      ],
+      slots: { expandIndicator },
+    })
+    const button = wrapper.get('tbody button[data-part="expand-button"]')
+
+    expect(button.get('[data-part="expand-glyph"]').text()).toBe('▸')
+    expect(button.find('[data-part="expand-indicator"]').exists()).toBe(false)
+    expect(dataRows(wrapper)[0]?.findAll('td').at(-1)?.text()).toBe(
+      'Total 1200',
+    )
+  })
+
+  it('keeps the glyph when expandIndicator is opted in but not supplied', () => {
+    const wrapper = mountPreset({
+      rootProps: { enableRowExpansion: true },
+      presetProps: { layoutSlots: ['expandIndicator'] },
+    })
+    const button = wrapper.get('tbody button[data-part="expand-button"]')
+
+    expect(button.get('[data-part="expand-glyph"]').text()).toBe('▸')
+  })
+
   it('renders typed #<columnId> cell slots and #toolbar before the table', () => {
     const wrapper = mountPreset({
       slots: {

@@ -211,7 +211,7 @@
   "@ghostvue/themes/define": 32300,
   "@ghostvue/themes/default.css": 38200,
   "@ghostvue/themes/base.css": 1600,
-  "@ghostvue/themes/recipes/accordion.css": 300,
+  "@ghostvue/themes/recipes/accordion.css": 600,
   "@ghostvue/themes/recipes/avatar.css": 700,
   "@ghostvue/themes/recipes/badge.css": 1100,
   "@ghostvue/themes/recipes/breadcrumb.css": 900,

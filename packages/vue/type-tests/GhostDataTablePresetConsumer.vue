@@ -30,6 +30,9 @@ const columns = [
 const footerColumn = [
   helper.accessorKey('amount', { id: 'footer', header: 'Total' }),
 ]
+const expandIndicatorColumn = [
+  helper.accessorKey('amount', { id: 'expandIndicator', header: 'Total' }),
+]
 const emptyActionsColumn = [
   helper.accessorKey('amount', { id: 'emptyActions', header: 'Total' }),
 ]
@@ -130,6 +133,43 @@ function selectLabel(rowId: DataTableRowId): string {
         {{ value.toFixed(2) }}
         <!-- @vue-expect-error Legacy emptyActions cell is numeric. -->
         {{ value.toUpperCase() }}
+      </template>
+    </GhostDataTablePreset>
+
+    <!-- Opted-in expandIndicator receives the row's expanded state. -->
+    <GhostDataTablePreset
+      :columns="columns"
+      :layout-slots="['expandIndicator']"
+    >
+      <template #expandIndicator="{ expanded }">
+        <svg aria-hidden="true" focusable="false">
+          <path :d="expanded ? 'M3 8h10' : 'M8 3v10'" />
+        </svg>
+        {{ expanded satisfies boolean }}
+        <!-- @vue-expect-error `expanded` is a boolean. -->
+        {{ expanded.toUpperCase() }}
+      </template>
+    </GhostDataTablePreset>
+    <GhostDataTablePreset :columns="columns" :layout-slots="['footer']">
+      <!-- @vue-expect-error expandIndicator is not opted in. -->
+      <template #expandIndicator="{ expanded }">{{ expanded }}</template>
+    </GhostDataTablePreset>
+    <!-- A column named expandIndicator keeps its typed cell slot without the opt-in. -->
+    <GhostDataTablePreset :columns="expandIndicatorColumn">
+      <template #expandIndicator="{ value }">
+        {{ value.toFixed(2) }}
+        <!-- @vue-expect-error Legacy expandIndicator cell is numeric. -->
+        {{ value.toUpperCase() }}
+      </template>
+    </GhostDataTablePreset>
+    <GhostDataTablePreset
+      :columns="expandIndicatorColumn"
+      :layout-slots="['expandIndicator']"
+    >
+      <template #expandIndicator="slotProps">
+        {{ slotProps.expanded }}
+        <!-- @vue-expect-error Opted-in expandIndicator has no cell value. -->
+        {{ slotProps.value }}
       </template>
     </GhostDataTablePreset>
   </GhostDataTable>
