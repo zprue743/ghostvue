@@ -23,6 +23,8 @@ defineProps</* @vue-ignore */ GhostHostAttributes<'caption'>>()
 
 defineOptions({
   inheritAttrs: false,
+  // Lets GhostTable find this caption in its slot without importing it.
+  ghostTableCaption: true,
 })
 
 defineSlots<{ default(): unknown }>()
