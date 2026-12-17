@@ -50,9 +50,6 @@ sections:
   compatibility:
     applicable: true
 unresolvedQuestions:
-  - question: 'Month changes are announced twice: the root live region and `GhostCalendarHeading` (`aria-live="polite"`) both change. Recommended: fix in code by removing `aria-live` from the heading so the root region is the only announcer; alternative: keep the heading live and drop the root region when a heading is mounted. Either way the assistive-technology review then confirms one announcement.'
-    blocking: false
-    reviewer: zprue743
   - question: 'The `GhostCalendarGrid` default slot is rendered once in every week row with no slot props, so it cannot render that week. Options: pass `{ week, rowIndex }`, or remove the slot and keep `#cell` as the only cell customization.'
     blocking: false
     reviewer: zprue743
@@ -159,12 +156,12 @@ January 2024. The fixed fallback keeps server and client markup identical;
 
 #### `GhostCalendarHeader`, `GhostCalendarHeading`, nav buttons
 
-| Part                      | Prop | Default    | Contract                                                                                                 |
-| ------------------------- | ---- | ---------- | -------------------------------------------------------------------------------------------------------- |
-| `GhostCalendarHeader`     | `as` | `'div'`    | `role="group"` with `aria-label="Calendar navigation"` unless the consumer passes one.                   |
-| `GhostCalendarHeading`    | `as` | `'h2'`     | `id` (generated unless the consumer passes one) for `aria-labelledby` on the grid; `aria-live="polite"`. |
-| `GhostCalendarPrevButton` | `as` | `'button'` | Previous month; `type="button"`, `aria-label="Previous month"` unless passed, default text `Previous`.   |
-| `GhostCalendarNextButton` | `as` | `'button'` | Next month; `type="button"`, `aria-label="Next month"` unless passed, default text `Next`.               |
+| Part                      | Prop | Default    | Contract                                                                                               |
+| ------------------------- | ---- | ---------- | ------------------------------------------------------------------------------------------------------ |
+| `GhostCalendarHeader`     | `as` | `'div'`    | `role="group"` with `aria-label="Calendar navigation"` unless the consumer passes one.                 |
+| `GhostCalendarHeading`    | `as` | `'h2'`     | `id` (generated unless the consumer passes one) for `aria-labelledby` on the grid; not a live region.  |
+| `GhostCalendarPrevButton` | `as` | `'button'` | Previous month; `type="button"`, `aria-label="Previous month"` unless passed, default text `Previous`. |
+| `GhostCalendarNextButton` | `as` | `'button'` | Next month; `type="button"`, `aria-label="Next month"` unless passed, default text `Next`.             |
 
 The three default names (`Calendar navigation`, `Previous month`,
 `Next month`) are English and do not follow `locale`; a translated app passes
@@ -298,10 +295,8 @@ dropped. Other attributes and listeners fall through.
 - Root `disabled` disables all cells and navigation buttons, and the grid
   ignores its keys.
 - `minValue` / `maxValue` are hard bounds: those dates cannot receive focus and
-  keyboard moves stop at the bound. Day, week, and `Home` / `End` moves do
-  this today. Month and year moves (`PageUp` / `PageDown`, with or without
-  `Shift`) are meant to clamp to the bound as well, but shipped code does not
-  clamp them (see [Known defects](#known-defects)).
+  keyboard moves stop at the bound. Month and year moves (`PageUp` /
+  `PageDown`, with or without `Shift`) that would pass a bound land on it.
 - `isDateDisabled` marks **unavailable** dates: they remain focusable, expose
   `aria-disabled`, and cannot be selected (React Aria / APG unavailable dates).
 - Outside-month padding days are not selectable (`aria-disabled`) but remain
@@ -333,18 +328,9 @@ Follows [WAI-ARIA APG Date Picker Dialog](https://www.w3.org/WAI/ARIA/apg/patter
   `visibleMonth` updates from grid keys or the navigation buttons. It stays
   silent when a date in another month is focused directly and when a
   controlled parent changes `visibleMonth`.
-- **Intended contract: one announcement per month change.** Shipped code does
-  not meet it when a `GhostCalendarHeading` is mounted: the heading always
-  carries `aria-live="polite"` (a consumer cannot turn it off) and its text
-  changes in the same update, so the same month label is inserted into two
-  polite live regions. The heading also announces the changes the root region
-  deliberately skips. This is recorded as a code defect, not a question for
-  the assistive-technology review: two live regions with the same text are
-  two announcements by definition, and the review can only show which screen
-  readers happen to merge them. Recommended fix: remove `aria-live` from the
-  heading and keep the root region as the single announcer. The review then
-  confirms one announcement. See
-  [Open architectural questions](#open-architectural-questions).
+- One announcement per month change: the root region is the only announcer.
+  `GhostCalendarHeading` is not a live region, so it does not repeat the label
+  or announce the changes the root region deliberately skips.
 - Stable `data-part`, `data-ghost-calendar`, `.ghost-calendar-*` classes.
 
 ### Keyboard interaction (on grid with focus inside)
@@ -363,7 +349,7 @@ Grid keys are ignored while the root is `disabled`. RTL is read from the
 nearest `dir` attribute, then the document element.
 
 Keyboard moves land on every in-bounds calendar day, including unavailable dates.
-Only `minValue` / `maxValue` stop arrow, home/end, and week moves. Month changes
+Only `minValue` / `maxValue` stop them, for every key in the table. Month changes
 announce the new month label; month-sized moves clamp to the length of the
 target month (e.g. Jan 31 + 1 month → last day of February). After a move
 that changes the month, focus lands on the new date once the new grid has
@@ -385,43 +371,23 @@ rendered (two animation frames later).
   date in the visible month. When every date of the visible month is outside
   the bounds (navigation is not constrained, so a consumer can show such a
   month), every date is disabled, the grid has no tab stop, and `Tab` moves
-  past it to the next control. Shipped code does not meet this yet (see
-  [Known defects](#known-defects)).
+  past it to the next control.
+- That fallback tab stop is the same day number as the roving date, clamped to
+  the month length; when it is outside `minValue` / `maxValue`, it is the
+  in-bounds date of the visible month nearest to it. An adjacent-month padding
+  date is not used, because focusing it would change the month. The roving date
+  itself is remembered, so returning to its month restores it as the tab stop.
+  Keys move from the date that has the tab stop.
 - Prev/next buttons are in normal tab order before/after the grid per composition.
 
-#### Known defects {#known-defects}
-
-These contradict the contract above and are the reason the 2026-12-17 spec
-review held approval of this specification. Both have small fixes.
-
-1. **The grid loses its tab stop.** The roving date does not follow the
-   visible month. After `GhostCalendarNextButton` or `GhostCalendarPrevButton`
-   moves to a month whose grid does not contain the roving date, after a
-   controlled parent changes `visibleMonth`, or on first render with `today`
-   set and no `defaultVisibleMonth` (January 2024 is shown), every cell has
-   `tabindex="-1"`. `Tab` then skips the grid, and `GhostCalendarGrid.focus()`
-   focuses the grid element, which is not focusable. Pointer use and
-   `PageUp` / `PageDown` from inside the grid are unaffected. Smallest fix:
-   when the roving date is not rendered, give the tab stop to the same day
-   number in the visible month, clamped to the month length; when that date
-   is outside `minValue` / `maxValue`, use the in-bounds date of the visible
-   month nearest to it. A month with no in-bounds date gets no tab stop.
-2. **Month and year keys pass `minValue` / `maxValue`.** `PageDown`,
-   `PageUp`, and their `Shift` forms move the roving date without clamping.
-   When the target is out of bounds, the visible month changes, the only tab
-   stop is a natively disabled button, and focus drops to the document body.
-   Smallest fix: clamp the target with the same bound check `Home` / `End`
-   use.
-
-With the root `disabled`, the default `<button>` cells are natively disabled,
-so none can take focus. A cell rendered with a non-button `as` keeps the
-roving `tabindex="0"` while disabled; it carries `aria-disabled="true"` and
-ignores activation.
+With the root `disabled`, no cell is a tab stop: the default `<button>` cells
+are natively disabled, and a cell rendered with a non-button `as` gets
+`tabindex="-1"`, carries `aria-disabled="true"`, and ignores activation.
 
 ### Assistive technology expectations
 
-- Heading reflects visible month; the month change is announced once (see the
-  live-region contract and its open defect above).
+- Heading reflects visible month; the month change is announced once, by the
+  root live region.
 - A selected single date and every date of a selected range (start, middle,
   and end) carry `aria-selected="true"`.
 
@@ -495,11 +461,12 @@ ignores activation.
 - Type: `#cell` slot props (`accessibleLabel`, and the deprecated
   `formattedDate` alias) are checked through `pnpm typecheck` and the typed
   examples. There is no dedicated consumer type fixture for the calendar yet.
-- Not yet covered, and needed with the fixes for the
-  [known defects](#known-defects): `Tab` into the grid after the navigation
-  buttons, after a controlled `visibleMonth` change, and with `today` outside
-  the initial month; `PageDown` / `PageUp` at `minValue` / `maxValue`; and a
-  single month announcement with a heading mounted.
+- E2e (`ghost-calendar-keyboard.spec.ts`, `@cross-browser`): `Tab` into the
+  grid after the navigation buttons, after a controlled `visibleMonth` change,
+  and with `today` outside the initial month; `PageDown` / `PageUp` (and with
+  `Shift`) at `minValue` / `maxValue`; and a month with no in-bounds date.
+- Unit: the fallback tab stop, and a single month announcement with a heading
+  mounted.
 - Unit: `#cell` content keeps the cell `aria-label`; `accessibleLabel` equals
   it and `formattedDate` stays the same value.
 
@@ -525,19 +492,8 @@ ignores activation.
 
 The `@internationalized/date` dependency choice is settled.
 
-Blocking approval (implementation defects, see
-[Known defects](#known-defects)):
-
-- The grid loses its only tab stop when the roving date is not in the
-  rendered month.
-- Month and year keys move focus past `minValue` / `maxValue` and drop it.
-
 Recorded in the frontmatter as non-blocking:
 
-- **Double month announcement.** Code defect with a recommended fix (remove
-  `aria-live` from `GhostCalendarHeading`). It adds verbosity but loses no
-  information, so beta can proceed; it should be fixed before the
-  assistive-technology review so that review tests the intended behavior.
 - **`GhostCalendarGrid` default slot.** Rendered once per week row with no
   slot props. Passing `{ week, rowIndex }` makes it usable for custom rows;
   removing it leaves `#cell` as the single supported customization. Until

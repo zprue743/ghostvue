@@ -12,6 +12,7 @@ import {
   type GhostCalendarGridCellSlotProps,
 } from './ghost-calendar'
 import GhostCalendar from './GhostCalendar.vue'
+import GhostCalendarCell from './GhostCalendarCell.vue'
 import GhostCalendarGrid from './GhostCalendarGrid.vue'
 import GhostCalendarHeader from './GhostCalendarHeader.vue'
 import GhostCalendarHeading from './GhostCalendarHeading.vue'
@@ -592,6 +593,68 @@ describe('GhostCalendar', () => {
       '.ghost-calendar-live',
     )?.textContent
     expect(liveText && liveText.length > 0).toBe(true)
+  })
+
+  it('announces a month change from one live region', async () => {
+    const wrapper = mountCalendar(() => ({
+      defaultValue: new CalendarDate(2024, 6, 15),
+    }))
+
+    await wrapper.find('[data-part="next"]').trigger('click')
+    expect(wrapper.find('[data-part="heading"]').text()).toBe('July 2024')
+    const announcers = wrapper
+      .findAll('[aria-live]')
+      .filter((region) => region.text().includes('July 2024'))
+    expect(announcers).toHaveLength(1)
+    expect(announcers[0]?.classes()).toContain('ghost-calendar-live')
+  })
+
+  it('leaves no tab stop on non-button cells while disabled', async () => {
+    const disabled = ref(true)
+    const wrapper = mountCalendar(
+      () => ({
+        defaultVisibleMonth: JUNE_2024,
+        today: FIXED_TODAY,
+        disabled: disabled.value,
+      }),
+      {
+        default: () =>
+          h(GhostCalendarGrid, null, {
+            default: () =>
+              h(GhostCalendarCell, { as: 'div', date: FIXED_TODAY }),
+          }),
+      },
+    )
+    await flushPromises()
+    expect(wrapper.findAll('[tabindex="0"]')).toHaveLength(0)
+
+    disabled.value = false
+    await flushPromises()
+    const stop = wrapper.find('[data-ghost-calendar-date="2024-06-10"]')
+    expect(stop.attributes('tabindex')).toBe('0')
+
+    disabled.value = true
+    await flushPromises()
+    expect(wrapper.findAll('[tabindex="0"]')).toHaveLength(0)
+  })
+
+  it('does not pull focus into the grid after a key press at a bound', async () => {
+    const wrapper = mountCalendar(() => ({
+      defaultValue: new CalendarDate(2024, 6, 20),
+      maxValue: new CalendarDate(2024, 6, 20),
+    }))
+    const grid = wrapper.find('[data-part="grid"]').element
+    wrapper
+      .find<HTMLElement>('[data-ghost-calendar-date="2024-06-20"]')
+      .element.focus()
+    key(grid, 'PageDown')
+    await flushPromises()
+
+    const previous = wrapper.find<HTMLElement>('[data-part="prev"]')
+    previous.element.focus()
+    await previous.trigger('click')
+    await flushPromises()
+    expect(document.activeElement).toBe(previous.element)
   })
 
   it('does not attach grid listeners during SSR', async () => {

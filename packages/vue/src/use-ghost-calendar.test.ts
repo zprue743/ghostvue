@@ -22,6 +22,108 @@ describe('useGhostCalendar keyboard focus', () => {
     api.focusWeekBoundary(true)
     expect(api.focusedDate.value.toString()).toBe('2024-06-15')
   })
+
+  it.each([
+    ['PageDown', 'focusNextMonth', false, '2024-07-20'],
+    ['PageUp', 'focusNextMonth', true, '2024-05-10'],
+    ['Shift+PageDown', 'focusNextYear', false, '2024-07-20'],
+    ['Shift+PageUp', 'focusNextYear', true, '2024-05-10'],
+  ] as const)('%s clamps to minValue / maxValue', (_key, move, back, bound) => {
+    const api = useGhostCalendar({
+      defaultValue: back
+        ? new CalendarDate(2024, 6, 5)
+        : new CalendarDate(2024, 6, 25),
+      minValue: new CalendarDate(2024, 5, 10),
+      maxValue: new CalendarDate(2024, 7, 20),
+    })
+
+    api[move](back)
+    expect(api.focusedDate.value.toString()).toBe(bound)
+    expect(api.visibleMonth.value.month).toBe(back ? 5 : 7)
+
+    // Already at the bound: a second press stays there.
+    api[move](back)
+    expect(api.focusedDate.value.toString()).toBe(bound)
+  })
+})
+
+describe('useGhostCalendar tab stop', () => {
+  const tabStops = (api: ReturnType<typeof useGhostCalendar>) =>
+    api.gridDates.value
+      .filter((date) => api.isDateFocused(date))
+      .map((date) => date.toString())
+
+  it('falls back to the same day number, clamped to the month length', () => {
+    const api = useGhostCalendar({
+      defaultValue: new CalendarDate(2024, 1, 31),
+    })
+    expect(tabStops(api)).toEqual(['2024-01-31'])
+
+    api.goToNextMonth()
+    expect(tabStops(api)).toEqual(['2024-02-29'])
+
+    // The focused date is remembered, not replaced by the fallback.
+    api.goToPreviousMonth()
+    expect(tabStops(api)).toEqual(['2024-01-31'])
+  })
+
+  it('ignores a focused date that is only adjacent-month padding', () => {
+    // June 30 also renders in the July grid. Focusing it there would switch
+    // the month back, so July needs a stop of its own.
+    const api = useGhostCalendar({
+      defaultValue: new CalendarDate(2024, 6, 30),
+    })
+    api.goToNextMonth()
+    expect(api.gridDates.value.map(String)).toContain('2024-06-30')
+    expect(tabStops(api)).toEqual(['2024-07-30'])
+
+    // The same holds for a date the keys moved to before the month changed.
+    api.goToPreviousMonth()
+    api.focusNextDay()
+    expect(tabStops(api)).toEqual(['2024-07-01'])
+    api.goToPreviousMonth()
+    expect(api.gridDates.value.map(String)).toContain('2024-07-01')
+    expect(tabStops(api)).toEqual(['2024-06-01'])
+  })
+
+  it('uses the nearest in-bounds date, or none when the month has none', () => {
+    const minValue = shallowRef(new CalendarDate(2024, 5, 10))
+    const api = useGhostCalendar({
+      defaultVisibleMonth: JUNE_2024,
+      today: new CalendarDate(2024, 6, 25),
+      minValue,
+      maxValue: new CalendarDate(2024, 7, 20),
+    })
+    api.goToNextMonth()
+    expect(tabStops(api)).toEqual(['2024-07-20'])
+    api.goToNextMonth()
+    expect(tabStops(api)).toEqual([])
+
+    // A bound that moves past the focused date moves the stop too.
+    api.goToPreviousMonth()
+    api.goToPreviousMonth()
+    minValue.value = new CalendarDate(2024, 6, 27)
+    expect(tabStops(api)).toEqual(['2024-06-27'])
+  })
+
+  it('moves from the fallback date when keys follow a month change', () => {
+    const api = useGhostCalendar({
+      defaultValue: new CalendarDate(2024, 6, 15),
+    })
+    api.goToNextMonth()
+    api.focusNextDay()
+    expect(api.focusedDate.value.toString()).toBe('2024-07-16')
+  })
+
+  it('keeps an outside-month date focused when the parent refuses its month', () => {
+    const api = useGhostCalendar({
+      defaultValue: new CalendarDate(2024, 1, 31),
+      visibleMonth: new CalendarDate(2024, 1, 1),
+    })
+    api.focusNextDay()
+    expect(api.visibleMonth.value.month).toBe(1)
+    expect(tabStops(api)).toEqual(['2024-02-01'])
+  })
 })
 
 interface RangeValue {

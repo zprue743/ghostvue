@@ -69,7 +69,6 @@ const headingAttrs = computed(() => {
     class: ['ghost-calendar-heading', attrs.class],
     'data-part': 'heading',
     'data-ghost-calendar': '',
-    'aria-live': 'polite',
   }
 })
 

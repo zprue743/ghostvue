@@ -2,6 +2,7 @@
 import {
   computed,
   inject,
+  nextTick,
   onMounted,
   onUnmounted,
   shallowRef,
@@ -19,7 +20,6 @@ import {
   type GhostCalendarPartExposed,
 } from './ghost-calendar'
 import type { GhostHostAttributes } from './ghost-host-attributes'
-import { applyCalendarFocusTabStops } from './sync-calendar-focus-tab-stops'
 import GhostCalendarCell from './GhostCalendarCell.vue'
 
 defineOptions({ inheritAttrs: false })
@@ -85,7 +85,7 @@ function focusRovingTabStop(): void {
   if (!grid) {
     return
   }
-  applyCalendarFocusTabStops(grid, context.focusedDate.value.toString())
+  context.syncFocusedTabStops(grid)
   grid
     .querySelector<HTMLElement>('[data-ghost-calendar-date][tabindex="0"]')
     ?.focus()
@@ -95,6 +95,12 @@ function moveKeyboardFocus(action: () => void): void {
   visibleMonthAtKeyboard.value = context.visibleMonth.value.toString()
   pendingKeyboardFocus.value = true
   action()
+  // A key pressed at a bound changes nothing, so the watcher below never
+  // consumes the request. Drop it after this flush, or the next month button
+  // press would pull focus from the button into the grid.
+  void nextTick(() => {
+    pendingKeyboardFocus.value = false
+  })
 }
 
 function handleKeydown(event: KeyboardEvent) {

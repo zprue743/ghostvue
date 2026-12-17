@@ -9,7 +9,8 @@ import {
 /**
  * Keyboard evidence for the `GhostCalendar` root manifest. Grid movement and
  * selection keys are pressed in `ghost-calendar.spec.ts`; this file covers the
- * grid's single Tab stop, which the roving tabindex owns.
+ * grid's single Tab stop, which the roving tabindex owns, and the Page keys at
+ * the bounds. `/calendar-focus.html` is a test-only playground fixture.
  */
 playgroundTest.describe('GhostCalendar keyboard', () => {
   playgroundTest(
@@ -49,6 +50,118 @@ playgroundTest.describe('GhostCalendar keyboard', () => {
       await expect(day('2024-06-17')).toBeFocused()
 
       await expectNoAxeViolations(page)
+    },
+  )
+
+  playgroundTest(
+    'Tab enters the grid after the navigation buttons change the month @cross-browser',
+    async ({ page, playgroundUrl }) => {
+      await waitForExamplePreview(page, playgroundUrl, 'calendar/basic')
+      const day = (iso: string) =>
+        page.locator(`[data-ghost-calendar-date="${iso}"]`)
+      const next = page.getByRole('button', { name: 'Next month' })
+
+      await next.focus()
+      await page.keyboard.press('Enter')
+      await page.keyboard.press('Enter')
+      await expect(
+        page.getByRole('grid', { name: 'August 2024' }),
+      ).toBeVisible()
+      await expect(next).toBeFocused()
+
+      await page.keyboard.press('Tab')
+      await expect(day('2024-08-15')).toBeFocused()
+      await expect(
+        page.getByRole('grid', { name: 'August 2024' }),
+      ).toBeVisible()
+
+      await page.keyboard.press('ArrowRight')
+      await expect(day('2024-08-16')).toBeFocused()
+    },
+  )
+
+  playgroundTest(
+    'Tab enters the grid when a parent changes the month or today is elsewhere @cross-browser',
+    async ({ page, playgroundUrl }) => {
+      await page.goto(`${playgroundUrl}/calendar-focus.html`)
+
+      // `today` (August 20) is not in the initial month, January 2024.
+      const todayGrid = page.getByRole('grid', { name: 'Today calendar' })
+      await page.getByRole('button', { name: 'Before today calendar' }).focus()
+      await page.keyboard.press('Tab')
+      await expect(
+        todayGrid.locator('[data-ghost-calendar-date="2024-01-20"]'),
+      ).toBeFocused()
+
+      const showJune = page.getByRole('button', { name: 'Show June' })
+      await showJune.focus()
+      await page.keyboard.press('Enter')
+      const june = page.getByRole('grid', { name: 'June 2024' })
+      await expect(june).toBeVisible()
+      await expect(showJune).toBeFocused()
+      // January 31 is selected; June has 30 days.
+      await page.keyboard.press('Tab')
+      await expect(
+        june.locator('[data-ghost-calendar-date="2024-06-30"]'),
+      ).toBeFocused()
+    },
+  )
+
+  playgroundTest(
+    'Page keys stop at minValue and maxValue and keep focus @cross-browser',
+    async ({ page, playgroundUrl }) => {
+      // Bounds: January 1 to December 31, 2024. Selected: January 31.
+      await waitForExamplePreview(page, playgroundUrl, 'calendar/controlled')
+      const day = (iso: string) =>
+        page.locator(`[data-ghost-calendar-date="${iso}"]`)
+
+      await day('2024-01-31').focus()
+      await page.keyboard.press('PageUp')
+      await expect(day('2024-01-01')).toBeFocused()
+      await page.keyboard.press('PageUp')
+      await expect(day('2024-01-01')).toBeFocused()
+      await page.keyboard.press('Shift+PageUp')
+      await expect(day('2024-01-01')).toBeFocused()
+
+      await page.keyboard.press('Shift+PageDown')
+      await expect(day('2024-12-31')).toBeFocused()
+      await page.keyboard.press('PageDown')
+      await expect(day('2024-12-31')).toBeFocused()
+      await page.keyboard.press('Shift+PageDown')
+      await expect(day('2024-12-31')).toBeFocused()
+      await expect(
+        page.getByRole('grid', { name: 'December 2024' }),
+      ).toBeVisible()
+    },
+  )
+
+  playgroundTest(
+    'Tab skips a month with every date out of bounds @cross-browser',
+    async ({ page, playgroundUrl }) => {
+      await waitForExamplePreview(page, playgroundUrl, 'calendar/controlled')
+      const day = (iso: string) =>
+        page.locator(`[data-ghost-calendar-date="${iso}"]`)
+      const next = page.getByRole('button', { name: 'Next month' })
+
+      await day('2024-01-31').focus()
+      await page.keyboard.press('Shift+PageDown')
+      await expect(day('2024-12-31')).toBeFocused()
+
+      // December 31 is in bounds and still rendered as January's padding, but
+      // it must not become the tab stop of a month it is not in.
+      await next.focus()
+      await page.keyboard.press('Enter')
+      const january = page.getByRole('grid', { name: 'January 2025' })
+      await expect(january).toBeVisible()
+      await expect(day('2024-12-31')).toBeVisible()
+      await expect(january.locator('[tabindex="0"]')).toHaveCount(0)
+
+      await page.keyboard.press('Tab')
+      await expect(next).not.toBeFocused()
+      await expect(
+        page.locator('[data-ghost-calendar-date]:focus'),
+      ).toHaveCount(0)
+      await expect(january).toBeVisible()
     },
   )
 })

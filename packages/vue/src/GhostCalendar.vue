@@ -96,6 +96,11 @@ const calendar = useGhostCalendar({
   },
 })
 
+/** Date key of the grid's tab stop; unset when no visible date can take focus. */
+function tabStopKey(): string | undefined {
+  return calendar.gridDates.value.find(calendar.isDateFocused)?.toString()
+}
+
 /**
  * Control for the roving focus date inside the mounted grid. Reads the cell by
  * its date key rather than its `tabindex`, because tab stops are synced in a
@@ -103,11 +108,12 @@ const calendar = useGhostCalendar({
  */
 function resolveFocusTarget(): HTMLElement | null {
   const grid = gridElement.value
-  if (!grid) {
+  const dateKey = tabStopKey()
+  if (!grid || !dateKey) {
     return null
   }
   const cell = grid.querySelector<HTMLElement>(
-    `[data-ghost-calendar-date="${calendar.focusedDate.value.toString()}"]`,
+    `[data-ghost-calendar-date="${dateKey}"]`,
   )
   if (!cell) {
     return null
@@ -129,7 +135,12 @@ provide(ghostCalendarContextKey, {
     gridElement.value = element
   },
   syncFocusedTabStops(gridRoot: HTMLElement) {
-    applyCalendarFocusTabStops(gridRoot, calendar.focusedDate.value.toString())
+    // Non-button cells have no native `disabled`, so a disabled root must
+    // clear their tab stop here too.
+    applyCalendarFocusTabStops(
+      gridRoot,
+      calendar.disabled.value ? undefined : tabStopKey(),
+    )
   },
   focusTarget: {
     ready: computed(() => gridElement.value !== null),
