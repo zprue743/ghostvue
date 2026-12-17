@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Row window prototype</title>
+    <!--
+      Prototype fixture for docs/plans/shared-row-virtualization.md. Served by
+      ../measure.mjs through a Vite dev server; ?view=grid or ?view=gantt picks
+      the prototype, ?window=off mounts every row, ?anchor=off disables the ID
+      anchor on insertion.
+    -->
+    <style>
+      body {
+        margin: 16px;
+        font:
+          14px/20px 'DejaVu Sans',
+          Arial,
+          sans-serif;
+        color: #111;
+        background: #fff;
+      }
+      .viewport {
+        position: relative;
+        overflow: auto;
+        overflow-anchor: none;
+      }
+      .grid {
+        inline-size: 480px;
+        margin-block: 8px;
+      }
+      .grid .viewport {
+        block-size: 320px;
+      }
+      .grid-row {
+        display: grid;
+        grid-template-columns: 200px 120px 1fr;
+        block-size: 32px;
+        box-sizing: border-box;
+      }
+      .grid-row > * {
+        padding: 6px 8px;
+        overflow: hidden;
+        white-space: nowrap;
+      }
+      [role='gridcell']:focus,
+      [role='rowheader']:focus,
+      .gantt-row:focus {
+        outline: 2px solid #1d4ed8;
+        outline-offset: -2px;
+      }
+      .gantt {
+        inline-size: 900px;
+        margin-block: 8px;
+      }
+      .gantt .viewport {
+        block-size: 360px;
+      }
+      .gantt-head {
+        display: grid;
+        grid-template-columns: 180px 120px 1fr;
+      }
+      .gantt-row {
+        display: grid;
+        grid-template-columns: 180px 120px 1fr;
+      }
+      .gantt-row > .title,
+      .gantt-row > .dates {
+        padding: 6px 8px;
+        box-sizing: border-box;
+      }
+      .gantt-row > .timeline {
+        position: relative;
+        min-inline-size: 1500px;
+      }
+      .bar {
+        position: absolute;
+        inset-block-start: 50%;
+        block-size: 12px;
+        margin-block-start: -6px;
+        background: #2563eb;
+      }
+      .connectors {
+        position: absolute;
+        inset: 0 auto auto 0;
+        inline-size: 0;
+        block-size: 0;
+      }
+      .connector {
+        position: absolute;
+        inline-size: 2px;
+        background: #9ca3af;
+        pointer-events: none;
+      }
+    </style>
+  </head>
+  <body>
+    <main id="app"></main>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>
