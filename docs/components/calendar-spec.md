@@ -377,11 +377,15 @@ rendered (two animation frames later).
   moved to.
 - Tab into grid focuses the selected date when present, else `today` when
   provided, else the first day of `visibleMonth`.
-- The grid always has exactly one tab stop while the root is enabled. When
-  the roving date is not in the rendered month (after the navigation buttons
-  or a controlled `visibleMonth` change, or when the initial month does not
-  contain the selection or `today`), the tab stop is a focusable date in the
-  visible month. Shipped code does not meet this yet (see
+- The grid has exactly one tab stop while the root is enabled and the
+  visible month contains at least one date inside `minValue` / `maxValue`.
+  When the roving date is not in the rendered month (after the navigation
+  buttons or a controlled `visibleMonth` change, or when the initial month
+  does not contain the selection or `today`), the tab stop is a focusable
+  date in the visible month. When every date of the visible month is outside
+  the bounds (navigation is not constrained, so a consumer can show such a
+  month), every date is disabled, the grid has no tab stop, and `Tab` moves
+  past it to the next control. Shipped code does not meet this yet (see
   [Known defects](#known-defects)).
 - Prev/next buttons are in normal tab order before/after the grid per composition.
 
@@ -399,8 +403,9 @@ review held approval of this specification. Both have small fixes.
    focuses the grid element, which is not focusable. Pointer use and
    `PageUp` / `PageDown` from inside the grid are unaffected. Smallest fix:
    when the roving date is not rendered, give the tab stop to the same day
-   number in the visible month, clamped to the month length and to
-   `minValue` / `maxValue`.
+   number in the visible month, clamped to the month length; when that date
+   is outside `minValue` / `maxValue`, use the in-bounds date of the visible
+   month nearest to it. A month with no in-bounds date gets no tab stop.
 2. **Month and year keys pass `minValue` / `maxValue`.** `PageDown`,
    `PageUp`, and their `Shift` forms move the roving date without clamping.
    When the target is out of bounds, the visible month changes, the only tab
