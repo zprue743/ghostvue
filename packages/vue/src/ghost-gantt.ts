@@ -193,6 +193,7 @@ export interface GanttMessages {
 
 /** Props of the `task` and `bar` slots. */
 export interface GanttTaskSlotProps {
+  /** The app-owned task for this row. Read by reference; never cloned or mutated. */
   readonly task: GanttTask
   /** 1-based hierarchy level. */
   readonly level: number

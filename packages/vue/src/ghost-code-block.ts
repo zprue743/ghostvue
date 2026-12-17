@@ -122,14 +122,29 @@ export interface GhostCodeBlockSlots {
    * the event handler, not after an `await`.
    */
   actions?: (props: {
+    /**
+     * Copies `copyText` (or `code`) the same way the built-in button does and
+     * resolves `true` on success. Call it directly from the event handler, not
+     * after an `await`.
+     */
     copy: () => Promise<boolean>
+    /**
+     * Clipboard state of the latest copy: `idle`, `copied` until
+     * `copiedDuration` elapses, or `failed` until the next copy.
+     */
     state: GhostClipboardState
   }) => VNode[]
   /**
    * Replaces the copy button's visible content, for example an icon. The
    * button keeps its `aria-label`.
    */
-  copy?: (props: { state: GhostClipboardState }) => VNode[]
+  copy?: (props: {
+    /**
+     * Clipboard state of the latest copy: `idle`, `copied` until
+     * `copiedDuration` elapses, or `failed` until the next copy.
+     */
+    state: GhostClipboardState
+  }) => VNode[]
 }
 
 /** Template ref contract of {@link GhostCodeBlock}. */

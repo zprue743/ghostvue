@@ -150,7 +150,7 @@
         {
           "name": "task",
           "type": "GanttTask",
-          "description": "Slot prop `task`."
+          "description": "The app-owned task for this row. Read by reference; never cloned or mutated."
         }
       ],
       "description": "Visual label inside a bar. `aria-hidden`; must not contain focusable content."
@@ -191,7 +191,7 @@
         {
           "name": "task",
           "type": "GanttTask",
-          "description": "Slot prop `task`."
+          "description": "The app-owned task for this row. Read by reference; never cloned or mutated."
         }
       ],
       "description": "Title cell content. Must render text; the row's name is read from it. Default: `task.title`."

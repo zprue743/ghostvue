@@ -31,6 +31,14 @@ const { rootProps } = useGhostBreadcrumb({
   ariaLabel: () => props.ariaLabel,
 })
 
+defineSlots<{
+  /**
+   * Breadcrumb trail content, typically one `GhostBreadcrumbList` of items,
+   * rendered inside the navigation landmark.
+   */
+  default?(): unknown
+}>()
+
 provide(ghostBreadcrumbContextKey, { present: true })
 
 const hostRef = useTemplateRef('host')

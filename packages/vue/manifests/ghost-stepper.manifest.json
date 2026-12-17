@@ -89,7 +89,7 @@
       "prop": "modelValue",
       "event": "update:modelValue",
       "type": "GhostStepperValue<TStep>",
-      "description": "v-model binding for `modelValue`."
+      "description": "Controlled current step `value` (`v-model`). Emits only when the user activates a navigable trigger whose step is not current; when controlled, the step changes only once the parent applies the value. Omit for uncontrolled mode."
     }
   ],
   "events": [],

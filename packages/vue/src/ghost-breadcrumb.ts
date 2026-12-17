@@ -86,10 +86,20 @@ export interface GhostBreadcrumbEllipsisProps {
   label?: string
 }
 
-/** Methods and state exposed by breadcrumb parts with a focusable host. */
+/** Methods and state exposed by {@link GhostBreadcrumb}. */
 export interface GhostBreadcrumbExposed {
+  /**
+   * The navigation landmark host after mount, or `null` before mount or when
+   * the `as` component exposes neither `.element` nor an HTML `$el`.
+   */
   readonly element: HTMLElement | null
+  /**
+   * Moves focus to the landmark host. The default `nav` is not focusable, so
+   * this has an effect only when the consumer makes the host focusable (for
+   * example with `tabindex="-1"`).
+   */
   focus?(options?: FocusOptions): void
+  /** Removes focus from the landmark host when it is mounted. */
   blur?(): void
 }
 

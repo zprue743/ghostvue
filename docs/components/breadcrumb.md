@@ -83,9 +83,9 @@ See the [specification](/specs/breadcrumb). Generated manifests live under
 | `ariaLabel` | `string`                 | `"Breadcrumb"` | Accessible name for the breadcrumb navigation.              |
 | `as`        | `GhostBreadcrumbElement` | `"nav"`        | Tag name or component rendered for the navigation landmark. |
 
-| Slot      | Slot props | Description      |
-| --------- | ---------- | ---------------- |
-| `default` | —          | Primary content. |
+| Slot      | Slot props | Description                                                                                                      |
+| --------- | ---------- | ---------------------------------------------------------------------------------------------------------------- |
+| `default` | —          | Breadcrumb trail content, typically one `GhostBreadcrumbList` of items, rendered inside the navigation landmark. |
 
 <!-- @generated docs-api:vue/ghost-breadcrumb end -->
 

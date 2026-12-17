@@ -42,7 +42,11 @@ const props = withDefaults(
 )
 
 const emit = defineEmits<{
-  /** One emit per selection gesture; a new array in multiple mode. */
+  /**
+   * Selected value: `string | undefined` in single mode, a new `string[]` in
+   * multiple mode. Emitted once per selection gesture. Leave `modelValue`
+   * `undefined` for an uncontrolled selection seeded by `defaultValue`.
+   */
   'update:modelValue': [value: GhostListboxModelValue<Multiple>]
 }>()
 
