@@ -5,7 +5,7 @@ import {
   isSameMonth,
   startOfWeek,
 } from '@internationalized/date'
-import { computed, ref, shallowRef, toValue } from 'vue'
+import { computed, ref, shallowRef, toValue, watch } from 'vue'
 
 import {
   addCalendarDuration,
@@ -147,8 +147,60 @@ export function useGhostCalendar(
   const focusedDate = shallowRef<CalendarDate>(
     toCalendarDate(initialFocusedDate(options, defaultMonth)),
   )
+  /**
+   * True while the visible month has not changed since focus moved to
+   * `focusedDate`. A controlled parent may refuse the month change an
+   * outside-month date proposes; focus then stays on that date, unlike one
+   * left behind when the month moved on.
+   */
+  const focusMovedInThisMonth = shallowRef(false)
   const headingId = shallowRef<string | undefined>(undefined)
   const announceMonth = ref('')
+
+  function isWithinBounds(date: CalendarDate): boolean {
+    return (
+      !(minValue.value && compareCalendarDate(date, minValue.value) < 0) &&
+      !(maxValue.value && compareCalendarDate(date, maxValue.value) > 0)
+    )
+  }
+
+  watch(
+    () => visibleMonth.value.toString(),
+    () => {
+      focusMovedInThisMonth.value = false
+    },
+    // Sync, so focusing a date and accepting its month leaves this false.
+    { flush: 'sync' },
+  )
+
+  /**
+   * The date that owns the grid's single tab stop. The navigation buttons, a
+   * controlled parent, or the initial month can show a month without the
+   * focused date, which would leave the grid unreachable by Tab. The stop then
+   * falls back to the same day number in the visible month, or the in-bounds
+   * date nearest to it. `focusedDate` is kept, so returning to its month
+   * restores it. A month with no in-bounds date has no tab stop.
+   */
+  const tabStopDate = computed<CalendarDate | undefined>(() => {
+    const focused = toCalendarDate(focusedDate.value)
+    const month = visibleMonth.value
+    const showsFocusedDate =
+      isSameMonth(focused, month) ||
+      (focusMovedInThisMonth.value &&
+        gridDates.value.some((date) => isSameDay(date, focused)))
+    if (showsFocusedDate && isWithinBounds(focused)) {
+      return focused
+    }
+    const fallback = clampToFocusBounds(month.set({ day: focused.day }))
+    return isSameMonth(fallback, month) && isWithinBounds(fallback)
+      ? fallback
+      : undefined
+  })
+
+  /** Keys move from the date that can hold DOM focus, not a hidden one. */
+  function keyboardOrigin(): CalendarDate {
+    return tabStopDate.value ?? toCalendarDate(focusedDate.value)
+  }
 
   const effectiveWeekStart = computed(
     () => weekStartsOn.value ?? resolveLocaleWeekStart(locale.value),
@@ -178,16 +230,7 @@ export function useGhostCalendar(
 
   /** Hard keyboard focus bounds (min/max and root disabled only). */
   function isDateFocusDisabled(date: CalendarDate): boolean {
-    if (disabled.value) {
-      return true
-    }
-    if (minValue.value && compareCalendarDate(date, minValue.value) < 0) {
-      return true
-    }
-    if (maxValue.value && compareCalendarDate(date, maxValue.value) > 0) {
-      return true
-    }
-    return false
+    return disabled.value || !isWithinBounds(date)
   }
 
   /** Consumer-marked unavailable dates: focusable but not selectable. */
@@ -241,7 +284,10 @@ export function useGhostCalendar(
   }
 
   function isDateFocused(date: CalendarDate): boolean {
-    return isSameDay(toCalendarDate(focusedDate.value), toCalendarDate(date))
+    return (
+      tabStopDate.value !== undefined &&
+      isSameDay(tabStopDate.value, toCalendarDate(date))
+    )
   }
 
   function setVisibleMonth(month: CalendarDate, announce = true): void {
@@ -300,6 +346,7 @@ export function useGhostCalendar(
     if (!isSameDay(normalizedDate, toCalendarDate(focusedDate.value))) {
       focusedDate.value = normalizedDate
     }
+    focusMovedInThisMonth.value = true
     if (
       !isSameMonth(normalizeVisibleMonth(normalizedDate), visibleMonth.value)
     ) {
@@ -351,7 +398,7 @@ export function useGhostCalendar(
   function focusNextDay(reverse = false): void {
     const step = (date: CalendarDate) =>
       addCalendarDuration(date, reverse ? { days: -1 } : { days: 1 })
-    const next = findInBoundsStep(toCalendarDate(focusedDate.value), step)
+    const next = findInBoundsStep(keyboardOrigin(), step)
     if (next) {
       setFocusedDate(next)
     }
@@ -360,7 +407,7 @@ export function useGhostCalendar(
   function focusNextWeek(reverse = false): void {
     const step = (date: CalendarDate) =>
       addCalendarDuration(date, reverse ? { weeks: -1 } : { weeks: 1 })
-    const next = findInBoundsStep(toCalendarDate(focusedDate.value), step)
+    const next = findInBoundsStep(keyboardOrigin(), step)
     if (next) {
       setFocusedDate(next)
     }
@@ -375,7 +422,7 @@ export function useGhostCalendar(
 
   function focusWeekBoundary(end = false): void {
     const weekOption = localeWeekOptions()
-    const focused = toCalendarDate(focusedDate.value)
+    const focused = keyboardOrigin()
     const boundary = end
       ? toCalendarDate(
           weekOption
@@ -392,18 +439,18 @@ export function useGhostCalendar(
 
   function focusNextMonth(reverse = false): void {
     const nextFocus = addCalendarDuration(
-      toCalendarDate(focusedDate.value),
+      keyboardOrigin(),
       calendarDurationMonths(reverse ? -1 : 1),
     )
-    setFocusedDate(nextFocus)
+    setFocusedDate(clampToFocusBounds(nextFocus))
   }
 
   function focusNextYear(reverse = false): void {
     const nextFocus = addCalendarDuration(
-      toCalendarDate(focusedDate.value),
+      keyboardOrigin(),
       calendarDurationYears(reverse ? -1 : 1),
     )
-    setFocusedDate(nextFocus)
+    setFocusedDate(clampToFocusBounds(nextFocus))
   }
 
   function goToPreviousMonth(): void {

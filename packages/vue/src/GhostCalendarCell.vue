@@ -67,7 +67,8 @@ const selected = computed(
   () => state.value !== 'none' && state.value !== 'range-middle',
 )
 
-const receivesTabStop = computed(() => focused.value && !context.disabled.value)
+// Dates outside min/max, and every date of a disabled root, cannot take focus.
+const receivesTabStop = computed(() => focused.value && !focusDisabled.value)
 
 const cellAttrs = computed(() => {
   const rest: Record<string, unknown> = { ...attrs }
