@@ -1,14 +1,19 @@
 /** @vitest-environment node */
 
-import { describe, expect, it } from 'vitest'
+import { readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
+
+import { describe, expect, it, vi } from 'vitest'
 
 import {
   MAINTAINER_APPROVAL_LABEL,
   SECOND_REVIEW_LABEL,
   collectGuardedImports,
   evaluateGuardedPaths,
+  fetchCommitsBehindBase,
   formatGuardedPathsReport,
   matchGuardTier,
+  pathsRequiringUpToDateBase,
 } from '../../scripts/lib/guarded-paths-check.js'
 
 describe('guarded-paths-check', () => {
@@ -62,7 +67,7 @@ describe('guarded-paths-check', () => {
         files: ['packages/vue/src/button.ts'],
         labels: [],
       })
-      expect(result).toEqual({ status: 'pass', guarded: [] })
+      expect(result).toEqual({ status: 'pass', guarded: [], outdated: null })
       expect(formatGuardedPathsReport(result)).toBe('No guarded paths changed.')
     })
 
@@ -159,5 +164,159 @@ describe('guarded-paths-check', () => {
         }).status,
       ).toBe('pass')
     })
+  })
+
+  describe('workflow changes behind the base branch', () => {
+    const workflowFiles = ['.github/workflows/ci.yml', 'packages/vue/x.ts']
+    const approved = [MAINTAINER_APPROVAL_LABEL]
+
+    it('passes an approved workflow PR that is up to date, such as after a branch update', () => {
+      const result = evaluateGuardedPaths({
+        files: workflowFiles,
+        labels: approved,
+        commitsBehindBase: 0,
+      })
+      expect(result.status).toBe('pass')
+      expect(result.outdated).toBeNull()
+      expect(formatGuardedPathsReport(result)).not.toContain('Out of date')
+    })
+
+    it('fails a stale workflow PR even with the approval label, and says to update the branch', () => {
+      const result = evaluateGuardedPaths({
+        files: workflowFiles,
+        labels: approved,
+        commitsBehindBase: 17,
+      })
+      expect(result.status).toBe('fail')
+      expect(result.outdated).toEqual({
+        baseRef: 'master',
+        commitsBehind: 17,
+        paths: ['.github/workflows/ci.yml'],
+      })
+      expect(result.guarded[0]?.approved).toBe(true)
+      const report = formatGuardedPathsReport(result)
+      expect(report).toContain('is 17 commits behind master')
+      expect(report).toContain('Update the branch with master')
+      expect(report).toContain('  - .github/workflows/ci.yml')
+    })
+
+    it('fails a workflow PR whose distance from the base is unknown', () => {
+      const result = evaluateGuardedPaths({
+        files: ['.github/workflows/ci.yml'],
+        labels: approved,
+      })
+      expect(result.status).toBe('fail')
+      expect(formatGuardedPathsReport(result)).toContain('may be behind master')
+    })
+
+    it('ignores the merge base of a PR that changes no workflow', () => {
+      for (const files of [
+        ['packages/vue/src/button.ts'],
+        // Guarded but not a workflow: only the label applies.
+        ['.github/release-scope.json', 'AGENTS.md'],
+      ]) {
+        const result = evaluateGuardedPaths({
+          files,
+          labels: approved,
+          commitsBehindBase: 40,
+        })
+        expect(result.status).toBe('pass')
+        expect(result.outdated).toBeNull()
+      }
+    })
+
+    it('treats a workflow renamed or deleted as a workflow change', () => {
+      expect(
+        pathsRequiringUpToDateBase([
+          { path: './.github/workflows/old.yml' },
+          '.github/actions/setup/action.yml',
+          'docs/ci.md',
+        ]),
+      ).toEqual(['.github/workflows/old.yml'])
+    })
+
+    it('names the base branch it compared against', () => {
+      const report = formatGuardedPathsReport(
+        evaluateGuardedPaths({
+          files: ['.github/workflows/ci.yml'],
+          labels: approved,
+          commitsBehindBase: 1,
+          baseRef: 'release/1.x',
+        }),
+      )
+      expect(report).toContain('is 1 commit behind release/1.x')
+    })
+  })
+
+  describe('fetchCommitsBehindBase', () => {
+    const params = {
+      repository: 'owner/repo',
+      baseRef: 'master',
+      headSha: 'abc123',
+      token: 'token',
+      apiUrl: 'https://api.example.test/',
+    }
+
+    it('reads behind_by from the compare API against the base branch tip', async () => {
+      const fetchImpl = vi.fn<typeof fetch>(() =>
+        Promise.resolve(
+          Response.json({ status: 'diverged', ahead_by: 2, behind_by: 5 }),
+        ),
+      )
+      await expect(
+        fetchCommitsBehindBase({ ...params, fetchImpl }),
+      ).resolves.toBe(5)
+      const [url, init] = fetchImpl.mock.calls[0] ?? []
+      expect(url).toBe(
+        'https://api.example.test/repos/owner/repo/compare/master...abc123?per_page=1',
+      )
+      expect(new Headers(init?.headers).get('Authorization')).toBe(
+        'Bearer token',
+      )
+    })
+
+    it('keeps the slashes in a base branch name', async () => {
+      const fetchImpl = vi.fn<typeof fetch>(() =>
+        Promise.resolve(Response.json({ behind_by: 0 })),
+      )
+      await fetchCommitsBehindBase({
+        ...params,
+        baseRef: 'release/1.x',
+        fetchImpl,
+      })
+      expect(fetchImpl.mock.calls[0]?.[0]).toContain(
+        '/compare/release/1.x...abc123',
+      )
+    })
+
+    it('fails closed on an HTTP error or a response without behind_by', async () => {
+      await expect(
+        fetchCommitsBehindBase({
+          ...params,
+          fetchImpl: () =>
+            Promise.resolve(new Response('nope', { status: 404 })),
+        }),
+      ).rejects.toThrow('HTTP 404')
+      await expect(
+        fetchCommitsBehindBase({
+          ...params,
+          fetchImpl: () =>
+            Promise.resolve(Response.json({ status: 'identical' })),
+        }),
+      ).rejects.toThrow('no usable behind_by')
+    })
+  })
+
+  it('re-runs the workflow when a label is added', () => {
+    // Adding the approval label to a stale workflow PR must re-check it, or
+    // a green result from before the base branch moved would still stand.
+    const workflow = readFileSync(
+      resolve(process.cwd(), '.github/workflows/guarded-paths.yml'),
+      'utf8',
+    )
+    const types = /^ {4}types: \[([^\]]*)\]$/mu.exec(workflow)?.[1]
+    expect(types?.split(',').map((type) => type.trim())).toEqual(
+      expect.arrayContaining(['opened', 'synchronize', 'reopened', 'labeled']),
+    )
   })
 })

@@ -84,6 +84,17 @@ PR's author applies `second-review-approved` after checking the posted budget
 report or screenshots. The label stays on later pushes, so re-check the diff
 before merging if guarded files changed after approval.
 
+A PR that changes `.github/workflows/**` must also be up to date with its base
+branch: the check fails while the PR head is missing any base branch commit
+and asks the author to update the branch. Workflow files are checked together
+(for example, one pinned version per action across workflows), so a workflow
+change that passed CI on an old merge base can still break the base branch
+once merged. The approval label does not waive this, and because the check
+re-runs when a label is added, approving a stale workflow PR re-checks it
+against the current base branch. Other PRs are not held to this, whatever
+their merge base. The check does not re-run on its own when the base branch
+moves, so update the branch again if the base branch changed after approval.
+
 A helper module that a maintainer-tier script imports, directly or through
 another helper, is in the maintainer tier too, along with its `.d.ts`.
 
