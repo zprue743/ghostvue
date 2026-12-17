@@ -141,7 +141,23 @@ function snapshotInPage(config) {
   const spacers = [...viewport.querySelectorAll('[data-virtual-spacer]')].map(
     (element) => Math.round(element.getBoundingClientRect().height * 100) / 100,
   )
+  // ARIA positions as exposed: the advertised total and the largest index
+  // on a mounted row, which must never exceed it.
+  const countHost =
+    viewport.closest('[aria-rowcount]') ??
+    viewport.querySelector('[aria-rowcount]')
+  const rowIndices = rows
+    .map((row) => Number(row.getAttribute('aria-rowindex')))
+    .filter((value) => value > 0)
+  const focusedRow = active?.closest(config.rows)
   const result = {
+    ariaRowCount: countHost
+      ? Number(countHost.getAttribute('aria-rowcount'))
+      : null,
+    maxMountedRowIndex: rowIndices.length > 0 ? Math.max(...rowIndices) : null,
+    focusedRowIndex: focusedRow?.hasAttribute('aria-rowindex')
+      ? Number(focusedRow.getAttribute('aria-rowindex'))
+      : null,
     scrollTop: Math.round(viewport.scrollTop * 100) / 100,
     scrollHeight: viewport.scrollHeight,
     viewport: { width: viewport.clientWidth, height: viewport.clientHeight },
@@ -349,6 +365,11 @@ async function gridScenario(page, base) {
 
   await page.keyboard.press('Control+End')
   s = await rec.step('Ctrl+End')
+  check(
+    'Grid: after the insertion, aria-rowcount counts 1,003 data rows and the last row is the last index',
+    s.ariaRowCount === 1004 && s.focusedRowIndex === s.ariaRowCount,
+    { ariaRowCount: s.ariaRowCount, focusedRowIndex: s.focusedRowIndex },
+  )
   check(
     'Grid: Ctrl+End reaches and focuses the unmounted last row',
     s.focused === 'row-1000 gridcell "estimate"',
@@ -702,6 +723,23 @@ try {
   const grid = await gridScenario(page, servers.fixtureUrl)
   const gantt = await ganttScenario(page, servers.fixtureUrl)
   const dataTable = await dataTableScenario(page, servers.playgroundUrl)
+  for (const [view, steps] of [
+    ['Grid', grid.steps],
+    ['DataTable ledger', dataTable.ledger],
+    ['DataTable audit log', dataTable.audit],
+  ]) {
+    const over = steps.filter(
+      (step) =>
+        step.ariaRowCount !== null &&
+        step.maxMountedRowIndex !== null &&
+        step.maxMountedRowIndex > step.ariaRowCount,
+    )
+    check(
+      `${view}: no mounted aria-rowindex exceeds aria-rowcount at any step`,
+      over.length === 0,
+      over.map((step) => step.step),
+    )
+  }
   const traces = {
     environment: {
       browser: `Chromium ${browser.version()}`,

@@ -62,6 +62,11 @@ export function mountGrid(root, params) {
     overscan: 5,
     windowed: params.get('window') !== 'off',
     anchorOnInsert: params.get('anchor') !== 'off',
+    // aria-rowcount follows the current row model (header row included), so
+    // an insertion never leaves a mounted row's aria-rowindex above it.
+    afterRender() {
+      grid.setAttribute('aria-rowcount', String(rowWindow.rows.length + 1))
+    },
     renderRow(row) {
       const element = document.createElement('div')
       element.setAttribute('role', 'row')
@@ -84,7 +89,6 @@ export function mountGrid(root, params) {
       }
     },
   })
-  grid.setAttribute('aria-rowcount', String(count + 1))
 
   function cellFor(rowId, colId) {
     return rowWindow

@@ -10,6 +10,9 @@
       {
         "step": 1,
         "action": "Place row 41 at the viewport top (setup)",
+        "ariaRowCount": 1001,
+        "maxMountedRowIndex": 56,
+        "focusedRowIndex": null,
         "scrollTop": 1280,
         "scrollHeight": 32000,
         "viewport": { "width": 480, "height": 320 },
@@ -59,6 +62,9 @@
       {
         "step": 2,
         "action": "Click row 50's Estimate cell",
+        "ariaRowCount": 1001,
+        "maxMountedRowIndex": 56,
+        "focusedRowIndex": 51,
         "scrollTop": 1280,
         "scrollHeight": 32000,
         "viewport": { "width": 480, "height": 320 },
@@ -107,6 +113,9 @@
       {
         "step": 3,
         "action": "ArrowDown",
+        "ariaRowCount": 1001,
+        "maxMountedRowIndex": 57,
+        "focusedRowIndex": 52,
         "scrollTop": 1312,
         "scrollHeight": 32000,
         "viewport": { "width": 480, "height": 320 },
@@ -155,6 +164,9 @@
       {
         "step": 4,
         "action": "Reload, place row 41 at the top, click row 50's Estimate",
+        "ariaRowCount": 1001,
+        "maxMountedRowIndex": 56,
+        "focusedRowIndex": 51,
         "scrollTop": 1280,
         "scrollHeight": 32000,
         "viewport": { "width": 480, "height": 320 },
@@ -203,6 +215,9 @@
       {
         "step": 5,
         "action": "Scroll the viewport so row 100 is at the top (scrollTop 3168)",
+        "ariaRowCount": 1001,
+        "maxMountedRowIndex": 115,
+        "focusedRowIndex": 51,
         "scrollTop": 3168,
         "scrollHeight": 32000,
         "viewport": { "width": 480, "height": 320 },
@@ -252,6 +267,9 @@
       {
         "step": 6,
         "action": "ArrowDown",
+        "ariaRowCount": 1001,
+        "maxMountedRowIndex": 66,
+        "focusedRowIndex": 52,
         "scrollTop": 1600,
         "scrollHeight": 32000,
         "viewport": { "width": 480, "height": 320 },
@@ -300,6 +318,9 @@
       {
         "step": 7,
         "action": "Place row 41 with 12px clipped at the top (setup)",
+        "ariaRowCount": 1001,
+        "maxMountedRowIndex": 57,
+        "focusedRowIndex": 52,
         "scrollTop": 1292,
         "scrollHeight": 32000,
         "viewport": { "width": 480, "height": 320 },
@@ -350,6 +371,9 @@
       {
         "step": 8,
         "action": "Click \"Insert 3 rows above row 21\"",
+        "ariaRowCount": 1004,
+        "maxMountedRowIndex": 60,
+        "focusedRowIndex": null,
         "scrollTop": 1388,
         "scrollHeight": 32096,
         "viewport": { "width": 480, "height": 320 },
@@ -400,6 +424,9 @@
       {
         "step": 9,
         "action": "Tab from the Insert button back into the grid",
+        "ariaRowCount": 1004,
+        "maxMountedRowIndex": 60,
+        "focusedRowIndex": 55,
         "scrollTop": 1408,
         "scrollHeight": 32096,
         "viewport": { "width": 480, "height": 320 },
@@ -448,6 +475,9 @@
       {
         "step": 10,
         "action": "Ctrl+End",
+        "ariaRowCount": 1004,
+        "maxMountedRowIndex": 1004,
+        "focusedRowIndex": 1004,
         "scrollTop": 31776,
         "scrollHeight": 32096,
         "viewport": { "width": 480, "height": 320 },
@@ -491,6 +521,9 @@
       {
         "step": 11,
         "action": "Control (anchor off): place row 41 with 12px clipped (setup)",
+        "ariaRowCount": 1001,
+        "maxMountedRowIndex": 57,
+        "focusedRowIndex": null,
         "scrollTop": 1292,
         "scrollHeight": 32000,
         "viewport": { "width": 480, "height": 320 },
@@ -542,6 +575,9 @@
       {
         "step": 12,
         "action": "Control (anchor off): click \"Insert 3 rows above row 21\"",
+        "ariaRowCount": 1004,
+        "maxMountedRowIndex": 57,
+        "focusedRowIndex": null,
         "scrollTop": 1292,
         "scrollHeight": 32096,
         "viewport": { "width": 480, "height": 320 },
@@ -593,6 +629,9 @@
       {
         "step": 13,
         "action": "Baseline: every row mounted (window off), no scroll",
+        "ariaRowCount": 1001,
+        "maxMountedRowIndex": 1001,
+        "focusedRowIndex": null,
         "scrollTop": 0,
         "scrollHeight": 32000,
         "viewport": { "width": 480, "height": 320 },
@@ -1627,6 +1666,9 @@
       {
         "step": 1,
         "action": "Place Build with 10px clipped at the top (setup)",
+        "ariaRowCount": null,
+        "maxMountedRowIndex": 161,
+        "focusedRowIndex": null,
         "scrollTop": 6130,
         "scrollHeight": 11960,
         "viewport": { "width": 900, "height": 360 },
@@ -1665,6 +1707,9 @@
       {
         "step": 2,
         "action": "Click \"Insert five tasks above Build\"",
+        "ariaRowCount": null,
+        "maxMountedRowIndex": 166,
+        "focusedRowIndex": null,
         "scrollTop": 6570,
         "scrollHeight": 12400,
         "viewport": { "width": 900, "height": 360 },
@@ -1703,6 +1748,9 @@
       {
         "step": 3,
         "action": "Click the visible part of Build's row",
+        "ariaRowCount": null,
+        "maxMountedRowIndex": 166,
+        "focusedRowIndex": 157,
         "scrollTop": 6560,
         "scrollHeight": 12400,
         "viewport": { "width": 900, "height": 360 },
@@ -1740,6 +1788,9 @@
       {
         "step": 4,
         "action": "ArrowUp (to the inserted task directly above Build)",
+        "ariaRowCount": null,
+        "maxMountedRowIndex": 165,
+        "focusedRowIndex": 156,
         "scrollTop": 6508,
         "scrollHeight": 12400,
         "viewport": { "width": 900, "height": 360 },
@@ -1777,6 +1828,9 @@
       {
         "step": 5,
         "action": "End",
+        "ariaRowCount": null,
+        "maxMountedRowIndex": 306,
+        "focusedRowIndex": 306,
         "scrollTop": 13180,
         "scrollHeight": 13540,
         "viewport": { "width": 900, "height": 360 },
@@ -1808,6 +1862,9 @@
       {
         "step": 6,
         "action": "Control (anchor off): place Build with 10px clipped (setup)",
+        "ariaRowCount": null,
+        "maxMountedRowIndex": 161,
+        "focusedRowIndex": null,
         "scrollTop": 6130,
         "scrollHeight": 11960,
         "viewport": { "width": 900, "height": 360 },
@@ -1846,6 +1903,9 @@
       {
         "step": 7,
         "action": "Control (anchor off): click \"Insert five tasks above Build\"",
+        "ariaRowCount": null,
+        "maxMountedRowIndex": 160,
+        "focusedRowIndex": null,
         "scrollTop": 6130,
         "scrollHeight": 12400,
         "viewport": { "width": 900, "height": 360 },
@@ -1883,6 +1943,9 @@
       {
         "step": 8,
         "action": "Baseline: every row mounted (window off), no scroll",
+        "ariaRowCount": null,
+        "maxMountedRowIndex": 301,
+        "focusedRowIndex": null,
         "scrollTop": 0,
         "scrollHeight": 28600,
         "viewport": { "width": 900, "height": 360 },
@@ -2223,6 +2286,9 @@
       {
         "step": 1,
         "action": "Load virtual-ledger",
+        "ariaRowCount": 10001,
+        "maxMountedRowIndex": 13,
+        "focusedRowIndex": null,
         "scrollTop": 0,
         "scrollHeight": 400041,
         "viewport": { "width": 734, "height": 320 },
@@ -2260,6 +2326,9 @@
       {
         "step": 2,
         "action": "Focus entry-11's checkbox (second-to-last mounted row)",
+        "ariaRowCount": 10001,
+        "maxMountedRowIndex": 20,
+        "focusedRowIndex": 12,
         "scrollTop": 280,
         "scrollHeight": 400041,
         "viewport": { "width": 734, "height": 320 },
@@ -2305,6 +2374,9 @@
       {
         "step": 3,
         "action": "Tab",
+        "ariaRowCount": 10001,
+        "maxMountedRowIndex": 20,
+        "focusedRowIndex": 13,
         "scrollTop": 280,
         "scrollHeight": 400041,
         "viewport": { "width": 734, "height": 320 },
@@ -2350,6 +2422,9 @@
       {
         "step": 4,
         "action": "Tab (first row past the initial window)",
+        "ariaRowCount": 10001,
+        "maxMountedRowIndex": 20,
+        "focusedRowIndex": 14,
         "scrollTop": 280,
         "scrollHeight": 400041,
         "viewport": { "width": 734, "height": 320 },
@@ -2395,6 +2470,9 @@
       {
         "step": 5,
         "action": "Shift+Tab",
+        "ariaRowCount": 10001,
+        "maxMountedRowIndex": 20,
+        "focusedRowIndex": 13,
         "scrollTop": 280,
         "scrollHeight": 400041,
         "viewport": { "width": 734, "height": 320 },
@@ -2440,6 +2518,9 @@
       {
         "step": 6,
         "action": "Shift+Tab",
+        "ariaRowCount": 10001,
+        "maxMountedRowIndex": 20,
+        "focusedRowIndex": 12,
         "scrollTop": 280,
         "scrollHeight": 400041,
         "viewport": { "width": 734, "height": 320 },
@@ -2485,6 +2566,9 @@
       {
         "step": 7,
         "action": "Focus entry-3's checkbox",
+        "ariaRowCount": 10001,
+        "maxMountedRowIndex": 13,
+        "focusedRowIndex": 4,
         "scrollTop": 0,
         "scrollHeight": 400041,
         "viewport": { "width": 734, "height": 320 },
@@ -2522,6 +2606,9 @@
       {
         "step": 8,
         "action": "Scroll the viewport to scrollTop 120000",
+        "ariaRowCount": 10001,
+        "maxMountedRowIndex": 3013,
+        "focusedRowIndex": 4,
         "scrollTop": 120000,
         "scrollHeight": 400041,
         "viewport": { "width": 734, "height": 320 },
@@ -2568,6 +2655,9 @@
       {
         "step": 9,
         "action": "Tab (next stop is in unmounted entry-4)",
+        "ariaRowCount": 10001,
+        "maxMountedRowIndex": 17,
+        "focusedRowIndex": 5,
         "scrollTop": 121,
         "scrollHeight": 400041,
         "viewport": { "width": 734, "height": 320 },
@@ -2610,6 +2700,9 @@
       {
         "step": 10,
         "action": "Shift+Tab",
+        "ariaRowCount": 10001,
+        "maxMountedRowIndex": 13,
+        "focusedRowIndex": 4,
         "scrollTop": 0,
         "scrollHeight": 400041,
         "viewport": { "width": 734, "height": 320 },
@@ -2649,6 +2742,9 @@
       {
         "step": 1,
         "action": "virtual-audit-log (rowHasTabbable hint on): focus the Action header button",
+        "ariaRowCount": 5001,
+        "maxMountedRowIndex": 13,
+        "focusedRowIndex": null,
         "scrollTop": 0,
         "scrollHeight": 180037,
         "viewport": { "width": 734, "height": 288 },
@@ -2686,6 +2782,9 @@
       {
         "step": 2,
         "action": "Tab",
+        "ariaRowCount": 5001,
+        "maxMountedRowIndex": 47,
+        "focusedRowIndex": 41,
         "scrollTop": 1189,
         "scrollHeight": 180037,
         "viewport": { "width": 734, "height": 288 },
@@ -2731,6 +2830,9 @@
       {
         "step": 3,
         "action": "Tab",
+        "ariaRowCount": 5001,
+        "maxMountedRowIndex": 87,
+        "focusedRowIndex": 81,
         "scrollTop": 2629,
         "scrollHeight": 180037,
         "viewport": { "width": 734, "height": 288 },
@@ -2776,6 +2878,9 @@
       {
         "step": 4,
         "action": "Shift+Tab",
+        "ariaRowCount": 5001,
+        "maxMountedRowIndex": 54,
+        "focusedRowIndex": 41,
         "scrollTop": 1441,
         "scrollHeight": 180037,
         "viewport": { "width": 734, "height": 288 },
@@ -2821,6 +2926,9 @@
       {
         "step": 5,
         "action": "Shift+Tab",
+        "ariaRowCount": 5001,
+        "maxMountedRowIndex": 13,
+        "focusedRowIndex": null,
         "scrollTop": 0,
         "scrollHeight": 180037,
         "viewport": { "width": 734, "height": 288 },
@@ -2858,6 +2966,9 @@
       {
         "step": 6,
         "action": "Hint off: focus the Action header button",
+        "ariaRowCount": 5001,
+        "maxMountedRowIndex": 13,
+        "focusedRowIndex": null,
         "scrollTop": 0,
         "scrollHeight": 180037,
         "viewport": { "width": 734, "height": 288 },
@@ -2895,6 +3006,9 @@
       {
         "step": 7,
         "action": "Hint off: Tab press 1",
+        "ariaRowCount": 5001,
+        "maxMountedRowIndex": 47,
+        "focusedRowIndex": 41,
         "scrollTop": 1189,
         "scrollHeight": 180037,
         "viewport": { "width": 734, "height": 288 },
@@ -3057,6 +3171,11 @@
       "detail": "row-51 gridcell \"estimate\""
     },
     {
+      "name": "Grid: after the insertion, aria-rowcount counts 1,003 data rows and the last row is the last index",
+      "pass": true,
+      "detail": { "ariaRowCount": 1004, "focusedRowIndex": 1004 }
+    },
+    {
       "name": "Grid: Ctrl+End reaches and focuses the unmounted last row",
       "pass": true,
       "detail": "row-1000 gridcell \"estimate\""
@@ -3098,6 +3217,9 @@
       "name": "Gantt: pointer focus reveals Build with a 10px scroll",
       "pass": true,
       "detail": {
+        "ariaRowCount": null,
+        "maxMountedRowIndex": 166,
+        "focusedRowIndex": 157,
         "scrollTop": 6560,
         "scrollHeight": 12400,
         "viewport": { "width": 900, "height": 360 },
@@ -3223,6 +3345,21 @@
         "presses": 1,
         "focused": "event-40 button \"Retry event-40\""
       }
+    },
+    {
+      "name": "Grid: no mounted aria-rowindex exceeds aria-rowcount at any step",
+      "pass": true,
+      "detail": []
+    },
+    {
+      "name": "DataTable ledger: no mounted aria-rowindex exceeds aria-rowcount at any step",
+      "pass": true,
+      "detail": []
+    },
+    {
+      "name": "DataTable audit log: no mounted aria-rowindex exceeds aria-rowcount at any step",
+      "pass": true,
+      "detail": []
     }
   ]
 }

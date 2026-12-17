@@ -60,8 +60,9 @@ Every value is read from the DOM after two animation frames, never from
 component state. The script writes
 `docs/plans/shared-row-virtualization/traces.json` (all fields of every
 step), prints the tables quoted in section 4, and exits with status 1 if any
-of its 35 expected outcomes fails. Two consecutive runs produced identical
-tables.
+of its 39 expected outcomes fails. Repeated runs produced identical tables.
+`traces.json` also records, per step, the exposed `aria-rowcount`, the
+largest mounted `aria-rowindex` and the focused row's index.
 
 **Environment of the recorded run:** headless Chromium 158.0.8127.88
 (Playwright 1.63 install; the script first tries the workspace's
@@ -320,7 +321,10 @@ not part of this recommendation.
    assistive technology testing: follow the DataTable's V3 rule, positions
    relative to the windowed set. For the flat grid that set is every displayed
    row, so the prototype's `aria-rowcount` is rows + 1 and each row's index is
-   its display index + 2. Screen reader verification is deferred to the
+   its display index + 2. Both follow the current row model: after the
+   insertion in 4.1 step 8 the count is 1,004, and Ctrl+End in step 10 focuses
+   the row with index 1,004. In every Grid and DataTable step no mounted index
+   exceeds the count. Screen reader verification is deferred to the
    implementation.
 5. **Grid mode replaces Tab traversal and the focus catcher.** Answered: yes.
    With the active row pinned, the grid's only Tab stop is always in the DOM,
