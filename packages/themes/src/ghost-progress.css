@@ -99,6 +99,22 @@
     inline-size: 40%;
   }
 
+  /*
+   * translateX is physical, so RTL flips the sign the keyframes multiply by:
+   * the fill starts at the right edge and must sweep leftward to inline-end.
+   * Custom properties inherit, so the nearest `dir` ancestor decides, and an
+   * `ltr` island inside an `rtl` page sweeps rightward again. `:dir()` is not
+   * used: Vite's default CSS minifier lowers it to a `:lang()` list, which
+   * ignores `dir` (see ghost-data-table.css).
+   */
+  :where([dir='ltr' i]) {
+    --_ghost-progress-sweep-direction: 1;
+  }
+
+  :where([dir='rtl' i]) {
+    --_ghost-progress-sweep-direction: -1;
+  }
+
   @media (prefers-reduced-motion: reduce) {
     :where(
       .ghost-theme
@@ -124,12 +140,16 @@
 
   @keyframes ghost-progress-indeterminate {
     0% {
-      transform: translateX(-100%);
+      transform: translateX(
+        calc(var(--_ghost-progress-sweep-direction, 1) * -100%)
+      );
     }
 
     100% {
       /* 40% fill: -100% of self starts off-start, 250% crosses the track, +100% exits. */
-      transform: translateX(350%);
+      transform: translateX(
+        calc(var(--_ghost-progress-sweep-direction, 1) * 350%)
+      );
     }
   }
 
