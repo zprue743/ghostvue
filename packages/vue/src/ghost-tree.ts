@@ -114,21 +114,52 @@ export interface GhostTreeProps {
 
 /** Props passed to the {@link GhostTree} default slot. */
 export interface GhostTreeSlotProps {
+  /**
+   * Current selection: a `string` or `undefined` in `'single'` mode, a
+   * `string[]` in `'multiple'` mode.
+   */
   modelValue: GhostTreeValue
+  /** Values of the branches that are currently expanded. */
   expanded: string[]
+  /**
+   * Value of the item that most recently received focus, or `undefined`
+   * before any item has been focused. Focus movement never changes the
+   * selection or expansion.
+   */
   focusedValue: string | undefined
+  /** Whether the item with this value is selected. */
   isSelected: (value: string) => boolean
+  /** Whether the branch with this value is expanded. */
   isExpanded: (value: string) => boolean
+  /**
+   * Runs the item's selection action, as `Enter` does: selects it, toggles it
+   * in `'multiple'` mode, or clears it in `'single'` mode when
+   * `allowDeselect` is set. Never changes expansion. Ignored for disabled
+   * items.
+   */
   select: (value: string) => void
+  /**
+   * Expands a collapsed branch or collapses an expanded one. Ignored for
+   * disabled items.
+   */
   toggleExpanded: (value: string) => void
+  /**
+   * Expands every collapsed, enabled sibling branch of the item with this
+   * value in one `update:expanded` change, as the `*` key does.
+   */
   expandAllSiblings: (value: string) => void
 }
 
 /** Methods and state exposed by a template ref to {@link GhostTree}. */
 export interface GhostTreeExposed {
+  /** Rendered `role="tree"` root element, or `null` before mount. */
   readonly element: HTMLElement | null
   /** Focuses the current roving tab stop item, if any. */
   focus(options?: FocusOptions): void
+  /**
+   * Calls `blur()` on the root element. Keyboard focus normally rests on a
+   * `GhostTreeItem`, so use that item's ref to move focus off an item.
+   */
   blur(): void
 }
 

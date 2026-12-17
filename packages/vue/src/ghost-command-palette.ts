@@ -111,10 +111,19 @@ export interface GhostCommandPaletteProps {
 
 /** Props passed to the {@link GhostCommandPalette} default slot. */
 export interface GhostCommandPaletteSlotProps {
+  /** Whether the palette dialog is open. */
   open: boolean
+  /** Current query text. */
   search: string
+  /** Current value of the `loading` prop. */
   loading: boolean
+  /**
+   * Requests close by emitting `update:open` with `false`; a controlled parent
+   * may keep the palette open. Search resets to `defaultSearch` once it
+   * actually closes.
+   */
   close: () => void
+  /** Moves focus to the command input when it is mounted. */
   focusInput: () => void
 }
 
@@ -295,6 +304,16 @@ export interface GhostCommandPalettePartExposed {
 
 /** Methods exposed by a template ref to {@link GhostCommandPalette}. */
 export interface GhostCommandPaletteExposed extends GhostCommandPalettePartExposed {
+  /**
+   * The `GhostCommandPaletteInput` element, or `null` while no input is
+   * mounted (for example while the palette is closed). The root renders no
+   * element of its own.
+   */
+  readonly element: HTMLElement | null
+  /** Focuses the command input when it is mounted. */
+  focus(options?: FocusOptions): void
+  /** Removes focus from the command input when it is mounted. */
+  blur(): void
   /** Opens the palette (no-op while `disabled`). */
   open(): void
   /** Requests close; a controlled parent may keep it open. */

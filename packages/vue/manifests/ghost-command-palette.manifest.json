@@ -90,13 +90,13 @@
       "prop": "open",
       "event": "update:open",
       "type": "boolean",
-      "description": "v-model binding for `open`."
+      "description": "Two-way binding for the open state (`v-model:open`). Emits `true` when a trigger or `open()` requests opening and `false` when the palette requests closing, for example on `Escape`, `close()`, or command activation with `closeOnSelect`; a controlled parent may keep either state."
     },
     {
       "prop": "search",
       "event": "update:search",
       "type": "string",
-      "description": "v-model binding for `search`."
+      "description": "Two-way binding for the query text (`v-model:search`). Emits as the user types and emits `defaultSearch` when the palette closes with a different query; each change is paired with a `search` event."
     }
   ],
   "events": [
@@ -118,27 +118,27 @@
         {
           "name": "close",
           "type": "() => void",
-          "description": "Slot prop `close`."
+          "description": "Requests close by emitting `update:open` with `false`; a controlled parent\nmay keep the palette open. Search resets to `defaultSearch` once it\nactually closes."
         },
         {
           "name": "focusInput",
           "type": "() => void",
-          "description": "Slot prop `focusInput`."
+          "description": "Moves focus to the command input when it is mounted."
         },
         {
           "name": "loading",
           "type": "boolean",
-          "description": "Slot prop `loading`."
+          "description": "Current value of the `loading` prop."
         },
         {
           "name": "open",
           "type": "boolean",
-          "description": "Slot prop `open`."
+          "description": "Whether the palette dialog is open."
         },
         {
           "name": "search",
           "type": "string",
-          "description": "Slot prop `search`."
+          "description": "Current query text."
         }
       ],
       "description": "Palette parts composed by the consumer."
@@ -149,7 +149,7 @@
       "name": "blur",
       "kind": "method",
       "type": "() => void",
-      "description": "Exposed method `blur`."
+      "description": "Removes focus from the command input when it is mounted."
     },
     {
       "name": "close",
@@ -161,13 +161,13 @@
       "name": "element",
       "kind": "property",
       "type": "HTMLElement | null",
-      "description": "Exposed property `element`."
+      "description": "The `GhostCommandPaletteInput` element, or `null` while no input is\nmounted (for example while the palette is closed). The root renders no\nelement of its own."
     },
     {
       "name": "focus",
       "kind": "method",
       "type": "(options?: FocusOptions) => void",
-      "description": "Exposed method `focus`."
+      "description": "Focuses the command input when it is mounted."
     },
     {
       "name": "focusInput",

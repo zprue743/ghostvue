@@ -12,28 +12,28 @@
       "type": "GhostScrollSpyElement",
       "default": "nav",
       "required": false,
-      "description": "Declared prop `as`.",
+      "description": "Element or component rendered as the root navigation landmark.",
       "deprecated": false
     },
     {
       "name": "container",
       "type": "HTMLElement | null | Window",
       "required": false,
-      "description": "Declared prop `container`.",
+      "description": "Scroll container to observe and scroll. Omit it to track the\nviewport (`window`).",
       "deprecated": false
     },
     {
       "name": "defaultValue",
       "type": "string",
       "required": false,
-      "description": "Declared prop `defaultValue`.",
+      "description": "Initial active section id in uncontrolled mode. When neither this\nnor `modelValue` is set, the first enabled link starts active.",
       "deprecated": false
     },
     {
       "name": "endThreshold",
       "type": "number",
       "required": false,
-      "description": "Declared prop `endThreshold`.",
+      "description": "Overall scroll progress (`0`-`1`) at or above which the last section\nbecomes active, so short trailing sections stay reachable. Defaults\nto `0.995`.",
       "deprecated": false
     },
     {
@@ -41,7 +41,7 @@
       "type": "boolean",
       "default": true,
       "required": false,
-      "description": "Declared prop `focusTarget`.",
+      "description": "Whether plain link activation moves focus to the target section so the\nnext `Tab` continues inside it. A section without a `tabindex` gets\n`tabindex=\"-1\"` the first time it receives focus.",
       "deprecated": false
     },
     {
@@ -49,7 +49,7 @@
       "type": "'none' | 'push' | 'replace'",
       "default": "replace",
       "required": false,
-      "description": "Declared prop `historyMode`.",
+      "description": "How plain link activation updates the URL hash: `replace` rewrites the\ncurrent history entry, `push` adds one, and `none` leaves the URL\nunchanged.",
       "deprecated": false
     },
     {
@@ -57,14 +57,14 @@
       "type": "string",
       "default": "Page sections",
       "required": false,
-      "description": "Declared prop `label`.",
+      "description": "Accessible name applied as `aria-label` when neither `aria-label` nor\n`aria-labelledby` is passed through attrs.",
       "deprecated": false
     },
     {
       "name": "modelValue",
       "type": "string",
       "required": false,
-      "description": "Declared prop `modelValue`.",
+      "description": "Controlled active section id, without a leading `#`. The active link\ngets `aria-current=\"location\"`.",
       "deprecated": false
     },
     {
@@ -72,14 +72,14 @@
       "type": "GhostScrollSpyOrientation",
       "default": "vertical",
       "required": false,
-      "description": "Declared prop `orientation`.",
+      "description": "Layout axis of the rail, exposed as `data-orientation` on the root.",
       "deprecated": false
     },
     {
       "name": "probeOffset",
       "type": "number",
       "required": false,
-      "description": "Declared prop `probeOffset`.",
+      "description": "Activation line measured from the container's start edge. Values in\n`(0, 1]` are a fraction of the container height; `0` or values above\n`1` are pixels. The active section is the last one whose start edge\nhas crossed this line. Defaults to `0.4`.",
       "deprecated": false
     },
     {
@@ -87,7 +87,7 @@
       "type": "ScrollBehavior",
       "default": "smooth",
       "required": false,
-      "description": "Declared prop `scrollBehavior`.",
+      "description": "Scroll behavior for link activation and `scrollTo()`. Navigation is\ninstant while `prefers-reduced-motion: reduce` matches.",
       "deprecated": false
     },
     {
@@ -95,7 +95,7 @@
       "type": "number",
       "default": 180,
       "required": false,
-      "description": "Declared prop `travelSettleMs`.",
+      "description": "Milliseconds without a scroll frame before `data-travel` and the\n`travelDirection` slot prop clear.",
       "deprecated": false
     }
   ],
@@ -104,14 +104,14 @@
       "prop": "modelValue",
       "event": "update:modelValue",
       "type": "string",
-      "description": "v-model binding for `modelValue`."
+      "description": "Two-way binding for the active section id (`v-model`), without a leading `#`. Emits only when the id changes, whether scroll measurement, link activation or `scrollTo()` resolved it; in controlled mode `aria-current` follows the parent's value."
     }
   ],
   "events": [
     {
       "name": "activate",
       "payloadType": "{ id: string; element: HTMLElement | null; event: MouseEvent | KeyboardEvent; }",
-      "description": "Emitted as `activate`."
+      "description": "Fires on plain primary activation (unmodified left click or `Enter`) of a link whose target section exists, before any scrolling. Calling `detail.event.preventDefault()` in the handler skips the scroll, hash update, focus move and active-id change."
     }
   ],
   "slots": [
@@ -121,25 +121,25 @@
         {
           "name": "activeId",
           "type": "string | undefined",
-          "description": "Slot prop `activeId`."
+          "description": "Id of the active section, or `undefined` when none is active."
         },
         {
           "name": "itemCount",
           "type": "number",
-          "description": "Slot prop `itemCount`."
+          "description": "Number of distinct, enabled link targets currently registered."
         },
         {
           "name": "scrollTo",
           "type": "(targetId: string, options?: { behavior?: ScrollBehavior; focus?: boolean; }) => void",
-          "description": "Slot prop `scrollTo`."
+          "description": "Scrolls to the section with the given id and makes it active. Focus\nmoves only when `options.focus` is `true`; the URL hash is not changed."
         },
         {
           "name": "travelDirection",
           "type": "GhostScrollSpyTravelDirection | undefined",
-          "description": "Slot prop `travelDirection`."
+          "description": "`down` or `up` while the container is scrolling; `undefined` once it\nhas been idle for `travelSettleMs`."
         }
       ],
-      "description": "Primary content."
+      "description": "Navigation content, usually a `GhostScrollSpyList` of\n`GhostScrollSpyItem` and `GhostScrollSpyLink` parts. Scroll progress is\nwritten to CSS custom properties on the root rather than slot props, so\nscrolling does not re-render the slot."
     }
   ],
   "exposed": [
@@ -147,25 +147,25 @@
       "name": "activeId",
       "kind": "property",
       "type": "string",
-      "description": "Exposed property `activeId`."
+      "description": "Id of the active section, or `undefined` when none is active."
     },
     {
       "name": "element",
       "kind": "property",
       "type": "HTMLElement | null",
-      "description": "Exposed property `element`."
+      "description": "Rendered root landmark element, or `null` before mount."
     },
     {
       "name": "measure",
       "kind": "method",
       "type": "() => void",
-      "description": "Exposed method `measure`."
+      "description": "Re-reads scroll and section geometry immediately and updates the\nprogress custom properties and, unless a programmatic scroll is still\ntravelling, the active section. Call it after layout changes the\ncomponent cannot observe."
     },
     {
       "name": "scrollTo",
       "kind": "method",
       "type": "(targetId: string, options?: { behavior?: ScrollBehavior; focus?: boolean; }) => void",
-      "description": "Exposed method `scrollTo`."
+      "description": "Scrolls to the section with the given id (a leading `#` is stripped) and\nmakes it active. `options.behavior` overrides `scrollBehavior` and\nreduced motion still forces instant scrolling. Focus moves only when\n`options.focus` is `true`; the URL hash is not changed. Does nothing when\nno element has that id."
     }
   ],
   "styling": {

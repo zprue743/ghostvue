@@ -20,17 +20,64 @@ defineOptions({ inheritAttrs: false })
 const props = withDefaults(
   defineProps<
     {
+      /** Element or component rendered as the root navigation landmark. */
       as?: GhostScrollSpyElement
+      /**
+       * Accessible name applied as `aria-label` when neither `aria-label` nor
+       * `aria-labelledby` is passed through attrs.
+       */
       label?: string
+      /**
+       * Controlled active section id, without a leading `#`. The active link
+       * gets `aria-current="location"`.
+       */
       modelValue?: string | undefined
+      /**
+       * Initial active section id in uncontrolled mode. When neither this
+       * nor `modelValue` is set, the first enabled link starts active.
+       */
       defaultValue?: string | undefined
+      /** Layout axis of the rail, exposed as `data-orientation` on the root. */
       orientation?: GhostScrollSpyOrientation
+      /**
+       * Scroll container to observe and scroll. Omit it to track the
+       * viewport (`window`).
+       */
       container?: HTMLElement | Window | null
+      /**
+       * Activation line measured from the container's start edge. Values in
+       * `(0, 1]` are a fraction of the container height; `0` or values above
+       * `1` are pixels. The active section is the last one whose start edge
+       * has crossed this line. Defaults to `0.4`.
+       */
       probeOffset?: number
+      /**
+       * Overall scroll progress (`0`-`1`) at or above which the last section
+       * becomes active, so short trailing sections stay reachable. Defaults
+       * to `0.995`.
+       */
       endThreshold?: number
+      /**
+       * Scroll behavior for link activation and `scrollTo()`. Navigation is
+       * instant while `prefers-reduced-motion: reduce` matches.
+       */
       scrollBehavior?: ScrollBehavior
+      /**
+       * How plain link activation updates the URL hash: `replace` rewrites the
+       * current history entry, `push` adds one, and `none` leaves the URL
+       * unchanged.
+       */
       historyMode?: 'replace' | 'push' | 'none'
+      /**
+       * Whether plain link activation moves focus to the target section so the
+       * next `Tab` continues inside it. A section without a `tabindex` gets
+       * `tabindex="-1"` the first time it receives focus.
+       */
       focusTarget?: boolean
+      /**
+       * Milliseconds without a scroll frame before `data-travel` and the
+       * `travelDirection` slot prop clear.
+       */
       travelSettleMs?: number
     } & /* @vue-ignore */ GhostHostAttributes<'nav'>
   >(),
@@ -46,7 +93,18 @@ const props = withDefaults(
 )
 
 const emit = defineEmits<{
+  /**
+   * Active section id, without a leading `#`. Emitted only when the id
+   * changes, whether scroll measurement, link activation or `scrollTo()`
+   * resolved it.
+   */
   'update:modelValue': [value: string | undefined]
+  /**
+   * Plain primary activation (unmodified left click or `Enter`) of a link
+   * whose target section exists, before any scrolling. Calling
+   * `detail.event.preventDefault()` in the handler skips the scroll, hash
+   * update, focus move and active-id change.
+   */
   activate: [
     detail: {
       id: string
@@ -57,10 +115,26 @@ const emit = defineEmits<{
 }>()
 
 defineSlots<{
+  /**
+   * Navigation content, usually a `GhostScrollSpyList` of
+   * `GhostScrollSpyItem` and `GhostScrollSpyLink` parts. Scroll progress is
+   * written to CSS custom properties on the root rather than slot props, so
+   * scrolling does not re-render the slot.
+   */
   default(props: {
+    /** Id of the active section, or `undefined` when none is active. */
     activeId: string | undefined
+    /**
+     * `down` or `up` while the container is scrolling; `undefined` once it
+     * has been idle for `travelSettleMs`.
+     */
     travelDirection: GhostScrollSpyTravelDirection | undefined
+    /** Number of distinct, enabled link targets currently registered. */
     itemCount: number
+    /**
+     * Scrolls to the section with the given id and makes it active. Focus
+     * moves only when `options.focus` is `true`; the URL hash is not changed.
+     */
     scrollTo: (
       targetId: string,
       options?: { behavior?: ScrollBehavior; focus?: boolean },

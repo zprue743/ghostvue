@@ -97,25 +97,25 @@
       "prop": "expanded",
       "event": "update:expanded",
       "type": "string[]",
-      "description": "v-model binding for `expanded`."
+      "description": "Two-way binding for the expanded branch values (`v-model:expanded`). Emits a new array when a branch opens or closes; `*` adds every newly expanded sibling in one emission."
     },
     {
       "prop": "modelValue",
       "event": "update:modelValue",
       "type": "GhostTreeValue",
-      "description": "v-model binding for `modelValue`."
+      "description": "Two-way binding for the selection (`v-model`): an item `value` or `undefined` when `selectionMode` is `single`, a new array of values when it is `multiple`. The consumer's array is never mutated."
     }
   ],
   "events": [
     {
       "name": "select",
       "payloadType": "GhostTreeSelectPayload",
-      "description": "Emitted as `select`."
+      "description": "Fires when the selection action on an enabled item proposes a change, with the item `value` and the requested `selected` state. Not emitted when the selected item is re-activated in `single` mode without `allowDeselect`."
     },
     {
       "name": "toggle",
       "payloadType": "GhostTreeTogglePayload",
-      "description": "Emitted as `toggle`."
+      "description": "Fires when an enabled branch is asked to expand or collapse, with the branch `value` and the requested `expanded` state. `*` fires it once for each sibling it expands."
     }
   ],
   "slots": [
@@ -125,42 +125,42 @@
         {
           "name": "expandAllSiblings",
           "type": "(value: string) => void",
-          "description": "Slot prop `expandAllSiblings`."
+          "description": "Expands every collapsed, enabled sibling branch of the item with this\nvalue in one `update:expanded` change, as the `*` key does."
         },
         {
           "name": "expanded",
           "type": "string[]",
-          "description": "Slot prop `expanded`."
+          "description": "Values of the branches that are currently expanded."
         },
         {
           "name": "focusedValue",
           "type": "string | undefined",
-          "description": "Slot prop `focusedValue`."
+          "description": "Value of the item that most recently received focus, or `undefined`\nbefore any item has been focused. Focus movement never changes the\nselection or expansion."
         },
         {
           "name": "isExpanded",
           "type": "(value: string) => boolean",
-          "description": "Slot prop `isExpanded`."
+          "description": "Whether the branch with this value is expanded."
         },
         {
           "name": "isSelected",
           "type": "(value: string) => boolean",
-          "description": "Slot prop `isSelected`."
+          "description": "Whether the item with this value is selected."
         },
         {
           "name": "modelValue",
           "type": "GhostTreeValue",
-          "description": "Slot prop `modelValue`."
+          "description": "Current selection: a `string` or `undefined` in `'single'` mode, a\n`string[]` in `'multiple'` mode."
         },
         {
           "name": "select",
           "type": "(value: string) => void",
-          "description": "Slot prop `select`."
+          "description": "Runs the item's selection action, as `Enter` does: selects it, toggles it\nin `'multiple'` mode, or clears it in `'single'` mode when\n`allowDeselect` is set. Never changes expansion. Ignored for disabled\nitems."
         },
         {
           "name": "toggleExpanded",
           "type": "(value: string) => void",
-          "description": "Slot prop `toggleExpanded`."
+          "description": "Expands a collapsed branch or collapses an expanded one. Ignored for\ndisabled items."
         }
       ],
       "description": "GhostTreeItem nodes; receives selection, expansion, and focus state plus select/toggle helpers."
@@ -171,13 +171,13 @@
       "name": "blur",
       "kind": "method",
       "type": "() => void",
-      "description": "Exposed method `blur`."
+      "description": "Calls `blur()` on the root element. Keyboard focus normally rests on a\n`GhostTreeItem`, so use that item's ref to move focus off an item."
     },
     {
       "name": "element",
       "kind": "property",
       "type": "HTMLElement | null",
-      "description": "Exposed property `element`."
+      "description": "Rendered `role=\"tree\"` root element, or `null` before mount."
     },
     {
       "name": "focus",
