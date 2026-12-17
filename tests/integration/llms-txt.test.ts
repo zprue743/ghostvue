@@ -52,7 +52,34 @@ function sidebarPages(): { title: string; link: string }[] {
   return docsSidebar.flatMap((group) => collectSidebarLinks(group.items))
 }
 
-describe('llms.txt generation', () => {
+function generateDocs() {
+  return generateLlmsDocuments({
+    docsRoot,
+    title: docsTitle,
+    description: docsDescription,
+    sidebar: docsSidebar,
+  })
+}
+
+// A full docs pass reads every page and inlines its examples: about 1 s
+// locally but 2.5-5 s on a loaded CI runner. Read-only tests share one docs
+// pass and one MCP corpus pass, and the suite gets an explicit timeout instead
+// of vitest's 5 s default, which the corpus test outgrew as the docs grew.
+const corpusTimeout = 30_000
+let sharedDocs: ReturnType<typeof generateDocs> | undefined
+let sharedCorpus: ReturnType<typeof buildDocsCorpusPages> | undefined
+
+function docsOnce() {
+  sharedDocs ??= generateDocs()
+  return sharedDocs
+}
+
+function corpusOnce() {
+  sharedCorpus ??= buildDocsCorpusPages(process.cwd())
+  return sharedCorpus
+}
+
+describe('llms.txt generation', { timeout: corpusTimeout }, () => {
   const tempDirs: string[] = []
 
   beforeAll(async () => {
@@ -71,18 +98,9 @@ describe('llms.txt generation', () => {
 
   it('indexes every sidebar page, resolves links, and keeps each page H1 in the full dump', async () => {
     const expected = sidebarPages()
-    const first = await generateLlmsDocuments({
-      docsRoot,
-      title: docsTitle,
-      description: docsDescription,
-      sidebar: docsSidebar,
-    })
-    const second = await generateLlmsDocuments({
-      docsRoot,
-      title: docsTitle,
-      description: docsDescription,
-      sidebar: docsSidebar,
-    })
+    const first = await docsOnce()
+    // A fresh pass must match the shared one byte for byte.
+    const second = await generateDocs()
 
     expect(expected.length).toBeGreaterThan(0)
     expect(first.llmsTxt).toBe(second.llmsTxt)
@@ -119,12 +137,7 @@ describe('llms.txt generation', () => {
   })
 
   it('lists the ESLint plugin page so agents can discover the usage rules', async () => {
-    const { llmsTxt, llmsFullTxt } = await generateLlmsDocuments({
-      docsRoot,
-      title: docsTitle,
-      description: docsDescription,
-      sidebar: docsSidebar,
-    })
+    const { llmsTxt, llmsFullTxt } = await docsOnce()
 
     expect(llmsTxt).toContain('- [ESLint plugin](/tooling/eslint-plugin)')
     expect(llmsFullTxt).toContain('Source: docs/tooling/eslint-plugin.md')
@@ -232,12 +245,7 @@ kept fence
   })
 
   it('keeps llms-full free of host syntax with unique sources per page', async () => {
-    const { pages, llmsFullTxt } = await generateLlmsDocuments({
-      docsRoot,
-      title: docsTitle,
-      description: docsDescription,
-      sidebar: docsSidebar,
-    })
+    const { pages, llmsFullTxt } = await docsOnce()
 
     // Quoted `<GhostExample … />` illustrations in contributor docs are
     // legitimate prose; the expanded host form never is.
@@ -259,13 +267,8 @@ kept fence
   // Lives here rather than in the MCP bundle test so it shares this file's
   // `docs/reference/` setup instead of racing another worker that rewrites it.
   it('feeds the MCP docs corpus the llms-full page set minus docs/plans', async () => {
-    const { pages } = await generateLlmsDocuments({
-      docsRoot,
-      title: docsTitle,
-      description: docsDescription,
-      sidebar: docsSidebar,
-    })
-    const corpus = await buildDocsCorpusPages(process.cwd())
+    const { pages } = await docsOnce()
+    const corpus = await corpusOnce()
     const bundled = pages.filter(
       (page) => !page.sourcePath.startsWith('docs/plans/'),
     )
@@ -289,7 +292,7 @@ kept fence
   })
 
   it('answers search_docs for a component with pages whose links resolve in the bundle', async () => {
-    const corpus = await buildDocsCorpusPages(process.cwd())
+    const corpus = await corpusOnce()
     const assets = await mkdtemp(join(tmpdir(), 'ghostvue-mcp-docs-'))
     tempDirs.push(assets)
     await mkdir(join(assets, 'docs'))
