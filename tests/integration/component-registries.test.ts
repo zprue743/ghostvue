@@ -13,6 +13,7 @@ import {
   findRoadmapStatusDrift,
   findSidebarLabelCasingViolations,
   hashContent,
+  listFamilyRegistryFiles,
   syncRepositoryRegistries,
 } from '../../scripts/lib/component-registries.js'
 
@@ -32,8 +33,22 @@ describe('component registries', () => {
       await import('../../apps/docs/.vitepress/.registries/docs-nav.catalog.generated')
     const items = generatedComponentCatalog.flatMap((group) => group.items)
     expect(items.length).toBeGreaterThan(0)
+    // A page is named after its spec, which can differ from the component it
+    // documents (GhostDataTableViewport lives on data-table-virtualization),
+    // so the registry family that owns the link names the manifest.
+    const slugByLink = new Map<string, string>()
+    const registryPaths: string[] =
+      await listFamilyRegistryFiles(repositoryRoot)
+    for (const path of registryPaths) {
+      const family = JSON.parse(await readFile(path, 'utf8')) as {
+        slug: string
+        docs?: { link?: string }
+      }
+      if (family.docs?.link) slugByLink.set(family.docs.link, family.slug)
+    }
     for (const item of items) {
-      const slug = item.link.replace('/components/', '')
+      const slug = slugByLink.get(item.link) ?? ''
+      expect(slug, item.link).not.toBe('')
       const manifest = JSON.parse(
         await readFile(
           join(

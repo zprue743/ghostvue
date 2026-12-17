@@ -1,0 +1,11 @@
+{
+  "schemaVersion": "1.0.0",
+  "slug": "submenu",
+  "docs": {
+    "title": "GhostSubmenu",
+    "specStatus": "approved",
+    "link": "/components/submenu",
+    "category": "overlays",
+    "sidebarLabel": "Submenu"
+  }
+}
