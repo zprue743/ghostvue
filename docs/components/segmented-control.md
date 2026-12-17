@@ -30,6 +30,15 @@ Set `size` to `sm`, `md` (the default) or `lg` on the themed root to match a
 segment uses the root size. Each density changes those tokens, and on touch
 screens every size keeps a 44px segment.
 
+### Vertical
+
+<GhostExample id="segmented-control/vertical" />
+
+Set `orientation="vertical"` to stack the segments; the indicator slides along
+the block axis. ArrowDown and ArrowUp move focus, and ArrowLeft and ArrowRight
+are ignored. The root renders `data-orientation="vertical"` for styling and no
+`aria-orientation`, which ARIA does not allow on `role="group"`.
+
 ## Usage
 
 ```vue
@@ -129,7 +138,8 @@ and indicator.
 - Classes: `ghost-segmented-control`, `ghost-segmented-control-item`,
   `ghost-segmented-control-indicator`
 - Attributes: `data-ghost-segmented-control`, `data-ghost-segmented-control-value`,
-  `data-indicator-visible`, `data-part`, `data-state` (`on` / `off`)
+  `data-indicator-visible`, `data-part`, `data-state` (`on` / `off`),
+  `data-orientation` (`horizontal` / `vertical`, always present on the root)
 - CSS variables: `--ghost-segmented-item-count`, `--ghost-segmented-selected-index`
 
 Themed styles ship from `@ghostvue/themes` (`GhostSegmentedControl`,

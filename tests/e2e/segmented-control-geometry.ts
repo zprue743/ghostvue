@@ -108,7 +108,7 @@ export function expectAlignedSelection(
  * which is what the indicator's `1/n` size and offset assume. Unlike
  * {@link expectAlignedSelection} this also covers unselected segments, so a
  * layout that only happens to match at one index still fails. Vertical
- * controls (`aria-orientation="vertical"`) are measured along the block axis.
+ * controls (`data-orientation="vertical"`) are measured along the block axis.
  */
 export async function expectEqualSegments(
   group: Locator,
@@ -117,7 +117,7 @@ export async function expectEqualSegments(
   const { track, segments } = await group.evaluate((control) => {
     const style = getComputedStyle(control)
     const rect = control.getBoundingClientRect()
-    const vertical = control.getAttribute('aria-orientation') === 'vertical'
+    const vertical = control.getAttribute('data-orientation') === 'vertical'
     const insetStart = vertical
       ? parseFloat(style.borderTopWidth) + parseFloat(style.paddingTop)
       : parseFloat(style.borderLeftWidth) + parseFloat(style.paddingLeft)

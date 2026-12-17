@@ -13,11 +13,10 @@ import {
  * pressed state; only Enter, Space, or a click toggles, and the assertions
  * check real focus and `aria-pressed`, never `tabindex` alone.
  *
- * No registered example renders `orientation="vertical"`: the vertical root
- * also renders `aria-orientation`, which ARIA does not allow on
- * `role="group"`, so such an example would fail the example axe scan. The
- * vertical case therefore uses the test-only `/vertical-roving.html`
- * playground fixture, which no axe scan covers.
+ * The vertical case presses ArrowDown and ArrowUp on the registered
+ * `toggle-group/vertical` example, which the example axe scan also covers. Its
+ * root renders `data-orientation` and no `aria-orientation`, which ARIA does
+ * not allow on `role="group"`.
  */
 playgroundTest.describe('GhostToggleGroup keyboard', () => {
   playgroundTest(
@@ -127,7 +126,7 @@ playgroundTest.describe('GhostToggleGroup keyboard', () => {
   playgroundTest(
     'vertical group moves focus with ArrowDown and ArrowUp without toggling @cross-browser',
     async ({ page, playgroundUrl }) => {
-      await page.goto(new URL('/vertical-roving.html', playgroundUrl).href)
+      await waitForExamplePreview(page, playgroundUrl, 'toggle-group/vertical')
       const group = page.getByRole('group', { name: 'Vertical alignment' })
       const top = group.getByRole('button', { name: 'Top' })
       const middle = group.getByRole('button', { name: 'Middle' })
@@ -139,7 +138,8 @@ playgroundTest.describe('GhostToggleGroup keyboard', () => {
           ),
         )
 
-      await expect(group).toHaveAttribute('aria-orientation', 'vertical')
+      await expect(group).toHaveAttribute('data-orientation', 'vertical')
+      await expect(group).not.toHaveAttribute('aria-orientation')
       await expect(top).toHaveAttribute('aria-pressed', 'true')
       const initial = await pressedState()
       await top.focus()
@@ -165,6 +165,7 @@ playgroundTest.describe('GhostToggleGroup keyboard', () => {
       // Moving focus never changes pressed state.
       expect(await pressedState()).toEqual(initial)
       await expect(top).toHaveAttribute('aria-pressed', 'true')
+      await expectNoAxeViolations(page)
     },
   )
 })

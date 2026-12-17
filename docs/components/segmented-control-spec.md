@@ -42,13 +42,7 @@ sections:
     applicable: true
   compatibility:
     applicable: true
-unresolvedQuestions:
-  - question: 'A vertical root renders aria-orientation on role="group", which ARIA does not allow (axe aria-allowed-attr, critical). Approved 2026-12-17 as specified here: render data-orientation="horizontal" or "vertical" on the root, drop aria-orientation, and key the themed recipe on data-orientation. Open until the code ships; it is a breaking change to a rendered attribute, allowed at experimental with a Changeset.'
-    blocking: false
-    reviewer: zprue743
-  - question: 'After focus leaves a control, a DOM change inside it (an added or removed segment, or a disabled, aria-disabled, hidden, inert, aria-hidden or style change) moves the Tab stop back to the last focused segment instead of the selected one. The selected segment is the intended stop; the fix belongs in useRovingFocus.'
-    blocking: false
-    reviewer: zprue743
+unresolvedQuestions: []
 ---
 
 # GhostSegmentedControl specification
@@ -188,15 +182,12 @@ The component does not mutate consumer collections. Labels are slot content.
 - Root: `role="group"`, `aria-disabled="true"` when disabled,
   `data-part="root"`, class `ghost-segmented-control`,
   `data-ghost-segmented-control`.
-- **Orientation hook (intended contract).** The root renders
-  `data-orientation="horizontal"` or `data-orientation="vertical"`, always
-  present, as `GhostToolbar` and `GhostRadioGroup` do. It renders no
-  `aria-orientation`: ARIA does not allow that attribute on `role="group"`.
-- **Orientation hook (shipped today).** The code has not changed yet: a
-  vertical root renders `aria-orientation="vertical"`, a horizontal root
-  renders neither attribute, and the themed recipe selects the vertical layout
-  on `[aria-orientation='vertical']`. See
-  [Open architectural questions](#open-architectural-questions).
+- **Orientation hook.** The root renders `data-orientation="horizontal"` or
+  `data-orientation="vertical"`, always present, as `GhostToolbar` and
+  `GhostRadioGroup` do. It renders no `aria-orientation`: ARIA does not allow
+  that attribute on `role="group"` (axe `aria-allowed-attr`, critical). The
+  [toggle group spec](/specs/toggle-group#semantics-and-relationships)
+  records why the role stays `group`; the same reasoning applies here.
 - Indicator: `data-part="indicator"`, `aria-hidden="true"`, not focusable. The
   root renders it after the items; it is not a separate public component.
 - Item: native `button` default, `type="button"`, `aria-pressed`, `useGhostId`,
@@ -233,14 +224,11 @@ Activation (`GhostSegmentedControlItem`):
 Same primary tab stop rules as `GhostToggleGroup` via
 `applyToggleGroupSelectionTabStops`: the selected enabled segment is the Tab
 stop, else the first enabled one, and the stop returns there when focus leaves
-the control.
-
-**Known defect.** After focus leaves the control, a DOM change inside it that
-roving focus observes (a segment added or removed, or a `disabled`,
+the control. The reset holds when the DOM inside the control changes while
+focus is outside it (a segment added or removed, or a `disabled`,
 `aria-disabled`, `hidden`, `inert`, `aria-hidden`, or `style` change on a
-descendant) moves the tab stop back to the last focused segment until the next
-selection change or the next time focus leaves. The reset is the intended
-behavior; see [Open architectural questions](#open-architectural-questions).
+descendant): `useRovingFocus` keeps its remembered stop only while focus is
+inside the container or while that stop still holds `tabindex="0"`.
 
 ### Assistive technology expectations
 
@@ -252,10 +240,10 @@ Toggle buttons with pressed state—not radios.
   `ghost-segmented-control-indicator`
 - Attributes: `data-ghost-segmented-control`, `data-ghost-segmented-control-value`,
   `data-part`, `data-state`, `data-indicator-visible` on the indicator
-- `data-orientation` on the root once the orientation change ships (see
-  [Semantics and relationships](#semantics-and-relationships)). Until then the
-  themed recipe reads `aria-orientation="vertical"`, which is not a supported
-  hook for consumer CSS.
+- `data-orientation="horizontal" | "vertical"` on the root (see
+  [Semantics and relationships](#semantics-and-relationships)). The themed
+  recipe keys the vertical layout, the horizontal item minimum, and both
+  indicator axes on it.
 - Themed CSS under `.ghost-theme` using `--ghost-*` tokens; indicator motion uses
   `--ghost-motion-*` with `@media (prefers-reduced-motion: reduce)` snapping
   position without transition.
@@ -335,22 +323,22 @@ One passive indicator element; roving listeners on the group root while mounted.
   selected segment stays selected without `deselectable`), ignored vertical
   arrows on a horizontal control, and the single Tab stop, asserting real
   focus and `aria-pressed`. The root manifest maps every declared key to these
-  tests and the RTL case. Vertical ArrowDown/ArrowUp movement (with wrapping, ignored
-  horizontal arrows, and unchanged `aria-pressed`) runs against the test-only
-  `/vertical-roving.html` playground fixture, because a registered vertical
-  example would fail the example axe scan until the orientation change below
-  ships. That change adds a registered vertical example, moves these presses
-  to it, and adds axe coverage of a vertical control. The vertical sizing
-  check above sets the orientation attribute by hand on the
-  `segmented-control/themed` example and must follow the attribute change.
+  tests and the RTL case. Vertical ArrowDown/ArrowUp movement (with
+  wrapping, ignored horizontal arrows, and unchanged `aria-pressed`) and an
+  axe scan run on the registered `segmented-control/vertical` example, which
+  the vertical sizing check above also uses.
+- **Unit Tab stop after a DOM change:** reset the stop by moving focus out,
+  change an observed attribute inside the control, and assert the selected
+  segment keeps the stop.
 - **Themed integration:** themed wrapper ref reaches root.
-- **Visual:** `segmented-control/themed` in `examples-visual` via
-  `pnpm test:visual:docker`.
+- **Visual:** `segmented-control/themed` and `segmented-control/vertical` in
+  `examples-visual` via `pnpm test:visual:docker`.
 
 ## Documentation plan
 
 - `docs/components/segmented-control.md` with examples.
-- Registry: `segmented-control/basic`, `segmented-control/themed`.
+- Registry: `segmented-control/basic`, `segmented-control/themed`,
+  `segmented-control/vertical`.
 - Playground `SegmentedControlReference`.
 - Manifests via `pnpm manifests:write`.
 
@@ -358,37 +346,20 @@ One passive indicator element; roving listeners on the group root while mounted.
 
 Additive `minor` Changeset for `@ghostvue/vue` and `@ghostvue/themes`.
 
+The orientation hook moved from `aria-orientation="vertical"` (vertical roots
+only) to `data-orientation` on every root. That is breaking for consumer CSS
+that selected `[aria-orientation='vertical']` on this root; select
+`[data-orientation='vertical']` instead. The component is `experimental`, so
+the
+[stability policy](../standards/component-stability.md#breaking-changes-before-1-0)
+allows it with a Changeset for `@ghostvue/vue` and `@ghostvue/themes` that
+names the replacement selector. Ship both packages in the same release,
+because an older themed stylesheet does not lay out a vertical control
+rendered by the newer headless component.
+
 ## Open architectural questions
 
-- **`aria-orientation` on `role="group"` (recommendation recorded, code
-  pending).** A vertical root renders `aria-orientation="vertical"`, which
-  ARIA 1.2 does not allow on `role="group"` (axe `aria-allowed-attr`,
-  critical). The recommended outcome is the one under
-  [Semantics and relationships](#semantics-and-relationships): render
-  `data-orientation="horizontal" | "vertical"` on the root, always present,
-  stop rendering `aria-orientation`, and key the themed recipe (vertical
-  layout, the horizontal item minimum, and both indicator axes) on
-  `data-orientation`. The
-  [toggle group spec](/specs/toggle-group#open-architectural-questions)
-  compares the options (a role that allows `aria-orientation`, or no change)
-  and the same reasoning applies here; both components change together.
-
-  It is breaking for consumer CSS that selects `[aria-orientation='vertical']`
-  on this root. The component is `experimental`, so the
-  [stability policy](../standards/component-stability.md#breaking-changes-before-1-0)
-  allows it in any release with a Changeset for `@ghostvue/vue` and
-  `@ghostvue/themes` that names the replacement selector. Ship both packages
-  in the same release. Until the code changes, the shipped behavior under
-  Semantics and relationships applies. Non-blocking; recorded in
-  `unresolvedQuestions`.
-
-- **Tab stop after a DOM change (code defect, non-blocking).** The selected
-  segment is the intended Tab stop whenever focus is outside the control.
-  Today `useRovingFocus` remembers the last focused segment and restores it as
-  the stop on the next observed DOM change (see
-  [Focus behavior](#focus-behavior)). `GhostTabs` and `GhostToggleGroup` share
-  the defect. The fix is in `useRovingFocus`: keep the remembered stop only
-  while focus is inside the container. No public API changes.
+None open.
 
 ## Control size amendment {#control-size-amendment}
 

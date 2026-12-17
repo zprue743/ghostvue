@@ -43,6 +43,12 @@
       "title": "Size",
       "description": "Small segmented control in a toolbar beside a small input and button.",
       "layer": "themed"
+    },
+    {
+      "id": "segmented-control/vertical",
+      "title": "Vertical",
+      "description": "Stacked side-panel switcher whose indicator slides along the block axis.",
+      "layer": "themed"
     }
   ]
 }

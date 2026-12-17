@@ -80,9 +80,9 @@
   }
 
   :where(
-    .ghost-theme .ghost-toggle-group[aria-orientation='vertical'],
-    .ghost-themed-scope .ghost-toggle-group[aria-orientation='vertical'],
-    .ghost-toggle-group[data-themed][aria-orientation='vertical']
+    .ghost-theme .ghost-toggle-group[data-orientation='vertical'],
+    .ghost-themed-scope .ghost-toggle-group[data-orientation='vertical'],
+    .ghost-toggle-group[data-themed][data-orientation='vertical']
   ) {
     flex-direction: column;
     align-items: stretch;

@@ -123,6 +123,16 @@
         "name": "--ghost-segmented-selected-index",
         "description": "Zero-based index of the pressed item."
       }
+    ],
+    "attributes": [
+      {
+        "name": "data-orientation",
+        "values": [
+          "horizontal",
+          "vertical"
+        ],
+        "description": "Resolved orientation on the root. Always present. The root renders no `aria-orientation`, which ARIA does not allow on `role=\"group\"`."
+      }
     ]
   },
   "accessibility": {

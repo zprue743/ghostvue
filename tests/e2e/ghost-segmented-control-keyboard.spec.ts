@@ -13,11 +13,10 @@ import {
  * never changes the selection; only Enter, Space, or a click does, and the
  * assertions check real focus and `aria-pressed`, never `tabindex` alone.
  *
- * No registered example renders `orientation="vertical"`: the vertical root
- * also renders `aria-orientation`, which ARIA does not allow on
- * `role="group"`, so such an example would fail the example axe scan. The
- * vertical case therefore uses the test-only `/vertical-roving.html`
- * playground fixture, which no axe scan covers.
+ * The vertical case presses ArrowDown and ArrowUp on the registered
+ * `segmented-control/vertical` example, which the example axe scan also covers. Its
+ * root renders `data-orientation` and no `aria-orientation`, which ARIA does
+ * not allow on `role="group"`.
  */
 playgroundTest.describe('GhostSegmentedControl keyboard', () => {
   playgroundTest(
@@ -108,7 +107,11 @@ playgroundTest.describe('GhostSegmentedControl keyboard', () => {
   playgroundTest(
     'vertical control moves focus with ArrowDown and ArrowUp without selecting @cross-browser',
     async ({ page, playgroundUrl }) => {
-      await page.goto(new URL('/vertical-roving.html', playgroundUrl).href)
+      await waitForExamplePreview(
+        page,
+        playgroundUrl,
+        'segmented-control/vertical',
+      )
       const group = page.getByRole('group', { name: 'Side panel' })
       const layers = group.getByRole('button', { name: 'Layers' })
       const assets = group.getByRole('button', { name: 'Assets' })
@@ -120,7 +123,8 @@ playgroundTest.describe('GhostSegmentedControl keyboard', () => {
           ),
         )
 
-      await expect(group).toHaveAttribute('aria-orientation', 'vertical')
+      await expect(group).toHaveAttribute('data-orientation', 'vertical')
+      await expect(group).not.toHaveAttribute('aria-orientation')
       await expect(layers).toHaveAttribute('aria-pressed', 'true')
       const initial = await pressedState()
       await layers.focus()
@@ -146,6 +150,7 @@ playgroundTest.describe('GhostSegmentedControl keyboard', () => {
       // Moving focus never changes the selection.
       expect(await pressedState()).toEqual(initial)
       await expect(layers).toHaveAttribute('aria-pressed', 'true')
+      await expectNoAxeViolations(page)
     },
   )
 })

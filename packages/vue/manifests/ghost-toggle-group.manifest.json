@@ -110,7 +110,17 @@
         "description": "Group-level disabled via aria-disabled."
       }
     ],
-    "cssProperties": []
+    "cssProperties": [],
+    "attributes": [
+      {
+        "name": "data-orientation",
+        "values": [
+          "horizontal",
+          "vertical"
+        ],
+        "description": "Resolved orientation on the root. Always present. The root renders no `aria-orientation`, which ARIA does not allow on `role=\"group\"`."
+      }
+    ]
   },
   "accessibility": {
     "role": "group",

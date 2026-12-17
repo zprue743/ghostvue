@@ -87,6 +87,7 @@
   "examples": [
     "segmented-control/analytics-period",
     "segmented-control/themed",
-    "segmented-control/size"
+    "segmented-control/size",
+    "segmented-control/vertical"
   ]
 }

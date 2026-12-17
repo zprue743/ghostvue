@@ -26,7 +26,7 @@ const props = withDefaults(
       modelValue?: GhostToggleGroupValue
       /** Initial selection when `modelValue` is omitted. */
       defaultValue?: GhostToggleGroupValue
-      /** Arrow-key roving layout. */
+      /** Arrow-key roving layout, rendered as `data-orientation` on the root. */
       orientation?: 'horizontal' | 'vertical'
       /** Explicit text direction for horizontal roving. */
       dir?: 'ltr' | 'rtl' | undefined
@@ -119,16 +119,17 @@ function onFocusOut(event: FocusEvent): void {
 }
 
 const rootAttrs = computed(() => {
-  const orientation = group.orientation.value
   const rootClass = 'ghost-toggle-group'
   const base: Record<string, unknown> = {
     role: 'group',
     'data-part': 'root',
     'data-ghost-toggle-group': '',
     'aria-disabled': group.groupDisabled.value ? 'true' : undefined,
-  }
-  if (orientation === 'vertical') {
-    base['aria-orientation'] = 'vertical'
+    // ARIA does not allow `aria-orientation` on `role="group"` (axe
+    // `aria-allowed-attr`), and a group of toggle buttons has no orientation
+    // to announce. The layout axis is a styling hook only, always present so
+    // recipes can select either axis without a `:not()` fallback.
+    'data-orientation': group.orientation.value,
   }
   const extraClass = attrs.class
   return {

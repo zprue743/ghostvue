@@ -41,7 +41,9 @@ export interface GhostToggleGroupProps {
    */
   defaultValue?: GhostToggleGroupValue
   /**
-   * Layout for roving arrow keys and optional `aria-orientation`.
+   * Arrow-key roving layout, rendered as `data-orientation` on the root for
+   * styling. No `aria-orientation` is rendered: ARIA does not allow it on
+   * `role="group"`.
    * @default 'horizontal'
    */
   orientation?: GhostToggleGroupOrientation

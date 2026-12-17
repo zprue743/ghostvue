@@ -41,6 +41,15 @@ Set `size` to `sm`, `md` (the default) or `lg` on the themed root to match a
 uses the root size. Each density changes those tokens, and on touch screens
 every size keeps a 44px item.
 
+### Vertical
+
+<GhostExample id="toggle-group/vertical" />
+
+Set `orientation="vertical"` to stack the items. ArrowDown and ArrowUp move
+focus, and ArrowLeft and ArrowRight are ignored. The root renders
+`data-orientation="vertical"` for styling and no `aria-orientation`, which ARIA
+does not allow on `role="group"`.
+
 ## Usage
 
 ```vue
@@ -136,7 +145,8 @@ behavior.
 
 - Classes: `ghost-toggle-group`, `ghost-toggle-group-item`
 - Attributes: `data-ghost-toggle-group`, `data-ghost-toggle-group-value`,
-  `data-part`, `data-state` (`on` / `off`)
+  `data-part`, `data-state` (`on` / `off`), `data-orientation`
+  (`horizontal` / `vertical`, always present on the root)
 
 Themed styles ship from `@ghostvue/themes` (`GhostToggleGroup`,
 `GhostToggleGroupItem`).
