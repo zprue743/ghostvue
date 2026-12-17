@@ -60,7 +60,9 @@ ship their own separator part. To build a list-shaped menu yourself, see the
 
 Importing the themed component loads the default stylesheet. There are no extra
 visual props; color is `--ghost-border-default` and thickness is
-`--ghost-border-hairline-width`.
+`--ghost-border-hairline-width`. The themed separator renders no wrapper: it
+marks its own root with `data-themed`, so `as="li"` stays a direct child of
+its list and `class` lands on the separator itself.
 
 <!-- @generated docs-api:themes/ghost-separator begin -->
 

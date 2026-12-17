@@ -2,9 +2,14 @@
  * Themed GhostSeparator. Visual values come from semantic --ghost-* tokens.
  * Background fill (not border) is the stroke so both axes share one thickness.
  * Native <hr> UA margin/border are reset so the token width is the only line.
+ * data-themed is the instance hook so as="li" needs no wrapper element.
  */
 @layer ghostvue-theme {
-  :where(.ghost-theme .ghost-separator, .ghost-themed-scope .ghost-separator) {
+  :where(
+    .ghost-theme .ghost-separator,
+    .ghost-themed-scope .ghost-separator,
+    .ghost-separator[data-themed]
+  ) {
     align-self: stretch;
     background-color: var(--ghost-border-default);
     border: none;
@@ -16,7 +21,8 @@
 
   :where(
     .ghost-theme .ghost-separator[data-orientation='horizontal'],
-    .ghost-themed-scope .ghost-separator[data-orientation='horizontal']
+    .ghost-themed-scope .ghost-separator[data-orientation='horizontal'],
+    .ghost-separator[data-themed][data-orientation='horizontal']
   ) {
     block-size: var(--ghost-border-hairline-width);
     inline-size: 100%;
@@ -24,7 +30,8 @@
 
   :where(
     .ghost-theme .ghost-separator[data-orientation='vertical'],
-    .ghost-themed-scope .ghost-separator[data-orientation='vertical']
+    .ghost-themed-scope .ghost-separator[data-orientation='vertical'],
+    .ghost-separator[data-themed][data-orientation='vertical']
   ) {
     /* Stretch, do not use 100% — percentage block-size collapses in height-auto flex rows. */
     inline-size: var(--ghost-border-hairline-width);
@@ -33,7 +40,8 @@
   @media (forced-colors: active) {
     :where(
       .ghost-theme .ghost-separator,
-      .ghost-themed-scope .ghost-separator
+      .ghost-themed-scope .ghost-separator,
+      .ghost-separator[data-themed]
     ) {
       background-color: CanvasText;
     }

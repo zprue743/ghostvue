@@ -39,10 +39,7 @@ sections:
     applicable: true
   compatibility:
     applicable: true
-unresolvedQuestions:
-  - question: 'Themed GhostSeparator wraps its root in span.ghost-themed-scope, so as="li" renders ul > span > li, which is not valid list markup. Should the themed wrapper attach the recipe without a wrapper element (for example data-themed on the root, as GhostSkeleton does)?'
-    blocking: false
-    reviewer: zprue743
+unresolvedQuestions: []
 ---
 
 # GhostSeparator specification
@@ -130,13 +127,11 @@ accessibility tree. Use the props, and do not pass those attributes.
 
 Themed `@ghostvue/themes` `GhostSeparator` wraps the unstyled component. Same
 behavioral props; no extra visual props. Importing it loads the default
-stylesheet and wraps the instance in a `span.ghost-themed-scope`
-(`display: contents`) so recipe CSS applies without forcing every
-`.ghost-separator` on the page. Because of that wrapper, themed `as="li"`
-renders `span > li`, which is not a valid child of `<ul>` / `<ol>`. Inside a
-list or list-shaped menu, use the headless `GhostSeparator` under a
-`.ghost-theme` ancestor, or the menu's own separator part. This is recorded
-as a non-blocking question in the frontmatter.
+stylesheet and adds `data-themed` to the separator root, so recipe CSS
+applies to that instance without forcing every `.ghost-separator` on the
+page. There is no wrapper element: themed `as="li"` renders the `li` as a
+direct child of its list, and the root is the element that receives `class`,
+fallthrough attributes, and a consumer's scoped-style attribute.
 
 ### v-model contracts
 
@@ -149,9 +144,8 @@ would be presentational anyway. No component-specific events; native listeners
 attach to the root. No methods are exposed. The root is never interactive, so
 there is no `focus()` / `blur()` contract. Consumers that need the element
 attach a `ref` and read the component instance's `$el`: on the unstyled
-component it is the separator root. On the themed wrapper `$el` is the
-`span.ghost-themed-scope` wrapper and the separator is its only child; the
-themed wrapper exposes no `element` member.
+component it is the separator root, and on the themed wrapper it is the same
+separator root. Neither exposes an `element` member.
 
 ## State model
 
@@ -236,9 +230,9 @@ There is no `data-state`. Orientation is configuration, not state. Decorative
 is expressed as `role`, which CSS must not rely on for the visible line
 because decorative and semantic instances look the same.
 
-Recipe CSS applies under `.ghost-theme` or `.ghost-themed-scope`, so a
-headless `GhostSeparator` outside both stays unstyled when the stylesheet
-is loaded. Token values inherit from the nearest `.ghost-theme` /
+Recipe CSS applies under `.ghost-theme` or `.ghost-themed-scope`, or to a
+root with `data-themed` (the themed wrapper), so a headless `GhostSeparator`
+outside all of them stays unstyled when the stylesheet is loaded. Token values inherit from the nearest `.ghost-theme` /
 `[data-ghost-theme]`. There is no `pt` passthrough object.
 
 Themed visual values use existing semantic tokens only:
@@ -335,5 +329,3 @@ None blocking.
 - **Labeled / content separators.** Deferred. A slot would fight native `hr`
   and the presentational-children rule. Consumers who need visible text should
   render a heading or a separate labeled element, not this component.
-- **Themed `as="li"` wrapper.** Non-blocking, recorded in the frontmatter. The
-  headless contract is unaffected.
