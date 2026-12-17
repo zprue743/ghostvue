@@ -71,13 +71,29 @@ const props = withDefaults(
 )
 
 const emit = defineEmits<{
-  /** Emitted with the next selection (a new array in multiple mode). */
+  /**
+   * Next selection: an item `value` or `undefined` in `'single'` mode, a new
+   * array of values in `'multiple'` mode. The consumer's array is never
+   * mutated.
+   */
   'update:modelValue': [value: GhostTreeValue]
-  /** Emitted with the next expanded values (always a new array). */
+  /**
+   * Next expanded branch values, always a new array. `*` adds every newly
+   * expanded sibling in one emission.
+   */
   'update:expanded': [expanded: string[]]
-  /** Emitted after an enabled node's selection action is triggered. */
+  /**
+   * Emitted when the selection action on an enabled item proposes a change,
+   * with the item `value` and the requested `selected` state. Not emitted
+   * when the selected item is re-activated in `'single'` mode without
+   * `allowDeselect`.
+   */
   select: [payload: GhostTreeSelectPayload]
-  /** Emitted after an enabled branch's expansion action is triggered. */
+  /**
+   * Emitted when an enabled branch is asked to expand or collapse, with the
+   * branch `value` and the requested `expanded` state. `*` emits it once for
+   * each sibling it expands.
+   */
   toggle: [payload: GhostTreeTogglePayload]
 }>()
 

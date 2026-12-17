@@ -66,9 +66,19 @@ export interface GhostScrollSpyProps {
 
 /** Scoped slot props on {@link GhostScrollSpy}. */
 export interface GhostScrollSpySlotProps {
+  /** Id of the active section, or `undefined` when none is active. */
   activeId: string | undefined
+  /**
+   * `down` or `up` while the container is scrolling; `undefined` once it has
+   * been idle for `travelSettleMs`.
+   */
   travelDirection: GhostScrollSpyTravelDirection | undefined
+  /** Number of distinct, enabled link targets currently registered. */
   itemCount: number
+  /**
+   * Scrolls to the section with the given id and makes it active. Focus moves
+   * only when `options.focus` is `true`; the URL hash is not changed.
+   */
   scrollTo: (
     targetId: string,
     options?: { behavior?: ScrollBehavior; focus?: boolean },
@@ -108,12 +118,27 @@ export interface GhostScrollSpyActivateDetail {
 
 /** Methods and state exposed by {@link GhostScrollSpy}. */
 export interface GhostScrollSpyExposed {
+  /** Rendered root landmark element, or `null` before mount. */
   readonly element: HTMLElement | null
+  /** Id of the active section, or `undefined` when none is active. */
   readonly activeId: string | undefined
+  /**
+   * Scrolls to the section with the given id (a leading `#` is stripped) and
+   * makes it active. `options.behavior` overrides `scrollBehavior` and
+   * reduced motion still forces instant scrolling. Focus moves only when
+   * `options.focus` is `true`; the URL hash is not changed. Does nothing when
+   * no element has that id.
+   */
   scrollTo(
     targetId: string,
     options?: { behavior?: ScrollBehavior; focus?: boolean },
   ): void
+  /**
+   * Re-reads scroll and section geometry immediately and updates the
+   * progress custom properties and, unless a programmatic scroll is still
+   * travelling, the active section. Call it after layout changes the
+   * component cannot observe.
+   */
   measure(): void
 }
 

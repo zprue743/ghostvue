@@ -205,10 +205,10 @@ exposed members, and styling hooks.
 | `modelValue`      | `GhostTreeValue`         | —          | Controlled selection (`v-model`). Omit for uncontrolled mode.         |
 | `selectionMode`   | `GhostTreeSelectionMode` | `"single"` | Single (`string \| undefined`) or multiple (`string[]`) selection.    |
 
-| Event    | Payload                  | Description          |
-| -------- | ------------------------ | -------------------- |
-| `select` | `GhostTreeSelectPayload` | Emitted as `select`. |
-| `toggle` | `GhostTreeTogglePayload` | Emitted as `toggle`. |
+| Event    | Payload                  | Description                                                                                                                                                                                                                  |
+| -------- | ------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `select` | `GhostTreeSelectPayload` | Fires when the selection action on an enabled item proposes a change, with the item `value` and the requested `selected` state. Not emitted when the selected item is re-activated in `single` mode without `allowDeselect`. |
+| `toggle` | `GhostTreeTogglePayload` | Fires when an enabled branch is asked to expand or collapse, with the branch `value` and the requested `expanded` state. `*` fires it once for each sibling it expands.                                                      |
 
 | Slot      | Slot props                                                                                                                                                                                                                                                                                              | Description                                                                                     |
 | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |

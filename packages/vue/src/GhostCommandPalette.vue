@@ -51,9 +51,18 @@ const props = withDefaults(
 )
 
 const emit = defineEmits<{
-  /** Emitted when the palette should open or close. */
+  /**
+   * Open state of the palette dialog. Emits `true` when a trigger or
+   * `open()` requests opening and `false` when the palette requests closing,
+   * for example on `Escape`, `close()`, or command activation with
+   * `closeOnSelect`. A controlled parent may keep either state.
+   */
   'update:open': [open: boolean]
-  /** Emitted when the query changes. */
+  /**
+   * Query text. Emitted as the user types, and with `defaultSearch` when the
+   * palette closes with a different query; each change is paired with a
+   * `search` event.
+   */
   'update:search': [search: string]
   /** Emitted after each query change with a monotonic `requestId`. */
   search: [payload: GhostCommandPaletteSearchPayload]
