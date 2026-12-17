@@ -253,6 +253,49 @@ describe('GhostSegmentedControl', () => {
     expect(document.activeElement?.textContent).toBe('B')
   })
 
+  it('keeps the selected stop after focus leaves and the control DOM changes', async () => {
+    const { wrapper } = mountSegmented({ defaultValue: 'a' })
+    const outside = document.createElement('button')
+    document.body.append(outside)
+    try {
+      await flushPromises()
+      const [first, second, third] = items(wrapper)
+      if (!first || !second || !third) {
+        throw new Error('Expected three segment items')
+      }
+      ;(first.element as HTMLElement).focus()
+      first.element.dispatchEvent(
+        new KeyboardEvent('keydown', {
+          key: 'End',
+          bubbles: true,
+          cancelable: true,
+        }),
+      )
+      expect(third.element).toBe(document.activeElement)
+
+      outside.focus()
+      await flushPromises()
+      expect(first.attributes('tabindex')).toBe('0')
+
+      // An observed attribute change inside the control must not restore the
+      // last focused segment as the stop once focus has left.
+      second.element.setAttribute('style', 'color: red')
+      await flushPromises()
+      expect(first.attributes('tabindex')).toBe('0')
+      expect(third.attributes('tabindex')).toBe('-1')
+    } finally {
+      outside.remove()
+    }
+  })
+
+  it('renders data-orientation and no aria-orientation on a horizontal root', async () => {
+    const { wrapper } = mountSegmented({ defaultValue: 'a' })
+    await flushPromises()
+    const root = wrapper.get('[role="group"]')
+    expect(root.attributes('data-orientation')).toBe('horizontal')
+    expect(root.attributes('aria-orientation')).toBeUndefined()
+  })
+
   it('exposes button semantics and tabindex on non-button hosts', async () => {
     const wrapper = mount(
       defineComponent({
@@ -316,7 +359,9 @@ describe('GhostSegmentedControl', () => {
     })
     await flushPromises()
     const root = wrapper.get('[role="group"]')
-    expect(root.attributes('aria-orientation')).toBe('vertical')
+    expect(root.attributes('data-orientation')).toBe('vertical')
+    // ARIA does not allow aria-orientation on role="group".
+    expect(root.attributes('aria-orientation')).toBeUndefined()
     const [first, second, third] = items(wrapper)
     if (!first || !second || !third) {
       throw new Error('Expected three segment items')

@@ -40,13 +40,7 @@ sections:
     applicable: true
   compatibility:
     applicable: true
-unresolvedQuestions:
-  - question: 'A fallthrough aria-label is dropped when the label prop is unset, because the root binds aria-label from the prop even when it is undefined. Intended: a fallthrough aria-label names the toolbar. Code fix pending; until then name the toolbar with label or aria-labelledby.'
-    blocking: false
-    reviewer: zprue743
-  - question: 'Arrow, Home and End are ignored on every native input, including checkboxes, so a native checkbox in a toolbar (GhostCheckbox) can be reached with arrows but not left with them. Intended: only text-entry fields, selects and contenteditable keep those keys. Code fix pending in useRovingFocus.'
-    blocking: false
-    reviewer: zprue743
+unresolvedQuestions: []
 ---
 
 # GhostToolbar specification
@@ -88,13 +82,13 @@ default slot and get correct semantics and keyboard behavior.
 
 Headless `@ghostvue/vue` `GhostToolbar` / `useGhostToolbar`:
 
-| Prop          | Type                          | Default        | Contract                                                                                                                                                                                                                               |
-| ------------- | ----------------------------- | -------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `orientation` | `'horizontal' \| 'vertical'`  | `'horizontal'` | Sets `data-orientation`, sets `aria-orientation` when `vertical`, and drives roving arrow keys (left/right vs up/down).                                                                                                                |
-| `loop`        | `boolean`                     | `true`         | When `true`, arrow movement wraps from last to first. When `false`, arrows stop at the ends. Home/End ignore it.                                                                                                                       |
-| `dir`         | `'ltr' \| 'rtl' \| undefined` | `undefined`    | Optional text direction for horizontal arrow reversal. Consumed as a prop: no `dir` attribute is rendered and layout does not change. When omitted, read from the nearest `dir` attribute or the document.                             |
-| `label`       | `string \| undefined`         | `undefined`    | Accessible name via `aria-label`. Prefer `aria-labelledby` fallthrough when a visible heading already names it. Use this prop rather than an `aria-label` attribute (see [Semantics and relationships](#semantics-and-relationships)). |
-| `as`          | `GhostToolbarElement`         | `'div'`        | Element tag or component for the toolbar root.                                                                                                                                                                                         |
+| Prop          | Type                          | Default        | Contract                                                                                                                                                                                                                 |
+| ------------- | ----------------------------- | -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `orientation` | `'horizontal' \| 'vertical'`  | `'horizontal'` | Sets `data-orientation`, sets `aria-orientation` when `vertical`, and drives roving arrow keys (left/right vs up/down).                                                                                                  |
+| `loop`        | `boolean`                     | `true`         | When `true`, arrow movement wraps from last to first. When `false`, arrows stop at the ends. Home/End ignore it.                                                                                                         |
+| `dir`         | `'ltr' \| 'rtl' \| undefined` | `undefined`    | Optional text direction for horizontal arrow reversal. Consumed as a prop: no `dir` attribute is rendered and layout does not change. When omitted, read from the nearest `dir` attribute or the document.               |
+| `label`       | `string \| undefined`         | `undefined`    | Accessible name via `aria-label`. Prefer `aria-labelledby` fallthrough when a visible heading already names it. A fallthrough `aria-label` also names the toolbar when `label` is unset; `label` wins when both are set. |
+| `as`          | `GhostToolbarElement`         | `'div'`        | Element tag or component for the toolbar root.                                                                                                                                                                           |
 
 ```ts
 type GhostToolbarElement = 'div' | 'section' | 'footer' | 'header'
@@ -102,7 +96,8 @@ type GhostToolbarElement = 'div' | 'section' | 'footer' | 'header'
 
 Native container attributes and listeners fall through to the rendered root.
 The component owns `role`, `aria-orientation`, and `aria-label` when `label` is
-set. Do not redeclare owned `aria-*` as camelCase props.
+set; with `label` unset it renders no `aria-label` of its own, so a fallthrough
+`aria-label` is kept. Do not redeclare owned `aria-*` as camelCase props.
 
 Named ESM exports: `GhostToolbar`, `useGhostToolbar`, and the types above.
 `useGhostToolbar` returns computed `rootProps`, `focus`, and `blur`, and invokes
@@ -127,8 +122,8 @@ The default slot holds toolbar items. Consumers compose `GhostButton`,
 `GhostSwitch`, `GhostCheckbox`, and `GhostSeparator`; disabled items use each
 child's native `disabled` or `aria-disabled` and are skipped by roving focus.
 Every focusable descendant is an item, including the controls of a nested
-composite. A native checkbox item currently keeps the arrow keys to itself;
-see [Keyboard interaction](#keyboard-interaction).
+composite. A native checkbox item is an ordinary item: arrows move focus on
+and off it (see [Keyboard interaction](#keyboard-interaction)).
 
 No component-specific events are declared; native listeners on the root receive
 DOM events.
@@ -167,13 +162,13 @@ slot.
 Follow the WAI-ARIA APG
 [Toolbar pattern](https://www.w3.org/WAI/ARIA/apg/patterns/toolbar/).
 
-| Aspect      | Contract                                                                                                                                                                                                                                    |
-| ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Role        | `toolbar` on the root.                                                                                                                                                                                                                      |
-| Name        | Required from author: `label` prop or `aria-labelledby` fallthrough. A fallthrough `aria-label` is intended to work too, but today it is dropped when `label` is unset (see [Open architectural questions](#open-architectural-questions)). |
-| Orientation | `aria-orientation="vertical"` when `orientation` is `vertical`; omitted when horizontal (default). ARIA allows it on `toolbar`. `data-orientation` is always rendered for styling.                                                          |
-| Items       | Focusable descendants supplied by the consumer; not owned by this component.                                                                                                                                                                |
-| Separators  | Compose `GhostSeparator` with `orientation` matching the bar axis; leave `decorative` at its default `false` for grouping.                                                                                                                  |
+| Aspect      | Contract                                                                                                                                                                           |
+| ----------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Role        | `toolbar` on the root.                                                                                                                                                             |
+| Name        | Required from author: `label` prop, `aria-labelledby` fallthrough, or `aria-label` fallthrough. `label` wins over a fallthrough `aria-label` when both are set.                    |
+| Orientation | `aria-orientation="vertical"` when `orientation` is `vertical`; omitted when horizontal (default). ARIA allows it on `toolbar`. `data-orientation` is always rendered for styling. |
+| Items       | Focusable descendants supplied by the consumer; not owned by this component.                                                                                                       |
+| Separators  | Compose `GhostSeparator` with `orientation` matching the bar axis; leave `decorative` at its default `false` for grouping.                                                         |
 
 ### Keyboard interaction
 
@@ -189,13 +184,13 @@ Delegated to `useRovingFocus` inside the toolbar root:
 | `End`               | Last enabled item.                                                         |
 | `Tab` / `Shift+Tab` | Not intercepted; the toolbar is one Tab stop, entered at the current stop. |
 
-Arrow, Home, and End keys do not move focus when the event target is a text
-field inside the toolbar, so the caret keeps those keys. Today the exemption
-covers every native `<input>` (of any `type`), `<textarea>`, `<select>`, and
-`contenteditable` element. For a checkbox input that is a defect: arrows can
-move focus onto it but not off it, and only Tab leaves. The intended exemption
-is text-entry inputs, `<textarea>`, `<select>`, and `contenteditable` (see
-[Open architectural questions](#open-architectural-questions)). Disabled and
+Arrow, Home, and End keys do not move focus when the event target is a field
+inside the toolbar that uses those keys itself: a text-entry `<input>` (caret),
+a number, date, or time input (stepping), a range input (value), a radio input
+(the browser's own group movement), `<textarea>`, `<select>`, or a
+`contenteditable` element. Checkbox and button-like inputs (`checkbox`,
+`button`, `submit`, `reset`, `image`, `color`, `file`) are ordinary items, so
+arrows move focus on and off them. Disabled and
 `aria-disabled` items are skipped. Arrows wrap unless `loop` is `false`;
 cross-axis arrows are ignored.
 
@@ -280,7 +275,11 @@ focusable descendants on key events, on focus sync, and when its
 ## Test plan
 
 - Unit: role, `aria-orientation`, `data-orientation`, `label` → `aria-label`,
+  a fallthrough `aria-label` without `label` and `label` winning over it,
   fallthrough attrs, exposed `element` / `focus` / `blur`.
+- Unit: arrows and Home move focus off a native checkbox item, while a text
+  field keeps them (`GhostToolbar.test.ts`, with the input-type matrix in
+  `use-roving-focus.test.ts`).
 - Unit: roving tabindex with multiple buttons, disabled skip, vertical arrows,
   loop false at ends, RTL horizontal flip (via `useRovingFocus` integration in
   `GhostToolbar.test.ts`).
@@ -314,18 +313,4 @@ publishable packages.
 ## Open architectural questions
 
 The hooks above follow the
-[styling hooks contract](../architecture/styling.md#styling-hooks). Two code
-defects are open; both are non-blocking and recorded in `unresolvedQuestions`.
-
-- **Fallthrough `aria-label` is dropped.** The root binds `aria-label` from
-  the `label` prop after the fallthrough attributes, so
-  `<GhostToolbar aria-label="Formatting">` without `label` renders an unnamed
-  toolbar. Intended: a fallthrough `aria-label` names the toolbar and `label`
-  wins when both are set. The fix is to leave `aria-label` out of the root
-  bindings when `label` is `undefined`. Until then, use `label` or
-  `aria-labelledby`.
-- **Arrow keys on a checkbox item.** `useRovingFocus` leaves Arrow, Home, and
-  End alone on every native `<input>`, so a `GhostCheckbox` in a toolbar traps
-  arrow navigation (see [Keyboard interaction](#keyboard-interaction)). The
-  fix is to limit the exemption to text-entry input types. Native radio
-  inputs keep their own arrow behavior and should stay exempt.
+[styling hooks contract](../architecture/styling.md#styling-hooks). None open.

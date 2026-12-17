@@ -47,10 +47,7 @@ sections:
     applicable: true
   compatibility:
     applicable: true
-unresolvedQuestions:
-  - question: 'After focus leaves a list, a DOM change inside it (an added or removed tab, or a disabled, aria-disabled, hidden, inert, aria-hidden or style change) moves the Tab stop back to the last focused tab instead of the selected one. The selected tab is the intended stop; the fix belongs in useRovingFocus.'
-    blocking: false
-    reviewer: zprue743
+unresolvedQuestions: []
 ---
 
 # GhostTabs specification
@@ -287,14 +284,12 @@ Tab order:
   falls back to the first enabled trigger **without** changing `modelValue`.
 - Tab out of the list moves to the next document tab stop; the visible
   `tabpanel` uses `tabindex="0"`. Focus does not trap inside panels.
-- **Known defect.** After focus leaves the list, a DOM change inside it that
-  roving focus observes (a tab added or removed, or a `disabled`,
-  `aria-disabled`, `hidden`, `inert`, `aria-hidden`, or `style` change on a
-  descendant) moves the tab stop back to the last focused tab. In `manual`
-  mode that can be an unselected tab, so the reset described above does not
-  hold until the next selection change or the next time focus leaves the
-  list. The reset is the intended behavior; see
-  [Open architectural questions](#open-architectural-questions).
+- The reset holds when the DOM inside the list changes while focus is
+  outside it (a tab added or removed, or a `disabled`, `aria-disabled`,
+  `hidden`, `inert`, `aria-hidden`, or `style` change on a descendant):
+  `useRovingFocus` keeps its remembered stop only while focus is inside the
+  container or while that stop still holds `tabindex="0"`, so an unselected
+  tab focused last in `manual` mode does not become the stop again.
 
 ### Assistive technology expectations
 
@@ -346,7 +341,8 @@ element.
 
 - **Unit (`GhostTabs.test.ts`):** horizontal/vertical arrows, RTL horizontal,
   Home/End, manual Enter/Space, disabled skip, `aria-controls` / `aria-labelledby`,
-  SSR without roving listeners, controlled/uncontrolled selection.
+  SSR without roving listeners, controlled/uncontrolled selection, and the
+  selected tab keeping the stop after focus leaves and the list DOM changes.
 - **Browser (`ghost-tabs.spec.ts`):** example gallery keyboard/pointer, Axe zero
   violations, `@component:GhostTabs`.
 - **Keyboard (`ghost-tabs-keyboard.spec.ts`, `@cross-browser`):** horizontal
@@ -375,14 +371,7 @@ Additive `minor` Changeset for `@ghostvue/vue` and `@ghostvue/themes`.
 
 ## Open architectural questions
 
-- **Tab stop after a DOM change (code defect, non-blocking).** The selected
-  enabled tab is the intended Tab stop whenever focus is outside the list.
-  Today `useRovingFocus` remembers the last focused tab and restores it as the
-  stop on the next observed DOM change, overriding the reset the list applies
-  when focus leaves (see [Focus behavior](#focus-behavior)).
-  `GhostToggleGroup` and `GhostSegmentedControl` share the defect. The fix is
-  in `useRovingFocus`: keep the remembered stop only while focus is inside the
-  container. No public API changes. Recorded in `unresolvedQuestions`.
+None open.
 
 ## Control size amendment {#control-size-amendment}
 

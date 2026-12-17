@@ -170,7 +170,11 @@ describe('GhostToggleGroup', () => {
       orientation: 'vertical',
     })
     await flushPromises()
-    const group = wrapper.get('[role="group"]').element
+    const root = wrapper.get('[role="group"]')
+    expect(root.attributes('data-orientation')).toBe('vertical')
+    // ARIA does not allow aria-orientation on role="group".
+    expect(root.attributes('aria-orientation')).toBeUndefined()
+    const group = root.element
     focusItem(wrapper, 0)
     key(group, 'ArrowDown')
     await flushPromises()
@@ -421,6 +425,40 @@ describe('GhostToggleGroup', () => {
     )
     await flushPromises()
     expect(items(wrapper)[0]?.attributes('tabindex')).toBe('0')
+  })
+
+  it('keeps the primary stop after focus leaves and the group DOM changes', async () => {
+    const { wrapper } = mountGroup({ defaultValue: 'one' })
+    const outside = document.createElement('button')
+    document.body.append(outside)
+    try {
+      await flushPromises()
+      const group = wrapper.get('[role="group"]').element
+      focusItem(wrapper, 0)
+      key(group, 'End')
+      expect(items(wrapper)[2]?.element).toBe(document.activeElement)
+
+      outside.focus()
+      await flushPromises()
+      expect(items(wrapper)[0]?.attributes('tabindex')).toBe('0')
+
+      // An observed attribute change inside the group must not restore the
+      // last focused item as the stop once focus has left.
+      items(wrapper)[1]?.element.setAttribute('style', 'color: red')
+      await flushPromises()
+      expect(items(wrapper)[0]?.attributes('tabindex')).toBe('0')
+      expect(items(wrapper)[2]?.attributes('tabindex')).toBe('-1')
+    } finally {
+      outside.remove()
+    }
+  })
+
+  it('renders data-orientation and no aria-orientation on a horizontal root', async () => {
+    const { wrapper } = mountGroup({ defaultValue: 'one' })
+    await flushPromises()
+    const root = wrapper.get('[role="group"]')
+    expect(root.attributes('data-orientation')).toBe('horizontal')
+    expect(root.attributes('aria-orientation')).toBeUndefined()
   })
 
   it('exposes button semantics and tabindex on non-button hosts', async () => {

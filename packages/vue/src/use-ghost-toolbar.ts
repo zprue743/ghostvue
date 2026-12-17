@@ -22,7 +22,12 @@ export interface GhostToolbarRootProps {
   'data-orientation': GhostToolbarOrientation
   role: 'toolbar'
   'aria-orientation': 'vertical' | undefined
-  'aria-label': string | undefined
+  /**
+   * Present only when `label` is set. Leaving the key out (rather than
+   * binding `undefined`) lets a fallthrough `aria-label` spread before these
+   * props name the toolbar; `label` wins when both are set.
+   */
+  'aria-label'?: string
 }
 
 export interface UseGhostToolbarReturn {
@@ -85,7 +90,7 @@ export function useGhostToolbar(
       'data-orientation': orientation.value,
       role: 'toolbar',
       'aria-orientation': isVertical ? 'vertical' : undefined,
-      'aria-label': label,
+      ...(label === undefined ? {} : { 'aria-label': label }),
     }
   })
 
