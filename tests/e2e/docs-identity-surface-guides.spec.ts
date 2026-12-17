@@ -204,7 +204,7 @@ async function walkHeader(page: Page, root: Locator) {
 
   // The rule between the action groups keeps separator semantics.
   const groupRule = root.locator(
-    '.separator-showcase__actions > * > .ghost-separator',
+    '.separator-showcase__actions > .ghost-separator',
   )
   await expect(groupRule).toHaveAttribute('role', 'separator')
   await expect(groupRule).toHaveAttribute('aria-orientation', 'vertical')
