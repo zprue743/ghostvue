@@ -380,9 +380,12 @@ describe('built collection check', () => {
       'packages/vue/manifests/ghost-button.manifest.json',
     )
     const source = await readJsonObject(manifestPath)
+    // Any status edit must make the built collection stale. Pick one that
+    // differs from the copied source, which tracks the real GhostButton status.
+    const editedStatus = source.status === 'deprecated' ? 'beta' : 'deprecated'
     await writeFile(
       manifestPath,
-      `${JSON.stringify({ ...source, status: 'beta' }, null, 2)}\n`,
+      `${JSON.stringify({ ...source, status: editedStatus }, null, 2)}\n`,
     )
     expect(await checkBuiltCollections(root, packages)).toEqual([
       '@ghostvue/vue ./dist/manifest.json is stale versus the source manifests. Run pnpm build',

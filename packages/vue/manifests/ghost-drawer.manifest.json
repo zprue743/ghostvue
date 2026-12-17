@@ -3,7 +3,7 @@
   "source": "generated",
   "name": "GhostDrawer",
   "package": "@ghostvue/vue",
-  "status": "experimental",
+  "status": "beta",
   "description": "Headless edge-anchored drawer (sheet) root provider built as a GhostDialog variant. Manages controlled/uncontrolled open state via useControllableState, modal mode (trapped focus, scroll lock, inert background siblings, overlay), logical side placement (start, end, top, bottom), optional writing direction, and deterministic ghost-drawer-* part IDs.",
   "summary": "Panel that slides in from any edge of the screen.",
   "props": [

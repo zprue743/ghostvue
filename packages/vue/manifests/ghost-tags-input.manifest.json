@@ -3,7 +3,7 @@
   "source": "generated",
   "name": "GhostTagsInput",
   "package": "@ghostvue/vue",
-  "status": "experimental",
+  "status": "beta",
   "description": "Edit free-form text tags with one keyboard Tab stop and native form submission and reset.",
   "summary": "Field for adding and removing short tags, like email recipients.",
   "props": [

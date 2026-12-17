@@ -3,7 +3,7 @@
   "source": "generated",
   "name": "GhostEmptyState",
   "package": "@ghostvue/vue",
-  "status": "experimental",
+  "status": "beta",
   "description": "Presentational empty region with title, description, visual, and actions slots. useGhostEmptyState supplies root and heading bindings.",
   "summary": "Friendly message and next steps when there is nothing to show.",
   "props": [

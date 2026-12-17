@@ -3,7 +3,7 @@
   "source": "generated",
   "name": "GhostToggleGroup",
   "package": "@ghostvue/vue",
-  "status": "experimental",
+  "status": "beta",
   "description": "Headless toggle group: a `role=\"group\"` of `aria-pressed` toggle buttons with single or multiple selection, one Tab stop, and roving focus among items. Moving focus never changes pressed state.",
   "summary": "Set of toggle buttons for one or many choices.",
   "props": [

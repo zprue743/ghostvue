@@ -3,7 +3,7 @@
   "source": "generated",
   "name": "GhostKbd",
   "package": "@ghostvue/vue",
-  "status": "experimental",
+  "status": "beta",
   "description": "Headless native kbd for inline keyboard-shortcut display. useGhostKbd owns key-token labels and SSR-safe platform detection; GhostKbd is the thin unstyled element. Themed keycap chrome lives on @ghostvue/themes.",
   "summary": "Shows keyboard shortcuts, matching the reader's platform.",
   "props": [

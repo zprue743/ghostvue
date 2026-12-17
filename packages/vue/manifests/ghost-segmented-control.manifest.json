@@ -3,7 +3,7 @@
   "source": "generated",
   "name": "GhostSegmentedControl",
   "package": "@ghostvue/vue",
-  "status": "experimental",
+  "status": "beta",
   "description": "Headless single-select segmented control: a `role=\"group\"` of `aria-pressed` buttons with one Tab stop, roving focus, and a sliding indicator positioned from `--ghost-segmented-item-count` and `--ghost-segmented-selected-index`. Moving focus never changes the selection.",
   "summary": "Row of joined buttons for picking one option.",
   "props": [

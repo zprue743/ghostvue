@@ -3,7 +3,7 @@
   "source": "generated",
   "name": "GhostPresence",
   "package": "@ghostvue/vue",
-  "status": "experimental",
+  "status": "beta",
   "description": "Renderless presence primitive that decouples logical open state from DOM presence. While present the default slot mounts; when present turns false the slot stays mounted with data-state=\"closed\", inert, and pointer-events: none only while the surface's own finite CSS transitions or animations run, then unmounts. Reopening mid-exit reuses the same node, and stale completions are ignored. Absent motion unmounts in the close flush.",
   "summary": "Keeps content on screen until its closing animation finishes.",
   "props": [

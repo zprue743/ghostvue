@@ -3,7 +3,7 @@
   "source": "generated",
   "name": "GhostToolbar",
   "package": "@ghostvue/vue",
-  "status": "experimental",
+  "status": "beta",
   "description": "Headless APG toolbar container: renders `role=\"toolbar\"` and moves one roving Tab stop among the focusable, enabled descendants in its slot. `useGhostToolbar` provides the same behavior for a custom root. Item activation keys belong to the items.",
   "summary": "Row of related controls reached with one Tab press.",
   "props": [

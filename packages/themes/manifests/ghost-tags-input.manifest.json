@@ -3,7 +3,7 @@
   "source": "handwritten",
   "name": "GhostTagsInput",
   "package": "@ghostvue/themes",
-  "status": "experimental",
+  "status": "beta",
   "description": "Themed GhostTagsInput for entering and removing free-form strings in native forms.",
   "summary": "Styled field for adding and removing tags.",
   "props": [
