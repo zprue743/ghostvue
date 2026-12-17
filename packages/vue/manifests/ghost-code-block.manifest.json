@@ -104,12 +104,12 @@
         {
           "name": "copy",
           "type": "() => Promise<boolean>",
-          "description": "Slot prop `copy`."
+          "description": "Copies `copyText` (or `code`) the same way the built-in button does and\nresolves `true` on success. Call it directly from the event handler, not\nafter an `await`."
         },
         {
           "name": "state",
           "type": "GhostClipboardState",
-          "description": "Slot prop `state`."
+          "description": "Clipboard state of the latest copy: `idle`, `copied` until\n`copiedDuration` elapses, or `failed` until the next copy."
         }
       ],
       "description": "Extra header controls before the copy button. Call `copy` directly from\nthe event handler, not after an `await`."
@@ -120,7 +120,7 @@
         {
           "name": "state",
           "type": "GhostClipboardState",
-          "description": "Slot prop `state`."
+          "description": "Clipboard state of the latest copy: `idle`, `copied` until\n`copiedDuration` elapses, or `failed` until the next copy."
         }
       ],
       "description": "Replaces the copy button's visible content, for example an icon. The\nbutton keeps its `aria-label`."

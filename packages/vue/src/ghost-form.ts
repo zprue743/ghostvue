@@ -328,22 +328,52 @@ export interface GhostFormExposed<
   TSchema extends StandardSchemaV1 = StandardSchemaV1,
   TValues = StandardSchemaV1.InferInput<TSchema>,
 > {
+  /** The native `<form>` element, or `null` before mount and after unmount. */
   readonly element: HTMLFormElement | null
+  /**
+   * Runs full-form validation and, when valid, invokes `onSubmit` / emits
+   * `submit`. Resolves with the attempt's outcome.
+   */
   readonly submit: (
     event?: SubmitEvent | null,
   ) => Promise<GhostFormSubmitResult<StandardSchemaV1.InferOutput<TSchema>>>
+  /**
+   * Runs full-form validation immediately, reveals all paths and form errors,
+   * and resolves with the outcome (without running `onSubmit`).
+   */
   readonly validate: () => Promise<
     GhostFormValidateResult<StandardSchemaV1.InferOutput<TSchema>>
   >
+  /**
+   * Marks `path` revealed, runs schema validation, updates only revealed
+   * paths, and resolves with `path`'s resulting issues.
+   */
   readonly validateField: (
     path: GhostFormFieldPath<TValues>,
   ) => Promise<readonly StandardSchemaV1.Issue[]>
+  /**
+   * Synchronously aborts in-flight validation and submit work, clears
+   * errors, touched and dirty state, `hasSubmitted`, and `submitCount`, then
+   * emits `reset` with `null`.
+   */
   readonly reset: () => void
+  /**
+   * Clears visible errors for `path`, or all field and form errors when
+   * `path` is omitted. Clearing all also discards pending validation results.
+   */
   readonly clearErrors: (path?: GhostFormFieldPath<TValues>) => void
+  /**
+   * Sets explicit field error messages (for example from a 422 API response)
+   * and marks `path` revealed. Empty `messages` clears `path`.
+   */
   readonly setFieldErrors: (
     path: GhostFormFieldPath<TValues> | (string & {}),
     messages: readonly string[],
   ) => void
+  /**
+   * Sets explicit form-level error messages (for example from a 409 or 500
+   * API response). An empty array clears `formErrors`.
+   */
   readonly setFormErrors: (messages: readonly string[]) => void
 }
 

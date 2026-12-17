@@ -82,7 +82,7 @@
       "prop": "modelValue",
       "event": "update:modelValue",
       "type": "GhostListboxValueInput<Multiple>",
-      "description": "v-model binding for `modelValue`."
+      "description": "Selected value (`v-model`): a `string` in single mode, a `readonly string[]` in multiple mode. Emits once per selection gesture (a new array in multiple mode); `undefined` leaves the selection uncontrolled, seeded by `defaultValue`."
     }
   ],
   "events": [],
@@ -109,13 +109,13 @@
       "name": "blur",
       "kind": "method",
       "type": "() => void",
-      "description": "Exposed method `blur`."
+      "description": "Removes DOM focus from whichever element inside the listbox holds it\n(usually the active option). Does nothing when focus is elsewhere."
     },
     {
       "name": "element",
       "kind": "property",
       "type": "HTMLElement | null",
-      "description": "Exposed property `element`."
+      "description": "The `role=\"listbox\"` host after mount, or `null` before mount and after\nunmount."
     },
     {
       "name": "focus",

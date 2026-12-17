@@ -131,7 +131,7 @@
       "prop": "selectedEvents",
       "event": "update:selectedEvents",
       "type": "readonly string[]",
-      "description": "v-model binding for `selectedEvents`."
+      "description": "Controlled event selection (`v-model:selectedEvents`). Emits the full next array after `Space` on a timeline row or a Select toggle; IDs of hidden, out-of-range or absent events are kept. When omitted, events have no selection state."
     }
   ],
   "events": [],

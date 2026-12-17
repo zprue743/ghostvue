@@ -30,7 +30,7 @@
     {
       "name": "default",
       "props": [],
-      "description": "Primary content."
+      "description": "Breadcrumb trail content, typically one `GhostBreadcrumbList` of items,\nrendered inside the navigation landmark."
     }
   ],
   "exposed": [
@@ -38,19 +38,19 @@
       "name": "blur",
       "kind": "method",
       "type": "(() => void)",
-      "description": "Exposed method `blur`."
+      "description": "Removes focus from the landmark host when it is mounted."
     },
     {
       "name": "element",
       "kind": "property",
       "type": "HTMLElement | null",
-      "description": "Exposed property `element`."
+      "description": "The navigation landmark host after mount, or `null` before mount or when\nthe `as` component exposes neither `.element` nor an HTML `$el`."
     },
     {
       "name": "focus",
       "kind": "method",
       "type": "((options?: FocusOptions) => void)",
-      "description": "Exposed method `focus`."
+      "description": "Moves focus to the landmark host. The default `nav` is not focusable, so\nthis has an effect only when the consumer makes the host focusable (for\nexample with `tabindex=\"-1\"`)."
     }
   ],
   "styling": {

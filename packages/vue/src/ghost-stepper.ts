@@ -110,8 +110,10 @@ export interface GhostStepperProps<TStep extends GhostStepperStep> {
 /** Events emitted by {@link GhostStepper}. */
 export interface GhostStepperEmits<TStep extends GhostStepperStep> {
   /**
-   * The user activated a navigable trigger whose step is not current. Never
-   * emitted on mount or for prop changes.
+   * The current step's `value`. Emitted when the user activates a navigable
+   * trigger whose step is not current; never on mount or for prop changes.
+   * When controlled, the current step changes only once the parent applies
+   * the value.
    */
   'update:modelValue': [value: GhostStepperValue<TStep>]
 }

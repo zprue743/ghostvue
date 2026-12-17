@@ -94,6 +94,10 @@ export interface GhostListboxSlotProps {
 
 /** Methods and state exposed by a template ref to {@link GhostListbox}. */
 export interface GhostListboxExposed {
+  /**
+   * The `role="listbox"` host after mount, or `null` before mount and after
+   * unmount.
+   */
   readonly element: HTMLElement | null
   /** Focuses the current tab stop (the active option, or the root). */
   focus(options?: FocusOptions): void
@@ -104,6 +108,10 @@ export interface GhostListboxExposed {
    * changes the selection.
    */
   focusOption(value: string, options?: FocusOptions): boolean
+  /**
+   * Removes DOM focus from whichever element inside the listbox holds it
+   * (usually the active option). Does nothing when focus is elsewhere.
+   */
   blur(): void
 }
 

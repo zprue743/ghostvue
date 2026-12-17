@@ -455,8 +455,9 @@ export interface GhostSchedulerProps<TEvent extends SchedulerEvent> {
 /** Events emitted by {@link GhostScheduler}. */
 export interface GhostSchedulerEmits {
   /**
-   * The full next selection after `Space` on a timeline row or a Select
-   * toggle. Emitted only when `selectedEvents` is bound.
+   * Selected event IDs. Emits the full next array after `Space` on a
+   * timeline row or a Select toggle, only when `selectedEvents` is bound.
+   * IDs of hidden, out-of-range or absent events are kept, never pruned.
    */
   'update:selectedEvents': [selectedEvents: SchedulerEventId[]]
 }
