@@ -11,7 +11,7 @@ packages:
   - '@ghostvue/themes'
 specStatus: approved
 approval:
-  evidence: 'Approved and implemented (`GhostPopover` on `master`, GHO-78 complete).'
+  evidence: 'Approved and implemented (`GhostPopover` on `master`, GHO-78 complete). zprue743 approved the Tab order amendment on 2026-12-17 after an independent review; recorded in PR #890: https://github.com/zprue743/ghostvue/pull/890. Not yet implemented.'
 manifests:
   - packages/vue/manifests/ghost-popover.manifest.json
   - packages/vue/manifests/ghost-popover-trigger.manifest.json
@@ -50,7 +50,7 @@ unresolvedQuestions: []
 
 # GhostPopover specification
 
-**Status:** Approved and implemented (`GhostPopover` on `master`, GHO-78 complete).
+**Status:** Approved and implemented (`GhostPopover` on `master`, GHO-78 complete). The [Tab order amendment](#tab-order-amendment) was approved on 2026-12-17 and is not yet implemented.
 
 ## Purpose and user problems
 
@@ -203,6 +203,9 @@ Follows WAI-ARIA APG disclosure / non-modal dialog guidance:
 
 ### Keyboard interaction
 
+> The approved [Tab order amendment](#tab-order-amendment) replaces the `Tab`
+> rows below once it ships. Until then the table describes shipped behavior.
+
 | Key                 | Where                              | Behavior                                                                                                         |
 | ------------------- | ---------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
 | `Enter` / `Space`   | `GhostPopoverTrigger`              | Toggles `open`. Non-button `as` elements also support `Enter` / `Space` with `role="button"` and `tabindex="0"`. |
@@ -323,6 +326,78 @@ issue confirms coverage via the tests below rather than new public API.
 | Nesting                          | `dismissable-layer-stack`                                    | `GhostPopover.test.ts` — nested `Escape`; `tests/e2e/popover.spec.ts`                |
 | SSR                              | `useGhostId`, mount guards in composables                    | `overlay-ssr.test.ts`                                                                |
 | Not Menu / Tooltip / Dialog      | `aria-haspopup="dialog"`, `role="dialog"`, no `aria-modal`   | `GhostPopover.test.ts` — APG attributes; semantics guard test                        |
+
+## Tab order amendment {#tab-order-amendment}
+
+**Status:** Approved on 2026-12-17 by @zprue743 after an independent review;
+recorded in [PR #890](https://github.com/zprue743/ghostvue/pull/890). Not yet
+implemented: shipped code still lets `Tab` follow the portal to the end of the
+document.
+
+**Problem.** `GhostPopoverContent` is portaled to `<body>` by default. `Tab`
+past its last stop leaves the page and `Shift+Tab` from its first stop goes to
+the last tabbable on the page, while the popover stays open. An inline popover
+(`portal=false`) already keeps the content after its trigger in the Tab order,
+and the usage page and showcase test rely on that. `portal` is a rendering
+option and should not change keyboard behavior.
+
+**Keyboard rows.** These replace the `Tab` / `Shift+Tab` row of
+[Keyboard interaction](#keyboard-interaction):
+
+| Key                 | Where                                                                          | Behavior                                                                                 |
+| ------------------- | ------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------- |
+| `Tab`               | Last stop in `GhostPopoverContent`, or the content itself when it has no stops | Moves focus to the stop after the trigger. The popover stays open.                       |
+| `Shift+Tab`         | First stop in `GhostPopoverContent`, or the content itself                     | Moves focus to the trigger. The popover stays open.                                      |
+| `Tab`               | `GhostPopoverTrigger` while open                                               | Moves focus to the first stop in the content, or to the content itself when it has none. |
+| `Shift+Tab`         | The stop after the trigger, while open                                         | Moves focus to the last stop in the content.                                             |
+| `Tab` / `Shift+Tab` | Any other stop inside `GhostPopoverContent`                                    | Moves between the content's stops. Focus is never trapped.                               |
+
+`Tab` is measured from the trigger: the content takes the place immediately
+after its trigger in the Tab order, whether it is portaled or inline. `portal`
+changes where the content renders, not where `Tab` goes. With `portal=false`
+this is the browser's own order and the component handles no key. With a
+portaled surface the component moves focus itself on the four edges above.
+
+Leaving the content with `Tab` does not close the popover. It is a non-modal
+dialog, so the page stays usable while it is open. This differs on purpose
+from `GhostDropdownMenu` and `GhostSelect`, whose menu and listbox patterns
+close on `Tab`. `Escape` still closes the topmost popover from anywhere in the
+document and returns focus to its trigger. An open popover can cover the
+control that receives focus next; that is the author's layout to manage, as it
+already is for an inline popover.
+
+The handling is skipped when a consumer listener has called
+`preventDefault()` on the `keydown`, during IME composition, and when Alt,
+Ctrl, or Meta is held. When no stop follows the trigger, `Tab` keeps the
+browser's default. Inside a trapped scope such as a modal `GhostDialog`, the
+trap's own edge rule applies as it does for an inline popover. Stops inside an
+`<iframe>` or a nested shadow root in the content are not detected.
+
+**Focus behavior.** When focus leaves the content with `Tab` or `Shift+Tab`,
+the popover stays open and no focus is restored. A later close by `Escape`
+returns focus to the trigger; a later close by an outside press follows
+[Focus behavior](#focus-behavior). `Tab` order across the portal boundary uses
+an internal trigger-neighbor helper shared with the menus and `GhostSelect`;
+the neighbor is focused without `preventScroll`, so an off-screen stop is
+revealed.
+
+**Performance.** The portaled `Tab` listener lives only while
+`GhostPopoverContent` is open and mounted, with the `useDismissableLayer`
+document listeners.
+
+**Compatibility.** No prop, event, slot, exposed member, export, type, or
+styling hook changes. It is a focus-movement change for the default
+`portal: true`, shipped as a `@ghostvue/vue` patch Changeset. The root manifest
+gains `Tab` and `Shift+Tab` keys, each mapped to a browser test.
+
+**Tests.** Browser tests (`@cross-browser`) on a fixture with a stop before the
+trigger, the trigger, a stop after it, and portaled content with two stops:
+both edges in both directions with `aria-expanded="true"` kept; `Escape` from
+the outside stop; `portal=false` parity; content with no stops; `defaultOpen`;
+an off-screen next stop revealed; nested popovers; a popover inside a modal
+`GhostDialog`; a consumer `preventDefault()` opt-out; a named radio group as
+the last stop; axe with focus outside the open popover. A unit test covers the
+shared neighbor helper.
 
 ## Open architectural questions
 

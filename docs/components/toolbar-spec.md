@@ -6,7 +6,9 @@ components:
 packages:
   - '@ghostvue/vue'
   - '@ghostvue/themes'
-specStatus: proposed
+specStatus: approved
+approval:
+  evidence: 'zprue743 approved the specification on 2026-12-17, together with the rest of the roving-focus family, after an independent spec-versus-shipped review of the reconciled text whose recommended changes were all applied; recorded in PR #890: https://github.com/zprue743/ghostvue/pull/890. Non-blocking unresolved questions stay open. Design approval only; not merge approval of any implementation.'
 manifests:
   - packages/vue/manifests/ghost-toolbar.manifest.json
   - packages/themes/manifests/ghost-toolbar.manifest.json
@@ -49,9 +51,7 @@ unresolvedQuestions:
 
 # GhostToolbar specification
 
-**Status:** Proposed. Reconciled with the shipped behavior on 2026-12-16;
-approval is requested together with the rest of the roving-focus family
-(Tabs, RadioGroup, SegmentedControl, ToggleGroup, Toolbar).
+**Status:** Approved on 2026-12-17 by @zprue743 with the rest of the roving-focus family, after an independent review of the reconciliation (2026-12-16) whose recommended changes were all applied; recorded in [PR #890](https://github.com/zprue743/ghostvue/pull/890).
 
 ## Purpose and user problems
 

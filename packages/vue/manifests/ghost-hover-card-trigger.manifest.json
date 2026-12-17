@@ -72,6 +72,6 @@
   "spec": {
     "path": "docs/components/hover-card-spec.md",
     "status": "approved",
-    "evidence": "Approved for minimal `GhostHoverCard` (GHO-100). Visual baselines use `pnpm test:visual:docker`."
+    "evidence": "Approved for minimal `GhostHoverCard` (GHO-100). Visual baselines use `pnpm test:visual:docker`. zprue743 approved the Tab order amendment on 2026-12-17 after an independent review; recorded in PR #890: https://github.com/zprue743/ghostvue/pull/890. Not yet implemented."
   }
 }

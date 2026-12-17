@@ -15,7 +15,9 @@ components:
 packages:
   - '@ghostvue/vue'
   - '@ghostvue/themes'
-specStatus: pending-review
+specStatus: approved
+approval:
+  evidence: 'zprue743 approved the specification on 2026-12-17, together with the rest of the menus family, after an independent spec-versus-shipped review of the reconciled text whose recommended changes were all applied; recorded in PR #890: https://github.com/zprue743/ghostvue/pull/890. Non-blocking unresolved questions stay open. Design approval only; not merge approval of any implementation.'
 manifests:
   - packages/vue/manifests/ghost-context-menu.manifest.json
   - packages/vue/manifests/ghost-context-menu-trigger.manifest.json
@@ -66,9 +68,8 @@ unresolvedQuestions:
 
 # GhostContextMenu specification
 
-**Status:** Pending review. Reconciled with the shipped behavior on 2026-12-15.
-The approval recorded under the composite trigger amendment covers that
-amendment only.
+**Status:** Approved on 2026-12-17 by @zprue743 with the rest of the menus family, after an independent review of the reconciliation (2026-12-15) whose recommended changes were all applied; recorded in [PR #890](https://github.com/zprue743/ghostvue/pull/890). The composite trigger
+amendment was approved separately.
 
 The approved [nested-menu contract](/specs/submenu) covers child menus opened from this host.
 

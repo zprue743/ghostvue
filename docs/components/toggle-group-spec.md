@@ -7,7 +7,9 @@ components:
 packages:
   - '@ghostvue/vue'
   - '@ghostvue/themes'
-specStatus: proposed
+specStatus: approved
+approval:
+  evidence: 'zprue743 approved the specification on 2026-12-17, together with the rest of the roving-focus family, after an independent spec-versus-shipped review of the reconciled text whose recommended changes were all applied; recorded in PR #890: https://github.com/zprue743/ghostvue/pull/890. Non-blocking unresolved questions stay open. Design approval only; not merge approval of any implementation.'
 manifests:
   - packages/vue/manifests/ghost-toggle-group.manifest.json
   - packages/vue/manifests/ghost-toggle-group-item.manifest.json
@@ -41,7 +43,7 @@ sections:
   compatibility:
     applicable: true
 unresolvedQuestions:
-  - question: 'A vertical root renders aria-orientation on role="group", which ARIA does not allow (axe aria-allowed-attr, critical). Recommended and specified here: render data-orientation="horizontal" or "vertical" on the root, drop aria-orientation, and key the themed recipe on data-orientation. Open until the maintainer confirms and the code ships; it is a breaking change to a rendered attribute, allowed at experimental with a Changeset.'
+  - question: 'A vertical root renders aria-orientation on role="group", which ARIA does not allow (axe aria-allowed-attr, critical). Approved 2026-12-17 as specified here: render data-orientation="horizontal" or "vertical" on the root, drop aria-orientation, and key the themed recipe on data-orientation. Open until the code ships; it is a breaking change to a rendered attribute, allowed at experimental with a Changeset.'
     blocking: false
     reviewer: zprue743
   - question: 'After focus leaves a group, a DOM change inside it (an added or removed item, or a disabled, aria-disabled, hidden, inert, aria-hidden or style change) moves the Tab stop back to the last focused item instead of the primary stop. The primary stop is the intended behavior; the fix belongs in useRovingFocus.'
@@ -54,10 +56,8 @@ unresolvedQuestions:
 
 # GhostToggleGroup specification
 
-**Status:** Proposed. Reconciled with the shipped behavior on 2026-12-16;
-approval is requested together with the rest of the roving-focus family
-(Tabs, RadioGroup, SegmentedControl, ToggleGroup, Toolbar). The approved
-amendment below is not part of that request.
+**Status:** Approved on 2026-12-17 by @zprue743 with the rest of the roving-focus family, after an independent review of the reconciliation (2026-12-16) whose recommended changes were all applied; recorded in [PR #890](https://github.com/zprue743/ghostvue/pull/890). The approved
+amendment below was approved separately.
 
 > **Amendment (approved 2026-12-03):** a `size` prop on the themed
 > `GhostToggleGroup` is recorded in the
