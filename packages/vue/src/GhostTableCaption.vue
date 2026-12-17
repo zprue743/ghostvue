@@ -33,11 +33,12 @@ const element = useTemplateRef<HTMLTableCaptionElement>('element')
 const generatedId = useGhostId('ghost-table-caption')
 const { rootProps } = useGhostTableCaption()
 
+// Inside a table, the table owns the default id so it can name its scroll
+// region in server markup; `generatedId` still runs so useId stays stable.
 const captionId = computed(() => {
   const custom = attrs['id']
-  return typeof custom === 'string' && custom.length > 0
-    ? custom
-    : generatedId.value
+  if (typeof custom === 'string' && custom.length > 0) return custom
+  return context?.defaultCaptionId.value ?? generatedId.value
 })
 
 watch(

@@ -1,7 +1,7 @@
 import { mount, flushPromises } from '@vue/test-utils'
-import { h } from 'vue'
+import { createSSRApp, defineComponent, h, nextTick, ref } from 'vue'
 import { renderToString } from 'vue/server-renderer'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 
 import GhostTable from './GhostTable.vue'
 import GhostTableBody from './GhostTableBody.vue'
@@ -142,5 +142,161 @@ describe('GhostTable', () => {
     })
     expect(wrapper.get('tfoot').attributes('data-part')).toBe('foot')
     expect(wrapper.get('tfoot').classes()).toContain('ghost-table-foot')
+  })
+
+  describe('scroll region name from the caption before mount', () => {
+    function containedTable(
+      caption: () => unknown = () => h(GhostTableCaption, () => 'Rates'),
+    ) {
+      return defineComponent({
+        setup() {
+          return () =>
+            h(
+              GhostTable,
+              { containHorizontal: true },
+              {
+                default: () => [
+                  caption(),
+                  h(GhostTableBody, () =>
+                    h(GhostTableRow, () => h(GhostTableCell, () => 'Cell')),
+                  ),
+                ],
+              },
+            )
+        },
+      })
+    }
+
+    function regionLabel(root: ParentNode) {
+      const region = root.querySelector('[data-part="scroll-container"]')
+      const caption = root.querySelector('caption')
+      return {
+        labelledby: region?.getAttribute('aria-labelledby') ?? null,
+        captionId: caption?.getAttribute('id') ?? null,
+      }
+    }
+
+    it('names the region in server HTML', async () => {
+      const html = await renderToString(createSSRApp(containedTable()))
+      const container = document.createElement('div')
+      container.innerHTML = html
+      const { labelledby, captionId } = regionLabel(container)
+      expect(captionId).toBeTruthy()
+      expect(labelledby).toBe(captionId)
+    })
+
+    it('uses a consumer caption id in server HTML', async () => {
+      const html = await renderToString(
+        createSSRApp(
+          containedTable(() =>
+            h(GhostTableCaption, { id: 'rates-caption' }, () => 'Rates'),
+          ),
+        ),
+      )
+      const container = document.createElement('div')
+      container.innerHTML = html
+      expect(regionLabel(container)).toEqual({
+        labelledby: 'rates-caption',
+        captionId: 'rates-caption',
+      })
+    })
+
+    it('hydrates the server name without mismatches', async () => {
+      const App = containedTable()
+      const html = await renderToString(createSSRApp(App))
+      const container = document.createElement('div')
+      container.innerHTML = html
+      document.body.append(container)
+      const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+      const error = vi
+        .spyOn(console, 'error')
+        .mockImplementation(() => undefined)
+      const app = createSSRApp(App)
+      app.mount(container)
+      await nextTick()
+      const messages = [...warn.mock.calls, ...error.mock.calls]
+        .flat()
+        .map(String)
+        .filter((text) => text.toLowerCase().includes('hydration'))
+      expect(messages).toEqual([])
+      const { labelledby, captionId } = regionLabel(container)
+      expect(labelledby).toBe(captionId)
+      app.unmount()
+      container.remove()
+      warn.mockRestore()
+      error.mockRestore()
+    })
+
+    it('names the region in the first client render', () => {
+      const host = document.createElement('div')
+      const wrapper = mount(containedTable(), { attachTo: host })
+      // No flush: the attribute must not wait for a post-mount update.
+      const { labelledby, captionId } = regionLabel(host)
+      expect(captionId).toBeTruthy()
+      expect(labelledby).toBe(captionId)
+      wrapper.unmount()
+    })
+
+    it('still names the region after mount when the caption sits inside another component', async () => {
+      const CaptionWrapper = defineComponent({
+        setup() {
+          return () => h(GhostTableCaption, () => 'Rates')
+        },
+      })
+      const host = document.createElement('div')
+      const wrapper = mount(
+        containedTable(() => h(CaptionWrapper)),
+        {
+          attachTo: host,
+        },
+      )
+      await flushPromises()
+      const { labelledby, captionId } = regionLabel(host)
+      expect(captionId).toBeTruthy()
+      expect(labelledby).toBe(captionId)
+      wrapper.unmount()
+    })
+
+    it('drops the name when the caption is removed and prefers scrollLabel', async () => {
+      const showCaption = ref(true)
+      const scrollLabel = ref<string | undefined>(undefined)
+      const wrapper = mount(
+        defineComponent({
+          setup() {
+            return () =>
+              h(
+                GhostTable,
+                {
+                  containHorizontal: true,
+                  ...(scrollLabel.value
+                    ? { scrollLabel: scrollLabel.value }
+                    : {}),
+                },
+                {
+                  default: () => [
+                    showCaption.value
+                      ? h(GhostTableCaption, () => 'Rates')
+                      : null,
+                    h(GhostTableBody),
+                  ],
+                },
+              )
+          },
+        }),
+      )
+      const region = () => wrapper.get('[data-part="scroll-container"]')
+
+      scrollLabel.value = 'Exchange rates'
+      await flushPromises()
+      expect(region().attributes('aria-label')).toBe('Exchange rates')
+      expect(region().attributes('aria-labelledby')).toBeUndefined()
+
+      scrollLabel.value = undefined
+      showCaption.value = false
+      await flushPromises()
+      expect(region().attributes('aria-labelledby')).toBeUndefined()
+      expect(region().attributes('aria-label')).toBeUndefined()
+      wrapper.unmount()
+    })
   })
 })
