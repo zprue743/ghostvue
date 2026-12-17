@@ -3,10 +3,22 @@
   "slug": "portal",
   "docs": {
     "title": "GhostPortal",
-    "specStatus": "approved"
+    "specStatus": "approved",
+    "link": "/components/portal",
+    "specLink": "/specs/portal",
+    "category": "utilities",
+    "sidebarLabel": "Portal"
   },
   "vueBarrel": [
     "export { default as GhostPortal } from './GhostPortal.vue'",
     "export type { GhostPortalProps, GhostPortalTarget } from './ghost-portal'"
+  ],
+  "examples": [
+    {
+      "id": "portal/activity-tray",
+      "title": "Activity tray",
+      "description": "Copy notices rendered into a page-level tray with a deferred selector target, or kept inline with disabled.",
+      "layer": "headless"
+    }
   ]
 }

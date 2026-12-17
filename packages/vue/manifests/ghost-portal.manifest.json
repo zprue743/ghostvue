@@ -53,7 +53,9 @@
     "keyboard": {},
     "requiredAriaAttributes": []
   },
-  "examples": [],
+  "examples": [
+    "portal/activity-tray"
+  ],
   "spec": {
     "path": "docs/components/portal-spec.md",
     "status": "approved",
