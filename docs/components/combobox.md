@@ -80,7 +80,8 @@ nothing matches.
 Spread `GhostFieldControl` slot props onto `GhostComboboxInput`, as both fields
 above do. The field's `invalid` and `required` state combine with the root's
 own `invalid` and `required` props into `aria-invalid` and `aria-required` on
-the input.
+the input. A required field alone does not block submission: set `required` and
+`name` on `GhostCombobox` for native validation, as **Reviewer** does.
 
 ### Multiple selection
 

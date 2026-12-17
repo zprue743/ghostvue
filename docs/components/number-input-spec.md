@@ -39,10 +39,7 @@ sections:
     applicable: true
   compatibility:
     applicable: true
-unresolvedQuestions:
-  - question: 'A fallthrough `inputmode` is overridden by the built-in `decimal`. Let a consumer value win (recommended, so `numeric` or `text` can be chosen where the decimal keypad has no minus key), or keep `decimal` fixed and say so.'
-    blocking: false
-    reviewer: zprue743
+unresolvedQuestions: []
 ---
 
 # GhostNumberInput specification
@@ -111,9 +108,10 @@ the root or buttons), with these exceptions:
   [Form participation](#form-participation)).
 - `data-size` and `data-block` go to the root, for styling.
 - A component-owned attribute wins over a fallthrough attribute of the same
-  name: `type`, `role`, `value`, `inputmode`, `disabled`, `readonly`,
-  `required`, `aria-invalid`, and the `aria-value*` attributes. Use the
-  `invalid` prop, not a bare `aria-invalid` attribute.
+  name: `type`, `role`, `value`, `disabled`, `readonly`, `required`,
+  `aria-invalid`, and the `aria-value*` attributes. Use the `invalid` prop, not
+  a bare `aria-invalid` attribute. `inputmode` is the exception: a consumer
+  value replaces the default (see [Mobile and touch](#mobile-and-touch)).
 
 Consumers attach `id`, `aria-labelledby`, `aria-describedby`, `placeholder`,
 `class`, and `style` there. Consumer `@input`, `@keydown`, `@focus`, and
@@ -302,11 +300,9 @@ require it.
 
 ### Mobile and touch
 
-`inputmode="decimal"` is always set. Known limitation: a fallthrough
-`inputmode` does not replace it today, so a consumer cannot switch to
-`numeric` or `text` on platforms whose decimal keypad lacks a minus key. The
-intended behavior is that a consumer `inputmode` wins; see the non-blocking
-question in this spec's frontmatter.
+The spinbutton defaults to `inputmode="decimal"`. A fallthrough `inputmode`
+replaces it, so a field that accepts negative numbers can use `text` on
+platforms whose decimal keypad lacks a minus key.
 
 ## Performance
 
@@ -352,5 +348,4 @@ Additive minor Changesets for `@ghostvue/vue` and `@ghostvue/themes`.
 ## Open architectural questions
 
 None blocking. Uses existing `data-part` / `data-state` hooks, not a new
-styling-hooks contract. The `inputmode` override is recorded as a non-blocking
-question in this spec's frontmatter.
+styling-hooks contract.

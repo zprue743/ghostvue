@@ -503,4 +503,21 @@ describe('GhostNumberInput', () => {
     expect(html).toContain('role="spinbutton"')
     expect(html).toContain('ghost-number-input')
   })
+
+  it.each(['inputmode', 'inputMode'])(
+    'lets a consumer %s replace the decimal default',
+    async (key) => {
+      const html = await renderToString(
+        h(GhostNumberInput, { 'aria-label': 'Offset', [key]: 'text' }),
+      )
+      expect(html.match(/inputmode="[^"]*"/gi)).toEqual(['inputmode="text"'])
+    },
+  )
+
+  it('keeps the decimal inputmode when the consumer sets none', async () => {
+    const html = await renderToString(
+      h(GhostNumberInput, { 'aria-label': 'Offset', inputmode: undefined }),
+    )
+    expect(html.match(/inputmode="[^"]*"/gi)).toEqual(['inputmode="decimal"'])
+  })
 })

@@ -1,5 +1,5 @@
 <script setup lang="ts" generic="Range extends boolean = false">
-import { computed, useAttrs, useTemplateRef } from 'vue'
+import { computed, normalizeStyle, useAttrs, useTemplateRef } from 'vue'
 
 import type { GhostHostAttributes } from './ghost-host-attributes'
 import type {
@@ -80,6 +80,26 @@ const thumbNamingAttrs = computed(() => {
         ? ariaLabelledby
         : undefined,
   }
+})
+
+/*
+ * The root has no role, so a description or validity state there reaches no
+ * one. These go to every thumb instead, as the naming attributes do.
+ */
+const THUMB_STATE_ATTRS = [
+  'aria-describedby',
+  'aria-invalid',
+  'aria-required',
+] as const
+
+const thumbStateAttrs = computed(() => {
+  const state: Record<string, unknown> = {}
+  for (const key of THUMB_STATE_ATTRS) {
+    if (attrs[key] != null) {
+      state[key] = attrs[key]
+    }
+  }
+  return state
 })
 
 const rangeEndLabelHints = computed(() =>
@@ -166,24 +186,29 @@ const rootBindings = computed(() => {
   const passthrough = { ...attrs } as Record<string, unknown>
   delete passthrough['aria-label']
   delete passthrough['aria-labelledby']
+  for (const key of THUMB_STATE_ATTRS) {
+    Reflect.deleteProperty(passthrough, key)
+  }
+  // GhostFieldControl slot props that are not HTML attributes of the root.
+  delete passthrough['invalid']
+  delete passthrough['required']
   delete passthrough['class']
   delete passthrough['style']
   return {
     ...base,
     ...passthrough,
     class: extraClass ? [base.class, extraClass] : base.class,
-    style: {
-      position: 'relative' as const,
-      display: 'inline-block',
-      ...(props.orientation === 'vertical'
-        ? { blockSize: '12rem', inlineSize: '2.5rem' }
-        : { inlineSize: '12rem', blockSize: '2.5rem' }),
-      ...(attrs.style &&
-      typeof attrs.style === 'object' &&
-      !Array.isArray(attrs.style)
-        ? attrs.style
-        : {}),
-    },
+    // The array form also parses a string consumer style, so it merges too.
+    style: normalizeStyle([
+      {
+        position: 'relative',
+        display: 'inline-block',
+        ...(props.orientation === 'vertical'
+          ? { blockSize: '12rem', inlineSize: '2.5rem' }
+          : { inlineSize: '12rem', blockSize: '2.5rem' }),
+      },
+      attrs.style,
+    ]),
   }
 })
 
@@ -223,7 +248,7 @@ defineExpose<GhostSliderExposed>({
         v-for="(thumb, index) in thumbProps"
         :key="index"
         :ref="index === 0 ? 'thumb0' : undefined"
-        v-bind="thumb"
+        v-bind="{ ...thumbStateAttrs, ...thumb }"
       />
     </div>
     <slot />

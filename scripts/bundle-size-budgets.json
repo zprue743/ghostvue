@@ -101,7 +101,7 @@
   "@ghostvue/vue:GhostEmptyState": 1000,
   "@ghostvue/vue:GhostField": 2200,
   "@ghostvue/vue:GhostFieldControl": 500,
-  "@ghostvue/vue:GhostFieldDescription": 1000,
+  "@ghostvue/vue:GhostFieldDescription": 1300,
   "@ghostvue/vue:GhostFieldError": 1400,
   "@ghostvue/vue:GhostFieldLabel": 1000,
   "@ghostvue/vue:GhostFileUpload": 5700,

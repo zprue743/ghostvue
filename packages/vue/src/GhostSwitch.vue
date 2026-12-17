@@ -83,8 +83,18 @@ useNativeFormReset(() => formInput.value ?? element.value, applyFormReset)
 const buttonBindings = computed(() => {
   const root = rootProps.value
   const extraClass = attrs.class
+  // GhostFieldControl spreads `invalid` and `required`, which mean nothing on a
+  // button. Its `aria-invalid` already carries the first; the second becomes
+  // `aria-required`, which the switch role supports.
+  const passthrough: Record<string, unknown> = { ...attrs }
+  const required = passthrough['required']
+  delete passthrough['invalid']
+  delete passthrough['required']
+  if (required === true || required === '' || required === 'true') {
+    passthrough['aria-required'] = 'true'
+  }
   return {
-    ...attrs,
+    ...passthrough,
     ...root,
     class: extraClass ? [root.class, extraClass] : root.class,
     onClick: (event: MouseEvent) => {

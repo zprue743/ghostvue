@@ -114,10 +114,13 @@ const inputAttrs = computed(() => {
        * Field state from a GhostFieldControl spread (`invalid`, plus
        * `aria-invalid` / `aria-required` from the field or the template) is
        * combined with the root's own state below instead of being overwritten
-       * by it. The raw `invalid` key is not an input attribute. Native
-       * `required` still falls through unchanged.
+       * by it. The raw `invalid` key is not an input attribute. `required`
+       * becomes `aria-required` only: this input holds the query, which is
+       * empty in multiple mode while values are selected, so native `required`
+       * here would block a valid form. The root's mirror owns validation.
        */
       key !== 'invalid' &&
+      key !== 'required' &&
       key !== 'aria-invalid' &&
       key !== 'aria-required' &&
       key !== 'id' &&
