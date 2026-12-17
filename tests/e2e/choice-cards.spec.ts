@@ -171,6 +171,59 @@ test.describe('choice cards', () => {
     expect(results.violations).toEqual([])
   })
 
+  test('plan and add-ons shows an error on an empty plan, then totals both groups', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    const preview = await waitForExamplePreview(
+      page,
+      playgroundUrl,
+      'radio-card/plan-and-add-ons',
+    )
+    const planGroup = preview.getByRole('group', { name: 'Plan' })
+    const solo = preview.getByRole('radio', { name: 'Solo' })
+    const team = preview.getByRole('radio', { name: 'Team' })
+    const storage = preview.getByRole('checkbox', { name: 'Extra storage' })
+    const sso = preview.getByRole('checkbox', { name: 'Single sign-on' })
+    const status = preview.getByRole('status')
+    const submit = preview.getByRole('button', { name: 'Continue' })
+
+    // An empty submit marks the group, describes it, and moves focus there.
+    await submit.click()
+    await expect(planGroup).toHaveAttribute('aria-invalid', 'true')
+    await expect(planGroup).toHaveAccessibleDescription(
+      'Choose a plan to continue.',
+    )
+    await expect(solo).toBeFocused()
+    await expect(solo).not.toBeChecked()
+    const invalidAxe = await new AxeBuilder({ page }).analyze()
+    expect(invalidAxe.violations).toEqual([])
+
+    // Choosing a plan from the keyboard clears the error.
+    await page.keyboard.press('ArrowDown')
+    await expect(team).toBeFocused()
+    await expect(team).toBeChecked()
+    await expect(planGroup).not.toHaveAttribute('aria-invalid', 'true')
+    await expect(preview.getByText('Choose a plan to continue.')).toHaveCount(0)
+    await expect(status).toHaveText('Team: $40 a month')
+
+    // One Tab leaves the radio group for the first add-on card.
+    await page.keyboard.press('Tab')
+    await expect(storage).toBeFocused()
+    await page.keyboard.press('Space')
+    await expect(storage).toBeChecked()
+    await expect(status).toHaveText('Team + Extra storage: $48 a month')
+
+    // The disabled add-on ignores clicks and is skipped by Tab.
+    await expect(sso).toBeDisabled()
+    await cardOf(sso).locator('[data-part="label"]').click({ force: true })
+    await expect(sso).not.toBeChecked()
+    await storage.focus()
+    await page.keyboard.press('Tab')
+    await page.keyboard.press('Tab')
+    await expect(submit).toBeFocused()
+  })
+
   test('cards inside a disabled fieldset look disabled and ignore clicks without data-disabled', async ({
     page,
     playgroundUrl,

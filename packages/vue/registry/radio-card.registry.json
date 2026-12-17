@@ -1,0 +1,20 @@
+{
+  "schemaVersion": "1.0.0",
+  "slug": "radio-card",
+  "docs": {
+    "title": "Choice cards",
+    "specStatus": "approved",
+    "link": "/components/choice-card",
+    "specLink": "/specs/choice-card",
+    "category": "forms",
+    "sidebarLabel": "Choice cards"
+  },
+  "examples": [
+    {
+      "id": "radio-card/plan-and-add-ons",
+      "title": "Plan and add-ons",
+      "description": "Pick one plan with GhostRadioCard and any add-ons with GhostCheckboxCard, with a disabled card and an error when no plan is chosen.",
+      "layer": "themed"
+    }
+  ]
+}

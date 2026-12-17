@@ -44,6 +44,7 @@
     "toggle-group",
     "toolbar",
     "radio-group",
+    "radio-card",
     "tooltip",
     "tooltip-provider",
     "number-input",

@@ -213,6 +213,69 @@ test.describe('docs Toast guide', () => {
     })
   }
 
+  test('the provider settings example applies its limit, duration, and region name', async ({
+    page,
+  }) => {
+    const docs = await startStaticServer('apps/docs/.vitepress/dist')
+    try {
+      await page.goto(`${docs.url}/components/toast.html`)
+      const example = page.locator(
+        '[data-example-id="toast-provider/export-queue"]',
+      )
+      const exportReport = example.getByRole('button', {
+        name: 'Export report',
+      })
+      const region = example.getByRole('region', {
+        name: 'Export notifications',
+      })
+      const toasts = region.locator('[data-ghost-toast]')
+
+      // Retry until hydration attaches the click handler.
+      await expect(async () => {
+        if ((await toasts.count()) === 0) await exportReport.click()
+        await expect(toasts).toHaveCount(1, { timeout: 500 })
+      }).toPass()
+      await exportReport.click()
+      await exportReport.click()
+
+      // limit: the third toast waits for a free place.
+      await expect(toasts).toHaveCount(2)
+      await expect(region).toContainText('Report 1 is ready')
+      await expect(region).toContainText('Report 2 is ready')
+      await expect(region).not.toContainText('Report 3 is ready')
+      await toasts.first().getByRole('button', { name: 'Dismiss' }).click()
+      await expect(toasts).toHaveCount(2)
+      await expect(region).toContainText('Report 3 is ready')
+    } finally {
+      await docs.close()
+    }
+  })
+
+  test('provider duration 0 keeps an ordinary toast past the default 8 seconds', async ({
+    page,
+  }) => {
+    const docs = await startStaticServer('apps/docs/.vitepress/dist')
+    try {
+      await page.clock.install()
+      await page.goto(`${docs.url}/components/toast.html`)
+      const example = page.locator(
+        '[data-example-id="toast-provider/export-queue"]',
+      )
+      const toasts = example.locator('[data-ghost-toast]')
+      await expect(async () => {
+        if ((await toasts.count()) === 0)
+          await example.getByRole('button', { name: 'Export report' }).click()
+        await expect(toasts).toHaveCount(1, { timeout: 500 })
+      }).toPass()
+      // Park the pointer and focus elsewhere, so neither pauses a countdown.
+      await page.mouse.move(0, 0)
+      await page.clock.runFor(20_000)
+      await expect(toasts).toHaveCount(1)
+    } finally {
+      await docs.close()
+    }
+  })
+
   test('the source disclosure and Copy deliver the themed SFC', async ({
     context,
     page,

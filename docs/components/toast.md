@@ -78,6 +78,19 @@ function onSaved() {
 `useGhostToast()` itself must run in a component under a provider; without one it
 throws.
 
+### Set rules for every toast {#provider-settings}
+
+<GhostExample id="toast-provider/export-queue" />
+
+The provider's props apply to every toast published below it. Press **Export
+report** three times:
+
+- **`:limit="2"`** shows two toasts. The third waits until you dismiss one.
+- **`:duration="0"`** keeps ordinary toasts on screen until they are dismissed.
+  The default is 8 seconds.
+- **`label`** names the notification region for screen readers. The default is
+  "Notifications", so give each provider its own name when a page has several.
+
 State belongs to the provider. There is no module-global queue, so two
 providers never share toasts and each server request renders its own provider.
 
