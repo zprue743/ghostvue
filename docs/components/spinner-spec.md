@@ -6,7 +6,9 @@ components:
 packages:
   - '@ghostvue/vue'
   - '@ghostvue/themes'
-specStatus: submitted
+specStatus: approved
+approval:
+  evidence: 'zprue743 approved the specification on 2026-12-17, together with the rest of the display components family, after an independent spec-versus-shipped review of the reconciled text whose recommended changes were all applied; recorded in PR #890: https://github.com/zprue743/ghostvue/pull/890. Non-blocking unresolved questions stay open. Design approval only; not merge approval of any implementation.'
 manifests:
   - packages/vue/manifests/ghost-spinner.manifest.json
   - packages/themes/manifests/ghost-spinner.manifest.json
@@ -42,9 +44,7 @@ unresolvedQuestions: []
 
 # GhostSpinner specification
 
-**Status:** Submitted. Reconciled with the shipped behavior on 2026-12-15;
-approval is requested together with the rest of the display components
-family.
+**Status:** Approved on 2026-12-17 by @zprue743 with the rest of the display components family, after an independent review of the reconciliation (2026-12-15) whose recommended changes were all applied; recorded in [PR #890](https://github.com/zprue743/ghostvue/pull/890).
 
 ## Purpose and user problems
 
@@ -61,7 +61,7 @@ named status without owning the async work.
 - It does not start, cancel, time, or retry asynchronous work. Mounting and
   unmounting the spinner is the consumer's loading-state orchestration.
 - It is not a determinate progress bar. Percent-complete, `aria-valuenow`, and
-  remaining-time copy belong to a later `GhostProgress` (GHO-90).
+  remaining-time copy belong to `GhostProgress`.
 - It does not replace `GhostButton`'s pending contract. Button loading stays
   focusable, named, and `aria-busy` on the button; this primitive does not
   change that API.
@@ -85,7 +85,11 @@ Headless `@ghostvue/vue` `GhostSpinner` / `useGhostSpinner`:
 | `label` | `string` | `'Loading'` | Status **message** rendered as visually hidden live-region content so page translation tools can see it. `role="status"` is `nameFrom: author`; contents, not `aria-label`, are what polite AT announces. |
 
 The root is always a `<span>`. Native attributes and listeners fall through.
-Named ESM exports: `GhostSpinner`, `useGhostSpinner`, and the types above.
+Fallthrough attributes are applied after the component's own, so a consumer
+`role` or `data-part` replaces the generated value; overriding `role` removes
+the status semantics and is the consumer's responsibility.
+Named ESM exports: `GhostSpinner`, `useGhostSpinner`, and the types
+`GhostSpinnerProps`, `UseGhostSpinnerOptions`, and `GhostSpinnerRootProps`.
 Headless behavior lives in the composable; the SFC is a thin unstyled root that
 spreads `rootProps` onto the span and composes `GhostVisuallyHidden` for the
 label.
@@ -131,8 +135,11 @@ and render decorative content beside the label). Named slots are not used;
 styling parts use `data-part`, not Vue slots invented to target CSS.
 
 No methods are exposed. The root is never interactive, so there is no
-imperative `focus()` contract. Consumers that need the element can attach a
-plain template ref through normal Vue attribute fallthrough.
+imperative `focus()` contract. Consumers that need the element attach a `ref`
+and read the component instance's `$el`: on the unstyled component it is the
+status root. On the themed wrapper `$el` is the `span.ghost-themed-scope`
+wrapper and the status span is its only child; the themed wrapper exposes no
+`element` member.
 
 ## State model
 
@@ -156,11 +163,16 @@ distinct empty state of this component.
 ### Async behavior
 
 The component performs no asynchronous work and owns no races, cancellation,
-stale results, or result announcements. Assistive technology hears the status
-when the element is inserted or when its live-region contents change. The
-consumer owns when that happens (typically mount on request start, unmount on
-settle). Keep the spinner mounted across a refresh if the announcement should
-not repeat; remount if a new "loading" message is intended.
+stale results, or result announcements. A status region is announced when its
+contents change. Announcement of a region that is inserted together with its
+contents, which is what mounting the spinner with `v-if` does, is common but
+not guaranteed by ARIA and varies by browser and screen reader; no
+assistive-technology review is recorded for this component yet. The consumer
+owns when the spinner appears (typically mount on request start, unmount on
+settle). When the message must be heard, pair the spinner with a region that
+is already in the page, such as `aria-busy` on the named region being
+refreshed or a persistent live region whose text changes. Keep the spinner
+mounted across a refresh if the announcement should not repeat.
 
 ## Consumer data
 
@@ -212,7 +224,8 @@ control; this spinner does not steal it.
 ### Assistive technology expectations
 
 Assistive technology encounters a status live region. Polite announcement of
-the label occurs when the element is added or when its contents change, without
+the label occurs when its contents change, and in most pairings when the
+element is added (see [Async behavior](#async-behavior)), without
 interrupting the current utterance. The component does not speak completion,
 errors, or row counts; those messages belong to the consumer's own live region
 or to the control that became busy (`GhostButton` `aria-busy`, a table
@@ -238,7 +251,9 @@ styling-hooks contract (GHO-38 remains undecided):
 - no `data-state` (presence is the state)
 - themed visual hooks `data-tone` and `data-size`, omitted at the defaults
 - visual values from existing `--ghost-*` tokens (`--ghost-action-spinner-*`,
-  `--ghost-action-*-bg`, `--ghost-control-size-*-font`, motion easing)
+  `--ghost-action-*-bg`, `--ghost-control-size-*-font`, motion easing). The
+  ring is `--ghost-action-spinner-size` square, an `em` value, so `data-size`
+  scales it through `font-size`
 
 The themed indicator is a `::before` ring on the root so the hidden label is
 not transformed. Under `prefers-reduced-motion: reduce`, rotation is replaced
@@ -252,7 +267,7 @@ inline-size. Consumers who never import `@ghostvue/themes` style `.ghost-spinner
 themselves; the unstyled span has no dimensions of its own.
 
 Recipe CSS applies under `.ghost-theme` or `.ghost-themed-scope`, so a
-headless `GhostSpinner` on the same page stays unstyled when the stylesheet is
+headless `GhostSpinner` outside both stays unstyled when the stylesheet is
 loaded. Token values inherit from the nearest `.ghost-theme` /
 `[data-ghost-theme]`. There is no `pt` passthrough object.
 

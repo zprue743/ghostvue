@@ -16,7 +16,9 @@ components:
 packages:
   - '@ghostvue/vue'
   - '@ghostvue/themes'
-specStatus: pending-review
+specStatus: approved
+approval:
+  evidence: 'zprue743 approved the specification on 2026-12-17, together with the rest of the menus family, after an independent spec-versus-shipped review of the reconciled text whose recommended changes were all applied; recorded in PR #890: https://github.com/zprue743/ghostvue/pull/890. Non-blocking unresolved questions stay open. Design approval only; not merge approval of any implementation.'
 manifests:
   - packages/vue/manifests/ghost-menubar.manifest.json
   - packages/vue/manifests/ghost-menubar-menu.manifest.json
@@ -57,12 +59,14 @@ sections:
     applicable: true
   compatibility:
     applicable: true
-unresolvedQuestions: []
+unresolvedQuestions:
+  - question: 'useGhostMenubar is a public export whose return value is the internal coordination context (registerMenu, unregisterMenu, closeAllExcept, getMenubarElement, and the unused focusNextTabStopAfterMenubar), and the entry also exports the internal GhostMenubarContext, GhostMenubarMenuInternalContext, and GhostMenubarMenuRegistration types. Trim or mark these internal before the manifests declare beta, or accept them as supported API?'
+    blocking: false
 ---
 
 # GhostMenubar specification
 
-**Status:** Pending review. Reconciled with the shipped behavior on 2026-12-15.
+**Status:** Approved on 2026-12-17 by @zprue743 with the rest of the menus family, after an independent review of the reconciliation (2026-12-15) whose recommended changes were all applied; recorded in [PR #890](https://github.com/zprue743/ghostvue/pull/890).
 
 The approved [nested-menu contract](/specs/submenu) covers child menus and switching between top-level menus.
 
@@ -114,6 +118,11 @@ wrappers plus `ghost-menubar.css` via `default.css`.
 | `as`  | `string \| Component` | `'div'` | Menubar container element.                |
 | `dir` | `'ltr' \| 'rtl'`      | omitted | Text direction for horizontal arrow keys. |
 
+`dir` is rendered as the root's `dir` attribute. When it is omitted, the arrow
+keys follow the bar's computed direction, so an inherited `dir="rtl"` on an
+ancestor mirrors them too. Other attributes, including `aria-label`, `class`,
+and `style`, fall through to the root.
+
 #### `GhostMenubarMenu` (menu root)
 
 | Prop          | Type                   | Default     | Contract                           |
@@ -127,6 +136,12 @@ wrappers plus `ghost-menubar.css` via `default.css`.
 | ---------- | ---------------------------- | ---------- | ----------------------------------------------- |
 | `as`       | `GhostMenubarTriggerElement` | `'button'` | Host element; `role="menuitem"` on the menubar. |
 | `disabled` | `boolean`                    | `false`    | Skips roving; not activatable.                  |
+
+A disabled trigger uses native `disabled` on `<button>` and
+`aria-disabled="true"` with no `tabindex` on other tags, so it is not focusable.
+A consumer `onClick` or `onKeydown` listener runs before the trigger's own
+handling, and `event.preventDefault()` in it cancels that handling. A disabled
+trigger does not call either listener.
 
 #### `GhostMenubarContent`
 
@@ -145,9 +160,15 @@ Item, group, label, separator, checkbox, and radio parts match
 
 ### Events, slots, and exposed methods
 
-- `GhostMenubarMenu` default slot: `{ open: boolean, close: () => void }`.
-- Focusable parts expose `{ element, focus, blur }`. `GhostMenubar` exposes
-  `{ element }`.
+- `GhostMenubarMenu` emits `update:open`. Its default slot receives
+  `{ open: boolean, close: () => void }`.
+- Trigger, content, item, checkbox item, and radio item expose
+  `{ element, focus, blur }`. `GhostMenubar` exposes `{ element }`. The other
+  parts expose nothing.
+- `useGhostMenubarMenu({ open, defaultOpen, onOpenChange })` returns
+  `{ isOpen, open, close, toggle, triggerId, contentId }`, the same shape as
+  `useGhostDropdownMenu`. `useGhostMenubar` returns the coordination context the
+  parts share; whether that is supported API is an open question.
 
 ## State model
 
@@ -167,12 +188,19 @@ WAI-ARIA APG **Menubar** pattern with a menu per top-level item.
 
 ### Semantics
 
-- Menubar root: `role="menubar"`, `data-part="root"`.
-- Trigger: `role="menuitem"`, `aria-haspopup="menu"`, `aria-expanded`,
-  `aria-controls` while open, `data-part="trigger"`.
+- Menubar root: `role="menubar"`, `data-part="root"`. It has no default name;
+  pass `aria-label` or `aria-labelledby`, which matters most when a page has
+  more than one menubar.
+- Trigger: `id`, `role="menuitem"`, `aria-haspopup="menu"`, `aria-expanded`,
+  `aria-controls` while open, `data-part="trigger"`. A native `<button>` host
+  gets `type="button"`. One trigger has `tabindex="0"` and the others
+  `tabindex="-1"`.
 - Content: `role="menu"`, `tabindex="-1"`, `data-part="content"`.
   `aria-labelledby` points at the trigger unless the consumer passes
-  `aria-label` or `aria-labelledby`.
+  `aria-label` or `aria-labelledby`. A consumer `aria-labelledby` replaces the
+  default. The top-level item that opens a menu is that menu's label in the APG
+  menubar pattern, and the [nested-menu contract](/specs/submenu) names child
+  menus the same way.
 - Items: `menuitem` / `menuitemcheckbox` / `menuitemradio` as in dropdown menu.
 
 ### Keyboard interaction
@@ -190,6 +218,10 @@ WAI-ARIA APG **Menubar** pattern with a menu per top-level item.
 
 With a single enabled trigger there is no adjacent menu, so `ArrowLeft` and
 `ArrowRight` leave the open menu and its focus unchanged.
+
+Item activation and its two differences from the APG (radio items close on
+`Space`; checkbox items stay open on `Enter`) are specified once in the
+[dropdown menu specification](/specs/dropdown-menu).
 
 ### Focus behavior
 
@@ -218,8 +250,11 @@ With a single enabled trigger there is no adjacent menu, so `ArrowLeft` and
 ### Mobile and touch
 
 - Outside pointer dismissal covers mouse, touch, and pen.
-- While a menu is open, hovering another trigger switches to its menu. The click
-  that follows the hover does not close it again.
+- A press on a trigger toggles its menu. While another menu is open, the press
+  switches to the pressed trigger's menu.
+- While a menu is open, hovering another trigger switches to its menu and moves
+  focus to that menu's first enabled item. The click that follows the hover does
+  not close it again.
 
 ## Performance
 
@@ -261,3 +296,15 @@ With a single enabled trigger there is no adjacent menu, so `ArrowLeft` and
 ## Open architectural questions
 
 The shared [submenu specification](/specs/submenu) resolves child navigation and top-level switching.
+One point stays open. It does not block approval of this contract, and the
+maintainer decides it:
+
+- **Composable and context exports.** `useGhostMenubar` is exported, and what
+  it returns is the coordination context the parts share: `registerMenu`,
+  `unregisterMenu`, `closeAllExcept`, `getMenubarElement`, `triggerTabStop`,
+  `hasOpenMenu`, `moveTriggerFocus`, `openAdjacentMenu`, and
+  `focusNextTabStopAfterMenubar`, which nothing calls. The entry also exports
+  the `GhostMenubarContext`, `GhostMenubarMenuInternalContext`, and
+  `GhostMenubarMenuRegistration` types. Accepting them makes that wiring part of
+  the beta contract. Trimming them or marking them internal first keeps the
+  supported surface to the parts and `useGhostMenubarMenu`.

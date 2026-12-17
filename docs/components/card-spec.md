@@ -6,7 +6,9 @@ components:
 packages:
   - '@ghostvue/vue'
   - '@ghostvue/themes'
-specStatus: proposed
+specStatus: approved
+approval:
+  evidence: 'zprue743 approved the specification on 2026-12-17, together with the rest of the display components family, after an independent spec-versus-shipped review of the reconciled text whose recommended changes were all applied; recorded in PR #890: https://github.com/zprue743/ghostvue/pull/890. Non-blocking unresolved questions stay open. Design approval only; not merge approval of any implementation.'
 manifests:
   - packages/vue/manifests/ghost-card.manifest.json
   - packages/themes/manifests/ghost-card.manifest.json
@@ -42,9 +44,7 @@ unresolvedQuestions: []
 
 # GhostCard specification
 
-**Status:** Proposed. Reconciled with the shipped behavior on 2026-12-15;
-approval is requested together with the rest of the display components
-family.
+**Status:** Approved on 2026-12-17 by @zprue743 with the rest of the display components family, after an independent review of the reconciliation (2026-12-15) whose recommended changes were all applied; recorded in [PR #890](https://github.com/zprue743/ghostvue/pull/890).
 
 ## Purpose and user problems
 
@@ -93,11 +93,19 @@ Named ESM exports: `GhostCard`, `useGhostCard`, spotlight types re-exported
 from `ghost-interactive-surface`, and the types above.
 
 Native attributes and listeners fall through to the root (`href`, `type`,
-`aria-*`, `class`, and so on). When `effects` includes `spotlight`, the
-component composes `useGhostInteractiveSurface` with
+`aria-*`, `class`, and so on). Consumer `class` is merged with `ghost-card`.
+The component's own root hooks (`data-part`, `data-ghost-card`,
+`data-interactive`, `data-interactive-state`) are applied after fallthrough
+attributes, so a consumer attribute with one of those names is replaced.
+
+The root always carries `data-interactive` with the space-separated `effects`
+list: `data-interactive=""` when `effects` is empty and
+`data-interactive="spotlight"` with spotlight. When `effects` includes
+`spotlight`, the component composes `useGhostInteractiveSurface` with
 `stateAttribute: 'data-interactive-state'` so a future `data-state` on the card
-is not overwritten. A decorative `data-part="glow"` child is rendered when
-spotlight is active.
+is not overwritten, and a decorative `data-part="glow"` child is rendered.
+With an empty `effects` list there is no `data-interactive-state` attribute, no
+glow child, and no pointer listeners.
 
 ### v-model contracts
 
@@ -111,6 +119,11 @@ None.
 | `default` | `content` | Primary body copy or controls.                                                                    |
 | `footer`  | `footer`  | Optional bottom region for secondary actions when the root is **not** an action element.          |
 
+A part wrapper is rendered whenever its slot is passed, whether or not the
+slot renders anything. To drop a part, do not pass the slot (for example
+`<template v-if="..." #footer>`); a passed slot that renders nothing leaves an
+empty wrapper.
+
 When `as` is `button` and `type` is omitted, the root defaults to `type="button"`.
 
 No component-specific events. Exposed API:
@@ -119,7 +132,10 @@ No component-specific events. Exposed API:
 
 ### Themed `@ghostvue/themes` `GhostCard`
 
-Wraps the unstyled primitive. Adds optional ambient spotlight:
+Wraps the unstyled primitive, declares `as` with the same contract, and
+forwards it. `effects` is not a themed prop: the wrapper always derives it
+from `interactive`, so an `effects` attribute passed to the themed card is
+ignored. Adds optional ambient spotlight:
 
 | Prop          | Type                       | Default | Contract                                                        |
 | ------------- | -------------------------- | ------- | --------------------------------------------------------------- |
@@ -131,7 +147,9 @@ Elevation and padding use existing `--ghost-elevation-*` and spacing tokens only
 ## State model
 
 Stateless aside from `useGhostInteractiveSurface` off / idle / tracking on
-`data-interactive-state` when spotlight is enabled.
+`data-interactive-state` when spotlight is enabled. `off` is the server value
+and the value under reduced motion or a coarse pointer. Without spotlight the
+attribute is absent rather than `off`.
 
 ### Loading, empty, disabled, read-only, and error states
 
@@ -190,7 +208,12 @@ Stable hooks:
 - class `ghost-card` on the root
 - `data-ghost-card=""` on the root
 - `data-part="root" | "header" | "content" | "footer" | "glow"`
-- spotlight: `data-interactive`, `data-interactive-state`, `--ghost-pointer-*`
+- `data-interactive` on the root, always present: `""` without effects,
+  `"spotlight"` with spotlight
+- spotlight only: `data-interactive-state="off" | "idle" | "tracking"` on the
+  root, and the inline custom properties `--ghost-pointer-x`,
+  `--ghost-pointer-y`, `--ghost-pointer-nx`, and `--ghost-pointer-ny` written
+  from pointer events
 
 Themed: `data-themed` on the inner root.
 
@@ -199,8 +222,9 @@ Themed: `data-themed` on the inner root.
 ### SSR and hydration
 
 `useGhostInteractiveSurface` does not read browser globals during setup. SSR
-markup uses `data-interactive-state="off"`. Hydration tests cover a spotlight
-card.
+markup for a spotlight card uses `data-interactive-state="off"`; a card without
+spotlight renders no `data-interactive-state`. Hydration tests cover a
+spotlight card.
 
 ### Mobile and touch
 

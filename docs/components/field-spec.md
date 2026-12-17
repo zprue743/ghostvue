@@ -10,7 +10,9 @@ components:
 packages:
   - '@ghostvue/vue'
   - '@ghostvue/themes'
-specStatus: proposed
+specStatus: approved
+approval:
+  evidence: 'zprue743 approved the specification on 2026-12-17, together with the rest of the form controls family, after an independent spec-versus-shipped review of the reconciled text whose recommended changes were all applied; recorded in PR #890: https://github.com/zprue743/ghostvue/pull/890. Non-blocking unresolved questions stay open. Design approval only; not merge approval of any implementation.'
 manifests:
   - packages/vue/manifests/ghost-field.manifest.json
   - packages/vue/manifests/ghost-field-label.manifest.json
@@ -45,13 +47,18 @@ sections:
     applicable: true
   compatibility:
     applicable: true
-unresolvedQuestions: []
+unresolvedQuestions:
+  - question: 'Server rendering: GhostFieldDescription renders with `hidden`, and the control gets no `aria-describedby`, until the client mounts. Decide the description from the slot during render, as GhostFieldError already does (recommended), or keep the client-only behavior.'
+    blocking: false
+    reviewer: zprue743
+  - question: 'Control coverage: GhostFieldControl slot props are fully consumed by GhostInput, GhostNumberInput, GhostCheckbox, and GhostComboboxInput. GhostSwitch leaks `invalid` / `required` as raw attributes and GhostSlider cannot be labeled or described through them. Fix those controls (recommended; see their specs) or narrow the supported list.'
+    blocking: false
+    reviewer: zprue743
 ---
 
 # GhostField specification
 
-**Status:** Proposed. Reconciled with the shipped behavior on 2026-12-15;
-approval is requested together with the rest of the form controls family.
+**Status:** Approved on 2026-12-17 by @zprue743 with the rest of the form controls family, after an independent review of the reconciliation (2026-12-15) whose recommended changes were all applied; recorded in [PR #890](https://github.com/zprue743/ghostvue/pull/890).
 The [`GhostForm` spec](/specs/form) owns the `name` prop and the form-state
 slot props below; this spec records them so the Field contract is complete.
 
@@ -66,12 +73,13 @@ every screen hand-wiring ids.
 Sighted users see label, hint, and error copy in a predictable order. Assistive
 technology gets a named control with descriptions and invalid state. The control
 itself stays a native or library widget (`GhostInput`, `GhostTextarea`,
-`GhostCheckbox`, or plain `<input>`).
+`GhostCheckbox`, or plain `<input>`). [Control coverage](#control-coverage)
+lists what each form control in this family does with the slot props.
 
 ## Non-goals
 
 - Multi-control fieldsets, radio groups, or checkbox groups. Those belong to
-  `GhostRadioGroup` and future group primitives; Field wraps one control.
+  `GhostRadioGroup` and `GhostCheckboxGroup`; Field wraps one control.
 - Validation logic, parsing, or error message generation. The consumer, or
   an ancestor `GhostForm`, owns values and when the field is invalid.
 - Layout presets as the public API. Themed CSS may ship a default vertical stack;
@@ -91,11 +99,16 @@ Headless exports from `@ghostvue/vue`:
 - `GhostFieldDescription` (hint text linked with `aria-describedby`)
 - `GhostFieldError` (validation copy linked when invalid)
 - `GhostFieldControl` (scoped-slot bridge onto the single control)
-- `useGhostField` (ids and relationship helpers for advanced composition)
+- `useGhostField` (SSR-stable control, label, description, and error ids plus
+  resolved `disabled` / `invalid` / `required` state, from getter options; it
+  does not provide the part context or compute `aria-describedby`, so the
+  parts above work only inside `GhostField`)
 - Types: `GhostFieldProps`, `GhostFieldLabelProps`, `GhostFieldDescriptionProps`,
   `GhostFieldErrorProps`, `GhostFieldControlProps`, `GhostFieldControlSlotProps`,
-  part `Exposed` interfaces, `UseGhostFieldOptions`, `UseGhostFieldReturn`,
-  `GhostFieldContext`, element/`as` unions per part
+  `GhostFieldSlotProps`, `GhostFieldErrorSlotProps`, `GhostFieldRootProps`,
+  `GhostFieldLabelAssociate`, part `Exposed` interfaces,
+  `UseGhostFieldOptions`, `UseGhostFieldReturn`, `GhostFieldContext`,
+  element/`as` unions per part
 
 Themed exports from `@ghostvue/themes`:
 
@@ -114,17 +127,33 @@ Themed exports from `@ghostvue/themes`:
 | `invalid`  | `boolean` | —       | Propagates `invalid` / `aria-invalid` to the control. Sets root `data-state` when true. When omitted, the field is invalid while `GhostForm` or the control reports errors for it; `false` also hides those errors. |
 | `required` | `boolean` | `false` | Propagates `required` to the control through the `required` slot prop.                                                                                                                                              |
 
-Native attributes fall through to the root grouping element except `id`, which
-is reserved for the control id contract.
+Native attributes fall through to the root grouping element (a `div`) except
+`id`, which is reserved for the control id contract. Consumer `class` merges
+with `ghost-field`.
+
+`invalid` has three states. `true` marks the field invalid. `false` forces it
+valid and hides form and control errors (`errors` is empty and
+`GhostFieldError` renders nothing by default). Omitted, the field is invalid
+while an ancestor `GhostForm` reports the named field invalid, or while the
+form or a control inside the field reports error messages for it.
 
 #### `GhostFieldLabel`
 
 | Prop           | Type                                             | Default     | Contract                                                                                              |
 | -------------- | ------------------------------------------------ | ----------- | ----------------------------------------------------------------------------------------------------- |
-| `as`           | `GhostFieldLabelElement` (`Component \| string`) | `'label'`   | Root element. Use native `label` for the default associated pattern.                                  |
+| `as`           | `GhostFieldLabelElement` (`Component \| string`) | `'label'`   | Root element. Use native `label` for the default associated pattern; see the note below for others.   |
 | `associate`    | `'reference' \| 'wrap'`                          | `reference` | `reference` sets `for` to the control id. `wrap` omits `for` when the control is nested in the label. |
 | `required`     | `boolean`                                        | `false`     | Visual required indicator only (e.g. asterisk). Does not set `required` on the control; root does.    |
 | `showRequired` | `boolean`                                        | `true`      | Renders the required marker when `required` or root `required` is true.                               |
+
+The label always has an `id`: a fallthrough `id` when one is passed, otherwise
+a generated one. The required marker is a `*` in an `aria-hidden` span with
+`data-part="required-indicator"`. `for` only has meaning on a native `label`
+whose target is a labelable element. For a control that is not labelable, or
+a label rendered with another `as`, pass `associate="wrap"` (which omits
+`for`), give the label an `id`, and reference that `id` from the control's
+`aria-labelledby`; the generated label id is not available through slot
+props.
 
 #### `GhostFieldDescription`
 
@@ -132,30 +161,56 @@ is reserved for the control id contract.
 | ---- | ------------------------------------------------------ | ------- | -------------------------------- |
 | `as` | `GhostFieldDescriptionElement` (`Component \| string`) | `'p'`   | Hint element with a stable `id`. |
 
+A fallthrough `id` replaces the generated one and is what `aria-describedby`
+then references. The element carries `hidden` while it has no rendered
+content, and is linked from the control only while it has content.
+
 #### `GhostFieldError`
 
 | Prop | Type                                             | Default  | Contract                                                   |
 | ---- | ------------------------------------------------ | -------- | ---------------------------------------------------------- |
 | `as` | `GhostFieldErrorElement` (`Component \| string`) | `'span'` | Error element with `id` and `role="alert"` when non-empty. |
 
-Renders nothing in the accessibility tree when the default slot is empty.
+While there is no message (no slot content, or no field error when the slot
+is not provided), the element stays in the DOM with `hidden` and without
+`role`, so it is absent from the accessibility tree. A fallthrough `id`
+replaces the generated one; fallthrough `role` and `hidden` are ignored.
 
 #### `GhostFieldControl`
 
 No props beyond native fallthrough on the bridge. The default slot receives
 `GhostFieldControlSlotProps`:
 
-| Slot prop          | Type      | Description                                                                                            |
-| ------------------ | --------- | ------------------------------------------------------------------------------------------------------ |
-| `id`               | `string`  | Control id shared with `GhostFieldLabel`.                                                              |
-| `disabled`         | `boolean` | From root.                                                                                             |
-| `invalid`          | `boolean` | From root.                                                                                             |
-| `required`         | `boolean` | From root.                                                                                             |
-| `aria-describedby` | `string`  | Space-separated ids of mounted description and error parts, merged with any id already on the control. |
-| `aria-invalid`     | `boolean` | `true` when root `invalid` is true.                                                                    |
+| Slot prop          | Type      | Description                                                                                                     |
+| ------------------ | --------- | --------------------------------------------------------------------------------------------------------------- |
+| `id`               | `string`  | Control id shared with `GhostFieldLabel`.                                                                       |
+| `disabled`         | `boolean` | From root.                                                                                                      |
+| `invalid`          | `boolean` | Resolved invalid state (always a boolean; see the root `invalid` prop).                                         |
+| `required`         | `boolean` | From root.                                                                                                      |
+| `aria-describedby` | `string`  | Space-separated ids of the description and error parts that currently have content. Absent when there are none. |
+| `aria-invalid`     | `boolean` | `true` while the field is invalid; absent otherwise.                                                            |
 
-Library controls accept these as existing props (`disabled`, `invalid`,
-`required`) and native attributes without API changes.
+The slot value replaces an `aria-describedby` that the consumer also binds on
+the control; it is not merged with it. To add ids, join them with
+`field['aria-describedby']` yourself.
+
+`GhostFieldControl` throws when it is rendered outside a `GhostField`, as the
+label, description, and error parts do.
+
+#### Control coverage
+
+The slot props mix prop-like keys (`disabled`, `invalid`, `required`) with
+native attributes, so what `v-bind="field"` does depends on the control:
+
+| Control              | Result of `v-bind="field"`                                                                                                                                         |
+| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `GhostInput`         | All keys consumed: `disabled`, `invalid`, and `required` are props; `id` and `aria-*` fall through.                                                                |
+| `GhostNumberInput`   | All keys consumed, as for `GhostInput`; `id` and `aria-describedby` reach the spinbutton.                                                                          |
+| `GhostCheckbox`      | `invalid` is dropped (the slot's `aria-invalid` carries it); the rest are native attributes.                                                                       |
+| `GhostComboboxInput` | Consumed on the input part. See the [Combobox limits](/specs/combobox#field-composition) for `disabled` and native `required`.                                     |
+| `GhostSwitch`        | `id`, `disabled`, and `aria-*` work. `invalid` and `required` render as meaningless raw attributes ([known limitation](/specs/switch#field-composition)).          |
+| `GhostSlider`        | Not supported: the keys land on the unlabelable root and do not reach the thumbs ([known limitation](/specs/slider#use-inside-ghostfield)).                        |
+| Native `<input>`     | `id`, `disabled`, `required`, and `aria-*` are native attributes. `invalid` is not; bind the keys individually to keep an `invalid="…"` attribute off the element. |
 
 ### v-model contracts
 
@@ -174,7 +229,9 @@ Root default slot props (`GhostFieldSlotProps`):
 | `dirty`   | `boolean`             | `GhostForm` recorded a change. `false` without a form and `name`.                        |
 
 `GhostFieldError` passes `{ message, errors }` to its default slot and renders
-`message` when the slot is not provided.
+`message` when the slot is not provided. Without an ancestor `GhostForm` or a
+control that reports errors, `message` is `undefined` and the slot content is
+the consumer's own copy.
 
 `GhostField` exposes `element`. `GhostFieldLabel`, `GhostFieldDescription`, and
 `GhostFieldError` expose `element`, `focus`, and `blur`; description and error
@@ -204,8 +261,10 @@ Field does not read or mutate control values.
 - **Description:** `GhostFieldDescription` id is included in control
   `aria-describedby` when mounted.
 - **Error:** `GhostFieldError` id is included in `aria-describedby` when mounted
-  and the slot has content. Root `invalid` sets `aria-invalid="true"` on the
-  control (or `invalid` prop on `GhostInput` / `GhostTextarea`).
+  and the slot has content, whether or not the field is invalid, so render
+  error copy only while it applies. A non-empty error has `role="alert"`.
+  Root `invalid` sets `aria-invalid="true"` on the control (or `invalid` prop
+  on `GhostInput` / `GhostTextarea`).
 - **Required:** Root `required` passes through to the control as the
   `required` slot prop. Optional visible marker on the label is presentational;
   native `required` carries semantics.
@@ -238,15 +297,26 @@ bindings onto `GhostInput` / `GhostCheckbox` without an `asChild` helper.
 Stable hooks (ADR 0004):
 
 - Root: class `ghost-field`, `data-ghost-field`, `data-part="root"`, `data-state`
-- Parts: `data-part="label" | "description" | "error" | "control"`
+- Parts: `data-part="label" | "description" | "error"`, and
+  `data-part="required-indicator"` on the label's marker. `GhostFieldControl`
+  renders no element, so there is no `control` part in the DOM.
 - Themed stack uses existing spacing/type tokens only
 
 ## Environment behavior
 
 ### SSR and hydration
 
-Ids from `useGhostId` are SSR-stable. Relationship attributes are deterministic
-from mounted parts. No browser-only state in setup.
+Ids from `useGhostId` are SSR-stable, and the label `for`, the control `id`,
+`aria-invalid`, and a non-empty `GhostFieldError` (with `role="alert"`) are in
+the server markup. No browser-only state in setup.
+
+Known limitation: whether a description or error has content is measured from
+the mounted DOM. Server markup therefore renders `GhostFieldDescription` with
+`hidden` and gives the control no `aria-describedby`; both are corrected on
+the client after mount, without a hydration mismatch. The intended behavior is
+that a description with content is visible and linked in the server markup,
+as the error already decides its `role` and `hidden` during render. This is
+recorded as a non-blocking question in this spec's frontmatter.
 
 ### Mobile and touch
 
@@ -254,20 +324,25 @@ Native control behavior unchanged.
 
 ## Performance
 
-Constant-time id and describedby computation. No global listeners.
+Constant-time id and describedby computation. No global listeners: the root
+listens for `focusout` on itself to report blur to an ancestor `GhostForm`.
 
 ## Composition
 
 - `useGhostId` for control, label, description, and error ids
 - No `useControllableState` (no field-level model)
-- Integrates with `GhostInput`, `GhostTextarea`, and `GhostCheckbox` via slot
-  props only
+- Integrates with controls through the `GhostFieldControl` slot props (see
+  [Control coverage](#control-coverage)). Controls that produce their own
+  error messages, such as `GhostDatePickerInput`, also report them to the
+  enclosing field through its context; those are the control messages in
+  `errors`
 
 ## Test plan
 
 - Vue tests: id wiring, `for`, `aria-describedby` with description and/or error,
   `invalid`/`disabled`/`required` propagation, `associate="wrap"`, empty error
-  omitted from describedby, custom control `id`, SSR markup, `data-part` / `data-state`
+  omitted from describedby, custom control `id`, `data-part` / `data-state`.
+  Server-rendered markup is not covered by a `renderToString` test yet
 - Browser: labeled input typing, checkbox label activation, axe on examples
 - Keyboard: Field handles no keys, so its manifest declares none and keeps no
   automated keyboard record; each control's own manifest records its keys
@@ -286,6 +361,8 @@ Additive minor Changesets for `@ghostvue/vue` and `@ghostvue/themes`.
 
 ## Open architectural questions
 
-None blocking.
+None blocking. Two non-blocking questions are recorded in this spec's
+frontmatter: the [server-rendered description](#ssr-and-hydration) and
+[control coverage](#control-coverage).
 
-- **GHO-38 styling hooks:** Uses existing `data-part` / `data-state` only.
+- **Styling hooks:** Uses existing `data-part` / `data-state` only.

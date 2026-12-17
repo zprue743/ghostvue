@@ -6,7 +6,9 @@ components:
 packages:
   - '@ghostvue/vue'
   - '@ghostvue/themes'
-specStatus: proposed
+specStatus: approved
+approval:
+  evidence: 'zprue743 approved the specification on 2026-12-17, together with the rest of the form controls family, after an independent spec-versus-shipped review of the reconciled text whose recommended changes were all applied; recorded in PR #890: https://github.com/zprue743/ghostvue/pull/890. Non-blocking unresolved questions stay open. Design approval only; not merge approval of any implementation.'
 manifests:
   - packages/vue/manifests/ghost-checkbox.manifest.json
   - packages/themes/manifests/ghost-checkbox.manifest.json
@@ -42,8 +44,7 @@ unresolvedQuestions: []
 
 # GhostCheckbox specification
 
-**Status:** Proposed. Reconciled with the shipped behavior on 2026-12-15;
-approval is requested together with the rest of the form controls family.
+**Status:** Approved on 2026-12-17 by @zprue743 with the rest of the form controls family, after an independent review of the reconciliation (2026-12-15) whose recommended changes were all applied; recorded in [PR #890](https://github.com/zprue743/ghostvue/pull/890).
 
 ## Purpose and user problems
 
@@ -62,8 +63,8 @@ selection orchestration stays with DataTable.
 
 ## Non-goals
 
-- It is not a switch. `GhostSwitch` (GHO-31) is a separate binary control with
-  its own APG pattern. This component does not share a toggle primitive, a
+- It is not a switch. [`GhostSwitch`](/specs/switch) is a separate binary
+  control with its own APG pattern. This component does not share a toggle primitive, a
   base checkbox, or a `useGhostToggle` helper with Switch.
 - It is not Field. `GhostField` owns label, description, error, and control
   id wiring; its `GhostFieldControl` slot props spread onto the checkbox.
@@ -97,8 +98,11 @@ Headless `@ghostvue/vue` `GhostCheckbox` / `useGhostCheckbox`:
 | `disabled`      | `boolean` | `false`     | Native disabled semantics: no activation, no sequential focus, excluded from submission.                                                                         |
 
 ```ts
-type GhostCheckboxState = 'checked' | 'indeterminate' | undefined
+type GhostCheckboxDataState = 'checked' | 'indeterminate'
 ```
+
+`GhostCheckboxDataState` is the `data-state` value. The attribute is omitted
+while the checkbox is unchecked and not mixed.
 
 `type` is always `"checkbox"`. It is not a prop. `checked` is not a prop or
 fallthrough attribute: the model owns that state, so a competing `checked`
@@ -107,10 +111,25 @@ in the public type (`name`, `value`, `form`, `required`, `autofocus`, `id`,
 `aria-*`, event listeners) fall through to the root `<input>`. The one key
 the SFC consumes is `invalid`: `GhostFieldControl` slot props include it, it is
 not an HTML attribute, and the slot's `aria-invalid` already carries the state.
+Omitting `type` and `checked` is a type-level guard: nothing strips them at
+runtime, and a fallthrough attribute wins over the component's own binding of
+the same name, so untyped callers must not pass them. Consumer `class`,
+`style`, and listeners merge with the component's. Inside a
+[`GhostCheckboxGroup`](/specs/checkbox-group), a member also ignores `form`
+and takes the group's `name`.
 
-Named ESM exports: `GhostCheckbox`, `useGhostCheckbox`, and the types above.
-Headless behavior lives in the composable; the SFC is a thin unstyled
-`<input type="checkbox">` that spreads `rootProps`.
+Named ESM exports: `GhostCheckbox`, `useGhostCheckbox`, and the types
+`GhostCheckboxProps`, `GhostCheckboxExposed`, `GhostCheckboxDataState`,
+`GhostCheckboxRootProps`, and `UseGhostCheckboxOptions`. Headless behavior
+lives in the composable; the SFC is a thin unstyled `<input type="checkbox">`
+that spreads `rootProps`.
+
+`useGhostCheckbox` returns `isChecked` (writable), `isDisabled`,
+`isIndeterminate`, `rootProps`, and `applyFormReset`. Two behaviors live in
+the SFC, not the composable: writing the DOM `indeterminate` property after
+render, and listening for the owner form's `reset`. A composable caller who
+needs them sets `element.indeterminate` and calls `applyFormReset()` from its
+own `reset` listener (pass `element` so the reset can restore the native box).
 
 `useControllableState` owns `modelValue` / `defaultValue` per
 [component-state.md](../architecture/component-state.md). `useGhostId` is
@@ -197,7 +216,7 @@ library cycle.
 [GhostInput](/specs/input#v-model-contracts): captured `defaultValue`
 baseline (not live native defaults), reset requests that baseline rather than
 the displayed `modelValue`, parent authority with deferred DOM restore
-(including `indeterminate` when applicable), microtask after full `reset`
+(including `indeterminate` when applicable), a task after the full `reset`
 dispatch, and no-op on late cancel.
 
 ### Events, callbacks, slots, and exposed methods
@@ -311,8 +330,7 @@ Attribute fallthrough is the customization API for the unstyled component.
 It renders exactly one native `<input>` and no wrappers.
 
 Stable styling hooks follow ADR 0004 and the existing `data-part` /
-`data-state` vocabulary. They are not a new styling-hooks contract
-(GHO-38 remains undecided):
+`data-state` vocabulary. They are not a new styling-hooks contract:
 
 - class `ghost-checkbox`
 - `data-part="root"` on the input
@@ -372,9 +390,11 @@ responsible for adequate targets in unlabeled, headless use.
 
 ## Performance
 
-Rendering and state derivation are constant-time. The only ongoing work is
-a post-flush effect that writes `indeterminate` onto the host element when
-the prop or the element changes. No global listeners, timers, observers, or
+Rendering and state derivation are constant-time. The ongoing work is a
+post-flush effect that writes `indeterminate` onto the host element when the
+prop, the checked state, or the element changes, and one bubble-phase `reset`
+listener on `document` per mounted instance for
+[form reset](#v-model-contracts), removed on unmount. No observers or
 registries.
 
 ## Composition
@@ -388,8 +408,7 @@ attribute-fallthrough, and template ref contracts are Vue-specific. No
 framework-neutral core abstraction is needed.
 
 Do not extract a shared toggle helper for Switch. Duplication of
-`useControllableState` wiring is cheaper than a premature abstraction
-(GHO-31 lands in parallel).
+`useControllableState` wiring is cheaper than a premature abstraction.
 
 The machine-readable contracts are
 `packages/vue/manifests/ghost-checkbox.manifest.json` and
@@ -445,13 +464,13 @@ styling hooks.
 
 None blocking.
 
-- **GHO-38 styling hooks.** This component uses existing `data-part` /
+- **Styling hooks.** This component uses existing `data-part` /
   `data-state` plus Button's `data-size` / `data-tone`. It does not
   introduce a parallel hooks contract.
 - **Field.** `GhostField` wires label, description, and error through
   `GhostFieldControl` slot props. Native label / `id` / `aria-*` passthrough
   remains the standalone contract.
-- **Switch (GHO-31).** No shared toggle abstraction in this change.
+- **Switch.** No shared toggle abstraction with `GhostSwitch`.
 - **Checkbox groups / array v-model.** Provided by `GhostCheckboxGroup`; a
   standalone checkbox stays one boolean.
 - **useGhostId.** Unused here. The helper's docs example remains valid;

@@ -6,7 +6,9 @@ components:
 packages:
   - '@ghostvue/vue'
   - '@ghostvue/themes'
-specStatus: proposed
+specStatus: approved
+approval:
+  evidence: 'zprue743 approved the specification on 2026-12-17, together with the rest of the disclosure and navigation family, after an independent spec-versus-shipped review of the reconciled text whose recommended changes were all applied; recorded in PR #890: https://github.com/zprue743/ghostvue/pull/890. Non-blocking unresolved questions stay open. Design approval only; not merge approval of any implementation.'
 manifests:
   - packages/vue/manifests/ghost-pagination.manifest.json
   - packages/themes/manifests/ghost-pagination.manifest.json
@@ -37,14 +39,18 @@ sections:
     applicable: true
   compatibility:
     applicable: true
-unresolvedQuestions: []
+unresolvedQuestions:
+  - question: 'The themed `GhostPagination` does not forward the `page` and `ellipsis` slots, although the themed manifest lists both as forwarded. Fix: pass the slots through the themed wrapper.'
+    blocking: false
+    reviewer: zprue743
+  - question: 'The `ellipsis` slot prop `placement` is assigned by order, so a single trailing gap (for example page 1 of 20) reports `start`. Fix: derive it from the side of the current page the gap is on, as the manifest already describes.'
+    blocking: false
+    reviewer: zprue743
 ---
 
 # GhostPagination specification
 
-**Status:** Proposed. Reconciled with the shipped behavior on 2026-12-15;
-approval is requested together with the rest of the disclosure and navigation
-family.
+**Status:** Approved on 2026-12-17 by @zprue743 with the rest of the disclosure and navigation family, after an independent review of the reconciliation (2026-12-15) whose recommended changes were all applied; recorded in [PR #890](https://github.com/zprue743/ghostvue/pull/890).
 
 ## Purpose and user problems
 
@@ -72,31 +78,56 @@ intent to a page index.
 
 Headless `@ghostvue/vue` `GhostPagination` / `useGhostPagination`:
 
-| Prop            | Type                       | Default           | Contract                                                                                                                     |
-| --------------- | -------------------------- | ----------------- | ---------------------------------------------------------------------------------------------------------------------------- |
-| `modelValue`    | `number`                   | omitted           | Controlled current page (1-based). Omit for uncontrolled mode.                                                               |
-| `defaultPage`   | `number`                   | `1`               | Initial page when `modelValue` is omitted. Later changes are ignored. Clamped to `[1, pageCount]`.                           |
-| `pageCount`     | `number`                   | required          | Total pages. Values below `1` are treated as `1`.                                                                            |
-| `siblingCount`  | `number`                   | `1`               | Pages shown on each side of the current page in the numeric range. Non-negative integers; invalid values fall back to `1`.   |
-| `boundaryCount` | `number`                   | `1`               | Pages always visible at the start and end of the numeric range. Non-negative integers; invalid values fall back to `1`.      |
-| `showEdges`     | `boolean`                  | `true`            | When `true`, render first and last controls in addition to previous and next.                                                |
-| `disabled`      | `boolean`                  | `false`           | Disables all pagination controls. Current page semantics remain visible.                                                     |
-| `ariaLabel`     | `string`                   | `'Pagination'`    | Accessible name for the root `navigation` landmark (`aria-label`).                                                           |
-| `getPageLabel`  | `(page: number) => string` | omitted           | Optional formatter for numbered page accessible names. Default: `` `Page ${page}` ``. `aria-current` marks the current page. |
-| `previousLabel` | `string`                   | `'Previous page'` | Accessible name for the previous control.                                                                                    |
-| `nextLabel`     | `string`                   | `'Next page'`     | Accessible name for the next control.                                                                                        |
-| `firstLabel`    | `string`                   | `'First page'`    | Accessible name for the first control when `showEdges` is `true`.                                                            |
-| `lastLabel`     | `string`                   | `'Last page'`     | Accessible name for the last control when `showEdges` is `true`.                                                             |
-| `ellipsisLabel` | `string`                   | `'More pages'`    | Accessible name for each ellipsis marker (`role="img"` `span`; the glyph itself is `aria-hidden`).                           |
+| Prop            | Type                       | Default           | Contract                                                                                                                                                              |
+| --------------- | -------------------------- | ----------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `modelValue`    | `number`                   | omitted           | Controlled current page (1-based). Omit for uncontrolled mode.                                                                                                        |
+| `defaultPage`   | `number`                   | `1`               | Initial page when `modelValue` is omitted. Later changes are ignored. Clamped to `[1, pageCount]`.                                                                    |
+| `pageCount`     | `number`                   | required          | Total pages. Values below `1` are treated as `1`.                                                                                                                     |
+| `siblingCount`  | `number`                   | `1`               | Pages shown on each side of the current page in the numeric range. Non-negative integers; a fraction is floored and a negative or non-finite value falls back to `1`. |
+| `boundaryCount` | `number`                   | `1`               | Pages always visible at the start and end of the numeric range. Same validation as `siblingCount`.                                                                    |
+| `showEdges`     | `boolean`                  | `true`            | When `true`, render first and last controls in addition to previous and next.                                                                                         |
+| `disabled`      | `boolean`                  | `false`           | Disables all pagination controls. Current page semantics remain visible.                                                                                              |
+| `ariaLabel`     | `string`                   | `'Pagination'`    | Accessible name for the root `navigation` landmark (`aria-label`). Written `aria-label="…"` in a template, like the native attribute.                                 |
+| `getPageLabel`  | `(page: number) => string` | omitted           | Optional formatter for numbered page accessible names. Default: `` `Page ${page}` ``. `aria-current` marks the current page.                                          |
+| `previousLabel` | `string`                   | `'Previous page'` | Accessible name for the previous control.                                                                                                                             |
+| `nextLabel`     | `string`                   | `'Next page'`     | Accessible name for the next control.                                                                                                                                 |
+| `firstLabel`    | `string`                   | `'First page'`    | Accessible name for the first control when `showEdges` is `true`.                                                                                                     |
+| `lastLabel`     | `string`                   | `'Last page'`     | Accessible name for the last control when `showEdges` is `true`.                                                                                                      |
+| `ellipsisLabel` | `string`                   | `'More pages'`    | Accessible name for each ellipsis marker (`role="img"` `span`; the glyph itself is `aria-hidden`).                                                                    |
 
 Named ESM exports: `GhostPagination`, `useGhostPagination`,
-`getPaginationRange`, `GhostPaginationItem` (type), and related prop types.
-`getPaginationRange` is a pure helper with unit tests; it is the only public
-ellipsis implementation.
+`getPaginationRange`, and the types `GhostPaginationProps`,
+`GhostPaginationExposed`, `GhostPaginationRangeEntry`,
+`UseGhostPaginationOptions`, and `GhostPaginationRootProps`. The other
+attribute-object types that `useGhostPagination` returns (list, control, and
+ellipsis marker) and the deprecated `GhostPaginationItem` alias are not
+exported from the package entry; they are inferred from the composable's
+return type.
+`getPaginationRange({ page, pageCount, siblingCount?, boundaryCount? })` is a
+pure helper with unit tests; it is the only public ellipsis implementation.
+It returns `GhostPaginationRangeEntry[]`: `{ type: 'page', page }` or
+`{ type: 'ellipsis', placement }`.
 
-Native attributes and listeners fall through to the root `nav`. The component
+**Range rule.** Every page is listed when `pageCount` is at most
+`2 * siblingCount + 2 * boundaryCount + 3` (7 with the defaults). Above that,
+the range is the boundary pages, the current page with its siblings, and one
+ellipsis for each gap between them.
+
+`useGhostPagination(options)` takes the same options as the props (each a
+value, ref, or getter) plus `onChange(page)`, and returns `page`,
+`pageCount`, `range`, `isDisabled`, `goToPage(page)`, and the attribute
+objects the component binds: `rootProps`, `listProps`, `firstProps`,
+`previousProps`, `nextProps`, `lastProps`, `pageButtonProps(page)`, and
+`ellipsisMarkerProps`. `goToPage` clamps its target and does nothing while
+disabled or when the target is the current page.
+
+Native attributes and listeners fall through to the root `nav`, and a
+consumer `class` is merged with `ghost-pagination`. The component
 owns list structure, control labels, `aria-current`, and disabled states on
-items it renders. Do not redeclare `aria-*` as camelCase props.
+items it renders, and its own root attributes (`aria-label`, `data-part`,
+`data-state`, `data-ghost-pagination`) win over a consumer value. The nav's
+name is the one ARIA value declared as a prop (`ariaLabel`), so that it has a
+default; no other `aria-*` attribute is redeclared.
 
 Themed `@ghostvue/themes` `GhostPagination` wraps the unstyled component. Same
 behavioral props; these exist only on the themed wrapper:
@@ -106,7 +137,12 @@ behavioral props; these exist only on the themed wrapper:
 | `size` | `'sm' \| 'md' \| 'lg'` | `'md'`  | Control sizing. The default omits `data-size` so CSS can treat a missing hook as `md`. |
 
 The themed wrapper sets `data-size` on the inner root and wraps the instance in
-`.ghost-themed-scope` (`display: contents`).
+a `<span class="ghost-themed-scope">` (`display: contents`). Consumer
+attributes and `class` land on the inner `nav`, not on the wrapper. It
+forwards `element`, `focus`, and `blur`. It does not forward the `page` and
+`ellipsis` slots yet (see
+[Open architectural questions](#open-architectural-questions)); use the
+headless component when custom page or ellipsis content is needed.
 
 ### v-model contracts
 
@@ -128,18 +164,28 @@ number. `useControllableState` is the write path:
 ### Events, callbacks, slots, and exposed methods
 
 - Emits `update:modelValue` with `[page: number]` on user-driven page changes.
-- Slots:
+  The payload is always within `[1, pageCount]`.
+- Slots (headless component):
   - `page` — `{ page: number, current: boolean }` — optional custom content for
-    a numbered page button (default: decimal page number as text).
+    a numbered page button (default: decimal page number as text). The button
+    keeps its `aria-label`.
   - `ellipsis` — `{ placement: 'start' | 'end' }` — optional custom ellipsis
-    glyph (default: `…` with `aria-hidden` on the glyph).
+    glyph (default: `…` with `aria-hidden` on the glyph). Slot content sits
+    inside the `role="img"` marker, so it is not exposed to assistive
+    technology separately. `placement` is meant to say whether the gap is
+    before (`start`) or after (`end`) the current page. Shipped code assigns
+    it by order instead: the first gap is `start` and the second is `end`, so
+    a single gap after the current page (page 1 of 20) reports `start` (see
+    [Open architectural questions](#open-architectural-questions)).
 
 Exposed instance API:
 
 - `element: HTMLElement | null` — root `nav`
 - `focus(options?: FocusOptions): void` — focuses the current page control,
-  or the first enabled control when no current page control renders
-- `blur(): void`
+  or the first enabled control when no current page control renders. It does
+  nothing while the component is `disabled`, because every control is then
+  natively disabled.
+- `blur(): void` — blurs the focused control inside the list, if any
 
 ## State model
 
@@ -187,7 +233,8 @@ and link-button conventions for paged collections.
 Each control remains a normal tab stop (no roving tabindex). `Enter` / `Space`
 activate the focused control (native button behavior). Inactive controls still
 receive focus but ignore activation. Activating the current page emits
-nothing.
+nothing. With the component `disabled`, every control is natively disabled
+and leaves the tab order.
 
 ### Focus behavior
 
@@ -204,14 +251,18 @@ counts and fetch status are consumer-owned.
 
 Stable styling hooks (ADR 0004):
 
-- class `ghost-pagination` on `nav`; `data-ghost-pagination` on root
+- class `ghost-pagination` on `nav`; `data-ghost-pagination` on root; class
+  `ghost-pagination__list` on the `ul`
 - `data-part`: `root` (nav), `list`, `item`, `first`, `previous`, `next`,
   `last`, `page`, `ellipsis`
 - `data-state="disabled"` on the root while `disabled` is `true`
-- `data-disabled` on individual disabled controls
+- `data-disabled` on individual disabled controls (inactive edge controls,
+  and every control while the component is `disabled`)
 
-The unstyled component sets minimal list layout (horizontal flex on the `ul`) so
-examples render without the theme.
+The unstyled component ships no CSS: without the theme the `ul` renders as a
+plain list, and the consumer supplies the layout (for example `display: flex`
+and `list-style: none` on `.ghost-pagination__list`). The horizontal layout
+comes from the themed recipe.
 
 ## Environment behavior
 
@@ -239,18 +290,23 @@ button tokens.
 - Unit tests for `getPaginationRange` (boundaries, ellipsis placement, small
   counts, invalid counts).
 - Vue tests for clamping, controlled/uncontrolled updates, disabled edges,
-  `aria-current`, and emit timing.
+  `aria-current`, emit timing, exposed members, and server rendering.
+- Integration: themed wrapper `size`, `update:modelValue`, and exposed root
+  (`tests/integration/ghost-pagination-themed.test.ts`).
 - Browser tests: focus retention, activation, axe on playground and examples.
   `ghost-pagination-keyboard.spec.ts` presses `Tab`, `Enter`, and `Space`,
   including on inactive edge controls; the manifest maps all three keys to it.
-- Type tests: `GhostPaginationConsumer` covers props and `v-model`.
+- Type: checked through `pnpm typecheck` and the typed examples. There is no
+  dedicated consumer type fixture for pagination yet.
+- Not yet covered: `page` / `ellipsis` slots through the themed wrapper, and
+  `placement` for a single gap.
 
 ## Documentation plan
 
 - API reference `docs/components/pagination.md`
 - Examples: `pagination/basic`, `pagination/controlled`, `pagination/ellipsis`
 - Playground section with unique group names and status text
-- Roadmap status update for GHO-81
+- Roadmap status update
 
 ## Compatibility and release impact
 
@@ -259,5 +315,16 @@ packages.
 
 ## Open architectural questions
 
-None. Whether themed pagination should share `GhostButton` visuals is deferred;
-wrapper uses pagination-local CSS hooks aligned with button tokens.
+No open design question. Whether themed pagination should share `GhostButton`
+visuals is deferred; the wrapper uses pagination-local CSS hooks aligned with
+button tokens.
+
+Two known implementation gaps are recorded in the frontmatter as
+non-blocking:
+
+- **Themed slots.** The themed wrapper should forward `page` and `ellipsis`
+  to the headless component. Today it renders the defaults whatever the
+  consumer passes, and the themed manifest's "forwarded" slot entries are not
+  true.
+- **`placement` of a single gap.** The contract is the side of the current
+  page the gap is on. Today a lone trailing gap reports `start`.

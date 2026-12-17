@@ -15,7 +15,9 @@ components:
 packages:
   - '@ghostvue/vue'
   - '@ghostvue/themes'
-specStatus: pending-review
+specStatus: approved
+approval:
+  evidence: 'zprue743 approved the specification on 2026-12-17, together with the rest of the menus family, after an independent spec-versus-shipped review of the reconciled text whose recommended changes were all applied; recorded in PR #890: https://github.com/zprue743/ghostvue/pull/890. Non-blocking unresolved questions stay open. Design approval only; not merge approval of any implementation.'
 manifests:
   - packages/vue/manifests/ghost-context-menu.manifest.json
   - packages/vue/manifests/ghost-context-menu-trigger.manifest.json
@@ -57,14 +59,17 @@ sections:
     applicable: true
   compatibility:
     applicable: true
-unresolvedQuestions: []
+unresolvedQuestions:
+  - question: 'The default trigger is a focusable span with no role that carries aria-haspopup="menu" (and aria-disabled when disabled). ARIA 1.2 deprecates both attributes on a generic element. Keep them, drop them from the default host, or give the trigger a role? Decide with the assistive-technology review required for stable.'
+    blocking: false
+  - question: 'The package entry exports GhostContextMenuContext and GhostContextMenuRadioGroupContext, which describe internal part wiring whose injection keys are not exported, and the exported UseGhostContextMenuReturn type omits openAtPointer, pointerPosition, and virtualReference, which useGhostContextMenu returns. Remove or mark the context types internal and complete the return type before the manifests declare beta, or accept them as they are?'
+    blocking: false
 ---
 
 # GhostContextMenu specification
 
-**Status:** Pending review. Reconciled with the shipped behavior on 2026-12-15.
-The approval recorded under the composite trigger amendment covers that
-amendment only.
+**Status:** Approved on 2026-12-17 by @zprue743 with the rest of the menus family, after an independent review of the reconciliation (2026-12-15) whose recommended changes were all applied; recorded in [PR #890](https://github.com/zprue743/ghostvue/pull/890). The composite trigger
+amendment was approved separately.
 
 The approved [nested-menu contract](/specs/submenu) covers child menus opened from this host.
 
@@ -83,8 +88,9 @@ or long-press should reveal actions without a visible menu button.
 
 - Menu **button** toggle semantics (`GhostDropdownMenu`).
 - Modal dialog, popover, tooltip, or native `<select>` behavior.
-- Replacing the browser default context menu when the component is closed or when
-  `event.preventDefault()` is called by the consumer before open.
+- Opening when the trigger is `disabled` (the browser's own context menu shows)
+  or when the consumer's `contextmenu` listener already called
+  `event.preventDefault()` (neither menu shows).
 - Decorative icons, swipe navigation, or custom animation contracts beyond
   `data-state`.
 
@@ -129,7 +135,9 @@ via `default.css`.
 | `focusTarget`    | `'self' \| 'descendant'`         | `'self'` | See the [composite trigger amendment](#composite-trigger-amendment). |
 
 Opens on `contextmenu` (right-click), long-press (pointer hold without scroll),
-`Shift+F10`, and the `ContextMenu` key when focused. Does not open on primary click
+`Shift+F10`, and the `ContextMenu` key when focus is on the trigger or inside
+it. Consumer `onContextmenu`, `onKeydown`, and `onPointerdown` listeners run
+first, and `event.preventDefault()` in one of them cancels that way of opening. Does not open on primary click
 or tap. Calls `preventDefault()` on `contextmenu` only when it requests an open:
 not while `disabled`, and not when the consumer's `onContextmenu` already
 prevented the event. A controlled owner that refuses the request still gets no
@@ -159,7 +167,11 @@ Behavior matches `GhostDropdownMenu` counterparts (roles, `v-model` contracts,
 ### Events, slots, and exposed methods
 
 - Root default slot: `{ open: boolean, close: () => void }`.
-- Parts expose `{ element, focus, blur }` where focusable.
+- Trigger, content, item, checkbox item, and radio item expose
+  `{ element, focus, blur }`. The other parts expose nothing.
+- `useGhostContextMenu({ open, defaultOpen, onOpenChange })` returns
+  `{ isOpen, open, close, openAtPointer(x, y), pointerPosition,
+virtualReference, triggerId, contentId }` for a custom root.
 
 ## State model
 
@@ -167,6 +179,10 @@ Behavior matches `GhostDropdownMenu` counterparts (roles, `v-model` contracts,
 - Pointer coordinates are captured each time open is requested. Invoking the menu
   again while it is open closes any child menu, moves the menu to the new point,
   and focuses its first enabled item.
+- A second right-click is two steps: the secondary press dismisses the open menu
+  as an outside press, and the `contextmenu` event that follows opens it again.
+  `update:open` therefore reports `false` and then `true`. A controlled owner
+  that ignores the `false` keeps the menu mounted and still gets the new point.
 - `data-state` on trigger and content matches dropdown conventions.
 - First-paint guard: `visibility: hidden` until `useFloating` resolves `isPositioned`.
 
@@ -176,9 +192,12 @@ WAI-ARIA APG **Menu** pattern (context menu variant):
 
 ### Semantics
 
-- Trigger: `tabindex="0"`, `aria-haspopup="menu"`, `aria-controls` while open,
-  `data-part="trigger"`. It has no `aria-expanded`: it is not a menu button, and
-  its default `span` host does not support the attribute.
+- Trigger: `id`, `tabindex="0"` (a consumer `tabindex` replaces it),
+  `aria-haspopup="menu"`, `aria-controls` while open, `data-part="trigger"`. It
+  has no role of its own and no `aria-expanded`: it is not a menu button, and
+  its default `span` host does not support the attribute. A disabled trigger
+  keeps its tab stop and has `aria-disabled="true"`. Whether a roleless host
+  should carry `aria-haspopup` and `aria-disabled` is an open question.
 - Content: `role="menu"`, `tabindex="-1"`, `data-part="content"`. Consumers name it
   with `aria-label`. The trigger is not used as a default name because it can wrap
   a whole row or region.
@@ -186,13 +205,22 @@ WAI-ARIA APG **Menu** pattern (context menu variant):
 
 ### Keyboard interaction
 
-| Key                     | Where           | Behavior                                                 |
-| ----------------------- | --------------- | -------------------------------------------------------- |
-| `ContextMenu`           | Focused trigger | Open at the center of the trigger's rect.                |
-| `Shift+F10`             | Focused trigger | Open at the center of the trigger's rect.                |
-| `Escape`                | Open menu       | Close; restore focus to trigger.                         |
-| Arrow/Home/End/typeable | Open menu       | Same as `useGhostMenuCollection` (shared with dropdown). |
-| `Tab` / `Shift+Tab`     | Open menu       | Close; move to the stop after / before the trigger.      |
+| Key                     | Where     | Behavior                                                 |
+| ----------------------- | --------- | -------------------------------------------------------- |
+| `ContextMenu`           | Trigger   | Open at the center of the trigger's rect.                |
+| `Shift+F10`             | Trigger   | Open at the center of the trigger's rect.                |
+| `Escape`                | Open menu | Close; restore focus to trigger.                         |
+| Arrow/Home/End/typeable | Open menu | Same as `useGhostMenuCollection` (shared with dropdown). |
+| `Tab` / `Shift+Tab`     | Open menu | Close; move to the stop after / before the trigger.      |
+
+Both opening keys also work while focus is on an element inside the trigger.
+The menu still anchors to the trigger's rect, focus moves to the trigger, and
+focus returns to the trigger on close, not to the inner element. Use
+`focusTarget="descendant"` when focus must return to the inner element.
+
+Item activation and its two differences from the APG (radio items close on
+`Space`; checkbox items stay open on `Enter`) are specified once in the
+[dropdown menu specification](/specs/dropdown-menu).
 
 ### Focus behavior
 
@@ -201,8 +229,14 @@ WAI-ARIA APG **Menu** pattern (context menu variant):
 - On close (Escape, outside press without a focusable target, item/radio select):
   focus returns to the trigger, unless a `select` handler already moved it to
   another live control.
+- A pointer or keyboard open moves focus to the trigger first, so the trigger is
+  the element focus returns to.
 - The trigger is not exempt from outside-pointer dismissal: a primary press on it
-  closes the menu, and a secondary press reopens the menu at the new point.
+  closes the menu, and a secondary press reopens the menu at the new point. This
+  matches a platform context menu, where a click on the content the menu belongs
+  to dismisses it. The trigger is a region, not a toggle button, so exempting it
+  would leave no way to dismiss the menu by clicking the row it was opened for.
+  The pressed trigger (or the focusable element pressed inside it) takes focus.
 
 ## Rendering and customization
 
@@ -267,6 +301,24 @@ new gesture and is handled normally.
 ## Open architectural questions
 
 The shared [submenu specification](/specs/submenu) resolves layering, focus, and dismissal.
+Two points stay open. Neither blocks approval of this contract, and the
+maintainer decides each one:
+
+- **Popup attributes on the default trigger.** The default `span` trigger has
+  no role but carries `aria-haspopup="menu"`, and `aria-disabled="true"` when
+  disabled. ARIA 1.2 deprecates both on a generic element, the same reason this
+  spec gives for omitting `aria-expanded`. Keeping them preserves the current
+  markup and the automated checks pass. Dropping them from the default host
+  leaves the tab stop announced by its content only, as in
+  `focusTarget="descendant"`. Giving the trigger a role changes how every
+  wrapped region is announced. Decide with the assistive-technology review that
+  `stable` requires.
+- **Exported types.** `GhostContextMenuContext` and
+  `GhostContextMenuRadioGroupContext` are exported although the injection keys
+  that would make them usable are not. The exported `UseGhostContextMenuReturn`
+  type lists only `isOpen`, `open`, `close`, `triggerId`, and `contentId`; the
+  pointer members that `useGhostContextMenu` returns are typed by inference
+  only. Decide both before the manifests declare `beta`.
 
 ## Composite trigger amendment {#composite-trigger-amendment}
 
@@ -330,8 +382,9 @@ With `focusTarget="descendant"`:
 - **Close.** Every place this spec says "restore focus to the trigger" reads
   "restore focus to the restore target" in this mode, including `Escape`,
   item selection, and `Tab` with submenus. If the restore target is still
-  connected and focusable, focus returns to it. If it was removed (for
-  example by a Delete item), the trigger waits for the DOM update
+  connected, focusable, and not disabled, focus returns to it. If it was
+  removed (for example by a Delete item) or became disabled while the menu was
+  open (`aria-disabled="true"` on it or an ancestor), the trigger waits for the DOM update
   (`nextTick`) and then asks the registered composite to focus its current
   tab stop. Without a registered composite it focuses the first element
   inside the wrapper with `tabindex="0"` after that update, else leaves focus

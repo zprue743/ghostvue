@@ -6,7 +6,9 @@ components:
 packages:
   - '@ghostvue/vue'
   - '@ghostvue/themes'
-specStatus: proposed
+specStatus: approved
+approval:
+  evidence: 'zprue743 approved the specification on 2026-12-17, together with the rest of the display components family, after an independent spec-versus-shipped review of the reconciled text whose recommended changes were all applied; recorded in PR #890: https://github.com/zprue743/ghostvue/pull/890. Non-blocking unresolved questions stay open. Design approval only; not merge approval of any implementation.'
 manifests:
   - packages/vue/manifests/ghost-progress.manifest.json
   - packages/themes/manifests/ghost-progress.manifest.json
@@ -41,13 +43,14 @@ unresolvedQuestions:
   - question: 'The reduced-motion pulse trough (opacity 0.35) leaves accent, neutral, and danger indeterminate fills below 3:1 against the track. Should the existing tones get a higher trough? Separate from the status-tone amendment.'
     blocking: false
     reviewer: zprue743
+  - question: 'The themed indeterminate animation translates along the physical X axis (translateX from -100% to 350%). Under dir="rtl" the fill is laid out from the right edge, so the bar starts mid-track and leaves the track for most of each cycle instead of sweeping from inline-start to inline-end. Should the recipe mirror the keyframes for RTL? Themed CSS only; roles and values are unaffected.'
+    blocking: false
+    reviewer: zprue743
 ---
 
 # GhostProgress specification
 
-**Status:** Proposed. Reconciled with the shipped behavior on 2026-12-15;
-approval is requested together with the rest of the display components
-family.
+**Status:** Approved on 2026-12-17 by @zprue743 with the rest of the display components family, after an independent review of the reconciliation (2026-12-15) whose recommended changes were all applied; recorded in [PR #890](https://github.com/zprue743/ghostvue/pull/890).
 
 ## Purpose and user problems
 
@@ -87,16 +90,12 @@ unready layout. This primitive does not replace either.
 
 Headless `@ghostvue/vue` `GhostProgress` / `useGhostProgress`:
 
-| Prop        | Type             | Default | Contract                                                                                                                                                                                                                          |
-| ----------- | ---------------- | ------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `value`     | `number \| null` | omitted | Current progress in the same unit as `max`. Omit or pass `null` for the indeterminate fallback. Non-finite numbers are treated as unknown (indeterminate). Finite values are clamped to `[0, max]`.                               |
-| `max`       | `number`         | `100`   | Inclusive upper bound of the range. Must be a finite number greater than `0`; otherwise the ARIA default `100` is used so `aria-valuemax` is never `0` or `NaN`.                                                                  |
-| `label`     | `string`         | omitted | Accessible name, applied as `aria-label`. `role="progressbar"` is `nameFrom: author`; contents are presentational and cannot name the widget. Prefer `aria-labelledby` fallthrough when a visible heading already names the task. |
-| `valueText` | `string`         | omitted | Accessible value text (`aria-valuetext`) for determinate instances. When omitted, the default is the rounded percent (`"40%"`). Ignored while indeterminate.                                                                      |
-
-```ts
-type GhostProgressMax = number
-```
+| Prop        | Type             | Default | Contract                                                                                                                                                                                                                                                             |
+| ----------- | ---------------- | ------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `value`     | `number \| null` | omitted | Current progress in the same unit as `max`. Omit or pass `null` for the indeterminate fallback. Non-finite numbers are treated as unknown (indeterminate). Finite values are clamped to `[0, max]`.                                                                  |
+| `max`       | `number`         | `100`   | Inclusive upper bound of the range. Must be a finite number greater than `0`; otherwise the ARIA default `100` is used so `aria-valuemax` is never `0` or `NaN`.                                                                                                     |
+| `label`     | `string`         | omitted | Accessible name, applied as `aria-label`. An empty string counts as omitted. `role="progressbar"` is `nameFrom: author`; contents are presentational and cannot name the widget. Prefer `aria-labelledby` fallthrough when a visible heading already names the task. |
+| `valueText` | `string`         | omitted | Accessible value text (`aria-valuetext`) for determinate instances. When omitted or empty, the default is the rounded percent (`"40%"`). Ignored while indeterminate.                                                                                                |
 
 `max` defaults to `100`, matching the ARIA `progressbar` default for
 `aria-valuemax`, not the HTML `<progress>` default of `1`. Consumers think in
@@ -105,15 +104,22 @@ available by passing `max={1}`. Changing the default later would rewrite every
 unnamed `value={40}` call site and is breaking.
 
 The root is always a `<div>`. Named ESM exports: `GhostProgress`,
-`useGhostProgress`, and the types above. Headless behavior lives in the
+`useGhostProgress`, and the types `GhostProgressProps`,
+`UseGhostProgressOptions`, `GhostProgressRootProps`, and
+`GhostProgressIndicatorProps`. Headless behavior lives in the
 composable; the SFC is a thin unstyled root that spreads `rootProps` onto the
 div and renders one `data-part="indicator"` child from `indicatorProps`.
 
 Native attributes and listeners fall through to the root. That fallthrough, not
 dedicated props, is how consumers attach `id`, `class`, `data-*`,
-`aria-labelledby`, and `aria-describedby`. The component owns `role`,
-`aria-valuemin` / `aria-valuemax` / `aria-valuenow` / `aria-valuetext`, and
-`aria-label` when `label` is set. Do not redeclare those as camelCase props.
+`aria-labelledby`, and `aria-describedby`. The component sets `role`,
+`data-part`, `data-state`, `aria-valuemin` / `aria-valuemax` /
+`aria-valuenow` / `aria-valuetext`, and `aria-label` when `label` is set.
+Fallthrough attributes are applied after those, so a consumer attribute with
+the same name replaces the generated value (an `aria-label` attribute wins
+over the `label` prop, and a `role` or `aria-valuenow` attribute would break
+the contract). Use the props for the value and name, and do not pass those
+attributes.
 
 Themed `@ghostvue/themes` `GhostProgress` wraps the unstyled component and adds
 visual props. Same behavioral props; these exist only on the themed wrapper:
@@ -171,8 +177,11 @@ Custom graphics are the composable escape hatch: spread `rootProps` onto a host
 and `indicatorProps` onto a fill. Do not invent a `pt` passthrough object.
 
 No methods are exposed. The root is never interactive, so there is no
-`focus()` / `blur()` contract. Consumers that need the element can attach a
-plain template ref through normal Vue attribute fallthrough.
+`focus()` / `blur()` contract. Consumers that need the element attach a `ref`
+and read the component instance's `$el`: on the unstyled component it is the
+progressbar root. On the themed wrapper `$el` is the
+`span.ghost-themed-scope` wrapper and the progressbar is its only child; the
+themed wrapper exposes no `element` member.
 
 ## State model
 
@@ -307,13 +316,13 @@ their interaction feedback is faster. A subtree override of
 
 Under `prefers-reduced-motion: reduce`, the determinate width transition uses
 the token's reduced duration (already ~80ms). Indeterminate translation is
-replaced by an opacity pulse at `--ghost-action-spinner-duration` and
-`--ghost-action-spinner-opacity`, matching the spinner so the two do not
-flicker at different rates. `--ghost-motion-duration-*` is not used for that
+replaced by an opacity pulse of a full-width fill at
+`--ghost-action-spinner-duration` and `--ghost-action-spinner-opacity`,
+matching the spinner so the two do not flicker at different rates. `--ghost-motion-duration-*` is not used for that
 pulse because those tokens collapse to 80ms under reduced motion.
 
 Recipe CSS applies under `.ghost-theme` or `.ghost-themed-scope`, so a
-headless `GhostProgress` on the same page stays unstyled when the stylesheet is
+headless `GhostProgress` outside both stays unstyled when the stylesheet is
 loaded. Token values inherit from the nearest `.ghost-theme` /
 `[data-ghost-theme]`. There is no `pt` passthrough object.
 
@@ -328,6 +337,16 @@ globals, registers no lifecycle hooks, and produces identical markup on server
 and client. Reduced-motion handling is CSS `@media`; it does not require a
 client-only motion query in JavaScript, so hydration cannot disagree with the
 server about semantics.
+
+### Writing direction
+
+The determinate fill is sized with `inline-size` and starts at the inline-start
+edge, so it grows from the right under `dir="rtl"` with no extra code. The
+themed indeterminate animation is not mirrored: its keyframes translate along
+the physical X axis, so under `dir="rtl"` the fill starts mid-track and is
+outside the track for most of each cycle. That is a known defect of the
+recipe, recorded as a non-blocking question in the frontmatter; semantics are
+unaffected, and the reduced-motion pulse is direction-neutral.
 
 ### Mobile and touch
 
@@ -414,6 +433,11 @@ None blocking.
 - **Meter.** Deferred. APG Meter is a different role.
 - **Circular / vertical.** Deferred. Horizontal track is the smallest complete
   indicator for GHO-90.
+- **Reduced-motion pulse trough for existing tones.** Non-blocking, recorded
+  in the frontmatter. It is a recipe value, not public API or semantics, so it
+  can stay open at approval.
+- **RTL indeterminate sweep.** Non-blocking, recorded in the frontmatter; see
+  [Writing direction](#writing-direction).
 
 ## Status tone amendment {#status-tone-amendment}
 

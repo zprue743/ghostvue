@@ -6,7 +6,9 @@ components:
 packages:
   - '@ghostvue/vue'
   - '@ghostvue/themes'
-specStatus: proposed
+specStatus: approved
+approval:
+  evidence: 'zprue743 approved the specification on 2026-12-17, together with the rest of the form controls family, after an independent spec-versus-shipped review of the reconciled text whose recommended changes were all applied; recorded in PR #890: https://github.com/zprue743/ghostvue/pull/890. Non-blocking unresolved questions stay open. Design approval only; not merge approval of any implementation.'
 manifests:
   - packages/vue/manifests/ghost-switch.manifest.json
   - packages/themes/manifests/ghost-switch.manifest.json
@@ -37,13 +39,15 @@ sections:
     applicable: true
   compatibility:
     applicable: true
-unresolvedQuestions: []
+unresolvedQuestions:
+  - question: 'Field composition: GhostSwitch renders the GhostFieldControl slot props `invalid` and `required` as raw attributes on the button. Drop `invalid` and map `required` to `aria-required` (recommended), or declare both as props.'
+    blocking: false
+    reviewer: zprue743
 ---
 
 # GhostSwitch specification
 
-**Status:** Proposed. Reconciled with the shipped behavior on 2026-12-15;
-approval is requested together with the rest of the form controls family. The
+**Status:** Approved on 2026-12-17 by @zprue743 with the rest of the form controls family, after an independent review of the reconciliation (2026-12-15) whose recommended changes were all applied; recorded in [PR #890](https://github.com/zprue743/ghostvue/pull/890). The
 [track size amendment](#track-size-amendment) separates the painted track
 from the hit target.
 
@@ -59,14 +63,15 @@ The control participates in native HTML forms: a named switch contributes
 `name=value` when on and nothing when off, and a form reset restores the
 value the switch had when it mounted. Labeling is native `id` /
 `<label for>` / `aria-*` fallthrough, or `GhostField`, whose
-`GhostFieldControl` slot props (`id`, `disabled`, `required`,
-`aria-describedby`, `aria-invalid`) spread onto the switch.
+`GhostFieldControl` slot props spread onto the switch: `id`, `disabled`,
+`aria-describedby`, and `aria-invalid` take effect. `required` and `invalid`
+do not yet (see [Field composition](#field-composition)).
 
 ## Non-goals
 
-- It is not a checkbox. There is no mixed/indeterminate state. `GhostCheckbox`
-  (GHO-74) is a parallel component; this issue does not share markup,
-  composables, or form helpers with it.
+- It is not a checkbox. There is no mixed/indeterminate state.
+  [`GhostCheckbox`](/specs/checkbox) is a separate component; Switch does not
+  share markup, composables, or form helpers with it.
 - It is not a toggle button (`aria-pressed`). A switch represents a durable
   setting, not a momentary pressed action.
 - It is not `GhostField`. Description, error, and control grouping stay with
@@ -83,24 +88,24 @@ APG's
 [Switch pattern](https://www.w3.org/WAI/ARIA/apg/patterns/switch/) requires
 `role="switch"` and `aria-checked` `"true"` / `"false"`. It documents two
 hosts. This component uses a **native `button` with `role="switch"`**, plus a
-**hidden `input type="hidden"`** when `name` is set so the value still rides
-native form submit.
+sibling **`input type="hidden"`** that carries the value into native form
+submit while the switch is named.
 
-| Requirement                          | `button[role="switch"]`                                                                                                                               | `input[type="checkbox"][role="switch"]`                                                                                   |
-| ------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
-| APG examples                         | [Button example](https://www.w3.org/WAI/ARIA/apg/patterns/switch/examples/switch-button/) is the documented HTML host.                                | Allowed when the element is a checkbox; then `checked` replaces `aria-checked`.                                           |
-| Keyboard                             | Native activation is Space **and** Enter. APG lists Space as required and Enter as optional; a button host therefore implements the optional key too. | Native checkbox activation is Space only. Enter typically submits the nearest form.                                       |
-| `readonly`                           | Not a native button attribute. Implemented with `aria-readonly` and ignored activation, which matches the ARIA `switch` property.                     | The HTML `readonly` attribute does not apply to checkbox; browsers ignore it. User-toggling cannot be prevented natively. |
-| Accessible name via `<label for>`    | Buttons are labelable.                                                                                                                                | Checkboxes are labelable.                                                                                                 |
-| Form submit / reset                  | Buttons with `type="button"` do not contribute a value. A named hidden input does, and submit/reset stay native.                                      | Native `name` / `value` / `checked` / `defaultChecked` already submit and reset.                                          |
-| Wrapping `<label>`                   | The button is the only labelable descendant. The hidden input is not labelable, so it cannot steal label activation.                                  | A visible switch plus a form checkbox would be two labelable descendants.                                                 |
-| Theming a track and thumb            | The button is an empty host; inner `data-part` hooks are ordinary flow content.                                                                       | UA checkbox appearance has to be fully replaced; `appearance: none` still leaves host-specific quirks.                    |
-| Mixing with `GhostCheckbox` (GHO-74) | Distinct host, so the two components do not converge on one "binary input" abstraction.                                                               | Same host as a checkbox would invite a shared primitive this issue forbids.                                               |
+| Requirement                       | `button[role="switch"]`                                                                                                                               | `input[type="checkbox"][role="switch"]`                                                                                   |
+| --------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| APG examples                      | [Button example](https://www.w3.org/WAI/ARIA/apg/patterns/switch/examples/switch-button/) is the documented HTML host.                                | Allowed when the element is a checkbox; then `checked` replaces `aria-checked`.                                           |
+| Keyboard                          | Native activation is Space **and** Enter. APG lists Space as required and Enter as optional; a button host therefore implements the optional key too. | Native checkbox activation is Space only. Enter typically submits the nearest form.                                       |
+| `readonly`                        | Not a native button attribute. Implemented with `aria-readonly` and ignored activation, which matches the ARIA `switch` property.                     | The HTML `readonly` attribute does not apply to checkbox; browsers ignore it. User-toggling cannot be prevented natively. |
+| Accessible name via `<label for>` | Buttons are labelable.                                                                                                                                | Checkboxes are labelable.                                                                                                 |
+| Form submit / reset               | Buttons with `type="button"` do not contribute a value. A named hidden input does, and submit/reset stay native.                                      | Native `name` / `value` / `checked` / `defaultChecked` already submit and reset.                                          |
+| Wrapping `<label>`                | The button is the only labelable descendant. The hidden input is not labelable, so it cannot steal label activation.                                  | A visible switch plus a form checkbox would be two labelable descendants.                                                 |
+| Theming a track and thumb         | The button is an empty host; inner `data-part` hooks are ordinary flow content.                                                                       | UA checkbox appearance has to be fully replaced; `appearance: none` still leaves host-specific quirks.                    |
+| Mixing with `GhostCheckbox`       | Distinct host, so the two components do not converge on one "binary input" abstraction.                                                               | Same host as a checkbox would invite a shared primitive this spec rules out.                                              |
 
 Rejected alternative: `input[type="checkbox"]` as the sole root. Form
 participation would be free, but `readonly` would be fake, Enter would not
-toggle (and might submit), and GHO-74 would be under pressure to share the
-host. Hidden-input form participation is a small, Switch-local cost.
+toggle (and might submit), and `GhostCheckbox` would be under pressure to
+share the host. Hidden-input form participation is a small, Switch-local cost.
 
 `type="hidden"` is the form participant rather than a visually hidden
 checkbox so the control has exactly one labelable element. The sibling
@@ -108,8 +113,9 @@ input is always in the tree; its `name` is set only while the switch is
 named, on, and enabled, matching native checkbox submit rules
 (`name=value` only when on and enabled). Unnamed, off, and disabled
 switches leave `name` unset so they contribute nothing. Form reset is
-observed on the switch's `HTMLButtonElement.form` and writes the mounted
-default, because a hidden input has no `checked` state to restore.
+observed for the hidden input's owner form (which follows the `form` prop) and
+writes the mounted default, because a hidden input has no `checked` state to
+restore.
 
 ## Public API
 
@@ -132,12 +138,16 @@ event listeners, are included in the public type and fall through to the
 root `<button>`. The component owns `type`, `role`, `aria-checked`,
 `aria-readonly`, and `disabled`. Do not redeclare `aria-*` as camelCase
 props. `name`, `value`, and `form` are declared props so they route to the
-hidden input rather than turning the button into a named submitter.
+hidden input rather than turning the button into a named submitter. A
+component-owned attribute wins over a fallthrough attribute of the same name.
+Consumer `class` and `style` merge, and a consumer `@click` runs before the
+toggle.
 
-Named ESM exports: `GhostSwitch`, `useGhostSwitch`, and the types above.
-Headless behavior lives in the composable; the SFC is a thin unstyled host
-that spreads `rootProps` onto the button and renders the hidden input when
-needed.
+Named ESM exports: `GhostSwitch`, `useGhostSwitch`, and the types
+`GhostSwitchProps`, `GhostSwitchExposed`, `GhostSwitchRootProps`,
+`GhostSwitchInputProps`, and `UseGhostSwitchOptions`. Headless behavior lives
+in the composable; the SFC is a thin unstyled host that spreads `rootProps`
+onto the button and always renders the sibling hidden input.
 
 Themed `@ghostvue/themes` `GhostSwitch` wraps the unstyled component and
 adds visual props. Same behavioral props; these exist only on the themed
@@ -185,8 +195,8 @@ hover and active values. Status tones belong to components that report state:
   controlled state or `:key` when the baseline must change.
 - **Form reset reconciliation** matches [GhostInput](/specs/input#v-model-contracts):
   request the captured baseline, not the displayed `modelValue`; skip redundant
-  emit; parent-owned controlled state; microtask after full dispatch (late cancel
-  on `document` / `window` is a no-op).
+  emit; parent-owned controlled state; a task after the full dispatch, so a
+  late cancel on `document` / `window` makes the reset a no-op.
 
 ### Events, callbacks, slots, and exposed methods
 
@@ -216,10 +226,26 @@ surface (the themed wrapper's extra scope span is also not a layout
 surface). `element` is the button.
 
 `useGhostSwitch` returns `checked` (writable computed), `isDisabled`,
-`isReadonly`, `rootProps`, `inputProps`, and `toggle`. Composable callers
-who need form participation render `<input v-bind="inputProps">` themselves
-when `inputProps.name` is set. Pass `element` so form reset can see
-`button.form`; omit it if reset is not needed.
+`isReadonly`, `rootProps`, `inputProps`, `toggle`, and `applyFormReset`.
+Composable callers who need form participation render
+`<input v-bind="inputProps">` themselves. The composable does not listen for
+form `reset`; the SFC does. A composable caller who needs reset calls
+`applyFormReset()` from its own `reset` listener. The `element` option is
+accepted for that purpose but the composable does not read it today.
+
+### Field composition
+
+`<GhostSwitch v-bind="field" />` inside `GhostFieldControl` gives the button
+the field's `id` (so `GhostFieldLabel` names and toggles it), `disabled`,
+`aria-describedby`, and `aria-invalid="true"` while the field is invalid.
+
+Known limitation: the slot's `invalid` and `required` keys are neither props
+nor HTML button attributes, so they currently render as `invalid="…"` and
+`required="true"` on the button and carry no meaning. A required switch is
+therefore not announced as required. Until that changes, pass
+`aria-required="true"` yourself when the requirement must be exposed. The
+intended behavior is that `invalid` is dropped (as `GhostCheckbox` does) and
+`required` becomes `aria-required="true"`.
 
 ## State model
 
@@ -317,7 +343,7 @@ visual styles.
 
 Stable styling hooks follow ADR 0004 and the existing `data-*`
 configuration used by `GhostButton` (`data-size`, `data-tone`). They are
-not a new styling-hooks contract (GHO-38 remains undecided):
+not a new styling-hooks contract:
 
 - class `ghost-switch` on the button
 - `data-part="root"` on the button
@@ -359,7 +385,7 @@ tokens):
   travel; reduced motion snaps without travel
 
 Forced colors map the track to `ButtonFace` / `ButtonText` and the on
-thumb to `Highlight`. There is no `pt` passthrough object.
+thumb to `Highlight`.
 
 ### Track size amendment
 
@@ -400,19 +426,21 @@ control).
 
 Rendering and state derivation are constant-time. One document-level `reset`
 listener (bubble phase, not capture) is registered while mounted and released on
-unmount so associated forms and canceled resets match native timing. No timers,
-observers, or registries beyond the form-reset microtask and controlled DOM reconciliation.
+unmount so associated forms and canceled resets match native timing. No
+observers or registries; the only timer is the task that applies a form reset
+after its dispatch.
 
 ## Composition
 
 `useGhostSwitch` owns controllable on/off state, disabled/readonly
 activation rules, `aria-checked` / `data-part` / `data-state` bindings,
-hidden-input form props, and form-reset. Unstyled `GhostSwitch` spreads
-those onto a native `<button>` and optional hidden input. Themed
+hidden-input form props, and the reset write (`applyFormReset`). Unstyled
+`GhostSwitch` spreads those onto a native `<button>` and the sibling hidden
+input, and listens for the form `reset`. Themed
 `GhostSwitch` wraps that component. Behavior stays in `packages/vue`
 because its component, slot, attribute-fallthrough, v-model, and template
 ref contracts are Vue-specific. No framework-neutral core abstraction is
-needed, and no shared binary-input helper is introduced for GHO-74.
+needed, and no shared binary-input helper is introduced for `GhostCheckbox`.
 
 The machine-readable contracts are
 `packages/vue/manifests/ghost-switch.manifest.json` and
@@ -467,11 +495,13 @@ styling hooks.
 
 None blocking.
 
-- **GHO-38 styling hooks.** This component uses the existing `data-part` /
+- **Styling hooks.** This component uses the existing `data-part` /
   `data-state` / `data-size` / `data-tone` attributes. It does not
   introduce a parallel hooks contract.
 - **Field.** `GhostField` composes label, description, and error through
   `GhostFieldControl` slot props. Native `id` / `aria-*` / `<label>` still
-  work for a standalone switch.
-- **GHO-74 Checkbox.** Kept as a separate component on purpose. No shared
-  binary-input abstraction in this change.
+  work for a standalone switch. The slot's `required` and `invalid` keys are
+  not consumed yet; see [Field composition](#field-composition) and the
+  non-blocking question in this spec's frontmatter.
+- **Checkbox.** Kept as a separate component on purpose. No shared
+  binary-input abstraction.

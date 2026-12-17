@@ -51,7 +51,10 @@ sections:
     applicable: true
   compatibility:
     applicable: true
-unresolvedQuestions: []
+unresolvedQuestions:
+  - question: 'Field composition: a GhostFieldControl `required` slot prop reaches the search text input as native `required`. In multiple mode the query is empty while values are selected, so the form cannot be submitted. Strip native `required` from GhostComboboxInput and leave constraint validation to the root mirror (recommended), or keep it and document the limit.'
+    blocking: false
+    reviewer: zprue743
 ---
 
 # GhostCombobox specification
@@ -86,7 +89,7 @@ hidden submit input(s) and `useNativeFormReset`, consistent with `GhostSelect`.
 - `GhostDropdownMenu` action-menu semantics.
 - A bundled virtualizer dependency or DOM recycling implementation.
 - Changing overlay primitive public APIs or inventing a new styling-hooks
-  contract (GHO-38).
+  contract.
 
 ## Public API
 
@@ -95,7 +98,9 @@ hidden submit input(s) and `useNativeFormReset`, consistent with `GhostSelect`.
 Headless `@ghostvue/vue`:
 
 - `GhostCombobox` — root provider, value model, search request generation, live
-  region, form submit input(s)
+  region, form submit input(s). It renders no element of its own: the slot
+  content, the live region, and the form mirror(s) are siblings, and
+  attributes that are not props are discarded
 - `GhostComboboxInput` — editable `role="combobox"` text field
 - `GhostComboboxTrigger` — optional companion control (e.g. open chevron) that
   toggles the listbox; not the combobox itself
@@ -121,14 +126,14 @@ Themed `@ghostvue/themes`:
 | Prop            | Type                              | Default     | Contract                                                                                                                             |
 | --------------- | --------------------------------- | ----------- | ------------------------------------------------------------------------------------------------------------------------------------ |
 | `modelValue`    | `string \| string[] \| undefined` | `undefined` | Controlled selection. Shape follows `multiple`. Once defined, a later `undefined` clears the selection (`allowControlledUndefined`). |
-| `defaultValue`  | same                              | `undefined` | Uncontrolled initial selection. Form reset restores `defaultValue`.                                                                  |
+| `defaultValue`  | same                              | `undefined` | Uncontrolled initial selection. Form reset restores the current `defaultValue` (see [form reset](#form-reset)).                      |
 | `multiple`      | `boolean`                         | `false`     | Multi-select toggles membership in `string[]`; single keeps `string`.                                                                |
 | `search`        | `string \| undefined`             | `undefined` | Controlled query text in the input. Omit for uncontrolled search field.                                                              |
 | `defaultSearch` | `string`                          | `''`        | Initial query when `search` is omitted.                                                                                              |
-| `name`          | `string`                          | `undefined` | Hidden input `name` for native submit. When omitted, no submit mirror.                                                               |
+| `name`          | `string`                          | `undefined` | `name` of the visually hidden submit mirror. When omitted, no mirror is rendered and the combobox submits nothing.                   |
 | `form`          | `string`                          | `undefined` | Id of an external `<form>` that the submit mirror belongs to.                                                                        |
 | `disabled`      | `boolean`                         | `false`     | Disables input, trigger, and options.                                                                                                |
-| `required`      | `boolean`                         | `false`     | Native `required` on submit mirror when `name` is set.                                                                               |
+| `required`      | `boolean`                         | `false`     | `aria-required` on the input, and native `required` on the submit mirror when `name` is set.                                         |
 | `invalid`       | `boolean`                         | `false`     | Sets `aria-invalid` on the combobox input.                                                                                           |
 | `open`          | `boolean \| undefined`            | `undefined` | Controlled listbox open state.                                                                                                       |
 | `defaultOpen`   | `boolean`                         | `false`     | Initial open when `open` is omitted.                                                                                                 |
@@ -138,14 +143,22 @@ Themed `@ghostvue/themes`:
 | `virtualized`   | `boolean`                         | `false`     | Documents windowed lists: highlight moves only among **mounted** options; consumer renders a slice and keeps ids stable per value.   |
 | `messages`      | `GhostComboboxMessages`           | `undefined` | Overridable `loading`, `empty`, and `results(count)` announcements and the `required` validation message.                            |
 
-`GhostFieldControl` slot props spread onto `GhostComboboxInput`.
+`GhostFieldControl` slot props spread onto `GhostComboboxInput` (see
+[Field composition](#field-composition)).
 
 #### `GhostComboboxInput`
 
 | Prop       | Type                  | Default   | Contract                                                              |
 | ---------- | --------------------- | --------- | --------------------------------------------------------------------- |
 | `as`       | `string \| Component` | `'input'` | Native `input` uses `type="text"`. Combobox host (`role="combobox"`). |
-| `disabled` | `boolean`             | `false`   | Combines with root `disabled`.                                        |
+| `disabled` | `boolean`             | `false`   | Combines with root `disabled`. Disables this input only.              |
+
+Native attributes fall through to the input. The part owns `id` (a consumer
+`id` is adopted as the input id), `role`, `value`, and the `aria-*` state it
+manages. Consumer `@input`, `@keydown`, `@focus`, and `@click` listeners run
+before the part's own, and calling `preventDefault()` in one skips the
+combobox behavior for that event. `placeholder` and `autocomplete` (default
+`off`) may be set on the input; the root `placeholder` prop wins.
 
 #### `GhostComboboxTrigger`
 
@@ -154,14 +167,33 @@ Themed `@ghostvue/themes`:
 | `as`       | `string \| Component` | `'button'` | `type="button"` on native button; toggles listbox open. |
 | `disabled` | `boolean`             | `false`    | Combines with root `disabled`.                          |
 
+The trigger has no built-in accessible name. Give an icon-only trigger an
+`aria-label`.
+
 #### `GhostComboboxContent`
 
-Same floating/portal props as `GhostSelectContent` (`placement`, `offset`, `flip`,
-`shift`, `strategy`, `portal`, `portalTo`).
+Same floating/portal props as `GhostSelectContent`:
+
+| Prop        | Type                                    | Default      | Contract                                                         |
+| ----------- | --------------------------------------- | ------------ | ---------------------------------------------------------------- |
+| `as`        | `string \| Component`                   | `'div'`      | Positioned wrapper element (`role="presentation"`).              |
+| `placement` | `GhostComboboxPlacement`                | `'bottom'`   | Side and alignment relative to the input.                        |
+| `offset`    | `GhostComboboxOffsetOptions \| boolean` | `undefined`  | Gap between the input and the content.                           |
+| `flip`      | `boolean \| GhostComboboxFlipOptions`   | `true`       | Flip to the opposite side when there is no room.                 |
+| `shift`     | `boolean \| GhostComboboxShiftOptions`  | `true`       | Shift along the axis to stay in view.                            |
+| `strategy`  | `GhostComboboxStrategy`                 | `'absolute'` | CSS positioning strategy.                                        |
+| `portal`    | `boolean`                               | `true`       | Teleport the content while it is open. Closed content is inline. |
+| `portalTo`  | `GhostPortalTarget`                     | `'body'`     | Teleport target.                                                 |
+
+The content is positioned against `GhostComboboxInput`. The listbox is an
+inner element (`data-part="listbox"`) that the input's and trigger's
+`aria-controls` reference.
 
 #### `GhostComboboxOption`
 
-Same as `GhostSelectOption`: `value`, `disabled`, `textValue`, optional `as`.
+Same as `GhostSelectOption`: `value` (required), `disabled`, `textValue`,
+optional `as` (default `div`). When `textValue` is omitted, the option's
+rendered text is used.
 
 #### `GhostComboboxGroup` / `GhostComboboxLabel`
 
@@ -187,16 +219,36 @@ empty result.
 internal `searchRequestId` on each change and emits `search` with payload
 `{ query: string, requestId: number }`.
 
-Both selection and open use `useControllableState`. Switching controlled ↔
-uncontrolled after setup is unsupported ([GHOST001](../warnings.md#ghost001)).
+Selection, search, and open all use `useControllableState`. Switching
+controlled ↔ uncontrolled after setup is unsupported
+([GHOST001](../warnings.md#ghost001)).
+
+The `search` event reports queries the consumer should act on: it fires when
+the user types and when [focus departure](#focus-departure) resets the query.
+Selecting an option in single mode writes the option's label into the query,
+and a form reset writes `defaultSearch`; both emit `update:search` only, with
+no `search` event and no new `requestId`.
+
+#### Form reset
+
+A native `reset` of the owner form sets the selection to the **current**
+`defaultValue` prop (or the empty value for the mode) and the query to
+`defaultSearch`. Unlike [GhostInput](/specs/input#v-model-contracts), the
+baseline is not captured at mount. The timing matches: the write happens in a
+task after the `reset` event has fully dispatched, a canceled reset is a
+no-op, and a controlled parent stays authoritative. Without `name` there is
+no mirror, and the owner form is found through the combobox input.
 
 ### Events, slots, and exposed methods
 
-- `search` — `{ query, requestId }` after each query change (alongside
-  `update:search`).
+- `search` — `{ query, requestId }` after a typed or focus-departure query
+  change (alongside `update:search`; see [v-model contracts](#v-model-contracts)).
 - Default slot holds input, optional trigger, content, empty, and options.
-- Each part exposes `{ element, focus(), blur() }`.
-- Root exposes `element` on the combobox input; `focus()` focuses the input.
+- `GhostComboboxInput`, `GhostComboboxTrigger`, `GhostComboboxContent`, and
+  `GhostComboboxOption` expose `{ element, focus(), blur() }`.
+  `GhostComboboxGroup`, `GhostComboboxLabel`, and `GhostComboboxEmpty` expose
+  nothing.
+- Root exposes `element` (the combobox input), `focus()`, and `blur()`.
 
 ### `useGhostComboboxAsyncSearch`
 
@@ -208,14 +260,23 @@ responses must not touch `loading`, options, or any other UI state.
 
 ## State model
 
-| Surface | Attribute / state                                          |
-| ------- | ---------------------------------------------------------- |
-| Input   | `data-part="input"`, `data-state="open" \| "closed"`       |
-| Trigger | `data-part="trigger"`, `data-state="open" \| "closed"`     |
-| Content | `data-part="content"`, `data-state`, `data-placement`      |
-| Listbox | `data-part="listbox"`                                      |
-| Option  | `data-part="option"`, `data-state="checked" \| "disabled"` |
-| Empty   | `data-part="empty"`                                        |
+| Surface     | Attribute / state                                                                                        |
+| ----------- | -------------------------------------------------------------------------------------------------------- |
+| Input       | `data-part="input"`, `data-state="open" \| "closed"`                                                     |
+| Trigger     | `data-part="trigger"`, `data-state="open" \| "closed"`                                                   |
+| Content     | `data-part="content"`, `data-state="open" \| "closed"`, `data-placement` while open                      |
+| Listbox     | `data-part="listbox"`                                                                                    |
+| Option      | `data-part="option"`, `data-state="checked" \| "active" \| "disabled"`, `data-highlighted`, `data-value` |
+| Group       | `data-part="group"`                                                                                      |
+| Label       | `data-part="label"`                                                                                      |
+| Empty       | `data-part="empty"`                                                                                      |
+| Live region | `data-part="announcer"`                                                                                  |
+
+Option `data-state` holds one value with the precedence `checked`, then
+`active` (highlighted), then `disabled`; it is omitted otherwise. Because a
+selected option keeps `checked` while highlighted, style the highlight from
+`data-highlighted`, which is present on the highlighted option whatever its
+`data-state`.
 
 Open content stays mounted while closed with `hidden` / `inert` (options register).
 Floating and dismiss layers attach while open.
@@ -230,13 +291,39 @@ moving in visual order.
 
 ### Loading, empty, disabled, read-only, and error states
 
-| State    | Precedence / behavior                                                            |
-| -------- | -------------------------------------------------------------------------------- |
-| Disabled | Blocks open, search, and selection; `aria-disabled` on input.                    |
-| Loading  | `GhostComboboxEmpty` hidden; live region “Loading results”; listbox `aria-busy`. |
-| Empty    | Open + !loading + zero options → show `GhostComboboxEmpty`.                      |
-| Invalid  | Root `invalid` → `aria-invalid` on input.                                        |
-| Required | Empty selection fails constraint validation on submit mirror.                    |
+| State    | Precedence / behavior                                                                                                                                                 |
+| -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Disabled | Blocks open, search, and selection. Native `disabled` on a native input, button trigger, and the mirror; `aria-disabled` on options and on a non-native element host. |
+| Loading  | `GhostComboboxEmpty` hidden; live region “Loading results”; listbox `aria-busy`.                                                                                      |
+| Empty    | Open + !loading + zero options → show `GhostComboboxEmpty`.                                                                                                           |
+| Invalid  | Root `invalid` → `aria-invalid` on input.                                                                                                                             |
+| Required | Empty selection fails constraint validation on submit mirror.                                                                                                         |
+
+Required validation needs `name`: without a mirror, root `required` only sets
+`aria-required` on the input. When the mirror fails validation on submit, the
+root cancels the mirror's `invalid` event, so the browser shows no validation
+bubble, moves focus to the combobox input, and sets `aria-invalid="true"` on
+it until a value is selected. Showing an error message is the consumer's job
+(for example `GhostFieldError`). `messages.required` (default
+`'Select a value.'`) is the mirror's `validationMessage`.
+
+#### Field composition
+
+`<GhostComboboxInput v-bind="field" />` inside `GhostFieldControl` gives the
+input the field's `id`, `aria-describedby`, `aria-invalid` (combined with root
+`invalid`), `aria-required`, and `disabled`. Two limits follow from the slot
+props landing on the input part, not the root:
+
+- Field `disabled` disables the input only. Set `disabled` on `GhostCombobox`
+  as well to disable the trigger and options.
+- Known limitation: field `required` also reaches the text input as native
+  `required`. That input holds the query, which in multiple mode is empty
+  once focus has left the widget, so a multiple combobox inside a required
+  `GhostField` blocks native form submission even with values selected. Until that changes, do not spread the slot's `required` onto the
+  input in multiple mode (bind the other slot props, and set `required` on
+  the root with a `name`). The intended behavior is that the input carries
+  `aria-required` only and the root mirror owns constraint validation; see
+  the non-blocking question in this spec's frontmatter.
 
 ### Async behavior
 
@@ -272,14 +359,19 @@ does not read arbitrary object arrays.
 ### Semantics
 
 - `GhostComboboxInput`: `role="combobox"`, `aria-autocomplete="list"`,
-  `aria-expanded`, `aria-controls` → listbox id, `aria-activedescendant` when
-  highlight present, `aria-invalid`, `aria-required` when applicable.
+  `aria-haspopup="listbox"`, `aria-expanded`, `aria-controls` → listbox id,
+  `aria-activedescendant` when open with a highlight, `aria-invalid`,
+  `aria-required` when applicable. Its accessible name is consumer-supplied
+  (`GhostField`, `<label for>`, `aria-label`, or `aria-labelledby`).
+- `GhostComboboxTrigger`: `aria-expanded` and `aria-controls` → listbox id.
+- `GhostComboboxContent`: `role="presentation"` wrapper around the listbox.
 - Listbox: `role="listbox"`, `aria-labelledby` → input id, `aria-busy` when loading.
   While open, not loading, and without registered options, the popup element
   drops `role="listbox"` and `aria-labelledby` (a listbox must own options) and
   shows `GhostComboboxEmpty` as plain text; it keeps its id for `aria-controls`.
-- Options: `role="option"`, `aria-selected` (true for each selected value in
-  multiple mode).
+- Options: `role="option"`, `aria-selected` `"true"` / `"false"` (true for
+  each selected value in multiple mode), `aria-disabled="true"` when disabled.
+- Groups: `role="group"`, `aria-labelledby` → the `GhostComboboxLabel` id.
 - Polite live region on root announces loading transitions and
   “N results available” when not loading and open (result count = registered
   enabled options).
@@ -291,10 +383,23 @@ does not read arbitrary object arrays.
 | `ArrowDown` / `ArrowUp` | Input                  | Opens if closed; moves `aria-activedescendant` among enabled options. |
 | `Enter`                 | Input                  | Selects highlighted option (toggle in multiple); single closes list.  |
 | `Escape`                | Input                  | Closes list; clears highlight.                                        |
-| Printable keys          | Input                  | Updates search; consumer replaces options.                            |
+| Printable keys          | Input                  | Updates search and opens the list; consumer replaces options.         |
 | `Home` / `End`          | Input (open)           | First / last enabled option highlight.                                |
 | `Enter` / `Space`       | Trigger                | Toggles the list and moves focus to the input.                        |
 | `Tab` / `Shift+Tab`     | Input or trigger       | Native tab order. Leaving the widget closes the list (see below).     |
+
+Details the table leaves out:
+
+- Opening never highlights an option by itself. The first `ArrowDown`
+  highlights the first enabled option and the first `ArrowUp` the last, even
+  when another option is selected. The highlight wraps at both ends.
+- `Enter` is handled only while the list is open with a highlighted option.
+  Otherwise it is not prevented, so an owning form gets the browser's
+  implicit submission.
+- `Escape` is handled only while the list is open. A closed combobox leaves
+  it to the page; the query is not cleared.
+- `Home` / `End` move the caret natively while the list is closed.
+- A click on the input opens the list. Focusing the input does not.
 
 Keys that belong to an active IME composition are not combobox commands:
 while `isComposing` is `true`, or the keydown reports the legacy `keyCode` 229
@@ -317,7 +422,7 @@ Tab order: input (and trigger when present). On open, focus stays on input.
 On close, focus remains on input. Outside dismiss restores focus per
 `useDismissableLayer` / `useFocusScope` (`trapped: false`).
 
-#### Focus departure (GHO-166)
+#### Focus departure
 
 The **widget** is the combobox input, the optional `GhostComboboxTrigger`, and
 the owned `GhostComboboxContent` surface, whether it renders inline
@@ -372,7 +477,8 @@ performance optimization for very large unvirtualized lists.
 ## Rendering and customization
 
 `data-part`, `data-state`, `data-placement`, classes `ghost-combobox-content`,
-`ghost-combobox-input`. Themed CSS uses `--ghost-*` tokens only (mirrors Select).
+`ghost-combobox-input`, `ghost-combobox-trigger`, `ghost-combobox-empty`.
+Themed CSS uses `--ghost-*` tokens only (mirrors Select).
 Because DOM focus stays in the input, the themed highlighted option draws the
 focus-ring token inset, like a focused Select option; the muted highlight fill
 alone is under 3:1 against the panel and matches the checked fill.
@@ -386,6 +492,12 @@ Content merges consumer `class` (string, array, or object) and `style` with
 `useGhostId` for input, listbox, options, live region. Closed combobox: SSR
 outputs input, closed listbox shell, optional options, submit mirror when `name`
 set. `expectSsrHydration` covers closed default.
+
+Options register after mount, so the selected option's label is not known on
+the server: a single-mode combobox with a selection renders the query text
+(empty by default) in the input, and the label appears after hydration. Pass
+the label as `defaultSearch` (or controlled `search`) to render it on the
+server. The mirror's value is in the server markup either way.
 
 ### Mobile and touch
 
@@ -430,7 +542,7 @@ of `pnpm verify`).
   (`isComposing` and `keyCode` 229) leaves ArrowUp/Down, `Home` / `End`,
   `Enter`, `Escape`, and printable keys to the input method without model,
   search, or open-state changes, still calls consumer `onKeydown`, and normal
-  keys resume afterwards; focus departure (GHO-166): focus moving to an
+  keys resume afterwards; focus departure: focus moving to an
   external element or `blur()` closes and emits `update:open` `false` without
   restoring focus, single resets search to the committed label and multiple to
   `''` without selection emits, internal input → trigger and option pointer
@@ -440,7 +552,7 @@ of `pnpm verify`).
 - **E2E + axe:** keyboard path on playground demo, async example smoke,
   `aria-activedescendant` in rendered order after list changes, Chromium
   DevTools-protocol IME composition plus WebKit-style `keyCode` 229 keys
-  (`tests/e2e/ime-composition.spec.ts`); focus departure (GHO-166) with real
+  (`tests/e2e/ime-composition.spec.ts`); focus departure with real
   `Tab` / `Shift+Tab` and external `focus()` asserting the focused destination,
   `aria-expanded`, and popup visibility for inline and portaled content,
   input → trigger internal moves, option pointer selection, single vs multiple
@@ -469,20 +581,29 @@ Additive Changesets for `@ghostvue/vue` and `@ghostvue/themes`.
 
 ## Open architectural questions
 
-None blocking.
+None blocking. One non-blocking question is recorded in this spec's
+frontmatter: native `required` on the text input under
+[Field composition](#field-composition).
 
 ## Follow-ups
 
 - Creatable options and inline multi-value tags.
-- [GHO-43](https://linear.app/ghost-vue/issue/GHO-43): i18n for polite
-  announcement strings (`loading`, `empty`, `results` callback) and required
-  validation (`required`) is exposed via reactive `messages`
-  (`GhostComboboxMessages`) on `GhostCombobox`, `useGhostCombobox`, and the
-  themed wrapper, keeping English defaults.
+- Localization: the polite announcement strings (`loading`, `empty`, the
+  `results` callback) and the required validation message (`required`) are
+  overridable through reactive `messages` (`GhostComboboxMessages`) on
+  `GhostCombobox`, `useGhostCombobox`, and the themed wrapper. Defaults are
+  English (`'Loading results'`, `'No results available'`,
+  `'<count> results available'`, `'Select a value.'`); the default `results`
+  string is not pluralized, so supply `messages.results` where a count of one
+  must read correctly.
 
-### Form submit (multiple)
+### Form submit
 
-`multiple` with `name` renders one visually hidden `input[type=text]` per selected
-value, each sharing the same `name` (native `<select multiple>` semantics). Values
-containing commas are submitted without encoding ambiguity. Required validation uses
-a single empty mirror when nothing is selected.
+With `name`, the root renders a visually hidden, `aria-hidden`,
+non-tabbable `input[type=text]` mirror (a text input, not `type="hidden"`, so
+native `required` validation applies). Single mode renders one mirror holding
+the selected value, or an empty string. `multiple` renders one mirror per
+selected value, each sharing the same `name` (native `<select multiple>`
+semantics), so values containing commas are submitted without encoding
+ambiguity; a single empty mirror is rendered when nothing is selected, and it
+carries the required validation.

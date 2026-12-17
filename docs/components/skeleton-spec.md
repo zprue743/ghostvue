@@ -6,7 +6,9 @@ components:
 packages:
   - '@ghostvue/vue'
   - '@ghostvue/themes'
-specStatus: proposed
+specStatus: approved
+approval:
+  evidence: 'zprue743 approved the specification on 2026-12-17, together with the rest of the display components family, after an independent spec-versus-shipped review of the reconciled text whose recommended changes were all applied; recorded in PR #890: https://github.com/zprue743/ghostvue/pull/890. Non-blocking unresolved questions stay open. Design approval only; not merge approval of any implementation.'
 manifests:
   - packages/vue/manifests/ghost-skeleton.manifest.json
   - packages/themes/manifests/ghost-skeleton.manifest.json
@@ -42,9 +44,7 @@ unresolvedQuestions: []
 
 # GhostSkeleton specification
 
-**Status:** Proposed. Reconciled with the shipped behavior on 2026-12-15;
-approval is requested together with the rest of the display components
-family.
+**Status:** Approved on 2026-12-17 by @zprue743 with the rest of the display components family, after an independent review of the reconciliation (2026-12-15) whose recommended changes were all applied; recorded in [PR #890](https://github.com/zprue743/ghostvue/pull/890).
 
 ## Purpose and user problems
 
@@ -147,9 +147,10 @@ No component-specific events are declared. Native listeners that fall through
 never fire in practice because `inert` suppresses interaction.
 
 No methods are exposed. The root is never interactive, so there is no
-imperative `focus()` contract. Consumers that need the element can attach a
-plain template ref through Vue's component-ref `el` on a native host, or wrap
-the instance.
+imperative `focus()` contract. Consumers that need the element attach a `ref`
+and read the component instance's `$el`, which is the skeleton root on both
+the unstyled component and the themed wrapper (the themed wrapper adds no
+element).
 
 ## State model
 
@@ -247,11 +248,11 @@ review.
 
 ### When Spinner, Skeleton, or status text is appropriate
 
-| Pattern     | Use when                                                                                             | Do not use when                                                                 |
-| ----------- | ---------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
-| Skeleton    | The resulting layout is known and should stay stable. Decorative. Always pair with status/busy.      | The wait has no predictable shape, or the wait _is_ the message.                |
-| Spinner     | A single control or unknown-shape region is pending (`GhostButton` `loading`, later `GhostSpinner`). | Many spinners in a table; they are visually noisy and still need a status text. |
-| Status text | Assistive technology (and often sighted users) must hear or read that loading is happening.          | As the only treatment when layout collapse would be disorienting.               |
+| Pattern     | Use when                                                                                        | Do not use when                                                                 |
+| ----------- | ----------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
+| Skeleton    | The resulting layout is known and should stay stable. Decorative. Always pair with status/busy. | The wait has no predictable shape, or the wait _is_ the message.                |
+| Spinner     | A single control or unknown-shape region is pending (`GhostButton` `loading`, `GhostSpinner`).  | Many spinners in a table; they are visually noisy and still need a status text. |
+| Status text | Assistive technology (and often sighted users) must hear or read that loading is happening.     | As the only treatment when layout collapse would be disorienting.               |
 
 Color and motion on the skeleton are not a text alternative. WCAG 4.1.3
 (Status Messages) is satisfied by the consumer's status text, not by this
@@ -276,21 +277,29 @@ There is no `data-state`, no `pt` object, and no public `data-ghost-*`
 attribute on the component. Theme hosts already use `data-ghost-theme` /
 `data-ghost-mode` / `data-ghost-density` on ancestors.
 
-Themed CSS applies under `.ghost-theme` or `.ghost-themed-scope`. Visual
-values come only from semantic `--ghost-*` tokens:
+Themed CSS applies under `.ghost-theme` or `.ghost-themed-scope`, and to any
+root that carries `data-themed`. A headless `GhostSkeleton` inside one of
+those ancestors is styled too. Visual values come only from semantic
+`--ghost-*` tokens:
 
 - fill `--ghost-surface-muted-bg`
 - shimmer highlight `--ghost-surface-subtle-bg`
 - text radius `--ghost-radius-sm`; rect `--ghost-radius-md`; circle `50%`
   (geometry, not a token — a circle must stay a circle at every roundness)
-- default text block size `--ghost-type-size-md`; default circle size
-  `--ghost-control-size-md-min`; default inline size `100%` for text/rect
+- default text block size `--ghost-type-size-md`; default rect block size and
+  default circle size `--ghost-control-size-md-min`; default inline size
+  `100%` for text/rect
 - shimmer period `--ghost-motion-duration-expressive`
 
 No new tokens. Private `--_ghost-*` wiring is unpublished.
 
-Recipe CSS must not force `display: block` on `td` / `th`, which would break
-table layout when `as="td"`.
+The recipe displays the root as `inline-block`, except that `td` / `th` roots
+keep `display: table-cell` and `li` roots keep `display: list-item`. Recipe
+CSS must not force `display: block` on `td` / `th`, which would break table
+layout when `as="td"`. With `as="td"` or `as="th"` the cell itself is the
+bone: the fill covers the whole cell, and the default `inline-size: 100%`
+applies to the cell, so set an explicit `inline-size` on skeleton cells when
+column widths matter.
 
 ## Environment behavior
 

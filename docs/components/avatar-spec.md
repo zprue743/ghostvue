@@ -6,7 +6,9 @@ components:
 packages:
   - '@ghostvue/vue'
   - '@ghostvue/themes'
-specStatus: proposed
+specStatus: approved
+approval:
+  evidence: 'zprue743 approved the specification on 2026-12-17, together with the rest of the display components family, after an independent spec-versus-shipped review of the reconciled text whose recommended changes were all applied; recorded in PR #890: https://github.com/zprue743/ghostvue/pull/890. Non-blocking unresolved questions stay open. Design approval only; not merge approval of any implementation.'
 manifests:
   - packages/vue/manifests/ghost-avatar.manifest.json
   - packages/themes/manifests/ghost-avatar.manifest.json
@@ -37,14 +39,15 @@ sections:
     applicable: true
   compatibility:
     applicable: true
-unresolvedQuestions: []
+unresolvedQuestions:
+  - question: 'While the fallback shows, assistive technology reads the derived initials ("AL"), not the full name, and the spoken text changes once the image loads. Should the root expose the resolved alt text (for example role="img" with aria-label) while the fallback shows? This changes accessibility semantics.'
+    blocking: false
+    reviewer: zprue743
 ---
 
 # GhostAvatar specification
 
-**Status:** Proposed. Reconciled with the shipped behavior on 2026-12-15;
-approval is requested together with the rest of the display components
-family.
+**Status:** Approved on 2026-12-17 by @zprue743 with the rest of the display components family, after an independent review of the reconciliation (2026-12-15) whose recommended changes were all applied; recorded in [PR #890](https://github.com/zprue743/ghostvue/pull/890).
 
 ## Purpose and user problems
 
@@ -71,15 +74,20 @@ accessible names whether the photo loads or not.
 
 Headless `@ghostvue/vue` `GhostAvatar` / `useGhostAvatar`:
 
-| Prop   | Type              | Default  | Contract                                                                                                                                                |
-| ------ | ----------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `src`  | `string`          | —        | Image URL. When set, the client probes load after mount. Omit for initials-only use; a whitespace-only value counts as omitted.                         |
-| `alt`  | `string`          | —        | Accessible name for the `<img>` when loaded. Falls back to `name` when omitted. Use `""` when the surrounding context names the entity.                 |
-| `name` | `string`          | —        | Derives fallback initials (up to two graphemes from the first two words; punctuation-only words are skipped). Also used as `alt` when `alt` is omitted. |
-| `as`   | `'span' \| 'div'` | `'span'` | Root host. Must stay valid HTML phrasing or flow content for the chosen parent.                                                                         |
+| Prop   | Type              | Default  | Contract                                                                                                                                                           |
+| ------ | ----------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `src`  | `string`          | —        | Image URL. When set, the client probes load after mount. Omit for initials-only use; a whitespace-only value counts as omitted.                                    |
+| `alt`  | `string`          | —        | Accessible name for the `<img>` when loaded. Falls back to `name` when omitted. Use `""` when the surrounding context names the entity.                            |
+| `name` | `string`          | —        | Derives fallback initials (up to two characters from the first two words; punctuation-only words are skipped). Also used, trimmed, as `alt` when `alt` is omitted. |
+| `as`   | `'span' \| 'div'` | `'span'` | Root host. Must stay valid HTML phrasing or flow content for the chosen parent.                                                                                    |
 
-Native attributes on the root host fall through. Named ESM exports: `GhostAvatar`,
-`useGhostAvatar`, `deriveGhostAvatarInitials`, and the types below.
+Native attributes on the root host fall through. Fallthrough attributes are
+applied after the component's own, so a consumer `data-part` or `data-state`
+on the root replaces the generated value; do not set them. Named ESM exports:
+`GhostAvatar`, `useGhostAvatar`, `deriveGhostAvatarInitials`, and the types
+`GhostAvatarProps`, `GhostAvatarElement`, `GhostAvatarImageStatus`,
+`GhostAvatarDataState`, `GhostAvatarExposed`, `UseGhostAvatarOptions`,
+`GhostAvatarRootProps`, and `GhostAvatarImageProps`.
 
 The root carries class `ghost-avatar`, `data-part="root"`, and `data-state` when
 the image pipeline is active:
@@ -108,7 +116,9 @@ Themed `@ghostvue/themes` `GhostAvatar` wraps the unstyled component:
 | `size` | `'sm' \| 'md' \| 'lg'` | `'md'`  | Square dimensions. Default omits `data-size`. |
 
 The themed wrapper sets `data-size` only for non-default values and scopes CSS
-with `.ghost-themed-scope` (`display: contents`).
+with a `span.ghost-themed-scope` wrapper (`display: contents`). Fallthrough
+attributes and the exposed `element` belong to the inner avatar root, not to
+that wrapper.
 
 ### v-model contracts
 
@@ -135,6 +145,12 @@ pictographic emoji (`\p{Extended_Pictographic}`), such as a standalone `&`,
 remaining words (locale uppercased), or the first two characters of a single
 remaining word. Returns `""` for empty input or when no word remains, so the
 fallback content decides what shows.
+
+A character here is one Unicode code point, not a grapheme cluster. A
+decomposed accent is dropped (`"e\u0301ric"` gives `E`), a ZWJ emoji sequence
+contributes only its first code point, and a word made only of a flag
+(regional indicators) is skipped like punctuation. Consumers who need exact
+initials for such names pass them through the `fallback` slot.
 
 ## State model
 
@@ -172,12 +188,19 @@ pattern; follow
 [Names and Descriptions](https://www.w3.org/WAI/ARIA/apg/practices/names-and-descriptions/).
 
 When the image is shown, the `<img>` `alt` is the accessible name (from `alt`
-or `name`). When only initials or slot fallback is shown, the text content is
-the name. Do not set `aria-label` on the root when text or `img alt` already
-names the entity. Icon-only fallback slots need visible or hidden text.
+or `name`). While the fallback is shown (no `src`, loading, or error), `alt`
+is not rendered anywhere: assistive technology reads the fallback text, which
+by default is the derived initials (`AL`), not the full `name`. A standalone
+avatar therefore reads differently before and after its image loads. Give the
+full name in adjacent text or in the `fallback` slot (visually hidden text is
+fine) when the avatar is the only thing that names the entity. Do not set
+`aria-label` on the root: a `span` or `div` without a role cannot be named.
+Icon-only fallback slots need visible or hidden text.
 
-Decorative avatars inside a labeled control may use `alt=""` and keep the name
-on the parent.
+Decorative avatars inside a labeled control keep the name on the parent.
+`alt=""` silences only the loaded image; the fallback initials are still
+text. To keep both out of the accessibility tree, also set
+`aria-hidden="true"` on the root through fallthrough.
 
 ### Keyboard interaction
 
@@ -190,8 +213,10 @@ No focus management.
 
 ### Assistive technology expectations
 
-Screen readers read the image `alt` or fallback text. Loading is not announced;
-the fallback text is present during load so the name does not flash empty.
+Screen readers read the image `alt` once the image has loaded, and the
+fallback text (initials or slot content) before that and after an error.
+Loading is not announced; the fallback text is present during load so the
+avatar is never empty.
 
 ## Rendering and customization
 
@@ -211,8 +236,8 @@ only.
 
 With `src` set, SSR and the first client paint show the fallback with
 `data-state="loading"` and no `<img>`. After a successful client load, the `<img>`
-appears. This matches `GHOST_KBD_SSR_PLATFORM` / deferred-client patterns and
-must pass `expectSsrHydration`.
+appears. This is the same deferred-client pattern `GhostKbd` uses for
+`platform="auto"`, and it must pass `expectSsrHydration`.
 
 ### Mobile and touch
 
@@ -255,3 +280,11 @@ Additive; minor Changesets for `@ghostvue/vue` and `@ghostvue/themes`.
 
 None blocking. GHO-38 remains undecided; this component reuses existing
 `data-part` / `data-state` conventions.
+
+- **Fallback accessible name.** Non-blocking, recorded in the frontmatter. The
+  shipped fallback exposes initials as plain text. The alternative is to
+  expose the resolved `alt` on the root while the fallback shows (for example
+  `role="img"` with `aria-label`), which makes the spoken name stable across
+  loading but changes the role of the root. Until that is decided, the
+  guidance under [Semantics and relationships](#semantics-and-relationships)
+  applies.
