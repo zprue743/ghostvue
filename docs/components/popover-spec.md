@@ -344,19 +344,27 @@ option and should not change keyboard behavior.
 **Keyboard rows.** These replace the `Tab` / `Shift+Tab` row of
 [Keyboard interaction](#keyboard-interaction):
 
-| Key                 | Where                                                                          | Behavior                                                                                 |
-| ------------------- | ------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------- |
-| `Tab`               | Last stop in `GhostPopoverContent`, or the content itself when it has no stops | Moves focus to the stop after the trigger. The popover stays open.                       |
-| `Shift+Tab`         | First stop in `GhostPopoverContent`, or the content itself                     | Moves focus to the trigger. The popover stays open.                                      |
-| `Tab`               | `GhostPopoverTrigger` while open                                               | Moves focus to the first stop in the content, or to the content itself when it has none. |
-| `Shift+Tab`         | The stop after the trigger, while open                                         | Moves focus to the last stop in the content.                                             |
-| `Tab` / `Shift+Tab` | Any other stop inside `GhostPopoverContent`                                    | Moves between the content's stops. Focus is never trapped.                               |
+| Key                 | Where                                                                          | Behavior                                                                                      |
+| ------------------- | ------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------- |
+| `Tab`               | Last stop in `GhostPopoverContent`, or the content itself when it has no stops | Moves focus to the stop after the trigger. The popover stays open.                            |
+| `Shift+Tab`         | First stop in `GhostPopoverContent`, or the content itself                     | Moves focus to the trigger. The popover stays open.                                           |
+| `Tab`               | `GhostPopoverTrigger` while open                                               | Moves focus to the first stop in the content. Content with no stops is skipped (see below).   |
+| `Shift+Tab`         | The stop after the trigger, while open                                         | Moves focus to the last stop in the content, or to the trigger when the content has no stops. |
+| `Tab` / `Shift+Tab` | Any other stop inside `GhostPopoverContent`                                    | Moves between the content's stops. Focus is never trapped.                                    |
 
 `Tab` is measured from the trigger: the content takes the place immediately
 after its trigger in the Tab order, whether it is portaled or inline. `portal`
 changes where the content renders, not where `Tab` goes. With `portal=false`
 this is the browser's own order and the component handles no key. With a
 portaled surface the component moves focus itself on the four edges above.
+
+The content element itself is not a tab stop (`tabindex="-1"`). It holds focus
+only when it was focused on open because it has no stops; from there `Tab`
+and `Shift+Tab` follow the first two rows. Content with no stops is therefore
+skipped by `Tab` from the trigger, which then reaches the stop after the
+trigger, and by `Shift+Tab` from that stop, which reaches the trigger. This
+matches the browser's own order for an inline popover, so portaled and inline
+content behave the same.
 
 Leaving the content with `Tab` does not close the popover. It is a non-modal
 dialog, so the page stays usable while it is open. This differs on purpose
