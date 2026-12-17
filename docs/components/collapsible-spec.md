@@ -42,7 +42,10 @@ sections:
     applicable: true
   compatibility:
     applicable: true
-unresolvedQuestions: []
+unresolvedQuestions:
+  - question: '`GhostCollapsibleTrigger` drops a consumer `tabindex` or `role` on the default `<button>` host and on a component host; only a non-button string host honors them. Forward both on every host, or keep the restriction as the documented contract.'
+    blocking: false
+    reviewer: zprue743
 ---
 
 # GhostCollapsible specification
@@ -69,9 +72,9 @@ relationships, and SSR-stable markup without reimplementing disclosure wiring.
 
 ## Non-goals
 
-- Accordion coordination (only one open panel, roving focus, or arrow-key
-  navigation). That belongs to a future `GhostAccordion` built on
-  `GhostCollapsible`.
+- Accordion coordination (only one open panel or arrow-key navigation between
+  headers). That belongs to `GhostAccordion`, which is built on
+  `GhostCollapsible` (see the [accordion specification](/specs/accordion)).
 - Floating overlays, portaling, focus trapping, or modal semantics (`GhostPopover`,
   `GhostDialog`).
 - DataTable row expansion state machines or server-driven lazy load. Consumers
@@ -125,7 +128,25 @@ Themed exports from `@ghostvue/themes`:
 | `as`               | `GhostCollapsibleContentElement` (`Component \| string`) | `'div'` | Element tag or component for the panel.                                                                       |
 | `disableAnimation` | `boolean`                                                | `false` | When `true`, sets `data-animation="off"` so theme height transitions are skipped even when motion is allowed. |
 
-Native attributes and listeners fall through to the rendered root element.
+Native attributes and listeners fall through to the element that
+`GhostCollapsibleTrigger` and `GhostCollapsibleContent` render, with these
+component-owned exceptions:
+
+- `GhostCollapsible` is renderless (it renders only its slot), so it has no
+  element. Attributes passed to it are dropped, and Vue warns about them in
+  development. Put `class`, `id`, and similar attributes on a wrapper element
+  or on the parts.
+- Trigger: `aria-expanded`, `aria-controls`, `data-part`, and `data-state`
+  are always set by the component. A consumer `id` is used and becomes the
+  panel's `aria-labelledby` target. `type` is honored on a `<button>` or
+  component host. `role` and `tabindex` are honored only on a non-button
+  element host; on the default `<button>` and on a component host they are
+  dropped (see [Open architectural questions](#open-architectural-questions)).
+  Consumer `click` and `keydown` listeners are called by the trigger, not
+  attached natively (see the disabled rules below).
+- Content: `data-part` and `data-state` are always set by the component. A
+  consumer `id` is used and becomes the trigger's `aria-controls` target. A
+  consumer `hidden` attribute is ignored: the component owns `hidden`.
 
 ### v-model contracts
 
@@ -134,7 +155,7 @@ Native attributes and listeners fall through to the rendered root element.
 - When `open` is `undefined` (omitted), internal state starts at `defaultOpen`
   and updates on user toggles while still emitting `update:open`.
 - When `open` is `boolean`, `update:open` is emitted and the consumer owns the
-  state update.
+  state update. A parent that ignores the event keeps the panel as it was.
 
 ### Events, callbacks, slots, and exposed methods
 
@@ -144,6 +165,12 @@ Native attributes and listeners fall through to the rendered root element.
   `disabled` check.
 - `GhostCollapsibleTrigger` and `GhostCollapsibleContent` expose
   `{ element: HTMLElement | null, focus(options?: FocusOptions): void, blur(): void }`.
+  The themed wrappers forward the same members. `GhostCollapsible` exposes
+  nothing.
+- `useGhostCollapsible({ open, defaultOpen, onOpenChange })` returns
+  `{ isOpen, open(), close(), toggle(), triggerId, contentId }` for custom
+  markup. `open()` and `close()` do nothing when the state already matches.
+  It does not know about `disabled`.
 
 ## State model
 
@@ -151,6 +178,15 @@ Native attributes and listeners fall through to the rendered root element.
 - `GhostCollapsibleContent` stays mounted in document order. When closed it uses
   the native `hidden` attribute (not `v-if`) so layout identity is stable for
   tables and SSR.
+- **When `hidden` is set.** A headless panel gets `hidden` in the same update
+  that closes it. A themed panel (one that carries `data-themed` or sits
+  under `.ghost-theme` / `.ghost-themed-scope`) with motion allowed keeps
+  `data-state="closed"` without `hidden` until its height transition ends,
+  or for at most 400 ms, so the theme can animate the close. During that
+  time the closing content is still in the accessibility tree and its
+  controls can still take focus. `disableAnimation`, `data-animation="off"`,
+  and `prefers-reduced-motion: reduce` set `hidden` at once. Opening always
+  removes `hidden` at once.
 - `data-state="open" | "closed"` is set on trigger and content.
 - `data-animation="off"` is set on content when `disableAnimation` is `true`.
 
@@ -159,7 +195,9 @@ Native attributes and listeners fall through to the rendered root element.
 `GhostCollapsibleTrigger` honors root and local `disabled`. Disabled triggers
 ignore click and disclosure keyboard activation, and consumer `click` /
 `keydown` listeners are not called while disabled. A consumer listener that
-calls `preventDefault()` cancels the toggle.
+calls `preventDefault()` cancels the toggle. `disabled` blocks only the
+trigger: a disabled collapsible keeps its current state, and a controlled
+`open`, the slot `toggle`, and the composable still change it.
 
 ## Consumer data
 
@@ -179,7 +217,12 @@ Follows
 - `GhostCollapsibleContent` renders `id` (matching `aria-controls`), `hidden`
   when closed, `data-part="content"`, `data-state="open" | "closed"`, and
   `aria-labelledby="<triggerId>"` by default unless the consumer provides
-  `aria-label` or `aria-labelledby`.
+  `aria-label` or `aria-labelledby`. The default `aria-labelledby` is set
+  only while a `GhostCollapsibleTrigger` is mounted in the same root. The
+  panel has no role of its own.
+- The trigger's `aria-controls` always names the content id, so render a
+  `GhostCollapsibleContent` in the same root; without one the reference
+  points at no element.
 
 ### Keyboard interaction
 
@@ -188,7 +231,10 @@ Follows
 - **Trigger (non-button host with `role="button"`):** `Enter` and `Space` toggle
   on `keydown` unless disabled or default-prevented on a consumer handler. The
   trigger prevents the key's default action so `Space` does not scroll. A
-  non-button host gets `tabindex="0"` unless the consumer passes `tabindex`.
+  non-button host gets `role="button"` unless the consumer passes `role`, and
+  `tabindex="0"` unless the consumer passes `tabindex`. While disabled it
+  loses the default `tabindex` (a consumer `tabindex` is kept) and the keys
+  do nothing.
 - **Trigger (anchor with `href`):** `Enter` is left to the native link
   activation, whose `click` toggles; `Space` toggles from the handler.
 - **Component host (`as` is a component):** when the component renders a
@@ -211,9 +257,24 @@ Follows
 ## Rendering and customization
 
 - Headless parts use classes `ghost-collapsible-trigger` and
-  `ghost-collapsible-content` for theme recipes.
-- Theme CSS may animate open/close using `data-state` and semantic
-  `--ghost-motion-*` tokens, gated with `@media (prefers-reduced-motion: reduce)`.
+  `ghost-collapsible-content` for theme recipes. A consumer `class` is merged
+  with them.
+- Theme CSS animates open/close using `data-state` and semantic
+  `--ghost-motion-*` tokens, only under
+  `@media (prefers-reduced-motion: no-preference)`.
+- **Theme opt-in.** The collapsible recipe applies under `.ghost-theme` or
+  `.ghost-themed-scope`, or to a part that carries `data-themed`. The themed
+  `GhostCollapsibleTrigger` and `GhostCollapsibleContent` wrappers do not add
+  `data-themed` themselves (the themed accordion parts do), so outside a
+  theme host the consumer adds `data-themed` to each part, as the themed
+  examples do.
+- **Animation shell.** When the content carries `data-themed` and its host is
+  a block element (`div`, `section`, `article`, `aside`, `nav`, `main`,
+  `header`, `footer`) or a component, the slot is wrapped in one
+  `<div data-part="content-inner">` that the theme uses for the
+  `grid-template-rows` transition. List and other hosts (`ul`, `ol`, `dl`)
+  get no shell, and the theme animates `block-size` where the browser
+  supports `interpolate-size`. A headless panel never renders the shell.
 
 ## Environment behavior
 
@@ -230,7 +291,9 @@ Follows
 
 ## Performance
 
-- Content remains one DOM subtree; toggling only flips `hidden` and ARIA state.
+- Content remains one DOM subtree; toggling only flips `hidden`, `data-state`,
+  and ARIA state. A themed close adds one `transitionend` listener and one
+  timer, both removed when the close ends or the panel unmounts.
 
 ## Composition
 
@@ -245,8 +308,12 @@ false` attribute-splitting pattern from `GhostPopover` / `GhostDialog` triggers.
 - Browser: `Enter` / `Space` toggle on the headless and themed triggers with
   focus kept on the trigger (`ghost-collapsible-keyboard.spec.ts`, mapped to
   both keys in the manifest), axe on examples, playground disclosure
-  exercise. Non-button host keys are covered by the Vue tests.
-- Type: public exports consumed from themed and headless entry points.
+  exercise, the deferred `hidden` on a themed close, and the plain variant
+  (`ghost-collapsible.spec.ts`). Non-button host keys are covered by the Vue
+  tests.
+- Integration: themed wrappers and SSR hydration of a closed collapsible.
+- Type: checked through `pnpm typecheck` and the typed examples. There is no
+  dedicated consumer type fixture for the collapsible yet.
 
 ## Documentation plan
 
@@ -260,7 +327,14 @@ New minor export from `@ghostvue/vue` and `@ghostvue/themes`. Requires Changeset
 ## Open architectural questions
 
 None for the minimal disclosure scope; accordion coordination is explicitly
-out of scope (GHO-34).
+out of scope and lives in `GhostAccordion`.
+
+One point is recorded in the frontmatter as non-blocking: the trigger drops
+a consumer `tabindex` or `role` on the default `<button>` host and on a
+component host. A consumer therefore cannot take a button trigger out of the
+tab order with `tabindex="-1"`. The options are to forward both attributes
+on every host (the public API standard's default for native attributes) or
+to keep the restriction as written above.
 
 ## Content variant amendment {#content-variant-amendment}
 

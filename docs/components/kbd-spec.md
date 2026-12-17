@@ -82,10 +82,10 @@ match the reader's platform (`Ctrl` versus `⌘`) without breaking SSR.
 
 Headless `@ghostvue/vue` `GhostKbd` / `useGhostKbd`:
 
-| Prop       | Type                          | Default  | Contract                                                                                                                                                                                                                        |
-| ---------- | ----------------------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `keys`     | `string \| readonly string[]` | omitted  | Key tokens rendered as nested `<kbd data-part="key">` elements. A string is one key; an array is a combination. Tokens are matched case-insensitively. Unknown tokens render as given, except a single letter is uppercased.    |
-| `platform` | `'auto' \| 'apple' \| 'pc'`   | `'auto'` | Selects modifier labels. `'apple'` and `'pc'` are deterministic from the prop. `'auto'` uses the PC labels until after mount, then Apple labels when the browser looks like Apple. See [SSR and hydration](#ssr-and-hydration). |
+| Prop       | Type                          | Default  | Contract                                                                                                                                                                                                                                                                 |
+| ---------- | ----------------------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `keys`     | `string \| readonly string[]` | omitted  | Key tokens rendered as nested `<kbd data-part="key">` elements. A string is one key; an array is a combination. Tokens are trimmed, empty tokens are dropped, and matching is case-insensitive. Unknown tokens render as given, except a single character is uppercased. |
+| `platform` | `'auto' \| 'apple' \| 'pc'`   | `'auto'` | Selects modifier labels. `'apple'` and `'pc'` are deterministic from the prop. `'auto'` uses the PC labels until after mount, then Apple labels when the browser looks like Apple. See [SSR and hydration](#ssr-and-hydration).                                          |
 
 Known tokens and aliases:
 
@@ -107,11 +107,20 @@ Known tokens and aliases:
 
 `mod` is the platform primary modifier (Command on Apple, Control on PC). `meta`
 is specifically Meta / Command / Windows and is **not** remapped to Control on
-PC. The strings are not split on `+`, because `+` is a valid key.
+PC. The strings are not split on `+`, because `+` is a valid key:
+`keys="ctrl+k"` is one unknown token and renders as written.
+
+An unknown token longer than one character keeps its casing (`f5` stays `f5`;
+write `F5`). A single character is uppercased with `toUpperCase()`, so `k`
+renders `K`.
 
 Native phrasing attributes, including `id`, `lang`, `title`, `aria-*`, `class`,
-and `data-*`, fall through to the root `<kbd>`. Named ESM exports: `GhostKbd`,
-`useGhostKbd`, and the types above.
+and `data-*`, fall through to the root `<kbd>`. Fallthrough attributes are
+applied after the component's own, so a consumer `data-part` or
+`data-platform` replaces the generated value; do not set them. Named ESM
+exports: `GhostKbd`, `useGhostKbd`, and the types `GhostKbdProps`,
+`GhostKbdPlatform`, `GhostKbdResolvedPlatform`, `GhostKbdKeyItem`,
+`UseGhostKbdOptions`, and `GhostKbdRootProps`.
 
 Themed `@ghostvue/themes` `GhostKbd` wraps the unstyled component and adds one
 visual prop. Same `keys` / `platform` contract; this exists only on the themed
@@ -136,15 +145,19 @@ The default slot supplies key content. When `keys` is omitted, the slot is the
 entire contents of the root `<kbd>` (consumers may nest `<kbd>` or `GhostKbd`).
 When `keys` is set, each token becomes a nested key and the slot, if present,
 is rendered after a separator as additional combination content — typically the
-final letter: `<GhostKbd :keys="['mod']">K</GhostKbd>`.
+final letter: `<GhostKbd :keys="['mod']">K</GhostKbd>`. The trailing separator
+is rendered whenever the slot is passed, so a passed slot that renders nothing
+leaves a dangling `+`.
 
 No component-specific events are declared; native listeners attach to the root
 `<kbd>` and receive the native event.
 
 No methods are exposed. The root is not interactive, so there is no `focus()` /
-`blur()` contract. Consumers that need the element attach a native `ref` through
-the usual Vue component instance (`$el` is the root `kbd` because the unstyled
-component has a single native root).
+`blur()` contract. Consumers that need the element attach a `ref` and read the
+component instance's `$el`: on the unstyled component it is the root `kbd`
+(single native root). On the themed wrapper `$el` is the
+`span.ghost-themed-scope` wrapper and the `kbd` is its only child; the themed
+wrapper exposes no `element` member.
 
 ## State model
 
@@ -225,7 +238,7 @@ There is no `data-state`. Consumers may set `data-size` on the unstyled root
 when they style it themselves; the themed wrapper sets it from `size`.
 
 Recipe CSS applies under `.ghost-theme` or `.ghost-themed-scope`, so a headless
-`GhostKbd` on the same page stays unstyled when the stylesheet is loaded. Token
+`GhostKbd` outside both stays unstyled when the stylesheet is loaded. Token
 values inherit from the nearest `.ghost-theme` / `[data-ghost-theme]`. There is
 no `pt` passthrough object.
 

@@ -37,7 +37,10 @@ sections:
     applicable: true
   compatibility:
     applicable: true
-unresolvedQuestions: []
+unresolvedQuestions:
+  - question: 'Themed GhostSeparator wraps its root in span.ghost-themed-scope, so as="li" renders ul > span > li, which is not valid list markup. Should the themed wrapper attach the recipe without a wrapper element (for example data-themed on the root, as GhostSkeleton does)?'
+    blocking: false
+    reviewer: zprue743
 ---
 
 # GhostSeparator specification
@@ -117,14 +120,23 @@ that spreads `rootProps` onto `as`.
 Native attributes and event listeners fall through to the single root element.
 That fallthrough, not dedicated props, is how consumers attach `id`, `class`,
 `data-*`, and `aria-label` when a semantic separator needs an accessible name.
-The component owns `role` and `aria-orientation`; do not redeclare them as
-props. `useGhostId` is unused: the component does not generate ids.
+The component sets `role`, `aria-orientation`, `data-part`, and
+`data-orientation` from its props. Fallthrough attributes are applied after
+those, so a consumer attribute with the same name replaces the generated
+value: a `role` attribute on a `decorative` separator puts it back in the
+accessibility tree. Use the props, and do not pass those attributes.
+`useGhostId` is unused: the component does not generate ids.
 `useControllableState` is unused: there is no model.
 
 Themed `@ghostvue/themes` `GhostSeparator` wraps the unstyled component. Same
 behavioral props; no extra visual props. Importing it loads the default
-stylesheet and wraps the instance in `.ghost-themed-scope` so recipe CSS
-applies without forcing every `.ghost-separator` on the page.
+stylesheet and wraps the instance in a `span.ghost-themed-scope`
+(`display: contents`) so recipe CSS applies without forcing every
+`.ghost-separator` on the page. Because of that wrapper, themed `as="li"`
+renders `span > li`, which is not a valid child of `<ul>` / `<ol>`. Inside a
+list or list-shaped menu, use the headless `GhostSeparator` under a
+`.ghost-theme` ancestor, or the menu's own separator part. This is recorded
+as a non-blocking question in the frontmatter.
 
 ### v-model contracts
 
@@ -135,8 +147,11 @@ There is no model. Orientation and decorative are consumer-owned props.
 No slots. The root is empty: native `<hr>` is void, and `separator` descendants
 would be presentational anyway. No component-specific events; native listeners
 attach to the root. No methods are exposed. The root is never interactive, so
-there is no `focus()` / `blur()` contract. Consumers that need the element can
-attach a template ref through normal Vue fallthrough.
+there is no `focus()` / `blur()` contract. Consumers that need the element
+attach a `ref` and read the component instance's `$el`: on the unstyled
+component it is the separator root. On the themed wrapper `$el` is the
+`span.ghost-themed-scope` wrapper and the separator is its only child; the
+themed wrapper exposes no `element` member.
 
 ## State model
 
@@ -180,7 +195,9 @@ already removes the semantics.
 A semantic separator may receive an accessible name through fallthrough
 (`aria-label` / `aria-labelledby`) when the grouping needs one. Unnamed
 separators are valid; assistive technology then announces the role without a
-name.
+name. Do not name a `decorative` separator: a global ARIA attribute such as
+`aria-label` on a `role="none"` element makes browsers ignore the
+presentational role and expose the element again.
 
 The component never sets `tabindex` and never becomes a window splitter.
 
@@ -220,7 +237,7 @@ is expressed as `role`, which CSS must not rely on for the visible line
 because decorative and semantic instances look the same.
 
 Recipe CSS applies under `.ghost-theme` or `.ghost-themed-scope`, so a
-headless `GhostSeparator` on the same page stays unstyled when the stylesheet
+headless `GhostSeparator` outside both stays unstyled when the stylesheet
 is loaded. Token values inherit from the nearest `.ghost-theme` /
 `[data-ghost-theme]`. There is no `pt` passthrough object.
 
@@ -229,9 +246,12 @@ Themed visual values use existing semantic tokens only:
 - `--ghost-border-default` for the line color
 - `--ghost-border-hairline-width` for thickness
 
-Horizontal rules span the available inline size; vertical rules stretch on the
-block axis (`align-self: stretch` plus `block-size: 100%`) so a toolbar row
-gives them height. Native `<hr>` UA margin and border are reset in the recipe
+Horizontal rules span the available inline size. Vertical rules have the
+hairline inline size and rely on `align-self: stretch` for their length, so
+they need a flex or grid parent (a toolbar row) to be visible; the recipe sets
+no `block-size`, because a percentage collapses in an auto-height row. In
+plain block or inline flow, give a vertical rule an explicit `block-size`.
+Native `<hr>` UA margin and border are reset in the recipe
 so the token thickness is the only stroke. Forced colors map the line to
 `CanvasText`. There are no per-component tokens.
 
@@ -315,3 +335,5 @@ None blocking.
 - **Labeled / content separators.** Deferred. A slot would fight native `hr`
   and the presentational-children rule. Consumers who need visible text should
   render a heading or a separate labeled element, not this component.
+- **Themed `as="li"` wrapper.** Non-blocking, recorded in the frontmatter. The
+  headless contract is unaffected.

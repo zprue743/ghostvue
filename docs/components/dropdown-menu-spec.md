@@ -55,7 +55,13 @@ sections:
     applicable: true
   compatibility:
     applicable: true
-unresolvedQuestions: []
+unresolvedQuestions:
+  - question: 'Enter on a checkbox item toggles it and keeps the menu open. The APG keeps the menu open only for Space (optional) and has Enter activate and close. Keep both keys open (current, shared with context menus and menubars), or close on Enter?'
+    blocking: false
+  - question: 'On a native button or component host, GhostDropdownMenuTrigger drops a consumer tabindex and role instead of forwarding them, while other hosts honor both. Forward tabindex on every host (code fix), or document the restriction?'
+    blocking: false
+  - question: 'The package entry exports GhostDropdownMenuContext and GhostDropdownMenuRadioGroupContext, which describe internal part wiring whose injection keys are not exported. Remove or mark them internal before the manifests declare beta, or accept them as supported types?'
+    blocking: false
 ---
 
 # GhostDropdownMenu specification
@@ -101,9 +107,12 @@ Headless exports from `@ghostvue/vue`:
   set with shared selection)
 - `useGhostDropdownMenu` (composable for open state and IDs)
 - `useGhostMenuCollection`, `getMenuItems`, `focusFirstMenuItem`,
-  `focusLastMenuItem` (shared menu keyboard utilities)
-- Types: props, exposed handles, context, placement/flip/shift options, and
-  `UseGhostDropdownMenuReturn`
+  `focusLastMenuItem`, `MENU_ITEM_SELECTOR` (shared menu keyboard utilities)
+- Types: props, exposed handles, placement/flip/shift options,
+  `UseGhostDropdownMenuOptions`, and `UseGhostDropdownMenuReturn`. The exported
+  `GhostDropdownMenuContext` and `GhostDropdownMenuRadioGroupContext` types
+  describe internal part wiring and are not a supported contract (see the open
+  questions).
 
 Themed exports from `@ghostvue/themes`:
 
@@ -126,6 +135,10 @@ Themed exports from `@ghostvue/themes`:
 | `as`       | `GhostDropdownMenuTriggerElement` (`Component \| string`) | `'button'` | Element tag or component (for example `GhostButton`).                                                       |
 | `disabled` | `boolean`                                                 | `false`    | Prevents toggling when `true`. Uses native `disabled` on `<button>` and `aria-disabled` on non-button tags. |
 
+A consumer `onClick` or `onKeydown` listener runs before the trigger's own
+handling, and `event.preventDefault()` in it cancels the toggle or open. A
+disabled trigger does not call either listener.
+
 #### `GhostDropdownMenuContent`
 
 | Prop        | Type                                    | Default      | Contract                                     |
@@ -146,35 +159,47 @@ Themed exports from `@ghostvue/themes`:
 | `as`       | `GhostDropdownMenuItemElement` | `'div'` | Item element.                       |
 | `disabled` | `boolean`                      | `false` | Skipped in roving; not activatable. |
 
-Emits `select` with the activating `Event` when activated. The menu closes after
-activation unless the consumer calls `event.preventDefault()` on that event (or on
-`click` for checkbox toggles).
+Emits `select` with the activating `Event` when activated. Keyboard activation
+goes through a synthetic click, so the event is always the `click`
+`MouseEvent`. The menu closes after activation unless the consumer calls
+`event.preventDefault()` on that event (or on `click` for checkbox toggles).
+
+A consumer `onClick` listener runs before `select`. Preventing the click keeps
+the menu open, but `select` is still emitted. A disabled item cancels the click
+and calls neither the consumer `onClick` nor `select`.
 
 #### `GhostDropdownMenuCheckboxItem`
 
-| Prop             | Type      | Default     | Contract                                                   |
-| ---------------- | --------- | ----------- | ---------------------------------------------------------- |
-| `checked`        | `boolean` | `undefined` | Controlled checked state (`v-model:checked`).              |
-| `modelValue`     | `boolean` | `undefined` | Same state as `checked` (plain `v-model`). `checked` wins. |
-| `defaultChecked` | `boolean` | `false`     | Uncontrolled initial checked.                              |
-| `disabled`       | `boolean` | `false`     | Skipped in roving.                                         |
+| Prop             | Type                                   | Default     | Contract                                                   |
+| ---------------- | -------------------------------------- | ----------- | ---------------------------------------------------------- |
+| `as`             | `GhostDropdownMenuCheckboxItemElement` | `'div'`     | Item element.                                              |
+| `checked`        | `boolean`                              | `undefined` | Controlled checked state (`v-model:checked`).              |
+| `modelValue`     | `boolean`                              | `undefined` | Same state as `checked` (plain `v-model`). `checked` wins. |
+| `defaultChecked` | `boolean`                              | `false`     | Uncontrolled initial checked.                              |
+| `disabled`       | `boolean`                              | `false`     | Skipped in roving.                                         |
 
 Toggles on click or `Space` / `Enter` without closing the menu. Each toggle
 emits `update:checked` and `update:modelValue` with the same value, so
 `v-model:checked` and plain `v-model` both work, matching `GhostCheckbox` and
 `GhostSwitch`. The item is controlled when either prop is defined; when both
-are, `checked` decides the rendered state.
+are, `checked` decides the rendered state. It has no `select` event: a consumer
+`onClick` listener that calls `event.preventDefault()` cancels the toggle.
 
 #### `GhostDropdownMenuRadioGroup` / `GhostDropdownMenuRadioItem`
 
 | Part        | Prop / emit        | Contract                                                        |
 | ----------- | ------------------ | --------------------------------------------------------------- |
-| Radio group | `modelValue`       | Controlled selected value (`v-model`).                          |
-| Radio group | `defaultValue`     | Uncontrolled initial value.                                     |
+| Radio group | `modelValue`       | `string`. Controlled selected value (`v-model`).                |
+| Radio group | `defaultValue`     | `string`. Uncontrolled initial value.                           |
 | Radio group | `disabled`         | Disables all items when `true`.                                 |
-| Radio item  | `value` (required) | Value reported on selection.                                    |
+| Radio item  | `value` (required) | `string`. Value reported on selection.                          |
 | Radio item  | `disabled`         | Skipped in roving.                                              |
 | Radio item  | emits `select`     | Emits `(value, event)`; closes unless `event.preventDefault()`. |
+
+Both parts accept `as` (default `'div'`). Activating a radio item sets the
+group value first and then emits `select`, so preventing `select` (or the
+click) keeps the menu open with the new value already selected. The group emits
+`update:modelValue` only when the value changes.
 
 #### Structural parts
 
@@ -192,7 +217,13 @@ not receive roving focus.
 ### Events, slots, and exposed methods
 
 - Root default slot: `{ open: boolean, close: () => void }`.
-- Parts expose `{ element: HTMLElement | null, focus(), blur() }` where focusable.
+- Trigger, content, item, checkbox item, and radio item expose
+  `{ element: HTMLElement | null, focus(options?), blur() }`. Group, radio
+  group, label, and separator expose nothing.
+- `useGhostDropdownMenu({ open, defaultOpen, onOpenChange, idNamespace })`
+  returns `{ isOpen, open, close, toggle, triggerId, contentId }` for a custom
+  root. It owns open state and IDs only; positioning, dismissal, and focus live
+  in the parts.
 
 ## State model
 
@@ -210,20 +241,31 @@ via `v-model` props; the primitives emit updates only.
 
 ## Accessibility contract
 
-WAI-ARIA APG **Menu Button** pattern (flat menu):
+WAI-ARIA APG **Menu Button** pattern. Child menus follow the
+[nested-menu contract](/specs/submenu).
 
 ### Semantics
 
 - Trigger: `aria-haspopup="menu"`, `aria-expanded`, `aria-controls` while open,
-  `id`, `data-part="trigger"`.
+  `id`, `data-part="trigger"`. A native `<button>` host gets `type="button"`.
+  Any other tag gets `role="button"` and `tabindex="0"` unless the consumer
+  passes its own `role` or `tabindex`. A component host receives `disabled` and
+  keeps its own semantics.
 - Content: `role="menu"`, `tabindex="-1"`, `id`, `data-part="content"`.
   `aria-labelledby` points at the trigger unless the consumer passes
-  `aria-label` or `aria-labelledby`.
+  `aria-label` or `aria-labelledby`. A consumer `aria-labelledby` replaces the
+  default; it is not appended to it. Content rendered without a
+  `GhostDropdownMenuTrigger` has no default name. The default follows the APG
+  menu button examples, so the menu takes the trigger's text or `aria-label`.
+  A trigger that is itself named only through `aria-labelledby` does not pass
+  that name on (accessible-name computation does not follow a second
+  `aria-labelledby`), so label the content directly in that case.
 - Items: `role="menuitem"`, `"menuitemcheckbox"`, or `"menuitemradio"`. The
   current item has `tabindex="0"` and every other item `tabindex="-1"`.
   `aria-disabled` when disabled, `aria-checked` on checkbox/radio items.
 - Group and radio group: `role="group"`. Consumers name them with `aria-label`
-  or `aria-labelledby`; a label part is not associated automatically.
+  or `aria-labelledby`; a label part is not associated automatically. A disabled
+  radio group also has `aria-disabled="true"`.
 - Label: `data-part="label"` with deterministic `id` from `useGhostId` (not a
   menu item).
 - Separator: `data-part="separator"` via `useGhostSeparator`.
@@ -232,9 +274,9 @@ WAI-ARIA APG **Menu Button** pattern (flat menu):
 
 | Key                     | Where          | Behavior                                                                |
 | ----------------------- | -------------- | ----------------------------------------------------------------------- |
-| `Enter` / `Space`       | Trigger        | Toggle open (non-anchor `as`).                                          |
+| `Enter` / `Space`       | Trigger        | Toggle open.                                                            |
 | `ArrowDown` / `ArrowUp` | Closed trigger | Open; focus first / last item.                                          |
-| `ArrowDown` / `ArrowUp` | Open menu      | Roving focus among enabled items.                                       |
+| `ArrowDown` / `ArrowUp` | Open menu      | Roving focus among enabled items; wraps at either end.                  |
 | `Home` / `End`          | Open menu      | First / last enabled item.                                              |
 | Printable key           | Open menu      | Typeahead among item labels.                                            |
 | `Enter` / `Space`       | Checkbox item  | Toggle checked; menu stays open.                                        |
@@ -246,8 +288,22 @@ WAI-ARIA APG **Menu Button** pattern (flat menu):
 does not matter. When the trigger is the last (or first) stop, focus continues
 from the trigger as if the menu had not been open.
 
-The APG lets `Space` check a radio item without closing the menu. Here both keys
-close it; a consumer keeps it open by preventing the `select` event.
+A native `<button>` trigger toggles through its own click. Other hosts handle
+`Enter` and `Space` on `keydown`, except `Enter` on an `<a href>`, which keeps
+the link's native activation (its click still toggles the menu).
+
+Two item behaviors differ from the APG menu pattern, and both are deliberate:
+
+- The APG lets `Space` check a radio item without closing the menu, and marks
+  that behavior optional. Here `Enter`, `Space`, and a click all select the
+  value and close the menu; a consumer keeps it open by preventing the `select`
+  event.
+- The APG has `Enter` activate an item and close the menu, and keeps the menu
+  open only for `Space` on a checkbox item. Here both keys toggle a checkbox
+  item and leave the menu open (see the open questions).
+
+`Enter` and `Space` do not activate an ordinary or radio item while `Ctrl`,
+`Alt`, or `Meta` is held, and typeahead ignores keys pressed with those modifiers.
 
 Disabled items are omitted from roving and typeahead. Single-character typeahead
 starts searching after the active item to cycle matches; extending a
@@ -272,6 +328,8 @@ activate items, or close the menu. This lives in `useGhostMenuCollection` and
   that had it before the menu opened, normally the trigger. If the `select`
   handler already moved focus to another live control, focus stays there.
 - Outside pointer on another focusable control leaves focus on that control.
+- The trigger is exempt from outside-pointer dismissal, so a press on it while
+  the menu is open closes the menu through the trigger's own toggle.
 
 ## Rendering and customization
 
@@ -328,6 +386,8 @@ activate items, or close the menu. This lives in `useGhostMenuCollection` and
 - **E2E (`tests/e2e/ghost-dropdown-menu-keyboard.spec.ts`):** every documented key
   with real focus, including where `Tab` and `Shift+Tab` land, and focus return
   after a press on a non-focusable area.
+- **Not covered yet:** no test passes a consumer `aria-labelledby` to the
+  content. The unit test covers the default name and the `aria-label` override.
 - **E2E (`tests/e2e/ime-composition.spec.ts`):** WebKit-style `keyCode` 229 keys
   leave focus and open state unchanged; typeahead resumes afterwards.
 - **Manual:** Manual IME validation (automation cannot drive a real input method editor):
@@ -352,4 +412,21 @@ activate items, or close the menu. This lives in `useGhostMenuCollection` and
 
 ## Open architectural questions
 
-None. The shared [submenu specification](/specs/submenu) resolves child menus.
+The shared [submenu specification](/specs/submenu) resolves child menus. Three
+points stay open. None blocks approval of this contract, and the maintainer
+decides each one:
+
+- **Checkbox item on `Enter`.** `Enter` toggles a checkbox item and keeps the
+  menu open, which differs from the APG. Keeping it means several options can
+  be toggled with either key, in all three menu families. Closing on `Enter`
+  would match the APG and change keyboard behavior for existing consumers.
+- **Trigger `tabindex` and `role`.** On a native `<button>` or component host
+  the trigger does not forward a consumer `tabindex` or `role`; other hosts
+  honor both. The intended contract is that a consumer `tabindex` is honored on
+  every host. Until the code forwards it, a consumer cannot take a button
+  trigger out of the tab order declaratively.
+- **Exported context types.** `GhostDropdownMenuContext` and
+  `GhostDropdownMenuRadioGroupContext` are exported although the injection keys
+  that would make them usable are not. Decide whether they are supported types
+  before the manifests declare `beta`, because beta removals need migration
+  notes.

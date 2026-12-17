@@ -72,7 +72,7 @@ per-option labels).
 
 - Multi-select or checkbox semantics. Use `GhostCheckbox` or a future checkbox
   group.
-- Button-role toggles. Use `GhostToggleGroup` (GHO-82). Card-style radio
+- Button-role toggles. Use `GhostToggleGroup`. Card-style radio
   choices are `GhostRadioCard`, a card member of this group (see the
   [choice cards spec](/specs/choice-card)).
 - Custom roving tabindex via `useRovingFocus`. Native same-name radios already
@@ -97,7 +97,12 @@ Headless `@ghostvue/vue`:
 
 Themed `@ghostvue/themes`:
 
-- `GhostRadioGroup`, `GhostRadioGroupItem` — default vertical stack styles
+- `GhostRadioGroup`, `GhostRadioGroupItem` — default vertical stack styles.
+  Both add a `size` prop (`'sm' | 'md' | 'lg'`, default `'md'`, type
+  `GhostRadioGroupSize`) that renders `data-size="sm"` or `data-size="lg"` and
+  omits the attribute for `md`. On the group it sets the radio hit size for
+  the stack. The themed group renders its root inside a `display: contents`
+  scope `span`; fallthrough attributes still reach the group root.
 
 ### Props and configuration
 
@@ -108,10 +113,10 @@ Themed `@ghostvue/themes`:
 | `modelValue`   | `string`                     | `undefined`  | Controlled selected value. `undefined` is uncontrolled.                                                                                                                                                   |
 | `defaultValue` | `string`                     | `undefined`  | Initial value when `modelValue` is omitted. Ignored after mount. Form reset restores this captured seed.                                                                                                  |
 | `name`         | `string`                     | `undefined`  | Shared native `name` on item inputs for submit. When omitted, the group generates a stable `useGhostId` name so items still form a native group (pass an explicit `name` for forms you intend to submit). |
-| `disabled`     | `boolean`                    | `false`      | Disables the group (fieldset `disabled` or propagated to items).                                                                                                                                          |
+| `disabled`     | `boolean`                    | `false`      | Disables the group: native `disabled` on a `fieldset` root, `aria-disabled="true"` on any other root, and native `disabled` on every item.                                                                |
 | `required`     | `boolean`                    | `false`      | Native `required` on items when the group is required.                                                                                                                                                    |
-| `invalid`      | `boolean`                    | `false`      | Sets `aria-invalid` on the group root for Field integration.                                                                                                                                              |
-| `orientation`  | `'horizontal' \| 'vertical'` | `'vertical'` | Themed layout only (`data-orientation` on the root). Does not change keyboard behavior.                                                                                                                   |
+| `invalid`      | `boolean`                    | `false`      | Sets `aria-invalid="true"` on the group root for Field integration. The root owns `aria-invalid`: a fallthrough `aria-invalid` attribute without this prop is not rendered.                               |
+| `orientation`  | `'horizontal' \| 'vertical'` | `'vertical'` | Themed layout only (`data-orientation` on the root, always rendered). Does not change keyboard behavior.                                                                                                  |
 | `as`           | `string \| Component`        | `'fieldset'` | Root element. Native `fieldset` does not need `role="radiogroup"`. Non-fieldset hosts set `role="radiogroup"`.                                                                                            |
 
 Native attributes on the root fall through except reserved wiring (`id` may be
@@ -143,13 +148,19 @@ generated). Optional fallthrough `id` (else `useGhostId('ghost-radio-group-item'
   emits `update:modelValue` with the item's `value`. If the parent ignores the
   emit, restore native `:checked` after `nextTick` on the activated input (same
   policy as `GhostCheckbox`).
-- **Unregistering items:** when the selected item unmounts, clear selection to
-  `undefined`. Do not pick another value. When controlled, do not emit; parent
-  model unchanged until it reacts to DOM. When uncontrolled, internal state
-  only.
-- **Form reset:** captured `defaultValue` seed (not live props; `undefined` means
-  none checked). Deferred DOM reconciliation after full `reset` dispatch via
-  `useNativeFormReset` on the group root's owning form.
+- **Emitted values:** `update:modelValue` always carries a `string`. The group
+  never emits `undefined`.
+- **Unregistering items:** when the selected item unmounts, no other value is
+  picked and nothing is emitted. An uncontrolled group clears its selection to
+  `undefined`. A controlled group keeps the parent's `modelValue` (which now
+  matches no item, so no radio is checked) until the parent changes it.
+- **Form reset:** restores the `defaultValue` captured at setup (not live
+  props). An uncontrolled group returns to that seed, or to none checked when
+  there was no `defaultValue`. A controlled group emits the seed when one was
+  captured and it differs from the current value; with no `defaultValue` it
+  emits nothing and keeps the parent's value, so the parent must clear its own
+  model on reset. DOM reconciliation is deferred until after the full `reset`
+  dispatch via `useNativeFormReset` on the group root's owning form.
 - Switching controlled ↔ uncontrolled after setup is unsupported ([GHOST001](../warnings.md#ghost001)).
 
 ### Events, slots, and exposed methods

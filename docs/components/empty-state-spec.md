@@ -91,11 +91,19 @@ type GhostEmptyStateElement = 'div' | 'section'
 type GhostEmptyStateHeadingLevel = 1 | 2 | 3 | 4 | 5 | 6
 ```
 
-Named ESM exports: `GhostEmptyState`, `useGhostEmptyState`, and the types above.
+Named ESM exports: `GhostEmptyState`, `useGhostEmptyState`, the types above,
+and `GhostEmptyStateProps`, `GhostEmptyStateExposed`,
+`UseGhostEmptyStateOptions`, and `GhostEmptyStateRootProps`.
 Headless behavior lives in the composable; the SFC renders the root, named slots,
-and part wrappers.
+and part wrappers. `useGhostEmptyState` takes `as`, `headingLevel`, `hasTitle`
+(whether a title is rendered), and an optional `titleId` that replaces the
+generated id; the SFC does not expose `titleId` as a prop.
 
-Native attributes and event listeners fall through to the root.
+Native attributes and event listeners fall through to the root. Consumer
+`class` is merged with `ghost-empty-state`. The component's own root
+attributes (`data-part`, `data-ghost-empty-state`, and the generated
+`aria-labelledby` described below) are applied after fallthrough attributes,
+so a consumer attribute with one of those names is replaced.
 `useGhostId('ghost-empty-state-title')` supplies the title heading `id` when the
 `#title` slot is rendered. When `#title` is present **and** `as` is `section`, the
 root receives `aria-labelledby` pointing at that id (the section becomes a named
@@ -104,9 +112,15 @@ nameable role and assistive technology would ignore it. When only `#description`
 is present, or the root is a `div`, consumers name a landmark with fallthrough if
 required (`aria-label`, or `as="section"` plus title).
 
-The `#visual` wrapper is `aria-hidden="true"` whenever that slot has content,
+The `#visual` wrapper is `aria-hidden="true"` whenever that slot is passed,
 so decorative icons do not duplicate the title in the accessibility tree.
 Meaningful non-text content must include text in `#title` or `#description`.
+
+A part is rendered whenever its slot is passed, whether or not the slot
+renders anything. A passed `#title` that renders nothing leaves an empty
+heading (and, on a `section` root, an `aria-labelledby` that points at it), so
+make the slot itself conditional (`<template v-if="..." #title>`) rather than
+its content.
 
 ### v-model contracts
 
@@ -122,8 +136,8 @@ There is no model. Mounting and copy are consumer-owned.
 | `actions`     | `actions`     | Optional action controls (e.g. `GhostButton`). Not a tab stop itself; children are focusable. |
 
 No default slot. No component-specific events. No methods are exposed. The root
-is not interactive; consumers that need the element use a template ref on the
-root via normal Vue fallthrough or `element` exposed member:
+is not interactive; consumers that need the element read the one exposed
+member from a component template ref:
 
 - `element: HTMLElement | null` — the root host after mount.
 

@@ -59,13 +59,13 @@ fallthrough.
 
 ## Non-goals
 
-- It is not a multiline editor. `GhostTextarea` (GHO-87) is a separate
-  primitive. This component always renders `<input>` and does not share a
+- It is not a multiline editor. [`GhostTextarea`](/specs/textarea) is a
+  separate primitive. This component always renders `<input>` and does not share a
   form-control abstraction with Textarea.
 - It is not checkbox, radio, file, hidden, button, submit, reset, image,
   color, or range. Those are not text-like types.
-- It is not `GhostNumberInput` (GHO-89). Native `type="number"` steppers,
-  clamping, and parsing belong there.
+- It is not [`GhostNumberInput`](/specs/number-input). Steppers, clamping,
+  and numeric parsing belong there.
 - It is not a date, time, month, or week picker. Those widgets belong to later
   date primitives.
 - It is not `GhostField`. This component does not render a label,
@@ -73,8 +73,9 @@ fallthrough.
   composes with it through `id`, `disabled`, `invalid`, `required`,
   `aria-describedby`, and `aria-invalid` slot props.
 - It is not an input group. Prefix/suffix addons, clear buttons, and inline
-  icons are out of scope. Decorative content is not slotted into a replaced
-  element.
+  icons are out of scope here; [`GhostInputGroup`](/specs/input-group)
+  composes them around the input. Decorative content is not slotted into a
+  replaced element.
 - The unstyled component ships no visual styles. Size, tone, and chrome belong
   to the consumer or the themed wrapper.
 
@@ -101,12 +102,20 @@ type GhostInputType = 'text' | 'search' | 'email' | 'password' | 'tel' | 'url'
 The union is closed on the HTML text-like types that remain ordinary typed
 entry. Widening later is additive; narrowing is not. `number` is deferred to
 `GhostNumberInput`. Checkbox, radio, file, and other non-text types are
-rejected rather than forwarded: a mistaken `type` must not silently become a
-different widget.
+rejected by the `GhostInputType` type so a mistaken `type` does not compile.
+There is no runtime check: an untyped caller that passes another `type` gets
+that native input, with none of this contract.
 
-Named ESM exports: `GhostInput`, `useGhostInput`, and the types above.
-Headless behavior lives in the composable; the SFC is a thin unstyled
-`<input>` that spreads `rootProps`.
+Named ESM exports: `GhostInput`, `useGhostInput`, and the types
+`GhostInputProps`, `GhostInputType`, `GhostInputExposed`,
+`GhostInputRootProps`, and `UseGhostInputOptions`. Headless behavior lives in
+the composable; the SFC is a thin unstyled `<input>` that spreads `rootProps`.
+
+`useGhostInput` returns `value` (writable), `isDisabled`, `isReadonly`,
+`isInvalid`, `isRequired`, `rootProps`, and `applyFormReset`. The composable
+does not listen for form `reset`; the SFC does. A composable caller who needs
+reset calls `applyFormReset()` from its own `reset` listener and passes
+`element` so the native value can be restored.
 
 Native attributes and event listeners fall through to that single root. That
 fallthrough, not dedicated props, is how consumers attach `id`, `name`,
@@ -115,7 +124,10 @@ fallthrough, not dedicated props, is how consumers attach `id`, `name`,
 or a native `<label for>` needs. The component owns `type`,
 `value`, `disabled`, `readonly`, `required`, and `aria-invalid`. Do not
 redeclare `aria-*` as camelCase props. Do not pass a native `value` attribute
-to set the current text; use `v-model` / `modelValue` or `defaultValue`.
+to set the current text; use `v-model` / `modelValue` or `defaultValue`. The
+public type omits `value`, but nothing strips it at runtime, and a fallthrough
+attribute wins over the component's own binding of the same name: a `value`
+or `aria-invalid` attribute would override the model or the `invalid` prop.
 
 `useGhostId` is unused: the component does not generate ids. Label
 association stays native; Field owns id wiring when it is used.
@@ -179,11 +191,13 @@ the DOM on `nextTick` to match the parent. The reset request is always the
 captured `defaultValue`, not the displayed `modelValue` (for example
 controlled `'Alice'` with omitted `defaultValue` requests `''`).
 
-Reconciliation runs in a microtask after the `reset` event has fully
-dispatched so `defaultPrevented` is final (including `document` and `window`
-listeners registered later). A canceled reset is a no-op: no emit and no model
-or DOM write. The root `defaultValue` attribute mirrors the captured baseline
-for native participation, not a live prop.
+Reconciliation runs in a task (`setTimeout(0)`) after the `reset` event has
+fully dispatched so `defaultPrevented` is final (including `document` and
+`window` listeners registered later). A microtask would be too early: the
+browser can run microtasks between listeners of one dispatch. A canceled
+reset is a no-op: no emit and no model or DOM write. The root `defaultValue`
+attribute mirrors the captured baseline for native participation, not a live
+prop.
 
 ### Events, callbacks, slots, and exposed methods
 
@@ -317,8 +331,7 @@ customization API for the unstyled component. It ships no wrapper or visual
 styles.
 
 Stable styling hooks follow ADR 0004 and the existing `data-*` configuration
-used by `GhostButton`. They are not a new styling-hooks contract (GHO-38
-remains undecided):
+used by `GhostButton`. They are not a new styling-hooks contract:
 
 - class `ghost-input`
 - `data-part="root"`
@@ -358,9 +371,8 @@ search decorations remain native.
 Rendering is deterministic from props and the current model string. Setup
 reads no browser globals. The exposed element is `null` until mount. Form
 reset listening uses a bubble-phase document `reset` listener filtered by
-`element.form`, reconciling in a microtask after dispatch; it attaches on
-mount and is removed on unmount; server markup
-does not depend on it.
+`element.form`, reconciling in a task after dispatch; it attaches on mount and
+is removed on unmount; server markup does not depend on it.
 
 ### Mobile and touch
 
@@ -371,9 +383,10 @@ remain responsible for adequate targets in their full interface.
 
 ## Performance
 
-Rendering and state derivation are constant-time. The component creates no
-global listeners. The only optional listener is `reset` on the owner form,
-cleaned up on unmount.
+Rendering and state derivation are constant-time. Each mounted instance
+registers one bubble-phase `reset` listener on `document`, filtered to its
+owner form and removed on unmount. There are no other global listeners,
+observers, or registries.
 
 ## Composition
 
@@ -435,12 +448,11 @@ refs, `aria-invalid`, or styling hooks require compatibility review.
 
 None blocking.
 
-- **GHO-38 styling hooks.** This component uses the existing `data-part` /
+- **Styling hooks.** This component uses the existing `data-part` /
   `data-state` configuration attributes. It does not introduce a parallel
   hooks contract.
 - **GhostField.** Composes through `GhostFieldControl` slot props. Id and
   ARIA fallthrough are the integration surface.
-- **GhostTextarea (GHO-87).** Built in parallel. No shared form-control
-  helper is introduced here.
-- **GhostNumberInput (GHO-89).** Native `type="number"` is out of this
-  union.
+- **GhostTextarea.** A separate primitive. No shared form-control helper is
+  introduced here.
+- **GhostNumberInput.** Native `type="number"` is out of this union.

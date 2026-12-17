@@ -45,7 +45,10 @@ sections:
     applicable: true
   compatibility:
     applicable: true
-unresolvedQuestions: []
+unresolvedQuestions:
+  - question: 'After focus leaves a list, a DOM change inside it (an added or removed tab, or a disabled, aria-disabled, hidden, inert, aria-hidden or style change) moves the Tab stop back to the last focused tab instead of the selected one. The selected tab is the intended stop; the fix belongs in useRovingFocus.'
+    blocking: false
+    reviewer: zprue743
 ---
 
 # GhostTabs specification
@@ -111,13 +114,13 @@ Themed exports from `@ghostvue/themes`:
 
 #### `GhostTabs` (root)
 
-| Prop             | Type                          | Default        | Contract                                                                                             |
-| ---------------- | ----------------------------- | -------------- | ---------------------------------------------------------------------------------------------------- |
-| `modelValue`     | `string \| undefined`         | `undefined`    | Controlled selected tab `value`. Omit for uncontrolled mode.                                         |
-| `defaultValue`   | `string \| undefined`         | `undefined`    | Initial selection when `modelValue` is omitted. When omitted, the first mounted trigger is selected. |
-| `activationMode` | `'automatic' \| 'manual'`     | `'automatic'`  | Automatic selects on focus; manual requires click or Enter/Space on non-button hosts.                |
-| `orientation`    | `'horizontal' \| 'vertical'`  | `'horizontal'` | Drives `aria-orientation` and roving arrow keys.                                                     |
-| `dir`            | `'ltr' \| 'rtl' \| undefined` | `undefined`    | Optional explicit text direction for roving focus within the list.                                   |
+| Prop             | Type                          | Default        | Contract                                                                                              |
+| ---------------- | ----------------------------- | -------------- | ----------------------------------------------------------------------------------------------------- |
+| `modelValue`     | `string \| undefined`         | `undefined`    | Controlled selected tab `value`. Omit for uncontrolled mode.                                          |
+| `defaultValue`   | `string \| undefined`         | `undefined`    | Initial selection when `modelValue` is omitted. When omitted, the first mounted trigger is selected.  |
+| `activationMode` | `'automatic' \| 'manual'`     | `'automatic'`  | `automatic` selects a tab when it receives focus; `manual` selects on click, Enter, or Space.         |
+| `orientation`    | `'horizontal' \| 'vertical'`  | `'horizontal'` | Drives `aria-orientation` on the list and the roving arrow keys.                                      |
+| `dir`            | `'ltr' \| 'rtl' \| undefined` | `undefined`    | Explicit text direction for the list's arrow keys. Sets no `dir` attribute (the root has no element). |
 
 #### `GhostTabsList`
 
@@ -127,11 +130,11 @@ Themed exports from `@ghostvue/themes`:
 
 #### `GhostTabsTrigger`
 
-| Prop       | Type                      | Default    | Contract                                                                                               |
-| ---------- | ------------------------- | ---------- | ------------------------------------------------------------------------------------------------------ |
-| `as`       | `GhostTabsTriggerElement` | `'button'` | Element tag or component (for example `GhostButton`).                                                  |
-| `value`    | `string`                  | required   | Stable id matching a `GhostTabsContent` `value`.                                                       |
-| `disabled` | `boolean`                 | `false`    | Skips roving focus and prevents selection. Native `disabled` on `<button>`; `aria-disabled` otherwise. |
+| Prop       | Type                      | Default    | Contract                                                                                                                                                        |
+| ---------- | ------------------------- | ---------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `as`       | `GhostTabsTriggerElement` | `'button'` | Element tag or component (for example `GhostButton`).                                                                                                           |
+| `value`    | `string`                  | required   | Stable id matching a `GhostTabsContent` `value`.                                                                                                                |
+| `disabled` | `boolean`                 | `false`    | Skips roving focus and prevents selection. Native `disabled` on `<button>`, a `disabled` prop on a component host, and `aria-disabled="true"` on any other tag. |
 
 #### `GhostTabsContent`
 
@@ -141,6 +144,13 @@ Themed exports from `@ghostvue/themes`:
 | `value` | `string`                  | required | Must match a trigger `value`.           |
 
 Native attributes and listeners fall through to each part’s rendered root.
+`GhostTabs` renders no element, so attributes passed to it are dropped and
+reported in development by [GHOST122](../warnings.md#ghost122); put them on
+`GhostTabsList` or a wrapper element. `GhostTabsTrigger` always renders
+`role="tab"`. Its consumer `click`, `focus`, and `keydown` listeners run before
+the trigger's own handling, and calling `preventDefault()` in one cancels the
+selection that event would have made (for `keydown`, on hosts other than a
+native `<button>`).
 
 ### v-model contracts
 
@@ -148,10 +158,19 @@ Native attributes and listeners fall through to each part’s rendered root.
 
 - When `modelValue` is `undefined` (omitted), internal state starts at
   `defaultValue` when provided; otherwise the first registered trigger value.
-- `update:modelValue` emits on every user-driven or programmatic selection change
-  while uncontrolled; controlled consumers must apply the emitted value.
+- `update:modelValue` emits whenever a user action or a trigger `focus()` call
+  changes the selection, in controlled and uncontrolled mode. A controlled
+  root does not change until the parent applies the emitted value. A change
+  the parent makes to `modelValue` is not emitted back.
+- An uncontrolled root with no `defaultValue` also emits once when it selects
+  the first registered trigger, including during server rendering.
+- Bind `v-model` to a ref that already holds a trigger value. A ref that
+  starts `undefined` is uncontrolled: the root selects and emits the first
+  trigger, the parent's write then makes the root controlled, and development
+  builds report [GHOST001](../warnings.md#ghost001).
 - `value` strings are opaque to the component; consumers must keep trigger/content
-  pairs consistent.
+  pairs consistent. A selection request for a value with no registered trigger
+  is ignored.
 
 ### Events, callbacks, slots, and exposed methods
 
@@ -159,7 +178,8 @@ Native attributes and listeners fall through to each part’s rendered root.
 - `GhostTabs` default slot receives `{ modelValue: string | undefined }`.
 - `GhostTabsList`, `GhostTabsTrigger`, and `GhostTabsContent` expose
   `{ element: HTMLElement | null, focus(), blur() }` matching other interactive
-  parts. Renderless `GhostTabs` exposes `element: null`.
+  parts. Renderless `GhostTabs` exposes `element: null`; the themed `GhostTabs`
+  root exposes no members.
 - Each part's `focus()` and `blur()` call the native methods on its own
   element. `GhostTabsList` renders no `tabindex`, so its `focus()` moves focus
   only when the consumer makes the list host focusable; use a
@@ -189,8 +209,11 @@ Follows [WAI-ARIA APG Tabs](https://www.w3.org/WAI/ARIA/apg/patterns/tabs/).
 
 ### Semantics and relationships
 
-- `GhostTabsList`: `role="tablist"`, `aria-orientation`, `data-part="list"`,
-  class `ghost-tabs-list`, `data-ghost-tabs`.
+- `GhostTabsList`: `role="tablist"`, `aria-orientation="horizontal"` or
+  `"vertical"` (always rendered; ARIA allows it on `tablist`, and it is the
+  list's orientation styling hook), `data-part="list"`, class
+  `ghost-tabs-list`, `data-ghost-tabs`. Consumers name the list with
+  `aria-label` or `aria-labelledby`.
 - `GhostTabsTrigger`: `role="tab"`, `aria-selected`, `aria-controls` → panel id
   when registered, deterministic `id` from `useGhostId` (overridable via `id`),
   `data-part="trigger"`, class `ghost-tabs-trigger`, `data-ghost-tabs`.
@@ -214,21 +237,33 @@ Roving among tabs (`useRovingFocus` on `GhostTabsList`):
 Arrows wrap from the last tab to the first and back. The arrow keys for the
 other orientation are ignored. Arrow, Home, and End combined with Alt, Ctrl, or
 Meta, and keys that belong to an IME composition, are not handled so platform
-shortcuts keep working.
+shortcuts keep working. Shift is not treated as a modifier here: Shift+Arrow
+moves like the plain arrow.
 
-Horizontal direction is resolved at keydown: the `dir` prop on `GhostTabs` when
-it is `ltr` or `rtl`, else the nearest ancestor `dir` attribute when it is `ltr`
-or `rtl`, else `rtl` only when the document element has `dir="rtl"`. CSS
-`direction` without a `dir` attribute, and `dir="auto"`, are not read today, so
-such a list keeps LTR arrow mapping even when it renders right to left.
+Horizontal direction is resolved at keydown from attributes only, in this
+order:
+
+1. The `dir` prop on `GhostTabs`, when it is `ltr` or `rtl`.
+2. The `dir` attribute of the nearest element that has one, starting at the
+   list itself, when that value is `ltr` or `rtl`. A `dir` attribute passed to
+   `GhostTabsList` falls through to the list and is read here.
+3. The document element: `rtl` when it has `dir="rtl"`, otherwise `ltr`.
+
+Only the nearest `dir` attribute is consulted. When it is `auto` or invalid,
+resolution goes straight to the document element and skips any `rtl` ancestor
+further up. CSS `direction` without a `dir` attribute is not read either, so
+such a list keeps the document's arrow mapping even when it renders right to
+left. Reading the computed direction is tracked in
+[#743](https://github.com/zprue743/ghostvue/issues/743) and is not part of
+this contract.
 
 Activation (`GhostTabsTrigger`):
 
-| Key             | `activationMode` | Behavior                                                                 |
-| --------------- | ---------------- | ------------------------------------------------------------------------ |
-| Focus           | `automatic`      | Selects the focused tab.                                                 |
-| Click           | either           | Selects the tab.                                                         |
-| `Enter`/`Space` | `manual`         | Selects when `as` is not a native `<button>` (buttons use native click). |
+| Key             | `activationMode` | Behavior                                                                                                                                  |
+| --------------- | ---------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| Focus           | `automatic`      | Selects the focused tab.                                                                                                                  |
+| Click           | either           | Selects the tab.                                                                                                                          |
+| `Enter`/`Space` | `manual`         | Selects the focused tab. A native `<button>` (and Enter on an `<a href>`) selects through its own click; the trigger handles other hosts. |
 
 Disabled tabs are skipped by roving focus and cannot be activated.
 
@@ -252,6 +287,14 @@ Tab order:
   falls back to the first enabled trigger **without** changing `modelValue`.
 - Tab out of the list moves to the next document tab stop; the visible
   `tabpanel` uses `tabindex="0"`. Focus does not trap inside panels.
+- **Known defect.** After focus leaves the list, a DOM change inside it that
+  roving focus observes (a tab added or removed, or a `disabled`,
+  `aria-disabled`, `hidden`, `inert`, `aria-hidden`, or `style` change on a
+  descendant) moves the tab stop back to the last focused tab. In `manual`
+  mode that can be an unselected tab, so the reset described above does not
+  hold until the next selection change or the next time focus leaves the
+  list. The reset is the intended behavior; see
+  [Open architectural questions](#open-architectural-questions).
 
 ### Assistive technology expectations
 
@@ -260,10 +303,13 @@ Screen readers announce the tab list, selected tab, and associated panel via
 
 ## Rendering and customization
 
-Stable hooks (not the undecided GHO-38 styling-hooks contract):
+Stable hooks, following the
+[styling hooks contract](../architecture/styling.md#styling-hooks):
 
 - `ghost-tabs-list`, `ghost-tabs-trigger`, `ghost-tabs-content` classes
 - `data-part`, `data-state`, `data-ghost-tabs`
+- `aria-orientation` on the list (the themed recipe selects the vertical
+  layout on `[aria-orientation='vertical']`)
 - Consumer `class` and `style` on the list, trigger, and content parts merge
   with the part class and never replace it
 - Themed CSS under `.ghost-theme` / `.ghost-themed-scope` using existing
@@ -276,6 +322,8 @@ Stable hooks (not the undecided GHO-38 styling-hooks contract):
 - `useGhostId` supplies deterministic SSR-safe ids.
 - `useRovingFocus` attaches listeners only in `onMounted` (no `document` access
   during SSR setup).
+- Triggers render their `tabindex` on the server, so the list is a single Tab
+  stop before hydration.
 - Panels remain in the DOM with `hidden` when inactive so relationships hydrate.
 
 ### Mobile and touch
@@ -284,8 +332,9 @@ Pointer activation on triggers selects tabs; no separate gesture model.
 
 ## Performance
 
-Global listeners are limited to roving `keydown`/`focusin` on the tab list
-element while mounted.
+No document-level listeners. While mounted, each list has `keydown`,
+`focusin`, and `focusout` listeners and one `MutationObserver` on the list
+element.
 
 ## Composition
 
@@ -309,7 +358,8 @@ element while mounted.
 - **Cross-browser (`rtl-roving.spec.ts`, `@cross-browser`):** RTL layout order,
   mirrored arrows with real focus and `aria-selected`, Home/End, in Chromium,
   Firefox, and WebKit. No engine differences found; focus and ARIA assertions are shared.
-- **Themed integration:** themed root ref reaches list element.
+- **Themed integration:** themed list, trigger, and content refs reach their
+  elements; the themed root forwards `v-model` and `orientation`.
 - **Type tests:** optional consumer fixtures when exports stabilize.
 
 ## Documentation plan
@@ -325,7 +375,14 @@ Additive `minor` Changeset for `@ghostvue/vue` and `@ghostvue/themes`.
 
 ## Open architectural questions
 
-None.
+- **Tab stop after a DOM change (code defect, non-blocking).** The selected
+  enabled tab is the intended Tab stop whenever focus is outside the list.
+  Today `useRovingFocus` remembers the last focused tab and restores it as the
+  stop on the next observed DOM change, overriding the reset the list applies
+  when focus leaves (see [Focus behavior](#focus-behavior)).
+  `GhostToggleGroup` and `GhostSegmentedControl` share the defect. The fix is
+  in `useRovingFocus`: keep the remembered stop only while focus is inside the
+  container. No public API changes. Recorded in `unresolvedQuestions`.
 
 ## Control size amendment {#control-size-amendment}
 

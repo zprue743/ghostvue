@@ -93,7 +93,13 @@ Named ESM exports: `GhostInlineAlert`, `useGhostInlineAlert`, and the types
 above. Headless behavior lives in the composable; the SFC renders the root,
 named slots, and part wrappers.
 
-Native attributes and event listeners fall through to the root.
+Native attributes and event listeners fall through to the root. Consumer
+`class` is merged with `ghost-inline-alert`. The component's own root
+attributes (`data-part`, `data-ghost-inline-alert`, the `role` set by
+`announce`, and the generated `aria-labelledby`) are applied after fallthrough
+attributes, so a consumer attribute with one of those names is replaced
+whenever the component sets it. With `announce="off"` the component sets no
+`role`, so a fallthrough `role` (for example `role="note"`) is kept.
 `useGhostId('ghost-inline-alert-title')` supplies the title heading `id` when the
 `#title` slot is rendered. When `#title` is present, `as` is `section`, and
 `announce` is `off`, the root receives `aria-labelledby` pointing at that id.
@@ -112,6 +118,11 @@ There is no model. Visibility, copy, and live semantics are consumer-owned.
 | `title`   | `title`      | Optional short heading. Rendered as `h{headingLevel}` with generated `id`.                 |
 | `message` | `message`    | Primary supporting copy. Rendered in a `<div>` so paragraphs and lists are valid.          |
 | `actions` | `actions`    | Optional action controls (e.g. `GhostButton`). Children remain focusable; the root is not. |
+
+A part is rendered whenever its slot is passed, whether or not the slot
+renders anything. Make the slot itself conditional
+(`<template v-if="..." #title>`) to drop a part; a passed `#title` that
+renders nothing leaves an empty heading.
 
 No default slot. No component-specific events. Template ref exposes:
 
@@ -187,7 +198,11 @@ The root is not focusable. Actions remain focusable when present.
 Static alerts (`announce="off"`) are read in document order like surrounding
 content. Live alerts announce their subtree when inserted or when the root
 `role` changes from a non-live configuration to `status`/`alert` as supported by
-the platform. The component does not move focus when an alert appears.
+the platform. ARIA does not guarantee an announcement for a live region that
+is inserted together with its content; `alert` is widely announced on
+insertion, `status` less consistently, and no assistive-technology review is
+recorded for this component yet. The component does not move focus when an
+alert appears.
 
 ## Rendering and customization
 
@@ -199,6 +214,8 @@ hooks:
 - `data-part="title" | "message" | "actions"` on slot wrappers
 - `data-ghost-inline-alert=""` on the root for instance queries
 - no `data-state` at introduction
+- themed: `data-themed` on the root, plus `data-variant` and `data-tone` when
+  they are not the defaults (`soft` / `neutral`)
 
 Themed recipe CSS applies under `.ghost-theme`, `.ghost-themed-scope`, or
 `[data-themed]` on the root. Layout is inline-start block flow (not centered
@@ -315,11 +332,11 @@ title, and the message:
 - **Solid.** `solid` swaps the `fg` and `bg` pair, so it keeps the same ratio.
   There is no gradient fill: themes define gradients only for action tones.
 - **Actions.** Transparent action controls in `#actions` (`outline` and
-  `ghost` `GhostButton`) take the alert's text color in every variant. Today
-  the recipe rule that does this matches only `data-tone="danger"`. The
-  implementation must extend it to `success` and `warning`. Without it, those
-  buttons keep their default accent color, which can fall far below 3:1 on a
-  solid status fill. Filled action buttons keep their own tone.
+  `ghost` `GhostButton`) take the alert's text color in every variant. The
+  recipe rule that does this matches `data-tone="danger"`, `success`, and
+  `warning`. Without it, those buttons would keep their default accent color,
+  which can fall far below 3:1 on a solid status fill. Filled action buttons
+  keep their own tone.
 - **Forced colors.** Unchanged: every tone resolves to `CanvasText` on
   `Canvas`.
 

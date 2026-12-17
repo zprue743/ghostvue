@@ -37,7 +37,10 @@ sections:
     applicable: true
   compatibility:
     applicable: true
-unresolvedQuestions: []
+unresolvedQuestions:
+  - question: 'A fallthrough `inputmode` is overridden by the built-in `decimal`. Let a consumer value win (recommended, so `numeric` or `text` can be chosen where the decimal keypad has no minus key), or keep `decimal` fixed and say so.'
+    blocking: false
+    reviewer: zprue743
 ---
 
 # GhostNumberInput specification
@@ -53,13 +56,16 @@ display, `min` / `max` / `step` constraints, optional increment and decrement
 buttons, and clamping while keeping Vue `v-model` updates predictable.
 
 Primary consumers are page-size controls and numeric column filters in
-DataTable. The component composes with `GhostField` through native attribute
-fallthrough on the spinbutton text field.
+DataTable. The component composes with `GhostField`: `GhostFieldControl`
+slot props spread onto it, with `disabled`, `invalid`, and `required` taken as
+props and `id` / `aria-describedby` falling through to the spinbutton text
+field.
 
 ## Non-goals
 
-- Not `GhostInput` (GHO-70). No arbitrary text types or native `type="number"`.
-- Not `GhostSlider` (GHO-88). No range track or pointer scrubbing.
+- Not [`GhostInput`](/specs/input). No arbitrary text types or native
+  `type="number"`.
+- Not [`GhostSlider`](/specs/slider). No range track or pointer scrubbing.
 - Not a calculator, expression parser, or scientific-notation editor.
 - Not currency unit conversion or IME composition beyond native platform behavior.
 - No visual styles in the unstyled package; themed chrome lives in
@@ -79,24 +85,53 @@ Headless `@ghostvue/vue` `GhostNumberInput` / `useGhostNumberInput`:
 | `defaultValue`   | `number \| null`           | `null`       | Initial uncontrolled value. Later changes ignored. Form-reset seed.              |
 | `min`            | `number`                   | omitted      | Minimum inclusive bound. Sets `aria-valuemin` when defined.                      |
 | `max`            | `number`                   | omitted      | Maximum inclusive bound. Sets `aria-valuemax` when defined.                      |
-| `step`           | `number`                   | `1`          | Step for increment, decrement, and arrow keys. Must be &gt; 0.                   |
+| `step`           | `number`                   | `1`          | Step for increment, decrement, and arrow keys. Values &lt;= 0 fall back to `1`.  |
 | `locale`         | `string`                   | `undefined`  | `Intl.NumberFormat` locale. Default is runtime default locale.                   |
 | `formatOptions`  | `Intl.NumberFormatOptions` | `{}`         | Passed to `Intl.NumberFormat` (for example `maximumFractionDigits`).             |
 | `disabled`       | `boolean`                  | `false`      | Disables editing, buttons, and sequential focus for the control.                 |
 | `readonly`       | `boolean`                  | `false`      | Focusable and submitted; typing and buttons do not change value.                 |
 | `invalid`        | `boolean`                  | `false`      | Consumer validity. Sets `aria-invalid` on the spinbutton.                        |
 | `required`       | `boolean`                  | `false`      | Native `required` on the spinbutton input.                                       |
-| `decrementLabel` | `string`                   | `'Decrease'` | Accessible name for the decrement button when no visible text.                   |
-| `incrementLabel` | `string`                   | `'Increase'` | Accessible name for the increment button when no visible text.                   |
+| `decrementLabel` | `string`                   | `'Decrease'` | Accessible name (`aria-label`) of the decrement button.                          |
+| `incrementLabel` | `string`                   | `'Increase'` | Accessible name (`aria-label`) of the increment button.                          |
 
-Named exports: `GhostNumberInput`, `useGhostNumberInput`, and related types.
-The SFC is a three-part widget: decrement button, spinbutton text field, and
-increment button inside a root container.
+Named exports: `GhostNumberInput`, `useGhostNumberInput`, and the types
+`GhostNumberInputProps`, `GhostNumberInputExposed`,
+`GhostNumberInputFormatOptions`, `UseGhostNumberInputOptions`, and the part
+binding types `GhostNumberInputRootProps`, `GhostNumberInputInputProps`,
+`GhostNumberInputButtonProps`, and `GhostNumberInputHiddenInputProps`. The SFC
+renders a root container with a decrement button, the spinbutton text field,
+an increment button, and a hidden form input.
 
-Native attributes and listeners fall through to the spinbutton `<input>` (not the
-root or buttons). Consumers attach `id`, `name`, `aria-labelledby`,
-`aria-describedby`, and `inputmode` there. Declared props own numeric bounds,
-locale, labels, disabled/readonly/invalid/required, and model state.
+Native attributes and listeners fall through to the spinbutton `<input>` (not
+the root or buttons), with these exceptions:
+
+- `name` and `form` go to the hidden form input (see
+  [Form participation](#form-participation)).
+- `data-size` and `data-block` go to the root, for styling.
+- A component-owned attribute wins over a fallthrough attribute of the same
+  name: `type`, `role`, `value`, `inputmode`, `disabled`, `readonly`,
+  `required`, `aria-invalid`, and the `aria-value*` attributes. Use the
+  `invalid` prop, not a bare `aria-invalid` attribute.
+
+Consumers attach `id`, `aria-labelledby`, `aria-describedby`, `placeholder`,
+`class`, and `style` there. Consumer `@input`, `@keydown`, `@focus`, and
+`@blur` listeners run before the component's own; they cannot cancel a step
+or a commit. Declared props own numeric bounds, locale, labels,
+disabled/readonly/invalid/required, and model state.
+
+### Form participation
+
+The spinbutton shows localized text, so it is never the submitted control and
+has no `name`. A sibling `input type="hidden"` takes the fallthrough `name`
+and `form` and submits the canonical value: `String(value)` for a number (for
+example `1234.5`, whatever the locale shows) and an empty string for `null`.
+The hidden input is always rendered, contributes nothing without a `name`,
+and is disabled with the control. A readonly control still submits.
+
+Native constraint validation applies to the spinbutton only: `required`
+blocks submission while the visible text is empty. `min` and `max` clamp on
+commit and never produce a range validation error.
 
 Themed `@ghostvue/themes` `GhostNumberInput` adds:
 
@@ -128,24 +163,41 @@ Committed updates happen when:
 
 - The user blurs the spinbutton after editing, or presses `Enter`.
 - Arrow Up/Down, Page Up/Down, Home, or End apply a step or bound while
-  focused. A pending draft is committed first and the step applies to it.
-- Increment or decrement buttons activate.
+  focused. A pending draft is committed first and the step applies to it, so
+  one key press can emit twice (the committed draft, then the stepped value).
+- Increment or decrement buttons activate (same draft-first rule).
 - Form reset restores the captured `defaultValue`.
+
+Stepping adds or subtracts `step` from the current value and clamps. It does
+not snap the result to a multiple of `step`: from `5.5` with `step` `1`, one
+increment gives `6.5`.
 
 While focused and typing, a local draft string may diverge from the formatted
 display. On blur or Enter, the draft is parsed with `formatToParts`-derived
 locale rules (`notation: 'standard'` across `decimal`, `currency`, `percent`, and
 `unit` styles, scaling `percent` drafts by `10^-2`, normalizing localized
 digits and bidi/sign/affix literals, and validating locale grouping when
-present), clamped to `min`/`max`, committed, and reformatted. Invalid drafts
-(including malformed grouping) revert to the last committed value without emit.
+present), clamped to `min`/`max`, committed, and reformatted. An empty draft
+commits `null`. Invalid drafts (including malformed grouping) revert to the
+last committed value without emit. With any other `notation` (`compact`,
+`scientific`, `engineering`) the value still formats and steps, but typed
+drafts cannot be parsed and always revert.
 
 Do not synchronously restore the spinbutton DOM after emit while controlled;
 reconcile on `nextTick` only when the parent ignored the emit, matching
 `GhostInput`.
 
 `defaultValue` seeds uncontrolled state once at setup and is the GhostVue form
-reset baseline. Later `defaultValue` changes are ignored.
+reset baseline. Later `defaultValue` changes are ignored. Form reset follows
+the [GhostInput policy](/specs/input#v-model-contracts): it requests the
+captured baseline in a task after the `reset` event has fully dispatched, and
+a canceled reset is a no-op.
+
+`useGhostNumberInput` returns the same state and part bindings the SFC uses
+(`rootProps`, `inputProps`, `hiddenInputProps`, `decrementProps`,
+`incrementProps`, `increment`, `decrement`, `applyFormReset`). It does not
+listen for form `reset`; the SFC does. A composable caller who needs reset
+calls `applyFormReset()` from its own `reset` listener.
 
 ### Events, callbacks, slots, and exposed methods
 
@@ -159,20 +211,24 @@ Template ref exposes:
 - `element: HTMLInputElement | null` — the spinbutton field
 - `focus(options?: FocusOptions): void`
 - `blur(): void`
-- `increment(): void` / `decrement(): void` — programmatic step when enabled
+- `increment(): void` / `decrement(): void` — programmatic step. No-op while
+  disabled or readonly; commits a pending draft first, like the buttons.
 
 ## State model
 
 Value is `number | null` plus configuration flags. `data-state` precedence matches
 `GhostInput`: `invalid`, then `disabled`, then `readonly`, else omitted.
 
-Increment and decrement disable at `min`/`max` when the next step would exceed
-bounds. Empty (`null`) increments to `min` when defined, otherwise `0`, then
-steps.
+The increment button is disabled while the value is at `max`, and the
+decrement button while it is at `min`. A step that would overshoot a bound
+clamps to it instead. An empty (`null`) value steps from `min` when defined,
+otherwise from `0`: with `min` `5` and `step` `1`, the first increment gives
+`6` and the first decrement gives `5`.
 
 ### Loading, empty, disabled, read-only, and error states
 
-`null` is an empty spinbutton: omit `aria-valuenow`; `aria-valuetext` is empty.
+`null` is an empty spinbutton: `aria-valuenow` and `aria-valuetext` are both
+omitted.
 
 Disabled disables buttons and the text field. Readonly keeps focus but blocks
 edits and button activation.
@@ -193,8 +249,11 @@ Root `span.ghost-number-input` with `data-part="root"`. The text field is
 - `aria-valuetext` from `Intl.NumberFormat` when value is a number
 
 Buttons are `type="button"` with `data-part="decrement"` / `"increment"` and
-`aria-label` from label props. They are not in tab order (`tabindex="-1"`);
-keyboard users change value from the spinbutton per APG.
+`aria-label` from label props; their visible `−` / `+` glyphs are replaced by
+that name. They are not in tab order (`tabindex="-1"`); keyboard users change
+value from the spinbutton per APG. The accessible name of the spinbutton is
+consumer-supplied (`GhostField`, `<label for>`, `aria-label`, or
+`aria-labelledby`).
 
 Follows [WAI-ARIA spinbutton pattern](https://www.w3.org/WAI/ARIA/apg/patterns/spinbutton/).
 
@@ -211,7 +270,8 @@ On the spinbutton (enabled, not readonly):
   after the commit.
 - Printable input follows native text editing until blur or `Enter` commits
 
-Disabled: no edits. Readonly: focus and selection only.
+Disabled: no edits. Readonly: focus and selection only; no key steps or
+commits.
 
 ### Focus behavior
 
@@ -233,24 +293,37 @@ Themed recipe lays out flex row; input recipe reuses control tokens aligned with
 
 ### SSR and hydration
 
-Deterministic from props and model. `Intl` runs in supported environments;
-examples use stable locales where snapshots require it.
+Deterministic from props and model when `locale` is set. With `locale`
+omitted, `Intl.NumberFormat` uses the runtime default, which can differ
+between the server and the browser and then mismatches on hydration; pass
+`locale` in server-rendered apps. Examples use stable locales where snapshots
+require it.
 
 ### Mobile and touch
 
-`inputmode="decimal"` is set by default; consumers may override via fallthrough.
+`inputmode="decimal"` is always set. Known limitation: a fallthrough
+`inputmode` does not replace it today, so a consumer cannot switch to
+`numeric` or `text` on platforms whose decimal keypad lacks a minus key. The
+intended behavior is that a consumer `inputmode` wins; see the non-blocking
+question in this spec's frontmatter.
 
 ## Performance
 
-`Intl.NumberFormat` instances are memoized per locale/options key. No global
-listeners beyond optional form `reset` on the owner form.
+`Intl.NumberFormat` instances and parse rules are memoized per
+locale/options key in module-level caches that are never evicted, so keep the
+set of distinct `locale` / `formatOptions` values bounded. Each mounted
+instance registers one bubble-phase `reset` listener on `document`, filtered
+to its owner form and removed on unmount; there are no other global
+listeners.
 
 ## Composition
 
 `useGhostNumberInput` owns parsing, formatting, clamping, stepping, ARIA value
-attributes, and reset reconciliation. `useNativeFormReset` targets the
-spinbutton element. `GhostField` supplies `id`, `disabled`, `invalid`, `required`,
-and `aria-describedby` through `GhostFieldControl` slot props.
+attributes, and reset reconciliation. `useNativeFormReset` (in the SFC)
+resolves the owner form from the hidden form input. `GhostField` supplies
+`id`, `disabled`, `invalid`, `required`, `aria-describedby`, and
+`aria-invalid` through `GhostFieldControl` slot props; the `invalid` prop
+decides the rendered `aria-invalid`.
 
 ## Test plan
 
@@ -277,4 +350,6 @@ Additive minor Changesets for `@ghostvue/vue` and `@ghostvue/themes`.
 
 ## Open architectural questions
 
-None blocking. Uses existing `data-part` / `data-state` hooks (not GHO-38).
+None blocking. Uses existing `data-part` / `data-state` hooks, not a new
+styling-hooks contract. The `inputmode` override is recorded as a non-blocking
+question in this spec's frontmatter.

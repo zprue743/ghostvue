@@ -75,17 +75,32 @@ behavior that remains valid for assistive technology.
 
 Headless `@ghostvue/vue` `GhostLink` / `useGhostLink`:
 
-| Prop          | Type               | Default              | Contract                                                                                                                                           |
-| ------------- | ------------------ | -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `as`          | `'a' \| Component` | `'a'`                | Root tag or component (for example `RouterLink` / `NuxtLink`). Headless output must stay valid HTML for every supported value.                     |
-| `disabled`    | `boolean`          | `false`              | Removes navigation: no `href` on native anchors, `aria-disabled="true"`, `tabindex="-1"`, and activation is cancelled in the capture phase.        |
-| `external`    | `boolean`          | `false`              | Shows the external-link indicator for same-tab outbound navigation. `target="_blank"` implies an external indicator even when `external` is false. |
-| `newTabLabel` | `string`           | `'Opens in new tab'` | Visually hidden text appended when `target` is `_blank` so the accessible name includes new-tab intent.                                            |
+| Prop          | Type               | Default              | Contract                                                                                                                                                                                                                                              |
+| ------------- | ------------------ | -------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `as`          | `'a' \| Component` | `'a'`                | Root tag or component (for example `RouterLink` / `NuxtLink`). Headless output must stay valid HTML for every supported value.                                                                                                                        |
+| `disabled`    | `boolean`          | `false`              | Removes navigation: no `href` on native anchors, `aria-disabled="true"`, `tabindex="-1"` (a consumer `tabindex` is overridden), and activation is cancelled in the capture phase. Also hides the external indicator and the new-tab hint.             |
+| `external`    | `boolean`          | `false`              | Shows the external-link indicator for same-tab outbound navigation. `target="_blank"` implies an external indicator even when `external` is false.                                                                                                    |
+| `newTabLabel` | `string`           | `'Opens in new tab'` | Visually hidden text appended when `target` is `_blank` so the accessible name includes new-tab intent. Rendered after the content as ` (<newTabLabel>)`, for example "Docs (Opens in new tab)". English by default; a translated app passes its own. |
 
 Native anchor attributes (`href`, `target`, `rel`, `download`, `hreflang`,
 `referrerpolicy`, `type`, `ping`, accessible name, and event listeners) are
-included in the public type and fall through to the root host. Named ESM exports:
-`GhostLink`, `useGhostLink`, `resolveGhostLinkHtmlElement`, and the types below.
+included in the public type and fall through to the root host, and a consumer
+`class` is merged with `ghost-link`. Two attributes are component-owned:
+
+- `href` is applied only when the host is a native `<a>` and the link is
+  enabled. A component host (`as`) never receives `href`; pass the
+  component's own destination prop (for example `to`), which falls through.
+- `rel` is passed through, with `noopener` and `noreferrer` added when
+  `target="_blank"`; other tokens the consumer set are kept. This applies to
+  native and component hosts.
+
+Named ESM exports: `GhostLink`, `useGhostLink`, `resolveGhostLinkHtmlElement`,
+`mergeLinkRel`, and the types `GhostLinkProps`, `GhostLinkElement`,
+`GhostLinkExposed`, `UseGhostLinkOptions`, and `GhostLinkRootProps`.
+`useGhostLink({ as, disabled, external, href, target, rel })` returns
+`isDisabled`, `isNativeAnchor`, `isComponentHost`, `showExternalIndicator`,
+`showNewTabHint`, and `rootProps` (the attributes to bind on a custom host);
+`newTabLabel` and the indicator markup stay with the component.
 
 The default slot carries the visible link text. An optional `externalIndicator`
 slot replaces the default decorative icon (the slot wrapper stays
@@ -105,8 +120,14 @@ visual props. Same behavioral props; these exist only on the themed wrapper:
 The themed wrapper sets matching `data-appearance`, `data-variant`, `data-tone`,
 and `data-size` attributes on the inner host. Defaults omit the attribute so CSS
 treats a missing hook as the default (`link` / `inline` (or `solid` when
-`appearance="button"`) / `accent` / `md`). It wraps the host in `.ghost-themed-scope`
-(`display: contents`) like other themed primitives.
+`appearance="button"`) / `accent` / `md`). `data-size` is rendered only with
+`appearance="button"`; `size` has no effect on an inline link. The wrapper
+does not validate combinations: a `variant` or `tone` outside the set for the
+current `appearance` is passed through as its `data-*` value and matches no
+recipe. It wraps the host in a `<span class="ghost-themed-scope">`
+(`display: contents`) like other themed primitives; consumer attributes and
+`class` land on the inner host. It forwards both slots and the exposed
+members.
 
 `tone` stays `accent`, `neutral`, or `danger`; there is no `success`,
 `warning`, or `info` tone. With `appearance="button"`, `GhostLink` uses the
@@ -149,7 +170,8 @@ A component template ref exposes:
 
 `element` resolves through `resolveGhostLinkHtmlElement` so themed wrappers and
 `as` components that expose `.element` resolve to the navigable host. Methods are
-no-ops before mount, when disabled, or after unmount.
+no-ops before mount and after unmount. `focus()` is also a no-op while
+disabled; `blur()` still works while disabled.
 
 ## State model
 
@@ -160,9 +182,15 @@ disabled prop. There is no loading state.
 
 Disabled removes `href` on native `<a>` hosts (even when `href` is present in
 fallthrough), sets `aria-disabled="true"`, `tabindex="-1"`, and `data-state="disabled"`.
-The control is not in sequential focus order and cannot activate. For component
-hosts, `disabled` is forwarded as a prop when supported; `aria-disabled` and
-capture-phase `click` / `auxclick` cancellation still apply.
+The control is not in sequential focus order and cannot activate. `target`
+and `rel` stay on the host. The external indicator and the new-tab hint are
+not rendered while disabled, whatever `external` and `target` say. For component
+hosts, `disabled: true` is also passed to the component (as a prop when it
+declares one, otherwise as an attribute); `aria-disabled`, `tabindex="-1"`,
+and capture-phase `click` / `auxclick` cancellation still apply. A component
+host that renders its own `href` (a router link) keeps it, so the browser's
+own link commands, such as the context menu's "open in new tab", still work
+on a disabled router link.
 
 ### Async behavior
 
@@ -188,7 +216,9 @@ disabled/external behavior onto the provided host.
 ### Keyboard interaction
 
 Native link keys apply on enabled hosts (`Tab` to focus, `Enter` to activate).
-Disabled hosts are removed from tab order and ignore activation.
+Disabled hosts are removed from tab order and ignore activation. An enabled
+native `<a>` with no `href` is not focusable, as in HTML; `GhostLink` does not
+add a `tabindex` or `role` to it.
 
 ### Focus behavior
 
@@ -210,6 +240,8 @@ accessibility tree.
 
 Headless roots use `class="ghost-link"`, `data-part="root"`, optional
 `data-state="disabled"`, and `data-part="external-icon"` for the indicator.
+The new-tab hint is a `GhostVisuallyHidden` span (`class="ghost-visually-hidden"`)
+after the indicator.
 Consumers customize through fallthrough attributes, slots, and CSS hooks — not
 through internal DOM guarantees beyond those parts.
 
@@ -218,9 +250,9 @@ through internal DOM guarantees beyond those parts.
 ### SSR and hydration
 
 Markup is deterministic: disabled state, `rel` augmentation, external indicator,
-and new-tab hint render the same on server and client. Hydration tests cover
-disabled plus `target="_blank"` because both affect attributes and supplementary
-content.
+and new-tab hint render the same on server and client. A hydration test covers
+`target="_blank"`, and a server-render test covers disabled plus
+`target="_blank"`, because both affect attributes and supplementary content.
 
 ### Mobile and touch
 
@@ -243,14 +275,19 @@ Does not compose `GhostButton`.
   flags, tabindex.
 - `GhostLink` Vue tests: native attrs, disabled activation, `_blank` hint,
   `as` component smoke, expose/focus, SSR string render.
-- Themed wrapper tests: `data-*` hooks and expose forwarding.
-- Theme CSS token test (no hard-coded colors).
-- SSR hydration integration test with `expectSsrHydration`.
+- Themed wrapper tests: `data-*` hooks and expose forwarding
+  (`tests/integration/ghost-link-themed.test.ts`).
+- Theme CSS token test (no hard-coded colors;
+  `tests/integration/ghost-link-theme-css.test.ts`).
+- SSR hydration integration test with `expectSsrHydration` for an enabled
+  `target="_blank"` link (`tests/integration/ghost-link-ssr.test.ts`).
 - Playwright: keyboard focus, disabled behavior, axe on examples.
   `ghost-link-keyboard.spec.ts` presses `Tab` and `Enter` on enabled and
   disabled links; the manifest maps both keys to it.
 - Visual baselines for registered `link/*` examples via `pnpm test:visual:docker`.
-- Type consumer fixtures for `GhostLink` props and fallthrough.
+- Type: props and fallthrough are checked through `pnpm typecheck` and the
+  typed examples. There is no dedicated consumer type fixture for the link
+  yet.
 
 ## Documentation plan
 
@@ -265,6 +302,5 @@ both packages.
 
 ## Open architectural questions
 
-None. Styling-hooks vocabulary beyond `data-part` / `data-state` remains governed
-by [GHO-38](https://linear.app/ghost-vue/issue/GHO-38); this component does not
-decide it.
+None. Styling-hooks vocabulary beyond `data-part` / `data-state` is a
+library-wide decision; this component does not decide it.

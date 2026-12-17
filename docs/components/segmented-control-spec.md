@@ -41,7 +41,10 @@ sections:
   compatibility:
     applicable: true
 unresolvedQuestions:
-  - question: 'A vertical root renders aria-orientation on role="group", which ARIA does not allow (axe aria-allowed-attr). The themed recipe selects the vertical layout on that attribute. Drop it for a data-orientation hook (styling-hook change), or keep it?'
+  - question: 'A vertical root renders aria-orientation on role="group", which ARIA does not allow (axe aria-allowed-attr, critical). Recommended and specified here: render data-orientation="horizontal" or "vertical" on the root, drop aria-orientation, and key the themed recipe on data-orientation. Open until the maintainer confirms and the code ships; it is a breaking change to a rendered attribute, allowed at experimental with a Changeset.'
+    blocking: false
+    reviewer: zprue743
+  - question: 'After focus leaves a control, a DOM change inside it (an added or removed segment, or a disabled, aria-disabled, hidden, inert, aria-hidden or style change) moves the Tab stop back to the last focused segment instead of the selected one. The selected segment is the intended stop; the fix belongs in useRovingFocus.'
     blocking: false
     reviewer: zprue743
 ---
@@ -62,7 +65,7 @@ amendment below is not part of that request.
 ## Purpose and user problems
 
 `GhostSegmentedControl` is a **styled single-select** control for switching
-views, layout modes, or filters where one segment is always visually active—a
+views, layout modes, or filters where one segment is visually active—a
 segmented bar with a sliding selection indicator. It reuses
 `GhostToggleGroup` / `useGhostToggleGroup` toggle-button semantics
 (`aria-pressed`, roving focus) rather than radio semantics, because the same
@@ -104,15 +107,15 @@ Themed exports from `@ghostvue/themes`:
 
 #### `GhostSegmentedControl` (root)
 
-| Prop           | Type                          | Default        | Contract                                                                           |
-| -------------- | ----------------------------- | -------------- | ---------------------------------------------------------------------------------- |
-| `modelValue`   | `string \| undefined`         | `undefined`    | Controlled selection. Omit for uncontrolled.                                       |
-| `defaultValue` | `string \| undefined`         | `undefined`    | Initial selection when uncontrolled.                                               |
-| `orientation`  | `'horizontal' \| 'vertical'`  | `'horizontal'` | Roving arrows and indicator slide axis.                                            |
-| `dir`          | `'ltr' \| 'rtl' \| undefined` | `undefined`    | Explicit text direction for horizontal roving.                                     |
-| `as`           | `string \| Component`         | `'div'`        | Root host; must not be interactive.                                                |
-| `disabled`     | `boolean`                     | `false`        | Disables every item.                                                               |
-| `deselectable` | `boolean`                     | `false`        | When false, pressing the active segment keeps it pressed (typical view switching). |
+| Prop           | Type                          | Default        | Contract                                                                                                                                             |
+| -------------- | ----------------------------- | -------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `modelValue`   | `string \| undefined`         | `undefined`    | Controlled selection. Omit for uncontrolled. Nothing is selected until a value is supplied.                                                          |
+| `defaultValue` | `string \| undefined`         | `undefined`    | Initial selection when uncontrolled.                                                                                                                 |
+| `orientation`  | `'horizontal' \| 'vertical'`  | `'horizontal'` | Roving arrows, the root's orientation hook (see [Semantics and relationships](#semantics-and-relationships)), and the themed indicator's slide axis. |
+| `dir`          | `'ltr' \| 'rtl' \| undefined` | `undefined`    | Explicit text direction for horizontal arrow keys. Consumed as a prop: no `dir` attribute is rendered and layout does not change.                    |
+| `as`           | `string \| Component`         | `'div'`        | Root host; must not be interactive.                                                                                                                  |
+| `disabled`     | `boolean`                     | `false`        | Disables every item. A disabled control has no Tab stop.                                                                                             |
+| `deselectable` | `boolean`                     | `false`        | When false, pressing the active segment keeps it pressed (typical view switching).                                                                   |
 
 #### `GhostSegmentedControlItem`
 
@@ -124,9 +127,20 @@ Native attributes fall through to each part’s rendered root.
 ### v-model contracts
 
 `modelValue` is `string | undefined`. Behavior follows single-mode
-`useGhostToggleGroup` except when `deselectable` is `false`: clicking the active
-segment does not emit `undefined`. Controlled consumers must apply emitted
-values on user interaction while uncontrolled.
+`useGhostToggleGroup` except when `deselectable` is `false`: activating the
+selected segment emits nothing and keeps it selected.
+
+- `update:modelValue` emits on every user-driven selection change, in
+  controlled and uncontrolled mode. A controlled control does not change until
+  the parent applies the emitted value.
+- The control never selects a segment on its own. Without `modelValue` or
+  `defaultValue` no segment is pressed and the indicator is hidden
+  (`data-indicator-visible="false"`), so supply an initial value for a view
+  switcher.
+- As in `GhostToggleGroup`, `undefined` means uncontrolled only until
+  `modelValue` first holds a value. A `v-model` whose ref starts `undefined`
+  works, but development builds report [GHOST001](../warnings.md#ghost001) on
+  the first selection.
 
 ### Events, callbacks, slots, and exposed methods
 
@@ -141,11 +155,20 @@ values on user interaction while uncontrolled.
 
 - At most one pressed item (`aria-pressed="true"`).
 - `data-state="on" | "off"` on items.
-- Root sets CSS variables from registration order (never from layout):
-  `--ghost-segmented-item-count`, `--ghost-segmented-selected-index` (`-1` when
-  none selected).
+- The indicator element carries two CSS variables as inline style, computed
+  from item order and the model value (never from layout):
+  `--ghost-segmented-item-count` (at least `1`) and
+  `--ghost-segmented-selected-index` (zero-based; `-1` when none selected).
+  They are set on the indicator, not on the root, so only the indicator and
+  its descendants can read them.
+- Item order is registration order during server rendering and is reconciled
+  to DOM order after mount and after each update, so inserting or reordering
+  segments keeps the index correct.
 - Sliding `data-part="indicator"` is present in SSR markup; position uses those
-  variables only.
+  variables only. `data-indicator-visible="true" | "false"` on the indicator
+  says whether a segment is selected.
+- The root renders no `data-state`; group-level disabled is
+  `aria-disabled="true"` on the root.
 
 ### Loading, empty, disabled, read-only, and error states
 
@@ -162,11 +185,20 @@ The component does not mutate consumer collections. Labels are slot content.
 
 ### Semantics and relationships
 
-- Root: `role="group"`, `aria-orientation="vertical"` when vertical (see
-  [Open architectural questions](#open-architectural-questions)),
-  `aria-disabled` when disabled, `data-part="root"`, class
-  `ghost-segmented-control`, `data-ghost-segmented-control`.
-- Indicator: `data-part="indicator"`, `aria-hidden="true"`, not focused.
+- Root: `role="group"`, `aria-disabled="true"` when disabled,
+  `data-part="root"`, class `ghost-segmented-control`,
+  `data-ghost-segmented-control`.
+- **Orientation hook (intended contract).** The root renders
+  `data-orientation="horizontal"` or `data-orientation="vertical"`, always
+  present, as `GhostToolbar` and `GhostRadioGroup` do. It renders no
+  `aria-orientation`: ARIA does not allow that attribute on `role="group"`.
+- **Orientation hook (shipped today).** The code has not changed yet: a
+  vertical root renders `aria-orientation="vertical"`, a horizontal root
+  renders neither attribute, and the themed recipe selects the vertical layout
+  on `[aria-orientation='vertical']`. See
+  [Open architectural questions](#open-architectural-questions).
+- Indicator: `data-part="indicator"`, `aria-hidden="true"`, not focusable. The
+  root renders it after the items; it is not a separate public component.
 - Item: native `button` default, `type="button"`, `aria-pressed`, `useGhostId`,
   `data-part="item"`, class `ghost-segmented-control-item`,
   `data-ghost-segmented-control`, `data-ghost-segmented-control-value`.
@@ -180,8 +212,13 @@ horizontal control (mirrored in RTL), ArrowDown / ArrowUp do so in a vertical
 control, arrows wrap at both ends, Home / End move to the first / last enabled
 segment, and cross-axis arrows are ignored. Moving focus never changes the
 selection. Disabled segments are skipped. Direction is resolved the same way
-as `GhostToggleGroup` (explicit `dir` prop, else the nearest `dir` attribute,
-else the document; CSS `direction` alone is not read).
+as [`GhostToggleGroup`](/specs/toggle-group#keyboard-interaction): the `dir`
+prop when it is `ltr` or `rtl`, else the nearest `dir` attribute (starting at
+the root) when it is `ltr` or `rtl`, else the document element. A nearest
+`dir="auto"` falls through to the document element, and CSS `direction` alone
+is not read. Reading the computed direction is tracked in
+[#743](https://github.com/zprue743/ghostvue/issues/743) and is not part of
+this contract.
 
 Activation (`GhostSegmentedControlItem`):
 
@@ -194,7 +231,16 @@ Activation (`GhostSegmentedControlItem`):
 ### Focus behavior
 
 Same primary tab stop rules as `GhostToggleGroup` via
-`applyToggleGroupSelectionTabStops`.
+`applyToggleGroupSelectionTabStops`: the selected enabled segment is the Tab
+stop, else the first enabled one, and the stop returns there when focus leaves
+the control.
+
+**Known defect.** After focus leaves the control, a DOM change inside it that
+roving focus observes (a segment added or removed, or a `disabled`,
+`aria-disabled`, `hidden`, `inert`, `aria-hidden`, or `style` change on a
+descendant) moves the tab stop back to the last focused segment until the next
+selection change or the next time focus leaves. The reset is the intended
+behavior; see [Open architectural questions](#open-architectural-questions).
 
 ### Assistive technology expectations
 
@@ -205,7 +251,11 @@ Toggle buttons with pressed state—not radios.
 - Classes: `ghost-segmented-control`, `ghost-segmented-control-item`,
   `ghost-segmented-control-indicator`
 - Attributes: `data-ghost-segmented-control`, `data-ghost-segmented-control-value`,
-  `data-part`, `data-state`
+  `data-part`, `data-state`, `data-indicator-visible` on the indicator
+- `data-orientation` on the root once the orientation change ships (see
+  [Semantics and relationships](#semantics-and-relationships)). Until then the
+  themed recipe reads `aria-orientation="vertical"`, which is not a supported
+  hook for consumer CSS.
 - Themed CSS under `.ghost-theme` using `--ghost-*` tokens; indicator motion uses
   `--ghost-motion-*` with `@media (prefers-reduced-motion: reduce)` snapping
   position without transition.
@@ -245,6 +295,9 @@ height when vertical). The supported sizing contract:
 - No `window` / `document` layout reads during SSR setup for indicator position.
 - Indicator markup is identical server and client for the same props/state.
 - `useRovingFocus` attaches listeners in `onMounted` only (inherited pattern).
+- Native `<button>` and component-host segments get their `tabindex` when the
+  control mounts, so in server HTML every enabled segment is a Tab stop until
+  hydration.
 
 ### Mobile and touch
 
@@ -284,9 +337,12 @@ One passive indicator element; roving listeners on the group root while mounted.
   focus and `aria-pressed`. The root manifest maps every declared key to these
   tests and the RTL case. Vertical ArrowDown/ArrowUp movement (with wrapping, ignored
   horizontal arrows, and unchanged `aria-pressed`) runs against the test-only
-  `/vertical-roving.html` playground fixture, because no registered example
-  renders a vertical control until the `aria-orientation` question below is
-  decided.
+  `/vertical-roving.html` playground fixture, because a registered vertical
+  example would fail the example axe scan until the orientation change below
+  ships. That change adds a registered vertical example, moves these presses
+  to it, and adds axe coverage of a vertical control. The vertical sizing
+  check above sets the orientation attribute by hand on the
+  `segmented-control/themed` example and must follow the attribute change.
 - **Themed integration:** themed wrapper ref reaches root.
 - **Visual:** `segmented-control/themed` in `examples-visual` via
   `pnpm test:visual:docker`.
@@ -304,13 +360,35 @@ Additive `minor` Changeset for `@ghostvue/vue` and `@ghostvue/themes`.
 
 ## Open architectural questions
 
-- **`aria-orientation` on `role="group"`.** A vertical root renders
-  `aria-orientation="vertical"`, which ARIA does not allow on `role="group"`
-  (axe `aria-allowed-attr`, critical). The themed recipe selects the vertical
-  layout on that attribute, so dropping it, or replacing it with
-  `data-orientation`, changes a styling hook and needs a maintainer decision.
-  The same question applies to `GhostToggleGroup`. Non-blocking for the
-  reconciliation; recorded in `unresolvedQuestions`.
+- **`aria-orientation` on `role="group"` (recommendation recorded, code
+  pending).** A vertical root renders `aria-orientation="vertical"`, which
+  ARIA 1.2 does not allow on `role="group"` (axe `aria-allowed-attr`,
+  critical). The recommended outcome is the one under
+  [Semantics and relationships](#semantics-and-relationships): render
+  `data-orientation="horizontal" | "vertical"` on the root, always present,
+  stop rendering `aria-orientation`, and key the themed recipe (vertical
+  layout, the horizontal item minimum, and both indicator axes) on
+  `data-orientation`. The
+  [toggle group spec](/specs/toggle-group#open-architectural-questions)
+  compares the options (a role that allows `aria-orientation`, or no change)
+  and the same reasoning applies here; both components change together.
+
+  It is breaking for consumer CSS that selects `[aria-orientation='vertical']`
+  on this root. The component is `experimental`, so the
+  [stability policy](../standards/component-stability.md#breaking-changes-before-1-0)
+  allows it in any release with a Changeset for `@ghostvue/vue` and
+  `@ghostvue/themes` that names the replacement selector. Ship both packages
+  in the same release. Until the code changes, the shipped behavior under
+  Semantics and relationships applies. Non-blocking; recorded in
+  `unresolvedQuestions`.
+
+- **Tab stop after a DOM change (code defect, non-blocking).** The selected
+  segment is the intended Tab stop whenever focus is outside the control.
+  Today `useRovingFocus` remembers the last focused segment and restores it as
+  the stop on the next observed DOM change (see
+  [Focus behavior](#focus-behavior)). `GhostTabs` and `GhostToggleGroup` share
+  the defect. The fix is in `useRovingFocus`: keep the remembered stop only
+  while focus is inside the container. No public API changes.
 
 ## Control size amendment {#control-size-amendment}
 

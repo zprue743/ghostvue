@@ -51,7 +51,10 @@ sections:
     applicable: true
   compatibility:
     applicable: true
-unresolvedQuestions: []
+unresolvedQuestions:
+  - question: 'With containHorizontal and no scrollLabel, the scroll region gets aria-labelledby from the caption only after mount: server HTML and the first client render have a focusable role="region" with no name. Should GhostTable resolve the caption id during render (for example by owning the id and detecting the caption in its slot) so the name is in the server markup?'
+    blocking: false
+    reviewer: zprue743
 ---
 
 # GhostTable specification
@@ -107,7 +110,10 @@ type GhostTableHeaderScope = 'col' | 'row' | 'colgroup' | 'rowgroup'
 ```
 
 Named ESM exports: each `GhostTable*` SFC, matching `useGhostTable*` composable,
-and the types above.
+the `mergeGhostTablePartAttrs` helper the parts use to merge consumer `class`
+and `style` with their hooks, and the types above together with the
+`GhostTable*Props`, `GhostTable*Exposed`, `UseGhostTable*Options`, and
+`GhostTable*RootProps` types.
 
 `GhostTable.containHorizontal` when `true` renders:
 
@@ -117,7 +123,9 @@ and the types above.
    by `scrollLabel` (`aria-label`) when set; otherwise, while a
    `GhostTableCaption` is rendered, by `aria-labelledby` pointing at the
    caption id. A contained table needs one of the two: an unnamed region is a
-   consumer error that axe reports.
+   consumer error. These two are the only ways to name the region; fallthrough
+   attributes go to the `<table>`, so an `aria-labelledby` that points at a
+   heading outside the table cannot reach the scroll container.
 2. The native `<table>` child with `data-part="root"`.
 
 `GhostTableCaption` keeps a consumer `id` and otherwise gets a generated id
@@ -125,13 +133,25 @@ and the types above.
 `GhostTable` for that `aria-labelledby` fallback. `scrollLabel` has no effect
 when `containHorizontal` is `false`.
 
+The caption reports its id while it is being set up, which is after the
+parent has rendered the scroll container. The `aria-labelledby` fallback is
+therefore absent from server-rendered HTML and from the first client render,
+and is added in the update that follows mount. `scrollLabel` is rendered on
+the server. Set `scrollLabel` when the region must be named before hydration
+or without JavaScript. This gap is recorded as a non-blocking question in the
+frontmatter.
+
 When `false`, only the `<table>` is rendered. The table never receives
 `overflow-x` from GhostVue.
 
 Native attributes and listeners fall through to the **native table element** for
-`GhostTable` (and to each part's native host). The root owns `data-part`,
-`data-ghost-table`, and the optional scroll wrapper; consumers must not rely on
-wrapper presence unless `containHorizontal` is `true`.
+`GhostTable` (and to each part's native host). Consumer `class` and `style`
+are merged with the part's own; every other hook the part sets (`data-part`,
+`data-ghost-table`, the header cell's `scope`, the caption's resolved `id`)
+is applied after fallthrough attributes and replaces a consumer attribute of
+the same name. The root owns the optional scroll wrapper, which receives no
+consumer attributes; consumers must not rely on wrapper presence unless
+`containHorizontal` is `true`.
 
 `GhostTableHeaderCell` owns the `scope` attribute when the prop is set. Omit
 `scope` when the header relationship is obvious from structure alone, or set it
@@ -157,9 +177,12 @@ Other parts expose `element` as their native host (`HTMLTableCaptionElement`,
 
 ### Themed `@ghostvue/themes` `GhostTable`
 
-Wraps the unstyled root in `.ghost-themed-scope` and loads default table CSS.
-Sub-parts remain unstyled imports from `@ghostvue/vue`; recipes target
-`data-part` under `.ghost-themed-scope`. No extra behavioral props.
+Wraps the unstyled root in a block `div.ghost-themed-scope` and loads default
+table CSS. It declares `containHorizontal` and `scrollLabel` with the same
+contract, forwards fallthrough attributes to the `<table>`, and exposes the
+same `element`. Sub-parts remain unstyled imports from `@ghostvue/vue`;
+recipes target `data-part` under `.ghost-themed-scope`. No extra behavioral
+props.
 
 ## State model
 
@@ -205,7 +228,8 @@ native control behavior.
 ### Focus behavior
 
 The table itself is not a tab stop. With `containHorizontal`, the scroll
-region is one extra tab stop before the cell content. Nothing traps focus.
+region is one extra tab stop before the cell content, whether or not the
+table currently overflows. Nothing traps focus.
 
 ### Assistive technology expectations
 
@@ -217,7 +241,10 @@ text names the table when provided.
 Stable styling hooks (ADR 0004; not a new GHO-38 contract):
 
 - Root table: class `ghost-table`, `data-part="root"`, `data-ghost-table`
-- Optional wrapper: class `ghost-table-scroll-container`, `data-part="scroll-container"`
+- Optional wrapper: class `ghost-table-scroll-container`, `data-part="scroll-container"`.
+  The headless wrapper has no overflow styles: without the themed CSS, add
+  `overflow-x: auto` (and a visible focus style) to this part, or the region
+  is a tab stop that does not scroll.
 - Sections and cells: class `ghost-table-{part}` (`ghost-table-head`,
   `ghost-table-body`, `ghost-table-foot`, `ghost-table-row`,
   `ghost-table-header-cell`, `ghost-table-cell`, `ghost-table-caption`)
@@ -228,12 +255,17 @@ Themed CSS uses `--ghost-*` tokens only:
 - `--ghost-space-inset-sm` / `--ghost-space-inset-md` for cell padding
 - `--ghost-surface-fg`, `--ghost-text-muted`, `--ghost-type-*` for typography
 - Header row: subtle background via `--ghost-surface-muted-bg`
+- Scroll container: `overflow-x: auto`, and a `:focus-visible` outline from
+  `--ghost-focus-ring-width` and `--ghost-focus-ring-color`
 
 ## Environment behavior
 
 ### SSR and hydration
 
-Markup is deterministic from props and slot structure. **Consumers must wrap
+Markup is deterministic from props and slot structure, and server and first
+client render match. The one value that arrives later is the caption-derived
+`aria-labelledby` on the scroll region, which is added after mount (see
+[Props and configuration](#props-and-configuration)). **Consumers must wrap
 rows in `GhostTableHead` / `GhostTableBody` / `GhostTableFoot`.** Browsers
 implicitly insert `<tbody>` around bare `<tr>` children, which causes classic
 hydration mismatches; the primitives do not auto-insert sections.
@@ -284,3 +316,9 @@ Additive; minor Changesets for `@ghostvue/vue` and `@ghostvue/themes`.
 
 None blocking. GHO-38 styling hooks remain undecided; this uses existing
 `data-part` / `data-ghost-table` only.
+
+- **Caption-named scroll region on the server.** Non-blocking, recorded in the
+  frontmatter. The intended contract is that a contained table with a caption
+  has a named region in server HTML; the shipped component adds the name after
+  mount. `scrollLabel` is the supported way to name the region on the server
+  until that is fixed.
