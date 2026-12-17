@@ -218,6 +218,8 @@ describe('ghost diagnostic codes', () => {
       | 'GHOST116'
       // Reserved range GHOST122–GHOST122: GhostTabs
       | 'GHOST122'
+      // Reserved range GHOST123–GHOST123: GhostPortal
+      | 'GHOST123'
     >()
   })
 

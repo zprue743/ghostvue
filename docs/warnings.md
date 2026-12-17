@@ -717,3 +717,13 @@ GhostTabs renders no element, so the attributes passed to it ({attributes}) are 
 
 Related: [./components/tabs.md](./components/tabs.md)
 
+<!-- Reserved range GHOST123–GHOST123: GhostPortal -->
+
+## GHOST123
+
+**Warning:** GhostPortal target not found
+
+GhostPortal found no element for the selector "{target}", so its content renders inline. A selector target must be in the document when the portal renders: render it earlier, set defer for a target later in the same tree, or pass the element instead.
+
+Related: [./components/portal.md](./components/portal.md)
+
