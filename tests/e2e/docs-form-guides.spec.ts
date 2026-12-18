@@ -96,9 +96,29 @@ test('the contact form turns native validity into field errors and focuses the f
   await expect(preview.getByRole('alert')).toHaveCount(0)
   await expect(email).toHaveAccessibleDescription(hint)
 
+  // Record the description at the instant focus lands: a screen reader reads
+  // it then, so a link that only arrives a tick later is never announced.
+  await name.evaluate((element) => {
+    element.addEventListener(
+      'focus',
+      () => {
+        const ids = element.getAttribute('aria-describedby') ?? ''
+        element.dataset['describedAtFocus'] = ids
+          .split(/\s+/)
+          .map((id) => document.getElementById(id)?.textContent.trim() ?? '')
+          .filter((text) => text !== '')
+          .join(' ')
+      },
+      { once: true },
+    )
+  })
   await send.focus()
   await send.press('Enter')
   await expect(name).toBeFocused()
+  await expect(name).toHaveAttribute(
+    'data-described-at-focus',
+    'Enter your name.',
+  )
   await expect(name).toHaveAttribute('aria-invalid', 'true')
   await expect(name).toHaveAccessibleDescription('Enter your name.')
   await expect(email).toHaveAttribute('aria-invalid', 'true')

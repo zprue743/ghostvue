@@ -72,10 +72,28 @@ async function submit(event: SubmitEvent): Promise<void> {
     return
   }
   sent.value = ''
-  // Wait for the error parts to render so focus lands on a control whose
-  // accessible description already includes its message.
-  await nextTick()
-  invalid[0]?.focus()
+  const first = invalid[0]
+  if (!first) return
+  await untilDescribedByError(first)
+  first.focus()
+}
+
+/*
+ * A newly shown GhostFieldError reports its content after it mounts, and the
+ * field links it through `aria-describedby` on a later render. Focus waits for
+ * that link so a screen reader announces the message with the field; the
+ * bound only guards against a link that never comes.
+ */
+async function untilDescribedByError(control: HTMLInputElement): Promise<void> {
+  for (let tick = 0; tick < 5; tick += 1) {
+    await nextTick()
+    const ids = control.getAttribute('aria-describedby')?.split(/\s+/) ?? []
+    const linked = ids.some(
+      (id) =>
+        control.ownerDocument.getElementById(id)?.dataset['part'] === 'error',
+    )
+    if (linked) return
+  }
 }
 
 function revalidate(event: Event): void {
