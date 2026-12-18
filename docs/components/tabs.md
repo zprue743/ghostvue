@@ -101,7 +101,9 @@ the size lives on the list. On touch screens every size keeps a 44px trigger.
 <GhostExample id="tabs/basic" />
 
 The parts from `@ghostvue/vue` manage selection, focus, and the relationships
-between tabs and panels. Supply your own styles for the
+between tabs and panels. The basic example's few lines of CSS mark the selected
+tab with `[data-state="active"]` and dim disabled tabs, a starting point to copy
+before your own design work. Supply your own styles for the
 [manual](#manual-activation) and [vertical](#vertical-orientation) patterns.
 
 <GhostExample id="tabs/manual" />
