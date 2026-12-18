@@ -44,7 +44,10 @@ Enforced by `pnpm manifests`:
   `specStatus: approved` and `approval.evidence`).
 - The spec's usage page exists (`docs/components/<name>.md` next to
   `docs/components/<name>-spec.md`).
-- `examples` lists at least one executable example.
+- `examples` lists at least one executable example. An example counts when it
+  is in the component's own `examples/<name>/` directory or renders the
+  component (its tag or a value import), so a compound part can list a family
+  example.
 - The component and every prop, model, event, slot, slot prop, and exposed
   member has a written description, not the generated placeholder text.
 - `accessibility.verification.automatedKeyboard` is `passed` when the

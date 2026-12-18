@@ -20,6 +20,7 @@ import { fileURLToPath } from 'node:url'
 
 import Ajv2020 from 'ajv/dist/2020.js'
 import ts from 'typescript'
+import { parse as parseSfc } from 'vue/compiler-sfc'
 import { createChecker } from 'vue-component-meta'
 
 import { loadApprovedSpecMetadata } from './component-specs.js'
@@ -79,12 +80,70 @@ export function componentExamplePrefix(name) {
  */
 export const STYLE_RECIPE_EXAMPLE_DIRECTORIES = Object.freeze(['prose'])
 
+/** `ElementTypes`/`NodeTypes.ELEMENT` in @vue/compiler-core. */
+const TEMPLATE_ELEMENT_NODE = 1
+
+function templateRendersTag(node, tags) {
+  if (node.type === TEMPLATE_ELEMENT_NODE && tags.has(node.tag)) return true
+  return (node.children ?? []).some((child) => templateRendersTag(child, tags))
+}
+
+function scriptValueImports(content, name) {
+  const file = ts.createSourceFile(
+    'example.ts',
+    content,
+    ts.ScriptTarget.Latest,
+    false,
+    ts.ScriptKind.TS,
+  )
+  return file.statements.some((statement) => {
+    if (!ts.isImportDeclaration(statement)) return false
+    const clause = statement.importClause
+    if (!clause || clause.isTypeOnly) return false
+    const bindings = clause.namedBindings
+    if (!bindings || !ts.isNamedImports(bindings)) return false
+    // Compare the imported name, so `GhostX as Alias` counts and an inline
+    // `type GhostX` specifier does not.
+    return bindings.elements.some(
+      (element) =>
+        !element.isTypeOnly &&
+        (element.propertyName ?? element.name).text === name,
+    )
+  })
+}
+
+/**
+ * Whether an example SFC renders `name`: a `<GhostX>` or `<ghost-x>` element
+ * in its template, or a value import of `GhostX` in a script block. The SFC is
+ * parsed rather than searched, so comments, strings, prose and type-only
+ * imports do not count, and `GhostDataTable` does not match
+ * `GhostDataTableViewport`.
+ */
+export function exampleSourceNamesComponent(source, name) {
+  const { descriptor } = parseSfc(source)
+  const tags = new Set([name, pascalToKebab(name)])
+  if (
+    descriptor.template?.ast &&
+    templateRendersTag(descriptor.template.ast, tags)
+  )
+    return true
+  return [descriptor.script, descriptor.scriptSetup].some(
+    (block) => block && scriptValueImports(block.content, name),
+  )
+}
+
 /**
  * Every examples/<component>/<id>.vue file must be listed on a Ghost*
  * manifest, and every manifest example id must exist as that file. Files under
  * a {@link STYLE_RECIPE_EXAMPLE_DIRECTORIES} entry have no manifest owner.
  * Skips when the repository has no examples directory so fixture syncs
  * used by unit tests stay isolated.
+ *
+ * A manifest may list an example from its own `examples/<prefix>/` directory
+ * or any example whose source renders the component (see
+ * {@link exampleSourceNamesComponent}). The second case lets compound parts
+ * and shared family examples count as executable evidence without moving
+ * files, which would change ids that docs pages and visual baselines use.
  */
 export async function validateExampleManifests(repositoryRoot, componentNames) {
   const prefixes = componentNames?.map(componentExamplePrefix)
@@ -94,6 +153,9 @@ export async function validateExampleManifests(repositoryRoot, componentNames) {
     return violations
   }
 
+  // Every example file is a valid manifest target; only the ones in the
+  // selected components' own directories must be listed somewhere.
+  const existingIds = new Set()
   const fileIds = new Set()
   for await (const file of glob('*/*.vue', { cwd: examplesRoot })) {
     const id = file.replaceAll('\\', '/').replace(/\.vue$/, '')
@@ -103,6 +165,7 @@ export async function validateExampleManifests(repositoryRoot, componentNames) {
       )
     )
       continue
+    existingIds.add(id)
     if (!prefixes || prefixes.some((prefix) => id.startsWith(`${prefix}/`)))
       fileIds.add(id)
   }
@@ -134,14 +197,22 @@ export async function validateExampleManifests(repositoryRoot, componentNames) {
       owners.push(relativePath)
       referenced.set(id, owners)
 
-      if (!fileIds.has(id)) {
+      if (!existingIds.has(id)) {
         violations.push(
           `${relativePath} examples lists "${id}" but examples/${id}.vue does not exist`,
         )
+        continue
       }
-      if (prefix && !id.startsWith(`${prefix}/`)) {
+      if (
+        prefix &&
+        !id.startsWith(`${prefix}/`) &&
+        !exampleSourceNamesComponent(
+          await readFile(join(examplesRoot, `${id}.vue`), 'utf8'),
+          String(manifest.name),
+        )
+      ) {
         violations.push(
-          `${relativePath} example "${id}" does not belong to ${String(manifest.name)} (expected ${prefix}/*)`,
+          `${relativePath} example "${id}" does not belong to ${String(manifest.name)} (expected ${prefix}/* or an example that renders ${String(manifest.name)})`,
         )
       }
     }
