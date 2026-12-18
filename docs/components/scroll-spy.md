@@ -54,7 +54,9 @@ the other links stay muted.
   values in `(0, 1]` are a fraction of the container height, and `0` or values
   above `1` are pixel offsets from the start edge.
 - **Before scrolling.** The first enabled link is active, including in
-  server-rendered markup.
+  server-rendered markup. Set `before-first="none"` to keep every link
+  inactive until the first section reaches the reading line; see
+  [Hero above the first section](#hero).
 - **At the end.** When overall scroll progress reaches `endThreshold` (default
   `0.995`, the very end of the container), the last section becomes active even
   if its start never reaches the probe line, so short final sections still get
@@ -78,6 +80,35 @@ the other links stay muted.
 - **Controlled state.** With a controlled `modelValue`, ScrollSpy requests a
   selection change once for consecutive measurements of the same section while
   the current value stays the same.
+
+## Hero above the first section {#hero}
+
+<GhostExample id="scroll-spy/hero" />
+
+When a hero or intro sits above the first section, the default rail marks the
+first link as the current location while the reader is still on the hero.
+Set `before-first="none"` to leave every link inactive while the reading line
+is above the first section:
+
+- No link has `aria-current` or `data-state="active"`, and no item has
+  `data-state="active"`, at load, in server-rendered markup, and again after
+  the reader scrolls back up to the hero. Scrolling the first section to the
+  reading line marks it as usual.
+- `activeId` is `undefined` there, and `v-model` receives `undefined` when the
+  reader scrolls back above the first section. A controlled parent that keeps
+  its value keeps that link marked.
+- `defaultValue` still marks its link in server markup and the first render;
+  the first measurement after mount then clears it if the reader is above the
+  first section. Leave `defaultValue` out to render no active link.
+- `--ghost-scroll-spy-section-progress` stays `0` until the first section
+  becomes active, then moves towards the second marker from there.
+  `--ghost-scroll-spy-progress` still reports overall scroll progress.
+- The end-of-container rule still applies, and a container that cannot scroll
+  uses the reading line too, so a hero that fills it keeps every link
+  inactive.
+
+The default, `before-first="first"`, keeps the first link active above the
+first section.
 
 ## Keyboard and focus
 
@@ -154,20 +185,21 @@ See the [specification](/specs/scroll-spy).
 
 <!-- Source: packages/vue/manifests/ghost-scroll-spy.manifest.json. Run pnpm docs:api:write after it changes. -->
 
-| Prop             | Type                            | Default           | Description                                                                                                                                                                                                                                            |
-| ---------------- | ------------------------------- | ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `as`             | `GhostScrollSpyElement`         | `"nav"`           | Element or component rendered as the root navigation landmark.                                                                                                                                                                                         |
-| `container`      | `HTMLElement \| null \| Window` | —                 | Scroll container to observe and scroll. Omit it to track the viewport (`window`).                                                                                                                                                                      |
-| `defaultValue`   | `string`                        | —                 | Initial active section id in uncontrolled mode. When neither this nor `modelValue` is set, the first enabled link starts active.                                                                                                                       |
-| `endThreshold`   | `number`                        | —                 | Overall scroll progress (`0`-`1`) at or above which the last section becomes active, so short trailing sections stay reachable. Defaults to `0.995`.                                                                                                   |
-| `focusTarget`    | `boolean`                       | `true`            | Whether plain link activation moves focus to the target section so the next `Tab` continues inside it. A section without a `tabindex` gets `tabindex="-1"` the first time it receives focus.                                                           |
-| `historyMode`    | `'none' \| 'push' \| 'replace'` | `"replace"`       | How plain link activation updates the URL hash: `replace` rewrites the current history entry, `push` adds one, and `none` leaves the URL unchanged.                                                                                                    |
-| `label`          | `string`                        | `"Page sections"` | Accessible name applied as `aria-label` when neither `aria-label` nor `aria-labelledby` is passed through attrs.                                                                                                                                       |
-| `modelValue`     | `string`                        | —                 | Controlled active section id, without a leading `#`. The active link gets `aria-current="location"`.                                                                                                                                                   |
-| `orientation`    | `GhostScrollSpyOrientation`     | `"vertical"`      | Layout axis of the rail, exposed as `data-orientation` on the root.                                                                                                                                                                                    |
-| `probeOffset`    | `number`                        | —                 | Activation line measured from the container's start edge. Values in `(0, 1]` are a fraction of the container height; `0` or values above `1` are pixels. The active section is the last one whose start edge has crossed this line. Defaults to `0.4`. |
-| `scrollBehavior` | `ScrollBehavior`                | `"smooth"`        | Scroll behavior for link activation and `scrollTo()`. Navigation is instant while `prefers-reduced-motion: reduce` matches.                                                                                                                            |
-| `travelSettleMs` | `number`                        | `180`             | Milliseconds without a scroll frame before `data-travel` and the `travelDirection` slot prop clear.                                                                                                                                                    |
+| Prop             | Type                            | Default           | Description                                                                                                                                                                                                                                                                                                                 |
+| ---------------- | ------------------------------- | ----------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `as`             | `GhostScrollSpyElement`         | `"nav"`           | Element or component rendered as the root navigation landmark.                                                                                                                                                                                                                                                              |
+| `beforeFirst`    | `GhostScrollSpyBeforeFirst`     | `"first"`         | What is active while the reading line is above the first section: `first` keeps the first section active, and `none` leaves every link inactive (no `aria-current`), including in server-rendered markup when neither `modelValue` nor `defaultValue` is set. Use `none` when a hero or intro sits above the first section. |
+| `container`      | `HTMLElement \| null \| Window` | —                 | Scroll container to observe and scroll. Omit it to track the viewport (`window`).                                                                                                                                                                                                                                           |
+| `defaultValue`   | `string`                        | —                 | Initial active section id in uncontrolled mode. When neither this nor `modelValue` is set, the first enabled link starts active unless `beforeFirst` is `none`.                                                                                                                                                             |
+| `endThreshold`   | `number`                        | —                 | Overall scroll progress (`0`-`1`) at or above which the last section becomes active, so short trailing sections stay reachable. Defaults to `0.995`.                                                                                                                                                                        |
+| `focusTarget`    | `boolean`                       | `true`            | Whether plain link activation moves focus to the target section so the next `Tab` continues inside it. A section without a `tabindex` gets `tabindex="-1"` the first time it receives focus.                                                                                                                                |
+| `historyMode`    | `'none' \| 'push' \| 'replace'` | `"replace"`       | How plain link activation updates the URL hash: `replace` rewrites the current history entry, `push` adds one, and `none` leaves the URL unchanged.                                                                                                                                                                         |
+| `label`          | `string`                        | `"Page sections"` | Accessible name applied as `aria-label` when neither `aria-label` nor `aria-labelledby` is passed through attrs.                                                                                                                                                                                                            |
+| `modelValue`     | `string`                        | —                 | Controlled active section id, without a leading `#`. The active link gets `aria-current="location"`.                                                                                                                                                                                                                        |
+| `orientation`    | `GhostScrollSpyOrientation`     | `"vertical"`      | Layout axis of the rail, exposed as `data-orientation` on the root.                                                                                                                                                                                                                                                         |
+| `probeOffset`    | `number`                        | —                 | Activation line measured from the container's start edge. Values in `(0, 1]` are a fraction of the container height; `0` or values above `1` are pixels. The active section is the last one whose start edge has crossed this line. Defaults to `0.4`.                                                                      |
+| `scrollBehavior` | `ScrollBehavior`                | `"smooth"`        | Scroll behavior for link activation and `scrollTo()`. Navigation is instant while `prefers-reduced-motion: reduce` matches.                                                                                                                                                                                                 |
+| `travelSettleMs` | `number`                        | `180`             | Milliseconds without a scroll frame before `data-travel` and the `travelDirection` slot prop clear.                                                                                                                                                                                                                         |
 
 | Event      | Payload                                                                             | Description                                                                                                                                                                                                                                              |
 | ---------- | ----------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
