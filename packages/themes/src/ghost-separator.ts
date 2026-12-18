@@ -1,4 +1,4 @@
-import { defineComponent, type PropType } from 'vue'
+import { defineComponent, h, type PropType } from 'vue'
 
 import {
   GhostSeparator as GhostUnstyledSeparator,
@@ -6,7 +6,6 @@ import {
   type GhostSeparatorOrientation,
 } from '@ghostvue/vue'
 
-import { useThemedScopeWrapper } from './themed-scope-wrapper'
 import type { GhostThemedComponent } from './themed-component'
 
 const GhostSeparatorComponent = defineComponent({
@@ -23,23 +22,29 @@ const GhostSeparatorComponent = defineComponent({
       default: 'horizontal',
     },
   },
-  setup(props) {
-    const themedScope = useThemedScopeWrapper('contents')
+  setup(props, { attrs }) {
+    // No scope wrapper: `as="li"` must stay a direct child of its list, and a
+    // span between `ul` and `li` is invalid markup. `data-themed` attaches
+    // the recipe to the root itself, as on GhostSkeleton. The root is this
+    // component's root, so Vue gives it the consumer's scoped-style id.
     return () =>
-      themedScope(GhostUnstyledSeparator, {
+      h(GhostUnstyledSeparator, {
+        ...attrs,
         // Omit `as` when unset so exactOptionalPropertyTypes stays satisfied
         // and the unstyled default (hr vs div) still applies.
         ...(props.as ? { as: props.as } : {}),
         decorative: props.decorative,
         orientation: props.orientation,
+        'data-themed': '',
       })
   },
 })
 
 /**
- * Themed wrapper: instance-scoped CSS. Behavior stays on the unstyled
- * primitive; native attrs fall through. `as` has no static default — the
- * headless component picks `hr` or `div` from orientation.
+ * Themed wrapper: `data-themed` for recipes, with no wrapper element. Behavior
+ * stays on the unstyled primitive; native attrs fall through. `as` has no
+ * static default — the headless component picks `hr` or `div` from
+ * orientation.
  */
 export const GhostSeparator = GhostSeparatorComponent as GhostThemedComponent<
   typeof GhostSeparatorComponent,

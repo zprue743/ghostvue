@@ -43,9 +43,6 @@ unresolvedQuestions:
   - question: 'The reduced-motion pulse trough (opacity 0.35) leaves accent, neutral, and danger indeterminate fills below 3:1 against the track. Should the existing tones get a higher trough? Separate from the status-tone amendment.'
     blocking: false
     reviewer: zprue743
-  - question: 'The themed indeterminate animation translates along the physical X axis (translateX from -100% to 350%). Under dir="rtl" the fill is laid out from the right edge, so the bar starts mid-track and leaves the track for most of each cycle instead of sweeping from inline-start to inline-end. Should the recipe mirror the keyframes for RTL? Themed CSS only; roles and values are unaffected.'
-    blocking: false
-    reviewer: zprue743
 ---
 
 # GhostProgress specification
@@ -342,11 +339,13 @@ server about semantics.
 
 The determinate fill is sized with `inline-size` and starts at the inline-start
 edge, so it grows from the right under `dir="rtl"` with no extra code. The
-themed indeterminate animation is not mirrored: its keyframes translate along
-the physical X axis, so under `dir="rtl"` the fill starts mid-track and is
-outside the track for most of each cycle. That is a known defect of the
-recipe, recorded as a non-blocking question in the frontmatter; semantics are
-unaffected, and the reduced-motion pulse is direction-neutral.
+themed indeterminate sweep is mirrored: its keyframes translate along the
+physical X axis, so the recipe flips their sign under the nearest
+`dir="rtl"` ancestor and the fill sweeps from inline-start to inline-end in
+both directions. The direction comes from the `dir` attribute, not `:dir()`,
+which bundlers lower to a `:lang()` list; `dir="auto"` keeps the inherited
+direction. Semantics are unaffected, and the reduced-motion pulse is
+direction-neutral.
 
 ### Mobile and touch
 
@@ -389,8 +388,9 @@ The machine-readable contracts are
 - Compile-time tests cover native attribute types on `GhostProgressProps`.
 - Browser tests cover a named determinate progressbar, custom value text, the
   indeterminate fallback, themed size/tone hooks, reduced-motion pulse vs
-  translation, and an axe smoke check on the playground section and registered
-  examples.
+  translation, the indeterminate sweep running from inline-start to
+  inline-end under both `dir="ltr"` and `dir="rtl"`, and an axe smoke check on
+  the playground section and registered examples.
 - Theme CSS tests forbid hardcoded colors and duration/size literals so the
   recipe stays on `--ghost-*` tokens.
 - No framework-neutral unit tests: the component owns no core logic.
@@ -436,8 +436,6 @@ None blocking.
 - **Reduced-motion pulse trough for existing tones.** Non-blocking, recorded
   in the frontmatter. It is a recipe value, not public API or semantics, so it
   can stay open at approval.
-- **RTL indeterminate sweep.** Non-blocking, recorded in the frontmatter; see
-  [Writing direction](#writing-direction).
 
 ## Status tone amendment {#status-tone-amendment}
 

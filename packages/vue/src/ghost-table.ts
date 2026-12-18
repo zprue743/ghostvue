@@ -1,7 +1,12 @@
-import type { HTMLAttributes, InjectionKey, Ref } from 'vue'
+import type { ComputedRef, HTMLAttributes, InjectionKey, Ref } from 'vue'
 
 /** Shared {@link GhostTable} context for caption id registration. */
 export interface GhostTableContext {
+  /**
+   * Id the table owns for a caption without a consumer `id`, so the table can
+   * reference it during its own render, before the caption has run.
+   */
+  defaultCaptionId: ComputedRef<string>
   captionId: Ref<string | undefined>
   setCaptionId(id: string | undefined): void
 }

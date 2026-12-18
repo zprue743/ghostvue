@@ -643,6 +643,14 @@ export const ghostCodes = {
       'GhostTabs renders no element, so the attributes passed to it ({attributes}) are dropped. Put class, style, and other attributes on GhostTabsList, or on a wrapper element around GhostTabs.',
     relatedDocs: './components/tabs.md',
   },
+  // Reserved range GHOST123–GHOST123: GhostPortal
+  GHOST123: {
+    level: 'warn',
+    title: 'GhostPortal target not found',
+    message:
+      'GhostPortal found no element for the selector "{target}", so its content renders inline. A selector target must be in the document when the portal renders: render it earlier, set defer for a target later in the same tree, or pass the element instead.',
+    relatedDocs: './components/portal.md',
+  },
 } as const satisfies Record<string, GhostCodeEntry>
 
 /**
@@ -685,6 +693,8 @@ export const reservedGhostCodeRanges: readonly ReservedGhostCodeRange[] = [
   { component: 'GhostLineChart', first: 'GHOST112', last: 'GHOST121' },
   // Attributes passed to the renderless GhostTabs root (docs/components/tabs.md).
   { component: 'GhostTabs', first: 'GHOST122', last: 'GHOST122' },
+  // Unresolved selector targets (docs/components/portal.md).
+  { component: 'GhostPortal', first: 'GHOST123', last: 'GHOST123' },
 ]
 
 /**

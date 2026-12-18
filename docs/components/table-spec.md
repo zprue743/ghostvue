@@ -53,10 +53,7 @@ sections:
     applicable: true
   compatibility:
     applicable: true
-unresolvedQuestions:
-  - question: 'With containHorizontal and no scrollLabel, the scroll region gets aria-labelledby from the caption only after mount: server HTML and the first client render have a focusable role="region" with no name. Should GhostTable resolve the caption id during render (for example by owning the id and detecting the caption in its slot) so the name is in the server markup?'
-    blocking: false
-    reviewer: zprue743
+unresolvedQuestions: []
 ---
 
 # GhostTable specification
@@ -128,18 +125,19 @@ and `style` with their hooks, and the types above together with the
    heading outside the table cannot reach the scroll container.
 2. The native `<table>` child with `data-part="root"`.
 
-`GhostTableCaption` keeps a consumer `id` and otherwise gets a generated id
-(`useGhostId('ghost-table-caption')`), which it reports to the parent
-`GhostTable` for that `aria-labelledby` fallback. `scrollLabel` has no effect
-when `containHorizontal` is `false`.
+`GhostTableCaption` keeps a consumer `id`. Inside a `GhostTable` it otherwise
+uses an id the table owns (`useGhostId('ghost-table-caption')` in the table),
+and outside one it falls back to its own generated id. `scrollLabel` has no
+effect when `containHorizontal` is `false`.
 
-The caption reports its id while it is being set up, which is after the
-parent has rendered the scroll container. The `aria-labelledby` fallback is
-therefore absent from server-rendered HTML and from the first client render,
-and is added in the update that follows mount. `scrollLabel` is rendered on
-the server. Set `scrollLabel` when the region must be named before hydration
-or without JavaScript. This gap is recorded as a non-blocking question in the
-frontmatter.
+The `aria-labelledby` fallback is rendered on the server and in the first
+client render. While rendering the scroll container, `GhostTable` looks for a
+`GhostTableCaption` written directly in its default slot (including inside
+fragments, `v-if`, and `v-for`) and references that caption's consumer `id`
+or the table-owned id. A caption rendered by another component inside the
+slot is not visible to that lookup: it reports its id from its own setup, and
+the fallback is added in the update that follows mount. Set `scrollLabel`
+when such a region must be named before hydration or without JavaScript.
 
 When `false`, only the `<table>` is rendered. The table never receives
 `overflow-x` from GhostVue.
@@ -263,9 +261,10 @@ Themed CSS uses `--ghost-*` tokens only:
 ### SSR and hydration
 
 Markup is deterministic from props and slot structure, and server and first
-client render match. The one value that arrives later is the caption-derived
-`aria-labelledby` on the scroll region, which is added after mount (see
-[Props and configuration](#props-and-configuration)). **Consumers must wrap
+client render match, including the caption-derived `aria-labelledby` on the
+scroll region. Only a caption wrapped in another component names the region
+after mount (see [Props and configuration](#props-and-configuration)).
+**Consumers must wrap
 rows in `GhostTableHead` / `GhostTableBody` / `GhostTableFoot`.** Browsers
 implicitly insert `<tbody>` around bare `<tr>` children, which causes classic
 hydration mismatches; the primitives do not auto-insert sections.
@@ -295,7 +294,8 @@ Manifests: one JSON file per exported SFC under `packages/vue/manifests/`, plus
 
 - Vue tests: default hooks on every part, `scope` on header cells, attribute
   fallthrough, `containHorizontal` wrapper presence and its region name from
-  `scrollLabel` or the caption id, deterministic SSR strings.
+  `scrollLabel` or the caption id, the caption-derived name in server HTML,
+  the first client render, and hydration, deterministic SSR strings.
 - Composable tests: binding objects for each `useGhostTable*`.
 - Integration: `expectSsrHydration` on caption + thead + tbody + row grid.
 - Browser: playground section with semantic headers, a `containHorizontal`
@@ -316,9 +316,3 @@ Additive; minor Changesets for `@ghostvue/vue` and `@ghostvue/themes`.
 
 None blocking. GHO-38 styling hooks remain undecided; this uses existing
 `data-part` / `data-ghost-table` only.
-
-- **Caption-named scroll region on the server.** Non-blocking, recorded in the
-  frontmatter. The intended contract is that a contained table with a caption
-  has a named region in server HTML; the shipped component adds the name after
-  mount. `scrollLabel` is the supported way to name the region on the server
-  until that is fixed.

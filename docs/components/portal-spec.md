@@ -38,10 +38,7 @@ sections:
     applicable: true
   compatibility:
     applicable: true
-unresolvedQuestions:
-  - question: 'A selector target that is not in the document when GhostPortal first renders (a typo, or an element rendered later in the same tree without defer) is resolved once to null; the post-mount switch from inline to teleported then throws "Cannot read properties of null (reading insertBefore)" in the component update. Plain Vue Teleport only warns. Should GhostPortal keep the content inline and warn in development instead? Fix before promoting GhostPortal to beta.'
-    blocking: false
-    reviewer: zprue743
+unresolvedQuestions: []
 ---
 
 # GhostPortal specification
@@ -87,16 +84,18 @@ Target rules:
   tree, set `defer`. An element passed as `to` can arrive later: the content
   stays inline while `to` is `null` and moves when it becomes an element.
 - Changing `to` moves the content to the new target.
-- A selector that matches nothing at that first lookup is a consumer error.
-  The intended behavior is to keep the content inline and warn in
-  development. The shipped component instead throws from the update that
-  follows mount. This is recorded as a non-blocking question in the
-  frontmatter.
+- A selector that matches nothing at that first lookup (a typo, or a target
+  rendered later in the same tree without `defer`) is a consumer error. The
+  content stays inline and development builds log `GHOST123` with the
+  selector. That selector is not looked up again, even if a matching element
+  appears later; changing `to` looks the new value up. A changed `to` that
+  matches nothing also keeps or moves the content inline and logs
+  `GHOST123`.
 - Several portals with the same target append in mount order.
 
 ## State model
 
-`GhostPortal` tracks a single client-only `mounted` boolean initialized to `false` and set to `true` in `onMounted`. Teleportation is disabled whenever `disabled` is `true`, `!mounted`, or `to == null` (falling back to `'body'` as the internal `<Teleport>` target when `to` is nullish so `<Teleport>` receives a valid target prop while remaining disabled).
+`GhostPortal` tracks a client-only `mounted` boolean initialized to `false` and set to `true` in `onMounted`, and the resolved target element. The target is resolved when Vue's `<Teleport>` would look it up: just before mount without `defer`, at mount with `defer`, and whenever `to` changes after mount. An element is used as is, `null` resolves to nothing, and a selector resolves through `document.querySelector`. Teleportation is disabled whenever `disabled` is `true`, `!mounted`, or no target resolved. Before mount the internal `<Teleport>` receives `to` (or `'body'` when `to` is nullish) so it has a valid target prop while disabled; after mount it receives the resolved element, so enabling it never moves content into a target `<Teleport>` failed to resolve.
 
 ## Accessibility contract
 
@@ -124,13 +123,13 @@ Shared overlay primitive in `@ghostvue/vue` composed by `GhostDialog`, `GhostPop
 
 Covered by `packages/vue/src/GhostPortal.test.ts` and `packages/vue/src/overlay-ssr.test.ts` for SSR inline rendering without `document` queries, default `body` teleportation after mount, `disabled` / `to={null}` inline rendering, `defer`, and unmount cleanup.
 
-Not covered yet: a selector target that matches nothing, and a selector target that is rendered later without `defer`. Both need a test when the open question in the frontmatter is resolved. There is no browser test for `GhostPortal` on its own; the overlay components' browser suites exercise it through `portal` / `portalTo`.
+`GhostPortal.test.ts` also covers a selector target that matches nothing (with and without `defer`), a target rendered later without `defer`, a `to` change to and from an unresolved selector, and re-enabling after the first selector failed: each keeps the content inline without throwing and logs `GHOST123` once. The registered `portal/activity-tray` example runs in the shared example accessibility and visual suites, and `tests/e2e/portal.spec.ts` checks it moves its notice into the tray and back inline with `disabled`. The overlay components' browser suites exercise `GhostPortal` through `portal` / `portalTo`.
 
 ## Documentation plan
 
 Documented in [ADR 0011](../adr/0011-overlay-primitives.md), [the roadmap](../roadmap.md), and the generated manifest `packages/vue/manifests/ghost-portal.manifest.json`.
 
-There is no usage page (`docs/components/portal.md`) and no executable example yet. Both are required before `GhostPortal` can be promoted to `beta`; they do not affect this specification. The usage page should cover the default `body` target, a custom target with `defer`, `disabled` for inline rendering, the SSR behavior, and the focus and reading-order responsibilities above.
+The usage page [`docs/components/portal.md`](./portal.md) covers the default `body` target, a custom target with `defer`, element targets, the unresolved-target warning, `disabled` for inline rendering, the SSR behavior, and the focus and reading-order responsibilities above. Its executable example is `examples/portal/activity-tray.vue`.
 
 ## Compatibility and release impact
 
@@ -138,4 +137,4 @@ Shipped in `@ghostvue/vue` under PR #59; no breaking changes. The public contrac
 
 ## Open architectural questions
 
-- **Unresolved selector target.** Non-blocking for this specification, recorded in the frontmatter, and to be fixed before `GhostPortal` is promoted to `beta`. Options: keep the content inline and warn in development (recommended; it matches the `to == null` fallback), or adopt Vue's behavior and render nothing with a warning. Either removes the thrown error.
+None.

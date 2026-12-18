@@ -58,6 +58,64 @@ test.describe('GhostProgress', () => {
     }
   })
 
+  test('sweeps the indeterminate fill from inline-start to inline-end in LTR and RTL', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    await page.emulateMedia({ reducedMotion: 'no-preference' })
+    const queue = await waitForExamplePreview(
+      page,
+      playgroundUrl,
+      'progress/upload-queue',
+    )
+    const verifying = queue.getByRole('progressbar', {
+      name: 'Verifying manifest-signatures.json',
+    })
+    await expect(verifying).toHaveAttribute('data-state', 'indeterminate')
+
+    // Freezes the sweep at points through its cycle and returns the fill's
+    // center relative to the track's inline-start edge, as a fraction of the
+    // track width (0 = inline-start, 1 = inline-end).
+    const sweep = (dir: 'ltr' | 'rtl') =>
+      verifying.evaluate((root, direction) => {
+        root.closest('.upload-queue')?.setAttribute('dir', direction)
+        const indicator = root.querySelector('[data-part="indicator"]')
+        if (!(indicator instanceof HTMLElement))
+          throw new Error('Expected a progress indicator')
+        const animation = indicator
+          .getAnimations()
+          .find(
+            (candidate) =>
+              candidate instanceof CSSAnimation &&
+              candidate.animationName === 'ghost-progress-indeterminate',
+          )
+        if (!animation) throw new Error('Expected the indeterminate sweep')
+        animation.pause()
+        const duration = Number(animation.effect?.getComputedTiming().duration)
+        const track = root.getBoundingClientRect()
+        return [0, 0.1, 0.2, 0.4, 0.7, 0.99].map((fraction) => {
+          animation.currentTime = duration * fraction
+          const fill = indicator.getBoundingClientRect()
+          const center = fill.left + fill.width / 2 - track.left
+          const fromStart = direction === 'rtl' ? track.width - center : center
+          return fromStart / track.width
+        })
+      }, dir)
+
+    for (const dir of ['ltr', 'rtl'] as const) {
+      const positions = await sweep(dir)
+      // Starts before inline-start, moves only toward inline-end, and ends
+      // past it: under RTL a physical translateX ran the other way.
+      expect(positions[0], dir).toBeLessThan(0)
+      expect(positions.at(-1), dir).toBeGreaterThan(1)
+      for (let index = 1; index < positions.length; index += 1) {
+        expect(positions[index], dir).toBeGreaterThanOrEqual(
+          positions[index - 1] ?? Number.POSITIVE_INFINITY,
+        )
+      }
+    }
+  })
+
   test('exposes determinate and indeterminate progressbars and has no axe violations', async ({
     page,
   }) => {
