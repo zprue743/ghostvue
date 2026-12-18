@@ -215,6 +215,31 @@ grid renders the table and its status element side by side, so in a
 `<style scoped>` block reach its parts through a wrapper with `:deep()`, as
 the estimate example does.
 
+<!-- @generated docs-api:styling/ghost-data-grid begin -->
+
+<!-- Source: styling in packages/vue/manifests/ghost-data-grid.manifest.json. Run pnpm docs:api:write after they change. -->
+
+Select on these attributes instead of element structure. They are stable public API; see [styling hooks](../architecture/styling.md#styling-hooks).
+
+| Component       | Hook                       | Description                                                                           |
+| --------------- | -------------------------- | ------------------------------------------------------------------------------------- |
+| `GhostDataGrid` | `data-part="grid"`         | The &lt;table role="grid"&gt;. Consumer class, style, and other attributes land here. |
+| `GhostDataGrid` | `data-part="row"`          | Header and body rows.                                                                 |
+| `GhostDataGrid` | `data-part="columnheader"` | Column header cells. They hold no focusable controls.                                 |
+| `GhostDataGrid` | `data-part="cell"`         | Body cells, including the row header column (role rowheader).                         |
+| `GhostDataGrid` | `data-part="editor"`       | The labeled text input rendered inside a cell while it is edited.                     |
+| `GhostDataGrid` | `data-part="cell-error"`   | Visible cellErrors message inside the cell, referenced by aria-describedby.           |
+| `GhostDataGrid` | `data-part="empty"`        | The cell holding the empty slot when there are no rows or columns.                    |
+| `GhostDataGrid` | `data-part="status"`       | Visually hidden polite status element after the grid that announces new cell errors.  |
+| `GhostDataGrid` | `data-active`: `true`      | On the remembered active cell (the Tab stop).                                         |
+| `GhostDataGrid` | `data-editing`: `true`     | On the cell whose editor is open.                                                     |
+| `GhostDataGrid` | `data-readonly`: `true`    | On read-only cells, together with aria-readonly="true".                               |
+| `GhostDataGrid` | `data-invalid`: `true`     | On cells with a cellErrors entry.                                                     |
+
+The components on this page also set `[aria-readonly]`; you can select on them too.
+
+<!-- @generated docs-api:styling/ghost-data-grid end -->
+
 ## Custom markup {#use-ghost-data-grid}
 
 `useGhostDataGrid` is the escape hatch for apps that must render their own

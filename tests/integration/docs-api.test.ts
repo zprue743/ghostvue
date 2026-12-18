@@ -19,15 +19,18 @@ import {
   MCP_SOURCE_DIRECTORY,
   renderComponentApi,
   renderMcpTools,
+  renderStylingHooks,
+  stylingFamily,
   syncDocsApi,
   type DocsApiManifest,
+  type StylingHooksManifest,
 } from '../../scripts/lib/docs-api.js'
 
 // Issue #324: hand-written docs pages embed API tables generated from the
 // component manifests and the MCP tool definitions; `pnpm docs:api` fails
 // when they drift and `pnpm docs:api:write` regenerates them.
 
-const headless: DocsApiManifest = {
+const headless: DocsApiManifest & StylingHooksManifest = {
   name: 'GhostWidget',
   package: '@ghostvue/vue',
   props: [
@@ -65,9 +68,15 @@ const headless: DocsApiManifest = {
       description: 'Content.',
     },
   ],
+  styling: {
+    parts: [{ name: 'root', description: 'Widget host.' }],
+    states: [],
+    cssProperties: [],
+  },
+  accessibility: { requiredAriaAttributes: [] },
 }
 
-const themed: DocsApiManifest = {
+const themed: DocsApiManifest & StylingHooksManifest = {
   ...headless,
   package: '@ghostvue/themes',
   props: [
@@ -151,6 +160,130 @@ describe('renderComponentApi', () => {
         { sourcePath: 'x.json' },
       ),
     ).toContain('No props, events, or slots.')
+  })
+})
+
+describe('styling hooks', () => {
+  const manifest = (
+    name: string,
+    styling: Partial<StylingHooksManifest['styling']>,
+    requiredAriaAttributes: string[] = [],
+  ): StylingHooksManifest => ({
+    name,
+    styling: { parts: [], states: [], cssProperties: [], ...styling },
+    accessibility: { requiredAriaAttributes },
+  })
+
+  it('groups sub-components under the page with the longest matching slug', () => {
+    const names = [
+      'ghost-checkbox',
+      'ghost-checkbox-card',
+      'ghost-checkbox-group',
+      'ghost-radio-card',
+      'ghost-radio-group',
+      'ghost-radio-group-item',
+      'ghost-dialog-trigger',
+      'ghost-dialog',
+      'ghost-dialog-content',
+    ]
+    const pages = ['checkbox', 'checkbox-group', 'radio-group', 'dialog']
+    expect(stylingFamily('dialog', names, pages)).toEqual([
+      'ghost-dialog',
+      'ghost-dialog-content',
+      'ghost-dialog-trigger',
+    ])
+    expect(stylingFamily('checkbox', names, pages)).toEqual(['ghost-checkbox'])
+    // The choice cards are documented beside their groups.
+    expect(stylingFamily('checkbox-group', names, pages)).toEqual([
+      'ghost-checkbox-group',
+      'ghost-checkbox-card',
+    ])
+    expect(stylingFamily('radio-group', names, pages)).toEqual([
+      'ghost-radio-group',
+      'ghost-radio-card',
+      'ghost-radio-group-item',
+    ])
+  })
+
+  it('lists every hook once, against the component that renders it', () => {
+    const markdown = renderStylingHooks([
+      {
+        manifest: manifest(
+          'GhostPanel',
+          {
+            // A root summary of a sub-component's hooks is folded into the
+            // sub-component's rows.
+            parts: [
+              { name: 'root', description: 'Panel host.' },
+              { name: 'trigger', description: 'Summary of the trigger.' },
+            ],
+            states: [{ name: 'open', description: 'Summary of open.' }],
+            cssProperties: [
+              { name: '--ghost-panel-gap', description: 'Gap | spacing.' },
+            ],
+          },
+          ['aria-expanded', 'aria-controls'],
+        ),
+        sourcePath: 'packages/vue/manifests/ghost-panel.manifest.json',
+      },
+      {
+        manifest: manifest(
+          'GhostPanelTrigger',
+          {
+            parts: [{ name: 'trigger', description: 'Disclosure <button>.' }],
+            states: [{ name: 'open', description: 'Panel is open.' }],
+            attributes: [
+              { name: 'data-disabled', values: [], description: 'Disabled.' },
+              {
+                name: 'data-side',
+                values: ['start', 'end'],
+                description: 'Side.',
+              },
+            ],
+          },
+          ['aria-expanded', 'aria-selected', 'aria-label'],
+        ),
+        sourcePath: 'packages/vue/manifests/ghost-panel-trigger.manifest.json',
+      },
+    ])
+    expect(markdown).toContain(
+      '<!-- Source: styling in packages/vue/manifests/ghost-panel.manifest.json, packages/vue/manifests/ghost-panel-trigger.manifest.json.',
+    )
+    expect(markdown).toContain(
+      '| `GhostPanel` | `data-part="root"` | Panel host. |',
+    )
+    expect(markdown).toContain(
+      '| `GhostPanel` | `--ghost-panel-gap` | Gap \\| spacing. |',
+    )
+    expect(markdown).not.toContain('Summary of')
+    expect(markdown).toContain(
+      '| `GhostPanelTrigger` | `data-part="trigger"` | Disclosure &lt;button&gt;. |',
+    )
+    expect(markdown).toContain(
+      '| `GhostPanelTrigger` | `data-state="open"` | Panel is open. |',
+    )
+    expect(markdown).toContain(
+      '| `GhostPanelTrigger` | `data-disabled` (presence) | Disabled. |',
+    )
+    expect(markdown).toContain(
+      '| `GhostPanelTrigger` | `data-side`: `start`, `end` | Side. |',
+    )
+    // Stateful ARIA only, each once; naming and relationship attributes are
+    // not styling hooks.
+    expect(markdown).toContain(
+      'also set `[aria-expanded]`, `[aria-selected]`; you can select on them too.',
+    )
+    expect(markdown).not.toContain('aria-controls')
+    expect(markdown).not.toContain('aria-label')
+  })
+
+  it('says so when a family declares no hooks', () => {
+    const markdown = renderStylingHooks([
+      { manifest: manifest('GhostEmpty', {}), sourcePath: 'x.json' },
+    ])
+    expect(markdown).toContain('declare no styling hooks yet.')
+    expect(markdown).not.toContain('| Component |')
+    expect(markdown).not.toContain('also set')
   })
 })
 
@@ -296,6 +429,10 @@ describe('syncDocsApi', () => {
       themesBody,
       endMarker('themes/ghost-widget'),
       '',
+      beginMarker('styling/ghost-widget'),
+      'stale',
+      endMarker('styling/ghost-widget'),
+      '',
     ].join('\n')
 
   beforeEach(async () => {
@@ -350,6 +487,9 @@ describe('syncDocsApi', () => {
     const page = await readFile(join(root, 'docs/components/widget.md'), 'utf8')
     expect(page).toMatch(/\| `label` +\| `string` +\| Required/)
     expect(page).toMatch(/\| `tone` +\|/)
+    expect(page).toMatch(
+      /\| `GhostWidget` +\| `data-part="root"` +\| Widget host\. +\|/,
+    )
     expect(page).not.toContain('stale')
     const mcp = await readFile(join(root, 'docs/tooling/mcp-server.md'), 'utf8')
     expect(mcp).toContain('`get_thing`')
@@ -392,10 +532,42 @@ describe('syncDocsApi', () => {
     expect(result.violations).toEqual([
       `docs/components/widget.md: missing ${beginMarker('vue/ghost-widget')} … ${endMarker('vue/ghost-widget')} block`,
       `docs/components/widget.md: missing ${beginMarker('themes/ghost-widget')} … ${endMarker('themes/ghost-widget')} block`,
+      `docs/components/widget.md: missing ${beginMarker('styling/ghost-widget')} … ${endMarker('styling/ghost-widget')} block`,
       'docs/components/widget.md: docs-api:vue/ghost-gone names no known manifest or tool list',
       'docs/components/widget.md:6: hand-written API table; replace it with a <!-- @generated docs-api:… --> block',
     ])
     expect(result.written).not.toContain('docs/components/widget.md')
+  })
+
+  it('requires a styling block only when the family declares hooks', async () => {
+    await put(
+      'packages/vue/manifests/ghost-widget.manifest.json',
+      JSON.stringify({
+        ...headless,
+        styling: { parts: [], states: [], cssProperties: [] },
+      }),
+    )
+    await put(
+      'docs/components/widget.md',
+      [
+        '# GhostWidget',
+        '',
+        beginMarker('vue/ghost-widget'),
+        endMarker('vue/ghost-widget'),
+        '',
+        beginMarker('themes/ghost-widget'),
+        endMarker('themes/ghost-widget'),
+        '',
+        beginMarker('styling/ghost-gone'),
+        endMarker('styling/ghost-gone'),
+        '',
+      ].join('\n'),
+    )
+    expect(
+      (await syncDocsApi({ repositoryRoot: root, write: true })).violations,
+    ).toEqual([
+      'docs/components/widget.md: docs-api:styling/ghost-gone names no known manifest or tool list',
+    ])
   })
 
   // Scans every component doc, manifest, and MCP tool in the repository: ~1.3s

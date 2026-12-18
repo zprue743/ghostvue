@@ -56,7 +56,7 @@
     "states": [
       {
         "name": "checked",
-        "description": "Selected option."
+        "description": "Selected option. Omitted while unselected; native :disabled marks an unavailable option."
       }
     ],
     "cssProperties": []

@@ -161,3 +161,17 @@ Hooks follow existing `data-part` conventions:
 - Section and cell classes: `ghost-table-head`, `ghost-table-body`, `ghost-table-row`, etc.
 
 Specification: [GhostTable specification](/specs/table).
+
+<!-- @generated docs-api:styling/ghost-table begin -->
+
+<!-- Source: styling in packages/vue/manifests/ghost-table.manifest.json, packages/vue/manifests/ghost-table-body.manifest.json, packages/vue/manifests/ghost-table-caption.manifest.json, packages/vue/manifests/ghost-table-cell.manifest.json, packages/vue/manifests/ghost-table-foot.manifest.json, packages/vue/manifests/ghost-table-head.manifest.json, packages/vue/manifests/ghost-table-header-cell.manifest.json, packages/vue/manifests/ghost-table-row.manifest.json. Run pnpm docs:api:write after they change. -->
+
+Select on these attributes instead of element structure. They are stable public API; see [styling hooks](../architecture/styling.md#styling-hooks).
+
+| Component              | Hook                           | Description                                      |
+| ---------------------- | ------------------------------ | ------------------------------------------------ |
+| `GhostTable`           | `data-part="root"`             | The native table element.                        |
+| `GhostTable`           | `data-part="scroll-container"` | Optional wrapper when containHorizontal is true. |
+| `GhostTableHeaderCell` | `data-part="header-cell"`      | The native th element.                           |
+
+<!-- @generated docs-api:styling/ghost-table end -->

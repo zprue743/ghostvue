@@ -195,6 +195,38 @@ accessible name. Long labels can switch to `orientation="vertical"`.
 | `data-state` (`complete`, `current`, `incomplete`)                  | Each item and trigger.                                                                                    |
 | `data-completed`, `data-invalid`, `data-disabled`, `data-navigable` | Each item and trigger, when true. `data-completed` marks a finished step the user went back to.           |
 
+<!-- @generated docs-api:styling/ghost-stepper begin -->
+
+<!-- Source: styling in packages/vue/manifests/ghost-stepper.manifest.json. Run pnpm docs:api:write after they change. -->
+
+Select on these attributes instead of element structure. They are stable public API; see [styling hooks](../architecture/styling.md#styling-hooks).
+
+| Component      | Hook                                         | Description                                                                                                                              |
+| -------------- | -------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| `GhostStepper` | `data-part="root"`                           | nav landmark named by ariaLabel; a div when navigation is none. Consumer class, style and attributes land here.                          |
+| `GhostStepper` | `data-part="list"`                           | Ordered list of steps (ol). Named by ariaLabel when navigation is none. Flex row or column with no markers.                              |
+| `GhostStepper` | `data-part="item"`                           | List item for one step. Carries the step's state attributes.                                                                             |
+| `GhostStepper` | `data-part="trigger"`                        | Native button (a span when navigation is none) whose accessible name is the position, label and status text.                             |
+| `GhostStepper` | `data-part="indicator"`                      | aria-hidden decoration inside the trigger: the position, a check for a complete step, ! for an invalid one, or the indicator slot.       |
+| `GhostStepper` | `data-part="position"`                       | Visually hidden "Step N of M, " text that starts the trigger's accessible name.                                                          |
+| `GhostStepper` | `data-part="label"`                          | Visible step label inside the trigger, or the label slot.                                                                                |
+| `GhostStepper` | `data-part="status"`                         | Visually hidden ", Completed" or ", Has errors" text after the label. Absent for a current valid step and for incomplete steps.          |
+| `GhostStepper` | `data-part="description"`                    | Supporting text after the trigger, referenced by aria-describedby. Not rendered when the step has none and no description slot is given. |
+| `GhostStepper` | `data-part="separator"`                      | aria-hidden part after every item except the last; themes draw the connector line here.                                                  |
+| `GhostStepper` | `data-state="complete"`                      | data-state on an item and trigger whose step is completed and not current.                                                               |
+| `GhostStepper` | `data-state="current"`                       | data-state on the current step's item and trigger.                                                                                       |
+| `GhostStepper` | `data-state="incomplete"`                    | data-state on every other step: upcoming steps and earlier steps not marked complete.                                                    |
+| `GhostStepper` | `data-orientation`: `horizontal`, `vertical` | On the root. Layout only.                                                                                                                |
+| `GhostStepper` | `data-navigation`: `linear`, `free`, `none`  | On the root.                                                                                                                             |
+| `GhostStepper` | `data-disabled` (presence)                   | On the root when disabled; on an item and its trigger when the step or the root is disabled.                                             |
+| `GhostStepper` | `data-completed` (presence)                  | On an item and trigger whose step is completed, including a current step the user finished before going back.                            |
+| `GhostStepper` | `data-invalid` (presence)                    | On an item and trigger whose step holds errors.                                                                                          |
+| `GhostStepper` | `data-navigable` (presence)                  | On an item and trigger the user can move to right now.                                                                                   |
+
+The components on this page also set `[aria-current]`; you can select on them too.
+
+<!-- @generated docs-api:styling/ghost-stepper end -->
+
 ## API
 
 <!-- @generated docs-api:themes/ghost-stepper begin -->

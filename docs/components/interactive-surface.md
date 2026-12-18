@@ -85,6 +85,26 @@ track.
 One active tracking surface is the expected case. The library does not
 enforce a singleton.
 
+<!-- @generated docs-api:styling/ghost-interactive-surface begin -->
+
+<!-- Source: styling in packages/vue/manifests/ghost-interactive-surface.manifest.json. Run pnpm docs:api:write after they change. -->
+
+Select on these attributes instead of element structure. They are stable public API; see [styling hooks](../architecture/styling.md#styling-hooks).
+
+| Component                 | Hook                    | Description                                                                                         |
+| ------------------------- | ----------------------- | --------------------------------------------------------------------------------------------------- |
+| `GhostInteractiveSurface` | `data-part="root"`      | The element selected by as. Receives data-interactive, data-state, and --ghost-pointer-* variables. |
+| `GhostInteractiveSurface` | `data-part="glow"`      | Decorative spotlight overlay. aria-hidden. Not a public slot.                                       |
+| `GhostInteractiveSurface` | `data-state="off"`      | Reduced motion, coarse pointer, empty effects, or unmounted. No listeners.                          |
+| `GhostInteractiveSurface` | `data-state="idle"`     | Capable of tracking. At rest; glow opacity is 0.                                                    |
+| `GhostInteractiveSurface` | `data-state="tracking"` | Pointer is over the host. Glow follows --ghost-pointer-x/y.                                         |
+| `GhostInteractiveSurface` | `--ghost-pointer-x`     | Pointer x in CSS pixels, written imperatively on the host.                                          |
+| `GhostInteractiveSurface` | `--ghost-pointer-y`     | Pointer y in CSS pixels, written imperatively on the host.                                          |
+| `GhostInteractiveSurface` | `--ghost-pointer-nx`    | Unitless pointer x from -0.5 to 0.5.                                                                |
+| `GhostInteractiveSurface` | `--ghost-pointer-ny`    | Unitless pointer y from -0.5 to 0.5.                                                                |
+
+<!-- @generated docs-api:styling/ghost-interactive-surface end -->
+
 ## API
 
 See the [generated component references](/reference/) for props, emits, slots,

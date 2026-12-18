@@ -134,6 +134,19 @@ You can also import the stylesheet and wrap unstyled separators in
 `.ghost-theme` when you want a region of headless components to pick up the
 defaults. See the [default theme guide](../themes/default.md).
 
+<!-- @generated docs-api:styling/ghost-separator begin -->
+
+<!-- Source: styling in packages/vue/manifests/ghost-separator.manifest.json. Run pnpm docs:api:write after they change. -->
+
+Select on these attributes instead of element structure. They are stable public API; see [styling hooks](../architecture/styling.md#styling-hooks).
+
+| Component        | Hook                                         | Description                                       |
+| ---------------- | -------------------------------------------- | ------------------------------------------------- |
+| `GhostSeparator` | `data-part="root"`                           | The single rendered element selected by as.       |
+| `GhostSeparator` | `data-orientation`: `horizontal`, `vertical` | Resolved orientation on the root. Always present. |
+
+<!-- @generated docs-api:styling/ghost-separator end -->
+
 ## API
 
 <!-- @generated docs-api:vue/ghost-separator begin -->

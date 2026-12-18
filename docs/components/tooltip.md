@@ -76,6 +76,24 @@ positions the floating label with `useFloating`, renders it through
 The same provider timing with unstyled toolbar buttons: hover **Undo**, wait
 for its tip, then move to **Redo** to see the delay skipped.
 
+### Styling hooks
+
+<!-- @generated docs-api:styling/ghost-tooltip begin -->
+
+<!-- Source: styling in packages/vue/manifests/ghost-tooltip.manifest.json, packages/vue/manifests/ghost-tooltip-content.manifest.json, packages/vue/manifests/ghost-tooltip-trigger.manifest.json. Run pnpm docs:api:write after they change. -->
+
+Select on these attributes instead of element structure. They are stable public API; see [styling hooks](../architecture/styling.md#styling-hooks).
+
+| Component             | Hook                  | Description                                                                       |
+| --------------------- | --------------------- | --------------------------------------------------------------------------------- |
+| `GhostTooltipContent` | `data-part="content"` | Floating tooltip marked with data-part="content" and class ghost-tooltip-content. |
+| `GhostTooltipContent` | `data-state="open"`   | Visible while mounted.                                                            |
+| `GhostTooltipTrigger` | `data-part="trigger"` | Trigger element marked with data-part="trigger".                                  |
+| `GhostTooltipTrigger` | `data-state="open"`   | Tooltip is open.                                                                  |
+| `GhostTooltipTrigger` | `data-state="closed"` | Tooltip is closed.                                                                |
+
+<!-- @generated docs-api:styling/ghost-tooltip end -->
+
 ## API
 
 See the [generated component references](/reference/) for props, emits, slots,

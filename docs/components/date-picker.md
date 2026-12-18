@@ -342,6 +342,34 @@ Today, selected, in-range, outside-month, and unavailable days are styled from
 
 <GhostExample id="date-picker/range" />
 
+## Styling hooks
+
+<!-- @generated docs-api:styling/ghost-date-picker begin -->
+
+<!-- Source: styling in packages/vue/manifests/ghost-date-picker.manifest.json, packages/vue/manifests/ghost-date-picker-calendar.manifest.json, packages/vue/manifests/ghost-date-picker-content.manifest.json, packages/vue/manifests/ghost-date-picker-input.manifest.json, packages/vue/manifests/ghost-date-picker-trigger.manifest.json. Run pnpm docs:api:write after they change. -->
+
+Select on these attributes instead of element structure. They are stable public API; see [styling hooks](../architecture/styling.md#styling-hooks).
+
+| Component                | Hook                            | Description                                                                                                                                                      |
+| ------------------------ | ------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GhostDatePicker`        | `data-part="input"`             | Native text input from GhostDatePickerInput (data-input-part single/start/end).                                                                                  |
+| `GhostDatePicker`        | `data-part="trigger"`           | Native button from GhostDatePickerTrigger that opens the calendar dialog.                                                                                        |
+| `GhostDatePicker`        | `data-part="content"`           | Positioned modal dialog surface from GhostDatePickerContent.                                                                                                     |
+| `GhostDatePicker`        | `data-part="close"`             | Built-in Close control inside the content.                                                                                                                       |
+| `GhostDatePicker`        | `data-part="error-summary"`     | Focusable in-dialog error summary shown after an invalid event while open.                                                                                       |
+| `GhostDatePicker`        | `data-part="status"`            | Polite status line for the range instruction and calendar validation feedback.                                                                                   |
+| `GhostDatePicker`        | `data-part="format-hint"`       | Visually hidden format description linked to every input.                                                                                                        |
+| `GhostDatePicker`        | `data-part="error-description"` | Visually hidden per-input error text linked while errors are shown.                                                                                              |
+| `GhostDatePicker`        | `data-state="invalid"`          | Input data-state when it has errors or the consumer marked it invalid.                                                                                           |
+| `GhostDatePicker`        | `data-state="disabled"`         | Input data-state when disabled.                                                                                                                                  |
+| `GhostDatePicker`        | `data-state="readonly"`         | Input data-state when readonly.                                                                                                                                  |
+| `GhostDatePickerContent` | `data-state="open"`             | Applied on data-state while mounted and open.                                                                                                                    |
+| `GhostDatePickerContent` | `data-state="closed"`           | Applied on data-state while the surface plays its exit motion after logical close; the surface is also inert with inline pointer-events: none until it unmounts. |
+
+The components on this page also set `[aria-expanded]`, `[aria-invalid]`, `[aria-selected]`; you can select on them too.
+
+<!-- @generated docs-api:styling/ghost-date-picker end -->
+
 ## API
 
 See the [specification](/specs/date-picker) and the generated

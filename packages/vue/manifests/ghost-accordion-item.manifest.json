@@ -34,7 +34,12 @@
   ],
   "exposed": [],
   "styling": {
-    "parts": [],
+    "parts": [
+      {
+        "name": "item",
+        "description": "Wrapper element around one trigger and content pair."
+      }
+    ],
     "states": [],
     "cssProperties": []
   },

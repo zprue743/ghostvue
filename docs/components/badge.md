@@ -136,6 +136,19 @@ You can also import the stylesheet and wrap unstyled badges in `.ghost-theme`
 when you want a region of headless components to pick up the defaults. See the
 [default theme guide](../themes/default.md) for tokens and overrides.
 
+<!-- @generated docs-api:styling/ghost-badge begin -->
+
+<!-- Source: styling in packages/vue/manifests/ghost-badge.manifest.json. Run pnpm docs:api:write after they change. -->
+
+Select on these attributes instead of element structure. They are stable public API; see [styling hooks](../architecture/styling.md#styling-hooks).
+
+| Component    | Hook               | Description                                               |
+| ------------ | ------------------ | --------------------------------------------------------- |
+| `GhostBadge` | `data-part="root"` | The native span element.                                  |
+| `GhostBadge` | `data-part="icon"` | Optional decorative icon content inside the default slot. |
+
+<!-- @generated docs-api:styling/ghost-badge end -->
+
 ## API
 
 <!-- @generated docs-api:vue/ghost-badge begin -->

@@ -137,6 +137,21 @@ Apply `inert` and `pointer-events: none` yourself while `isExiting` is true.
 The composable touches no browser globals during setup, so it renders on the
 server; a surface that closes before mount skips the exit.
 
+## Styling hooks
+
+<!-- @generated docs-api:styling/ghost-presence begin -->
+
+<!-- Source: styling in packages/vue/manifests/ghost-presence.manifest.json. Run pnpm docs:api:write after they change. -->
+
+Select on these attributes instead of element structure. They are stable public API; see [styling hooks](../architecture/styling.md#styling-hooks).
+
+| Component       | Hook                  | Description                                                                                                      |
+| --------------- | --------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| `GhostPresence` | `data-state="open"`   | data-state="open" injected on a single slot root (unless it sets its own data-state) while present.              |
+| `GhostPresence` | `data-state="closed"` | data-state="closed" plus inert and inline pointer-events: none on a single slot root while the exit motion runs. |
+
+<!-- @generated docs-api:styling/ghost-presence end -->
+
 ## API
 
 See the [generated component references](/reference/) for props, events, slots,

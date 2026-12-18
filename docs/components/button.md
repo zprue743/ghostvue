@@ -204,6 +204,22 @@ The themed wrapper adds a data attribute for each visual prop, such as
 `data-variant` and `data-size`. The [themed props](#api) below name each one,
 and the generated reference lists their values.
 
+<!-- @generated docs-api:styling/ghost-button begin -->
+
+<!-- Source: styling in packages/vue/manifests/ghost-button.manifest.json. Run pnpm docs:api:write after they change. -->
+
+Select on these attributes instead of element structure. They are stable public API; see [styling hooks](../architecture/styling.md#styling-hooks).
+
+| Component     | Hook                            | Description                                                                                                      |
+| ------------- | ------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| `GhostButton` | `data-part="root"`              | The native button element.                                                                                       |
+| `GhostButton` | `data-part="icon"`              | Optional decorative icon content inside the default slot.                                                        |
+| `GhostButton` | `data-part="loading-indicator"` | Optional decorative pending indicator inside the default slot. Replaces the themed default spinner when present. |
+| `GhostButton` | `data-state="loading"`          | Pending action. Used when native disabled is the wrong focus model. Wins over disabled when both props are true. |
+| `GhostButton` | `data-state="disabled"`         | Unavailable action. Prefer the native disabled attribute when both apply. Omitted while loading.                 |
+
+<!-- @generated docs-api:styling/ghost-button end -->
+
 ## API
 
 See the [generated component references](/reference/) for props, emits, slots,

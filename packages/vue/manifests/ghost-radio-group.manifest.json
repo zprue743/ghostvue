@@ -115,11 +115,11 @@
     "states": [
       {
         "name": "invalid",
-        "description": "Field or validation error."
+        "description": "Group is invalid. Wins over disabled when both apply; the root also carries aria-invalid."
       },
       {
         "name": "disabled",
-        "description": "Whole group disabled."
+        "description": "Whole group disabled and not invalid. Absent when the group is enabled and valid."
       }
     ],
     "cssProperties": [],

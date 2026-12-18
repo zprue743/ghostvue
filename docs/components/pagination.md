@@ -109,6 +109,32 @@ The root is a `<nav>` landmark. Numbered controls expose `aria-current="page"`
 on the active page. Edge controls use visible glyphs with configurable accessible
 names (`firstLabel`, `previousLabel`, `nextLabel`, `lastLabel`).
 
+### Styling hooks
+
+<!-- @generated docs-api:styling/ghost-pagination begin -->
+
+<!-- Source: styling in packages/vue/manifests/ghost-pagination.manifest.json. Run pnpm docs:api:write after they change. -->
+
+Select on these attributes instead of element structure. They are stable public API; see [styling hooks](../architecture/styling.md#styling-hooks).
+
+| Component         | Hook                       | Description                                                                                                                                                                                    |
+| ----------------- | -------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GhostPagination` | `data-part="root"`         | Navigation landmark.                                                                                                                                                                           |
+| `GhostPagination` | `data-part="list"`         | Horizontal list of page controls.                                                                                                                                                              |
+| `GhostPagination` | `data-part="item"`         | List item wrapping a control or ellipsis.                                                                                                                                                      |
+| `GhostPagination` | `data-part="first"`        | First page control.                                                                                                                                                                            |
+| `GhostPagination` | `data-part="previous"`     | Previous page control.                                                                                                                                                                         |
+| `GhostPagination` | `data-part="next"`         | Next page control.                                                                                                                                                                             |
+| `GhostPagination` | `data-part="last"`         | Last page control.                                                                                                                                                                             |
+| `GhostPagination` | `data-part="page"`         | Numbered page control.                                                                                                                                                                         |
+| `GhostPagination` | `data-part="ellipsis"`     | Non-interactive ellipsis affordance.                                                                                                                                                           |
+| `GhostPagination` | `data-state="disabled"`    | Root while every control is disabled.                                                                                                                                                          |
+| `GhostPagination` | `data-disabled` (presence) | Present on a first, previous, next, last, or page control while it cannot be activated, either because the whole pagination is disabled or because the control points at the current boundary. |
+
+The components on this page also set `[aria-current]`; you can select on them too.
+
+<!-- @generated docs-api:styling/ghost-pagination end -->
+
 ## See also
 
 - [`GhostTable`](./table.md) — the themed table the lead example pages through.

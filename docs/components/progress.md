@@ -191,6 +191,20 @@ The themed wrapper's `.ghost-themed-scope` span is `display: contents` and is
 not a layout surface. Do not target internal wrapper nesting. There is no `pt`
 passthrough object.
 
+<!-- @generated docs-api:styling/ghost-progress begin -->
+
+<!-- Source: styling in packages/vue/manifests/ghost-progress.manifest.json. Run pnpm docs:api:write after they change. -->
+
+Select on these attributes instead of element structure. They are stable public API; see [styling hooks](../architecture/styling.md#styling-hooks).
+
+| Component       | Hook                         | Description                                                                                                                   |
+| --------------- | ---------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| `GhostProgress` | `data-part="root"`           | The progressbar div. data-state=indeterminate is present only while the value is unknown.                                     |
+| `GhostProgress` | `data-part="indicator"`      | The fill. Determinate width is an inline inline-size percentage so headless consumers get a functional bar without the theme. |
+| `GhostProgress` | `data-state="indeterminate"` | Value is omitted, null, or non-finite. aria-valuenow and aria-valuetext are omitted.                                          |
+
+<!-- @generated docs-api:styling/ghost-progress end -->
+
 ## API
 
 <!-- @generated docs-api:vue/ghost-progress begin -->

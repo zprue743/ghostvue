@@ -70,7 +70,19 @@
         "description": "Drawer is closed."
       }
     ],
-    "cssProperties": []
+    "cssProperties": [],
+    "attributes": [
+      {
+        "name": "data-side",
+        "values": [
+          "start",
+          "end",
+          "top",
+          "bottom"
+        ],
+        "description": "Effective side (the content override when set, otherwise the root side) on the trigger. Always present."
+      }
+    ]
   },
   "accessibility": {
     "role": "button",

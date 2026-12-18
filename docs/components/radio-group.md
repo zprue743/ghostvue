@@ -76,6 +76,28 @@ Use the headless parts from `@ghostvue/vue` when you supply the radio styles.
 
 <GhostExample id="radio-group/form" />
 
+## Styling hooks
+
+<!-- @generated docs-api:styling/ghost-radio-group begin -->
+
+<!-- Source: styling in packages/vue/manifests/ghost-radio-group.manifest.json, packages/vue/manifests/ghost-radio-card.manifest.json, packages/vue/manifests/ghost-radio-group-item.manifest.json. Run pnpm docs:api:write after they change. -->
+
+Select on these attributes instead of element structure. They are stable public API; see [styling hooks](../architecture/styling.md#styling-hooks).
+
+| Component             | Hook                                         | Description                                                                                                                                                            |
+| --------------------- | -------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GhostRadioGroup`     | `data-state="invalid"`                       | Group is invalid. Wins over disabled when both apply; the root also carries aria-invalid.                                                                              |
+| `GhostRadioGroup`     | `data-orientation`: `horizontal`, `vertical` | Resolved orientation on the root. Always present.                                                                                                                      |
+| `GhostRadioCard`      | `data-part="root"`                           | Native &lt;label&gt; card root. Carries the selected and disabled state.                                                                                               |
+| `GhostRadioCard`      | `data-part="label"`                          | Span holding the default slot. The input is named by it through aria-labelledby.                                                                                       |
+| `GhostRadioCard`      | `data-part="description"`                    | Span holding the description slot, rendered only when the slot is provided. Joins the input's aria-describedby.                                                        |
+| `GhostRadioCard`      | `data-state="checked"`                       | data-state="checked" on the root while the option is selected. Omitted otherwise.                                                                                      |
+| `GhostRadioCard`      | `data-state="disabled"`                      | data-disabled on the root when the card or the group is disabled. A &lt;fieldset disabled&gt; ancestor does not set it; match :has(&gt; input:disabled) for that case. |
+| `GhostRadioGroupItem` | `data-part="item"`                           | Native radio input.                                                                                                                                                    |
+| `GhostRadioGroupItem` | `data-state="checked"`                       | Selected option. Omitted while unselected; native :disabled marks an unavailable option.                                                                               |
+
+<!-- @generated docs-api:styling/ghost-radio-group end -->
+
 ## API
 
 ### `GhostRadioGroup`

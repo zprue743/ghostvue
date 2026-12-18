@@ -103,6 +103,31 @@ The unstyled accordion has the same single-expansion contract as the billing
 questions above. You own the trigger, panel, focus ring, and any indicator
 styling.
 
+### Styling hooks
+
+<!-- @generated docs-api:styling/ghost-accordion begin -->
+
+<!-- Source: styling in packages/vue/manifests/ghost-accordion.manifest.json, packages/vue/manifests/ghost-accordion-content.manifest.json, packages/vue/manifests/ghost-accordion-item.manifest.json, packages/vue/manifests/ghost-accordion-trigger.manifest.json. Run pnpm docs:api:write after they change. -->
+
+Select on these attributes instead of element structure. They are stable public API; see [styling hooks](../architecture/styling.md#styling-hooks).
+
+| Component               | Hook                    | Description                                                                                                                    |
+| ----------------------- | ----------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| `GhostAccordion`        | `data-part="root"`      | Accordion host and roving-focus container.                                                                                     |
+| `GhostAccordionContent` | `data-part="content"`   | The item panel.                                                                                                                |
+| `GhostAccordionContent` | `data-state="open"`     | Panel is expanded.                                                                                                             |
+| `GhostAccordionContent` | `data-state="closed"`   | Panel is collapsed.                                                                                                            |
+| `GhostAccordionContent` | `data-animation`: `off` | On content when disableAnimation is true, so theme height transitions are skipped. Absent otherwise.                           |
+| `GhostAccordionItem`    | `data-part="item"`      | Wrapper element around one trigger and content pair.                                                                           |
+| `GhostAccordionTrigger` | `data-part="header"`    | Heading element that wraps the trigger; its level follows headingLevel (h3 by default).                                        |
+| `GhostAccordionTrigger` | `data-part="trigger"`   | The disclosure button inside the header. Carries aria-expanded, and aria-disabled while it cannot collapse the only open item. |
+| `GhostAccordionTrigger` | `data-state="open"`     | On the trigger while its item is expanded.                                                                                     |
+| `GhostAccordionTrigger` | `data-state="closed"`   | On the trigger while its item is collapsed.                                                                                    |
+
+The components on this page also set `[aria-expanded]`; you can select on them too.
+
+<!-- @generated docs-api:styling/ghost-accordion end -->
+
 ## API
 
 See the [generated component references](/reference/) for props, emits, slots,

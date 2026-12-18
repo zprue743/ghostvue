@@ -143,6 +143,20 @@ You can also import the stylesheet and wrap unstyled kbd elements in
 `.ghost-theme` when you want a region of headless components to pick up the
 defaults. See the [default theme guide](../themes/default.md).
 
+<!-- @generated docs-api:styling/ghost-kbd begin -->
+
+<!-- Source: styling in packages/vue/manifests/ghost-kbd.manifest.json. Run pnpm docs:api:write after they change. -->
+
+Select on these attributes instead of element structure. They are stable public API; see [styling hooks](../architecture/styling.md#styling-hooks).
+
+| Component  | Hook                    | Description                                                 |
+| ---------- | ----------------------- | ----------------------------------------------------------- |
+| `GhostKbd` | `data-part="root"`      | The outer native kbd element.                               |
+| `GhostKbd` | `data-part="key"`       | Nested kbd for one token from the keys prop.                |
+| `GhostKbd` | `data-part="separator"` | Literal plus between keys. Stays in the accessibility tree. |
+
+<!-- @generated docs-api:styling/ghost-kbd end -->
+
 ## API
 
 <!-- @generated docs-api:vue/ghost-kbd begin -->

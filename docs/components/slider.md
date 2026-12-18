@@ -86,6 +86,26 @@ works without a theme.
 The [`slider/value-text`](/reference/vue/ghost-slider) example on the reference page shows
 `value-text` on a headless single-thumb slider.
 
+### Styling hooks
+
+<!-- @generated docs-api:styling/ghost-slider begin -->
+
+<!-- Source: styling in packages/vue/manifests/ghost-slider.manifest.json. Run pnpm docs:api:write after they change. -->
+
+Select on these attributes instead of element structure. They are stable public API; see [styling hooks](../architecture/styling.md#styling-hooks).
+
+| Component     | Hook                                         | Description                                                                                               |
+| ------------- | -------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| `GhostSlider` | `data-part="root"`                           | Track container; native attributes fall through here.                                                     |
+| `GhostSlider` | `data-part="rail"`                           | Positioned wrapper around the track, range, and thumbs.                                                   |
+| `GhostSlider` | `data-part="track"`                          | Full axis span; pointer press moves the nearest thumb.                                                    |
+| `GhostSlider` | `data-part="range"`                          | Selected interval or fill from min to the value.                                                          |
+| `GhostSlider` | `data-part="thumb"`                          | role=slider handle, one per value. Carries aria-valuenow, and aria-disabled while the slider is disabled. |
+| `GhostSlider` | `data-orientation`: `horizontal`, `vertical` | Resolved orientation on the root. Always present.                                                         |
+| `GhostSlider` | `data-thumb-index`: `0`, `1`                 | On each thumb: 0 for the only or lower thumb, 1 for the upper thumb in range mode. Always present.        |
+
+<!-- @generated docs-api:styling/ghost-slider end -->
+
 ## API
 
 <!-- @generated docs-api:vue/ghost-slider begin -->

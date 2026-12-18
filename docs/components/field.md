@@ -97,6 +97,26 @@ Parts expose `data-part="label" | "description" | "error" | "control"`.
 Themed CSS stacks children with spacing tokens under `.ghost-theme` or
 `.ghost-themed-scope`.
 
+<!-- @generated docs-api:styling/ghost-field begin -->
+
+<!-- Source: styling in packages/vue/manifests/ghost-field.manifest.json, packages/vue/manifests/ghost-field-control.manifest.json, packages/vue/manifests/ghost-field-description.manifest.json, packages/vue/manifests/ghost-field-error.manifest.json, packages/vue/manifests/ghost-field-label.manifest.json. Run pnpm docs:api:write after they change. -->
+
+Select on these attributes instead of element structure. They are stable public API; see [styling hooks](../architecture/styling.md#styling-hooks).
+
+| Component    | Hook                      | Description                                              |
+| ------------ | ------------------------- | -------------------------------------------------------- |
+| `GhostField` | `data-part="root"`        | Grouping container on GhostField.                        |
+| `GhostField` | `data-part="label"`       | Rendered by GhostFieldLabel.                             |
+| `GhostField` | `data-part="description"` | Rendered by GhostFieldDescription.                       |
+| `GhostField` | `data-part="error"`       | Rendered by GhostFieldError when the slot has content.   |
+| `GhostField` | `data-part="control"`     | Scoped slot bridge from GhostFieldControl (no DOM host). |
+| `GhostField` | `data-state="invalid"`    | Root invalid state; wins over disabled.                  |
+| `GhostField` | `data-state="disabled"`   | Root disabled state when not invalid.                    |
+
+The components on this page also set `[aria-invalid]`; you can select on them too.
+
+<!-- @generated docs-api:styling/ghost-field end -->
+
 ### Composable
 
 `useGhostField` returns SSR-stable ids and state for custom layouts that still

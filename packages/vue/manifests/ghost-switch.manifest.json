@@ -117,11 +117,11 @@
       },
       {
         "name": "track",
-        "description": "Decorative track. aria-hidden."
+        "description": "Decorative track inside the root. aria-hidden. Select its state from the root, as in `[data-state='checked'] > [data-part='track']`."
       },
       {
         "name": "thumb",
-        "description": "Decorative thumb inside the track. aria-hidden."
+        "description": "Decorative thumb inside the track. Select its state from the root, as in `[data-state='checked'] [data-part='thumb']`."
       }
     ],
     "states": [

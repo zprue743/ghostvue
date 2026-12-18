@@ -366,6 +366,28 @@ custom drop surface.
 internal picker (`data-part="picker"`), form mirror (`form-input`), and live
 region (`announcer`) are not styling hooks.
 
+<!-- @generated docs-api:styling/ghost-file-upload begin -->
+
+<!-- Source: styling in packages/vue/manifests/ghost-file-upload.manifest.json, packages/vue/manifests/ghost-file-upload-dropzone.manifest.json, packages/vue/manifests/ghost-file-upload-item.manifest.json, packages/vue/manifests/ghost-file-upload-item-remove.manifest.json, packages/vue/manifests/ghost-file-upload-list.manifest.json, packages/vue/manifests/ghost-file-upload-trigger.manifest.json. Run pnpm docs:api:write after they change. -->
+
+Select on these attributes instead of element structure. They are stable public API; see [styling hooks](../architecture/styling.md#styling-hooks).
+
+| Component                   | Hook                      | Description                                                                                         |
+| --------------------------- | ------------------------- | --------------------------------------------------------------------------------------------------- |
+| `GhostFileUpload`           | `data-part="root"`        | State owner element (div). Internal picker, form-input mirror, and announcer are not styling hooks. |
+| `GhostFileUploadDropzone`   | `data-part="dropzone"`    | Drop target rendered by GhostFileUploadDropzone.                                                    |
+| `GhostFileUploadDropzone`   | `data-state="dragging"`   | A file drag is over the zone. Wins over invalid and disabled.                                       |
+| `GhostFileUploadDropzone`   | `data-state="invalid"`    | Root is invalid.                                                                                    |
+| `GhostFileUploadDropzone`   | `data-state="disabled"`   | Root is disabled; drags and clicks are ignored.                                                     |
+| `GhostFileUploadItem`       | `data-part="item"`        | List entry rendered by GhostFileUploadItem.                                                         |
+| `GhostFileUploadItemRemove` | `data-part="item-remove"` | Remove button rendered by GhostFileUploadItemRemove.                                                |
+| `GhostFileUploadList`       | `data-part="list"`        | File list rendered by GhostFileUploadList.                                                          |
+| `GhostFileUploadTrigger`    | `data-part="trigger"`     | Picker button rendered by GhostFileUploadTrigger.                                                   |
+| `GhostFileUploadTrigger`    | `data-state="invalid"`    | Root is invalid. Wins over disabled.                                                                |
+| `GhostFileUploadTrigger`    | `data-state="disabled"`   | Root or trigger is disabled.                                                                        |
+
+<!-- @generated docs-api:styling/ghost-file-upload end -->
+
 ## API
 
 See the [generated component references](/reference/) for full tables.

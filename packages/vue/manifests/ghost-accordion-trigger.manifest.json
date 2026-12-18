@@ -46,8 +46,26 @@
     }
   ],
   "styling": {
-    "parts": [],
-    "states": [],
+    "parts": [
+      {
+        "name": "header",
+        "description": "Heading element that wraps the trigger; its level follows headingLevel (h3 by default)."
+      },
+      {
+        "name": "trigger",
+        "description": "The disclosure button inside the header. Carries aria-expanded, and aria-disabled while it cannot collapse the only open item."
+      }
+    ],
+    "states": [
+      {
+        "name": "open",
+        "description": "On the trigger while its item is expanded."
+      },
+      {
+        "name": "closed",
+        "description": "On the trigger while its item is collapsed."
+      }
+    ],
     "cssProperties": []
   },
   "accessibility": {

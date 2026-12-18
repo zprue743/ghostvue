@@ -114,13 +114,29 @@
       {
         "name": "closed",
         "description": "Applied on GhostDrawerTrigger data-state while the drawer is closed."
-      },
-      {
-        "name": "side",
-        "description": "data-side=\"start\" | \"end\" | \"top\" | \"bottom\" on trigger, overlay, and content reports the effective side."
       }
     ],
-    "cssProperties": []
+    "cssProperties": [],
+    "attributes": [
+      {
+        "name": "data-side",
+        "values": [
+          "start",
+          "end",
+          "top",
+          "bottom"
+        ],
+        "description": "Effective side (the content override when set, otherwise the root side) on trigger, overlay, and content. Always present."
+      },
+      {
+        "name": "data-dir",
+        "values": [
+          "ltr",
+          "rtl"
+        ],
+        "description": "Resolved writing direction on content, used to map the logical start and end sides. Always present."
+      }
+    ]
   },
   "accessibility": {
     "role": "dialog",

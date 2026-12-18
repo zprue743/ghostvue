@@ -143,6 +143,27 @@ inline (`:portal="false"`) and the sample brings its own consumer CSS. The
 headless field wiring is the `select/field` example on the
 [GhostSelect reference page](/reference/vue/ghost-select).
 
+### Styling hooks
+
+<!-- @generated docs-api:styling/ghost-select begin -->
+
+<!-- Source: styling in packages/vue/manifests/ghost-select.manifest.json, packages/vue/manifests/ghost-select-content.manifest.json, packages/vue/manifests/ghost-select-group.manifest.json, packages/vue/manifests/ghost-select-label.manifest.json, packages/vue/manifests/ghost-select-option.manifest.json, packages/vue/manifests/ghost-select-trigger.manifest.json, packages/vue/manifests/ghost-select-value.manifest.json. Run pnpm docs:api:write after they change. -->
+
+Select on these attributes instead of element structure. They are stable public API; see [styling hooks](../architecture/styling.md#styling-hooks).
+
+| Component     | Hook                   | Description                                       |
+| ------------- | ---------------------- | ------------------------------------------------- |
+| `GhostSelect` | `data-part="trigger"`  | Combobox control from GhostSelectTrigger.         |
+| `GhostSelect` | `data-part="content"`  | Portaled listbox surface from GhostSelectContent. |
+| `GhostSelect` | `data-part="option"`   | Selectable option from GhostSelectOption.         |
+| `GhostSelect` | `data-part="value"`    | Selected label from GhostSelectValue.             |
+| `GhostSelect` | `data-state="open"`    | Listbox is expanded.                              |
+| `GhostSelect` | `data-state="checked"` | Option or value reflects the current selection.   |
+
+The components on this page also set `[aria-expanded]`, `[aria-selected]`; you can select on them too.
+
+<!-- @generated docs-api:styling/ghost-select end -->
+
 ## API
 
 ### `GhostSelect`
