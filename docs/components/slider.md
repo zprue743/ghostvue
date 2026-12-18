@@ -114,6 +114,36 @@ works without a theme.
 The [`slider/value-text`](/reference/vue/ghost-slider) example on the reference page shows
 `value-text` on a headless single-thumb slider.
 
+### Custom controls with `useGhostSlider` {#use-ghost-slider}
+
+When the control should not look like a rail at all, build it on the
+`useGhostSlider` composable from `@ghostvue/vue`. It returns the value and the
+bindings `GhostSlider` renders, so you keep the stepping and slider semantics
+and replace only the parts your design needs.
+
+<GhostExample id="slider/photo-compare" />
+
+- **Warmth slider: keeps every binding.** `rootProps`, `trackProps`,
+  `rangeProps`, `thumbProps` and `inputProps` go on your own elements, which
+  give it the same pointer, keyboard and form submission behavior as
+  `GhostSlider`. The composable does not listen for form `reset`: inside a
+  form, call the returned `applyFormReset()` from your own `reset` listener,
+  as `GhostSlider` does.
+- **Photo comparison: keeps** `rootProps` and each thumb's role, ARIA
+  attributes, `tabindex`, `onKeydown` and position style, plus `dir`,
+  `setThumbValue` and `focusThumb`.
+- **Photo comparison: replaces** the track (the whole photo is the drag
+  surface), the thumb's `onPointerdown` (set to `undefined`), and the range
+  fill (a clip on the edited photo). It drops `inputProps`, since it submits
+  nothing.
+- **Keyboard.** Tab to the handle. Arrow Left / Arrow Right move one `step`,
+  Page Up / Page Down move ten steps or a tenth of the range, whichever is
+  larger, and Home / End jump to the ends. RTL flips the arrows.
+- **Mouse and touch.** A mouse press anywhere on the photo moves the divider
+  and drags it. The photo sets `touch-action: pan-y`, so a vertical swipe that
+  starts on it still scrolls the page. A sideways swipe drags the divider, and
+  a tap moves it to that point.
+
 ## API
 
 <!-- @generated docs-api:vue/ghost-slider begin -->
