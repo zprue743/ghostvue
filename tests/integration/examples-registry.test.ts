@@ -149,22 +149,28 @@ describe('manifest example ownership', () => {
     }
   })
 
-  it('counts a tag or value import, not a longer name, a type import or prose', () => {
+  const sfc = (script: string, template = '<div />') =>
+    `<script setup lang="ts">\n${script}\n</script>\n<template>${template}</template>\n`
+
+  it('counts a rendered tag or a value import', () => {
     expect(
       exampleSourceNamesComponent(viewportSource, 'GhostDataTableViewport'),
     ).toBe(true)
     expect(
       exampleSourceNamesComponent(
-        '<ghost-checkbox-card value="a" />',
+        sfc('', '<ghost-checkbox-card value="a" />'),
         'GhostCheckboxCard',
       ),
     ).toBe(true)
     expect(
       exampleSourceNamesComponent(
-        "import { GhostCheckboxCard as Card } from '@ghostvue/vue'",
+        sfc("import { GhostCheckboxCard as Card } from '@ghostvue/vue'"),
         'GhostCheckboxCard',
       ),
     ).toBe(true)
+  })
+
+  it('ignores longer names, type-only imports, comments, strings and prose', () => {
     expect(
       exampleSourceNamesComponent(
         viewportSource.replaceAll(
@@ -176,25 +182,30 @@ describe('manifest example ownership', () => {
     ).toBe(false)
     expect(
       exampleSourceNamesComponent(
-        '<ghost-data-table-viewport />',
+        sfc('', '<ghost-data-table-viewport />'),
         'GhostDataTable',
       ),
     ).toBe(false)
     expect(
       exampleSourceNamesComponent(
-        "import type { GhostCheckboxCard } from '@ghostvue/vue'\nimport { type GhostRadioCard } from '@ghostvue/vue'",
+        sfc(
+          "import type { GhostCheckboxCard } from '@ghostvue/vue'\nimport { type GhostRadioCard } from '@ghostvue/vue'",
+        ),
         'GhostCheckboxCard',
       ),
     ).toBe(false)
     expect(
       exampleSourceNamesComponent(
-        "import { type GhostRadioCard } from '@ghostvue/vue'",
+        sfc("import { type GhostRadioCard } from '@ghostvue/vue'"),
         'GhostRadioCard',
       ),
     ).toBe(false)
     expect(
       exampleSourceNamesComponent(
-        '<p>Uses GhostCheckboxCard.</p>',
+        sfc(
+          "// import { GhostCheckboxCard } from '@ghostvue/vue'\n/* import { GhostCheckboxCard } from '@ghostvue/vue' */\nconst snippet = '<GhostCheckboxCard />'",
+          '<!-- <GhostCheckboxCard /> --><p>Uses GhostCheckboxCard.</p>',
+        ),
         'GhostCheckboxCard',
       ),
     ).toBe(false)

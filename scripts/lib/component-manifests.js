@@ -20,6 +20,7 @@ import { fileURLToPath } from 'node:url'
 
 import Ajv2020 from 'ajv/dist/2020.js'
 import ts from 'typescript'
+import { parse as parseSfc } from 'vue/compiler-sfc'
 import { createChecker } from 'vue-component-meta'
 
 import { loadApprovedSpecMetadata } from './component-specs.js'
@@ -79,37 +80,56 @@ export function componentExamplePrefix(name) {
  */
 export const STYLE_RECIPE_EXAMPLE_DIRECTORIES = Object.freeze(['prose'])
 
-function escapeRegExp(text) {
-  return text.replaceAll(/[.*+?^${}()|[\]\\]/g, '\\$&')
+/** `ElementTypes`/`NodeTypes.ELEMENT` in @vue/compiler-core. */
+const TEMPLATE_ELEMENT_NODE = 1
+
+function templateRendersTag(node, tags) {
+  if (node.type === TEMPLATE_ELEMENT_NODE && tags.has(node.tag)) return true
+  return (node.children ?? []).some((child) => templateRendersTag(child, tags))
+}
+
+function scriptValueImports(content, name) {
+  const file = ts.createSourceFile(
+    'example.ts',
+    content,
+    ts.ScriptTarget.Latest,
+    false,
+    ts.ScriptKind.TS,
+  )
+  return file.statements.some((statement) => {
+    if (!ts.isImportDeclaration(statement)) return false
+    const clause = statement.importClause
+    if (!clause || clause.isTypeOnly) return false
+    const bindings = clause.namedBindings
+    if (!bindings || !ts.isNamedImports(bindings)) return false
+    // Compare the imported name, so `GhostX as Alias` counts and an inline
+    // `type GhostX` specifier does not.
+    return bindings.elements.some(
+      (element) =>
+        !element.isTypeOnly &&
+        (element.propertyName ?? element.name).text === name,
+    )
+  })
 }
 
 /**
- * Whether example source renders `name`: a `<GhostX` or `<ghost-x` tag, or a
- * value import of `GhostX`. A mention in prose, a comment, or a type-only
- * import does not count, and `GhostDataTable` does not match
- * `GhostDataTableViewport` (nor `ghost-data-table` match
- * `ghost-data-table-viewport`).
+ * Whether an example SFC renders `name`: a `<GhostX>` or `<ghost-x>` element
+ * in its template, or a value import of `GhostX` in a script block. The SFC is
+ * parsed rather than searched, so comments, strings, prose and type-only
+ * imports do not count, and `GhostDataTable` does not match
+ * `GhostDataTableViewport`.
  */
 export function exampleSourceNamesComponent(source, name) {
-  const pascal = escapeRegExp(name)
-  const kebab = escapeRegExp(pascalToKebab(name))
-  const tag = new RegExp(`<(?:${pascal}|${kebab})(?=[\\s/>])`)
-  if (tag.test(source)) return true
-  const imports = source.matchAll(
-    /import\s+(type\s+)?\{([^}]*)\}\s*from\s*['"][^'"]+['"]/g,
+  const { descriptor } = parseSfc(source)
+  const tags = new Set([name, pascalToKebab(name)])
+  if (
+    descriptor.template?.ast &&
+    templateRendersTag(descriptor.template.ast, tags)
   )
-  for (const [, typeOnly, specifiers] of imports) {
-    if (typeOnly) continue
-    // Compare the imported name, so `GhostX as Alias` counts and an inline
-    // `type GhostX` specifier does not.
-    if (
-      specifiers
-        .split(',')
-        .some((specifier) => specifier.trim().split(/\s+as\s+/)[0] === name)
-    )
-      return true
-  }
-  return false
+    return true
+  return [descriptor.script, descriptor.scriptSetup].some(
+    (block) => block && scriptValueImports(block.content, name),
+  )
 }
 
 /**
