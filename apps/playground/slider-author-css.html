@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Slider author CSS fixture</title>
+  </head>
+  <body>
+    <main id="app"></main>
+    <script type="module">
+      import { createApp } from 'vue'
+      // Unused by the headless fixture; keeps the theme CSS in the shared
+      // chunk. See calendar-focus.html for why every page imports it.
+      import '@ghostvue/themes/default.css'
+      import SliderAuthorCssFixture from './src/SliderAuthorCssFixture.vue'
+
+      createApp(SliderAuthorCssFixture).mount('#app')
+    </script>
+  </body>
+</html>

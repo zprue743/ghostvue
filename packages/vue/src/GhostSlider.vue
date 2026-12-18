@@ -198,19 +198,60 @@ const rootBindings = computed(() => {
     ...base,
     ...passthrough,
     class: extraClass ? [base.class, extraClass] : base.class,
-    // The array form also parses a string consumer style, so it merges too.
+    // Display and size stay out of the inline style, which outranks every
+    // stylesheet rule, so an author class or media query can resize or hide
+    // the root (see the author CSS amendment in
+    // docs/components/slider-spec.md). Only structure is inline: the rail's
+    // positioning context, and layout containment, which makes the root its
+    // own formatting context whatever `display` it gets. That keeps the
+    // sizing float and clear below inside the slider, so an outside float
+    // neither stretches the root nor moves its contents; a `block` root sits
+    // beside such a float, as the inline-block root used to. Layout
+    // containment changes no size and clips nothing. The array form also
+    // parses a string consumer style, so it merges too.
     style: normalizeStyle([
-      {
-        position: 'relative',
-        display: 'inline-block',
-        ...(props.orientation === 'vertical'
-          ? { blockSize: '12rem', inlineSize: '2.5rem' }
-          : { inlineSize: '12rem', blockSize: '2.5rem' }),
-      },
+      { position: 'relative', contain: 'layout' },
       attrs.style,
     ]),
   }
 })
+
+/*
+ * The default size, given as content instead of a root size. Rail, track and
+ * thumbs are absolutely positioned, so without content the root would collapse
+ * to no height. Being content, the default yields to any `inline-size` or
+ * `block-size` an author sets on the root, and the 100% caps keep it from
+ * overflowing a root sized smaller than the default. In shrink-to-fit layouts
+ * (a flex row, `inline-block`) it still gives the root the 12rem length.
+ *
+ * Two empty boxes split the axes so default-slot content (a visible label)
+ * still starts at the top of the root and shares its box, as it did when the
+ * size was inline:
+ * - a zero-width float before the slot holds the block-axis default; text
+ *   flows beside it, so it displaces nothing;
+ * - a zero-height block after the slot holds the inline-axis default and
+ *   clears the float, so an unstyled root still grows to the float's height.
+ *   Layout containment on the root keeps both inside the slider: without it
+ *   a `block` root would neither contain the float nor stop the clear from
+ *   reaching floats outside it.
+ * The themed recipe's content width (ghost-slider.css) uses the same length.
+ */
+const sizerBlockStyle = computed(() => ({
+  float: 'left' as const,
+  inlineSize: '0',
+  blockSize: props.orientation === 'vertical' ? '12rem' : '2.5rem',
+  maxBlockSize: '100%',
+  pointerEvents: 'none' as const,
+}))
+
+const sizerInlineStyle = computed(() => ({
+  display: 'block',
+  clear: 'both' as const,
+  inlineSize: props.orientation === 'vertical' ? '2.5rem' : '12rem',
+  maxInlineSize: '100%',
+  blockSize: '0',
+  pointerEvents: 'none' as const,
+}))
 
 defineExpose<GhostSliderExposed>({
   get element() {
@@ -251,7 +292,9 @@ defineExpose<GhostSliderExposed>({
         v-bind="{ ...thumbStateAttrs, ...thumb }"
       />
     </div>
+    <div aria-hidden="true" :style="sizerBlockStyle" />
     <slot />
+    <div aria-hidden="true" :style="sizerInlineStyle" />
     <template v-if="rangeEndLabelHints">
       <GhostVisuallyHidden :id="minimumEndLabelId">{{
         props.messages?.minimum ?? 'minimum'
