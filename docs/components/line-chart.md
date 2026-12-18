@@ -148,6 +148,82 @@ so the results read "7 now · 6 when charted". Keep the charted value from the
 activation and the current count from your own response; neither changes the
 chart until you reload its data.
 
+## Recipe: KPI tiles above the chart {#kpi-tiles}
+
+The chart answers "which team" and the drill-down answers "which records". A
+row of KPI tiles answers "did it change?". GhostVue has no stat tile
+component. The [analytics charts note](../plans/analytics-charts.md#recommendation)
+recommends composing one from shipped parts first: a themed `GhostCard`, a
+heading, text, and a `GhostBadge` whose tone the app chooses. The example
+above shows Week 4, the latest complete week, for each team and for both
+teams together:
+
+| Tile       | Value | Delta                                      |
+| ---------- | ----- | ------------------------------------------ |
+| Platform   | 6     | Not comparable: Week 3 has no data         |
+| Design     | 0     | Down 3 from Week 3                         |
+| Both teams | 6     | Not comparable: Week 3 is missing Platform |
+
+```vue
+<script setup lang="ts">
+import '@ghostvue/themes/recipes/layout.css'
+import { GhostBadge, GhostCard } from '@ghostvue/themes'
+</script>
+
+<template>
+  <div data-layout="grid" data-layout-gap="sm">
+    <GhostCard v-for="tile in tiles" :key="tile.key">
+      <h3>{{ tile.label }}</h3>
+      <p>
+        <span>{{ tile.value }}</span>
+        <span v-if="tile.unit">{{ ` ${tile.unit}` }}</span>
+      </p>
+      <p v-if="tile.delta">
+        <GhostBadge :tone="tile.delta.tone">
+          <span v-if="tile.delta.arrow" aria-hidden="true">{{
+            tile.delta.arrow
+          }}</span>
+          {{ tile.delta.text }}
+        </GhostBadge>
+      </p>
+    </GhostCard>
+  </div>
+</template>
+```
+
+Follow these rules when you build tiles:
+
+- **Read the charted data.** Compute tiles from the same series you pass to
+  the chart, so the tiles and the chart never disagree. In the example, both
+  change only when the chart reloads.
+- **Reading order is label, value, delta.** Keep that order in the DOM. Each
+  tile is an `article` with a heading, so screen reader users can move from
+  tile to tile by heading.
+- **Write the delta in words.** State the direction and the comparison
+  period, for example "Down 3 from Week 3" or "No change from Week 3". The
+  badge color and the arrow only repeat the text. Hide the arrow with
+  `aria-hidden="true"`.
+- **Missing is not zero.** A missing current value reads "No data", never 0,
+  and has no delta. A measured zero stays 0, as Design's Week 4 does. When
+  the previous period is missing, the delta reads "Not comparable" and says
+  what is missing. A total needs every series in both periods, so the
+  example's total names the team that has no Week 3 value.
+- **The app chooses the tone.** The sign does not say whether a change is
+  good: more closed bugs is good, more opened bugs is bad. Decide the good
+  direction for each metric, then map it to a `GhostBadge` tone (`success`,
+  `warning`, or `neutral` for no change and for "Not comparable").
+- **Add no Tab stops.** Tiles hold text only. `Tab` goes from the controls
+  above the tiles straight to the plot.
+- **Let the grid wrap.** `data-layout="grid"` from
+  `@ghostvue/themes/recipes/layout.css` puts three tiles in a row and stacks
+  them in one column on narrow screens. Set `--ghost-layout-min` on the grid
+  to choose where they wrap. The badge does not wrap by default; the example
+  sets `white-space: normal` on it so a long delta wraps inside a narrow tile.
+
+With an empty response, the chart renders its `empty` slot and every tile
+reads "No data". Check **Chart an empty response** in the example to see
+this.
+
 ## Pointer, touch and screen readers {#pointer}
 
 - **Hover** inspects the point nearest the pointer and, among series measured
