@@ -125,7 +125,10 @@ and replace only the parts your design needs.
 
 - **Warmth slider: keeps every binding.** `rootProps`, `trackProps`,
   `rangeProps`, `thumbProps` and `inputProps` go on your own elements, which
-  give it the same pointer, keyboard and form behavior as `GhostSlider`.
+  give it the same pointer, keyboard and form submission behavior as
+  `GhostSlider`. The composable does not listen for form `reset`: inside a
+  form, call the returned `applyFormReset()` from your own `reset` listener,
+  as `GhostSlider` does.
 - **Photo comparison: keeps** `rootProps` and each thumb's role, ARIA
   attributes, `tabindex`, `onKeydown` and position style, plus `dir`,
   `setThumbValue` and `focusThumb`.
