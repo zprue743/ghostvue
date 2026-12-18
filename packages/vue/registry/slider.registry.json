@@ -44,6 +44,12 @@
       "layer": "headless"
     },
     {
+      "id": "slider/photo-compare",
+      "title": "Photo comparison",
+      "description": "useGhostSlider drives a conventional warmth slider and a before-and-after photo comparison whose whole image is the drag surface, with keyboard stepping and vertical touch scrolling kept.",
+      "layer": "headless"
+    },
+    {
       "id": "slider/vertical",
       "title": "Vertical themed",
       "description": "Themed vertical orientation and tokens.",
