@@ -756,6 +756,8 @@ describe('GhostSlider', () => {
       // Inline declarations outrank every stylesheet rule, so the root keeps
       // only the positioning context its rail needs.
       expect(root.style.position).toBe('relative')
+      // Its own formatting context, so the sizing float and clear stay inside.
+      expect(root.style.getPropertyValue('contain')).toBe('layout')
       for (const property of ['display', 'inline-size', 'block-size']) {
         expect(root.style.getPropertyValue(property)).toBe('')
       }

@@ -70,6 +70,20 @@ const geometry = [
     >
   </section>
 
+  <section aria-labelledby="float-title">
+    <h2 id="float-title">After a float</h2>
+    <div class="float-host">
+      <div class="tall-float" data-testid="external-float"></div>
+      <GhostSlider
+        aria-label="Beside a float"
+        :default-value="25"
+        data-testid="slider-beside-float"
+        ><span class="slot-label">Beside</span></GhostSlider
+      >
+      <p data-testid="after-float-slider">Text after the slider</p>
+    </div>
+  </section>
+
   <section aria-labelledby="geometry-title">
     <h2 id="geometry-title">Geometry</h2>
     <div class="geometry">
@@ -114,6 +128,17 @@ const geometry = [
   display: flex;
   flex-wrap: wrap;
   gap: 1rem;
+}
+
+/* A tall float outside the slider, as an image beside a paragraph would be. */
+.float-host {
+  display: flow-root;
+}
+
+.tall-float {
+  block-size: 300px;
+  float: left;
+  inline-size: 100px;
 }
 
 /* A short visible label, smaller than every slider box it sits in. */

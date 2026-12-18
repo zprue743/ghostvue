@@ -96,6 +96,30 @@ test('default-slot content starts at the top of the root and leaves its size alo
   }
 })
 
+test('an unstyled slider beside an outside float keeps its height', async ({
+  page,
+}) => {
+  const root = slider(page, 'slider-beside-float')
+  await root.scrollIntoViewIfNeeded()
+  const rootBox = await box(root)
+  const floatBox = await box(page.getByTestId('external-float'))
+  // The slider's sizing never clears floats outside it, so it stays 2.5rem
+  // tall instead of growing to the float's bottom.
+  expect(Math.round(rootBox.height)).toBe(40)
+  expect(rootBox.y + rootBox.height).toBeLessThan(floatBox.y + floatBox.height)
+  // Its rail and label stay on the slider's own box.
+  const railBox = await box(root.locator('[data-part="rail"]'))
+  expect(railBox.y + railBox.height / 2).toBeCloseTo(
+    rootBox.y + rootBox.height / 2,
+    0,
+  )
+  const labelBox = await box(root.locator('.slot-label'))
+  expect(labelBox.y).toBeCloseTo(rootBox.y, 0)
+  // Following content starts right after the slider, not after the float.
+  const after = await box(page.getByTestId('after-float-slider'))
+  expect(after.y).toBeLessThan(floatBox.y + floatBox.height)
+})
+
 for (const id of ['h-ltr', 'h-rtl', 'v-ltr', 'v-rtl'] as const) {
   test(`rail and thumb follow an author-sized ${id} root`, async ({ page }) => {
     const vertical = id.startsWith('v-')

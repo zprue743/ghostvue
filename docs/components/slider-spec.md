@@ -322,8 +322,9 @@ reacting to `dir` changes on the root or ancestors). Vertical sliders use block
 axis percentage on the thumb and apply the same direction-aware inline
 centering to both the rail and thumb.
 
-Root layout: the root's only inline style is `position: relative`, the rail's
-positioning context. Display and size come from stylesheets, so a consumer
+Root layout: the root's only inline styles are `position: relative`, the
+rail's positioning context, and `contain: layout`, which makes it its own
+formatting context. Display and size come from stylesheets, so a consumer
 `class` or media query sizes or hides the root (see the
 [Author CSS sizing amendment](#author-css-sizing-amendment)). Empty
 `aria-hidden` boxes inside the root give the default size as content: 12rem
@@ -645,8 +646,15 @@ advice held only for the themed wrapper, which removed the inline width.
 
 ### Contract
 
-- The headless root's inline style is `position: relative` merged with the
-  consumer `style`. It sets no `display`, `inline-size` or `block-size`.
+- The headless root's inline style is `position: relative` and
+  `contain: layout`, merged with the consumer `style`. It sets no `display`,
+  `inline-size` or `block-size`. Layout containment makes the root its own
+  formatting context whatever `display` it gets, so the sizing float and clear
+  below stay inside the slider: an outside float neither stretches the root
+  nor moves its contents, and a `block` root sits beside such a float, as the
+  inline-block root did. It changes no size and clips nothing; it also makes
+  the root a stacking context and the containing block for `position: fixed`
+  slot content.
 - Empty, `aria-hidden` boxes inside the root give the default size as
   content: horizontal 12rem by 2.5rem, vertical 2.5rem by 12rem, each capped
   at 100% of the root. A zero-width float before the default slot holds the
@@ -688,11 +696,12 @@ share this problem and is unchanged.
 ### Test plan
 
 - Unit: the root has no inline `display`, `inline-size` or `block-size` in
-  either orientation.
+  either orientation, and has inline `contain: layout`.
 - Browser (`tests/e2e/slider-author-css.spec.ts`, fixture
   `apps/playground/slider-author-css.html`): at 390px a class sets the root's
   `inline-size` and a media query hides another root with `display: none`; an
   unstyled root is 12rem by 2.5rem in a flex row; rail and thumb positions
   follow an author-sized root horizontally and vertically, in LTR and RTL; a
   visible default-slot label starts at the top of an unstyled, a vertical and a
-  class-sized root without changing its size or rail geometry.
+  class-sized root without changing its size or rail geometry; an unstyled
+  slider after a tall outside float stays 2.5rem tall.

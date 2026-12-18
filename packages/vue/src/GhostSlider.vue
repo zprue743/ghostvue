@@ -198,12 +198,21 @@ const rootBindings = computed(() => {
     ...base,
     ...passthrough,
     class: extraClass ? [base.class, extraClass] : base.class,
-    // Only the rail's positioning context is inline. Display and size stay
-    // out of the inline style, which outranks every stylesheet rule, so an
-    // author class or media query can resize or hide the root (see
-    // the author CSS amendment in docs/components/slider-spec.md). The array
-    // form also parses a string consumer style, so it merges too.
-    style: normalizeStyle([{ position: 'relative' }, attrs.style]),
+    // Display and size stay out of the inline style, which outranks every
+    // stylesheet rule, so an author class or media query can resize or hide
+    // the root (see the author CSS amendment in
+    // docs/components/slider-spec.md). Only structure is inline: the rail's
+    // positioning context, and layout containment, which makes the root its
+    // own formatting context whatever `display` it gets. That keeps the
+    // sizing float and clear below inside the slider, so an outside float
+    // neither stretches the root nor moves its contents; a `block` root sits
+    // beside such a float, as the inline-block root used to. Layout
+    // containment changes no size and clips nothing. The array form also
+    // parses a string consumer style, so it merges too.
+    style: normalizeStyle([
+      { position: 'relative', contain: 'layout' },
+      attrs.style,
+    ]),
   }
 })
 
@@ -221,9 +230,10 @@ const rootBindings = computed(() => {
  * - a zero-width float before the slot holds the block-axis default; text
  *   flows beside it, so it displaces nothing;
  * - a zero-height block after the slot holds the inline-axis default and
- *   clears the float, so an unstyled root still grows to the float's height
- *   (a `block` root is not a block formatting context and would not contain
- *   the float on its own).
+ *   clears the float, so an unstyled root still grows to the float's height.
+ *   Layout containment on the root keeps both inside the slider: without it
+ *   a `block` root would neither contain the float nor stop the clear from
+ *   reaching floats outside it.
  * The themed recipe's content width (ghost-slider.css) uses the same length.
  */
 const sizerBlockStyle = computed(() => ({

@@ -64,7 +64,8 @@ query, or `style`. Neither needs `!important`.
   vertical slider is 12rem tall and 2.5rem wide. Set `inline-size` (or
   `block-size` for a vertical slider) to choose another size, and `display:
 none` to hide it.
-- **Headless.** The root sets only `position: relative` inline. Its display is
+- **Headless.** The root sets only `position: relative` and
+  `contain: layout` inline. Its display is
   the browser default for a `div`, `block`, and its default size comes from
   empty content boxes: 2.5rem thick and 12rem long. Default-slot content, such
   as a visible label, starts at the top of the root and shares that box. So a horizontal slider fills
