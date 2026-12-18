@@ -7,6 +7,13 @@ coordinated. Validation runs
 through any [Standard Schema v1](https://standardschema.dev/) validator. Import
 both from `@ghostvue/vue`.
 
+For a few native rules, such as a required name and a `type="email"` address,
+the browser's constraint validation is enough: see the
+[native validation contact form](./field.md#native-validation-without-a-schema)
+built from `GhostField` parts. Reach for `GhostForm` when rules need a schema,
+cross-field or async checks, transformed output, or server errors mapped to
+fields.
+
 ## Schema validation and transformation
 
 <GhostExample id="form/profile-schema" />
