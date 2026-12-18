@@ -102,6 +102,7 @@
   "examples": [
     "field/billing-address",
     "field/profile-settings",
+    "field/native-validation",
     "field/checkbox",
     "field/themed"
   ]

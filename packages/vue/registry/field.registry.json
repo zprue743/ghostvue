@@ -41,6 +41,12 @@
       "layer": "themed"
     },
     {
+      "id": "field/native-validation",
+      "title": "Contact form with native validation",
+      "description": "Required name and type=\"email\" checks from the browser's constraint validation drive each field's invalid state and error, with no schema or GhostForm.",
+      "layer": "themed"
+    },
+    {
       "id": "field/basic",
       "title": "Labeled input",
       "description": "Label, hint, and control id wiring for GhostInput.",
