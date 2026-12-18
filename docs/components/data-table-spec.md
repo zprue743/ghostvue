@@ -1254,9 +1254,9 @@ and accessor callbacks).
 **Proposed later task (not this PR):** production-browser comparison on
 identical 10k `Invoice` rows, same three columns and page size, GhostVue vs
 PrimeVue `DataTable`, measuring **input-to-paint** for sort, filter, and
-row selection. Document methodology in
-`docs/contributing/data-table-benchmark-comparison.md` when scheduled; **no
-PrimeVue dependency** in the GhostVue repo.
+row selection. Methodology and one set of results are in the
+[data table benchmark comparison](../contributing/data-table-benchmark-comparison.md);
+**no PrimeVue dependency** in the GhostVue repo.
 
 ## Composition
 
