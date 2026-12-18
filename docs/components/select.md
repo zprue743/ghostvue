@@ -147,6 +147,11 @@ headless field wiring is the `select/field` example on the
 
 ### `GhostSelect`
 
+`GhostSelect` renders no element around its parts, only hidden form inputs
+beside them, so `class`, `style` and other attributes on it have nowhere to go
+and are dropped. Put them on `GhostSelectTrigger` or another part, or wrap
+`GhostSelect` in your own element for layout.
+
 <!-- @generated docs-api:vue/ghost-select begin -->
 
 <!-- Source: packages/vue/manifests/ghost-select.manifest.json. Run pnpm docs:api:write after it changes. -->

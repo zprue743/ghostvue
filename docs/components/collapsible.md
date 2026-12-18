@@ -111,6 +111,11 @@ exposed members, styling hooks, CSS variables, and executable examples.
 Emits `update:open` with `(open: boolean)`. The default slot receives
 `{ open: boolean, toggle: () => void }`.
 
+`GhostCollapsible` renders no element, so `class`, `style` and other attributes
+on it have nowhere to go and are dropped. Put them on `GhostCollapsibleTrigger`
+or `GhostCollapsibleContent`, or wrap `GhostCollapsible` in your own element for
+layout.
+
 ### `GhostCollapsibleTrigger`
 
 Sets `type="button"` (when `as="button"`), `aria-expanded`, `aria-controls`,

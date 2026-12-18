@@ -114,6 +114,10 @@ exposed members, styling hooks, CSS variables, and executable examples.
 Emits `update:open` with `(open: boolean)`. The default slot receives
 `{ open: boolean, close: () => void }`.
 
+`GhostDialog` renders no element, so `class`, `style` and other attributes on it
+have nowhere to go and are dropped. Put them on `GhostDialogContent` or another
+part.
+
 ### `GhostDialogTrigger`
 
 Sets `type="button"` (when `as="button"`), `aria-haspopup="dialog"`,

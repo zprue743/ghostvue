@@ -95,6 +95,10 @@ from `@ghostvue/themes` loads `default.css`.
 | `GhostToastAction`      | `button type=button` | Runs the `action.onClick` given to `toast()`. Does not dismiss.       |
 | `GhostToastClose`       | `button type=button` | Dismisses its toast.                                                  |
 
+`GhostToastProvider` renders no element, so `class`, `style` and other
+attributes on it have nowhere to go and are dropped. Put them on
+`GhostToastViewport`, which renders the notification region.
+
 ## Imperative API
 
 `useGhostToast(options?)` returns:

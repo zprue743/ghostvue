@@ -201,6 +201,11 @@ sample renders with browser defaults until you style it:
 If you use only the headless layer, you can leave out `@ghostvue/themes` and
 skip [Add a theme](#add-a-theme).
 
+Some roots, such as `GhostDialog`, `GhostSelect` and `GhostTabs`, render no
+element of their own, so `class` and other attributes on them are dropped. The
+[wrapper roots table](/themes/default#scoped-styles-and-wrapper-roots) lists
+every one of them and names the element that takes `class` for each component.
+
 ## SSR
 
 Components render deterministic markup and IDs on the server and do not read
