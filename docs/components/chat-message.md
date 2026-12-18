@@ -150,6 +150,26 @@ wrapper elements. Hooks:
 }
 ```
 
+<!-- @generated docs-api:styling/ghost-chat-message begin -->
+
+<!-- Source: styling in packages/vue/manifests/ghost-chat-message.manifest.json. Run pnpm docs:api:write after they change. -->
+
+Select on these attributes instead of element structure. They are stable public API; see [styling hooks](../architecture/styling.md#styling-hooks).
+
+| Component          | Hook                                             | Description                                                                              |
+| ------------------ | ------------------------------------------------ | ---------------------------------------------------------------------------------------- |
+| `GhostChatMessage` | `data-part="root"`                               | The &lt;article&gt; root with data-side and data-status.                                 |
+| `GhostChatMessage` | `data-part="avatar"`                             | Avatar slot wrapper. Rendered only when the avatar slot is provided.                     |
+| `GhostChatMessage` | `data-part="header"`                             | Header slot wrapper with a generated id. Rendered only when the header slot is provided. |
+| `GhostChatMessage` | `data-part="bubble"`                             | Message content. Always rendered, including while typing.                                |
+| `GhostChatMessage` | `data-part="footer"`                             | Footer slot wrapper. Rendered only when the footer slot is provided.                     |
+| `GhostChatMessage` | `data-part="typing"`                             | Typing indicator inside the bubble while status is typing.                               |
+| `GhostChatMessage` | `data-part="typing-dot"`                         | One of three aria-hidden dots inside the typing part.                                    |
+| `GhostChatMessage` | `data-side`: `start`, `end`                      | Inline side on the root. Logical, so end sits on the left in RTL.                        |
+| `GhostChatMessage` | `data-status`: `complete`, `typing`, `streaming` | Arrival state on the root.                                                               |
+
+<!-- @generated docs-api:styling/ghost-chat-message end -->
+
 ## API
 
 <!-- @generated docs-api:vue/ghost-chat-message begin -->

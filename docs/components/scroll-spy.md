@@ -177,6 +177,23 @@ ghost between markers on the right-hand rail. The active section also drives
 the split-flap number. With reduced motion, the active ring and number update
 immediately and the traveling ghost is hidden.
 
+## Styling hooks
+
+<!-- @generated docs-api:styling/ghost-scroll-spy begin -->
+
+<!-- Source: styling in packages/vue/manifests/ghost-scroll-spy.manifest.json, packages/vue/manifests/ghost-scroll-spy-item.manifest.json, packages/vue/manifests/ghost-scroll-spy-link.manifest.json, packages/vue/manifests/ghost-scroll-spy-list.manifest.json. Run pnpm docs:api:write after they change. -->
+
+Select on these attributes instead of element structure. They are stable public API; see [styling hooks](../architecture/styling.md#styling-hooks).
+
+| Component        | Hook                                  | Description                                                                 |
+| ---------------- | ------------------------------------- | --------------------------------------------------------------------------- |
+| `GhostScrollSpy` | `data-part="root"`                    | Navigation landmark hosting scroll measurement and CSS custom properties.   |
+| `GhostScrollSpy` | `data-state="travel"`                 | Present as data-travel="up" \| "down" while the scroll container is moving. |
+| `GhostScrollSpy` | `--ghost-scroll-spy-progress`         | Overall normalized scroll progress (0..1).                                  |
+| `GhostScrollSpy` | `--ghost-scroll-spy-section-progress` | Interpolated marker position between registered sections (0..1).            |
+
+<!-- @generated docs-api:styling/ghost-scroll-spy end -->
+
 ## API
 
 See the [specification](/specs/scroll-spy).

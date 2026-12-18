@@ -48,6 +48,29 @@ The headless parts keep positioning, dismissal, and focus handling. In this
 example the application supplies the panel and trigger styles. The panel uses
 `GhostPortal` by default and unmounts after its exit motion.
 
+### Styling hooks
+
+<!-- @generated docs-api:styling/ghost-popover begin -->
+
+<!-- Source: styling in packages/vue/manifests/ghost-popover.manifest.json, packages/vue/manifests/ghost-popover-close.manifest.json, packages/vue/manifests/ghost-popover-content.manifest.json, packages/vue/manifests/ghost-popover-trigger.manifest.json. Run pnpm docs:api:write after they change. -->
+
+Select on these attributes instead of element structure. They are stable public API; see [styling hooks](../architecture/styling.md#styling-hooks).
+
+| Component             | Hook                                                                                                                                                           | Description                                                                                                                                                      |
+| --------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GhostPopoverClose`   | `data-part="close"`                                                                                                                                            | Close control marked with data-part="close".                                                                                                                     |
+| `GhostPopoverContent` | `data-part="content"`                                                                                                                                          | Floating surface with class ghost-popover-content.                                                                                                               |
+| `GhostPopoverContent` | `data-state="open"`                                                                                                                                            | Applied on data-state while mounted and open.                                                                                                                    |
+| `GhostPopoverContent` | `data-state="closed"`                                                                                                                                          | Applied on data-state while the surface plays its exit motion after logical close; the surface is also inert with inline pointer-events: none until it unmounts. |
+| `GhostPopoverContent` | `data-placement`: `top`, `top-start`, `top-end`, `right`, `right-start`, `right-end`, `bottom`, `bottom-start`, `bottom-end`, `left`, `left-start`, `left-end` | Resolved placement after flip and shift. Written in the browser once the surface is positioned, so it is absent during SSR and before the first position.        |
+| `GhostPopoverTrigger` | `data-part="trigger"`                                                                                                                                          | Trigger element marked with data-part="trigger".                                                                                                                 |
+| `GhostPopoverTrigger` | `data-state="open"`                                                                                                                                            | Popover is open.                                                                                                                                                 |
+| `GhostPopoverTrigger` | `data-state="closed"`                                                                                                                                          | Popover is closed.                                                                                                                                               |
+
+The components on this page also set `[aria-expanded]`; you can select on them too.
+
+<!-- @generated docs-api:styling/ghost-popover end -->
+
 ## API
 
 See the [generated component references](/reference/) for props, emits, slots,

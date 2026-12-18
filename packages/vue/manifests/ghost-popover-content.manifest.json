@@ -104,7 +104,7 @@
     "parts": [
       {
         "name": "content",
-        "description": "Floating surface marked with class ghost-popover-content, data-part=\"content\", and data-placement."
+        "description": "Floating surface with class ghost-popover-content."
       }
     ],
     "states": [
@@ -117,7 +117,27 @@
         "description": "Applied on data-state while the surface plays its exit motion after logical close; the surface is also inert with inline pointer-events: none until it unmounts."
       }
     ],
-    "cssProperties": []
+    "cssProperties": [],
+    "attributes": [
+      {
+        "name": "data-placement",
+        "values": [
+          "top",
+          "top-start",
+          "top-end",
+          "right",
+          "right-start",
+          "right-end",
+          "bottom",
+          "bottom-start",
+          "bottom-end",
+          "left",
+          "left-start",
+          "left-end"
+        ],
+        "description": "Resolved placement after flip and shift. Written in the browser once the surface is positioned, so it is absent during SSR and before the first position."
+      }
+    ]
   },
   "accessibility": {
     "role": "dialog",

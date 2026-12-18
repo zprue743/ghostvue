@@ -104,6 +104,23 @@ and `[data-part="sub-content"]` for the child surface. The trigger has
 `data-state="open"` or `"closed"`, and `data-disabled` when disabled. Hide a
 decorative arrow from assistive technology.
 
+### Styling hooks
+
+<!-- @generated docs-api:styling/ghost-submenu begin -->
+
+<!-- Source: styling in packages/vue/manifests/ghost-submenu.manifest.json, packages/vue/manifests/ghost-submenu-content.manifest.json, packages/vue/manifests/ghost-submenu-trigger.manifest.json. Run pnpm docs:api:write after they change. -->
+
+Select on these attributes instead of element structure. They are stable public API; see [styling hooks](../architecture/styling.md#styling-hooks).
+
+| Component             | Hook                      | Description                       |
+| --------------------- | ------------------------- | --------------------------------- |
+| `GhostSubmenuContent` | `data-part="sub-content"` | Floating child menu surface.      |
+| `GhostSubmenuTrigger` | `data-part="sub-trigger"` | Button that opens the child menu. |
+
+The components on this page also set `[aria-expanded]`; you can select on them too.
+
+<!-- @generated docs-api:styling/ghost-submenu end -->
+
 ## API
 
 See the [generated component references](/reference/) for models, styling

@@ -102,6 +102,25 @@ For custom form hosts without `<GhostForm>`, call `useGhostForm` and spread
 
 <GhostExample id="form/composable" />
 
+## Styling hooks
+
+<!-- @generated docs-api:styling/ghost-form begin -->
+
+<!-- Source: styling in packages/vue/manifests/ghost-form.manifest.json. Run pnpm docs:api:write after they change. -->
+
+Select on these attributes instead of element structure. They are stable public API; see [styling hooks](../architecture/styling.md#styling-hooks).
+
+| Component   | Hook                      | Description                                                                                |
+| ----------- | ------------------------- | ------------------------------------------------------------------------------------------ |
+| `GhostForm` | `data-part="root"`        | Native &lt;form&gt; element carrying class ghost-form and novalidate.                      |
+| `GhostForm` | `data-state="submitting"` | Active during submit validation and any awaited onSubmit or waitUntil promises.            |
+| `GhostForm` | `data-state="validating"` | Active while an asynchronous background or validate() check is pending and not submitting. |
+| `GhostForm` | `data-state="invalid"`    | Active when visible field or form errors exist and neither pending flag is active.         |
+
+The components on this page also set `[aria-busy]`, `[aria-invalid]`; you can select on them too.
+
+<!-- @generated docs-api:styling/ghost-form end -->
+
 ## API
 
 See the [generated component reference](/reference/) for the complete machine-readable

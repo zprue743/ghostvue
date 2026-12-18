@@ -148,6 +148,21 @@ The unstyled root uses class `ghost-inline-alert`, `data-part="root"`, and
 `data-ghost-inline-alert`. Slot wrappers use `data-part="title"`, `message`, and
 `actions`. There is no `data-state` hook.
 
+<!-- @generated docs-api:styling/ghost-inline-alert begin -->
+
+<!-- Source: styling in packages/vue/manifests/ghost-inline-alert.manifest.json. Run pnpm docs:api:write after they change. -->
+
+Select on these attributes instead of element structure. They are stable public API; see [styling hooks](../architecture/styling.md#styling-hooks).
+
+| Component          | Hook                  | Description                   |
+| ------------------ | --------------------- | ----------------------------- |
+| `GhostInlineAlert` | `data-part="root"`    | Outer inline alert container. |
+| `GhostInlineAlert` | `data-part="title"`   | Heading for the title slot.   |
+| `GhostInlineAlert` | `data-part="message"` | Message copy wrapper.         |
+| `GhostInlineAlert` | `data-part="actions"` | Optional action controls.     |
+
+<!-- @generated docs-api:styling/ghost-inline-alert end -->
+
 ## API
 
 <!-- @generated docs-api:vue/ghost-inline-alert begin -->

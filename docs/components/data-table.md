@@ -933,6 +933,22 @@ the header cell and its values with `text-align: end`, and set
 only the selection checkbox or the expand button is as wide as that control
 and the cell padding.
 
+<!-- @generated docs-api:styling/ghost-data-table begin -->
+
+<!-- Source: styling in packages/vue/manifests/ghost-data-table.manifest.json, packages/vue/manifests/ghost-data-table-preset.manifest.json, packages/vue/manifests/ghost-data-table-table.manifest.json, packages/vue/manifests/ghost-data-table-viewport.manifest.json. Run pnpm docs:api:write after they change. -->
+
+Select on these attributes instead of element structure. They are stable public API; see [styling hooks](../architecture/styling.md#styling-hooks).
+
+| Component                | Hook                          | Description                                                                                                                                                                                                                                                                                                                                                   |
+| ------------------------ | ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GhostDataTableViewport` | `data-part="viewport"`        | The scroll container (`role="region"`, `tabindex="0"`), also `.ghost-data-table-viewport`. Inline styles are functional only (`overflow: auto`, `overflow-anchor: none`); the block size is consumer CSS. Mounted data and detail rows inside it carry `data-virtual-index`, their 0-based display position: a styling and measurement hook, not a stable id. |
+| `GhostDataTableViewport` | `data-part="focus-catcher"`   | Zero-size redirect target after the table for Shift+Tab from the control after it. Keep it the last child; give it no size or focus styles.                                                                                                                                                                                                                   |
+| `GhostDataTableViewport` | `data-virtual-spacer`: `true` | On the hidden spacer rows that stand in for unmounted rows. Exclude them from row styles such as zebra striping.                                                                                                                                                                                                                                              |
+
+The components on this page also set `[aria-sort]`, `[aria-expanded]`; you can select on them too.
+
+<!-- @generated docs-api:styling/ghost-data-table end -->
+
 ## API
 
 ### `GhostDataTable`

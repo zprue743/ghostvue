@@ -150,6 +150,18 @@ Custom graphics are the composable escape hatch: spread `rootProps` onto a host
 and render decorative content next to `GhostVisuallyHidden` for the status
 message. Do not invent a `pt` passthrough object.
 
+<!-- @generated docs-api:styling/ghost-spinner begin -->
+
+<!-- Source: styling in packages/vue/manifests/ghost-spinner.manifest.json. Run pnpm docs:api:write after they change. -->
+
+Select on these attributes instead of element structure. They are stable public API; see [styling hooks](../architecture/styling.md#styling-hooks).
+
+| Component      | Hook               | Description                                                                            |
+| -------------- | ------------------ | -------------------------------------------------------------------------------------- |
+| `GhostSpinner` | `data-part="root"` | The status span. Presence of the element is the pending state; there is no data-state. |
+
+<!-- @generated docs-api:styling/ghost-spinner end -->
+
 ## API
 
 <!-- @generated docs-api:vue/ghost-spinner begin -->

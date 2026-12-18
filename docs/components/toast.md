@@ -362,6 +362,25 @@ headless `toast/basic` (one informational toast) and `toast/persist-error`
 `data-themed`, and `data-variant` and `data-tone` when they are not the
 defaults.
 
+<!-- @generated docs-api:styling/ghost-toast begin -->
+
+<!-- Source: styling in packages/vue/manifests/ghost-toast.manifest.json, packages/vue/manifests/ghost-toast-action.manifest.json, packages/vue/manifests/ghost-toast-close.manifest.json, packages/vue/manifests/ghost-toast-description.manifest.json, packages/vue/manifests/ghost-toast-provider.manifest.json, packages/vue/manifests/ghost-toast-title.manifest.json, packages/vue/manifests/ghost-toast-viewport.manifest.json. Run pnpm docs:api:write after they change. -->
+
+Select on these attributes instead of element structure. They are stable public API; see [styling hooks](../architecture/styling.md#styling-hooks).
+
+| Component               | Hook                              | Description                                                                            |
+| ----------------------- | --------------------------------- | -------------------------------------------------------------------------------------- |
+| `GhostToast`            | `data-part="root"`                | Toast root, also marked data-ghost-toast.                                              |
+| `GhostToastAction`      | `data-part="action"`              | Action button.                                                                         |
+| `GhostToastClose`       | `data-part="close"`               | Dismiss button.                                                                        |
+| `GhostToastDescription` | `data-part="description"`         | Toast description.                                                                     |
+| `GhostToastTitle`       | `data-part="title"`               | Toast title.                                                                           |
+| `GhostToastViewport`    | `data-part="viewport"`            | Notification region host.                                                              |
+| `GhostToastViewport`    | `data-part="announcer-polite"`    | Visually hidden polite live region (role=status). Not a styling hook for visible UI.   |
+| `GhostToastViewport`    | `data-part="announcer-assertive"` | Visually hidden assertive live region (role=alert). Not a styling hook for visible UI. |
+
+<!-- @generated docs-api:styling/ghost-toast end -->
+
 ## API
 
 <!-- @generated docs-api:vue/ghost-toast begin -->

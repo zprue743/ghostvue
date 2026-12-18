@@ -57,20 +57,29 @@
     "parts": [
       {
         "name": "content",
-        "description": "Root element with class ghost-collapsible-content."
+        "description": "The disclosure panel."
       }
     ],
     "states": [
       {
         "name": "open",
-        "description": "data-state while visible."
+        "description": "Panel is expanded."
       },
       {
         "name": "closed",
-        "description": "data-state while hidden."
+        "description": "Panel is collapsed."
       }
     ],
-    "cssProperties": []
+    "cssProperties": [],
+    "attributes": [
+      {
+        "name": "data-animation",
+        "values": [
+          "off"
+        ],
+        "description": "On content when disableAnimation is true, so theme height transitions are skipped. Absent otherwise."
+      }
+    ]
   },
   "accessibility": {
     "role": "generic",

@@ -151,6 +151,25 @@ behavior.
 Themed styles ship from `@ghostvue/themes` (`GhostToggleGroup`,
 `GhostToggleGroupItem`).
 
+<!-- @generated docs-api:styling/ghost-toggle-group begin -->
+
+<!-- Source: styling in packages/vue/manifests/ghost-toggle-group.manifest.json, packages/vue/manifests/ghost-toggle-group-item.manifest.json. Run pnpm docs:api:write after they change. -->
+
+Select on these attributes instead of element structure. They are stable public API; see [styling hooks](../architecture/styling.md#styling-hooks).
+
+| Component              | Hook                                         | Description                                                                                                                            |
+| ---------------------- | -------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| `GhostToggleGroup`     | `data-part="root"`                           | Group host with role=group.                                                                                                            |
+| `GhostToggleGroup`     | `data-state="disabled"`                      | Group-level disabled via aria-disabled.                                                                                                |
+| `GhostToggleGroup`     | `data-orientation`: `horizontal`, `vertical` | Resolved orientation on the root. Always present. The root renders no `aria-orientation`, which ARIA does not allow on `role="group"`. |
+| `GhostToggleGroupItem` | `data-part="item"`                           | Toggle button control.                                                                                                                 |
+| `GhostToggleGroupItem` | `data-state="on"`                            | Pressed (aria-pressed true).                                                                                                           |
+| `GhostToggleGroupItem` | `data-state="off"`                           | Not pressed.                                                                                                                           |
+
+The components on this page also set `[aria-pressed]`; you can select on them too.
+
+<!-- @generated docs-api:styling/ghost-toggle-group end -->
+
 ## Accessibility
 
 - Root: `role="group"` with an accessible name.

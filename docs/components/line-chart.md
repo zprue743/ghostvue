@@ -326,6 +326,70 @@ The chart reads these lengths from the root once per measurement, in pixels:
 fit in the readout). The readout sets `--ghost-line-chart-readout-x`, the
 guide line's position as a percentage of the plot width.
 
+<!-- @generated docs-api:styling/ghost-line-chart begin -->
+
+<!-- Source: styling in packages/vue/manifests/ghost-line-chart.manifest.json. Run pnpm docs:api:write after they change. -->
+
+Select on these attributes instead of element structure. They are stable public API; see [styling hooks](../architecture/styling.md#styling-hooks).
+
+| Component        | Hook                                     | Description                                                                                                                                                                |
+| ---------------- | ---------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GhostLineChart` | `data-part="root"`                       | Outer element. Native attributes, class and style land here. Carries data-layout and data-dir.                                                                             |
+| `GhostLineChart` | `data-part="legend"`                     | The series legend, a &lt;ul&gt; named by messages.legendLabel. Rendered in every layout.                                                                                   |
+| `GhostLineChart` | `data-part="legend-item"`                | One legend entry: a decorative sample and the series label.                                                                                                                |
+| `GhostLineChart` | `data-part="legend-sample"`              | aria-hidden SVG sample of the series marker and dash pattern.                                                                                                              |
+| `GhostLineChart` | `data-part="summary"`                    | Visually hidden summary before the grid, referenced by the grid's aria-describedby.                                                                                        |
+| `GhostLineChart` | `data-part="plot"`                       | Plot frame holding the drawing, the readout band and the grid layer. Give it a height in CSS (for example aspect-ratio with a minimum height); the chart measures it.      |
+| `GhostLineChart` | `data-part="drawing"`                    | The decorative, aria-hidden &lt;svg&gt;. Lines and markers use currentColor.                                                                                               |
+| `GhostLineChart` | `data-part="axis-x"`                     | Group of x ticks and the x-axis title.                                                                                                                                     |
+| `GhostLineChart` | `data-part="axis-y"`                     | Group of y ticks, grid lines and the y-axis title.                                                                                                                         |
+| `GhostLineChart` | `data-part="axis-title"`                 | xLabel or yLabel text inside its axis group.                                                                                                                               |
+| `GhostLineChart` | `data-part="tick"`                       | One tick label. Y ticks use formatValue; x ticks use point labels, thinned to the tick spacing.                                                                            |
+| `GhostLineChart` | `data-part="gridline"`                   | Horizontal line at a y tick.                                                                                                                                               |
+| `GhostLineChart` | `data-part="baseline"`                   | Horizontal line at zero, or at the domain bottom when zero is outside a fixed yDomain.                                                                                     |
+| `GhostLineChart` | `data-part="series"`                     | Group of one series' line runs and markers.                                                                                                                                |
+| `GhostLineChart` | `data-part="line"`                       | One run of consecutive measured values. A missing observation ends a run, so gaps are visible.                                                                             |
+| `GhostLineChart` | `data-part="marker"`                     | Marker on a measured value, in the series' marker shape.                                                                                                                   |
+| `GhostLineChart` | `data-part="guide"`                      | Vertical line at the inspected point.                                                                                                                                      |
+| `GhostLineChart` | `data-part="direct-label"`               | Series label after its last measured value, when direct labels are shown.                                                                                                  |
+| `GhostLineChart` | `data-part="grid"`                       | The role="grid" layer over the plotting region. Receives every pointer, click and key event; touch-action is pan-y.                                                        |
+| `GhostLineChart` | `data-part="row"`                        | One series (role="row").                                                                                                                                                   |
+| `GhostLineChart` | `data-part="cell"`                       | One observation (role="gridcell"): a 24×24 box on a measured marker, or a full-height column band for a missing one. The roving focus target and its own focus indicator.  |
+| `GhostLineChart` | `data-part="readout-band"`               | Band above the plotting region that holds the readout. Its height is reserved whether or not the readout shows, and a mouse or pen pointer inside it keeps the inspection. |
+| `GhostLineChart` | `data-part="readout"`                    | aria-hidden readout listing every series at the inspected point. Holds the readout slot.                                                                                   |
+| `GhostLineChart` | `data-part="readout-heading"`            | Default readout heading: the point label.                                                                                                                                  |
+| `GhostLineChart` | `data-part="readout-row"`                | Default readout row: a series label and its value or "No data".                                                                                                            |
+| `GhostLineChart` | `data-part="status"`                     | Visually hidden role="status" element that carries announcements.                                                                                                          |
+| `GhostLineChart` | `data-part="table-toggle"`               | Native disclosure button for the values table in toggle mode.                                                                                                              |
+| `GhostLineChart` | `data-part="table"`                      | The exact-values &lt;table&gt;: rows are points, columns are series.                                                                                                       |
+| `GhostLineChart` | `data-part="table-button"`               | Native button (tabindex="-1") on an activatable value in the table. Name: the value, then visually hidden messages.tableButtonContext.                                     |
+| `GhostLineChart` | `data-part="empty"`                      | Focusable (tabindex="-1") empty state when points or series are empty. Holds the empty slot.                                                                               |
+| `GhostLineChart` | `data-state="data-layout"`               | On root: wide, or narrow when the plot is narrower than narrowBelow.                                                                                                       |
+| `GhostLineChart` | `data-state="data-dir"`                  | On root: ltr or rtl, the plot and arrow direction.                                                                                                                         |
+| `GhostLineChart` | `data-state="data-series-index"`         | On series, legend-item, readout-row, direct-label and row: 0-based series position, for coloring series.                                                                   |
+| `GhostLineChart` | `data-state="data-marker"`               | On series, legend-item, readout-row and direct-label: the series marker shape.                                                                                             |
+| `GhostLineChart` | `data-state="data-dash"`                 | On series, legend-item, readout-row and direct-label: the series dash pattern.                                                                                             |
+| `GhostLineChart` | `data-state="data-missing"`              | On cell: the observation has no value.                                                                                                                                     |
+| `GhostLineChart` | `data-state="data-activatable"`          | On cell and marker: the value can be activated.                                                                                                                            |
+| `GhostLineChart` | `data-state="data-opened"`               | On cell and table-button: the observation is openedPoint (also aria-current="true").                                                                                       |
+| `GhostLineChart` | `data-state="data-inspected"`            | On cell: the observation shown in the readout.                                                                                                                             |
+| `GhostLineChart` | `data-state="data-focus-visible"`        | On cell: focused and the browser reports :focus-visible.                                                                                                                   |
+| `GhostLineChart` | `data-state="data-isolated"`             | On marker: a measured value between gaps, drawn without a segment.                                                                                                         |
+| `GhostLineChart` | `data-state="data-clipped"`              | On marker: the value is outside a fixed yDomain and is drawn at the plot edge.                                                                                             |
+| `GhostLineChart` | `data-state="data-press-activates"`      | On grid: a mouse press at the pointer would activate the inspected value. Use it for cursor: pointer.                                                                      |
+| `GhostLineChart` | `data-state="data-side"`                 | On readout: start or end, the half of the plot the guide line is in.                                                                                                       |
+| `GhostLineChart` | `data-state="data-open"`                 | On table-toggle: the table is open.                                                                                                                                        |
+| `GhostLineChart` | `--ghost-line-chart-y-axis-width`        | Read by the chart: width reserved for y ticks. Default 40px.                                                                                                               |
+| `GhostLineChart` | `--ghost-line-chart-x-axis-height`       | Read by the chart: height reserved for x ticks. Default 28px.                                                                                                              |
+| `GhostLineChart` | `--ghost-line-chart-direct-label-width`  | Read by the chart: width reserved for direct labels when they show. Default 96px.                                                                                          |
+| `GhostLineChart` | `--ghost-line-chart-tick-spacing`        | Read by the chart: minimum distance between x tick labels. Default 56px.                                                                                                   |
+| `GhostLineChart` | `--ghost-line-chart-readout-band-height` | Read by the chart: height of the readout band above the plotting region. Default 40px; raise it for more series.                                                           |
+| `GhostLineChart` | `--ghost-line-chart-readout-x`           | Set on the readout: the guide line position as a percentage of the plot width.                                                                                             |
+
+The components on this page also set `[aria-readonly]`, `[aria-current]`, `[aria-expanded]`; you can select on them too.
+
+<!-- @generated docs-api:styling/ghost-line-chart end -->
+
 ## RTL and server rendering {#rtl-ssr}
 
 With `dir="rtl"` the plot mirrors: the first point and the y axis are at the

@@ -55,6 +55,10 @@ async function copyRepository() {
       source !==
         join(repositoryRoot, 'tests/integration/new-component.test.ts'),
   })
+  // The copy leaves `.git` out, but some nested tests read `git status` at
+  // the repository root to prove a script wrote nothing. A fresh repository
+  // gives them one without touching the real checkout's history.
+  await execFileAsync('git', ['init', '--quiet'], { cwd: root })
   // Reuse installed tooling without fetching dependencies or touching the repo.
   for (const directory of [
     '',

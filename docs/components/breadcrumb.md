@@ -69,6 +69,28 @@ wrapping line and styles the parts through their `data-part` hooks (`list`,
 `item`, `link`, `separator`, `page`), with system-color fallbacks so it stays
 readable without a theme.
 
+### Styling hooks
+
+<!-- @generated docs-api:styling/ghost-breadcrumb begin -->
+
+<!-- Source: styling in packages/vue/manifests/ghost-breadcrumb.manifest.json, packages/vue/manifests/ghost-breadcrumb-ellipsis.manifest.json, packages/vue/manifests/ghost-breadcrumb-item.manifest.json, packages/vue/manifests/ghost-breadcrumb-link.manifest.json, packages/vue/manifests/ghost-breadcrumb-list.manifest.json, packages/vue/manifests/ghost-breadcrumb-page.manifest.json, packages/vue/manifests/ghost-breadcrumb-separator.manifest.json. Run pnpm docs:api:write after they change. -->
+
+Select on these attributes instead of element structure. They are stable public API; see [styling hooks](../architecture/styling.md#styling-hooks).
+
+| Component                  | Hook                    | Description                                     |
+| -------------------------- | ----------------------- | ----------------------------------------------- |
+| `GhostBreadcrumb`          | `data-part="root"`      | Navigation landmark with data-ghost-breadcrumb. |
+| `GhostBreadcrumbEllipsis`  | `data-part="ellipsis"`  | Collapsed segment disclosure trigger.           |
+| `GhostBreadcrumbItem`      | `data-part="item"`      | Breadcrumb list item.                           |
+| `GhostBreadcrumbLink`      | `data-part="link"`      | Ancestor segment control.                       |
+| `GhostBreadcrumbList`      | `data-part="list"`      | Ordered trail list marked data-part="list".     |
+| `GhostBreadcrumbPage`      | `data-part="page"`      | Current page text.                              |
+| `GhostBreadcrumbSeparator` | `data-part="separator"` | Decorative separator glyph.                     |
+
+The components on this page also set `[aria-current]`; you can select on them too.
+
+<!-- @generated docs-api:styling/ghost-breadcrumb end -->
+
 ## API
 
 See the [specification](/specs/breadcrumb). Generated manifests live under

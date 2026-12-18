@@ -192,6 +192,23 @@ cover unavailability. There is no internal wrapper to target.
 The themed wrapper sets `data-size` and `data-block` from visual props. The
 default size omits `data-size`.
 
+<!-- @generated docs-api:styling/ghost-input begin -->
+
+<!-- Source: styling in packages/vue/manifests/ghost-input.manifest.json. Run pnpm docs:api:write after they change. -->
+
+Select on these attributes instead of element structure. They are stable public API; see [styling hooks](../architecture/styling.md#styling-hooks).
+
+| Component    | Hook                    | Description                                                                                     |
+| ------------ | ----------------------- | ----------------------------------------------------------------------------------------------- |
+| `GhostInput` | `data-part="root"`      | The native input element.                                                                       |
+| `GhostInput` | `data-state="invalid"`  | Consumer-owned invalid. Wins over disabled and readonly when more than one applies.             |
+| `GhostInput` | `data-state="disabled"` | Unavailable field. Prefer the native disabled attribute when both apply. Omitted while invalid. |
+| `GhostInput` | `data-state="readonly"` | Read-only field. Omitted while invalid or disabled.                                             |
+
+The components on this page also set `[aria-invalid]`; you can select on them too.
+
+<!-- @generated docs-api:styling/ghost-input end -->
+
 ## API
 
 <!-- @generated docs-api:vue/ghost-input begin -->

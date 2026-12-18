@@ -1,7 +1,8 @@
 /**
  * Generates and checks the API tables embedded in hand-written docs pages
  * (issue #324): component props, events, and slots from
- * `packages/{vue,themes}/manifests/*.manifest.json`, and the MCP tool list in
+ * `packages/{vue,themes}/manifests/*.manifest.json`, each page's headless
+ * styling hooks from the same manifests' `styling` blocks, and the MCP tool list in
  * `docs/tooling/mcp-server.md` from the `defineTool` calls in
  * `packages/mcp/src`.
  *
@@ -197,6 +198,176 @@ export function renderComponentApi(manifest, { sourcePath, headless }) {
       ? `\`${manifest.package}\` adds these to the headless \`${headless.name}\` API, which it forwards:`
       : `\`${manifest.package}\` adds no props, events, or slots to the headless \`${headless.name}\` API, which it forwards.`,
     ...sections,
+  ].join('\n\n')
+}
+
+/**
+ * @typedef {import('./docs-api.d.ts').StylingHooksManifest} StylingHooksManifest
+ */
+
+/** Marker prefix of the styling hooks block: `styling/ghost-<page slug>`. */
+export const STYLING_BLOCK_PREFIX = 'styling/'
+
+// Sub-components documented on a page other than the one their name prefix
+// points to. The choice cards share the choice-card spec and are documented
+// beside their group, not on the single-control pages.
+const STYLING_PAGE_OVERRIDES = new Map([
+  ['ghost-checkbox-card', 'checkbox-group'],
+  ['ghost-radio-card', 'radio-group'],
+])
+
+// ARIA attributes whose value follows UI state, so `[aria-expanded='true']`
+// and friends are as useful to a stylesheet as a data hook (see "Prefer
+// native and ARIA attributes" in docs/architecture/styling.md). Naming and
+// relationship attributes (`aria-label`, `aria-controls`) carry no state and
+// are left out.
+const STYLABLE_ARIA_ATTRIBUTES = new Set([
+  'aria-busy',
+  'aria-checked',
+  'aria-current',
+  'aria-disabled',
+  'aria-expanded',
+  'aria-invalid',
+  'aria-orientation',
+  'aria-pressed',
+  'aria-readonly',
+  'aria-selected',
+  'aria-sort',
+])
+
+/**
+ * Manifest names (`ghost-accordion-item`) whose styling belongs on the page
+ * `slug`, page component first, then sub-components by name. A sub-component
+ * belongs to the page with the longest matching slug prefix, so
+ * `ghost-checkbox-group` goes to `checkbox-group`, not `checkbox`, unless
+ * {@link STYLING_PAGE_OVERRIDES} names its page.
+ *
+ * @param {string} slug
+ * @param {Iterable<string>} manifestNames
+ * @param {readonly string[]} pageSlugs
+ */
+export function stylingFamily(slug, manifestNames, pageSlugs) {
+  /** @param {string} name */
+  const pageOf = (name) => {
+    const override = STYLING_PAGE_OVERRIDES.get(name)
+    if (override !== undefined && pageSlugs.includes(override)) return override
+    let best = null
+    for (const page of pageSlugs) {
+      const base = `ghost-${page}`
+      if (
+        (name === base || name.startsWith(`${base}-`)) &&
+        (best === null || page.length > best.length)
+      ) {
+        best = page
+      }
+    }
+    return best
+  }
+  const root = `ghost-${slug}`
+  const members = [...manifestNames]
+    .filter((name) => name !== root && pageOf(name) === slug)
+    .sort()
+  return [...manifestNames].includes(root) ? [root, ...members] : members
+}
+
+/**
+ * Styling hook rows and stylable ARIA attributes for one page's family.
+ *
+ * Some root manifests summarize hooks their sub-components render (the
+ * `GhostDialog` manifest lists `data-part="trigger"`). When a root lists a
+ * sub-component's part, its rows that a sub-component also declares are
+ * dropped, so each hook appears once, against the component whose element
+ * carries it. Otherwise the root's rows all stay.
+ *
+ * @param {readonly StylingHooksManifest[]} family page component first
+ */
+function stylingRows(family) {
+  /** @param {StylingHooksManifest} manifest */
+  const hooks = (manifest) => [
+    ...manifest.styling.parts.map((part) => ({
+      key: `part:${part.name}`,
+      hook: code(`data-part="${part.name}"`),
+      description: part.description,
+    })),
+    ...manifest.styling.states.map((state) => ({
+      key: `state:${state.name}`,
+      hook: code(`data-state="${state.name}"`),
+      description: state.description,
+    })),
+    // An empty value list is a presence attribute: empty string when true,
+    // absent when false.
+    ...(manifest.styling.attributes ?? []).map((attribute) => ({
+      key: `attribute:${attribute.name}`,
+      hook:
+        attribute.values.length > 0
+          ? `${code(attribute.name)}: ${attribute.values.map(code).join(', ')}`
+          : `${code(attribute.name)} (presence)`,
+      description: attribute.description,
+    })),
+    ...manifest.styling.cssProperties.map((property) => ({
+      key: `css:${property.name}`,
+      hook: code(property.name),
+      description: property.description,
+    })),
+  ]
+
+  const [root, ...members] = family
+  const memberKeys = new Set(
+    members.flatMap((manifest) => hooks(manifest).map((row) => row.key)),
+  )
+  // Only a root that lists a sub-component's `data-part` is a summary; then
+  // its other shared hooks are summaries too. A root that lists none of them
+  // renders its shared hooks itself (`GhostListbox` and its options both set
+  // `data-disabled`), so those rows stay.
+  const summarizes =
+    root !== undefined &&
+    root.styling.parts.some((part) => memberKeys.has(`part:${part.name}`))
+  /** @type {string[][]} */
+  const rows = []
+  for (const manifest of family) {
+    for (const row of hooks(manifest)) {
+      if (manifest === root && summarizes && memberKeys.has(row.key)) continue
+      rows.push([code(manifest.name), row.hook, text(row.description)])
+    }
+  }
+
+  const aria = [
+    ...new Set(
+      family.flatMap((manifest) =>
+        manifest.accessibility.requiredAriaAttributes.filter((name) =>
+          STYLABLE_ARIA_ATTRIBUTES.has(name),
+        ),
+      ),
+    ),
+  ]
+  return { rows, aria }
+}
+
+/**
+ * Markdown for a page's styling hooks block: every `data-part`, `data-state`,
+ * other `data-*` hook, and public custom property the page's `@ghostvue/vue`
+ * manifests declare, plus the stateful ARIA attributes they always set. The
+ * themed manifests are left out: this table is for headless styling.
+ *
+ * @param {readonly { manifest: StylingHooksManifest; sourcePath: string }[]} family
+ *   page component first, as {@link stylingFamily} orders it
+ */
+export function renderStylingHooks(family) {
+  const sources = family.map(({ sourcePath }) => sourcePath).join(', ')
+  const { rows, aria } = stylingRows(family.map(({ manifest }) => manifest))
+  const ariaLine =
+    aria.length > 0
+      ? `The components on this page also set ${aria.map((name) => code(`[${name}]`)).join(', ')}; you can select on them too.`
+      : null
+  return [
+    `<!-- Source: styling in ${sources}. Run pnpm docs:api:write after they change. -->`,
+    ...(rows.length > 0
+      ? [
+          'Select on these attributes instead of element structure. They are stable public API; see [styling hooks](../architecture/styling.md#styling-hooks).',
+          table(['Component', 'Hook', 'Description'], rows),
+        ]
+      : ['The manifests for this page declare no styling hooks yet.']),
+    ...(ariaLine === null ? [] : [ariaLine]),
   ].join('\n\n')
 }
 
@@ -471,7 +642,8 @@ async function loadMcpTools(repositoryRoot) {
  *
  * Every component page must carry a `vue/ghost-<slug>` block, plus a
  * `themes/ghost-<slug>` block when a themed manifest exists, so a component
- * page cannot quietly drop its API table. Other manifests (sub-components) may
+ * page cannot quietly drop its API table. A page whose headless family
+ * declares styling hooks must also carry a `styling/ghost-<slug>` block. Other manifests (sub-components) may
  * be embedded wherever a page documents them.
  *
  * @param {{ repositoryRoot: string; write: boolean }} options
@@ -545,8 +717,40 @@ export async function syncDocsApi({ repositoryRoot, write }) {
     }
   }
 
+  const pageSlugs = pages.map((path) =>
+    path.slice(COMPONENT_DOCS_DIRECTORY.length + 1, -'.md'.length),
+  )
+  const vueNames = [...manifests.keys()]
+    .filter((key) => key.startsWith('vue/'))
+    .map((key) => key.slice('vue/'.length))
+
+  /**
+   * The page's styling family, or null when the block names no page with a
+   * headless manifest.
+   *
+   * @param {string} slug
+   */
+  const stylingEntries = (slug) => {
+    if (!pageSlugs.includes(slug) || !manifests.has(`vue/ghost-${slug}`)) {
+      return null
+    }
+    return stylingFamily(slug, vueNames, pageSlugs).map((name) => {
+      const entry = manifests.get(`vue/${name}`)
+      if (entry === undefined)
+        throw new Error(`vue/${name} is not a loaded manifest`)
+      return entry
+    })
+  }
+
   /** @param {string} block */
   const renderComponent = (block) => {
+    if (block.startsWith(STYLING_BLOCK_PREFIX)) {
+      const name = block.slice(STYLING_BLOCK_PREFIX.length)
+      const family = name.startsWith('ghost-')
+        ? stylingEntries(name.slice('ghost-'.length))
+        : null
+      return family === null ? null : renderStylingHooks(family)
+    }
     const entry = manifests.get(block)
     if (entry === undefined) return null
     const headless = block.startsWith('themes/')
@@ -558,11 +762,21 @@ export async function syncDocsApi({ repositoryRoot, write }) {
     })
   }
 
-  for (const path of pages) {
-    const slug = path.slice(COMPONENT_DOCS_DIRECTORY.length + 1, -'.md'.length)
+  for (const [index, path] of pages.entries()) {
+    const slug = pageSlugs[index]
     const required = [`vue/ghost-${slug}`, `themes/ghost-${slug}`].filter(
       (block) => manifests.has(block),
     )
+    // A page whose headless family declares no hooks (GhostPortal renders
+    // only its slot) needs no styling block; any other page must carry one so
+    // a hook added to a manifest reaches the page.
+    const family = stylingEntries(slug)
+    if (family !== null) {
+      const { rows, aria } = stylingRows(family.map(({ manifest }) => manifest))
+      if (rows.length > 0 || aria.length > 0) {
+        required.push(`${STYLING_BLOCK_PREFIX}ghost-${slug}`)
+      }
+    }
     await syncPage(path, required, renderComponent)
   }
 

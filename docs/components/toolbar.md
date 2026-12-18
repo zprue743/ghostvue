@@ -87,6 +87,19 @@ The unstyled root uses class `ghost-toolbar`, `data-part="root"`,
 `data-ghost-toolbar`, and `data-orientation`. Recipe CSS targets flex direction
 from `data-orientation`.
 
+<!-- @generated docs-api:styling/ghost-toolbar begin -->
+
+<!-- Source: styling in packages/vue/manifests/ghost-toolbar.manifest.json. Run pnpm docs:api:write after they change. -->
+
+Select on these attributes instead of element structure. They are stable public API; see [styling hooks](../architecture/styling.md#styling-hooks).
+
+| Component      | Hook                                         | Description                                       |
+| -------------- | -------------------------------------------- | ------------------------------------------------- |
+| `GhostToolbar` | `data-part="root"`                           | Toolbar container with role=toolbar.              |
+| `GhostToolbar` | `data-orientation`: `horizontal`, `vertical` | Resolved orientation on the root. Always present. |
+
+<!-- @generated docs-api:styling/ghost-toolbar end -->
+
 ## Accessibility
 
 Follow the WAI-ARIA APG

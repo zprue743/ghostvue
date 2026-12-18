@@ -137,6 +137,26 @@ The ref exposes `element`, `focus`, `blur`, `increment`, and `decrement`.
 - Input: `ghost-number-input__input`, `data-part="input"`
 - Buttons: `ghost-number-input__button`, `data-part="decrement"` | `"increment"`
 
+<!-- @generated docs-api:styling/ghost-number-input begin -->
+
+<!-- Source: styling in packages/vue/manifests/ghost-number-input.manifest.json. Run pnpm docs:api:write after they change. -->
+
+Select on these attributes instead of element structure. They are stable public API; see [styling hooks](../architecture/styling.md#styling-hooks).
+
+| Component          | Hook                    | Description                                       |
+| ------------------ | ----------------------- | ------------------------------------------------- |
+| `GhostNumberInput` | `data-part="root"`      | Outer layout grouping the buttons and spinbutton. |
+| `GhostNumberInput` | `data-part="input"`     | Text field with role=spinbutton.                  |
+| `GhostNumberInput` | `data-part="decrement"` | Step-down button.                                 |
+| `GhostNumberInput` | `data-part="increment"` | Step-up button.                                   |
+| `GhostNumberInput` | `data-state="invalid"`  | Consumer-owned invalid on the root container.     |
+| `GhostNumberInput` | `data-state="disabled"` | Unavailable field on the root container.          |
+| `GhostNumberInput` | `data-state="readonly"` | Read-only field on the root container.            |
+
+The components on this page also set `[aria-invalid]`; you can select on them too.
+
+<!-- @generated docs-api:styling/ghost-number-input end -->
+
 ## API
 
 <!-- @generated docs-api:vue/ghost-number-input begin -->

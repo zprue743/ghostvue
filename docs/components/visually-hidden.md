@@ -143,6 +143,19 @@ fighting the style:
 </template>
 ```
 
+<!-- @generated docs-api:styling/ghost-visually-hidden begin -->
+
+<!-- Source: styling in packages/vue/manifests/ghost-visually-hidden.manifest.json. Run pnpm docs:api:write after they change. -->
+
+Select on these attributes instead of element structure. They are stable public API; see [styling hooks](../architecture/styling.md#styling-hooks).
+
+| Component             | Hook                  | Description                                                                    |
+| --------------------- | --------------------- | ------------------------------------------------------------------------------ |
+| `GhostVisuallyHidden` | `data-part="root"`    | The single rendered element selected by as.                                    |
+| `GhostVisuallyHidden` | `data-state="hidden"` | Clip-technique hiding is applied. Omitted while focusable content is revealed. |
+
+<!-- @generated docs-api:styling/ghost-visually-hidden end -->
+
 ## Accessibility and environment behavior
 
 The component adds no role, never sets `aria-hidden`, and never becomes

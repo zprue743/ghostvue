@@ -57,7 +57,7 @@
     "parts": [
       {
         "name": "trigger",
-        "description": "Root element with class ghost-collapsible-trigger."
+        "description": "The disclosure control (a native button unless as changes the host). Carries aria-expanded."
       }
     ],
     "states": [

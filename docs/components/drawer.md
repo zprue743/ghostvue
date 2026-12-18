@@ -72,6 +72,37 @@ as soon as it closes, and the panel unmounts when the slide ends (see
 Use the headless parts when your application supplies the panel and scrim
 styles. The example keeps the default end side, dismissal, and focus behavior.
 
+### Styling hooks
+
+<!-- @generated docs-api:styling/ghost-drawer begin -->
+
+<!-- Source: styling in packages/vue/manifests/ghost-drawer.manifest.json, packages/vue/manifests/ghost-drawer-close.manifest.json, packages/vue/manifests/ghost-drawer-content.manifest.json, packages/vue/manifests/ghost-drawer-description.manifest.json, packages/vue/manifests/ghost-drawer-overlay.manifest.json, packages/vue/manifests/ghost-drawer-title.manifest.json, packages/vue/manifests/ghost-drawer-trigger.manifest.json. Run pnpm docs:api:write after they change. -->
+
+Select on these attributes instead of element structure. They are stable public API; see [styling hooks](../architecture/styling.md#styling-hooks).
+
+| Component                | Hook                                         | Description                                                                                                                                                      |
+| ------------------------ | -------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GhostDrawerClose`       | `data-part="close"`                          | Close control marked with data-part="close".                                                                                                                     |
+| `GhostDrawerContent`     | `data-part="content"`                        | Drawer surface with class ghost-drawer-content.                                                                                                                  |
+| `GhostDrawerContent`     | `data-state="open"`                          | Applied on data-state while mounted and open.                                                                                                                    |
+| `GhostDrawerContent`     | `data-state="closed"`                        | Applied on data-state while the surface plays its exit motion after logical close; the surface is also inert with inline pointer-events: none until it unmounts. |
+| `GhostDrawerContent`     | `data-side`: `start`, `end`, `top`, `bottom` | Effective side (the content override when set, otherwise the root side) on the surface. Always present.                                                          |
+| `GhostDrawerContent`     | `data-dir`: `ltr`, `rtl`                     | Resolved writing direction on content, used to map the logical start and end sides. Always present.                                                              |
+| `GhostDrawerDescription` | `data-part="description"`                    | Description element marked with data-part="description".                                                                                                         |
+| `GhostDrawerOverlay`     | `data-part="overlay"`                        | Backdrop element marked with class ghost-drawer-overlay and data-part="overlay".                                                                                 |
+| `GhostDrawerOverlay`     | `data-state="open"`                          | Applied on data-state while open and modal.                                                                                                                      |
+| `GhostDrawerOverlay`     | `data-state="closed"`                        | Applied on data-state while the backdrop plays its exit fade after logical close; inline pointer-events: none lets clicks reach the page.                        |
+| `GhostDrawerOverlay`     | `data-side`: `start`, `end`, `top`, `bottom` | Effective side (the content override when set, otherwise the root side) on the backdrop. Always present.                                                         |
+| `GhostDrawerTitle`       | `data-part="title"`                          | Heading element marked with data-part="title".                                                                                                                   |
+| `GhostDrawerTrigger`     | `data-part="trigger"`                        | Trigger element marked with data-part="trigger".                                                                                                                 |
+| `GhostDrawerTrigger`     | `data-state="open"`                          | Drawer is open.                                                                                                                                                  |
+| `GhostDrawerTrigger`     | `data-state="closed"`                        | Drawer is closed.                                                                                                                                                |
+| `GhostDrawerTrigger`     | `data-side`: `start`, `end`, `top`, `bottom` | Effective side (the content override when set, otherwise the root side) on the trigger. Always present.                                                          |
+
+The components on this page also set `[aria-expanded]`; you can select on them too.
+
+<!-- @generated docs-api:styling/ghost-drawer end -->
+
 ## API
 
 See the [generated component references](/reference/) for props, emits, slots,

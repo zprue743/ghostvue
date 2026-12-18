@@ -126,6 +126,27 @@ empty state, and the stale-response guard, with no visual loading row. The headl
 `combobox/field`, and `combobox/form` fixtures are on the
 [GhostCombobox reference page](/reference/vue/ghost-combobox).
 
+### Styling hooks
+
+<!-- @generated docs-api:styling/ghost-combobox begin -->
+
+<!-- Source: styling in packages/vue/manifests/ghost-combobox.manifest.json, packages/vue/manifests/ghost-combobox-content.manifest.json, packages/vue/manifests/ghost-combobox-empty.manifest.json, packages/vue/manifests/ghost-combobox-group.manifest.json, packages/vue/manifests/ghost-combobox-input.manifest.json, packages/vue/manifests/ghost-combobox-label.manifest.json, packages/vue/manifests/ghost-combobox-option.manifest.json, packages/vue/manifests/ghost-combobox-trigger.manifest.json. Run pnpm docs:api:write after they change. -->
+
+Select on these attributes instead of element structure. They are stable public API; see [styling hooks](../architecture/styling.md#styling-hooks).
+
+| Component       | Hook                   | Description                                                         |
+| --------------- | ---------------------- | ------------------------------------------------------------------- |
+| `GhostCombobox` | `data-part="input"`    | Editable combobox control from GhostComboboxInput.                  |
+| `GhostCombobox` | `data-part="content"`  | Portaled listbox surface from GhostComboboxContent.                 |
+| `GhostCombobox` | `data-part="option"`   | Selectable option from GhostComboboxOption.                         |
+| `GhostCombobox` | `data-part="empty"`    | Empty state from GhostComboboxEmpty when no options are registered. |
+| `GhostCombobox` | `data-state="open"`    | Listbox is expanded.                                                |
+| `GhostCombobox` | `data-state="checked"` | Option reflects the current selection.                              |
+
+The components on this page also set `[aria-expanded]`, `[aria-selected]`; you can select on them too.
+
+<!-- @generated docs-api:styling/ghost-combobox end -->
+
 ## API
 
 ### `GhostCombobox`

@@ -157,6 +157,22 @@ once per app when you write your own calendar styles.
 
 <GhostExample id="calendar/locale" />
 
+### Styling hooks
+
+<!-- @generated docs-api:styling/ghost-calendar begin -->
+
+<!-- Source: styling in packages/vue/manifests/ghost-calendar.manifest.json, packages/vue/manifests/ghost-calendar-cell.manifest.json, packages/vue/manifests/ghost-calendar-grid.manifest.json, packages/vue/manifests/ghost-calendar-header.manifest.json, packages/vue/manifests/ghost-calendar-heading.manifest.json, packages/vue/manifests/ghost-calendar-next-button.manifest.json, packages/vue/manifests/ghost-calendar-prev-button.manifest.json. Run pnpm docs:api:write after they change. -->
+
+Select on these attributes instead of element structure. They are stable public API; see [styling hooks](../architecture/styling.md#styling-hooks).
+
+| Component       | Hook               | Description                |
+| --------------- | ------------------ | -------------------------- |
+| `GhostCalendar` | `data-part="root"` | Neutral content container. |
+
+The components on this page also set `[aria-selected]`; you can select on them too.
+
+<!-- @generated docs-api:styling/ghost-calendar end -->
+
 ## API
 
 See the [specification](/specs/calendar). Generated manifest data lives under

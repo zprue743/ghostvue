@@ -78,7 +78,19 @@
         "description": "Applied on data-state while the backdrop plays its exit fade after logical close; inline pointer-events: none lets clicks reach the page."
       }
     ],
-    "cssProperties": []
+    "cssProperties": [],
+    "attributes": [
+      {
+        "name": "data-side",
+        "values": [
+          "start",
+          "end",
+          "top",
+          "bottom"
+        ],
+        "description": "Effective side (the content override when set, otherwise the root side) on the backdrop. Always present."
+      }
+    ]
   },
   "accessibility": {
     "role": "none",
