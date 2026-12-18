@@ -907,4 +907,77 @@ describe('GhostHoverCard', () => {
     expect(content.classes()).toContain('ghost-hover-card-content')
     expect(content.classes()).not.toContain('is-active')
   })
+
+  it('routes Tab from the trigger into a portaled card and back out after the trigger', async () => {
+    mountAttached(
+      defineComponent({
+        setup() {
+          return () =>
+            h('div', [
+              h(
+                GhostHoverCard,
+                { openDelay: 100, closeDelay: 200 },
+                {
+                  default: () => [
+                    h(
+                      GhostHoverCardTrigger,
+                      { id: 'hc-tab-trigger' },
+                      () => 'Anchor',
+                    ),
+                    h(GhostHoverCardContent, { id: 'hc-tab-content' }, () => [
+                      h('a', { href: '#a', id: 'hc-tab-first' }, 'First'),
+                      h('a', { href: '#b', id: 'hc-tab-last' }, 'Last'),
+                    ]),
+                  ],
+                },
+              ),
+              h('button', { id: 'hc-tab-after' }, 'After'),
+            ])
+        },
+      }),
+    )
+    const get = (id: string) => {
+      const element = document.getElementById(id)
+      if (!element) throw new Error(`missing #${id}`)
+      return element
+    }
+    const tab = (target: EventTarget, shiftKey = false) => {
+      const event = new KeyboardEvent('keydown', {
+        key: 'Tab',
+        shiftKey,
+        bubbles: true,
+        cancelable: true,
+      })
+      target.dispatchEvent(event)
+      return event
+    }
+
+    const trigger = get('hc-tab-trigger')
+    trigger.focus()
+    // Still opening: the browser default applies.
+    expect(tab(trigger).defaultPrevented).toBe(false)
+
+    vi.advanceTimersByTime(100)
+    await flushPromises()
+    await nextTick()
+    expect(document.activeElement).toBe(trigger)
+
+    expect(tab(trigger).defaultPrevented).toBe(true)
+    expect(document.activeElement).toBe(get('hc-tab-first'))
+
+    tab(get('hc-tab-first'), true)
+    expect(document.activeElement).toBe(trigger)
+    vi.advanceTimersByTime(500)
+    await flushPromises()
+    expect(trigger.getAttribute('aria-expanded')).toBe('true')
+
+    get('hc-tab-last').focus()
+    expect(tab(get('hc-tab-last')).defaultPrevented).toBe(true)
+    expect(document.activeElement).toBe(get('hc-tab-after'))
+    // Tab itself never closes the card; closeDelay does.
+    expect(trigger.getAttribute('aria-expanded')).toBe('true')
+    vi.advanceTimersByTime(200)
+    await flushPromises()
+    expect(trigger.getAttribute('aria-expanded')).toBe('false')
+  })
 })

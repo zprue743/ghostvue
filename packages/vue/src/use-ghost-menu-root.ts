@@ -1,6 +1,7 @@
 import { nextTick, provide, shallowRef, watch, type Ref } from 'vue'
 
-import { getTabbableElements, isFocusable } from './get-tabbable-elements'
+import { isFocusable } from './get-tabbable-elements'
+import { getTriggerTabNeighbor } from './get-trigger-tab-neighbor'
 import { useBranchDismissableLayer } from './use-dismissable-layer'
 import {
   branchHasFocus,
@@ -84,17 +85,18 @@ export function useGhostMenuRoot(
     shouldRestoreFocus.value = false
     const trigger = host.triggerElement.value
     if (trigger) {
-      // A portaled surface may be last in the document regardless of its host.
-      const surfaces = branchSurfaces(level)
-      const stops = getTabbableElements(trigger.ownerDocument).filter(
-        (stop) => !surfaces.some((menu) => menu.contains(stop)),
+      // A portaled surface may be last in the document regardless of its host,
+      // so Tab order is measured from the trigger without the menu surfaces.
+      const next = getTriggerTabNeighbor(
+        trigger,
+        event.shiftKey,
+        branchSurfaces(level),
       )
-      const index = stops.indexOf(trigger)
-      const next =
-        index >= 0 ? stops[index + (event.shiftKey ? -1 : 1)] : undefined
       if (next) {
         event.preventDefault()
-        next.focus({ preventScroll: true })
+        // No `preventScroll`: the browser's own Tab reveals the stop it moves
+        // to, and preventing the event cancels that.
+        next.focus()
       } else {
         trigger.focus({ preventScroll: true })
       }

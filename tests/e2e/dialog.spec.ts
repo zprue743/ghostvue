@@ -324,6 +324,59 @@ test.describe('GhostDialog', () => {
     }
   })
 
+  test('places a portaled popover right after its trigger in the modal trap Tab order @cross-browser', async ({
+    page,
+  }) => {
+    const playground = await startStaticServer('apps/playground/dist')
+
+    try {
+      await page.goto(playground.url)
+
+      const dialogTrigger = page.getByTestId('dialog-popovers-trigger')
+      const dialogContent = page.getByTestId('dialog-popovers-content')
+      const dialogFirst = page.getByTestId('dialog-popovers-first')
+      const dialogClose = page.getByTestId('dialog-popovers-close')
+      const trigger = page.getByTestId('dialog-pop-portaled-trigger')
+      const content = page.getByTestId('dialog-pop-portaled-content')
+      const input = page.getByTestId('dialog-pop-portaled-input')
+      const close = page.getByTestId('dialog-pop-portaled-close')
+
+      await dialogTrigger.scrollIntoViewIfNeeded()
+      await dialogTrigger.click()
+      await expect(dialogFirst).toBeFocused()
+
+      await page.keyboard.press('Tab')
+      await expect(trigger).toBeFocused()
+      await page.keyboard.press('Enter')
+      await expect(input).toBeFocused()
+
+      // First stop <-> trigger.
+      await page.keyboard.press('Shift+Tab')
+      await expect(trigger).toBeFocused()
+      await page.keyboard.press('Tab')
+      await expect(input).toBeFocused()
+
+      // Last stop -> the trap's stop after the trigger, popover kept open.
+      await page.keyboard.press('Tab')
+      await expect(close).toBeFocused()
+      await page.keyboard.press('Tab')
+      await expect(dialogClose).toBeFocused()
+      await expect(content).toBeVisible()
+      await expect(trigger).toHaveAttribute('aria-expanded', 'true')
+
+      // Stop after the trigger -> last stop of the popover.
+      await page.keyboard.press('Shift+Tab')
+      await expect(close).toBeFocused()
+
+      await page.keyboard.press('Escape')
+      await expect(content).toHaveCount(0)
+      await expect(dialogContent).toBeVisible()
+      await expect(trigger).toBeFocused()
+    } finally {
+      await playground.close()
+    }
+  })
+
   test('supports modal=false, role="alertdialog", and themed dialog with Axe clean', async ({
     page,
   }) => {

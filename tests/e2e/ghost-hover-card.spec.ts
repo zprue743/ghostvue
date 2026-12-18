@@ -113,7 +113,7 @@ test.describe('GhostHoverCard', () => {
     }
   })
 
-  test('transfers focus between trigger and interactive content and closes after tabbing outside', async ({
+  test('transfers focus between trigger and interactive content with Tab and closes after tabbing outside @cross-browser', async ({
     page,
   }) => {
     const playground = await startStaticServer('apps/playground/dist')
@@ -130,22 +130,25 @@ test.describe('GhostHoverCard', () => {
       await trigger.focus()
       await expect(content).toBeVisible({ timeout: 1000 })
 
-      // Move focus from trigger into interactive content child
-      await link.focus()
+      // Tab from the trigger enters the portaled card, which takes the place
+      // right after its trigger in the Tab order.
+      await page.keyboard.press('Tab')
       await expect(link).toBeFocused()
       await page.waitForTimeout(200)
       await expect(content).toBeVisible()
 
-      // Tab outside of content; card must close rather than staying open on stale triggerFocus
+      // Tab outside of content reaches the stop after the trigger; the card
+      // must close rather than staying open on stale triggerFocus
       await page.keyboard.press('Tab')
+      await expect(escapeTarget).toBeFocused()
       await expect(content).toHaveCount(0, { timeout: 1000 })
 
       // Reverse transfer: trigger -> content -> trigger -> outside
       await trigger.focus()
       await expect(content).toBeVisible({ timeout: 1000 })
-      await link.focus()
+      await page.keyboard.press('Tab')
       await expect(link).toBeFocused()
-      await trigger.focus()
+      await page.keyboard.press('Shift+Tab')
       await expect(trigger).toBeFocused()
       await page.waitForTimeout(200)
       await expect(content).toBeVisible()

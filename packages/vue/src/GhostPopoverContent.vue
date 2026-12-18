@@ -10,7 +10,8 @@ import {
   watch,
 } from 'vue'
 
-import { isFocusable } from './get-tabbable-elements'
+import { getTabbableElements, isFocusable } from './get-tabbable-elements'
+import { getTriggerTabNeighbor } from './get-trigger-tab-neighbor'
 import type { GhostHostAttributes } from './ghost-host-attributes'
 import {
   ghostPopoverContextKey,
@@ -26,9 +27,9 @@ import {
 import type { GhostPortalTarget } from './ghost-portal'
 import { useConsumerScopeAttrs } from './consumer-scope-attrs'
 import GhostPortal from './GhostPortal.vue'
-import { useDismissableLayer } from './use-dismissable-layer'
+import { useBranchDismissableLayer } from './use-dismissable-layer'
 import { useFloating } from './use-floating'
-import { useFocusScope } from './use-focus-scope'
+import { isLeavingTabSequence, useFocusScope } from './use-focus-scope'
 import { useGhostPresence } from './use-ghost-presence'
 
 defineOptions({
@@ -165,7 +166,46 @@ function hasFocusableAncestor(target: EventTarget | null): boolean {
   return false
 }
 
-useDismissableLayer(contentElement, {
+/**
+ * The content takes the place right after its trigger in the Tab order,
+ * portaled or inline. Inline, that is the browser's own order; portaled, the
+ * four edges are routed here (spec: Tab order amendment). Leaving with Tab
+ * never closes the non-modal popover and restores nothing.
+ */
+function tabExit(backward: boolean): HTMLElement | null {
+  const trigger = context.triggerElement.value
+  const content = contentElement.value
+  if (!trigger || !content) return null
+  return backward ? trigger : getTriggerTabNeighbor(trigger, false, [content])
+}
+
+function resolveTab(event: KeyboardEvent): HTMLElement | null {
+  const trigger = context.triggerElement.value
+  const content = contentElement.value
+  if (!props.portal || !trigger || !content || !trigger.isConnected) {
+    return null
+  }
+  const active = document.activeElement
+  const backward = event.shiftKey
+  const stops = getTabbableElements(content)
+  if (active && content.contains(active)) {
+    return isLeavingTabSequence(content, stops, active, backward)
+      ? tabExit(backward)
+      : null
+  }
+  if (active === trigger) {
+    // Content with no stops is skipped, as inline: the browser default
+    // reaches the stop after the trigger.
+    return backward ? null : (stops[0] ?? null)
+  }
+  if (backward && active !== null && active === tabExit(false)) {
+    return stops.at(-1) ?? trigger
+  }
+  return null
+}
+
+useBranchDismissableLayer(contentElement, {
+  tab: { resolve: resolveTab, exit: tabExit },
   ignore: () => context.triggerElement.value,
   onDismiss: (reason, event) => {
     // Allow outside clicks on other focusable controls (or their child spans/SVGs)

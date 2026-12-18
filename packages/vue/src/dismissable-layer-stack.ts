@@ -1,8 +1,30 @@
+import { isImeComposing } from './is-ime-composing'
+
 /**
  * Internal module-level stack of active dismissable layers (per copy of
  * `@ghostvue/vue`). Shared between `useDismissableLayer` and `useFocusScope`
  * without a circular import or new public exports.
  */
+
+/**
+ * Tab routing for a portaled surface that takes the place right after its
+ * trigger in the Tab order (`GhostPopoverContent`, `GhostHoverCardContent`).
+ * Internal: never part of the public `useDismissableLayer` options.
+ */
+export interface LayerTabRouting {
+  /**
+   * Where this `Tab` / `Shift+Tab` keydown should move focus, or `null` to
+   * leave it to the browser (or to an enclosing focus trap).
+   */
+  readonly resolve: (event: KeyboardEvent) => HTMLElement | null
+  /**
+   * The stop reached when focus leaves the surface from its last stop
+   * (`backward: false`) or its first stop (`backward: true`), as if the
+   * surface sat inline after its trigger.
+   */
+  readonly exit: (backward: boolean) => HTMLElement | null
+}
+
 export interface DismissableLayerEntry {
   readonly id: symbol
   readonly element: HTMLElement
@@ -13,6 +35,8 @@ export interface DismissableLayerEntry {
    * cannot block or steal those interactions from the layers beneath them.
    */
   readonly escapeOnly?: boolean
+  /** Portaled Tab order routing; see {@link LayerTabRouting}. */
+  readonly tab?: LayerTabRouting | undefined
 }
 
 const layerStack: DismissableLayerEntry[] = []
@@ -53,6 +77,76 @@ export function hasDismissableLayers(): boolean {
 }
 
 /**
+ * `Tab` routing is skipped when a consumer handler already called
+ * `preventDefault()`, while an IME owns the key, and for Alt/Ctrl/Meta
+ * chords, which browsers and assistive technology reserve for other commands.
+ */
+export function isRoutableTab(event: KeyboardEvent): boolean {
+  return (
+    event.key === 'Tab' &&
+    !event.defaultPrevented &&
+    !isImeComposing(event) &&
+    !event.altKey &&
+    !event.ctrlKey &&
+    !event.metaKey
+  )
+}
+
+/**
+ * Topmost Tab-routed layer whose surface contains `node`. Lets the shared
+ * trigger-neighbor helper continue from an enclosing portaled surface's own
+ * trigger when a nested trigger is that surface's first or last stop.
+ */
+export function findTabRoutedLayer(
+  node: Node,
+): { element: HTMLElement; tab: LayerTabRouting } | undefined {
+  for (let index = layerStack.length - 1; index >= 0; index -= 1) {
+    const layer = layerStack[index]
+    if (layer?.tab && layer.element.contains(node)) {
+      return { element: layer.element, tab: layer.tab }
+    }
+  }
+  return undefined
+}
+
+/**
+ * Resolves a `Tab` keydown against the Tab-routed layers, topmost first, and
+ * returns the first destination one of them claims. Pass `scopeRoot` to
+ * consult only the layers stacked above the layer that owns it (a modal trap
+ * defers to a portaled popover opened from inside it).
+ */
+export function resolveLayerTab(
+  event: KeyboardEvent,
+  scopeRoot?: HTMLElement,
+): HTMLElement | null {
+  if (!isRoutableTab(event)) {
+    return null
+  }
+  const lowest = scopeRoot ? findScopeLayerIndex(scopeRoot) + 1 : 0
+  for (let index = layerStack.length - 1; index >= lowest; index -= 1) {
+    const target = layerStack[index]?.tab?.resolve(event)
+    if (target) {
+      return target
+    }
+  }
+  return null
+}
+
+function findScopeLayerIndex(scopeRoot: HTMLElement): number {
+  for (let i = layerStack.length - 1; i >= 0; i -= 1) {
+    if (layerStack[i]?.element === scopeRoot) {
+      return i
+    }
+  }
+  for (let i = layerStack.length - 1; i >= 0; i -= 1) {
+    if (layerStack[i]?.element.contains(scopeRoot)) {
+      return i
+    }
+  }
+  return -1
+}
+
+/**
  * Returns `true` when `activeElement` sits inside a dismissable layer stacked
  * above the layer owning `scopeRoot`. Used by a trapped `useFocusScope` to
  * ignore `Tab` while focus lives inside a portaled popover opened from the modal.
@@ -65,21 +159,7 @@ export function isFocusInUpperDismissableLayer(
     return false
   }
 
-  let scopeLayerIndex = -1
-  for (let i = layerStack.length - 1; i >= 0; i -= 1) {
-    if (layerStack[i]?.element === scopeRoot) {
-      scopeLayerIndex = i
-      break
-    }
-  }
-  if (scopeLayerIndex < 0) {
-    for (let i = layerStack.length - 1; i >= 0; i -= 1) {
-      if (layerStack[i]?.element.contains(scopeRoot)) {
-        scopeLayerIndex = i
-        break
-      }
-    }
-  }
+  const scopeLayerIndex = findScopeLayerIndex(scopeRoot)
 
   for (let index = scopeLayerIndex + 1; index < layerStack.length; index += 1) {
     const layer = layerStack[index]
