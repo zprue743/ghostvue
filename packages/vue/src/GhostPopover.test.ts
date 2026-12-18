@@ -1122,6 +1122,72 @@ describe('GhostPopover', () => {
       }
     })
 
+    it('leaves Shift+Tab to the browser when the trigger cannot take focus', async () => {
+      const { trigger, get } = await mountTabFixture(2)
+      const first = get('tab-stop-0')
+      first.focus()
+      trigger.setAttribute('disabled', '')
+      const event = tab(first, { shiftKey: true })
+      expect(event.defaultPrevented).toBe(false)
+      trigger.removeAttribute('disabled')
+      expect(tab(first, { shiftKey: true }).defaultPrevented).toBe(true)
+      expect(document.activeElement).toBe(trigger)
+    })
+
+    it('excludes a nested portaled popover when the outer trigger is the last stop', async () => {
+      mountAttached(
+        defineComponent({
+          setup() {
+            return () =>
+              h('div', [
+                h('button', { id: 'nest-before' }, 'Before'),
+                h(GhostPopover, null, {
+                  default: () => [
+                    h(GhostPopoverTrigger, { id: 'nest-outer' }, () => 'Outer'),
+                    h(GhostPopoverContent, null, () => [
+                      h(GhostPopover, null, {
+                        default: () => [
+                          h(
+                            GhostPopoverTrigger,
+                            { id: 'nest-inner' },
+                            () => 'Inner',
+                          ),
+                          h(GhostPopoverContent, null, () => [
+                            h('button', { id: 'nest-a' }, 'A'),
+                            h('button', { id: 'nest-b' }, 'B'),
+                          ]),
+                        ],
+                      }),
+                    ]),
+                  ],
+                }),
+              ])
+          },
+        }),
+      )
+      await flushPromises()
+      const get = (id: string) => {
+        const element = document.getElementById(id)
+        if (!element) throw new Error(`missing #${id}`)
+        return element
+      }
+      get('nest-outer').click()
+      await flushPromises()
+      await nextTick()
+      expect(document.activeElement).toBe(get('nest-inner'))
+      get('nest-inner').click()
+      await flushPromises()
+      await nextTick()
+      expect(document.activeElement).toBe(get('nest-a'))
+
+      const last = get('nest-b')
+      last.focus()
+      // Nothing follows the outer trigger, so the browser keeps the key
+      // instead of looping back to the inner content's first stop.
+      expect(tab(last).defaultPrevented).toBe(false)
+      expect(document.activeElement).toBe(last)
+    })
+
     it('registers no document Tab handling while closed', async () => {
       const { trigger, get } = await mountTabFixture(2)
       pressKey('Escape')

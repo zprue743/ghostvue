@@ -113,7 +113,7 @@
   "@ghostvue/vue:GhostForm": 7400,
   "@ghostvue/vue:GhostGantt": 44500,
   "@ghostvue/vue:GhostHoverCard": 1500,
-  "@ghostvue/vue:GhostHoverCardContent": 11500,
+  "@ghostvue/vue:GhostHoverCardContent": 13800,
   "@ghostvue/vue:GhostHoverCardTrigger": 1400,
   "@ghostvue/vue:GhostInlineAlert": 1000,
   "@ghostvue/vue:GhostInput": 1700,

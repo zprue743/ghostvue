@@ -127,8 +127,10 @@ test.describe('GhostHoverCard', () => {
       const escapeTarget = page.getByTestId('hover-card-escape-target')
 
       await trigger.scrollIntoViewIfNeeded()
+      // Default expect timeout: the 200ms openDelay plus positioning on the
+      // full playground home takes longer than 1s in Firefox and WebKit.
       await trigger.focus()
-      await expect(content).toBeVisible({ timeout: 1000 })
+      await expect(content).toBeVisible()
 
       // Tab from the trigger enters the portaled card, which takes the place
       // right after its trigger in the Tab order.
@@ -141,11 +143,11 @@ test.describe('GhostHoverCard', () => {
       // must close rather than staying open on stale triggerFocus
       await page.keyboard.press('Tab')
       await expect(escapeTarget).toBeFocused()
-      await expect(content).toHaveCount(0, { timeout: 1000 })
+      await expect(content).toHaveCount(0)
 
       // Reverse transfer: trigger -> content -> trigger -> outside
       await trigger.focus()
-      await expect(content).toBeVisible({ timeout: 1000 })
+      await expect(content).toBeVisible()
       await page.keyboard.press('Tab')
       await expect(link).toBeFocused()
       await page.keyboard.press('Shift+Tab')
@@ -155,7 +157,7 @@ test.describe('GhostHoverCard', () => {
 
       await escapeTarget.focus()
       await expect(escapeTarget).toBeFocused()
-      await expect(content).toHaveCount(0, { timeout: 1000 })
+      await expect(content).toHaveCount(0)
     } finally {
       await playground.close()
     }

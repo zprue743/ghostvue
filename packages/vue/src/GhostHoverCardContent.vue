@@ -23,7 +23,7 @@ import {
   type GhostHoverCardShiftOptions,
   type GhostHoverCardStrategy,
 } from './ghost-hover-card'
-import { getTabbableElements } from './get-tabbable-elements'
+import { getTabbableElements, isFocusable } from './get-tabbable-elements'
 import { getTriggerTabNeighbor } from './get-trigger-tab-neighbor'
 import { useBranchDismissableLayer } from './use-dismissable-layer'
 import { useFloating } from './use-floating'
@@ -152,11 +152,19 @@ const isPositioned = computed(
  * route in. Routing never closes the card: the usual `closeDelay` after focus
  * and pointer leave both trigger and card still applies.
  */
-function tabExit(backward: boolean): HTMLElement | null {
+function tabExit(
+  backward: boolean,
+  ignore: readonly HTMLElement[] = [],
+): HTMLElement | null {
   const trigger = context.triggerElement.value
   const content = contentElement.value
   if (!trigger || !content) return null
-  return backward ? trigger : getTriggerTabNeighbor(trigger, false, [content])
+  if (backward) {
+    // A trigger disabled or hidden while the content stays open cannot take
+    // focus; leave the key to the browser rather than swallow it.
+    return isFocusable(trigger) ? trigger : null
+  }
+  return getTriggerTabNeighbor(trigger, false, [content, ...ignore])
 }
 
 function resolveTab(event: KeyboardEvent): HTMLElement | null {

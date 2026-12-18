@@ -172,11 +172,19 @@ function hasFocusableAncestor(target: EventTarget | null): boolean {
  * four edges are routed here (spec: Tab order amendment). Leaving with Tab
  * never closes the non-modal popover and restores nothing.
  */
-function tabExit(backward: boolean): HTMLElement | null {
+function tabExit(
+  backward: boolean,
+  ignore: readonly HTMLElement[] = [],
+): HTMLElement | null {
   const trigger = context.triggerElement.value
   const content = contentElement.value
   if (!trigger || !content) return null
-  return backward ? trigger : getTriggerTabNeighbor(trigger, false, [content])
+  if (backward) {
+    // A trigger disabled or hidden while the content stays open cannot take
+    // focus; leave the key to the browser rather than swallow it.
+    return isFocusable(trigger) ? trigger : null
+  }
+  return getTriggerTabNeighbor(trigger, false, [content, ...ignore])
 }
 
 function resolveTab(event: KeyboardEvent): HTMLElement | null {

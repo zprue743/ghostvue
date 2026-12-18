@@ -971,6 +971,12 @@ describe('GhostHoverCard', () => {
     await flushPromises()
     expect(trigger.getAttribute('aria-expanded')).toBe('true')
 
+    // A trigger that cannot take focus leaves Shift+Tab to the browser.
+    get('hc-tab-first').focus()
+    trigger.setAttribute('disabled', '')
+    expect(tab(get('hc-tab-first'), true).defaultPrevented).toBe(false)
+    trigger.removeAttribute('disabled')
+
     get('hc-tab-last').focus()
     expect(tab(get('hc-tab-last')).defaultPrevented).toBe(true)
     expect(document.activeElement).toBe(get('hc-tab-after'))

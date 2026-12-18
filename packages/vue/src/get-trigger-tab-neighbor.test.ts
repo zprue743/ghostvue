@@ -115,8 +115,9 @@ describe('getTriggerTabNeighbor', () => {
       element: byId('outer'),
       tab: {
         resolve: () => null,
-        exit: (backward) => {
+        exit: (backward, ignore) => {
           exits.push(backward)
+          expect(ignore).toEqual([byId('inner')])
           return backward ? byId('outer-trigger') : byId('outer-after')
         },
       },
@@ -137,5 +138,41 @@ describe('getTriggerTabNeighbor', () => {
       byId('outer-first'),
     )
     expect(exits).toEqual([false])
+  })
+
+  it('keeps nested surface exclusions through the enclosing exit', () => {
+    // The outer trigger is the page's last stop; the inner portaled surface
+    // follows it in the document and must not count as its next stop.
+    render(`
+      <button id="outer-trigger">Outer</button>
+      <div id="outer"><button id="inner-trigger">Inner</button></div>
+      <div id="inner">
+        <button id="inner-first">Inner first</button>
+        <button id="inner-last">Inner last</button>
+      </div>
+    `)
+    const outer = byId('outer')
+    const entry: DismissableLayerEntry = {
+      id: Symbol('outer'),
+      element: outer,
+      tab: {
+        resolve: () => null,
+        exit: (backward, ignore) =>
+          backward
+            ? byId('outer-trigger')
+            : getTriggerTabNeighbor(byId('outer-trigger'), false, [
+                outer,
+                ...ignore,
+              ]),
+      },
+    }
+    pushDismissableLayer(entry)
+    cleanups.push(() => {
+      removeDismissableLayer(entry)
+    })
+
+    expect(
+      getTriggerTabNeighbor(byId('inner-trigger'), false, [byId('inner')]),
+    ).toBeNull()
   })
 })

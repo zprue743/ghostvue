@@ -20,9 +20,14 @@ export interface LayerTabRouting {
   /**
    * The stop reached when focus leaves the surface from its last stop
    * (`backward: false`) or its first stop (`backward: true`), as if the
-   * surface sat inline after its trigger.
+   * surface sat inline after its trigger. `ignore` lists further surfaces
+   * (such as a nested portaled popover) whose stops never count, or `null`
+   * to leave the key to the browser.
    */
-  readonly exit: (backward: boolean) => HTMLElement | null
+  readonly exit: (
+    backward: boolean,
+    ignore: readonly HTMLElement[],
+  ) => HTMLElement | null
 }
 
 export interface DismissableLayerEntry {

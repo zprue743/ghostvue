@@ -41,7 +41,10 @@ export function getTriggerTabNeighbor(
 
   const enclosing = findTabRoutedLayer(trigger)
   if (enclosing && !(neighbor && enclosing.element.contains(neighbor))) {
-    return enclosing.tab.exit(backward)
+    // Keep this call's exclusions: a nested portaled surface may sit after
+    // the enclosing trigger in the document and must not count as its next
+    // stop.
+    return enclosing.tab.exit(backward, surfaces)
   }
   if (neighbor) {
     return neighbor
