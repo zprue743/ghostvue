@@ -84,7 +84,9 @@
     "keyboard": {
       "Enter": "On GhostPopoverTrigger, opens or closes the popover and moves focus into it on open. On GhostPopoverClose, closes it and returns focus to the trigger.",
       "Space": "On GhostPopoverTrigger, opens or closes the popover and moves focus into it on open. On GhostPopoverClose, closes it and returns focus to the trigger.",
-      "Escape": "Closes the topmost open popover and returns focus to its trigger. Nested overlays close one layer per press."
+      "Escape": "Closes the topmost open popover and returns focus to its trigger. Nested overlays close one layer per press.",
+      "Tab": "Portaled or inline, the content takes the place right after the trigger in the Tab order. On the open trigger, moves to the first stop in the content (content with no stops is skipped). On the content's last stop, or the content itself, moves to the stop after the trigger. The popover stays open.",
+      "Shift+Tab": "On the content's first stop, or the content itself, moves to the trigger. On the stop after the open trigger, moves to the content's last stop, or to the trigger when the content has no stops. The popover stays open."
     },
     "requiredAriaAttributes": [
       "aria-haspopup",
@@ -126,6 +128,35 @@
               "title": "GhostPopover keyboard › Escape closes nested popovers one layer at a time from the keyboard @cross-browser",
               "package": "@ghostvue/vue"
             }
+          ],
+          "Tab": [
+            {
+              "spec": "tests/e2e/ghost-popover-tab-order.spec.ts",
+              "title": "GhostPopover Tab order › Tab and Shift+Tab cross both edges of portaled content and keep it open @cross-browser",
+              "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/ghost-popover-tab-order.spec.ts",
+              "title": "GhostPopover Tab order › portal=false keeps the same Tab order as portaled content @cross-browser",
+              "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/ghost-popover-tab-order.spec.ts",
+              "title": "GhostPopover Tab order › skips content with no stops, portaled and inline @cross-browser",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "Shift+Tab": [
+            {
+              "spec": "tests/e2e/ghost-popover-tab-order.spec.ts",
+              "title": "GhostPopover Tab order › Tab and Shift+Tab cross both edges of portaled content and keep it open @cross-browser",
+              "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/ghost-popover-tab-order.spec.ts",
+              "title": "GhostPopover Tab order › skips content with no stops, portaled and inline @cross-browser",
+              "package": "@ghostvue/vue"
+            }
           ]
         }
       },
@@ -146,6 +177,6 @@
   "spec": {
     "path": "docs/components/popover-spec.md",
     "status": "approved",
-    "evidence": "Approved and implemented (`GhostPopover` on `master`, GHO-78 complete). zprue743 approved the Tab order amendment on 2026-12-17 after an independent review; recorded in PR #890: https://github.com/zprue743/ghostvue/pull/890. Not yet implemented."
+    "evidence": "Approved and implemented (`GhostPopover` on `master`, GHO-78 complete). zprue743 approved the Tab order amendment on 2026-12-17 after an independent review; recorded in PR #890: https://github.com/zprue743/ghostvue/pull/890. Implemented."
   }
 }

@@ -10,7 +10,7 @@ packages:
   - '@ghostvue/themes'
 specStatus: approved
 approval:
-  evidence: 'Approved for minimal `GhostHoverCard` (GHO-100). Visual baselines use `pnpm test:visual:docker`. zprue743 approved the Tab order amendment on 2026-12-17 after an independent review; recorded in PR #890: https://github.com/zprue743/ghostvue/pull/890. Not yet implemented.'
+  evidence: 'Approved for minimal `GhostHoverCard` (GHO-100). Visual baselines use `pnpm test:visual:docker`. zprue743 approved the Tab order amendment on 2026-12-17 after an independent review; recorded in PR #890: https://github.com/zprue743/ghostvue/pull/890. Implemented.'
 manifests:
   - packages/vue/manifests/ghost-hover-card.manifest.json
   - packages/vue/manifests/ghost-hover-card-trigger.manifest.json
@@ -48,7 +48,7 @@ unresolvedQuestions: []
 
 # GhostHoverCard specification
 
-**Status:** Approved for minimal `GhostHoverCard` (GHO-100). Visual baselines use `pnpm test:visual:docker`. The [Tab order amendment](#tab-order-amendment) was approved on 2026-12-17 and is not yet implemented.
+**Status:** Approved for minimal `GhostHoverCard` (GHO-100). Visual baselines use `pnpm test:visual:docker`. The [Tab order amendment](#tab-order-amendment) was approved on 2026-12-17 and is implemented.
 
 ## Purpose and user problems
 
@@ -201,13 +201,13 @@ Follows WAI-ARIA APG non-modal dialog / disclosure-on-hover guidance and WCAG
 
 ### Keyboard interaction
 
-> The approved [Tab order amendment](#tab-order-amendment) replaces this
-> table once it ships. Until then the table describes shipped behavior.
-
-| Key      | Where               | Behavior                                                           |
-| -------- | ------------------- | ------------------------------------------------------------------ |
-| `Escape` | Document while open | Closes when `closeOnEscape` is `true`; focus stays on the trigger. |
-| `Tab`    | Trigger and content | Normal tab order; focus inside content keeps the card open.        |
+| Key         | Where                                                            | Behavior                                                                                      |
+| ----------- | ---------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
+| `Escape`    | Document while open                                              | Closes when `closeOnEscape` is `true`; focus stays where it is.                               |
+| `Tab`       | `GhostHoverCardTrigger` while the card is open and has a stop    | Moves focus to the first stop in the card. The card stays open.                               |
+| `Tab`       | Last stop in `GhostHoverCardContent`                             | Moves focus to the stop after the trigger. The card closes after `closeDelay`.                |
+| `Shift+Tab` | First stop in `GhostHoverCardContent`                            | Moves focus to the trigger. The card stays open.                                              |
+| `Tab`       | Trigger while the card is closed, still opening, or has no stops | Browser default. A card with no stops closes after `closeDelay` once the trigger loses focus. |
 
 Opening on hover does **not** move focus. Opening on focus follows delay timing
 without auto-moving focus into the card.
@@ -287,6 +287,10 @@ without auto-moving focus into the card.
   `tests/e2e/docs-examples.spec.ts`):** hover/focus show with delay, grace delay
   on leave, pointer onto interactive content, `Escape` dismissal, disabled
   trigger, and zero Axe violations.
+- **Tab order (`tests/e2e/ghost-hover-card-tab-order.spec.ts`,
+  `tests/e2e/ghost-hover-card.spec.ts`):** the
+  [Tab order amendment](#tab-order-amendment) tests on the test-only
+  `/overlay-tab-order.html` playground fixture, all tagged `@cross-browser`.
 
 ## Documentation plan
 
@@ -307,8 +311,8 @@ without auto-moving focus into the card.
 ## Tab order amendment {#tab-order-amendment}
 
 **Status:** Approved on 2026-12-17 by @zprue743 after an independent review;
-recorded in [PR #890](https://github.com/zprue743/ghostvue/pull/890). Not yet
-implemented.
+recorded in [PR #890](https://github.com/zprue743/ghostvue/pull/890).
+Implemented: its rows are in [Keyboard interaction](#keyboard-interaction).
 
 **Problem.** A hover card does not move focus on open, so `Tab` from the
 trigger is the only keyboard route into it. With the default portal that `Tab`

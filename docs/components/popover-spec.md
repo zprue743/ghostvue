@@ -11,7 +11,7 @@ packages:
   - '@ghostvue/themes'
 specStatus: approved
 approval:
-  evidence: 'Approved and implemented (`GhostPopover` on `master`, GHO-78 complete). zprue743 approved the Tab order amendment on 2026-12-17 after an independent review; recorded in PR #890: https://github.com/zprue743/ghostvue/pull/890. Not yet implemented.'
+  evidence: 'Approved and implemented (`GhostPopover` on `master`, GHO-78 complete). zprue743 approved the Tab order amendment on 2026-12-17 after an independent review; recorded in PR #890: https://github.com/zprue743/ghostvue/pull/890. Implemented.'
 manifests:
   - packages/vue/manifests/ghost-popover.manifest.json
   - packages/vue/manifests/ghost-popover-trigger.manifest.json
@@ -50,7 +50,7 @@ unresolvedQuestions: []
 
 # GhostPopover specification
 
-**Status:** Approved and implemented (`GhostPopover` on `master`, GHO-78 complete). The [Tab order amendment](#tab-order-amendment) was approved on 2026-12-17 and is not yet implemented.
+**Status:** Approved and implemented (`GhostPopover` on `master`, GHO-78 complete). The [Tab order amendment](#tab-order-amendment) was approved on 2026-12-17 and is implemented.
 
 ## Purpose and user problems
 
@@ -203,15 +203,16 @@ Follows WAI-ARIA APG disclosure / non-modal dialog guidance:
 
 ### Keyboard interaction
 
-> The approved [Tab order amendment](#tab-order-amendment) replaces the `Tab`
-> rows below once it ships. Until then the table describes shipped behavior.
-
-| Key                 | Where                              | Behavior                                                                                                         |
-| ------------------- | ---------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
-| `Enter` / `Space`   | `GhostPopoverTrigger`              | Toggles `open`. Non-button `as` elements also support `Enter` / `Space` with `role="button"` and `tabindex="0"`. |
-| `Escape`            | Topmost open `GhostPopoverContent` | Closes the topmost popover layer via `useDismissableLayer` and restores focus to the trigger.                    |
-| `Enter` / `Space`   | `GhostPopoverClose`                | Closes the popover and restores focus to the trigger.                                                            |
-| `Tab` / `Shift+Tab` | Inside `GhostPopoverContent`       | Moves freely without trapping (`useFocusScope` with `trapped: false`).                                           |
+| Key                 | Where                                                                          | Behavior                                                                                                                          |
+| ------------------- | ------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------- |
+| `Enter` / `Space`   | `GhostPopoverTrigger`                                                          | Toggles `open`. Non-button `as` elements also support `Enter` / `Space` with `role="button"` and `tabindex="0"`.                  |
+| `Escape`            | Topmost open `GhostPopoverContent`                                             | Closes the topmost popover layer via `useDismissableLayer` and restores focus to the trigger.                                     |
+| `Enter` / `Space`   | `GhostPopoverClose`                                                            | Closes the popover and restores focus to the trigger.                                                                             |
+| `Tab`               | `GhostPopoverTrigger` while open                                               | Moves focus to the first stop in the content. Content with no stops is skipped (see [Tab order amendment](#tab-order-amendment)). |
+| `Tab`               | Last stop in `GhostPopoverContent`, or the content itself when it has no stops | Moves focus to the stop after the trigger. The popover stays open.                                                                |
+| `Shift+Tab`         | First stop in `GhostPopoverContent`, or the content itself                     | Moves focus to the trigger. The popover stays open.                                                                               |
+| `Shift+Tab`         | The stop after the trigger, while open                                         | Moves focus to the last stop in the content, or to the trigger when the content has no stops.                                     |
+| `Tab` / `Shift+Tab` | Any other stop inside `GhostPopoverContent`                                    | Moves between the content's stops. Focus is never trapped.                                                                        |
 
 ### Focus behavior
 
@@ -290,6 +291,10 @@ Follows WAI-ARIA APG disclosure / non-modal dialog guidance:
   anchor, production docs page demo verification, and `@axe-core/playwright` zero
   violations. Nested popover dismissal and a portaled popover's Tab order inside
   a modal trap are tagged `@cross-browser` and also run in Firefox and WebKit.
+- **Tab order (`tests/e2e/ghost-popover-tab-order.spec.ts`,
+  `tests/e2e/dialog.spec.ts`, `packages/vue/src/get-trigger-tab-neighbor.test.ts`):**
+  the [Tab order amendment](#tab-order-amendment) tests on the test-only
+  `/overlay-tab-order.html` playground fixture, all tagged `@cross-browser`.
 
 ## Documentation plan
 
@@ -330,9 +335,8 @@ issue confirms coverage via the tests below rather than new public API.
 ## Tab order amendment {#tab-order-amendment}
 
 **Status:** Approved on 2026-12-17 by @zprue743 after an independent review;
-recorded in [PR #890](https://github.com/zprue743/ghostvue/pull/890). Not yet
-implemented: shipped code still lets `Tab` follow the portal to the end of the
-document.
+recorded in [PR #890](https://github.com/zprue743/ghostvue/pull/890).
+Implemented: its rows are in [Keyboard interaction](#keyboard-interaction).
 
 **Problem.** `GhostPopoverContent` is portaled to `<body>` by default. `Tab`
 past its last stop leaves the page and `Shift+Tab` from its first stop goes to

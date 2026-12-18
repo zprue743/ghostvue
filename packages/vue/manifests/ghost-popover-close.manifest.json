@@ -76,6 +76,6 @@
   "spec": {
     "path": "docs/components/popover-spec.md",
     "status": "approved",
-    "evidence": "Approved and implemented (`GhostPopover` on `master`, GHO-78 complete). zprue743 approved the Tab order amendment on 2026-12-17 after an independent review; recorded in PR #890: https://github.com/zprue743/ghostvue/pull/890. Not yet implemented."
+    "evidence": "Approved and implemented (`GhostPopover` on `master`, GHO-78 complete). zprue743 approved the Tab order amendment on 2026-12-17 after an independent review; recorded in PR #890: https://github.com/zprue743/ghostvue/pull/890. Implemented."
   }
 }

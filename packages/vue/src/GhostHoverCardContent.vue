@@ -23,8 +23,11 @@ import {
   type GhostHoverCardShiftOptions,
   type GhostHoverCardStrategy,
 } from './ghost-hover-card'
-import { useDismissableLayer } from './use-dismissable-layer'
+import { getTabbableElements, isFocusable } from './get-tabbable-elements'
+import { getTriggerTabNeighbor } from './get-trigger-tab-neighbor'
+import { useBranchDismissableLayer } from './use-dismissable-layer'
 import { useFloating } from './use-floating'
+import { isLeavingTabSequence } from './use-focus-scope'
 import { useGhostPresence } from './use-ghost-presence'
 
 defineOptions({
@@ -142,7 +145,50 @@ const isPositioned = computed(
   () => !context.triggerRegistered.value || floating.isPositioned.value,
 )
 
-useDismissableLayer(contentElement, {
+/**
+ * The card takes the place right after its trigger in the Tab order, so its
+ * links stay keyboard reachable with the default portal (spec: Tab order
+ * amendment). Opening never moves focus; Tab from the trigger is the only
+ * route in. Routing never closes the card: the usual `closeDelay` after focus
+ * and pointer leave both trigger and card still applies.
+ */
+function tabExit(
+  backward: boolean,
+  ignore: readonly HTMLElement[] = [],
+): HTMLElement | null {
+  const trigger = context.triggerElement.value
+  const content = contentElement.value
+  if (!trigger || !content) return null
+  if (backward) {
+    // A trigger disabled or hidden while the content stays open cannot take
+    // focus; leave the key to the browser rather than swallow it.
+    return isFocusable(trigger) ? trigger : null
+  }
+  return getTriggerTabNeighbor(trigger, false, [content, ...ignore])
+}
+
+function resolveTab(event: KeyboardEvent): HTMLElement | null {
+  const trigger = context.triggerElement.value
+  const content = contentElement.value
+  if (!props.portal || !trigger || !content || !trigger.isConnected) {
+    return null
+  }
+  const active = document.activeElement
+  const backward = event.shiftKey
+  const stops = getTabbableElements(content)
+  if (active && content.contains(active)) {
+    return isLeavingTabSequence(content, stops, active, backward)
+      ? tabExit(backward)
+      : null
+  }
+  if (active === trigger && !backward) {
+    return stops[0] ?? null
+  }
+  return null
+}
+
+useBranchDismissableLayer(contentElement, {
+  tab: { resolve: resolveTab, exit: tabExit },
   ignore: () => context.triggerElement.value,
   disableEscape: () => !context.closeOnEscape.value,
   onDismiss: () => {

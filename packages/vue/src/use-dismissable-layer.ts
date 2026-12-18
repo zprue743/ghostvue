@@ -13,7 +13,9 @@ import {
   hasDismissableLayers,
   pushDismissableLayer,
   removeDismissableLayer,
+  resolveLayerTab,
   type DismissableLayerEntry,
+  type LayerTabRouting,
 } from './dismissable-layer-stack'
 import { isImeComposing } from './is-ime-composing'
 
@@ -50,6 +52,12 @@ interface BranchDismissableLayerOptions extends UseDismissableLayerOptions {
   /** Portaled surfaces that share the root layer's focus and dismissal. */
   branches?: () => readonly HTMLElement[]
   onPointerInside?: (event: PointerEvent) => void
+  /**
+   * Routes `Tab` for a portaled surface that belongs right after its trigger
+   * in the Tab order. Served by the shared document `keydown` listener, so it
+   * lives only while the layer is registered (open and mounted).
+   */
+  tab?: LayerTabRouting
 }
 
 const layerOptions = new Map<symbol, BranchDismissableLayerOptions>()
@@ -78,6 +86,17 @@ function detachDocumentListeners(): void {
 }
 
 function handleDocumentKeyDown(event: KeyboardEvent): void {
+  if (event.key === 'Tab') {
+    // Bubble phase, so a consumer `preventDefault()` on the keydown opts out.
+    const target = resolveLayerTab(event)
+    if (target) {
+      event.preventDefault()
+      // No `preventScroll`: the browser's own Tab reveals the stop it moves
+      // to, and preventing the event cancels that.
+      target.focus()
+    }
+    return
+  }
   // Escape during IME composition cancels the composition, not the layer.
   // `isImeComposing` also covers WebKit's keyCode 229 keydown that arrives
   // after `compositionend` with `isComposing === false`.
@@ -266,6 +285,7 @@ function registerDismissableLayer(
           element,
           branches: options.branches,
           escapeOnly,
+          tab: options.tab,
         }
         layerOptions.set(entry.id, options)
         pushDismissableLayer(entry)

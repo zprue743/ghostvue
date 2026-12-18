@@ -930,44 +930,40 @@ describe('GhostDialog', () => {
                         { type: 'button', 'data-testid': 'dlg-top' },
                         'Top',
                       ),
-                      h(
-                        GhostPopover,
-                        { defaultOpen: true },
-                        {
-                          default: () => [
-                            h(
-                              GhostPopoverTrigger,
-                              { 'data-testid': 'portaled-pop-trigger' },
-                              () => 'Popover',
-                            ),
-                            h(
-                              GhostPopoverContent,
-                              {
-                                portal: true,
-                                'data-testid': 'portaled-pop-content',
-                              },
-                              () => [
-                                h(
-                                  'button',
-                                  {
-                                    type: 'button',
-                                    'data-testid': 'portaled-pop-a',
-                                  },
-                                  'A',
-                                ),
-                                h(
-                                  'button',
-                                  {
-                                    type: 'button',
-                                    'data-testid': 'portaled-pop-b',
-                                  },
-                                  'B',
-                                ),
-                              ],
-                            ),
-                          ],
-                        },
-                      ),
+                      h(GhostPopover, null, {
+                        default: () => [
+                          h(
+                            GhostPopoverTrigger,
+                            { 'data-testid': 'portaled-pop-trigger' },
+                            () => 'Popover',
+                          ),
+                          h(
+                            GhostPopoverContent,
+                            {
+                              portal: true,
+                              'data-testid': 'portaled-pop-content',
+                            },
+                            () => [
+                              h(
+                                'button',
+                                {
+                                  type: 'button',
+                                  'data-testid': 'portaled-pop-a',
+                                },
+                                'A',
+                              ),
+                              h(
+                                'button',
+                                {
+                                  type: 'button',
+                                  'data-testid': 'portaled-pop-b',
+                                },
+                                'B',
+                              ),
+                            ],
+                          ),
+                        ],
+                      }),
                     ],
                   ),
                 ],
@@ -978,11 +974,25 @@ describe('GhostDialog', () => {
     )
 
     await flushPromises()
+    // Opened after the modal, as a user would, so the modal's background
+    // `inert` pass does not cover the portaled content.
+    queryHtml('[data-testid="portaled-pop-trigger"]').click()
+    await flushPromises()
+    const popA = queryHtml('[data-testid="portaled-pop-a"]')
+    popA.focus()
+    const tabInPortal = pressKey('Tab', popA)
+    expect(tabInPortal.defaultPrevented).toBe(false)
+    expect(document.activeElement).toBe(popA)
+
+    // Tab from the last portaled stop continues after the trigger, which is
+    // the dialog's last stop, so the trap's wrap rule applies as it does inline.
     const popB = queryHtml('[data-testid="portaled-pop-b"]')
     popB.focus()
-    const tabInPortal = pressKey('Tab', popB)
-    expect(tabInPortal.defaultPrevented).toBe(false)
-    expect(document.activeElement).toBe(popB)
+    const tabOutOfPortal = pressKey('Tab', popB)
+    expect(tabOutOfPortal.defaultPrevented).toBe(true)
+    expect(document.activeElement).toBe(
+      document.querySelector('[data-testid="dlg-top"]'),
+    )
   })
 
   it('supports as/disabled/keyboard activation on Trigger and Close and custom aria-label/aria-describedby', async () => {

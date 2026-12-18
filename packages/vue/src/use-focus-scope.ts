@@ -10,7 +10,10 @@ import {
   type MaybeRefOrGetter,
 } from 'vue'
 
-import { isFocusInUpperDismissableLayer } from './dismissable-layer-stack'
+import {
+  isFocusInUpperDismissableLayer,
+  resolveLayerTab,
+} from './dismissable-layer-stack'
 import {
   getTabbableElements,
   isFocusable,
@@ -161,6 +164,21 @@ export function isFocusInExternalTrappedScope(
     isElementInScope(top.element, activeElement) ||
     isFocusInUpperDismissableLayer(top.element, activeElement)
   )
+}
+
+/**
+ * The active (topmost) trapped scope when it contains `node`. Internal: the
+ * shared trigger-neighbor helper measures Tab order inside the trap, with the
+ * trap's own wrap rule, so a portaled surface behaves as it would inline.
+ */
+export function getActiveFocusTrap(
+  node: Node,
+): { root: HTMLElement; loop: boolean } | undefined {
+  const top = getTopTrappedScope()
+  if (!top || !isElementInScope(top.element, node)) {
+    return undefined
+  }
+  return { root: top.element, loop: top.getLoop() }
 }
 
 /**
@@ -381,6 +399,12 @@ function handleDocumentKeyDown(event: KeyboardEvent): void {
   if (isFocusInUpperDismissableLayer(top.element, document.activeElement)) {
     return
   }
+  // A portaled popover opened from inside this scope places its content
+  // right after its trigger, so Tab from that trigger (or Shift+Tab from the
+  // stop after it) is the popover's to route, even at the trap's edge.
+  if (resolveLayerTab(event, top.element)) {
+    return
+  }
   handleTab(event, top.element, top.getLoop())
 }
 
@@ -399,25 +423,12 @@ function handleTab(
   }
 
   const active = document.activeElement
-  const isOutside = !active || !isElementInScope(root, active)
-  const isNonTabbableInside =
-    !isOutside && !(active instanceof HTMLElement && tabbables.includes(active))
-  const leavingStart =
-    event.shiftKey &&
-    (isOutside ||
-      active === first ||
-      (isNonTabbableInside && isBeforeTabbables(active, tabbables)))
-  const leavingEnd =
-    !event.shiftKey &&
-    (isOutside ||
-      active === last ||
-      (isNonTabbableInside && isAfterTabbables(active, tabbables)))
-
-  if (!leavingStart && !leavingEnd) {
+  if (!isLeavingTabSequence(root, tabbables, active, event.shiftKey)) {
     return
   }
 
   event.preventDefault()
+  const isOutside = !active || !isElementInScope(root, active)
   if (!loop && !isOutside) {
     return
   }
@@ -426,7 +437,38 @@ function handleTab(
   target.focus({ preventScroll: true })
 }
 
-function isBeforeTabbables(active: Element, tabbables: HTMLElement[]): boolean {
+/**
+ * Whether `Tab` (or `Shift+Tab` when `backward`) from `active` leaves the Tab
+ * sequence `tabbables` of `root`: focus outside `root`, on the edge stop, or
+ * on a non-tabbable node past that edge (such as `root` itself). A named
+ * native radio group counts as one stop, so any radio of the edge group is on
+ * the edge. Shared with the portaled popover and hover card Tab routing.
+ */
+export function isLeavingTabSequence(
+  root: HTMLElement,
+  tabbables: readonly HTMLElement[],
+  active: Element | null,
+  backward: boolean,
+): boolean {
+  const first = tabbables[0]
+  const last = tabbables[tabbables.length - 1]
+  if (!first || !last || !active || !isElementInScope(root, active)) {
+    return true
+  }
+  const isNonTabbableInside = !(
+    active instanceof HTMLElement && tabbables.includes(active)
+  )
+  return backward
+    ? active === first ||
+        (isNonTabbableInside && isBeforeTabbables(active, tabbables))
+    : active === last ||
+        (isNonTabbableInside && isAfterTabbables(active, tabbables))
+}
+
+function isBeforeTabbables(
+  active: Element,
+  tabbables: readonly HTMLElement[],
+): boolean {
   return tabbables.every(
     (tabbable) =>
       isSameRadioGroup(active, tabbable) ||
@@ -437,7 +479,10 @@ function isBeforeTabbables(active: Element, tabbables: HTMLElement[]): boolean {
   )
 }
 
-function isAfterTabbables(active: Element, tabbables: HTMLElement[]): boolean {
+function isAfterTabbables(
+  active: Element,
+  tabbables: readonly HTMLElement[],
+): boolean {
   return tabbables.every(
     (tabbable) =>
       isSameRadioGroup(active, tabbable) ||

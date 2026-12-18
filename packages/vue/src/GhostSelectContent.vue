@@ -27,7 +27,8 @@ import {
   type GhostSelectShiftOptions,
   type GhostSelectStrategy,
 } from './ghost-select'
-import { getTabbableElements, isFocusable } from './get-tabbable-elements'
+import { isFocusable } from './get-tabbable-elements'
+import { getTriggerTabNeighbor } from './get-trigger-tab-neighbor'
 import { isImeComposing } from './is-ime-composing'
 import { useDismissableLayer } from './use-dismissable-layer'
 import { useFloating } from './use-floating'
@@ -243,12 +244,11 @@ function closeOnTab(event: KeyboardEvent): void {
   const trigger = context.triggerElement.value
   const surface = contentElement.value
   if (trigger) {
-    const stops = getTabbableElements(trigger.ownerDocument).filter(
-      (stop) => !surface?.contains(stop),
+    const next = getTriggerTabNeighbor(
+      trigger,
+      event.shiftKey,
+      surface ? [surface] : [],
     )
-    const index = stops.indexOf(trigger)
-    const next =
-      index >= 0 ? stops[index + (event.shiftKey ? -1 : 1)] : undefined
     event.preventDefault()
     const target = next ?? trigger
     // No `preventScroll`: the browser's own Tab reveals the stop it moves to,

@@ -105,6 +105,14 @@ exposes `{ element, focus, blur }`.
 - **Non-modal semantics:** `GhostPopoverContent` sets `role="dialog"` without
   `aria-modal="true"`, allowing `Tab` to move normally through and out of the
   popover (`useFocusScope` with `trapped: false`).
+- **Tab order:** The content takes the place right after its trigger in the
+  `Tab` order, whether it is portaled (the default) or inline with
+  `portal=false`. `Tab` from the open trigger enters the content, `Tab` from
+  its last stop continues to the control after the trigger, and `Shift+Tab`
+  walks the same path back. Content with no tabbable controls is skipped.
+  Leaving with `Tab` keeps the popover open; `Escape` still closes it from
+  anywhere and returns focus to the trigger. Inside a modal `GhostDialog` the
+  dialog's own wrap rule applies at its edges.
 - **Focus entry & return:** Opening moves focus to the first `[data-autofocus]`
   or tabbable descendant inside `GhostPopoverContent` (or to the dialog
   container itself when none exist). Closing via `Escape`, `GhostPopoverClose`,

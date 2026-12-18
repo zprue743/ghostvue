@@ -84,7 +84,9 @@
     "role": "dialog",
     "apgPattern": "https://www.w3.org/WAI/ARIA/apg/patterns/disclosure/",
     "keyboard": {
-      "Escape": "Closes the open card when closeOnEscape is true. Focus stays where it is."
+      "Escape": "Closes the open card when closeOnEscape is true. Focus stays where it is.",
+      "Tab": "Portaled or inline, the card takes the place right after the trigger in the Tab order. On the trigger of an open card with stops, moves to the card's first stop; on the card's last stop, moves to the stop after the trigger. The card closes after closeDelay once focus and pointer leave both trigger and card.",
+      "Shift+Tab": "On the card's first stop, moves to the trigger. The card stays open."
     },
     "requiredAriaAttributes": [
       "aria-haspopup",
@@ -100,6 +102,25 @@
             {
               "spec": "tests/e2e/ghost-hover-card-keyboard.spec.ts",
               "title": "GhostHoverCard keyboard › opens on keyboard focus and Escape closes it while focus stays on the trigger @cross-browser",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "Tab": [
+            {
+              "spec": "tests/e2e/ghost-hover-card-tab-order.spec.ts",
+              "title": "GhostHoverCard Tab order (portaled) › Tab from the focused trigger enters the open card @cross-browser",
+              "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/ghost-hover-card-tab-order.spec.ts",
+              "title": "GhostHoverCard Tab order (portaled) › Tab from the last stop reaches the stop after the trigger and the card closes after closeDelay @cross-browser",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "Shift+Tab": [
+            {
+              "spec": "tests/e2e/ghost-hover-card-tab-order.spec.ts",
+              "title": "GhostHoverCard Tab order (portaled) › Shift+Tab from the first stop returns to the trigger with the card open @cross-browser",
               "package": "@ghostvue/vue"
             }
           ]
@@ -122,6 +143,6 @@
   "spec": {
     "path": "docs/components/hover-card-spec.md",
     "status": "approved",
-    "evidence": "Approved for minimal `GhostHoverCard` (GHO-100). Visual baselines use `pnpm test:visual:docker`. zprue743 approved the Tab order amendment on 2026-12-17 after an independent review; recorded in PR #890: https://github.com/zprue743/ghostvue/pull/890. Not yet implemented."
+    "evidence": "Approved for minimal `GhostHoverCard` (GHO-100). Visual baselines use `pnpm test:visual:docker`. zprue743 approved the Tab order amendment on 2026-12-17 after an independent review; recorded in PR #890: https://github.com/zprue743/ghostvue/pull/890. Implemented."
   }
 }

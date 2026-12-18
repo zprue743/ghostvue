@@ -80,7 +80,15 @@ Exposes `{ element, focus, blur }`.
 - **WCAG 1.4.13:** `closeDelay` preserves a grace period before hiding; pointer
   movement onto the card keeps it open while the trigger stays focused.
 - **Dismissal:** `Escape` and outside pointerdown close the card without trapping
-  focus. Tab moves through focusable content inside the card.
+  focus. Focus stays where it is.
+- **Tab order:** Opening never moves focus. The card takes the place right
+  after its trigger in the `Tab` order, portaled (the default) or inline, so
+  `Tab` from the focused trigger of an open card reaches its links and
+  buttons, `Tab` from the card's last control continues to the control after
+  the trigger, and `Shift+Tab` from its first control returns to the trigger.
+  `Tab` never closes the card itself: it closes `closeDelay` after focus and
+  pointer leave both the trigger and the card. Pressing `Tab` before
+  `openDelay` elapses moves on without entering the card.
 
 ## Specification
 
