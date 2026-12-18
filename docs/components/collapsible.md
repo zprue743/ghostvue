@@ -75,7 +75,10 @@ and render no visual treatment.
 
 `GhostCollapsible` owns `open` via `useControllableState` and assigns
 deterministic trigger/content ids via `useGhostId`. The content panel stays
-mounted and uses the native `hidden` attribute when collapsed.
+mounted and uses the native `hidden` attribute when collapsed. The example's
+short style block is a starting point to copy: it turns the trigger's marker and
+frames the panel through the `[data-state="open"]` hook, and dims a disabled
+trigger.
 
 ## API
 

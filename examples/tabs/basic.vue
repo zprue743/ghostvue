@@ -38,4 +38,29 @@ const selected = ref('profile')
   display: grid;
   gap: var(--ghost-space-stack-sm);
 }
+
+/* Bare state styles keyed on the parts' data hooks; copy and restyle. */
+.tabs [data-part='list'] {
+  display: flex;
+  border-block-end: 1px solid var(--ghost-border-default, GrayText);
+}
+
+.tabs [data-part='trigger'] {
+  padding: 0.375rem 0.75rem;
+  border: 0;
+  border-block-end: 2px solid transparent;
+  background: none;
+  color: var(--ghost-text-muted, GrayText);
+  font: inherit;
+}
+
+.tabs [data-part='trigger'][data-state='active'] {
+  border-block-end-color: var(--ghost-action-primary-bg, Highlight);
+  color: var(--ghost-text-default, CanvasText);
+  font-weight: 600;
+}
+
+.tabs [data-part='trigger']:disabled {
+  opacity: 0.5;
+}
 </style>
