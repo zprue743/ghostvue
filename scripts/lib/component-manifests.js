@@ -79,12 +79,51 @@ export function componentExamplePrefix(name) {
  */
 export const STYLE_RECIPE_EXAMPLE_DIRECTORIES = Object.freeze(['prose'])
 
+function escapeRegExp(text) {
+  return text.replaceAll(/[.*+?^${}()|[\]\\]/g, '\\$&')
+}
+
+/**
+ * Whether example source renders `name`: a `<GhostX` or `<ghost-x` tag, or a
+ * value import of `GhostX`. A mention in prose, a comment, or a type-only
+ * import does not count, and `GhostDataTable` does not match
+ * `GhostDataTableViewport` (nor `ghost-data-table` match
+ * `ghost-data-table-viewport`).
+ */
+export function exampleSourceNamesComponent(source, name) {
+  const pascal = escapeRegExp(name)
+  const kebab = escapeRegExp(pascalToKebab(name))
+  const tag = new RegExp(`<(?:${pascal}|${kebab})(?=[\\s/>])`)
+  if (tag.test(source)) return true
+  const imports = source.matchAll(
+    /import\s+(type\s+)?\{([^}]*)\}\s*from\s*['"][^'"]+['"]/g,
+  )
+  for (const [, typeOnly, specifiers] of imports) {
+    if (typeOnly) continue
+    // Compare the imported name, so `GhostX as Alias` counts and an inline
+    // `type GhostX` specifier does not.
+    if (
+      specifiers
+        .split(',')
+        .some((specifier) => specifier.trim().split(/\s+as\s+/)[0] === name)
+    )
+      return true
+  }
+  return false
+}
+
 /**
  * Every examples/<component>/<id>.vue file must be listed on a Ghost*
  * manifest, and every manifest example id must exist as that file. Files under
  * a {@link STYLE_RECIPE_EXAMPLE_DIRECTORIES} entry have no manifest owner.
  * Skips when the repository has no examples directory so fixture syncs
  * used by unit tests stay isolated.
+ *
+ * A manifest may list an example from its own `examples/<prefix>/` directory
+ * or any example whose source renders the component (see
+ * {@link exampleSourceNamesComponent}). The second case lets compound parts
+ * and shared family examples count as executable evidence without moving
+ * files, which would change ids that docs pages and visual baselines use.
  */
 export async function validateExampleManifests(repositoryRoot, componentNames) {
   const prefixes = componentNames?.map(componentExamplePrefix)
@@ -94,6 +133,9 @@ export async function validateExampleManifests(repositoryRoot, componentNames) {
     return violations
   }
 
+  // Every example file is a valid manifest target; only the ones in the
+  // selected components' own directories must be listed somewhere.
+  const existingIds = new Set()
   const fileIds = new Set()
   for await (const file of glob('*/*.vue', { cwd: examplesRoot })) {
     const id = file.replaceAll('\\', '/').replace(/\.vue$/, '')
@@ -103,6 +145,7 @@ export async function validateExampleManifests(repositoryRoot, componentNames) {
       )
     )
       continue
+    existingIds.add(id)
     if (!prefixes || prefixes.some((prefix) => id.startsWith(`${prefix}/`)))
       fileIds.add(id)
   }
@@ -134,14 +177,22 @@ export async function validateExampleManifests(repositoryRoot, componentNames) {
       owners.push(relativePath)
       referenced.set(id, owners)
 
-      if (!fileIds.has(id)) {
+      if (!existingIds.has(id)) {
         violations.push(
           `${relativePath} examples lists "${id}" but examples/${id}.vue does not exist`,
         )
+        continue
       }
-      if (prefix && !id.startsWith(`${prefix}/`)) {
+      if (
+        prefix &&
+        !id.startsWith(`${prefix}/`) &&
+        !exampleSourceNamesComponent(
+          await readFile(join(examplesRoot, `${id}.vue`), 'utf8'),
+          String(manifest.name),
+        )
+      ) {
         violations.push(
-          `${relativePath} example "${id}" does not belong to ${String(manifest.name)} (expected ${prefix}/*)`,
+          `${relativePath} example "${id}" does not belong to ${String(manifest.name)} (expected ${prefix}/* or an example that renders ${String(manifest.name)})`,
         )
       }
     }

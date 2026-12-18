@@ -110,6 +110,10 @@ export const PLACEHOLDER_DESCRIPTIONS: Readonly<{
 export function pascalToKebab(name: string): string
 export const STYLE_RECIPE_EXAMPLE_DIRECTORIES: readonly string[]
 export function componentExamplePrefix(name: string): string
+export function exampleSourceNamesComponent(
+  source: string,
+  name: string,
+): boolean
 export function validateExampleManifests(
   repositoryRoot: string,
   componentNames?: string[],

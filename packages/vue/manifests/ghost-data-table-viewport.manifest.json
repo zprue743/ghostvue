@@ -283,7 +283,9 @@
       }
     }
   },
-  "examples": [],
+  "examples": [
+    "data-table/virtual-ledger"
+  ],
   "spec": {
     "path": "docs/components/data-table-virtualization-spec.md",
     "status": "approved",
