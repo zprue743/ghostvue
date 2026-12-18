@@ -739,9 +739,44 @@ describe('GhostSlider', () => {
 
       await wrapper.setProps({ style: 'margin-block-start: 2rem' })
       expect(root.style.getPropertyValue('margin-block-start')).toBe('2rem')
-      expect(root.style.getPropertyValue('inline-size')).toBe(
-        orientation === 'vertical' ? '2.5rem' : '12rem',
+      // No inline default comes back once the consumer drops its size.
+      expect(root.style.getPropertyValue('inline-size')).toBe('')
+      wrapper.unmount()
+    },
+  )
+
+  it.each([
+    ['horizontal', '12rem', '2.5rem'],
+    ['vertical', '2.5rem', '12rem'],
+  ] as const)(
+    'leaves %s root display and size to author CSS and sizes it from content',
+    (orientation, inlineSize, blockSize) => {
+      const wrapper = mount(GhostSlider, {
+        props: { orientation },
+        attrs: { 'aria-label': 'Volume' },
+      })
+      const root = wrapper.get<HTMLElement>('.ghost-slider').element
+      // Inline declarations outrank every stylesheet rule, so the root keeps
+      // only the positioning context its rail needs.
+      expect(root.style.position).toBe('relative')
+      for (const property of ['display', 'inline-size', 'block-size']) {
+        expect(root.style.getPropertyValue(property)).toBe('')
+      }
+
+      const sizers = Array.from(root.children).filter(
+        (child): child is HTMLElement =>
+          child instanceof HTMLElement &&
+          !child.hasAttribute('data-part') &&
+          child.getAttribute('aria-hidden') === 'true',
       )
+      expect(sizers).toHaveLength(1)
+      const sizer = sizers[0]
+      expect(sizer?.style.getPropertyValue('inline-size')).toBe(inlineSize)
+      expect(sizer?.style.getPropertyValue('block-size')).toBe(blockSize)
+      // Capped by the root, so an author size smaller than the default never
+      // leaves the empty box overflowing it.
+      expect(sizer?.style.getPropertyValue('max-inline-size')).toBe('100%')
+      expect(sizer?.style.getPropertyValue('max-block-size')).toBe('100%')
       wrapper.unmount()
     },
   )

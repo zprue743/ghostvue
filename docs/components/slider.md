@@ -55,11 +55,37 @@ decreases it.
 
 ## Width {#width}
 
-A horizontal themed slider fills a `GhostField` and is 12rem wide elsewhere,
-such as in a toolbar or a table cell, following the
-[form control width rule](../themes/default.md#form-control-widths). Set
-`inline-size` through `class` or `style` to choose another width. A vertical
-slider keeps the headless 12rem height.
+Both sliders take their size from ordinary CSS on the root: a `class`, a media
+query, or `style`. Neither needs `!important`.
+
+- **Themed.** A horizontal slider fills a `GhostField` and is 12rem wide
+  elsewhere, such as in a toolbar or a table cell, following the
+  [form control width rule](../themes/default.md#form-control-widths). A
+  vertical slider is 12rem tall and 2.5rem wide. Set `inline-size` (or
+  `block-size` for a vertical slider) to choose another size, and `display:
+none` to hide it.
+- **Headless.** The root sets only `position: relative` inline. Its display is
+  the browser default for a `div`, `block`, and its default size comes from an
+  empty content box: 2.5rem thick and 12rem long. So a horizontal slider fills
+  a block container's width and is 12rem wide in a flex row or with
+  `display: inline-block`; a vertical slider is 12rem tall and fills a block
+  container's width with the rail centered. Set `inline-size` and
+  `block-size` on the root to size it, and `display` to change or hide it:
+
+```css
+.film-scrubber {
+  block-size: 1.5rem;
+  inline-size: 20rem;
+}
+
+@media (max-width: 30rem) {
+  .film-scrubber {
+    display: none;
+  }
+}
+```
+
+The rail spans the root, and the thumbs follow it, whatever size you give it.
 
 ## Accessibility
 

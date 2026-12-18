@@ -198,19 +198,33 @@ const rootBindings = computed(() => {
     ...base,
     ...passthrough,
     class: extraClass ? [base.class, extraClass] : base.class,
-    // The array form also parses a string consumer style, so it merges too.
-    style: normalizeStyle([
-      {
-        position: 'relative',
-        display: 'inline-block',
-        ...(props.orientation === 'vertical'
-          ? { blockSize: '12rem', inlineSize: '2.5rem' }
-          : { inlineSize: '12rem', blockSize: '2.5rem' }),
-      },
-      attrs.style,
-    ]),
+    // Only the rail's positioning context is inline. Display and size stay
+    // out of the inline style, which outranks every stylesheet rule, so an
+    // author class or media query can resize or hide the root (see
+    // the author CSS amendment in docs/components/slider-spec.md). The array
+    // form also parses a string consumer style, so it merges too.
+    style: normalizeStyle([{ position: 'relative' }, attrs.style]),
   }
 })
+
+/*
+ * The default size, given as content instead of a root size. Rail, track and
+ * thumbs are absolutely positioned, so without this empty in-flow box the root
+ * would collapse to no height. Being content, it yields to any `inline-size`
+ * or `block-size` an author sets on the root, and the 100% caps keep it from
+ * overflowing a root sized smaller than the default. In shrink-to-fit layouts
+ * (a flex row, `inline-block`) it still gives the root the 12rem length.
+ * The themed recipe's content width (ghost-slider.css) uses the same length.
+ */
+const sizerStyle = computed(() => ({
+  display: 'block',
+  pointerEvents: 'none' as const,
+  maxInlineSize: '100%',
+  maxBlockSize: '100%',
+  ...(props.orientation === 'vertical'
+    ? { inlineSize: '2.5rem', blockSize: '12rem' }
+    : { inlineSize: '12rem', blockSize: '2.5rem' }),
+}))
 
 defineExpose<GhostSliderExposed>({
   get element() {
@@ -251,6 +265,7 @@ defineExpose<GhostSliderExposed>({
         v-bind="{ ...thumbStateAttrs, ...thumb }"
       />
     </div>
+    <div aria-hidden="true" :style="sizerStyle" />
     <slot />
     <template v-if="rangeEndLabelHints">
       <GhostVisuallyHidden :id="minimumEndLabelId">{{
