@@ -23,8 +23,8 @@
     {
       "id": "line-chart/weekly-closures",
       "title": "Weekly issue closures with drill-down",
-      "description": "Enter or a click on a value opens the matching issues in a data table under the chart, with the count now and when charted. Back to chart returns focus to the value; a late response is ignored and a failed request shows an alert.",
-      "layer": "headless"
+      "description": "KPI tiles built from GhostCard, a heading, text and GhostBadge say whether Week 4 changed, in words, with \"No data\" and \"Not comparable\" states. Enter or a click on a value opens the matching issues in a data table under the chart, with the count now and when charted. Back to chart returns focus to the value; a late response is ignored and a failed request shows an alert.",
+      "layer": "themed"
     }
   ]
 }

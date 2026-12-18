@@ -1,5 +1,13 @@
 <script setup lang="ts">
+/*
+ * The KPI tiles are laid out by the opt-in layout recipe
+ * (`data-layout="grid"`) and use the themed GhostCard and GhostBadge, which
+ * theme themselves; the chart and drill-down stay headless.
+ */
+import '@ghostvue/themes/recipes/layout.css'
 import { computed, nextTick, ref, shallowRef, useId } from 'vue'
+
+import { GhostBadge, GhostCard } from '@ghostvue/themes'
 import {
   GhostButton,
   GhostDataTable,
@@ -153,9 +161,162 @@ function chartSeries(issues: readonly Issue[], label: Label): TeamSeries[] {
 
 const series = shallowRef<TeamSeries[]>(chartSeries(source.value, filter.value))
 
+// "Chart an empty response" stands in for a source that returned nothing, so
+// the chart shows its empty state and every tile says "No data".
+const emptyResponse = ref(false)
+
 function reloadChart(): void {
-  series.value = chartSeries(source.value, filter.value)
+  series.value = emptyResponse.value
+    ? []
+    : chartSeries(source.value, filter.value)
 }
+
+// ---- KPI tiles --------------------------------------------------------------
+
+/*
+ * "Did it change?" for the latest complete week, composed from shipped parts:
+ * a themed GhostCard per tile, a heading, text and a GhostBadge
+ * (docs/plans/analytics-charts.md, recommendation step 1). Tiles read the same
+ * charted series as the line chart, so they change only when it reloads.
+ *
+ * - Reading order is label, value, delta, in DOM order. Tiles hold no
+ *   controls, so they add no Tab stops.
+ * - The delta is text with its direction and comparison period ("Down 3 from
+ *   Week 3"). The badge color and arrow repeat it and never carry it alone.
+ * - A missing current value reads "No data", never 0, and gets no delta. A
+ *   missing previous value makes the delta "Not comparable". A measured zero
+ *   stays 0.
+ * - The tone is the app's judgment for this metric: more closures are good.
+ *   A metric such as opened bugs would pass `goodWhen: 'down'`, so the same
+ *   sign gets the opposite tone.
+ */
+
+// Week 4 (index 3) is the latest complete week in this fixture.
+const latestWeek = 3
+
+type Tone = 'success' | 'warning' | 'neutral'
+
+/** Which direction is good news for a metric. The app decides, per tile. */
+type GoodWhen = 'up' | 'down'
+
+interface Tile {
+  readonly key: string
+  readonly label: string
+  /** Display text: a formatted number, or "No data". */
+  readonly value: string
+  /** Follows a measured value ("bugs closed"); absent for "No data". */
+  readonly unit: string | undefined
+  readonly delta:
+    | { readonly text: string; readonly tone: Tone; readonly arrow: string }
+    | undefined
+}
+
+const numberFormat = new Intl.NumberFormat('en-US')
+const nouns: Record<Label, readonly [string, string]> = {
+  bug: ['bug', 'bugs'],
+  feature: ['feature', 'features'],
+}
+
+function valueAt(
+  entry: TeamSeries | undefined,
+  week: number,
+): number | undefined {
+  const pointKey = weeks[week]?.key
+  return entry?.values.find((value) => value.pointKey === pointKey)?.value
+}
+
+function buildTile(options: {
+  key: string
+  label: string
+  current: number | undefined
+  previous: number | undefined
+  /** Ends "Not comparable: Week 3 …" when `previous` is missing. */
+  missingBefore: string
+  goodWhen: GoodWhen
+}): Tile {
+  const { key, current, previous, goodWhen } = options
+  const label = `${options.label}, ${weeks[latestWeek]?.label ?? ''}`
+  const period = weeks[latestWeek - 1]?.label ?? 'the previous week'
+  if (current === undefined) {
+    return { key, label, value: 'No data', unit: undefined, delta: undefined }
+  }
+  const [one, many] = nouns[filter.value]
+  const unit = `${current === 1 ? one : many} closed`
+  const value = numberFormat.format(current)
+  if (previous === undefined) {
+    const text = `Not comparable: ${period} ${options.missingBefore}`
+    return {
+      key,
+      label,
+      value,
+      unit,
+      delta: { text, tone: 'neutral', arrow: '' },
+    }
+  }
+  const change = current - previous
+  if (change === 0) {
+    const text = `No change from ${period}`
+    return {
+      key,
+      label,
+      value,
+      unit,
+      delta: { text, tone: 'neutral', arrow: '' },
+    }
+  }
+  const up = change > 0
+  return {
+    key,
+    label,
+    value,
+    unit,
+    delta: {
+      text: `${up ? 'Up' : 'Down'} ${numberFormat.format(Math.abs(change))} from ${period}`,
+      // The metric's meaning picks the tone; the sign alone cannot.
+      tone: up === (goodWhen === 'up') ? 'success' : 'warning',
+      arrow: up ? '▲' : '▼',
+    },
+  }
+}
+
+const tiles = computed<Tile[]>(() => {
+  const byTeam = teams.map((team) => {
+    const entry = series.value.find((item) => item.team === team.key)
+    return {
+      team,
+      current: valueAt(entry, latestWeek),
+      previous: valueAt(entry, latestWeek - 1),
+    }
+  })
+  // More closures is good news for every tile here.
+  const perTeam = byTeam.map(({ team, current, previous }) =>
+    buildTile({
+      key: team.key,
+      label: team.label,
+      current,
+      previous,
+      missingBefore: 'has no data',
+      goodWhen: 'up',
+    }),
+  )
+  // A total over an incomplete week would understate it, so the total needs
+  // every team in both weeks and names the teams that are missing.
+  const missingNow = byTeam.some((row) => row.current === undefined)
+  const missingBefore = byTeam
+    .filter((row) => row.previous === undefined)
+    .map((row) => row.team.label)
+  const sum = (pick: (row: (typeof byTeam)[number]) => number | undefined) =>
+    byTeam.reduce((total, row) => total + (pick(row) ?? 0), 0)
+  const total = buildTile({
+    key: 'total',
+    label: 'Both teams',
+    current: missingNow ? undefined : sum((row) => row.current),
+    previous: missingBefore.length > 0 ? undefined : sum((row) => row.previous),
+    missingBefore: `is missing ${missingBefore.join(' and ')}`,
+    goodWhen: 'up',
+  })
+  return [...perTeam, total]
+})
 
 // ---- Simulated server --------------------------------------------------------
 
@@ -303,8 +464,8 @@ function backToChart(): void {
   }
 }
 
-function onFilterChange(): void {
-  // Close the results and chart the new filter; focus stays on the filter.
+function onQueryChange(): void {
+  // Close the results and chart the new query; focus stays on the control.
   requestNumber++
   results.value = undefined
   announcement.value = ''
@@ -326,7 +487,7 @@ const search = ref('')
       <h2 class="closures-demo__title">Weekly issue closures by team</h2>
       <label class="closures-demo__filter">
         Issue type
-        <select v-model="filter" @change="onFilterChange">
+        <select v-model="filter" @change="onQueryChange">
           <option
             v-for="(text, value) in filterLabels"
             :key="value"
@@ -336,6 +497,35 @@ const search = ref('')
           </option>
         </select>
       </label>
+    </div>
+    <div
+      data-layout="grid"
+      data-layout-gap="sm"
+      class="closures-demo__tiles"
+      data-testid="kpi-tiles"
+    >
+      <GhostCard
+        v-for="tile in tiles"
+        :key="tile.key"
+        class="closures-demo__tile"
+        :data-tile="tile.key"
+      >
+        <h3 class="closures-demo__tile-label">{{ tile.label }}</h3>
+        <p class="closures-demo__tile-value">
+          <span class="closures-demo__tile-number">{{ tile.value }}</span>
+          <span v-if="tile.unit" class="closures-demo__tile-unit">{{
+            ` ${tile.unit}`
+          }}</span>
+        </p>
+        <p v-if="tile.delta" class="closures-demo__tile-delta">
+          <GhostBadge :tone="tile.delta.tone">
+            <span v-if="tile.delta.arrow" aria-hidden="true">{{
+              tile.delta.arrow
+            }}</span>
+            {{ tile.delta.text }}
+          </GhostBadge>
+        </p>
+      </GhostCard>
     </div>
     <GhostLineChart
       ref="chart"
@@ -361,6 +551,14 @@ const search = ref('')
       <label
         ><input v-model="failNextRequest" type="checkbox" /> Fail the next
         request</label
+      >
+      <label
+        ><input
+          v-model="emptyResponse"
+          type="checkbox"
+          @change="onQueryChange"
+        />
+        Chart an empty response</label
       >
     </fieldset>
 
@@ -634,6 +832,36 @@ const search = ref('')
 .closures-demo__filter {
   display: inline-flex;
   gap: 0.5rem;
+}
+/* Three tiles share a row from about 40rem; narrower, they stack. */
+.closures-demo__tiles {
+  --ghost-layout-min: 12rem;
+}
+.closures-demo__tile-label {
+  font-size: 0.875rem;
+  font-weight: 600;
+  margin: 0;
+}
+.closures-demo__tile-value {
+  margin: 0.25rem 0;
+}
+.closures-demo__tile-number {
+  font-size: 1.75rem;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  line-height: 1.2;
+}
+.closures-demo__tile-unit,
+.closures-demo__tile-value:not(:has(.closures-demo__tile-unit)) {
+  color: var(--ghost-text-muted, GrayText);
+}
+.closures-demo__tile-delta {
+  margin: 0;
+}
+/* A long delta ("Not comparable: Week 3 is missing Platform") wraps inside a
+ * narrow tile instead of overflowing it. */
+.closures-demo__tile-delta .ghost-badge {
+  white-space: normal;
 }
 .closures-demo__controls {
   border: 1px dashed var(--ghost-border-default, GrayText);
