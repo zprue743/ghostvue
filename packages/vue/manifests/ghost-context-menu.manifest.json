@@ -3,7 +3,7 @@
   "source": "generated",
   "name": "GhostContextMenu",
   "package": "@ghostvue/vue",
-  "status": "experimental",
+  "status": "beta",
   "description": "Provides open state and a pointer anchor for a context menu with flat or nested file and item actions.",
   "summary": "Right-click menu of actions for the item under the pointer.",
   "props": [

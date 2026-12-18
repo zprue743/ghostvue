@@ -3,7 +3,7 @@
   "source": "generated",
   "name": "GhostCollapsible",
   "package": "@ghostvue/vue",
-  "status": "experimental",
+  "status": "beta",
   "description": "Headless disclosure root provider. Manages controlled/uncontrolled open state via useControllableState and deterministic trigger/content IDs via useGhostId.",
   "summary": "Show and hide one section of content.",
   "props": [

@@ -3,7 +3,7 @@
   "source": "generated",
   "name": "GhostButton",
   "package": "@ghostvue/vue",
-  "status": "experimental",
+  "status": "beta",
   "description": "Headless native action control. useGhostButton owns behavior; GhostButton is the thin unstyled element. Themed visual props live on @ghostvue/themes.",
   "summary": "Button for actions, with loading and disabled states.",
   "props": [

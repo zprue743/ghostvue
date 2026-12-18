@@ -3,7 +3,7 @@
   "source": "generated",
   "name": "GhostInlineAlert",
   "package": "@ghostvue/vue",
-  "status": "experimental",
+  "status": "beta",
   "description": "Inline contextual feedback with optional live-region semantics. useGhostInlineAlert supplies root bindings; GhostInlineAlert renders title, message, and actions slots.",
   "summary": "Message in the page for success, warnings, or errors.",
   "props": [

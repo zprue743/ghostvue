@@ -3,7 +3,7 @@
   "source": "generated",
   "name": "GhostPagination",
   "package": "@ghostvue/vue",
-  "status": "experimental",
+  "status": "beta",
   "description": "Headless pagination navigation with first, previous, next, last, and numbered page controls. useGhostPagination owns page state; getPaginationRange builds ellipsis markers.",
   "summary": "Page number links for moving through long lists.",
   "props": [

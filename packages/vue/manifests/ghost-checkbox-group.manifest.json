@@ -3,7 +3,7 @@
   "source": "generated",
   "name": "GhostCheckboxGroup",
   "package": "@ghostvue/vue",
-  "status": "experimental",
+  "status": "beta",
   "description": "Headless native checkbox group root with string[] v-model, form reset, and focus restoration on focused member removal.",
   "summary": "Set of checkboxes that share one list of chosen values.",
   "props": [

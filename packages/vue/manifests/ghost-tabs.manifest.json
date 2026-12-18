@@ -3,7 +3,7 @@
   "source": "generated",
   "name": "GhostTabs",
   "package": "@ghostvue/vue",
-  "status": "experimental",
+  "status": "beta",
   "description": "Headless, renderless tabs root. Owns the selected value (controlled or uncontrolled), activation mode, orientation, and text direction, and wires `GhostTabsList`, `GhostTabsTrigger`, and `GhostTabsContent` into the APG tabs pattern. The accessibility contract below describes the composite those parts render.",
   "summary": "Switch between panels of related content in one place.",
   "props": [

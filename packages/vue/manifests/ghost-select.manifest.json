@@ -3,7 +3,7 @@
   "source": "generated",
   "name": "GhostSelect",
   "package": "@ghostvue/vue",
-  "status": "experimental",
+  "status": "beta",
   "description": "Headless single- or multiple-value listbox combobox root with v-model, hidden form input(s), and overlay listbox content.",
   "summary": "Pick one or more options from a popup list.",
   "props": [

@@ -3,7 +3,7 @@
   "source": "generated",
   "name": "GhostSlider",
   "package": "@ghostvue/vue",
-  "status": "experimental",
+  "status": "beta",
   "description": "Headless range input with APG slider semantics, optional two-thumb range mode, stepped keyboard interaction, and hidden form inputs. GhostSlider is the unstyled root; useGhostSlider owns the model.",
   "summary": "Drag or use arrow keys to pick a value or range.",
   "props": [

@@ -3,7 +3,7 @@
   "source": "generated",
   "name": "GhostDropdownMenu",
   "package": "@ghostvue/vue",
-  "status": "experimental",
+  "status": "beta",
   "description": "Menu button that opens a floating list of actions, with keyboard movement, typeahead, checkbox and radio items, and nested menus.",
   "summary": "Button that opens a list of actions.",
   "props": [
