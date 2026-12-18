@@ -39,7 +39,8 @@
     ]
   },
   "examples": [
-    "scroll-spy/themed"
+    "scroll-spy/themed",
+    "scroll-spy/hero"
   ],
   "spec": {
     "path": "docs/components/scroll-spy-spec.md",

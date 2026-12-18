@@ -2,6 +2,7 @@ import { defineComponent, h, ref, type PropType } from 'vue'
 
 import {
   GhostScrollSpy as GhostUnstyledScrollSpy,
+  type GhostScrollSpyBeforeFirst,
   type GhostScrollSpyElement,
   type GhostScrollSpyExposed,
   type GhostScrollSpyHistoryMode,
@@ -45,6 +46,10 @@ const GhostScrollSpyComponent = defineComponent({
     },
     focusTarget: { type: Boolean, default: true },
     travelSettleMs: { type: Number, default: 180 },
+    beforeFirst: {
+      type: String as PropType<GhostScrollSpyBeforeFirst>,
+      default: 'first',
+    },
   },
   setup(props, { attrs, slots, expose }) {
     const inner = ref<GhostScrollSpyExposed | null>(null)
@@ -75,6 +80,7 @@ const GhostScrollSpyComponent = defineComponent({
           historyMode: props.historyMode,
           focusTarget: props.focusTarget,
           travelSettleMs: props.travelSettleMs,
+          beforeFirst: props.beforeFirst,
           ...(props.modelValue !== undefined
             ? { modelValue: props.modelValue }
             : {}),

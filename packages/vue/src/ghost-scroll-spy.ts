@@ -25,6 +25,12 @@ export type GhostScrollSpyOrientation = 'vertical' | 'horizontal'
 /** Scroll travel direction exposed on the root while the page is moving. */
 export type GhostScrollSpyTravelDirection = 'down' | 'up'
 
+/**
+ * What is active while the reading line is above the first target: the first
+ * target (`'first'`, the default) or no target (`'none'`).
+ */
+export type GhostScrollSpyBeforeFirst = 'first' | 'none'
+
 /** Scroll container for measurement and programmatic scrolling. */
 export type GhostScrollSpyContainer = HTMLElement | Window | null | undefined
 
@@ -62,6 +68,13 @@ export interface GhostScrollSpyProps {
   focusTarget?: boolean
   /** @default 180 */
   travelSettleMs?: number
+  /**
+   * What is active while the reading line is above the first target.
+   * `'none'` leaves every link inactive there, including in server markup
+   * when neither `modelValue` nor `defaultValue` is set.
+   * @default 'first'
+   */
+  beforeFirst?: GhostScrollSpyBeforeFirst
 }
 
 /** Scoped slot props on {@link GhostScrollSpy}. */
@@ -168,6 +181,7 @@ export interface UseGhostScrollSpyOptions {
   historyMode?: MaybeRefOrGetter<GhostScrollSpyHistoryMode | undefined>
   focusTarget?: MaybeRefOrGetter<boolean | undefined>
   travelSettleMs?: MaybeRefOrGetter<number | undefined>
+  beforeFirst?: MaybeRefOrGetter<GhostScrollSpyBeforeFirst | undefined>
   onActivate?: (detail: GhostScrollSpyActivateDetail) => void
 }
 

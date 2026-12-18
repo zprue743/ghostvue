@@ -101,7 +101,7 @@ test.describe('ScrollSpy guide', () => {
   }) => {
     await page.goto(`${docsUrl}/components/scroll-spy.html`)
     const frames = page.locator('[data-example-id^="scroll-spy/"]')
-    await expect(frames).toHaveCount(3)
+    await expect(frames).toHaveCount(4)
     expect(
       await frames.evaluateAll((nodes) =>
         nodes.map((node) => [
@@ -111,6 +111,7 @@ test.describe('ScrollSpy guide', () => {
       ),
     ).toEqual([
       ['scroll-spy/themed', 'themed'],
+      ['scroll-spy/hero', 'themed'],
       ['scroll-spy/basic', 'headless'],
       ['scroll-spy/composable', 'headless'],
     ])
@@ -185,6 +186,144 @@ test.describe('ScrollSpy guide', () => {
     await exerciseLead(page, preview)
     await expectNoAxeViolations(page, {
       include: '[data-testid="ghost-example-preview"]',
+    })
+  })
+
+  test.describe('hero above the first section', () => {
+    const heroId = 'scroll-spy/hero'
+    const heroTitles = [
+      'Pack the essentials',
+      'Choose a route',
+      'Check the weather',
+    ] as const
+
+    /** No rail link or item carries any active state. */
+    async function expectNoneActive(rail: Locator): Promise<void> {
+      await expect(rail.locator('[aria-current]')).toHaveCount(0)
+      await expect(rail.locator('[data-state="active"]')).toHaveCount(0)
+    }
+
+    /** Inline overall progress the rail root writes on each measurement. */
+    async function railProgress(rail: Locator): Promise<string> {
+      return rail.evaluate((element) => {
+        if (!(element instanceof HTMLElement)) throw new Error('Missing rail')
+        return element.style.getPropertyValue('--ghost-scroll-spy-progress')
+      })
+    }
+
+    /** Scrolls the panel so `sectionId` starts `offset` px below its top. */
+    async function scrollSectionTo(
+      panel: Locator,
+      sectionId: string,
+      offset: number,
+    ): Promise<void> {
+      await panel.evaluate(
+        (element, [id, gap]) => {
+          const target = element.querySelector(`#${id}`)
+          if (!(target instanceof HTMLElement)) {
+            throw new Error('Missing section')
+          }
+          element.scrollTop +=
+            target.getBoundingClientRect().top -
+            element.getBoundingClientRect().top -
+            gap
+        },
+        [sectionId, offset] as const,
+      )
+    }
+
+    test('marks no section on a full-height hero until the first one reaches the reading line', async ({
+      page,
+      playgroundUrl,
+    }) => {
+      await page.emulateMedia({ reducedMotion: 'reduce' })
+      const preview = await waitForExamplePreview(page, playgroundUrl, heroId)
+      const rail = preview.getByRole('navigation', { name: 'Guide sections' })
+      const panel = preview.getByRole('region', { name: 'Plan a day hike' })
+      await expect(rail.getByRole('link')).toHaveText([...heroTitles])
+
+      // The hero fills the panel, so the first section starts below it.
+      const layout = await panel.evaluate((element) => {
+        const hero = element.querySelector('header')
+        const first = element.querySelector('#trip-pack')
+        if (!hero || !first) throw new Error('Missing hero or section')
+        const panelTop = element.getBoundingClientRect().top
+        return {
+          panelHeight: element.clientHeight,
+          heroHeight: hero.getBoundingClientRect().height,
+          firstTop: first.getBoundingClientRect().top - panelTop,
+        }
+      })
+      expect(layout.heroHeight).toBeGreaterThan(layout.panelHeight * 0.8)
+      expect(layout.firstTop).toBeGreaterThanOrEqual(layout.panelHeight)
+
+      // At load, after the first measurement has run.
+      // Mount writes '0'; the first measurement writes '0.0000'.
+      await expect.poll(() => railProgress(rail)).toBe('0.0000')
+      await expectNoneActive(rail)
+
+      // Still above the 64px reading line: nothing is marked.
+      await scrollSectionTo(panel, 'trip-pack', 80)
+      await expect.poll(() => railProgress(rail)).not.toBe('0.0000')
+      await expectNoneActive(rail)
+
+      // Past the reading line the first section activates as usual.
+      await scrollSectionTo(panel, 'trip-pack', 40)
+      const first = rail.getByRole('link', { name: 'Pack the essentials' })
+      await expect(first).toHaveAttribute('aria-current', 'location')
+      await expect(first).toHaveAttribute('data-state', 'active')
+      await expect(rail.locator('[aria-current]')).toHaveCount(1)
+
+      await scrollSectionTo(panel, 'trip-route', 0)
+      await expect(
+        rail.getByRole('link', { name: 'Choose a route' }),
+      ).toHaveAttribute('aria-current', 'location')
+
+      // Back at the top the rail clears again.
+      await panel.evaluate((element) => {
+        element.scrollTop = 0
+      })
+      await expectNoneActive(rail)
+
+      // Link activation still marks and focuses the chosen section.
+      await rail.getByRole('link', { name: 'Check the weather' }).focus()
+      await page.keyboard.press('Enter')
+      await expect(page.locator('#trip-weather')).toBeFocused()
+      await expect(
+        rail.getByRole('link', { name: 'Check the weather' }),
+      ).toHaveAttribute('aria-current', 'location')
+
+      await expectNoAxeViolations(page, {
+        include: '[data-testid="ghost-example-preview"]',
+      })
+    })
+
+    test('server-rendered docs markup marks no hero link but keeps the default rail current', async ({
+      browser,
+      docsUrl,
+    }) => {
+      // Without JavaScript the page is exactly the server-rendered markup.
+      const context = await browser.newContext({ javaScriptEnabled: false })
+      try {
+        const page = await context.newPage()
+        await page.goto(`${docsUrl}/components/scroll-spy.html`)
+        const hero = page.locator(`[data-example-id="${heroId}"]`)
+        const heroRail = hero.getByRole('navigation', {
+          name: 'Guide sections',
+        })
+        await expect(heroRail.getByRole('link')).toHaveText([...heroTitles])
+        await expectNoneActive(heroRail)
+
+        // The default rail on the same page still ships its first link current.
+        const lead = page
+          .locator(`[data-example-id="${leadId}"]`)
+          .getByRole('navigation', { name: 'Article sections' })
+        await expect(lead.locator('a[aria-current="location"]')).toHaveText([
+          sectionTitles[0],
+        ])
+      } finally {
+        await context.close()
+      }
     })
   })
 })

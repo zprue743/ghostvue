@@ -5,6 +5,7 @@ import type { GhostHostAttributes } from './ghost-host-attributes'
 import {
   ghostScrollSpyContextKey,
   resolveScrollSpyHtmlElement,
+  type GhostScrollSpyBeforeFirst,
   type GhostScrollSpyElement,
   type GhostScrollSpyExposed,
   type GhostScrollSpyOrientation,
@@ -34,7 +35,8 @@ const props = withDefaults(
       modelValue?: string | undefined
       /**
        * Initial active section id in uncontrolled mode. When neither this
-       * nor `modelValue` is set, the first enabled link starts active.
+       * nor `modelValue` is set, the first enabled link starts active unless
+       * `beforeFirst` is `none`.
        */
       defaultValue?: string | undefined
       /** Layout axis of the rail, exposed as `data-orientation` on the root. */
@@ -79,6 +81,14 @@ const props = withDefaults(
        * `travelDirection` slot prop clear.
        */
       travelSettleMs?: number
+      /**
+       * What is active while the reading line is above the first section:
+       * `first` keeps the first section active, and `none` leaves every link
+       * inactive (no `aria-current`), including in server-rendered markup
+       * when neither `modelValue` nor `defaultValue` is set. Use `none` when
+       * a hero or intro sits above the first section.
+       */
+      beforeFirst?: GhostScrollSpyBeforeFirst
     } & /* @vue-ignore */ GhostHostAttributes<'nav'>
   >(),
   {
@@ -89,6 +99,7 @@ const props = withDefaults(
     historyMode: 'replace',
     focusTarget: true,
     travelSettleMs: 180,
+    beforeFirst: 'first',
   },
 )
 
@@ -156,6 +167,7 @@ const scrollSpy = useGhostScrollSpy({
   historyMode: () => props.historyMode,
   focusTarget: () => props.focusTarget,
   travelSettleMs: () => props.travelSettleMs,
+  beforeFirst: () => props.beforeFirst,
   onValueChange: (next) => {
     emit('update:modelValue', next)
   },

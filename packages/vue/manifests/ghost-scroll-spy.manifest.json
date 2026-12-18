@@ -16,6 +16,14 @@
       "deprecated": false
     },
     {
+      "name": "beforeFirst",
+      "type": "GhostScrollSpyBeforeFirst",
+      "default": "first",
+      "required": false,
+      "description": "What is active while the reading line is above the first section:\n`first` keeps the first section active, and `none` leaves every link\ninactive (no `aria-current`), including in server-rendered markup\nwhen neither `modelValue` nor `defaultValue` is set. Use `none` when\na hero or intro sits above the first section.",
+      "deprecated": false
+    },
+    {
       "name": "container",
       "type": "HTMLElement | null | Window",
       "required": false,
@@ -26,7 +34,7 @@
       "name": "defaultValue",
       "type": "string",
       "required": false,
-      "description": "Initial active section id in uncontrolled mode. When neither this\nnor `modelValue` is set, the first enabled link starts active.",
+      "description": "Initial active section id in uncontrolled mode. When neither this\nnor `modelValue` is set, the first enabled link starts active unless\n`beforeFirst` is `none`.",
       "deprecated": false
     },
     {
@@ -235,6 +243,7 @@
   "examples": [
     "scroll-spy/basic",
     "scroll-spy/themed",
+    "scroll-spy/hero",
     "scroll-spy/composable"
   ],
   "spec": {

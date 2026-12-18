@@ -62,14 +62,33 @@ interface ContainerHarness {
   scrollSpy: ReturnType<typeof ref<GhostScrollSpyExposed | null>>
 }
 
+interface ScrollportLayout {
+  sectionOffsets: Record<string, number>
+  scrollHeight: number
+  clientHeight: number
+}
+
+const defaultLayout: ScrollportLayout = {
+  sectionOffsets: { alpha: 0, beta: 400, gamma: 800 },
+  scrollHeight: 1200,
+  clientHeight: 200,
+}
+
+/*
+ * A 400px hero above the first section. The 200px scrollport puts the default
+ * 0.4 reading line at 80px, so Alpha reaches it at scrollTop 320.
+ */
+const heroLayout: ScrollportLayout = {
+  sectionOffsets: { alpha: 400, beta: 800, gamma: 1200 },
+  scrollHeight: 1600,
+  clientHeight: 200,
+}
+
 function mockScrollport(
   container: HTMLDivElement,
+  layout: ScrollportLayout = defaultLayout,
 ): ContainerHarness['setScrollTop'] {
-  const sectionOffsets: Record<string, number> = {
-    alpha: 0,
-    beta: 400,
-    gamma: 800,
-  }
+  const { sectionOffsets } = layout
   let scrollTop = 0
 
   Object.defineProperty(container, 'scrollTop', {
@@ -81,11 +100,11 @@ function mockScrollport(
   })
   Object.defineProperty(container, 'scrollHeight', {
     configurable: true,
-    get: () => 1200,
+    get: () => layout.scrollHeight,
   })
   Object.defineProperty(container, 'clientHeight', {
     configurable: true,
-    get: () => 200,
+    get: () => layout.clientHeight,
   })
   container.scrollTo = vi.fn((options?: ScrollToOptions | number) => {
     if (typeof options === 'number') {
@@ -125,11 +144,14 @@ function mountContainerHarness(
     reversed?: ReturnType<typeof ref<boolean>>
     duplicateBeta?: boolean
     historyMode?: 'replace' | 'push' | 'none'
+    beforeFirst?: MaybeRef<'first' | 'none' | undefined>
+    defaultValue?: string
+    layout?: ScrollportLayout
   } = {},
 ): ContainerHarness {
   const container = document.createElement('div')
   document.body.append(container)
-  const setScrollTop = mockScrollport(container)
+  const setScrollTop = mockScrollport(container, options.layout)
   const showGamma = options.showGamma ?? ref(options.extraLinks ?? true)
   const scrollSpy = ref<GhostScrollSpyExposed | null>(null)
 
@@ -139,6 +161,7 @@ function mountContainerHarness(
         return () => {
           const probeOffset = toValue(options.probeOffset)
           const endThreshold = toValue(options.endThreshold)
+          const beforeFirst = toValue(options.beforeFirst)
           const spyProps = {
             container,
             modelValue: toValue(options.modelValue),
@@ -147,6 +170,10 @@ function mountContainerHarness(
             ref: scrollSpy,
             ...(probeOffset === undefined ? {} : { probeOffset }),
             ...(endThreshold === undefined ? {} : { endThreshold }),
+            ...(beforeFirst === undefined ? {} : { beforeFirst }),
+            ...(options.defaultValue === undefined
+              ? {}
+              : { defaultValue: options.defaultValue }),
           }
           const links = [
             { target: 'alpha', label: 'Alpha' },
@@ -161,8 +188,14 @@ function mountContainerHarness(
             h(GhostScrollSpyList, null, () =>
               (options.showLinks?.value === false ? [] : links).map(
                 ({ target, label }) =>
-                  h(GhostScrollSpyItem, { key: label }, () =>
-                    h(GhostScrollSpyLink, { target }, () => label),
+                  h(
+                    GhostScrollSpyItem,
+                    // Items name their target only in beforeFirst cases, which
+                    // assert item state; other cases keep the original markup.
+                    options.beforeFirst === undefined
+                      ? { key: label }
+                      : { key: label, target },
+                    () => h(GhostScrollSpyLink, { target }, () => label),
                   ),
               ),
             ),
@@ -179,6 +212,21 @@ function mountContainerHarness(
 
 function activeLinkText(wrapper: ReturnType<typeof mount>): string {
   return wrapper.get('a[data-state="active"]').text()
+}
+
+/** Links and items carrying any active state, as `tag:text` pairs. */
+function activeState(wrapper: ReturnType<typeof mount>): string[] {
+  return wrapper
+    .findAll('[aria-current], [data-state="active"]')
+    .map(
+      (element) => `${element.element.tagName.toLowerCase()}:${element.text()}`,
+    )
+}
+
+function sectionProgress(wrapper: ReturnType<typeof mount>): string {
+  return wrapper
+    .get('nav')
+    .element.style.getPropertyValue('--ghost-scroll-spy-section-progress')
 }
 
 describe('useGhostScrollSpy', () => {
@@ -794,5 +842,140 @@ describe('useGhostScrollSpy', () => {
     const wrapper = mount(Harness)
     attached.push(wrapper)
     expect(active).toBeUndefined()
+  })
+
+  describe('beforeFirst', () => {
+    it('keeps the first link active above a hero by default', async () => {
+      const { wrapper } = mountContainerHarness({ layout: heroLayout })
+      expect(activeLinkText(wrapper)).toBe('Alpha')
+      await flushScrollSpyMeasure()
+      expect(activeLinkText(wrapper)).toBe('Alpha')
+    })
+
+    it('marks no link above the first section at load, past it, and back at the top', async () => {
+      const { wrapper, setScrollTop, scrollSpy } = mountContainerHarness({
+        layout: heroLayout,
+        beforeFirst: 'none',
+      })
+      const spy = wrapper.getComponent(GhostScrollSpy)
+      // Before the first measurement too: setup does not pick the first link.
+      expect(activeState(wrapper)).toEqual([])
+      await flushScrollSpyMeasure()
+      expect(activeState(wrapper)).toEqual([])
+      expect(scrollSpy.value?.activeId).toBeUndefined()
+      expect(sectionProgress(wrapper)).toBe('0.0000')
+
+      await setScrollTop(319)
+      expect(activeState(wrapper)).toEqual([])
+      expect(sectionProgress(wrapper)).toBe('0.0000')
+
+      await setScrollTop(320)
+      expect(activeState(wrapper)).toEqual(['li:Alpha', 'a:Alpha'])
+      expect(sectionProgress(wrapper)).toBe('0.0000')
+
+      await setScrollTop(520)
+      expect(activeLinkText(wrapper)).toBe('Alpha')
+      expect(sectionProgress(wrapper)).toBe('0.2500')
+
+      await setScrollTop(750)
+      expect(activeLinkText(wrapper)).toBe('Beta')
+
+      await setScrollTop(0)
+      expect(activeState(wrapper)).toEqual([])
+      expect(sectionProgress(wrapper)).toBe('0.0000')
+      expect(spy.emitted('update:modelValue')).toEqual([
+        ['alpha'],
+        ['beta'],
+        [undefined],
+      ])
+    })
+
+    it('proposes undefined to a controlled parent above the first section', async () => {
+      const modelValue = ref<string | undefined>('alpha')
+      const { wrapper, setScrollTop } = mountContainerHarness({
+        layout: heroLayout,
+        beforeFirst: 'none',
+        modelValue,
+      })
+      const spy = wrapper.getComponent(GhostScrollSpy)
+      await flushScrollSpyMeasure()
+      expect(spy.emitted('update:modelValue')).toEqual([[undefined]])
+      // The parent kept its value, so the rendered state follows the prop.
+      expect(activeLinkText(wrapper)).toBe('Alpha')
+
+      await setScrollTop(10)
+      expect(spy.emitted('update:modelValue')).toEqual([[undefined]])
+
+      modelValue.value = undefined
+      await flushScrollSpyMeasure()
+      expect(activeState(wrapper)).toEqual([])
+
+      await setScrollTop(750)
+      expect(spy.emitted('update:modelValue')).toEqual([[undefined], ['beta']])
+    })
+
+    it('renders defaultValue first, then reconciles to no section above the first', async () => {
+      const { wrapper } = mountContainerHarness({
+        layout: heroLayout,
+        beforeFirst: 'none',
+        defaultValue: 'beta',
+      })
+      const spy = wrapper.getComponent(GhostScrollSpy)
+      expect(activeLinkText(wrapper)).toBe('Beta')
+      await flushScrollSpyMeasure()
+      expect(activeState(wrapper)).toEqual([])
+      expect(spy.emitted('update:modelValue')).toEqual([[undefined]])
+    })
+
+    it('applies the reading line in a container that cannot scroll', async () => {
+      const { wrapper } = mountContainerHarness({
+        layout: { ...heroLayout, scrollHeight: 200 },
+        beforeFirst: 'none',
+      })
+      await flushScrollSpyMeasure()
+      expect(activeState(wrapper)).toEqual([])
+      expect(
+        wrapper
+          .get('nav')
+          .element.style.getPropertyValue('--ghost-scroll-spy-progress'),
+      ).toBe('0.0000')
+    })
+
+    it('clears instead of falling back to the first link when the active link is removed', async () => {
+      const showGamma = ref(true)
+      const { wrapper, setScrollTop } = mountContainerHarness({
+        layout: heroLayout,
+        beforeFirst: 'none',
+        showGamma,
+      })
+      await setScrollTop(1400)
+      expect(activeLinkText(wrapper)).toBe('Gamma')
+
+      showGamma.value = false
+      await nextTick()
+      // The default would select Alpha here; 'none' waits for a measurement.
+      expect(activeState(wrapper)).toEqual([])
+      await flushScrollSpyMeasure()
+      // Without Gamma the end threshold marks Beta, now the last target.
+      expect(activeLinkText(wrapper)).toBe('Beta')
+    })
+
+    it('remeasures when beforeFirst changes at a fixed scroll position', async () => {
+      const beforeFirst = ref<'first' | 'none'>('none')
+      const { wrapper } = mountContainerHarness({
+        layout: heroLayout,
+        beforeFirst,
+      })
+      await flushScrollSpyMeasure()
+      expect(activeState(wrapper)).toEqual([])
+
+      beforeFirst.value = 'first'
+      await flushScrollSpyMeasure()
+      expect(activeLinkText(wrapper)).toBe('Alpha')
+
+      beforeFirst.value = 'none'
+      await flushScrollSpyMeasure()
+      expect(activeState(wrapper)).toEqual([])
+    })
   })
 })

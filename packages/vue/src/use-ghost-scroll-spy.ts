@@ -243,6 +243,8 @@ export function useGhostScrollSpy(
 
   const travelSettleMs = computed(() => toValue(options.travelSettleMs) ?? 180)
 
+  const beforeFirst = computed(() => toValue(options.beforeFirst) ?? 'first')
+
   const defaultUncontrolled = computed(
     () =>
       toValue(options.modelValue) === undefined && !hasExplicitDefault.value,
@@ -262,7 +264,9 @@ export function useGhostScrollSpy(
   const activeId = computed(() => modelValue.value)
 
   function ensureInitialSelection(target: string): void {
-    if (!defaultUncontrolled.value) {
+    // With 'none' the reader may be above the first target, so server markup
+    // and the first client render leave every link inactive until measured.
+    if (!defaultUncontrolled.value || beforeFirst.value === 'none') {
       return
     }
     modelValue.value ??= target
@@ -315,9 +319,14 @@ export function useGhostScrollSpy(
         modelValue.value !== undefined &&
         !enabledEntries.value.has(modelValue.value)
       ) {
-        modelValue.value = sortRegistryEntries(registry.value).find(
-          (entry) => !entry.disabled,
-        )?.target
+        // With 'none' the first link is not a safe fallback; the scheduled
+        // measurement resolves the section under the reading line instead.
+        modelValue.value =
+          beforeFirst.value === 'none'
+            ? undefined
+            : sortRegistryEntries(registry.value).find(
+                (entry) => !entry.disabled,
+              )?.target
       }
       scheduleMeasure()
     }
@@ -515,6 +524,7 @@ export function useGhostScrollSpy(
           progress,
           probeOffset.value,
           endThreshold.value,
+          beforeFirst.value,
         )
       : 0
 
@@ -531,17 +541,20 @@ export function useGhostScrollSpy(
     let nextActive: string | undefined
     if (measured.length === 0) {
       nextActive = undefined
-    } else if (!scrollable) {
+    } else if (!scrollable && beforeFirst.value === 'first') {
       nextActive = measured[0]?.target
     } else {
+      // A non-scrollable container with 'none' still applies the reading
+      // line (progress is 0), so a hero that fills it keeps links inactive.
       const index = resolveScrollSpyActiveIndex(
         tops,
         viewportHeight,
         progress,
         probeOffset.value,
         endThreshold.value,
+        beforeFirst.value,
       )
-      nextActive = measured[index]?.target
+      nextActive = index < 0 ? undefined : measured[index]?.target
     }
 
     const current = modelValue.value
@@ -599,7 +612,7 @@ export function useGhostScrollSpy(
     scheduleMeasure()
   }
 
-  watch([probeOffset, endThreshold], scheduleMeasure)
+  watch([probeOffset, endThreshold, beforeFirst], scheduleMeasure)
 
   watch(
     rootElement,
