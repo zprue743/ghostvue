@@ -53,7 +53,9 @@
     "keyboard": {},
     "requiredAriaAttributes": []
   },
-  "examples": [],
+  "examples": [
+    "toast-provider/export-queue"
+  ],
   "spec": {
     "path": "docs/components/toast-spec.md",
     "status": "approved",
