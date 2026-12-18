@@ -303,6 +303,7 @@
   "examples": [
     "slider/basic",
     "slider/range",
+    "slider/photo-compare",
     "slider/vertical",
     "slider/value-text"
   ],

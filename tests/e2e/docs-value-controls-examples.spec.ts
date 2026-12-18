@@ -203,8 +203,9 @@ const guides: Guide[] = [
       ['slider/vertical', 'themed'],
       ['slider/basic', 'headless'],
       ['slider/range', 'headless'],
+      ['slider/photo-compare', 'headless'],
     ],
-    headless: ['slider/basic', 'slider/range'],
+    headless: ['slider/basic', 'slider/range', 'slider/photo-compare'],
     anchors: [
       'basic-use',
       'range-mode',
@@ -214,6 +215,7 @@ const guides: Guide[] = [
       'accessibility',
       'value-text',
       'advanced-headless-composition',
+      'use-ghost-slider',
     ],
     walk: walkPriceFilter,
   },
