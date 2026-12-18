@@ -277,6 +277,40 @@ describe('styling hooks', () => {
     expect(markdown).not.toContain('aria-label')
   })
 
+  it('keeps hooks that a root and a sub-component both render', () => {
+    const markdown = renderStylingHooks([
+      {
+        manifest: manifest('GhostList', {
+          parts: [{ name: 'list', description: 'List host.' }],
+          states: [{ name: 'invalid', description: 'List is invalid.' }],
+          attributes: [
+            { name: 'data-disabled', values: [], description: 'List off.' },
+          ],
+        }),
+        sourcePath: 'x.json',
+      },
+      {
+        manifest: manifest('GhostListOption', {
+          parts: [{ name: 'option', description: 'Option row.' }],
+          states: [{ name: 'invalid', description: 'Option is invalid.' }],
+          attributes: [
+            { name: 'data-disabled', values: [], description: 'Option off.' },
+          ],
+        }),
+        sourcePath: 'y.json',
+      },
+    ])
+    expect(markdown).toContain(
+      '| `GhostList` | `data-state="invalid"` | List is invalid. |',
+    )
+    expect(markdown).toContain(
+      '| `GhostList` | `data-disabled` (presence) | List off. |',
+    )
+    expect(markdown).toContain(
+      '| `GhostListOption` | `data-disabled` (presence) | Option off. |',
+    )
+  })
+
   it('says so when a family declares no hooks', () => {
     const markdown = renderStylingHooks([
       { manifest: manifest('GhostEmpty', {}), sourcePath: 'x.json' },

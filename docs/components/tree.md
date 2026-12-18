@@ -195,6 +195,7 @@ Select on these attributes instead of element structure. They are stable public 
 | `GhostTree`        | `data-part="root"`                 | role="tree" container rendered by GhostTree.                                                                      |
 | `GhostTree`        | `data-ghost-tree` (presence)       | Marker present on the GhostTree root.                                                                             |
 | `GhostTree`        | `data-dir`: `ltr`, `rtl`           | Resolved writing direction on the GhostTree root.                                                                 |
+| `GhostTree`        | `data-disabled` (presence)         | Present on the root when the whole tree is disabled.                                                              |
 | `GhostTreeGroup`   | `data-part="group"`                | role="group" child container rendered by GhostTreeGroup.                                                          |
 | `GhostTreeGroup`   | `data-state="open"`                | Owning branch is expanded.                                                                                        |
 | `GhostTreeGroup`   | `data-state="closed"`              | Owning branch is collapsed.                                                                                       |

@@ -375,6 +375,8 @@ Select on these attributes instead of element structure. They are stable public 
 | Component                   | Hook                      | Description                                                                                         |
 | --------------------------- | ------------------------- | --------------------------------------------------------------------------------------------------- |
 | `GhostFileUpload`           | `data-part="root"`        | State owner element (div). Internal picker, form-input mirror, and announcer are not styling hooks. |
+| `GhostFileUpload`           | `data-state="invalid"`    | invalid prop or native required failure from the mirror. Wins over disabled.                        |
+| `GhostFileUpload`           | `data-state="disabled"`   | Root is disabled.                                                                                   |
 | `GhostFileUploadDropzone`   | `data-part="dropzone"`    | Drop target rendered by GhostFileUploadDropzone.                                                    |
 | `GhostFileUploadDropzone`   | `data-state="dragging"`   | A file drag is over the zone. Wins over invalid and disabled.                                       |
 | `GhostFileUploadDropzone`   | `data-state="invalid"`    | Root is invalid.                                                                                    |

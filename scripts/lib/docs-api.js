@@ -274,9 +274,10 @@ export function stylingFamily(slug, manifestNames, pageSlugs) {
  * Styling hook rows and stylable ARIA attributes for one page's family.
  *
  * Some root manifests summarize hooks their sub-components render (the
- * `GhostDialog` manifest lists `data-part="trigger"`). A root row is dropped
- * when a sub-component declares the same hook, so each hook appears once,
- * against the component whose element carries it.
+ * `GhostDialog` manifest lists `data-part="trigger"`). When a root lists a
+ * sub-component's part, its rows that a sub-component also declares are
+ * dropped, so each hook appears once, against the component whose element
+ * carries it. Otherwise the root's rows all stay.
  *
  * @param {readonly StylingHooksManifest[]} family page component first
  */
@@ -314,11 +315,18 @@ function stylingRows(family) {
   const memberKeys = new Set(
     members.flatMap((manifest) => hooks(manifest).map((row) => row.key)),
   )
+  // Only a root that lists a sub-component's `data-part` is a summary; then
+  // its other shared hooks are summaries too. A root that lists none of them
+  // renders its shared hooks itself (`GhostListbox` and its options both set
+  // `data-disabled`), so those rows stay.
+  const summarizes =
+    root !== undefined &&
+    root.styling.parts.some((part) => memberKeys.has(`part:${part.name}`))
   /** @type {string[][]} */
   const rows = []
   for (const manifest of family) {
     for (const row of hooks(manifest)) {
-      if (manifest === root && memberKeys.has(row.key)) continue
+      if (manifest === root && summarizes && memberKeys.has(row.key)) continue
       rows.push([code(manifest.name), row.hook, text(row.description)])
     }
   }

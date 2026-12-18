@@ -243,6 +243,7 @@ Select on these attributes instead of element structure. They are stable public 
 | `GhostListbox`       | `data-part="listbox"`                        | role="listbox" root rendered by GhostListbox.                             |
 | `GhostListbox`       | `data-orientation`: `vertical`, `horizontal` | Mirrors aria-orientation on the root.                                     |
 | `GhostListbox`       | `data-multiple` (presence)                   | Present on the root in multiple mode.                                     |
+| `GhostListbox`       | `data-disabled` (presence)                   | Present on a disabled root.                                               |
 | `GhostListboxGroup`  | `data-part="group"`                          | role="group" container rendered by GhostListboxGroup.                     |
 | `GhostListboxLabel`  | `data-part="label"`                          | Group label rendered by GhostListboxLabel.                                |
 | `GhostListboxOption` | `data-part="option"`                         | role="option" row rendered by GhostListboxOption.                         |
