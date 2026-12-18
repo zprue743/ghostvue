@@ -745,12 +745,9 @@ describe('GhostSlider', () => {
     },
   )
 
-  it.each([
-    ['horizontal', '12rem', '2.5rem'],
-    ['vertical', '2.5rem', '12rem'],
-  ] as const)(
-    'leaves %s root display and size to author CSS and sizes it from content',
-    (orientation, inlineSize, blockSize) => {
+  it.each(['horizontal', 'vertical'] as const)(
+    'leaves %s root display and size to author CSS',
+    (orientation) => {
       const wrapper = mount(GhostSlider, {
         props: { orientation },
         attrs: { 'aria-label': 'Volume' },
@@ -763,20 +760,6 @@ describe('GhostSlider', () => {
         expect(root.style.getPropertyValue(property)).toBe('')
       }
 
-      const sizers = Array.from(root.children).filter(
-        (child): child is HTMLElement =>
-          child instanceof HTMLElement &&
-          !child.hasAttribute('data-part') &&
-          child.getAttribute('aria-hidden') === 'true',
-      )
-      expect(sizers).toHaveLength(1)
-      const sizer = sizers[0]
-      expect(sizer?.style.getPropertyValue('inline-size')).toBe(inlineSize)
-      expect(sizer?.style.getPropertyValue('block-size')).toBe(blockSize)
-      // Capped by the root, so an author size smaller than the default never
-      // leaves the empty box overflowing it.
-      expect(sizer?.style.getPropertyValue('max-inline-size')).toBe('100%')
-      expect(sizer?.style.getPropertyValue('max-block-size')).toBe('100%')
       wrapper.unmount()
     },
   )

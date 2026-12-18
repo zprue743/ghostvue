@@ -325,9 +325,10 @@ centering to both the rail and thumb.
 Root layout: the root's only inline style is `position: relative`, the rail's
 positioning context. Display and size come from stylesheets, so a consumer
 `class` or media query sizes or hides the root (see the
-[Author CSS sizing amendment](#author-css-sizing-amendment)). An empty
-`aria-hidden` box inside the root gives the default size as content: 12rem
-long and 2.5rem thick, capped at the root's size.
+[Author CSS sizing amendment](#author-css-sizing-amendment)). Empty
+`aria-hidden` boxes inside the root give the default size as content: 12rem
+long and 2.5rem thick, capped at the root's size. Default-slot content starts
+at the top of the root and shares that box.
 
 Themed width: a horizontal `@ghostvue/themes` `GhostSlider` follows the
 [form control width rule](../themes/default.md#form-control-widths). With no
@@ -646,10 +647,14 @@ advice held only for the themed wrapper, which removed the inline width.
 
 - The headless root's inline style is `position: relative` merged with the
   consumer `style`. It sets no `display`, `inline-size` or `block-size`.
-- An empty, `aria-hidden` block inside the root, after the rail, gives the
-  default size as content: horizontal 12rem by 2.5rem, vertical 2.5rem by
-  12rem, each capped at 100% of the root. It is not a part and has no
-  `data-part`; its markup is not a public contract.
+- Empty, `aria-hidden` boxes inside the root give the default size as
+  content: horizontal 12rem by 2.5rem, vertical 2.5rem by 12rem, each capped
+  at 100% of the root. A zero-width float before the default slot holds the
+  block-axis default, and a zero-height block after the slot holds the
+  inline-axis default and clears the float. Default-slot content, such as a
+  visible label, therefore starts at the top of the root and shares its box
+  instead of following the default size in block flow. The boxes are not
+  parts and have no `data-part`; their markup is not a public contract.
 - Consequences: an unstyled root is 2.5rem thick (12rem tall when vertical).
   It is 12rem long in shrink-to-fit layouts (a flex row, `display:
 inline-block`) and fills a block container otherwise. Any author
@@ -677,15 +682,17 @@ share this problem and is unchanged.
   headless root without `!important` now applies where it used to be ignored.
 - Themed sliders render as before. Their `display` can now be overridden by a
   consumer class.
-- Accessibility is unchanged: the content box is `aria-hidden` and empty, and
+- Accessibility is unchanged: the sizing boxes are `aria-hidden` and empty, and
   roles, names, values, keyboard and focus behavior do not change.
 
 ### Test plan
 
 - Unit: the root has no inline `display`, `inline-size` or `block-size` in
-  either orientation, and the content box carries the default size and caps.
+  either orientation.
 - Browser (`tests/e2e/slider-author-css.spec.ts`, fixture
   `apps/playground/slider-author-css.html`): at 390px a class sets the root's
   `inline-size` and a media query hides another root with `display: none`; an
   unstyled root is 12rem by 2.5rem in a flex row; rail and thumb positions
-  follow an author-sized root horizontally and vertically, in LTR and RTL.
+  follow an author-sized root horizontally and vertically, in LTR and RTL; a
+  visible default-slot label starts at the top of an unstyled, a vertical and a
+  class-sized root without changing its size or rail geometry.

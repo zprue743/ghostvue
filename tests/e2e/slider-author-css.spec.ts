@@ -58,6 +58,44 @@ test('an unstyled headless slider keeps the 12rem x 2.5rem default in a flex row
   expect(Math.round(fallback.height)).toBe(40)
 })
 
+test('default-slot content starts at the top of the root and leaves its size alone', async ({
+  page,
+}) => {
+  const cases = [
+    // Unstyled in a flex row: the 12rem x 2.5rem default.
+    { id: 'slider-slot-default', width: 192, height: 40 },
+    { id: 'slider-slot-vertical', width: TALL.width, height: TALL.height },
+    { id: 'slider-slot-classed', ...SCRUBBER },
+  ]
+  for (const { id, width, height } of cases) {
+    const root = slider(page, id)
+    await root.scrollIntoViewIfNeeded()
+    const rootBox = await box(root)
+    expect(Math.round(rootBox.width), id).toBe(width)
+    expect(Math.round(rootBox.height), id).toBe(height)
+
+    const labelBox = await box(root.locator('.slot-label'))
+    // The label shares the root's box with the default size instead of
+    // following it in block flow.
+    expect(labelBox.y, id).toBeCloseTo(rootBox.y, 0)
+    expect(labelBox.y + labelBox.height, id).toBeLessThanOrEqual(
+      rootBox.y + rootBox.height + 0.5,
+    )
+
+    // The rail still spans the root on its value axis.
+    const railBox = await box(root.locator('[data-part="rail"]'))
+    if (id === 'slider-slot-vertical') {
+      expect(railBox.height, id).toBeCloseTo(rootBox.height, 0)
+    } else {
+      expect(railBox.width, id).toBeCloseTo(rootBox.width, 0)
+      expect(railBox.y + railBox.height / 2, id).toBeCloseTo(
+        rootBox.y + rootBox.height / 2,
+        0,
+      )
+    }
+  }
+})
+
 for (const id of ['h-ltr', 'h-rtl', 'v-ltr', 'v-rtl'] as const) {
   test(`rail and thumb follow an author-sized ${id} root`, async ({ page }) => {
     const vertical = id.startsWith('v-')

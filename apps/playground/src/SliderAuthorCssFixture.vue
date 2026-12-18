@@ -43,6 +43,33 @@ const geometry = [
     </div>
   </section>
 
+  <section aria-labelledby="slot-title">
+    <h2 id="slot-title">Default slot</h2>
+    <div class="row">
+      <GhostSlider
+        aria-label="Labelled default"
+        :default-value="25"
+        data-testid="slider-slot-default"
+        ><span class="slot-label">Volume</span></GhostSlider
+      >
+      <GhostSlider
+        class="tall"
+        orientation="vertical"
+        aria-label="Labelled vertical"
+        :default-value="25"
+        data-testid="slider-slot-vertical"
+        ><span class="slot-label">Gain</span></GhostSlider
+      >
+    </div>
+    <GhostSlider
+      class="scrubber"
+      aria-label="Labelled classed"
+      :default-value="25"
+      data-testid="slider-slot-classed"
+      ><span class="slot-label">Position</span></GhostSlider
+    >
+  </section>
+
   <section aria-labelledby="geometry-title">
     <h2 id="geometry-title">Geometry</h2>
     <div class="geometry">
@@ -87,6 +114,13 @@ const geometry = [
   display: flex;
   flex-wrap: wrap;
   gap: 1rem;
+}
+
+/* A short visible label, smaller than every slider box it sits in. */
+.slot-label {
+  display: block;
+  font-size: 0.75rem;
+  line-height: 1rem;
 }
 
 .ghost-slider [data-part='track'] {

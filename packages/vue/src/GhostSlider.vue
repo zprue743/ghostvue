@@ -209,21 +209,38 @@ const rootBindings = computed(() => {
 
 /*
  * The default size, given as content instead of a root size. Rail, track and
- * thumbs are absolutely positioned, so without this empty in-flow box the root
- * would collapse to no height. Being content, it yields to any `inline-size`
- * or `block-size` an author sets on the root, and the 100% caps keep it from
+ * thumbs are absolutely positioned, so without content the root would collapse
+ * to no height. Being content, the default yields to any `inline-size` or
+ * `block-size` an author sets on the root, and the 100% caps keep it from
  * overflowing a root sized smaller than the default. In shrink-to-fit layouts
  * (a flex row, `inline-block`) it still gives the root the 12rem length.
+ *
+ * Two empty boxes split the axes so default-slot content (a visible label)
+ * still starts at the top of the root and shares its box, as it did when the
+ * size was inline:
+ * - a zero-width float before the slot holds the block-axis default; text
+ *   flows beside it, so it displaces nothing;
+ * - a zero-height block after the slot holds the inline-axis default and
+ *   clears the float, so an unstyled root still grows to the float's height
+ *   (a `block` root is not a block formatting context and would not contain
+ *   the float on its own).
  * The themed recipe's content width (ghost-slider.css) uses the same length.
  */
-const sizerStyle = computed(() => ({
-  display: 'block',
-  pointerEvents: 'none' as const,
-  maxInlineSize: '100%',
+const sizerBlockStyle = computed(() => ({
+  float: 'left' as const,
+  inlineSize: '0',
+  blockSize: props.orientation === 'vertical' ? '12rem' : '2.5rem',
   maxBlockSize: '100%',
-  ...(props.orientation === 'vertical'
-    ? { inlineSize: '2.5rem', blockSize: '12rem' }
-    : { inlineSize: '12rem', blockSize: '2.5rem' }),
+  pointerEvents: 'none' as const,
+}))
+
+const sizerInlineStyle = computed(() => ({
+  display: 'block',
+  clear: 'both' as const,
+  inlineSize: props.orientation === 'vertical' ? '2.5rem' : '12rem',
+  maxInlineSize: '100%',
+  blockSize: '0',
+  pointerEvents: 'none' as const,
 }))
 
 defineExpose<GhostSliderExposed>({
@@ -265,8 +282,9 @@ defineExpose<GhostSliderExposed>({
         v-bind="{ ...thumbStateAttrs, ...thumb }"
       />
     </div>
-    <div aria-hidden="true" :style="sizerStyle" />
+    <div aria-hidden="true" :style="sizerBlockStyle" />
     <slot />
+    <div aria-hidden="true" :style="sizerInlineStyle" />
     <template v-if="rangeEndLabelHints">
       <GhostVisuallyHidden :id="minimumEndLabelId">{{
         props.messages?.minimum ?? 'minimum'
