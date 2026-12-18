@@ -5,6 +5,7 @@
 >
 import { computed, inject, useTemplateRef } from 'vue'
 
+import { useConsumerScopeAttrs } from './consumer-scope-attrs'
 import {
   ghostAccordionContextKey,
   ghostAccordionItemContextKey,
@@ -45,6 +46,12 @@ if (!itemContext) {
   )
 }
 
+// The heading is the root, so Vue gives the consumer's `<style scoped>` id
+// only to it, while `class` lands on the button inside. Copying the id onto
+// the button lets a scoped rule on that class match, as the content parts do.
+// The heading keeps its own copy: removing it would change existing markup.
+const consumerScopeAttrs = useConsumerScopeAttrs()
+
 const innerRef = useTemplateRef<GhostCollapsibleTriggerExposed>('inner')
 
 const headingTag = computed(
@@ -81,7 +88,7 @@ defineExpose<GhostAccordionTriggerExposed>({
   <component :is="headingTag" class="ghost-accordion-header" data-part="header">
     <GhostCollapsibleTrigger
       ref="inner"
-      v-bind="{ ...$attrs, ...lockedTriggerAttrs }"
+      v-bind="{ ...$attrs, ...consumerScopeAttrs(), ...lockedTriggerAttrs }"
       :as="as"
     >
       <slot />

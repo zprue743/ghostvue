@@ -4,6 +4,10 @@ import { defineComponent, h } from 'vue'
 
 import ScopedCommentRootConsumer from './fixtures/ScopedCommentRootConsumer.vue'
 import ScopedWrapperConsumer from './fixtures/ScopedWrapperConsumer.vue'
+import { GhostAccordion } from './ghost-accordion'
+import { GhostAccordionContent } from './ghost-accordion-content'
+import { GhostAccordionItem } from './ghost-accordion-item'
+import { GhostAccordionTrigger } from './ghost-accordion-trigger'
 import { GhostButton } from './ghost-button'
 import { GhostRadioGroup } from './ghost-radio-group'
 
@@ -123,6 +127,61 @@ describe('consumer scope ids on themed wrapper roots', () => {
     const target = wrapper.get('.target')
     expect(target.text()).toBe('Saved')
     expect(target.element.hasAttribute(consumerScope)).toBe(true)
+    wrapper.unmount()
+  })
+})
+
+describe('consumer scope ids on the themed accordion trigger', () => {
+  // The headless trigger renders a heading root and puts `class` on the
+  // button inside it. The themed trigger renders the headless one as its
+  // root, so the consumer's id reaches the button through that chain.
+  function accordion(): ReturnType<typeof h> {
+    return h(GhostAccordion, null, () =>
+      h(GhostAccordionItem, { value: 'one' }, () => [
+        h(GhostAccordionTrigger, { class: 'target' }, () => 'Panel one'),
+        h(GhostAccordionContent, null, () => 'Body one'),
+      ]),
+    )
+  }
+
+  it('puts the scope id on the button that receives class', () => {
+    const wrapper = mount(
+      defineComponent({
+        __scopeId: consumerScope,
+        setup: () => () => accordion(),
+      }),
+    )
+    const target = wrapper.get('.target').element
+    expect(target.tagName).toBe('BUTTON')
+    expect(target.hasAttribute(consumerScope)).toBe(true)
+    // The heading keeps the attribute Vue already gives the root.
+    expect(
+      target.closest('[data-part="header"]')?.hasAttribute(consumerScope),
+    ).toBe(true)
+    wrapper.unmount()
+  })
+
+  it('carries the ids of a component whose single root is the trigger', () => {
+    const Trigger = defineComponent({
+      __scopeId: 'data-v-trigger',
+      setup: () => () =>
+        h(GhostAccordionTrigger, { class: 'target' }, () => 'Panel one'),
+    })
+    const wrapper = mount(
+      defineComponent({
+        __scopeId: consumerScope,
+        setup: () => () =>
+          h(GhostAccordion, null, () =>
+            h(GhostAccordionItem, { value: 'one' }, () => [
+              h(Trigger),
+              h(GhostAccordionContent, null, () => 'Body one'),
+            ]),
+          ),
+      }),
+    )
+    const target = wrapper.get('.target').element
+    expect(target.hasAttribute('data-v-trigger')).toBe(true)
+    expect(target.hasAttribute(consumerScope)).toBe(true)
     wrapper.unmount()
   })
 })

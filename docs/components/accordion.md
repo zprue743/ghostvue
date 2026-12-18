@@ -149,6 +149,12 @@ Wraps `GhostCollapsible` with controlled `:open` from the root `modelValue`.
 Renders a heading (`h1`–`h6` via root `headingLevel`) around
 `GhostCollapsibleTrigger`.
 
+`class` and other attributes go to the trigger button, not the heading. Style
+the heading through `[data-part="header"]` or `.ghost-accordion-header`. The
+button also carries your `<style scoped>` attribute, so a scoped rule on the
+trigger's `class` matches the button, from `@ghostvue/vue` and
+`@ghostvue/themes` alike.
+
 ### `GhostAccordionContent`
 
 Proxies `GhostCollapsibleContent` with the same `hidden` and `aria-labelledby`

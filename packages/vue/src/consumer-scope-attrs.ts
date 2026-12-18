@@ -16,7 +16,8 @@ import {
  * Teleport has no element, and that stays true with `:portal="false"`. A
  * scoped `.my-class` rule on the part would never match the element that has
  * `my-class`. Binding this record on that element puts the scope attribute
- * beside `class`, wherever the portal places it.
+ * beside `class`, wherever the portal places it. `GhostAccordionTrigger`
+ * uses it too: its root is a heading, and `class` lands on the button inside.
  *
  * Call it in `setup()` and read the getter during render. It mirrors Vue's
  * own root inheritance: the component's own scope id, then each parent's while

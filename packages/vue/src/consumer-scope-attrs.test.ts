@@ -12,6 +12,10 @@ import {
 } from 'vue'
 import { renderToString } from 'vue/server-renderer'
 
+import GhostAccordion from './GhostAccordion.vue'
+import GhostAccordionContent from './GhostAccordionContent.vue'
+import GhostAccordionItem from './GhostAccordionItem.vue'
+import GhostAccordionTrigger from './GhostAccordionTrigger.vue'
 import GhostCombobox from './GhostCombobox.vue'
 import GhostComboboxContent from './GhostComboboxContent.vue'
 import GhostComboboxInput from './GhostComboboxInput.vue'
@@ -440,6 +444,63 @@ describe('consumer scope ids on portaled content roots', () => {
     )
     expect(html).toMatch(
       /class="ghost-dialog-content target"[^>]*data-v-consumer/,
+    )
+  })
+})
+
+describe('consumer scope ids on parts that wrap the class target', () => {
+  // `GhostAccordionTrigger` renders a heading root and puts `class` on the
+  // button inside it, so Vue's root inheritance alone marks only the heading.
+  function accordion(trigger: Record<string, unknown>): VNode {
+    return h(GhostAccordion, null, () =>
+      h(GhostAccordionItem, { value: 'one' }, () => [
+        h(GhostAccordionTrigger, trigger, () => 'Panel one'),
+        h(GhostAccordionContent, null, () => 'Body one'),
+      ]),
+    )
+  }
+
+  it('GhostAccordionTrigger puts the scope id on the button with class', () => {
+    const wrapper = mount(
+      defineComponent({
+        __scopeId: consumerScope,
+        setup: () => () => accordion({ class: 'target' }),
+      }),
+      { attachTo: document.body },
+    )
+    const element = target()
+    expect(element.tagName).toBe('BUTTON')
+    expect(element.hasAttribute(consumerScope)).toBe(true)
+    // The heading keeps the attribute Vue already gives the root.
+    expect(element.parentElement?.tagName).toBe('H3')
+    expect(element.parentElement?.hasAttribute(consumerScope)).toBe(true)
+    wrapper.unmount()
+  })
+
+  it('GhostAccordionTrigger adds nothing when the consumer is not scoped', () => {
+    const wrapper = mount(
+      defineComponent({ setup: () => () => accordion({ class: 'target' }) }),
+      { attachTo: document.body },
+    )
+    expect(
+      target()
+        .getAttributeNames()
+        .filter((attribute) => attribute.startsWith('data-v-')),
+    ).toEqual([])
+    wrapper.unmount()
+  })
+
+  it('GhostAccordionTrigger renders the scope id on the button in server markup', async () => {
+    const html = await renderToString(
+      h(
+        defineComponent({
+          __scopeId: consumerScope,
+          setup: () => () => accordion({ class: 'target' }),
+        }),
+      ),
+    )
+    expect(html).toMatch(
+      /<button[^>]*class="ghost-collapsible-trigger target"[^>]*data-v-consumer/,
     )
   })
 })

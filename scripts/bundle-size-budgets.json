@@ -6,7 +6,7 @@
   "@ghostvue/vue:GhostAccordion": 1800,
   "@ghostvue/vue:GhostAccordionContent": 1900,
   "@ghostvue/vue:GhostAccordionItem": 1300,
-  "@ghostvue/vue:GhostAccordionTrigger": 1700,
+  "@ghostvue/vue:GhostAccordionTrigger": 2000,
   "@ghostvue/vue:GhostAvatar": 1300,
   "@ghostvue/vue:GhostBadge": 400,
   "@ghostvue/vue:GhostBoard": 37800,
