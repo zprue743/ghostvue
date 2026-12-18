@@ -75,6 +75,84 @@ test('workspace profile links the hint and error and saves the correction with E
   await expect(status).toHaveText('Profile saved.')
 })
 
+test('the contact form turns native validity into field errors and focuses the first invalid field', async ({
+  page,
+  playgroundUrl,
+}) => {
+  const preview = await waitForExamplePreview(
+    page,
+    playgroundUrl,
+    'field/native-validation',
+  )
+  const name = preview.getByRole('textbox', { name: 'Name' })
+  const email = preview.getByRole('textbox', { name: 'Email' })
+  const send = preview.getByRole('button', { name: 'Send message' })
+  const status = preview.locator('form').getByRole('status')
+  const hint = 'We only use it to reply to this message.'
+
+  // Native constraints are on the inputs; no error shows before submit.
+  await expect(name).toHaveAttribute('required', '')
+  await expect(email).toHaveAttribute('type', 'email')
+  await expect(preview.getByRole('alert')).toHaveCount(0)
+  await expect(email).toHaveAccessibleDescription(hint)
+
+  // Record the description at the instant focus lands: a screen reader reads
+  // it then, so a link that only arrives a tick later is never announced.
+  await name.evaluate((element) => {
+    element.addEventListener(
+      'focus',
+      () => {
+        const ids = element.getAttribute('aria-describedby') ?? ''
+        element.dataset['describedAtFocus'] = ids
+          .split(/\s+/)
+          .map((id) => document.getElementById(id)?.textContent.trim() ?? '')
+          .filter((text) => text !== '')
+          .join(' ')
+      },
+      { once: true },
+    )
+  })
+  await send.focus()
+  await send.press('Enter')
+  await expect(name).toBeFocused()
+  await expect(name).toHaveAttribute(
+    'data-described-at-focus',
+    'Enter your name.',
+  )
+  await expect(name).toHaveAttribute('aria-invalid', 'true')
+  await expect(name).toHaveAccessibleDescription('Enter your name.')
+  await expect(email).toHaveAttribute('aria-invalid', 'true')
+  await expect(email).toHaveAccessibleDescription(
+    `${hint} Enter your email address.`,
+  )
+  await expect(status).toBeEmpty()
+
+  await name.fill('Ada Lovelace')
+  await expect(name).not.toHaveAttribute('aria-invalid', 'true')
+  await email.fill('ada.example.com')
+  await expect(email).toHaveAccessibleDescription(
+    `${hint} Enter an email address like ada@example.com.`,
+  )
+  await name.press('Enter')
+  await expect(email).toBeFocused()
+  await expect(status).toBeEmpty()
+  expect(
+    await email.evaluate(
+      (element) =>
+        element instanceof HTMLInputElement && element.validity.typeMismatch,
+    ),
+  ).toBe(true)
+
+  await email.fill('ada@example.com')
+  await expect(email).not.toHaveAttribute('aria-invalid', 'true')
+  await expect(email).toHaveAccessibleDescription(hint)
+  await expect(preview.getByRole('alert')).toHaveCount(0)
+  await email.press('Enter')
+  await expect(status).toHaveText(
+    'Thanks, Ada Lovelace. We will reply to ada@example.com.',
+  )
+})
+
 test('release notes keep readonly data and submit the corrected summary from the keyboard', async ({
   page,
   playgroundUrl,

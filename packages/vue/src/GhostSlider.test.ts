@@ -739,9 +739,29 @@ describe('GhostSlider', () => {
 
       await wrapper.setProps({ style: 'margin-block-start: 2rem' })
       expect(root.style.getPropertyValue('margin-block-start')).toBe('2rem')
-      expect(root.style.getPropertyValue('inline-size')).toBe(
-        orientation === 'vertical' ? '2.5rem' : '12rem',
-      )
+      // No inline default comes back once the consumer drops its size.
+      expect(root.style.getPropertyValue('inline-size')).toBe('')
+      wrapper.unmount()
+    },
+  )
+
+  it.each(['horizontal', 'vertical'] as const)(
+    'leaves %s root display and size to author CSS',
+    (orientation) => {
+      const wrapper = mount(GhostSlider, {
+        props: { orientation },
+        attrs: { 'aria-label': 'Volume' },
+      })
+      const root = wrapper.get<HTMLElement>('.ghost-slider').element
+      // Inline declarations outrank every stylesheet rule, so the root keeps
+      // only the positioning context its rail needs.
+      expect(root.style.position).toBe('relative')
+      // Its own formatting context, so the sizing float and clear stay inside.
+      expect(root.style.getPropertyValue('contain')).toBe('layout')
+      for (const property of ['display', 'inline-size', 'block-size']) {
+        expect(root.style.getPropertyValue(property)).toBe('')
+      }
+
       wrapper.unmount()
     },
   )

@@ -57,6 +57,10 @@ unresolvedQuestions:
 > keyed on `range` is specified in the
 > [Narrowed v-model typing amendment](#narrowed-model-typing-amendment).
 
+> **Amendment (proposed 2026-12-18, awaiting maintainer review):** the
+> headless root stops setting display and size inline, so author CSS can size
+> and hide it. See the [Author CSS sizing amendment](#author-css-sizing-amendment).
+
 ## Purpose and user problems
 
 `GhostSlider` is a range input with WAI-ARIA slider semantics. It lets users
@@ -318,12 +322,22 @@ reacting to `dir` changes on the root or ancestors). Vertical sliders use block
 axis percentage on the thumb and apply the same direction-aware inline
 centering to both the rail and thumb.
 
+Root layout: the root's only inline styles are `position: relative`, the
+rail's positioning context, and `contain: layout`, which makes it its own
+formatting context. Display and size come from stylesheets, so a consumer
+`class` or media query sizes or hides the root (see the
+[Author CSS sizing amendment](#author-css-sizing-amendment)). Empty
+`aria-hidden` boxes inside the root give the default size as content: 12rem
+long and 2.5rem thick, capped at the root's size. Default-slot content starts
+at the top of the root and shares that box.
+
 Themed width: a horizontal `@ghostvue/themes` `GhostSlider` follows the
-[form control width rule](../themes/default.md#form-control-widths). The
-wrapper removes the headless inline `inline-size: 12rem`, so a `GhostField`
-stretches the slider, and the recipe keeps 12rem as the root's content width
-elsewhere. Because no inline size remains, a consumer `inline-size` from
-`class` or `style` applies. Vertical sliders keep the headless size.
+[form control width rule](../themes/default.md#form-control-widths). With no
+inline size on the root, a `GhostField` stretches the slider, and the recipe
+keeps 12rem as the root's content width elsewhere. The recipe sets the root to
+`display: inline-block` at zero specificity. A consumer `inline-size`,
+`block-size` or `display` from `class` or `style` applies. Vertical sliders
+keep the headless 12rem by 2.5rem size.
 
 ## Environment behavior
 
@@ -604,3 +618,90 @@ considered.
    amendment, with minor Changesets for both packages, in a release the
    maintainer picks. Alternative: ship Slider first, because it needs no
    template change from consumers.
+
+## Author CSS sizing amendment {#author-css-sizing-amendment}
+
+> [!IMPORTANT]
+> **Proposed 2026-12-18, awaiting maintainer review.** Implemented with this
+> amendment. It changes published layout behavior of the headless slider, so
+> the release carries a minor Changeset with migration notes.
+
+### Problem
+
+The headless root set `position: relative`, `display: inline-block`,
+`inline-size: 12rem` and `block-size: 2.5rem` (swapped when vertical) as
+inline styles. An inline declaration outranks every stylesheet rule, so a
+consumer `class` or media query could not resize or hide a headless slider
+without `!important`, and the documented "set `inline-size` through `class`"
+advice held only for the themed wrapper, which removed the inline width.
+
+### Options considered
+
+| Option                                                                                   | Plain author `class` / media query wins | Cost and risk                                                                                                                                                                                                                                       |
+| ---------------------------------------------------------------------------------------- | --------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **A. No inline display or size; default size from an in-flow content box** (chosen)      | Yes                                     | No stylesheet, so SSR, CSP and cascade layers are unaffected. The root becomes a `block` box by default, so in block flow a horizontal slider fills the line and a vertical one centers its rail in the line instead of being 12rem or 2.5rem wide. |
+| B. Read custom properties inline (`inline-size: var(--ghost-slider-inline-size, 12rem)`) | No                                      | Still inline, so `.my-slider { inline-size: 20rem; display: none }` loses; only the custom property works.                                                                                                                                          |
+| C. Inject a zero-specificity `:where()` stylesheet at runtime                            | Partly                                  | `@ghostvue/vue` ships no CSS today. An injected sheet is client-only (layout shift after SSR), needs a nonce under a strict CSP, and an unlayered or late-declared layer rule beats layered author CSS such as Tailwind utilities.                  |
+| D. Ship a CSS file for the headless package                                              | Yes                                     | A new import every headless consumer must add; without it sliders lose their size.                                                                                                                                                                  |
+
+### Contract
+
+- The headless root's inline style is `position: relative` and
+  `contain: layout`, merged with the consumer `style`. It sets no `display`,
+  `inline-size` or `block-size`. Layout containment makes the root its own
+  formatting context whatever `display` it gets, so the sizing float and clear
+  below stay inside the slider: an outside float neither stretches the root
+  nor moves its contents, and a `block` root sits beside such a float, as the
+  inline-block root did. It changes no size and clips nothing; it also makes
+  the root a stacking context and the containing block for `position: fixed`
+  slot content.
+- Empty, `aria-hidden` boxes inside the root give the default size as
+  content: horizontal 12rem by 2.5rem, vertical 2.5rem by 12rem, each capped
+  at 100% of the root. A zero-width float before the default slot holds the
+  block-axis default, and a zero-height block after the slot holds the
+  inline-axis default and clears the float. Default-slot content, such as a
+  visible label, therefore starts at the top of the root and shares its box
+  instead of following the default size in block flow. The boxes are not
+  parts and have no `data-part`; their markup is not a public contract.
+- Consequences: an unstyled root is 2.5rem thick (12rem tall when vertical).
+  It is 12rem long in shrink-to-fit layouts (a flex row, `display:
+inline-block`) and fills a block container otherwise. Any author
+  `inline-size`, `block-size` or `display` on the root applies, and the rail
+  and thumbs follow the root in both orientations and text directions.
+- The themed recipe sets `display: inline-block` on the root inside
+  `@layer ghostvue-theme` with zero specificity, so themed sliders render as
+  before and consumer CSS still overrides them. The themed width rule is
+  unchanged.
+
+### GhostStepper audit
+
+`GhostStepper` keeps no inline layout on its root; its inline `display: flex`
+is on the `list` part and only lays out the steps by orientation. A consumer
+class or media query already sizes or hides the stepper root, so it does not
+share this problem and is unchanged.
+
+### Backwards compatibility
+
+- Headless sliders with no consumer CSS change size in block flow: a
+  horizontal slider is as wide as its container instead of 12rem, and a
+  vertical one spans the container's width with its rail centered. To keep the
+  old box, add `display: inline-block` to the root, or set `inline-size`.
+- Consumer CSS that set `inline-size`, `block-size` or `display` on the
+  headless root without `!important` now applies where it used to be ignored.
+- Themed sliders render as before. Their `display` can now be overridden by a
+  consumer class.
+- Accessibility is unchanged: the sizing boxes are `aria-hidden` and empty, and
+  roles, names, values, keyboard and focus behavior do not change.
+
+### Test plan
+
+- Unit: the root has no inline `display`, `inline-size` or `block-size` in
+  either orientation, and has inline `contain: layout`.
+- Browser (`tests/e2e/slider-author-css.spec.ts`, fixture
+  `apps/playground/slider-author-css.html`): at 390px a class sets the root's
+  `inline-size` and a media query hides another root with `display: none`; an
+  unstyled root is 12rem by 2.5rem in a flex row; rail and thumb positions
+  follow an author-sized root horizontally and vertically, in LTR and RTL; a
+  visible default-slot label starts at the top of an unstyled, a vertical and a
+  class-sized root without changing its size or rail geometry; an unstyled
+  slider after a tall outside float stays 2.5rem tall.

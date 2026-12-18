@@ -151,6 +151,12 @@ The components on this page also set `[aria-expanded]`, `[aria-selected]`; you c
 
 ### `GhostCombobox`
 
+`GhostCombobox` renders no element around its parts, only a visually hidden live
+region and hidden form inputs beside them, so `class`, `style` and other
+attributes on it have nowhere to go and are dropped. Put them on
+`GhostComboboxInput` or another part, or wrap `GhostCombobox` in your own
+element for layout.
+
 <!-- @generated docs-api:vue/ghost-combobox begin -->
 
 <!-- Source: packages/vue/manifests/ghost-combobox.manifest.json. Run pnpm docs:api:write after it changes. -->

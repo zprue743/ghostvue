@@ -152,7 +152,9 @@
       }
     }
   },
-  "examples": [],
+  "examples": [
+    "radio-card/plan-and-add-ons"
+  ],
   "spec": {
     "path": "docs/components/choice-card-spec.md",
     "status": "approved",

@@ -14,6 +14,19 @@ to try saving. Focus stays on the invalid control. Enter
 Enter again to see the **Profile saved.** confirmation. The disabled
 organization ID stays outside the tab order.
 
+## Native validation without a schema
+
+<GhostExample id="field/native-validation" />
+
+A contact form with two rules does not need [`GhostForm`](./form.md). Put
+`required` on the field and `type="email"` on the input, and let the browser's
+constraint validation check them. The form sets `novalidate` to hide the
+browser's own bubbles. On submit, the example reads each input's `validity`,
+sets the field's `invalid` prop, and renders its message in
+`GhostFieldError`. Focus then moves to the first invalid field. Press **Send
+message** with empty fields to try it. After the first submit, each edit
+updates that field's error.
+
 ## Themed stack
 
 <GhostExample id="field/themed" />
@@ -24,7 +37,9 @@ the generated ID, state flags, and associated description.
 ## Invalid and required
 
 Use `required` for a native constraint and `invalid` for your form’s
-validation state. In the [profile form above](#workspace-profile), the error
+validation state, as the
+[contact form](#native-validation-without-a-schema) does with the browser's
+validity. In the [profile form above](#workspace-profile), the error
 renders only while the email is invalid. The description remains linked
 as the user edits the address.
 

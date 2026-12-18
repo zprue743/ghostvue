@@ -101,7 +101,9 @@ no visual treatment.
 
 The unstyled accordion has the same single-expansion contract as the billing
 questions above. You own the trigger, panel, focus ring, and any indicator
-styling.
+styling. The example's short style block is a starting point to copy: it marks
+the open item through the trigger's `[data-state="open"]` hook and dims
+disabled triggers.
 
 ### Styling hooks
 

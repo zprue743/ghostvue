@@ -52,6 +52,9 @@ themed card draws a doubled primary border and a light tint when selected, one
 focus ring on the card, and keeps the radio dot as the cue that does not rely on
 color. In forced colors, the selected card keeps the thicker `Highlight` border.
 
+See [choice cards](/components/choice-card) for when to use them, naming, and the
+disabled and invalid states.
+
 Arrange cards with CSS on the group root, as the example does with a grid.
 `class`, `style`, and `data-visual-state` stay on the card root; every other
 attribute and listener, such as `id`, `aria-*`, `data-*`, or `@change`, goes to

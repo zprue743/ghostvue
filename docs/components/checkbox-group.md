@@ -20,6 +20,8 @@ Any `GhostCheckbox` inside `GhostCheckboxGroup` with a string `value` attribute 
 
 The default slot is the option's name and the `description` slot is its detail. The card root carries `data-state="checked"` while checked and `data-disabled` when the card or the group is disabled. `indeterminate` is not supported on a card: a mixed "select all" stays a plain `GhostCheckbox`. `GhostCheckboxCard` must sit inside `GhostCheckboxGroup`; a single "I agree" checkbox is a plain `GhostCheckbox` in a label.
 
+See [choice cards](/components/choice-card) for when to use them, naming, and the disabled and invalid states.
+
 `class`, `style`, and `data-visual-state` stay on the card root. Every other attribute and listener goes to the inner checkbox, with the same `name` and `form` rules as any member. Card content must be phrasing content with no links or buttons, because the card is a `<label>`. The card's accessible name is its default slot text, and the `description` slot is its accessible description. A consumer `aria-labelledby` replaces the generated name; a consumer `aria-describedby` is added after the description.
 
 ## Forms and native reset

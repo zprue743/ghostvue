@@ -140,6 +140,10 @@ Props: `open`, `defaultOpen`, `modal` (default `true`), `side` (default
 `'end'`), and `dir`. Emits `update:open`. The default slot receives
 `{ open, close, side }`.
 
+`GhostDrawer` renders no element, so `class`, `style` and other attributes on it
+have nowhere to go and are dropped. Put them on `GhostDrawerContent` or another
+part.
+
 ### `GhostDrawerTrigger`
 
 Sets `type="button"` (for `as="button"`), `aria-haspopup="dialog"`,

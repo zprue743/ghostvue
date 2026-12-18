@@ -75,6 +75,10 @@ exposed members, styling hooks, CSS variables, and executable examples.
 Supports `openDelay`, `closeDelay`, and `closeOnEscape`. Emits `update:open` with
 `(open: boolean)`. The default slot receives `{ open: boolean, close: () => void }`.
 
+`GhostHoverCard` renders no element, so `class`, `style` and other attributes on
+it have nowhere to go and are dropped. Put them on `GhostHoverCardTrigger` or
+`GhostHoverCardContent`.
+
 ### `GhostHoverCardTrigger`
 
 Sets `type="button"` (when `as="button"`), `aria-haspopup="dialog"`,

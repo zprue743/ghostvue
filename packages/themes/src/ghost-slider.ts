@@ -21,19 +21,14 @@ export type GhostSliderSize = 'sm' | 'md' | 'lg'
 export type GhostSliderTone = 'accent' | 'neutral' | 'danger'
 
 /*
- * The headless root sets an inline `inline-size: 12rem`, which no stylesheet
- * rule can override, so a horizontal slider could never fill its field. The
- * themed wrapper removes it ahead of the consumer's own style: Vue drops a
- * `null` style value, so no inline size is rendered and an `inline-size` from
- * a consumer class still applies (an inline `auto` would outrank it). The
- * wrapper hands the same 12rem to the recipe as a content width (see
- * ghost-slider.css), so a flex column such as GhostField stretches the slider
- * while other containers keep the headless default. Keep the length in sync
- * with GhostSlider.vue in @ghostvue/vue. Vertical sliders keep the headless
- * size.
+ * The headless root carries no inline display or size, so a flex column such
+ * as GhostField stretches a horizontal slider and an `inline-size` from a
+ * consumer class applies. The wrapper hands the headless default length to the
+ * recipe as a content width (see ghost-slider.css), so other containers keep
+ * 12rem. Keep the length in sync with GhostSlider.vue in @ghostvue/vue.
+ * Vertical sliders keep the headless size.
  */
-const HORIZONTAL_AUTO_SIZE = {
-  inlineSize: null,
+const HORIZONTAL_CONTENT_SIZE = {
   '--_ghost-slider-content-inline-size': '12rem',
 } as const
 
@@ -166,9 +161,11 @@ const Slider = Object.assign(
             'data-size': props.size === 'md' ? undefined : props.size,
             'data-tone': props.tone === 'accent' ? undefined : props.tone,
             // The array form puts the consumer style, string or object, after
-            // the reset so it wins.
+            // the recipe length so it wins.
             ...(props.orientation === 'horizontal'
-              ? { style: normalizeStyle([HORIZONTAL_AUTO_SIZE, attrs.style]) }
+              ? {
+                  style: normalizeStyle([HORIZONTAL_CONTENT_SIZE, attrs.style]),
+                }
               : {}),
             'onUpdate:modelValue': (next: GhostSliderModelValue<Range>) => {
               emit('update:modelValue', next)

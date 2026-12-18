@@ -75,7 +75,10 @@ and render no visual treatment.
 
 `GhostCollapsible` owns `open` via `useControllableState` and assigns
 deterministic trigger/content ids via `useGhostId`. The content panel stays
-mounted and uses the native `hidden` attribute when collapsed.
+mounted and uses the native `hidden` attribute when collapsed. The example's
+short style block is a starting point to copy: it turns the trigger's marker and
+frames the panel through the `[data-state="open"]` hook, and dims a disabled
+trigger.
 
 ### Styling hooks
 
@@ -132,6 +135,11 @@ exposed members, styling hooks, CSS variables, and executable examples.
 
 Emits `update:open` with `(open: boolean)`. The default slot receives
 `{ open: boolean, toggle: () => void }`.
+
+`GhostCollapsible` renders no element, so `class`, `style` and other attributes
+on it have nowhere to go and are dropped. Put them on `GhostCollapsibleTrigger`
+or `GhostCollapsibleContent`, or wrap `GhostCollapsible` in your own element for
+layout.
 
 ### `GhostCollapsibleTrigger`
 

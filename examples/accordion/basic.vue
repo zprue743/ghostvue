@@ -9,6 +9,7 @@ import {
 
 <template>
   <GhostAccordion
+    class="accordion"
     type="single"
     collapsible
     :heading-level="2"
@@ -40,3 +41,42 @@ import {
     </GhostAccordionItem>
   </GhostAccordion>
 </template>
+
+<style scoped>
+/* Bare state styles keyed on the parts' data hooks; copy and restyle. */
+.accordion [data-part='item'] {
+  border-block-end: 1px solid var(--ghost-border-default, GrayText);
+}
+
+/* The heading resets undo browser and docs prose heading styles. */
+.accordion [data-part='header'] {
+  margin: 0;
+  border: 0;
+  padding: 0;
+  font-size: 1rem;
+}
+
+.accordion [data-part='trigger'] {
+  display: flex;
+  justify-content: space-between;
+  inline-size: 100%;
+  padding: 0.5rem 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+}
+
+.accordion [data-part='trigger']::after {
+  content: '+';
+}
+
+.accordion [data-part='trigger'][data-state='open']::after {
+  content: '\2212';
+}
+
+.accordion [data-part='trigger']:disabled {
+  opacity: 0.5;
+}
+</style>

@@ -75,6 +75,12 @@ the open architectural questions below unless noted in the PR.
 [accessibility standard](../standards/accessibility.md), and
 [styling architecture](../architecture/styling.md).
 
+> **Amendment (proposed 2026-12-18, awaiting maintainer review):** an opt-in
+> `beforeFirst` prop lets the rail mark no link while the reading line is
+> above the first target, for pages with a hero above the first section. The
+> default is unchanged. See the
+> [Before-first-target amendment](#before-first-amendment).
+
 ## Purpose and user problems
 
 `GhostScrollSpy` is a headless section-navigation primitive (`@ghostvue/vue`)
@@ -168,6 +174,7 @@ Themed exports from `@ghostvue/themes`:
 | `historyMode`    | `'replace' \| 'push' \| 'none'`              | `'replace'`            | How URL hash is updated on plain link activation (`history.replaceState` avoids stacking back-button entries).                                                        |
 | `focusTarget`    | `boolean`                                    | `true`                 | Moves focus (`target.focus({ preventScroll: true })`) to the resolved section element after activation.                                                               |
 | `travelSettleMs` | `number`                                     | `180`                  | Milliseconds after the last scroll frame before `data-travel` clears.                                                                                                 |
+| `beforeFirst`    | `'first' \| 'none'`                          | `'first'`              | What is active while the reading line is above the first target. See the [Before-first-target amendment](#before-first-amendment) (proposed).                         |
 
 #### `GhostScrollSpyLink`
 
@@ -230,6 +237,9 @@ Themed exports from `@ghostvue/themes`:
      offsets or `probeOffset` in pixels).
    - This guarantees deterministic, symmetric transitions in both scroll
      directions (downward and upward) and keeps exactly one item active (`aria-current="location"`) at a time.
+   - With `beforeFirst: 'none'`, the first and third rules change as recorded
+     in the [Before-first-target amendment](#before-first-amendment): no item
+     is active while the reading line is above the first target.
 2. **Overall and segment progress:**
    - **Overall progress (`--ghost-scroll-spy-progress`):** `clamp((scrollTop) / (scrollHeight - viewportHeight), 0, 1)`, `0` when non-scrollable.
    - **Inter-item segment progress (`--ghost-scroll-spy-section-progress`):**
@@ -376,7 +386,9 @@ hooks directly or use the scoped slot props (`{ activeId, travelDirection }`) +
   render as `'0'` (or are omitted until mount, matching `landing-rail.css`
   `var(..., 0)` fallback) and `data-travel` is absent so initial hydration matches
   with zero Vue warnings.
-- See Open Question #4 for initial SSR `aria-current` ownership.
+- See Open Question #4 for initial SSR `aria-current` ownership, and the
+  [Before-first-target amendment](#before-first-amendment) for SSR output with
+  `beforeFirst: 'none'`.
 
 ### Mobile and touch
 
@@ -526,3 +538,132 @@ exports:
      consumers to put `tabindex="-1"` on target sections (as `GhostLanding.vue`
      already does) and warn in dev when `target.focus()` leaves `document.activeElement`
      unchanged.
+
+## Before-first-target amendment {#before-first-amendment}
+
+> [!IMPORTANT]
+> **Proposed 2026-12-18, awaiting maintainer review.** Implemented with this
+> amendment. The maintainer chose an opt-in prop with the default unchanged;
+> this section records the contract for review. It adds a prop and an
+> optional resolver argument, so the release carries a minor Changeset.
+
+### Problem
+
+With the [Open Question #4](#open-architectural-questions) default, the first
+enabled link is active before any measurement, in server-rendered markup, and
+whenever the reading line is above the first target. On a page whose first
+spied section sits below a hero, the first link carries
+`aria-current="location"` while the reader is still on the hero, so assistive
+technology reports a location the reader has not reached.
+
+### Public API
+
+`GhostScrollSpy` and `useGhostScrollSpy` (`UseGhostScrollSpyOptions`), and
+the themed `GhostScrollSpy`, which forwards it unchanged:
+
+| Prop / Option | Type                | Default   | Contract                                                                                                                                                                                 |
+| ------------- | ------------------- | --------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `beforeFirst` | `'first' \| 'none'` | `'first'` | `'first'` keeps today's behavior: the first target is active until a later one crosses the reading line. `'none'`: no target is active while the reading line is above the first target. |
+
+The pure resolvers take the same value as an optional trailing argument, so
+existing calls are unchanged:
+
+- `resolveScrollSpyActiveIndex(tops, viewportHeight, progress, probeOffset?, endThreshold?, beforeFirst = 'first')`
+  returns `-1` with `'none'` when no target's start edge is at or above the
+  probe line and `progress < endThreshold`, and for an empty `tops` array.
+  With `'first'` it returns exactly what it returns today (`0` in both cases).
+- `resolveScrollSpySegmentProgress(tops, viewportHeight, scrollTop, progress, probeOffset?, endThreshold?, beforeFirst = 'first')`
+  is described under [Progress](#before-first-progress).
+
+The `GhostScrollSpyBeforeFirst` type (`'first' | 'none'`) is exported from
+`@ghostvue/vue`.
+
+### Contract with `'none'`
+
+Everything below applies only with `beforeFirst: 'none'`. "The first target"
+is the first enabled link's target, in link order, whose element exists in the
+document, the same list the reading-line rule already measures.
+
+- **Active resolution.** The active target is the last one whose start edge
+  is at or above the reading line, as today. When none is, no target is
+  active. The `endThreshold` rule still wins: at the end of the container the
+  last target is active even if no start edge reached the line. A container
+  that cannot scroll uses the reading-line rule too, instead of always
+  activating the first target (its progress is `0`, so `endThreshold` does not
+  apply unless it is `0` or less).
+- **`modelValue` and `activeId`.** While no target is active, `activeId`
+  (slot prop and exposed getter) is `undefined`, and in uncontrolled mode the
+  internal value is `undefined`. When a measurement resolves no target and the
+  current value is a section id, `update:modelValue` is emitted with
+  `undefined`, once, under the same change guard as any other measurement.
+- **Links and items.** No `GhostScrollSpyLink` has `aria-current` or
+  `data-state="active"`, and no `GhostScrollSpyItem` has
+  `data-state="active"`, while no target is active. Scrolling until the first
+  target's start edge reaches the reading line activates it exactly as today.
+- **Initial render and SSR.** Without `modelValue` or `defaultValue`, the
+  first registered link is **not** made active during setup, so server
+  markup and the first client render carry no `aria-current` and no active
+  `data-state`, and hydration matches. After mount, the first measurement
+  activates the section under the reading line, if any (for example after a
+  restored scroll position or a `#section` load).
+- **Scrolling back to the top.** Returning above the first target clears the
+  active state again (uncontrolled) or proposes `undefined` (controlled).
+- **Removing the active link.** In uncontrolled mode without `defaultValue`,
+  removing the active link clears the value instead of selecting the first
+  remaining link; the following measurement resolves the section under the
+  reading line.
+- **Link activation and `scrollTo()`** are unchanged: they mark the chosen
+  section and hold it during the scroll.
+- **Live region / focus.** Unchanged: clearing the active state never moves
+  focus or announces anything.
+
+### Interaction with `defaultValue` and `modelValue`
+
+- **`defaultValue`.** It still sets the initial uncontrolled value, so SSR
+  and the first client render mark that link, as today. The first
+  measurement after mount then reconciles to the scroll position, which with
+  `'none'` may be no section (`update:modelValue` with `undefined`). Consumers
+  who want no active link in SSR omit `defaultValue`.
+- **Controlled `modelValue`.** Rendered state follows the prop, as today. With
+  `'none'`, measurements above the first target emit
+  `update:modelValue(undefined)`; a parent that applies it clears the active
+  link, and a parent that keeps its value keeps that link active. A `v-model`
+  bound to an empty ref passes `undefined`, which counts as uncontrolled until
+  the parent sets a value: with `'none'` it stays empty (and the server markup
+  has no active link) until a measurement resolves a section, while with
+  `'first'` the first link is proposed during setup, as today.
+
+### Progress {#before-first-progress}
+
+- `--ghost-scroll-spy-progress` is unchanged: it reports overall scroll
+  progress in both modes.
+- `--ghost-scroll-spy-section-progress` stays `0` while no target is active.
+  Item `0`'s marker is reached at the scroll offset where the first target
+  crosses the reading line (with `'first'` that offset is `0`), and progress
+  interpolates from there towards item `1` as today. With fewer than two
+  targets it equals overall progress in both modes, as today.
+- `data-travel` is unchanged.
+
+### Compatibility
+
+- Default `'first'`: every existing behavior, test and resolver result is
+  unchanged. The new resolver arguments are optional and trailing.
+- `'none'` is opt-in. Code that reads `resolveScrollSpyActiveIndex` with
+  `'none'` must handle `-1`.
+- Changing `beforeFirst` at runtime schedules a measurement at the current
+  scroll position.
+
+### Test plan additions
+
+- Resolver unit tests for `'none'`: above, at and below the first target,
+  `endThreshold` precedence, empty targets, and unchanged `'first'` results;
+  segment progress `0` above the first target and continuous from the first
+  activation offset.
+- Composable tests with a hero offset: no active link at load and after
+  scrolling back, `update:modelValue(undefined)` under control, `defaultValue`
+  reconciliation, non-scrollable container, and SSR markup without
+  `aria-current`.
+- Playwright: a themed example with a full-height hero in its scroll panel
+  (`scroll-spy/hero`) checks no active link at load, activation past the
+  first target, clearing after scrolling back to the top, and no
+  `aria-current` in the server-rendered docs page.

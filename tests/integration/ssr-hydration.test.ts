@@ -655,6 +655,49 @@ describe('SSR hydration harness', () => {
     )
   })
 
+  it('hydrates GhostScrollSpy with no current link when beforeFirst is none', async () => {
+    await expectSsrHydration(
+      ssrHydrationRoot(
+        GhostScrollSpy,
+        { beforeFirst: 'none' },
+        {
+          default: () =>
+            h(GhostScrollSpyList, null, {
+              default: () => [
+                h(
+                  GhostScrollSpyItem,
+                  { target: 'alpha' },
+                  {
+                    default: () =>
+                      h(GhostScrollSpyLink, { target: 'alpha' }, () => 'Alpha'),
+                  },
+                ),
+                h(
+                  GhostScrollSpyItem,
+                  { target: 'beta' },
+                  {
+                    default: () =>
+                      h(GhostScrollSpyLink, { target: 'beta' }, () => 'Beta'),
+                  },
+                ),
+              ],
+            }),
+        },
+      ),
+      {
+        assertServerHtml(html) {
+          expect(html).toContain('ghost-scroll-spy')
+          expect(html).not.toContain('aria-current')
+          expect(html).not.toContain('data-state="active"')
+        },
+        assertHydrated(container) {
+          expect(container.querySelector('[aria-current]')).toBeNull()
+          expect(container.querySelector('[data-state="active"]')).toBeNull()
+        },
+      },
+    )
+  })
+
   it('hydrates GhostInlineAlert title id without mismatch', async () => {
     await expectSsrHydration(
       ssrHydrationRoot(

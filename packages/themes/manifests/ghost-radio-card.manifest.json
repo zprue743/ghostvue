@@ -69,5 +69,7 @@
     "keyboard": {},
     "requiredAriaAttributes": []
   },
-  "examples": []
+  "examples": [
+    "radio-card/plan-and-add-ons"
+  ]
 }

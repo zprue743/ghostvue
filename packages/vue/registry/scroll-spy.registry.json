@@ -17,7 +17,7 @@
     "export { useGhostScrollSpy } from './use-ghost-scroll-spy'",
     "export {\n  resolveScrollSpyActiveIndex,\n  resolveScrollSpyProgress,\n  resolveScrollSpySegmentProgress,\n  resolveScrollSpyTravelDirection,\n  resolveScrollSpyProbeY,\n  isScrollSpyScrollable,\n  SCROLL_SPY_DEFAULT_PROBE_OFFSET,\n  SCROLL_SPY_DEFAULT_END_THRESHOLD,\n  SCROLL_SPY_TRAVEL_MIN_DELTA,\n} from './scroll-spy-motion'",
     "export {\n  ghostScrollSpyContextKey,\n  normalizeScrollSpyTargetId,\n  isScrollSpyPlainActivation,\n  resolveScrollSpyHtmlElement,\n} from './ghost-scroll-spy'",
-    "export type {\n  GhostScrollSpyElement,\n  GhostScrollSpyListElement,\n  GhostScrollSpyItemElement,\n  GhostScrollSpyProps,\n  GhostScrollSpySlotProps,\n  GhostScrollSpyExposed,\n  GhostScrollSpyListProps,\n  GhostScrollSpyItemProps,\n  GhostScrollSpyLinkProps,\n  GhostScrollSpyListExposed,\n  GhostScrollSpyItemExposed,\n  GhostScrollSpyLinkExposed,\n  GhostScrollSpyHistoryMode,\n  GhostScrollSpyOrientation,\n  GhostScrollSpyTravelDirection,\n  GhostScrollSpyContainer,\n  GhostScrollSpyActivateDetail,\n  UseGhostScrollSpyOptions,\n} from './ghost-scroll-spy'",
+    "export type {\n  GhostScrollSpyElement,\n  GhostScrollSpyListElement,\n  GhostScrollSpyItemElement,\n  GhostScrollSpyProps,\n  GhostScrollSpySlotProps,\n  GhostScrollSpyExposed,\n  GhostScrollSpyListProps,\n  GhostScrollSpyItemProps,\n  GhostScrollSpyLinkProps,\n  GhostScrollSpyListExposed,\n  GhostScrollSpyItemExposed,\n  GhostScrollSpyLinkExposed,\n  GhostScrollSpyHistoryMode,\n  GhostScrollSpyOrientation,\n  GhostScrollSpyTravelDirection,\n  GhostScrollSpyBeforeFirst,\n  GhostScrollSpyContainer,\n  GhostScrollSpyActivateDetail,\n  UseGhostScrollSpyOptions,\n} from './ghost-scroll-spy'",
     "export type { UseGhostScrollSpyReturn } from './use-ghost-scroll-spy'"
   ],
   "themesBarrel": [
@@ -34,6 +34,12 @@
       "id": "scroll-spy/themed",
       "title": "Themed article rail",
       "description": "Themed section rail that tracks a short article scrolling in its own panel.",
+      "layer": "themed"
+    },
+    {
+      "id": "scroll-spy/hero",
+      "title": "Hero above the first section",
+      "description": "Themed rail that marks no section while the reader is on a full-height hero, using beforeFirst none.",
       "layer": "themed"
     },
     {

@@ -232,6 +232,10 @@ The components on this page also set `[aria-expanded]`, `[aria-selected]`, `[ari
 
 ### `GhostCommandPalette` (root)
 
+`GhostCommandPalette` renders no element, so `class`, `style` and other
+attributes on it have nowhere to go and are dropped. Put them on
+`GhostCommandPaletteContent` or another part.
+
 <!-- @generated docs-api:vue/ghost-command-palette begin -->
 
 <!-- Source: packages/vue/manifests/ghost-command-palette.manifest.json. Run pnpm docs:api:write after it changes. -->
