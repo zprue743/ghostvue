@@ -113,6 +113,10 @@ Supports `delayDuration`, `closeDelay`, and `disableHoverableContent`.
 Emits `update:open` with `(open: boolean)`. The default slot receives
 `{ open: boolean }`.
 
+`GhostTooltip` renders no element, so `class`, `style` and other attributes on
+it have nowhere to go and are dropped. Put them on `GhostTooltipTrigger` or
+`GhostTooltipContent`.
+
 ### `GhostTooltipTrigger`
 
 Sets `type="button"` (when `as="button"`), `aria-describedby` merging consumer

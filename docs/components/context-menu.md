@@ -27,6 +27,10 @@ portaled panels receive elevation-3 tokens outside a `.ghost-theme` host.
 no trigger styles; the row's own class gives it layout. Pass `as` to render
 another element, such as `as="div"` around a block of content.
 
+`GhostContextMenu` renders no element, so `class`, `style` and other attributes
+on it have nowhere to go and are dropped. Put them on `GhostContextMenuTrigger`
+or `GhostContextMenuContent`.
+
 ::: tip Checkbox item model
 `GhostContextMenuCheckboxItem` binds its state with `v-model:checked` or plain `v-model`. Both
 names stay in sync; if you bind both, `checked` decides what the item shows.

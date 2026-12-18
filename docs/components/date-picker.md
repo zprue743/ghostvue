@@ -351,6 +351,12 @@ See the [specification](/specs/date-picker) and the generated
 
 ### `GhostDatePicker`
 
+`GhostDatePicker` renders no element around its parts, only hidden form inputs
+and descriptions beside them, and the themed root's `display: contents` scope
+span takes no attributes either. `class`, `style` and other attributes on it
+have nowhere to go and are dropped. Put them on `GhostDatePickerInput` or
+another part, or wrap `GhostDatePicker` in your own element for layout.
+
 <!-- @generated docs-api:vue/ghost-date-picker begin -->
 
 <!-- Source: packages/vue/manifests/ghost-date-picker.manifest.json. Run pnpm docs:api:write after it changes. -->
