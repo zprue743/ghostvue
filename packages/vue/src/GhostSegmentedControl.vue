@@ -33,7 +33,10 @@ const props = withDefaults(
       modelValue?: GhostSegmentedControlValue
       /** Initial selection when `modelValue` is omitted. */
       defaultValue?: GhostSegmentedControlValue
-      /** Arrow-key roving layout and indicator slide axis. */
+      /**
+       * Arrow-key roving layout and indicator slide axis, rendered as
+       * `data-orientation` on the root.
+       */
       orientation?: 'horizontal' | 'vertical'
       /** Explicit text direction for horizontal roving. */
       dir?: 'ltr' | 'rtl' | undefined
@@ -147,16 +150,17 @@ function onFocusOut(event: FocusEvent): void {
 }
 
 const rootAttrs = computed(() => {
-  const orientation = group.orientation.value
   const rootClass = 'ghost-segmented-control'
   const base: Record<string, unknown> = {
     role: 'group',
     'data-part': 'root',
     'data-ghost-segmented-control': '',
     'aria-disabled': group.groupDisabled.value ? 'true' : undefined,
-  }
-  if (orientation === 'vertical') {
-    base['aria-orientation'] = 'vertical'
+    // ARIA does not allow `aria-orientation` on `role="group"` (axe
+    // `aria-allowed-attr`), and a group of toggle buttons has no orientation
+    // to announce. The layout axis is a styling hook only, always present so
+    // recipes can select either axis without a `:not()` fallback.
+    'data-orientation': group.orientation.value,
   }
   const extraClass = attrs.class
   return {

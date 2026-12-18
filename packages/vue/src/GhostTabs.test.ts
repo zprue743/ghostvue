@@ -431,6 +431,36 @@ describe('GhostTabs', () => {
     outside.remove()
   })
 
+  it('keeps the selected tab stop after leaving the list and a DOM change', async () => {
+    const { wrapper } = mountTabs({
+      defaultValue: 'one',
+      activationMode: 'manual',
+    })
+    const outside = document.createElement('button')
+    document.body.append(outside)
+    try {
+      await flushPromises()
+      const list = wrapper.get('[role="tablist"]')
+      const tabs = tabButtons(wrapper)
+      ;(tabs[0]?.element as HTMLElement).focus()
+      key(list.element, 'End')
+      expect(tabs[2]?.element).toBe(document.activeElement)
+
+      outside.focus()
+      await flushPromises()
+      expect(tabs[0]?.attributes('tabindex')).toBe('0')
+
+      // An observed attribute change inside the list must not restore the
+      // last focused tab as the stop once focus has left.
+      tabs[1]?.element.setAttribute('style', 'color: red')
+      await flushPromises()
+      expect(tabs[0]?.attributes('tabindex')).toBe('0')
+      expect(tabs[2]?.attributes('tabindex')).toBe('-1')
+    } finally {
+      outside.remove()
+    }
+  })
+
   it('hides inactive panels and exposes list metadata', async () => {
     const { wrapper } = mountTabs({ defaultValue: 'two' })
     await nextTick()

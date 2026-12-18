@@ -33,8 +33,9 @@ export interface GhostSegmentedControlProps {
    */
   defaultValue?: GhostSegmentedControlValue
   /**
-   * Layout for roving arrow keys, indicator slide axis, and optional
-   * `aria-orientation`.
+   * Arrow-key roving layout and indicator slide axis, rendered as
+   * `data-orientation` on the root for styling. No `aria-orientation` is
+   * rendered: ARIA does not allow it on `role="group"`.
    * @default 'horizontal'
    */
   orientation?: GhostSegmentedControlOrientation

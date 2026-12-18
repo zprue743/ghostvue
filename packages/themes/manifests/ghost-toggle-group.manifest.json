@@ -83,6 +83,7 @@
   "examples": [
     "toggle-group/editor-toolbar",
     "toggle-group/themed",
-    "toggle-group/size"
+    "toggle-group/size",
+    "toggle-group/vertical"
   ]
 }

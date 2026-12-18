@@ -368,6 +368,96 @@ describe('useRovingFocus', () => {
     expect(buttons.map((button) => button.tabIndex)).toEqual([-1, 0, -1, -1])
   })
 
+  it('keeps a stop the owner reset after focus left when the DOM changes', async () => {
+    const wrapper = mountRoving({ orientation: 'horizontal' }, [
+      'One',
+      'Two',
+      'Three',
+    ])
+    const outside = document.createElement('button')
+    document.body.append(outside)
+    try {
+      await nextTick()
+      const first = buttonElement(wrapper, 0)
+      const last = buttonElement(wrapper, 'last')
+      first.focus()
+      key(first, 'End')
+      expect(document.activeElement).toBe(last)
+
+      // A selection composite moves the stop back once focus leaves.
+      outside.focus()
+      last.tabIndex = -1
+      first.tabIndex = 0
+
+      buttonElement(wrapper, 1).setAttribute('style', 'color: red')
+      await nextTick()
+      expect(first.tabIndex).toBe(0)
+      expect(last.tabIndex).toBe(-1)
+    } finally {
+      outside.remove()
+    }
+  })
+
+  it('keeps the remembered stop while focus is inside when the DOM changes', async () => {
+    const wrapper = mountRoving({ orientation: 'horizontal' }, [
+      'One',
+      'Two',
+      'Three',
+    ])
+    await nextTick()
+    const first = buttonElement(wrapper, 0)
+    const last = buttonElement(wrapper, 'last')
+    first.focus()
+    key(first, 'End')
+    expect(document.activeElement).toBe(last)
+
+    buttonElement(wrapper, 1).setAttribute('style', 'color: red')
+    await nextTick()
+    expect(last.tabIndex).toBe(0)
+    expect(first.tabIndex).toBe(-1)
+  })
+
+  it('treats checkbox and button inputs as items but leaves arrows to text, range and radio inputs', async () => {
+    const container = ref<HTMLElement | null>(null)
+    const wrapper = mount(
+      defineComponent({
+        setup() {
+          useRovingFocus(container, { orientation: 'horizontal' })
+          return () =>
+            h('div', { ref: container, role: 'toolbar' }, [
+              h('input', { type: 'checkbox', 'aria-label': 'Check' }),
+              h('input', { type: 'button', value: 'Run' }),
+              h('input', { type: 'text', 'aria-label': 'Text' }),
+              h('input', { type: 'range', 'aria-label': 'Range' }),
+              h('input', { type: 'radio', 'aria-label': 'Radio' }),
+            ])
+        },
+      }),
+      { attachTo: document.body },
+    )
+    attached.push(wrapper)
+    await nextTick()
+    const [checkbox, button, text, range, radio] = wrapper
+      .findAll('input')
+      .map((node) => node.element)
+    if (!checkbox || !button || !text || !range || !radio) {
+      throw new Error('expected five inputs')
+    }
+
+    checkbox.focus()
+    expect(key(checkbox, 'ArrowRight').defaultPrevented).toBe(true)
+    expect(document.activeElement).toBe(button)
+    expect(key(button, 'End').defaultPrevented).toBe(true)
+    expect(document.activeElement).toBe(radio)
+
+    for (const field of [text, range, radio]) {
+      field.focus()
+      expect(key(field, 'ArrowLeft').defaultPrevented).toBe(false)
+      expect(key(field, 'Home').defaultPrevented).toBe(false)
+      expect(document.activeElement).toBe(field)
+    }
+  })
+
   it('promotes a remaining enabled item when the current stop is removed', async () => {
     const wrapper = mountRoving({ orientation: 'horizontal' }, [
       'One',

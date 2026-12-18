@@ -49,6 +49,12 @@
       "title": "Size",
       "description": "Small toggle group in a reply bar beside a small input and button.",
       "layer": "themed"
+    },
+    {
+      "id": "toggle-group/vertical",
+      "title": "Vertical",
+      "description": "Stacked vertical-alignment toggles that move with ArrowDown and ArrowUp.",
+      "layer": "themed"
     }
   ]
 }

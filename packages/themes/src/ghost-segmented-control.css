@@ -111,16 +111,16 @@
    */
   :where(
     :is(.ghost-theme, .ghost-themed-scope)
-      .ghost-segmented-control:not([aria-orientation='vertical']),
-    .ghost-segmented-control[data-themed]:not([aria-orientation='vertical'])
+      .ghost-segmented-control[data-orientation='horizontal'],
+    .ghost-segmented-control[data-themed][data-orientation='horizontal']
   ) {
     --_ghost-segmented-item-min: 0px;
   }
 
   :where(
-    .ghost-theme .ghost-segmented-control[aria-orientation='vertical'],
-    .ghost-themed-scope .ghost-segmented-control[aria-orientation='vertical'],
-    .ghost-segmented-control[data-themed][aria-orientation='vertical']
+    .ghost-theme .ghost-segmented-control[data-orientation='vertical'],
+    .ghost-themed-scope .ghost-segmented-control[data-orientation='vertical'],
+    .ghost-segmented-control[data-themed][data-orientation='vertical']
   ) {
     grid-auto-flow: row;
     grid-auto-columns: auto;
@@ -169,12 +169,12 @@
 
   :where(
     .ghost-theme
-      .ghost-segmented-control:not([aria-orientation='vertical'])
+      .ghost-segmented-control[data-orientation='horizontal']
       [data-part='indicator'],
     .ghost-themed-scope
-      .ghost-segmented-control:not([aria-orientation='vertical'])
+      .ghost-segmented-control[data-orientation='horizontal']
       [data-part='indicator'],
-    .ghost-segmented-control[data-themed]:not([aria-orientation='vertical'])
+    .ghost-segmented-control[data-themed][data-orientation='horizontal']
       [data-part='indicator']
   ) {
     inset-block: var(--_ghost-segmented-inset);
@@ -191,9 +191,9 @@
   }
 
   :where(
-      .ghost-theme .ghost-segmented-control[aria-orientation='vertical'],
-      .ghost-themed-scope .ghost-segmented-control[aria-orientation='vertical'],
-      .ghost-segmented-control[data-themed][aria-orientation='vertical']
+      .ghost-theme .ghost-segmented-control[data-orientation='vertical'],
+      .ghost-themed-scope .ghost-segmented-control[data-orientation='vertical'],
+      .ghost-segmented-control[data-themed][data-orientation='vertical']
     )
     [data-part='indicator'] {
     inset-inline: var(--_ghost-segmented-inset);

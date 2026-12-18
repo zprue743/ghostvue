@@ -43,12 +43,6 @@ sections:
   compatibility:
     applicable: true
 unresolvedQuestions:
-  - question: 'A vertical root renders aria-orientation on role="group", which ARIA does not allow (axe aria-allowed-attr, critical). Approved 2026-12-17 as specified here: render data-orientation="horizontal" or "vertical" on the root, drop aria-orientation, and key the themed recipe on data-orientation. Open until the code ships; it is a breaking change to a rendered attribute, allowed at experimental with a Changeset.'
-    blocking: false
-    reviewer: zprue743
-  - question: 'After focus leaves a group, a DOM change inside it (an added or removed item, or a disabled, aria-disabled, hidden, inert, aria-hidden or style change) moves the Tab stop back to the last focused item instead of the primary stop. The primary stop is the intended behavior; the fix belongs in useRovingFocus.'
-    blocking: false
-    reviewer: zprue743
   - question: 'A single-mode v-model that starts undefined works, but development builds report GHOST001 on the first press because undefined means uncontrolled until the model first holds a value. Keep the warning and document it (current text), or stop reporting the uncontrolled-to-controlled switch for this model?'
     blocking: false
     reviewer: zprue743
@@ -202,16 +196,15 @@ semantics inside a **group**, not `radiogroup` / `radio`.
 - `GhostToggleGroup`: `role="group"`, `aria-disabled="true"` when group
   disabled, `data-part="root"`, class `ghost-toggle-group`,
   `data-ghost-toggle-group`.
-- **Orientation hook (intended contract).** The root renders
-  `data-orientation="horizontal"` or `data-orientation="vertical"`, always
-  present, as `GhostToolbar` and `GhostRadioGroup` do. It renders no
-  `aria-orientation`: ARIA does not allow that attribute on `role="group"`, and
-  a toggle-button group has no orientation to announce.
-- **Orientation hook (shipped today).** The code has not changed yet: a
-  vertical root renders `aria-orientation="vertical"`, a horizontal root
-  renders neither attribute, and the themed recipe selects the vertical layout
-  on `[aria-orientation='vertical']`. See
-  [Open architectural questions](#open-architectural-questions).
+- **Orientation hook.** The root renders `data-orientation="horizontal"` or
+  `data-orientation="vertical"`, always present, as `GhostToolbar` and
+  `GhostRadioGroup` do. It renders no `aria-orientation`: ARIA does not allow
+  that attribute on `role="group"` (axe `aria-allowed-attr`, critical), and a
+  toggle-button group has no orientation to announce. The role stays `group`:
+  `toolbar` allows `aria-orientation` but would nest toolbars when a group
+  sits in one (as in `toggle-group/editor-toolbar`), and `radiogroup` or
+  `listbox` would need `radio` / `option` children, which removes the
+  toggle-button semantics (multiple mode, clearing in single mode).
 - `GhostToggleGroupItem`: native `button` (default) with `type="button"`,
   `aria-pressed="true" | "false"`, deterministic `id` from `useGhostId`
   (overridable via `id`), `data-part="item"`, class `ghost-toggle-group-item`,
@@ -276,13 +269,11 @@ Disabled items are skipped by roving focus and cannot be toggled.
   stops reset to the primary stop so a later `Tab` into the group focuses the
   expected pressed (or first) item, not the last arrow-focused item.
 - Tab moves into and out of the group at the primary stop only.
-- **Known defect.** After focus leaves the group, a DOM change inside it that
-  roving focus observes (an item added or removed, or a `disabled`,
-  `aria-disabled`, `hidden`, `inert`, `aria-hidden`, or `style` change on a
-  descendant) moves the tab stop back to the last focused item, so the reset
-  above does not hold until the next selection change or the next time focus
-  leaves the group. The reset is the intended behavior; see
-  [Open architectural questions](#open-architectural-questions).
+- The reset holds when the DOM inside the group changes while focus is
+  outside it (an item added or removed, or a `disabled`, `aria-disabled`,
+  `hidden`, `inert`, `aria-hidden`, or `style` change on a descendant):
+  `useRovingFocus` keeps its remembered stop only while focus is inside the
+  container or while that stop still holds `tabindex="0"`.
 
 ### Assistive technology expectations
 
@@ -298,10 +289,9 @@ Stable hooks, following the
 - `ghost-toggle-group`, `ghost-toggle-group-item` classes
 - `data-part`, `data-state`, `data-ghost-toggle-group`,
   `data-ghost-toggle-group-value`
-- `data-orientation` on the root once the orientation change ships (see
-  [Semantics and relationships](#semantics-and-relationships)). Until then the
-  themed recipe reads `aria-orientation="vertical"`, which is not a supported
-  hook for consumer CSS.
+- `data-orientation="horizontal" | "vertical"` on the root (see
+  [Semantics and relationships](#semantics-and-relationships)). The themed
+  recipe keys the vertical layout on it.
 - Themed CSS under `.ghost-theme` / `.ghost-themed-scope` using existing
   `--ghost-*` semantic tokens (segmented control appearance)
 
@@ -348,11 +338,11 @@ No document-level listeners. While mounted, each group has `keydown`,
   and the single Tab stop, asserting real focus and `aria-pressed`. The root
   and item manifests map every declared key to these tests and the RTL case.
   Vertical ArrowDown/ArrowUp movement (with wrapping, ignored
-  horizontal arrows, and unchanged `aria-pressed`) runs against the test-only
-  `/vertical-roving.html` playground fixture, because a registered vertical
-  example would fail the example axe scan until the orientation change below
-  ships. That change adds a registered vertical example, moves these presses
-  to it, and adds axe coverage of a vertical group.
+  horizontal arrows, and unchanged `aria-pressed`) and an axe scan run on the
+  registered `toggle-group/vertical` example.
+- **Unit Tab stop after a DOM change:** reset the stop by moving focus out,
+  change an observed attribute inside the group, and assert the primary stop
+  keeps it.
 - **Themed integration:** themed root ref reaches group element.
 - **Type tests:** consumer fixtures for single vs multiple `v-model` when exports
   stabilize.
@@ -361,7 +351,7 @@ No document-level listeners. While mounted, each group has `keydown`,
 
 - `docs/components/toggle-group.md` with headless and themed examples.
 - Registry entries for `toggle-group/basic`, `toggle-group/multiple`,
-  `toggle-group/themed`.
+  `toggle-group/themed`, `toggle-group/vertical`.
 - Playground `ToggleGroupReference` section with unique copy.
 - Manifests via `pnpm manifests:write`.
 
@@ -369,53 +359,19 @@ No document-level listeners. While mounted, each group has `keydown`,
 
 Additive `minor` Changeset for `@ghostvue/vue` and `@ghostvue/themes`.
 
+The orientation hook moved from `aria-orientation="vertical"` (vertical roots
+only) to `data-orientation` on every root. That is breaking for consumer CSS
+that selected `[aria-orientation='vertical']` on this root; select
+`[data-orientation='vertical']` instead. The component is `experimental`, so
+the
+[stability policy](../standards/component-stability.md#breaking-changes-before-1-0)
+allows it with a Changeset for `@ghostvue/vue` and `@ghostvue/themes` that
+names the replacement selector. Ship both packages in the same release,
+because an older themed stylesheet does not lay out a vertical group rendered
+by the newer headless component.
+
 ## Open architectural questions
 
-- **`aria-orientation` on `role="group"` (recommendation recorded, code
-  pending).** A vertical root renders `aria-orientation="vertical"`, which
-  ARIA 1.2 does not allow on `role="group"` (axe `aria-allowed-attr`,
-  critical). The same applies to `GhostSegmentedControl`. Options compared:
-  1. **Recommended: `data-orientation`.** Render
-     `data-orientation="horizontal" | "vertical"` on the root, always present,
-     and stop rendering `aria-orientation`. This is the hook `GhostToolbar`,
-     `GhostRadioGroup`, `GhostSeparator`, `GhostSlider`, and `GhostStepper`
-     already use, and the one the
-     [styling hooks contract](../architecture/styling.md#attribute-contract)
-     names for layout axes. Roles, names, pressed state, and keyboard behavior
-     do not change, and assistive technology loses nothing because the
-     attribute was never valid on a group.
-  2. **Rejected: change the role.** `toolbar` allows `aria-orientation` but
-     announces a toolbar, and a toggle group placed inside a toolbar (the
-     `toggle-group/editor-toolbar` example puts two groups in a
-     `role="toolbar"` element) would nest toolbars.
-     `radiogroup` and `listbox` need `radio` / `option` children with
-     `aria-checked` / `aria-selected`, which removes the toggle-button
-     semantics this component exists for (multiple mode, clearing in single
-     mode).
-  3. **Rejected: leave as is.** Every vertical group fails axe in consumer
-     applications, and no registered example can show the vertical layout.
-
-  The change removes a rendered attribute and changes the selector the themed
-  recipe uses, so it is breaking for consumer CSS that selects
-  `[aria-orientation='vertical']` on this root. The component is
-  `experimental`, so the
-  [stability policy](../standards/component-stability.md#breaking-changes-before-1-0)
-  allows it in any release with a Changeset for `@ghostvue/vue` and
-  `@ghostvue/themes` that names the replacement selector. Ship both packages
-  in the same release, because an older themed stylesheet would not lay out a
-  vertical group rendered by the newer headless component. The attribute was
-  never listed in the manifest's `styling` hooks or on the usage page. Until
-  the code changes, the shipped behavior under
-  [Semantics and relationships](#semantics-and-relationships) applies.
-  Non-blocking; recorded in `unresolvedQuestions`.
-
-- **Tab stop after a DOM change (code defect, non-blocking).** The primary
-  stop is the intended Tab stop whenever focus is outside the group. Today
-  `useRovingFocus` remembers the last focused item and restores it as the stop
-  on the next observed DOM change (see [Focus behavior](#focus-behavior)).
-  `GhostTabs` and `GhostSegmentedControl` share the defect. The fix is in
-  `useRovingFocus`: keep the remembered stop only while focus is inside the
-  container. No public API changes.
 - **GHOST001 for a single-mode `v-model` that starts empty (non-blocking).**
   See [v-model contracts](#v-model-contracts). The model works; only the
   development warning is in question. Either keep the warning as documented,

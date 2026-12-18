@@ -124,30 +124,30 @@ test.describe('GhostSegmentedControl', { tag }, () => {
     const playground = await startStaticServer('apps/playground/dist')
     try {
       await page.goto(
-        `${playground.url}/examples.html?id=segmented-control/themed`,
+        `${playground.url}/examples.html?id=segmented-control/vertical`,
       )
-      const control = page.getByRole('group', { name: 'Time range' })
+      const control = page.getByRole('group', { name: 'Side panel' })
       await expect(control).toBeVisible()
-      // Only the themed CSS reads `aria-orientation` for layout, so setting
-      // it (with a narrow width and one long label) exercises the vertical
-      // sizing rules without a dedicated example.
+      await expect(control).toHaveAttribute('data-orientation', 'vertical')
+      // A narrow width and one long label exercise the vertical sizing rules.
       await control.evaluate((root) => {
-        root.setAttribute('aria-orientation', 'vertical')
         root.style.width = '96px'
         const label = [...root.querySelectorAll('button')]
           .flatMap((button) => [...button.childNodes])
-          .find((node) => node.textContent?.trim() === 'Month')
-        if (!label) throw new Error('missing Month label')
-        label.textContent = 'Month to date'
+          .find((node) => node.textContent?.trim() === 'Comments')
+        if (!label) throw new Error('missing Comments label')
+        label.textContent = 'Comments and mentions'
       })
       await page.evaluate(() => document.fonts.ready.then(() => undefined))
 
       // Default grid: the wrapping label sets every row's height.
-      const long = control.getByRole('button', { name: 'Month to date' })
+      const long = control.getByRole('button', {
+        name: 'Comments and mentions',
+      })
       await long.click()
       const wrapped = await selectedSegmentGeometry(control)
       expect(wrapped.labelLines.length).toBeGreaterThan(1)
-      for (const name of ['Day', 'Week', 'Month to date']) {
+      for (const name of ['Layers', 'Assets', 'Comments and mentions']) {
         await control.getByRole('button', { name }).click()
         await expectEqualSegments(control, `grid ${name}`)
         expectAlignedSelection(
@@ -164,13 +164,13 @@ test.describe('GhostSegmentedControl', { tag }, () => {
         root.style.removeProperty('width')
         const label = [...root.querySelectorAll('button')]
           .flatMap((button) => [...button.childNodes])
-          .find((node) => node.textContent?.trim() === 'Month to date')
-        if (!label) throw new Error('missing Month to date label')
-        label.textContent = 'Month'
+          .find((node) => node.textContent?.trim() === 'Comments and mentions')
+        if (!label) throw new Error('missing Comments and mentions label')
+        label.textContent = 'Comments'
       })
       await expect(control).toHaveCSS('display', 'flex')
       await expect(control).toHaveCSS('flex-direction', 'column')
-      for (const name of ['Day', 'Week', 'Month']) {
+      for (const name of ['Layers', 'Assets', 'Comments']) {
         await control.getByRole('button', { name }).click()
         await expectEqualSegments(control, `flex ${name}`)
         expectAlignedSelection(

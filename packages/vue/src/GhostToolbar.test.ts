@@ -82,6 +82,27 @@ describe('GhostToolbar', () => {
     expect(root.classes()).toContain('ghost-toolbar')
   })
 
+  it('keeps a fallthrough aria-label when the label prop is unset', () => {
+    const wrapper = mount(GhostToolbar, {
+      attrs: { 'aria-label': 'Formatting' },
+      slots: { default: () => h('button', { type: 'button' }, 'Bold') },
+    })
+    const root = wrapper.get('[data-ghost-toolbar]')
+
+    expect(root.attributes('aria-label')).toBe('Formatting')
+  })
+
+  it('names the toolbar from label when both label and aria-label are set', () => {
+    const wrapper = mount(GhostToolbar, {
+      props: { label: 'Text formatting' },
+      attrs: { 'aria-label': 'Formatting' },
+      slots: { default: () => h('button', { type: 'button' }, 'Bold') },
+    })
+    const root = wrapper.get('[data-ghost-toolbar]')
+
+    expect(root.attributes('aria-label')).toBe('Text formatting')
+  })
+
   it('renders the chosen root element', () => {
     const wrapper = mount(GhostToolbar, {
       props: { as: 'section', label: 'Section bar' },
@@ -152,6 +173,43 @@ describe('GhostToolbar', () => {
 
     key(first, 'ArrowDown')
     expect(document.activeElement?.textContent).toBe('Three')
+  })
+
+  it('moves arrow focus off a native checkbox item but not out of a text field', async () => {
+    const wrapper = mount(GhostToolbar, {
+      props: { label: 'Filters' },
+      slots: {
+        default: () => [
+          h('button', { type: 'button' }, 'Refresh'),
+          h('input', { type: 'checkbox', 'aria-label': 'Archived' }),
+          h('input', { type: 'search', 'aria-label': 'Search' }),
+        ],
+      },
+      attachTo: document.body,
+    })
+    attached.push(wrapper)
+    await nextTick()
+
+    const [refresh, archived, search] = wrapper
+      .findAll('button, input')
+      .map((node) => node.element as HTMLElement)
+    if (!refresh || !archived || !search) {
+      throw new Error('Expected three toolbar items')
+    }
+    archived.focus()
+    const right = key(archived, 'ArrowRight')
+    expect(right.defaultPrevented).toBe(true)
+    expect(document.activeElement).toBe(search)
+
+    archived.focus()
+    key(archived, 'Home')
+    expect(document.activeElement).toBe(refresh)
+
+    // A text-entry field keeps the arrows for its caret.
+    search.focus()
+    const left = key(search, 'ArrowLeft')
+    expect(left.defaultPrevented).toBe(false)
+    expect(document.activeElement).toBe(search)
   })
 
   it('does not attach roving listeners during SSR setup', async () => {

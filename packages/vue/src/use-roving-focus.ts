@@ -66,13 +66,34 @@ export function useRovingFocusItems(
 
         let currentStop: HTMLElement | undefined
 
+        /*
+         * While focus is inside the container the remembered stop (the last
+         * focused item) always wins. Once focus leaves, selection composites
+         * (Tabs, ToggleGroup, SegmentedControl) move the stop back to their
+         * selection on `focusout`, and a later observed DOM change must not
+         * undo that reset, so outside focus the remembered stop is kept only
+         * while it still holds `tabindex="0"`, i.e. nothing has moved the
+         * stop since. A toolbar, which has no selection to return to, then
+         * keeps its last focused item even when an item is inserted before it.
+         */
+        const keepsCurrentStop = (enabled: HTMLElement[]): boolean => {
+          if (!currentStop || !enabled.includes(currentStop)) {
+            return false
+          }
+          const active = element.ownerDocument.activeElement
+          return (
+            (active !== null && element.contains(active)) ||
+            currentStop.tabIndex >= 0
+          )
+        }
+
         const sync = (preferred?: HTMLElement): void => {
           const items = itemsIn(element)
           const enabled = enabledItems(items)
           const nextStop =
             preferred && items.includes(preferred)
               ? preferred
-              : currentStop && enabled.includes(currentStop)
+              : currentStop && keepsCurrentStop(enabled)
                 ? currentStop
                 : (enabled.find((item) => item.tabIndex >= 0) ?? enabled[0])
           currentStop =
@@ -291,10 +312,32 @@ function isModifiedOrComposing(event: KeyboardEvent): boolean {
   return event.altKey || event.ctrlKey || event.metaKey || isImeComposing(event)
 }
 
-/** Arrow keys inside a text field belong to the field, not the composite. */
+/**
+ * Native `<input>` types that do not use Arrow, Home, or End themselves. A
+ * checkbox or button-like input is an ordinary roving item, so the composite
+ * moves focus off it; exempting it would let arrows reach it but never leave.
+ */
+const NON_EDITING_INPUT_TYPES = new Set([
+  'button',
+  'checkbox',
+  'color',
+  'file',
+  'image',
+  'reset',
+  'submit',
+])
+
+/**
+ * Arrow, Home, and End inside a field that uses them natively belong to the
+ * field, not the composite: text-entry inputs (caret), number, date and time
+ * inputs (stepping), range (value), radio (the browser's own group
+ * movement), `<textarea>`, `<select>`, and `contenteditable`.
+ */
 function isEditableTarget(target: EventTarget | null): boolean {
+  if (target instanceof HTMLInputElement) {
+    return !NON_EDITING_INPUT_TYPES.has(target.type)
+  }
   if (
-    target instanceof HTMLInputElement ||
     target instanceof HTMLTextAreaElement ||
     target instanceof HTMLSelectElement
   ) {
