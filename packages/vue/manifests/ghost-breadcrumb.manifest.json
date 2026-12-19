@@ -3,7 +3,7 @@
   "source": "generated",
   "name": "GhostBreadcrumb",
   "package": "@ghostvue/vue",
-  "status": "experimental",
+  "status": "beta",
   "description": "Headless breadcrumb navigation landmark (`nav`) providing context for compound trail parts.",
   "summary": "Trail of links showing where a page sits in the site.",
   "props": [
