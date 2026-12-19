@@ -172,6 +172,62 @@ test.describe('GhostFileUpload @component:GhostFileUpload', () => {
     )
   })
 
+  test('Tab and Shift+Tab reach the trigger and each remove button in DOM order and skip disabled controls', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    // The controlled example puts a focusable checkbox before the widget and
+    // a "Clear all" button after it, so the test can enter and leave the
+    // widget with real Tab presses instead of focusing the trigger directly.
+    const trigger = await openExample(
+      page,
+      playgroundUrl,
+      'file-upload/controlled',
+    )
+    await chooseFiles(page, () => trigger.click(), [
+      { name: 'a.txt', mimeType: 'text/plain' },
+      { name: 'b.txt', mimeType: 'text/plain' },
+    ])
+    const disabledToggle = page.getByRole('checkbox', { name: 'Disabled' })
+    const removeA = page.getByRole('button', { name: 'Remove a.txt' })
+    const removeB = page.getByRole('button', { name: 'Remove b.txt' })
+    const clearAll = page.getByRole('button', { name: 'Clear all' })
+
+    // Start before the widget, then walk forward through it and out.
+    await disabledToggle.focus()
+    await page.keyboard.press('Tab')
+    await expect(trigger).toBeFocused()
+    await page.keyboard.press('Tab')
+    await expect(removeA).toBeFocused()
+    await page.keyboard.press('Tab')
+    await expect(removeB).toBeFocused()
+    await page.keyboard.press('Tab')
+    await expect(clearAll).toBeFocused()
+
+    // Walk back the same stops in reverse DOM order.
+    await page.keyboard.press('Shift+Tab')
+    await expect(removeB).toBeFocused()
+    await page.keyboard.press('Shift+Tab')
+    await expect(removeA).toBeFocused()
+    await page.keyboard.press('Shift+Tab')
+    await expect(trigger).toBeFocused()
+    await page.keyboard.press('Shift+Tab')
+    await expect(disabledToggle).toBeFocused()
+
+    // Disable the widget: Tab and Shift+Tab skip the trigger and the remove
+    // buttons, and the list is kept.
+    await page.keyboard.press('Space')
+    await expect(disabledToggle).toBeChecked()
+    await expect(trigger).toBeDisabled()
+    await expect(removeA).toBeDisabled()
+    await expect(removeB).toBeDisabled()
+    await page.keyboard.press('Tab')
+    await expect(clearAll).toBeFocused()
+    await page.keyboard.press('Shift+Tab')
+    await expect(disabledToggle).toBeFocused()
+    await expect(page.getByTestId('count')).toHaveText('2 selected')
+  })
+
   test('accepts a synthetic drop and tracks dragging across children', async ({
     page,
     playgroundUrl,
