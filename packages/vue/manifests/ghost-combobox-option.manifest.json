@@ -79,5 +79,10 @@
       "aria-selected"
     ]
   },
-  "examples": []
+  "examples": [],
+  "spec": {
+    "path": "docs/components/combobox-spec.md",
+    "status": "approved",
+    "evidence": "Recorded on 2026-12-19 on behalf of zprue743 under the maintainer's standing approval for reviewed specs: the independent spec-versus-shipped review in PR #890 (https://github.com/zprue743/ghostvue/pull/890) recommended approval once its blocking defect was fixed, which PR #894 (https://github.com/zprue743/ghostvue/pull/894) did for a required multiple combobox inside a field. Design approval only; not merge approval of any implementation."
+  }
 }

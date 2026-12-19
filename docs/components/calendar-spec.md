@@ -12,7 +12,9 @@ components:
 packages:
   - '@ghostvue/vue'
   - '@ghostvue/themes'
-specStatus: proposed
+specStatus: approved
+approval:
+  evidence: "Recorded on 2026-12-19 on behalf of zprue743 under the maintainer's standing approval for reviewed specs: the independent spec-versus-shipped review in PR #890 (https://github.com/zprue743/ghostvue/pull/890) recommended approval once its blocking defects were fixed, which PR #893 (https://github.com/zprue743/ghostvue/pull/893) did for the grid Tab stop and the PageUp/PageDown bounds. Non-blocking unresolved questions stay open. Design approval only; not merge approval of any implementation."
 manifests:
   - packages/vue/manifests/ghost-calendar.manifest.json
   - packages/vue/manifests/ghost-calendar-header.manifest.json
@@ -60,9 +62,11 @@ unresolvedQuestions:
 
 # GhostCalendar specification
 
-**Status:** Proposed. Reconciled with the shipped behavior on 2026-12-15;
-approval is requested together with the rest of the disclosure and navigation
-family.
+**Status:** Approved on 2026-12-19 on behalf of @zprue743 under the
+maintainer's standing approval for reviewed specs, after the independent review
+of the reconciliation (2026-12-15) in [PR #890](https://github.com/zprue743/ghostvue/pull/890)
+and the fix of its blocking defects in [PR #893](https://github.com/zprue743/ghostvue/pull/893);
+recorded in [PR #914](https://github.com/zprue743/ghostvue/pull/914).
 
 ## Purpose and user problems
 
