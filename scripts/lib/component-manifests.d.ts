@@ -118,6 +118,27 @@ export function validateExampleManifests(
   repositoryRoot: string,
   componentNames?: string[],
 ): Promise<string[]>
+/** The root a part or themed wrapper follows for the stability check. */
+export interface ManifestFamily {
+  /** The approved spec's root component (frontmatter `component`). */
+  root: string
+  /** Repository-relative path of the root's `@ghostvue/vue` manifest. */
+  rootFile: string
+  rootManifest: Record<string, unknown>
+  /**
+   * Root example ids whose source renders this manifest's component. Empty
+   * unless the manifest declares `beta` or `stable`.
+   */
+  renderingExamples: string[]
+}
+export function resolveManifestFamilies(
+  repositoryRoot: string,
+  entries: readonly { file: string; manifest: Record<string, unknown> }[],
+): Promise<Map<string, ManifestFamily>>
+export function withApprovedSpec(
+  manifest: Record<string, unknown>,
+  specMetadata: { path: string; status: string; evidence?: string } | undefined,
+): Record<string, unknown>
 export function serializeManifest(manifest: unknown): string
 export function compareManifestMemberNames(left: string, right: string): number
 export function sortUnionsInType(type: string): string

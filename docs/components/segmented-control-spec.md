@@ -4,6 +4,7 @@ component: GhostSegmentedControl
 components:
   - GhostSegmentedControl
   - GhostSegmentedControlItem
+  - GhostSegmentedControlIndicator
 packages:
   - '@ghostvue/vue'
   - '@ghostvue/themes'
@@ -13,6 +14,7 @@ approval:
 manifests:
   - packages/vue/manifests/ghost-segmented-control.manifest.json
   - packages/vue/manifests/ghost-segmented-control-item.manifest.json
+  - packages/vue/manifests/ghost-segmented-control-indicator.manifest.json
   - packages/themes/manifests/ghost-segmented-control.manifest.json
   - packages/themes/manifests/ghost-segmented-control-item.manifest.json
 sections:
@@ -86,6 +88,9 @@ Headless exports from `@ghostvue/vue`:
 
 - `GhostSegmentedControl` (root `role="group"` with sliding `data-part="indicator"`)
 - `GhostSegmentedControlItem` (`aria-pressed` segment)
+- `GhostSegmentedControlIndicator` is internal: the root renders it as the
+  sliding `data-part="indicator"`. It has a manifest but is not exported, so
+  consumers never render it directly.
 - `useGhostSegmentedControl` (single-mode toggle group + indicator indices)
 - Types: `GhostSegmentedControlProps`, `GhostSegmentedControlItemProps`,
   `GhostSegmentedControlExposed`, `GhostSegmentedControlItemExposed`,

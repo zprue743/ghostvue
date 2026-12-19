@@ -107,5 +107,10 @@
     "interactive-surface/feature-tiles",
     "interactive-surface/basic",
     "interactive-surface/button"
-  ]
+  ],
+  "spec": {
+    "path": "docs/components/interactive-surface-spec.md",
+    "status": "approved",
+    "evidence": "Approved with ADR 0009 (accepted 2026-11-11). v1 ships spotlight only; tilt and magnetic are follow-ups."
+  }
 }

@@ -98,9 +98,11 @@ Every manifest lists:
   [executable examples](../contributing/examples.md).
 - `spec` (optional, generated when approved) — `{ path, status: 'approved', evidence? }`
   populated by `pnpm manifests:write` only from component specifications whose
-  YAML frontmatter has `specStatus: approved` and `approval.evidence`. Spec
-  approval status is distinct from component `status` (`experimental`, `beta`,
-  `stable`, `deprecated`).
+  YAML frontmatter has `specStatus: approved` and `approval.evidence`, for
+  every component the spec's `components` lists. Handwritten themed manifests
+  get the same link to the headless spec they wrap. Spec approval status is
+  distinct from component `status` (`experimental`, `beta`, `stable`,
+  `deprecated`).
 
 Unknown keys are invalid. Native HTML/ARIA fallthrough is not duplicated into
 `props`. Native listeners on a native root are not duplicated into `events`.
@@ -135,6 +137,11 @@ evidence part (`scripts/lib/component-status.js`):
 | `beta`                          | No approved `spec`, no usage page for that spec, no `examples`, a generated placeholder description remains, or `automatedKeyboard` is not `passed` while keys are declared |
 | `stable`                        | Any `beta` rule fails, or `manual` or `assistiveTechnology` verification is not `passed`                                                                                    |
 | `experimental` and `deprecated` | Never; no evidence is required                                                                                                                                              |
+
+A compound part or themed wrapper follows its root: it fails when it declares
+a status above its root's, and the root's examples and `automatedKeyboard`
+record can supply its `examples` and keyboard evidence. See
+[parts and themed wrappers](../standards/component-stability.md#parts-and-themed-wrappers).
 
 The check rejects a status the evidence does not support. It never infers or
 writes one: `pnpm manifests:write` preserves the human-set value.

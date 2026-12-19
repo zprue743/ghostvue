@@ -11,6 +11,7 @@ import {
   validateRepositoryVerification,
 } from './lib/accessibility-verification.js'
 import {
+  resolveManifestFamilies,
   syncRepositoryManifests,
   validateExampleManifests,
   validateManifestSchemas,
@@ -49,9 +50,12 @@ const verificationViolations = validateRepositoryVerification(
 // Stability policy (docs/standards/component-stability.md): a declared beta or
 // stable status must be backed by the recorded spec, docs, and review
 // evidence. The check rejects a status; it never infers or promotes one.
+// Compound parts and themed wrappers follow their root: they may not exceed
+// its status, and its examples and keyboard record count as their evidence.
 const statusViolations = validateRepositoryStatus(
   repositoryRoot,
   repositoryManifests,
+  await resolveManifestFamilies(repositoryRoot, repositoryManifests),
 )
 // Descriptions ship to npm and render on the docs site, so scaffolding notes
 // and other contributor instructions must not survive into them.

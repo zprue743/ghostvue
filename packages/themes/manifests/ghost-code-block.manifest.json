@@ -96,5 +96,10 @@
     "code-block/shell",
     "code-block/actions",
     "code-block/copy-invite-link"
-  ]
+  ],
+  "spec": {
+    "path": "docs/components/code-block-spec.md",
+    "status": "approved",
+    "evidence": "zprue743 approved this specification on 2026-12-01 on condition that every change recommended by an independent review was applied; all were applied, recorded in PR #705: https://github.com/zprue743/ghostvue/pull/705. Design approval only; not merge approval of any implementation or release inclusion."
+  }
 }

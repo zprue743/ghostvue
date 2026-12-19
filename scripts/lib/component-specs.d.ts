@@ -22,6 +22,8 @@ export interface ApprovedSpecReference {
   path: string
   status: 'approved'
   evidence: string
+  /** The spec's root component (frontmatter `component`). */
+  component?: string
 }
 
 export function parseSimpleYaml(source: string): Record<string, unknown>

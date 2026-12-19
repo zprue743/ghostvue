@@ -88,5 +88,10 @@
     "stepper/basic",
     "stepper/vertical",
     "stepper/status-only"
-  ]
+  ],
+  "spec": {
+    "path": "docs/components/stepper-spec.md",
+    "status": "approved",
+    "evidence": "zprue743 approved the whole specification on 2026-12-01, on the condition that every change recommended by the first spec review is applied; this PR applies all of them, including the three review decisions (value type `TStep['value']`, no uncontrolled programmatic move in 0.4.0, the GhostForm superseded-result follow-up as non-blocking). Recorded in PR #707: https://github.com/zprue743/ghostvue/pull/707. Design approval only; not merge approval of any implementation."
+  }
 }

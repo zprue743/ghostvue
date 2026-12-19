@@ -294,6 +294,7 @@ unresolvedQuestions: []
       path: 'docs/components/widget-spec.md',
       status: 'approved',
       evidence: 'PR #1',
+      component: 'GhostWidget',
     })
     expect(approved.has('GhostDraft')).toBe(false)
     expect(extractFrontmatter('plain markdown')).toBeNull()
@@ -450,7 +451,13 @@ unresolvedQuestions: []
         // no generated manifest yet.
         continue
       }
-      expect(manifest.spec, name).toEqual(reference)
+      // `component` names the spec's root for the stability check; it is not
+      // copied into the manifest.
+      expect(manifest.spec, name).toEqual({
+        path: reference.path,
+        status: reference.status,
+        evidence: reference.evidence,
+      })
     }
   })
 

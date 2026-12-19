@@ -315,16 +315,19 @@ export async function scaffoldComponent(
   const specPath = `docs/components/${slug}-spec.md`
   const keptSpec = await pathExists(join(repositoryRoot, specPath))
   if (keptSpec) {
-    // `pnpm manifests` derives `spec` from approved frontmatter (see
-    // mergeManifest in component-manifests.js); write the same field so the
-    // new generated manifest is not stale on its first check.
+    // `pnpm manifests` derives `spec` from approved frontmatter for generated
+    // and handwritten (themed) manifests alike (see mergeManifest and
+    // withApprovedSpec in component-manifests.js); write the same field so
+    // neither new manifest is stale on its first check.
     const approved = (await loadApprovedSpecMetadata(repositoryRoot)).get(name)
     if (approved?.status === 'approved') {
-      vueManifest.spec = {
+      const spec = {
         path: approved.path,
         status: 'approved',
         ...(approved.evidence ? { evidence: approved.evidence } : {}),
       }
+      vueManifest.spec = spec
+      themesManifest.spec = { ...spec }
     }
   }
   // Pre-render the docs-api blocks so the new page already passes

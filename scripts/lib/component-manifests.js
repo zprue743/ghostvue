@@ -229,6 +229,86 @@ export async function validateExampleManifests(repositoryRoot, componentNames) {
   return violations
 }
 
+const HEADLESS_PACKAGE = '@ghostvue/vue'
+const PROMOTED_STATUSES = new Set(['beta', 'stable'])
+
+/**
+ * The family each part and themed wrapper follows for the stability check
+ * (docs/standards/component-stability.md, "Parts and themed wrappers").
+ *
+ * A manifest's root is the `component` of the approved spec that claims its
+ * name, described by that root's `@ghostvue/vue` manifest. A compound part
+ * (`GhostTabsList`) and every themed manifest (`@ghostvue/themes`
+ * `GhostTabs` or `GhostTabsList`) follow that root; the headless root itself
+ * has no family entry and is checked on its own evidence. A manifest whose
+ * spec is not approved, or whose root has no headless manifest, gets no entry
+ * either, so it keeps the per-manifest rules.
+ *
+ * `renderingExamples` lists the root's examples (from the headless and
+ * themed root manifests) whose source renders the part, using the same
+ * {@link exampleSourceNamesComponent} rule a manifest's own `examples` use.
+ * It is only computed for a manifest that declares `beta` or `stable`,
+ * because no other status needs example evidence.
+ *
+ * @param {string} repositoryRoot
+ * @param {readonly { file: string, manifest: Record<string, any> }[]} entries
+ * @returns {Promise<Map<string, import('./component-manifests.js').ManifestFamily>>}
+ */
+export async function resolveManifestFamilies(repositoryRoot, entries) {
+  const approvedSpecs = await loadApprovedSpecMetadata(repositoryRoot)
+  const headless = new Map()
+  const rootExamples = new Map()
+  for (const { file, manifest } of entries) {
+    if (typeof manifest.name !== 'string') continue
+    if (manifest.package === HEADLESS_PACKAGE && !headless.has(manifest.name))
+      headless.set(manifest.name, { file, manifest })
+    const ids = rootExamples.get(manifest.name) ?? []
+    for (const id of Array.isArray(manifest.examples) ? manifest.examples : [])
+      if (typeof id === 'string' && !ids.includes(id)) ids.push(id)
+    rootExamples.set(manifest.name, ids)
+  }
+
+  const sources = new Map()
+  const readExample = async (id) => {
+    if (!sources.has(id)) {
+      const path = join(repositoryRoot, 'examples', `${id}.vue`)
+      // A missing file is reported by validateExampleManifests; here it just
+      // renders nothing.
+      sources.set(
+        id,
+        (await fileExists(path)) ? await readFile(path, 'utf8') : '',
+      )
+    }
+    return sources.get(id)
+  }
+
+  const families = new Map()
+  for (const { file, manifest } of entries) {
+    const name = manifest.name
+    if (typeof name !== 'string') continue
+    const root = approvedSpecs.get(name)?.component
+    if (!root) continue
+    if (name === root && manifest.package === HEADLESS_PACKAGE) continue
+    const rootEntry = headless.get(root)
+    if (!rootEntry) continue
+    const renderingExamples = []
+    if (PROMOTED_STATUSES.has(manifest.status)) {
+      for (const id of rootExamples.get(root) ?? []) {
+        const source = await readExample(id)
+        if (source && exampleSourceNamesComponent(source, name))
+          renderingExamples.push(id)
+      }
+    }
+    families.set(file, {
+      root,
+      rootFile: rootEntry.file,
+      rootManifest: rootEntry.manifest,
+      renderingExamples,
+    })
+  }
+  return families
+}
+
 export function serializeManifest(manifest) {
   return `${JSON.stringify(manifest, null, 2)}\n`
 }
@@ -733,6 +813,54 @@ function existingByProp(list) {
   return map
 }
 
+/**
+ * The manifest `spec` field for an approved spec reference, or `undefined`.
+ *
+ * `spec` is derived only from approved spec frontmatter, never carried over
+ * from the existing manifest: if a spec loses approval (or its file is
+ * removed), regeneration must drop the stale reference rather than keep
+ * advertising an approval that no longer exists. Only `path`, `status`, and
+ * `evidence` are copied; the reference's root `component` stays out of the
+ * published manifest.
+ */
+function approvedSpecField(specMetadata) {
+  return specMetadata && specMetadata.status === 'approved'
+    ? {
+        path: specMetadata.path,
+        status: 'approved',
+        ...(specMetadata.evidence ? { evidence: specMetadata.evidence } : {}),
+      }
+    : undefined
+}
+
+/**
+ * A handwritten manifest (a themed wrapper, which has no `Ghost*.vue` source)
+ * with its `spec` refreshed from approved spec frontmatter, the same input
+ * generated manifests use. A themed wrapper is checked on the headless spec
+ * it wraps, so the spec that claims its name supplies the link. Every other
+ * field, and the key order, stays as written.
+ *
+ * @param {Record<string, unknown>} manifest
+ * @param {{ path: string, status: string, evidence?: string } | undefined} specMetadata
+ */
+export function withApprovedSpec(manifest, specMetadata) {
+  const spec = approvedSpecField(specMetadata)
+  if (!spec) {
+    const rest = { ...manifest }
+    delete rest.spec
+    return rest
+  }
+  // Replace in place when the field exists so a refresh is a one-field diff;
+  // otherwise append it where mergeManifest puts it.
+  return Object.hasOwn(manifest, 'spec')
+    ? Object.fromEntries(
+        Object.entries(manifest).map(([key, value]) =>
+          key === 'spec' ? [key, spec] : [key, value],
+        ),
+      )
+    : { ...manifest, spec }
+}
+
 export function mergeManifest(derived, existing, specMetadata = undefined) {
   const previous =
     existing && typeof existing === 'object' && !Array.isArray(existing)
@@ -847,18 +975,7 @@ export function mergeManifest(derived, existing, specMetadata = undefined) {
 
   const examples = Array.isArray(previous.examples) ? previous.examples : []
 
-  // `spec` is derived only from approved spec frontmatter, never carried over
-  // from the existing manifest: if a spec loses approval (or its file is
-  // removed), regeneration must drop the stale reference rather than keep
-  // advertising an approval that no longer exists.
-  const spec =
-    specMetadata && specMetadata.status === 'approved'
-      ? {
-          path: specMetadata.path,
-          status: 'approved',
-          ...(specMetadata.evidence ? { evidence: specMetadata.evidence } : {}),
-        }
-      : undefined
+  const spec = approvedSpecField(specMetadata)
 
   return {
     schemaVersion:
@@ -1032,6 +1149,29 @@ export async function syncRepositoryManifests({
     ? await loadApprovedSpecMetadata(repositoryRoot)
     : new Map()
 
+  // Handwritten manifests keep their prose, but `spec` is derived the same
+  // way as on generated ones: write mode refreshes it, check mode reports a
+  // stale link. Only `spec` is compared, so formatting elsewhere in a
+  // handwritten file is never rewritten. Without a repository root there are
+  // no specs to read, and a fixture's handwritten `spec` is left alone.
+  const syncHandwrittenSpec = async (absolutePath, relativePath, manifest) => {
+    if (!repositoryRoot || typeof manifest.name !== 'string') return
+    const next = withApprovedSpec(manifest, approvedSpecs.get(manifest.name))
+    if (
+      JSON.stringify(next.spec ?? null) ===
+      JSON.stringify(manifest.spec ?? null)
+    )
+      return
+    if (write) {
+      await writeFile(absolutePath, serializeManifest(next))
+      written.push(relativePath)
+      return
+    }
+    violations.push(
+      `${relativePath} spec does not match approved spec frontmatter. Run pnpm manifests:write`,
+    )
+  }
+
   for (const spec of packages) {
     const pkg = resolveManifestPackage(repositoryRoot, spec)
     const components = (await listVueComponents(pkg.srcDir)).filter(
@@ -1053,7 +1193,13 @@ export async function syncRepositoryManifests({
           violations.push(
             `${relativePath} has source "generated" but no matching Ghost*.vue under ${pkg.srcDir}`,
           )
+          continue
         }
+        await syncHandwrittenSpec(
+          join(pkg.manifestsDir, fileName),
+          relativePath,
+          manifest,
+        )
       }
       continue
     }
@@ -1144,7 +1290,9 @@ export async function syncRepositoryManifests({
         violations.push(
           `${relativePath} has source "generated" but no matching Ghost*.vue`,
         )
+        continue
       }
+      await syncHandwrittenSpec(absoluteManifest, relativePath, manifest)
     }
   }
 

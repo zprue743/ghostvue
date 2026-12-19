@@ -52,6 +52,41 @@ Enforced by `pnpm manifests`:
   member has a written description, not the generated placeholder text.
 - `accessibility.verification.automatedKeyboard` is `passed` when the
   component declares keyboard interaction, and is never `failed`.
+- A compound part or themed wrapper follows its root; see
+  [parts and themed wrappers](#parts-and-themed-wrappers).
+
+#### Parts and themed wrappers
+
+Consumers adopt a compound component as one unit, so its parts and themed
+wrappers share the root's status instead of collecting the root's evidence
+again. The root is the `component` in the frontmatter of the approved spec
+that lists the part in `components`, described by its `@ghostvue/vue`
+manifest. Every other manifest that spec claims follows that root: headless
+parts such as `GhostTabsList`, and every `@ghostvue/themes` manifest,
+including the themed root.
+
+Enforced by `pnpm manifests`:
+
+- **Status.** A part or themed wrapper may not declare a status above its
+  root's. A `beta` part with an `experimental` root, or a `stable` wrapper
+  with a `beta` root, fails.
+- **Spec.** `pnpm manifests:write` links each part and themed wrapper to the
+  spec that claims it, so it is checked on the same approved contract and
+  usage page as its root. A manifest no spec claims has no `spec` and cannot
+  reach beta.
+- **Examples.** An example the root (headless or themed) lists that renders
+  the part counts, as does any example the part lists itself under the
+  family example rule above.
+- **Keyboard.** The root's `passed` automated keyboard record covers a part
+  when the root declares every key the part declares. A part's own `failed`
+  record still blocks.
+- **Descriptions stay per manifest.** Every part and wrapper needs written
+  descriptions for its own component, props, models, events, slots, slot
+  props and exposed members, because its page shows them.
+
+Following the root sets a ceiling, not a status: a part stays at its declared
+status until a reviewed pull request changes it, and the root's promotion
+never promotes its parts.
 
 Required by review:
 

@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 
 import { loadRepositoryManifests } from '../../scripts/lib/accessibility-verification.js'
+import { resolveManifestFamilies } from '../../scripts/lib/component-manifests.js'
 import {
   usagePageForSpec,
   validateRepositoryStatus,
@@ -239,6 +240,12 @@ describe('component status contract', () => {
   it('accepts every checked-in manifest status', async () => {
     const entries = await loadRepositoryManifests(repositoryRoot)
     expect(entries.length).toBeGreaterThan(0)
-    expect(validateRepositoryStatus(repositoryRoot, entries)).toEqual([])
+    expect(
+      validateRepositoryStatus(
+        repositoryRoot,
+        entries,
+        await resolveManifestFamilies(repositoryRoot, entries),
+      ),
+    ).toEqual([])
   })
 })
