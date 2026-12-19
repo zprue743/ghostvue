@@ -85,6 +85,24 @@ state does not wrap them in a toolbar role.
 `useGhostEmptyState` returns `as`, `headingTag`, `titleId`, and `rootProps` for
 custom hosts that still follow the part contract.
 
+### Styling hooks
+
+<!-- @generated docs-api:styling/ghost-empty-state begin -->
+
+<!-- Source: styling in packages/vue/manifests/ghost-empty-state.manifest.json. Run pnpm docs:api:write after they change. -->
+
+Select on these attributes instead of element structure. They are stable public API; see [styling hooks](../architecture/styling.md#styling-hooks).
+
+| Component         | Hook                      | Description                         |
+| ----------------- | ------------------------- | ----------------------------------- |
+| `GhostEmptyState` | `data-part="root"`        | Outer empty-state container.        |
+| `GhostEmptyState` | `data-part="visual"`      | Decorative graphic wrapper.         |
+| `GhostEmptyState` | `data-part="title"`       | Heading element for the title slot. |
+| `GhostEmptyState` | `data-part="description"` | Supporting copy wrapper.            |
+| `GhostEmptyState` | `data-part="actions"`     | Action controls container.          |
+
+<!-- @generated docs-api:styling/ghost-empty-state end -->
+
 ## API
 
 <!-- @generated docs-api:vue/ghost-empty-state begin -->

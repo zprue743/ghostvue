@@ -80,6 +80,28 @@ short style block is a starting point to copy: it turns the trigger's marker and
 frames the panel through the `[data-state="open"]` hook, and dims a disabled
 trigger.
 
+### Styling hooks
+
+<!-- @generated docs-api:styling/ghost-collapsible begin -->
+
+<!-- Source: styling in packages/vue/manifests/ghost-collapsible.manifest.json, packages/vue/manifests/ghost-collapsible-content.manifest.json, packages/vue/manifests/ghost-collapsible-trigger.manifest.json. Run pnpm docs:api:write after they change. -->
+
+Select on these attributes instead of element structure. They are stable public API; see [styling hooks](../architecture/styling.md#styling-hooks).
+
+| Component                 | Hook                    | Description                                                                                          |
+| ------------------------- | ----------------------- | ---------------------------------------------------------------------------------------------------- |
+| `GhostCollapsibleContent` | `data-part="content"`   | The disclosure panel.                                                                                |
+| `GhostCollapsibleContent` | `data-state="open"`     | Panel is expanded.                                                                                   |
+| `GhostCollapsibleContent` | `data-state="closed"`   | Panel is collapsed.                                                                                  |
+| `GhostCollapsibleContent` | `data-animation`: `off` | On content when disableAnimation is true, so theme height transitions are skipped. Absent otherwise. |
+| `GhostCollapsibleTrigger` | `data-part="trigger"`   | The disclosure control (a native button unless as changes the host). Carries aria-expanded.          |
+| `GhostCollapsibleTrigger` | `data-state="open"`     | data-state while the panel is expanded.                                                              |
+| `GhostCollapsibleTrigger` | `data-state="closed"`   | data-state while the panel is collapsed.                                                             |
+
+The components on this page also set `[aria-expanded]`; you can select on them too.
+
+<!-- @generated docs-api:styling/ghost-collapsible end -->
+
 ## API
 
 See the [generated component references](/reference/) for props, emits, slots,

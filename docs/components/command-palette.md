@@ -195,6 +195,39 @@ carry `data-state` (`active` or `disabled`) and `data-highlighted` while they
 are highlighted; the trigger and input carry `data-state="open"`. The list sets
 `aria-busy="true"` while loading.
 
+<!-- @generated docs-api:styling/ghost-command-palette begin -->
+
+<!-- Source: styling in packages/vue/manifests/ghost-command-palette.manifest.json, packages/vue/manifests/ghost-command-palette-content.manifest.json, packages/vue/manifests/ghost-command-palette-empty.manifest.json, packages/vue/manifests/ghost-command-palette-group.manifest.json, packages/vue/manifests/ghost-command-palette-input.manifest.json, packages/vue/manifests/ghost-command-palette-item.manifest.json, packages/vue/manifests/ghost-command-palette-label.manifest.json, packages/vue/manifests/ghost-command-palette-list.manifest.json, packages/vue/manifests/ghost-command-palette-overlay.manifest.json, packages/vue/manifests/ghost-command-palette-separator.manifest.json, packages/vue/manifests/ghost-command-palette-title.manifest.json, packages/vue/manifests/ghost-command-palette-trigger.manifest.json. Run pnpm docs:api:write after they change. -->
+
+Select on these attributes instead of element structure. They are stable public API; see [styling hooks](../architecture/styling.md#styling-hooks).
+
+| Component                      | Hook                    | Description                                                                                                                                                      |
+| ------------------------------ | ----------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GhostCommandPaletteContent`   | `data-part="content"`   | Surface with class ghost-command-palette-content and data-part="content".                                                                                        |
+| `GhostCommandPaletteContent`   | `data-part="announcer"` | Visually hidden polite live region for loading, empty, and result-count messages.                                                                                |
+| `GhostCommandPaletteContent`   | `data-state="open"`     | data-state="open" while mounted.                                                                                                                                 |
+| `GhostCommandPaletteContent`   | `data-state="closed"`   | Applied on data-state while the surface plays its exit motion after logical close; the surface is also inert with inline pointer-events: none until it unmounts. |
+| `GhostCommandPaletteEmpty`     | `data-part="empty"`     | Message with class ghost-command-palette-empty and data-part="empty".                                                                                            |
+| `GhostCommandPaletteGroup`     | `data-part="group"`     | Group with class ghost-command-palette-group and data-part="group".                                                                                              |
+| `GhostCommandPaletteInput`     | `data-part="input"`     | Field with class ghost-command-palette-input and data-part="input".                                                                                              |
+| `GhostCommandPaletteInput`     | `data-state="open"`     | data-state="open" while the palette is open.                                                                                                                     |
+| `GhostCommandPaletteItem`      | `data-part="item"`      | Option with class ghost-command-palette-item, data-part="item", and data-value set to the id.                                                                    |
+| `GhostCommandPaletteItem`      | `data-state="active"`   | Highlighted (also data-highlighted).                                                                                                                             |
+| `GhostCommandPaletteItem`      | `data-state="disabled"` | Cannot be highlighted or activated.                                                                                                                              |
+| `GhostCommandPaletteLabel`     | `data-part="label"`     | Label with class ghost-command-palette-label and data-part="label".                                                                                              |
+| `GhostCommandPaletteList`      | `data-part="list"`      | Listbox with class ghost-command-palette-list and data-part="list"; scrolls in the themed recipe.                                                                |
+| `GhostCommandPaletteOverlay`   | `data-part="overlay"`   | Backdrop with class ghost-command-palette-overlay and data-part="overlay".                                                                                       |
+| `GhostCommandPaletteOverlay`   | `data-state="open"`     | data-state="open" while mounted.                                                                                                                                 |
+| `GhostCommandPaletteOverlay`   | `data-state="closed"`   | Applied on data-state while the backdrop plays its exit fade after logical close; inline pointer-events: none lets clicks reach the page.                        |
+| `GhostCommandPaletteSeparator` | `data-part="separator"` | Divider with class ghost-command-palette-separator and data-part="separator".                                                                                    |
+| `GhostCommandPaletteTitle`     | `data-part="title"`     | Heading with class ghost-command-palette-title and data-part="title".                                                                                            |
+| `GhostCommandPaletteTrigger`   | `data-part="trigger"`   | Opener with class ghost-command-palette-trigger and data-part="trigger".                                                                                         |
+| `GhostCommandPaletteTrigger`   | `data-state="open"`     | data-state="open" while the palette is open, otherwise closed.                                                                                                   |
+
+The components on this page also set `[aria-expanded]`, `[aria-selected]`, `[aria-disabled]`, `[aria-busy]`; you can select on them too.
+
+<!-- @generated docs-api:styling/ghost-command-palette end -->
+
 ## API
 
 ### `GhostCommandPalette` (root)

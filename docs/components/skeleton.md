@@ -134,6 +134,18 @@ Themed fill uses `--ghost-surface-muted-bg`. Shimmer uses
 `--ghost-surface-subtle-bg` and `--ghost-motion-duration-expressive`. There
 are no per-component skeleton tokens.
 
+<!-- @generated docs-api:styling/ghost-skeleton begin -->
+
+<!-- Source: styling in packages/vue/manifests/ghost-skeleton.manifest.json. Run pnpm docs:api:write after they change. -->
+
+Select on these attributes instead of element structure. They are stable public API; see [styling hooks](../architecture/styling.md#styling-hooks).
+
+| Component       | Hook               | Description                                 |
+| --------------- | ------------------ | ------------------------------------------- |
+| `GhostSkeleton` | `data-part="root"` | The single rendered element selected by as. |
+
+<!-- @generated docs-api:styling/ghost-skeleton end -->
+
 ## API
 
 <!-- @generated docs-api:vue/ghost-skeleton begin -->

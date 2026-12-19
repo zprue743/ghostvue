@@ -115,6 +115,23 @@ These examples render unstyled; size, shape and color are your CSS.
 - `data-state`: `loading`, `loaded`, `error` (omitted without `src`)
 - themed `data-size`: `sm`, `md`, `lg`
 
+<!-- @generated docs-api:styling/ghost-avatar begin -->
+
+<!-- Source: styling in packages/vue/manifests/ghost-avatar.manifest.json. Run pnpm docs:api:write after they change. -->
+
+Select on these attributes instead of element structure. They are stable public API; see [styling hooks](../architecture/styling.md#styling-hooks).
+
+| Component     | Hook                   | Description                                             |
+| ------------- | ---------------------- | ------------------------------------------------------- |
+| `GhostAvatar` | `data-part="root"`     | Native span or div host when using the default as prop. |
+| `GhostAvatar` | `data-part="image"`    | img element when the src load succeeded.                |
+| `GhostAvatar` | `data-part="fallback"` | Inner host for initials or fallback slot content.       |
+| `GhostAvatar` | `data-state="loading"` | src is set and the client has not finished probing yet. |
+| `GhostAvatar` | `data-state="loaded"`  | src loaded and the img is shown.                        |
+| `GhostAvatar` | `data-state="error"`   | src failed to load; fallback is shown.                  |
+
+<!-- @generated docs-api:styling/ghost-avatar end -->
+
 ## API
 
 <!-- @generated docs-api:vue/ghost-avatar begin -->

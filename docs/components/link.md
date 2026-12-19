@@ -125,6 +125,22 @@ default `as` value is `a`. Style it through the `ghost-link` class and the
 `useGhostLink` returns `rootProps` for a host you already render, including the
 safe `rel`, disabled `href` removal, and `aria-disabled`.
 
+### Styling hooks
+
+<!-- @generated docs-api:styling/ghost-link begin -->
+
+<!-- Source: styling in packages/vue/manifests/ghost-link.manifest.json. Run pnpm docs:api:write after they change. -->
+
+Select on these attributes instead of element structure. They are stable public API; see [styling hooks](../architecture/styling.md#styling-hooks).
+
+| Component   | Hook                        | Description                                                   |
+| ----------- | --------------------------- | ------------------------------------------------------------- |
+| `GhostLink` | `data-part="root"`          | The navigable host element.                                   |
+| `GhostLink` | `data-part="external-icon"` | Decorative external navigation icon.                          |
+| `GhostLink` | `data-state="disabled"`     | Navigation is unavailable; href is removed on native anchors. |
+
+<!-- @generated docs-api:styling/ghost-link end -->
+
 ## API
 
 See the [generated component references](/reference/) for props, emits, slots,

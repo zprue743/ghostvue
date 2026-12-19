@@ -123,6 +123,23 @@ The unstyled component renders one native `<textarea>` with class
 }
 ```
 
+<!-- @generated docs-api:styling/ghost-textarea begin -->
+
+<!-- Source: styling in packages/vue/manifests/ghost-textarea.manifest.json. Run pnpm docs:api:write after they change. -->
+
+Select on these attributes instead of element structure. They are stable public API; see [styling hooks](../architecture/styling.md#styling-hooks).
+
+| Component       | Hook                    | Description                                                                                                          |
+| --------------- | ----------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| `GhostTextarea` | `data-part="root"`      | The native textarea element.                                                                                         |
+| `GhostTextarea` | `data-state="disabled"` | Unavailable field. Wins data-state when overlapping readonly or invalid. Prefer the native disabled attribute.       |
+| `GhostTextarea` | `data-state="readonly"` | Focusable but not editable. Wins data-state over invalid. Native readonly remains the semantic source of truth.      |
+| `GhostTextarea` | `data-state="invalid"`  | Consumer-owned invalid. Used when the field is neither disabled nor readonly. Themed CSS also keys off aria-invalid. |
+
+The components on this page also set `[aria-invalid]`; you can select on them too.
+
+<!-- @generated docs-api:styling/ghost-textarea end -->
+
 ## API
 
 <!-- @generated docs-api:vue/ghost-textarea begin -->

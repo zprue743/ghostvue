@@ -219,3 +219,17 @@ affordances without replacing native scrollbars:
   max-block-size: var(--panel-scroll-max, 16rem);
 }
 ```
+
+<!-- @generated docs-api:styling/ghost-scroll-area begin -->
+
+<!-- Source: styling in packages/vue/manifests/ghost-scroll-area.manifest.json. Run pnpm docs:api:write after they change. -->
+
+Select on these attributes instead of element structure. They are stable public API; see [styling hooks](../architecture/styling.md#styling-hooks).
+
+| Component         | Hook                                                 | Description                                                                                                                                                                                                       |
+| ----------------- | ---------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GhostScrollArea` | `data-part="root"`                                   | Native overflow host. data-orientation and data-type configure axes; data-overflow reflects measured overflow (none, vertical, horizontal, both); data-stuck reflects following while stickToBottom is effective. |
+| `GhostScrollArea` | `data-orientation`: `vertical`, `horizontal`, `both` | Resolved orientation on the root. Always present.                                                                                                                                                                 |
+| `GhostScrollArea` | `data-stuck`: `true`, `false`                        | Present only while stickToBottom is effective: true while following new content, false after the reader scrolls up.                                                                                               |
+
+<!-- @generated docs-api:styling/ghost-scroll-area end -->

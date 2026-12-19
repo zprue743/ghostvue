@@ -121,6 +121,20 @@ not mixed, and `data-state="indeterminate"` while mixed. Unchecked omits
 }
 ```
 
+<!-- @generated docs-api:styling/ghost-checkbox begin -->
+
+<!-- Source: styling in packages/vue/manifests/ghost-checkbox.manifest.json. Run pnpm docs:api:write after they change. -->
+
+Select on these attributes instead of element structure. They are stable public API; see [styling hooks](../architecture/styling.md#styling-hooks).
+
+| Component       | Hook                         | Description                                                   |
+| --------------- | ---------------------------- | ------------------------------------------------------------- |
+| `GhostCheckbox` | `data-part="root"`           | The native checkbox input.                                    |
+| `GhostCheckbox` | `data-state="checked"`       | Checked and not mixed. Omitted while unchecked.               |
+| `GhostCheckbox` | `data-state="indeterminate"` | Mixed visual and AT state. Wins over checked when both apply. |
+
+<!-- @generated docs-api:styling/ghost-checkbox end -->
+
 ## API
 
 <!-- @generated docs-api:vue/ghost-checkbox begin -->

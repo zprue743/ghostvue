@@ -166,7 +166,7 @@
       },
       {
         "name": "thumb",
-        "description": "role=slider handle; data-thumb-index 0 or 1 in range mode."
+        "description": "role=slider handle, one per value. Carries aria-valuenow, and aria-disabled while the slider is disabled."
       }
     ],
     "states": [],
@@ -179,6 +179,14 @@
           "vertical"
         ],
         "description": "Resolved orientation on the root. Always present."
+      },
+      {
+        "name": "data-thumb-index",
+        "values": [
+          "0",
+          "1"
+        ],
+        "description": "On each thumb: 0 for the only or lower thumb, 1 for the upper thumb in range mode. Always present."
       }
     ]
   },

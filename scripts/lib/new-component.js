@@ -6,7 +6,13 @@ import { format, resolveConfig } from 'prettier'
 
 import { pascalToKebab, serializeManifest } from './component-manifests.js'
 import { loadApprovedSpecMetadata } from './component-specs.js'
-import { beginMarker, endMarker, renderComponentApi } from './docs-api.js'
+import {
+  beginMarker,
+  endMarker,
+  renderComponentApi,
+  renderStylingHooks,
+  STYLING_BLOCK_PREFIX,
+} from './docs-api.js'
 import { execPackageManagerSync } from './package-manager.js'
 
 const BUNDLE_SIZE_BUDGETS_PATH = 'scripts/bundle-size-budgets.json'
@@ -322,7 +328,10 @@ export async function scaffoldComponent(
     }
   }
   // Pre-render the docs-api blocks so the new page already passes
-  // `pnpm docs:api`, which requires both blocks on every component page.
+  // `pnpm docs:api`, which requires both API blocks on every component page
+  // and a styling block once the headless manifest declares a hook (the
+  // scaffold declares `data-part="root"`). The new page's styling family is
+  // its own manifest: a scaffold has no sub-components yet.
   const docsApiBlock = (block, entry, headless) =>
     [
       beginMarker(block),
@@ -334,6 +343,18 @@ export async function scaffoldComponent(
       '',
       endMarker(block),
     ].join('\n')
+  const stylingBlock = [
+    beginMarker(`${STYLING_BLOCK_PREFIX}${base}`),
+    '',
+    renderStylingHooks([
+      {
+        manifest: vueManifest,
+        sourcePath: `packages/vue/manifests/${base}.manifest.json`,
+      },
+    ]),
+    '',
+    endMarker(`${STYLING_BLOCK_PREFIX}${base}`),
+  ].join('\n')
   const files = new Map([
     [
       `packages/vue/src/${base}.ts`,
@@ -477,6 +498,10 @@ using it in production.
 ## Example
 
 <GhostExample id="${slug}/basic" />
+
+## Styling hooks
+
+${stylingBlock}
 
 ## API
 

@@ -110,6 +110,24 @@ root (the hidden input is not a styling surface).
 }
 ```
 
+<!-- @generated docs-api:styling/ghost-switch begin -->
+
+<!-- Source: styling in packages/vue/manifests/ghost-switch.manifest.json. Run pnpm docs:api:write after they change. -->
+
+Select on these attributes instead of element structure. They are stable public API; see [styling hooks](../architecture/styling.md#styling-hooks).
+
+| Component     | Hook                     | Description                                                                                                                          |
+| ------------- | ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------ |
+| `GhostSwitch` | `data-part="root"`       | The native button element.                                                                                                           |
+| `GhostSwitch` | `data-part="track"`      | Decorative track inside the root. aria-hidden. Select its state from the root, as in `[data-state='checked'] > [data-part='track']`. |
+| `GhostSwitch` | `data-part="thumb"`      | Decorative thumb inside the track. Select its state from the root, as in `[data-state='checked'] [data-part='thumb']`.               |
+| `GhostSwitch` | `data-state="checked"`   | Switch is on. Pair with aria-checked=true.                                                                                           |
+| `GhostSwitch` | `data-state="unchecked"` | Switch is off. Pair with aria-checked=false.                                                                                         |
+
+The components on this page also set `[aria-checked]`; you can select on them too.
+
+<!-- @generated docs-api:styling/ghost-switch end -->
+
 ## API
 
 <!-- @generated docs-api:vue/ghost-switch begin -->

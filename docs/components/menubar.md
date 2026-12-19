@@ -54,6 +54,31 @@ and delegates horizontal trigger navigation to `useRovingFocus`. Each menu reuse
 `useGhostMenubarMenu` (overlay stack + `useGhostMenuCollection` for item
 keyboard behavior).
 
+### Styling hooks
+
+<!-- @generated docs-api:styling/ghost-menubar begin -->
+
+<!-- Source: styling in packages/vue/manifests/ghost-menubar.manifest.json, packages/vue/manifests/ghost-menubar-checkbox-item.manifest.json, packages/vue/manifests/ghost-menubar-content.manifest.json, packages/vue/manifests/ghost-menubar-group.manifest.json, packages/vue/manifests/ghost-menubar-item.manifest.json, packages/vue/manifests/ghost-menubar-label.manifest.json, packages/vue/manifests/ghost-menubar-menu.manifest.json, packages/vue/manifests/ghost-menubar-radio-group.manifest.json, packages/vue/manifests/ghost-menubar-radio-item.manifest.json, packages/vue/manifests/ghost-menubar-separator.manifest.json, packages/vue/manifests/ghost-menubar-trigger.manifest.json. Run pnpm docs:api:write after they change. -->
+
+Select on these attributes instead of element structure. They are stable public API; see [styling hooks](../architecture/styling.md#styling-hooks).
+
+| Component                  | Hook                        | Description                                                                                   |
+| -------------------------- | --------------------------- | --------------------------------------------------------------------------------------------- |
+| `GhostMenubar`             | `data-part="root"`          | Horizontal container for top-level menu triggers.                                             |
+| `GhostMenubarCheckboxItem` | `data-part="checkbox-item"` | The menubar menu item element with role=menuitemcheckbox.                                     |
+| `GhostMenubarCheckboxItem` | `data-state="checked"`      | The item is checked.                                                                          |
+| `GhostMenubarCheckboxItem` | `data-state="unchecked"`    | The item is not checked.                                                                      |
+| `GhostMenubarCheckboxItem` | `data-disabled` (presence)  | Present while the item is disabled, independent of the checked data-state.                    |
+| `GhostMenubarItem`         | `data-part="item"`          | The menubar menu item element with role=menuitem.                                             |
+| `GhostMenubarItem`         | `data-disabled` (presence)  | Present while the item is disabled; absent otherwise.                                         |
+| `GhostMenubarRadioItem`    | `data-part="radio-item"`    | The menubar menu item element with role=menuitemradio.                                        |
+| `GhostMenubarRadioItem`    | `data-state="checked"`      | The item is the selected value of its radio group. data-state is absent otherwise.            |
+| `GhostMenubarRadioItem`    | `data-disabled` (presence)  | Present while the item or its radio group is disabled, independent of the checked data-state. |
+
+The components on this page also set `[aria-expanded]`, `[aria-checked]`; you can select on them too.
+
+<!-- @generated docs-api:styling/ghost-menubar end -->
+
 ## API
 
 See the [generated component references](/reference/) for props, emits, slots,

@@ -145,6 +145,28 @@ and indicator.
 Themed styles ship from `@ghostvue/themes` (`GhostSegmentedControl`,
 `GhostSegmentedControlItem`).
 
+<!-- @generated docs-api:styling/ghost-segmented-control begin -->
+
+<!-- Source: styling in packages/vue/manifests/ghost-segmented-control.manifest.json, packages/vue/manifests/ghost-segmented-control-indicator.manifest.json, packages/vue/manifests/ghost-segmented-control-item.manifest.json. Run pnpm docs:api:write after they change. -->
+
+Select on these attributes instead of element structure. They are stable public API; see [styling hooks](../architecture/styling.md#styling-hooks).
+
+| Component                   | Hook                                         | Description                                                                                                                            |
+| --------------------------- | -------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| `GhostSegmentedControl`     | `data-part="root"`                           | Group host with indicator CSS variables.                                                                                               |
+| `GhostSegmentedControl`     | `data-part="indicator"`                      | Decorative sliding thumb; aria-hidden.                                                                                                 |
+| `GhostSegmentedControl`     | `data-state="disabled"`                      | Group-level disabled via aria-disabled.                                                                                                |
+| `GhostSegmentedControl`     | `data-orientation`: `horizontal`, `vertical` | Resolved orientation on the root. Always present. The root renders no `aria-orientation`, which ARIA does not allow on `role="group"`. |
+| `GhostSegmentedControl`     | `--ghost-segmented-item-count`               | Registered item count for indicator geometry.                                                                                          |
+| `GhostSegmentedControl`     | `--ghost-segmented-selected-index`           | Zero-based index of the pressed item.                                                                                                  |
+| `GhostSegmentedControlItem` | `data-part="item"`                           | Toggle button host.                                                                                                                    |
+| `GhostSegmentedControlItem` | `data-state="on"`                            | Pressed segment.                                                                                                                       |
+| `GhostSegmentedControlItem` | `data-state="off"`                           | Unselected segment.                                                                                                                    |
+
+The components on this page also set `[aria-pressed]`; you can select on them too.
+
+<!-- @generated docs-api:styling/ghost-segmented-control end -->
+
 ### Sizing
 
 Themed segments always share the control equally, because the sliding indicator

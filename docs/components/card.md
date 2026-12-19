@@ -106,6 +106,27 @@ For teams that bring their own design system, the headless `GhostCard` from
 The [GhostCard reference page](/reference/vue/ghost-card) renders the
 `card/composable` example with its source.
 
+### Styling hooks
+
+<!-- @generated docs-api:styling/ghost-card begin -->
+
+<!-- Source: styling in packages/vue/manifests/ghost-card.manifest.json. Run pnpm docs:api:write after they change. -->
+
+Select on these attributes instead of element structure. They are stable public API; see [styling hooks](../architecture/styling.md#styling-hooks).
+
+| Component   | Hook                    | Description                                                            |
+| ----------- | ----------------------- | ---------------------------------------------------------------------- |
+| `GhostCard` | `data-part="root"`      | Card surface host.                                                     |
+| `GhostCard` | `data-part="header"`    | Header slot wrapper.                                                   |
+| `GhostCard` | `data-part="content"`   | Default slot wrapper.                                                  |
+| `GhostCard` | `data-part="footer"`    | Footer slot wrapper.                                                   |
+| `GhostCard` | `data-part="glow"`      | Decorative spotlight layer when effects includes spotlight.            |
+| `GhostCard` | `data-state="off"`      | Spotlight inactive (empty effects, reduced motion, or coarse pointer). |
+| `GhostCard` | `data-state="idle"`     | Spotlight capable but pointer outside the host.                        |
+| `GhostCard` | `data-state="tracking"` | Pointer over the host; glow follows CSS variables.                     |
+
+<!-- @generated docs-api:styling/ghost-card end -->
+
 ## API
 
 <!-- @generated docs-api:vue/ghost-card begin -->

@@ -265,6 +265,35 @@ per-line markup; add them with CSS on those hooks. For Shiki's `.line` spans:
 }
 ```
 
+<!-- @generated docs-api:styling/ghost-code-block begin -->
+
+<!-- Source: styling in packages/vue/manifests/ghost-code-block.manifest.json. Run pnpm docs:api:write after they change. -->
+
+Select on these attributes instead of element structure. They are stable public API; see [styling hooks](../architecture/styling.md#styling-hooks).
+
+| Component        | Hook                                  | Description                                                                                                                                                                                                                          |
+| ---------------- | ------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `GhostCodeBlock` | `data-part="root"`                    | Block container (div, no role). Consumer class, style and other attributes land here. Carries data-language and data-fold.                                                                                                           |
+| `GhostCodeBlock` | `data-part="header"`                  | Rendered when title, the title slot, language, the actions slot or copyable applies. No role.                                                                                                                                        |
+| `GhostCodeBlock` | `data-part="title"`                   | Title text or the title slot. Names the viewport region through aria-labelledby.                                                                                                                                                     |
+| `GhostCodeBlock` | `data-part="language"`                | Language label, plain text exposed to assistive technology.                                                                                                                                                                          |
+| `GhostCodeBlock` | `data-part="copy"`                    | Native button. Visible text is messages.copy in every state; accessible name is messages.copyLabel(title). data-state carries idle, copied or failed.                                                                                |
+| `GhostCodeBlock` | `data-part="status"`                  | Polite role=status live region, in the server markup. Visually hidden while idle or copied; visible with the failure text while failed. data-state mirrors the copy state.                                                           |
+| `GhostCodeBlock` | `data-part="viewport"`                | The &lt;pre&gt;, dir=ltr, horizontal scroll container (overflow-x: auto). A named region and tab stop only after mount, while it overflows horizontally and holds no tabbable descendants.                                           |
+| `GhostCodeBlock` | `data-part="code"`                    | &lt;code&gt; with translate=no and class language-&lt;language&gt;; holds the default slot or the escaped code. While the fold is active it carries display: block and --ghost-code-block-fold-lines, plus the clip while collapsed. |
+| `GhostCodeBlock` | `data-part="fold-toggle"`             | Native button after the viewport, rendered only while the fold is active. No aria-expanded or aria-controls; its text says what activating it does.                                                                                  |
+| `GhostCodeBlock` | `data-state="idle"`                   | data-state on copy and status before a copy, after copiedDuration, and after a new copy starts.                                                                                                                                      |
+| `GhostCodeBlock` | `data-state="copied"`                 | data-state on copy and status after a successful write, for copiedDuration.                                                                                                                                                          |
+| `GhostCodeBlock` | `data-state="failed"`                 | data-state on copy and status after a failed write, until the next copy. The code is selected.                                                                                                                                       |
+| `GhostCodeBlock` | `data-state="collapsed"`              | data-state on code and the fold toggle (and data-fold on the root) while the active fold clips the code.                                                                                                                             |
+| `GhostCodeBlock` | `data-state="expanded"`               | data-state on code and the fold toggle (and data-fold on the root) while the active fold shows every line.                                                                                                                           |
+| `GhostCodeBlock` | `data-language` (presence)            | On the root: the language prop, when set.                                                                                                                                                                                            |
+| `GhostCodeBlock` | `data-fold`: `collapsed`, `expanded`  | On the root while the fold is active; absent otherwise.                                                                                                                                                                              |
+| `GhostCodeBlock` | `data-overflow`: `none`, `horizontal` | On the viewport: measured horizontal overflow, none on the server.                                                                                                                                                                   |
+| `GhostCodeBlock` | `--ghost-code-block-fold-lines`       | Set inline on the code part to the foldLines value while the fold is active; the collapsed clip is calc(var(--ghost-code-block-fold-lines) * 1lh).                                                                                   |
+
+<!-- @generated docs-api:styling/ghost-code-block end -->
+
 ## API
 
 <!-- @generated docs-api:themes/ghost-code-block begin -->

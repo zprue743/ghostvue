@@ -182,6 +182,44 @@ styling. Each remains available in the playground and as copyable source.
 
 <GhostExample id="tree/rtl" />
 
+## Styling hooks
+
+<!-- @generated docs-api:styling/ghost-tree begin -->
+
+<!-- Source: styling in packages/vue/manifests/ghost-tree.manifest.json, packages/vue/manifests/ghost-tree-group.manifest.json, packages/vue/manifests/ghost-tree-item.manifest.json, packages/vue/manifests/ghost-tree-trigger.manifest.json. Run pnpm docs:api:write after they change. -->
+
+Select on these attributes instead of element structure. They are stable public API; see [styling hooks](../architecture/styling.md#styling-hooks).
+
+| Component          | Hook                               | Description                                                                                                       |
+| ------------------ | ---------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| `GhostTree`        | `data-part="root"`                 | role="tree" container rendered by GhostTree.                                                                      |
+| `GhostTree`        | `data-ghost-tree` (presence)       | Marker present on the GhostTree root.                                                                             |
+| `GhostTree`        | `data-dir`: `ltr`, `rtl`           | Resolved writing direction on the GhostTree root.                                                                 |
+| `GhostTree`        | `data-disabled` (presence)         | Present on the root when the whole tree is disabled.                                                              |
+| `GhostTreeGroup`   | `data-part="group"`                | role="group" child container rendered by GhostTreeGroup.                                                          |
+| `GhostTreeGroup`   | `data-state="open"`                | Owning branch is expanded.                                                                                        |
+| `GhostTreeGroup`   | `data-state="closed"`              | Owning branch is collapsed.                                                                                       |
+| `GhostTreeGroup`   | `data-animation`: `off`            | Set when disableAnimation is true; themed height transitions are skipped.                                         |
+| `GhostTreeItem`    | `data-part="item"`                 | role="treeitem" node rendered by GhostTreeItem.                                                                   |
+| `GhostTreeItem`    | `data-state="checked"`             | data-state on a selected item.                                                                                    |
+| `GhostTreeItem`    | `data-state="disabled"`            | data-state on a disabled, unselected item.                                                                        |
+| `GhostTreeItem`    | `data-ghost-tree-value` (presence) | GhostTreeItem element; carries the item value string (free-form, so no fixed values are listed).                  |
+| `GhostTreeItem`    | `data-selected` (presence)         | Present on GhostTreeItem and its GhostTreeTrigger while the item is selected.                                     |
+| `GhostTreeItem`    | `data-expanded`: `true`, `false`   | On branch GhostTreeItem elements only; mirrors aria-expanded.                                                     |
+| `GhostTreeItem`    | `data-disabled` (presence)         | Present on the root, items, and triggers that are disabled (root or own flag).                                    |
+| `GhostTreeItem`    | `data-level`: `1`, `2`, `3`        | 1-based depth on each GhostTreeItem (any positive integer; first levels listed).                                  |
+| `GhostTreeItem`    | `--ghost-tree-level`               | 1-based depth set inline on each GhostTreeItem; themes use it for logical indentation. Consumers may override it. |
+| `GhostTreeTrigger` | `data-part="trigger"`              | Row or disclosure target rendered by GhostTreeTrigger.                                                            |
+| `GhostTreeTrigger` | `data-state="open"`                | Owning branch is expanded.                                                                                        |
+| `GhostTreeTrigger` | `data-state="closed"`              | Owning branch is collapsed.                                                                                       |
+| `GhostTreeTrigger` | `data-state="checked"`             | Owning leaf item is selected.                                                                                     |
+| `GhostTreeTrigger` | `data-selected` (presence)         | Present while the owning item is selected.                                                                        |
+| `GhostTreeTrigger` | `data-disabled` (presence)         | Present when the trigger, its item, or the tree is disabled.                                                      |
+
+The components on this page also set `[aria-selected]`; you can select on them too.
+
+<!-- @generated docs-api:styling/ghost-tree end -->
+
 ## API
 
 See the [generated component references](/reference/) for props, emits, slots,

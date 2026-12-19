@@ -230,6 +230,31 @@ from `@ghostvue/vue`. Style them through `data-part` (`listbox`, `option`,
 
 <GhostExample id="listbox/basic" />
 
+### Styling hooks
+
+<!-- @generated docs-api:styling/ghost-listbox begin -->
+
+<!-- Source: styling in packages/vue/manifests/ghost-listbox.manifest.json, packages/vue/manifests/ghost-listbox-group.manifest.json, packages/vue/manifests/ghost-listbox-label.manifest.json, packages/vue/manifests/ghost-listbox-option.manifest.json. Run pnpm docs:api:write after they change. -->
+
+Select on these attributes instead of element structure. They are stable public API; see [styling hooks](../architecture/styling.md#styling-hooks).
+
+| Component            | Hook                                         | Description                                                               |
+| -------------------- | -------------------------------------------- | ------------------------------------------------------------------------- |
+| `GhostListbox`       | `data-part="listbox"`                        | role="listbox" root rendered by GhostListbox.                             |
+| `GhostListbox`       | `data-orientation`: `vertical`, `horizontal` | Mirrors aria-orientation on the root.                                     |
+| `GhostListbox`       | `data-multiple` (presence)                   | Present on the root in multiple mode.                                     |
+| `GhostListbox`       | `data-disabled` (presence)                   | Present on a disabled root.                                               |
+| `GhostListboxGroup`  | `data-part="group"`                          | role="group" container rendered by GhostListboxGroup.                     |
+| `GhostListboxLabel`  | `data-part="label"`                          | Group label rendered by GhostListboxLabel.                                |
+| `GhostListboxOption` | `data-part="option"`                         | role="option" row rendered by GhostListboxOption.                         |
+| `GhostListboxOption` | `data-state="checked"`                       | data-state on a selected option.                                          |
+| `GhostListboxOption` | `data-disabled` (presence)                   | Present on a disabled option (own flag, root flag, or a duplicate value). |
+| `GhostListboxOption` | `data-value` (presence)                      | The option value string (free-form, so no fixed values are listed).       |
+
+The components on this page also set `[aria-orientation]`, `[aria-selected]`; you can select on them too.
+
+<!-- @generated docs-api:styling/ghost-listbox end -->
+
 ## API
 
 See the [generated component references](/reference/) for props, emits,

@@ -87,6 +87,31 @@ Right-click or focus the target and press `Shift+F10` to open. Item keyboard beh
 comes from `useGhostMenuCollection` (shared with `GhostDropdownMenu`). The native
 `contextmenu` event is suppressed only when this menu actually opens.
 
+### Styling hooks
+
+<!-- @generated docs-api:styling/ghost-context-menu begin -->
+
+<!-- Source: styling in packages/vue/manifests/ghost-context-menu.manifest.json, packages/vue/manifests/ghost-context-menu-checkbox-item.manifest.json, packages/vue/manifests/ghost-context-menu-content.manifest.json, packages/vue/manifests/ghost-context-menu-group.manifest.json, packages/vue/manifests/ghost-context-menu-item.manifest.json, packages/vue/manifests/ghost-context-menu-label.manifest.json, packages/vue/manifests/ghost-context-menu-radio-group.manifest.json, packages/vue/manifests/ghost-context-menu-radio-item.manifest.json, packages/vue/manifests/ghost-context-menu-separator.manifest.json, packages/vue/manifests/ghost-context-menu-trigger.manifest.json. Run pnpm docs:api:write after they change. -->
+
+Select on these attributes instead of element structure. They are stable public API; see [styling hooks](../architecture/styling.md#styling-hooks).
+
+| Component                      | Hook                        | Description                                                                                   |
+| ------------------------------ | --------------------------- | --------------------------------------------------------------------------------------------- |
+| `GhostContextMenu`             | `data-part="root"`          | Neutral content container.                                                                    |
+| `GhostContextMenuCheckboxItem` | `data-part="checkbox-item"` | The context menu item element with role=menuitemcheckbox.                                     |
+| `GhostContextMenuCheckboxItem` | `data-state="checked"`      | The item is checked.                                                                          |
+| `GhostContextMenuCheckboxItem` | `data-state="unchecked"`    | The item is not checked.                                                                      |
+| `GhostContextMenuCheckboxItem` | `data-disabled` (presence)  | Present while the item is disabled, independent of the checked data-state.                    |
+| `GhostContextMenuItem`         | `data-part="item"`          | The context menu item element with role=menuitem.                                             |
+| `GhostContextMenuItem`         | `data-disabled` (presence)  | Present while the item is disabled; absent otherwise.                                         |
+| `GhostContextMenuRadioItem`    | `data-part="radio-item"`    | The context menu item element with role=menuitemradio.                                        |
+| `GhostContextMenuRadioItem`    | `data-state="checked"`      | The item is the selected value of its radio group. data-state is absent otherwise.            |
+| `GhostContextMenuRadioItem`    | `data-disabled` (presence)  | Present while the item or its radio group is disabled, independent of the checked data-state. |
+
+The components on this page also set `[aria-checked]`; you can select on them too.
+
+<!-- @generated docs-api:styling/ghost-context-menu end -->
+
 ## API
 
 See the [generated component references](/reference/) for props, emits, slots, and

@@ -80,6 +80,33 @@ Import the same dialog parts from `@ghostvue/vue` when your application owns
 the scrim, surface, and focus styles. The modal still traps focus, isolates the
 background, and restores focus on close.
 
+### Styling hooks
+
+<!-- @generated docs-api:styling/ghost-dialog begin -->
+
+<!-- Source: styling in packages/vue/manifests/ghost-dialog.manifest.json, packages/vue/manifests/ghost-dialog-close.manifest.json, packages/vue/manifests/ghost-dialog-content.manifest.json, packages/vue/manifests/ghost-dialog-description.manifest.json, packages/vue/manifests/ghost-dialog-overlay.manifest.json, packages/vue/manifests/ghost-dialog-title.manifest.json, packages/vue/manifests/ghost-dialog-trigger.manifest.json. Run pnpm docs:api:write after they change. -->
+
+Select on these attributes instead of element structure. They are stable public API; see [styling hooks](../architecture/styling.md#styling-hooks).
+
+| Component                | Hook                      | Description                                                                                                                                                      |
+| ------------------------ | ------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GhostDialogClose`       | `data-part="close"`       | Close control marked with data-part="close".                                                                                                                     |
+| `GhostDialogContent`     | `data-part="content"`     | Dialog surface marked with class ghost-dialog-content and data-part="content".                                                                                   |
+| `GhostDialogContent`     | `data-state="open"`       | Applied on data-state while mounted and open.                                                                                                                    |
+| `GhostDialogContent`     | `data-state="closed"`     | Applied on data-state while the surface plays its exit motion after logical close; the surface is also inert with inline pointer-events: none until it unmounts. |
+| `GhostDialogDescription` | `data-part="description"` | Description element marked with data-part="description".                                                                                                         |
+| `GhostDialogOverlay`     | `data-part="overlay"`     | Backdrop element marked with class ghost-dialog-overlay and data-part="overlay".                                                                                 |
+| `GhostDialogOverlay`     | `data-state="open"`       | Applied on data-state while open and modal.                                                                                                                      |
+| `GhostDialogOverlay`     | `data-state="closed"`     | Applied on data-state while the backdrop plays its exit fade after logical close; inline pointer-events: none lets clicks reach the page.                        |
+| `GhostDialogTitle`       | `data-part="title"`       | Heading element marked with data-part="title".                                                                                                                   |
+| `GhostDialogTrigger`     | `data-part="trigger"`     | Trigger element marked with data-part="trigger".                                                                                                                 |
+| `GhostDialogTrigger`     | `data-state="open"`       | Dialog is open.                                                                                                                                                  |
+| `GhostDialogTrigger`     | `data-state="closed"`     | Dialog is closed.                                                                                                                                                |
+
+The components on this page also set `[aria-expanded]`; you can select on them too.
+
+<!-- @generated docs-api:styling/ghost-dialog end -->
+
 ## API
 
 See the [generated component references](/reference/) for props, emits, slots,

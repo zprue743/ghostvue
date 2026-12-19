@@ -142,6 +142,30 @@ IDs via `useGhostId`, positions the panel with `useFloating`, renders through
 to the trigger on close via `useFocusScope`, and delegates item roving,
 typeahead, and activation keys to `useGhostMenuCollection`.
 
+### Styling hooks
+
+<!-- @generated docs-api:styling/ghost-dropdown-menu begin -->
+
+<!-- Source: styling in packages/vue/manifests/ghost-dropdown-menu.manifest.json, packages/vue/manifests/ghost-dropdown-menu-checkbox-item.manifest.json, packages/vue/manifests/ghost-dropdown-menu-content.manifest.json, packages/vue/manifests/ghost-dropdown-menu-group.manifest.json, packages/vue/manifests/ghost-dropdown-menu-item.manifest.json, packages/vue/manifests/ghost-dropdown-menu-label.manifest.json, packages/vue/manifests/ghost-dropdown-menu-radio-group.manifest.json, packages/vue/manifests/ghost-dropdown-menu-radio-item.manifest.json, packages/vue/manifests/ghost-dropdown-menu-separator.manifest.json, packages/vue/manifests/ghost-dropdown-menu-trigger.manifest.json. Run pnpm docs:api:write after they change. -->
+
+Select on these attributes instead of element structure. They are stable public API; see [styling hooks](../architecture/styling.md#styling-hooks).
+
+| Component                       | Hook                        | Description                                                                                   |
+| ------------------------------- | --------------------------- | --------------------------------------------------------------------------------------------- |
+| `GhostDropdownMenuCheckboxItem` | `data-part="checkbox-item"` | The dropdown menu item element with role=menuitemcheckbox.                                    |
+| `GhostDropdownMenuCheckboxItem` | `data-state="checked"`      | The item is checked.                                                                          |
+| `GhostDropdownMenuCheckboxItem` | `data-state="unchecked"`    | The item is not checked.                                                                      |
+| `GhostDropdownMenuCheckboxItem` | `data-disabled` (presence)  | Present while the item is disabled, independent of the checked data-state.                    |
+| `GhostDropdownMenuItem`         | `data-part="item"`          | The dropdown menu item element with role=menuitem.                                            |
+| `GhostDropdownMenuItem`         | `data-disabled` (presence)  | Present while the item is disabled; absent otherwise.                                         |
+| `GhostDropdownMenuRadioItem`    | `data-part="radio-item"`    | The dropdown menu item element with role=menuitemradio.                                       |
+| `GhostDropdownMenuRadioItem`    | `data-state="checked"`      | The item is the selected value of its radio group. data-state is absent otherwise.            |
+| `GhostDropdownMenuRadioItem`    | `data-disabled` (presence)  | Present while the item or its radio group is disabled, independent of the checked data-state. |
+
+The components on this page also set `[aria-expanded]`, `[aria-checked]`; you can select on them too.
+
+<!-- @generated docs-api:styling/ghost-dropdown-menu end -->
+
 ## API
 
 See the [generated component references](/reference/) for props, emits, slots,

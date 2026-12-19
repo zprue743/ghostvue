@@ -54,9 +54,32 @@
     }
   ],
   "styling": {
-    "parts": [],
-    "states": [],
-    "cssProperties": []
+    "parts": [
+      {
+        "name": "content",
+        "description": "The item panel."
+      }
+    ],
+    "states": [
+      {
+        "name": "open",
+        "description": "Panel is expanded."
+      },
+      {
+        "name": "closed",
+        "description": "Panel is collapsed."
+      }
+    ],
+    "cssProperties": [],
+    "attributes": [
+      {
+        "name": "data-animation",
+        "values": [
+          "off"
+        ],
+        "description": "On content when disableAnimation is true, so theme height transitions are skipped. Absent otherwise."
+      }
+    ]
   },
   "accessibility": {
     "role": "generic",

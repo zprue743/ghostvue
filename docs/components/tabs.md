@@ -110,6 +110,22 @@ before your own design work. Supply your own styles for the
 
 <GhostExample id="tabs/vertical" />
 
+### Styling hooks
+
+<!-- @generated docs-api:styling/ghost-tabs begin -->
+
+<!-- Source: styling in packages/vue/manifests/ghost-tabs.manifest.json, packages/vue/manifests/ghost-tabs-content.manifest.json, packages/vue/manifests/ghost-tabs-list.manifest.json, packages/vue/manifests/ghost-tabs-trigger.manifest.json. Run pnpm docs:api:write after they change. -->
+
+Select on these attributes instead of element structure. They are stable public API; see [styling hooks](../architecture/styling.md#styling-hooks).
+
+| Component   | Hook               | Description                |
+| ----------- | ------------------ | -------------------------- |
+| `GhostTabs` | `data-part="root"` | Neutral content container. |
+
+The components on this page also set `[aria-orientation]`, `[aria-selected]`; you can select on them too.
+
+<!-- @generated docs-api:styling/ghost-tabs end -->
+
 ## API
 
 See the [specification](/specs/tabs) for the full contract. Generated manifest
