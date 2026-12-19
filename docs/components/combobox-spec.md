@@ -13,7 +13,9 @@ components:
 packages:
   - '@ghostvue/vue'
   - '@ghostvue/themes'
-specStatus: proposed
+specStatus: approved
+approval:
+  evidence: "Recorded on 2026-12-19 on behalf of zprue743 under the maintainer's standing approval for reviewed specs: the independent spec-versus-shipped review in PR #890 (https://github.com/zprue743/ghostvue/pull/890) recommended approval once its blocking defect was fixed, which PR #894 (https://github.com/zprue743/ghostvue/pull/894) did for a required multiple combobox inside a field. Design approval only; not merge approval of any implementation."
 manifests:
   - packages/vue/manifests/ghost-combobox.manifest.json
   - packages/vue/manifests/ghost-combobox-input.manifest.json
@@ -56,8 +58,11 @@ unresolvedQuestions: []
 
 # GhostCombobox specification
 
-**Status:** Proposed. Reconciled with the shipped behavior on 2026-12-15;
-approval is requested together with the rest of the form controls family.
+**Status:** Approved on 2026-12-19 on behalf of @zprue743 under the
+maintainer's standing approval for reviewed specs, after the independent review
+of the reconciliation (2026-12-15) in [PR #890](https://github.com/zprue743/ghostvue/pull/890)
+and the fix of its blocking defect in [PR #894](https://github.com/zprue743/ghostvue/pull/894);
+recorded in [PR #914](https://github.com/zprue743/ghostvue/pull/914).
 
 ## Purpose and user problems
 
