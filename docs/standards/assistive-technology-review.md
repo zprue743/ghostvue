@@ -55,6 +55,9 @@ Every AT review record must capture:
 
 ## Review record template
 
+Review records, and the review scripts that prepare them, live in
+[`docs/contributing/reviews/`](../contributing/reviews/index.md).
+
 Copy this template for each component AT review record (linked from the
 component manifest's `reference` field via an `https://` URL or
 repository-relative path):

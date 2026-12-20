@@ -62,7 +62,7 @@ sections:
 unresolvedQuestions:
   - question: 'The default trigger is a focusable span with no role that carries aria-haspopup="menu" (and aria-disabled when disabled). ARIA 1.2 deprecates both attributes on a generic element. Keep them, drop them from the default host, or give the trigger a role? Decide with the assistive-technology review required for stable.'
     blocking: false
-  - question: 'The package entry exports GhostContextMenuContext and GhostContextMenuRadioGroupContext, which describe internal part wiring whose injection keys are not exported, and the exported UseGhostContextMenuReturn type omits openAtPointer, pointerPosition, and virtualReference, which useGhostContextMenu returns. Remove or mark the context types internal and complete the return type before the manifests declare beta, or accept them as they are?'
+  - question: 'The package entry exports GhostContextMenuContext and GhostContextMenuRadioGroupContext, which describe internal part wiring whose injection keys are not exported. Remove or mark them internal before the manifests declare beta, or accept them as supported types?'
     blocking: false
 ---
 
@@ -315,10 +315,8 @@ maintainer decides each one:
   `stable` requires.
 - **Exported types.** `GhostContextMenuContext` and
   `GhostContextMenuRadioGroupContext` are exported although the injection keys
-  that would make them usable are not. The exported `UseGhostContextMenuReturn`
-  type lists only `isOpen`, `open`, `close`, `triggerId`, and `contentId`; the
-  pointer members that `useGhostContextMenu` returns are typed by inference
-  only. Decide both before the manifests declare `beta`.
+  that would make them usable are not. Decide before the manifests declare
+  `beta`.
 
 ## Composite trigger amendment {#composite-trigger-amendment}
 

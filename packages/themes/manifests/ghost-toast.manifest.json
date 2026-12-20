@@ -118,5 +118,10 @@
   },
   "examples": [
     "toast/themed"
-  ]
+  ],
+  "spec": {
+    "path": "docs/components/toast-spec.md",
+    "status": "approved",
+    "evidence": "Zac approved resolved decisions in chat on 2026-11-22; recorded in PR #270."
+  }
 }

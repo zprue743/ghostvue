@@ -25,6 +25,16 @@ export const COMPONENT_STATUSES = Object.freeze([
 
 const PROMOTED_STATUSES = new Set(['beta', 'stable'])
 
+/**
+ * Promotion rank for comparing a part with its root. `deprecated` is an exit
+ * state, not a level, so it has no rank and never caps a part.
+ */
+const STATUS_RANK = new Map([
+  ['experimental', 0],
+  ['beta', 1],
+  ['stable', 2],
+])
+
 function isRecord(value) {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
 }
@@ -131,20 +141,50 @@ export function usagePageForSpec(specPath) {
  *   assistive-technology reviews. The schema already requires at least one
  *   dated evidence entry for `passed`.
  *
+ * A compound part or themed wrapper passes `family` (from
+ * `resolveManifestFamilies` in `component-manifests.js`) and follows its
+ * root:
+ *
+ * - `familyStatus`: it may not declare a status above its root's.
+ * - `examples`: a root example that renders it counts as its example.
+ * - `automatedKeyboard`: the root's `passed` record covers it when the root
+ *   declares every key the part declares. The part's own `failed` record
+ *   still blocks.
+ *
+ * Spec and descriptions stay per manifest: the generator links each family
+ * member to the spec that claims it, and a part's page shows its own member
+ * descriptions.
+ *
  * The desktop screen reader coverage a stable assistive-technology review
  * needs is checked by `stableAssistiveTechnologyGaps` in
  * `accessibility-verification.js`, which `pnpm manifests` runs separately.
  *
  * @param {Record<string, any>} manifest
  * @param {string} status
- * @param {{ docExists: (path: string) => boolean }} options
+ * @param {{
+ *   docExists: (path: string) => boolean,
+ *   family?: import('./component-manifests.js').ManifestFamily,
+ * }} options
  * @returns {import('./component-status.js').StatusGap[]}
  */
-export function statusGaps(manifest, status, { docExists }) {
+export function statusGaps(manifest, status, { docExists, family }) {
   if (!PROMOTED_STATUSES.has(status)) return []
   const gaps = []
   const gap = (requirement, level, message) =>
     gaps.push({ requirement, level, message })
+
+  const root = family?.rootManifest
+  if (family && root) {
+    const rootRank = STATUS_RANK.get(root.status)
+    // A part above its root reads as a contradiction to consumers, who adopt
+    // the family as one unit. It blocks the first level above the root's.
+    if (rootRank !== undefined && STATUS_RANK.get(status) > rootRank)
+      gap(
+        'familyStatus',
+        rootRank === 0 ? 'beta' : 'stable',
+        `cannot exceed the status of its root ${family.root} (${family.rootFile} declares "${String(root.status)}")`,
+      )
+  }
 
   const spec = isRecord(manifest.spec) ? manifest.spec : undefined
   if (!spec || spec.status !== 'approved') {
@@ -160,11 +200,16 @@ export function statusGaps(manifest, status, { docExists }) {
       `requires the usage page ${usagePageForSpec(spec.path)}`,
     )
   }
-  if (list(manifest.examples).length === 0)
+  if (
+    list(manifest.examples).length === 0 &&
+    list(family?.renderingExamples).length === 0
+  )
     gap(
       'examples',
       'beta',
-      'requires at least one executable example in `examples`',
+      family
+        ? `requires at least one executable example in \`examples\` or an example of ${family.root} that renders ${String(manifest.name)}`
+        : 'requires at least one executable example in `examples`',
     )
   const placeholders = placeholderMembers(manifest)
   if (placeholders.length > 0)
@@ -175,17 +220,23 @@ export function statusGaps(manifest, status, { docExists }) {
     )
 
   const verification = resolveVerification(manifest)
+  const keys = declaredKeys(manifest)
   // `failed` records a known keyboard defect; a component with one cannot be
-  // promoted even if it declares no keys.
+  // promoted even if it declares no keys, and a root record cannot cover it.
   if (
     verification.automatedKeyboard.status === 'failed' ||
-    (declaredKeys(manifest).length > 0 &&
-      verification.automatedKeyboard.status !== 'passed')
+    (keys.length > 0 &&
+      verification.automatedKeyboard.status !== 'passed' &&
+      !rootKeyboardCovers(root, keys))
   )
     gap(
       'automatedKeyboard',
       'beta',
-      `requires accessibility.verification.automatedKeyboard "passed" (found "${verification.automatedKeyboard.status}")`,
+      `requires accessibility.verification.automatedKeyboard "passed" (found "${verification.automatedKeyboard.status}")${
+        family && verification.automatedKeyboard.status !== 'failed'
+          ? `, or a passed record on ${family.root} that declares ${keys.join(', ')}`
+          : ''
+      }`,
     )
 
   if (status === 'stable') {
@@ -207,23 +258,48 @@ export function statusGaps(manifest, status, { docExists }) {
 }
 
 /**
+ * Whether a root's automated keyboard record covers a part's declared keys:
+ * the root's record is `passed` and the root declares every one of them, so
+ * the browser tests mapped to those keys ran against the family.
+ */
+function rootKeyboardCovers(root, keys) {
+  if (!root) return false
+  if (resolveVerification(root).automatedKeyboard.status !== 'passed')
+    return false
+  const rootKeys = new Set(declaredKeys(root))
+  return keys.every((key) => rootKeys.has(key))
+}
+
+/**
  * Policy violations for one manifest's declared `status`; see
  * {@link statusGaps} for the requirements.
  *
  * @param {Record<string, any>} manifest
  * @param {{ file: string, docExists: (path: string) => boolean }} options
  */
-export function validateStatusContract(manifest, { file, docExists }) {
+export function validateStatusContract(manifest, { file, docExists, family }) {
   const status = manifest.status
-  return statusGaps(manifest, status, { docExists }).map(
+  return statusGaps(manifest, status, { docExists, family }).map(
     ({ message }) => `${file}: ${status} ${message}`,
   )
 }
 
-/** Status violations for every manifest entry in the repository. */
-export function validateRepositoryStatus(repositoryRoot, entries) {
+/**
+ * Status violations for every manifest entry in the repository. `families`
+ * maps a manifest file to the root it follows (`resolveManifestFamilies`);
+ * a manifest without an entry is checked on its own evidence.
+ */
+export function validateRepositoryStatus(
+  repositoryRoot,
+  entries,
+  families = new Map(),
+) {
   const docExists = (path) => existsSync(join(repositoryRoot, path))
   return entries.flatMap(({ file, manifest }) =>
-    validateStatusContract(manifest, { file, docExists }),
+    validateStatusContract(manifest, {
+      file,
+      docExists,
+      family: families.get(file),
+    }),
   )
 }

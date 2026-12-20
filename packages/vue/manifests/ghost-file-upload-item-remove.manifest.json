@@ -55,7 +55,36 @@
     },
     "requiredAriaAttributes": [
       "aria-label"
-    ]
+    ],
+    "verification": {
+      "automatedKeyboard": {
+        "status": "passed",
+        "keys": {
+          "Enter": [
+            {
+              "spec": "tests/e2e/ghost-file-upload.spec.ts",
+              "title": "GhostFileUpload @component:GhostFileUpload › tabs across the trigger and remove buttons and moves focus after removal",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "Space": [
+            {
+              "spec": "tests/e2e/ghost-file-upload.spec.ts",
+              "title": "GhostFileUpload @component:GhostFileUpload › tabs across the trigger and remove buttons and moves focus after removal",
+              "package": "@ghostvue/vue"
+            }
+          ]
+        }
+      },
+      "manual": {
+        "status": "not-reviewed",
+        "evidence": []
+      },
+      "assistiveTechnology": {
+        "status": "not-reviewed",
+        "evidence": []
+      }
+    }
   },
   "examples": [],
   "spec": {

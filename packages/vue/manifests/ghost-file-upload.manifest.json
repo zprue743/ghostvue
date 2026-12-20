@@ -228,8 +228,76 @@
   "accessibility": {
     "role": "generic",
     "apgPattern": "https://www.w3.org/WAI/ARIA/apg/patterns/button/",
-    "keyboard": {},
-    "requiredAriaAttributes": []
+    "keyboard": {
+      "Enter": "On GhostFileUploadTrigger, opens the native file picker; focus returns to the trigger when it closes. On GhostFileUploadItemRemove, removes the file and moves focus to the next item's remove button, otherwise the previous one's, otherwise the trigger.",
+      "Space": "On GhostFileUploadTrigger, opens the native file picker; focus returns to the trigger when it closes. On GhostFileUploadItemRemove, removes the file and moves focus to the next item's remove button, otherwise the previous one's, otherwise the trigger.",
+      "Tab": "Moves to the trigger, then to each remove button in DOM order. Disabled controls are skipped.",
+      "Shift+Tab": "Moves through the remove buttons and the trigger in reverse DOM order. Disabled controls are skipped."
+    },
+    "requiredAriaAttributes": [],
+    "verification": {
+      "automatedKeyboard": {
+        "status": "passed",
+        "keys": {
+          "Enter": [
+            {
+              "spec": "tests/e2e/ghost-file-upload.spec.ts",
+              "title": "GhostFileUpload @component:GhostFileUpload › opens the native chooser from the trigger by click, Enter, and Space",
+              "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/ghost-file-upload.spec.ts",
+              "title": "GhostFileUpload @component:GhostFileUpload › tabs across the trigger and remove buttons and moves focus after removal",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "Space": [
+            {
+              "spec": "tests/e2e/ghost-file-upload.spec.ts",
+              "title": "GhostFileUpload @component:GhostFileUpload › opens the native chooser from the trigger by click, Enter, and Space",
+              "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/ghost-file-upload.spec.ts",
+              "title": "GhostFileUpload @component:GhostFileUpload › tabs across the trigger and remove buttons and moves focus after removal",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "Tab": [
+            {
+              "spec": "tests/e2e/ghost-file-upload.spec.ts",
+              "title": "GhostFileUpload @component:GhostFileUpload › Tab and Shift+Tab reach the trigger and each remove button in DOM order and skip disabled controls",
+              "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/ghost-file-upload.spec.ts",
+              "title": "GhostFileUpload @component:GhostFileUpload › tabs across the trigger and remove buttons and moves focus after removal",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "Shift+Tab": [
+            {
+              "spec": "tests/e2e/ghost-file-upload.spec.ts",
+              "title": "GhostFileUpload @component:GhostFileUpload › Tab and Shift+Tab reach the trigger and each remove button in DOM order and skip disabled controls",
+              "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/ghost-file-upload.spec.ts",
+              "title": "GhostFileUpload @component:GhostFileUpload › tabs across the trigger and remove buttons and moves focus after removal",
+              "package": "@ghostvue/vue"
+            }
+          ]
+        }
+      },
+      "manual": {
+        "status": "not-reviewed",
+        "evidence": []
+      },
+      "assistiveTechnology": {
+        "status": "not-reviewed",
+        "evidence": []
+      }
+    }
   },
   "examples": [
     "file-upload/basic",
