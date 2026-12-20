@@ -10,7 +10,7 @@
     "sidebarLabel": "Slider"
   },
   "vueBarrel": [
-    "export { default as GhostSlider } from './GhostSlider.vue'",
+    "export { GhostSlider } from './ghost-slider-component'",
     "export { useGhostSlider, type GhostSliderRootProps } from './use-ghost-slider'",
     "export type {\n  GhostSliderExposed,\n  GhostSliderMessages,\n  GhostSliderModelValue,\n  GhostSliderProps,\n  GhostSliderValue,\n  GhostSliderOrientation,\n} from './ghost-slider'"
   ],

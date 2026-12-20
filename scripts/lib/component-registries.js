@@ -5,7 +5,7 @@
  */
 import { createHash } from 'node:crypto'
 import { mkdir, readdir, readFile, writeFile } from 'node:fs/promises'
-import { join } from 'node:path'
+import { join, posix } from 'node:path'
 
 import { format, resolveConfig } from 'prettier'
 import ts from 'typescript'
@@ -255,6 +255,29 @@ export async function readPublicValueExportNames(repositoryRoot) {
   return publicValueExportNames(primitives, families)
 }
 
+/**
+ * Whether a `@ghostvue/vue` barrel value export is a headless component. Two
+ * forms qualify:
+ *
+ * - the default export of a `.vue` SFC (`export { default as GhostX } from
+ *   './GhostX.vue'`), the ordinary case; and
+ * - `GhostX` re-exported under its own name from `./ghost-x-component`, a
+ *   module that only re-types the `GhostX.vue` SFC (GhostSelect and
+ *   GhostSlider tighten their explicit type arguments this way). The module
+ *   name must match the export so any other `Ghost*` value stays out.
+ *
+ * Both forms keep the SFC as the runtime value, so the resolver and the Nuxt
+ * module can register either the same way.
+ *
+ * @param {{ name: string, imported: string, from: string }} entry
+ */
+export function isHeadlessComponentExport({ name, imported, from }) {
+  if (!/^Ghost[A-Z]/.test(name)) return false
+  if (imported === 'default') return from.endsWith('.vue')
+  const kebab = name.replace(/([a-z0-9])([A-Z])/g, '$1-$2').toLowerCase()
+  return imported === name && posix.basename(from) === `${kebab}-component`
+}
+
 /** @param {Iterable<string>} names */
 function sortedUnique(names) {
   return [...new Set(names)].sort((left, right) => left.localeCompare(right))
@@ -264,9 +287,10 @@ function sortedUnique(names) {
  * Auto-import name lists derived from the package barrels, so the resolver and
  * the Nuxt module never keep a hand-maintained component list.
  *
- * - Headless components are the default exports of `.vue` SFCs re-exported by
- *   `@ghostvue/vue`. Keying on the SFC (not just the `Ghost` prefix) keeps a
- *   future non-component `Ghost*` value, such as an app plugin, out of the list.
+ * - Headless components are the barrel exports that
+ *   {@link isHeadlessComponentExport} accepts. Keying on the SFC (not just the
+ *   `Ghost` prefix) keeps a future non-component `Ghost*` value, such as an
+ *   app plugin, out of the list.
  * - Headless composables are the `useGhost*` namespace documented as public.
  *   Lower-level helpers (`useFocusScope`, `useFloating`, ...) stay named-import
  *   only so a global auto-import cannot shadow same-named app composables.
@@ -284,14 +308,7 @@ export function buildAutoImportNames(primitives, families) {
   )
   return {
     headlessComponents: sortedUnique(
-      vueExports
-        .filter(
-          ({ name, imported, from }) =>
-            imported === 'default' &&
-            from.endsWith('.vue') &&
-            /^Ghost[A-Z]/.test(name),
-        )
-        .map(({ name }) => name),
+      vueExports.filter(isHeadlessComponentExport).map(({ name }) => name),
     ),
     headlessComposables: sortedUnique(
       vueExports

@@ -9,6 +9,11 @@
 import { access, glob, readFile } from 'node:fs/promises'
 import { basename, join, posix } from 'node:path'
 
+import {
+  barrelValueExports,
+  isHeadlessComponentExport,
+} from './component-registries.js'
+
 export const CURRENT_SPEC_SCHEMA_VERSION = '1.0.0'
 
 export const SPEC_STATUSES = [
@@ -577,12 +582,13 @@ async function discoverExportedComponents(repositoryRoot) {
   )
   if (await fileExists(vueBarrel)) {
     const text = await readFile(vueBarrel, 'utf8')
-    for (const match of text.matchAll(
-      /export\s*\{\s*default\s+as\s+(Ghost[A-Z][A-Za-z0-9]*)\s*\}/g,
-    )) {
-      const pkgs = exported.get(match[1]) ?? new Set()
+    // Same rule as the auto-import lists, so a component re-typed through a
+    // `ghost-*-component` module still counts as a `@ghostvue/vue` export.
+    for (const entry of barrelValueExports(text)) {
+      if (!isHeadlessComponentExport(entry)) continue
+      const pkgs = exported.get(entry.name) ?? new Set()
       pkgs.add('@ghostvue/vue')
-      exported.set(match[1], pkgs)
+      exported.set(entry.name, pkgs)
     }
   }
 
