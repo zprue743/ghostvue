@@ -234,6 +234,24 @@ export interface UseGhostContextMenuReturn {
   close: () => void
   triggerId: ComputedRef<string>
   contentId: ComputedRef<string>
+  /**
+   * Last pointer position passed to {@link UseGhostContextMenuReturn.openAtPointer},
+   * in viewport (client) coordinates. Starts at `{ x: 0, y: 0 }` until the
+   * first call.
+   */
+  pointerPosition: Ref<GhostContextMenuPointerPosition>
+  /**
+   * Zero-size Floating UI reference at {@link UseGhostContextMenuReturn.pointerPosition}.
+   * Pass it to `useFloating` so content is anchored at the cursor instead of
+   * at the trigger element. It reads the position lazily, so it follows later
+   * `openAtPointer` calls without being recreated.
+   */
+  virtualReference: ComputedRef<ReferenceElement>
+  /**
+   * Stores the viewport coordinates as the anchor, then opens the menu. Call it
+   * from a `contextmenu` handler with the event's `clientX` and `clientY`.
+   */
+  openAtPointer: (x: number, y: number) => void
 }
 
 /** Pointer coordinates used for the virtual floating anchor. */

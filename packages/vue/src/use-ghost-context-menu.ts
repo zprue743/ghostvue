@@ -4,6 +4,7 @@ import {
   createContextMenuVirtualReference,
   type GhostContextMenuPointerPosition,
   type UseGhostContextMenuOptions,
+  type UseGhostContextMenuReturn,
 } from './ghost-context-menu'
 import { useControllableState } from './use-controllable-state'
 import { useGhostId } from './use-ghost-id'
@@ -11,7 +12,9 @@ import { useGhostId } from './use-ghost-id'
 /**
  * Headless context menu open state, deterministic SSR-safe IDs, and pointer anchor.
  */
-export function useGhostContextMenu(options: UseGhostContextMenuOptions = {}) {
+export function useGhostContextMenu(
+  options: UseGhostContextMenuOptions = {},
+): UseGhostContextMenuReturn {
   const isOpen = useControllableState<boolean>({
     prop: () => toValue(options.open),
     defaultValue: () => toValue(options.defaultOpen) ?? false,

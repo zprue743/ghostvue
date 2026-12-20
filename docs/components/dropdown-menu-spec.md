@@ -60,8 +60,6 @@ sections:
 unresolvedQuestions:
   - question: 'Enter on a checkbox item toggles it and keeps the menu open. The APG keeps the menu open only for Space (optional) and has Enter activate and close. Keep both keys open (current, shared with context menus and menubars), or close on Enter?'
     blocking: false
-  - question: 'On a native button or component host, GhostDropdownMenuTrigger drops a consumer tabindex and role instead of forwarding them, while other hosts honor both. Forward tabindex on every host (code fix), or document the restriction?'
-    blocking: false
   - question: 'The package entry exports GhostDropdownMenuContext and GhostDropdownMenuRadioGroupContext, which describe internal part wiring whose injection keys are not exported. Remove or mark them internal before the manifests declare beta, or accept them as supported types?'
     blocking: false
 ---
@@ -252,7 +250,9 @@ WAI-ARIA APG **Menu Button** pattern. Child menus follow the
   `id`, `data-part="trigger"`. A native `<button>` host gets `type="button"`.
   Any other tag gets `role="button"` and `tabindex="0"` unless the consumer
   passes its own `role` or `tabindex`. A component host receives `disabled` and
-  keeps its own semantics.
+  keeps its own semantics. A consumer `role` or `tabindex` is forwarded on every
+  host, including a native `<button>` and a component host, so a trigger can
+  leave the tab order inside a widget that manages focus itself.
 - Content: `role="menu"`, `tabindex="-1"`, `id`, `data-part="content"`.
   `aria-labelledby` points at the trigger unless the consumer passes
   `aria-label` or `aria-labelledby`. A consumer `aria-labelledby` replaces the
@@ -414,19 +414,14 @@ activate items, or close the menu. This lives in `useGhostMenuCollection` and
 
 ## Open architectural questions
 
-The shared [submenu specification](/specs/submenu) resolves child menus. Three
-points stay open. None blocks approval of this contract, and the maintainer
+The shared [submenu specification](/specs/submenu) resolves child menus. Two
+points stay open. Neither blocks approval of this contract, and the maintainer
 decides each one:
 
 - **Checkbox item on `Enter`.** `Enter` toggles a checkbox item and keeps the
   menu open, which differs from the APG. Keeping it means several options can
   be toggled with either key, in all three menu families. Closing on `Enter`
   would match the APG and change keyboard behavior for existing consumers.
-- **Trigger `tabindex` and `role`.** On a native `<button>` or component host
-  the trigger does not forward a consumer `tabindex` or `role`; other hosts
-  honor both. The intended contract is that a consumer `tabindex` is honored on
-  every host. Until the code forwards it, a consumer cannot take a button
-  trigger out of the tab order declaratively.
 - **Exported context types.** `GhostDropdownMenuContext` and
   `GhostDropdownMenuRadioGroupContext` are exported although the injection keys
   that would make them usable are not. Decide whether they are supported types
