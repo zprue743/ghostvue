@@ -429,6 +429,75 @@ describe('GhostDropdownMenu', () => {
     expect(labeled?.getAttribute('aria-label')).toBe('Row actions')
   })
 
+  it('lets a consumer tabindex and role win on every trigger host', async () => {
+    const HostButton = defineComponent({
+      setup(_, { slots }) {
+        return () =>
+          h('button', { 'data-host': 'component' }, slots['default']?.())
+      },
+    })
+    const hosts = ['button', HostButton, 'div'] as const
+    mountAttached(
+      defineComponent({
+        setup() {
+          return () => [
+            ...hosts.map((as) =>
+              h(GhostDropdownMenu, null, {
+                default: () => [
+                  h(
+                    GhostDropdownMenuTrigger,
+                    { as, tabindex: '-1', role: 'menuitem' },
+                    () => 'Custom',
+                  ),
+                  h(GhostDropdownMenuContent, null, () =>
+                    h(GhostDropdownMenuItem, null, () => 'Action'),
+                  ),
+                ],
+              }),
+            ),
+            ...hosts.map((as) =>
+              h(GhostDropdownMenu, null, {
+                default: () => [
+                  h(GhostDropdownMenuTrigger, { as }, () => 'Default'),
+                  h(GhostDropdownMenuContent, null, () =>
+                    h(GhostDropdownMenuItem, null, () => 'Action'),
+                  ),
+                ],
+              }),
+            ),
+          ]
+        },
+      }),
+    )
+    await flushPromises()
+
+    const triggers = [
+      ...document.querySelectorAll<HTMLElement>('[data-part="trigger"]'),
+    ]
+    expect(triggers.map((el) => el.tagName)).toEqual([
+      'BUTTON',
+      'BUTTON',
+      'DIV',
+      'BUTTON',
+      'BUTTON',
+      'DIV',
+    ])
+    for (const trigger of triggers.slice(0, 3)) {
+      expect(trigger.getAttribute('tabindex')).toBe('-1')
+      expect(trigger.getAttribute('role')).toBe('menuitem')
+      expect(trigger.getAttribute('aria-haspopup')).toBe('menu')
+    }
+    // Without consumer values, button hosts keep their native semantics and
+    // only the non-button tag gets the default role and tab stop.
+    const [nativeDefault, componentDefault, divDefault] = triggers.slice(3)
+    for (const trigger of [nativeDefault, componentDefault]) {
+      expect(trigger?.hasAttribute('tabindex')).toBe(false)
+      expect(trigger?.hasAttribute('role')).toBe(false)
+    }
+    expect(divDefault?.getAttribute('tabindex')).toBe('0')
+    expect(divDefault?.getAttribute('role')).toBe('button')
+  })
+
   it('keeps focus where a select handler moved it', async () => {
     mountAttached(
       defineComponent({

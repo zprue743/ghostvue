@@ -207,7 +207,9 @@ or `GhostDropdownMenuContent`.
 
 Sets `type="button"` (when `as="button"`), `aria-haspopup="menu"`,
 `aria-expanded`, `aria-controls`, `data-part="trigger"`, and
-`data-state="open" | "closed"`. `ArrowDown` / `ArrowUp` opens the menu and
+`data-state="open" | "closed"`. Any other tag also gets `role="button"` and
+`tabindex="0"`. A consumer `role` or `tabindex` wins on every host, including
+`as="button"` and a component host. `ArrowDown` / `ArrowUp` opens the menu and
 focuses the first or last item. Exposes `{ element, focus, blur }`.
 
 ### `GhostDropdownMenuContent`

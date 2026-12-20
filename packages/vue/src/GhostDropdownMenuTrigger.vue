@@ -121,6 +121,19 @@ const triggerAttrs = computed(() => {
     'data-state': context.isOpen.value ? 'open' : 'closed',
   }
 
+  if (isNativeButtonTag.value || isComponentHost.value) {
+    // Button and component hosts bring their own semantics, so the trigger
+    // adds no default role or tab stop. A consumer `role` or `tabindex` still
+    // wins on these hosts, for example to take the trigger out of the tab
+    // order inside a composite widget that manages focus itself.
+    if (customRole !== undefined) {
+      base['role'] = customRole
+    }
+    if (customTabindex !== undefined) {
+      base['tabindex'] = customTabindex
+    }
+  }
+
   if (isNativeButtonTag.value) {
     base['type'] = customType ?? 'button'
     base['disabled'] = disabled
