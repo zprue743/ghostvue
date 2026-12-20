@@ -185,6 +185,39 @@ describe('component registries', () => {
     })
   })
 
+  it('keeps headless components re-typed through a component module', () => {
+    const names = buildAutoImportNames(
+      {
+        schemaVersion: '1.0.0',
+        slug: 'primitives',
+        familyOrder: ['select'],
+        vueBarrel: [],
+        themesBarrel: [],
+      },
+      [
+        {
+          schemaVersion: '1.0.0',
+          slug: 'select',
+          vueBarrel: [
+            // GhostSelect and GhostSlider re-type their SFC this way to
+            // tighten explicit type arguments; they must stay auto-imported.
+            "export { GhostSelect } from './ghost-select-component'",
+            "export { default as GhostSelectOption } from './GhostSelectOption.vue'",
+            // The module name must match the export, so a renamed or
+            // unrelated value from such a module stays out.
+            "export { GhostSelect as GhostPicker } from './ghost-select-component'",
+            "export { GhostSelectPlugin } from './ghost-select-component'",
+          ],
+          themesBarrel: [],
+        },
+      ],
+    )
+    expect(names.headlessComponents).toEqual([
+      'GhostSelect',
+      'GhostSelectOption',
+    ])
+  })
+
   it('tracks vue public API hash for merge proofs', async () => {
     const vueApi = await readFile(
       join(

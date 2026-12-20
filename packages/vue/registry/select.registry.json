@@ -10,7 +10,7 @@
     "sidebarLabel": "Select"
   },
   "vueBarrel": [
-    "export { default as GhostSelect } from './GhostSelect.vue'",
+    "export { GhostSelect } from './ghost-select-component'",
     "export { default as GhostSelectTrigger } from './GhostSelectTrigger.vue'",
     "export { default as GhostSelectValue } from './GhostSelectValue.vue'",
     "export { default as GhostSelectContent } from './GhostSelectContent.vue'",
