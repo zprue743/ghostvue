@@ -3,7 +3,7 @@
   "source": "generated",
   "name": "GhostCombobox",
   "package": "@ghostvue/vue",
-  "status": "experimental",
+  "status": "beta",
   "description": "Headless editable combobox with list autocomplete, consumer-owned filtering, async loading hooks, and single or multiple selection.",
   "summary": "Text field with a filtered list of suggestions to choose from.",
   "props": [

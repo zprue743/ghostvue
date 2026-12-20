@@ -3,7 +3,7 @@
   "source": "generated",
   "name": "GhostDataTableViewport",
   "package": "@ghostvue/vue",
-  "status": "experimental",
+  "status": "beta",
   "description": "Opt-in row virtualization for GhostDataTable. Wrap the table in the viewport, give it a bounded block size, and it becomes the named, focusable vertical scroll container: only the rows near the visible area are mounted, spacer rows keep the full scroll height, and aria-rowcount and aria-rowindex report every row's position. Tab and Shift+Tab keep display order across unmounted rows, and a focused row stays mounted while it scrolls away. Render GhostDataTableTable inside it, or a manual GhostTable composition from its slot props (virtualItems, headerRowProps, tableRootProps, getRowProps, getFooterRowProps).",
   "summary": "Scrolls large data tables while mounting only nearby rows.",
   "props": [
