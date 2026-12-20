@@ -71,5 +71,10 @@
   },
   "examples": [
     "radio-card/plan-and-add-ons"
-  ]
+  ],
+  "spec": {
+    "path": "docs/components/choice-card-spec.md",
+    "status": "approved",
+    "evidence": "zprue743 approved the whole specification on 2026-12-01, conditional on applying every change from its first review, which the second commit of PR #704 does; recorded in PR #704: https://github.com/zprue743/ghostvue/pull/704. Design approval only; not merge approval of any implementation or release inclusion."
+  }
 }

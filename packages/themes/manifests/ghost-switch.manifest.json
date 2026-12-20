@@ -293,5 +293,10 @@
     "switch/themed",
     "switch/states",
     "switch/form"
-  ]
+  ],
+  "spec": {
+    "path": "docs/components/switch-spec.md",
+    "status": "approved",
+    "evidence": "zprue743 approved the specification on 2026-12-17, together with the rest of the form controls family, after an independent spec-versus-shipped review of the reconciled text whose recommended changes were all applied; recorded in PR #890: https://github.com/zprue743/ghostvue/pull/890. Non-blocking unresolved questions stay open. Design approval only; not merge approval of any implementation."
+  }
 }

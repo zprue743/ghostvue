@@ -106,5 +106,6 @@ and frontmatter that restates them is rejected.
   just to clear a warning.
 
 `pnpm manifests:write` copies `{ path, status, evidence }` from approved specs
-into the generated `@ghostvue/vue` manifests as `spec`. It drops the reference
-when a spec stops being approved.
+into the generated `@ghostvue/vue` manifests and the handwritten
+`@ghostvue/themes` manifests as `spec`. It drops the reference when a spec
+stops being approved.

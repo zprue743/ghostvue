@@ -394,5 +394,10 @@
     "button/loading",
     "button/marked-parts",
     "button/icon-only"
-  ]
+  ],
+  "spec": {
+    "path": "docs/components/button-spec.md",
+    "status": "approved",
+    "evidence": "Approved for issue #1 implementation scope on 2026-08-15."
+  }
 }

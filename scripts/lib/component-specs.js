@@ -816,6 +816,10 @@ export async function checkComponentSpecs(repositoryRoot) {
 /**
  * Loads approved spec references for manifest generation.
  * Consumes ONLY specs with valid frontmatter and `specStatus: "approved"`.
+ *
+ * Each entry also names the spec's root `component`, so the stability check
+ * can find the root a part or themed wrapper follows. Manifest generation
+ * copies only `path`, `status`, and `evidence` into a manifest's `spec`.
  */
 export async function loadApprovedSpecMetadata(repositoryRoot) {
   const result = new Map()
@@ -855,6 +859,10 @@ export async function loadApprovedSpecMetadata(repositoryRoot) {
       path: relativePath,
       status: 'approved',
       evidence: frontmatter.approval.evidence.trim(),
+      ...(typeof frontmatter.component === 'string' &&
+      COMPONENT_NAME_PATTERN.test(frontmatter.component)
+        ? { component: frontmatter.component }
+        : {}),
     }
     for (const name of frontmatter.components) {
       if (typeof name === 'string' && COMPONENT_NAME_PATTERN.test(name)) {

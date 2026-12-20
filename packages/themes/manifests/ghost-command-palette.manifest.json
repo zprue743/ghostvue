@@ -78,5 +78,10 @@
   "examples": [
     "command-palette/themed",
     "command-palette/async"
-  ]
+  ],
+  "spec": {
+    "path": "docs/components/command-palette-spec.md",
+    "status": "approved",
+    "evidence": "Zac approved resolved decisions in chat on 2026-11-22; recorded in PR #270."
+  }
 }

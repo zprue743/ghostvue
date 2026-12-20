@@ -67,5 +67,10 @@
     "date-picker/rtl",
     "date-picker/nested-dialog",
     "date-picker/themed"
-  ]
+  ],
+  "spec": {
+    "path": "docs/components/date-picker-spec.md",
+    "status": "approved",
+    "evidence": "Approved by zprue743 on 2026-11-17 (GHO-207); field and form error flow amendment (FE1–FE4) approved by zprue743 on 2026-12-02. See the Status line in this spec."
+  }
 }
