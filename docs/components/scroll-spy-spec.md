@@ -621,14 +621,16 @@ document, the same list the reading-line rule already measures.
   reading line.
 - **Link activation and `scrollTo()`** are unchanged: they mark the chosen
   section and hold it during the scroll. When the hold ends, the measurement
-  at the final position applies the rules above. The chosen link stays active
-  only if its target's start edge landed at or above the reading line, or it
-  is the last target and the container is at its end. Otherwise the active
-  state clears, where `'first'` would keep the first link or fall back to an
-  earlier one: for example the first target in a container that cannot scroll
-  far enough, or a reading line (`probeOffset`) above the offset that scroll
-  margin or scroll padding leaves the target at. A `#section` load resolves
-  the same way.
+  at the final position applies the rules above, as it does with `'first'`:
+  if the chosen target's start edge stopped below the reading line, an
+  earlier target whose start edge is at or above the line becomes active in
+  both modes. The modes differ only when no target's start edge is at or
+  above the line and the `endThreshold` rule does not apply: then `'none'`
+  clears the active state where `'first'` keeps the first link. For example,
+  activating the first link clears it again when the container cannot scroll
+  far enough to bring that target to the line, or when the reading line
+  (`probeOffset`) sits above the offset that scroll margin or scroll padding
+  leaves it at. A `#section` load resolves the same way.
 - **Live region / focus.** Unchanged: clearing the active state never moves
   focus or announces anything.
 
