@@ -75,7 +75,7 @@ the open architectural questions below unless noted in the PR.
 [accessibility standard](../standards/accessibility.md), and
 [styling architecture](../architecture/styling.md).
 
-> **Amendment (proposed 2026-12-18, awaiting maintainer review):** an opt-in
+> **Amendment (approved 2026-12-20):** an opt-in
 > `beforeFirst` prop lets the rail mark no link while the reading line is
 > above the first target, for pages with a hero above the first section. The
 > default is unchanged. See the
@@ -174,7 +174,7 @@ Themed exports from `@ghostvue/themes`:
 | `historyMode`    | `'replace' \| 'push' \| 'none'`              | `'replace'`            | How URL hash is updated on plain link activation (`history.replaceState` avoids stacking back-button entries).                                                        |
 | `focusTarget`    | `boolean`                                    | `true`                 | Moves focus (`target.focus({ preventScroll: true })`) to the resolved section element after activation.                                                               |
 | `travelSettleMs` | `number`                                     | `180`                  | Milliseconds after the last scroll frame before `data-travel` clears.                                                                                                 |
-| `beforeFirst`    | `'first' \| 'none'`                          | `'first'`              | What is active while the reading line is above the first target. See the [Before-first-target amendment](#before-first-amendment) (proposed).                         |
+| `beforeFirst`    | `'first' \| 'none'`                          | `'first'`              | What is active while the reading line is above the first target. See the [Before-first-target amendment](#before-first-amendment) (approved).                         |
 
 #### `GhostScrollSpyLink`
 
@@ -544,10 +544,15 @@ exports:
 ## Before-first-target amendment {#before-first-amendment}
 
 > [!IMPORTANT]
-> **Proposed 2026-12-18, awaiting maintainer review.** Implemented with this
-> amendment. The maintainer chose an opt-in prop with the default unchanged;
-> this section records the contract for review. It adds a prop and an
+> **Approved 2026-12-20** on behalf of @zprue743 under the maintainer's
+> standing approval for reviewed specs, after an independent review of the
+> contract against the shipped implementation; review fixes and approval
+> recorded in [PR #919](https://github.com/zprue743/ghostvue/pull/919).
+> Proposed 2026-12-18 and implemented in
+> [PR #910](https://github.com/zprue743/ghostvue/pull/910). The maintainer
+> chose an opt-in prop with the default unchanged. It adds a prop and an
 > optional resolver argument, so the release carries a minor Changeset.
+> Design approval only; not a change to any component's `status`.
 
 ### Problem
 
