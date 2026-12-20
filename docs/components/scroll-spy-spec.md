@@ -268,7 +268,9 @@ Themed exports from `@ghostvue/themes`:
   Delegates `aria-disabled="true"` and `tabindex="-1"` to `GhostLink`; never
   activates on click and does not steal focus.
 - **Non-scrollable page:** Progress stays `0`, first item stays active, `data-travel`
-  is absent.
+  is absent. With `beforeFirst: 'none'` the reading-line rule decides the
+  active item instead; see the
+  [Before-first-target amendment](#before-first-amendment).
 
 ### Async behavior
 
@@ -613,7 +615,15 @@ document, the same list the reading-line rule already measures.
   remaining link; the following measurement resolves the section under the
   reading line.
 - **Link activation and `scrollTo()`** are unchanged: they mark the chosen
-  section and hold it during the scroll.
+  section and hold it during the scroll. When the hold ends, the measurement
+  at the final position applies the rules above. The chosen link stays active
+  only if its target's start edge landed at or above the reading line, or it
+  is the last target and the container is at its end. Otherwise the active
+  state clears, where `'first'` would keep the first link or fall back to an
+  earlier one: for example the first target in a container that cannot scroll
+  far enough, or a reading line (`probeOffset`) above the offset that scroll
+  margin or scroll padding leaves the target at. A `#section` load resolves
+  the same way.
 - **Live region / focus.** Unchanged: clearing the active state never moves
   focus or announces anything.
 
@@ -637,11 +647,14 @@ document, the same list the reading-line rule already measures.
 
 - `--ghost-scroll-spy-progress` is unchanged: it reports overall scroll
   progress in both modes.
-- `--ghost-scroll-spy-section-progress` stays `0` while no target is active.
-  Item `0`'s marker is reached at the scroll offset where the first target
-  crosses the reading line (with `'first'` that offset is `0`), and progress
-  interpolates from there towards item `1` as today. With fewer than two
-  targets it equals overall progress in both modes, as today.
+- `--ghost-scroll-spy-section-progress`, with two or more targets, stays `0`
+  while no target is active. Item `0`'s marker is reached at the scroll offset
+  where the first target crosses the reading line (with `'first'` that offset
+  is `0`), and progress interpolates from there towards item `1` as today.
+  With fewer than two targets it equals overall progress in both modes, as
+  today, so with a single target it is not held at `0` above that target.
+- In a container that cannot scroll, both properties stay `0`, as today, even
+  when the reading-line rule marks a later target active.
 - `data-travel` is unchanged.
 
 ### Compatibility
