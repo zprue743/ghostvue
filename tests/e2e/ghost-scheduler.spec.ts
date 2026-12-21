@@ -112,6 +112,59 @@ test.describe('GhostScheduler @component:GhostScheduler', () => {
     await expectNoAxeViolations(page, { include: '[data-ghost-scheduler]' })
   })
 
+  test('Page keys page by the measured hour size in any CSS unit, and by 48 px when it does not resolve', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    const preview = await openExample(
+      page,
+      playgroundUrl,
+      'scheduler/team-calendar',
+    )
+    const grid = preview.getByRole('grid', { name: 'Tuesday meetings' })
+    await expect(grid).toBeVisible()
+    /*
+     * The fixture starts at 7:00 AM: Workshop 9:00, Standup 9:30, Design
+     * review 11:00, Lunch 12:00, Call 2:00 PM. Each case gives the timeline
+     * a fixed height of 2.5 hours at the expected hour size (an unresolved
+     * size would otherwise collapse it), so PageDown from Workshop lands on
+     * Lunch and PageUp from Call on Design review. Reading `3rem` as 3
+     * pixels, or a `calc()` as the 48 px fallback, pages to the first or
+     * last row instead.
+     */
+    const cases = [
+      { hourSize: '3rem', blockSize: '120px', label: '3rem (48 px)' },
+      {
+        hourSize: 'calc(2 * 3rem)',
+        blockSize: '240px',
+        label: 'calc() (96 px)',
+      },
+      {
+        hourSize: 'var(--ghost-test-unset-hour-size)',
+        blockSize: '120px',
+        label: 'unresolved (48 px fallback)',
+      },
+    ]
+    for (const { hourSize, blockSize, label } of cases) {
+      await grid.evaluate(
+        (element, style) => {
+          element.style.setProperty(
+            '--ghost-scheduler-hour-size',
+            style.hourSize,
+          )
+          element.style.setProperty('block-size', style.blockSize)
+        },
+        { hourSize, blockSize },
+      )
+      await row(grid, 'workshop').focus()
+      await page.keyboard.press('PageDown')
+      await expect(row(grid, 'lunch'), label).toBeFocused()
+      await row(grid, 'call').focus()
+      await page.keyboard.press('PageUp')
+      await expect(row(grid, 'review'), label).toBeFocused()
+    }
+  })
+
   test('Enter and F2 open Reschedule on editable rows; Escape cancels and returns focus to the row', async ({
     page,
     playgroundUrl,
@@ -564,7 +617,7 @@ async function openReference(page: Page, playgroundUrl: string) {
  */
 async function shortenTimeline(grid: Locator): Promise<void> {
   await grid.evaluate((element) => {
-    element.style.maxBlockSize = '160px'
+    element.style.blockSize = '160px'
     element.scrollTop = 0
   })
   await grid.scrollIntoViewIfNeeded()

@@ -162,6 +162,55 @@ Object.defineProperty(proto, 'clientWidth', {
   },
 })
 
+/*
+ * GhostBoard (BoardRecipes.vue) finds the drop target from the boxes of its
+ * region, columns and cards, and only inside the region's visible box. The
+ * board's parts get boxes from their rendered order: the region is
+ * 1000 × 700 at the origin, column i spans x 50 + 200i to 230 + 200i, and
+ * its cards stack from y 100 at 50px each (40px tall). Pointers in the
+ * middle of a column stay out of the auto-scroll edges.
+ */
+const BOARD_REGION = { width: 1000, height: 700 }
+const boxAt = (left, top, right, bottom) => ({
+  x: left,
+  y: top,
+  left,
+  top,
+  right,
+  bottom,
+  width: right - left,
+  height: bottom - top,
+})
+const boardPart = (el, part) =>
+  el.matches?.(`[data-smoke="board-host"] [data-part="${part}"]`) === true
+const boardRect = (el) => {
+  if (boardPart(el, 'region')) {
+    return boxAt(0, 0, BOARD_REGION.width, BOARD_REGION.height)
+  }
+  if (!boardPart(el, 'column') && !boardPart(el, 'card')) return null
+  const column = el.closest('[data-part="column"]')
+  const i = [...column.parentElement.children].indexOf(column)
+  if (el === column) return boxAt(50 + 200 * i, 50, 230 + 200 * i, 650)
+  const j = [...el.parentElement.children].indexOf(el)
+  return boxAt(50 + 200 * i, 100 + 50 * j, 230 + 200 * i, 140 + 50 * j)
+}
+const ganttRect = proto.getBoundingClientRect
+proto.getBoundingClientRect = function getBoundingClientRect() {
+  return boardRect(this) ?? ganttRect.call(this)
+}
+for (const [name, size] of [
+  ['clientWidth', BOARD_REGION.width],
+  ['clientHeight', BOARD_REGION.height],
+]) {
+  const inner = Object.getOwnPropertyDescriptor(proto, name)
+  Object.defineProperty(proto, name, {
+    configurable: true,
+    get() {
+      return boardPart(this, 'region') ? size : inner.get.call(this)
+    },
+  })
+}
+
 // The code block's Copy writes through the async Clipboard API, which jsdom
 // lacks. Node's own `navigator` is the global the bundle sees, so the stub
 // goes there and records what was written.
@@ -1055,6 +1104,191 @@ if (smoke('gantt-host')) {
       requests: requests(),
     },
   }
+  document.activeElement?.blur()
+}
+
+if (smoke('board-host')) {
+  const host = smoke('board-host')
+  const text = (node) => node?.textContent.replace(/\s+/g, ' ').trim() ?? null
+  const card = (id) => host.querySelector(`[data-card-id="${id}"]`)
+  const column = (id) => host.querySelector(`[data-column-id="${id}"]`)
+  const titlesIn = (id) =>
+    [
+      ...(column(id)?.querySelectorAll(
+        '[data-part="card"] [data-part="card-content"]',
+      ) ?? []),
+    ].map(text)
+  const requests = () =>
+    [...smoke('board-requests').querySelectorAll('li')].map(text)
+  const flagged = (selector) =>
+    [...host.querySelectorAll(selector)].map(
+      (el) =>
+        el.getAttribute('data-card-id') ?? el.getAttribute('data-column-id'),
+    )
+  // Which hooks the board renders right now, by card or column ID.
+  const hooks = () => ({
+    rootDragging: host
+      .querySelector('[data-ghost-board]')
+      ?.hasAttribute('data-dragging'),
+    dragging: flagged('[data-part="card"][data-dragging]'),
+    dropTarget: flagged('[data-drop-target]'),
+    dropEnd: flagged('[data-drop-end]'),
+  })
+  let pointerId = 0
+  const pointer = (type, target, clientX, clientY) =>
+    target?.dispatchEvent(
+      new window.PointerEvent(type, {
+        bubbles: true,
+        cancelable: true,
+        pointerId,
+        pointerType: 'mouse',
+        isPrimary: true,
+        button: 0,
+        buttons: type === 'pointerup' ? 0 : 1,
+        clientX,
+        clientY,
+      }),
+    )
+  /** Presses the first card of its column, passes 4px, and moves to (x, y). */
+  const dragTo = async (id, x, y) => {
+    pointerId += 1
+    pointer('pointerdown', card(id), 140, 120)
+    pointer('pointermove', window, 146, 120)
+    await settle()
+    pointer('pointermove', window, x, y)
+    await settle()
+  }
+
+  // No `pointer-drag` attribute: movable cards carry the drag's inline
+  // touch-action only when dragging is on by default.
+  const touchAction = card('login')?.style.getPropertyValue('touch-action')
+
+  // Fix login, first in To do, to the end of In progress.
+  await dragTo('login', 340, 400)
+  const duringDrag = hooks()
+  pointer('pointerup', window, 340, 400)
+  await settle()
+  await settle()
+  const afterDrop = {
+    requests: requests(),
+    doing: titlesIn('doing'),
+    hooks: hooks(),
+  }
+
+  // Escape during a drag of Update docs toward Done cancels it, and the
+  // release then proposes nothing.
+  await dragTo('docs', 540, 400)
+  const beforeEscape = hooks()
+  const escape = new window.KeyboardEvent('keydown', {
+    key: 'Escape',
+    bubbles: true,
+    cancelable: true,
+  })
+  window.dispatchEvent(escape)
+  await settle()
+  const afterEscape = hooks()
+  pointer('pointerup', window, 540, 400)
+  await settle()
+  await settle()
+  result.board = {
+    touchAction: touchAction || null,
+    duringDrag,
+    afterDrop,
+    escape: {
+      prevented: escape.defaultPrevented,
+      before: beforeEscape,
+      after: afterEscape,
+      requests: requests(),
+      done: titlesIn('done'),
+    },
+  }
+  document.activeElement?.blur()
+}
+
+if (smoke('focus-host')) {
+  const text = (node) => node?.textContent.replace(/\s+/g, ' ').trim() ?? null
+  const key = (target, init) =>
+    target?.dispatchEvent(
+      new window.KeyboardEvent('keydown', {
+        bubbles: true,
+        cancelable: true,
+        ...init,
+      }),
+    )
+
+  // Vertical ToggleGroup: orientation as data, and ArrowDown moves focus.
+  const group = smoke('toggle-vertical')
+  const top = [...(group?.querySelectorAll('button') ?? [])].find(
+    (button) => text(button) === 'Top',
+  )
+  top?.focus()
+  key(top, { key: 'ArrowDown' })
+  await settle()
+  result.toggleVertical = {
+    dataOrientation: group?.getAttribute('data-orientation') ?? null,
+    ariaOrientation: group?.getAttribute('aria-orientation') ?? null,
+    role: group?.getAttribute('role') ?? null,
+    focusAfterArrowDown: text(document.activeElement),
+  }
+  document.activeElement?.blur()
+
+  // Required multiple Combobox in a required Field: blocked while empty,
+  // submits once two labels are chosen.
+  const form = smoke('labels-form')
+  const comboInput = smoke('labels-input')
+  const submitButton = smoke('labels-submit')
+  const submits = () => Number(text(smoke('labels-submits')))
+  form?.requestSubmit(submitButton)
+  await settle()
+  const whenEmpty = { submits: submits(), entries: entries('labels-form') }
+  comboInput?.focus()
+  key(comboInput, { key: 'ArrowDown' })
+  await settle()
+  for (const label of ['Bug', 'Docs']) {
+    ;[...form.querySelectorAll('[role="option"]')]
+      .find((option) => text(option) === label)
+      ?.click()
+    await settle()
+  }
+  key(comboInput, { key: 'Escape' })
+  await settle()
+  form?.requestSubmit(submitButton)
+  await settle()
+  result.comboboxField = {
+    nativeRequired: comboInput?.hasAttribute('required') ?? null,
+    ariaRequired: comboInput?.getAttribute('aria-required') ?? null,
+    whenEmpty,
+    afterChoosing: { submits: submits(), entries: entries('labels-form') },
+  }
+  document.activeElement?.blur()
+
+  // Portaled Popover: Tab from the last stop goes to the control after the
+  // trigger, Shift+Tab from the first stop to the trigger, and it stays open.
+  const trigger = smoke('popover-trigger')
+  trigger?.click()
+  await settle()
+  const last = smoke('popover-last')
+  const first = smoke('popover-first')
+  const content = last?.closest('[role="dialog"]') ?? last?.parentElement
+  const portaled = Boolean(content && !content.closest('#app'))
+  last?.focus()
+  key(last, { key: 'Tab' })
+  await settle()
+  const afterTab = {
+    focused: document.activeElement?.getAttribute('data-smoke') ?? null,
+    expanded: trigger?.getAttribute('aria-expanded') ?? null,
+  }
+  first?.focus()
+  key(first, { key: 'Tab', shiftKey: true })
+  await settle()
+  const afterShiftTab = {
+    focused: document.activeElement?.getAttribute('data-smoke') ?? null,
+    expanded: trigger?.getAttribute('aria-expanded') ?? null,
+  }
+  result.popoverTab = { portaled, afterTab, afterShiftTab }
+  // Close it, so later checks start with no open layer.
+  key(document.activeElement ?? document.body, { key: 'Escape' })
+  await settle()
   document.activeElement?.blur()
 }
 

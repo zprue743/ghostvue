@@ -785,6 +785,37 @@ test.describe('GhostLineChart @component:GhostLineChart', () => {
     })
   })
 
+  test('forced colors: the focused value and a focused gap keep a visible outline', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    // Forced colors drops the examples' box-shadow ring and the gap's tinted
+    // band; their shared stylesheet draws a Highlight outline instead.
+    await page.emulateMedia({ forcedColors: 'active' })
+    const { preview, grid } = await openDashboard(page, playgroundUrl)
+    await preview.getByLabel('Issue type').focus()
+    await page.keyboard.press('Tab')
+
+    for (const [name, keys] of [
+      [W1, []],
+      [W3_MISSING, ['ArrowRight', 'ArrowRight']],
+    ] as const) {
+      for (const key of keys) await page.keyboard.press(key)
+      const focused = cell(grid, name)
+      await expect(focused).toBeFocused()
+      await expect(focused).toHaveAttribute('data-focus-visible', '')
+      const look = await focused.evaluate((element) => {
+        const style = getComputedStyle(element)
+        return {
+          outlineStyle: style.outlineStyle,
+          outlineWidth: Number.parseFloat(style.outlineWidth),
+        }
+      })
+      expect(look.outlineStyle, name).toBe('solid')
+      expect(look.outlineWidth, name).toBeGreaterThanOrEqual(2)
+    }
+  })
+
   test('axe: dashboard with the table closed and open, light and dark', async ({
     page,
     playgroundUrl,

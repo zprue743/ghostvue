@@ -72,6 +72,15 @@ as soon as it closes, and the panel unmounts when the slide ends (see
 Use the headless parts when your application supplies the panel and scrim
 styles. The example keeps the default end side, dismissal, and focus behavior.
 
+`GhostDrawer`, `GhostDrawerTrigger`, `GhostDrawerContent`, and
+`GhostDrawerTitle` are the minimal composition; the title names the drawer.
+`GhostDrawerOverlay` (the backdrop), `GhostDrawerClose`, and
+`GhostDrawerDescription` are optional. `Escape` and outside clicks close the
+drawer without a close control, and an `alertdialog` drawer needs a
+description. The example's short style block is a starting point to copy: it
+pins the content to its edge through the `[data-side]` and `[data-dir]` hooks
+and paints the backdrop through the overlay's `[data-state="open"]` hook.
+
 ### Styling hooks
 
 <!-- @generated docs-api:styling/ghost-drawer begin -->
@@ -142,7 +151,7 @@ Props: `open`, `defaultOpen`, `modal` (default `true`), `side` (default
 
 `GhostDrawer` renders no element, so `class`, `style` and other attributes on it
 have nowhere to go and are dropped. Put them on `GhostDrawerContent` or another
-part.
+part. In development, passing them logs [GHOST124](../warnings.md#ghost124).
 
 ### `GhostDrawerTrigger`
 

@@ -80,6 +80,15 @@ Import the same dialog parts from `@ghostvue/vue` when your application owns
 the scrim, surface, and focus styles. The modal still traps focus, isolates the
 background, and restores focus on close.
 
+`GhostDialog`, `GhostDialogTrigger`, `GhostDialogContent`, and
+`GhostDialogTitle` are the minimal composition; the title names the dialog.
+`GhostDialogOverlay` (the backdrop), `GhostDialogClose`, and
+`GhostDialogDescription` are optional. `Escape` and outside clicks close the
+dialog without a close control, and an `alertdialog` needs a description. The
+example's short style block is a starting point to copy: it centers the
+content, paints the backdrop through the overlay's `[data-state="open"]` hook,
+and sizes the title.
+
 ### Styling hooks
 
 <!-- @generated docs-api:styling/ghost-dialog begin -->
@@ -143,7 +152,7 @@ Emits `update:open` with `(open: boolean)`. The default slot receives
 
 `GhostDialog` renders no element, so `class`, `style` and other attributes on it
 have nowhere to go and are dropped. Put them on `GhostDialogContent` or another
-part.
+part. In development, passing them logs [GHOST124](../warnings.md#ghost124).
 
 ### `GhostDialogTrigger`
 

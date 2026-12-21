@@ -3,6 +3,20 @@ import { computed, provide, shallowRef, watch } from 'vue'
 
 import { ghostPopoverContextKey } from './ghost-popover'
 import { useGhostPopover } from './use-ghost-popover'
+import { warnRenderlessRootAttrs } from './renderless-root-attrs'
+
+// GhostPopover renders no element of its own, so Vue has nowhere to put
+// fallthrough attributes. Turning inheritAttrs off replaces Vue's generic
+// fragment warning with GHOST124, which says where the attributes belong
+// instead.
+defineOptions({ inheritAttrs: false })
+
+if (process.env.NODE_ENV !== 'production') {
+  warnRenderlessRootAttrs(
+    'GhostPopover',
+    'GhostPopoverTrigger or GhostPopoverContent',
+  )
+}
 
 // Explicit `open: undefined` prevents Vue from coercing an omitted boolean prop
 // to `false`, preserving uncontrolled mode in useControllableState.

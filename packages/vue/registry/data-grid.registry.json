@@ -18,8 +18,8 @@
     {
       "id": "data-grid/estimate-editor",
       "title": "Edit an estimate",
-      "description": "Change Build's estimate from 3 to 8: Enter proposes once, the application saves through a per-cell queue and re-sorts the rows, and focus follows Build's Estimate cell to its new row. Estimates over 20 days are rejected with a visible, announced message.",
-      "layer": "headless"
+      "description": "Themed by the opt-in recipes/data-grid.css stylesheet. Change Build's estimate from 3 to 8: Enter proposes once, the application saves through a per-cell queue and re-sorts the rows, and focus follows Build's Estimate cell to its new row. Estimates over 20 days are rejected with a visible, announced message.",
+      "layer": "themed"
     },
     {
       "id": "data-grid/basic",

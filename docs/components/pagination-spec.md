@@ -39,13 +39,7 @@ sections:
     applicable: true
   compatibility:
     applicable: true
-unresolvedQuestions:
-  - question: 'The themed `GhostPagination` does not forward the `page` and `ellipsis` slots, although the themed manifest lists both as forwarded. Fix: pass the slots through the themed wrapper.'
-    blocking: false
-    reviewer: zprue743
-  - question: 'The `ellipsis` slot prop `placement` is assigned by order, so a single trailing gap (for example page 1 of 20) reports `start`. Fix: derive it from the side of the current page the gap is on, as the manifest already describes.'
-    blocking: false
-    reviewer: zprue743
+unresolvedQuestions: []
 ---
 
 # GhostPagination specification
@@ -139,10 +133,8 @@ behavioral props; these exist only on the themed wrapper:
 The themed wrapper sets `data-size` on the inner root and wraps the instance in
 a `<span class="ghost-themed-scope">` (`display: contents`). Consumer
 attributes and `class` land on the inner `nav`, not on the wrapper. It
-forwards `element`, `focus`, and `blur`. It does not forward the `page` and
-`ellipsis` slots yet (see
-[Open architectural questions](#open-architectural-questions)); use the
-headless component when custom page or ellipsis content is needed.
+forwards `element`, `focus`, and `blur`, and passes the `page` and
+`ellipsis` slots with their slot props to the headless component.
 
 ### v-model contracts
 
@@ -172,11 +164,10 @@ number. `useControllableState` is the write path:
   - `ellipsis` — `{ placement: 'start' | 'end' }` — optional custom ellipsis
     glyph (default: `…` with `aria-hidden` on the glyph). Slot content sits
     inside the `role="img"` marker, so it is not exposed to assistive
-    technology separately. `placement` is meant to say whether the gap is
-    before (`start`) or after (`end`) the current page. Shipped code assigns
-    it by order instead: the first gap is `start` and the second is `end`, so
-    a single gap after the current page (page 1 of 20) reports `start` (see
-    [Open architectural questions](#open-architectural-questions)).
+    technology separately. `placement` says whether the gap is before
+    (`start`) or after (`end`) the current page, so a single gap after the
+    current page (page 1 of 20) reports `end`. At most one gap falls on each
+    side.
 
 Exposed instance API:
 
@@ -291,15 +282,14 @@ button tokens.
   counts, invalid counts).
 - Vue tests for clamping, controlled/uncontrolled updates, disabled edges,
   `aria-current`, emit timing, exposed members, and server rendering.
-- Integration: themed wrapper `size`, `update:modelValue`, and exposed root
+- Integration: themed wrapper `size`, `update:modelValue`, exposed root, and
+  `page` / `ellipsis` slots with their slot props
   (`tests/integration/ghost-pagination-themed.test.ts`).
 - Browser tests: focus retention, activation, axe on playground and examples.
   `ghost-pagination-keyboard.spec.ts` presses `Tab`, `Enter`, and `Space`,
   including on inactive edge controls; the manifest maps all three keys to it.
 - Type: checked through `pnpm typecheck` and the typed examples. There is no
   dedicated consumer type fixture for pagination yet.
-- Not yet covered: `page` / `ellipsis` slots through the themed wrapper, and
-  `placement` for a single gap.
 
 ## Documentation plan
 
@@ -318,13 +308,3 @@ packages.
 No open design question. Whether themed pagination should share `GhostButton`
 visuals is deferred; the wrapper uses pagination-local CSS hooks aligned with
 button tokens.
-
-Two known implementation gaps are recorded in the frontmatter as
-non-blocking:
-
-- **Themed slots.** The themed wrapper should forward `page` and `ellipsis`
-  to the headless component. Today it renders the defaults whatever the
-  consumer passes, and the themed manifest's "forwarded" slot entries are not
-  true.
-- **`placement` of a single gap.** The contract is the side of the current
-  page the gap is on. Today a lone trailing gap reports `start`.

@@ -171,7 +171,8 @@ The components on this page also set `[aria-expanded]`, `[aria-selected]`; you c
 `GhostSelect` renders no element around its parts, only hidden form inputs
 beside them, so `class`, `style` and other attributes on it have nowhere to go
 and are dropped. Put them on `GhostSelectTrigger` or another part, or wrap
-`GhostSelect` in your own element for layout.
+`GhostSelect` in your own element for layout. In development, passing them logs
+[GHOST124](../warnings.md#ghost124).
 
 <!-- @generated docs-api:vue/ghost-select begin -->
 

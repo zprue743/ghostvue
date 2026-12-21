@@ -139,7 +139,10 @@ IDs via `useGhostId`, positions the panel with `useFloating`, renders through
 `GhostPortal` by default, unmounts content with `v-if` when closed, closes on
 `Escape` and outside `pointerdown` through `useDismissableLayer`, restores focus
 to the trigger on close via `useFocusScope`, and delegates item roving,
-typeahead, and activation keys to `useGhostMenuCollection`.
+typeahead, and activation keys to `useGhostMenuCollection`. The example's
+short style block is a starting point to copy: it marks checked items through
+`[data-state="checked"]`, dims `[data-disabled]` items, highlights the focused
+item, and turns the trigger's marker on `[data-state="open"]`.
 
 ### Styling hooks
 
@@ -200,7 +203,8 @@ Emits `update:open` with `(open: boolean)`. The default slot receives
 
 `GhostDropdownMenu` renders no element, so `class`, `style` and other attributes
 on it have nowhere to go and are dropped. Put them on `GhostDropdownMenuTrigger`
-or `GhostDropdownMenuContent`.
+or `GhostDropdownMenuContent`. In development, passing them logs
+[GHOST124](../warnings.md#ghost124).
 
 ### `GhostDropdownMenuTrigger`
 

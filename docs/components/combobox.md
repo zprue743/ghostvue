@@ -159,7 +159,8 @@ The components on this page also set `[aria-expanded]`, `[aria-selected]`; you c
 region and hidden form inputs beside them, so `class`, `style` and other
 attributes on it have nowhere to go and are dropped. Put them on
 `GhostComboboxInput` or another part, or wrap `GhostCombobox` in your own
-element for layout.
+element for layout. In development, passing them logs
+[GHOST124](../warnings.md#ghost124).
 
 <!-- @generated docs-api:vue/ghost-combobox begin -->
 

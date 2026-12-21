@@ -110,7 +110,8 @@ from `@ghostvue/themes` loads `default.css`.
 
 `GhostToastProvider` renders no element, so `class`, `style` and other
 attributes on it have nowhere to go and are dropped. Put them on
-`GhostToastViewport`, which renders the notification region.
+`GhostToastViewport`, which renders the notification region. In development,
+passing them logs [GHOST124](../warnings.md#ghost124).
 
 ## Imperative API
 

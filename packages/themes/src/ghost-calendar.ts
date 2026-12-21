@@ -1,8 +1,9 @@
-import { defineComponent, h, type PropType } from 'vue'
+import { defineComponent, h, ref, type PropType } from 'vue'
 
 import {
   GhostCalendar as GhostUnstyledCalendar,
   type CalendarDate,
+  type GhostCalendarExposed,
   type GhostCalendarSelectionMode,
   type GhostCalendarSlotProps,
   type GhostCalendarValue,
@@ -56,7 +57,19 @@ const GhostCalendarComponent = defineComponent({
     disabled: { type: Boolean, default: false },
   },
   emits: ['update:modelValue', 'update:visibleMonth', 'select'],
-  setup(props, { attrs, emit, slots }) {
+  setup(props, { attrs, emit, slots, expose }) {
+    // The headless root is renderless and always exposes `element: null`.
+    // This wrapper does render an element, the scope container, so it
+    // exposes that instead: a ref on the themed root then reaches the
+    // calendar's outer box, as the themed manifest documents.
+    const scope = ref<HTMLElement | null>(null)
+
+    expose({
+      get element() {
+        return scope.value
+      },
+    } satisfies GhostCalendarExposed)
+
     return () => {
       const { class: scopeClass, style: scopeStyle, ...rootAttrs } = attrs
       const calendarProps: Record<string, unknown> = {
@@ -100,7 +113,11 @@ const GhostCalendarComponent = defineComponent({
       }
       return h(
         'div',
-        { class: ['ghost-themed-scope', scopeClass], style: scopeStyle },
+        {
+          ref: scope,
+          class: ['ghost-themed-scope', scopeClass],
+          style: scopeStyle,
+        },
         [h(GhostUnstyledCalendar, calendarProps, slots)],
       )
     }

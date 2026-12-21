@@ -28,7 +28,8 @@ another element, such as `as="div"` around a block of content.
 
 `GhostContextMenu` renders no element, so `class`, `style` and other attributes
 on it have nowhere to go and are dropped. Put them on `GhostContextMenuTrigger`
-or `GhostContextMenuContent`.
+or `GhostContextMenuContent`. In development, passing them logs
+[GHOST124](../warnings.md#ghost124).
 
 ::: tip Checkbox item model
 `GhostContextMenuCheckboxItem` binds its state with `v-model:checked` or plain `v-model`. Both

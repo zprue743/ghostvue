@@ -277,8 +277,9 @@ dropped. Other attributes and listeners fall through.
 - Parts expose `{ element, focus, blur }`. `GhostCalendarGrid.focus()` focuses
   the roving date (the grid itself before a cell renders). The root
   exposes only `element`, which is always `null` because the root renders no
-  wrapper element. Of the themed wrappers, only `GhostCalendarGrid` forwards
-  exposed members.
+  wrapper element. The themed parts forward `{ element, focus, blur }` from
+  the headless parts. The themed root does render an element, its
+  `.ghost-themed-scope` container, so its `element` is that container.
 
 ## State model
 
@@ -453,8 +454,8 @@ are natively disabled, and a cell rendered with a non-button `as` gets
   start, SSR no document listeners.
 - Integration: `expectSsrHydration` compound tree.
 - Integration: themed wrappers (`tests/integration/ghost-calendar-themed.test.ts`):
-  grid ref, controlled-empty `null`, `select`, scope container, default
-  chevrons.
+  grid ref, exposed members of the other parts and of the root,
+  controlled-empty `null`, `select`, scope container, default chevrons.
 - E2e: basic example keyboard + pointer + Axe. Real-focus grid navigation and
   RTL arrow mirroring are tagged `@cross-browser` and also run in Firefox and
   WebKit. `ghost-calendar-keyboard.spec.ts` covers the single Tab stop. The

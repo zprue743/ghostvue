@@ -285,6 +285,114 @@ test.describe('docs headless overlay examples', () => {
   })
 })
 
+/*
+ * The headless Dialog and Drawer basics carry a few lines of consumer CSS so
+ * an open modal reads as open: a backdrop over the page and an opaque panel
+ * above it, centered for the dialog and pinned to the end edge for the
+ * drawer.
+ */
+const modalCases = [
+  {
+    slug: 'dialog',
+    id: 'dialog/basic',
+    trigger: 'Open dialog',
+    name: 'Account settings',
+    placement: 'center',
+  },
+  {
+    slug: 'drawer',
+    id: 'drawer/basic',
+    trigger: 'Open filters',
+    name: 'Filters',
+    placement: 'end',
+  },
+] as const
+
+test.describe('docs headless modal overlay examples', () => {
+  for (const modal of modalCases) {
+    test(`${modal.id} opens a panel over a backdrop at 390 and 1280px in light and dark`, async ({
+      page,
+    }) => {
+      const docs = await startStaticServer('apps/docs/.vitepress/dist')
+      try {
+        for (const width of widths) {
+          await page.setViewportSize({ width, height: viewportHeight })
+          for (const mode of modes) {
+            const { control, popup } = await openExample(
+              page,
+              docs.url,
+              {
+                slug: modal.slug,
+                id: modal.id,
+                trigger: (preview) =>
+                  preview.getByRole('button', { name: modal.trigger }),
+                panel: (current) =>
+                  current.getByRole('dialog', { name: modal.name }),
+                open: press('Enter'),
+              },
+              mode,
+            )
+            await expect(control).toHaveAttribute('data-state', 'open')
+            const overlay = page.locator(
+              `.${modal.slug}-overlay[data-state="open"]`,
+            )
+            const [backdrop, surface] = await Promise.all([
+              overlay.evaluate((element) => {
+                const box = element.getBoundingClientRect()
+                return {
+                  background: getComputedStyle(element).backgroundColor,
+                  covers:
+                    box.left <= 0 &&
+                    box.top <= 0 &&
+                    box.right >= window.innerWidth &&
+                    box.bottom >= window.innerHeight,
+                }
+              }),
+              popup.evaluate((element) => {
+                const box = element.getBoundingClientRect()
+                const hit = document.elementFromPoint(
+                  box.left + box.width / 2,
+                  box.top + Math.min(box.height / 2, 12),
+                )
+                return {
+                  background: getComputedStyle(element).backgroundColor,
+                  onTop: hit !== null && element.contains(hit),
+                  left: box.left,
+                  right: box.right,
+                  top: box.top,
+                  bottom: box.bottom,
+                }
+              }),
+            ])
+            expect(backdrop.covers).toBe(true)
+            expect(alphaOf(backdrop.background)).toBeGreaterThan(0)
+            expect(alphaOf(surface.background)).toBe(1)
+            expect(surface.onTop).toBe(true)
+            expect(surface.left).toBeGreaterThanOrEqual(0)
+            expect(surface.right).toBeLessThanOrEqual(width)
+            if (modal.placement === 'end') {
+              // LTR docs: the end edge is the right edge, full height.
+              expect(Math.round(surface.right)).toBe(width)
+              expect(Math.round(surface.top)).toBe(0)
+              expect(Math.round(surface.bottom)).toBe(viewportHeight)
+            } else {
+              const middle = (surface.left + surface.right) / 2
+              expect(Math.abs(middle - width / 2)).toBeLessThanOrEqual(1)
+            }
+
+            await page.keyboard.press('Escape')
+            await expect(popup).toHaveCount(0)
+            await expect(overlay).toHaveCount(0)
+            await expect(control).toBeFocused()
+          }
+        }
+      } finally {
+        await docs.close()
+      }
+    })
+  }
+})
+
 test.describe('docs headless HoverCard example (GHO-224)', () => {
   test('hover-card/basic opens a padded card below the trigger, inside the example frame', async ({
     page,

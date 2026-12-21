@@ -10,6 +10,20 @@ import {
 } from './ghost-command-palette'
 import type { GhostComboboxMessages } from './ghost-combobox'
 import { useGhostCommandPalette } from './use-ghost-command-palette'
+import { warnRenderlessRootAttrs } from './renderless-root-attrs'
+
+// GhostCommandPalette renders no element of its own, so Vue has nowhere to put
+// fallthrough attributes. Turning inheritAttrs off replaces Vue's generic
+// fragment warning with GHOST124, which says where the attributes belong
+// instead.
+defineOptions({ inheritAttrs: false })
+
+if (process.env.NODE_ENV !== 'production') {
+  warnRenderlessRootAttrs(
+    'GhostCommandPalette',
+    'GhostCommandPaletteTrigger or GhostCommandPaletteContent',
+  )
+}
 
 // Explicit `undefined` defaults keep omitted `open` / `search` uncontrolled
 // instead of letting Vue coerce them to `false` / `''`.

@@ -226,14 +226,6 @@ function withEntry<V>(
   return next
 }
 
-/** The hour size the timeline is drawn with, for PageUp and PageDown. */
-function hourSizePx(surface: HTMLElement): number {
-  const value = Number.parseFloat(
-    getComputedStyle(surface).getPropertyValue('--ghost-scheduler-hour-size'),
-  )
-  return Number.isFinite(value) && value > 0 ? value : 48
-}
-
 /*
  * The hour size a drag converts pixels with, read once at activation (spec
  * "Measurement"). A probe resolves `--ghost-scheduler-hour-size` in any CSS
@@ -249,6 +241,19 @@ function measureHourSize(surface: HTMLElement): number {
   const size = probe.getBoundingClientRect().height
   probe.remove()
   return size
+}
+
+/*
+ * The hour size PageUp and PageDown page by, measured at the keypress with
+ * the drag's probe. An unregistered custom property computes to its
+ * specified text, so parsing that text would read `3rem` as 3 and miss a
+ * `calc()`; the probe resolves both as the stylesheet does. Unlike a drag,
+ * the page keys keep working when the variable does not resolve, at the
+ * documented 48 pixel fallback.
+ */
+function hourSizePx(surface: HTMLElement): number {
+  const size = measureHourSize(surface)
+  return Number.isFinite(size) && size > 0 ? size : 48
 }
 
 /* The timeline grid's padding box, in client coordinates, read at activation. */

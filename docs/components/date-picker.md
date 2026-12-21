@@ -384,7 +384,8 @@ See the [specification](/specs/date-picker) and the generated
 and descriptions beside them, and the themed root's `display: contents` scope
 span takes no attributes either. `class`, `style` and other attributes on it
 have nowhere to go and are dropped. Put them on `GhostDatePickerInput` or
-another part, or wrap `GhostDatePicker` in your own element for layout.
+another part, or wrap `GhostDatePicker` in your own element for layout. In
+development, passing them logs [GHOST124](../warnings.md#ghost124).
 
 <!-- @generated docs-api:vue/ghost-date-picker begin -->
 

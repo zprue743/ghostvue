@@ -8,6 +8,31 @@ import {
 } from '../../packages/themes/src/index'
 
 describe('themed GhostPagination', () => {
+  it('forwards the page and ellipsis slots with their slot props', () => {
+    const wrapper = mount(GhostPagination, {
+      props: { pageCount: 20, modelValue: 1 },
+      slots: {
+        page: ({ page, current }: { page: number; current: boolean }) =>
+          h(
+            'span',
+            { class: 'custom-page' },
+            `${String(page)}${current ? '*' : ''}`,
+          ),
+        ellipsis: ({ placement }: { placement: 'start' | 'end' }) =>
+          h('span', { class: 'custom-ellipsis' }, placement),
+      },
+    })
+    expect(wrapper.findAll('.custom-page').map((node) => node.text())).toEqual([
+      '1*',
+      '2',
+      '20',
+    ])
+    expect(
+      wrapper.findAll('.custom-ellipsis').map((node) => node.text()),
+    ).toEqual(['end'])
+    wrapper.unmount()
+  })
+
   it('forwards size and update:modelValue through the themed wrapper', async () => {
     const onUpdate = vi.fn()
     const wrapper = mount(GhostPagination, {

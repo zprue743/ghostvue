@@ -97,8 +97,11 @@ export type GhostAccordionContentExposed = GhostCollapsibleContentExposed
 
 /** Methods and state exposed by a template ref to {@link GhostAccordion}. */
 export interface GhostAccordionExposed {
+  /** Root `div` after mount; `null` before mount and after unmount. */
   readonly element: HTMLElement | null
+  /** Focuses the first direct trigger that can take focus. */
   focus(options?: FocusOptions): void
+  /** Removes focus from the trigger or panel content that holds it. */
   blur(): void
 }
 

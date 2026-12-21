@@ -17,31 +17,27 @@ import {
   </GhostTooltip>
 </template>
 
-<style>
+<style scoped>
 /*
- * Headless GhostTooltip ships behavior and positioning only, so this sample
- * brings its own consumer CSS. It is unscoped on purpose so the block can be
- * copied into an app stylesheet as is, and the prefix keeps the classes from
- * colliding with page styles.
- *
- * Colors read GhostVue semantic tokens when a theme is loaded and fall back
- * to CSS system colors, which follow light and dark on their own. The panel
- * only paints a surface; its content keeps its own layout. Nothing animates,
- * so reduced motion needs no override.
+ * Bare state styles keyed on the parts' data hooks; copy and restyle.
+ * The label portals to <body> but carries this file's scope attribute, so
+ * no :deep() is needed. Positioning comes from the component.
  */
-
-/* An opaque, layered label above page content. */
-.archive-tooltip {
-  background-color: var(--ghost-surface-inverse-bg, CanvasText);
+/*
+ * An opaque, layered label above page content. The label is mounted only
+ * while open, so data-state is always "open" here.
+ */
+.archive-tooltip[data-state='open'] {
+  z-index: 50;
+  max-inline-size: min(16rem, calc(100vw - 2rem));
+  box-sizing: border-box;
+  padding: 0.25rem 0.5rem;
   /* Transparent until forced colors draws it, since the fill is dropped. */
   border: 1px solid transparent;
-  border-radius: var(--ghost-radius-sm, 0.25rem);
-  box-sizing: border-box;
+  border-radius: 0.25rem;
+  background: var(--ghost-surface-inverse-bg, CanvasText);
   color: var(--ghost-surface-inverse-fg, Canvas);
   font-size: 0.8125rem;
   line-height: 1.4;
-  max-inline-size: min(16rem, calc(100vw - 2rem));
-  padding: 0.25rem 0.5rem;
-  z-index: 50;
 }
 </style>

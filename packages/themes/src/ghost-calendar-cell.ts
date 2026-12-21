@@ -1,9 +1,10 @@
-import { defineComponent, h, type PropType, type SlotsType } from 'vue'
+import { defineComponent, h, ref, type PropType, type SlotsType } from 'vue'
 
 import {
   GhostCalendarCell as GhostUnstyledCalendarCell,
   type CalendarDate,
   type GhostCalendarGridCellSlotProps,
+  type GhostCalendarPartExposed,
 } from '@ghostvue/vue'
 
 import type { GhostThemedComponent } from './themed-component'
@@ -18,11 +19,25 @@ const GhostCalendarCellComponent = defineComponent({
   slots: Object as SlotsType<{
     default?: (slotProps: GhostCalendarGridCellSlotProps) => unknown
   }>,
-  setup(props, { attrs, slots }) {
+  setup(props, { attrs, slots, expose }) {
+    const inner = ref<GhostCalendarPartExposed | null>(null)
+
+    expose({
+      get element() {
+        return inner.value?.element ?? null
+      },
+      focus(options?: FocusOptions) {
+        inner.value?.focus(options)
+      },
+      blur() {
+        inner.value?.blur()
+      },
+    } satisfies GhostCalendarPartExposed)
+
     return () =>
       h(
         GhostUnstyledCalendarCell,
-        { ...attrs, date: props.date, 'data-themed': '' },
+        { ...attrs, ref: inner, date: props.date, 'data-themed': '' },
         slots,
       )
   },

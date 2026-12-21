@@ -177,6 +177,10 @@ export interface MountObservation {
   virtualTable?: VirtualTableObservation
   virtualServer?: VirtualServerObservation
   gantt?: GanttObservation
+  board?: BoardObservation
+  toggleVertical?: ToggleVerticalObservation
+  comboboxField?: ComboboxFieldObservation
+  popoverTab?: PopoverTabObservation
   errors?: string[]
 }
 
@@ -219,6 +223,60 @@ export interface GanttObservation {
     after?: string | null
     requests?: (string | null)[]
   }
+}
+
+export interface BoardHooksObservation {
+  rootDragging?: boolean
+  dragging?: (string | null)[]
+  dropTarget?: (string | null)[]
+  dropEnd?: (string | null)[]
+}
+
+export interface BoardObservation {
+  touchAction?: string | null
+  duringDrag?: BoardHooksObservation
+  afterDrop?: {
+    requests?: (string | null)[]
+    doing?: (string | null)[]
+    hooks?: BoardHooksObservation
+  }
+  escape?: {
+    prevented?: boolean
+    before?: BoardHooksObservation
+    after?: BoardHooksObservation
+    requests?: (string | null)[]
+    done?: (string | null)[]
+  }
+}
+
+export interface ToggleVerticalObservation {
+  dataOrientation?: string | null
+  ariaOrientation?: string | null
+  role?: string | null
+  focusAfterArrowDown?: string | null
+}
+
+export interface FormSubmitObservation {
+  submits?: number
+  entries?: string[] | null
+}
+
+export interface ComboboxFieldObservation {
+  nativeRequired?: boolean | null
+  ariaRequired?: string | null
+  whenEmpty?: FormSubmitObservation
+  afterChoosing?: FormSubmitObservation
+}
+
+export interface PopoverFocusObservation {
+  focused?: string | null
+  expanded?: string | null
+}
+
+export interface PopoverTabObservation {
+  portaled?: boolean
+  afterTab?: PopoverFocusObservation
+  afterShiftTab?: PopoverFocusObservation
 }
 
 export interface QueryBuilderStep {

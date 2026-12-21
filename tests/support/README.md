@@ -9,6 +9,12 @@ match. Import it directly (not from `index.ts`, which is Playwright-only).
 
 See `docs/standards/testing.md` and `tests/integration/ssr-hydration.test.ts`.
 
+## WCAG contrast (Vitest)
+
+`tests/support/wcag-contrast.ts` provides `wcagContrastRatio` for opaque
+`#rrggbb` colors, used by `tests/integration/token-contrast.test.ts` and
+`tests/integration/line-chart-examples-styles.test.ts`. Import it directly.
+
 ## Playwright
 
 Shared browser-test utilities for GhostVue e2e specs. Import from
