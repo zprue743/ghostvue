@@ -9,11 +9,6 @@
 import { access, glob, readFile } from 'node:fs/promises'
 import { basename, join, posix } from 'node:path'
 
-import {
-  barrelValueExports,
-  isHeadlessComponentExport,
-} from './component-registries.js'
-
 export const CURRENT_SPEC_SCHEMA_VERSION = '1.0.0'
 
 export const SPEC_STATUSES = [
@@ -584,6 +579,11 @@ async function discoverExportedComponents(repositoryRoot) {
     const text = await readFile(vueBarrel, 'utf8')
     // Same rule as the auto-import lists, so a component re-typed through a
     // `ghost-*-component` module still counts as a `@ghostvue/vue` export.
+    // Imported lazily: component-registries.js needs prettier and typescript,
+    // and the Release scope workflow imports this module through
+    // release-scope-dependencies.mjs on a checkout with no installed packages.
+    const { barrelValueExports, isHeadlessComponentExport } =
+      await import('./component-registries.js')
     for (const entry of barrelValueExports(text)) {
       if (!isHeadlessComponentExport(entry)) continue
       const pkgs = exported.get(entry.name) ?? new Set()
