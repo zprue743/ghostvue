@@ -4,7 +4,7 @@ import { mkdtemp, mkdir, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
-import { afterAll, afterEach, describe, expect, it } from 'vitest'
+import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest'
 
 import {
   buildDerivedContract,
@@ -146,6 +146,10 @@ function derivedFromWidget() {
 
 // Cold checker creation under v8 coverage on CI runners can exceed Vitest's 5s default timeout.
 const META_CHECKER_TIMEOUT_MS = 30_000
+// The cold checker for the whole packages/vue program grows with the package and
+// already takes 23-29s on CI runners, so it gets its own budget in beforeAll
+// instead of being charged to whichever test runs first.
+const VUE_CHECKER_WARMUP_TIMEOUT_MS = 120_000
 
 const temporaryDirectories: string[] = []
 
@@ -578,6 +582,16 @@ describe(
   { timeout: META_CHECKER_TIMEOUT_MS },
   () => {
     const vueTsconfig = join(repositoryRoot, 'packages/vue/tsconfig.json')
+
+    beforeAll(() => {
+      // createMetaChecker caches per tsconfig, so derive() reuses this checker.
+      // Construction is lazy: the first extraction builds and type-checks the
+      // program, so extract one shipped component here to pay that cost once.
+      extractComponentMeta(
+        createMetaChecker(vueTsconfig),
+        join(repositoryRoot, 'packages/vue/src/GhostVisuallyHidden.vue'),
+      )
+    }, VUE_CHECKER_WARMUP_TIMEOUT_MS)
 
     function derive(name: string) {
       const checker = createMetaChecker(vueTsconfig)
