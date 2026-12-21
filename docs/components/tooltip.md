@@ -67,7 +67,8 @@ The headless `GhostTooltip` owns `open` via `useControllableState`, assigns
 deterministic IDs via `useGhostId`, applies the open and close delays,
 positions the floating label with `useFloating`, renders it through
 `GhostPortal` by default, unmounts it with `v-if` when closed, and dismisses on
-`Escape`.
+`Escape`. The example's short style block is a starting point to copy: it
+paints the label through the content's `[data-state="open"]` hook.
 
 ### Headless skip delay
 
