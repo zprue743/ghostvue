@@ -139,7 +139,7 @@ Emits `update:open` with `(open: boolean)`. The default slot receives
 `GhostCollapsible` renders no element, so `class`, `style` and other attributes
 on it have nowhere to go and are dropped. Put them on `GhostCollapsibleTrigger`
 or `GhostCollapsibleContent`, or wrap `GhostCollapsible` in your own element for
-layout.
+layout. In development, passing them logs [GHOST124](../warnings.md#ghost124).
 
 ### `GhostCollapsibleTrigger`
 

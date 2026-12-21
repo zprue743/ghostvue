@@ -3,6 +3,20 @@ import { computed, onUnmounted, provide, shallowRef, watchEffect } from 'vue'
 
 import { ghostHoverCardContextKey } from './ghost-hover-card'
 import { useGhostHoverCard } from './use-ghost-hover-card'
+import { warnRenderlessRootAttrs } from './renderless-root-attrs'
+
+// GhostHoverCard renders no element of its own, so Vue has nowhere to put
+// fallthrough attributes. Turning inheritAttrs off replaces Vue's generic
+// fragment warning with GHOST124, which says where the attributes belong
+// instead.
+defineOptions({ inheritAttrs: false })
+
+if (process.env.NODE_ENV !== 'production') {
+  warnRenderlessRootAttrs(
+    'GhostHoverCard',
+    'GhostHoverCardTrigger or GhostHoverCardContent',
+  )
+}
 
 // Explicit `open: undefined` prevents Vue from coercing an omitted boolean prop
 // to `false`, preserving uncontrolled mode in useControllableState.

@@ -204,7 +204,8 @@ Emits `update:open` with `(open: boolean)`. The default slot receives
 
 `GhostDropdownMenu` renders no element, so `class`, `style` and other attributes
 on it have nowhere to go and are dropped. Put them on `GhostDropdownMenuTrigger`
-or `GhostDropdownMenuContent`.
+or `GhostDropdownMenuContent`. In development, passing them logs
+[GHOST124](../warnings.md#ghost124).
 
 ### `GhostDropdownMenuTrigger`
 

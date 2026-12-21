@@ -8,6 +8,20 @@ import {
   type GhostDrawerSide,
 } from './ghost-drawer'
 import { useGhostDrawer } from './use-ghost-drawer'
+import { warnRenderlessRootAttrs } from './renderless-root-attrs'
+
+// GhostDrawer renders no element of its own, so Vue has nowhere to put
+// fallthrough attributes. Turning inheritAttrs off replaces Vue's generic
+// fragment warning with GHOST124, which says where the attributes belong
+// instead.
+defineOptions({ inheritAttrs: false })
+
+if (process.env.NODE_ENV !== 'production') {
+  warnRenderlessRootAttrs(
+    'GhostDrawer',
+    'GhostDrawerTrigger or GhostDrawerContent',
+  )
+}
 
 // Explicit `open: undefined` prevents Vue from coercing an omitted boolean prop
 // to `false`, preserving uncontrolled mode in useControllableState.

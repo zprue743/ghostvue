@@ -77,7 +77,8 @@ Supports `openDelay`, `closeDelay`, and `closeOnEscape`. Emits `update:open` wit
 
 `GhostHoverCard` renders no element, so `class`, `style` and other attributes on
 it have nowhere to go and are dropped. Put them on `GhostHoverCardTrigger` or
-`GhostHoverCardContent`.
+`GhostHoverCardContent`. In development, passing them logs
+[GHOST124](../warnings.md#ghost124).
 
 ### `GhostHoverCardTrigger`
 

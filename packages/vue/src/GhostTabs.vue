@@ -1,8 +1,9 @@
 <script setup lang="ts">
-import { onBeforeUpdate, provide, useAttrs } from 'vue'
+import { provide } from 'vue'
 
 import { logGhostCode } from './dev-codes'
 import { ghostTabsContextKey, type GhostTabsExposed } from './ghost-tabs'
+import { watchRenderlessRootAttrs } from './renderless-root-attrs'
 import { applyTabsSelectionTabStops } from './sync-tabs-selection-tab-stops'
 import { useGhostTabs } from './use-ghost-tabs'
 
@@ -45,19 +46,9 @@ defineSlots<{
 }>()
 
 if (process.env.NODE_ENV !== 'production') {
-  const attrs = useAttrs()
-  // Once per instance, so re-renders do not repeat it. A change to attrs
-  // re-renders this component, so attributes added after mount are caught in
-  // onBeforeUpdate; the setup check also covers server rendering.
-  let warned = false
-  const warnOnAttrs = () => {
-    const names = Object.keys(attrs)
-    if (warned || names.length === 0) return
-    warned = true
-    logGhostCode('GHOST122', { attributes: names.join(', ') })
-  }
-  warnOnAttrs()
-  onBeforeUpdate(warnOnAttrs)
+  watchRenderlessRootAttrs((attributes) => {
+    logGhostCode('GHOST122', { attributes })
+  })
 }
 
 const tabs = useGhostTabs({

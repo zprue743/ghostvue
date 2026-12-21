@@ -19,6 +19,17 @@ import {
   createGhostToastStore,
   validateGhostToastProviderProps,
 } from './use-ghost-toast'
+import { warnRenderlessRootAttrs } from './renderless-root-attrs'
+
+// GhostToastProvider renders no element of its own, so Vue has nowhere to put
+// fallthrough attributes. Turning inheritAttrs off replaces Vue's generic
+// fragment warning with GHOST124, which says where the attributes belong
+// instead.
+defineOptions({ inheritAttrs: false })
+
+if (process.env.NODE_ENV !== 'production') {
+  warnRenderlessRootAttrs('GhostToastProvider', 'GhostToastViewport')
+}
 
 // Declared inline so vue-component-meta extracts prop types and defaults cleanly.
 const props = withDefaults(

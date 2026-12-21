@@ -651,6 +651,14 @@ export const ghostCodes = {
       'GhostPortal found no element for the selector "{target}", so its content renders inline. A selector target must be in the document when the portal renders: render it earlier, set defer for a target later in the same tree, or pass the element instead.',
     relatedDocs: './components/portal.md',
   },
+  // Reserved range GHOST124–GHOST124: Renderless compound roots
+  GHOST124: {
+    level: 'warn',
+    title: 'Attributes passed to a root that renders no element are dropped',
+    message:
+      '{component} renders no element, so the attributes passed to it ({attributes}) are dropped. Put class, style, and other attributes on {parts}, or on a wrapper element around {component}.',
+    relatedDocs: './themes/default.md#scoped-styles-and-wrapper-roots',
+  },
 } as const satisfies Record<string, GhostCodeEntry>
 
 /**
@@ -695,6 +703,13 @@ export const reservedGhostCodeRanges: readonly ReservedGhostCodeRange[] = [
   { component: 'GhostTabs', first: 'GHOST122', last: 'GHOST122' },
   // Unresolved selector targets (docs/components/portal.md).
   { component: 'GhostPortal', first: 'GHOST123', last: 'GHOST123' },
+  // Attributes passed to compound roots that render no element, other than
+  // GhostTabs, which keeps GHOST122 (docs/themes/default.md#scoped-styles-and-wrapper-roots).
+  {
+    component: 'Renderless compound roots',
+    first: 'GHOST124',
+    last: 'GHOST124',
+  },
 ]
 
 /**
