@@ -134,14 +134,18 @@ empty state, and the stale-response guard, with no visual loading row. The headl
 
 Select on these attributes instead of element structure. They are stable public API; see [styling hooks](../architecture/styling.md#styling-hooks).
 
-| Component       | Hook                   | Description                                                         |
-| --------------- | ---------------------- | ------------------------------------------------------------------- |
-| `GhostCombobox` | `data-part="input"`    | Editable combobox control from GhostComboboxInput.                  |
-| `GhostCombobox` | `data-part="content"`  | Portaled listbox surface from GhostComboboxContent.                 |
-| `GhostCombobox` | `data-part="option"`   | Selectable option from GhostComboboxOption.                         |
-| `GhostCombobox` | `data-part="empty"`    | Empty state from GhostComboboxEmpty when no options are registered. |
-| `GhostCombobox` | `data-state="open"`    | Listbox is expanded.                                                |
-| `GhostCombobox` | `data-state="checked"` | Option reflects the current selection.                              |
+| Component       | Hook                          | Description                                                                                    |
+| --------------- | ----------------------------- | ---------------------------------------------------------------------------------------------- |
+| `GhostCombobox` | `data-part="input"`           | Editable combobox control from GhostComboboxInput.                                             |
+| `GhostCombobox` | `data-part="content"`         | Portaled listbox surface from GhostComboboxContent.                                            |
+| `GhostCombobox` | `data-part="option"`          | Selectable option from GhostComboboxOption.                                                    |
+| `GhostCombobox` | `data-part="empty"`           | Empty state from GhostComboboxEmpty when no options are registered.                            |
+| `GhostCombobox` | `data-state="open"`           | Input, trigger, and content data-state while the listbox is expanded.                          |
+| `GhostCombobox` | `data-state="closed"`         | Input, trigger, and content data-state while the listbox is collapsed.                         |
+| `GhostCombobox` | `data-state="checked"`        | Option data-state while it reflects the current selection; wins over active and disabled.      |
+| `GhostCombobox` | `data-state="active"`         | Option data-state while it is the highlighted (aria-activedescendant) option and not selected. |
+| `GhostCombobox` | `data-state="disabled"`       | Option data-state while it is disabled and neither selected nor highlighted.                   |
+| `GhostCombobox` | `data-highlighted` (presence) | Present on the option that is currently highlighted, whether or not it is selected.            |
 
 The components on this page also set `[aria-expanded]`, `[aria-selected]`; you can select on them too.
 

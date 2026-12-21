@@ -114,16 +114,15 @@ The [GhostCard reference page](/reference/vue/ghost-card) renders the
 
 Select on these attributes instead of element structure. They are stable public API; see [styling hooks](../architecture/styling.md#styling-hooks).
 
-| Component   | Hook                    | Description                                                            |
-| ----------- | ----------------------- | ---------------------------------------------------------------------- |
-| `GhostCard` | `data-part="root"`      | Card surface host.                                                     |
-| `GhostCard` | `data-part="header"`    | Header slot wrapper.                                                   |
-| `GhostCard` | `data-part="content"`   | Default slot wrapper.                                                  |
-| `GhostCard` | `data-part="footer"`    | Footer slot wrapper.                                                   |
-| `GhostCard` | `data-part="glow"`      | Decorative spotlight layer when effects includes spotlight.            |
-| `GhostCard` | `data-state="off"`      | Spotlight inactive (empty effects, reduced motion, or coarse pointer). |
-| `GhostCard` | `data-state="idle"`     | Spotlight capable but pointer outside the host.                        |
-| `GhostCard` | `data-state="tracking"` | Pointer over the host; glow follows CSS variables.                     |
+| Component   | Hook                                                | Description                                                                                                                                                                                                                                                                                                                    |
+| ----------- | --------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `GhostCard` | `data-part="root"`                                  | Card surface host.                                                                                                                                                                                                                                                                                                             |
+| `GhostCard` | `data-part="header"`                                | Header slot wrapper.                                                                                                                                                                                                                                                                                                           |
+| `GhostCard` | `data-part="content"`                               | Default slot wrapper.                                                                                                                                                                                                                                                                                                          |
+| `GhostCard` | `data-part="footer"`                                | Footer slot wrapper.                                                                                                                                                                                                                                                                                                           |
+| `GhostCard` | `data-part="glow"`                                  | Decorative spotlight layer when effects includes spotlight.                                                                                                                                                                                                                                                                    |
+| `GhostCard` | `data-interactive`: `spotlight`                     | Always on the root: "spotlight" when effects includes spotlight, an empty value otherwise.                                                                                                                                                                                                                                     |
+| `GhostCard` | `data-interactive-state`: `off`, `idle`, `tracking` | Spotlight pointer state on the root, present only when effects includes spotlight: off during SSR or while reduced motion or a coarse pointer disables the effect, idle while the pointer is outside the host, tracking while the pointer is over it and the glow follows the pointer CSS variables. Absent without spotlight. |
 
 <!-- @generated docs-api:styling/ghost-card end -->
 

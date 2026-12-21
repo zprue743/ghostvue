@@ -55,6 +55,12 @@
       "title": "Provider settings",
       "description": "One GhostToastProvider sets the limit, duration, and region name for every toast published below it.",
       "layer": "themed"
+    },
+    {
+      "id": "toast-viewport/inline-section",
+      "title": "Inline region",
+      "description": "A GhostToastViewport rendered in place as a named section landmark, with a toast slot that replaces each toast's content.",
+      "layer": "themed"
     }
   ]
 }

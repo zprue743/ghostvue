@@ -153,12 +153,12 @@ Select on these attributes instead of element structure. They are stable public 
 
 | Component                   | Hook                                         | Description                                                                                                                            |
 | --------------------------- | -------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
-| `GhostSegmentedControl`     | `data-part="root"`                           | Group host with indicator CSS variables.                                                                                               |
-| `GhostSegmentedControl`     | `data-part="indicator"`                      | Decorative sliding thumb; aria-hidden.                                                                                                 |
-| `GhostSegmentedControl`     | `data-state="disabled"`                      | Group-level disabled via aria-disabled.                                                                                                |
+| `GhostSegmentedControl`     | `data-part="root"`                           | Group host with role=group; carries aria-disabled="true" while the whole group is disabled.                                            |
+| `GhostSegmentedControl`     | `data-part="indicator"`                      | Decorative sliding thumb rendered after the items; aria-hidden. Carries the indicator CSS variables and data-indicator-visible.        |
 | `GhostSegmentedControl`     | `data-orientation`: `horizontal`, `vertical` | Resolved orientation on the root. Always present. The root renders no `aria-orientation`, which ARIA does not allow on `role="group"`. |
-| `GhostSegmentedControl`     | `--ghost-segmented-item-count`               | Registered item count for indicator geometry.                                                                                          |
-| `GhostSegmentedControl`     | `--ghost-segmented-selected-index`           | Zero-based index of the pressed item.                                                                                                  |
+| `GhostSegmentedControl`     | `data-indicator-visible`: `true`, `false`    | On the indicator part: "true" while an item is pressed, "false" when none is.                                                          |
+| `GhostSegmentedControl`     | `--ghost-segmented-item-count`               | Set inline on the indicator part: registered item count (at least 1) for indicator geometry.                                           |
+| `GhostSegmentedControl`     | `--ghost-segmented-selected-index`           | Set inline on the indicator part: zero-based index of the pressed item, or -1 when none is pressed.                                    |
 | `GhostSegmentedControlItem` | `data-part="item"`                           | Toggle button host.                                                                                                                    |
 | `GhostSegmentedControlItem` | `data-state="on"`                            | Pressed segment.                                                                                                                       |
 | `GhostSegmentedControlItem` | `data-state="off"`                           | Unselected segment.                                                                                                                    |

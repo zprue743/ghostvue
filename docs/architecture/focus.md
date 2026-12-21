@@ -11,9 +11,15 @@ rule as `useControllableState` in [component-state.md](./component-state.md).
 Do not add `focus-trap`, `tabbable`, or similar runtime dependencies. A small
 internal `getTabbableElements(root)` helper is the tab-sequence query.
 
-`GhostPopover` uses `useFocusScope` with `trapped: false` for non-modal entry
-and restoration. Dialog, DropdownMenu, Select, ToggleGroup, and Tabs are still
-deferred until those components exist.
+Current consumers:
+
+- `useFocusScope` with `trapped: false` (non-modal entry and restoration):
+  `GhostPopover`, `GhostDropdownMenu`, `GhostContextMenu`, `GhostMenubar`,
+  `GhostSelect`, and `GhostCombobox` content.
+- `useFocusScope` trapped while modal: `GhostDialog`, `GhostDrawer`, and
+  `GhostCommandPalette` content, through the shared dialog content part.
+- `useRovingFocus`: `GhostTabsList`, `GhostToggleGroup`,
+  `GhostSegmentedControl`, `GhostToolbar`, and the `GhostSelect` listbox.
 
 SSR setup must not touch the document. Both composables register listeners in
 `onMounted` (and in the handlers those listeners call) and remove them on

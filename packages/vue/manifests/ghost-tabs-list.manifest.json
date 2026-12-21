@@ -46,7 +46,12 @@
     }
   ],
   "styling": {
-    "parts": [],
+    "parts": [
+      {
+        "name": "list",
+        "description": "Tab list element with role=tablist and aria-orientation."
+      }
+    ],
     "states": [],
     "cssProperties": []
   },

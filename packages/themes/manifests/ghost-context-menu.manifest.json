@@ -6,47 +6,254 @@
   "status": "experimental",
   "description": "Themed wrappers around headless GhostContextMenu parts. Importing from @ghostvue/themes loads the default elevation-3 menu surface and item stylesheet.",
   "summary": "Styled right-click menu.",
-  "props": [],
-  "models": [],
+  "props": [
+    {
+      "name": "defaultOpen",
+      "type": "boolean",
+      "default": false,
+      "required": false,
+      "description": "Initial open state when `open` is omitted.",
+      "deprecated": false
+    },
+    {
+      "name": "open",
+      "type": "boolean",
+      "required": false,
+      "description": "Controlled open state. Omit for uncontrolled mode.",
+      "deprecated": false
+    }
+  ],
+  "models": [
+    {
+      "prop": "open",
+      "event": "update:open",
+      "type": "boolean",
+      "description": "Two-way binding for the open state."
+    }
+  ],
   "events": [],
   "slots": [
     {
       "name": "default",
-      "props": [],
-      "description": "Container content."
+      "props": [
+        {
+          "name": "close",
+          "type": "() => void",
+          "description": "Closes the menu."
+        },
+        {
+          "name": "open",
+          "type": "boolean",
+          "description": "Current open state."
+        }
+      ],
+      "description": "Trigger and content parts."
     }
   ],
-  "exposed": [
-    {
-      "name": "element",
-      "kind": "property",
-      "type": "HTMLElement | null",
-      "description": "Root element after mount; null before mount."
-    }
-  ],
+  "exposed": [],
   "styling": {
     "parts": [
       {
-        "name": "root",
-        "description": "Neutral content container."
+        "name": "trigger",
+        "description": "Right-click target rendered by GhostContextMenuTrigger."
+      },
+      {
+        "name": "content",
+        "description": "Floating menu surface rendered by GhostContextMenuContent."
+      },
+      {
+        "name": "item",
+        "description": "Menu action rendered by GhostContextMenuItem."
+      },
+      {
+        "name": "checkbox-item",
+        "description": "Toggle item rendered by GhostContextMenuCheckboxItem."
+      },
+      {
+        "name": "radio-item",
+        "description": "Single-choice item rendered by GhostContextMenuRadioItem."
+      },
+      {
+        "name": "label",
+        "description": "Section label rendered by GhostContextMenuLabel."
+      },
+      {
+        "name": "separator",
+        "description": "Divider rendered by GhostContextMenuSeparator."
+      },
+      {
+        "name": "sub-trigger",
+        "description": "Themed submenu trigger."
+      },
+      {
+        "name": "sub-content",
+        "description": "Themed child menu surface."
       }
     ],
-    "states": [],
+    "states": [
+      {
+        "name": "open",
+        "description": "Applied on the trigger, content, and submenu data-state while the menu is open."
+      },
+      {
+        "name": "closed",
+        "description": "Applied on the trigger and content data-state while the menu is closed."
+      },
+      {
+        "name": "checked",
+        "description": "Applied on checkbox and radio items when selected."
+      },
+      {
+        "name": "unchecked",
+        "description": "Applied on checkbox items when not selected."
+      }
+    ],
     "cssProperties": [
       {
-        "name": "--ghost-surface-fg",
-        "description": "Inherited text color."
+        "name": "--ghost-elevation-3-bg",
+        "description": "Menu panel background."
+      },
+      {
+        "name": "--ghost-elevation-2-bg",
+        "description": "Item hover/focus background."
+      },
+      {
+        "name": "--ghost-focus-ring-color",
+        "description": "Focus-visible outline color on items."
+      }
+    ],
+    "attributes": [
+      {
+        "name": "data-disabled",
+        "values": [],
+        "description": "Present on item, checkbox-item, and radio-item while the item is disabled."
       }
     ]
   },
   "accessibility": {
-    "role": "generic",
-    "apgPattern": "https://www.w3.org/WAI/ARIA/apg/",
-    "keyboard": {},
-    "requiredAriaAttributes": []
+    "role": "menu",
+    "apgPattern": "https://www.w3.org/WAI/ARIA/apg/patterns/menubar/",
+    "keyboard": {
+      "ContextMenu": "Opens the menu on its first enabled item.",
+      "Shift+F10": "Opens the menu on its first enabled item.",
+      "ArrowDown": "Moves to the next enabled item and wraps at the end.",
+      "ArrowUp": "Moves to the previous enabled item and wraps at the start.",
+      "Home": "Moves to the first enabled item.",
+      "End": "Moves to the last enabled item.",
+      "a-z": "Moves to the next enabled item whose text matches the typed characters.",
+      "Enter": "Activates the focused item. A checkbox item toggles and keeps the menu open.",
+      "Space": "Activates the focused item. A checkbox item toggles and keeps the menu open.",
+      "Escape": "Closes the menu and returns focus to the trigger.",
+      "Tab": "Closes the menu and moves to the stop after the trigger.",
+      "Shift+Tab": "Closes the menu and moves to the stop before the trigger."
+    },
+    "requiredAriaAttributes": [
+      "aria-haspopup",
+      "aria-controls",
+      "aria-label"
+    ],
+    "verification": {
+      "automatedKeyboard": {
+        "status": "passed",
+        "keys": {
+          "ContextMenu": [
+            {
+              "spec": "tests/e2e/ghost-context-menu-keyboard.spec.ts",
+              "title": "GhostContextMenu keyboard › opens, roves, activates, and closes from every documented key @cross-browser",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "Shift+F10": [
+            {
+              "spec": "tests/e2e/ghost-context-menu-keyboard.spec.ts",
+              "title": "GhostContextMenu keyboard › opens, roves, activates, and closes from every documented key @cross-browser",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "ArrowDown": [
+            {
+              "spec": "tests/e2e/ghost-context-menu-keyboard.spec.ts",
+              "title": "GhostContextMenu keyboard › opens, roves, activates, and closes from every documented key @cross-browser",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "ArrowUp": [
+            {
+              "spec": "tests/e2e/ghost-context-menu-keyboard.spec.ts",
+              "title": "GhostContextMenu keyboard › opens, roves, activates, and closes from every documented key @cross-browser",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "Home": [
+            {
+              "spec": "tests/e2e/ghost-context-menu-keyboard.spec.ts",
+              "title": "GhostContextMenu keyboard › opens, roves, activates, and closes from every documented key @cross-browser",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "End": [
+            {
+              "spec": "tests/e2e/ghost-context-menu-keyboard.spec.ts",
+              "title": "GhostContextMenu keyboard › opens, roves, activates, and closes from every documented key @cross-browser",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "a-z": [
+            {
+              "spec": "tests/e2e/ghost-context-menu-keyboard.spec.ts",
+              "title": "GhostContextMenu keyboard › opens, roves, activates, and closes from every documented key @cross-browser",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "Enter": [
+            {
+              "spec": "tests/e2e/ghost-context-menu-keyboard.spec.ts",
+              "title": "GhostContextMenu keyboard › opens, roves, activates, and closes from every documented key @cross-browser",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "Space": [
+            {
+              "spec": "tests/e2e/ghost-context-menu-keyboard.spec.ts",
+              "title": "GhostContextMenu keyboard › opens, roves, activates, and closes from every documented key @cross-browser",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "Escape": [
+            {
+              "spec": "tests/e2e/ghost-context-menu-keyboard.spec.ts",
+              "title": "GhostContextMenu keyboard › opens, roves, activates, and closes from every documented key @cross-browser",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "Tab": [
+            {
+              "spec": "tests/e2e/ghost-context-menu-keyboard.spec.ts",
+              "title": "GhostContextMenu keyboard › opens, roves, activates, and closes from every documented key @cross-browser",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "Shift+Tab": [
+            {
+              "spec": "tests/e2e/ghost-context-menu-keyboard.spec.ts",
+              "title": "GhostContextMenu keyboard › opens, roves, activates, and closes from every documented key @cross-browser",
+              "package": "@ghostvue/vue"
+            }
+          ]
+        }
+      },
+      "manual": {
+        "status": "not-reviewed",
+        "evidence": []
+      },
+      "assistiveTechnology": {
+        "status": "not-reviewed",
+        "evidence": []
+      }
+    }
   },
   "examples": [
-    "context-menu/basic"
+    "context-menu/themed"
   ],
   "spec": {
     "path": "docs/components/context-menu-spec.md",

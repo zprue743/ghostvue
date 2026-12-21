@@ -212,14 +212,33 @@
     "states": [
       {
         "name": "open",
-        "description": "Listbox is expanded."
+        "description": "Input, trigger, and content data-state while the listbox is expanded."
+      },
+      {
+        "name": "closed",
+        "description": "Input, trigger, and content data-state while the listbox is collapsed."
       },
       {
         "name": "checked",
-        "description": "Option reflects the current selection."
+        "description": "Option data-state while it reflects the current selection; wins over active and disabled."
+      },
+      {
+        "name": "active",
+        "description": "Option data-state while it is the highlighted (aria-activedescendant) option and not selected."
+      },
+      {
+        "name": "disabled",
+        "description": "Option data-state while it is disabled and neither selected nor highlighted."
       }
     ],
-    "cssProperties": []
+    "cssProperties": [],
+    "attributes": [
+      {
+        "name": "data-highlighted",
+        "values": [],
+        "description": "Present on the option that is currently highlighted, whether or not it is selected."
+      }
+    ]
   },
   "accessibility": {
     "role": "combobox",

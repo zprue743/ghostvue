@@ -52,12 +52,7 @@
   ],
   "exposed": [],
   "styling": {
-    "parts": [
-      {
-        "name": "root",
-        "description": "Neutral content container."
-      }
-    ],
+    "parts": [],
     "states": [],
     "cssProperties": []
   },
