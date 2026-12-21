@@ -585,7 +585,12 @@ describe(
 
     beforeAll(() => {
       // createMetaChecker caches per tsconfig, so derive() reuses this checker.
-      createMetaChecker(vueTsconfig)
+      // Construction is lazy: the first extraction builds and type-checks the
+      // program, so extract one shipped component here to pay that cost once.
+      extractComponentMeta(
+        createMetaChecker(vueTsconfig),
+        join(repositoryRoot, 'packages/vue/src/GhostVisuallyHidden.vue'),
+      )
     }, VUE_CHECKER_WARMUP_TIMEOUT_MS)
 
     function derive(name: string) {
