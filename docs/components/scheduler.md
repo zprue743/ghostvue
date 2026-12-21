@@ -114,9 +114,10 @@ reader users, for precise times, and for anyone who cannot hold or drag.
 
 Set `--ghost-scheduler-hour-size` on the timeline or an ancestor; the drag
 reads it, in any CSS unit, when it starts, and an unstyled timeline offers no
-drag. Events with a drag target get `touch-action: pan-x pan-y` and
-`user-select: none` inline, so a long press opens no text selection or
-callout; these are behavior, not styling hooks.
+drag. `PageUp` and `PageDown` measure it the same way at each press, and page
+by 48 pixels per hour when it is unset. Events with a drag target get
+`touch-action: pan-x pan-y` and `user-select: none` inline, so a long press
+opens no text selection or callout; these are behavior, not styling hooks.
 
 ## Repeated and skipped typed times {#typed-times}
 
@@ -312,6 +313,14 @@ editor's reused parts carry `data-scheduler-part` (`editor`, `date-field`,
 `reschedule-error`, `save`, `cancel`); pass `portalTo` an element inside your
 theme scope so the theme recipes style them.
 
+The Reschedule and Select buttons and the editor's Save and Cancel carry the
+`ghost-button` class, so a theme scope styles them without consumer CSS:
+Reschedule and Select are small neutral buttons (`data-tone="neutral"`,
+`data-size="sm"`), Save the default button and Cancel a neutral one. None of
+them sets `data-themed`, so a page without a theme scope leaves them
+unstyled, and your rules on their `data-part` and `data-scheduler-part`
+hooks still win over the recipes.
+
 <!-- @generated docs-api:styling/ghost-scheduler begin -->
 
 <!-- Source: styling in packages/vue/manifests/ghost-scheduler.manifest.json. Run pnpm docs:api:write after they change. -->
@@ -335,8 +344,8 @@ Select on these attributes instead of element structure. They are stable public 
 | `GhostScheduler` | `data-part="time"`                                                                                                                                 | Event time text: the Time cell in the timeline (with the pending text, rejection reason and buttons), a line in the agenda.                                                                                                                                                                                                                   |
 | `GhostScheduler` | `data-part="overlaps"`                                                                                                                             | The Overlaps cell or line: the titles of other shown events that overlap.                                                                                                                                                                                                                                                                     |
 | `GhostScheduler` | `data-part="event-details"`                                                                                                                        | Wrapper of the Time and Overlaps cells in a timeline row. Show it as a panel attached to a short event while the row has focus, is dragged, is pending or shows a rejection; otherwise keep it visually hidden but readable.                                                                                                                  |
-| `GhostScheduler` | `data-part="reschedule-button"`                                                                                                                    | Native Reschedule button of an editable event (tabindex="-1" in the timeline, where Enter or F2 on the row opens the editor). Its name adds the event title.                                                                                                                                                                                  |
-| `GhostScheduler` | `data-part="select-button"`                                                                                                                        | Native toggle button with aria-pressed when selectedEvents is bound (tabindex="-1" in the timeline).                                                                                                                                                                                                                                          |
+| `GhostScheduler` | `data-part="reschedule-button"`                                                                                                                    | Native Reschedule button of an editable event (tabindex="-1" in the timeline, where Enter or F2 on the row opens the editor). Its name adds the event title. Carries the ghost-button class with data-tone="neutral" and data-size="sm", so a theme scope styles it.                                                                          |
+| `GhostScheduler` | `data-part="select-button"`                                                                                                                        | Native toggle button with aria-pressed when selectedEvents is bound (tabindex="-1" in the timeline). Carries the ghost-button class with data-tone="neutral" and data-size="sm", so a theme scope styles it.                                                                                                                                  |
 | `GhostScheduler` | `data-part="event-status"`                                                                                                                         | Pending text while a request is outstanding, or a rejection that arrived after the editor closed. Part of the row's or button's description.                                                                                                                                                                                                  |
 | `GhostScheduler` | `data-part="agenda"`                                                                                                                               | The named role="region" scroll surface of the agenda (tabindex="0").                                                                                                                                                                                                                                                                          |
 | `GhostScheduler` | `data-part="day"`                                                                                                                                  | An agenda day &lt;section&gt;, labeled by its heading (tabindex="-1" for focus recovery only).                                                                                                                                                                                                                                                |

@@ -1965,6 +1965,9 @@ build:
    variable does not resolve. This is a bug fix with no API change, and the
    recipe's density defaults depend on it.
 
+(Updated 2026-12-21: P1 and P2 have landed, so the recipe build is no longer
+blocked on `@ghostvue/vue`.)
+
 ### Contract {#scheduler-recipe-contract}
 
 - **File.** Source `packages/themes/src/ghost-scheduler.css`, published as

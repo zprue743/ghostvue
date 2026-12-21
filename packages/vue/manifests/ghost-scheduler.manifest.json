@@ -242,11 +242,11 @@
       },
       {
         "name": "reschedule-button",
-        "description": "Native Reschedule button of an editable event (tabindex=\"-1\" in the timeline, where Enter or F2 on the row opens the editor). Its name adds the event title."
+        "description": "Native Reschedule button of an editable event (tabindex=\"-1\" in the timeline, where Enter or F2 on the row opens the editor). Its name adds the event title. Carries the ghost-button class with data-tone=\"neutral\" and data-size=\"sm\", so a theme scope styles it."
       },
       {
         "name": "select-button",
-        "description": "Native toggle button with aria-pressed when selectedEvents is bound (tabindex=\"-1\" in the timeline)."
+        "description": "Native toggle button with aria-pressed when selectedEvents is bound (tabindex=\"-1\" in the timeline). Carries the ghost-button class with data-tone=\"neutral\" and data-size=\"sm\", so a theme scope styles it."
       },
       {
         "name": "event-status",

@@ -85,6 +85,15 @@ import { visuallyHiddenStyle } from './use-ghost-visually-hidden'
  * minutes from `range.start` as custom properties that a stylesheet
  * multiplies by `--ghost-scheduler-hour-size / 60`, so markup contains no
  * measured pixels and is identical on the server and the client.
+ *
+ * Built-in controls carry the class and attributes of their standalone
+ * themed component, so a theme scope styles them like that component, as
+ * on the Gantt chart and the board: Reschedule and Select are small neutral
+ * `ghost-button`s (they sit in an event), and the editor's Cancel is a
+ * neutral GhostButton beside the default Save. Reschedule and Select stay
+ * plain `<button>` elements rather than the headless GhostButton, which
+ * would add `data-part="root"` beside their documented part names. None of
+ * them sets `data-themed`, which would theme them on unthemed pages too.
  */
 defineOptions({ inheritAttrs: false })
 
@@ -765,7 +774,10 @@ defineExpose<SchedulerExposed>({
                   v-if="scheduler.isEditable(entry.event)"
                   type="button"
                   tabindex="-1"
+                  class="ghost-button"
                   data-part="reschedule-button"
+                  data-tone="neutral"
+                  data-size="sm"
                   @click="scheduler.openReschedule(entry.id)"
                 >
                   {{ text.rescheduleButton
@@ -777,7 +789,10 @@ defineExpose<SchedulerExposed>({
                   v-if="props.selectedEvents !== undefined"
                   type="button"
                   tabindex="-1"
+                  class="ghost-button"
                   data-part="select-button"
+                  data-tone="neutral"
+                  data-size="sm"
                   :aria-pressed="
                     scheduler.isSelected(entry.id) ? 'true' : 'false'
                   "
@@ -864,7 +879,10 @@ defineExpose<SchedulerExposed>({
               <button
                 v-if="scheduler.isEditable(entry.event)"
                 type="button"
+                class="ghost-button"
                 data-part="reschedule-button"
+                data-tone="neutral"
+                data-size="sm"
                 :aria-describedby="
                   scheduler.statusText(entry.id) !== undefined
                     ? idFor(entry, 'status')
@@ -880,7 +898,10 @@ defineExpose<SchedulerExposed>({
               <button
                 v-if="props.selectedEvents !== undefined"
                 type="button"
+                class="ghost-button"
                 data-part="select-button"
+                data-tone="neutral"
+                data-size="sm"
                 :aria-pressed="
                   scheduler.isSelected(entry.id) ? 'true' : 'false'
                 "
@@ -1078,6 +1099,7 @@ defineExpose<SchedulerExposed>({
           <GhostButton
             type="button"
             data-scheduler-part="cancel"
+            data-tone="neutral"
             @click="scheduler.dismissEditor()"
             >{{ pendingOpen ? text.close : text.cancel }}</GhostButton
           >
