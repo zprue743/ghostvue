@@ -140,7 +140,10 @@ IDs via `useGhostId`, positions the panel with `useFloating`, renders through
 `GhostPortal` by default, unmounts content with `v-if` when closed, closes on
 `Escape` and outside `pointerdown` through `useDismissableLayer`, restores focus
 to the trigger on close via `useFocusScope`, and delegates item roving,
-typeahead, and activation keys to `useGhostMenuCollection`.
+typeahead, and activation keys to `useGhostMenuCollection`. The example's
+short style block is a starting point to copy: it marks checked items through
+`[data-state="checked"]`, dims `[data-disabled]` items, highlights the focused
+item, and turns the trigger's marker on `[data-state="open"]`.
 
 ### Styling hooks
 

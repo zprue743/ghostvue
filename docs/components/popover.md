@@ -46,7 +46,9 @@ keeping anchor measurement on the inner `<button>` element.
 
 The headless parts keep positioning, dismissal, and focus handling. In this
 example the application supplies the panel and trigger styles. The panel uses
-`GhostPortal` by default and unmounts after its exit motion.
+`GhostPortal` by default and unmounts after its exit motion. The example's
+short style block is a starting point to copy: it paints an opaque panel and
+turns the trigger's marker through its `[data-state="open"]` hook.
 
 ### Styling hooks
 
