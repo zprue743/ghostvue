@@ -1,17 +1,34 @@
-import { defineComponent, h } from 'vue'
+import { defineComponent, h, ref } from 'vue'
 
-import { GhostCalendarNextButton as GhostUnstyledCalendarNextButton } from '@ghostvue/vue'
+import {
+  GhostCalendarNextButton as GhostUnstyledCalendarNextButton,
+  type GhostCalendarPartExposed,
+} from '@ghostvue/vue'
 
 import type { GhostThemedComponent } from './themed-component'
 
 const GhostCalendarNextButtonComponent = defineComponent({
   name: 'GhostCalendarNextButton',
   inheritAttrs: false,
-  setup(_props, { attrs, slots }) {
+  setup(_props, { attrs, slots, expose }) {
+    const inner = ref<GhostCalendarPartExposed | null>(null)
+
+    expose({
+      get element() {
+        return inner.value?.element ?? null
+      },
+      focus(options?: FocusOptions) {
+        inner.value?.focus(options)
+      },
+      blur() {
+        inner.value?.blur()
+      },
+    } satisfies GhostCalendarPartExposed)
+
     return () =>
       h(
         GhostUnstyledCalendarNextButton,
-        { ...attrs, 'data-themed': '' },
+        { ...attrs, ref: inner, 'data-themed': '' },
         {
           default:
             slots['default'] ??

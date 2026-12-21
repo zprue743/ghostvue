@@ -21,7 +21,19 @@
       "name": "element",
       "kind": "property",
       "type": "HTMLElement | null",
-      "description": "Root element after mount; null before mount."
+      "description": "Root element of the inner headless accordion after mount; null before mount."
+    },
+    {
+      "name": "focus",
+      "kind": "method",
+      "type": "(options?: FocusOptions) => void",
+      "description": "Delegates to the inner accordion: focuses the first direct trigger that can take focus."
+    },
+    {
+      "name": "blur",
+      "kind": "method",
+      "type": "() => void",
+      "description": "Delegates to the inner accordion: removes focus from the trigger or panel content that holds it."
     }
   ],
   "styling": {

@@ -17,6 +17,8 @@ import {
   GhostAccordionContent,
   GhostAccordionItem,
   GhostAccordionTrigger,
+  type GhostAccordionContentExposed,
+  type GhostAccordionExposed,
   type GhostAccordionTriggerExposed,
 } from '../../packages/themes/src/index'
 
@@ -46,6 +48,50 @@ describe('themed GhostAccordion', () => {
     expect(exposed?.element).toBe(wrapper.get('[data-part="trigger"]').element)
     wrapper.unmount()
     expect(exposed?.element).toBeNull()
+  })
+
+  it('forwards the exposed members of the themed root and content', () => {
+    const rootRef = ref<GhostAccordionExposed | null>(null)
+    const contentRef = ref<GhostAccordionContentExposed | null>(null)
+    const host = defineComponent({
+      setup: () => () =>
+        h(
+          GhostAccordion,
+          { ref: rootRef, type: 'single', defaultValue: 'lane' },
+          {
+            default: () =>
+              h(GhostAccordionItem, { value: 'lane' }, () => [
+                h(GhostAccordionTrigger, null, () => 'Lane schedule'),
+                h(
+                  GhostAccordionContent,
+                  { ref: contentRef, tabindex: -1 },
+                  () => 'Cutoff times',
+                ),
+              ]),
+          },
+        ),
+    })
+    const wrapper = mount(host, { attachTo: document.body })
+    const root = rootRef.value
+    const content = contentRef.value
+    const trigger = wrapper.get('[data-part="trigger"]').element
+    const panel = wrapper.get('[data-part="content"]').element
+
+    expect(root?.element).toBe(wrapper.get('.ghost-accordion').element)
+    root?.focus()
+    expect(document.activeElement).toBe(trigger)
+    root?.blur()
+    expect(document.activeElement).not.toBe(trigger)
+
+    expect(content?.element).toBe(panel)
+    content?.focus()
+    expect(document.activeElement).toBe(panel)
+    content?.blur()
+    expect(document.activeElement).not.toBe(panel)
+
+    wrapper.unmount()
+    expect(root?.element).toBeNull()
+    expect(content?.element).toBeNull()
   })
 
   it('marks the themed root and items with data-themed and merges consumer class/style', () => {

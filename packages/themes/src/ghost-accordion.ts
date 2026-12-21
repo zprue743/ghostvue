@@ -1,4 +1,4 @@
-import { defineComponent, h, type PropType } from 'vue'
+import { defineComponent, h, ref, type PropType } from 'vue'
 
 import {
   GhostAccordion as GhostUnstyledAccordion,
@@ -43,12 +43,27 @@ const GhostAccordionComponent = defineComponent({
     },
   },
   emits: ['update:modelValue'],
-  setup(props, { attrs, emit, slots }) {
+  setup(props, { attrs, emit, slots, expose }) {
+    const inner = ref<GhostAccordionExposed | null>(null)
+
+    expose({
+      get element() {
+        return inner.value?.element ?? null
+      },
+      focus(options?: FocusOptions) {
+        inner.value?.focus(options)
+      },
+      blur() {
+        inner.value?.blur()
+      },
+    } satisfies GhostAccordionExposed)
+
     return () =>
       h(
         GhostUnstyledAccordion,
         {
           ...attrs,
+          ref: inner,
           type: props.type,
           collapsible: props.collapsible,
           modelValue: props.modelValue,

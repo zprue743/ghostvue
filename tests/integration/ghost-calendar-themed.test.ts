@@ -1,11 +1,15 @@
 import { mount } from '@vue/test-utils'
 import { describe, expect, it, vi } from 'vitest'
-import { defineComponent, h } from 'vue'
+import { defineComponent, h, ref } from 'vue'
 
 import { CalendarDate } from '../../packages/vue/src/calendar-public-date'
-import type { GhostCalendarPartExposed } from '../../packages/vue/src/ghost-calendar'
+import type {
+  GhostCalendarExposed,
+  GhostCalendarPartExposed,
+} from '../../packages/vue/src/ghost-calendar'
 import {
   GhostCalendar,
+  GhostCalendarCell,
   GhostCalendarGrid,
   GhostCalendarHeader,
   GhostCalendarHeading,
@@ -42,6 +46,88 @@ describe('themed GhostCalendar', () => {
     })
     const wrapper = mount(host)
     expect(exposed?.element).toBe(wrapper.get('[data-part="grid"]').element)
+    wrapper.unmount()
+  })
+
+  it('forwards exposed members through the other themed parts', () => {
+    const refs: Record<string, GhostCalendarPartExposed | null> = {}
+    const keep = (name: string) => (instance: unknown) => {
+      refs[name] = instance as GhostCalendarPartExposed | null
+    }
+    const root = ref<GhostCalendarExposed | null>(null)
+    const host = defineComponent({
+      setup: () => () =>
+        h(
+          GhostCalendar,
+          {
+            ref: root,
+            defaultVisibleMonth: new CalendarDate(2024, 6, 1),
+            today: new CalendarDate(2024, 6, 10),
+          },
+          {
+            default: () => [
+              h(GhostCalendarHeader, { ref: keep('header') }, () => [
+                h(GhostCalendarPrevButton, { ref: keep('prev') }),
+                h(GhostCalendarHeading, { ref: keep('heading') }),
+                h(GhostCalendarNextButton, { ref: keep('next') }),
+              ]),
+              h(GhostCalendarGrid),
+            ],
+          },
+        ),
+    })
+    const wrapper = mount(host, { attachTo: document.body })
+
+    expect(root.value?.element).toBe(wrapper.get('.ghost-themed-scope').element)
+    expect(refs['header']?.element).toBe(
+      wrapper.get('[data-part="header"]').element,
+    )
+    expect(refs['heading']?.element).toBe(
+      wrapper.get('[data-part="heading"]').element,
+    )
+    const prev = wrapper.get('[data-part="prev"]').element
+    const next = wrapper.get('[data-part="next"]').element
+    expect(refs['prev']?.element).toBe(prev)
+    expect(refs['next']?.element).toBe(next)
+
+    refs['prev']?.focus()
+    expect(document.activeElement).toBe(prev)
+    refs['prev']?.blur()
+    expect(document.activeElement).not.toBe(prev)
+    refs['next']?.focus()
+    expect(document.activeElement).toBe(next)
+    refs['next']?.blur()
+    expect(document.activeElement).not.toBe(next)
+    wrapper.unmount()
+  })
+
+  it('forwards exposed members through the themed cell', () => {
+    let cell: GhostCalendarPartExposed | null = null
+    const date = new CalendarDate(2024, 6, 10)
+    const host = defineComponent({
+      setup: () => () =>
+        h(
+          GhostCalendar,
+          { defaultVisibleMonth: date, today: date },
+          {
+            default: () =>
+              h('div', { role: 'grid' }, [
+                h('div', { role: 'row' }, [
+                  h(GhostCalendarCell, {
+                    date,
+                    ref: (instance: unknown) => {
+                      cell = instance as GhostCalendarPartExposed | null
+                    },
+                  }),
+                ]),
+              ]),
+          },
+        ),
+    })
+    const wrapper = mount(host, { attachTo: document.body })
+    const element = wrapper.get('[data-ghost-calendar-date]').element
+    expect(cell).not.toBeNull()
+    expect((cell as GhostCalendarPartExposed | null)?.element).toBe(element)
     wrapper.unmount()
   })
 
