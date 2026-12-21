@@ -182,6 +182,134 @@ describe('GhostAccordion', () => {
     accordionRef.value?.blur()
   })
 
+  it('skips a disabled non-button trigger in arrow, Home / End and root focus', () => {
+    const accordionRef = ref<GhostAccordionExposed | null>(null)
+    const item = (value: string, disabled = false) =>
+      h(GhostAccordionItem, { value, disabled }, () => [
+        h(GhostAccordionTrigger, { as: 'div' }, () => `Panel ${value}`),
+        h(GhostAccordionContent, null, () => `Body ${value}`),
+      ])
+    const wrapper = mountAttached(
+      defineComponent({
+        setup() {
+          return () =>
+            h(
+              GhostAccordion,
+              { ref: accordionRef, type: 'multiple' },
+              {
+                default: () => [
+                  item('one', true),
+                  item('two'),
+                  item('three', true),
+                  item('four'),
+                  item('five', true),
+                ],
+              },
+            )
+        },
+      }),
+    )
+    const triggers = wrapper
+      .findAll('[data-part="trigger"]')
+      .map((trigger) => trigger.element as HTMLElement)
+    const [one, two, three, four, five] = triggers
+    expect(one?.getAttribute('aria-disabled')).toBe('true')
+    expect(one?.hasAttribute('tabindex')).toBe(false)
+
+    // Root focus() lands on the first trigger that can take focus.
+    accordionRef.value?.focus()
+    expect(document.activeElement).toBe(two)
+
+    two?.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }),
+    )
+    expect(document.activeElement).toBe(four)
+
+    four?.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }),
+    )
+    expect(document.activeElement).toBe(two)
+
+    two?.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'ArrowUp', bubbles: true }),
+    )
+    expect(document.activeElement).toBe(four)
+
+    four?.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'Home', bubbles: true }),
+    )
+    expect(document.activeElement).toBe(two)
+
+    two?.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'End', bubbles: true }),
+    )
+    expect(document.activeElement).toBe(four)
+    expect([one, three, five]).not.toContain(document.activeElement)
+  })
+
+  it('keeps the locked open non-button trigger in the arrow-key sequence', () => {
+    const wrapper = mountAttached(
+      defineComponent({
+        setup() {
+          return () =>
+            h(
+              GhostAccordion,
+              { type: 'single', defaultValue: 'one' },
+              {
+                default: () =>
+                  ['one', 'two'].map((value) =>
+                    h(GhostAccordionItem, { value }, () => [
+                      h(
+                        GhostAccordionTrigger,
+                        { as: 'div' },
+                        () => `Panel ${value}`,
+                      ),
+                      h(GhostAccordionContent, null, () => `Body ${value}`),
+                    ]),
+                  ),
+              },
+            )
+        },
+      }),
+    )
+    const [one, two] = wrapper
+      .findAll('[data-part="trigger"]')
+      .map((trigger) => trigger.element as HTMLElement)
+    expect(one?.getAttribute('aria-disabled')).toBe('true')
+    two?.focus()
+    two?.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }),
+    )
+    expect(document.activeElement).toBe(one)
+  })
+
+  it('blurs a focused trigger when the root blur() is called', () => {
+    const accordionRef = ref<GhostAccordionExposed | null>(null)
+    const wrapper = mountAttached(
+      defineComponent({
+        setup() {
+          return () =>
+            h(
+              GhostAccordion,
+              { ref: accordionRef },
+              {
+                default: () =>
+                  h(GhostAccordionItem, { value: 'one' }, () => [
+                    h(GhostAccordionTrigger, null, () => 'Panel one'),
+                    h(GhostAccordionContent, null, () => 'Body one'),
+                  ]),
+              },
+            )
+        },
+      }),
+    )
+    const trigger = wrapper.get('[data-part="trigger"]').element as HTMLElement
+    accordionRef.value?.focus()
+    expect(document.activeElement).toBe(trigger)
+    accordionRef.value?.blur()
+    expect(document.activeElement).not.toBe(trigger)
+  })
+
   it('marks the open header aria-disabled in single non-collapsible mode', () => {
     const wrapper = mountAttached(
       defineComponent({
