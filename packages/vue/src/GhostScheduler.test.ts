@@ -639,6 +639,84 @@ describe('GhostScheduler', () => {
     })
   })
 
+  describe('built-in control recipe classes', () => {
+    /*
+     * Reschedule and Select carry the standalone small neutral button recipe
+     * hooks and nothing else new, so an unthemed page renders them as before
+     * apart from these attributes.
+     */
+    const sorted = (names: readonly string[]) =>
+      [...names].sort((a, b) => a.localeCompare(b))
+    const attributeNames = (element: HTMLElement) =>
+      sorted(element.getAttributeNames())
+    const recipe = ['class', 'data-part', 'data-size', 'data-tone']
+
+    function expectNeutralSmall(element: HTMLElement | null): void {
+      expect(element?.className).toBe('ghost-button')
+      expect(element?.dataset['tone']).toBe('neutral')
+      expect(element?.dataset['size']).toBe('sm')
+    }
+
+    it('gives the timeline Reschedule and Select buttons the small neutral ghost-button hooks', () => {
+      mountScheduler({ selectedEvents: [] })
+      const workshop = must(row('workshop'))
+      const reschedule = q('[data-part="reschedule-button"]', workshop)
+      const select = q('[data-part="select-button"]', workshop)
+      expectNeutralSmall(reschedule)
+      expectNeutralSmall(select)
+      expect(attributeNames(must(reschedule))).toEqual(
+        sorted([...recipe, 'tabindex', 'type']),
+      )
+      expect(attributeNames(must(select))).toEqual(
+        sorted([...recipe, 'aria-pressed', 'tabindex', 'type']),
+      )
+      expect(qa('[data-part="reschedule-button"]')).toHaveLength(4)
+      expect(qa('[data-part="select-button"]')).toHaveLength(5)
+      for (const button of qa(
+        '[data-part="reschedule-button"], [data-part="select-button"]',
+      )) {
+        expectNeutralSmall(button)
+      }
+      // Themed only inside a theme scope, never on an unthemed page.
+      expect(qa('[data-themed]')).toEqual([])
+    })
+
+    it('gives the agenda Reschedule and Select buttons the same hooks', () => {
+      mountScheduler({ view: 'agenda', selectedEvents: [] })
+      const workshop = must(item('workshop'))
+      const reschedule = q('[data-part="reschedule-button"]', workshop)
+      const select = q('[data-part="select-button"]', workshop)
+      expectNeutralSmall(reschedule)
+      expectNeutralSmall(select)
+      expect(attributeNames(must(reschedule))).toEqual(
+        sorted([...recipe, 'type']),
+      )
+      expect(attributeNames(must(select))).toEqual(
+        sorted([...recipe, 'aria-pressed', 'type']),
+      )
+      for (const button of qa(
+        '[data-part="reschedule-button"], [data-part="select-button"]',
+      )) {
+        expectNeutralSmall(button)
+      }
+      expect(qa('[data-themed]')).toEqual([])
+    })
+
+    it('gives the editor Cancel a neutral tone and leaves Save the default button', async () => {
+      mountScheduler()
+      await openEditor('workshop')
+      const cancel = must(cancelButton())
+      expect(cancel.classList).toContain('ghost-button')
+      expect(cancel.dataset['tone']).toBe('neutral')
+      expect(cancel.hasAttribute('data-size')).toBe(false)
+      const saveControl = must(saveButton())
+      expect(saveControl.classList).toContain('ghost-button')
+      // Save is the default solid button, so it sets no tone.
+      expect(saveControl.hasAttribute('data-tone')).toBe(false)
+      expect(qa('[data-themed]')).toEqual([])
+    })
+  })
+
   describe('keyboard and selection', () => {
     it('moves between rows without wrapping and leaves selection alone', async () => {
       const harness = mountScheduler({ selectedEvents: ['workshop'] })
