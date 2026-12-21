@@ -299,6 +299,49 @@ const passingMount: MountObservation = {
       ],
     },
   },
+  board: {
+    touchAction: 'pan-x pan-y',
+    duringDrag: {
+      rootDragging: true,
+      dragging: ['login'],
+      dropTarget: ['doing'],
+      dropEnd: ['doing'],
+    },
+    afterDrop: {
+      requests: ['login: todo to doing, end'],
+      doing: ['Upgrade Vue', 'Fix login'],
+      hooks: { rootDragging: false, dragging: [], dropTarget: [], dropEnd: [] },
+    },
+    escape: {
+      prevented: true,
+      before: {
+        rootDragging: true,
+        dragging: ['docs'],
+        dropTarget: ['done'],
+        dropEnd: ['done'],
+      },
+      after: { rootDragging: false, dragging: [], dropTarget: [], dropEnd: [] },
+      requests: ['login: todo to doing, end'],
+      done: [],
+    },
+  },
+  toggleVertical: {
+    dataOrientation: 'vertical',
+    ariaOrientation: null,
+    role: 'group',
+    focusAfterArrowDown: 'Middle',
+  },
+  comboboxField: {
+    nativeRequired: false,
+    ariaRequired: 'true',
+    whenEmpty: { submits: 0, entries: ['labels='] },
+    afterChoosing: { submits: 1, entries: ['labels=bug', 'labels=docs'] },
+  },
+  popoverTab: {
+    portaled: true,
+    afterTab: { focused: 'popover-after', expanded: 'true' },
+    afterShiftTab: { focused: 'popover-trigger', expanded: 'true' },
+  },
   errors: [],
 }
 
@@ -391,11 +434,26 @@ describe('componentRecipeCssProblems', () => {
     '.ghost-toggle-group[data-size=sm]{}',
     '.ghost-tabs-list[data-size=sm]{}',
     '.ghost-select-trigger[data-themed][data-size=sm]{}',
+    '.ghost-toggle-group[data-orientation=vertical]{}',
+    ".ghost-segmented-control[data-themed][data-orientation='vertical']{}",
     ':where(.ghost-prose)>p{}',
   ].join('')
 
   it('accepts tone, size, and prose rules', () => {
     expect(componentRecipeCssProblems(complete)).toEqual([])
+  })
+
+  it('reports a vertical layout keyed on aria-orientation instead of data-orientation', () => {
+    expect(
+      componentRecipeCssProblems(
+        complete.replace(
+          '.ghost-toggle-group[data-orientation=vertical]',
+          '.ghost-toggle-group[aria-orientation=vertical]',
+        ),
+      ),
+    ).toEqual([
+      'no `.ghost-toggle-group[data-orientation=vertical]` recipe rule',
+    ])
   })
 
   it('reports a tone or size without a rule and dropped prose styles', () => {
@@ -642,6 +700,109 @@ describe('viteAppMountProblems', () => {
       expect.stringContaining("dragging Design's finish edge three days"),
       expect.stringContaining('Edit dates with Finish 2027-06-06'),
       expect.stringContaining('Escape did not cancel a drag'),
+    ])
+  })
+
+  it('reports a board that needs pointer-drag, proposes another drop, or survives Escape', () => {
+    const idle = {
+      rootDragging: false,
+      dragging: [],
+      dropTarget: [],
+      dropEnd: [],
+    }
+    const dragging = {
+      rootDragging: true,
+      dragging: ['docs'],
+      dropTarget: ['done'],
+      dropEnd: ['done'],
+    }
+    expect(
+      viteAppMountProblems({
+        ...passingMount,
+        board: {
+          // The 0.6.0 opt-in default: no drag styles without `pointer-drag`,
+          // so no drag ever starts and nothing is proposed.
+          touchAction: null,
+          duringDrag: idle,
+          afterDrop: { requests: [], doing: ['Upgrade Vue'], hooks: idle },
+          // Escape left the drag running, and the release proposed a move.
+          escape: {
+            prevented: false,
+            before: dragging,
+            after: dragging,
+            requests: ['login: todo to doing, end', 'docs: todo to done, end'],
+            done: ['Update docs'],
+          },
+        },
+      }),
+    ).toEqual([
+      expect.stringContaining('did not enable dragging by default'),
+      expect.stringContaining('did not mark the card and the drop target'),
+      expect.stringContaining('dropping Fix login at the end of In progress'),
+      expect.stringContaining('Escape did not cancel a board drag'),
+    ])
+  })
+
+  it('reports aria-orientation on a group, a combobox that blocks submit, and a popover Tab that leaves', () => {
+    expect(
+      viteAppMountProblems({
+        ...passingMount,
+        // 0.6.0 rendered aria-orientation, which ARIA disallows on a group.
+        toggleVertical: {
+          dataOrientation: null,
+          ariaOrientation: 'vertical',
+          role: 'group',
+          focusAfterArrowDown: 'Top',
+        },
+        // Native `required` on the visible input blocks every submit, even
+        // with labels chosen.
+        comboboxField: {
+          nativeRequired: true,
+          ariaRequired: 'true',
+          whenEmpty: { submits: 0, entries: ['labels='] },
+          afterChoosing: {
+            submits: 0,
+            entries: ['labels=bug', 'labels=docs'],
+          },
+        },
+        // Portaled content: Tab continued from the end of the page, and
+        // Shift+Tab stayed inside the content.
+        popoverTab: {
+          portaled: true,
+          afterTab: { focused: null, expanded: 'true' },
+          afterShiftTab: { focused: 'popover-last', expanded: 'true' },
+        },
+      }),
+    ).toEqual([
+      expect.stringContaining(
+        'data-orientation="vertical" and no aria-orientation',
+      ),
+      expect.stringContaining('ArrowDown in a vertical GhostToggleGroup'),
+      expect.stringContaining('keep aria-required without native required'),
+      expect.stringContaining('did not submit both chosen labels'),
+      expect.stringContaining(
+        'Tab from the last stop of a portaled GhostPopover',
+      ),
+      expect.stringContaining('Shift+Tab from the first stop'),
+    ])
+  })
+
+  it('reports an empty required combobox that submits', () => {
+    expect(
+      viteAppMountProblems({
+        ...passingMount,
+        comboboxField: {
+          nativeRequired: false,
+          ariaRequired: 'true',
+          whenEmpty: { submits: 1, entries: ['labels='] },
+          afterChoosing: { submits: 2, entries: ['labels=bug', 'labels=docs'] },
+        },
+      }),
+    ).toEqual([
+      expect.stringContaining(
+        'an empty required multiple GhostCombobox submitted',
+      ),
+      expect.stringContaining('did not submit both chosen labels'),
     ])
   })
 
