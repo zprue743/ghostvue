@@ -39,6 +39,21 @@ describe('getPaginationRange', () => {
     ])
   })
 
+  it('places a lone gap by its side of the current page', () => {
+    expect(getPaginationRange({ page: 1, pageCount: 20 })).toEqual([
+      { type: 'page', page: 1 },
+      { type: 'page', page: 2 },
+      { type: 'ellipsis', placement: 'end' },
+      { type: 'page', page: 20 },
+    ])
+    expect(getPaginationRange({ page: 20, pageCount: 20 })).toEqual([
+      { type: 'page', page: 1 },
+      { type: 'ellipsis', placement: 'start' },
+      { type: 'page', page: 19 },
+      { type: 'page', page: 20 },
+    ])
+  })
+
   it('clamps invalid page counts and pages', () => {
     expect(getPaginationRange({ page: 0, pageCount: 0 })).toEqual([
       { type: 'page', page: 1 },
