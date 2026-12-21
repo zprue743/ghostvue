@@ -281,8 +281,13 @@ function onEditRequest(request: GanttEditRequest) {
 }
 
 .gantt-demo [data-part='row'][data-selected] > * {
-  background-color: var(--ghost-action-primary-bg, Highlight);
-  color: var(--ghost-action-primary-fg, HighlightText);
+  /* A tint, as the Gantt recipe uses, so primary bars stay visible on it. */
+  background-color: color-mix(
+    in oklch,
+    var(--ghost-action-primary-bg, Highlight)
+      calc(100% * var(--ghost-state-mix-soft, 0.12)),
+    var(--ghost-surface-bg, Canvas)
+  );
 }
 
 .gantt-demo [data-part='toggle'] {
