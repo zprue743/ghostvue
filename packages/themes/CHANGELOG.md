@@ -1,5 +1,88 @@
 # @ghostvue/themes
 
+## 0.7.0
+
+### Minor Changes
+
+- 5a15876: 44 components move from `experimental` to `beta`: their manifests (and the published `manifest.json` collections and docs badges) now declare `status: "beta"`. Beta means the API and spec are approved, documented and checked in CI, and a breaking change now needs a Changeset with migration notes, preferably after a deprecation (see the [component stability policy](https://github.com/zprue743/ghostvue/blob/master/docs/standards/component-stability.md)). No runtime behavior or type changes.
+
+  Promoted (`@ghostvue/vue`): `GhostAccordion`, `GhostAvatar`, `GhostBadge`, `GhostButton`, `GhostCard`, `GhostChatMessage`, `GhostCheckbox`, `GhostCheckboxGroup`, `GhostCollapsible`, `GhostContextMenu`, `GhostDataGrid`, `GhostDataTable`, `GhostDialog`, `GhostDrawer`, `GhostDropdownMenu`, `GhostEmptyState`, `GhostField`, `GhostInlineAlert`, `GhostInput`, `GhostInteractiveSurface`, `GhostKbd`, `GhostLink`, `GhostMenubar`, `GhostNumberInput`, `GhostPagination`, `GhostPresence`, `GhostProgress`, `GhostRadioGroup`, `GhostScrollArea`, `GhostSegmentedControl`, `GhostSelect`, `GhostSeparator`, `GhostSkeleton`, `GhostSlider`, `GhostSpinner`, `GhostSwitch`, `GhostTable`, `GhostTabs`, `GhostTagsInput`, `GhostTextarea`, `GhostToggleGroup`, `GhostToolbar`, `GhostTooltip` and `GhostVisuallyHidden`; also the themed `GhostTagsInput` in `@ghostvue/themes`.
+
+  Compound parts (such as `GhostDialogContent`) and the other themed wrappers keep `experimental` in their own manifests until they record their own evidence. Everything else stays `experimental`.
+
+- c560cee: `@ghostvue/themes/recipes/board.css` now styles the `GhostBoard` pointer drag hooks. The dragged card follows the pointer with `translate: var(--ghost-board-drag-x) var(--ghost-board-drag-y)` and rises above the column headings, and the board shows a grabbing cursor and selects no text while a drag is active. The target column (`data-drop-target`) gets an inset outline, and a line above the `data-drop-before` card or below the last card (`data-drop-end`) marks the insertion point; an empty target column turns its placeholder frame solid. The indicators take no layout space, so they never move a card. Both `data-drop-notice` tones color the column's indicators and show the dragged card's notice as an info or warning alert. Indicators keep their shapes under forced colors, use logical properties for `dir="rtl"`, follow the density, and nothing animates. Every rule stays in the `ghostvue-theme` layer with zero specificity, so a single class selector of yours overrides it.
+- 6a3e96d: Add the opt-in `@ghostvue/themes/recipes/data-grid.css` recipe for the headless `GhostDataGrid`. Imported after a palette, the shared base and the table recipe (`default.css` includes it), it themes a grid inside `.ghost-theme` or `.ghost-themed-scope` from its documented hooks: the focused cell, the editing cell and a focused empty grid get the token focus ring drawn inside the box, the editor fills the cell without a border, padding or background so a single-line row keeps its height and the columns do not move, an invalid cell gets a danger border on its inline-start edge without shifting its content and shows its error on its own line, editable cells show a text cursor, and the empty state is muted and centered. Cells are at least 24 CSS pixels tall at every density, logical properties mirror under `dir="rtl"`, and forced colors use `Highlight` for focus and `CanvasText` for the invalid border. It is not part of `default.css` and no import from `@ghostvue/themes` loads it, so grids that already carry consumer CSS look the same until the app imports it; every rule is in the `ghostvue-theme` layer with zero specificity, so consumer rules still win.
+- 0d97938: `GhostToggleGroup` and `GhostSegmentedControl` now render `data-orientation="horizontal"` or `data-orientation="vertical"` on the root, always present, and no longer render `aria-orientation`. ARIA does not allow `aria-orientation` on `role="group"`, so a vertical group failed axe (`aria-allowed-attr`, critical). Roles, names, pressed state, and arrow keys are unchanged. The themed recipes now select the vertical layout, the horizontal segment minimum, and both indicator axes on `data-orientation`, and both components have a registered vertical example.
+
+  Migration (breaking for these `experimental` components): CSS that selected `[aria-orientation='vertical']` on a `ghost-toggle-group` or `ghost-segmented-control` root should select `[data-orientation='vertical']`, and `:not([aria-orientation='vertical'])` becomes `[data-orientation='horizontal']`. Upgrade `@ghostvue/vue` and `@ghostvue/themes` together: an older themed stylesheet does not lay out a vertical group rendered by the newer headless component.
+
+- 8f87b97: Add an opt-in `beforeFirst` prop to `GhostScrollSpy` (and the `useGhostScrollSpy` option of the same name) for pages with a hero above the first section. With `before-first="none"`, no link has `aria-current="location"` or `data-state="active"` while the reading line is above the first section: at load, in server-rendered markup when neither `modelValue` nor `defaultValue` is set, and after scrolling back up. `activeId` is `undefined` there, `v-model` receives `undefined`, and `--ghost-scroll-spy-section-progress` stays `0` until the first section becomes active. The default, `'first'`, keeps today's behavior. `resolveScrollSpyActiveIndex` and `resolveScrollSpySegmentProgress` take the same value as an optional trailing argument; with `'none'` the active index is `-1` above the first target. The themed `GhostScrollSpy` forwards the prop, and the new `GhostScrollSpyBeforeFirst` type is exported from `@ghostvue/vue`.
+- 21bfaad: Headless `GhostSlider` can now be sized and hidden from ordinary CSS. The root no longer sets `display`, `inline-size` or `block-size` inline (it keeps only `position: relative`, and adds `contain: layout` so the root is its own formatting context), so an `inline-size`, `block-size` or `display` from a consumer class or media query applies without `!important`. The default size now comes from empty, `aria-hidden` boxes inside the root: 12rem by 2.5rem (2.5rem by 12rem when vertical), capped at the root's size. Default-slot content still starts at the top of the root and shares that box.
+
+  **Migration (headless only).** With no consumer CSS, the root is now a `block` box: in block flow a horizontal slider is as wide as its container instead of 12rem, and a vertical slider spans its container's width with the rail centered. It is still 12rem long in a flex row. To keep the previous box, give the root `display: inline-block` or an explicit `inline-size`. CSS you already set on the root without `!important` now takes effect.
+
+  The themed `GhostSlider` in `@ghostvue/themes` renders as before: the recipe now sets `display: inline-block` at zero specificity instead of relying on the headless inline style, so a consumer class can also change or hide it.
+
+- ccb8382: Themed `GhostAccordionTrigger` and the themed data table expand button now show a default chevron. Both are painted in CSS on the control's `::after` in `currentColor` at `--ghost-action-icon-size`, add no text to the accessible name, stay visible in forced colors, and turn only when reduced motion is not requested.
+
+  - The accordion chevron points down when closed and up when open, following `data-state`. Headless accordions stay unmarked.
+  - The data table chevron replaces the preset's `▸` / `▾` glyph. It points to the inline end while collapsed and down while expanded, following `aria-expanded`. A manually composed table under a themed `GhostDataTable` gets it on any button marked `data-part="expand-button"`.
+
+  Migration: a themed accordion or data table that already puts its own chevron in the trigger or expand button now shows two marks. Mark your artwork `data-part="expand-indicator"` (a direct child of the control) to turn the default off, use the preset's new `#expandIndicator` slot, or set `content: none` on the control's `::after`.
+
+### Patch Changes
+
+- a0610dd: Align component manifests with the shipped markup. No runtime behavior or type changes.
+
+  - Tabs: the renderless `GhostTabs` no longer lists a `root` part; `GhostTabsList`, `GhostTabsTrigger` and `GhostTabsContent` list their `list`, `trigger` and `content` parts and the trigger and panel `active` / `inactive` states. The themed `GhostTabs` manifest documents its props, slot and these hooks, and no longer claims an exposed `element`.
+  - `GhostToggleGroup` and `GhostSegmentedControl` no longer list a `disabled` state the root never renders (group disabled is `aria-disabled`). The segmented control's `--ghost-segmented-*` variables are documented on the indicator part, where they are set, along with `data-indicator-visible`.
+  - `GhostCard` documents its spotlight hooks as `data-interactive` and `data-interactive-state` (absent without spotlight) instead of `data-state` values.
+  - `GhostField` lists the `required-indicator` part and drops the `control` part, which has no element. `GhostCombobox` lists the `closed`, `active` and `disabled` states and `data-highlighted`.
+  - The themed `GhostContextMenu` and `GhostMenubar` manifests now describe their props, slots, parts, states and accessibility instead of a placeholder, and the headless `GhostContextMenu` no longer lists a `root` part.
+  - The themed `GhostTabs`, `GhostRadioGroup`, `GhostSegmentedControl`, `GhostToggleGroup` and `GhostToolbar` manifests carry the same role, keyboard map and keyboard evidence as the headless components they wrap.
+  - `GhostToastViewport` lists the new `toast-viewport/inline-section` example.
+
+- e56fdc6: The themed `GhostProgress` indeterminate sweep now runs from inline-start to inline-end under `dir="rtl"`, instead of starting mid-track and running off the track.
+- e2c7fa3: `GhostCollapsible`, `GhostCombobox`, `GhostCommandPalette`, `GhostContextMenu`, `GhostDatePicker`, `GhostDialog`, `GhostDrawer`, `GhostDropdownMenu`, `GhostHoverCard`, `GhostPopover`, `GhostSelect`, `GhostToastProvider` and `GhostTooltip` render no element, so a `class`, `style` or other attribute passed to them is dropped. In development each now logs one [GHOST124](https://github.com/zprue743/ghostvue/blob/master/docs/warnings.md#ghost124) warning per instance that names the dropped attributes and the parts to put them on, or says to wrap the root in an element, like `GhostTabs` does with GHOST122. Before, most of these roots logged Vue's generic extraneous-attributes warning, and `GhostSelect` and `GhostCombobox` dropped the attributes silently. The same applies to the themed roots, which forward attributes to the headless ones. Production behavior is unchanged.
+- e56fdc6: Themed `GhostSeparator` no longer wraps its root in a `span.ghost-themed-scope`, so `as="li"` renders valid list markup. The recipe attaches through `data-themed` on the separator root, which is now the component's `$el`.
+- 378f661: Forward what the themed manifests already describe. The themed `GhostAccordion` and `GhostAccordionContent` now forward `element`, `focus()` and `blur()` from the headless parts, as the themed trigger does. The themed `GhostCalendarHeader`, `GhostCalendarHeading`, `GhostCalendarPrevButton`, `GhostCalendarNextButton` and `GhostCalendarCell` forward `element`, `focus()` and `blur()` like the themed grid, and a ref on the themed `GhostCalendar` root now exposes `element` as its `.ghost-themed-scope` container. The themed `GhostPagination` now passes the `page` and `ellipsis` slots, with their slot props, to the headless component instead of always rendering the defaults.
+- 0946ca7: Themed component manifests in `@ghostvue/themes` (and its published `manifest.json` collection) now carry a `spec` link to the approved headless spec they wrap, and the `@ghostvue/vue` `GhostSegmentedControlIndicator` manifest links the segmented control spec. No component `status`, runtime behavior or type changes.
+- c629471: Type fix for render functions that pass explicit type arguments to the themed `GhostSelect` and `GhostSlider`. `h(GhostSelect<true>, …)` now requires `multiple: true`, `h(GhostSelect<false, string>, …)` requires a string `defaultValue`, and `h(GhostSlider<true>, …)` requires `range: true`. Without those props the component already emitted a different payload at runtime (strings instead of `string[]`, `undefined` after a native form reset, or a number instead of a tuple) than the handler's type promised, so this rejects code that was already wrong rather than breaking the API. Templates, which infer these type arguments from the same props, and calls without explicit type arguments are unchanged. Types only; no runtime change.
+- Updated dependencies [378f661]
+- Updated dependencies [1eb5e6a]
+- Updated dependencies [e26d68f]
+- Updated dependencies [f109764]
+- Updated dependencies [5a15876]
+- Updated dependencies [c560cee]
+- Updated dependencies [4af865f]
+- Updated dependencies [5558a4f]
+- Updated dependencies [8641e2f]
+- Updated dependencies [ccb8382]
+- Updated dependencies [bc81c87]
+- Updated dependencies [5367411]
+- Updated dependencies [bb22956]
+- Updated dependencies [5294afd]
+- Updated dependencies [a0610dd]
+- Updated dependencies [45d99a5]
+- Updated dependencies [2b2d1b6]
+- Updated dependencies [d7ac582]
+- Updated dependencies [378f661]
+- Updated dependencies [c174712]
+- Updated dependencies [e56fdc6]
+- Updated dependencies [e2c7fa3]
+- Updated dependencies [0d97938]
+- Updated dependencies [0d97938]
+- Updated dependencies [70393ad]
+- Updated dependencies [70393ad]
+- Updated dependencies [8f87b97]
+- Updated dependencies [6053844]
+- Updated dependencies [24223af]
+- Updated dependencies [21bfaad]
+- Updated dependencies [e56fdc6]
+- Updated dependencies [0946ca7]
+- Updated dependencies [0d97938]
+  - @ghostvue/vue@0.7.0
+
 ## 0.6.0
 
 ### Minor Changes
