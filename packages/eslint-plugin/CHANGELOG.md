@@ -1,5 +1,12 @@
 # @ghostvue/eslint-plugin
 
+## 0.7.0
+
+### Patch Changes
+
+- d48cfef: Diagnostics for `GhostSubmenu`, its trigger and content, and `GhostTooltipProvider` now link to their own component pages.
+- e56fdc6: Diagnostics for `GhostPortal` now link to its own component page instead of the component index.
+
 ## 0.6.0
 
 No changes in this release.

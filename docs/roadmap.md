@@ -44,13 +44,21 @@ when an existing component needs one to move forward.
   overlays, disclosure and navigation, and display components up to the
   [beta bar](./standards/component-stability.md), with keyboard and
   accessibility evidence for each.
-- **Status**: report each component's gaps against the beta and stable bar,
-  and propose beta status for components that already meet it.
-- **Themes**: decide whether the DataGrid, Scheduler, and line chart get
-  opt-in themed recipes like the board, Gantt chart, and query builder.
-- **Polish**: fixes carried over from 0.6.0, including pointer dragging on the
-  board, roving-focus direction from the computed CSS direction, and the docs
-  outline's clipped focus ring.
+- **Status**: 62 components move from experimental to beta. The board, file
+  upload, Gantt chart, line chart, query builder, Scheduler, and scroll spy stay
+  experimental for now.
+- **Themes**: an opt-in themed recipe for the
+  [data grid](./components/data-grid.md), and theme styles for dragging on the
+  board. The line chart keeps a themed example instead of a recipe.
+- **Polish**: pointer and touch dragging on the [Board](./components/board.md),
+  on by default, and keyboard focus fixes across menus, popovers, tabs, and
+  toolbars.
+
+Planned for the next release:
+
+- an opt-in themed recipe for the [Scheduler](./components/scheduler.md);
+- arrow keys that follow the computed CSS direction in roving-focus groups;
+- a fix for the docs outline's clipped focus ring.
 
 ## Component implementation history
 
