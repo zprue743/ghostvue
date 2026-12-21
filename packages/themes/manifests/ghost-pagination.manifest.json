@@ -28,12 +28,29 @@
   "slots": [
     {
       "name": "page",
-      "props": [],
+      "props": [
+        {
+          "name": "current",
+          "type": "boolean",
+          "description": "Whether this is the current page."
+        },
+        {
+          "name": "page",
+          "type": "number",
+          "description": "The 1-based page number this button selects."
+        }
+      ],
       "description": "Forwarded page slot."
     },
     {
       "name": "ellipsis",
-      "props": [],
+      "props": [
+        {
+          "name": "placement",
+          "type": "'end' | 'start'",
+          "description": "Whether the marker stands for pages before (`start`) or after (`end`) the current window."
+        }
+      ],
       "description": "Forwarded ellipsis slot."
     }
   ],

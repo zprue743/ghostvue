@@ -40,9 +40,29 @@ function isNativeDisabled(trigger: HTMLElement): boolean {
   return trigger instanceof HTMLButtonElement && trigger.disabled
 }
 
-/** Headers that participate in accordion arrow-key navigation (native disabled only). */
+/**
+ * A disabled trigger rendered as a non-button element (`as="div"`) carries
+ * `aria-disabled="true"` and loses its `tabindex`, so `focus()` on it is a
+ * no-op. Leaving it in the sequence would stop arrow keys in front of it.
+ * The check is on focusability, not on `aria-disabled` alone: the locked open
+ * trigger in non-collapsible `single` mode also carries `aria-disabled`, but
+ * stays focusable (a `<button>`, or `tabindex="0"`) and must stay reachable.
+ */
+function cannotTakeFocus(trigger: HTMLElement): boolean {
+  return (
+    trigger.getAttribute('aria-disabled') === 'true' &&
+    !trigger.hasAttribute('tabindex') &&
+    trigger.tabIndex < 0
+  )
+}
+
+/**
+ * Headers that participate in accordion arrow-key navigation and root
+ * `focus()`: natively disabled triggers and disabled triggers that cannot
+ * take focus are skipped.
+ */
 export function isAccordionHeaderNavigable(trigger: HTMLElement): boolean {
-  return !isNativeDisabled(trigger)
+  return !isNativeDisabled(trigger) && !cannotTakeFocus(trigger)
 }
 
 export function focusFirstEnabledAccordionTrigger(

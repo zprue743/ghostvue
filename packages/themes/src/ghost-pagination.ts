@@ -1,4 +1,4 @@
-import { defineComponent, ref, type PropType } from 'vue'
+import { defineComponent, ref, type PropType, type SlotsType } from 'vue'
 
 import {
   GhostPagination as GhostUnstyledPagination,
@@ -35,7 +35,15 @@ const GhostPaginationComponent = defineComponent({
     size: { type: String as PropType<GhostPaginationSize>, default: 'md' },
   },
   emits: ['update:modelValue'],
-  setup(props, { emit, expose }) {
+  // Mirrors the headless slots so themed `#page` / `#ellipsis` templates infer
+  // the same slot props.
+  slots: Object as SlotsType<{
+    /** Content of one page button; the button keeps its own accessible name. */
+    page?: (slotProps: { page: number; current: boolean }) => unknown
+    /** Content of one ellipsis marker, by its side of the current page. */
+    ellipsis?: (slotProps: { placement: 'start' | 'end' }) => unknown
+  }>,
+  setup(props, { emit, expose, slots }) {
     const themedScope = useThemedScopeWrapper('contents')
     const inner = ref<GhostPaginationExposed | null>(null)
 
@@ -52,29 +60,33 @@ const GhostPaginationComponent = defineComponent({
     } satisfies GhostPaginationExposed)
 
     return () =>
-      themedScope(GhostUnstyledPagination, {
-        ref: inner,
-        ...(props.modelValue === undefined
-          ? {}
-          : { modelValue: props.modelValue }),
-        defaultPage: props.defaultPage,
-        pageCount: props.pageCount,
-        siblingCount: props.siblingCount,
-        boundaryCount: props.boundaryCount,
-        showEdges: props.showEdges,
-        disabled: props.disabled,
-        ariaLabel: props.ariaLabel,
-        ...(props.getPageLabel ? { getPageLabel: props.getPageLabel } : {}),
-        previousLabel: props.previousLabel,
-        nextLabel: props.nextLabel,
-        firstLabel: props.firstLabel,
-        lastLabel: props.lastLabel,
-        ellipsisLabel: props.ellipsisLabel,
-        'data-size': props.size === 'md' ? undefined : props.size,
-        'onUpdate:modelValue': (page: number) => {
-          emit('update:modelValue', page)
+      themedScope(
+        GhostUnstyledPagination,
+        {
+          ref: inner,
+          ...(props.modelValue === undefined
+            ? {}
+            : { modelValue: props.modelValue }),
+          defaultPage: props.defaultPage,
+          pageCount: props.pageCount,
+          siblingCount: props.siblingCount,
+          boundaryCount: props.boundaryCount,
+          showEdges: props.showEdges,
+          disabled: props.disabled,
+          ariaLabel: props.ariaLabel,
+          ...(props.getPageLabel ? { getPageLabel: props.getPageLabel } : {}),
+          previousLabel: props.previousLabel,
+          nextLabel: props.nextLabel,
+          firstLabel: props.firstLabel,
+          lastLabel: props.lastLabel,
+          ellipsisLabel: props.ellipsisLabel,
+          'data-size': props.size === 'md' ? undefined : props.size,
+          'onUpdate:modelValue': (page: number) => {
+            emit('update:modelValue', page)
+          },
         },
-      })
+        slots,
+      )
   },
 })
 

@@ -121,7 +121,17 @@ defineExpose<GhostAccordionExposed>({
     focusFirstEnabledAccordionTrigger(host, options)
   },
   blur() {
-    element.value?.blur()
+    const host = element.value
+    if (!host) {
+      return
+    }
+    // The root `div` is not focusable, so focus usually sits on a trigger or
+    // inside a panel. Blurring only the root would leave that focus in place;
+    // remove focus from whatever descendant holds it, as pagination does.
+    const active = host.ownerDocument.activeElement
+    if (active instanceof HTMLElement && host.contains(active)) {
+      active.blur()
+    }
   },
 })
 </script>

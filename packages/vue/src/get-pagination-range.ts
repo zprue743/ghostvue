@@ -57,15 +57,17 @@ export function getPaginationRange(
 
   const sorted = [...pages].sort((a, b) => a - b)
   const result: GhostPaginationRangeEntry[] = []
-  let ellipsisIndex = 0
 
   for (let index = 0; index < sorted.length; index++) {
     const value = sorted[index]
     if (value === undefined) continue
     const previous = sorted[index - 1]
     if (previous !== undefined && value - previous > 1) {
-      const placement = ellipsisIndex === 0 ? 'start' : 'end'
-      ellipsisIndex += 1
+      // The current page and its siblings are always in `sorted`, so a gap
+      // lies wholly before or after the current page. Placement follows that
+      // side, not the gap's order: page 1 of 20 has one gap, and it is `end`.
+      // At most one gap falls on each side, which keeps `placement` unique.
+      const placement = value <= page ? 'start' : 'end'
       result.push({ type: 'ellipsis', placement })
     }
     result.push({ type: 'page', page: value })

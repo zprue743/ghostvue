@@ -75,7 +75,7 @@
       "name": "blur",
       "kind": "method",
       "type": "() => void",
-      "description": "Removes focus from the accordion root element."
+      "description": "Removes focus from the trigger or panel content that holds it; does nothing when focus is outside the accordion."
     },
     {
       "name": "element",
@@ -87,7 +87,7 @@
       "name": "focus",
       "kind": "method",
       "type": "(options?: FocusOptions) => void",
-      "description": "Focuses the first direct accordion trigger that is not natively disabled; accepts native `FocusOptions`."
+      "description": "Focuses the first direct accordion trigger that can take focus, skipping natively disabled triggers and disabled triggers rendered as non-button elements; accepts native `FocusOptions`."
     }
   ],
   "styling": {

@@ -21,7 +21,7 @@
       "name": "element",
       "kind": "property",
       "type": "HTMLElement | null",
-      "description": "Root element after mount; null before mount."
+      "description": "The themed `.ghost-themed-scope` container after mount; null before mount. The headless root renders no element, so the themed root exposes its own container."
     }
   ],
   "styling": {
