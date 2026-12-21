@@ -291,12 +291,22 @@ the redundant cue:
 
 ```css
 .my-chart [data-series-index='0'] {
-  color: var(--ghost-accent-solid-bg);
+  color: var(--ghost-text-primary);
 }
 .my-chart [data-series-index='1'] {
-  color: var(--ghost-warning-fg);
+  color: var(--ghost-text-warning);
 }
 ```
+
+These are placeholders: replace them with your app's own series colors. The
+themes define no chart series colors yet, so the examples borrow the primary
+and status text tones (`text.primary`, `text.warning`, `text.success`,
+`text.danger`). Each has at least 3:1 contrast against `surface.bg` in every
+flagship palette and mode, but neighboring tones do not reach 3:1 against each
+other, and a status tone can suggest a meaning, such as "danger", that the data
+does not have. Whatever colors you choose, keep at least 3:1 against the
+surface and let the marker shape and dash pattern tell neighboring series
+apart.
 
 ## Styling hooks {#styling}
 
@@ -314,9 +324,11 @@ the readout; `data-open` on the table toggle; `data-opened` on table buttons.
 
 The focused cell's own box is the focus indicator: style
 `[data-part='cell'][data-focus-visible]` as a ring around the marker (or a
-column band for a missing value) with at least 3:1 contrast. Give `plot` a
-height in CSS; the chart measures it. The examples carry a complete
-stylesheet to copy.
+column band for a missing value) with at least 3:1 contrast. Forced colors
+removes box-shadows and replaces backgrounds, so if the ring is a box-shadow,
+draw it as an outline under `@media (forced-colors: active)`; the examples use
+a `Highlight` outline. Give `plot` a height in CSS; the chart measures it.
+The examples carry a complete stylesheet to copy.
 
 The chart reads these lengths from the root once per measurement, in pixels:
 `--ghost-line-chart-y-axis-width` (40px), `--ghost-line-chart-x-axis-height`

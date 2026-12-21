@@ -623,16 +623,29 @@ const search = ref('')
  * ships positions, ARIA and state attributes only, so this sample brings its
  * own consumer CSS. It is unscoped on purpose so the block can be copied into
  * an app stylesheet as is; the `line-chart-demo` class keeps it from reaching
- * other charts. Every headless line chart example carries this same block, so
- * copy it once per app. Colors read GhostVue semantic tokens when a theme is
- * loaded and fall back to CSS system colors.
+ * other charts. Every line chart example carries this same block
+ * (tests/integration/line-chart-examples-styles.test.ts keeps the copies
+ * identical), so copy it once per app.
+ *
+ * It reads only semantic tokens the GhostVue palettes define, so a themed page
+ * follows the active palette and color mode, and falls back to CSS system
+ * colors or fixed colors without a theme.
+ *
+ * The four series colors are example inputs, not library API: replace them
+ * with your app's own series colors. The defaults reuse the primary and status
+ * text tones because the themes define no categorical chart colors yet; a
+ * status tone can suggest a meaning (such as "danger") the data does not
+ * have. Each default has at least 3:1 contrast against surface.bg in every
+ * flagship palette and mode. Neighboring defaults do not reach 3:1 against
+ * each other, so each series' marker shape and dash pattern carry the
+ * difference.
  */
 
 .line-chart-demo {
-  --line-chart-demo-series-0: var(--ghost-accent-solid-bg, LinkText);
-  --line-chart-demo-series-1: var(--ghost-warning-fg, #a15c00);
-  --line-chart-demo-series-2: var(--ghost-success-fg, #1f7a3a);
-  --line-chart-demo-series-3: var(--ghost-danger-fg, #b3261e);
+  --line-chart-demo-series-0: var(--ghost-text-primary, LinkText);
+  --line-chart-demo-series-1: var(--ghost-text-warning, #a15c00);
+  --line-chart-demo-series-2: var(--ghost-text-success, #1f7a3a);
+  --line-chart-demo-series-3: var(--ghost-text-danger, #d1242f);
 
   color: var(--ghost-surface-fg, CanvasText);
   container-type: inline-size;
@@ -687,7 +700,7 @@ const search = ref('')
 
 .line-chart-demo [data-part='tick'],
 .line-chart-demo [data-part='axis-title'] {
-  fill: var(--ghost-surface-muted-fg, GrayText);
+  fill: var(--ghost-text-muted, GrayText);
   font-size: 0.75rem;
 }
 
@@ -708,17 +721,27 @@ const search = ref('')
   outline: none;
 }
 .line-chart-demo [data-part='cell'][data-focus-visible] {
-  box-shadow: 0 0 0 2px var(--ghost-focus-ring, Highlight);
+  box-shadow: 0 0 0 2px var(--ghost-focus-ring-color, Highlight);
 }
 .line-chart-demo [data-part='cell'][data-missing][data-focus-visible] {
   background: color-mix(
     in srgb,
-    var(--ghost-focus-ring, Highlight) 12%,
+    var(--ghost-focus-ring-color, Highlight) 12%,
     transparent
   );
 }
 .line-chart-demo [data-part='cell'][data-opened] {
   box-shadow: 0 0 0 2px currentColor;
+}
+/* Forced colors removes box-shadows and replaces backgrounds, which would
+ * leave the focused cell with no indicator; draw it as a system-color
+ * outline instead. */
+@media (forced-colors: active) {
+  .line-chart-demo [data-part='cell'][data-focus-visible] {
+    box-shadow: none;
+    outline: 2px solid Highlight;
+    outline-offset: 2px;
+  }
 }
 
 .line-chart-demo [data-part='grid'][data-press-activates] {
@@ -811,6 +834,9 @@ const search = ref('')
   padding: 2rem;
   text-align: center;
 }
+</style>
+
+<style>
 /* Dashboard layout around the chart. */
 .closures-demo {
   display: grid;
