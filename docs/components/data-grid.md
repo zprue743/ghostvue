@@ -8,9 +8,10 @@ mark editable. You own the rows: the grid never sorts, clones, or writes them.
 It proposes a changed value through `editRequest`, and your app accepts it by
 updating `data` or rejects it through `cellErrors`.
 
-Import it from `@ghostvue/vue`. It is headless: style it through the
-[styling hooks](#styling). The full contract is the
-[GhostDataGrid specification](/specs/data-grid).
+Import it from `@ghostvue/vue`. It is headless: apps that use
+`@ghostvue/themes` import the opt-in [theme recipe](#theme-recipe), and other
+apps style it through the [styling hooks](#styling-hooks). The full contract
+is the [GhostDataGrid specification](/specs/data-grid).
 
 <GhostExample id="data-grid/estimate-editor" />
 
@@ -192,7 +193,68 @@ open draft without emitting, and never opens the editor. See the
   Firefox and VoiceOver with Safari reviews are required before the grid is
   promoted from `experimental`.
 
-## Styling hooks {#styling}
+## Styling {#styling}
+
+### Theme recipe {#theme-recipe}
+
+Apps that use `@ghostvue/themes` import the data grid recipe once, after their
+palette and the table recipe (`default.css` includes it), and put the grid
+inside a theme scope: `.ghost-theme` on the app, or a `.ghost-themed-scope`
+wrapper as in the estimate example above.
+
+```ts
+// main.ts
+import '@ghostvue/themes/default.css'
+import '@ghostvue/themes/recipes/data-grid.css'
+```
+
+With a palette plus `base.css` instead, import the table recipe too, before
+the data grid recipe. The grid renders the table's `ghost-table-*` classes,
+and the table recipe gives it borders, muted header text, and cell padding
+that follows the density.
+
+```ts
+// main.ts
+import '@ghostvue/themes/calm.css'
+import '@ghostvue/themes/base.css'
+import '@ghostvue/themes/recipes/table.css'
+import '@ghostvue/themes/recipes/data-grid.css'
+```
+
+The recipe is opt-in: neither `default.css` nor any import from
+`@ghostvue/themes` loads it, so a grid you already style keeps its look until
+you add the import. Outside a theme scope it does nothing. Every rule is in the
+`ghostvue-theme` layer with zero specificity, so your own rules win.
+
+- **Focus.** The focused cell, the cell whose editor is open, and a focused
+  empty grid get the token focus ring, drawn inside the box so a neighboring
+  cell or your scroll region never clips it. The remembered `data-active`
+  cell gets no ring while focus is elsewhere.
+- **Editor.** The editor fills the cell and takes its font and line height,
+  with no border, padding, or background, so opening it does not make a
+  single-line row taller or move the columns. A row whose height comes from
+  wrapped display text can get shorter while it edits one line. The editor
+  inherits the grid's small type size; iOS Safari zooms the page when an
+  input under 16 CSS pixels takes focus, so raise the grid's `font-size` if
+  that matters to your app.
+- **Invalid.** A cell with a `cellErrors` entry gets a danger border on its
+  inline-start edge without moving its content, and the error sits on its own
+  line in the danger text color. The sentence is the primary cue, so the
+  state does not rely on color alone.
+- **Read-only.** Read-only cells keep the same text color as editable cells;
+  editable cells show a text cursor on hover.
+- **Empty.** The empty state is muted and centered.
+- **Size.** Cells are at least 24 CSS pixels tall at every density, so the
+  second tap that opens the editor has a 24×24 target.
+- **Narrow layouts.** The grid creates no scroll container. Wrap it in a
+  named, focusable region (see [Accessibility](#accessibility)); the
+  `ghost-table-scroll-container` class styles that wrapper.
+- **Modes.** Colors come from semantic tokens, so light and dark modes and
+  every palette apply; logical properties mirror under `dir="rtl"`. Under
+  forced colors the ring uses `Highlight` and the invalid border
+  `CanvasText`. Nothing animates.
+
+### Styling hooks {#styling-hooks}
 
 | Hook                       | Element                                                              |
 | -------------------------- | -------------------------------------------------------------------- |
@@ -209,11 +271,39 @@ open draft without emitting, and never opens the editor. See the
 | `data-readonly="true"`     | Read-only cells.                                                     |
 | `data-invalid="true"`      | Cells with a `cellErrors` entry.                                     |
 
-Give cells a visible focus style, for example
-`[data-part='cell']:focus-visible { outline: 2px solid currentColor; }`. The
-grid renders the table and its status element side by side, so in a
+### Without `@ghostvue/themes` {#consumer-css}
+
+Apps that do not use `@ghostvue/themes` style the grid from these hooks. Give
+cells a visible focus style, keep the editor from growing the row, and put
+errors on their own line, for example:
+
+```css
+.estimate-editor :deep([data-part='cell']) {
+  padding: 0.25rem 0.75rem;
+}
+
+.estimate-editor :deep([data-part='cell']:focus-visible) {
+  outline: 2px solid currentColor;
+  outline-offset: -2px;
+}
+
+.estimate-editor :deep([data-part='editor']) {
+  border: 0;
+  font: inherit;
+  inline-size: 0;
+  min-inline-size: 100%;
+  padding: 0;
+}
+
+.estimate-editor :deep([data-part='cell-error']) {
+  display: block;
+  font-size: 0.875em;
+}
+```
+
+The grid renders the table and its status element side by side, so in a
 `<style scoped>` block reach its parts through a wrapper with `:deep()`, as
-the estimate example does.
+above.
 
 <!-- @generated docs-api:styling/ghost-data-grid begin -->
 
