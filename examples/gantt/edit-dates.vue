@@ -249,7 +249,7 @@ function onEditRequest(request: GanttEditRequest) {
 
 .gantt-demo :is([data-part='header'], [data-part='row']) > * {
   align-items: center;
-  border-block-end: 1px solid var(--ghost-border-subtle, GrayText);
+  border-block-end: 1px solid var(--ghost-border-muted, GrayText);
   box-sizing: border-box;
   align-content: center;
   display: flex;
@@ -281,8 +281,8 @@ function onEditRequest(request: GanttEditRequest) {
 }
 
 .gantt-demo [data-part='row'][data-selected] > * {
-  background-color: var(--ghost-surface-selected-bg, Highlight);
-  color: var(--ghost-surface-selected-fg, HighlightText);
+  background-color: var(--ghost-action-primary-bg, Highlight);
+  color: var(--ghost-action-primary-fg, HighlightText);
 }
 
 .gantt-demo [data-part='toggle'] {
@@ -331,7 +331,7 @@ function onEditRequest(request: GanttEditRequest) {
 .gantt-demo [data-part='timeline'] {
   background-image: linear-gradient(
     to right,
-    var(--ghost-border-subtle, GrayText) 1px,
+    var(--ghost-border-muted, GrayText) 1px,
     transparent 1px
   );
   background-size: var(--ghost-gantt-day-width) 100%;

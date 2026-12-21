@@ -84,9 +84,9 @@ import {
 
 .package-preview__avatar {
   align-items: center;
-  background-color: var(--ghost-accent-soft-bg);
-  border-radius: var(--ghost-radius-full);
-  color: var(--ghost-accent-soft-fg);
+  background-color: var(--ghost-surface-muted-bg);
+  border-radius: var(--ghost-radius-pill);
+  color: var(--ghost-text-primary);
   display: inline-flex;
   flex-shrink: 0;
   font-size: var(--ghost-type-size-xs);
@@ -135,7 +135,7 @@ import {
 
 .package-preview__link {
   border-radius: var(--ghost-radius-sm);
-  color: var(--ghost-accent-text);
+  color: var(--ghost-text-primary);
   font-size: var(--ghost-type-size-xs);
   font-weight: var(--ghost-type-weight-medium);
   text-decoration: none;

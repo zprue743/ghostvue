@@ -15,6 +15,16 @@ See `docs/standards/testing.md` and `tests/integration/ssr-hydration.test.ts`.
 `#rrggbb` colors, used by `tests/integration/token-contrast.test.ts` and
 `tests/integration/line-chart-examples-styles.test.ts`. Import it directly.
 
+## Theme token definitions (Vitest)
+
+`tests/support/ghost-tokens.ts` provides `collectEmittedTokens` (every
+`--ghost-*` property in `packages/themes/src/generated/tokens.css`) and
+`RUNTIME_GHOST_VARS` (properties set at runtime or by the consumer rather than
+emitted by the token compiler). `tests/integration/recipe-tokens.test.ts` and
+`tests/integration/example-theme-tokens.test.ts` share them, so theme recipes
+and docs examples agree on which properties are defined. Add a new runtime
+property there, with a comment saying who sets it. Import it directly.
+
 ## Playwright
 
 Shared browser-test utilities for GhostVue e2e specs. Import from

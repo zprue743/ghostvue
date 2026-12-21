@@ -132,7 +132,7 @@ function issueRefund(): void {
 
 .order-details__row {
   border-block-end: var(--ghost-border-hairline-width) solid
-    var(--ghost-border-subtle);
+    var(--ghost-border-muted);
   display: flex;
   gap: var(--ghost-space-gap-md);
   justify-content: space-between;

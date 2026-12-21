@@ -685,7 +685,7 @@ function display(value: string | number | boolean | null | undefined) {
 }
 
 .qb-triage [data-part='issue'] {
-  color: var(--ghost-feedback-danger-fg, #b3261e);
+  color: var(--ghost-text-danger, #b3261e);
   margin: 0.25rem 0 0;
 }
 
@@ -752,7 +752,7 @@ function display(value: string | number | boolean | null | undefined) {
 }
 
 .qb-triage__scroll:focus-visible {
-  outline: 2px solid var(--ghost-focus-ring, Highlight);
+  outline: 2px solid var(--ghost-focus-ring-color, Highlight);
   outline-offset: 2px;
 }
 

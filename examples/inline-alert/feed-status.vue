@@ -198,7 +198,7 @@ function nextStep(): void {
   column-gap: var(--ghost-space-gap-sm);
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
-  row-gap: var(--ghost-space-gap-2xs);
+  row-gap: var(--ghost-space-gap-xs);
 }
 
 .feed-status__name {

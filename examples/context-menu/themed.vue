@@ -248,7 +248,7 @@ function setDensity(value: string): void {
 .file-browser__row {
   align-items: center;
   background-color: var(--ghost-surface-subtle-bg);
-  border: var(--ghost-border-hairline-width) solid var(--ghost-border-subtle);
+  border: var(--ghost-border-hairline-width) solid var(--ghost-border-muted);
   border-radius: var(--ghost-radius-md);
   color: var(--ghost-surface-fg);
   cursor: context-menu;
