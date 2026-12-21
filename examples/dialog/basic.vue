@@ -42,7 +42,8 @@ import {
 .dialog-content {
   position: fixed;
   inset-block-start: 50%;
-  inset-inline-start: 50%;
+  /* Physical left so the -50% translate centers it in RTL too. */
+  left: 50%;
   z-index: 50;
   translate: -50% -50%;
   inline-size: min(24rem, calc(100vw - 2rem));
