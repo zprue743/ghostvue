@@ -27,6 +27,12 @@ workspace build, lint, or typecheck; the consumer's own tools check them.
   100,000-row result whose ref's `scrollToRow` jumps to the last loaded row.
   `src/GanttRecipes.vue` adds the 0.6.0 GhostGantt dragging: two editable
   tasks whose `editRequest`s the app records as text without applying them.
+  `src/BoardRecipes.vue` adds the 0.7.0 GhostBoard pointer drag, on by
+  default: the board does not set `pointer-drag`, and the app applies each
+  accepted move and records it as text. `src/FocusRecipes.vue` adds the 0.7.0
+  focus and form fixes: a themed vertical GhostToggleGroup, a required
+  `multiple` GhostCombobox inside a required GhostField in a form, and a
+  GhostPopover with its default portaled content followed by another button.
   `src/App.vue` also lists each `cssVar` from the 0.4.0 `semanticTokens`
   export, so the build fails if the packed entry drops it. The
   production bundle is mounted in jsdom by `mount.mjs`, which reads each
@@ -49,7 +55,20 @@ workspace build, lint, or typecheck; the consumer's own tools check them.
   starts at its first row. Gantt timelines get 20px days: it drags Design's
   finish edge three days with pointer events, saves the same Finish date in
   Edit dates, and checks both propose one identical request, then presses
-  Escape during a drag and checks that the release proposes nothing. `opt-in.html` is a second page, built on its own with
+  Escape during a drag and checks that the release proposes nothing. Board
+  parts get boxes from their rendered order (a 1000 × 700 region, 180px
+  columns 200px apart, 40px cards 50px apart): it checks that movable cards
+  carry the drag's touch-action without `pointer-drag`, drags Fix login to
+  the end of In progress and checks the one request and the cleared hooks,
+  then presses Escape during a drag and checks that the release proposes
+  nothing. For the focus fixes it checks the vertical group's
+  `data-orientation` (and no `aria-orientation`) and that ArrowDown moves to
+  the next item; submits the labels form empty (blocked by the combobox's
+  hidden input) and again with two labels chosen (submitted, with the
+  visible input keeping `aria-required` but no native `required`); and
+  presses Tab on the popover's last stop and Shift+Tab on its first, which
+  must reach the button after the trigger and the trigger, with the popover
+  still open. `opt-in.html` is a second page, built on its own with
   `GHOSTVUE_SMOKE_VARIANT=opt-in`, that uses the opt-in theme CSS path (one
   palette, `base.css`, and selected `recipes/*.css` with components from
   `@ghostvue/themes/components`); the smoke test compares both pages' CSS

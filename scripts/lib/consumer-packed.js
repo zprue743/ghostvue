@@ -139,6 +139,10 @@ const componentRecipeSelectors = [
   ['ghost-toggle-group', 'data-size', 'sm'],
   ['ghost-tabs-list', 'data-size', 'sm'],
   ['ghost-select-trigger', 'data-size', 'sm'],
+  // 0.7.0: vertical layout keys on `data-orientation` (no `aria-orientation`
+  // on a group), so an older themes package lays out nothing.
+  ['ghost-toggle-group', 'data-orientation', 'vertical'],
+  ['ghost-segmented-control', 'data-orientation', 'vertical'],
 ]
 
 /**
@@ -465,6 +469,10 @@ export function cssTransferSize(stylesheets) {
  *   virtualTable?: VirtualTableObservation
  *   virtualServer?: VirtualServerObservation
  *   gantt?: GanttObservation
+ *   board?: BoardObservation
+ *   toggleVertical?: ToggleVerticalObservation
+ *   comboboxField?: ComboboxFieldObservation
+ *   popoverTab?: PopoverTabObservation
  *   errors?: string[]
  * }} MountObservation
  */
@@ -519,6 +527,72 @@ export function cssTransferSize(stylesheets) {
  *     requests?: (string | null)[]
  *   }
  * }} GanttObservation
+ */
+
+/**
+ * Board drag hooks at one moment, by card or column ID.
+ *
+ * @typedef {{
+ *   rootDragging?: boolean
+ *   dragging?: (string | null)[]
+ *   dropTarget?: (string | null)[]
+ *   dropEnd?: (string | null)[]
+ * }} BoardHooksObservation
+ */
+
+/**
+ * @typedef {{
+ *   touchAction?: string | null
+ *   duringDrag?: BoardHooksObservation
+ *   afterDrop?: {
+ *     requests?: (string | null)[]
+ *     doing?: (string | null)[]
+ *     hooks?: BoardHooksObservation
+ *   }
+ *   escape?: {
+ *     prevented?: boolean
+ *     before?: BoardHooksObservation
+ *     after?: BoardHooksObservation
+ *     requests?: (string | null)[]
+ *     done?: (string | null)[]
+ *   }
+ * }} BoardObservation
+ */
+
+/**
+ * @typedef {{
+ *   dataOrientation?: string | null
+ *   ariaOrientation?: string | null
+ *   role?: string | null
+ *   focusAfterArrowDown?: string | null
+ * }} ToggleVerticalObservation
+ */
+
+/**
+ * Submit count and the form's entries after each attempt.
+ *
+ * @typedef {{ submits?: number, entries?: string[] | null }} FormSubmitObservation
+ */
+
+/**
+ * @typedef {{
+ *   nativeRequired?: boolean | null
+ *   ariaRequired?: string | null
+ *   whenEmpty?: FormSubmitObservation
+ *   afterChoosing?: FormSubmitObservation
+ * }} ComboboxFieldObservation
+ */
+
+/**
+ * @typedef {{ focused?: string | null, expanded?: string | null }} PopoverFocusObservation
+ */
+
+/**
+ * @typedef {{
+ *   portaled?: boolean
+ *   afterTab?: PopoverFocusObservation
+ *   afterShiftTab?: PopoverFocusObservation
+ * }} PopoverTabObservation
  */
 
 /**
@@ -1143,6 +1217,119 @@ function ganttMountProblems(result) {
   return problems
 }
 
+/** Request text BoardRecipes.vue records for Fix login's drop. */
+const BOARD_DROP_REQUEST = 'login: todo to doing, end'
+
+/**
+ * Checks for the 0.7.0 GhostBoard pointer drag in
+ * `vite-app/src/BoardRecipes.vue`, which leaves `pointer-drag` unset. With
+ * dragging on by default, movable cards carry the drag's touch-action; a drop
+ * at the end of In progress proposes one request that the app applies; and
+ * Escape during a drag removes every hook and proposes nothing.
+ *
+ * @param {MountObservation} result
+ * @returns {string[]}
+ */
+function boardMountProblems(result) {
+  /** @type {string[]} */
+  const problems = []
+  /** @param {boolean} condition @param {string} message */
+  const expect = (condition, message) => {
+    if (!condition) problems.push(message)
+  }
+  const board = result.board
+  /** @param {BoardHooksObservation | undefined} hooks */
+  const idle = (hooks) =>
+    hooks?.rootDragging === false &&
+    same(hooks.dragging, []) &&
+    same(hooks.dropTarget, []) &&
+    same(hooks.dropEnd, [])
+  expect(
+    board?.touchAction === 'pan-x pan-y',
+    `a GhostBoard without \`pointer-drag\` did not enable dragging by default (card touch-action ${JSON.stringify(board?.touchAction)})`,
+  )
+  const during = board?.duringDrag
+  expect(
+    during?.rootDragging === true &&
+      same(during.dragging, ['login']) &&
+      same(during.dropTarget, ['doing']) &&
+      same(during.dropEnd, ['doing']),
+    `dragging Fix login over the end of In progress did not mark the card and the drop target (${JSON.stringify(during)})`,
+  )
+  expect(
+    same(board?.afterDrop?.requests, [BOARD_DROP_REQUEST]) &&
+      same(board?.afterDrop?.doing, ['Upgrade Vue', 'Fix login']) &&
+      idle(board?.afterDrop?.hooks),
+    `dropping Fix login at the end of In progress did not propose one "${BOARD_DROP_REQUEST}" and clear the drag (${JSON.stringify(board?.afterDrop)})`,
+  )
+  const escape = board?.escape
+  expect(
+    escape?.before?.rootDragging === true &&
+      escape.prevented === true &&
+      idle(escape.after) &&
+      same(escape.requests, [BOARD_DROP_REQUEST]) &&
+      same(escape.done, []),
+    `Escape did not cancel a board drag without a request (${JSON.stringify(escape)})`,
+  )
+  return problems
+}
+
+/**
+ * Checks for the 0.7.0 focus and form fixes in `vite-app/src/FocusRecipes.vue`:
+ * a vertical ToggleGroup's `data-orientation`, a required multiple Combobox
+ * in a required Field that submits once values are chosen, and Tab and
+ * Shift+Tab around a portaled Popover.
+ *
+ * @param {MountObservation} result
+ * @returns {string[]}
+ */
+function focusRecipeMountProblems(result) {
+  /** @type {string[]} */
+  const problems = []
+  /** @param {boolean} condition @param {string} message */
+  const expect = (condition, message) => {
+    if (!condition) problems.push(message)
+  }
+  const toggle = result.toggleVertical
+  expect(
+    toggle?.role === 'group' &&
+      toggle.dataOrientation === 'vertical' &&
+      toggle.ariaOrientation === null,
+    `a vertical GhostToggleGroup should render data-orientation="vertical" and no aria-orientation on role="group" (${JSON.stringify(toggle)})`,
+  )
+  expect(
+    toggle?.focusAfterArrowDown === 'Middle',
+    `ArrowDown in a vertical GhostToggleGroup focused ${JSON.stringify(toggle?.focusAfterArrowDown)}, expected "Middle"`,
+  )
+  const combo = result.comboboxField
+  expect(
+    combo?.nativeRequired === false && combo.ariaRequired === 'true',
+    `GhostComboboxInput in a required GhostField should keep aria-required without native required (${JSON.stringify({ nativeRequired: combo?.nativeRequired, ariaRequired: combo?.ariaRequired })})`,
+  )
+  expect(
+    combo?.whenEmpty?.submits === 0,
+    `an empty required multiple GhostCombobox submitted (${JSON.stringify(combo?.whenEmpty)})`,
+  )
+  expect(
+    combo?.afterChoosing?.submits === 1 &&
+      same(combo.afterChoosing.entries, ['labels=bug', 'labels=docs']),
+    `a required multiple GhostCombobox in a GhostField did not submit both chosen labels (${JSON.stringify(combo?.afterChoosing)})`,
+  )
+  const popover = result.popoverTab
+  expect(
+    popover?.portaled === true &&
+      popover.afterTab?.focused === 'popover-after' &&
+      popover.afterTab.expanded === 'true',
+    `Tab from the last stop of a portaled GhostPopover did not move to the control after its trigger and stay open (${JSON.stringify({ portaled: popover?.portaled, afterTab: popover?.afterTab })})`,
+  )
+  expect(
+    popover?.afterShiftTab?.focused === 'popover-trigger' &&
+      popover.afterShiftTab.expanded === 'true',
+    `Shift+Tab from the first stop of a portaled GhostPopover did not return to its trigger (${JSON.stringify(popover?.afterShiftTab)})`,
+  )
+  return problems
+}
+
 /**
  * Mount and Field/Input checks both fixture pages share.
  *
@@ -1283,6 +1470,8 @@ export function viteAppMountProblems(result) {
   problems.push(...queryBuilderMountProblems(result))
   problems.push(...virtualizationMountProblems(result))
   problems.push(...ganttMountProblems(result))
+  problems.push(...boardMountProblems(result))
+  problems.push(...focusRecipeMountProblems(result))
   return [...problems, ...runtimeErrorProblems(result)]
 }
 
